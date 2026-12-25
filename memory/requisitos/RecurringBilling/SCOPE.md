@@ -14,6 +14,8 @@ contains:
   - "SubscriptionNoteController"
   - "SubscriptionFavoriteController"
   - "SubscriptionEventController"
+  - "ContratosController"
+  - "Publico/PortalDaMensalidadeController"
 not_contains:
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Tasks Jira-style → Modules/Forja"
@@ -22,6 +24,8 @@ not_contains:
   - "Emissão e situação da NFS-e da fatura (NfseEmissao, lida pela ficha do cliente) → Modules/NFSe"
   - "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade → Modules/NfeBrasil"
   - "Pacote e assinatura que liberam os módulos da empresa de cobrança (Package, lido e criado por EmpresaDeCobranca) → Modules/Superadmin"
+  - "Gasto por conta do plano de contas (Titulo e PlanoConta, só lidos para o custo de trazer um cliente) → Modules/Financeiro"
+  - "Conversas do atendimento (Conversation, só lida para o sinal de cliente sem resposta) → Modules/Whatsapp"
 trust_required: L3
 owner: wagner
 permission_prefix: recurringbilling.*

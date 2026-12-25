@@ -124,7 +124,9 @@ class PurchaseController extends Controller
                 $purchases->where('transactions.created_by', request()->session()->get('user.id'));
             }
 
-            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $purchases, 'amount_paid'))
+            app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $purchases, 'amount_paid');
+
+            return Datatables::of($purchases)
                 ->addColumn('action', function ($row) {
                     $html = '<div class="btn-group">
                             <button type="button" class="btn-modal tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info tw-w-max dropdown-toggle" 

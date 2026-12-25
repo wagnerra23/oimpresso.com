@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-01"
 parent_module: User
+related_us: [US-USER-001]
 related_adrs: [93, 104, 358]
 tier: A
 charter_version: 2
@@ -36,11 +37,12 @@ Ver quem acessa o ERP do negócio, com que função e se pode entrar, e cadastra
 - Buscar por nome, usuário, e-mail ou função; filtrar por função e por situação.
 - Detalhe em drawer com a ficha (desde, lojas, vendas/OS no nome, atividade); ativar/desativar; excluir com confirmação.
 - Cadastrar e editar no drawer, com todos os campos do cadastro antigo: dados, acesso, lojas, vendas, pessoais, banco e RH (Essentials).
+- Incluir ou desligar muitas pessoas por planilha, conferindo antes de gravar; gerar o link para a pessoa criar a própria senha.
 
 ## Non-Goals
 
 - ❌ Mostrar dado que o legado não tem (último acesso, 2 etapas).
-- ❌ Convite por e-mail e link de redefinição: não há envio para isso no sistema.
+- ❌ Mandar o convite por e-mail pelo sistema: a tela gera o link e quem administra envia.
 
 ## Regras
 

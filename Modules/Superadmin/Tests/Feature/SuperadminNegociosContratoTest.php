@@ -568,7 +568,7 @@ it('UC-SANEG-19 · o cadastro novo grava se o cliente e do Office ou do online',
             $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', [
                 'sistema' => $sistema, 'name' => 'Cliente '.$sufixo, 'currency_id' => DB::table('currencies')->value('id'),
                 'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Dono', 'username' => 'neg_'.$sufixo, 'email' => $sufixo.'@test.local',
-                'password' => str_repeat('x', 12), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
+                'password' => 'Cadastro-novo-98', 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
             ])->assertSessionHasNoErrors();
             $criado = DB::table('business')->where('name', 'Cliente '.$sufixo)->first();
             expect($criado)->not->toBeNull()->and((int) $criado->is_officeimpresso)->toBe($marca);

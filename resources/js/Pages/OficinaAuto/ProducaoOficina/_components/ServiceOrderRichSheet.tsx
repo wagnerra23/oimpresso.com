@@ -27,7 +27,7 @@ import FatosDaOs from '../../ServiceOrders/_components/detalhe/FatosDaOs';
 import PassosDaOs from '../../ServiceOrders/_components/detalhe/PassosDaOs';
 import PecasEServicos from '../../ServiceOrders/_components/detalhe/PecasEServicos';
 import Secao from '../../ServiceOrders/_components/detalhe/Secao';
-import { quando, type DetalheOs, type ModoDoDetalhe } from '../../ServiceOrders/_components/detalhe/tipos';
+import { itensFechados, quando, type DetalheOs, type ModoDoDetalhe } from '../../ServiceOrders/_components/detalhe/tipos';
 import ServiceOrderFsmActionPanel from '../../ServiceOrders/_components/ServiceOrderFsmActionPanel';
 import ServiceOrderStageGate from '../../ServiceOrders/_components/ServiceOrderStageGate';
 import ServiceOrderTimeline from '../../ServiceOrders/_components/ServiceOrderTimeline';
@@ -326,6 +326,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
                   key={data.id}
                   serviceOrderId={data.id}
                   initialItems={data.dvi_items ?? []}
+                  orcamentoFechado={itensFechados(data)}
                   onMudou={handleFsmTransition}
                 />
               </Secao>

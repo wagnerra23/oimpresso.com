@@ -22,7 +22,7 @@ function acharEntrada(itens: ItemDeMenu[] | undefined, key: string): ItemDeMenu 
   return null;
 }
 
-export type RecurringBillingAba = 'recurring-billing' | 'planos' | 'faturas' | 'configuracoes';
+export type RecurringBillingAba = 'recurring-billing' | 'planos' | 'faturas' | 'contratos' | 'configuracoes';
 
 export default function RecurringBillingSubNav({ ativa }: { ativa: RecurringBillingAba }) {
   const { shell } = usePage<{ shell?: { menu?: ItemDeMenu[] } }>().props;

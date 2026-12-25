@@ -4,13 +4,18 @@
 import type { ReactNode } from 'react';
 import { Camera, MapPin, Phone } from 'lucide-react';
 
-import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 
-export function Recusa({ erro }: { erro: string | null }) {
-  return erro ? <Alert variant="destructive" role="alert" data-contract="recusa"><AlertDescription>{erro}</AlertDescription></Alert> : null;
+/** A recusa acompanha a rolagem: em tela comprida, quem clicou lá embaixo vê o motivo sem subir. */
+export function Recusa({ erro, contrato = 'recusa' }: { erro: string | null; contrato?: string }) {
+  return erro ? (
+    <Alert variant="destructive" role="alert" data-contract={contrato} className="sticky top-2 z-30 bg-background shadow-md">
+      <AlertTitle>Não gravado</AlertTitle><AlertDescription>{erro}</AlertDescription>
+    </Alert>
+  ) : null;
 }
 
 export function CampoRotulado({ id, rotulo, children }: { id: string; rotulo: string; children: ReactNode }) {

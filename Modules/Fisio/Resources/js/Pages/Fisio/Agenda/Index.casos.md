@@ -29,6 +29,8 @@ related_us: [US-FISIO-014, US-FISIO-015]
 | UC-FAG-07 | pôr e tirar paciente da lista de espera | should | `FisioAgendaTelaTest` |
 | UC-FAG-08 | liberar o app do paciente travado por faltas | must | `FisioAgendaTelaTest` · `fisio-agenda-acoes.test.tsx` |
 | UC-FAG-09 | escolher o paciente por busca, sem contar acento, nos diálogos do Fisio | should | `fisio-usabilidade-onda3.test.tsx` |
+| UC-FAG-10 | a hora da agenda é a da clínica, em qualquer computador | must | `fisio-relogio-da-clinica.test.tsx` |
+| UC-FAG-11 | quem chegou conta em "confirmadas" | should | `FisioAgendaTelaTest` |
 
 ---
 
@@ -87,6 +89,18 @@ related_us: [US-FISIO-014, US-FISIO-015]
 - **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
 - **Status: 🧪**
 
+## UC-FAG-10 · A hora é a da clínica · `must`
+- **Aceite:** Dado uma sessão às 14h · Quando a agenda, o painel da Fisio ou o app do paciente abre num computador ou celular em outro fuso · Então a sessão aparece às 14h, no dia dela. O mesmo vale para a data e a hora das assinaturas, dos documentos e das respostas na ficha.
+- **Regressão que defende:** o navegador convertia a hora, e a sessão das 14h aparecia em outro horário (visto na clínica de demonstração em 2026-12-25).
+- **Teste:** `tests/js/fisio-relogio-da-clinica.test.tsx`
+- **Status: 🧪**
+
+## UC-FAG-11 · Quem chegou está confirmado · `should`
+- **Aceite:** Dado um paciente marcado que não confirmou antes · Quando a recepção marca "Chegou" (ou a sessão começa ou termina) · Então ele conta em "confirmadas" no resumo do dia. Quem só está marcado não conta.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-25 · volta na clínica de demonstração — UC-FAG-10 e UC-FAG-11, com teste escrito junto. UC-FAG-01..09 inalterados: rota, corpo e regra são os mesmos.
 - 2026-12-24 · usabilidade, onda 3 — paciente por busca (UC-FAG-09) e aviso com "Tentar de novo" quando a semana, o resumo ou a espera não carregam. UC-FAG-01..08 inalterados: rota, corpo e regra são os mesmos.
 - 2026-12-01 · US-FISIO-072 — só forma (padrão premium do protótipo): rótulo da vaga liberada "qui 10:00", números em mono tabular, "Tirar" discreto. Casos revalidados: nenhum UC muda de comportamento. O botão "Oferecer pelo WhatsApp" do protótipo não entra: a Agenda ainda não tem a oferta automática da vaga.

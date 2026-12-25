@@ -402,7 +402,7 @@ class SellReturnController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|void
      */
     public function destroy($id)
     {
@@ -413,6 +413,10 @@ class SellReturnController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir devolução de venda', $id); // UC-VLOJ-641
+                if ($lojaAlheia !== null) {
+                    return ['success' => 0, 'msg' => $lojaAlheia];
+                }
                 //Begin transaction
                 DB::beginTransaction();
 

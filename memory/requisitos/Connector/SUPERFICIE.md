@@ -31,8 +31,8 @@ module: Connector
 - [FollowUpController.php](../../../Modules/Connector/Http/Controllers/Api/Crm/FollowUpController.php)
 - [EntradasNaLojaController.php](../../../Modules/Connector/Http/Controllers/Api/EntradasNaLojaController.php)
 - [ExpenseController.php](../../../Modules/Connector/Http/Controllers/Api/ExpenseController.php)
-- [FieldForceController.php](../../../Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php)
 - [LicencaComputadorController.php](../../../Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php)
+- [MensalidadeController.php](../../../Modules/Connector/Http/Controllers/Api/MensalidadeController.php)
 - [OImpressoRegistroController.php](../../../Modules/Connector/Http/Controllers/Api/OImpressoRegistroController.php)
 - [ProductController.php](../../../Modules/Connector/Http/Controllers/Api/ProductController.php)
 - [ProductSellController.php](../../../Modules/Connector/Http/Controllers/Api/ProductSellController.php)
@@ -94,6 +94,7 @@ module: Connector
 
 ## Events / Listeners
 
+- [MensalidadeParaWebhookSaida.php](../../../Modules/Connector/Listeners/MensalidadeParaWebhookSaida.php)
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
 ## Console / Commands
@@ -133,6 +134,7 @@ module: Connector
 
 - [ConnectorAbas.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/ConnectorAbas.tsx)
 - [QuemUsa.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/QuemUsa.tsx)
+- [RegrasDaCredencial.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/RegrasDaCredencial.tsx)
 - [WebhooksAba.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/WebhooksAba.tsx)
 
 ## Charters (lei da tela)
@@ -163,6 +165,7 @@ module: Connector
 - [.gitkeep](../../../Modules/Connector/Providers/.gitkeep)
 - [.gitkeep](../../../Modules/Connector/Resources/assets/.gitkeep)
 - [quemUsaTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/quemUsaTexto.ts)
+- [regrasTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/regrasTexto.ts)
 - [.gitkeep](../../../Modules/Connector/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Connector/Resources/lang/ar/lang.php)
 - [lang.php](../../../Modules/Connector/Resources/lang/ce/lang.php)

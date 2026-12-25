@@ -12,7 +12,7 @@ import DeferredComErro from '@/Components/shared/DeferredComErro';
 import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { Dia, Escolha } from '../_shared/Filtros';
+import { Dia, EscolhaDoFiltro } from '../_shared/Filtros';
 import Tabela from '../_shared/Tabela';
 import { brl, qtd, semVazios } from '../_shared/texto';
 import { enviarJson } from '../_shared/transferencia';
@@ -80,7 +80,7 @@ export default function ResumoDaLoja({ filtros, lojas, resumo, tamanhos, comTama
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Inline gap={3} align="end" wrap>
           {resumo && <Dia rotulo="Dia" valor={filtros.dia} mudar={(dia) => navegar({ dia })} />}
-          {Object.keys(lojas).length > 1 && <Escolha rotulo="Loja" valor={filtros.loja} opcoes={lojas} todas="Todas" mudar={(v) => navegar({ loja: v ? Number(v) : null })} />}
+          {Object.keys(lojas).length > 1 && <EscolhaDoFiltro rotulo="Loja" valor={filtros.loja} opcoes={lojas} todas="Todas" mudar={(v) => navegar({ loja: v ? Number(v) : null })} />}
         </Inline>
         {resumo && (
           <>

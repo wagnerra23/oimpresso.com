@@ -12,6 +12,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
+import { legivel } from '../Biblioteca/_components/facetas';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -150,7 +151,7 @@ function Detalhe({ protocolo, numero, podeEditar }: { protocolo: Protocolo; nume
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-              Protocolo {numero} · {protocolo.modelo_global ? 'modelo do produto' : 'da clínica'}{protocolo.regiao ? ` · ${protocolo.regiao}` : ''}
+              Protocolo {numero} · {protocolo.modelo_global ? 'modelo do produto' : 'da clínica'}{protocolo.regiao ? ` · ${legivel(protocolo.regiao)}` : ''}
             </span>
             <h2 className="m-0 text-xl font-semibold">{protocolo.nome}</h2>
           </div>
@@ -243,7 +244,7 @@ function Conteudo({ protocolos, podeEditar }: { protocolos: Protocolo[]; podeEdi
               {p.id === aberto.id && <span aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-0.5 bg-primary" />}
               <span className="font-medium"><span className="font-mono tabular-nums text-muted-foreground">{protocolos.indexOf(p) + 1}</span> · {p.nome}</span>
               <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                {p.regiao}
+                {legivel(p.regiao ?? '')}
                 <Badge variant={p.modelo_global ? 'warning' : 'info'}>{p.modelo_global ? 'modelo do produto' : 'da clínica'}</Badge>
               </span>
             </button>

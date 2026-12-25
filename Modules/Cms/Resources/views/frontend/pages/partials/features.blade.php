@@ -18,7 +18,7 @@
                             {{$feature['title'] ?? ''}}
                         </h1>
                         <p class="block__paragraph--big mb-5">
-                            {!!$feature['description'] ?? ''!!}
+                            {!! \App\Util\HtmlSanitizer::clean($feature['description'] ?? '') !!}
                         </p>
                     </div>
                 </div>

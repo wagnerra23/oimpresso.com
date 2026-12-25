@@ -28,9 +28,10 @@ final class RegrasDaLoja
         'bloqueio_por_atraso' => 'Venda a prazo é recusada para cliente com parcela vencida há mais dias que o permitido (número de dias).',
         'comissao_desconta_devolucao' => 'Na comissão por valor recebido, a devolução a pagar só sai da base no dia em que o dinheiro volta à cliente.',
         'transito_fora_do_saldo' => 'Transferência em trânsito já baixa a loja de origem; o destino só soma ao receber.',
-        'conferir_loja_ao_gravar' => 'Venda, compra e transferência só gravam em loja que o usuário tem permissão de usar, e a tela Caixa soma só essas lojas.',
+        'conferir_loja_ao_gravar' => 'Venda, compra, transferência e pagamento só gravam em loja que o usuário tem permissão de usar, e a tela Caixa soma só essas lojas.',
         'tabela_por_loja' => 'Trocar a loja no caixa troca a tabela de preço para a daquela loja.',
         'alerta_por_tamanho' => 'O aviso de estoque baixo olha cada tamanho e cor, e não a soma do produto.',
+        'credito_vence_na_hora' => 'O crédito de troca com validade deixa de pagar assim que vence, sem esperar a rotina da madrugada.',
         'troca_pelo_valor_pago' => 'A troca e a devolução creditam o que a cliente pagou na peça que teve desconto na linha.',
         'aniversario_da_ficha_na_regua' => 'A régua de relacionamento usa o aniversário preenchido na ficha do cliente.',
         'condicional' => 'Peças que o cliente leva para provar em casa, com prazo e comprovante; o que não volta vira venda (número: dias de prazo sugeridos).',
@@ -99,7 +100,13 @@ final class RegrasDaLoja
         'inventario_rfid' => 'Na contagem de estoque, cola ou envia o que a leitora de RFID leu: cada etiqueta conta uma vez, e as desconhecidas aparecem.',
         'entradas_na_loja' => 'Quantas pessoas entraram por hora, digitado ou do contador, e quantas compraram.',
         'faccao' => 'Ordem de confecção com a grade inteira, remessa do tecido cortado para a facção, retorno com perda e a mão de obra a pagar.',
+        'autoatendimento' => 'O cliente passa as próprias peças num terminal da loja e paga no Pix ou no caixa; a atendente libera, confere por amostra e recebe.',
+        'franquia' => 'Franqueados com contrato: pedido de mercadoria pela grade, royalties e fundo de propaganda do mês, com a cobrança no Financeiro.',
+        'tendencia_por_foto' => 'A IA lê as roupas das fotos que você separou, soma o que se repete e compara com o seu estoque e as suas vendas. Conta no limite de IA.',
         'foto_da_peca' => 'Recorta, clareia e põe fundo branco na foto da peça, no próprio navegador. Você aprova, e a original fica guardada.',
+        'nota_da_condicional' => 'Prepara em rascunho a nota da peça que sai em condicional e a do que volta, e avisa do prazo de 60 dias do ICMS. Quem transmite é você, no Fiscal.',
+        'transferencia_com_nota' => 'Transferência entre lojas de CNPJ diferente prepara a nota em rascunho, pelo custo, e quem recebe confere com ela. Quem transmite é você, no Fiscal.',
+        'acerto_entre_lojas' => 'Mostra quanto uma loja deve à outra quando o vale, a troca ou a parcela de uma foi feita na outra, e fecha o período.',
     ];
 
     public function ligada(int $businessId, string $regra): bool

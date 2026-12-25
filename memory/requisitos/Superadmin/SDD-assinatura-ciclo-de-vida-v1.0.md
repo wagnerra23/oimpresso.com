@@ -129,6 +129,8 @@ Se o `create` falha, o Business fica criado e o erro só vai para o log (`:99-10
 
 `ModuleUtil::isSubscribed` e `hasThePermissionInSubscription` perguntam a `Subscription::active_subscription`. Esse método exige `status = approved` **e** `start_date <= hoje <= end_date` (`Subscription.php:111-125`). A assinatura do F1 é `waiting`, com datas nulas, então **não conta**. Lido do código, não medido em runtime: durante o trial, `isSubscribed` devolve false e nenhum módulo por pacote é liberado.
 
+> **2026-12-25 (US-RB-075):** os dois métodos passaram a perguntar a `Modules/Superadmin/Services/LicencaDaEmpresa.php` (`vigente`). Licença nova em teste conta até o último dia do teste, com o período do teste só em memória; a de antes segue o parágrafo acima, a não ser com `SUPERADMIN_TESTE_COM_MODULOS`.
+
 - Superadmin logado passa sempre (`ModuleUtil.php:171-173`).
 - Os chamadores de `isSubscribed` bloqueiam ações do núcleo: `BusinessLocationController:143`, `ContactController:1761` e outros (`git grep -n "isSubscribed("`).
 

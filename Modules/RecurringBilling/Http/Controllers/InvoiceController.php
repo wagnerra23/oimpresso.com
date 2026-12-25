@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\RecurringBilling\Http\Controllers;
 
+use Modules\RecurringBilling\Http\Controllers\Concerns\LeTexto;
 use Modules\RecurringBilling\Http\Controllers\Concerns\ExigePermissaoRb;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +17,7 @@ use Modules\RecurringBilling\Repositories\InvoiceRepository;
 use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
 use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Spatie\Activitylog\Facades\Activity;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Controller thin de operações sobre rb_invoices (foundation US-RB-043).
@@ -28,6 +30,7 @@ use Spatie\Activitylog\Facades\Activity;
  */
 class InvoiceController extends Controller
 {
+    use LeTexto;
     use ExigePermissaoRb;
 
     public function __construct(
@@ -54,14 +57,19 @@ class InvoiceController extends Controller
         $businessId = (int) session('user.business_id');
 
         $filters = [
-            'status'  => $request->string('status', 'all')->toString(),
-            'gateway' => $request->string('gateway', 'all')->toString(),
-            'periodo' => $request->string('periodo', 'all')->toString(),
-            'busca'   => $request->string('q', '')->toString(),
+            'status'  => self::texto($request, 'status', 'all'),
+            'gateway' => self::texto($request, 'gateway', 'all'),
+            'periodo' => self::texto($request, 'periodo', 'all'),
+            'busca'   => self::texto($request, 'q', ''),
         ];
 
         return Inertia::render('RecurringBilling/Faturas/Index', [
             'filters' => $filters,
+            // UC-RBFAT-35 — mudar o vencimento de uma fatura em aberto, função por empresa.
+            'podeAdiar' => (bool) auth()->user()?->can('recurringbilling.invoices.charge') && app(\Modules\RecurringBilling\Services\FuncoesDaMensalidade::class)->ligada($businessId, 'adiar_fatura'),
+            // US-RB-079 — dar como perda e devolver: quem pode cancelar fatura, na empresa que ligou a função.
+            'encerrar' => collect(['perda', 'devolucao'])->filter(fn (string $f) => (bool) auth()->user()?->can('recurringbilling.invoices.cancel')
+                && app(\Modules\RecurringBilling\Services\FuncoesDaMensalidade::class)->ligada($businessId, $f))->values()->all(),
 
             'kpis' => Inertia::defer(function () use ($businessId) {
                 return $this->invoices->kpisForIndex($businessId);
@@ -87,7 +95,7 @@ class InvoiceController extends Controller
                             'id'                 => $inv->id,
                             'numero_documento'   => $inv->numero_documento,
                             'cliente_nome'       => $inv->contact?->name ?? '—',
-                            'cliente_cnpj'       => $inv->contact?->tax_number,
+                            'cliente_cnpj'       => DocumentoDoCliente::de($inv->contact),
                             'subscription_id'    => $inv->subscription_id,
                             'plano_nome'         => $inv->subscription?->plan?->name,
                             'valor'              => (float) $inv->valor,
@@ -168,7 +176,7 @@ class InvoiceController extends Controller
         }
 
         $businessId = (int) $request->session()->get('business.id');
-        $motivo = trim((string) $request->input('motivo', 'ACERTOS'));
+        $motivo = trim(self::texto($request, 'motivo', 'ACERTOS'));
 
         $result = $this->cobrancas->cancelInvoice($businessId, $invoiceId, $motivo);
 

@@ -107,10 +107,17 @@ class FinanceiroRecorrenciasController extends Controller
             if (! Gate::forUser($user)->allows('cancel', $sub)) {
                 return $this->semPermissao('Seu usuário não pode cancelar contratos.');
             }
-            app(\Modules\RecurringBilling\Services\AssinaturaService::class)->cancelar($bizId, $id, 'interrompido pelo app');
+            $d = $request->validate(['multa' => ['nullable', 'in:cobrar,dispensar'], 'faturas_a_vencer' => ['nullable', 'in:cancelar,manter']]);
+            try {
+                $r = app(\Modules\RecurringBilling\Services\ContratoDaMensalidade::class)->encerrarAgora($sub, 'interrompido pelo app', $d['multa'] ?? null,
+                    ($d['faturas_a_vencer'] ?? null) === 'cancelar', app(\Modules\RecurringBilling\Services\AssinaturaCobrancaService::class), (int) $user->id, ' pelo aplicativo');
+            } catch (\DomainException $e) {
+                return response()->json(['erro' => 'recusado', 'mensagem' => $e->getMessage()], 422);
+            }
+            $aviso = trim($r['texto']);
         }
 
-        return response()->json($this->contratos($bizId, $id)[0]);
+        return response()->json($this->contratos($bizId, $id)[0] + (($aviso ?? '') === '' ? [] : ['aviso' => $aviso]));
     }
 
     private function temContratos(): bool
@@ -143,7 +150,7 @@ class FinanceiroRecorrenciasController extends Controller
             ->when($id !== null, fn ($q) => $q->where('s.id', $id))
             ->get([
                 's.id', 's.status', 's.start_date', 's.next_due_date', 's.canceled_at', 's.paused_at', 's.contact_id',
-                'p.name as plano', 'p.valor', 'p.ciclo', 'p.ciclo_dias', 'c.name as parte', 'g.n as gerados',
+                's.metadata', ...(Schema::hasColumn('rb_subscriptions', 'preco_proprio') ? ['s.preco_proprio'] : []), 'p.name as plano', 'p.valor', 'p.ciclo', 'p.ciclo_dias', 'c.name as parte', 'g.n as gerados',
             ])
             ->map(function ($s) {
                 // Só `active` gera fatura (InvoiceGeneratorService). Cancelada ou pausada = parada.
@@ -160,7 +167,7 @@ class FinanceiroRecorrenciasController extends Controller
                     'parte' => $s->parte !== null && $s->parte !== '' ? (string) $s->parte : null,
                     'parte_id' => $s->contact_id !== null ? (int) $s->contact_id : null,
                     'plano_nome' => null,
-                    'valor' => round((float) $s->valor, 2),
+                    'valor' => $this->valorDoContrato($s),
                     'frequencia' => self::CICLO_RB[(string) $s->ciclo] ?? $this->frequenciaPorMeses(((int) $s->ciclo_dias) / 30),
                     'dia_geracao' => $dia,
                     'dia_vencimento' => $dia,
@@ -270,6 +277,14 @@ class FinanceiroRecorrenciasController extends Controller
         }
 
         return $melhor;
+    }
+
+    /** Contrato novo guarda o próprio preço, e é por ele que a fatura sai; o de antes segue o do plano. */
+    private function valorDoContrato(object $s): float
+    {
+        $proprio = (json_decode((string) ($s->metadata ?? ''), true) ?: [])['valor'] ?? null;
+
+        return round((float) (($s->preco_proprio ?? null) && is_numeric($proprio) && (float) $proprio > 0 ? $proprio : $s->valor), 2);
     }
 
     private function semPermissao(string $mensagem = 'Seu usuário não tem acesso ao financeiro.'): JsonResponse

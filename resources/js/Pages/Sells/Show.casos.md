@@ -10,6 +10,8 @@ last_run: "2026-12-25"
 
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a venda recebida pelo Financeiro mostra o valor pago e, sem pagamento lançado, diz "Recebida pelo Financeiro" e quanto falta (UC-SH-21, em `Index.casos.md`).
      UC-VSHOW-31 reexecutado e passa. Nenhum UC desta tela muda de texto. -->
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela passou a listar os valores à parte da venda (UC-VSHOW-32). Os outros UCs não mudam de texto. -->
+
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela juntou o crediário da loja com o prazo de cancelar da SEFAZ. Os cinco testes de contrato da tela
      (SellsShow*ContratoTest, UC-VSHOW-01 a 08, 17, 22 a 26 e 28) foram reexecutados e passam. Nenhum UC muda de texto. -->
 
@@ -450,6 +452,18 @@ Na venda finalizada, para quem vê custo, o detalhe traz a margem pelo custo mé
 
 - **Âncora:** Constituição UI v2 / PRE-MERGE-UI (confirmação e aviso pelos componentes do DS) · PT-01 §Estados (erro com saída). O servidor do `DELETE` não muda.
 - **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` — `UC-VSHOW-27 …` (2 casos).
+
+Status: 🧪
+
+## UC-VSHOW-32 · A venda mostra tudo o que soma no total · `should`
+
+**Dado** uma venda com valores que não são produto (mão de obra e serviço de terceiro da OS, franquia, taxa)
+**Quando** abre a tela da venda
+**Então** cada valor aparece junto dos itens, com o nome gravado na venda, e a soma fecha com o total
+**E** venda sem esses valores fica igual, e a origem "OS" abre a própria ordem de serviço.
+
+- **Âncora:** segunda volta da oficina na empresa de demonstração (25/12/2026): a venda de uma OS listava só as peças do estoque, bem menos que o total.
+- **Teste:** `tests/js/sells-venda-da-oficina.test.tsx` · `tests/Unit/Services/ValoresAParteDaVendaTest.php` — `UC-VSHOW-32 …`.
 
 Status: 🧪
 

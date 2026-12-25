@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Services\ContratosDeManutencao;
 use Modules\ComunicacaoVisual\Services\CustoDeCampo;
 use Modules\ComunicacaoVisual\Services\GarantiaPorParte;
+use Modules\ComunicacaoVisual\Services\LiberacaoDaOs;
+use Modules\ComunicacaoVisual\Services\Manutencao;
+use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
+use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 
 /**
@@ -63,7 +69,6 @@ it('UC-CVMAN-03 [V0] fora da garantia vira orçamento, ao preço do contrato qua
     $cli = $this->cliente();
     $k = $this->api('POST', 'chamados', ['contato_id' => $cli, 'descricao' => 'Placa solta'])->assertCreated()->assertJsonPath('em_garantia', false)->json('id');
     $this->api('POST', "chamados/{$k}/orcamento")->assertStatus(422); // sem valor
-    $this->api('POST', "chamados/{$k}/agendar", ['inicio' => '2026-10-21 09:00', 'fim' => '2026-10-21 10:00', 'equipe' => [$this->user->id]])->assertStatus(422); // sem OS
     $orc = $this->api('POST', "chamados/{$k}/orcamento", ['valor' => 250])->assertOk()->json('orcamento_id');
     expect((float) DB::table('comvis_orcamentos')->where('id', $orc)->value('total'))->toBe(250.0)->and((int) DB::table('comvis_orcamentos')->where('id', $orc)->value('contato_id'))->toBe($cli)
         ->and($this->api('POST', "chamados/{$k}/orcamento", ['valor' => 999])->json('orcamento_id'))->toBe($orc); // uma vez só
@@ -179,6 +184,94 @@ it('UC-CVMAN-14 [V0] mensalidade entra uma vez por mês, com o reajuste valendo 
     $this->api('PUT', "contratos/{$c}", ['contato_id' => DB::table('comvis_contratos')->where('id', $c)->value('contato_id'), 'nome' => 'C', 'inicio' => '2026-10-01', 'precos' => [['servico' => 'Mensalidade', 'valor' => 0, 'mensal' => true]]])->assertStatus(422);
 });
 
+it('UC-CVMAN-15 cliente sem OS também tem ida marcada: entra na agenda e no dia, e fechar espera o que foi feito', function () {
+    $cli = $this->cliente();
+    ($this->contrato)($cli, ['a_cada_meses' => 1, 'inicio' => '2026-10-22']);
+    app(ContratosDeManutencao::class)->gerarVisitas($this->biz->id);
+    $k = (int) DB::table('comvis_chamados')->where('contato_id', $cli)->value('id');
+    $ana = $this->usuarioComPermissoes(['comvis.campo'], $this->biz);
+    $marcar = fn (array $equipe, string $dia = '2026-10-21') => $this->api('POST', "chamados/{$k}/agendar", ['inicio' => "{$dia} 09:00", 'fim' => "{$dia} 10:00", 'equipe' => $equipe]);
+    $marcar([$ana->id, $this->user->id])->assertStatus(422);
+    $v = $marcar([$ana->id])->assertOk()->assertJsonPath('instalacao_id', null)->json('visita_id');
+    $marcar([$ana->id])->assertStatus(422); // já marcada
+    expect((array) DB::table('comvis_visitas')->where('id', $v)->first(['business_id', 'tipo', 'tecnico_id', 'contato_id', 'endereco', 'status']))
+        ->toEqual(['business_id' => $this->biz->id, 'tipo' => 'manutencao', 'tecnico_id' => $ana->id, 'contato_id' => $cli, 'endereco' => 'Rua T, 1, Cidade A', 'status' => 'agendada'])
+        ->and(DB::table('comvis_os')->where('business_id', $this->biz->id)->count())->toBe(0); // nenhuma OS inventada
+    // O dia da pessoa e a agenda mostram; a função de visita técnica nem está ligada.
+    $dia = $this->como($ana, 'GET', 'dia?dia=2026-10-21')->assertOk()->viewData('page')['props']['itens'];
+    expect([$dia[0]['titulo'], $dia[0]['href']])->toBe(['Manutenção: Visita do contrato Contrato T, 10/2026', "/comunicacao-visual/visitas/{$v}"]);
+    $tela = $this->como($ana, 'GET', "visitas/{$v}")->assertOk()->viewData('page')['props'];
+    expect([$tela['visita']['tipo_nome'], $tela['chamado']['descricao'], $tela['perguntas']])->toBe(['Manutenção', 'Visita do contrato Contrato T, 10/2026', []]);
+    // Ocupa a pessoa como qualquer ida.
+    $os = $this->novaOs('instalacao', $cli);
+    $this->api('POST', "os/{$os}/instalacao", ['inicio' => '2026-10-21 09:30', 'fim' => '2026-10-21 11:00', 'equipe' => [$ana->id]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_starts_with($m, 'Horário ocupado'));
+    $this->api('POST', "chamados/{$k}/fechar", ['solucao' => 'Feito'])->assertStatus(422);
+    $this->como($ana, 'POST', "api/visitas/{$v}/medidas", ['descricao' => 'x', 'largura_m' => 1, 'altura_m' => 1])->assertStatus(422); // manutenção não mede
+    $this->como($ana, 'POST', "api/visitas/{$v}/concluir")->assertStatus(422);
+    $this->como($ana, 'POST', "api/visitas/{$v}/concluir", ['relatorio' => 'Limpou e trocou a fonte'])->assertOk();
+    $linha = app(Manutencao::class)->listar($this->biz->id)[0];
+    expect([$linha['volta'], $linha['relatorio']])->toBe(['feita', 'Limpou e trocou a fonte']);
+    $this->ligar('visitas');
+    expect($this->como($this->user, 'GET', 'visitas')->assertOk()->viewData('page')['props']['tipos'])->not->toHaveKey('manutencao'); // não é opção ao marcar visita técnica
+    $this->api('POST', "chamados/{$k}/fechar", ['solucao' => 'Limpou e trocou a fonte'])->assertOk();
+});
+
+it('UC-CVMAN-16 ida cancelada libera marcar outra, e cancelar o chamado solta a pessoa', function () {
+    $k = $this->api('POST', 'chamados', ['contato_id' => $this->cliente(), 'descricao' => 'Placa solta'])->json('id');
+    $marcar = fn () => $this->api('POST', "chamados/{$k}/agendar", ['inicio' => '2026-10-21 09:00', 'fim' => '2026-10-21 10:00', 'equipe' => [$this->user->id]]);
+    $v = $marcar()->assertOk()->json('visita_id');
+    $this->api('POST', "visitas/{$v}/cancelar", ['motivo' => 'Chuva'])->assertOk();
+    $outra = $marcar()->assertOk()->json('visita_id');
+    expect($outra)->not->toBe($v);
+    $this->api('POST', "chamados/{$k}/fechar", ['solucao' => 'Cliente resolveu', 'cancelar' => true])->assertOk();
+    expect(DB::table('comvis_visitas')->where('id', $outra)->value('status'))->toBe('cancelada');
+    DB::table('comvis_visitas')->where('id', $outra)->update(['business_id' => $this->outra->id]);
+    $this->api('POST', "visitas/{$outra}/remarcar", ['inicio' => '2026-10-22 09:00', 'fim' => '2026-10-22 10:00', 'motivo' => 'x'])->assertNotFound();
+});
+
+it('UC-CVMAN-17 contrato cadastrado depois do dia da visita não nasce atrasado; o que já existia atrasa de verdade', function () {
+    $prazo = fn (int $c) => DB::table('comvis_chamados')->where('contrato_id', $c)->value('prazo_em');
+    $gerar = fn () => app(ContratosDeManutencao::class)->gerarVisitas($this->biz->id);
+    $novo = ($this->contrato)($this->cliente(), ['a_cada_meses' => 1, 'inicio' => '2026-10-01']); // hoje é 20/10
+    $gerar();
+    expect($prazo($novo))->toBe('2026-10-27 23:59:59')->and(collect(app(ContratosDeManutencao::class)->listar($this->biz->id))->firstWhere('id', $novo)['estourados'])->toBe(0);
+    // Perto da próxima visita, o prazo para na véspera dela.
+    $perto = ($this->contrato)($this->cliente(), ['a_cada_meses' => 1, 'inicio' => '2026-09-24']);
+    $gerar();
+    expect($prazo($perto))->toBe('2026-10-23 23:59:59');
+    $antigo = ($this->contrato)($this->cliente(), ['a_cada_meses' => 1, 'inicio' => '2026-11-10']);
+    Carbon::setTestNow('2026-11-15 08:00:00'); // ninguém abriu a tela na semana: a visita está atrasada mesmo
+    $gerar();
+    expect($prazo($antigo))->toBe('2026-11-10 23:59:59');
+});
+
+it('UC-CVMAN-18 [V0] a tela mostra o valor por mês do contrato, os serviços dele para escolher e o cliente de cada OS', function () {
+    $cli = $this->cliente(null, 'Cliente Rede');
+    $os = $this->novaOs('concluida', $cli);
+    ($this->contrato)($cli, ['precos' => [['servico' => 'Mensalidade', 'valor' => 1000, 'mensal' => true, 'vale_ate' => '2026-09-30'], ['servico' => 'Mensalidade', 'valor' => 1200.5, 'mensal' => true, 'vale_de' => '2026-10-01'], ['servico' => 'Frota', 'valor' => 99.9, 'mensal' => true],
+        ['servico' => 'Troca de fonte', 'valor' => 150.5], ['servico' => 'Limpeza', 'valor' => 90, 'vale_ate' => '2026-01-01']]]);
+    $p = $this->como($this->user, 'GET', 'manutencao')->assertOk()->viewData('page')['props'];
+    // Conta à mão: 1200,50 + 99,90 = 1300,40; os 1000,00 terminaram em setembro.
+    expect($p['contratos'][0]['por_mes'])->toBe('1300.40')->and((array) $p['servicos'])->toBe([$cli => ['Troca de fonte']])
+        ->and($p['ordens'][0])->toMatchArray(['id' => $os, 'contato_id' => $cli])->and($p['ordens'][0]['nome'])->toContain('Cliente Rede');
+    $semValor = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz);
+    $q = $this->como($semValor, 'GET', 'manutencao')->assertOk()->viewData('page')['props'];
+    expect([$q['contratos'], (array) $q['servicos']])->toBe([[], [$cli => ['Troca de fonte']]])->and(json_encode($q))->not->toContain('150.5');
+});
+
+it('UC-CVMAN-19 [V0] o chamado que virou OS diz que ela foi entregue, e o cliente não lê metro quadrado no serviço', function () {
+    $k = $this->api('POST', 'chamados', ['contato_id' => $this->cliente(), 'descricao' => 'Metade apagada', 'servico' => 'Troca de fonte'])->json('id');
+    $orc = $this->api('POST', "chamados/{$k}/orcamento", ['valor' => 150.5])->assertOk()->json('orcamento_id');
+    $doc = \Modules\ComunicacaoVisual\Services\OrcamentoParaCliente::montar($this->biz->id, $orc);
+    expect([$doc['itens'][0]['por_peca'] ?? false, $doc['total']])->toBe([true, 150.5]);
+    $lista = fn () => app(Manutencao::class)->listar($this->biz->id)[0]['os_do_servico'];
+    expect($lista())->toBeNull();
+    $os = $this->por('comvis_os', ['numero' => 'T-SERV', 'orcamento_id' => $orc, 'status_etapa' => 'producao', 'valor_total' => 150.5]);
+    expect($lista())->toBe(['id' => $os, 'numero' => 'T-SERV', 'entregue' => false, 'cancelada' => false]);
+    DB::table('comvis_os')->where('id', $os)->update(['status_etapa' => 'concluida']);
+    expect($lista()['entregue'])->toBeTrue();
+});
+
 it('UC-CVMAN-08 [V0] o preço do contrato vale pela data em que o serviço foi feito', function () {
     $c = ($this->contrato)($cli = $this->cliente(), ['precos' => [['servico' => 'Limpeza', 'valor' => 90, 'vale_ate' => '2026-10-31'], ['servico' => 'limpeza', 'valor' => 110, 'vale_de' => '2026-11-01']]]);
     $s = app(ContratosDeManutencao::class);
@@ -261,4 +354,35 @@ it('UC-CVRUA-24 lista no lugar da data ou da busca vira aviso em toda tela, não
     $this->api('GET', 'equipe-de-rua/materiais?q[]=x')->assertStatus(422);
     $this->como($this->user, 'GET', 'dia?dia[]=x')->assertStatus(422);
     $this->api('POST', 'tipos-instalacao', ['nome' => 'Fachada T', 'itens' => ['Escada', ['x' => 'y']]])->assertStatus(422);
+});
+
+it('UC-CVFIC-03 a OS que nasce de um chamado não para esperando arte, nem sinal quando há prazo; a comum continua parando', function () {
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    app(RecursosDaGrafica::class)->ajustar($this->biz->id, 'liberar_producao', ['sinal_pct' => 50]);
+    $osDe = function (int $orc) {
+        $os = app(OrcamentoViraOs::class)->aprovar($this->biz->id, $orc, $this->user->id)[0];
+
+        return [app(LiberacaoDaOs::class)->daOs($this->biz->id, (int) $os->id)['falta'], $os->parada_desde === null, $this->api('POST', "os/{$os->id}/etapa", ['etapa' => 'producao'])->status()];
+    };
+    $doChamado = fn (int $cli, string $o) => (int) $this->api('POST', 'chamados/'.$this->api('POST', 'chamados', ['contato_id' => $cli, 'descricao' => $o])->json('id').'/orcamento', ['valor' => 250])->json('orcamento_id');
+    ($this->contrato)($comPrazo = $this->cliente());
+    expect($osDe($doChamado($comPrazo, 'Fonte queimada')))->toBe([[], true, 200])
+        ->and($osDe($doChamado($this->cliente(), 'Placa solta')))->toBe([['sinal'], false, 422]);
+    $comum = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular(['data_emissao' => '2026-10-20', 'contato_id' => $comPrazo, 'itens' => [['descricao' => 'Faixa', 'largura_m' => 3, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 50]]], $this->biz->id), 'enviado');
+    expect($osDe((int) $comum->id))->toBe([['arte', 'sinal'], false, 422]);
+});
+
+it('UC-CVFIC-11 a garantia por parte só entra no que o pedido tem', function () {
+    foreach ([['Fonte (12 V)', 12], ['LED', 24], ['Lona', 6], ['Mão de obra', 3], ['Instalação', 3]] as [$parte, $meses]) {
+        ($this->garantia)($parte, $meses);
+    }
+    $partes = function (string $peca, float $instala) {
+        $os = $this->novaOs('concluida', null, ['data_conclusao' => '2026-10-20']);
+        DB::table('comvis_orcamentos')->where('id', DB::table('comvis_os')->where('id', $os)->value('orcamento_id'))->update(['custo_instalacao' => $instala]);
+        $this->por('comvis_os_itens', ['os_id' => $os, 'descricao' => $peca, 'quantidade' => 1, 'ordem' => 1]);
+
+        return array_column($this->api('GET', "os/{$os}/garantias")->assertOk()->json('data'), 'parte');
+    };
+    expect($partes('Faixa promoção', 0))->toBe(['Lona', 'Mão de obra'])
+        ->and($partes('Luminoso da fachada', 300))->toBe(['Fonte (12 V)', 'LED', 'Mão de obra', 'Instalação']);
 });

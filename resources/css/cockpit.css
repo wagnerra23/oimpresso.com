@@ -25,7 +25,7 @@
   display: grid;
   grid-template-columns: 260px 1fr 320px;
   height: 100vh;
-  width: 100vw;
+  width: 100%; /* não 100vw: 100vw conta a barra de rolagem vertical e criava uma lateral de 15 px */
   overflow: hidden;
   font-family: var(--font-sans);
   font-size: 13.5px;
@@ -2564,9 +2564,9 @@
     z-index: 90;
     transform: translateX(-100%);
     transition: transform .24s cubic-bezier(.2, .8, .2, 1);
-    box-shadow: 4px 0 28px oklch(0 0 0 / .34);
+    box-shadow: none; /* fechado, a sombra vazava para dentro da tela */
   }
-  .cockpit[data-mobile-menu="open"] .sb { transform: translateX(0); }
+  .cockpit[data-mobile-menu="open"] .sb { transform: translateX(0); box-shadow: 4px 0 28px oklch(0 0 0 / .34); }
 
   /* alça de recolher/expandir é afordância de desktop — fora no mobile.
      Sem !important (ratchet declaration-no-important): empata em especificidade

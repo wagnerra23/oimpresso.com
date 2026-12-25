@@ -28,7 +28,7 @@ class AuditEntryService
     /**
      * Filtros aceitos (subset whitelist — colunas indexadas).
      */
-    private const ALLOWED_FILTERS = ['causer_kind', 'subject_type', 'event'];
+    private const ALLOWED_FILTERS = ['causer_kind', 'subject_type', 'subject_id', 'event', 'causer_id', 'period_start', 'period_end'];
 
     /**
      * Lista paginada multi-tenant scoped.
@@ -42,13 +42,7 @@ class AuditEntryService
         // D9.a OTel: span de listing (hot-path AuditoriaController paginação).
         // Zero-cost quando otel.enabled=false. Attributes apenas counts e flags (sem PII).
         return OtelHelper::spanBiz('auditoria.entry.list', function () use ($businessId, $filters, $perPage) {
-            $query = $this->baseQuery($businessId);
-
-            foreach (self::ALLOWED_FILTERS as $key) {
-                if (! empty($filters[$key])) {
-                    $query->where($key, $filters[$key]);
-                }
-            }
+            $query = $this->filtrada($businessId, $filters);
 
             $pagina = $query
                 ->orderByDesc('id')
@@ -61,6 +55,67 @@ class AuditEntryService
             'module'        => 'Auditoria',
             'filters_count' => count(array_intersect_key($filters, array_flip(self::ALLOWED_FILTERS))),
         ]);
+    }
+
+    /**
+     * Linhas da trilha para planilha, da mais nova para a mais antiga, com o mesmo filtro da tela.
+     *
+     * @param  array<string,mixed>  $filters
+     * @return iterable<int, array<int, string>>
+     */
+    public function linhas(int $businessId, array $filters, int $limite): iterable
+    {
+        foreach ($this->filtrada($businessId, $filters)->lazyByIdDesc(500, 'id')->take($limite)->chunk(500) as $bloco) {
+            $pagina = new \Illuminate\Pagination\LengthAwarePaginator($bloco->values()->all(), $limite, 500);
+            $this->anexarRotuloDoAutor($businessId, $pagina);
+            foreach ($pagina->items() as $a) {
+                yield [(string) $a->created_at, (string) $a->getAttribute('causer_label'), (string) $a->event, (string) $a->description,
+                    class_basename((string) $a->subject_type), (string) $a->subject_id];
+            }
+        }
+    }
+
+    /** Quem aparece na trilha da empresa, para o filtro "Por". @return array<int, array{id: int, nome: string}> */
+    public function autores(int $businessId): array
+    {
+        return User::withTrashed()->where('business_id', $businessId)->where('user_type', 'user')->orderBy('first_name')
+            ->get(['id', 'first_name', 'last_name', 'username'])
+            ->map(fn (User $u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name) ?: (string) $u->username])->all();
+    }
+
+    /**
+     * @param  array<string,mixed>  $filters
+     * @return Builder<Activity>
+     */
+    private function filtrada(int $businessId, array $filters): Builder
+    {
+        $query = $this->baseQuery($businessId);
+        foreach (self::ALLOWED_FILTERS as $key) {
+            $valor = $filters[$key] ?? null;
+            if (! is_scalar($valor) || trim((string) $valor) === '') {
+                continue;
+            }
+            match ($key) {
+                // A tela diz "IA"; o banco grava `agent`.
+                'causer_kind' => $query->where('causer_kind', $valor === 'ia' ? 'agent' : $valor),
+                'causer_id' => $query->where('causer_type', User::class)->where('causer_id', (int) $valor),
+                'subject_id' => $query->where('subject_id', (int) $valor),
+                'period_start' => $this->dia($valor) && $query->where('created_at', '>=', $this->dia($valor).' 00:00:00'),
+                'period_end' => $this->dia($valor) && $query->where('created_at', '<=', $this->dia($valor).' 23:59:59'),
+                // "Transaction" acha App\Transaction; o nome completo segue pela coluna indexada.
+                'subject_type' => str_contains((string) $valor, '\\')
+                    ? $query->where('subject_type', $valor)
+                    : $query->where('subject_type', 'like', '%\\\\'.addcslashes((string) $valor, '%_\\')),
+                default => $query->where($key, $valor),
+            };
+        }
+
+        return $query;
+    }
+
+    private function dia(mixed $valor): ?string
+    {
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $valor) === 1 ? (string) $valor : null;
     }
 
     /**

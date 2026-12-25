@@ -478,6 +478,18 @@ final class PagamentoDaVendaPeloFinanceiro
         return $g === null ? null : ['grupo' => (string) $g->grupo, 'parcela' => $g->parcela === null ? null : (string) $g->parcela];
     }
 
+    /** A frase que a tela mostra quando a conta se recebe no acordo ou no agrupamento, e não nela; nula se não está em nenhum. */
+    public function ondeReceber(int $businessId, int $transactionId): ?string
+    {
+        $g = $this->agrupamento($businessId, $transactionId);
+        if ($g === null) {
+            return null;
+        }
+
+        return "Esta conta está no agrupamento {$g['grupo']}: "
+            .($g['parcela'] === null ? 'desfaça o agrupamento no Financeiro antes de mexer nela.' : "dê a baixa na parcela {$g['parcela']}, no Financeiro.");
+    }
+
     /** null = sem título de venda (Financeiro desligado ou venda sem título): quem decide é o núcleo. */
     private function situacaoNoFinanceiro(int $businessId, int $transactionId, int $total): ?string
     {
@@ -709,7 +721,10 @@ final class PagamentoDaVendaPeloFinanceiro
         if (! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
             return [];
         }
-        $baixas = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereNull('transaction_payment_id')
+        $baixas = DB::table('fin_titulo_baixas')->where('business_id', $businessId)
+            // Parcela de acordo recebida no balcão tem pagamento, mas sem venda: também é entrada fora dela (UC-VLOJ-631).
+            ->where(fn ($q) => $q->whereNull('transaction_payment_id')->orWhereExists(fn ($p) => $p->selectRaw('1')->from('transaction_payments as tp')
+                ->whereColumn('tp.id', 'fin_titulo_baixas.transaction_payment_id')->where('tp.business_id', $businessId)->whereNull('tp.transaction_id')))
             ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_ENTRADA))
             ->when($inicio !== null && $fim !== null, fn ($q) => $q->whereBetween('data_baixa', [$inicio, $fim]))
             ->groupBy('titulo_id', 'cobranca_id')->selectRaw('titulo_id, cobranca_id, SUM(valor_baixa) AS soma')->get();

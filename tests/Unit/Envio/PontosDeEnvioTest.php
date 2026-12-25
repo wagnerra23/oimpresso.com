@@ -92,6 +92,7 @@ const PONTOS_DE_ENVIO = [
     'Modules/Jana/Console/Commands/JanaWeeklyDigestCommand.php' => 'dono',
     'Modules/Jana/Listeners/NotificarDesvioListener.php' => 'equipe',
     'Modules/Jana/Services/IaFora/AvisoDaIaFora.php' => 'equipe',
+    'Modules/Juridico/Services/Escritorio/PrazosDoEscritorio.php' => 'equipe (só o sino do advogado)',
     'Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php' => 'equipe',
     'app/Services/Loja/AvisosDaLoja.php' => 'equipe (sino interno, chave da loja)',
     'Modules/Woocommerce/Console/WooCommerceSyncOrder.php' => 'dono',
