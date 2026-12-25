@@ -580,6 +580,17 @@ it('UC-ASSOCV-33 · perfil abre só a parte dele, e quem não tem perfil continu
     $this->get('/associacoes/gestao/associados')->assertForbidden();
     $this->get('/captacao/projetos')->assertForbidden();
     expect(collect(($this->tela)('/associacoes/gestao')['abas'])->pluck('rotulo')->all())->toBe(['Números', 'Contas']);
+    // As telas abertas a partir da ficha seguem a mesma regra.
+    foreach (["associadas/{$x->id}/dossi%65", "associadas/{$x->id}/d%6Fssie", "associados/{$x->id}", 'gest%61o/associados', "associadas/{$x->id}/profission%61is"] as $u) {
+        $this->get('/associacoes/'.$u)->assertForbidden();
+    }
+    $sec = $this->usuarioComPermissoes([], $this->t98);
+    $sec->assignRole(Spatie\Permission\Models\Role::query()->where('business_id', $this->b)->where('name', 'Associação Secretaria#'.$this->b)->firstOrFail());
+    ($this->entrar)($sec->fresh());
+    foreach (["associadas/{$x->id}/mens%61lidade", "associadas/{$x->id}/mensalidade", "associadas/{$x->id}/dossi%65"] as $u) {
+        $this->get('/associacoes/'.$u)->assertForbidden();
+    }
+    $this->post("/associacoes/gestao/associados/{$x->id}/acord%6F", [])->assertForbidden();
 });
 
 it('UC-ASSOCV-34 · histórico guarda quem mudou, com antes e depois, e não aceita edição', function () {

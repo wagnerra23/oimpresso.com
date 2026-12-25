@@ -607,6 +607,27 @@ it('UC-JURG-31 · rascunho por IA: com fonte, sem o nome da pessoa no pedido, av
     ($this->ok)($g."peca-protocolar/{$p}", ['protocolo' => 'X1']);
 });
 
+it('UC-JURG-31 · nada que identifique gente vai para a IA, e cada nome volta para o lugar certo', function () {
+    ($this->ligar)('ia_peca');
+    config(['juridico.ocr.provider' => 'anthropic']);
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->andReturnUsing(fn ($b, $o, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    $c = ($this->caso)([], 'José Antônio Fixture');
+    foreach (['Loja Primeira Fixture', 'Banco Segundo Fixture'] as $nome) {
+        DB::table('jr_partes')->insert(['business_id' => $this->b, 'caso_id' => $c->id, 'lado' => 'contraria', 'nome' => $nome, 'nome_chave' => mb_strtolower($nome), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $g = "casos/{$c->id}/gestao/";
+    ($this->ok)($g.'peca', ['titulo' => 'Petição', 'texto' => 'Texto inicial da peça.']);
+    $p = (int) DB::table('jr_pecas')->where('caso_id', $c->id)->value('id');
+    RascunhoDaPecaAgent::fake([['texto' => '[cliente] pagou [parte contrária 2], e não [parte contrária], como viu [pessoa] [F1].', 'fontes' => ['F1']]]);
+    ($this->ok)($g."peca-ia/{$p}", ['pedido' => 'Pedir a revisão', 'colado' => 'JOSÉ ANTÔNIO FIXTURE e Jose Antonio Fixture pagaram o Banco Segundo Fixture. A esposa Zuleide Brum viu. RG 4.555.666, fone 48 9 9111 2233, mora na Rua das Acácias, 120, conta 12345-6.']); // número fictício de teste # pii-allowlist
+    RascunhoDaPecaAgent::assertPrompted(fn ($x) => preg_match('/JOS|Jose|ANT[ÔO]NIO|Segundo|Zuleide|Brum|4\.555|9111|Acácias|12345/u', (string) $x->prompt) === 0 && str_contains((string) $x->prompt, '[parte contrária 2]'));
+    ($this->ok)($g."peca-ver/{$p}");
+    expect(($this->textos)())->toStartWith('José Antônio Fixture pagou Banco Segundo Fixture, e não Loja Primeira Fixture, como viu [completar: pessoa] [F1]');
+    ($this->acao)($g."peca-aprovar/{$p}")->assertSessionHasErrors();
+});
+
 it('UC-JURG-32 · cliente acompanha pelo link em palavras simples: nunca o andamento cru; link novo derruba o velho', function () {
     ($this->ligar)('portal_cliente');
     $c = ($this->caso)([], 'Rita Fixture');

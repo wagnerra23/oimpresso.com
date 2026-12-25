@@ -564,12 +564,29 @@ it('UC-CLIGES-31 · só com a série ligada o feriado nacional também é pulado
     expect(array_column($r['puladas'], 'dia'))->toBe(['2027-04-21'])->and(array_map(fn ($c) => $c->inicio->toDateString(), $r['marcadas']))->toBe(['2027-04-07', '2027-04-14', '2027-04-28', '2027-05-05']);
 });
 
+it('UC-CLIGES-36 · o mesmo pedido de série enviado de novo não marca outra leva; cancelada, a série pode ser marcada de novo', function () {
+    ($this->ligar)('series');
+    $s = app(\Modules\Clinica\Services\SeriesDaClinica::class);
+    $n = fn () => Consulta::query()->where('business_id', $this->biz)->whereNotNull('serie')->where('situacao', Consulta::MARCADA)->count();
+    $com = ['paciente_id' => ($this->paciente)(), 'dia' => '2027-04-21', 'hora' => '09:00', 'profissional_user_id' => (int) $this->rt->id]; // começa num feriado
+    $r = $s->marcar($this->rt, $this->biz, $com, 5);
+    expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 5 sessões')->and($n())->toBe(5);
+    // Paciente novo, só com o nome, e sem dizer quem atende.
+    $sem = ['paciente_nome' => 'Série Fixture', 'dia' => '2027-04-07', 'hora' => '14:00'];
+    $s->marcar($this->rt, $this->biz, $sem, 3);
+    expect(fn () => $s->marcar($this->rt, $this->biz, ['paciente_nome' => 'série fixture'] + $sem, 3))->toThrow(DomainException::class)->and($n())->toBe(8);
+    // Outro horário é outra série; cancelar libera.
+    $s->marcar($this->rt, $this->biz, ['hora' => '10:00'] + $com, 2);
+    $s->cancelarRestante($this->rt, $this->biz, (int) $r['marcadas'][0]->id, null);
+    expect($n())->toBe(5)->and($s->marcar($this->rt, $this->biz, $com, 5)['marcadas'])->toHaveCount(5);
+});
+
 it('UC-CLIGES-32 · a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante', function () {
     $p = ($this->paciente)('Joana de Sá Fixture', ['mobile' => '(48) 99000-1122']);
     DB::table('clinica_responsaveis')->insert(['business_id' => $this->biz, 'contact_id' => $p, 'nome' => 'Otília Fixture Brum', 'parentesco' => 'mãe', 'created_by' => $this->rt->id, 'created_at' => now(), 'updated_at' => now()]);
     $limpo = app(RascunhoPorIa::class)->semIdentificacao($this->biz, $p, 'Sra. Sá veio com a filha Clotilde Brandão e com Otília. Fone 9 9000 1122, recado 48 9 9111 2233 ou 3622 1100. RG 4.555.666 e CPF 529 982 247 25. '
-        .'Maria Aparecida, vizinha, ajuda. Dor lombar caiu de 7 para 4, fez 3 séries de 12, PA 120 por 80. Está sã e salva. Síndrome de Down no irmão.'); // número fictício de teste # pii-allowlist
-    expect($limpo)->not->toMatch('/Sá\b|Clotilde|Brandão|Otília|Brum|9000|1122|9111|2233|4\.555|982|Maria|Aparecida/u')
+        .'Maria Aparecida, vizinha, ajuda. Dor lombar caiu de 7 para 4, fez 3 séries de 12, PA 120 por 80. Está sã e salva. Síndrome de Down no irmão. Mora na Rua das Acácias, 12, com Zenilda Moura, nascida em 03/05/1980.'); // número fictício de teste # pii-allowlist
+    expect($limpo)->not->toMatch('/Sá\b|Clotilde|Brandão|Otília|Brum|9000|1122|9111|2233|4\.555|982|Maria|Aparecida|Acácias|Zenilda|Moura|1980/u')
         ->and($limpo)->toContain('caiu de 7 para 4')->toContain('3 séries de 12')->toContain('PA 120 por 80')->toContain('sã e salva')->toContain('Síndrome de Down');
 });
 
@@ -586,6 +603,10 @@ it('UC-CLIGES-33 · o termo aceito e a entrada no vídeo aparecem no prontuário
     $x = $ver();
     expect($x)->toHaveCount(1)->and($x[0]['termo_versao'])->toBe(config('clinica.teleconsulta_termo.versao'))->and($x[0]['termo_aceito_em'])->toStartWith('2027-03-08 08:00')->and($x[0]['entrou_em'])->toStartWith('2027-03-08')
         ->and($x[0]['profissional'])->toBe(trim($this->rt->first_name.' '.$this->rt->last_name));
+    // Gerar o link de novo troca a sala e derruba o link velho, e não apaga o termo aceito nem a entrada.
+    $novo = $v->preparar($this->biz, (int) $this->rt->id, (int) $c->id, 'https://sala.exemplo.test/outra')['link'];
+    expect($ver())->toBe($x)->and(fn () => $v->entrar(basename($link), true))->toThrow(DomainException::class)
+        ->and($v->entrar(basename($novo), false))->toBe('https://sala.exemplo.test/outra')->and($ver())->toBe($x);
 });
 
 it('UC-CLIGES-34 · importar traz também o histórico, cifrado, só leitura e sem repetir', function () {
