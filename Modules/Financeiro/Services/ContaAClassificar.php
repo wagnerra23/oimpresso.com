@@ -80,7 +80,7 @@ class ContaAClassificar
                 'ativo' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ] + ($tipo === 'passivo' ? ['dre_linha' => 'fora'] : [])); // dívida não é resultado: fica fora da DRE por decisão, não por falta de classificação
         }
 
         return $id;

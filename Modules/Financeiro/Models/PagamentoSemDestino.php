@@ -55,6 +55,9 @@ class PagamentoSemDestino extends Model
     /** O boleto da mensalidade foi pago por menos que a fatura: ela segue em aberto até alguém decidir. */
     public const MOTIVO_PAGO_A_MENOS = 'pago_a_menos';
 
+    /** O cliente pagou, a conta foi baixada, e depois o banco devolveu o dinheiro: estorno ou contestação do cartão (US-FIN-103). */
+    public const MOTIVO_DEVOLVIDO_PELO_BANCO = 'devolvido_pelo_banco';
+
     public const STATUS_PENDENTE = 'pendente';
 
     public const STATUS_RESOLVIDO = 'resolvido';
@@ -64,6 +67,15 @@ class PagamentoSemDestino extends Model
 
     /** Vira título a pagar ao cliente; o financeiro paga pelo fluxo normal de contas a pagar. */
     public const RESOLUCAO_DEVOLVER = 'devolver_ao_cliente';
+
+    /** O banco devolveu e o cliente ficou devendo: saída registrada e conta nova a receber. */
+    public const RESOLUCAO_COBRAR_DE_NOVO = 'cobrar_de_novo';
+
+    /** O banco devolveu e fica assim: só a saída registrada. */
+    public const RESOLUCAO_SO_DEVOLVIDO = 'so_devolvido';
+
+    /** A contestação foi vencida: nada saiu. */
+    public const RESOLUCAO_DINHEIRO_FICOU = 'dinheiro_ficou';
 
     protected $table = 'fin_pagamentos_sem_destino';
 

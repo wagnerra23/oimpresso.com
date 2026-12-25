@@ -17,7 +17,8 @@ use Modules\Financeiro\Models\AiUsageLog;
  *
  * Pipeline:
  *   1. Calcula SHA-256 do arquivo (idempotência — não re-cobra mesmo boleto)
- *   2. Tenta OpenAI Vision API gpt-4o (~$0.01 per imagem)
+ *   2. PDF com texto: lê a linha digitável no próprio servidor, sem IA
+ *   2b. Foto: tenta OpenAI Vision API gpt-4o (~$0.01 per imagem)
  *   3. Fallback AWS Textract se OpenAI quota exceeded / timeout (~$0.015 per page)
  *   4. Valida linha digitável via módulo 11 BR — rejeita lixo OCR
  *   5. Grava AiUsageLog com cost_usd literal
@@ -33,7 +34,7 @@ Extraia do boleto bancário brasileiro os seguintes campos. Responda APENAS JSON
 
 Schema esperado:
 {
-  "linha_digitavel": "string 47 dígitos sem espaços/pontos (campo digitável humano) ou 44 (código de barras)",
+  "linha_digitavel": "string 47 dígitos sem espaços/pontos (boleto), 48 (conta de luz, água, telefone ou tributo, começa com 8) ou 44 (código de barras)",
   "valor": número decimal em reais (BRL),
   "vencimento": "YYYY-MM-DD",
   "beneficiario_nome": "string",
@@ -76,6 +77,11 @@ PROMPT;
             ];
         }
 
+        // PDF com texto é lido aqui mesmo, sem IA: funciona sem chave, sem gastar o limite e sem mandar o arquivo para fora.
+        if (str_starts_with((string) $file->getMimeType(), 'application/pdf')) {
+            return $this->lerPdf($file);
+        }
+
         $limite = app(\App\Contracts\Ia\LimiteDeIa::class)->estado($businessId);
         if ($limite['conversa_parada']) {
             return ['success' => false, 'error' => \App\Exceptions\LimiteDeIaAtingido::mensagem($limite)];
@@ -106,21 +112,53 @@ PROMPT;
         return $openAiResult;
     }
 
+    /** @return array{success: bool, data?: array<string, mixed>, error?: string, cost_usd?: float, from_cache?: bool} */
+    private function lerPdf(UploadedFile $file): array
+    {
+        try {
+            $texto = (new \Smalot\PdfParser\Parser)->parseContent((string) file_get_contents($file->getPathname()))->getText();
+        } catch (\Throwable) {
+            return ['success' => false, 'error' => 'Não consegui abrir este PDF. Se ele tem senha, tire a senha ou envie uma imagem do boleto.'];
+        }
+        $linha = self::linhaNoTexto($texto);
+        if ($linha === null) {
+            return ['success' => false, 'error' => 'Este PDF não traz a linha digitável em texto (parece uma foto dentro do PDF). Envie uma imagem do boleto.'];
+        }
+        $lido = ['linha_digitavel' => $linha, 'confidence' => 1.0, 'beneficiario_nome' => null, 'valor' => null, 'vencimento' => null];
+        if (preg_match('/Benefici[áa]rio(?: Final)?\s*:?\s*\n?\s*([^\n\t]{3,120})/iu', $texto, $m) === 1 && preg_match('/\p{L}{3}/u', $m[1]) === 1) {
+            $lido['beneficiario_nome'] = trim((string) preg_replace('/\s*(CNPJ|CPF|\d{2}\.\d{3}\.\d{3}).*$/iu', '', $m[1])) ?: null;
+        }
+        if (preg_match('/Vencimento\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/iu', $texto, $m) === 1 && checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            $lido['vencimento'] = "{$m[3]}-{$m[2]}-{$m[1]}";
+        }
+
+        return ['success' => true, 'data' => self::conferirComALinha($lido, CarbonImmutable::today()), 'cost_usd' => 0.0, 'from_cache' => false];
+    }
+
+    /** A primeira linha digitável com os dígitos certos: boleto (47) ou conta de concessionária (48). */
+    private static function linhaNoTexto(string $texto): ?string
+    {
+        // Uma data ou um número colado antes da linha entra no mesmo trecho: a janela anda até os dígitos verificadores baterem.
+        preg_match_all('/\d(?:[\s.\-]{0,3}\d){46,}/u', $texto, $trechos);
+        foreach ($trechos[0] as $trecho) {
+            $digitos = (string) preg_replace('/\D/', '', $trecho);
+            for ($i = 0; $i <= strlen($digitos) - 47; $i++) {
+                foreach ([48, 47] as $tamanho) {
+                    $tentativa = substr($digitos, $i, $tamanho);
+                    if (strlen($tentativa) === $tamanho && LinhaDigitavelValidator::validar($tentativa)) {
+                        return $tentativa;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function callOpenAi(UploadedFile $file, string $key, int $businessId, ?int $userId, string $hash): array
     {
         $base64 = base64_encode(file_get_contents($file->getPathname()));
         $mime = $file->getMimeType() ?: 'image/jpeg';
-
-        // Vision API só aceita imagem direto. PDF: converter primeira página (TODO Onda 24+).
-        if (str_starts_with($mime, 'application/pdf')) {
-            $this->logFailure($businessId, $userId, $hash, 'openai', 'gpt-4o', 'error',
-                'PDF não suportado direto — converta pra JPG/PNG ou cadastre manualmente', $file);
-
-            return [
-                'success' => false,
-                'error' => 'PDF ainda não suportado nesta versão. Tire screenshot do boleto e envie como imagem (PNG/JPG).',
-            ];
-        }
 
         try {
             $response = Http::withToken($key)
@@ -241,7 +279,8 @@ PROMPT;
         }
         $avisos = [];
 
-        $centavos = (int) substr($barras, 9, 10);
+        $conta = LinhaDigitavelValidator::ehConta($barras); // luz, água, telefone, tributo: outra posição do valor, sem vencimento
+        $centavos = $conta ? (int) LinhaDigitavelValidator::centavosDaConta($barras) : (int) substr($barras, 9, 10);
         if ($centavos > 0) {
             $lido = $extraido['valor'] ?? null;
             if ($lido !== null && (int) round((float) $lido * 100) !== $centavos) {
@@ -250,7 +289,7 @@ PROMPT;
             $extraido['valor'] = (float) ($centavos / 100);
         }
 
-        $vencimento = self::vencimentoDoFator((int) substr($barras, 5, 4), $hoje);
+        $vencimento = $conta ? null : self::vencimentoDoFator((int) substr($barras, 5, 4), $hoje);
         if ($vencimento !== null) {
             $lido = $extraido['vencimento'] ?? null;
             if ($lido !== null && $lido !== $vencimento) {
