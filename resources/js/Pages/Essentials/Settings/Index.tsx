@@ -32,6 +32,7 @@ interface Settings {
   licenca_sem_sobrepor: boolean;
   licenca_por_outra_pessoa: boolean;
   folha_uma_por_mes: boolean;
+  folha_sem_quem_saiu: boolean;
   ferias_regras_clt: boolean;
   limite_ausentes_setor: number;
 }
@@ -44,6 +45,7 @@ const REGRAS_DE_PESSOAS = [
   { chave: 'licenca_sem_sobrepor', rotulo: 'Recusar dois pedidos no mesmo período', ajuda: 'Desligado, a tela só avisa que a pessoa já tem um pedido nesses dias.' },
   { chave: 'licenca_por_outra_pessoa', rotulo: 'Ninguém aprova o próprio pedido', ajuda: 'Vale quando há outra pessoa na empresa que pode aprovar.' },
   { chave: 'folha_uma_por_mes', rotulo: 'Uma folha por pessoa e mês', ajuda: 'Desligado, o sistema aceita gerar a segunda folha do mesmo mês.' },
+  { chave: 'folha_sem_quem_saiu', rotulo: 'Tirar da folha quem já saiu', ajuda: 'A folha nova lista quem saiu só até o mês seguinte à saída. Desligado, lista todos.' },
 ] as const;
 
 // O servidor recusa prefixo acima de 32 caracteres (UC-ESET-04). A tela avisa antes de enviar.

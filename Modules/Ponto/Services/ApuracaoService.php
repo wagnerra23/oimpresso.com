@@ -506,8 +506,14 @@ class ApuracaoService
     {
         $almoco = $this->jornada['almoco'] ?? null;
         $feitos = JornadaDoDia::intervalos($this->jornada['periodos'] ?? []);
-        if (! $almoco || $feitos === []) {
+        if (! $almoco) {
             return [];
+        }
+        if ($feitos === []) {
+            // Trabalhou direto pelo almoço: o tempo a mais não é tolerância de marcação, é hora trabalhada.
+            $direto = array_filter($this->jornada['periodos'] ?? [], fn ($p) => $p[0]->lte($almoco[0]) && $p[1]->gte($almoco[1]));
+
+            return $direto === [] ? [] : ['almoco' => -(int) $almoco[0]->diffInMinutes($almoco[1])];
         }
 
         return ['almoco' => max($feitos) - (int) $almoco[0]->diffInMinutes($almoco[1])];

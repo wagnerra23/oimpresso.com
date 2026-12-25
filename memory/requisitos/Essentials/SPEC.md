@@ -327,7 +327,8 @@ Então recebe `403 Unauthorized`
 - Cada função nasce desligada e a empresa liga em `/gestao/funcoes`; desligada, a tela não abre e nada é calculado.
 - Quem vê o quê segue a permissão: a própria pessoa, o responsável do setor e quem administra.
 - Comissão, folha e metas de mês fechado não mudam sozinhas; a diferença entra no primeiro mês aberto.
-- Pedido sobreposto, aprovação do próprio pedido e segunda folha do mês só são recusados na empresa que liga cada regra em `/hrm/settings`.
+- Pedido sobreposto, aprovação do próprio pedido e segunda folha do mês só são recusados na empresa que liga cada regra em `/hrm/settings`; a folha nova também só deixa de listar quem saiu com a regra ligada.
+- O a receber e o a pagar do painel leem também o que foi recebido, pago ou lançado direto no Financeiro.
 
 **DoD:** os casos dos `*.casos.md` em `resources/js/Pages/Gestao/` passam na lane `essentials-pest`.
 

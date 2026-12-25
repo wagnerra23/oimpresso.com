@@ -104,13 +104,15 @@ it('UC-GPES-02: a folha conta só licença aprovada, e da que atravessa o mês s
     expect($dias('2026-11-01', '2026-11-30'))->toBe(5)->and($dias('2026-12-01', '2026-12-31'))->toBe(5);
 });
 
-it('UC-GPES-03: quem saiu há mais de um mês não aparece na folha; quem saiu agora aparece marcado', function () {
+it('UC-GPES-03: com a regra ligada, quem saiu há mais de um mês não aparece na folha; quem saiu agora aparece marcado', function () {
     $saiu = fn (string $nome, string $quando) => tap(User::factory()->create(['business_id' => $this->t->id, 'first_name' => $nome, 'status' => 'inactive', 'location_id' => null]),
         fn ($u) => DB::table('users')->where('id', $u->id)->update(['updated_at' => $quando]));
     $saiu('SaiuAntigo', now()->subMonths(4)->toDateTimeString());
     $saiu('SaiuAgora', now()->toDateTimeString());
-    $html = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/hrm/location-employees')->json('employees_html');
-    expect($html)->toContain('SaiuAgora')->toContain('(desativado)')->not->toContain('SaiuAntigo');
+    $lista = fn () => $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/hrm/location-employees')->json('employees_html');
+    expect($lista())->toContain('SaiuAgora')->toContain('SaiuAntigo'); // sem a regra, dá para lançar a folha atrasada de quem saiu
+    gpessoasConfig($this->t->id, ['folha_sem_quem_saiu' => 1]);
+    expect($lista())->toContain('SaiuAgora')->toContain('(desativado)')->not->toContain('SaiuAntigo');
 });
 
 it('UC-GPES-13: sem ligar regra nenhuma, licença e folha continuam como antes, e a tela só avisa', function () {

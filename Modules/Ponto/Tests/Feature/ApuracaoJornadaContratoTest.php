@@ -656,3 +656,14 @@ it('UC-APUR-36: calcular sozinho e lançar no saldo só ligam junto com a conta 
     apurParametros($c, ['apuracao.conta_nova' => '1']);
     expect(app(\Modules\Ponto\Services\ApuracaoAutomatica::class)->ligada((int) $c->business_id))->toBeTrue();
 });
+
+it('UC-APUR-37: quem trabalha direto pelo almoço e sai no horário recebe a hora a mais', function () {
+    $c = apurPessoa(APUR_COMERCIAL);
+    apurBate($c, '2026-11-03', ['08:00' => 'ENTRADA', '17:00' => 'SAIDA']);
+    apurBate($c, '2026-11-04', ['08:04' => 'ENTRADA', '17:00' => 'SAIDA']);
+    apurBate($c, '2026-11-05', ['08:00' => 'ENTRADA', '12:30' => 'SAIDA', '13:00' => 'ENTRADA', '17:00' => 'SAIDA']);
+    apurBate($c, '2026-11-06', ['08:00' => 'ENTRADA', '12:00' => 'SAIDA']); // só a manhã: sem extra
+    $dia = fn (string $d) => ($a = apurDia($c, $d)) ? [$a->realizada_trabalhada_minutos, $a->he_diurna_minutos, $a->atraso_minutos] : null;
+    expect($dia('2026-11-03'))->toBe([540, 60, 0])->and($dia('2026-11-04'))->toBe([536, 56, 0])->and($dia('2026-11-05'))->toBe([510, 30, 0])
+        ->and($dia('2026-11-06'))->toBe([240, 0, 0])->and(apurDia($c, '2026-11-03')->intrajornada_violacao_minutos)->toBe(60);
+});

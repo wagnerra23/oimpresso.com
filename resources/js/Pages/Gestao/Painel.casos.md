@@ -123,5 +123,17 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-PDON-18 · O painel conta o que foi recebido, pago ou lançado direto no Financeiro, cada dinheiro uma vez
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
+## UC-PDON-19 · Devolução já compensada no Financeiro sai do a receber uma vez só
+- **Teste:** `tests/Feature/GestaoPessoas/AcessoLojaEPeriodoTest.php` (o cenário Dado/Quando/Então é o corpo do teste citado).
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

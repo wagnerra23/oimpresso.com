@@ -32,6 +32,7 @@ final class PainelDoDono
     public function __construct(
         private readonly Equipe $equipe, private readonly Metas $metas, private readonly Pessoas $pessoas,
         private readonly PessoasNoPonto $ponto, private readonly FuncoesDaGestao $funcoes,
+        private readonly ContasDaEmpresa $contas,
     ) {
     }
 
@@ -164,28 +165,27 @@ final class PainelDoDono
     }
 
     /**
-     * Em aberto agora: a venda menos o pago e o devolvido (o mesmo saldo do relatório de clientes), mais
-     * a mensalidade não paga; do outro lado compras, despesas e a folha final. Mensalidade não tem loja,
-     * então só entra para quem vê todas.
+     * Em aberto agora: a venda menos o devolvido e o recebido, na venda ou no Financeiro, mais a mensalidade
+     * não paga; do outro lado compras, despesas e a folha final. O que foi lançado direto no Financeiro entra
+     * nos dois lados. Mensalidade e esse lançamento não têm loja, então só entram para quem vê todas.
      */
     public function dinheiro(int $biz, CarbonImmutable $hoje, ?array $lojas): array
     {
-        // Vencimento da venda: data + prazo; sem prazo, a própria data.
-        $vence = "DATE(CASE WHEN t.pay_term_type = 'months' THEN DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) MONTH) ELSE DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) DAY) END)";
-        $pagoEm = fn (string $t) => "(SELECT COALESCE(SUM(IF(p.is_return = 1, -p.amount, p.amount)), 0) FROM transaction_payments p WHERE p.transaction_id = {$t}.id)";
-        $devolvido = "(SELECT COALESCE(SUM(r.final_total - {$pagoEm('r')}), 0) FROM transactions r WHERE r.business_id = t.business_id AND r.return_parent_id = t.id AND r.type IN ('sell_return', 'purchase_return') AND r.status = 'final')";
-        $aberto = fn (array $tipos) => DB::query()->fromSub(
-            DB::table('transactions as t')->where('t.business_id', $biz)->whereIn('t.type', $tipos)->whereIn('t.status', ['final', 'received'])->whereIn('t.payment_status', ['due', 'partial'])
-                ->whereRaw(\App\Transaction::sqlSemBonificacao('t.sub_type')) // presente não é dívida do cliente
-                ->when($lojas !== null, fn ($q) => $q->whereIn('t.location_id', $lojas))
-                ->selectRaw("{$vence} as vence, GREATEST(0, t.final_total - {$pagoEm('t')} - {$devolvido}) as falta"), 'x')
-            ->selectRaw('COALESCE(SUM(falta), 0) as total, COALESCE(SUM(IF(vence < ?, falta, 0)), 0) as atrasado', [$hoje->toDateString()])->first();
-        $receber = $aberto(['sell']);
-        $pagar = $aberto(['purchase', 'expense', 'payroll']);
-        $mensal = $lojas !== null ? null : DB::table('rb_invoices')->where('business_id', $biz)->whereNull('deleted_at')->whereIn('status', ['open', 'overdue'])
-            ->selectRaw('COALESCE(SUM(valor), 0) as total, COALESCE(SUM(IF(vencimento < ?, valor, 0)), 0) as atrasado', [$hoje->toDateString()])->first();
+        $receber = $this->contas->emAberto($biz, ['sell'], $hoje, $lojas);
+        $pagar = $this->contas->emAberto($biz, ['purchase', 'expense', 'payroll'], $hoje, $lojas);
+        $mensal = 0.0;
+        if ($lojas === null) {
+            $m = DB::table('rb_invoices')->where('business_id', $biz)->whereNull('deleted_at')->whereIn('status', ['open', 'overdue'])
+                ->selectRaw('COALESCE(SUM(valor), 0) as total, COALESCE(SUM(IF(vencimento < ?, valor, 0)), 0) as atrasado', [$hoje->toDateString()])->first();
+            $mensal = (float) $m->total;
+            foreach ([['total' => $mensal, 'atrasado' => (float) $m->atrasado], $this->contas->lancadoNoFinanceiro($biz, 'receber', $hoje)] as $mais) {
+                $receber = ['total' => $receber['total'] + $mais['total'], 'atrasado' => $receber['atrasado'] + $mais['atrasado']];
+            }
+            $mais = $this->contas->lancadoNoFinanceiro($biz, 'pagar', $hoje);
+            $pagar = ['total' => $pagar['total'] + $mais['total'], 'atrasado' => $pagar['atrasado'] + $mais['atrasado']];
+        }
 
-        return ['receber' => round((float) $receber->total + (float) ($mensal->total ?? 0), 2), 'receber_atrasado' => round((float) $receber->atrasado + (float) ($mensal->atrasado ?? 0), 2), 'mensalidade' => round((float) ($mensal->total ?? 0), 2), 'pagar' => round((float) $pagar->total, 2), 'pagar_atrasado' => round((float) $pagar->atrasado, 2)];
+        return ['receber' => round($receber['total'], 2), 'receber_atrasado' => round($receber['atrasado'], 2), 'mensalidade' => round($mensal, 2), 'pagar' => round($pagar['total'], 2), 'pagar_atrasado' => round($pagar['atrasado'], 2)];
     }
 
     /**
@@ -348,7 +348,7 @@ final class PainelDoDono
         $antesDe = $tipo === 'mes' ? $de->subMonth() : $de->subWeek();
         $n = [
             'vendido' => $this->vendido($biz, $de, $ate, null), 'vendido_antes' => $this->vendido($biz, $antesDe, $de->subDay(), null),
-            'recebido' => $this->pago($biz, ['sell'], $de, $ate), 'pago' => $this->pago($biz, ['expense', 'purchase', 'payroll'], $de, $ate),
+            'recebido' => $this->contas->movimento($biz, 'receber', $de, $ate), 'pago' => $this->contas->movimento($biz, 'pagar', $de, $ate),
         ] + $this->dinheiro($biz, $ate, null);
         $r = fn (float $v) => 'R$ ' . number_format($v, 2, ',', '.');
         $var = $n['vendido_antes'] > 0 ? round(($n['vendido'] / $n['vendido_antes'] - 1) * 100, 1) : null;
@@ -388,12 +388,6 @@ final class PainelDoDono
             ->whereBetween('transaction_date', [$de->startOfDay(), $ate->endOfDay()])->when($lojas !== null, fn ($w) => $w->whereIn('location_id', $lojas))->sum('final_total');
 
         return round($q('sell') - $q('sell_return'), 2);
-    }
-
-    private function pago(int $biz, array $tipos, CarbonImmutable $de, CarbonImmutable $ate): float
-    {
-        return round((float) DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')->where('t.business_id', $biz)->whereIn('t.type', $tipos)
-            ->whereBetween('p.paid_on', [$de->startOfDay(), $ate->endOfDay()])->sum(DB::raw('IF(p.is_return = 1, -p.amount, p.amount)')), 2);
     }
 
     /** Lojas do cartão: a escolhida, se a pessoa pode vê-la; senão as dela. `null` = todas. @return list<int>|null */

@@ -1373,17 +1373,19 @@ class PayrollController extends Controller
             $query->whereNull('location_id');
         }
 
-        // Quem saiu fica só até a folha do mês seguinte ao da saída, para a última folha poder ser
+        // Na empresa que ligou a regra, quem saiu fica só até a folha do mês seguinte ao da saída, para a última folha poder ser
         // feita. A data vem do desligamento no ponto; sem ela, de quando o cadastro foi desativado.
-        $desde = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
-        $query->where(function ($q) use ($business_id, $desde) {
-            $q->where('users.status', 'active')->orWhere('users.updated_at', '>=', $desde);
-            if (\Illuminate\Support\Facades\Schema::hasTable('ponto_colaborador_config')) {
-                $desligados = fn () => DB::table('ponto_colaborador_config')->where('business_id', $business_id)->whereNotNull('desligamento')->select('user_id');
-                $q->whereNotIn('users.id', $desligados()->where('desligamento', '<', $desde))
-                    ->orWhereIn('users.id', $desligados()->where('desligamento', '>=', $desde));
-            }
-        });
+        if (app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_sem_quem_saiu']) {
+            $desde = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+            $query->where(function ($q) use ($business_id, $desde) {
+                $q->where('users.status', 'active')->orWhere('users.updated_at', '>=', $desde);
+                if (\Illuminate\Support\Facades\Schema::hasTable('ponto_colaborador_config')) {
+                    $desligados = fn () => DB::table('ponto_colaborador_config')->where('business_id', $business_id)->whereNotNull('desligamento')->select('user_id');
+                    $q->whereNotIn('users.id', $desligados()->where('desligamento', '<', $desde))
+                        ->orWhereIn('users.id', $desligados()->where('desligamento', '>=', $desde));
+                }
+            });
+        }
 
         $users = $query->select('id', 'status', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
 

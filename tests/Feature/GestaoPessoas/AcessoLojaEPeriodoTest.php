@@ -306,3 +306,74 @@ it('UC-PES-26: quem saiu no meio do mês ainda tem o espelho daquele mês, e som
         ->get("/ponto/espelho?mes={$mes}")->assertOk()->getContent();
     expect($tela('2026-11'))->toContain('Ana Teste')->and($tela('2026-12'))->not->toContain('Ana Teste');
 });
+
+// ---- painel e Financeiro ------------------------------------------------------------------------
+
+function alpTitulo(int $biz, string $tipo, float $total, float $aberto, array $campos = []): int
+{
+    return (int) DB::table('fin_titulos')->insertGetId($campos + ['business_id' => $biz, 'numero' => 'T' . substr(uniqid(), -8), 'tipo' => $tipo, 'status' => $aberto > 0 ? ($aberto < $total ? 'parcial' : 'aberto') : 'quitado', 'valor_total' => $total, 'valor_aberto' => $aberto,
+        'emissao' => '2026-11-05', 'vencimento' => '2026-11-05', 'competencia_mes' => '2026-11', 'origem' => 'manual', 'created_by' => DB::table('users')->where('business_id', $biz)->value('id'), 'created_at' => now(), 'updated_at' => now()]);
+}
+
+function alpBaixa(int $biz, int $titulo, float $valor, string $dia = '2026-11-06', string $meio = 'pix'): void
+{
+    $conta = DB::table('accounts')->where('business_id', $biz)->value('id');
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $biz, 'titulo_id' => $titulo, 'conta_bancaria_id' => DB::table('fin_contas_bancarias')->where('business_id', $biz)->value('id') ?? $conta ?? 1, 'valor_baixa' => $valor, 'data_baixa' => $dia, 'meio_pagamento' => $meio,
+        'idempotency_key' => (string) Str::uuid(), 'created_by' => DB::table('users')->where('business_id', $biz)->value('id'), 'created_at' => now()]);
+}
+
+it('UC-PDON-18: o painel conta o que foi recebido, pago ou lançado direto no Financeiro, cada dinheiro uma vez', function () {
+    DB::statement('SET FOREIGN_KEY_CHECKS=0');
+    $ver = fn (?array $lojas = null) => $this->painel->dinheiro($this->biz, $this->hoje, $lojas);
+    $dif = fn (array $de, string $k) => round($ver()[$k] - $de[$k], 2);
+    $resumo = fn () => $this->painel->gerarResumo($this->biz, 'mes', $this->nov[0])['numeros'];
+    $loja = EstoqueFixture::locationId($this->biz);
+    $antes = $ver();
+    $resumoAntes = $resumo();
+
+    // Venda de 200 com 150 recebidos no Financeiro, em duas baixas: a segunda dividiu o título.
+    $v = G::venda($this->biz, 200, '2026-11-05', null, ['payment_status' => 'partial']);
+    DB::table('transaction_payments')->where('transaction_id', $v)->delete();
+    $t = alpTitulo($this->biz, 'receber', 100, 50, ['origem' => 'venda', 'origem_id' => $v]);
+    alpBaixa($this->biz, $t, 50);
+    alpBaixa($this->biz, alpTitulo($this->biz, 'receber', 100, 0, ['titulo_pai_id' => $t]), 100);
+    expect($dif($antes, 'receber'))->toEqual(50.0)->and($dif($antes, 'receber_atrasado'))->toEqual(50.0);
+
+    // Despesa de 70 com 30 pagos no Financeiro, e folha de 1.000 com 400.
+    $conta = fn (string $tipo, float $valor) => DB::table('transactions')->insertGetId(['type' => $tipo, 'final_total' => $valor, 'business_id' => $this->biz, 'location_id' => $loja, 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => '2026-11-05 10:00:00', 'created_by' => $this->rh->id, 'created_at' => now(), 'total_before_tax' => $valor]);
+    alpBaixa($this->biz, alpTitulo($this->biz, 'pagar', 70, 40, ['origem' => 'despesa', 'origem_id' => $conta('expense', 70)]), 30);
+    alpBaixa($this->biz, alpTitulo($this->biz, 'pagar', 1000, 600, ['origem' => 'folha', 'origem_id' => $conta('payroll', 1000)]), 400);
+    expect($dif($antes, 'pagar'))->toEqual(640.0);
+
+    // Contas lançadas direto no Financeiro, dos dois lados; a quitada e a da vizinha não contam.
+    alpTitulo($this->biz, 'pagar', 500, 500, ['vencimento' => '2026-11-20']);
+    alpTitulo($this->biz, 'receber', 90, 90);
+    alpTitulo($this->biz, 'receber', 33, 0);
+    alpTitulo(99, 'pagar', 777, 777);
+    expect($dif($antes, 'pagar'))->toEqual(1140.0)->and($dif($antes, 'pagar_atrasado'))->toEqual(640.0)->and($dif($antes, 'receber'))->toEqual(140.0);
+    // Sem loja no Financeiro: quem vê só uma loja recebe o saldo das contas dela.
+    expect(round($ver([$loja])['pagar'], 2))->toEqual(round($ver()['pagar'] - 500, 2));
+
+    // Entrou 150 e saiu 430 no mês; o que foi perdoado não é dinheiro.
+    alpBaixa($this->biz, $t, 10, '2026-11-07', 'perda');
+    $r = $resumo();
+    expect(round($r['recebido'] - $resumoAntes['recebido'], 2))->toEqual(150.0)->and(round($r['pago'] - $resumoAntes['pago'], 2))->toEqual(430.0);
+});
+
+it('UC-PDON-19: devolução já compensada no Financeiro sai do a receber uma vez só', function () {
+    DB::statement('SET FOREIGN_KEY_CHECKS=0');
+    $antes = $this->painel->dinheiro($this->biz, $this->hoje, null)['receber'];
+    $v = G::venda($this->biz, 100, '2026-11-05', null, ['payment_status' => 'due']);
+    DB::table('transaction_payments')->where('transaction_id', $v)->delete();
+    DB::table('transactions')->insert(['type' => 'sell_return', 'return_parent_id' => $v, 'final_total' => 40, 'business_id' => $this->biz, 'location_id' => EstoqueFixture::locationId($this->biz), 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => '2026-11-06 10:00:00', 'created_by' => $this->rh->id, 'created_at' => now(), 'total_before_tax' => 40]);
+    $t = alpTitulo($this->biz, 'receber', 100, 60, ['origem' => 'venda', 'origem_id' => $v]);
+    alpBaixa($this->biz, $t, 40, '2026-11-06', 'compensacao');
+    $falta = fn () => round($this->painel->dinheiro($this->biz, $this->hoje, null)['receber'] - $antes, 2);
+    expect($falta())->toEqual(60.0);
+    alpBaixa($this->biz, $t, 25);
+    DB::table('fin_titulos')->where('id', $t)->update(['valor_aberto' => 35]);
+    expect($falta())->toEqual(35.0);
+    alpBaixa($this->biz, $t, 10, '2026-11-08', 'perda'); // perdoado: ninguém mais cobra
+    DB::table('fin_titulos')->where('id', $t)->update(['valor_aberto' => 25]);
+    expect($falta())->toEqual(25.0);
+});

@@ -235,6 +235,14 @@ Outros `[BACKLOG]` desta tela:
 
 ---
 
+## UC-APUR-37 · Quem trabalha direto pelo almoço e sai no horário recebe a hora a mais · `must`
+
+- **Aceite:** Dado escala das 8h às 17h com almoço das 12h às 13h e a conta nova ligada · Quando a pessoa bate 8h e 17h, sem intervalo · Então o dia tem 60 minutos de extra e o aviso de intervalo; quem sai ao meio-dia não ganha extra.
+- **Teste:** `Modules/Ponto/Tests/Feature/ApuracaoJornadaContratoTest.php` — `UC-APUR-37`.
+- **Status: 🧪**
+
+---
+
 ## UC-APUR-38 · Licença ou feriado lançado depois não muda dia já gravado · `must`
 
 - **Aceite:** Dado a conta nova desligada, ou ligada com o mês já fechado · Quando alguém aprova licença ou cadastra feriado numa data já apurada · Então o dia gravado fica como estava.
