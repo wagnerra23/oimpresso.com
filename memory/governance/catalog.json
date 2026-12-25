@@ -27,7 +27,7 @@
   "stats": {
     "modules": 53,
     "nodes": 1524,
-    "edges": 2058,
+    "edges": 2060,
     "by_node_type": {
       "module": 64,
       "table": 185,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 105,
       "hasComponent": 963,
-      "dependsOn": 260,
-      "delegatesTo": 206,
+      "dependsOn": 261,
+      "delegatesTo": 207,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -20621,6 +20621,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -20674,6 +20681,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
     },
     {
       "from": "module:NfeBrasil",
