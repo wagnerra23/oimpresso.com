@@ -163,13 +163,55 @@ it('UC-FCFG-34 · CNPJ diferente do certificado é recusado; filial com o mesmo 
     $this->post('/fiscal/config/emitente', EDE_DADOS)->assertSessionHasNoErrors();
 });
 
-it('UC-FCFG-34 · empresa que já emitiu não troca de CNPJ', function () {
+function edeNota(int $biz, string $status, int $numero = 990001): void
+{
+    if (str_starts_with($status, 'nfse:')) {
+        DB::table('nfse_emissoes')->insert(['business_id' => $biz, 'rps_numero' => (string) $numero, 'competencia' => now()->toDateString(), 'tomador_nome' => 'Cliente de Teste', 'lc116_codigo' => '13.05', 'descricao' => 'Teste',
+            'valor_servicos' => 1, 'aliquota_iss' => 0, 'valor_iss' => 0, 'status' => substr($status, 5), 'idempotency_key' => 'EDE-' . uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+
+        return;
+    }
+    NfeEmissao::create(['business_id' => $biz, 'modelo' => '55', 'serie' => '1', 'numero' => $numero, 'status' => $status, 'valor_total' => 1, 'emitido_em' => now()]);
+}
+
+it('UC-FCFG-34 · empresa que já emitiu não troca de CNPJ', function (string $status) {
     edeComo($this, $this->biz);
     $this->post('/fiscal/config/emitente', EDE_DADOS)->assertSessionHasNoErrors();
-    NfeEmissao::create(['business_id' => $this->biz, 'modelo' => '55', 'serie' => '1', 'numero' => 990001, 'status' => 'autorizada', 'valor_total' => 1, 'emitido_em' => now()]);
+    edeNota($this->biz, $status);
     $this->post('/fiscal/config/emitente', ['cnpj' => '11.444.777/0001-61'] + EDE_DADOS)->assertSessionHasErrors('cnpj'); // pii-allowlist (documento fictício)
     $this->post('/fiscal/config/emitente', ['rua' => 'RUA NOVA'] + EDE_DADOS)->assertSessionHasNoErrors();
     expect(DB::table('business')->where('id', $this->biz)->first(['cnpj', 'rua']))->toEqual((object) ['cnpj' => '11222333000181', 'rua' => 'RUA NOVA']); // pii-allowlist (documento fictício)
+})->with(['autorizada', 'cancelada', 'contingencia', 'enviando', 'erro_envio', 'pendente', 'denegada', 'inutilizada', 'nfse:processando', 'nfse:emitida', 'nfse:cancelada']);
+
+it('UC-FCFG-34 · nota recusada, ou nota de outra empresa, não prende o CNPJ digitado errado', function () {
+    edeComo($this, $this->biz);
+    $this->post('/fiscal/config/emitente', EDE_DADOS)->assertSessionHasNoErrors();
+    edeNota($this->biz, 'rejeitada');
+    edeNota($this->biz, 'nfse:erro');
+    edeNota($this->biz, 'nfse:rascunho', 990002);
+    edeNota((int) $this->seededSupportClientTenant()->id, 'autorizada');
+    $this->post('/fiscal/config/emitente', ['cnpj' => '11.444.777/0001-61'] + EDE_DADOS)->assertSessionHasNoErrors(); // pii-allowlist (documento fictício)
+});
+
+it('UC-FCFG-34 · estado da loja escrito de outro jeito vira a sigla, e estado diferente nunca é trocado', function (string $escrito, ?string $fica) {
+    DB::table('business_locations')->where('business_id', $this->biz)->update(['state' => $escrito]);
+    edeComo($this, $this->biz);
+    $r = $this->post('/fiscal/config/emitente', EDE_DADOS);
+    $fica === null ? $r->assertSessionHasErrors('cep') : $r->assertSessionHasNoErrors();
+    expect(DB::table('business_locations')->where('business_id', $this->biz)->orderBy('id')->value('state'))->toBe($fica ?? $escrito);
+})->with([
+    'vazio' => ['', 'SC'], 'minúsculo' => ['sc', 'SC'], 'por extenso' => ['Santa Catarina', 'SC'], 'sem acento e maiúsculo' => ['SANTA  CATARINA', 'SC'],
+    'outro por extenso' => ['Paraná', null], 'outro minúsculo' => ['pr', null], 'não dá para saber' => ['Sul', null],
+]);
+
+it('UC-FCFG-34 · CNPJ que está em outra empresa gera aviso, sem dizer qual, e vazio não gera', function () {
+    $aviso = fn () => CadastroDoEmitente::ler($this->biz)['cnpjRepetido'];
+    expect($aviso())->toBeFalse();
+    edeComo($this, $this->biz);
+    $this->post('/fiscal/config/emitente', EDE_DADOS)->assertSessionHasNoErrors();
+    expect($aviso())->toBeFalse();
+    DB::table('business')->where('id', $this->seededSupportClientTenant()->id)->update(['cnpj' => EDE_DADOS['cnpj']]);
+    expect($aviso())->toBeTrue();
 });
 
 it('UC-FCFG-35 · o regime da nota acompanha o escolhido na Tributação, e o Simples acima do limite fica', function () {
@@ -197,4 +239,24 @@ it('UC-FCFG-31 · buscar pelo CNPJ ou pelo CEP preenche e não grava', function 
     $this->getJson('/fiscal/config/emitente/consulta?cep=88701000')->assertOk()->assertJsonPath('cidade', 'Tubarao');
     $this->getJson('/fiscal/config/emitente/consulta?cep=99999999')->assertNotFound();
     expect(DB::table('business')->where('id', $this->biz)->value('razao_social'))->toBe('*');
+});
+
+it('UC-FCFG-35 · salvar o endereço, ou gravar a Tributação pela primeira vez, não rebaixa o regime normal', function () {
+    $regime = fn () => (int) DB::table('business')->where('id', $this->biz)->value('regime');
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 3]);
+    edeComo($this, $this->biz);
+    $this->post('/fiscal/config/emitente', EDE_DADOS)->assertSessionHasNoErrors();
+    expect($regime())->toBe(3);
+    NfeBusinessConfig::withoutGlobalScopes()->where('business_id', $this->biz)->delete();
+    $this->post('/fiscal/config/emitente', ['rua' => 'RUA NOVA'] + EDE_DADOS)->assertSessionHasNoErrors();
+    $config = NfeBusinessConfig::create(['business_id' => $this->biz, 'regime' => 'simples', 'tributacao_default' => ['ncm_default' => '49111090']]);
+    expect($regime())->toBe(3);
+    $config->update(['tributacao_default' => ['ncm_default' => '48211000']]);
+    expect($regime())->toBe(3);
+
+    // Quem já tinha escolhido Presumido antes de a função ligar sai como regime normal; o contrário não acontece.
+    DB::table('nfe_business_configs')->where('business_id', $this->biz)->update(['regime' => 'lucro_presumido']);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 1]);
+    $this->post('/fiscal/config/emitente', EDE_DADOS)->assertSessionHasNoErrors();
+    expect($regime())->toBe(3);
 });

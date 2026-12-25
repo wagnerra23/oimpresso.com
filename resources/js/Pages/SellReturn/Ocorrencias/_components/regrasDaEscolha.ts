@@ -43,6 +43,7 @@ export function escolhaCompleta(e: Escolha): boolean {
   if (!e.opcao) return false;
   if (e.opcao === 'parcela') return /^\d{4}-\d{2}-\d{2}$/.test(e.vencimento) && e.forma !== '';
   if (e.opcao === 'estorno') return e.autorizacao.trim() !== '';
+  if (e.opcao === 'devolver') return e.metodo !== '';
   return true;
 }
 
@@ -53,5 +54,5 @@ export function escolhaCompleta(e: Escolha): boolean {
 export function escolhaInicial(s: SituacaoFinanceira): Escolha {
   const em7 = new Date();
   em7.setDate(em7.getDate() + 7);
-  return { opcao: s.padrao, forma: s.sem_nota ? 'acerto' : 'pix', vencimento: hojeLocal(em7), autorizacao: '', parcela: parcelasEmAberto(s)[0]?.titulo_id ?? null };
+  return { opcao: s.padrao, forma: s.sem_nota ? 'acerto' : 'pix', vencimento: hojeLocal(em7), autorizacao: '', metodo: s.devolver?.formas.find((f) => f.valor === 'cash')?.valor ?? '', parcela: parcelasEmAberto(s)[0]?.titulo_id ?? null };
 }

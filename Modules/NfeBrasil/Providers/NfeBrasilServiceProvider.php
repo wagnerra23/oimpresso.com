@@ -136,6 +136,7 @@ class NfeBrasilServiceProvider extends ServiceProvider
             \Modules\NfeBrasil\Console\Commands\PuxarDfesRecebidosCommand::class,
             \Modules\NfeBrasil\Console\Commands\NfeHealthCommand::class,
             \Modules\NfeBrasil\Console\Commands\FuncoesDoFiscalCommand::class,
+            \Modules\NfeBrasil\Console\Commands\ConferirCidadesCommand::class,
             \Modules\NfeBrasil\Console\Commands\AtualizarNcmCommand::class,
             \Modules\NfeBrasil\Console\Commands\RetentarContingenciaCommand::class,
             \Modules\NfeBrasil\Console\Commands\EnviarXmlContadorCommand::class,

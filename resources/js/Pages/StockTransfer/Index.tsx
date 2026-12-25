@@ -225,7 +225,7 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
             type="date"
             value={filters.start_date}
             onChange={(e) => aplicar({ start_date: e.target.value })}
-            className="h-8 w-[140px] text-[12.5px]"
+            className="h-8 w-[140px]! text-[12.5px]"
             aria-label="Data inicial"
             title="Data inicial"
           />
@@ -233,7 +233,7 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
             type="date"
             value={filters.end_date}
             onChange={(e) => aplicar({ end_date: e.target.value })}
-            className="h-8 w-[140px] text-[12.5px]"
+            className="h-8 w-[140px]! text-[12.5px]"
             aria-label="Data final"
             title="Data final"
           />
@@ -267,7 +267,7 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
       <p className="mt-2 px-1 text-[11.5px] text-muted-foreground">
         {rows.some((r) => r.saiu_da_origem)
           ? 'Pendente só reserva. Em trânsito já baixa a origem e soma no destino ao receber. Concluída move o saldo das duas.'
-          : 'Pendente e em trânsito só reservam. Concluída e finalizada movem o saldo (R-XFER-005).'}
+          : 'Pendente e em trânsito só reservam. Concluída move o saldo das duas.'}
       </p>
 
       <Card className="mt-3" data-contract="est-tr-tabela">

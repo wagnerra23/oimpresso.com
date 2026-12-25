@@ -105,31 +105,7 @@ class DataController extends Controller
      */
     public function modifyAdminMenu(): void
     {
-        $module_util = new ModuleUtil();
-
-        if (auth()->user()->can('superadmin')) {
-            $is_enabled = $module_util->isModuleInstalled('Financeiro');
-        } else {
-            $business_id = session('user.business_id');
-            $is_enabled = (bool) $module_util->hasThePermissionInSubscription(
-                $business_id,
-                'financeiro_module',
-                'superadmin_package'
-            );
-        }
-
-        if (! $is_enabled) {
-            return;
-        }
-
-        // Wagner 2026-05-18: removido gate SUPERADMIN-ONLY (era "em desenvolvimento"
-        // 2026-04-25). Após Onda 7 KB-9.75 (Curadoria+IA+CrossLink) módulo está
-        // piloto-ready. Visibilidade agora controlada pelo pacote subscription
-        // do business (configurável via Modules/Superadmin/PackagesController) +
-        // permissão de usuário `financeiro.access` — pattern UltimatePOS canon
-        // (NÃO hardcode biz=N — Wagner 2026-05-18: "habilitar é compra de
-        // pacote no modulo superadmin").
-        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('financeiro.access')) {
+        if (! $this->temNoMenu(auth()->user())) {
             return;
         }
 
@@ -142,12 +118,17 @@ class DataController extends Controller
         // Cada aba declara a permissão que a tela exige. A entrada só existe se sobrar aba,
         // e aponta para a primeira que a pessoa abre: o menu não mostra link que dá 403.
         // [W] 2026-12-10 — a sidebar diz o assunto e as abas são as visões dele:
-        //   Caixa      a gaveta do caixa, sem abas (é outra coisa que finanças da empresa);
+        //   Caixa      a gaveta do caixa (é outra coisa que finanças da empresa); com o fechamento da rede de lojas ligado, duas abas;
         //   Banco      o que o banco diz e o casamento com o sistema;
         //   Financeiro operar e analisar, mais a configuração, que a barra põe no menu
         //              "Configurar" (CONFIG_KEYS em financeiroMenu.ts), fora das abas.
         $caixa = $this->abasVisiveis($pode, [
             ['key' => 'caixa', 'label' => 'Caixa', 'href' => '/financeiro/caixa', 'can' => 'view_cash_register'],
+            // [W] 2026-12-25 "Sim, levar ao Caixa": o Fechamento do dia da rede de lojas, só com a chave da empresa (UC-VLOJ-794).
+            // Quem fecha o dia e não vê os turnos entra direto nele.
+            ...(app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) session('user.business_id'), 'fechamento_da_rede') ? [
+                ['key' => 'fechamento', 'label' => 'Fechamento do dia', 'href' => '/loja/fechamento', 'can' => 'close_cash_register'],
+            ] : []),
         ]);
         $banco = $this->abasVisiveis($pode, [
             ['key' => 'extrato',          'label' => 'Extrato',          'href' => '/financeiro/extrato',          'can' => 'financeiro.extrato.view'],
@@ -206,7 +187,7 @@ class DataController extends Controller
                         array_filter([
                             'icon'     => 'fa fas fa-cash-register',
                             'style'    => 'background-color:' . $background_color,
-                            'active'   => $seg2 === 'caixa',
+                            'active'   => $seg2 === 'caixa' || request()->is('loja/fechamento*'),
                             'group'    => 'financas',
                             'shortcut' => 'G X', // X do protótipo (sidebar.jsx). Era G C, repetido com o CRM: o atalho repetido não liga em nenhum dos dois
                             'primary'  => $pode('view_cash_register') ? [
@@ -289,6 +270,22 @@ class DataController extends Controller
         });
 
         return array_values(array_map(fn (array $aba): array => array_diff_key($aba, ['can' => true]), $visiveis));
+    }
+
+    /**
+     * Esta pessoa tem as entradas do Financeiro no menu? O menu da loja faz a mesma pergunta: o Fechamento do dia só fica em Vendas
+     * para quem não tem o item Caixa (UC-VLOJ-794).
+     */
+    public function temNoMenu(\App\User $pessoa): bool
+    {
+        $modulos = app(ModuleUtil::class);
+        $ligado = $pessoa->can('superadmin')
+            ? $modulos->isModuleInstalled('Financeiro')
+            : (bool) $modulos->hasThePermissionInSubscription(session('user.business_id'), 'financeiro_module', 'superadmin_package');
+
+        // Wagner 2026-05-18: quem decide é o pacote da empresa (Modules/Superadmin/PackagesController) e a permissão `financeiro.access`,
+        // sem empresa fixa no código: "habilitar é compra de pacote no modulo superadmin".
+        return $ligado && ($pessoa->can('superadmin') || $pessoa->can('financeiro.access'));
     }
 
     /** Mesma flag que ExpenseController e RedirectLegacyFinanceiro consultam. */
