@@ -84,6 +84,9 @@ final class EntradaXml
     {
         $xml = ArquivoFiscal::ler($nota->xml_path);
         $vazia = ['produtos' => 0.0, 'desconto' => 0.0, 'frete' => 0.0, 'outras' => 0.0, 'parcelas' => []];
+        if ($nota->canceladaPeloFornecedor()) {
+            return $vazia + ['erro' => NfeDfeRecebido::AVISO_CANCELADA];
+        }
         if ($xml === null) {
             return $vazia + ['erro' => 'O arquivo desta nota não foi encontrado. Envie o XML de novo ou lance a compra à mão.'];
         }

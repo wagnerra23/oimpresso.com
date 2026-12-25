@@ -6638,6 +6638,10 @@ class TransactionUtil extends Util
                         ->with(['sell_lines', 'sell_lines.sub_unit', 'sell_lines.product.unit'])
                         ->findOrFail($input['transaction_id']);
 
+        if ($sell->status === 'cancelled') { // UC-EST-80: o cancelamento já devolveu a mercadoria ao estoque
+            throw new \App\Exceptions\SellReturnExceedsSold('Esta venda foi cancelada e a mercadoria já voltou ao estoque. Não há o que devolver.');
+        }
+
         // VALOR PELO SERVIDOR (Onda 0 do roteiro "Devolução V3.2 em produção", 2026-12-02).
         // Antes, preço unitário e imposto vinham do request: um POST montado inflava a devolução,
         // e com ela o abate do título e o vale-troca. Agora:

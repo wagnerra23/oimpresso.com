@@ -1073,9 +1073,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/api/sells/{id}/fsm-actions', [\App\Http\Controllers\SaleFsmActionController::class, 'actions'])
         ->name('sells.fsm-actions');
     Route::post('/sells/{id}/fsm-action', [\App\Http\Controllers\SaleFsmActionController::class, 'execute'])
-        ->name('sells.fsm-execute');
+        ->middleware('um.por.vez:json')->name('sells.fsm-execute');
     Route::post('/sells/{id}/fsm-start-pipeline', [\App\Http\Controllers\SaleFsmActionController::class, 'startPipeline'])
-        ->name('sells.fsm-start-pipeline');
+        ->middleware('um.por.vez:json')->name('sells.fsm-start-pipeline');
     // US-SELL-074 — link para o cliente aprovar o orçamento (flag sells.orcamento_aceite.enabled).
     Route::post('/sells/{id}/orcamento-link', [\App\Http\Controllers\Sells\OrcamentoAceiteLinkController::class, 'gerar'])
         ->whereNumber('id')
@@ -1535,7 +1535,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/por-causa', [\App\Http\Controllers\DevolucaoPorCausaController::class, 'index'])->name('por_causa');
         Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
         Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
-        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
+        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->middleware('um.por.vez:json')->name('concluir');
         // Passo 4: prévia financeira do registro e vale-troca pela gaveta (vinham das telas antigas).
         Route::post('/venda/{venda}/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previa'])->whereNumber('venda')->name('previa');
         Route::post('/{ocorrencia}/vale-troca', [\App\Http\Controllers\DevolucaoVendaController::class, 'valeTroca'])->whereNumber('ocorrencia')->name('vale_troca');
@@ -1686,7 +1686,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/notas/xml', [\App\Http\Controllers\DevolucaoCompraController::class, 'lerXml'])->middleware('throttle:20,1')->name('notas.xml');
         Route::get('/compra/{compra}', [\App\Http\Controllers\DevolucaoCompraController::class, 'registrar'])->whereNumber('compra')->name('registrar');
         Route::post('/compra/{compra}/rascunho', [\App\Http\Controllers\DevolucaoCompraController::class, 'salvarRascunho'])->whereNumber('compra')->name('rascunho');
-        Route::post('/compra/{compra}/concluir', [\App\Http\Controllers\DevolucaoCompraController::class, 'concluir'])->whereNumber('compra')->name('concluir');
+        Route::post('/compra/{compra}/concluir', [\App\Http\Controllers\DevolucaoCompraController::class, 'concluir'])->whereNumber('compra')->middleware('um.por.vez:json')->name('concluir');
         Route::post('/compra/{compra}/previa', [\App\Http\Controllers\DevolucaoCompraController::class, 'previa'])->whereNumber('compra')->name('previa');
         Route::post('/compra/{compra}/nota', [\App\Http\Controllers\DevolucaoCompraController::class, 'vincularNota'])->whereNumber('compra')->name('nota');
         Route::post('/ocorrencia/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');

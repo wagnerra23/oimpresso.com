@@ -487,6 +487,10 @@ final class OcorrenciaDevolucaoVenda
                 throw new SellReturnExceedsSold("A ocorrência {$ocorrencia->numero} não está aguardando o recebimento.");
             }
             $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+            // UC-EST-80: a venda pode ter sido cancelada enquanto a mercadoria não chegava.
+            if (DB::table('transactions')->where('business_id', $businessId)->where('id', $venda->id)->lockForUpdate()->value('status') === 'cancelled') {
+                throw new SellReturnExceedsSold('Esta venda foi cancelada e a mercadoria já voltou ao estoque. Cancele a devolução.');
+            }
             $linhas = $this->linhasDaVenda($businessId, (int) $venda->id);
 
             $this->moverAcumulado($businessId, $venda, $ocorrencia, $linhas, +1);

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Fsm\SideEffects\CancelarVendaCascade;
 use App\Http\Middleware\UmPorVez;
+use App\Services\Sells\CancelamentoDaVenda;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
 use App\Utils\Util;
@@ -35,6 +37,7 @@ beforeEach(function () {
     $this->fornecedor = S::fornecedor();
     $this->peca = EstoqueFixture::singleProduct(S::BIZ);
     $this->produtos = [$this->peca];
+    $this->config = [];
     $this->saldo = fn ($p = null, ?int $l = null): float => S::saldo($p ?? $this->peca, $l ?? $this->local);
     $this->comprar = fn (float $q, array $extra = []): Transaction => Transaction::findOrFail(S::comprar($this, $this->local, $this->fornecedor, [S::item($this->peca, (string) $q)], (string) ($q * 10), $extra)->id);
 
@@ -52,12 +55,15 @@ beforeEach(function () {
             WHERE p.db = DATABASE() AND (t.trx_state = 'LOCK WAIT' OR p.state LIKE 'User lock%')")->fetchColumn();
         $processos = [];
         foreach ($pedidos as $i => [$metodo, $uri, $corpo]) {
-            $processos[$i] = new Process([PHP_BINARY, base_path('tests/Support/pedido_em_outro_processo.php'), json_encode(['user' => (int) $this->pessoa->id, 'metodo' => $metodo, 'uri' => $uri,
+            $processos[$i] = new Process([PHP_BINARY, base_path('tests/Support/pedido_em_outro_processo.php'), json_encode(['user' => (int) $this->pessoa->id, 'config' => $this->config, 'metodo' => $metodo, 'uri' => $uri,
                 'body' => $corpo, 'server' => ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest', 'HTTP_ACCEPT' => 'application/json']], JSON_THROW_ON_ERROR)], base_path(), null, null, 60);
             $processos[$i]->start();
+            for ($t = 0; $t < 100 && $parados() <= $i && $processos[$i]->isRunning(); $t++) {
+                usleep(150_000); // o segundo só sai quando o primeiro já parou. Abaixo de 0,1 s o MySQL repete a leitura anterior
+            }
         }
         for ($t = 0; $t < 200 && $parados() < count($pedidos) && array_filter($processos, fn (Process $p) => $p->isRunning()) !== []; $t++) {
-            usleep(100_000);
+            usleep(150_000);
         }
         expect($parados())->toBe(count($pedidos), 'os pedidos não se encontraram: '.implode("\n", array_map(fn (Process $p) => $p->getOutput().$p->getErrorOutput(), $processos)));
         $trava->rollBack();
@@ -68,6 +74,19 @@ beforeEach(function () {
 
             return (array) json_decode($m[1] ?? '{}', true) + ['saida' => $p->getOutput().$p->getErrorOutput()];
         }, $processos);
+    };
+    /** Venda de 6 das 10 da compra, já tirada do saldo e do lote. @return array{0: int, 1: int, 2: int} venda, lote e linha da venda */
+    $this->vender = function (Transaction $compra, array $extra = []): array {
+        $venda = (int) DB::table('transactions')->insertGetId($extra + ['business_id' => S::BIZ, 'location_id' => $this->local, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'invoice_no' => 'DP-'.uniqid(), 'contact_id' => $this->fornecedor,
+            'transaction_date' => now(), 'total_before_tax' => 60, 'final_total' => 60, 'created_by' => $this->pessoa->id, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $linha = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $venda, 'product_id' => $this->peca->productId, 'variation_id' => $this->peca->variationId(), 'quantity' => 6,
+            'unit_price' => 10, 'unit_price_before_discount' => 10, 'unit_price_inc_tax' => 10, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $lote = (int) DB::table('purchase_lines')->where('transaction_id', $compra->id)->value('id');
+        DB::table('transaction_sell_lines_purchase_lines')->insert(['sell_line_id' => $linha, 'purchase_line_id' => $lote, 'quantity' => 6, 'qty_returned' => 0]);
+        DB::table('purchase_lines')->where('id', $lote)->update(['quantity_sold' => 6]);
+        EstoqueFixture::setStock($this->peca, 0, $this->local, 4);
+
+        return [$venda, $lote, $linha];
     };
     $this->excluir = fn (string $uri): array => ($this->juntos)([['DELETE', $uri, []], ['DELETE', $uri, []]]);
 });
@@ -88,6 +107,9 @@ afterEach(function () {
     foreach (['transaction_sell_lines', 'purchase_lines', 'stock_adjustment_lines', 'transaction_payments'] as $tabela) {
         DB::table($tabela)->whereIn('transaction_id', $feitas)->delete();
     }
+    $ocorrencias = DB::table('devolucao_ocorrencias')->whereIn('origem_transaction_id', $feitas)->pluck('id');
+    DB::table('devolucao_ocorrencia_itens')->whereIn('ocorrencia_id', $ocorrencias)->delete();
+    DB::table('devolucao_ocorrencias')->whereIn('id', $ocorrencias)->delete();
     DB::table('activity_log')->where('causer_id', $this->pessoa->id)->where('causer_type', 'App\\User')->delete();
     DB::table('transactions')->whereIn('id', $feitas)->whereNotNull('transfer_parent_id')->delete();
     DB::table('transactions')->whereIn('id', $feitas)->delete();
@@ -125,14 +147,7 @@ it('UC-EST-67 · o mesmo ajuste excluído em duas telas volta ao estoque uma vez
 
 it('UC-EST-67 · a mesma venda excluída em duas telas volta ao estoque uma vez', function () {
     $compra = ($this->comprar)(10);
-    $venda = (int) DB::table('transactions')->insertGetId(['business_id' => S::BIZ, 'location_id' => $this->local, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'invoice_no' => 'DP-'.uniqid(), 'contact_id' => $this->fornecedor,
-        'transaction_date' => now(), 'total_before_tax' => 60, 'final_total' => 60, 'created_by' => $this->pessoa->id, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
-    $linha = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $venda, 'product_id' => $this->peca->productId, 'variation_id' => $this->peca->variationId(), 'quantity' => 6,
-        'unit_price' => 10, 'unit_price_before_discount' => 10, 'unit_price_inc_tax' => 10, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
-    $lote = (int) DB::table('purchase_lines')->where('transaction_id', $compra->id)->value('id');
-    DB::table('transaction_sell_lines_purchase_lines')->insert(['sell_line_id' => $linha, 'purchase_line_id' => $lote, 'quantity' => 6, 'qty_returned' => 0]);
-    DB::table('purchase_lines')->where('id', $lote)->update(['quantity_sold' => 6]);
-    EstoqueFixture::setStock($this->peca, 0, $this->local, 4);
+    [$venda, $lote] = ($this->vender)($compra);
     ($this->excluir)("/pos/{$venda}");
     expect(($this->saldo)())->toBe(10.0)->and((float) DB::table('purchase_lines')->where('id', $lote)->value('quantity_sold'))->toBe(0.0);
 });
@@ -214,6 +229,57 @@ it('UC-SUPRI-55 · a mesma compra dividida em duas telas não reparte mais do qu
     expect((float) DB::table('estoque_pedidos_filial')->where('purchase_id', $compra->id)->sum('quantidade'))->toBe(8.0);
 });
 
+it('UC-EST-80 · cancelar a venda junto com excluir ou com devolver mexe no estoque uma vez', function (string $outro, bool $cancelaAntes) {
+    $compra = ($this->comprar)(10);
+    $agora = ['created_at' => now(), 'updated_at' => now()];
+    $processo = (int) DB::table('sale_processes')->insertGetId(['business_id' => S::BIZ, 'key' => 'dp_'.uniqid(), 'name' => 'Venda do teste'] + $agora);
+    $etapa = fn (string $k, bool $fim): int => (int) DB::table('sale_process_stages')->insertGetId(['process_id' => $processo, 'key' => $k, 'name' => $k, 'is_terminal' => $fim, 'is_cancelled' => $fim] + $agora);
+    [$aberta, $cancelada] = [$etapa('aberta', false), $etapa('cancelada', true)];
+    DB::table('sale_stage_actions')->insert(['stage_id' => $aberta, 'key' => 'cancelar_venda', 'label' => 'Cancelar', 'target_stage_id' => $cancelada, 'side_effect_class' => CancelarVendaCascade::class] + $agora);
+    [$venda, $lote, $linha] = ($this->vender)($compra, ['current_stage_id' => $aberta]);
+    $cancelar = ['POST', "/sells/{$venda}/fsm-action", ['action_key' => 'cancelar_venda', 'payload' => ['motivo' => 'teste']]];
+    $pedidos = [$cancelar, $outro === 'excluir' ? ['DELETE', "/pos/{$venda}", []]
+        : ['POST', '/sell-return', ['transaction_id' => $venda, 'invoice_no' => '', 'discount_type' => 'fixed', 'discount_amount' => '0', 'tax_id' => '', 'tax_amount' => '0', 'tax_percent' => '0', 'transaction_date' => now()->format('d/m/Y H:i'),
+            'products' => [['sell_line_id' => $linha, 'quantity' => '5', 'unit_price_inc_tax' => '10']]]]];
+    $r = ($this->juntos)($cancelaAntes ? $pedidos : array_reverse($pedidos));
+    DB::table('sale_processes')->where('id', $processo)->delete();
+    expect(($this->saldo)())->toBe(10.0, json_encode($r, JSON_UNESCAPED_UNICODE))->and((float) DB::table('purchase_lines')->where('id', $lote)->value('quantity_sold'))->toBe(0.0);
+})->with(['excluir', 'devolver'])->with([true, false]);
+
+it('UC-EST-80 · quem cancela a venda por outra porta espera a mesma fila, e ela solta quando a gravação termina', function () {
+    [$venda] = ($this->vender)(($this->comprar)(10));
+    config(['database.connections.outra' => config('database.connections.'.config('database.default'))]);
+    $livre = fn (): int => (int) DB::connection('outra')->scalar('SELECT IS_FREE_LOCK(?)', ['documento:'.S::BIZ.':'.$venda]);
+    DB::transaction(function () use ($venda, $livre): void {
+        app(CancelamentoDaVenda::class)->aplicar(S::BIZ, $venda, 'teste');
+        expect($livre())->toBe(0);
+    });
+    expect($livre())->toBe(1)->and(($this->saldo)())->toBe(10.0);
+    DB::purge('outra');
+});
+
+it('UC-EST-80 · a devolução pela tela nova e pelo formulário antigo ao mesmo tempo não deixam o saldo negativo', function (bool $novaAntes) {
+    $this->config = ['feature-flags.forced_on' => 'useV2ComprasDevolucoes'];
+    $compra = ($this->comprar)(10);
+    $linha = (int) DB::table('purchase_lines')->where('transaction_id', $compra->id)->value('id');
+    $pedidos = [['POST', "/purchase-return/compra/{$compra->id}/concluir", ['itens' => [['purchase_line_id' => $linha, 'quantidade' => 8]]]],
+        ['POST', '/purchase-return', ['transaction_id' => $compra->id, 'returns' => [$linha => '8'], 'tax_amount' => '0']]];
+    $r = ($this->juntos)($novaAntes ? $pedidos : array_reverse($pedidos));
+    expect(($this->saldo)())->toBe(2.0, json_encode($r, JSON_UNESCAPED_UNICODE));
+})->with([true, false]);
+
+it('UC-EST-81 · as duas entradas de um pedido excluídas ao mesmo tempo devolvem tudo a ele', function () {
+    $pedido = (int) DB::table('transactions')->insertGetId(['business_id' => S::BIZ, 'location_id' => $this->local, 'type' => 'purchase_order', 'status' => 'ordered', 'ref_no' => 'DP-'.uniqid(), 'contact_id' => $this->fornecedor,
+        'transaction_date' => now(), 'total_before_tax' => 100, 'final_total' => 100, 'created_by' => $this->pessoa->id, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $linha = (int) DB::table('purchase_lines')->insertGetId(['transaction_id' => $pedido, 'product_id' => $this->peca->productId, 'variation_id' => $this->peca->variationId(), 'quantity' => 10, 'purchase_price' => 10,
+        'purchase_price_inc_tax' => 10, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $entradas = array_map(fn (string $q) => S::comprar($this, $this->local, $this->fornecedor, [S::item($this->peca, $q, '10', ['purchase_order_line_id' => $linha])], (string) ((int) $q * 10), ['purchase_order_ids' => [$pedido]])->id, ['4', '6']);
+    expect(DB::table('transactions')->where('id', $pedido)->value('status'))->toBe('completed');
+    ($this->juntos)(array_map(fn ($id) => ['DELETE', "/purchases/{$id}", []], $entradas));
+    expect(($this->saldo)())->toBe(0.0)->and((float) DB::table('purchase_lines')->where('id', $linha)->value('po_quantity_purchased'))->toBe(0.0)
+        ->and(DB::table('transactions')->where('id', $pedido)->value('status'))->toBe('ordered');
+});
+
 it('UC-EST-67 · quem espera demais recebe o aviso, e outro documento não espera ninguém', function () {
     $presa = ($this->comprar)(10);
     $livre = ($this->comprar)(5);
@@ -268,6 +334,22 @@ it('UC-EST-71 · o comando conta, só lendo, onde o estoque pode ter andado em d
     expect(Artisan::call('estoque:conferir-dobro', ['--business' => S::BIZ, '--desde' => $agora->copy()->subMinute()->toDateTimeString()]))->toBe(1);
     expect($saida = Artisan::output())->toMatch('/Devolução gravada duas vezes\s+\|\s+1 .*\| '.$compra->id.' /u')->toMatch('/Excluído duas vezes\s+\|\s+1 .*\| '.$excluida->id.' /u')
         ->toMatch('/insumo em dobro\s+\|\s+1 .*\| '.$consumo.' /u')->toMatch('/recebido diferente das entradas\s+\|\s+1 .*\| '.$pedido.' /u')
-        ->not->toContain((string) $outra->id)->toContain('Nada foi alterado');
+        ->not->toMatch('/[ ,]'.$outra->id.'(,| +\|)/')->toContain('Nada foi alterado');
     expect(DB::table('transactions')->where('business_id', S::BIZ)->count())->toBe($antes);
+});
+
+it('UC-EST-71 · devolução em dobro que não deixou marca no documento aparece pelo saldo do produto', function () {
+    $sku = DB::table('variations')->where('id', $this->peca->variationId())->value('sub_sku');
+    $compra = ($this->comprar)(10);
+    $linha = (int) DB::table('purchase_lines')->where('transaction_id', $compra->id)->value('id');
+    $this->post('/purchase-return', ['transaction_id' => $compra->id, 'returns' => [$linha => '8'], 'tax_amount' => '0']);
+    $conferir = function (): string {
+        Artisan::call('estoque:conferir-dobro', ['--business' => S::BIZ]);
+
+        return Artisan::output();
+    };
+    expect(($this->saldo)())->toBe(2.0)->and($conferir())->not->toContain($sku);
+    // O que a segunda devolução fazia: tirava 8 de novo, com um documento só.
+    EstoqueFixture::setStock($this->peca, 0, $this->local, -6);
+    expect($conferir())->toContain('Produto com saldo diferente dos documentos')->toMatch('/'.preg_quote((string) $sku, '/').' \([^)]+\): -6 no saldo, 2 pelos documentos/');
 });
