@@ -14,6 +14,7 @@ use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Modules\RecurringBilling\Support\DiaDoVencimento;
 use Modules\RecurringBilling\Support\DocumentoDoCliente;
+use Modules\Whatsapp\Entities\Conversation;
 
 /**
  * US-RB-072 — os números e as listas do painel dos contratos. Só lê (menos `fotografar`, que grava a foto do mês uma
@@ -416,7 +417,7 @@ final class NumerosDosContratos
             return [];
         }
 
-        return DB::table('conversations')->where('business_id', $businessId)->whereIn('contact_id', $contatos)->whereIn('status', ['open', 'awaiting_human'])->whereNotNull('last_inbound_at')
+        return Conversation::query()->where('business_id', $businessId)->whereIn('contact_id', $contatos)->whereIn('status', ['open', 'awaiting_human'])->whereNotNull('last_inbound_at')
             ->where(fn ($q) => $q->whereNull('last_outbound_at')->orWhereColumn('last_outbound_at', '<', 'last_inbound_at'))->selectRaw('contact_id, MIN(last_inbound_at) as desde')->groupBy('contact_id')
             ->pluck('desde', 'contact_id')->map(fn ($d) => (int) Carbon::parse($d)->startOfDay()->diffInDays($hoje))->filter(fn (int $d) => $d >= 1)->all();
     }

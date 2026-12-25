@@ -127,6 +127,18 @@ jobs:
           }
           JSON
 
+      # A leitura por token (UC-RBCTR-73) usa o guard do Passport, e o checkout não traz storage/oauth-*.key.
+      - name: Chaves Passport (passport:keys)
+        if: steps.changes.outputs.recurringbilling == 'true'
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_DATABASE: oimpresso_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan passport:keys --force
+
       - name: Run Pest (RecurringBilling · MySQL)
         if: steps.changes.outputs.recurringbilling == 'true'
         # phpunit.xml aponta DB_CONNECTION=sqlite sem force="true": a env daqui vence e a

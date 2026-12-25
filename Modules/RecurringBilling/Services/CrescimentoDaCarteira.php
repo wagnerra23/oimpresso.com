@@ -7,8 +7,9 @@ namespace Modules\RecurringBilling\Services;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\PlanoConta;
+use Modules\Financeiro\Models\Titulo;
 use Modules\RecurringBilling\Models\Subscription;
 
 /**
@@ -59,11 +60,11 @@ final class CrescimentoDaCarteira
     public function custoPorCliente(int $businessId, Carbon $de, Carbon $ate, ?int $gastoCentavos = null, ?int $contaId = null): array
     {
         if ($gastoCentavos === null && $contaId !== null) {
-            if (! Schema::hasTable('fin_titulos') || ! DB::table('fin_planos_conta')->where('business_id', $businessId)->where('id', $contaId)->exists()) {
+            if (! Schema::hasTable('fin_titulos') || ! PlanoConta::query()->where('business_id', $businessId)->where('id', $contaId)->exists()) {
                 throw new DomainException('Conta não encontrada nesta empresa.');
             }
-            $gastoCentavos = (int) round(100 * (float) DB::table('fin_titulos')->where('business_id', $businessId)->where('tipo', 'pagar')->where('plano_conta_id', $contaId)
-                ->where('status', '!=', 'cancelado')->whereNull('deleted_at')->whereBetween('competencia_mes', [$de->format('Y-m'), $ate->format('Y-m')])->sum('valor_total'));
+            $gastoCentavos = (int) round(100 * (float) Titulo::query()->where('business_id', $businessId)->where('tipo', 'pagar')->where('plano_conta_id', $contaId)
+                ->where('status', '!=', 'cancelado')->whereBetween('competencia_mes', [$de->format('Y-m'), $ate->format('Y-m')])->sum('valor_total'));
         }
         $novos = $this->clientes($businessId)->filter(fn ($c) => $c['pagou_ou_paga'] && $c['entrou']->betweenIncluded($de->copy()->startOfDay(), $ate->copy()->endOfDay()));
         $porMes = $novos->isEmpty() ? 0 : (int) round($novos->avg('por_mes'));
@@ -75,8 +76,8 @@ final class CrescimentoDaCarteira
     /** As contas de despesa da empresa, para escolher de onde vem o gasto. */
     public function contasDeGasto(int $businessId): array
     {
-        return ! Schema::hasTable('fin_planos_conta') ? [] : DB::table('fin_planos_conta')->where('business_id', $businessId)->where('ativo', true)->where('aceita_lancamento', true)
-            ->whereIn('tipo', ['despesa', 'custo'])->whereNull('deleted_at')->orderBy('codigo')->limit(300)->get(['id', 'codigo', 'nome'])->map(fn ($c) => ['id' => (int) $c->id, 'nome' => $c->codigo.' '.$c->nome])->all();
+        return ! Schema::hasTable('fin_planos_conta') ? [] : PlanoConta::query()->where('business_id', $businessId)->where('ativo', true)->where('aceita_lancamento', true)
+            ->whereIn('tipo', ['despesa', 'custo'])->orderBy('codigo')->limit(300)->get(['id', 'codigo', 'nome'])->map(fn ($c) => ['id' => (int) $c->id, 'nome' => $c->codigo.' '.$c->nome])->all();
     }
 
     /** Um por cliente: quando entrou, quando saiu de vez (nulo se ainda está) e quanto paga ou pagava por mês. */

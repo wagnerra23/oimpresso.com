@@ -166,7 +166,6 @@ jobs:
             Modules/Connector/Tests/Feature/ClientControllerBaselineTest.php \
             Modules/Connector/Tests/Feature/ConnectorOpenApiConfigContratoTest.php \
             Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php \
-            Modules/Connector/Tests/Feature/MensalidadeWebhookSaidaContratoTest.php \
             Modules/Connector/Tests/Feature/CustomerJourneyTest.php \
             Modules/Connector/Tests/Feature/DelphiEquipamentoVinculoTenantTest.php \
             Modules/Connector/Tests/Feature/EscritaFinanceiraIdsTenantTest.php \
@@ -174,6 +173,7 @@ jobs:
             Modules/Connector/Tests/Feature/LicencaComputadorApiEscopoTest.php \
             Modules/Connector/Tests/Feature/LicencaComputadorSegredoDesktopTest.php \
             Modules/Connector/Tests/Feature/LimiteDeRequisicoesTest.php \
+            Modules/Connector/Tests/Feature/MensalidadeWebhookSaidaContratoTest.php \
             Modules/Connector/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/Connector/Tests/Feature/ObservabilityTest.php \
             Modules/Connector/Tests/Feature/PasswordGrantUsuarioAtivoTest.php \
