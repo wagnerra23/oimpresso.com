@@ -511,6 +511,11 @@ class PurchaseReturnController extends Controller
             if ($dc !== null) {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $dc]);
             }
+            try { // US-ESTOQUE-012: com frete somado no custo, o crédito do fornecedor sairia maior.
+                app(\App\Services\Suprimentos\DespesaNoCusto::class)->exigirSemDespesa((int) $business_id, (int) $purchase->id);
+            } catch (\DomainException $e) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            }
             $erro_quantidade = $this->quantidadeForaDoSaldo($purchase, (array) $return_quantities);
             if ($erro_quantidade !== null) {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $erro_quantidade]);
