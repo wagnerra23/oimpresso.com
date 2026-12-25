@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Instalacao;
+use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
 
 /**
@@ -86,7 +87,7 @@ final class AgendaInstalacao
         $instalacao = DB::transaction(function () use ($businessId, $os, $inicio, $fim, $equipe, $veiculo, $observacoes, $exige, $ida, $endereco) {
             $this->exigirJanela($businessId, $inicio, $fim, $equipe, $veiculo);
 
-            return Instalacao::create([ // business_id explícito: o creating hook só preenche quando null
+            $i = Instalacao::create([ // business_id explícito: o creating hook só preenche quando null
                 'business_id' => $businessId,
                 'os_id' => (int) $os->id,
                 'equipe_user_ids_json' => $equipe,
@@ -96,12 +97,22 @@ final class AgendaInstalacao
                 'status' => 'agendada',
                 'observacoes' => $observacoes,
             ] + ($exige === [] ? [] : ['exige_json' => $exige]) + ($ida === 'instalacao' ? [] : ['ida' => $ida]) + ($endereco === null ? [] : ['endereco_json' => ['texto' => $endereco]]));
+            self::anotarMarcada($i);
+
+            return $i;
         });
 
         // Depois do commit: ouvinte de fora (aviso ao cliente) nunca vê instalação que não foi gravada.
         InstalacaoAgendada::dispatch($businessId, (int) $instalacao->id);
 
         return $instalacao;
+    }
+
+    /** Marcar também entra em "O que mudou", como remarcar e cancelar (UC-CVFIC-13). Também para o terceirizado. */
+    public static function anotarMarcada(Instalacao $i, ?string $quemVai = null): void
+    {
+        MudancaDaOs::create(['business_id' => (int) $i->business_id, 'os_id' => (int) $i->os_id, 'instalacao_id' => (int) $i->id, 'tipo' => 'instalacao_marcada', 'responsavel' => 'grafica', 'valor_cobrar' => 0, 'user_id' => auth()->id(),
+            'motivo' => 'Para '.$i->data_agendada->format('d/m/Y').', das '.$i->data_agendada->format('H:i').' às '.$i->data_fim->format('H:i').($quemVai === null ? '' : ', com '.$quemVai)]);
     }
 
     /**

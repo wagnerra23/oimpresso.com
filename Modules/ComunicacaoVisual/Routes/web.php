@@ -23,6 +23,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoMudancaController;
 use Modules\ComunicacaoVisual\Http\Controllers\RecursosController;
 use Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
+use Modules\ComunicacaoVisual\Http\Controllers\OsArquivoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsCombinadoController;
 use Modules\ComunicacaoVisual\Http\Controllers\PainelController;
 use Modules\ComunicacaoVisual\Http\Controllers\AutomacaoController;
@@ -311,6 +312,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('retalhos', [OsDiaADiaController::class, 'guardarRetalho'])->name('comvis.api.retalhos.store');
         Route::post('retalhos/{id}/baixar', [OsDiaADiaController::class, 'baixarRetalho'])->whereNumber('id')->name('comvis.api.retalhos.baixar');
         Route::post('retalhos/{id}/desfazer', [OsDiaADiaController::class, 'desfazerRetalho'])->whereNumber('id')->name('comvis.api.retalhos.desfazer');
+        // UC-CVFIC-01: a arte chega depois que o orçamento virou OS, ou é trocada.
+        Route::post('os/{os}/arquivos', [OsArquivoController::class, 'store'])->whereNumber('os')->name('comvis.api.os.arquivos.store');
+        Route::delete('os/{os}/arquivos/{media}', [OsArquivoController::class, 'destroy'])->whereNumber(['os', 'media'])->name('comvis.api.os.arquivos.destroy');
         Route::post('os/{os}/pecas-do-cliente', [OsDiaADiaController::class, 'receberPeca'])->whereNumber('os')->name('comvis.api.os.pecas-do-cliente');
         Route::post('pecas-do-cliente/{id}/dano', [OsDiaADiaController::class, 'danoNaPeca'])->whereNumber('id')->name('comvis.api.pecas-do-cliente.dano');
         Route::post('pecas-do-cliente/{id}/devolver', [OsDiaADiaController::class, 'devolverPeca'])->whereNumber('id')->name('comvis.api.pecas-do-cliente.devolver');

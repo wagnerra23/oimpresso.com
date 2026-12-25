@@ -27,10 +27,10 @@ final class AtencaoDoDia
     public function __construct(private readonly RecursosDaGrafica $recursos, private readonly EquipeDeRua $rua) {}
 
     /** @return array{dia: string, hoje: list<array<string, mixed>>, avisos: list<array{tipo: string, nivel: string, titulo: string, acao: string, link: ?string, texto: ?string, telefone: ?string}>, lembretes: list<array<string, mixed>>} */
-    public function montar(int $businessId, ?Carbon $dia = null): array
+    public function montar(int $businessId, ?Carbon $dia = null, bool $veValor = false): array
     {
         $hoje = ($dia ?? Carbon::today())->copy()->startOfDay();
-        $avisos = [...$this->ameacadas($businessId, $hoje), ...$this->terceirosAtrasados($businessId, $hoje), ...$this->chamadosEstourados($businessId), ...$this->prontasSemDia($businessId), ...$this->comSaldo($businessId), ...$this->canceladas($businessId), ...$this->instaladasAbertas($businessId, $hoje), ...$this->vencendo($businessId, $hoje)];
+        $avisos = [...$this->ameacadas($businessId, $hoje), ...$this->terceirosAtrasados($businessId, $hoje), ...$this->chamadosEstourados($businessId), ...$this->prontasSemDia($businessId), ...$this->comSaldo($businessId, $veValor), ...$this->canceladas($businessId, $veValor), ...$this->extrasEsperando($businessId), ...$this->danosAbertos($businessId), ...$this->instaladasAbertas($businessId, $hoje), ...$this->vencendo($businessId, $hoje)];
         usort($avisos, fn ($a, $b) => ($a['nivel'] === 'agora' ? 0 : 1) <=> ($b['nivel'] === 'agora' ? 0 : 1));
 
         return ['dia' => $hoje->toDateString(), 'hoje' => $this->rua->dia($businessId, null, $hoje->copy())['itens'], 'avisos' => $avisos, 'lembretes' => $this->lembretes($businessId, $hoje)];
@@ -121,17 +121,17 @@ final class AtencaoDoDia
             ->map(fn ($o) => $this->aviso('instalada_aberta', 'logo', "A ".NumeroDaOs::com($o->numero)." já foi instalada e continua aberta.", 'Confira e conclua a OS.', "/comunicacao-visual/ordens/{$o->id}"))->all();
     }
 
-    /** Obra instalada e ainda com saldo: o melhor dia de cobrar é o da entrega (US-COMVIS-081). O valor não vai na linha: a tela é de toda a equipe. @return list<array<string, mixed>> */
-    public function comSaldo(int $businessId): array
+    /** Pedido instalado ou entregue e ainda com saldo: o melhor dia de cobrar é o da entrega (US-COMVIS-081). A tela é de toda a equipe: o valor só vai na linha de quem vê orçamento. @return list<array<string, mixed>> */
+    public function comSaldo(int $businessId, bool $veValor = false): array
     {
-        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso('saldo_a_cobrar', 'logo', "A ".NumeroDaOs::com($o['numero']).($o['cliente'] ? ", de {$o['cliente']}," : '').' já foi instalada e ainda tem saldo a receber.', 'Cobre o saldo ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}",
-            'Olá'.($o['cliente'] ? ', '.$o['cliente'] : '').". A instalação da ".NumeroDaOs::com($o['numero'])." foi concluída. Podemos acertar o saldo?", $o['telefone']), app(SaldoDaOs::class)->aCobrar($businessId));
+        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso('saldo_a_cobrar', 'logo', "A ".NumeroDaOs::com($o['numero']).($o['cliente'] ? ", de {$o['cliente']}," : '').($o['entregue'] ? ' já foi entregue' : ' já foi instalada').' e ainda tem '.($veValor ? self::reais($o['saldo']) : 'saldo').' a receber.', 'Cobre o saldo ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}",
+            'Olá'.($o['cliente'] ? ', '.$o['cliente'] : '').($o['entregue'] ? '. O pedido da ' : '. A instalação da ').NumeroDaOs::com($o['numero']).($o['entregue'] ? ' foi entregue' : ' foi concluída').". Podemos acertar o saldo?", $o['telefone']), app(SaldoDaOs::class)->aCobrar($businessId));
     }
 
     /** OS cancelada com sinal a devolver, ou com o combinado ainda a receber (US-COMVIS-081). @return list<array<string, mixed>> */
-    public function canceladas(int $businessId): array
+    public function canceladas(int $businessId, bool $veValor = false): array
     {
-        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso($o['devolver'] ? 'a_devolver' : 'saldo_a_cobrar', $o['devolver'] ? 'agora' : 'logo', "A ".NumeroDaOs::com($o['numero']).($o['cliente'] ? ", de {$o['cliente']}," : '').' foi cancelada e '.($o['devolver'] ? 'há dinheiro do cliente para devolver.' : 'falta receber o valor combinado.'),
+        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso($o['devolver'] ? 'a_devolver' : 'saldo_a_cobrar', $o['devolver'] ? 'agora' : 'logo', "A ".NumeroDaOs::com($o['numero']).($o['cliente'] ? ", de {$o['cliente']}," : '').' foi cancelada e '.($o['devolver'] ? 'há '.($veValor ? self::reais($o['valor']).' do cliente' : 'dinheiro do cliente').' para devolver.' : 'falta receber '.($veValor ? self::reais($o['valor']).' do valor combinado.' : 'o valor combinado.')),
             $o['devolver'] ? 'Devolva e registre na OS.' : 'Cobre ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}", null, $o['telefone']), app(SaldoDaOs::class)->canceladasAAcertar($businessId));
     }
 
@@ -213,12 +213,34 @@ final class AtencaoDoDia
         return $partes === [] ? null : 'Comunicação visual: '.implode(', ', $partes).'.';
     }
 
-    /** @return list<array<string, mixed>> */
+    /** Serviço a mais que o cliente ainda não respondeu: a equipe espera por ele (US-COMVIS-065). @return list<array<string, mixed>> */
+    private function extrasEsperando(int $businessId): array
+    {
+        return ! $this->recursos->ligado($businessId, 'equipe_de_rua') ? [] : DB::table('comvis_extras as e')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'e.os_id')->on('o.business_id', '=', 'e.business_id'))
+            ->where('e.business_id', $businessId)->where('e.situacao', 'esperando')->whereNull('o.deleted_at')->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])->orderBy('e.id')->limit(50)->get(['e.descricao', 'e.expira_em', 'e.instalacao_id', 'o.id', 'o.numero'])
+            ->map(function ($e) {
+                $venceu = Carbon::parse($e->expira_em)->isPast();
+
+                return $this->aviso('extra_esperando', 'logo', "O cliente ainda não respondeu ao serviço a mais \"{$e->descricao}\", da ".NumeroDaOs::com($e->numero).'.', $venceu ? 'O link venceu: peça de novo.' : 'Lembre o cliente de abrir o link.',
+                    $e->instalacao_id === null ? "/comunicacao-visual/ordens/{$e->id}" : "/comunicacao-visual/instalacoes/{$e->instalacao_id}");
+            })->all();
+    }
+
+    /** Dano na obra sem acerto. OS cancelada também conta: o dano continua lá. @return list<array<string, mixed>> */
+    private function danosAbertos(int $businessId): array
+    {
+        return ! $this->recursos->ligado($businessId, 'equipe_de_rua') ? [] : DB::table('comvis_ocorrencias as d')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'd.os_id')->on('o.business_id', '=', 'd.business_id'))
+            ->where('d.business_id', $businessId)->where('d.tipo', 'dano')->whereNull('d.resolvida_em')->whereNull('o.deleted_at')->orderBy('d.id')->limit(50)->get(['d.descricao', 'd.instalacao_id', 'o.id', 'o.numero'])
+            ->map(fn ($d) => $this->aviso('dano_aberto', 'logo', 'Dano sem acerto na '.NumeroDaOs::com($d->numero).': "'.mb_strimwidth((string) $d->descricao, 0, 60, '...').'".', 'Combine o acerto e registre.',
+                $d->instalacao_id === null ? "/comunicacao-visual/ordens/{$d->id}" : "/comunicacao-visual/instalacoes/{$d->instalacao_id}"))->all();
+    }
+
+    /** O chamado que passou do prazo, e o que vence até amanhã. @return list<array<string, mixed>> */
     private function chamadosEstourados(int $businessId): array
     {
         return ! $this->recursos->ligado($businessId, 'manutencao') ? [] : DB::table('comvis_chamados as c')->leftJoin('contacts as k', fn ($j) => $j->on('k.id', '=', 'c.contato_id')->on('k.business_id', '=', 'c.business_id'))->where('c.business_id', $businessId)
-            ->whereNull('c.resolvido_em')->whereNotIn('c.situacao', ['cancelado', 'resolvido', 'orcado'])->whereNotNull('c.prazo_em')->where('c.prazo_em', '<', now())->orderBy('c.prazo_em')->get(['c.id', 'c.descricao', 'c.prazo_em', 'k.name'])
-            ->map(fn ($c) => $this->aviso('chamado_estourado', 'agora', 'O chamado "'.mb_strimwidth((string) $c->descricao, 0, 60, '...').'"'.($c->name ? " de {$c->name}" : '').' passou do prazo em '.Carbon::parse($c->prazo_em)->format('d/m H:i').'.', 'Marque a ida ou resolva.', '/comunicacao-visual/manutencao'))->all();
+            ->whereNull('c.resolvido_em')->whereNotIn('c.situacao', ['cancelado', 'resolvido', 'orcado'])->whereNotNull('c.prazo_em')->where('c.prazo_em', '<', Carbon::today()->addDays(2))->orderBy('c.prazo_em')->get(['c.id', 'c.descricao', 'c.prazo_em', 'k.name'])
+            ->map(fn ($c) => $this->aviso('chamado_estourado', 'agora', 'O chamado "'.mb_strimwidth((string) $c->descricao, 0, 60, '...').'"'.($c->name ? " de {$c->name}" : '').(Carbon::parse($c->prazo_em)->isPast() ? ' passou do prazo em ' : ' vence em ').Carbon::parse($c->prazo_em)->format('d/m H:i').'.', 'Marque a ida ou resolva.', '/comunicacao-visual/manutencao'))->all();
     }
 
     /** @return list<array<string, mixed>> */
@@ -233,6 +255,11 @@ final class AtencaoDoDia
     private function aviso(string $tipo, string $nivel, string $titulo, string $acao, ?string $link, ?string $texto = null, ?string $telefone = null): array
     {
         return compact('tipo', 'nivel', 'titulo', 'acao', 'link', 'texto', 'telefone');
+    }
+
+    private static function reais(string $v): string
+    {
+        return 'R$ '.number_format((float) $v, 2, ',', '.');
     }
 
     private function quando(CarbonInterface $d, Carbon $hoje): string

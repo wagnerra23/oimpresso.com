@@ -227,3 +227,12 @@ it('UC-CVTER-06 Tier 0 e função desligada', function () {
     $this->semLogin();
     $this->get($link)->assertNotFound();
 });
+
+it('UC-CVFIC-13 marcar a instalação entra no que mudou, da equipe ou do terceirizado', function () {
+    $this->ligar('equipe_de_rua');
+    $os = $this->novaOs();
+    $this->api('POST', "os/{$os}/instalacao", ['inicio' => '2026-10-21 09:00', 'fim' => '2026-10-21 11:00', 'equipe' => [$this->user->id]])->assertSuccessful();
+    ($this->escalar)(($this->parceiro)(), $os)->assertSuccessful();
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $os)->where('tipo', 'instalacao_marcada')->orderBy('id')->get(['motivo', 'user_id'])->map(fn ($m) => [$m->motivo, (int) $m->user_id])->all())
+        ->toBe([['Para 21/10/2026, das 09:00 às 11:00', $this->user->id], ['Para 22/10/2026, das 09:00 às 12:00, com Instala T', $this->user->id]]);
+});

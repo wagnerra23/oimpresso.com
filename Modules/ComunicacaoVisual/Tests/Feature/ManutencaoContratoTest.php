@@ -11,6 +11,11 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Services\ContratosDeManutencao;
 use Modules\ComunicacaoVisual\Services\CustoDeCampo;
 use Modules\ComunicacaoVisual\Services\GarantiaPorParte;
+use Modules\ComunicacaoVisual\Services\LiberacaoDaOs;
+use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
+use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\ComunicacaoVisual\Tests\Support\CenarioDaGrafica;
 
 /**
@@ -261,4 +266,35 @@ it('UC-CVRUA-24 lista no lugar da data ou da busca vira aviso em toda tela, não
     $this->api('GET', 'equipe-de-rua/materiais?q[]=x')->assertStatus(422);
     $this->como($this->user, 'GET', 'dia?dia[]=x')->assertStatus(422);
     $this->api('POST', 'tipos-instalacao', ['nome' => 'Fachada T', 'itens' => ['Escada', ['x' => 'y']]])->assertStatus(422);
+});
+
+it('UC-CVFIC-03 a OS que nasce de um chamado não para esperando arte, nem sinal quando há prazo; a comum continua parando', function () {
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    app(RecursosDaGrafica::class)->ajustar($this->biz->id, 'liberar_producao', ['sinal_pct' => 50]);
+    $osDe = function (int $orc) {
+        $os = app(OrcamentoViraOs::class)->aprovar($this->biz->id, $orc, $this->user->id)[0];
+
+        return [app(LiberacaoDaOs::class)->daOs($this->biz->id, (int) $os->id)['falta'], $os->parada_desde === null, $this->api('POST', "os/{$os->id}/etapa", ['etapa' => 'producao'])->status()];
+    };
+    $doChamado = fn (int $cli, string $o) => (int) $this->api('POST', 'chamados/'.$this->api('POST', 'chamados', ['contato_id' => $cli, 'descricao' => $o])->json('id').'/orcamento', ['valor' => 250])->json('orcamento_id');
+    ($this->contrato)($comPrazo = $this->cliente());
+    expect($osDe($doChamado($comPrazo, 'Fonte queimada')))->toBe([[], true, 200])
+        ->and($osDe($doChamado($this->cliente(), 'Placa solta')))->toBe([['sinal'], false, 422]);
+    $comum = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular(['data_emissao' => '2026-10-20', 'contato_id' => $comPrazo, 'itens' => [['descricao' => 'Faixa', 'largura_m' => 3, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 50]]], $this->biz->id), 'enviado');
+    expect($osDe((int) $comum->id))->toBe([['arte', 'sinal'], false, 422]);
+});
+
+it('UC-CVFIC-11 a garantia por parte só entra no que o pedido tem', function () {
+    foreach ([['Fonte (12 V)', 12], ['LED', 24], ['Lona', 6], ['Mão de obra', 3], ['Instalação', 3]] as [$parte, $meses]) {
+        ($this->garantia)($parte, $meses);
+    }
+    $partes = function (string $peca, float $instala) {
+        $os = $this->novaOs('concluida', null, ['data_conclusao' => '2026-10-20']);
+        DB::table('comvis_orcamentos')->where('id', DB::table('comvis_os')->where('id', $os)->value('orcamento_id'))->update(['custo_instalacao' => $instala]);
+        $this->por('comvis_os_itens', ['os_id' => $os, 'descricao' => $peca, 'quantidade' => 1, 'ordem' => 1]);
+
+        return array_column($this->api('GET', "os/{$os}/garantias")->assertOk()->json('data'), 'parte');
+    };
+    expect($partes('Faixa promoção', 0))->toBe(['Lona', 'Mão de obra'])
+        ->and($partes('Luminoso da fachada', 300))->toBe(['Fonte (12 V)', 'LED', 'Mão de obra', 'Instalação']);
 });
