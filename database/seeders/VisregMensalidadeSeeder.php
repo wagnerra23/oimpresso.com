@@ -12,16 +12,16 @@ use RuntimeException;
 use Spatie\Permission\Models\Role;
 
 /**
- * Empresa fictícia 94 com contratos de mensalidade, para e2e/mensalidade-telas.spec.ts: contrato em dia, em teste,
+ * Empresa fictícia 91 com contratos de mensalidade, para e2e/mensalidade-telas.spec.ts: contrato em dia, em teste,
  * em atraso, com reajuste chegando e com fim marcado. Empresa própria, para não mudar a lista dos outros testes.
  *
  * Só na lane e2e-gate, nunca em produção. Nomes e preços inventados. Idempotente pela empresa.
  */
 class VisregMensalidadeSeeder extends Seeder
 {
-    public const BIZ = 94;
+    public const BIZ = 91;
 
-    public const USER = 94001;
+    public const USER = 91001;
 
     public function run(): void
     {
@@ -50,14 +50,14 @@ class VisregMensalidadeSeeder extends Seeder
         ];
         foreach ($contratos as $k => [$nome, $plano, $extra, $faturas]) {
             $cliente = (int) DB::table('contacts')->insertGetId($agora + ['type' => 'customer', 'name' => $nome, 'mobile' => '', 'contact_id' => "VRM{$k}", 'created_by' => self::USER]);
-            $contrato = (int) DB::table('rb_subscriptions')->insertGetId($extra + $agora + ['id' => 94101 + $k, 'contact_id' => $cliente, 'plan_id' => $planos[$plano], 'status' => 'active', 'payment_method' => 'boleto',
+            $contrato = (int) DB::table('rb_subscriptions')->insertGetId($extra + $agora + ['id' => 91101 + $k, 'contact_id' => $cliente, 'plan_id' => $planos[$plano], 'status' => 'active', 'payment_method' => 'boleto',
                 'start_date' => $dia(-200), 'next_due_date' => $dia(20 + $k), 'billing_anchor_date' => $dia(-200), 'metadata' => '{}']);
             foreach ($faturas as $n => [$quando, $situacao]) {
                 DB::table('rb_invoices')->insert($agora + ['subscription_id' => $contrato, 'contact_id' => $cliente, 'numero_documento' => "FIC-{$k}{$n}", 'valor' => DB::table('rb_plans')->where('id', $planos[$plano])->value('valor'),
                     'status' => $situacao, 'vencimento' => $dia($quando), 'metadata' => '{}']);
             }
         }
-        DB::table('rb_lancamentos')->insert($agora + ['subscription_id' => 94101, 'tipo' => 'item', 'descricao' => 'Módulo de produção', 'valor_centavos' => 4990]);
+        DB::table('rb_lancamentos')->insert($agora + ['subscription_id' => 91101, 'tipo' => 'item', 'descricao' => 'Módulo de produção', 'valor_centavos' => 4990]);
     }
 
     private function empresa(): void

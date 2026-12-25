@@ -4,11 +4,11 @@ import { test, expect, type Page } from '@playwright/test';
 // @covers-us US-RB-072
 // As telas dos contratos da mensalidade no celular e no computador, com a grade de fotos para conferir
 // (test-results/mensalidade-grade). Contratos: resources/js/Pages/RecurringBilling/**/*.casos.md.
-// Empresa fictícia 94 (VisregMensalidadeSeeder): a sessão deste arquivo é a da dona dela.
+// Empresa fictícia 91 (VisregMensalidadeSeeder): a sessão deste arquivo é a da dona dela.
 
 const PASTA = 'test-results/mensalidade-grade';
 const TAMANHOS = [{ nome: 'celular', width: 390, height: 844 }, { nome: 'computador', width: 1280, height: 800 }];
-const CONTRATO = 94101;
+const CONTRATO = 91101;
 const TELAS = [
   { nome: 'assinaturas', rota: '/recurring-billing', dado: 'Gráfica Exemplo' },
   { nome: 'contratos-agenda', rota: '/recurring-billing/contratos', dado: 'Oficina Amostra' },
@@ -22,7 +22,7 @@ const TELAS = [
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const entrar = (page: Page, rota: string) => page.goto(`/_visreg-login/94001?to=${encodeURIComponent(rota)}`);
+const entrar = (page: Page, rota: string) => page.goto(`/_visreg-login/91001?to=${encodeURIComponent(rota)}`);
 
 async function confere(page: Page, nome: string, tamanho: string, dado: string) {
   mkdirSync(PASTA, { recursive: true });

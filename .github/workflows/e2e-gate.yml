@@ -263,7 +263,7 @@ jobs:
           # C3-07 (ADR 0472): profissional da empresa 1 convidada por uma 2ª associação, com plano e
           # CRN conferido lá (e2e/c3-profissional-associacoes.spec.ts). Sem as tabelas lc_*, nada.
           php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
-          # Empresa fictícia 94 com contratos de mensalidade (e2e/mensalidade-telas.spec.ts). Empresa própria.
+          # Empresa fictícia 91 com contratos de mensalidade (e2e/mensalidade-telas.spec.ts). Empresa própria.
           php artisan db:seed --class=Database\\Seeders\\VisregMensalidadeSeeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update
