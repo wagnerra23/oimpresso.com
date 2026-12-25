@@ -64,7 +64,7 @@ export function Dividir({ c, lojas }: { c: CompraAberta; lojas: { id: number; no
                   const x = l.lojas[loja.id];
                   return (
                     <td key={loja.id} className={td}>
-                      <NumericInputPtBR aria-label={`${l.produto} ${l.grade} para ${loja.nome}`} className="ml-auto w-20 text-right" precision={0} value={d[l.variation_id]?.[loja.id] ?? 0}
+                      <NumericInputPtBR aria-label={`${l.produto} ${l.grade} para ${loja.nome}`} className="ml-auto w-20! text-right" precision={0} value={d[l.variation_id]?.[loja.id] ?? 0}
                         onChange={(n) => setD({ ...d, [l.variation_id]: { ...d[l.variation_id], [loja.id]: Math.max(0, n) } })} />
                       {x && <span className="text-[10px] text-muted-foreground">tem {num(x.tem)}{x.vem > 0 ? ` + ${num(x.vem)}` : ''} · vendeu {num(x.vendeu)}</span>}
                     </td>

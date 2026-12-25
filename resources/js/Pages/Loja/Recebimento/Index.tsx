@@ -126,7 +126,7 @@ export default function Recebimento({ chegando, faltas, motivos, podeDecidir }: 
                     {l.produto} {l.grade}
                     <span className="block text-xs text-muted-foreground">{l.sku}, saíram {qtd(l.enviada)}</span>
                   </Label>
-                  <Input id={`linha-${l.linha}`} inputMode="decimal" className="w-24 text-right" value={contadas[l.linha] ?? ''} onChange={(e) => setContadas({ ...contadas, [l.linha]: e.target.value })} />
+                  <Input id={`linha-${l.linha}`} inputMode="decimal" className="w-24! text-right" value={contadas[l.linha] ?? ''} onChange={(e) => setContadas({ ...contadas, [l.linha]: e.target.value })} />
                 </Inline>
               ))}
               <p role="status" className="text-sm">{falta === null ? 'Falta contar.' : falta === 0 ? 'Chegou tudo.' : `Faltam ${qtd(falta)}: ficam anotadas para a gerente.`}</p>

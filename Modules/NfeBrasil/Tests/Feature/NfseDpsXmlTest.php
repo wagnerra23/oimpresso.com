@@ -90,6 +90,9 @@ it('R-NFSE-005 a DPS assinada é válida no XSD oficial da versão do ambiente (
     'presumido, tomador CNPJ' => [[]],
     'retenção federal (R-NFSE-003)' => [['retencaoFederalSujeito' => true, 'retPisCentavos' => 975, 'retCofinsCentavos' => 4500, 'retCsllCentavos' => 1500]],
     'Simples, tomador CPF, ISS retido' => [['regimePrestador' => 'simples', 'tomadorCnpj' => null, 'tomadorCpf' => '123.456.789-09', 'issRetido' => true, 'prestadorIm' => null]], // pii-allowlist (CPF sintético de teste)
+    'INSS, imposto de renda e PIS, Cofins e CSLL juntos (UC-NFSEM-13)' => [['retPisCentavos' => 975, 'retCofinsCentavos' => 4500, 'retCsllCentavos' => 1500, 'retInssCentavos' => 16500, 'retIrrfCentavos' => 2250]],
+    'obra pelo endereço, com material fora da base (UC-NFSEM-13)' => [['lc116Codigo' => '7.02', 'cTribNac' => '070201', 'deducaoCentavos' => 50000, 'obra' => ['cep' => '88701000', 'endereco' => 'Rua A', 'numero' => '10', 'bairro' => 'Centro']]],
+    'obra pelo CNO (UC-NFSEM-13)' => [['lc116Codigo' => '7.02', 'cTribNac' => '070201', 'obra' => ['cno' => '123456789012']]],
     'tomador sem documento' => [['tomadorCnpj' => null, 'tomadorCpf' => null, 'tomadorEmail' => null]],
     'perfil da empresa de cobrança: Simples, licenciamento 1.05, tomador CNPJ sem e-mail' => [['regimePrestador' => 'simples', 'lc116Codigo' => '1.05', 'cTribNac' => '010501', 'tomadorEmail' => null, 'prestadorIm' => null, 'valorServicos' => 1.0]],
 ])->with([
@@ -211,6 +214,19 @@ it('R-NFSE-005 falha visível sem regime, sem CNPJ do prestador ou com nDPS inv�
     expect(fn () => $a->buildDps(dpsxPayload(['regimePrestador' => null])))->toThrow(NfseException::class);
     expect(fn () => $a->buildDps(dpsxPayload(['prestadorCnpj' => null])))->toThrow(NfseException::class);
     expect(fn () => $a->buildDps(dpsxPayload(['rpsNumero' => '20261013101010000001'])))->toThrow(NfseException::class);
+});
+
+it('R-NFSE-005 empresa sem regime: a emissão diz que falta o regime, e não que o certificado é inválido', function () {
+    Http::fake();
+    $erro = null;
+    try {
+        (new SnNfseAdapter())->emitir(dpsxPayload(['regimePrestador' => null, 'certPfxBase64' => base64_encode(dpsxPfx()), 'certSenha' => 'senha-teste']));
+    } catch (NfseException $e) {
+        $erro = $e;
+    }
+
+    expect($erro?->codigo)->toBe('REGIME_AUSENTE')->and($erro->getMessage())->toContain('Falta o regime tributário da empresa')->not->toContain('ertificado');
+    Http::assertNothingSent();
 });
 
 it('R-NFSE-005 comNumeroDps troca só o número da DPS', function () {

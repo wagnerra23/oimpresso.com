@@ -43,6 +43,29 @@ final class TrilhaDeCompras
         $this->anotar((int) $t->business_id, (int) $t->id, $acao, $dados + ['total' => (string) round((float) $t->final_total, 4)], auth()->id() === null ? (int) $t->created_by : (int) auth()->id(), (string) $t->ref_no);
     }
 
+    /** O que o documento pede: produto, quantidade e preço. Serve à trilha e à alçada, que olham o mesmo. @return list<string> */
+    public static function itens(int $documentoId): array
+    {
+        return DB::table('purchase_lines as l')->join('variations as v', 'v.id', '=', 'l.variation_id')->where('l.transaction_id', $documentoId)->orderBy('v.sub_sku')->orderBy('l.id')
+            ->get(['v.sub_sku', 'l.variation_id', 'l.quantity', 'l.purchase_price_inc_tax'])
+            ->map(fn ($l) => ($l->sub_sku ?: "#{$l->variation_id}").': '.rtrim(rtrim((string) $l->quantity, '0'), '.').' x '.rtrim(rtrim((string) $l->purchase_price_inc_tax, '0'), '.'))->all();
+    }
+
+    /** Troca de item, quantidade ou preço deixa linha mesmo quando o total ficou igual. @param list<string>|null $antes nulo = regra desligada */
+    public function itensMudaram(Transaction $t, ?array $antes): void
+    {
+        $agora = $antes === null || $antes === [] ? [] : self::itens((int) $t->id);
+        if ($antes !== null && $antes !== [] && $agora !== $antes) {
+            $this->anotar((int) $t->business_id, (int) $t->id, 'mudou', ['itens' => [implode('; ', array_diff($antes, $agora)), implode('; ', array_diff($agora, $antes))]], auth()->id() === null ? (int) $t->created_by : (int) auth()->id(), (string) $t->ref_no);
+        }
+    }
+
+    /** @return list<string>|null os itens antes da edição, só para quem usa a trilha */
+    public function antesDeMudar(Transaction $t): ?array
+    {
+        return $t->exists && ! $t->wasRecentlyCreated && $this->regras->ligada((int) $t->business_id, 'trilha_de_compras') ? self::itens((int) $t->id) : null;
+    }
+
     /** @param array<string, mixed> $dados */
     public function anotar(int $empresa, int $documentoId, string $acao, array $dados, int $usuario, ?string $numero = null): void
     {
@@ -55,11 +78,14 @@ final class TrilhaDeCompras
                 'documento' => mb_substr($numero ?? (string) DB::table('transactions')->where('id', $documentoId)->value('ref_no'), 0, 40), 'created_by' => $usuario, 'created_at' => now()->format('Y-m-d H:i:s')];
             $linha['anterior'] = (string) (DB::table('compras_trilha')->where('business_id', $empresa)->orderByDesc('id')->value('selo') ?? str_repeat('0', 64));
             $linha['selo'] = $this->selo($linha);
-            DB::table('compras_trilha')->insert($linha);
+            $id = DB::table('compras_trilha')->insertGetId($linha);
+            // A ponta da corrente fica à parte: sem ela, apagar as últimas linhas deixaria o resto inteiro e ninguém veria.
+            $ponta = DB::table('compras_trilha_ponta')->where('business_id', $empresa);
+            $ponta->exists() ? $ponta->update(['ultima' => $id, 'selo' => $linha['selo']]) : DB::table('compras_trilha_ponta')->insert(['business_id' => $empresa, 'ultima' => $id, 'selo' => $linha['selo']]);
         });
     }
 
-    /** A primeira linha que não bate com o selo, ou nulo se a corrente está inteira. */
+    /** A primeira linha que não bate com o selo, a última se foi apagada, ou nulo se a corrente está inteira. */
     public function conferir(int $empresa): ?int
     {
         $anterior = str_repeat('0', 64);
@@ -69,8 +95,9 @@ final class TrilhaDeCompras
             }
             $anterior = $l->selo;
         }
+        $ponta = DB::table('compras_trilha_ponta')->where('business_id', $empresa)->first();
 
-        return null;
+        return $ponta !== null && $ponta->selo !== $anterior ? (int) $ponta->ultima : null;
     }
 
     private function selo(array $l): string

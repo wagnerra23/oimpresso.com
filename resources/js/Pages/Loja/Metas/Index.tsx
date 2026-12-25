@@ -22,6 +22,7 @@ export interface LojaNoMes extends Resultado { id: number; nome: string }
 export interface MetasProps {
   painel: { mes: string; dias_restantes: number; total: Resultado; vendedoras: Vendedora[]; lojas: LojaNoMes[] };
   gere: boolean; faixasUrl: string | null;
+  semFaixas?: { usuariosUrl: string | null } | null; // o plano não tem as faixas por meta (UC-VLOJ-754)
 }
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -68,7 +69,7 @@ function MetaDaLoja({ loja, mes }: { loja: LojaNoMes; mes: string }) {
   return (
     <Stack gap={1} align="stretch">
       <Inline gap={2}>
-        <NumericInputPtBR aria-label={`Meta de ${loja.nome} no mês, em reais`} className="w-36" precision={2} value={valor} onChange={setValor} />
+        <NumericInputPtBR aria-label={`Meta de ${loja.nome} no mês, em reais`} className="w-36!" precision={2} value={valor} onChange={setValor} />
         <Button size="sm" variant="outline" disabled={salvando || valor === (loja.meta ?? 0)} onClick={() => void salvar()}>Salvar meta</Button>
       </Inline>
       {erro && <p role="alert" className="text-xs text-destructive">{erro}</p>}
@@ -76,7 +77,7 @@ function MetaDaLoja({ loja, mes }: { loja: LojaNoMes; mes: string }) {
   );
 }
 
-export default function Metas({ painel, gere, faixasUrl }: MetasProps) {
+export default function Metas({ painel, gere, faixasUrl, semFaixas = null }: MetasProps) {
   const { total } = painel;
   return (
     <>
@@ -85,13 +86,13 @@ export default function Metas({ painel, gere, faixasUrl }: MetasProps) {
         title="Metas do mês"
         subtitle={gere ? 'Vendido já sem o que foi devolvido, por vendedora e por loja.' : 'O que você vendeu no mês, já sem o que foi devolvido.'}
         actions={(
-          <Input type="month" aria-label="Mês" className="w-44" value={painel.mes}
+          <Input type="month" aria-label="Mês" className="w-44!" value={painel.mes}
             onChange={(e) => { if (/^\d{4}-\d{2}$/.test(e.target.value)) router.get('/loja/metas', { mes: e.target.value }, { preserveScroll: true }); }} />
         )}
       />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Grid fit="sm" gap={3}>
-          <KpiCard label="Vendido" value={brl(total.vendido)} description={total.pct !== null ? `${num(total.pct)}% da meta das lojas` : undefined} />
+          <KpiCard label="Vendido" value={brl(total.vendido)} description={total.pct !== null ? `${num(total.pct)}% da meta das lojas${painel.lojas.some((l) => l.meta === null) ? ' que têm meta' : ''}` : undefined} />
           <KpiCard label="Ticket médio" value={total.ticket === null ? 'Sem vendas' : brl(total.ticket)} />
           <KpiCard label="Peças por venda" value={total.pecas_por_venda === null ? 'Sem vendas' : num(total.pecas_por_venda, 2)} />
           <KpiCard label="Dias para o fim do mês" value={String(painel.dias_restantes)} description="Contando hoje" />
@@ -105,6 +106,13 @@ export default function Metas({ painel, gere, faixasUrl }: MetasProps) {
             </Inline>
           </CardHeader>
           <CardContent>
+            {semFaixas && (
+              <p className="pb-2 text-sm text-muted-foreground">
+                A meta por vendedora e a comissão por faixa precisam do módulo Essentials (RH), que não está no plano. Sem ele, a comissão é um percentual fixo por vendedora,
+                no cadastro dela: Usuários, editar, Vendas, dados pessoais, banco, “Comissão sobre a venda (%)”. O valor sai no Relatório do Agente Comercial.{' '}
+                {semFaixas.usuariosUrl ? <Link className="underline" href={semFaixas.usuariosUrl}>Abrir Usuários</Link> : 'Peça a quem cadastra os usuários.'}
+              </p>
+            )}
             {painel.vendedoras.length === 0
               ? <EmptyState icon="target" title="Nenhuma venda neste mês" description="Assim que alguém vender ou tiver faixa de comissão, aparece aqui." />
               : (
@@ -120,7 +128,7 @@ export default function Metas({ painel, gere, faixasUrl }: MetasProps) {
                         {v.id === null
                           ? <p className="text-sm text-muted-foreground">Escolha a vendedora na venda para ela contar na meta e na comissão.</p>
                           : <Barra r={v} nome={v.nome} />}
-                        {v.id !== null && (
+                        {v.id !== null && !(semFaixas && v.comissao.pct === 0) && (
                           <Stack gap={0} align="start" className="text-sm">
                             <span>Comissão: <strong className="tabular-nums">{brl(v.comissao.valor)}</strong> ({num(v.comissao.pct, 2)}%)</span>
                             {v.proxima && <span className="text-xs text-muted-foreground">Mais {brl(v.proxima.falta)} e passa para {num(v.proxima.pct, 2)}%</span>}

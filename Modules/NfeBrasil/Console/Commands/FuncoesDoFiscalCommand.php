@@ -38,8 +38,8 @@ class FuncoesDoFiscalCommand extends Command
         $ligadas = FuncoesDoFiscal::ligadas($empresa);
         $this->table(['Função', 'Ligada', 'O que faz'], array_map(
             fn ($k, $v) => [$k, in_array($k, $ligadas, true) ? 'sim' : 'não', $v],
-            array_keys(FuncoesDoFiscal::FUNCOES),
-            FuncoesDoFiscal::FUNCOES,
+            array_keys(FuncoesDoFiscal::disponiveis()),
+            FuncoesDoFiscal::disponiveis(),
         ));
 
         return self::SUCCESS;

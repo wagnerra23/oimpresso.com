@@ -28,7 +28,7 @@ lente: [construir]
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-12-25 |
 | Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-25 |
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-25 |
-| Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-24 |
+| Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-25 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-22 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-24 |
 | Connector | [BRIEFING](../requisitos/Connector/BRIEFING.md) | 2026-12-23 |

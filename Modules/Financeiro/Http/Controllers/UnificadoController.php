@@ -558,6 +558,10 @@ class UnificadoController extends Controller
         $this->autorizarTitulo($request, $titulo);
         $request->assertValorMutavel($titulo);
         $request->assertPlanoCoerente($titulo);
+        $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo([$titulo], $request->date('vencimento')->toDateString(), $request->user(), 'Mudar o vencimento'); // UC-VLOJ-782
+        if ($prazo !== null) {
+            throw ValidationException::withMessages(['vencimento' => $prazo]);
+        }
 
         $payload = [
             'cliente_descricao' => $request->input('cliente_descricao'),
@@ -713,6 +717,10 @@ class UnificadoController extends Controller
                 abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para agrupar parcelas.');
                 $vencimento = isset($payload['vencimento']) && is_string($payload['vencimento']) && $payload['vencimento'] !== ''
                     ? $payload['vencimento'] : null;
+                $prazo = $vencimento === null ? null : app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo($titulos, $vencimento, $request->user(), 'Agrupar com esse vencimento'); // UC-VLOJ-782
+                if ($prazo !== null) {
+                    throw ValidationException::withMessages(['ids' => $prazo]);
+                }
                 try {
                     $grupo = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
                         ->agrupar($businessId, $ids, (int) $request->user()->id, $vencimento);
@@ -2085,6 +2093,11 @@ class UnificadoController extends Controller
         // Só na loja da pessoa: conta de outra loja não entra no acordo (US-FIN-102).
         abort_if($titulos->count() < Titulo::where('business_id', $businessId)->whereIn('id', $d['ids'])->count(), 404);
         $titulos->each(fn (Titulo $t) => $this->autorizarTitulo($request, $t));
+        // UC-VLOJ-782: o acordo sem a multa e os juros devidos também é dispensar.
+        $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo($titulos, $d['primeiro'], $request->user(), 'Este acordo', RecebimentoComAcrescimo::centavos($d['acrescimo'] ?? 0));
+        if ($prazo !== null) {
+            throw ValidationException::withMessages(['acrescimo' => $prazo]);
+        }
 
         try {
             $acordo = $renegociacao->renegociar($businessId, $d['ids'], (int) $request->user()->id, [

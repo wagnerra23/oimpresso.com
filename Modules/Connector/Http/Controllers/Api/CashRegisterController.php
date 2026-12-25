@@ -188,6 +188,11 @@ class CashRegisterController extends ApiController
         $user = Auth::user();
         $business_id = $user->business_id;
         $this->exigirDaEmpresa((int) $business_id, 'business_locations', $request->input('location_id'), 'location_id');
+        try {
+            $this->exigirLoja((int) $business_id, 'abrir caixa', $request->input('location_id'));
+        } catch (\Exception $e) {
+            return $this->otherExceptions($e);
+        }
 
         $register_data = $request->only(['status', 'location_id',
             'created_at', 'closed_at', 'closing_note', 'closing_amount', 'total_card_slips', 'total_cheques', ]);

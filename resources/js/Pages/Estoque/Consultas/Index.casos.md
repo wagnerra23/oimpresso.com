@@ -18,7 +18,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Status: 🧪**
 
 ## UC-CEST-02 · O que acabou, vai faltar, está parado e está sobrando `[must]`
-- **Aceite:** Dado saldo 10, 8 a chegar e 25 prometidos · Então previsto é -7 e a situação é vai faltar. Sem saída há 90 dias ou mais é parado; o que chegou agora não é. Saldo para mais de 180 dias está sobrando. Os números do alto somam a lista inteira e filtram ao clicar.
+- **Aceite:** Dado saldo 10, 8 a chegar e 25 prometidos · Então previsto é -7 e a situação é vai faltar. Pedido de venda aberto conta como prometido, e o previsto é o mesmo do plano de compra. Sem saída há 90 dias ou mais é parado; o que chegou agora não é. Saldo para mais de 180 dias está sobrando. Os números do alto somam a lista inteira e filtram ao clicar.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
 - **Status: 🧪**
 
@@ -40,4 +40,14 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 ## UC-CEST-06 · Quem pode ver `[must]`
 - **Aceite:** Sem a regra a tela não existe; sem `stock_report.view` é recusada; filial que não é do usuário não abre nem aparece; sem `view_purchase_price` o servidor não manda custo nem valor.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
+- **Status: 🧪**
+
+## UC-CEST-07 · O valor é o dos lotes que restam `[should]`
+- **Aceite:** Dado 100 comprados a 10 e 1 a 30 · Quando peço o saldo de hoje · Então o valor é 1.030, e não 101 vezes o último custo.
+- **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor)
+- **Status: 🧪**
+
+## UC-CEST-08 · Devolução de cliente não muda a data passada `[V0]` `[must]`
+- **Aceite:** Dado 10 peças valendo 300,00 em 31/12 · Quando o cliente devolve 5 em janeiro · Então 31/12 segue com 10 peças e 300,00, e a data da devolução em diante mostra 15.
+- **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor)
 - **Status: 🧪**

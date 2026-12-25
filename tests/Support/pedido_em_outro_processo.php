@@ -21,6 +21,7 @@ if (! $app->environment('testing')) {
 }
 
 $pedido = json_decode((string) $argv[1], true, 512, JSON_THROW_ON_ERROR);
+config($pedido['config'] ?? []); // o que o teste ligou só para ele, como uma tela nova
 $user = User::findOrFail($pedido['user']);
 $business = Business::findOrFail($user->business_id);
 $business->date_format = 'd/m/Y';
@@ -32,6 +33,6 @@ $app['session']->put([
     'currency' => ['id' => (int) $business->currency_id, 'code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ','],
 ]);
 
-$resposta = $app->make(Kernel::class)->handle(Request::create($pedido['uri'], $pedido['metodo'] ?? 'POST', $pedido['body'], [], [], $pedido['server'] ?? []));
+$resposta = $app->make(Kernel::class)->handle(Request::create($pedido['uri'], $pedido['metodo'] ?? 'POST', $pedido['body'], $pedido['cookies'] ?? [], [], $pedido['server'] ?? []));
 echo "\n@@".json_encode(['http' => $resposta->getStatusCode(), 'status' => $app['session']->get('status'),
     'corpo' => isset($pedido['server']) ? json_decode((string) $resposta->getContent(), true) : null], JSON_UNESCAPED_UNICODE)."\n";

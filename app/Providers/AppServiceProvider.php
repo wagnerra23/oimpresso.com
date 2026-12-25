@@ -318,6 +318,10 @@ class AppServiceProvider extends ServiceProvider
         \App\Transaction::observe(\App\Observers\BeneficiosDaVendaObserver::class);
         // US-ESTOQUE-012: trilha dos documentos de compra, só na empresa que ligou.
         \App\Transaction::observe(\App\Observers\TrilhaDeComprasObserver::class);
+        // US-ESTOQUE-014: mês fechado pela empresa não muda, seja qual for a tela, a importação ou a API.
+        $this->app->scoped(\App\Services\Suprimentos\PeriodoDoEstoque::class);
+        \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t));
+        \App\Transaction::deleting(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t, true));
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes

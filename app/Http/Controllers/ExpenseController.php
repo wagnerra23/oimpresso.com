@@ -71,7 +71,7 @@ class ExpenseController extends Controller
 
             $expenses = $this->consultaDespesas((int) $business_id);
 
-            return Datatables::of($expenses)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $expenses, 'amount_paid'))
                 ->addColumn(
                     'action',
                     '<div class="btn-group">
@@ -254,6 +254,7 @@ class ExpenseController extends Controller
             ->orderBy('transaction_date', 'desc')
             ->paginate(25)
             ->withQueryString();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($business_id, collect($pagina->items()), 'amount_paid');
 
         $linhas = collect($pagina->items())->map(function ($r) {
             $sinal = $r->type == 'expense_refund' ? -1 : 1;
@@ -473,6 +474,9 @@ class ExpenseController extends Controller
         if (! auth()->user()->can('expense.add')) {
             abort(403, 'Unauthorized action.');
         }
+        if (($recusa = $this->recusaDaLoja($request, 'lançar despesa')) !== null) {
+            return $recusa; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -604,6 +608,9 @@ class ExpenseController extends Controller
         if (! auth()->user()->can('expense.edit')) {
             abort(403, 'Unauthorized action.');
         }
+        if (($recusa = $this->recusaDaLoja($request, 'mudar despesa', $id)) !== null) {
+            return $recusa; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
 
         try {
             //Validate document size
@@ -649,6 +656,9 @@ class ExpenseController extends Controller
         if (! auth()->user()->can('expense.delete')) {
             abort(403, 'Unauthorized action.');
         }
+        if (request()->ajax() && ($recusa = $this->recusaDaLoja(request(), 'excluir despesa', $id)) !== null) {
+            return $recusa; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
 
         if (request()->ajax()) {
             try {
@@ -685,5 +695,25 @@ class ExpenseController extends Controller
 
             return $output;
         }
+    }
+
+    /**
+     * UC-VLOJ-776: com a chave `conferir_loja_ao_gravar`, quem só tem a loja A não lança, muda nem exclui despesa da loja B, nem
+     * leva a da A para lá. A resposta segue o formato da tela: na janela, o mesmo JSON; no formulário, o aviso da lista.
+     *
+     * @return array{success: int, msg: string}|\Illuminate\Http\RedirectResponse|null
+     */
+    private function recusaDaLoja(Request $request, string $operacao, mixed $id = null)
+    {
+        $lojas = app(\App\Services\Loja\LojaDoUsuario::class);
+        $empresa = (int) $request->session()->get('user.business_id');
+        $recusa = ($id === null ? null : $lojas->recusaDaConta($empresa, $operacao, $id))
+            ?? $lojas->recusa($empresa, $operacao, $request->isMethod('delete') ? null : $request->input('location_id'));
+        if ($recusa === null) {
+            return null;
+        }
+        $resposta = ['success' => 0, 'msg' => $recusa];
+
+        return $request->ajax() ? $resposta : redirect('expenses')->with('status', $resposta);
     }
 }

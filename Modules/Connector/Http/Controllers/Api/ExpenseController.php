@@ -374,6 +374,7 @@ class ExpenseController extends ApiController
 
             DB::beginTransaction();
             $this->exigirIdsDaEmpresa($request, (int) $business_id);
+            $this->exigirLoja((int) $business_id, 'lançar despesa', $request->input('location_id'));
 
             $expense = $this->transactionUtil->createExpense($request, $business_id, $user->id, false);
 
@@ -450,6 +451,8 @@ class ExpenseController extends ApiController
 
             DB::beginTransaction();
             $this->exigirIdsDaEmpresa($request, (int) $business_id);
+            $this->exigirLoja((int) $business_id, 'mudar despesa', \App\Transaction::where('business_id', $business_id)->whereKey($id)->value('location_id'));
+            $this->exigirLoja((int) $business_id, 'mudar despesa', $request->input('location_id'));
 
             $expense = $this->transactionUtil->updateExpense($request, $id, $business_id, false);
 

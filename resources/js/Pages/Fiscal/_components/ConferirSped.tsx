@@ -18,6 +18,8 @@ interface Resultado {
   notas: number;
   no_sped: number;
   diferencas: Diferenca[];
+  /** O que falta decidir ou completar no arquivo lido das notas. */
+  pendencias?: string[];
 }
 
 export default function ConferirSped({ mesIso, rotulo }: { mesIso: string; rotulo: string }) {
@@ -63,6 +65,14 @@ export default function ConferirSped({ mesIso, rotulo }: { mesIso: string; rotul
                     </li>
                   ))}
                 </ul></Stack>
+                {(estado.pendencias?.length ?? 0) > 0 && (
+                  <Stack gap={2}>
+                    <p><b>Antes de entregar, com o seu contador</b></p>
+                    <Stack asChild gap={1} className="max-h-60 overflow-y-auto"><ul>
+                      {estado.pendencias?.map((p) => <li key={p} className="text-sm">{p}</li>)}
+                    </ul></Stack>
+                  </Stack>
+                )}
               </>
             ))}
         </DialogContent>

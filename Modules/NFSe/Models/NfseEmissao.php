@@ -16,6 +16,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $valor_ret_pis
  * @property string|null $valor_ret_cofins
  * @property string|null $valor_ret_csll
+ * @property string|null $valor_ret_inss
+ * @property string|null $valor_ret_irrf
+ * @property array<string,mixed>|null $declarado  INSS, imposto de renda, material e obra que quem emitiu marcou
  */
 class NfseEmissao extends Model
 {
@@ -29,7 +32,7 @@ class NfseEmissao extends Model
         'lc116_codigo', 'ctrib_nac', 'cnae', 'descricao',
         'valor_servicos', 'valor_deducoes', 'valor_base_calculo',
         'aliquota_iss', 'valor_iss', 'iss_retido', 'valor_iss_retido',
-        'retencao_federal_sujeito', 'valor_ret_pis', 'valor_ret_cofins', 'valor_ret_csll',
+        'retencao_federal_sujeito', 'valor_ret_pis', 'valor_ret_cofins', 'valor_ret_csll', 'valor_ret_inss', 'valor_ret_irrf', 'declarado',
         'status', 'provider_protocolo', 'provider_codigo_verificacao',
         'pdf_url', 'xml_envio', 'xml_retorno', 'erro_mensagem',
         'idempotency_key', 'recurring_invoice_id', 'transaction_id', 'substitui_id',
@@ -48,6 +51,9 @@ class NfseEmissao extends Model
         'valor_ret_pis'    => 'decimal:2',
         'valor_ret_cofins' => 'decimal:2',
         'valor_ret_csll'   => 'decimal:2',
+        'valor_ret_inss'   => 'decimal:2',
+        'valor_ret_irrf'   => 'decimal:2',
+        'declarado'        => 'array',
     ];
 
     public function isEmitida(): bool  { return $this->status === 'emitida'; }

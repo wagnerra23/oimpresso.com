@@ -382,6 +382,10 @@ class ProductUtil extends Util
                 // UC-VLOJ-25: soma no banco, como a baixa. Somar o valor lido e gravar apagava a venda feita no meio.
                 $variation_location_d->increment('qty_available', $qty_difference);
             }
+            // UC-VLOJ-750: a peça chegou nesta loja; com a chave da empresa, passa a ser achada na venda de lá.
+            if ($qty_difference > 0) {
+                app(\App\Services\Loja\PecaVendeOndeChegou::class)->chegou((int) $product->business_id, (int) $product->id, (int) $location_id);
+            }
         }
 
         return true;
@@ -1260,6 +1264,8 @@ class ProductUtil extends Util
         $updated_purchase_lines = [];
         $updated_purchase_line_ids = [0];
         $exchange_rate = ! empty($transaction->exchange_rate) ? $transaction->exchange_rate : 1;
+        $trilha = app(\App\Services\Suprimentos\TrilhaDeCompras::class);
+        $itens_antes = $trilha->antesDeMudar($transaction);
 
         foreach ($input_data as $data) {
             $multiplier = 1;
@@ -1390,6 +1396,14 @@ class ProductUtil extends Util
         //update purchase lines
         if (! empty($updated_purchase_lines)) {
             $transaction->purchase_lines()->saveMany($updated_purchase_lines);
+        }
+        $trilha->itensMudaram($transaction, $itens_antes);
+        // O observer do custo médio só vê o que muda no total; quantidade e preço trocados no mesmo total chegam por aqui.
+        if (app()->bound(\App\Contracts\Compras\CustoMedio::class) && $transaction->type === 'purchase' && $transaction->status === 'received') {
+            $medio = app(\App\Contracts\Compras\CustoMedio::class);
+            if ($medio->ligado((int) $transaction->business_id)) {
+                DB::afterCommit(fn () => rescue(fn () => $medio->sincronizar((int) $transaction->id, true)));
+            }
         }
 
         return $delete_purchase_lines;
@@ -2095,6 +2109,7 @@ class ProductUtil extends Util
                                     'al.quantity as stock_adjusted',
                                     'pl.quantity_returned as combined_purchase_return',
                                     'transactions.return_parent_id',
+                                    'return.status as situacao_da_origem',
                                     'transactions.transaction_date',
                                     'transactions.status',
                                     'transactions.sub_status',
@@ -2248,6 +2263,10 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'sell_return') {
+                // A venda cancelada não conta como saída: a devolução que ela teve antes também não entra.
+                if ($stock_line->getAttribute('situacao_da_origem') === 'cancelled') {
+                    continue;
+                }
                 $quantity_change = $stock_line->sell_return;
                 $stock += $quantity_change;
                 $stock_history_array[] = array_merge($temp_array, [

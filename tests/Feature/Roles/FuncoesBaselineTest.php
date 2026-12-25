@@ -99,6 +99,8 @@ test('baseline: o formulário de edição abre o papel do negócio e não abre o
     $this->get("/roles/{$meu->id}/edit")->assertOk()->assertViewIs('role.edit');
 
     // Função de outra empresa não existe para esta: 404, como nas outras rotas.
+    // A página de erro com app.debug lista as consultas do processo, e nelas o INSERT que este teste fez.
+    config(['app.debug' => false]);
     $r = $this->get("/roles/{$alheio->id}/edit");
     expect($r->status())->toBe(404);
     expect($r->getContent())->not->toContain(str_replace('#'.$this->outro->id, '', $alheio->name));

@@ -255,3 +255,108 @@ it('UC-FNFE-120 · a tela busca, confere e emite só na empresa da sessão, com 
     $this->postJson('/fiscal/acoes/operacoes/previa', $pedido)->assertStatus(404);
     $this->getJson('/fiscal/nfe/operacoes?tipo=contato&q=a')->assertStatus(404);
 });
+
+/** Alguém de fora do Brasil, sem CNPJ. */
+function ndoExterior(object $t): int
+{
+    return (int) DB::table('contacts')->insertGetId(['business_id' => $t->biz, 'created_by' => EstoqueFixture::userId($t->biz), 'type' => 'both', 'name' => 'Test Trading Inc', 'is_default' => 0,
+        'address_line_1' => 'Main Street', 'numero' => '10', 'created_at' => now(), 'updated_at' => now()]);
+}
+
+it('UC-FNFE-127 · exportação sai sem imposto, com o país, o local de embarque e o IBS e a CBS imunes', function () {
+    ndoRegime($this, 'lucro_presumido');
+    $pedido = ['operacao' => 'exportacao', 'contact_id' => ndoExterior($this), 'extra' => ['pais_codigo' => '2496', 'pais_nome' => 'Estados Unidos', 'cidade' => 'Miami', 'embarque_uf' => 'sc', 'embarque_local' => 'Porto de Imbituba']] + ndoItem($this);
+    $n = ndoXml($this, $pedido);
+    expect((string) $n->ide->idDest)->toBe('3')->and((string) $n->dest->enderDest->UF)->toBe('EX')->and((string) $n->dest->enderDest->cMun)->toBe('9999999')
+        ->and((string) $n->dest->enderDest->cPais)->toBe('2496')->and(isset($n->dest->idEstrangeiro))->toBeTrue()->and(isset($n->dest->CNPJ))->toBeFalse()
+        ->and((string) $n->det->prod->CFOP)->toBe('7102')->and((string) $n->det->imposto->ICMS->ICMS40->CST)->toBe('41')
+        ->and((string) $n->det->imposto->PIS->PISNT->CST)->toBe('08')->and((string) $n->exporta->UFSaidaPais)->toBe('SC')->and((string) $n->exporta->xLocExporta)->toBe('Porto de Imbituba')
+        ->and((string) $n->total->ICMSTot->vNF)->toBe('100.00')->and((string) $n->pag->detPag->vPag)->toBe('100.00');
+    expect((string) ndoXml($this, ['fabricado' => true] + $pedido)->det->prod->CFOP)->toBe('7101');
+    expect(fn () => ndoXml($this, ['extra' => ['embarque_uf' => 'XX'] + $pedido['extra']] + $pedido))->toThrow(RuntimeException::class, 'estado do embarque')
+        ->and(fn () => ndoXml($this, ['extra' => ['pais_codigo' => '1058'] + $pedido['extra']] + $pedido))->toThrow(RuntimeException::class, 'código do país');
+
+    ndoRegime($this, 'simples');
+    expect((string) ndoXml($this, $pedido)->det->imposto->ICMS->ICMSSN102->CSOSN)->toBe('300');
+});
+
+it('UC-FNFE-128 · importação é nota de entrada com a declaração, e o ICMS entra na própria base', function () {
+    ndoRegime($this, 'lucro_presumido');
+    $pedido = ['operacao' => 'importacao', 'contact_id' => ndoExterior($this), 'extra' => ['pais_codigo' => '1600', 'pais_nome' => 'China', 'cidade' => 'Shenzhen', 'di_numero' => '26BR00001234567', 'di_data' => '01/12/2026',
+        'di_local' => 'Itajai', 'di_uf' => 'SC', 'di_desembaraco' => '2026-12-05', 'di_via' => '1', 'di_afrmm' => '12,50', 'di_exportador' => 'EXP1'],
+        'itens' => [['product_id' => $this->produto, 'quantidade' => 10, 'valor' => 100, 'extra' => ['ii' => '140,00', 'ipi' => '57,00', 'pis' => '21,00', 'cofins' => '96,50', 'despesas' => '15,50', 'icms' => '17', 'adicao' => '1', 'fabricante' => 'FAB9']]]];
+    $n = ndoXml($this, $pedido);
+    // Aduaneiro 1.000,00 + II 140,00 + IPI 57,00 + PIS 21,00 + COFINS 96,50 + despesas 15,50 = 1.330,00. Base 1.330,00 / 0,83 = 1.602,41; ICMS 272,41.
+    // Outras despesas: 21,00 + 96,50 + 15,50 + 272,41 = 405,41. Total: 1.000,00 + 140,00 + 57,00 + 405,41 = 1.602,41, igual à base.
+    $i = $n->det->imposto;
+    expect((string) $n->ide->tpNF)->toBe('0')->and((string) $n->det->prod->CFOP)->toBe('3102')->and((string) $n->det->prod->DI->nDI)->toBe('26BR00001234567')->and((string) $n->det->prod->DI->dDI)->toBe('2026-12-01')
+        ->and((string) $n->det->prod->DI->vAFRMM)->toBe('12.50')->and((string) $n->det->prod->DI->adi->cFabricante)->toBe('FAB9')
+        ->and((string) $i->ICMS->ICMS00->vBC)->toBe('1602.41')->and((string) $i->ICMS->ICMS00->vICMS)->toBe('272.41')->and((string) $i->ICMS->ICMS00->orig)->toBe('1')
+        ->and((string) $i->II->vII)->toBe('140.00')->and((string) $i->IPI->IPITrib->vIPI)->toBe('57.00')->and((string) $i->IPI->IPITrib->pIPI)->toBe('5.0000')->and((string) $i->PIS->PISOutr->vPIS)->toBe('21.00')
+        ->and((string) $n->det->prod->vOutro)->toBe('405.41')->and((string) $n->total->ICMSTot->vII)->toBe('140.00')->and((string) $n->total->ICMSTot->vNF)->toBe('1602.41')
+        ->and((string) $n->pag->detPag->tPag)->toBe('90');
+    expect(fn () => ndoXml($this, ['extra' => ['di_numero' => ''] + $pedido['extra']] + $pedido))->toThrow(RuntimeException::class, 'DI ou da Duimp');
+    $pedido['itens'][0]['extra']['icms'] = '';
+    expect(fn () => ndoXml($this, $pedido))->toThrow(RuntimeException::class, 'alíquota do ICMS da importação');
+});
+
+it('UC-FNFE-129 · venda para a Zona Franca desconta o ICMS do preço e zera PIS, COFINS, IBS e CBS', function () {
+    ndoRegime($this, 'lucro_presumido');
+    $manaus = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer', 'name' => 'Loja de Teste de Manaus', 'is_default' => 0,
+        'tax_number' => '99.888.777/0003-50', 'inscricao_estadual' => '063001234', 'state' => 'AM', 'city' => 'Manaus', 'city_code' => '1302603', 'address_line_1' => 'Rua M', 'numero' => '7', 'neighborhood' => 'Centro', // pii-allowlist (documento fictício)
+        'zip_code' => '69005000', 'created_at' => now(), 'updated_at' => now()]);
+    $pedido = ['operacao' => 'zona_franca', 'contact_id' => $manaus, 'extra' => ['suframa' => '20.0123.456']] + ndoItem($this, 2, 500);
+    $n = ndoXml($this, $pedido);
+    $icms = $n->det->imposto->ICMS->ICMS40;
+    $desconto = (float) $icms->vICMSDeson;
+    // De SC para o Amazonas a alíquota é 7%: 1.000,00 × 7% = 70,00 a descontar; o cliente paga 930,00.
+    expect((string) $n->det->prod->CFOP)->toBe('6110')->and((string) $n->dest->ISUF)->toBe('200123456')->and((string) $icms->CST)->toBe('40')->and((string) $icms->motDesICMS)->toBe('7')->and((string) $icms->indDeduzDeson)->toBe('1')
+        ->and($desconto)->toBe(70.0)->and((string) $n->total->ICMSTot->vICMSDeson)->toBe('70.00')->and((string) $n->total->ICMSTot->vProd)->toBe('1000.00')->and((string) $n->total->ICMSTot->vNF)->toBe('930.00')
+        ->and((string) $n->pag->detPag->vPag)->toBe('930.00')->and((string) $n->det->imposto->PIS->PISNT->CST)->toBe('06');
+    expect(fn () => ndoXml($this, ['contact_id' => $this->contatoPr] + $pedido))->toThrow(RuntimeException::class, 'outro estado')
+        ->and(fn () => ndoXml($this, ['extra' => []] + $pedido))->toThrow(RuntimeException::class, 'SUFRAMA');
+    DB::table('products')->where('id', $this->produto)->update(['origem_mercadoria' => 1]);
+    expect(fn () => ndoXml($this, $pedido))->toThrow(RuntimeException::class, 'só para produto nacional');
+    ndoRegime($this, 'simples');
+    expect(fn () => ndoXml($this, $pedido))->toThrow(RuntimeException::class, 'No Simples');
+});
+
+it('UC-FNFE-130 · compra de produtor rural é nota de entrada com a nota dele referenciada', function () {
+    $produtor = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'supplier', 'name' => 'Produtor de Teste', 'is_default' => 0,
+        'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', 'address_line_1' => 'Estrada', 'numero' => 'SN', 'neighborhood' => 'Interior', 'zip_code' => '88701000', // pii-allowlist (documento fictício)
+        'created_at' => now(), 'updated_at' => now()]);
+    $pedido = ['operacao' => 'produtor_rural', 'contact_id' => $produtor, 'extra' => ['produtor_numero' => '321', 'produtor_serie' => '1', 'produtor_mes' => '11/2026']] + ndoItem($this);
+    $n = ndoXml($this, $pedido);
+    expect((string) $n->ide->tpNF)->toBe('0')->and((string) $n->det->prod->CFOP)->toBe('1102')->and((string) $n->ide->NFref->refNFP->nNF)->toBe('321')->and((string) $n->ide->NFref->refNFP->AAMM)->toBe('2611')
+        ->and((string) $n->det->imposto->ICMS->ICMSSN900->CSOSN)->toBe('900')->and((string) $n->total->ICMSTot->vICMS)->toBe('0.00')->and((string) $n->total->ICMSTot->vNF)->toBe('100.00');
+    ndoRegime($this, 'lucro_presumido');
+    $chave = str_repeat('4226', 11);
+    $n = ndoXml($this, ['extra' => ['produtor_chave' => $chave], 'fabricado' => true] + $pedido);
+    expect((string) $n->det->prod->CFOP)->toBe('1101')->and((string) $n->ide->NFref->refNFe)->toBe($chave)->and((string) $n->det->imposto->ICMS->ICMS51->CST)->toBe('51');
+    expect(fn () => ndoXml($this, ['extra' => ['produtor_chave' => '123']] + $pedido))->toThrow(RuntimeException::class, '44 números');
+});
+
+it('UC-FNFE-131 · em 2027 a exportação é imune, a importação calcula sobre o valor aduaneiro e a Zona Franca mostra o que foi dispensado', function () {
+    ndoRegime($this, 'lucro_presumido');
+    $this->travelTo('2027-03-10 10:00:00');
+    DB::table('products')->where('id', $this->produto)->update(['ncm' => '77071027']);
+    DB::table('nfe_fiscal_rules')->where('business_id', $this->biz)->where('ncm', '77071027')->delete();
+    DB::table('nfe_fiscal_rules')->insert(['business_id' => $this->biz, 'ncm' => '77071027', 'uf_origem' => 'SC', 'uf_destino' => null, 'cfop' => '5102', 'cst' => '00', 'aliquota_icms' => 0.17, 'aliquota_pis' => 0, 'aliquota_cofins' => 0,
+        'aliquota_ipi' => 0, 'cst_pis' => '08', 'cst_cofins' => '08', 'cst_ibs' => '000', 'cst_cbs' => '000', 'c_class_trib' => '000001', 'aliquota_ibs' => 0.001, 'aliquota_cbs' => 0.009, 'created_at' => now(), 'updated_at' => now()]);
+    $fora = ndoExterior($this);
+    $pais = ['pais_codigo' => '1600', 'pais_nome' => 'China', 'cidade' => 'Shenzhen'];
+    $g = ndoXml($this, ['operacao' => 'exportacao', 'contact_id' => $fora, 'extra' => $pais + ['embarque_uf' => 'SC', 'embarque_local' => 'Itajai']] + ndoItem($this))->det->imposto->IBSCBS;
+    expect((string) $g->CST)->toBe('410')->and((string) $g->cClassTrib)->toBe('410004')->and(isset($g->gIBSCBS))->toBeFalse();
+
+    $n = ndoXml($this, ['operacao' => 'importacao', 'contact_id' => $fora, 'extra' => $pais + ['di_numero' => '1', 'di_data' => '01/03/2027', 'di_local' => 'Itajai', 'di_uf' => 'SC', 'di_desembaraco' => '02/03/2027', 'di_via' => '4', 'di_exportador' => 'E'],
+        'itens' => [['product_id' => $this->produto, 'quantidade' => 1, 'valor' => 1000, 'extra' => ['ii' => '140', 'despesas' => '60', 'icms' => '17']]]]);
+    // Base 1.000,00 + 140,00 + 60,00 = 1.200,00; CBS de 2027 a 10,4% = 124,80. A nota segue sem somar a CBS no total.
+    expect((string) $n->det->imposto->IBSCBS->gIBSCBS->vBC)->toBe('1200.00')->and((string) $n->det->imposto->IBSCBS->gIBSCBS->gCBS->vCBS)->toBe('124.80')->and((string) $n->total->IBSCBSTot->gCBS->vCBS)->toBe('124.80')
+        ->and((string) $n->total->ICMSTot->vNF)->toBe('1445.78');
+
+    DB::table('contacts')->where('id', $this->contatoPr)->update(['state' => 'AM', 'city' => 'Manaus', 'city_code' => '1302603']);
+    $g = ndoXml($this, ['operacao' => 'zona_franca', 'contact_id' => $this->contatoPr, 'extra' => ['suframa' => '200123456']] + ndoItem($this, 2, 500))->det->imposto->IBSCBS;
+    // O que seria devido: 930,00 × 10,4% = 96,72.
+    expect((string) $g->CST)->toBe('200')->and((string) $g->cClassTrib)->toBe('200022')->and((string) $g->gIBSCBS->gCBS->vCBS)->toBe('0.00')->and((string) $g->gIBSCBS->gCBS->gRed->pRedAliq)->toBe('100.0000')
+        ->and((string) $g->gIBSCBS->gTribRegular->CSTReg)->toBe('000')->and((string) $g->gIBSCBS->gTribRegular->vTribRegCBS)->toBe('96.72');
+});

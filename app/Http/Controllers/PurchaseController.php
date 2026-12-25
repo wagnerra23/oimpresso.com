@@ -124,6 +124,8 @@ class PurchaseController extends Controller
                 $purchases->where('transactions.created_by', request()->session()->get('user.id'));
             }
 
+            app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $purchases, 'amount_paid');
+
             return Datatables::of($purchases)
                 ->addColumn('action', function ($row) {
                     $html = '<div class="btn-group">
@@ -283,6 +285,7 @@ class PurchaseController extends Controller
         }
 
         $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(200)->get();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $purchases, 'amount_paid');
 
         $rows = $purchases->map(function ($p) {
             $due = (float) ($p->final_total ?? 0) - (float) ($p->amount_paid ?? 0);
@@ -462,6 +465,8 @@ class PurchaseController extends Controller
             'order_statuses' => $orderStatuses,
             'default_purchase_status' => $default_purchase_status,
             'payment_types' => $payment_types,
+            // Só a empresa que compra em outra moeda, com a regra `cambio_na_compra`, informa o câmbio; vem o último usado.
+            'cambio' => $currency_details->purchase_in_diff_currency && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'cambio_na_compra') ? ((float) $currency_details->p_exchange_rate ?: 1.0) : null,
             'currency' => [
                 'symbol' => $currency_details->symbol ?? 'R$',
                 'code' => $currency_details->code ?? 'BRL',
@@ -921,8 +926,9 @@ class PurchaseController extends Controller
             $tax_breakdown[] = ['name' => 'Impostos da nota', 'amount' => (float) $purchase->tax_amount];
         }
 
-        $amount_paid = (float) $purchase->payment_lines->sum('amount');
         $final_total = (float) $purchase->final_total;
+        $amount_paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+            ->pagoNaTela((int) $purchase->business_id, (int) $purchase->id, (float) $purchase->payment_lines->sum('amount'), $final_total);
 
         $location_city_state = implode(', ', array_filter([
             $purchase->location->city ?? null,

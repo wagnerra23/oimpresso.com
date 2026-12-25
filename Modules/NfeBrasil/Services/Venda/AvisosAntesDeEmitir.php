@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services\Venda;
 
 use App\Transaction;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Tributacao\SimplesNaReforma;
 
 /**
  * O que conferir na venda antes de emitir: nota que parece repetida e preço fora do comum.
@@ -51,6 +53,10 @@ final class AvisosAntesDeEmitir
             if ($preco > 0 && $cadastro > 0 && ($preco > $cadastro * self::VEZES || $preco * self::VEZES < $cadastro)) {
                 $avisos[] = "{$l->name}: o preço está " . ($preco > $cadastro ? 'mais de ' . self::VEZES . ' vezes acima' : 'menos de um quinto') . ' do preço do cadastro.';
             }
+        }
+
+        if (($simples = SimplesNaReforma::aviso($biz, CarbonImmutable::now())) !== null) {
+            $avisos[] = $simples;
         }
 
         $servico = SeparacaoNotasDaVenda::servicoDaOs($venda);
