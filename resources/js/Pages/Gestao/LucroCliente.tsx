@@ -9,7 +9,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 import { apagar, brl, diaMesAno, horas, mesPorExtenso, porcento } from './_components/formatos';
-import { Abrir, Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao } from './_components/gestao';
+import { Abrir, Bloco, CorpoDaGestao, FormularioDaGestao, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao } from './_components/gestao';
 
 interface Cliente { id: number; nome: string; receita: number; mensalidade: number; custo_vendido: number; minutos: number; custo_horas: number; custos_diretos: number; lucro: number; margem_pct: number | null; prejuizo: boolean; participacao_pct: number; acumulado_pct: number; nos_80: boolean }
 interface Props {
@@ -39,9 +39,9 @@ export default function LucroCliente({ de, ate, cliente, resultado: r, vendedore
           <Stack gap={1}><Label htmlFor="lc-ate">Até</Label><Input id="lc-ate" type="date" value={periodo.ate} onChange={(e) => setPeriodo({ ...periodo, ate: e.target.value })} /></Stack>
           <Button type="button" size="sm" onClick={() => abrir()}>Ver</Button>
           <Button asChild size="sm" variant="outline"><a href={`/gestao/lucro-por-cliente/csv?de=${de}&ate=${ate}`}>Baixar planilha</a></Button>
-          <Formulario botao="Lançar horas" titulo="Minhas horas de trabalho" url="/gestao/lucro-por-cliente/horas" campos={[
+          <FormularioDaGestao botao="Lançar horas" titulo="Minhas horas de trabalho" url="/gestao/lucro-por-cliente/horas" campos={[
             { nome: 'contact_id', rotulo: 'Cliente', tipo: 'busca', fonte: 'cliente' }, { nome: 'data', rotulo: 'Dia', tipo: 'data' }, { nome: 'minutos', rotulo: 'Minutos', tipo: 'numero' }, { nome: 'descricao', rotulo: 'O que foi feito', opcional: true }]} />
-          <Formulario botao="Custo da hora" titulo="Quanto custa a hora de cada pessoa" descricao="O salário do cadastro mais os encargos que o seu contador informar." url="/gestao/lucro-por-cliente/encargos" campos={[
+          <FormularioDaGestao botao="Custo da hora" titulo="Quanto custa a hora de cada pessoa" descricao="O salário do cadastro mais os encargos que o seu contador informar." url="/gestao/lucro-por-cliente/encargos" campos={[
             { nome: 'encargos_pct', rotulo: 'Encargos (%)', tipo: 'numero' }, { nome: 'provisao', rotulo: 'Somar 13º e férias com um terço', tipo: 'sim' }, { nome: 'horas_mes', rotulo: 'Horas no mês', tipo: 'numero', inicial: '220' }]} />
         </Inline>
         <div data-contract="kpis">
@@ -67,7 +67,7 @@ export default function LucroCliente({ de, ate, cliente, resultado: r, vendedore
 
         {cliente && serie && (
           <Bloco titulo={atual?.nome ?? 'Cliente'} ancora="cliente" acao={
-            <Formulario botao="Lançar custo" titulo="Custo direto deste cliente" url="/gestao/lucro-por-cliente/custos" extra={{ contact_id: cliente }} campos={[
+            <FormularioDaGestao botao="Lançar custo" titulo="Custo direto deste cliente" url="/gestao/lucro-por-cliente/custos" extra={{ contact_id: cliente }} campos={[
               { nome: 'descricao', rotulo: 'O que é' }, { nome: 'valor', rotulo: 'Valor', tipo: 'numero' }, { nome: 'data', rotulo: 'Data', tipo: 'data' }, { nome: 'repete', rotulo: 'Repete todo mês', tipo: 'sim' }, { nome: 'repete_ate', rotulo: 'Repete até', tipo: 'data', opcional: true, quando: (v) => v.repete === true }]} />
           }>
             <TabelaDaGestao linhas={serie} chave={(s) => s.mes} vazio="" colunas={[

@@ -10,7 +10,7 @@ import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { brl, diaMesAno } from './_components/formatos';
-import { Bloco, CorpoDaGestao, Formulario, RecusaDaGestao, TabelaDaGestao } from './_components/gestao';
+import { Bloco, CorpoDaGestao, FormularioDaGestao, RecusaDaGestao, TabelaDaGestao } from './_components/gestao';
 
 interface Funcao { chave: string; nome: string; ajuda: string; ligada: boolean }
 interface Acesso { id: number; nome: string; conjuntos: string[]; expira_em: string; usado_em: string | null }
@@ -50,7 +50,7 @@ export default function Funcoes({ funcoes, tem_pessoas, limite, acessos, conjunt
         <Stack gap={4}>
           {tem_pessoas && (
             <Bloco titulo="Limite do primeiro aprovador" ancora="limite" acao={
-              <Formulario botao="Mudar" titulo="Limite do primeiro aprovador" descricao="Acima deste valor, o pedido segue para o responsável do setor de cima. Em branco, o primeiro resolve qualquer valor." url="/gestao/limite"
+              <FormularioDaGestao botao="Mudar" titulo="Limite do primeiro aprovador" descricao="Acima deste valor, o pedido segue para o responsável do setor de cima. Em branco, o primeiro resolve qualquer valor." url="/gestao/limite"
                 campos={[{ nome: 'limite', rotulo: 'Até quanto', tipo: 'numero', opcional: true, inicial: limite == null ? '' : String(limite) }]} />
             }>
               <p className="text-sm">{limite == null ? 'Sem limite: o responsável do setor resolve qualquer valor.' : `O responsável do setor resolve até ${brl(limite)}.`}</p>
@@ -58,7 +58,7 @@ export default function Funcoes({ funcoes, tem_pessoas, limite, acessos, conjunt
           )}
           {acessos && (
             <Bloco titulo="Acessos para planilha e BI" ancora="acessos" acao={
-              <Formulario botao="Novo acesso" titulo="Novo acesso só de leitura" descricao="Salário, ponto e ficha de pessoa não saem por aqui." url="/gestao/acessos"
+              <FormularioDaGestao botao="Novo acesso" titulo="Novo acesso só de leitura" descricao="Salário, ponto e ficha de pessoa não saem por aqui." url="/gestao/acessos"
                 campos={[{ nome: 'nome', rotulo: 'Quem vai usar', ajuda: 'Exemplo: planilha do contador' }, ...Object.entries(conjuntos).map(([nome, rotulo]) => ({ nome, rotulo, tipo: 'sim' as const, opcional: true })), { nome: 'dias', rotulo: 'Vale por quantos dias', tipo: 'numero', inicial: '90' }]}
                 arruma={(v) => ({ nome: v.nome, dias: v.dias, conjuntos: Object.keys(conjuntos).filter((c) => v[c] === true) })} />
             }>

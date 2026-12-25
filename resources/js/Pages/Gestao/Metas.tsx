@@ -7,7 +7,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
 import { apagar, brl, deQuem, diaMesAno, mesPorExtenso, numeroBr, porcento, quantos } from './_components/formatos';
-import { Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Campo, type Opcao } from './_components/gestao';
+import { Bloco, CorpoDaGestao, FormularioDaGestao, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Campo, type Opcao } from './_components/gestao';
 
 interface Meta {
   id: number; pai_id: number | null; titulo: string; indicador: string; escopo: string; escopo_id: number | null; alvo: number; prazo: string | null; responsavel_id: number | null;
@@ -51,7 +51,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
             <KpiCardDaGestao label="Fora do ritmo" value={metas.length - emDia} description={metas.length > emDia ? 'Precisam de mais por dia' : 'Todas no ritmo'} />
           </KpiGridDaGestao>
         </div>
-        <Bloco titulo="Metas" ancora="metas" acao={pode.definir && <Formulario botao="Nova meta" titulo={`Meta de ${mesPorExtenso(mes)}`} campos={campos} url="/gestao/metas" extra={{ mes }} arruma={arruma} variante="default" />}>
+        <Bloco titulo="Metas" ancora="metas" acao={pode.definir && <FormularioDaGestao botao="Nova meta" titulo={`Meta de ${mesPorExtenso(mes)}`} campos={campos} url="/gestao/metas" extra={{ mes }} arruma={arruma} variante="default" />}>
           {metas.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhuma meta neste mês.</p>}
           <Stack asChild gap={0} className="divide-y">
             <ul>
@@ -63,7 +63,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
                       <Inline gap={2} align="center">
                         <Badge variant={m.batida || m.no_ritmo ? 'secondary' : 'destructive'}>{m.batida ? 'Batida' : m.encerrada ? 'Não batida' : m.no_ritmo ? 'No ritmo' : 'Fora do ritmo'}</Badge>
                         {m.indicador === 'manual' && !m.encerrada && (m.responsavel_id === pode.eu || pode.tudo) && (
-                          <Formulario botao="Andamento" titulo={m.titulo} url={`/gestao/metas/${m.id}/andamento`} campos={[{ nome: 'valor', rotulo: 'Em quanto está', tipo: 'numero' }, { nome: 'nota', rotulo: 'Nota', opcional: true }]} />
+                          <FormularioDaGestao botao="Andamento" titulo={m.titulo} url={`/gestao/metas/${m.id}/andamento`} campos={[{ nome: 'valor', rotulo: 'Em quanto está', tipo: 'numero' }, { nome: 'nota', rotulo: 'Nota', opcional: true }]} />
                         )}
                         {pode.definir && !m.encerrada && <Button type="button" size="sm" variant="ghost" onClick={() => apagar(`/gestao/metas/${m.id}`)}>Apagar</Button>}
                       </Inline>
