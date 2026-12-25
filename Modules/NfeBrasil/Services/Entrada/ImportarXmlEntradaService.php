@@ -19,15 +19,22 @@ use Modules\NfeBrasil\Support\CnpjDoEmitente;
  * quando o destinatário do XML é a própria empresa (Tier 0, ADR 0093) e a chave ainda não existe
  * para ela. Não cria compra: isso é do Compras (US-COM-003).
  *
- * Atrás da flag `nfebrasil.entrada_xml_enabled` (desligada por padrão).
+ * Desligada por padrão: liga pela flag da instalação (`nfebrasil.entrada_xml_enabled`) ou, empresa por empresa,
+ * pela regra `compra_pela_nota` (US-COM-003) ou pela chave da loja `entrada_xml`.
  */
 final class ImportarXmlEntradaService
 {
+    public function ligada(int $businessId): bool
+    {
+        return (bool) config('nfebrasil.entrada_xml_enabled')
+            || app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'compra_pela_nota')
+            || app(RegrasDaLoja::class)->ligada($businessId, 'entrada_xml');
+    }
+
     /** @throws EntradaXmlRecusadaException com a razão em linguagem de gente */
     public function importar(int $businessId, string $xml): NfeDfeRecebido
     {
-        // Ligada para a instalação toda, ou só para a loja que ligou a entrada por XML (chave `entrada_xml`).
-        if (! config('nfebrasil.entrada_xml_enabled') && ! app(RegrasDaLoja::class)->ligada($businessId, 'entrada_xml')) {
+        if (! $this->ligada($businessId)) {
             throw new EntradaXmlRecusadaException('A entrada por XML está desligada para esta instalação.');
         }
 

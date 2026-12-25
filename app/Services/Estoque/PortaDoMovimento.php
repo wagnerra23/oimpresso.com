@@ -122,8 +122,9 @@ final class PortaDoMovimento
      * arredondamento do custo unitário explica (meio centavo por unidade, mais cinco centavos).
      *
      * @param  array<string, mixed>  $entrada  corpo do formulário de compra ou de pedido
+     * @param  float  $foraDosItens  parte do total que não está nas linhas: item da nota do fornecedor ainda sem produto
      */
-    public function totalDaCompra(array $entrada, string $campo = 'final_total'): void
+    public function totalDaCompra(array $entrada, string $campo = 'final_total', float $foraDosItens = 0.0): void
     {
         $soma = 0.0;
         $folga = 0.05;
@@ -142,7 +143,7 @@ final class PortaDoMovimento
         for ($n = 1; $n <= 4; $n++) {
             $extras += $this->numero($entrada["additional_expense_value_{$n}"] ?? null);
         }
-        $esperado = $soma - $desconto + $extras;
+        $esperado = $soma - $desconto + $extras + $foraDosItens;
         if (abs($this->numero($entrada[$campo] ?? null) - $esperado) > $folga) {
             $this->recusar($campo, 'O total não fecha com os itens: a soma dá '.number_format($esperado, 2, ',', '.').'. Confira e salve de novo.');
         }

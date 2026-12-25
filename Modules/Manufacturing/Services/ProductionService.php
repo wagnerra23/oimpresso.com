@@ -455,7 +455,7 @@ class ProductionService
                 ->where('p.business_id', $businessId)
                 ->orderBy('l.id')
                 ->select(
-                    'l.quantity', 'v.dpp_inc_tax', 'v.sub_sku', 'v.name as var_name', 'pv.name as pv_name',
+                    'l.id', 'l.variation_id', 'l.quantity', 'v.dpp_inc_tax', 'v.sub_sku', 'v.name as var_name', 'pv.name as pv_name',
                     'p.name as product_name', 'p.type as product_type', 'u.short_name as un',
                     'su.short_name as sub_un', 'su.base_unit_multiplier as mult', 'g.name as grupo'
                 )
@@ -477,6 +477,7 @@ class ProductionService
                 }
 
                 $linhas[] = [
+                    'id' => (int) $l->id,
                     'nome' => $nome,
                     'sku' => (string) ($l->sub_sku ?? ''),
                     'grupo' => $l->grupo,
@@ -509,6 +510,8 @@ class ProductionService
                 'perdidas' => $perdidas,
                 'unidade' => $unidadeProduto,
                 'linhas' => $linhas,
+                // US-ESTOQUE-010: o que a receita daquela data previa contra o que a ordem usou.
+                'previsto' => app(VersaoDaReceita::class)->previstoRealizado($businessId, $ordem),
                 'custo' => [
                     'ingredientes' => $ingredientes,
                     'extra' => $extra,
