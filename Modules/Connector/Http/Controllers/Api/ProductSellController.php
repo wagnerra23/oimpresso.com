@@ -934,7 +934,7 @@ class ProductSellController extends ApiController
         $business_id = $user->business_id;
         $type = request()->get('type', null);
 
-        $query = Contact::where('business_id', $business_id);
+        $query = Contact::where('business_id', $business_id)->tap(\App\Services\Acesso\ContatosVisiveis::limite($user));
 
         if ($type == 'supplier') {
             $query->onlySuppliers();

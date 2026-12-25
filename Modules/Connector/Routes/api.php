@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\SomenteLeituraSemAssinatura;
 use Illuminate\Support\Facades\Route;
 use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
 use Modules\Connector\Http\Middleware\RepeticaoSegura;
+use Modules\Connector\Http\Middleware\SemPrecoDeCusto;
 
 // log.delphi aplica a TODO /connector/api/* pra capturar payload + formato
 // de qualquer endpoint que o Delphi bate — facilita mapear novos fluxos
@@ -16,8 +18,9 @@ use Modules\Connector\Http\Middleware\RepeticaoSegura;
 //    as empresas, e elas dividiriam os 60;
 //  - `auth:api` aplica também as regras da credencial (leitura, área, rede, ritmo, validade); credencial
 //    sem regra, como a do desktop, segue igual.
+// `SomenteLeituraSemAssinatura`: plano vencido, com a regra ligada pela plataforma, lê e não grava, como nas telas.
 // `RepeticaoSegura`: com o cabeçalho Idempotency-Key, repetir a mesma gravação não duplica.
-$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone', RepeticaoSegura::class];
+$pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone', SomenteLeituraSemAssinatura::class.':plano', RepeticaoSegura::class, SemPrecoDeCusto::class];
 
 Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.')->group(function () {
     // === DELPHI OImpresso endpoints (restaurado do 3.7 — ADR 0021) ===
@@ -55,7 +58,7 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     // Contador de pessoas da loja (UC-VLOJ-571, chave `entradas_na_loja`; desligada: 404).
     Route::post('entradas-na-loja', [Modules\Connector\Http\Controllers\Api\EntradasNaLojaController::class, 'store'])->name('entradas-na-loja');
 
-    Route::resource('contactapi', Modules\Connector\Http\Controllers\Api\ContactController::class)->only('index', 'show', 'store', 'update');
+    Route::resource('contactapi', Modules\Connector\Http\Controllers\Api\ContactController::class)->only('index', 'show', 'store', 'update')->middlewareFor('show', 'confere.leitura:contatos');
 
     Route::post('contactapi-payment', [Modules\Connector\Http\Controllers\Api\ContactController::class, 'contactPay']);
 
@@ -85,16 +88,16 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::get('payment-methods', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getPaymentMethods']);
 
-    Route::resource('sell', Modules\Connector\Http\Controllers\Api\SellController::class)->only('index', 'store', 'show', 'update', 'destroy')->middlewareFor(['update', 'destroy'], 'um.por.vez');
+    Route::resource('sell', Modules\Connector\Http\Controllers\Api\SellController::class)->only('index', 'store', 'show', 'update', 'destroy')->middleware('loja.permitida:transactions')->middlewareFor(['update', 'destroy'], 'um.por.vez');
 
-    Route::post('sell-return', [Modules\Connector\Http\Controllers\Api\SellController::class, 'addSellReturn']);
+    Route::post('sell-return', [Modules\Connector\Http\Controllers\Api\SellController::class, 'addSellReturn'])->middleware('loja.permitida:transactions');
 
     Route::get('list-sell-return', [Modules\Connector\Http\Controllers\Api\SellController::class, 'listSellReturn']);
 
-    Route::post('update-shipping-status', [Modules\Connector\Http\Controllers\Api\SellController::class, 'updateSellShippingStatus']);
+    Route::post('update-shipping-status', [Modules\Connector\Http\Controllers\Api\SellController::class, 'updateSellShippingStatus'])->middleware('loja.permitida:transactions,id');
 
-    Route::resource('expense', Modules\Connector\Http\Controllers\Api\ExpenseController::class)->only('index', 'show')->middleware('confere.leitura:despesas');
-    Route::resource('expense', Modules\Connector\Http\Controllers\Api\ExpenseController::class)->only('store', 'update');
+    Route::resource('expense', Modules\Connector\Http\Controllers\Api\ExpenseController::class)->only('index', 'show')->middleware(['confere.leitura:despesas', 'loja.permitida:transactions']);
+    Route::resource('expense', Modules\Connector\Http\Controllers\Api\ExpenseController::class)->only('store', 'update')->middleware('loja.permitida:transactions');
     Route::get('expense-refund', [Modules\Connector\Http\Controllers\Api\ExpenseController::class, 'listExpenseRefund'])->middleware('confere.leitura:despesas');
 
     Route::get('expense-categories', [Modules\Connector\Http\Controllers\Api\ExpenseController::class, 'listExpenseCategories']);
@@ -129,9 +132,9 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::post('forget-password', [Modules\Connector\Http\Controllers\Api\UserController::class, 'forgetPassword']);
     Route::get('get-location', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getLocation']);
 
-    Route::get('new_product', [Modules\Connector\Http\Controllers\Api\ProductSellController::class, 'newProduct'])->name('new_product');
+    Route::get('new_product', [Modules\Connector\Http\Controllers\Api\ProductSellController::class, 'newProduct'])->name('new_product')->middleware('confere.leitura:produtos');
     Route::get('new_sell', [Modules\Connector\Http\Controllers\Api\ProductSellController::class, 'newSell'])->name('new_sell');
-    Route::get('new_contactapi', [Modules\Connector\Http\Controllers\Api\ProductSellController::class, 'newContactApi'])->name('new_contactapi');
+    Route::get('new_contactapi', [Modules\Connector\Http\Controllers\Api\ProductSellController::class, 'newContactApi'])->name('new_contactapi')->middleware('confere.leitura:contatos');
 });
 
 // CRM: grupo separado, mesma política de limite
@@ -140,7 +143,7 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::get('follow-up-resources', [Modules\Connector\Http\Controllers\Api\Crm\FollowUpController::class, 'getFollowUpResources']);
 
-    Route::get('leads', [Modules\Connector\Http\Controllers\Api\Crm\FollowUpController::class, 'getLeads']);
+    Route::get('leads', [Modules\Connector\Http\Controllers\Api\Crm\FollowUpController::class, 'getLeads'])->middleware('confere.leitura:leads');
 
     Route::post('call-logs', [Modules\Connector\Http\Controllers\Api\Crm\CallLogsController::class, 'saveCallLogs']);
 

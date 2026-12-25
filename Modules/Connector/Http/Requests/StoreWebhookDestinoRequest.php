@@ -13,7 +13,8 @@ use Modules\Connector\Services\WebhookSaida\UrlDestinoRecusada;
 use Modules\Connector\Services\WebhookSaida\ValidadorUrlDestino;
 
 /**
- * Cadastro de destino de webhook (US-CONN-021). Só superadmin, fora da demonstração.
+ * Cadastro de destino de webhook (US-CONN-021). A plataforma, ou o administrador da empresa
+ * quando a plataforma liberou `avisos_proprios` para ela. Fora da demonstração.
  *
  * `empresa_id` é a empresa que estava na tela. Serve só para comparar: quem grava é a empresa da
  * sessão. Se a sessão trocou de empresa em outra aba, o cadastro é recusado em vez de cair na errada.
@@ -22,7 +23,7 @@ class StoreWebhookDestinoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return config('app.env') !== 'demo' && (bool) $this->user()?->can('superadmin');
+        return config('app.env') !== 'demo' && WebhookDestino::podeGerir($this->user(), $this->empresaDaSessao());
     }
 
     public function empresaDaSessao(): int

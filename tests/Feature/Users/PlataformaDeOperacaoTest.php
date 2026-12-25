@@ -138,11 +138,48 @@ it('UC-BKP-14 volta só uma empresa: o que sumiu, e com --exato também o que mu
         ->and(DB::table('activity_log')->where('business_id', 98)->where('description', 'empresa_voltou_da_copia')->count())->toBe(2);
 });
 
+it('UC-BKP-14 a pessoa que volta traz a função e o produto traz a loja; ligação tirada depois só volta com --exato', function () {
+    $loja = (int) (DB::table('business_locations')->where('business_id', 98)->value('id') ?: 1);
+    $funcao = \Spatie\Permission\Models\Role::create(['name' => 'Volta'.uniqid().'#98', 'business_id' => 98, 'guard_name' => 'web']);
+    $funcao->syncPermissions([\Spatie\Permission\Models\Permission::findOrCreate('brand.view', 'web')]);
+    $some = User::factory()->create(['business_id' => 98, 'username' => 'volta'.uniqid()]);
+    $fica = User::factory()->create(['business_id' => 98, 'username' => 'fica'.uniqid()]);
+    $dela = User::factory()->create(['business_id' => 99, 'username' => 'dela'.uniqid()]);
+    foreach ([$some, $fica, $dela] as $u) {
+        $u->assignRole($funcao);
+    }
+    $produto = (int) DB::table('products')->insertGetId(['business_id' => 98, 'name' => 'Peça', 'type' => 'single', 'tax_type' => 'inclusive', 'sku' => 'V'.uniqid(), 'created_by' => 1]);
+    DB::table('product_locations')->insert(['product_id' => $produto, 'location_id' => $loja]);
+
+    $tabelas = ['business', 'users', 'roles', 'permissions', 'role_has_permissions', 'model_has_roles', 'model_has_permissions', 'products', 'product_locations'];
+    opeCopia($this, $tabelas);
+    DB::connection('ensaio')->statement('SET FOREIGN_KEY_CHECKS = 0');
+    foreach ($tabelas as $t) {
+        foreach (DB::table($t)->get()->map(fn ($l) => (array) $l)->chunk(200) as $parte) {
+            DB::connection('ensaio')->table($t)->insert($parte->values()->all());
+        }
+    }
+    DB::table('model_has_roles')->whereIn('model_id', [$some->id, $fica->id, $dela->id])->delete();
+    DB::table('product_locations')->where('product_id', $produto)->delete();
+    DB::table('users')->where('id', $some->id)->delete();
+    DB::table('products')->where('id', $produto)->delete();
+    $tem = fn (User $u) => DB::table('model_has_roles')->where('model_id', $u->id)->where('role_id', $funcao->id)->exists();
+
+    $this->artisan('empresa:voltar', ['empresa' => 98, '--conexao' => 'ensaio', '--gravar' => true])->expectsOutputToContain('voltam sem senha')->assertSuccessful();
+    expect($tem($some))->toBeTrue()->and($tem($fica))->toBeFalse()->and($tem($dela))->toBeFalse()
+        ->and(DB::table('product_locations')->where('product_id', $produto)->pluck('location_id')->all())->toBe([$loja]);
+    $this->artisan('empresa:voltar', ['empresa' => 98, '--conexao' => 'ensaio', '--gravar' => true, '--exato' => true])->assertSuccessful();
+    expect($tem($fica))->toBeTrue()->and($tem($dela))->toBeFalse();
+});
+
 it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusado', function () {
-    opeCopia($this, ['contacts', 'users', 'products', 'activity_log']);
+    opeCopia($this, ['contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles']);
     $c = DB::connection('ensaio');
     $c->statement('SET FOREIGN_KEY_CHECKS = 0');
     $c->table('contacts')->insert(['business_id' => 98, 'type' => 'customer', 'name' => 'Fulana de Teste', 'mobile' => '(48) 99999-1234', 'email' => 'fulana@real.test.br', 'tax_number' => implode('.', ['111', '222', '333-44']), 'created_by' => 1]);
+    $c->table('contacts')->update(['street_name' => 'Rua das Flores', 'neighborhood' => 'Centro Real', 'rg' => '4445556', 'tel2' => '4833221100', 'ie' => '255000111']);
+    $c->table('transaction_payments')->insert(['business_id' => 98, 'amount' => 5, 'method' => 'card', 'card_number' => '4111000011112222', 'card_holder_name' => 'Fulana', 'bank_account_number' => '778899']);
+    $c->table('vehicles')->insert(['business_id' => 98, 'plate' => 'REA1L23', 'chassis' => '9BWREAL', 'renavam' => '123123123']);
     $c->table('users')->insert(['business_id' => 98, 'first_name' => 'Fulana', 'username' => 'fulana', 'password' => 'hash', 'email' => 'fulana@real.test.br', 'language' => 'pt']);
     $c->table('products')->insert(['business_id' => 98, 'name' => 'Camiseta', 'type' => 'single', 'tax_type' => 'inclusive', 'sku' => 'S1', 'created_by' => 1]);
     $c->table('activity_log')->insert(['description' => 'x', 'properties' => '{"nome":"Fulana"}']);
@@ -155,6 +192,11 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
     expect($p->name)->not->toContain('Fulana')->and($p->mobile)->not->toContain('99999')->and($p->email)->toEndWith('@exemplo.test')->and($p->tax_number)->not->toContain('111')
         ->and($u->first_name)->not->toContain('Fulana')->and($u->password)->not->toBe('hash')
         ->and($c->table('products')->value('name'))->toBe('Camiseta')->and($c->table('activity_log')->count())->toBe(0);
+
+    expect([$p->street_name, $p->neighborhood, $p->rg, $p->tel2, $p->ie])->not->toContain('Rua das Flores', 'Centro Real', '4445556', '4833221100', '255000111')
+        ->and((array) $c->table('transaction_payments')->first(['card_number', 'card_holder_name', 'bank_account_number']))->not->toContain('4111000011112222', 'Fulana', '778899')
+        ->and((array) $c->table('vehicles')->first(['plate', 'chassis', 'renavam']))->not->toContain('REA1L23', '9BWREAL', '123123123')
+        ->and((float) $c->table('transaction_payments')->value('amount'))->toBe(5.0);
 
     // Dado pessoal onde a regra não olha é achado e reprova a cópia.
     $c->table('products')->update(['sku' => 'cliente@real.test.br']);
@@ -190,4 +232,38 @@ it('UC-PEDIT-43 mudança de preço por outra pessoa também conta', function () 
     expect(MesmaVersao::de($p->fresh(), MesmaVersao::precos($id)))->toBe($aberta);
     DB::table('variations')->where('product_id', $id)->update(['sell_price_inc_tax' => 12]);
     expect(MesmaVersao::de($p->fresh(), MesmaVersao::precos($id)))->not->toBe($aberta);
+});
+
+it('UC-SITU-03 a equipe da plataforma muda as regras do sistema inteiro pela tela, e só ela', function () {
+    $regras = fn () => app(\App\Services\Acesso\RegrasDaPlataforma::class);
+    $todas = ['senha_em_todo_cadastro' => false, 'pacote_confere_dependencia' => false, 'pagina_de_situacao' => false, 'conector_por_minuto_empresa' => 0, 'guardar_auditoria_meses' => 0, 'app_versao_minima' => ''];
+    $pessoa = User::factory()->create(['business_id' => 98, 'username' => 'comum'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
+    $equipe = User::factory()->create(['business_id' => 98, 'username' => 'plataforma'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
+    config(['constants.administrator_usernames' => $equipe->username]);
+
+    $this->actingAs(User::findOrFail($pessoa->id))->put('/situacao/regras', ['pagina_de_situacao' => true] + $todas)->assertForbidden();
+    $this->actingAs(User::findOrFail($equipe->id));
+    $this->get('/situacao')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('regras', count($todas)));
+
+    $novas = ['senha_em_todo_cadastro' => true, 'pagina_de_situacao' => true, 'conector_por_minuto_empresa' => 90, 'guardar_auditoria_meses' => 24, 'app_versao_minima' => '2.3.0'] + $todas;
+    $this->put('/situacao/regras', $novas)->assertSessionHasNoErrors();
+    expect($regras()->valor('conector_por_minuto_empresa'))->toBe(90)->and($regras()->valor('app_versao_minima'))->toBe('2.3.0')->and($regras()->vale('pacote_confere_dependencia'))->toBeFalse()
+        ->and(app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('senha_em_todo_cadastro', 99))->toBeTrue()
+        ->and(DB::table('activity_log')->where('description', 'regra_da_plataforma_alterada')->where('causer_id', $equipe->id)->count())->toBe(1);
+    $app = \Illuminate\Http\Request::create('/api/app/inicio', server: ['HTTP_X_APP_VERSAO' => '2.2.9']);
+    expect((new \App\Http\Middleware\VersaoDoApp)->handle($app, fn () => response('ok'))->getStatusCode())->toBe(426);
+
+    foreach ([['conector_por_minuto_empresa' => 10], ['guardar_auditoria_meses' => 3], ['app_versao_minima' => 'nova']] as $ruim) {
+        $this->put('/situacao/regras', $ruim + $novas)->assertSessionHasErrors(array_key_first($ruim));
+    }
+    // O que o servidor define manda e aparece como tal.
+    config(['acesso.conector_por_minuto_empresa' => 300]);
+    expect(collect($regras()->paraATela())->firstWhere('chave', 'conector_por_minuto_empresa'))->toBe(['chave' => 'conector_por_minuto_empresa', 'valor' => 300, 'do_servidor' => true]);
+
+    auth()->logout();
+    $this->get('/situacao')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('regras', null));
+    config(['acesso.conector_por_minuto_empresa' => 0]);
+    $this->actingAs(User::findOrFail($equipe->id))->put('/situacao/regras', $todas)->assertSessionHasNoErrors();
+    auth()->logout();
+    $this->get('/situacao')->assertNotFound();
 });

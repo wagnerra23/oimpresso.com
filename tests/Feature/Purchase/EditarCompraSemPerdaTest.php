@@ -261,3 +261,16 @@ it('UC-PUREDT-15 · o comando lista a compra que ficou com sinal do defeito e n�
     // Antes do período, nada a dizer.
     expect(Artisan::call('compras:conferir-edicoes', ['--business' => S::BIZ, '--desde' => now()->addDay()->toDateString()]))->toBe(0);
 });
+
+it('UC-PUREDT-20 · outra pessoa mudou a compra com a tela aberta: avisa, não grava, e grava quando a pessoa confirma', function () {
+    [$compra] = semPerdaCompra(1.0);
+    $m = public_path('build-inertia/manifest.json');
+    $versao = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => file_exists($m) ? md5_file($m) : '1'])->get("/purchases/{$compra}/edit")->assertOk()->json('props.versao');
+    $corpo = ['additional_notes' => 'a minha', '_versao' => $versao] + semPerdaPedido(semPerdaAbrir($this, $compra));
+    DB::table('purchase_lines')->where('transaction_id', $compra)->update(['pp_without_discount' => 7]);
+
+    $this->flushHeaders()->post("/purchases/{$compra}", $corpo)->assertSessionHasErrors('_versao');
+    expect(DB::table('transactions')->where('id', $compra)->value('additional_notes'))->not->toBe('a minha');
+    semPerdaSalvar($this, $compra, ['_por_cima' => 1] + $corpo);
+    expect(DB::table('transactions')->where('id', $compra)->value('additional_notes'))->toBe('a minha');
+});

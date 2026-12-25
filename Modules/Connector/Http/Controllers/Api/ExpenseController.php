@@ -289,13 +289,13 @@ class ExpenseController extends ApiController
         $expenses = Transaction::where('business_id', $business_id)
                             ->whereIn('type', ['expense', 'expense_refund'])
                             ->whereIn('id', $expense_ids)
-                            ->with(['transaction_for'])
-                            ->get();
+                            ->with(['transaction_for']);
 
         $permitted_locations = $user->permitted_locations($business_id);
         if ($permitted_locations != 'all') {
-            $query->whereIn('transactions.location_id', $permitted_locations);
+            $expenses->whereIn('transactions.location_id', $permitted_locations);
         }
+        $expenses = $expenses->get();
 
         return ExpenseResource::collection($expenses);
     }

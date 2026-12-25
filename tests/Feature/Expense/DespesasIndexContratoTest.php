@@ -320,3 +320,12 @@ it('UC-DESPES-09 · com o Financeiro habilitado, a flag abre a tela própria e ?
     // Controle: rota sem tela própria continua no 301 de sempre.
     $this->get('/account/cash-flow')->assertStatus(301)->assertRedirect('/financeiro/fluxo');
 });
+
+it('UC-DESPES-01 · a tabela antiga sem tamanho de página recebe uma página, e "Todos" segue trazendo tudo', function () {
+    $tag = 'DIC'.uniqid();
+    foreach (range(1, 30) as $i) {
+        dicDespesa($this, (int) $this->business->id, "{$tag}-{$i}");
+    }
+    $linhas = fn (string $q) => count($this->get('/expenses?draw=1'.$q, ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])->assertOk()->json('data'));
+    expect($linhas(''))->toBe(25)->and($linhas('&length=10'))->toBe(10)->and($linhas('&length=-1'))->toBeGreaterThanOrEqual(30);
+});

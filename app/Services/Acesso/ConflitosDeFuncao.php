@@ -7,7 +7,10 @@ namespace App\Services\Acesso;
 use App\User;
 use Illuminate\Support\Facades\DB;
 
-/** Permissões que, juntas na mesma pessoa, deixam uma só fazer e encobrir. Só avisa; a decisão é da empresa. */
+/**
+ * Permissões que, juntas na mesma pessoa, deixam uma só fazer e encobrir. Avisa; com a regra `separar_tarefas`
+ * da empresa, a função que passaria a juntar é recusada. O que já estava junto continua podendo ser salvo.
+ */
 final class ConflitosDeFuncao
 {
     /** @var array<int, array{0: string, 1: array<int, string>, 2: array<int, string>}> o risco e os dois lados */
@@ -38,6 +41,22 @@ final class ConflitosDeFuncao
         }
 
         return $riscos;
+    }
+
+    /**
+     * Mensagem quando a regra está ligada e a mudança criaria um conflito novo; null quando pode.
+     *
+     * @param  array<int, string>  $permissoes  como a função ficaria
+     * @param  array<int, string>  $antes
+     */
+    public function recusa(int $businessId, array $permissoes, array $antes = []): ?string
+    {
+        if (! app(RegrasDaEmpresa::class)->vale('separar_tarefas', $businessId)) {
+            return null;
+        }
+        $novos = array_diff($this->em($permissoes), $this->em($antes));
+
+        return $novos === [] ? null : 'A empresa não aceita na mesma função: '.mb_strtolower(implode('; ', $novos)).'. Separe em duas funções.';
     }
 
     /** Aviso para juntar à mensagem de quem acabou de salvar a função; vazio quando não há conflito. */

@@ -4,6 +4,9 @@ namespace Modules\Connector\Entities;
 
 use App\Business;
 use App\Concerns\HasBusinessScope;
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\RegrasDaEmpresa;
+use App\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -41,6 +44,13 @@ class WebhookDestino extends Model
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Business::class, 'business_id');
+    }
+
+    /** A plataforma sempre; o administrador da empresa, com `avisos_proprios` liberado para ela. */
+    public static function podeGerir(?User $pessoa, int $businessId): bool
+    {
+        return $pessoa !== null && $businessId > 0 && ($pessoa->can('superadmin')
+            || (app(RegrasDaEmpresa::class)->vale('avisos_proprios', $businessId) && app(ProtecaoDeConta::class)->administra($pessoa, $businessId)));
     }
 
     public function assina(string $evento): bool

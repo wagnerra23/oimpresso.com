@@ -17,9 +17,10 @@ final class FuncoesEmArquivo
 {
     private const FORMATO = 'oimpresso-funcoes-1';
 
-    /** Regras que fazem sentido em outra empresa. Horário, rede, suporte e as da plataforma ficam. */
+    /** Regras que fazem sentido em outra empresa. Segundo fator por função, horário, rede, suporte, cópia dos dados e as da plataforma ficam. */
     private const REGRAS = ['senha_minimo', 'senha_validade_dias', 'senha_sem_repetir', 'sem_uso_dias', 'conferir_leituras', 'conferir_loja', 'conferir_jana', 'varias_empresas',
-        'conferir_funcao_de_terceiros', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo'];
+        'conferir_funcao_de_terceiros', 'separar_tarefas', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo', 'pedir_senha_de_novo', 'auditar_leitura', 'contar_uso', 'proprio_limite',
+        'senha_em_todo_cadastro', 'menu_segue_permissao'];
 
     public function __construct(private readonly QuemPode $quemPode, private readonly RegrasDaEmpresa $regras) {}
 

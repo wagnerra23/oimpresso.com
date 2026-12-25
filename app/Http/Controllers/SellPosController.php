@@ -1741,6 +1741,8 @@ class SellPosController extends Controller
             !auth()->user()->can('so.update') && !auth()->user()->can('edit_pos_payment')) {
             abort(403, 'Unauthorized action.');
         }
+        // UC-SEDIT-40: outra pessoa editou esta venda com a tela aberta. Fora do try, para o aviso chegar inteiro.
+        \App\Support\MesmaVersao::conferirLancamento($request, (int) $request->session()->get('user.business_id'), (int) $id);
 
         // UC-VLOJ-602: lidos também no `catch`, então existem antes de tudo o que pode recusar. A tela React (Editar venda e
         // Venda V3) não lê o JSON do PDV: recebe o motivo num redirect.
@@ -1753,7 +1755,7 @@ class SellPosController extends Controller
 
         try {
             // rascunho e total_mostrado são da Jana (UC-JUNICA-36), lidos do $request; não vão para a venda.
-            $input = $request->except('_token', 'rascunho', 'total_mostrado');
+            $input = $request->except('_token', 'rascunho', 'total_mostrado', '_versao', '_por_cima');
 
             //status is send as quotation from edit sales screen.
             $input['is_quotation'] = 0;

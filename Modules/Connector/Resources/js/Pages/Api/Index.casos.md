@@ -246,7 +246,7 @@ Status: 🧪
 
 ## UC-CONN-41 · Limite de chamadas por empresa · `must` `[T0]`
 
-**Dado** `acesso.conector_por_minuto_empresa` definido e uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
+**Dado** o limite por empresa definido nas regras do sistema inteiro e uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
 recebe 429 com quanto esperar, e as outras empresas seguem normais. O programa de mesa fica de fora.
 
 Status: 🧪
@@ -255,7 +255,8 @@ Status: 🧪
 
 **Dado** uma gravação com o cabeçalho `Idempotency-Key` **Quando** ela é repetida igual **Então** a
 resposta é a da primeira e nada é gravado de novo; com outros dados, 409; se a primeira deu erro, a
-chave volta a valer. Sem o cabeçalho, nada muda.
+chave volta a valer. Se o servidor parou no meio, depois de dez minutos a resposta diz para conferir se o
+registro existe antes de mandar com chave nova. Sem o cabeçalho, nada muda.
 
 Status: 🧪
 
@@ -278,6 +279,22 @@ Status: 🧪
 
 **Dado** uma versão mínima definida na plataforma **Quando** um aplicativo mais antigo chama a API **Então** recebe
 426 com o aviso **E** sem versão mínima, todos seguem entrando. Teste: `tests/Feature/Users/GovernancaDeAcessoTest.php`
+
+Status: 🧪
+
+## UC-CONN-44 · Contatos e leads pela API pedem a permissão da tela · `must` `[T0]`
+
+**Dado** a regra "Valores só para quem tem a permissão" ligada na empresa **Quando** alguém sem permissão de clientes,
+fornecedores ou leads pede esses cadastros pela API **Então** recebe 403 **E** quem só vê os próprios recebe os que
+cadastrou e os que foram passados a ele, um lado de cada vez **E** desligada, nada muda.
+Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
+
+Status: 🧪
+
+## UC-CONN-45 · Preço de custo pela API só para quem vê custo · `must` `[T0]`
+
+**Dado** a mesma regra ligada **Quando** quem não vê preço de compra nas telas pede produto pela API **Então** os
+campos de custo vêm vazios e o resto vem igual **E** quem vê custo recebe tudo. Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
 
 Status: 🧪
 

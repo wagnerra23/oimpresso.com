@@ -444,6 +444,7 @@ class Transaction extends Model
      */
     public function scopeQueAListaMostraPara($query, $user)
     {
+        $query->tap(\App\Services\Acesso\LojasPermitidas::limite('transactions.location_id', $user));
         if (! self::soVeAsPropriasVendas($user)) {
             return $query;
         }
