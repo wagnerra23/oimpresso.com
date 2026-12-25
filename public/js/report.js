@@ -1573,6 +1573,15 @@ function updateStockAdjustmentReport() {
             $('.total_recovered').html(__currency_trans_from_en(data.total_recovered, true));
             $('.total_normal').html(__currency_trans_from_en(data.total_normal, true));
             $('.total_abnormal').html(__currency_trans_from_en(data.total_abnormal, true));
+            var por_motivo = $('#stock_adjustment_por_motivo tbody').empty();
+            $.each(data.por_motivo || [], function(i, m) {
+                $('<tr>')
+                    .append($('<td>').text(m.nome))
+                    .append($('<td class="text-right">').text(m.ajustes))
+                    .append($('<td class="text-right">').text(__currency_trans_from_en(m.pecas, false)))
+                    .append($('<td class="text-right">').text(__currency_trans_from_en(m.total, true)))
+                    .appendTo(por_motivo);
+            });
         },
     });
 

@@ -42,6 +42,8 @@ interface Permissions {
 export interface StockAdjustmentCreatePageProps {
   business_locations: OptionMap;
   default_datetime: string;
+  /** Por que o estoque foi ajustado (opcional). */
+  motivos?: Record<string, string>;
   permissions: Permissions;
 }
 
@@ -60,6 +62,7 @@ const TYPE_LABEL: Record<AdjustmentType, string> = {
 function StockAdjustmentCreate({
   business_locations,
   default_datetime,
+  motivos = {},
   permissions,
 }: StockAdjustmentCreatePageProps) {
   const [linhas, setLinhas] = useState<LinhaEstoque[]>([]);
@@ -70,6 +73,7 @@ function StockAdjustmentCreate({
     ref_no: '',
     transaction_date: default_datetime,
     adjustment_type: 'normal' as AdjustmentType,
+    motivo_do_ajuste: '',
     additional_notes: '',
     total_amount_recovered: 0,
     final_total: 0,
@@ -261,10 +265,22 @@ function StockAdjustmentCreate({
           <CardHeader className="pb-2 pt-3 px-4">
             <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Motivo / Notas</h3>
           </CardHeader>
-          <CardContent className="px-4 pb-4">
+          <CardContent className="px-4 pb-4 space-y-3">
+            <div>
+              <Label htmlFor="aj-motivo" className="text-[12px] text-[var(--text-dim)]">Motivo (opcional)</Label>
+              <select
+                id="aj-motivo"
+                className="mt-1 w-full h-9 px-2 rounded-md border border-border bg-background text-foreground text-[13px]"
+                value={form.data.motivo_do_ajuste}
+                onChange={(e) => form.setData('motivo_do_ajuste', e.target.value)}
+              >
+                <option value="">Sem motivo</option>
+                {Object.entries(motivos).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+              </select>
+            </div>
             <Textarea
-              aria-label="Motivo do ajuste"
-              placeholder="Razão do ajuste (perda, quebra, inventário)…"
+              aria-label="Observação do ajuste"
+              placeholder="O que aconteceu…"
               value={form.data.additional_notes}
               onChange={(e) => form.setData('additional_notes', e.target.value)}
               className="min-h-[80px] text-[13px]"

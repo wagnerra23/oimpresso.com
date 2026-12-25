@@ -22,7 +22,8 @@ final class LeitorNfeEntrada
     /**
      * @return array{chave_44: string, cnpj_emitente: string, nome_emitente: string,
      *     cnpj_destinatario: string, valor_total: float, num_protocolo: string,
-     *     data_emissao: ?\DateTimeImmutable, itens: list<array<string, mixed>>}
+     *     data_emissao: ?\DateTimeImmutable, itens: list<array<string, mixed>>, numero: string,
+     *     totais: array<string, float>, duplicatas: list<array{vencimento: string, valor: float}>}
      *
      * @throws InvalidArgumentException quando o texto não é XML de NF-e
      */
@@ -76,7 +77,36 @@ final class LeitorNfeEntrada
             'num_protocolo'     => (string) ($raiz->protNFe->infProt->nProt ?? ''),
             'data_emissao'      => isset($infNFe->ide->dhEmi) ? new \DateTimeImmutable((string) $infNFe->ide->dhEmi) : null,
             'itens'             => $itens,
+            'numero'            => (string) ($infNFe->ide->nNF ?? ''),
+            'totais'            => self::totais($infNFe->total->ICMSTot),
+            'duplicatas'        => self::duplicatas($infNFe),
         ];
+    }
+
+    /**
+     * As partes do total da nota (grupo ICMSTot), para quem precisa fechar a conta com os produtos.
+     *
+     * @return array<string, float>
+     */
+    private static function totais(SimpleXMLElement $tot): array
+    {
+        $partes = [];
+        foreach (['vProd', 'vDesc', 'vICMSDeson', 'vST', 'vFCPST', 'vFrete', 'vSeg', 'vOutro', 'vII', 'vIPI', 'vIPIDevol'] as $campo) {
+            $partes[$campo] = (float) ($tot->{$campo} ?? 0);
+        }
+
+        return $partes;
+    }
+
+    /** @return list<array{vencimento: string, valor: float}> */
+    private static function duplicatas(SimpleXMLElement $infNFe): array
+    {
+        $lista = [];
+        foreach ($infNFe->cobr->dup ?? [] as $dup) {
+            $lista[] = ['vencimento' => (string) $dup->dVenc, 'valor' => (float) $dup->vDup];
+        }
+
+        return $lista;
     }
 
     private static function carregar(string $xml): SimpleXMLElement

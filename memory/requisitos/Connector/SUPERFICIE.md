@@ -29,6 +29,7 @@ module: Connector
 - [ContactController.php](../../../Modules/Connector/Http/Controllers/Api/ContactController.php)
 - [CallLogsController.php](../../../Modules/Connector/Http/Controllers/Api/Crm/CallLogsController.php)
 - [FollowUpController.php](../../../Modules/Connector/Http/Controllers/Api/Crm/FollowUpController.php)
+- [EntradasNaLojaController.php](../../../Modules/Connector/Http/Controllers/Api/EntradasNaLojaController.php)
 - [ExpenseController.php](../../../Modules/Connector/Http/Controllers/Api/ExpenseController.php)
 - [FieldForceController.php](../../../Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php)
 - [LicencaComputadorController.php](../../../Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php)
