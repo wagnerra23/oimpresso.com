@@ -61,12 +61,12 @@ lente: [construir]
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-12-22 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
 | Psicologia | [BRIEFING](../requisitos/Psicologia/BRIEFING.md) | 2026-12-08 |
-| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-22 |
+| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-25 |
 | Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-12-22 |
 | Restaurante | [BRIEFING](../requisitos/Restaurante/BRIEFING.md) | 2026-12-22 |
 | ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-03 |
 | Spreadsheet | [BRIEFING](../requisitos/Spreadsheet/BRIEFING.md) | 2026-10-13 |
-| Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-12-22 |
+| Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-12-25 |
 | TerapiaOcupacional | [BRIEFING](../requisitos/TerapiaOcupacional/BRIEFING.md) | 2026-12-03 |
 | Vestuario | [BRIEFING](../requisitos/Vestuario/BRIEFING.md) | 2026-11-12 |
 | VozDoCliente | [BRIEFING](../requisitos/VozDoCliente/BRIEFING.md) | 2026-12-23 |
@@ -77,8 +77,8 @@ lente: [construir]
 
 > Contagem DERIVADA da árvore (contrato `implements`, não pasta). Isto conta **arquivo que implementa contrato** — não é nota, não é status e não prova que a peça roda. O que cada agente faz e se está ligado vive no BRIEFING do módulo e na config; aqui só existe o censo. Antes disto, estes números viviam à mão num diagrama e já tinham errado (`16 provedores` era 15).
 
-- **Agentes** (`implements Agent`, fora de `Tests/`): **38** — ⚠️ **7** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, AtendenteDoClienteAgent, LeitorDePedidoAgent, LeitorDeProvaAgent, RevisorDeArteAgent, SugestaoMatrizAgent.
-  - por módulo: Jana 17 · ComunicacaoVisual 3 · Crm 3 · Forja 3 · Juridico 3 · Captacao 2 · Fisio 2 · OficinaAuto 2 · Clinica 1 · ServicoSocial 1 · Whatsapp 1
+- **Agentes** (`implements Agent`, fora de `Tests/`): **39** — ⚠️ **7** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, AtendenteDoClienteAgent, LeitorDePedidoAgent, LeitorDeProvaAgent, RevisorDeArteAgent, SugestaoMatrizAgent.
+  - por módulo: Jana 17 · ComunicacaoVisual 3 · Crm 3 · Forja 3 · Juridico 3 · Captacao 2 · Fisio 2 · OficinaAuto 2 · Clinica 1 · RecurringBilling 1 · ServicoSocial 1 · Whatsapp 1
 - **Tools MCP registradas** no `OimpressoMcpServer`: **50** — Jana 45 · Forja 5. Bate com os arquivos `*Tool.php` em `Modules/*/Mcp/Tools/`. _Registrada ≠ exposta_: a exposição é gated por `MCP_TOOLS_EXPOSED` (`config/mcp.php`), estado de runtime que a árvore não sabe.
 - **Provedores** declarados em `config/ai.php`: **15** · default = `openai` — anthropic, azure, bedrock, cohere, deepseek, eleven, gemini, groq, jina, mistral, ollama, openai, openrouter, voyageai, xai. _Declarado ≠ com chave_: a credencial mora no ambiente.
 - **Implementações de `MemoriaContrato`**: McpMemoriaDriver · MeilisearchDriver · NullMemoriaDriver · RetrievalTelemetryDecorator

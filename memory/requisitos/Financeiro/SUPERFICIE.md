@@ -78,6 +78,7 @@ module: Financeiro
 - [BoletoPdfDosTitulos.php](../../../Modules/Financeiro/Services/BoletoPdfDosTitulos.php)
 - [CanaisDeCobranca.php](../../../Modules/Financeiro/Services/CanaisDeCobranca.php)
 - [CancelamentoDaOrigem.php](../../../Modules/Financeiro/Services/CancelamentoDaOrigem.php)
+- [CartaoParceladoDoTitulo.php](../../../Modules/Financeiro/Services/CartaoParceladoDoTitulo.php)
 - [CobrancaAbertaDoTitulo.php](../../../Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php)
 - [CobrancaDasVendas.php](../../../Modules/Financeiro/Services/CobrancaDasVendas.php)
 - [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
@@ -167,9 +168,11 @@ module: Financeiro
 - [BoletosEmLote.php](../../../Modules/Financeiro/Services/Rotinas/BoletosEmLote.php)
 - [BoletosRecebidos.php](../../../Modules/Financeiro/Services/Rotinas/BoletosRecebidos.php)
 - [CenarioDeCaixa.php](../../../Modules/Financeiro/Services/Rotinas/CenarioDeCaixa.php)
+- [CentrosDeCusto.php](../../../Modules/Financeiro/Services/Rotinas/CentrosDeCusto.php)
 - [ChaveDeIntegracao.php](../../../Modules/Financeiro/Services/Rotinas/ChaveDeIntegracao.php)
 - [ChequeDestino.php](../../../Modules/Financeiro/Services/Rotinas/ChequeDestino.php)
 - [ChequeRecebido.php](../../../Modules/Financeiro/Services/Rotinas/ChequeRecebido.php)
+- [CobrarNoCartao.php](../../../Modules/Financeiro/Services/Rotinas/CobrarNoCartao.php)
 - [ComissaoDoMes.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoDoMes.php)
 - [ComissaoPorFaixa.php](../../../Modules/Financeiro/Services/Rotinas/ComissaoPorFaixa.php)
 - [ConciliarCartao.php](../../../Modules/Financeiro/Services/Rotinas/ConciliarCartao.php)
@@ -197,6 +200,7 @@ module: Financeiro
 - [Medicao.php](../../../Modules/Financeiro/Services/Rotinas/Medicao.php)
 - [MesFechadoContraAgora.php](../../../Modules/Financeiro/Services/Rotinas/MesFechadoContraAgora.php)
 - [MovimentoDeConta.php](../../../Modules/Financeiro/Services/Rotinas/MovimentoDeConta.php)
+- [Negativar.php](../../../Modules/Financeiro/Services/Rotinas/Negativar.php)
 - [NovoContrato.php](../../../Modules/Financeiro/Services/Rotinas/NovoContrato.php)
 - [Orcamento.php](../../../Modules/Financeiro/Services/Rotinas/Orcamento.php)
 - [PausarLembretes.php](../../../Modules/Financeiro/Services/Rotinas/PausarLembretes.php)
@@ -267,11 +271,13 @@ module: Financeiro
 
 ## Jobs
 
+- [CobrarNoCartaoJob.php](../../../Modules/Financeiro/Jobs/CobrarNoCartaoJob.php)
 - [ConvidarContadorJob.php](../../../Modules/Financeiro/Jobs/ConvidarContadorJob.php)
 - [CriarTituloDeVendaJob.php](../../../Modules/Financeiro/Jobs/CriarTituloDeVendaJob.php)
 - [DevolverPixJob.php](../../../Modules/Financeiro/Jobs/DevolverPixJob.php)
 - [EmitirBoletoDoTituloJob.php](../../../Modules/Financeiro/Jobs/EmitirBoletoDoTituloJob.php)
 - [ExportarContasJob.php](../../../Modules/Financeiro/Jobs/ExportarContasJob.php)
+- [NegativarNoAsaasJob.php](../../../Modules/Financeiro/Jobs/NegativarNoAsaasJob.php)
 - [PagarTituloNoBancoJob.php](../../../Modules/Financeiro/Jobs/PagarTituloNoBancoJob.php)
 - [ReguaCobrancaJob.php](../../../Modules/Financeiro/Jobs/ReguaCobrancaJob.php)
 
@@ -398,6 +404,7 @@ module: Financeiro
 - [2026_12_24_233000_create_fin_rotinas_integracao_tables.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_233000_create_fin_rotinas_integracao_tables.php)
 - [2026_12_24_235000_add_numeros_to_fin_meses_fechados.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_235000_add_numeros_to_fin_meses_fechados.php)
 - [2026_12_24_236000_add_vale_to_fin_titulo_baixas_meio_pagamento.php](../../../Modules/Financeiro/Database/Migrations/2026_12_24_236000_add_vale_to_fin_titulo_baixas_meio_pagamento.php)
+- [2026_12_25_020000_add_negativacao_to_fin_protestos.php](../../../Modules/Financeiro/Database/Migrations/2026_12_25_020000_add_negativacao_to_fin_protestos.php)
 
 ## Seeders
 

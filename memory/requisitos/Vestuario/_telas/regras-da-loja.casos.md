@@ -888,7 +888,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-152 · desfazer uma parte recebida
 - **Persona:** quem cuida do financeiro da loja
-- **Aceite:** Dado uma parcela recebida em partes · Quando desfaz a última · Então só aquele pedaço volta a dever e a multa da parcela volta a valer
+- **Aceite:** Dado uma parcela recebida em partes · Quando desfaz a última · Então só aquele pedaço volta a dever, somado à parcela de onde saiu, e a multa dela volta a valer
 - **Teste:** `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php`
 - **Regressão que defende:** parcela atrasada sem multa depois do estorno
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

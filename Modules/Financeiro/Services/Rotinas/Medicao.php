@@ -36,9 +36,27 @@ final class Medicao extends Rotina
 
     private static function medido(int $contrato, bool $travado = false): int
     {
-        // A medição cuja conta foi cancelada deixa de contar: o valor volta a faltar medir.
-        return self::centavos(DB::table('fin_medicoes as m')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'm.titulo_id')->on('t.business_id', '=', 'm.business_id'))
-            ->where('m.contrato_id', $contrato)->where('t.status', '!=', 'cancelado')->whereNull('t.deleted_at')->when($travado, fn ($q) => $q->lockForUpdate())->sum('m.valor'));
+        // A medição cuja conta foi cancelada deixa de contar: volta a faltar medir o que dela não foi pago.
+        return (int) DB::table('fin_medicoes as m')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'm.titulo_id')->on('t.business_id', '=', 'm.business_id'))
+            ->where('m.contrato_id', $contrato)->when($travado, fn ($q) => $q->lockForUpdate())
+            ->get(['m.business_id', 'm.contrato_id', 'm.numero', 'm.valor', 't.status', 't.deleted_at', 't.metadata'])
+            ->sum(fn (object $m) => $m->status === 'cancelado' || $m->deleted_at !== null ? self::pago($m, $travado) : self::centavos($m->valor) - self::restanteCancelado($m, $travado));
+    }
+
+    /** Centavos já pagos de uma medição, na conta, na garantia e nos pedaços de cada uma: pagar em partes tira o valor da conta. */
+    private static function pago(object $m, bool $travado = false): int
+    {
+        return self::centavos(DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'b.titulo_id')->on('t.business_id', '=', 'b.business_id'))
+            ->where('t.business_id', $m->business_id)->where('t.metadata->contrato_id', (int) $m->contrato_id)->where('t.metadata->medicao', (int) $m->numero)
+            ->when($travado, fn ($q) => $q->sharedLock())->sum('b.valor_baixa'));
+    }
+
+    /** O que o app separou como restante e depois foi excluído: a conta ficou paga só em parte. */
+    private static function restanteCancelado(object $m, bool $travado = false): int
+    {
+        return self::centavos(DB::table('fin_titulos as t')->where('t.business_id', $m->business_id)->where('t.metadata->contrato_id', (int) $m->contrato_id)
+            ->where('t.metadata->medicao', (int) $m->numero)->whereNotNull('t.metadata->restante_de')->where('t.status', 'cancelado')->whereNull('t.metadata->juntado_em')
+            ->when($travado, fn ($q) => $q->sharedLock())->sum('t.valor_total'));
     }
 
     /**
@@ -48,7 +66,12 @@ final class Medicao extends Rotina
     public static function vigiar(): void
     {
         Titulo::updating(function (Titulo $t): void {
-            if (empty($t->metadata['medicao']) || $t->titulo_pai_id !== null || MesFechado::estaPagando()) {
+            if (empty($t->metadata['medicao']) || MesFechado::estaPagando()) {
+                return;
+            }
+            if ($t->titulo_pai_id !== null) {
+                self::conferirRestante($t);
+
                 return;
             }
             if (abs((float) $t->valor_total - (float) $t->getRawOriginal('valor_total')) > 0.004) {
@@ -62,15 +85,16 @@ final class Medicao extends Rotina
                 return;
             }
             if ((int) $m->titulo_id !== (int) $t->id) {
-                if (! self::$voltando) {
+                // Excluída sozinha, a garantia volta sozinha: o valor dela nunca deixou de estar medido.
+                $medida = DB::table('fin_titulos')->where('business_id', $t->business_id)->where('id', $m->titulo_id)->first(['status', 'deleted_at']);
+                if (! self::$voltando && ($medida === null || $medida->status === 'cancelado' || $medida->deleted_at !== null)) {
                     self::recusar('A garantia volta junto com a medição: reative a conta da medição.');
                 }
 
                 return;
             }
-            $c = DB::table('fin_contratos')->where('business_id', $t->business_id)->where('id', $m->contrato_id)->lockForUpdate()->first(['valor']);
-            $falta = self::centavos($c->valor ?? 0) - self::medido((int) $m->contrato_id, true); // a foto do começo da transação pode ser velha
-            if (self::centavos($m->valor) > $falta) {
+            $falta = self::falta($t);
+            if (self::centavos($m->valor) - self::pago($m, true) > $falta) {
                 self::recusar('Esta medição não cabe mais no contrato: falta medir '.self::reais($falta).'.');
             }
         });
@@ -94,6 +118,26 @@ final class Medicao extends Rotina
             self::garantias($t)->where('status', 'aberto')->get()
                 ->each(fn (Titulo $g) => $g->fill(['status' => 'cancelado', 'metadata' => ['saiu_com_a_medicao' => true] + (array) $g->metadata, 'updated_by' => $t->updated_by])->save());
         });
+    }
+
+    /** O restante que o app separou, excluído e reativado: volta a contar no contrato, então precisa caber. */
+    private static function conferirRestante(Titulo $t): void
+    {
+        if (empty($t->metadata['restante_de']) || $t->getRawOriginal('status') !== 'cancelado' || $t->status === 'cancelado') {
+            return;
+        }
+        if (self::centavos($t->valor_total) > ($falta = self::falta($t))) {
+            self::recusar('Este restante não cabe mais no contrato: falta medir '.self::reais($falta).'.');
+        }
+    }
+
+    /** Falta medir, lido agora: a foto do começo da transação pode ser velha. */
+    private static function falta(Titulo $t): int
+    {
+        $contrato = (int) ($t->metadata['contrato_id'] ?? 0);
+        $c = DB::table('fin_contratos')->where('business_id', $t->business_id)->where('id', $contrato)->lockForUpdate()->first(['valor']);
+
+        return self::centavos($c->valor ?? 0) - self::medido($contrato, true);
     }
 
     private static bool $voltando = false;

@@ -76,7 +76,7 @@ it('UC-VLOJ-151 · desfazer um recebimento com multa e juros tira os 110 do Rece
     expect(round(($this->recebidoNoMes)() - $antes, 2))->toBe(0.0)->and(($this->liquido)())->toBe(['principal' => 0.0, 'acrescimo' => 0.0]);
 });
 
-it('UC-VLOJ-152 · desfazer uma parte recebida: o pedaço volta a dever e a multa da parcela volta a valer', function () {
+it('UC-VLOJ-152 · desfazer uma parte recebida: o pedaço volta para a parcela, que volta a dever tudo com a multa', function () {
     foreach (['juros_no_crediario' => true, 'crediario_multa_pct' => 2, 'crediario_juros_mes_pct' => 8] as $regra => $v) {
         app(RegrasDaLoja::class)->definir($this->loja->biz, $regra, $v);
     }
@@ -87,12 +87,11 @@ it('UC-VLOJ-152 · desfazer uma parte recebida: o pedaço volta a dever e a mult
 
     ($this->estornar)($pedaco)->assertSessionHasNoErrors();
     $abertos = DB::table('fin_titulos')->where('cliente_id', $this->cliente)->where('status', 'aberto')->pluck('valor_aberto')->map(fn ($v) => (float) $v)->all();
-    expect($abertos)->toBe([50.0, 50.0])->and($this->loja->situacao($venda))->toBe('due');
-    // Devido de novo: cada metade com 1,00 de multa e 4,00 de juros → 55 + 55 = os 110 do começo.
-    foreach ([$pai, $pedaco] as $id) {
-        $this->loja->como($this->loja->gerente);
-        $this->post("/financeiro/unificado/{$id}/baixar", ['valor_baixa' => 55, 'conta_bancaria_id' => $this->loja->contaBancaria()])->assertSessionHasNoErrors();
-    }
+    // Uma conta só: o pedaço solto seguia cobrável depois de a venda ser paga inteira por outra tela (US-FIN-107).
+    expect($abertos)->toBe([100.0])->and(DB::table('fin_titulos')->where('id', $pedaco)->value('status'))->toBe('cancelado')->and($this->loja->situacao($venda))->toBe('due');
+    // Devido de novo: 2,00 de multa e 8,00 de juros → os 110 do começo.
+    $this->loja->como($this->loja->gerente);
+    $this->post("/financeiro/unificado/{$pai}/baixar", ['valor_baixa' => 110, 'conta_bancaria_id' => $this->loja->contaBancaria()])->assertSessionHasNoErrors();
     expect(($this->liquido)())->toBe(['principal' => 100.0, 'acrescimo' => 10.0])->and($this->loja->situacao($venda))->toBe('paid');
 });
 
