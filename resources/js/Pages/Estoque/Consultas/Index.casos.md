@@ -13,12 +13,12 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 > **Fonte:** [US-ESTOQUE-011](../../../../../memory/requisitos/Estoque/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
 
 ## UC-CEST-01 · Saldo numa data, com o custo da época `[V0]` `[must]`
-- **Aceite:** Dado 10 comprados a 8 há 60 dias e 5 a 12 há 10 dias, com venda, ajuste e transferência depois · Quando peço 30 dias atrás · Então vejo 10 no valor de 80; hoje vejo o saldo do cadastro. A soma dos movimentos bate com o extrato do produto, que é outra consulta. A planilha leva a lista toda, sem executar fórmula.
+- **Aceite:** Dado 10 comprados a 8 há 60 dias e 5 a 12 há 10 dias, com venda, ajuste e transferência depois · Quando peço 30 dias atrás · Então vejo 10 no valor de 80; hoje vejo o saldo do cadastro. O valor é o dos lotes que restam: 100 a 10 e 1 a 30 valem 1.030. A soma dos movimentos bate com o extrato do produto, que é outra consulta. A planilha leva a lista toda, sem executar fórmula.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
 - **Status: 🧪**
 
 ## UC-CEST-02 · O que acabou, vai faltar, está parado e está sobrando `[must]`
-- **Aceite:** Dado saldo 10, 8 a chegar e 25 prometidos · Então previsto é -7 e a situação é vai faltar. Sem saída há 90 dias ou mais é parado; o que chegou agora não é. Saldo para mais de 180 dias está sobrando. Os números do alto somam a lista inteira e filtram ao clicar.
+- **Aceite:** Dado saldo 10, 8 a chegar e 25 prometidos · Então previsto é -7 e a situação é vai faltar. Pedido de venda aberto conta como prometido, e o previsto é o mesmo do plano de compra. Sem saída há 90 dias ou mais é parado; o que chegou agora não é. Saldo para mais de 180 dias está sobrando. Os números do alto somam a lista inteira e filtram ao clicar.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
 - **Status: 🧪**
 

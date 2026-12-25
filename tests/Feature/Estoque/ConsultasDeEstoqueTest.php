@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\Estoque\MovimentosDoEstoque;
+use App\Services\Suprimentos\PlanoDeEstoque;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Utils\ProductUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\EstoqueProduto;
+use Tests\Support\FabricacaoFixture;
 use Tests\Support\SuprimentosFixture as S;
 
 /**
@@ -21,7 +23,7 @@ use Tests\Support\SuprimentosFixture as S;
  */
 uses(DatabaseTransactions::class);
 
-const CEST_PERMISSOES = ['stock_report.view', 'view_purchase_price', 'purchase.create', 'purchase.view', 'manufacturing.access_production', 'superadmin'];
+const CEST_PERMISSOES = ['stock_report.view', 'view_purchase_price', 'purchase.create', 'purchase.view', 'purchase.update', 'manufacturing.access_production', 'superadmin'];
 
 beforeEach(function () {
     if (! EstoqueFixture::schemaReady()) {
@@ -78,8 +80,10 @@ it('UC-CEST-01 · o saldo numa data desfaz o que veio depois, com o custo da ép
     $em = fn (int $dias) => cestLinha(cestVer($this, 'ver=data&dia='.now()->subDays($dias)->toDateString()), $p);
     expect($em(61))->toBeNull()
         ->and([$em(30)['saldo'], $em(30)['custo'], $em(30)['valor']])->toEqual([10, 8, 80])
-        ->and([$em(7)['saldo'], $em(7)['custo'], $em(7)['valor']])->toEqual([15, 12, 180])
-        ->and([$em(0)['saldo'], $em(0)['valor']])->toEqual([8.5, 102]);
+        // 10 a 8 e 5 a 12: o valor é o dos lotes que restam, não 15 pelo custo da última entrada.
+        ->and([$em(7)['saldo'], round($em(7)['custo'], 4), $em(7)['valor']])->toEqual([15, 9.3333, 140])
+        // Saíram 6,5 do lote de 8: restam 3,5 a 8 e 5 a 12.
+        ->and([$em(0)['saldo'], $em(0)['valor']])->toEqual([8.5, 88]);
 
     // Dupla prova: a mesma soma pelo extrato do produto, que é outra consulta.
     foreach ([$this->local, $destino] as $local) {
@@ -87,6 +91,31 @@ it('UC-CEST-01 · o saldo numa data desfaz o que veio depois, com o custo da ép
         $soma = app(MovimentosDoEstoque::class)->consulta(S::BIZ)->where('variation_id', $p->variationId())->where('location_id', $local)->sum('qtd');
         expect((float) $soma)->toBe((float) $extrato)->and((float) $soma)->toBe(S::saldo($p, $local));
     }
+});
+
+it('UC-CEST-01 · uma entrada pequena e cara não muda o valor do que já estava lá', function () {
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    S::lote($p, $this->local, 100, 10, [], 20);
+    S::lote($p, $this->local, 1, 30, [], 2);
+    EstoqueFixture::setStock($p, 0, $this->local, 101);
+    expect(cestLinha(cestVer($this, 'ver=data'), $p)['valor'])->toEqual(1030)
+        ->and(cestLinha(cestVer($this, 'ver=situacao'), $p)['valor'])->toEqual(1030)
+        ->and(FabricacaoFixture::valorEmEstoque(S::BIZ, $this->local))->toBe(1030.0); // segundo caminho: soma dos lotes
+    // Devolvido ao fornecedor sai do lote dele, na data da devolução.
+    $lote = (int) DB::table('purchase_lines')->where('variation_id', $p->variationId())->where('quantity', 1)->value('id');
+    $this->post('/purchase-return', ['transaction_id' => DB::table('purchase_lines')->where('id', $lote)->value('transaction_id'), 'returns' => [$lote => '1'], 'tax_amount' => '0']);
+    expect(cestLinha(cestVer($this, 'ver=data'), $p)['valor'])->toEqual(1000)
+        ->and(cestLinha(cestVer($this, 'ver=data&dia='.now()->subDay()->toDateString()), $p)['valor'])->toEqual(1030);
+});
+
+it('UC-CEST-02 · o previsto desconta o pedido de venda aberto e é o mesmo do plano de compra', function () {
+    $p = S::produtoComSaldo($this->local, 10);
+    $pedido = DB::table('transactions')->insertGetId(['business_id' => S::BIZ, 'location_id' => $this->local, 'type' => 'sales_order', 'status' => 'partial', 'transaction_date' => now(), 'total_before_tax' => 1, 'final_total' => 1,
+        'created_by' => EstoqueFixture::userId(S::BIZ), 'essentials_duration' => 0]);
+    DB::table('transaction_sell_lines')->insert(['transaction_id' => $pedido, 'product_id' => $p->productId, 'variation_id' => $p->variationId(), 'quantity' => 30, 'so_quantity_invoiced' => 5, 'unit_price' => 1, 'unit_price_inc_tax' => 1, 'item_tax' => 0]);
+    $l = cestLinha(cestVer($this, 'ver=situacao'), $p);
+    expect([$l['prometido'], $l['previsto'], $l['situacao']])->toEqual([25, -15, 'vai_faltar'])
+        ->and(app(PlanoDeEstoque::class)->calcular(S::BIZ, [$this->local])["{$this->local}-{$p->variationId()}"]->previsto)->toBe(-15.0);
 });
 
 it('UC-CEST-01 · a planilha leva a lista toda, com vírgula e sem fórmula, e esconde o valor de quem não pode ver custo', function () {
