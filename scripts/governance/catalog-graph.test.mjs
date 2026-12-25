@@ -27,6 +27,7 @@ import {
   resolveAdrTarget,
   buildGraph,
   serialize,
+  estatisticas,
   queryGraph,
   classifyReferencedOnly,
   parseImportsCruzados,
@@ -258,13 +259,15 @@ test('serialize: determinístico (mesmo input → bytes idênticos) + newline fi
   assert.ok(a.endsWith('\n'));
 });
 
-test('serialize: JSON válido com header, stats e tipos declarados', () => {
-  const cat = JSON.parse(serialize(buildGraph(recordsFromSynthetic())));
+test('serialize: JSON válido com header e tipos declarados; estatisticas confere com ele', () => {
+  const graph = buildGraph(recordsFromSynthetic());
+  const cat = JSON.parse(serialize(graph));
+  const stats = estatisticas(graph);
   assert.equal(cat.$generator, 'scripts/governance/catalog-graph.mjs');
-  assert.equal(cat.stats.modules, 2);
-  assert.equal(cat.stats.nodes, cat.nodes.length);
-  assert.equal(cat.stats.edges, cat.edges.length);
-  assert.deepEqual(Object.keys(cat.stats.by_edge_type).sort(), [...EDGE_TYPES].sort());
+  assert.equal(stats.modules, 2);
+  assert.equal(stats.nodes, cat.nodes.length);
+  assert.equal(stats.edges, cat.edges.length);
+  assert.deepEqual(Object.keys(stats.by_edge_type).sort(), [...EDGE_TYPES].sort());
   // ordem estável: ids de nós ordenados
   const ids = cat.nodes.map((n) => n.id);
   assert.deepEqual(ids, [...ids].sort((x, y) => x.localeCompare(y)));
@@ -734,12 +737,19 @@ test('INVOCAÇÃO: o step do medidor NÃO tem continue-on-error nem `|| true`', 
   assert.doesNotMatch(WORKFLOW, /--acoplamento[\s\S]{0,120}continue-on-error/);
 });
 
+test('BITE: catalog.json não carrega total nenhum (era o que fazia PRs diferentes colidirem)', () => {
+  const cat = JSON.parse(serialize(buildGraph(recordsFromSynthetic())));
+  assert.equal('stats' in cat, false);
+  const numeros = Object.entries(cat).filter(([, v]) => typeof v === 'number').map(([k]) => k);
+  assert.deepEqual(numeros, []);
+});
+
 test('serialize: os 3 tipos novos entram no by_edge_type e o JSON segue determinístico', () => {
-  const cat = JSON.parse(serialize(buildWithAdrs()));
-  assert.equal(cat.stats.by_edge_type.supersedes, 1);
-  assert.equal(cat.stats.by_edge_type.supersedesPartially, 1);
-  assert.equal(cat.stats.by_edge_type.supersededBy, 1);
-  assert.deepEqual(Object.keys(cat.stats.by_edge_type).sort(), [...EDGE_TYPES].sort());
+  const stats = estatisticas(buildWithAdrs());
+  assert.equal(stats.by_edge_type.supersedes, 1);
+  assert.equal(stats.by_edge_type.supersedesPartially, 1);
+  assert.equal(stats.by_edge_type.supersededBy, 1);
+  assert.deepEqual(Object.keys(stats.by_edge_type).sort(), [...EDGE_TYPES].sort());
   assert.equal(serialize(buildWithAdrs()), serialize(buildWithAdrs()));
 });
 

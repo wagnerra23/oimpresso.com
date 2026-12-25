@@ -10,6 +10,7 @@ use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * O turno do caixa conta o dinheiro que passou por ele (UC-SCAIXA-16..20, regra do Wagner em 2026-12-24).
@@ -117,14 +118,60 @@ final class TurnoDoCaixa
     }
 
     /**
-     * Pagamentos da venda, por forma, já sem o troco. Serve de "antes" para o `acertar`.
+     * Dinheiro sem venda que entrou ou saiu agora (o sinal da reserva, UC-VLOJ-542): vai para o turno aberto de quem recebeu
+     * ou devolveu. Devolve a linha do turno; nulo = sem turno aberto. `$semReceita`: o fechamento não lança o valor como
+     * receita (vale-presente, dinheiro que virou saldo da cliente).
+     */
+    public function semVenda(int $businessId, int $userId, string $forma, float $valor, bool $entra, bool $semReceita = false): ?int
+    {
+        $turno = $this->aberto($businessId, $userId);
+
+        return $turno === null ? null : $this->lancar($turno, null, $forma, $entra ? 'credit' : 'debit', $entra ? 'sell' : 'refund', $valor, $semReceita);
+    }
+
+    /**
+     * Dívida recebida na ficha ou na venda (chave `crediario`, UC-VLOJ-596): entra no turno aberto de quem recebeu, com a
+     * multa e os juros, em qualquer loja que a venda tenha sido feita.
+     */
+    public function registrarRecebimento(TransactionPayment $pagamento, Transaction $venda): void
+    {
+        $userId = (int) $pagamento->created_by;
+        $turno = ! in_array($venda->getRawOriginal('type'), ['sell', 'opening_balance'], true) || ! $this->contaCrediario((int) $venda->business_id) ? null
+            : $this->aberto((int) $venda->business_id, $userId);
+        if ($turno !== null && ! $this->antesDoTurno($turno, $pagamento->paid_on)) {
+            $this->lancar($turno, (int) $venda->id, (string) $pagamento->getRawOriginal('method'), 'credit', 'sell', $pagamento->valorRecebido());
+        }
+    }
+
+    /** O que passou da dívida e virou saldo da cliente também está na gaveta, e não é receita. */
+    public function registrarSobra(TransactionPayment $pagamento, float $valor): void
+    {
+        $biz = (int) $pagamento->business_id;
+        $userId = (int) $pagamento->created_by;
+        $turno = $this->contaCrediario($biz) ? $this->aberto($biz, $userId) : null;
+        if ($turno !== null && ! $this->antesDoTurno($turno, $pagamento->paid_on)) {
+            DB::table('transaction_payments')->where('id', $pagamento->id)
+                ->update(['turno_linha_id' => $this->semVenda($biz, $userId, (string) $pagamento->getRawOriginal('method'), $valor, true, true)]);
+        }
+    }
+
+    private function contaCrediario(int $businessId): bool
+    {
+        return app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'crediario');
+    }
+
+    /**
+     * Pagamentos da venda, por forma, já sem o troco e com a multa e os juros recebidos. Serve de "antes" para o `acertar`.
      *
      * @return array<string, float>
      */
     public function pagoPorForma(Transaction $venda): array
     {
+        $valor = once(fn () => Schema::hasColumn('transaction_payments', 'acrescimo_multa'))
+            ? 'amount + COALESCE(acrescimo_multa, 0) + COALESCE(acrescimo_juros, 0)' : 'amount';
+
         return DB::table('transaction_payments')->where('transaction_id', $venda->id)
-            ->groupBy('method')->selectRaw('method, SUM(IF(is_return = 1, -1 * amount, amount)) AS pago')
+            ->groupBy('method')->selectRaw("method, SUM(IF(is_return = 1, -1 * amount, {$valor})) AS pago")
             ->pluck('pago', 'method')->map(fn ($v) => round((float) $v, 2))->filter(fn (float $v) => abs($v) > self::EPS)->all();
     }
 
@@ -172,6 +219,20 @@ final class TurnoDoCaixa
     /** Pagamento apagado (já fora do banco): tira do turno o que ele tinha posto. */
     public function pagamentoRemovido(TransactionPayment $pagamento, int $userId): void
     {
+        $linha = empty($pagamento->transaction_id) && ! empty($pagamento->turno_linha_id)
+            ? CashRegisterTransaction::find($pagamento->turno_linha_id) : null;
+        if ($linha !== null) {
+            // O dinheiro da sobra sai do turno em que entrou, ou do aberto de quem mexeu.
+            $biz = (int) $pagamento->business_id;
+            $turno = CashRegister::where('business_id', $biz)->where('status', 'open')->find($linha->getAttribute('cash_register_id')) ?? $this->aberto($biz, $userId);
+            if ($turno !== null) {
+                // Entrada desfeita sai; saída desfeita volta (negativo no mesmo tipo, como no reembolso).
+                $sinal = $linha->getAttribute('type') === 'credit' ? 1 : -1;
+                $this->lancar($turno, null, (string) $linha->getAttribute('pay_method'), 'debit', 'refund', $sinal * (float) $linha->getAttribute('amount'), true);
+            }
+
+            return;
+        }
         $doPagamento = empty($pagamento->transaction_id) ? null
             : Transaction::where('business_id', $pagamento->business_id)->find($pagamento->transaction_id);
         if ($doPagamento === null) {
@@ -182,7 +243,7 @@ final class TurnoDoCaixa
             return;
         }
         match ($doPagamento->getRawOriginal('type')) {
-            'sell' => $this->acertar($doPagamento, $this->pagoPorForma($doPagamento), $userId),
+            'sell', 'opening_balance' => $this->acertar($doPagamento, $this->pagoPorForma($doPagamento), $userId),
             'sell_return' => $this->desfazerReembolso($pagamento, $userId),
             'purchase', 'expense' => self::gavetaCompleta((int) $pagamento->business_id) ? $this->desfazerNaGaveta($pagamento, (int) $pagamento->transaction_id) : null,
             default => null,
@@ -279,10 +340,13 @@ final class TurnoDoCaixa
             ->pluck('liquido', 'pay_method')->map(fn ($v) => round((float) $v, 2))->all();
     }
 
-    private function lancar(CashRegister $turno, ?int $transactionId, string $forma, string $sentido, string $tipo, float $valor): void
+    private function lancar(CashRegister $turno, ?int $transactionId, string $forma, string $sentido, string $tipo, float $valor, bool $semReceita = false): int
     {
-        $turno->cash_register_transactions()->save(new CashRegisterTransaction([
+        $linha = new CashRegisterTransaction([
             'amount' => $valor, 'pay_method' => $forma, 'type' => $sentido, 'transaction_type' => $tipo, 'transaction_id' => $transactionId,
-        ]));
+        ] + ($semReceita ? ['sem_receita' => true] : []));
+        $turno->cash_register_transactions()->save($linha);
+
+        return (int) $linha->getKey();
     }
 }

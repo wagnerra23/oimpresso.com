@@ -41,6 +41,9 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - 8 campos sempre visíveis: Cliente / Data / Status / Local + Produtos + Pagamentos + Desconto + Notas
 - Cliente novo cadastrado sem sair da venda (painel lateral; botão ou Enter) e já escolhido; a opção some para quem não pode cadastrar, quando o servidor informa (`permissions.criarCliente`) (UC-SCLI-01/02)
 - Cliente que chega pelo link traz crédito, prazo e tabela de preço, como o escolhido na busca (UC-SADI-02)
+- Leve N pague M, cupom por código e vale-presente, cada um só com a chave da empresa ligada (`leve_pague`, `cupom`, `vale_presente`). A conta é do servidor; a tela mostra e manda o que mostrou (UC-SDLJ-01 a 05, UC-VALEP-04/05)
+- Venda recusada pelo limite de desconto: a gerente libera só aquela venda, com usuário e senha, no próprio aviso (chave `desconto_do_item_no_limite`). A senha não entra no rascunho nem no log (UC-SDLJ-06/07)
+- Crediário (chave `crediario`): venda a prazo em N parcelas, com a lista de vencimentos e valores e quem retirou; a última fecha o centavo e o servidor recusa plano que não soma (`_components/CrediarioParcelas`, UC-VLOJ-130 a 132)
 - 11 campos colapsáveis em `<details>` "Mais opções" (o 11º é o sinal para liberar a produção, P-026, que vem do cliente) com persist localStorage `oimpresso.sells.create.advanced.open`
 - ProductSearchAutocomplete (debounce + min query) + tabela editável produtos (5 cols)
 - PaymentRow split de pagamento + indicador saldo (falta/troco/exato)
@@ -115,3 +118,19 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - 🟡 **UC-V04** — botão de envio com registro de canal+data, estado "Aguardando aprovação", registro da aprovação, histórico de versões. _(sem cobertura)_
 - 🟡 **UC-R01** — busca de kits distinta, expansão dos filhos, subtotal do kit, substituir filho, reserva de estoque dos filhos. _(sem cobertura)_
 - 🟡 **UC-C01** — formulário de item personalizado (dimensão/material/acabamento/arte), preço em tempo real, observações de produção. _(sem cobertura)_
+
+## Vender sem internet e Pix confirmado (2026-12-24, chaves da empresa)
+
+- `venda_sem_internet` (UC-VLOJ-368 a 371): antes de gravar, a tela pergunta se há internet de verdade. Sem ela, a venda **paga** fica guardada no navegador e vai sozinha quando voltar, com a mesma chave; o servidor grava uma vez só. A fila aparece no topo, com o que falhou e o motivo. Fiado, parcelas, vale, crédito, cupom, leve e pague, peça de outra loja e orçamento pedem internet. A tela precisa estar aberta antes da queda.
+- `pix_confirmado_no_caixa` (UC-VLOJ-372 a 375): com conta de cobrança ligada, o Pix abre uma janela com o QR e a venda só grava quando o banco confirma. Pix pago que ficou sem venda é oferecido antes de cobrar outro, sem prazo, inclusive o de venda desfeita. Só quem pode excluir venda conclui sem esperar, e isso fica escrito na venda.
+- Desligadas, a tela e o servidor são os de antes.
+
+## Pedido pela grade e preço por quantidade (2026-12-24, chave `pedido_por_grade`)
+
+- "Digitar pela grade" (`_components/PedidoPorGrade`): escolhe a peça, digita numa matriz de tamanho e cor, e as linhas entram na venda. Reabrir a peça traz o que já está na venda, e confirmar troca as linhas dela.
+- O preço cai pelas peças do mesmo modelo, conforme as faixas de `/loja/preco-por-quantidade`. Parte da tabela da venda; com promoção, vale o menor preço. Trocar loja, tabela ou cliente refaz o preço das linhas da grade.
+- Peça bipada fora da grade conta para a quantidade, mas só ganha a faixa quando a grade dela é confirmada. O servidor refaz a conta ao gravar e recusa a que não confere (UC-VLOJ-500 a 505).
+
+## 2026-12-24 · Aviso de venda sem estoque
+
+- A linha avisa quando a venda leva mais do que a busca mostrou de saldo na loja (`_components/AvisoSemSaldo.tsx`). Só texto: não trava nem muda valor; quem decide se grava é o servidor (UC-VLOJ-608).

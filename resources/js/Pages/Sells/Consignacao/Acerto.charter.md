@@ -34,6 +34,8 @@ Fechar a conta com o revendedor: o que ele vendeu vira venda e é cobrado; o que
 - G3 Conferência: nada informado, remessa continua aberta ou será encerrada, com ou sem NF-e de venda.
 - G4 O vendido vira venda normal em nome do revendedor, com o preço da remessa; "Emitir NF-e de venda (5.102)" marca a venda para a nota sair pelo caminho de sempre.
 - G5 Financeiro: dinheiro e PIX (recebido; entra no caixa aberto), a prazo (conta a receber com vencimento) ou crédito do revendedor (crédito do cliente; o que faltar fica a receber).
+- G6 Condicional (`/vendas/condicionais/{remessa}/acerto`): a pessoa marca o que voltou e "O que não voltou vira venda" preenche o resto; a venda a prazo passa pelo limite de crédito e pelo bloqueio por atraso.
+- G7 O envio leva uma chave: repetido por clique duplo ou falha de rede, o servidor devolve o acerto que já existe (vale nos dois tipos).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
@@ -50,4 +52,4 @@ Fechar a conta com o revendedor: o que ele vendeu vira venda e é cobrado; o que
 ## Refs
 
 - Decisões do Luiz (2026-12-14): handoff `HANDOFF-devolucao-v32-2026-12-02.md`, seção 24.
-- Testes: `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php`.
+- Testes: `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php` · condicional: `tests/Feature/Domain/Loja/CondicionalTest.php` e `tests/js/condicional-da-loja.test.tsx`.

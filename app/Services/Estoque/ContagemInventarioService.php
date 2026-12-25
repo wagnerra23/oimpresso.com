@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\DB;
  * - Assim o saldo fica "congelado" por item no instante da contagem, sem travar a loja: uma
  *   venda feita depois de contar a prateleira não vira falta falsa.
  *
+ * Cada leitura fica em `estoque_contagem_leituras` (quem, quanto, quando). A tela, o setor contado e a regra "quem
+ * contou não aprova" estão em `ContagemDaLoja`, que chama este serviço.
+ *
  * Tier 0 (ADR 0093): toda leitura e escrita filtra pelo `business_id` recebido; a contagem, o
  * local e a variação precisam ser da mesma empresa.
  */
@@ -32,14 +35,20 @@ final class ContagemInventarioService
 {
     public const MODO_SOMAR = 'somar';
     public const MODO_SUBSTITUIR = 'substituir';
+    /** Só no registro de leituras: o item saiu da contagem para ser contado do zero. */
+    public const MODO_RECONTAR = 'recontar';
 
     public function __construct(
         private readonly ProductUtil $productUtil,
         private readonly TransactionUtil $transactionUtil,
     ) {}
 
-    /** Abre uma contagem no local. Só uma contagem aberta por local de cada vez. */
-    public function abrir(int $businessId, int $locationId, int $userId, ?string $descricao = null): int
+    /**
+     * Abre uma contagem no local. Só uma contagem aberta por local de cada vez.
+     *
+     * @param  array{category_id?:?int, brand_id?:?int, colecao?:?string, variacoes_alvo?:?string}  $setor  vazio = a loja inteira
+     */
+    public function abrir(int $businessId, int $locationId, int $userId, ?string $descricao = null, array $setor = []): int
     {
         $localValido = DB::table('business_locations')
             ->where('business_id', $businessId)->where('id', $locationId)->exists();
@@ -47,7 +56,7 @@ final class ContagemInventarioService
             throw new ContagemInventarioException('local_invalido', 'Local não encontrado nesta empresa.');
         }
 
-        return DB::transaction(function () use ($businessId, $locationId, $userId, $descricao) {
+        return DB::transaction(function () use ($businessId, $locationId, $userId, $descricao, $setor) {
             $aberta = DB::table('estoque_contagens')
                 ->where('business_id', $businessId)->where('location_id', $locationId)
                 ->where('status', 'aberta')->lockForUpdate()->value('id');
@@ -64,7 +73,7 @@ final class ContagemInventarioService
                 'aberta_em' => now(),
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ] + $setor);
         });
     }
 
@@ -101,8 +110,10 @@ final class ContagemInventarioService
     /**
      * Registra a quantidade contada de uma variação. `somar` acumula (bipar a mesma peça de novo
      * soma), `substituir` grava o número digitado. Devolve a quantidade contada depois do registro.
+     *
+     * `$chave` identifica a leitura na tela: reenviada por falha de rede, não soma de novo.
      */
-    public function registrar(int $businessId, int $contagemId, int $variationId, string $quantidade, int $userId, string $modo = self::MODO_SOMAR): string
+    public function registrar(int $businessId, int $contagemId, int $variationId, string $quantidade, int $userId, string $modo = self::MODO_SOMAR, ?string $chave = null): string
     {
         if (! in_array($modo, [self::MODO_SOMAR, self::MODO_SUBSTITUIR], true)) {
             throw new ContagemInventarioException('modo_invalido', 'Modo de registro inválido.');
@@ -112,7 +123,7 @@ final class ContagemInventarioService
         }
         $quantidade = number_format((float) $quantidade, 4, '.', '');
 
-        return DB::transaction(function () use ($businessId, $contagemId, $variationId, $quantidade, $userId, $modo) {
+        return DB::transaction(function () use ($businessId, $contagemId, $variationId, $quantidade, $userId, $modo, $chave) {
             $contagem = DB::table('estoque_contagens')
                 ->where('business_id', $businessId)->where('id', $contagemId)
                 ->lockForUpdate()->first(['id', 'location_id', 'status']);
@@ -121,6 +132,10 @@ final class ContagemInventarioService
             }
             if ($contagem->status !== 'aberta') {
                 throw new ContagemInventarioException('nao_aberta', 'Esta contagem não está aberta.');
+            }
+
+            if ($chave !== null && DB::table('estoque_contagem_leituras')->where('contagem_id', $contagemId)->where('chave_envio', $chave)->exists()) {
+                return (string) (DB::table('estoque_contagem_itens')->where('contagem_id', $contagemId)->where('variation_id', $variationId)->value('qtd_contada') ?? '0.0000');
             }
 
             $variacao = DB::table('variations as v')
@@ -133,6 +148,11 @@ final class ContagemInventarioService
             if ((int) $variacao->enable_stock !== 1) {
                 throw new ContagemInventarioException('sem_controle_estoque', 'Este produto não controla estoque.');
             }
+
+            DB::table('estoque_contagem_leituras')->insert([
+                'business_id' => $businessId, 'contagem_id' => $contagemId, 'variation_id' => $variationId, 'user_id' => $userId,
+                'modo' => $modo, 'quantidade' => $quantidade, 'chave_envio' => $chave, 'created_at' => now(),
+            ]);
 
             $item = DB::table('estoque_contagem_itens')
                 ->where('contagem_id', $contagemId)->where('variation_id', $variationId)
@@ -188,7 +208,7 @@ final class ContagemInventarioService
      * Divergência por item, contada em DECIMAL no MySQL. Valor = diferença × custo de compra
      * padrão da variação (é o custo que o resto do sistema usa hoje; custo médio é outra US).
      *
-     * @return list<array{variation_id:int, product_id:int, produto:string, sku:?string, saldo_no_momento:string, qtd_contada:string, diferenca:string, custo_unitario:string, valor_diferenca:string}>
+     * @return list<array{variation_id:int, product_id:int, produto:string, grade:?string, sku:?string, saldo_no_momento:string, qtd_contada:string, diferenca:string, custo_unitario:string, valor_diferenca:string}>
      */
     public function divergencias(int $businessId, int $contagemId, bool $soComDiferenca = false): array
     {
@@ -200,6 +220,7 @@ final class ContagemInventarioService
             ->where('i.contagem_id', $contagemId)
             ->orderBy('p.name')
             ->selectRaw('i.variation_id, i.product_id, p.name as produto, v.sub_sku as sku,
+                IF(p.type = \'variable\' AND v.name <> \'DUMMY\', v.name, NULL) as grade,
                 i.saldo_no_momento, i.qtd_contada,
                 CAST(i.qtd_contada - i.saldo_no_momento AS DECIMAL(22,4)) as diferenca,
                 CAST(COALESCE(v.default_purchase_price, 0) AS DECIMAL(22,4)) as custo_unitario,
@@ -212,6 +233,7 @@ final class ContagemInventarioService
             'variation_id' => (int) $r->variation_id,
             'product_id' => (int) $r->product_id,
             'produto' => (string) $r->produto,
+            'grade' => $r->grade,
             'sku' => $r->sku,
             'saldo_no_momento' => (string) $r->saldo_no_momento,
             'qtd_contada' => (string) $r->qtd_contada,
@@ -233,6 +255,8 @@ final class ContagemInventarioService
      *   produto (que filtra por `opening_stock_product_id`) não vê nem apaga esta entrada.
      * - A diferença é aplicada sobre o saldo de AGORA: o que foi vendido depois da contagem já
      *   saiu do saldo e não é cobrado de novo.
+     * - Peça que outra contagem já ajustou depois de contada aqui é recusada: as duas viram a mesma falta, e aprovar as
+     *   duas tiraria em dobro. O caminho é contar de novo.
      * - Tudo numa transação; a contagem vira `ajustada` e guarda os dois movimentos.
      *
      * @return array{ajuste_transaction_id:?int, entrada_transaction_id:?int, itens_falta:int, itens_sobra:int, valor_falta:string, valor_sobra:string}
@@ -249,6 +273,9 @@ final class ContagemInventarioService
             if ($contagem->status !== 'fechada') {
                 throw new ContagemInventarioException('nao_fechada', 'Só uma contagem fechada pode ter o ajuste aprovado.');
             }
+            // Uma aprovação por vez na loja: a conferência abaixo precisa ver a outra já gravada.
+            DB::table('business_locations')->where('business_id', $businessId)->where('id', $contagem->location_id)->lockForUpdate()->value('id');
+            $this->recusarJaAjustadas($businessId, $contagemId, (int) $contagem->location_id);
 
             $itens = $this->divergencias($businessId, $contagemId, true);
             $faltas = array_values(array_filter($itens, fn ($i) => (float) $i['diferenca'] < 0));
@@ -355,5 +382,22 @@ final class ContagemInventarioService
                 'valor_sobra' => (string) $totais->sobra,
             ];
         });
+    }
+
+    /** A peça com diferença aqui já teve o saldo ajustado por outra contagem depois de contada nesta? */
+    private function recusarJaAjustadas(int $businessId, int $contagemId, int $locationId): void
+    {
+        $repetida = DB::table('estoque_contagem_itens as i')
+            ->join('estoque_contagem_itens as o', 'o.variation_id', '=', 'i.variation_id')
+            ->join('estoque_contagens as c', 'c.id', '=', 'o.contagem_id')
+            ->join('products as p', 'p.id', '=', 'i.product_id')
+            ->where('i.business_id', $businessId)->where('i.contagem_id', $contagemId)
+            ->where('c.business_id', $businessId)->where('c.location_id', $locationId)->where('c.id', '<>', $contagemId)
+            ->where('c.status', 'ajustada')->whereColumn('c.ajustada_em', '>=', 'i.created_at')
+            ->whereRaw('i.qtd_contada <> i.saldo_no_momento')->whereRaw('o.qtd_contada <> o.saldo_no_momento')
+            ->first(['p.name', 'c.id']);
+        if ($repetida !== null) {
+            throw new ContagemInventarioException('ja_ajustada', "{$repetida->name} já foi ajustada pela contagem #{$repetida->id} depois de contada aqui. Conte essa peça de novo antes de aprovar.");
+        }
     }
 }

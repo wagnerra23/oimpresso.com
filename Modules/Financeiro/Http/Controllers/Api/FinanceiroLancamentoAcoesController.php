@@ -22,6 +22,7 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
+use Modules\Financeiro\Services\EstornoDeBaixa;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\MesFechado;
@@ -55,7 +56,7 @@ class FinanceiroLancamentoAcoesController extends Controller
 {
     private const ROTA = 'financeiro.lancamentos.acao';
 
-    private const LOG = 'financeiro.app';
+    private const LOG = EstornoDeBaixa::LOG;
 
     public function __construct(private FinanceiroController $financeiro)
     {
@@ -118,26 +119,18 @@ class FinanceiroLancamentoAcoesController extends Controller
             if (! $this->podeBaixar($user, (string) $t->tipo)) {
                 return $this->erro('sem_permissao', 'Seu usuário não pode ' . ($recebe ? 'receber.' : 'pagar.'), 403);
             }
-            if ($this->excluido($t) || $t->status !== 'quitado') {
-                return $this->estado($recebe ? 'Este lançamento ainda não foi recebido.' : 'Este lançamento ainda não foi pago.');
-            }
-            $ativas = $this->baixasAtivas((int) $t->id);
-            if ($ativas->contains(fn ($b) => $b->transaction_payment_id !== null)) {
-                return $this->estado('Pagamento registrado na venda ou compra: retorne por lá.');
-            }
-            // O boleto do título também pagou a venda: retornar só aqui reabriria o que o banco já recebeu.
-            if ($t->origem === 'venda' && $ativas->contains(fn ($b) => $b->cobranca_id !== null)) {
-                return $this->estado('O banco já recebeu esta venda: cancele o recebimento na venda, no computador.');
+            // A regra é a mesma do botão "Desfazer recebimento" da Visão Unificada.
+            try {
+                // Retornar é ato de hoje: a conta antiga reabre mesmo com o mês dela fechado, como na tela.
+                MesFechado::pagando(fn () => app(EstornoDeBaixa::class)->estornar($t, $user, 'pelo app'));
+            } catch (\DomainException $e) {
+                return $this->estado($e->getMessage());
             }
 
-            // Retornar é ato de hoje: a conta antiga reabre mesmo com o mês dela fechado, como na tela.
-            $erro = MesFechado::pagando(fn () => $this->aplicarEstorno($t, $user, $ativas));
-            if ($erro === null) {
-                // Pedaço de uma baixa em partes do computador volta para a conta de onde saiu, como lá.
-                app(BaixaManual::class)->juntarAoOriginal($t->refresh(), (int) $user->id);
-            }
+            // Pedaço de uma baixa em partes do computador volta para a conta de onde saiu, como lá.
+            app(BaixaManual::class)->juntarAoOriginal($t->refresh(), (int) $user->id);
 
-            return $erro;
+            return null;
         });
     }
 
@@ -588,72 +581,6 @@ class FinanceiroLancamentoAcoesController extends Controller
         return null;
     }
 
-    private function aplicarEstorno(Titulo $t, User $user, \Illuminate\Support\Collection $ativas): ?JsonResponse
-    {
-        $bizId = (int) $t->business_id;
-        $recebe = $t->tipo === 'receber';
-        $meta = (array) ($t->metadata ?? []);
-        $total = (int) round(((float) $t->valor_total) * 100);
-        $junta = '';
-
-        if (! empty($meta['restante_id'])) {
-            $resto = Titulo::withTrashed()->where('business_id', $bizId)->whereKey((int) $meta['restante_id'])->lockForUpdate()->first();
-            if ($resto !== null && ! $this->excluido($resto)) {
-                if ($resto->status !== 'aberto' || $this->centavosBaixados((int) $resto->id) > 0) {
-                    return $this->estado("O restante (lançamento #{$resto->id}) já foi " . ($recebe ? 'recebido' : 'pago') . ': retorne ele antes.');
-                }
-                $metaR = (array) ($resto->metadata ?? []);
-                $metaR['juntado_em'] = (int) $t->id;
-                $resto->fill(['metadata' => $metaR])->save();
-                $this->cancelar($resto, $user, "Juntado de volta ao lançamento #{$t->id}");
-                $this->historico($resto, $user, "Juntado de volta ao lançamento #{$t->id} (retorno do pagamento parcial)");
-                $total += (int) round(((float) $resto->valor_total) * 100);
-                $this->juntarAprovacao($t, $resto, $total !== (int) round(((float) ($meta['valor_antes_parcial'] ?? 0)) * 100));
-                $junta = "; o restante #{$resto->id} voltou para este lançamento";
-            }
-            unset($meta['restante_id'], $meta['valor_antes_parcial']);
-        }
-
-        $datas = [];
-        foreach ($ativas as $b) {
-            TituloBaixa::create([
-                'business_id' => $bizId,
-                'titulo_id' => $t->id,
-                'conta_bancaria_id' => $b->conta_bancaria_id,
-                'valor_baixa' => -1 * (float) $b->valor_baixa,
-                'juros' => -1 * (float) $b->juros,
-                'multa' => -1 * (float) $b->multa,
-                'desconto' => -1 * (float) $b->desconto,
-                'data_baixa' => CarbonImmutable::today()->toDateString(),
-                'meio_pagamento' => $b->meio_pagamento,
-                'idempotency_key' => (string) Str::uuid(),
-                'estorno_de_id' => $b->id,
-                'observacoes' => 'Estorno pelo app (retornar ' . ($recebe ? 'a receber' : 'a pagar') . ')',
-                'created_by' => $user->id,
-            ]);
-            $datas[] = implode('/', array_reverse(explode('-', substr((string) $b->data_baixa, 0, 10))));
-        }
-        $valor = sprintf('%d.%02d', intdiv($total, 100), $total % 100);
-        $t->fill(['metadata' => $meta, 'valor_total' => $valor, 'valor_aberto' => $valor, 'status' => 'aberto', 'updated_by' => $user->id])->save();
-        $this->historico($t, $user, ($recebe ? 'Retornado a receber' : 'Retornado a pagar')
-            . ' (baixa de ' . (implode(', ', array_unique($datas)) ?: '—') . " desfeita{$junta})");
-
-        return null;
-    }
-
-    /**
-     * O sim dado ao valor de antes não cobre outro valor (UC-FUNI-26): se o restante mudou, ou ficou sem o sim,
-     * o lançamento inteiro volta a pendente.
-     */
-    private function juntarAprovacao(Titulo $t, Titulo $resto, bool $mudouValor): void
-    {
-        if (in_array($resto->getAttribute('aprovacao_status'), ['pendente', 'rejeitado'], true)) {
-            $t->forceFill(['aprovacao_status' => 'pendente', 'aprovado_by' => null, 'aprovado_at' => null, 'aprovacao_motivo' => null]);
-        } elseif ($mudouValor) {
-            $t->derrubarAprovacao();
-        }
-    }
-
     // ── leitura ──
 
     /** @return array<string, mixed>|null */
@@ -710,9 +637,7 @@ class FinanceiroLancamentoAcoesController extends Controller
 
     private function historico(Titulo $t, User $user, string $texto): void
     {
-        activity(self::LOG)->performedOn($t)->causedBy($user)
-            ->tap(fn ($a) => $a->business_id = (int) $t->business_id)
-            ->log($texto);
+        EstornoDeBaixa::historico($t, $user, $texto);
     }
 
     /** O Pix ou boleto emitido antes continua no banco com o valor de antes: some do detalhe, e o histórico diz por quê. */
@@ -726,7 +651,7 @@ class FinanceiroLancamentoAcoesController extends Controller
     /** Excluído = cancelado (o model não deixa apagar título) ou, em dado antigo, com soft delete. */
     private function excluido(Titulo $t): bool
     {
-        return $t->trashed() || $t->status === 'cancelado';
+        return EstornoDeBaixa::excluido($t);
     }
 
     /**
@@ -738,23 +663,12 @@ class FinanceiroLancamentoAcoesController extends Controller
         if (! MesFechado::estaPagando()) {
             app(MesFechado::class)->exigirAberto((int) $t->business_id, [$t->getAttribute('competencia_mes')]);
         }
-        $meta = (array) ($t->metadata ?? []);
-        $meta['motivo_exclusao'] = $motivo;
-        $meta['status_antes_exclusao'] = (string) $t->status;
-        $t->fill(['status' => 'cancelado', 'metadata' => $meta, 'updated_by' => $user->id])->save();
-    }
-
-    /** Baixas ativas (não estorno e não estornadas) do título. */
-    private function baixasAtivas(int $tituloId): \Illuminate\Support\Collection
-    {
-        return DB::table('fin_titulo_baixas as b')->where('b.titulo_id', $tituloId)->whereNull('b.estorno_de_id')
-            ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
-            ->orderBy('b.id')->get();
+        EstornoDeBaixa::cancelar($t, $user, $motivo);
     }
 
     private function centavosBaixados(int $tituloId): int
     {
-        return (int) round($this->baixasAtivas($tituloId)->sum(fn ($b) => (float) $b->valor_baixa) * 100);
+        return EstornoDeBaixa::centavosBaixados($tituloId);
     }
 
     /**
@@ -797,8 +711,7 @@ class FinanceiroLancamentoAcoesController extends Controller
 
     private function podeBaixar(User $user, string $tipo): bool
     {
-        return $user->can('superadmin')
-            || $user->can($tipo === 'receber' ? 'financeiro.contas_receber.baixar' : 'financeiro.contas_pagar.pagar');
+        return EstornoDeBaixa::podeEstornar($user, $tipo);
     }
 
     private function nomeOrigem(string $origem): string

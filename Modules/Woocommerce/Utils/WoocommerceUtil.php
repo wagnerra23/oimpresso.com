@@ -352,6 +352,8 @@ class WoocommerceUtil extends Util
                         $qty_available = $vld->qty_available;
                     }
                 }
+                // UC-VLOJ-435: a mesma conta do envio automático (chave `estoque_de_seguranca`).
+                $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $first_variation->id, (float) $qty_available);
             }
 
             //Set product category
@@ -742,6 +744,7 @@ class WoocommerceUtil extends Util
                             $qty_available = $vld->qty_available;
                         }
                     }
+                    $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $variation->id, (float) $qty_available); // UC-VLOJ-435
                 }
 
                 if (empty($variation->woocommerce_variation_id)) {
