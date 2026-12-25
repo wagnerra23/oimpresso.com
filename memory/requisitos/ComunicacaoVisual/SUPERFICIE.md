@@ -117,6 +117,7 @@ module: ComunicacaoVisual
 - [GarantiaPorParte.php](../../../Modules/ComunicacaoVisual/Services/GarantiaPorParte.php)
 - [HistoricoDaOs.php](../../../Modules/ComunicacaoVisual/Services/HistoricoDaOs.php)
 - [ConferenciaDaArte.php](../../../Modules/ComunicacaoVisual/Services/Ia/ConferenciaDaArte.php)
+- [FalhaDaIa.php](../../../Modules/ComunicacaoVisual/Services/Ia/FalhaDaIa.php)
 - [IaDaRua.php](../../../Modules/ComunicacaoVisual/Services/Ia/IaDaRua.php)
 - [DesfazPrazoDoOrcamentoAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/DesfazPrazoDoOrcamentoAoLado.php)
 - [EtapaDaOsAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/EtapaDaOsAoLado.php)
