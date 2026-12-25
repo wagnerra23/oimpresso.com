@@ -146,8 +146,9 @@ describe('Calculadora CV · acabamentos, instalação e entrega', () => {
 
     fireEvent.change(screen.getByLabelText('Descrição da peça'), { target: { value: 'Lona fachada nova' } });
     fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
-    const salvar = await screen.findByRole('button', { name: /Salvar alterações/ });
-    await waitFor(() => expect((salvar as HTMLButtonElement).disabled).toBe(false)); // fica travado até a conferência voltar
+    // Enquanto confere, o botão já está na tela, desligado: clicar antes da resposta não salva nada.
+    const salvar = await screen.findByRole('button', { name: /Salvar alterações/ }) as HTMLButtonElement;
+    await waitFor(() => expect(salvar.disabled).toBe(false));
     fireEvent.click(salvar);
 
     await waitFor(() => expect(fetchMock().mock.calls.length).toBe(2));

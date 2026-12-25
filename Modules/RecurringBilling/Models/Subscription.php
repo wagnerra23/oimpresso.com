@@ -155,6 +155,13 @@ class Subscription extends Model
             $s->metadata = $meta;
             $s->preco_proprio = true;
         });
+        // Cancelado ainda em teste: o teste valeu até hoje. Sem isso, quem nunca pagou passaria por cliente que saiu.
+        static::updating(function (self $s): void {
+            if ($s->isDirty('status') && $s->status === 'canceled' && $s->getOriginal('status') === 'trialing' && FuncoesDaMensalidade::esquemaPronto()
+                && ($s->trial_ends_at === null || $s->trial_ends_at->lt(Carbon::today()))) {
+                $s->trial_ends_at = Carbon::today();
+            }
+        });
     }
 
     /** O reajuste combinado de todo contrato novo: IPCA, no aniversário. Só roda com a função `reajuste` ligada. */
@@ -229,6 +236,20 @@ class Subscription extends Model
     public function scopeAtivas(Builder $q): Builder
     {
         return $q->whereIn('status', ['active', 'trialing', 'past_due']);
+    }
+
+    /** Saiu antes de o teste grátis acabar e nunca pagou: não é cliente que foi embora. */
+    public function desistiuNoTeste(): bool
+    {
+        return $this->status === 'canceled' && $this->trial_ends_at !== null && $this->canceled_at !== null
+            && $this->canceled_at->lte($this->trial_ends_at->copy()->endOfDay()) && (int) $this->total_paid_cached === 0;
+    }
+
+    /** Cancelados que chegaram a ser clientes. */
+    public function scopeQueForamClientes(Builder $q): Builder
+    {
+        return $q->where('status', 'canceled')->whereNotNull('canceled_at')->when(FuncoesDaMensalidade::esquemaPronto(), fn (Builder $w) => $w->where(fn (Builder $x) => $x
+            ->whereNull('trial_ends_at')->orWhere('total_paid_cached', '>', 0)->orWhereRaw('DATE(canceled_at) > trial_ends_at')));
     }
 
     public function isAtiva(): bool

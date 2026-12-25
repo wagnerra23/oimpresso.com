@@ -91,12 +91,13 @@ trait CenarioDaGrafica
     }
 
     /** @param array<string, mixed> $x */
+    // Número só com dígitos, como o de verdade: o de `uniqid` tem letras, e dois pedidos que só mudam na letra ficavam iguais para o robô.
     protected function novaOs(string $etapa = 'instalacao', ?int $cliente = null, array $x = [], ?int $biz = null): int
     {
         $biz ??= $this->biz->id;
-        $orc = $this->por('comvis_orcamentos', ['business_id' => $biz, 'numero' => 'T'.substr(uniqid(), -9), 'contato_id' => $cliente ?? $this->cliente($biz), 'data_emissao' => '2026-10-10', 'status' => 'aprovado', 'subtotal' => 700, 'custo_instalacao' => 300, 'total' => 1000]);
+        $orc = $this->por('comvis_orcamentos', ['business_id' => $biz, 'numero' => 'T'.random_int(100000000, 999999999), 'contato_id' => $cliente ?? $this->cliente($biz), 'data_emissao' => '2026-10-10', 'status' => 'aprovado', 'subtotal' => 700, 'custo_instalacao' => 300, 'total' => 1000]);
 
-        return $this->por('comvis_os', $x + ['business_id' => $biz, 'numero' => 'T-'.substr(uniqid(), -9), 'orcamento_id' => $orc, 'status_etapa' => $etapa, 'valor_total' => 1000, 'data_prazo' => '2026-10-30']);
+        return $this->por('comvis_os', $x + ['business_id' => $biz, 'numero' => 'T-'.random_int(100000000, 999999999), 'orcamento_id' => $orc, 'status_etapa' => $etapa, 'valor_total' => 1000, 'data_prazo' => '2026-10-30']);
     }
 
     /** @param list<int> $equipe @param array<string, mixed> $x */
