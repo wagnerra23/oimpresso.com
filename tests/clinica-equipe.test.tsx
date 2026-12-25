@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Equipe da clínica (UC-CLINEQ-03): quem já entra no sistema vai para a equipe sem criar login. A tela não
+// Equipe da clínica (UC-CLINEQ-03 e 04): quem já entra no sistema vai para a equipe sem criar login. A tela não
 // pede nem manda nome, e-mail, usuário ou senha dessa pessoa, e sem ninguém disponível fica como sempre foi.
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -38,4 +38,11 @@ it('sem ninguém disponível, a tela pede os dados da pessoa nova', () => {
   render(<ClinicaEquipe {...base} pessoas={[]} />);
   expect(screen.queryByTestId('eq-quem')).toBeNull();
   expect(screen.getByLabelText('Usuário')).toBeTruthy();
+});
+
+it('UC-CLINEQ-04: o caminho para a Segurança só aparece quando o servidor manda', () => {
+  const { rerender } = render(<ClinicaEquipe {...base} pessoas={[]} seguranca="/seguranca" />);
+  expect(screen.getByRole('link', { name: 'Segurança' }).getAttribute('href')).toBe('/seguranca');
+  rerender(<ClinicaEquipe {...base} pessoas={[]} seguranca={null} />);
+  expect(screen.queryByRole('link', { name: 'Segurança' })).toBeNull();
 });

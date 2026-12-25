@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Clinica\Http\Controllers;
 
+use App\Services\Acesso\ProtecaoDeConta;
 use App\Support\Validacao\ValidacaoHumana;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +36,8 @@ class EquipeController extends Controller
         return Inertia::render('Clinica/Equipe', [
             'membros' => $this->membros($biz),
             'pessoas' => $this->pessoas($biz),
+            // O menu da clínica não tem o grupo Usuários: quem administra a empresa chega à Segurança por aqui.
+            'seguranca' => app(ProtecaoDeConta::class)->administra($request->user(), $biz) ? route('seguranca.index', [], false) : null,
             'niveis' => collect(NiveisDaClinica::niveis())->map(fn ($n, $k) => ['chave' => $k, 'rotulo' => $n['rotulo']])->values()->all(),
             'profissoes' => collect((array) config('clinica.profissoes'))->map(fn ($p, $k) => ['chave' => $k, 'rotulo' => $p['rotulo']])->values()->all(),
         ]);

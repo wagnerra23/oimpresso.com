@@ -19,6 +19,7 @@ related_us: [US-CLIN-004]
 | UC-CLINEQ-01 | matriz nível × ação (5 níveis × 6 ações) | must | `ClinicaNiveisContratoTest` (C4-09, dataset) |
 | UC-CLINEQ-02 | só o Responsável técnico mexe na equipe | must | `ClinicaNiveisContratoTest` (C4-09, dataset) |
 | UC-CLINEQ-03 | quem já tem login na empresa entra na equipe sem login novo | must | `ClinicaNiveisContratoTest` |
+| UC-CLINEQ-04 | da Equipe, quem administra a empresa chega à Segurança | should | `ClinicaNiveisContratoTest` |
 
 ---
 
@@ -33,4 +34,9 @@ related_us: [US-CLIN-004]
 ## UC-CLINEQ-03 · Quem já entra no sistema vai para a equipe com o mesmo login · `must`
 - **Aceite:** Dado uma pessoa ativa desta empresa que ainda não está na equipe · Quando o responsável a escolhe em "Quem" e dá o nível · Então ela entra na equipe e em "Quem atende", com o mesmo usuário, senha, e-mail e papéis que já tinha.
 - **E:** pessoa de outra empresa, inativa, sem login ou já na equipe → 422 e nada muda; duas vezes ao mesmo tempo → entra uma vez só; o responsável não troca o próprio nível por aqui.
+- **Status: 🧪**
+
+## UC-CLINEQ-04 · Da Equipe para a Segurança · `should`
+- **Aceite:** Dado a clínica, cujo menu não tem o grupo Usuários · Quando quem administra a empresa abre a Equipe · Então vê "Segurança", que leva às entradas, aos aparelhos e às regras de acesso.
+- **E:** quem cuida da equipe sem administrar a empresa não vê o botão.
 - **Status: 🧪**

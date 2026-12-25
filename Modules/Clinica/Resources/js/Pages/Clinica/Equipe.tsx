@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica/equipe
 //   module: Clinica
-//   stories: US-CLIN-004 (UC-CLINEQ-01..03) · PR C4 (C4-09, C4-10)
+//   stories: US-CLIN-004 (UC-CLINEQ-01..04) · PR C4 (C4-09, C4-10)
 //   permissao: clinica.equipe (só o Responsável técnico)
 //
 // Equipe da clínica: quem está, com que nível, e a entrada de mais uma pessoa já com o nível: nova, ou
@@ -9,7 +9,8 @@
 // supervisionado escolhe o supervisor; a Recepção não tem profissão (nunca dado clínico).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { UserPlus } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { ShieldCheck, UserPlus } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -20,13 +21,13 @@ import { Escolha } from './_components/Escolha';
 
 interface Opcao { chave: string; rotulo: string }
 interface Membro { id: number; nome: string; nivel: string | null; profissao: string | null; supervisor_user_id: number | null }
-interface Props { membros: Membro[]; niveis: Opcao[]; profissoes: Opcao[]; pessoas: Opcao[] }
+interface Props { membros: Membro[]; niveis: Opcao[]; profissoes: Opcao[]; pessoas: Opcao[]; seguranca?: string | null }
 
 const NOVA = 'nova';
 const VAZIO = { user_id: '', nome: '', email: '', usuario: '', senha: '', nivel: 'profissional', profissao: '', numero: '', uf_conselho: 'SC', supervisor_user_id: '' };
 const ROTULOS = { nome: 'Nome', email: 'E-mail', usuario: 'Usuário', senha: 'Senha inicial' } as const;
 
-export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes, pessoas: disponiveis }: Props) {
+export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes, pessoas: disponiveis, seguranca }: Props) {
   const [membros, setMembros] = useState(iniciais);
   const [pessoas, setPessoas] = useState(disponiveis);
   const [f, setF] = useState({ ...VAZIO, profissao: profissoes[0]?.chave ?? '' });
@@ -53,7 +54,8 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes, p
 
   return (
     <div data-screen-label="Clínica · Equipe">
-      <PageHeader title="Equipe" subtitle="Quem atende, quem recebe e o que cada um vê" />
+      <PageHeader title="Equipe" subtitle="Quem atende, quem recebe e o que cada um vê"
+        actions={seguranca ? <Button variant="outline" asChild className="min-h-11"><Link href={seguranca}><ShieldCheck className="size-4" aria-hidden="true" /> Segurança</Link></Button> : undefined} />
       <Stack gap={4} className="mx-auto w-full max-w-2xl p-4 text-base" data-u2-corpo="">
         {msg && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-base">{msg}</p>}
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border" data-contract="membros">

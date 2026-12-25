@@ -213,3 +213,15 @@ it('UC-CLINEQ-03 · só o responsável põe pessoas; ele não troca o próprio n
     $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'recepcao'])->assertCreated();
     expect(DB::table('clinica_membros')->where('business_id', $biz)->where('user_id', $u->id)->value('profissao'))->toBeNull();
 });
+
+it('UC-CLINEQ-04 · da Equipe, só quem administra a empresa vê o caminho para a Segurança, e ele abre', function () {
+    $biz = $this->c['biz'];
+    // Cuida da equipe, mas não administra a empresa.
+    F::como($this, F::membro($biz, 'responsavel_tecnico'), $biz);
+    expect(c4nEquipe($this)['seguranca'])->toBeNull();
+    $this->get('/seguranca')->assertForbidden();
+
+    F::como($this, $this->rt, $biz);
+    expect(c4nEquipe($this)['seguranca'])->toBe('/seguranca');
+    $this->get('/seguranca')->assertOk();
+});
