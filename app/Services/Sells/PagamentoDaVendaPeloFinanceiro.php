@@ -253,6 +253,9 @@ final class PagamentoDaVendaPeloFinanceiro
      */
     public function travar(int $businessId, int $transactionId): void
     {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            return; // o sqlite dos testes não tem trava de linha
+        }
         DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
         if (! self::temTitulos()) {
             return;

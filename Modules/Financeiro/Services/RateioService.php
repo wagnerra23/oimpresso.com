@@ -2,6 +2,7 @@
 
 namespace Modules\Financeiro\Services;
 
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Financeiro\Models\Titulo;
@@ -154,10 +155,20 @@ class RateioService
     public static function vigiar(): void
     {
         Titulo::updated(function (Titulo $t): void {
-            if ($t->wasChanged('valor_total') && ! Recursos\MesFechado::estaPagando()) {
+            if ($t->wasChanged('valor_total') && ! Recursos\MesFechado::estaPagando() && self::instalado()) {
                 app(self::class)->acompanhar($t);
             }
         });
+    }
+
+    private static bool $instalado = false;
+
+    private static function instalado(): bool
+    {
+        $tem = self::$instalado || Schema::hasTable('fin_titulo_rateios');
+        self::$instalado = $tem && DB::connection()->getDriverName() === 'mysql'; // no sqlite dos testes a tabela vai e volta
+
+        return $tem;
     }
 
     private function acompanhar(Titulo $t): void
