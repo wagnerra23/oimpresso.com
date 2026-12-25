@@ -158,7 +158,7 @@ class HandleInertiaRequests extends Middleware
                 'nfe_cert_status' => fn () => $user && $businessId ? $this->nfeCertStatus((int) $businessId) : null,
                 // Plano acabando, vencido ou no limite: só para quem administra a empresa.
                 'aviso_do_sistema' => fn () => $user && config('acesso.pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
-                'aviso_do_plano' => fn () => $user && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
+                'aviso_do_plano' => fn () => $user instanceof \App\User && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
                 // US-WA-083: counts reais pros 3 atalhos da Sidebar (Tarefas,
                 // Chat, Atendimento). Antes eram hard-coded mock `{6, 3, 2}` em
                 // Sidebar.tsx — Wagner reportou que o "2" do Atendimento não
@@ -437,7 +437,7 @@ class HandleInertiaRequests extends Middleware
                     ->map(fn ($b) => ['business_id' => (int) $b->id, 'nome' => (string) $b->name, 'ativa' => true])->all();
             }
             // Outros logins da mesma pessoa, na empresa que liberou a troca (regra `varias_empresas`).
-            foreach (app(\App\Services\Acesso\MinhasEmpresas::class)->outras($user) as $e) {
+            foreach ($user instanceof \App\User ? app(\App\Services\Acesso\MinhasEmpresas::class)->outras($user) : [] as $e) {
                 if (! in_array($e['business_id'], array_column($empresas, 'business_id'), true)) {
                     $empresas[] = ['business_id' => $e['business_id'], 'nome' => $e['empresa'], 'ativa' => false, 'troca' => '/minhas-empresas/'.$e['business_id'].'/entrar'];
                 }

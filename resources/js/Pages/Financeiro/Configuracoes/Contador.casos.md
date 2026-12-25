@@ -40,6 +40,10 @@ A lista de acessos mostra o CNPJ mascarado; o front não recebe nem persiste o v
 Status: 🧪 (`Advisor/AdvisorRotasContratoTest`)
 Sem `financeiro.advisor.grant`, tela, concessão e revogação devolvem 403.
 
+## UC-CTD-07 — O que a empresa liberou ao contador vale em qualquer endereço
+Status: 🧪 (`Advisor/AdvisorRotasContratoTest`)
+Sem relatórios no acesso concedido, a conferência recusa a tela de relatórios em qualquer grafia do endereço. Vale para quando o `AdvisorViewScope` for montado em rota.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Trilha de auditoria da concessão/revogação** visível ao dono.
 - **[BACKLOG] Não edita cadastro do advisor após criação** (Non-Goal declarado).

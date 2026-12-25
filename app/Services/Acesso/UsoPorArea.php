@@ -42,7 +42,7 @@ final class UsoPorArea
         if (! $u instanceof User || ! $request->hasSession() || $request->session()->has('acesso_plataforma_por')) {
             return;
         }
-        $area = $this->areaDo($request->path());
+        $area = $this->areaDo($request->decodedPath());
         $dia = now()->toDateString();
         if ($area === null || ! app(RegrasDaEmpresa::class)->vale('contar_uso', (int) $u->business_id) || ! Cache::add("acesso.uso.{$u->id}.{$area}.{$dia}", 1, now()->endOfDay())) {
             return;

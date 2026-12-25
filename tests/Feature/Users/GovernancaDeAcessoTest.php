@@ -255,7 +255,7 @@ it('UC-SEGU-26 com a regra ligada, abrir um cadastro fica registrado uma vez, s�
     expect(DB::table('acesso_leituras')->where('business_id', 98)->count())->toBe(0);
 
     app(RegrasDaEmpresa::class)->salvar(98, ['auditar_leitura' => true]);
-    $r = $this->get('/contacts/'.$c->id);
+    $r = $this->get('/%63ontacts/'.$c->id); // a grafia do endereço não muda o registro
     $this->get('/contacts/'.$c->id);
     expect($r->getStatusCode())->toBe(200)->and(DB::table('acesso_leituras')->where('business_id', 98)->where('registro_id', $c->id)->count())->toBe(1)
         ->and(\App\Services\Acesso\LeituraSensivel::de(98)[0]['nome'])->toBe($c->name)->and(\App\Services\Acesso\LeituraSensivel::de(99))->toBe([]);

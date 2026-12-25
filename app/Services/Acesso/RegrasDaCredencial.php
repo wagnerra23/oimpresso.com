@@ -114,7 +114,7 @@ final class RegrasDaCredencial
     /** @param  array<int, string>  $areas */
     private function naArea(Request $request, array $areas): bool
     {
-        $caminho = $request->path();
+        $caminho = $request->decodedPath();
         $inicio = match (true) {
             str_starts_with($caminho, 'connector/api/') => explode('/', $caminho = substr($caminho, 14))[0],
             str_starts_with($caminho, 'api/app/') => 'app:'.explode('/', $caminho)[2],

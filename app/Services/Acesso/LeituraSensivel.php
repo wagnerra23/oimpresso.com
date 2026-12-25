@@ -29,7 +29,7 @@ final class LeituraSensivel
             return;
         }
         foreach (self::ONDE as $endereco => $oQue) {
-            if (preg_match($endereco, $request->path(), $m) === 1) {
+            if (preg_match($endereco, $request->decodedPath(), $m) === 1) {
                 $linha = ['business_id' => (int) $u->business_id, 'user_id' => (int) $u->id, 'o_que' => $oQue, 'registro_id' => (int) $m[1]];
                 // A ficha faz vários pedidos: um registro por pessoa, cadastro e 5 minutos.
                 if (! DB::table('acesso_leituras')->where($linha)->where('created_at', '>=', now()->subMinutes(5))->exists()) {
