@@ -13,7 +13,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 > **Fonte:** [US-ESTOQUE-011](../../../../../memory/requisitos/Estoque/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
 
 ## UC-CEST-01 · Saldo numa data, com o custo da época `[V0]` `[must]`
-- **Aceite:** Dado 10 comprados a 8 há 60 dias e 5 a 12 há 10 dias, com venda, ajuste e transferência depois · Quando peço 30 dias atrás · Então vejo 10 no valor de 80; hoje vejo o saldo do cadastro. O valor é o dos lotes que restam: 100 a 10 e 1 a 30 valem 1.030. A soma dos movimentos bate com o extrato do produto, que é outra consulta. A planilha leva a lista toda, sem executar fórmula.
+- **Aceite:** Dado 10 comprados a 8 há 60 dias e 5 a 12 há 10 dias, com venda, ajuste e transferência depois · Quando peço 30 dias atrás · Então vejo 10 no valor de 80; hoje vejo o saldo do cadastro. A soma dos movimentos bate com o extrato do produto, que é outra consulta. A planilha leva a lista toda, sem executar fórmula.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
 - **Status: 🧪**
 
@@ -40,4 +40,9 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 ## UC-CEST-06 · Quem pode ver `[must]`
 - **Aceite:** Sem a regra a tela não existe; sem `stock_report.view` é recusada; filial que não é do usuário não abre nem aparece; sem `view_purchase_price` o servidor não manda custo nem valor.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
+- **Status: 🧪**
+
+## UC-CEST-07 · O valor é o dos lotes que restam `[should]`
+- **Aceite:** Dado 100 comprados a 10 e 1 a 30 · Quando peço o saldo de hoje · Então o valor é 1.030, e não 101 vezes o último custo.
+- **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor)
 - **Status: 🧪**

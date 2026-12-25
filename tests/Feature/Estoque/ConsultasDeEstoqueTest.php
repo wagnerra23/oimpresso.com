@@ -93,7 +93,7 @@ it('UC-CEST-01 · o saldo numa data desfaz o que veio depois, com o custo da ép
     }
 });
 
-it('UC-CEST-01 · uma entrada pequena e cara não muda o valor do que já estava lá', function () {
+it('UC-CEST-07 · uma entrada pequena e cara não muda o valor do que já estava lá', function () {
     $p = EstoqueFixture::singleProduct(S::BIZ);
     S::lote($p, $this->local, 100, 10, [], 20);
     S::lote($p, $this->local, 1, 30, [], 2);
