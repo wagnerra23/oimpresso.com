@@ -75,6 +75,9 @@ import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forj
 import { TituloCreateSheet, type RascunhoDaJana } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
+import { FinEstornarBaixa } from './_components/FinEstornarBaixa';
+import { FinRenegociarSheet } from './_components/FinRenegociarSheet';
+import type { RegraDeAcrescimo } from './_lib/acrescimo';
 import { semAprovacaoParaPagar } from './_lib/baixa-lote';
 import { FinBaixaLoteConfirm } from './_components/FinBaixaLoteConfirm';
 // Fidelidade protótipo ([W] 2026-06-29, ADR 0313) — PeriodBar (presets Dia/Semana/Mês/
@@ -88,6 +91,7 @@ import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
 import { imprimirRecibo } from './_lib/recibo';
+import FinLinkDePagamento from './_components/FinLinkDePagamento';
 
 // ---------- Tipos ----------
 
@@ -100,6 +104,7 @@ interface Lancamento {
   status: LancamentoStatus;
   descricao: string;
   contraparte: string;
+  cliente_id?: number | null;
   contraparte_doc: string | null;
   categoria: string;
   categoria_id: number | null;
@@ -136,6 +141,8 @@ interface Lancamento {
   liquidacao: string | null;
   valor: number;
   valor_aberto: number;
+  /** Até que dia multa e juros já foram pagos (chave `juros_no_crediario`). */
+  acrescimo_pago_ate?: string | null;
   nfe_numero: string | null;
   canal: string | null;
   observacao: string | null;
@@ -148,6 +155,8 @@ interface Lancamento {
   valor_pendente?: number | null;
   // Decisão [W] 2026-12-10: com pagamento ativo não se cancela (estorna antes) — UC-FCAN-05.
   tem_baixa_ativa?: boolean;
+  /** Multa e juros recebidos além do valor do título. */
+  acrescimo_recebido?: number;
   // Onda 21 (2026-05-19) #55 — Workflow aprovação pra títulos a pagar.
   aprovacao_status: 'pendente' | 'aprovado' | 'rejeitado' | null;
   // Gerar Boleto no drawer (2026-06-08) — linha digitável após emissão Inter.
@@ -255,6 +264,14 @@ interface Props {
   planosConta: PlanoConta[];
   periodLabel: string;
   businessName: string;
+  /** Multa e juros da loja no recebimento (chave `juros_no_crediario`); null = desligada. */
+  acrescimoPorAtraso?: RegraDeAcrescimo | null;
+  /** Quem pode desfazer recebimento e pagamento (a mesma permissão de dar a baixa). */
+  podeEstornar?: { receber: boolean; pagar: boolean } | null;
+  /** Chave `link_de_pagamento` (UC-VLOJ-376): botão "Link para pagar" na gaveta do título a receber. */
+  linkDePagamento?: boolean;
+  /** Renegociar parcelas (chave `crediario`); null = desligada ou sem permissão. */
+  renegociar?: { pode_dar_desconto: boolean } | null;
   /** UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota (`?rascunho={id}`). */
   rascunhoJana?: RascunhoDaJana | null;
   /** Abas que a permissão libera ([W] 2026-12-10): quem só vê um tipo fica preso nele. */
@@ -1242,7 +1259,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana, acrescimoPorAtraso = null, podeEstornar = null, linkDePagamento = false, renegociar = null }: Props) {
   const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
@@ -1289,6 +1306,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   }, [selectedRows, clearSelection]);
   // 2026-12-09: confirmação do agrupamento de parcelas.
   const [bulkAgruparOpen, setBulkAgruparOpen] = useState(false);
+  const [renegociarOpen, setRenegociarOpen] = useState(false);
   // Onda 15 (2026-05-20): bulk edit categoria modal state
   const [bulkCategoriaOpen, setBulkCategoriaOpen] = useState(false);
   const [bulkCategoriaId, setBulkCategoriaId] = useState<number | null>(null);
@@ -2682,6 +2700,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       </Button>
                     )
                   )}
+                  {linkDePagamento && selected.kind === 'receivable' && selected.status !== 'recebido' && <FinLinkDePagamento key={`link-${selected.id}`} titulo={selected} />}
+                  <FinEstornarBaixa key={selected.id} lancamento={selected} pode={podeEstornar} />
                   {(selected.status !== 'recebido' && selected.status !== 'pago') && (
                     <Button onClick={() => openBaixa(selected.id)} disabled={semAprovacaoParaPagar(selected)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
                       <span aria-hidden>✓</span>
@@ -2818,6 +2838,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                 onClick={() => setBulkAgruparOpen(true)}
               >
                 Agrupar ({selectedRows.size})
+              </Button>
+            )}
+            {renegociar && (
+              <Button size="sm" variant="outline" className="h-7 px-3 text-[12px]" onClick={() => setRenegociarOpen(true)}>
+                Renegociar ({selectedRows.size})
               </Button>
             )}
             {/* Onda 15 (2026-05-20): bulk edit categoria em lote */}
@@ -2983,6 +3008,17 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         />
       )}
 
+      {renegociar && renegociarOpen && (
+        <FinRenegociarSheet
+          open
+          onClose={() => setRenegociarOpen(false)}
+          onFeito={() => { setRenegociarOpen(false); clearSelection(); }}
+          selecionadas={lancamentos.filter((l) => selectedRows.has(l.id))}
+          contas={contas}
+          podeDarDesconto={renegociar.pode_dar_desconto}
+          acrescimo={acrescimoPorAtraso}
+        />
+      )}
       {bulkAgruparOpen && (
         <FinAgruparSheet
           open={bulkAgruparOpen}
@@ -2992,6 +3028,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             numero: l.numero,
             kind: l.kind,
             contraparte: l.contraparte,
+            cliente_id: l.cliente_id,
             valor_aberto: l.valor_aberto,
           }))}
           onConfirmar={(vencimento) => submitBulk('agrupar', { vencimento }, () => setBulkAgruparOpen(false))}
@@ -3070,9 +3107,12 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               // (protótipo financeiro-ops.jsx:69-75). Realizada não conta — título
               // aberto ainda não tem baixa; o guard é só honestidade do dado.
               forma_pagamento: baixaLanc.forma_pagamento_realizada ? null : baixaLanc.forma_pagamento,
+              vencimento: baixaLanc.vencimento,
+              acrescimo_pago_ate: baixaLanc.acrescimo_pago_ate,
             }}
             contas={contas}
             planos={planosConta}
+            acrescimo={acrescimoPorAtraso}
           />
         ) : null;
       })()}

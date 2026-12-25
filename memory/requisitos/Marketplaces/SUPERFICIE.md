@@ -38,6 +38,7 @@ module: Marketplaces
 - [DestinatarioMercadoLivre.php](../../../Modules/Marketplaces/Services/MercadoLivre/DestinatarioMercadoLivre.php)
 - [MercadoLivreOAuth.php](../../../Modules/Marketplaces/Services/MercadoLivre/MercadoLivreOAuth.php)
 - [RefreshRecusado.php](../../../Modules/Marketplaces/Services/MercadoLivre/RefreshRecusado.php)
+- [SaldoNoAnuncio.php](../../../Modules/Marketplaces/Services/MercadoLivre/SaldoNoAnuncio.php)
 - [NuvemshopOAuth.php](../../../Modules/Marketplaces/Services/Nuvemshop/NuvemshopOAuth.php)
 - [PedidoParaVenda.php](../../../Modules/Marketplaces/Services/PedidoParaVenda.php)
 
@@ -52,9 +53,14 @@ module: Marketplaces
 ## Jobs
 
 - [EmitirNfeDoPedidoJob.php](../../../Modules/Marketplaces/Jobs/EmitirNfeDoPedidoJob.php)
+- [EnviarSaldoMercadoLivreJob.php](../../../Modules/Marketplaces/Jobs/EnviarSaldoMercadoLivreJob.php)
 - [ProcessarNotificacaoMercadoLivreJob.php](../../../Modules/Marketplaces/Jobs/ProcessarNotificacaoMercadoLivreJob.php)
 - [RenovarTokenContaJob.php](../../../Modules/Marketplaces/Jobs/RenovarTokenContaJob.php)
 - [VirarVendaJob.php](../../../Modules/Marketplaces/Jobs/VirarVendaJob.php)
+
+## Events / Listeners
+
+- [EstoqueMudouParaMercadoLivre.php](../../../Modules/Marketplaces/Listeners/EstoqueMudouParaMercadoLivre.php)
 
 ## Console / Commands
 

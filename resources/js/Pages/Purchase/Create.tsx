@@ -29,9 +29,13 @@ import GradeProductCombobox, { type PickedProduct } from '@/Pages/Purchase/_comp
 import SupplierCombobox from '@/Pages/Purchase/_components/SupplierCombobox';
 import SugerirPelaCurva from '@/Pages/Purchase/_components/SugerirPelaCurva';
 import type { SugestaoNaGrade } from '@/Pages/Purchase/_components/curvaDeCompra';
+import PreencherPorPack from '@/Pages/Purchase/_components/PreencherPorPack';
+import type { Pack } from '@/Pages/Purchase/_components/packs';
 import ReceberDoPedido from '@/Pages/Purchase/_components/ReceberDoPedido';
 import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/pedidoAberto';
 import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
+import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
+import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
 import { linhaDaCompraParaServidor, valoresDaCompraParaServidor } from '@/Pages/Purchase/_components/numerosDaCompra';
 
 // ---------- Tipos ----------
@@ -110,6 +114,10 @@ export interface PurchaseCreatePageProps {
    * quantidade, sem valor. O produto entra pelo caminho da busca (custo da tela); o Salvar manda o `rascunho`.
    */
   rascunho_jana?: RascunhoCompraJana | null;
+  /** Compra em parcelas (chave `parcelas_na_compra`); null = desligada. */
+  parcelas_compra?: ParcelasDaCompraProps | null;
+  /** Packs de fábrica (chave `pack_na_compra`); vazio = desligada ou nenhum cadastrado. */
+  packs?: Pack[];
 }
 
 export interface RascunhoCompraJana {
@@ -151,6 +159,8 @@ function PurchaseCreate({
   curva_compra_disponivel = false,
   pedido_inicial = null,
   rascunho_jana = null,
+  parcelas_compra = null,
+  packs = [],
 }: PurchaseCreatePageProps) {
   // UC-PURCRE-22: só sem pedido a receber; o fornecedor da Jana entra como se a pessoa o tivesse escolhido.
   const jana = pedido_inicial ? null : rascunho_jana;
@@ -214,6 +224,11 @@ function PurchaseCreate({
     form.data.tax_amount,
     form.data.shipping_charges,
   ]);
+
+  // Compra em parcelas (chave `parcelas_na_compra`); sem a prop, a tela é a de sempre.
+  const [parcelas, setParcelas] = useState(() => estadoInicial(parcelas_compra));
+  const [erroParcelas, setErroParcelas] = useState<string | null>(null);
+  const aParcelar = totais.final - (parcelas_compra?.pago ?? 0);
 
   const removerLinha = (idx: number) => {
     setLinhas((prev) => prev.filter((_, i) => i !== idx));
@@ -408,10 +423,14 @@ function PurchaseCreate({
       return;
     }
     setErroItens(null);
+    const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
+    setErroParcelas(problema);
+    if (problema) return;
     form.transform((dados) => ({
       ...dados,
       // createOrUpdatePurchaseLines lê `purchase_line_tax_id` (não `tax_id`) sem isset →
       // a chave precisa existir em TODA linha (manual + grade), senão o warning vira 500.
+      ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
       purchases: linhas.map((l) => ({ ...linhaDaCompraParaServidor(l), purchase_line_tax_id: l.tax_id ?? '' })),
       ...valoresDaCompraParaServidor(dados, totais),
       // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
@@ -622,6 +641,16 @@ function PurchaseCreate({
                     onSugerir={aplicarSugestao}
                   />
                 )}
+                <PreencherPorPack
+                  key={`pack-${grade.product_id}`}
+                  packs={packs}
+                  rows={grade.rows}
+                  cols={grade.cols}
+                  cellVariationMap={grade.cellVariationMap}
+                  atuais={gradeCells}
+                  onPreencher={aplicarSugestao}
+                  onCusto={setGradeUnitCost}
+                />
                 <GradeMatrixInput
                   key={gradeVersao}
                   initialQty={gradeInicial}
@@ -816,6 +845,17 @@ function PurchaseCreate({
           </CardContent>
         </Card>
       </div>
+
+      {parcelas_compra && (
+        <ParcelasDaCompra
+          total={aParcelar}
+          dataCompra={form.data.transaction_date}
+          valor={parcelas}
+          onChange={setParcelas}
+          temPaga={parcelas_compra.tem_paga}
+          erro={erroParcelas ?? (form.errors as Record<string, string | undefined>).parcelas_compra}
+        />
+      )}
 
       {/* Card 4: notas */}
       <Card className="mt-3 gap-2 py-3" data-contract="purchase-notas">

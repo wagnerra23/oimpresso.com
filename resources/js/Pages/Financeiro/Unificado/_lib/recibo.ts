@@ -14,6 +14,8 @@ export interface TituloDoRecibo {
   vencimento: string | null;
   data_pagamento: string | null;
   nfe_numero?: string | null;
+  /** Multa e juros recebidos ou pagos junto, fora do valor do título. */
+  acrescimo_recebido?: number | null;
 }
 
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -51,6 +53,7 @@ export function reciboHtml(t: TituloDoRecibo, empresa: string | null | undefined
     `<tr><td>${entra ? 'Recebido de' : 'Pago a'}</td><td>${esc(t.contraparte)}</td></tr>` +
     `<tr><td>Categoria</td><td>${esc(t.categoria)}${t.canal ? ' · ' + esc(t.canal) : ''}</td></tr>` +
     `<tr><td>${pago ? (entra ? 'Recebido em' : 'Pago em') : 'Vencimento'}</td><td>${porExtenso(pago ? t.data_pagamento : t.vencimento)}</td></tr>` +
+    (pago && t.acrescimo_recebido ? `<tr><td>Multa e juros</td><td>${esc(brl(t.acrescimo_recebido))} (total ${entra ? 'recebido' : 'pago'} ${esc(brl((t.valor ?? 0) + t.acrescimo_recebido))})</td></tr>` : '') +
     (t.nfe_numero ? `<tr><td>Nota fiscal</td><td>${esc(t.nfe_numero)}</td></tr>` : '') +
     `</table>` +
     `<div class="foot">Emitido pelo Oimpresso ERP · documento sem valor fiscal.</div>` +

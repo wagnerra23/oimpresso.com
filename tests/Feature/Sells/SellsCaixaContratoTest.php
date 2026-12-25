@@ -201,7 +201,8 @@ beforeEach(function () {
     // PRÉ-CONDIÇÃO: os dois papéis são empresas DISTINTAS (senão o [T0] é tautológico).
     expect($this->outroBizId)->not->toBe($this->bizId);
 
-    $this->user = scaixaUsuario($this->bizId, ['direct_sell.view']);
+    // Acesso a todas as lojas: a tela segue a loja do usuário desde UC-VLOJ-32 (o recorte está em CaixaPorLojaTest).
+    $this->user = scaixaUsuario($this->bizId, ['direct_sell.view', 'access_all_locations']);
     $uid = $this->user->id;
 
     $this->v1 = scaixaVenda($this->bizId, $uid, SCAIXA_DIA, 100.00);

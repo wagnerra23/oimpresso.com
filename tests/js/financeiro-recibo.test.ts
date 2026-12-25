@@ -22,4 +22,11 @@ describe('UC-FBT-23 · recibo do Financeiro', () => {
     expect(reciboHtml({ ...pago, data_pagamento: null }, 'X')).toContain('<td>—</td>')
     expect(reciboHtml({ ...pago, status: 'aberto' }, 'X')).toContain('10 de fevereiro de 2027')
   })
+
+  it('mostra multa e juros, com o total, só no que já foi pago', () => {
+    const h = reciboHtml({ ...pago, acrescimo_recebido: 1.5 }, 'X')
+    expect(h).toContain('Multa e juros')
+    expect(h).toContain('31,50')
+    expect(reciboHtml({ ...pago, status: 'aberto', acrescimo_recebido: 1.5 }, 'X')).not.toContain('Multa e juros')
+  })
 })

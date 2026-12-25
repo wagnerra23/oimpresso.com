@@ -91,6 +91,7 @@ const PONTOS_DE_ENVIO = [
     'Modules/Jana/Listeners/NotificarDesvioListener.php' => 'equipe',
     'Modules/Jana/Services/IaFora/AvisoDaIaFora.php' => 'equipe',
     'Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php' => 'equipe',
+    'app/Services/Loja/AvisosDaLoja.php' => 'equipe (sino interno, chave da loja)',
     'Modules/Woocommerce/Console/WooCommerceSyncOrder.php' => 'dono',
 
     // ── Encanamento: quem chama já está na lista ──

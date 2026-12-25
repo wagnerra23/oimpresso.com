@@ -34,6 +34,7 @@ import {
   type LinhaEdicao,
   type LinhaGravada,
 } from '@/Pages/Sells/_components/edicaoVenda';
+import RefazerCarne, { type CarneDaVenda, type PedidoDeRefazer } from '@/Pages/Sells/_components/RefazerCarne';
 import ReparoSection, { type RepairPosProps } from '@/Pages/Sells/_components/ReparoSection';
 import {
   aplicarItens,
@@ -129,6 +130,8 @@ interface EditFormPayload {
   } | null;
   /** UC-SEDIT-12 — venda de reparo: opções do PDV de reparo + o que está gravado. */
   reparo?: { opcoes: RepairPosProps; valor: ReparoForm } | null;
+  /** UC-VLOJ-598 — só vem na venda com carnê: as parcelas, para refazer quando o total mudar. */
+  carne?: CarneDaVenda;
 }
 
 export interface SellsEditPageProps {
@@ -284,6 +287,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
   // UC-SEDIT-09 — formato do SellPosController@update; números em pt-BR (edicaoVenda.ts).
   const buildProductsPayload = () => data.products.map(linhaParaEnvio);
 
+  const [refazerCarne, setRefazerCarne] = useState<PedidoDeRefazer | null>(null);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!permissions.update || processing) return;
@@ -312,6 +317,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
       ...camposDoSalvar(jana, janaAplicada, assinatura(data)),
       // UC-SEDIT-12 — o estado aninhado não vai; vão só os campos repair_* (o hook do Repair).
       reparo: undefined,
+      // UC-VLOJ-598 — quem divide é o servidor; vai só em quantas e a partir de quando.
+      refazer_parcelas: refazerCarne ?? undefined,
       ...(reparo && data.reparo
         ? camposDeReparoEdicao(
             data.reparo,
@@ -351,7 +358,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [processing, permissions.update, data]);
+  }, [processing, permissions.update, data, refazerCarne]);
 
   // PR parking-lot P2 — auto-save draft localStorage (espelha Create.tsx US-SELL-007).
   // STORAGE_KEY com business_id + user_id + sale_id pra isolar:
@@ -639,6 +646,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
               onAddProduct={handleAddProduct}
               onUpdateProduct={handleUpdateProduct}
               onRemoveProduct={handleRemoveProduct}
+              carne={props.form?.carne && <RefazerCarne carne={props.form.carne} valor={refazerCarne} onChange={setRefazerCarne} />}
             />
           </Deferred>
         </div>
@@ -687,9 +695,11 @@ interface EditFormBodyProps {
   onAddProduct: (p: ProductSearchResult) => void;
   onUpdateProduct: (idx: number, patch: Partial<EditProductLine>) => void;
   onRemoveProduct: (idx: number) => void;
+  /** O bloco do carnê, só na venda com parcelas. */
+  carne?: ReactNode;
 }
 
-function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct }: EditFormBodyProps) {
+function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct, carne }: EditFormBodyProps) {
   // Anexo acima de 5 MB: aviso no próprio campo (antes era window.alert).
   const [erroAnexo, setErroAnexo] = useState<string | null>(null);
   if (!form) {
@@ -1075,6 +1085,8 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
           </div>
         </div>
       </section>
+
+      {carne}
 
       {/* Bloco Frete (colapsável simples) · ID scroll-target pra pill "Mais opções" */}
       <details id="edit-sec-mais-opcoes" className="rounded-lg border border-border bg-card scroll-mt-32">
