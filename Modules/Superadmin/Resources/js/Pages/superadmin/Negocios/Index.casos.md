@@ -272,6 +272,21 @@ Status: 🧪
 
 ---
 
+## UC-SANEG-20 · Empresa de demonstração nasce sem senha, sem cobrança e fora dos números · `must`
+
+**Dado** o drawer "Novo cliente" com "Empresa de demonstração" marcada
+**Quando** crio com nome, usuário e pacote
+**Então** a empresa nasce com "(demonstração)" no nome, sem e-mail e sem senha que alguém conheça, com o pacote a preço zero e sem
+vencer; ela aparece marcada na lista e não entra em clientes novos, ativos, sem assinatura nem em aviso de vencimento. Sem a marca,
+e-mail, senha e "pago via" seguem obrigatórios, como antes.
+**Fonte:** pedido de [W] em 2026-12-24 ("Pode criar as quatro"): demonstração por ramo sem tocar em cliente.
+
+Prova: `SuperadminNegociosContratoTest` e `tests/js/superadmin-novo-cliente-demonstracao.test.tsx`.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos
 
 - DQE: 1 negócio com 2 locais, 1 com 2 assinaturas, 1 sem assinatura, 1 inativo.
