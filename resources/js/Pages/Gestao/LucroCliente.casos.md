@@ -4,7 +4,7 @@ irmaos: LucroCliente.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Gestao/LucroCliente

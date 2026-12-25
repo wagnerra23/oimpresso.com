@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 > ⚠️ **2026-12-25 (G-6) — mudou comportamento.** O que mudava para todas as empresas virou chave: reabrir a conversa e soltar a de quem

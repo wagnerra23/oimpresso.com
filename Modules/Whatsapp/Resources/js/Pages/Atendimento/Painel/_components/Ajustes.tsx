@@ -58,7 +58,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
     <Stack gap={1}><Label htmlFor={`ajuste-${campo}`} className={ROTULO}>{rotulo}</Label><Textarea id={`ajuste-${campo}`} rows={2} value={a[campo]} onChange={e => setA({ ...a, [campo]: e.target.value })} /></Stack>
   );
   const numero = (campo: 'horas_do_aviso' | 'horas_para_encerrar' | 'minutos_de_aviso' | 'nota_baixa' | 'dias_de_silencio' | 'meses_para_rever', rotulo: string) => (
-    <Stack gap={1}><Label htmlFor={`ajuste-${campo}`} className={ROTULO}>{rotulo}</Label><Input id={`ajuste-${campo}`} type="number" min={1} className="w-28" value={a[campo]} onChange={e => setA({ ...a, [campo]: Number(e.target.value) })} /></Stack>
+    <Stack gap={1}><Label htmlFor={`ajuste-${campo}`} className={ROTULO}>{rotulo}</Label><div className="w-28"><Input id={`ajuste-${campo}`} type="number" min={1} value={a[campo]} onChange={e => setA({ ...a, [campo]: Number(e.target.value) })} /></div></Stack>
   );
   const on = (c: string) => ligadas.includes(c);
 
@@ -67,7 +67,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
       {envioTravado && (
         <Alert data-testid="painel-envio-travado">
           <Lock />
-          <AlertTitle>O envio automático a clientes está travado</AlertTitle>
+          <AlertTitle className="line-clamp-none">O envio automático a clientes está travado</AlertTitle>
           <AlertDescription>As funções que mandam mensagem podem ser ligadas, mas nada sai até o administrador do sistema liberar.</AlertDescription>
         </Alert>
       )}
@@ -76,7 +76,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
           <li key={f.chave} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-2 text-sm first:border-t-0">
             <Switch checked={on(f.chave)} onCheckedChange={v => setLigadas(v ? [...ligadas, f.chave] : ligadas.filter(x => x !== f.chave))} aria-label={f.rotulo} data-testid={`painel-funcao-${f.chave}`} />
             <span className="min-w-0 flex-1 basis-48">{f.rotulo}</span>
-            {f.manda_mensagem && <Badge variant="outline">Manda mensagem ao cliente</Badge>}
+            {f.manda_mensagem && <Badge variant="outline" className="max-sm:ml-11">Manda mensagem ao cliente</Badge>}
           </li>
         ))}
       </ul>
@@ -101,7 +101,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
         {on('encerrar_parada') && numero('horas_do_aviso', 'Avisar após (horas)')}
         {on('encerrar_parada') && numero('horas_para_encerrar', 'Encerrar após (horas)')}
         {on('prazo_do_chamado') && [['4', 'Chamado que impede de trabalhar (horas)'], ['3', 'Que atrapalha muito (horas)'], ['2', 'Que atrapalha (horas)']].map(([g, rotulo]) => (
-          <Stack key={g} gap={1}><Label htmlFor={`chamado-${g}`} className={ROTULO}>{rotulo}</Label><Input id={`chamado-${g}`} type="number" min={1} className="w-28" value={a.horas_do_chamado[g!] ?? ''} onChange={e => setA({ ...a, horas_do_chamado: { ...a.horas_do_chamado, [g!]: Number(e.target.value) } })} /></Stack>
+          <Stack key={g} gap={1}><Label htmlFor={`chamado-${g}`} className={ROTULO}>{rotulo}</Label><div className="w-28"><Input id={`chamado-${g}`} type="number" min={1} value={a.horas_do_chamado[g!] ?? ''} onChange={e => setA({ ...a, horas_do_chamado: { ...a.horas_do_chamado, [g!]: Number(e.target.value) } })} /></div></Stack>
         ))}
         {on('rever_artigos') && numero('meses_para_rever', 'Rever artigo após (meses)')}
         {numero('nota_baixa', 'Avisar nota até')}

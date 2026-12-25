@@ -85,7 +85,7 @@ export default function NegocioIndex(p: Props) {
         </Stack>
         <Stack gap={4} className="min-w-0">
           <DadosDoNegocio n={n} equipe={p.equipe} podeEditar={p.pode_editar} />
-          <AjudaParaVender key={`${n.etapa}-${n.versao}`} negocioId={n.id} ajuda={p.ajuda} comIa={!!funcoes.ajuda_da_ia} podeEditar={p.pode_editar} />
+          <AjudaParaVender key={`${n.etapa}-${n.versao}`} negocioId={n.id} ajuda={p.ajuda} aberto={!terminado} comIa={!!funcoes.ajuda_da_ia} podeEditar={p.pode_editar} />
           {p.roteiro && (p.tarefas ?? []).some((t) => t.demonstracao && !t.feita_em) && <RoteiroDaDemonstracao r={p.roteiro} />}
           <PerguntasDoNegocio n={n} ramos={p.ramos} perguntas={p.perguntas} podeEditar={p.pode_editar} />
           <PessoasDoNegocio negocioId={n.id} versao={n.versao} pessoas={p.pessoas} podeEditar={p.pode_editar} />

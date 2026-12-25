@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: o número que sai daqui é o que o cliente aceita e o que vira contrato. Conta errada ou desconto escondido vira prejuízo todo mês.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-104, US-CRM-106]
 ---

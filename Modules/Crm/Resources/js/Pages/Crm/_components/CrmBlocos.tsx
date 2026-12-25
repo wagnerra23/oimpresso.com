@@ -185,10 +185,13 @@ export function CrmPilula({ tom = 'mute', children }: { tom?: TomPilula; childre
 export function CrmMini({ cabecalho, linhas, vazio = 'Sem dados' }: { cabecalho?: string[]; linhas: ReactNode[][]; vazio?: string }) {
   const colunas = cabecalho?.length ?? (linhas[0]?.length || 2);
   const borda = { borderBottomColor: 'var(--border-2)' };
+  // Com cinco colunas ou mais a tabela não cabe no celular: cada linha vira uma ficha com o nome da coluna ao lado.
+  const ficha = colunas > 4 && !!cabecalho;
+  const valor = ficha ? ' max-md:block max-md:border-b-0 max-md:px-0 max-md:py-0.5 max-md:before:float-left max-md:before:font-sans max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]' : '';
   return (
     <table className="w-full border-separate border-spacing-0 text-[12.5px]">
       {cabecalho && (
-        <thead>
+        <thead className={ficha ? 'max-md:sr-only' : undefined}>
           <tr>
             {cabecalho.map((c, i) => (
               <th key={c} scope="col" className={`whitespace-nowrap border-b px-2.5 py-2 text-[10.5px] font-bold uppercase tracking-[0.06em] ${i ? 'text-right' : 'text-left'}`}
@@ -200,9 +203,9 @@ export function CrmMini({ cabecalho, linhas, vazio = 'Sem dados' }: { cabecalho?
       <tbody>
         {linhas.length === 0 && <tr><td colSpan={colunas} className="border-b px-2.5 py-[7px] text-center" style={{ ...borda, color: 'var(--text-mute)' }}>{vazio}</td></tr>}
         {linhas.map((l, i) => (
-          <tr key={i}>
+          <tr key={i} className={ficha ? 'max-md:block max-md:border-b max-md:border-border max-md:py-2 max-md:first:pt-0 max-md:last:border-b-0' : undefined}>
             {l.map((v, j) => (
-              <td key={j} className={j ? 'border-b px-2.5 py-[7px] text-right font-mono text-[12px] tabular-nums' : 'border-b px-2.5 py-[7px]'} style={borda}>{v}</td>
+              <td key={j} data-rotulo={ficha && j ? cabecalho[j] : undefined} className={j ? `border-b px-2.5 py-[7px] text-right font-mono text-[12px] tabular-nums${valor}` : `border-b px-2.5 py-[7px]${ficha ? ' max-md:block max-md:border-b-0 max-md:px-0 max-md:py-0.5 max-md:font-medium' : ''}`} style={borda}>{v}</td>
             ))}
           </tr>
         ))}

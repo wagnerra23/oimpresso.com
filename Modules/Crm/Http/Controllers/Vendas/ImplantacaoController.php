@@ -160,7 +160,7 @@ class ImplantacaoController extends VendasController
     /** @return list<array<string, mixed>> */
     private function registros(int $biz, int $id): array
     {
-        return DB::table('crm_implantacao_registros as r')->leftJoin('users as u', 'u.id', '=', 'r.responsavel_id')->leftJoin('users as a', 'a.id', '=', 'r.user_id')->where('r.business_id', $biz)->where('r.implantacao_id', $id)->orderByRaw('r.feito_em IS NULL DESC, r.data DESC, r.id DESC')->limit(500)
+        return DB::table('crm_implantacao_registros as r')->leftJoin('users as u', 'u.id', '=', 'r.responsavel_id')->leftJoin('users as a', 'a.id', '=', 'r.user_id')->where('r.business_id', $biz)->where('r.implantacao_id', $id)->orderByRaw('r.feito_em IS NULL DESC, CASE WHEN r.feito_em IS NULL THEN r.data END, r.data DESC, r.id DESC')->limit(500)
             ->get(['r.*', 'u.first_name as dono', 'a.first_name as autor'])->map(fn ($r) => ['id' => (int) $r->id, 'tipo' => $r->tipo, 'titulo' => $r->titulo, 'texto' => $r->texto, 'data' => $r->data ? Carbon::parse($r->data)->format('d/m/Y') : null, 'minutos' => $r->minutos, 'nota' => $r->nota, 'dados' => json_decode((string) $r->dados, true) ?: (object) [],
                 'responsavel' => $r->dono, 'autor' => $r->autor, 'feito' => $r->feito_em !== null, 'atrasado' => $r->feito_em === null && $r->data !== null && Carbon::parse($r->data)->lt(today())])->all();
     }

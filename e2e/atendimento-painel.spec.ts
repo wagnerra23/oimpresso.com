@@ -12,6 +12,9 @@ const TAMANHOS = [{ nome: 'celular', width: 390, height: 844 }, { nome: 'computa
 async function semRolarParaOLado(page: Page) {
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(sobra, 'a página rola para o lado').toBeLessThanOrEqual(0);
+  // O corpo do sistema rola por dentro: a conta da página não vê um cartão que passa da borda.
+  const dentro = await page.evaluate(() => { const c = document.querySelector('.main-body'); return c ? c.scrollWidth - c.clientWidth : 0; });
+  expect(dentro, 'um pedaço da tela passa da borda').toBeLessThanOrEqual(0);
 }
 
 for (const t of TAMANHOS) {

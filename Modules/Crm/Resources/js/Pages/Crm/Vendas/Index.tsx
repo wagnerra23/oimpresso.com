@@ -46,7 +46,7 @@ function Lista({ 'data-contract': contrato, titulo, vazio, itens }: { 'data-cont
       {itens.length === 0 ? <p className="m-0 py-2 text-sm text-muted-foreground">{vazio}</p> : (
         <ul className="m-0 list-none divide-y divide-border p-0">
           {itens.map((i) => (
-            <li key={i.id} className="py-2.5">
+            <li key={i.id} className="py-2.5 first:pt-0 last:pb-0">
               <Link href={i.href} className="block rounded-sm outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring">
                 <Inline justify="between" align="start" gap={2}><span className="min-w-0 text-sm font-medium">{i.nome}</span>{i.selo}</Inline>
                 <span className="block text-xs text-muted-foreground">{i.nota}</span>

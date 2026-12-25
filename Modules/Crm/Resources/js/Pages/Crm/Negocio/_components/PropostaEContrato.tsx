@@ -38,7 +38,7 @@ export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir
           const [rotulo, tom] = SITUACAO[p.situacao] ?? [p.situacao, 'mute' as const];
           const vai = ['rascunho', 'liberada', 'enviada'].includes(p.situacao) && !(p.situacao === 'rascunho' && p.niveis_exigidos > 0);
           return (
-            <li key={p.id} className="py-3">
+            <li key={p.id} className="py-3 first:pt-0 last:pb-0">
               <Inline justify="between" gap={3} wrap>
                 <span className="min-w-0 flex-1">
                   <Inline gap={2} wrap><span className="text-sm font-medium">{p.titulo}</span><CrmPilula tom={tom}>{rotulo}</CrmPilula></Inline>
@@ -54,7 +54,7 @@ export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir
               </Inline>
               <ul className="m-0 mt-2 list-none p-0 text-sm">
                 {p.opcoes.map((o) => (
-                  <Inline asChild key={o.opcao} justify="between" gap={3} className="py-0.5">
+                  <Inline asChild key={o.opcao} justify="between" gap={3} wrap className="gap-y-0 py-0.5">
                     <li><span className="text-muted-foreground">{p.opcoes.length > 1 ? o.nome : 'Total'}{p.opcao_aceita === o.opcao ? ' (escolhida)' : ''}</span>
                       <span className="tabular-nums">{[o.mensal > 0 ? `${brl(o.mensal)} por mês` : null, o.unico > 0 ? `${brl(o.unico)} uma vez` : null].filter(Boolean).join(' + ') || brl(0)}</span></li>
                   </Inline>

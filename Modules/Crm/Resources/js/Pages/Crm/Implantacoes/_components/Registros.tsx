@@ -34,7 +34,7 @@ export function Registros({ implantacaoId, registros, trilhas, equipe, podeEdita
       {registros.length === 0 && <p className="m-0 py-2 text-sm text-muted-foreground">Nada registrado. Anote aqui os treinos, as conversas, os riscos e as horas.</p>}
       <ul className="m-0 list-none divide-y divide-border p-0">
         {vistos.map((r) => (
-          <Inline asChild key={r.id} justify="between" align="start" gap={3} className="py-3"><li>
+          <Inline asChild key={r.id} justify="between" align="start" gap={3} className="py-3 first:pt-0 last:pb-0"><li>
             <span className="min-w-0 flex-1 text-sm">
               <Inline gap={2} wrap><span className="font-medium">{r.titulo}</span><CrmPilula tom={r.tipo === 'risco' && !r.feito ? 'neg' : 'mute'}>{TIPOS[r.tipo] ?? r.tipo}</CrmPilula>{r.atrasado && <CrmPilula tom="warn">atrasado</CrmPilula>}{r.minutos !== null && <CrmPilula>{horas(r.minutos)}</CrmPilula>}{r.nota !== null && <CrmPilula tom={r.nota >= 9 ? 'ok' : r.nota >= 7 ? 'warn' : 'neg'}>nota {r.nota}</CrmPilula>}</Inline>
               {r.texto && <span className="mt-1 block whitespace-pre-line text-muted-foreground">{r.texto}</span>}

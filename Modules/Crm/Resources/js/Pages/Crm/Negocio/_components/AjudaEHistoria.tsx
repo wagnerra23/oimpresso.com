@@ -12,7 +12,7 @@ import type { Ajuda, EtapaDoNegocio, Evento, Roteiro } from './tipos';
 const PEDIDOS = [['resumo', 'Resumir'], ['mensagem', 'Escrever mensagem'], ['proposta', 'Rascunhar proposta']] as const;
 
 /** Nota com os sinais que a formaram, chance pelo histórico da empresa e texto pronto para copiar. Nada é enviado. */
-export function AjudaParaVender({ negocioId, ajuda, comIa, podeEditar }: { negocioId: number; ajuda: Ajuda; comIa: boolean; podeEditar: boolean }) {
+export function AjudaParaVender({ negocioId, ajuda, aberto, comIa, podeEditar }: { negocioId: number; ajuda: Ajuda; aberto: boolean; comIa: boolean; podeEditar: boolean }) {
   const [texto, setTexto] = useState(ajuda.mensagem);
   const [pedindo, setPedindo] = useState<string | null>(null);
   const pedir = async (pedido: string) => {
@@ -26,10 +26,10 @@ export function AjudaParaVender({ negocioId, ajuda, comIa, podeEditar }: { negoc
     <CrmCartao data-contract="negocio-ajuda" titulo="Para o próximo contato">
       <Stack gap={3}>
         <Inline gap={2} wrap>
-          <CrmPilula tom={ajuda.nota.nota >= 60 ? 'ok' : ajuda.nota.nota >= 30 ? 'warn' : 'mute'}>Interesse {ajuda.nota.nota} de 100</CrmPilula>
+          {aberto && <CrmPilula tom={ajuda.nota.nota >= 60 ? 'ok' : ajuda.nota.nota >= 30 ? 'warn' : 'mute'}>Interesse {ajuda.nota.nota} de 100</CrmPilula>}
           {ajuda.chance && <CrmPilula tom="info">{ajuda.chance.chance_pct}% fecham a partir daqui, em {ajuda.chance.casos} casos</CrmPilula>}
         </Inline>
-        {ajuda.nota.motivos.length > 0 && <p className="m-0 text-xs text-muted-foreground">Conta a favor: {ajuda.nota.motivos.join(', ').toLowerCase()}.</p>}
+        {aberto && ajuda.nota.motivos.length > 0 && <p className="m-0 text-xs text-muted-foreground">Conta a favor: {ajuda.nota.motivos.join(', ').toLowerCase()}.</p>}
         <Textarea aria-label="Texto para o cliente" rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} />
         <Inline gap={2} wrap>
           <Button variant="outline" size="sm" className={CRM_BOTAO} disabled={!texto.trim()} onClick={() => copiar(texto, 'Texto copiado.')}><Copy aria-hidden /> Copiar</Button>

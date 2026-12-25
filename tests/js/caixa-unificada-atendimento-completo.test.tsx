@@ -77,7 +77,7 @@ describe('US-WA-335 · painel do atendimento', () => {
       aoVivo={{ filas: [{ fila: 'fiscal', nome: 'Fiscal', esperando: 3, em_atendimento: 2, estourados: 1, mais_antigo: '2027-01-04 09:10:00' }], equipe: [{ id: 5, nome: 'Ana', situacao: 'ausente', motivo: 'Almoço', abertas: 1 }] }}
       numeros={{ agora: resumo, antes: { ...resumo, abertos: 8 } }} tabela={[]} emRisco={[{ contact_id: 1, nome: 'Loja Exemplo', motivos: ['2 notas baixas'] }]} amostra={[]} contratos={[]} funcoes={[]} ajustes={ajustes} equipe={[]} />);
 
-    expect(screen.getByTestId('painel-filas').textContent).toContain('Fiscal32104/01 09:10');
+    expect(screen.getByTestId('painel-filas').textContent).toContain('FiscalMais antigo: 04/01 09:1032104/01 09:10');
     expect(screen.getByText('Ausente: almoço')).toBeTruthy();
     expect(screen.getByText('Período anterior: 8')).toBeTruthy();
     expect(screen.getByText('92,5%')).toBeTruthy();
