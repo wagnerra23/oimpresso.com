@@ -342,7 +342,7 @@ Cada controle é um `Assunto` com regra própria, desligada por empresa: `php ar
 > owner: wagner · priority: p0 · status: done · type: story · origin: revisao-de-qualidade-2026-12-25
 > blocked_by: —
 
-**Implementado em:** `app/Http/Middleware/UmPorVez.php` · `routes/web.php` · `Modules/Manufacturing/Routes/web.php` · `Modules/Connector/Routes/api.php` · `app/Console/Commands/Estoque/ConferirDobroCommand.php`
+**Implementado em:** `app/Http/Middleware/UmPorVez.php` · `routes/web.php` · `Modules/Manufacturing/Routes/web.php` · `Modules/Connector/Routes/api.php` · `app/Services/Sells/CancelamentoDaVenda.php` · `app/Console/Commands/Estoque/ConferirDobroCommand.php`
 
 **Testado em:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`
 
@@ -358,11 +358,15 @@ Excluir, devolver, finalizar ou mudar a situação lê o documento e depois mexe
 | Devolver 8 de uma compra de 10 | saldo -6 | saldo 2 |
 | Finalizar a mesma ordem de 10 que usa 20 | produz 20, gasta 40 | produz 10, gasta 20 |
 | Receber 4 e 6 do mesmo pedido de 10 | pedido parcial com 4 | pedido completo com 10 |
+| Cancelar e excluir a mesma venda de 6, saldo certo 10 | saldo 16 | saldo 10 |
+| Cancelar a venda de 6 e devolver 5 dela, saldo certo 10 | saldo 15 | saldo 10 |
+| Excluir as duas entradas do mesmo pedido | pedido parcial, sem nada entregue | pedido volta a esperar tudo |
 
 **Aceite:**
 - [x] Os mesmos dois pedidos, um de cada vez ou juntos, dão o mesmo saldo e o mesmo lote.
 - [x] Quem espera demais recebe um aviso claro, e nada é gravado pela metade.
-- [x] O comando de conferência não grava nada.
+- [x] O comando de conferência não grava nada, e compara o saldo de cada produto com a soma dos documentos.
+- [x] Venda cancelada não aceita devolução.
 
 ### US-ESTOQUE-014 · O custo, o lote e o mês fechado valem em todas as portas
 
