@@ -18,6 +18,8 @@ use Modules\NfeBrasil\Models\NfeInutilizacao;
 use Modules\NfeBrasil\Models\NfeSefazStatus;
 use Modules\NfeBrasil\Models\NfseEmissao;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use Modules\NfeBrasil\Services\Tributacao\MudancasDeRegra;
 
 /**
  * Cockpit Fiscal (sub-página 1 do design KB-9.75).
@@ -470,6 +472,19 @@ class CockpitController extends Controller
                 'sub'    => mb_strimwidth((string) $falhaCancelamento->descricao, 0, 140, '…'),
                 'action' => 'Abrir notas',
                 'goto'   => 'nfe',
+            ];
+        }
+
+        // Regra oficial que muda nos próximos 60 dias e pega produto da empresa (função ligada).
+        $biz = $this->businessIdDaSessao();
+        foreach ($biz > 0 && FuncoesDoFiscal::ligada($biz, 'mudancas_de_regra') ? MudancasDeRegra::daEmpresa($biz) : [] as $m) {
+            $alerts[] = [
+                'level'  => \Carbon\CarbonImmutable::parse($m['dia'])->diffInDays(now(), true) <= 15 ? 'warn' : 'info',
+                'icon'   => 'receipt',
+                'title'  => \Carbon\CarbonImmutable::parse($m['dia'])->format('d/m/Y') . ": {$m['titulo']}",
+                'sub'    => ($m['quantos'] === 1 ? '1 produto' : "{$m['quantos']} produtos") . ". Fonte: {$m['fonte']}",
+                'action' => 'Abrir configuração',
+                'goto'   => 'fiscal_config',
             ];
         }
 

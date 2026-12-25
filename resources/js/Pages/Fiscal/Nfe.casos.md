@@ -258,6 +258,15 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
+| UC-FNFE-127 | Exportação sai sem imposto, com o país, o local de embarque e o IBS e a CBS imunes | `[must]` `[fiscal]` | MOC 7.0, grupos E e ZA · LC 214/2025, art. 8º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-128 | Importação é nota de entrada com a declaração, e o ICMS entra na própria base | `[must]` `[fiscal]` | LC 87/1996, art. 13, V e § 1º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-129 | Venda para a Zona Franca desconta o ICMS do preço e zera PIS, Cofins, IBS e CBS | `[must]` `[fiscal]` | Convênio ICM 65/1988 · Resolução do Senado 22/1989 · LC 214/2025, art. 445 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-130 | Compra de produtor rural é nota de entrada com a nota dele referenciada | `[must]` `[fiscal]` | MOC 7.0, grupo BA | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-131 | Em 2027 a exportação é imune, a importação calcula sobre o valor aduaneiro e a Zona Franca mostra o que foi dispensado | `[must]` `[fiscal]` | tabela cClassTrib 410004 e 200022 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-132 | A guia do ICMS de outro estado sai com o imposto que a nota destacou | `[must]` `[fiscal]` | GNRE, leiaute 2.00 | `GuiaEPedidoTest` | 🧪 |
+| UC-FNFE-133 | A gaveta mostra a guia só com a função ligada, e só da própria empresa | `[must]` `[T0]` | função `gnre` · ADR 0093 | `GuiaEPedidoTest` | 🧪 |
+| UC-FNFE-134 | Outro sistema lista, consulta e baixa o XML só das notas da empresa do token | `[must]` `[T0]` | função `api_notas` · ADR 0093 | `OutroSistemaTest` | 🧪 |
+| UC-FNFE-135 | Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma | `[must]` `[T0]` | função `api_notas` | `OutroSistemaTest` | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
 > provados por teste desde 2026-07-27 — nenhum deles declarava, porém, **qual CU do SDD §6 atende**.
@@ -1441,7 +1450,7 @@ Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-119 · …`; função `operacoes
 
 Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-120 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
 
-**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; com a função desligada nada disso existe.
+**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; produto posto por engano sai da lista; com a função desligada nada disso existe.
 
 ## UC-FNFE-121 · O sistema acha sozinho os números que pularam · `must`
 
@@ -1494,6 +1503,78 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-124 · …`; função `corrigi
 Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fiscal-corrigir-recusa.test.tsx`)
 
 **Dado** inscrição baixada ou suspensa, SEFAZ sem resposta, outra recusa ou nota de outra empresa **Então** explica o motivo e nada muda; sem permissão de alterar cliente, 403; com a função desligada, 404 e o quadro some.
+
+## UC-FNFE-127 · Exportação sai sem imposto, com o país, o local de embarque e o IBS e a CBS imunes `[must]` `[fiscal]`
+
+**Dado** a função `operacoes` ligada **Quando** monto uma exportação **Então** a nota sai com o destino no exterior, o local de embarque, ICMS não incidente e a classificação de imunidade, válida no esquema oficial.
+
+- **Contrato:** MOC 7.0, grupos E e ZA · LC 214/2025, art. 8º
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-127 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-128 · Importação é nota de entrada com a declaração, e o ICMS entra na própria base `[must]` `[fiscal]`
+
+**Dado** a declaração de importação e as adições **Então** a base do ICMS soma o valor aduaneiro, os impostos, as despesas e o próprio ICMS, com conta à mão.
+
+- **Contrato:** LC 87/1996, art. 13, V e § 1º
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-128 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-129 · Venda para a Zona Franca desconta o ICMS do preço e zera PIS, Cofins, IBS e CBS `[must]` `[fiscal]`
+
+**Dado** o cliente com Suframa **Então** o ICMS da alíquota interestadual é abatido do preço e aparece como desonerado.
+
+- **Contrato:** Convênio ICM 65/1988 · Resolução do Senado 22/1989 · LC 214/2025, art. 445
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-129 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-130 · Compra de produtor rural é nota de entrada com a nota dele referenciada `[must]` `[fiscal]`
+
+**Dado** a nota de produtor **Então** a nota de entrada leva o número, a série, o modelo e a data dela.
+
+- **Contrato:** MOC 7.0, grupo BA
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-130 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-131 · Em 2027 a exportação é imune, a importação calcula sobre o valor aduaneiro e a Zona Franca mostra o que foi dispensado `[must]` `[fiscal]`
+
+**Dado** uma nota de 2027 **Então** cada operação sai com a classificação própria de IBS e CBS.
+
+- **Contrato:** tabela cClassTrib 410004 e 200022
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-131 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-132 · A guia do ICMS de outro estado sai com o imposto que a nota destacou `[must]` `[fiscal]`
+
+**Dado** uma nota com DIFAL ou ST **Então** o arquivo da GNRE leva o valor do XML, e o fundo de pobreza vai junto ou à parte conforme o estado.
+
+- **Contrato:** GNRE, leiaute 2.00
+- **Teste:** `GuiaEPedidoTest` — `UC-FNFE-132 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-133 · A gaveta mostra a guia só com a função ligada, e só da própria empresa `[must]` `[T0]`
+
+**Dado** a função desligada ou a nota de outra empresa **Então** 404.
+
+- **Contrato:** função `gnre` · ADR 0093
+- **Teste:** `GuiaEPedidoTest` — `UC-FNFE-133 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-134 · Outro sistema lista, consulta e baixa o XML só das notas da empresa do token `[must]` `[T0]`
+
+**Dado** o token de um usuário **Então** `/api/fiscal/notas` responde as notas da empresa dele, com a permissão dele; com a função desligada, 404.
+
+- **Contrato:** função `api_notas` · ADR 0093
+- **Teste:** `OutroSistemaTest` — `UC-FNFE-134 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-135 · Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma `[must]` `[T0]`
+
+**Quando** o outro sistema pede a nota da mesma venda duas vezes **Então** existe uma nota só.
+
+- **Contrato:** função `api_notas`
+- **Teste:** `OutroSistemaTest` — `UC-FNFE-135 · …`.
+- **Status:** 🧪
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 

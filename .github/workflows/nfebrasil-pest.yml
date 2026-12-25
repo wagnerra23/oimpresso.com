@@ -339,12 +339,16 @@ jobs:
             Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php \
             Modules/Fiscal/Tests/Feature/DasControllerTest.php \
             Modules/Fiscal/Tests/Feature/DfeControllerTest.php \
+            Modules/Fiscal/Tests/Feature/DifalDaCompraTest.php \
             Modules/Fiscal/Tests/Feature/EventosCockpitMultiTenantTest.php \
+            Modules/Fiscal/Tests/Feature/FiltroRepetidoTest.php \
             Modules/Fiscal/Tests/Feature/FiscalPacoteGateTest.php \
             Modules/Fiscal/Tests/Feature/GatesPermissaoFiscalTest.php \
+            Modules/Fiscal/Tests/Feature/GuiaEPedidoTest.php \
             Modules/Fiscal/Tests/Feature/HabilitarBusinessCommandTest.php \
             Modules/Fiscal/Tests/Feature/HabilitarBusinessDryRunTest.php \
             Modules/Fiscal/Tests/Feature/MenuPermissaoTest.php \
+            Modules/Fiscal/Tests/Feature/MudancasDeRegraTest.php \
             Modules/Fiscal/Tests/Feature/NfeBuscaClienteTest.php \
             Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NfePaginacaoTest.php \
@@ -353,15 +357,19 @@ jobs:
             Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php \
             Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php \
             Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php \
+            Modules/Fiscal/Tests/Feature/OutroSistemaTest.php \
             Modules/Fiscal/Tests/Feature/PaletteSearchControllerTest.php \
             Modules/Fiscal/Tests/Feature/SidebarConsolidacaoTest.php \
             Modules/Fiscal/Tests/Feature/SimplesOnlyGateConfigTest.php \
             Modules/Fiscal/Tests/Feature/SimplesOnlyGateTest.php \
             Modules/Fiscal/Tests/Feature/SituacaoDaSefazTest.php \
+            Modules/Fiscal/Tests/Feature/SpedContribuicoesTest.php \
             Modules/Fiscal/Tests/Feature/SpedControllerTest.php \
+            Modules/Fiscal/Tests/Feature/SpedDasNotasTest.php \
             Modules/Fiscal/Tests/Feature/SpedIcmsIpiGeneratorServiceTest.php \
             Modules/Fiscal/Tests/Feature/SpedMotorTributarioIntegrationTest.php \
             Modules/Fiscal/Tests/Feature/TransporteControllerTest.php \
+            Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php \
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \
             Modules/NfeBrasil/Tests/Feature/AbrasfV204CancelDriverTest.php \
             Modules/NfeBrasil/Tests/Feature/AceiteContadorTest.php \
@@ -478,7 +486,9 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/SeparacaoNotasDaVendaContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/SerializacaoIbsCbsTest.php \
             Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php \
+            Modules/NfeBrasil/Tests/Feature/SimplesNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php \
+            Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteRascunhoTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoAbrirTelaPermissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php \

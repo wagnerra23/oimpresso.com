@@ -88,6 +88,7 @@ module: NfeBrasil
 - [CatalogoDeOperacoes.php](../../../Modules/NfeBrasil/Services/Operacoes/CatalogoDeOperacoes.php)
 - [CorrecaoDaRecusa.php](../../../Modules/NfeBrasil/Services/Operacoes/CorrecaoDaRecusa.php)
 - [NotaDeOperacao.php](../../../Modules/NfeBrasil/Services/Operacoes/NotaDeOperacao.php)
+- [OperacaoEspecial.php](../../../Modules/NfeBrasil/Services/Operacoes/OperacaoEspecial.php)
 - [PacoteXmlContadorService.php](../../../Modules/NfeBrasil/Services/PacoteXmlContadorService.php)
 - [MontadorDeRascunho.php](../../../Modules/NfeBrasil/Services/Rascunho/MontadorDeRascunho.php)
 - [RascunhosNfeBrasil.php](../../../Modules/NfeBrasil/Services/Rascunho/RascunhosNfeBrasil.php)
@@ -97,6 +98,10 @@ module: NfeBrasil
 - [SefazConsultaCadastroService.php](../../../Modules/NfeBrasil/Services/SefazConsultaCadastroService.php)
 - [SefazStatusRecorder.php](../../../Modules/NfeBrasil/Services/SefazStatusRecorder.php)
 - [SeparacaoNotasDaVenda.php](../../../Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php)
+- [CteDoFrete.php](../../../Modules/NfeBrasil/Services/Transporte/CteDoFrete.php)
+- [CteEmissao.php](../../../Modules/NfeBrasil/Services/Transporte/CteEmissao.php)
+- [DocumentoDeTransporte.php](../../../Modules/NfeBrasil/Services/Transporte/DocumentoDeTransporte.php)
+- [MdfeEmissao.php](../../../Modules/NfeBrasil/Services/Transporte/MdfeEmissao.php)
 - [TransporteRascunhoService.php](../../../Modules/NfeBrasil/Services/Transporte/TransporteRascunhoService.php)
 - [ApuracaoDasService.php](../../../Modules/NfeBrasil/Services/Tributacao/ApuracaoDasService.php)
 - [CoerenciaFiscalDoItem.php](../../../Modules/NfeBrasil/Services/Tributacao/CoerenciaFiscalDoItem.php)
@@ -107,6 +112,7 @@ module: NfeBrasil
 - [IbsCbsDoItem.php](../../../Modules/NfeBrasil/Services/Tributacao/IbsCbsDoItem.php)
 - [ImportRegrasCsvConferencia.php](../../../Modules/NfeBrasil/Services/Tributacao/ImportRegrasCsvConferencia.php)
 - [ImportRegrasCsvService.php](../../../Modules/NfeBrasil/Services/Tributacao/ImportRegrasCsvService.php)
+- [MudancasDeRegra.php](../../../Modules/NfeBrasil/Services/Tributacao/MudancasDeRegra.php)
 - [NaturezaDoProdutoConsulta.php](../../../Modules/NfeBrasil/Services/Tributacao/NaturezaDoProdutoConsulta.php)
 - [NaturezaFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/NaturezaFiscalService.php)
 - [NcmOficial.php](../../../Modules/NfeBrasil/Services/Tributacao/NcmOficial.php)
@@ -115,6 +121,7 @@ module: NfeBrasil
 - [ProdutoFiscalContext.php](../../../Modules/NfeBrasil/Services/Tributacao/ProdutoFiscalContext.php)
 - [RevisaoContadorService.php](../../../Modules/NfeBrasil/Services/Tributacao/RevisaoContadorService.php)
 - [SaudeFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/SaudeFiscalService.php)
+- [SimplesNaReforma.php](../../../Modules/NfeBrasil/Services/Tributacao/SimplesNaReforma.php)
 - [SugestaoFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/SugestaoFiscalService.php)
 - [TributacaoTemplateService.php](../../../Modules/NfeBrasil/Services/Tributacao/TributacaoTemplateService.php)
 - [TributoCalculado.php](../../../Modules/NfeBrasil/Services/Tributacao/TributoCalculado.php)
@@ -129,6 +136,7 @@ module: NfeBrasil
 - [NfeContador.php](../../../Modules/NfeBrasil/Models/NfeContador.php)
 - [NfeContadorLink.php](../../../Modules/NfeBrasil/Models/NfeContadorLink.php)
 - [NfeCte.php](../../../Modules/NfeBrasil/Models/NfeCte.php)
+- [NfeCteRecebido.php](../../../Modules/NfeBrasil/Models/NfeCteRecebido.php)
 - [NfeDfeEvento.php](../../../Modules/NfeBrasil/Models/NfeDfeEvento.php)
 - [NfeDfeItem.php](../../../Modules/NfeBrasil/Models/NfeDfeItem.php)
 - [NfeDfeNsuState.php](../../../Modules/NfeBrasil/Models/NfeDfeNsuState.php)
@@ -146,6 +154,7 @@ module: NfeBrasil
 - [NfeRevisaoContador.php](../../../Modules/NfeBrasil/Models/NfeRevisaoContador.php)
 - [NfeSefazStatus.php](../../../Modules/NfeBrasil/Models/NfeSefazStatus.php)
 - [NfeSugestaoFiscal.php](../../../Modules/NfeBrasil/Models/NfeSugestaoFiscal.php)
+- [NfeTransporteEvento.php](../../../Modules/NfeBrasil/Models/NfeTransporteEvento.php)
 - [NfseEmissao.php](../../../Modules/NfeBrasil/Models/NfseEmissao.php)
 - [NfseEventoCancelamento.php](../../../Modules/NfeBrasil/Models/NfseEventoCancelamento.php)
 
@@ -245,6 +254,8 @@ module: NfeBrasil
 - [2026_12_21_000001_create_nfe_transporte_tables.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_21_000001_create_nfe_transporte_tables.php)
 - [2026_12_22_000000_segura_reforma_tributaria_ate_marco.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_22_000000_segura_reforma_tributaria_ate_marco.php)
 - [2026_12_24_180000_create_nfe_ncm_oficial_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_24_180000_create_nfe_ncm_oficial_table.php)
+- [2026_12_24_210000_add_inss_irrf_e_declarado_to_nfse_emissoes.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_24_210000_add_inss_irrf_e_declarado_to_nfse_emissoes.php)
+- [2026_12_25_010000_add_transmissao_to_nfe_transporte.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_25_010000_add_transmissao_to_nfe_transporte.php)
 - [2026_12_25_110101_create_nfe_rascunhos_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_25_110101_create_nfe_rascunhos_table.php)
 
 ## Seeders
@@ -307,6 +318,7 @@ module: NfeBrasil
 ## Testes (Pest)
 
 - [Modules/NfeBrasil/Tests/Feature/](../../../Modules/NfeBrasil/Tests/Feature)
+- [Modules/NfeBrasil/Tests/Support/](../../../Modules/NfeBrasil/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc)
