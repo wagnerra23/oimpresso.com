@@ -796,5 +796,12 @@ it('UC-FLXT-26 · a aba Casos de uso traz os casos dos ramos com ramo, onde liga
         // Os do protótipo ganham o ramo pelos modelos que os usam.
         ->and($casos['UC-FLX-22']['atividades'])->toContain('oficina', 'instal')->not->toContain('roupa')
         ->and($r->json('props.casos_total'))->toBe($casos->count())
-        ->and(collect($r->json('props.atividades'))->pluck('value'))->toContain('roupa');
+        ->and(collect($r->json('props.atividades'))->pluck('value'))->toContain('roupa')->not->toContain('saude', 'associacao', 'juridico')
+        // Clínica, associação e advocacia: têm casos e filtro, e não entram no perfil nem em modelo.
+        ->and(collect($r->json('props.ramos'))->pluck('value'))->toContain('roupa', 'saude', 'associacao', 'juridico')
+        ->and(collect($r->json('props.dominios'))->pluck('value'))->toContain('venda', 'atendimento');
+    foreach (['saude', 'associacao', 'juridico'] as $ramo) {
+        $doRamo = $casos->filter(fn ($c) => in_array($ramo, $c['atividades'], true));
+        expect($doRamo->count())->toBeGreaterThan(60)->and($doRamo->pluck('modelos')->flatten()->all())->toBe([]);
+    }
 });
