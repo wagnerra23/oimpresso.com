@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
@@ -1212,11 +1212,12 @@ Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-02 …`)
 chegou no limite de IA deste mês. A IA volta em 01/02; o resto do sistema funciona normalmente." A empresa vizinha segue. Na
 virada do mês volta. Chamada que falha não gasta o limite.
 
-## UC-IALIM-03 — Sem limite definido, função nova com IA não roda
+## UC-IALIM-03 — Sem o Jana Pro, 100 respostas de IA por mês
 Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-03 …`)
 
-**Aceite:** Empresa sem o Jana Pro e sem `copiloto.limite_ia.respostas_sem_pro` recebe o aviso de que não tem limite de IA
-definido, e a conversa da Jana segue como antes. O valor é decisão de [W].
+**Aceite:** Empresa sem o Jana Pro usa a IA até 100 respostas no mês (`copiloto.limite_ia.respostas_sem_pro`, decisão de [W] em
+2026-12-24), roda a 100ª e para na seguinte. Se o valor for apagado, função nova com IA não roda e a tela diz que a empresa não
+tem limite definido; a conversa da Jana segue como antes.
 
 ## UC-IALIM-04 — No limite, a conversa da Jana avisa e trava o campo
 Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-04 …`)
@@ -1235,6 +1236,15 @@ parada, a chamada nem sai. Rotina da plataforma, sem empresa, passa.
 Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-06 …`)
 
 **Aceite:** Com `copiloto.limite_ia.gasto_maximo_brl` definido, a empresa que chega nele para. O cliente vê o anel cheio, não o
-valor em reais. Sem o teto, só as respostas contam. O valor é decisão de [W].
+valor em reais. Sem o teto, só as respostas contam. O teto foi escolhido por [W] em 2026-12-24 e vale com ou sem o Pro.
 
 **Regressão que defende:** função nova chamando IA paga sem limite, ou uma empresa gastando o limite da outra.
+
+## UC-IALIM-09 — O agente que não diz a empresa conta o gasto para quem o usou
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-09 …`)
+
+**Aceite:** Toda IA chamada por `LimiteDeIa::usar()` soma o gasto da empresa que usou, mesmo quando o agente não guarda a empresa. O
+teto em reais passa a valer também para as leituras da gráfica e da comunicação visual. Continua contando um uso só.
+
+**Regressão que defende:** as leituras gravavam o uso sem o custo, e o teto de [W] nunca parava por elas.
+

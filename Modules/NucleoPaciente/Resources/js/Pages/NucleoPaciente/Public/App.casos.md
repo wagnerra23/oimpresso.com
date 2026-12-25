@@ -5,7 +5,7 @@ irmaos: App.charter.md (lei) · App.tsx (tela) · precedente Modules/Fisio/Resou
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a página é pública e reúne dado de saúde de várias profissões. Sem PIN é força bruta; sem consentimento é LGPD; token que abra paciente de outra empresa é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — AppDoPacienteContratoTest entra na lane Verticais (MySQL) neste PR; o veredito por UC vem do manifesto da lane."
 related_us: [US-NP-015]
 ---
@@ -38,7 +38,7 @@ related_us: [US-NP-015]
 
 - **UC-NPA-01** — Dado um link adulterado, expirado ou revogado, quando o paciente abre, então vê "Link inválido" e nenhum dado (nem o nome da clínica). Status: 🧪 sem veredito.
 - **UC-NPA-02** — Dado um link válido, quando o paciente abre sem ter digitado o PIN, então a tela pede o PIN e não traz nome, consultas nem cartões. Status: 🧪 sem veredito.
-- **UC-NPA-03** — Dado o PIN certo e nenhum consentimento de teleatendimento, quando abre, então só aparece o termo; cuidados e consultas não vêm. Status: 🧪 sem veredito.
+- **UC-NPA-03** — Dado o PIN certo e nenhum consentimento de teleatendimento, quando abre, então só aparece o termo; cuidados e consultas não vêm. O termo não vem marcado, e quem segue sem autorizar vê o contato da clínica (`tests/js/app-paciente-consentimento.test.tsx`). Status: 🧪 sem veredito.
 - **UC-NPA-04** — Dado um paciente com ficha no Fisio, uma sessão marcada na Fisio e uma consulta da recepção, quando entra, então vê o cartão "Fisioterapia" e as duas consultas, da mais próxima para a mais distante. Status: 🧪 sem veredito.
 - **UC-NPA-05** — Dado um paciente do núcleo sem ficha no Fisio, quando entra, então o app abre sem o cartão da Fisioterapia. Status: 🧪 sem veredito.
 - **UC-NPA-06** — Dado o consentimento dado no app, quando a fisio consulta, então vale também no Fisio; revogado pelo app, deixa de valer nos dois e o app volta a pedir o termo. Status: 🧪 sem veredito.

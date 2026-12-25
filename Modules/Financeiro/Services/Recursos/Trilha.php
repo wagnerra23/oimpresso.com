@@ -24,11 +24,22 @@ final class Trilha
             return;
         }
         DB::transaction(function () use ($biz, $oque, $dados): void {
-            DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')->lockForUpdate()->value('id'); // um de cada vez, na ordem
-            $ultima = DB::table('fin_trilha')->where('business_id', $biz)->orderByDesc('ordem')->first(['ordem', 'marca']);
-            $l = ['business_id' => $biz, 'ordem' => (int) ($ultima->ordem ?? 0) + 1, 'oque' => $oque, 'dados' => (string) json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'user_id' => auth()->id(), 'quando' => now()->format('Y-m-d H:i:s.u'), 'anterior' => (string) ($ultima->marca ?? self::INICIO)];
-            DB::table('fin_trilha')->insert($l + ['marca' => self::marca($l), 'created_at' => now(), 'updated_at' => now()]);
+            // Um de cada vez. O número e a marca de antes vêm da própria linha travada: uma leitura comum da trilha mostraria a
+            // foto do começo da transação, e duas pessoas gravariam o mesmo número.
+            $opcoes = (array) json_decode((string) DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')->lockForUpdate()->value('opcoes'), true);
+            $fim = (array) ($opcoes['fim'] ?? []);
+            if ($fim === [] || ! hash_equals(self::selo($biz, (int) ($fim['ordem'] ?? 0), (string) ($fim['marca'] ?? '')), (string) ($fim['selo'] ?? ''))) {
+                // Sem fecho válido só a trilha vazia começa do zero. Com registros, alguém mexeu: pula um número, e a falta fica acusada.
+                $ultima = DB::table('fin_trilha')->where('business_id', $biz)->orderByDesc('ordem')->lockForUpdate()->first(['ordem', 'marca']);
+                $fim = $ultima === null && $fim === [] ? ['ordem' => 0, 'marca' => self::INICIO] : ['ordem' => (int) ($ultima->ordem ?? 0) + 1, 'marca' => (string) ($ultima->marca ?? self::INICIO)];
+            }
+            $l = ['business_id' => $biz, 'ordem' => (int) $fim['ordem'] + 1, 'oque' => $oque, 'dados' => (string) json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'user_id' => auth()->id(), 'quando' => now()->format('Y-m-d H:i:s.u'), 'anterior' => (string) $fim['marca']];
+            $marca = self::marca($l);
+            DB::table('fin_trilha')->insert($l + ['marca' => $marca, 'created_at' => now(), 'updated_at' => now()]);
+            // O fecho novo não apaga a falta de um registro: o número seguinte sai do fecho anterior, e a conferência acha o buraco.
+            $novo = ['fim' => ['ordem' => $l['ordem'], 'marca' => $marca, 'selo' => self::selo($biz, $l['ordem'], $marca)]];
+            DB::table('fin_recursos')->where('business_id', $biz)->where('recurso', 'trilha')->update(['opcoes' => json_encode($novo + $opcoes), 'updated_at' => now()]);
         });
     }
 
@@ -45,12 +56,21 @@ final class Trilha
             $anterior = $l->marca;
         }
 
-        return ['registros' => $ordem, 'quebra' => null];
+        // Apagar do fim não quebra a corrente: quem acusa é a última marca, guardada à parte e assinada com a chave do servidor.
+        $fim = app(RecursosDoFinanceiro::class)->opcoes($biz, 'trilha')['fim'] ?? null;
+        $inteira = $fim === null ? $ordem === 0 : (int) $fim['ordem'] === $ordem && $fim['marca'] === $anterior && hash_equals(self::selo($biz, $ordem, $anterior), (string) $fim['selo']);
+
+        return ['registros' => $ordem, 'quebra' => $inteira ? null : $ordem + 1];
+    }
+
+    private static function selo(int $biz, int $ordem, string $marca): string
+    {
+        return hash_hmac('sha256', "{$biz}|{$ordem}|{$marca}", (string) config('app.key'));
     }
 
     public static function vigiar(): void
     {
-        $campos = ['numero', 'tipo', 'status', 'cliente_descricao', 'valor_total', 'valor_aberto', 'vencimento', 'aprovacao_status', 'valor_baixa', 'juros', 'multa', 'desconto', 'data_baixa', 'meio_pagamento', 'titulo_id', 'estorno_de_id'];
+        $campos = ['numero', 'tipo', 'status', 'plano_conta_id', 'competencia_mes', 'cliente_descricao', 'valor_total', 'valor_aberto', 'vencimento', 'aprovacao_status', 'valor_baixa', 'juros', 'multa', 'desconto', 'data_baixa', 'meio_pagamento', 'titulo_id', 'estorno_de_id'];
         $registrar = function (string $modelo, string $nome) use ($campos): void {
             $modelo::created(fn (Model $m) => app(self::class)->gravar((int) $m->getAttribute('business_id'), "{$nome} criada", ['id' => $m->getKey()] + array_intersect_key($m->getAttributes(), array_flip($campos))));
             $modelo::updated(function (Model $m) use ($nome, $campos): void {

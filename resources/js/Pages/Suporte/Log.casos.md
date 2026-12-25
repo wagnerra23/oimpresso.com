@@ -5,7 +5,8 @@ irmaos: Log.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então), provado por teste citando o id.
 por_que: a trilha de suporte é a prova de que o acesso cross-tenant é auditado (RF3) — quem a lê, e o que ela nunca mostra, é fronteira Tier 0.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
+revalidacao_2026_12_24: "UC-SUP-08, 09 e 10 rodados em MySQL depois da mudança do menu montado (commit f733af6c): os três passam. Nenhum caso muda de veredito."
 revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
 ---
 

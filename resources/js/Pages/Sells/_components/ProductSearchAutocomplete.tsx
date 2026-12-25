@@ -36,6 +36,7 @@ import {
   PopoverContent,
 } from '@/Components/ui/popover';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { emEstoque } from './emEstoque';
 import { buscarNoNavegador } from './semInternet';
 
 // Backend devolve estes campos por row (ProductUtil@filterProduct:1715-1734).
@@ -47,6 +48,7 @@ export interface ProductSearchResult {
   name: string;
   type?: 'variable' | 'single' | 'modifier' | 'combo';
   enable_stock?: 0 | 1;
+  enable_sr_no?: 0 | 1;
   variation?: string; // variations.name (ex "P", "M", "G")
   sub_sku?: string;
   sku: string;
@@ -727,7 +729,7 @@ export default function ProductSearchAutocomplete({
                       SKU {skuLabel}
                       {firstVar.lot_number && <> · lote {firstVar.lot_number}</>}
                       {firstVar.qty_available !== undefined && (
-                        <> · est. {firstVar.qty_available}{firstVar.unit ? firstVar.unit : ''}</>
+                        <> · {emEstoque(firstVar.qty_available, firstVar.unit)}</>
                       )}
                     </span>
                   </div>
@@ -771,7 +773,7 @@ export default function ProductSearchAutocomplete({
                         <span className="text-xs text-muted-foreground">
                           {group.variations.length} tamanhos
                           {group.total_qty_available > 0 && (
-                            <> · est. total {group.total_qty_available}</>
+                            <> · {emEstoque(group.total_qty_available)}</>
                           )}
                         </span>
                       </div>
@@ -828,7 +830,7 @@ export default function ProductSearchAutocomplete({
                               SKU {v.sub_sku ?? v.sku}
                               {v.lot_number && <> · lote {v.lot_number}</>}
                               {v.qty_available !== undefined && (
-                                <> · est. {v.qty_available}{v.unit ?? ''}</>
+                                <> · {emEstoque(v.qty_available, v.unit)}</>
                               )}
                             </span>
                           </div>

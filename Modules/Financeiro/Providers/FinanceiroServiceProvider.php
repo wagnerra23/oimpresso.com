@@ -115,6 +115,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         \Modules\Financeiro\Services\Recursos\AlcadaDePagamento::vigiar(); // US-FIN-101
         \Modules\Financeiro\Services\Recursos\Trilha::vigiar();
         \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
+        \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor
+        \Modules\Financeiro\Services\Rotinas\Medicao::vigiar();
         \App\Transaction::observe(\Modules\Financeiro\Observers\TransactionObserver::class);
         \App\TransactionPayment::observe(\Modules\Financeiro\Observers\TransactionPaymentObserver::class);
         // ADR 0183 — observa cash_registers pra detectar fechamento e disparar event
@@ -136,6 +138,7 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Financeiro\ClientesSemCobranca::class, \App\Contracts\Financeiro\Nulo\CobraTodosOsClientes::class);
         $this->app->extend(\App\Contracts\Financeiro\ClientesSemCobranca::class, fn ($regra, $app) => new \Modules\Financeiro\Services\Recursos\ClientesPausados($regra, $app->make(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)));
         $this->app->bind(\App\Contracts\Financeiro\ConferenciaDoCaixa::class, \Modules\Financeiro\Services\Recursos\MovimentoDoCaixa::class);
+        $this->app->bind(\App\Contracts\Financeiro\TitulosDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasDaLoja::class);
         $this->app->bind(\App\Contracts\Financeiro\ContasDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasReservadas::class);
 
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,
@@ -168,9 +171,17 @@ class FinanceiroServiceProvider extends ServiceProvider
             \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
         );
         // Situação da cobrança na folha da OS (oficina e reparo). Só leitura.
+        $this->app->bind(\Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class, \Modules\Financeiro\Services\CancelamentoDaOrigem::class);
+        $this->app->bind(\Modules\Financeiro\Contracts\RecebeTituloDaOrigem::class, \Modules\Financeiro\Services\RecebimentoDaOrigem::class);
         $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
+        // O sinal da OS aparece no dia em que entra, antes de existir venda (UC-CVSDO-14).
+        $this->app->bind(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \Modules\Financeiro\Services\RecebidoAntesDaVenda::class);
         // Dinheiro que vira receita sem venda: o sinal retido da reserva (UC-VLOJ-543).
         $this->app->bind(\App\Contracts\Financeiro\ReceitaAvulsa::class, \Modules\Financeiro\Services\ReceitaAvulsa::class);
+        // Conta a receber sem venda, pela origem: os royalties do franqueado (UC-VLOJ-693).
+        $this->app->bind(\App\Contracts\Financeiro\ContaAReceberDaOrigem::class, \Modules\Financeiro\Services\ContaAReceberDaOrigem::class);
+        // Parcela do acordo recebida no balcão (UC-VLOJ-631): a mesma baixa do pagamento de venda.
+        $this->app->bind(\App\Contracts\Financeiro\RecebeParcelaDoAcordo::class, \Modules\Financeiro\Services\TituloAutoService::class);
 
         // US-FIN-071 — a Recorrência gera a fatura a tempo do lembrete antes do vencimento.
         $this->app->bind(

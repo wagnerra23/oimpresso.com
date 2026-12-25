@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o estoque e vira venda (UC-CVLIB, UC-CVBXA, UC-CVFEC); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -515,6 +515,22 @@ Teste: `FaturaPorEntregaContratoTest`.
 
 Status: 🧪
 
+## Depois do percurso de 24/12
+
+### UC-CVRUA-26 · Licença vencida não trava a obra para sempre · `must`
+
+**Dado** um documento vencido em "Antes de instalar" **Quando** coloco a validade nova na linha, incluo a renovada com o mesmo nome ou tiro o item **Então** a equipe volta a poder registrar a chegada; o que foi renovado ou tirado, por quem e quando, fica em "O que mudou". Os campos têm o nome à vista e a tela diz o que cada item segura.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRUA-30 · A instalação diz quem vai e o que faltou · `should`
+
+**Quando** abro a ficha da OS **Então** cada instalação mostra a equipe e o veículo, e a que ficou com retorno diz o que faltou.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
 ## UC-CVAUT-07 · A IA revisa o texto da arte · `should` `[T0]`
 
 **Dado** uma arte em imagem ou PDF na OS **Quando** peço a revisão **Então** a IA aponta o trecho, a correção e o motivo; o mesmo arquivo não é pago duas vezes, e no limite de IA do mês a tela diz isso. Arquivo de outra empresa responde 404.
@@ -540,7 +556,7 @@ Status: 🧪
 
 ### UC-CVSDO-03 · Instalada com saldo · `must`
 
-**Dado** a obra instalada com saldo **Quando** abro a atenção do dia **Então** aparece com o texto pronto para o cliente, sem o valor, e nada é enviado.
+**Dado** a obra instalada com saldo **Quando** abro a atenção do dia **Então** aparece com o texto pronto para o cliente, com o valor só para quem vê orçamento (UC-CVFIC-07), e nada é enviado.
 Teste: `SaldoDaOsContratoTest`.
 
 Status: 🧪
@@ -600,6 +616,13 @@ Status: 🧪
 
 **Dado** a OS sem arte ou sem sinal, ou parada por um dos dois **Quando** tento iniciar a impressão **Então** o cronômetro recusa e a ficha diz por quê, sem o botão. A OS que já produzia segue, e desligada a máquina começa como sempre.
 Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
+
+Status: 🧪
+
+### UC-CVLIB-06 · Arte trocada com a OS já em produção · `must` `[V0]`
+
+**Dado** a arte aprovada e a OS na produção **Quando** o arquivo aprovado é trocado ou retirado, ou o cliente pede alteração **Então** a aprovação cai, a ficha diz que a arte mudou, e a máquina não começa peça nova até alguém registrar quem aprovou de novo. A OS segue na produção e o prazo não para. Foto ou arquivo a mais, ou tirar o que entrou depois da aprovação, não derruba nada.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
 
 Status: 🧪
 
@@ -663,6 +686,20 @@ Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 
+### UC-CVFEC-06 · Entregue e a venda não nasceu · `must` `[V0]`
+
+**Dado** a OS entregue com a função ligada e um cadastro errado **Então** a ficha avisa, "Criar a venda" diz o motivo e, arrumado o cadastro, cria uma só. A entregue antes de ligar não avisa nem cria.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFEC-07 · Ligar a venda da OS pelo modo suporte · `must` `[T0]`
+
+**Dado** o administrador do oimpresso dentro da empresa de um cliente pelo modo suporte **Quando** liga "Venda da OS entregue" **Então** a função liga só nessa empresa. Quem não é administrador, mesmo no modo suporte, é recusado com o motivo.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
 ## Segunda avaliação (24/12)
 
 ### UC-CVSDO-07 · O sinal se reparte pelas entregas · `must` `[V0]`
@@ -690,5 +727,140 @@ Status: 🧪
 
 **Dado** um valor a cobrar maior que o sinal **Quando** cancelo **Então** falta receber só a diferença.
 Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-11 · As formas de receber começam pelo Pix · `should`
+
+**Dado** uma empresa que não deu nome às vagas livres de forma de pagamento **Quando** registro o sinal **Então** a lista começa pelo Pix e não mostra "Pagamento personalizado". A vaga que a empresa nomeou aparece com o nome dela.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-12 · OS concluída vira venda só na empresa que ligou · `must` `[V0]` `[T0]`
+
+**Dado** a função "OS concluída vira venda" ligada numa empresa **Quando** a OS paga é concluída nela **Então** nasce a venda com o total aceito, já paga. Nas outras empresas nada muda. Não emite nota: os dois produtos ficam com a tributação pendente.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-13 · Sinal estornado pela venda · `must` `[V0]`
+
+**Dado** o sinal que já entrou na venda **Quando** a venda estorna ou apaga o pagamento **Então** ele deixa de contar como recebido, volta a faltar, e o cartão diz quanto foi estornado.
+Teste: `FaturaPorEntregaContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-14 · O sinal aparece no Financeiro no dia · `must` `[V0]` `[T0]`
+
+**Dada** a venda da OS ligada **Quando** registro o sinal **Então** o Financeiro mostra o valor recebido naquele dia, com a forma certa (Pix é Pix); desfazer tira, sem apagar o rastro, e a devolução sai como pagamento. **Dada** a venda desligada **Então** nada vai para o Financeiro na hora, porque a venda feita à mão já leva o pagamento, e a tela diz isso.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-15 · O mesmo dinheiro conta uma vez · `must` `[V0]`
+
+**Dado** o sinal no Financeiro **Quando** a OS vira venda, paga em parte ou inteira **Então** ele passa para o título da venda, o recebido segue sendo só o que o cliente pagou, e em aberto fica só o saldo.
+Teste: `SaldoDaOsContratoTest`.
+
+Status: 🧪
+
+### UC-CVSDO-16 · O mesmo envio não paga duas vezes · `must` `[V0]` `[T0]`
+
+**Dado** um pagamento ou uma devolução registrada **Quando** a resposta se perde e a pessoa manda de novo **Então** fica um registro só, porque o envio leva um número. Dois pagamentos iguais de verdade, um depois do outro, entram os dois. O número vale para aquela OS daquela empresa.
+Teste: `SaldoDaOsContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+## Depois do percurso da gráfica (24/12)
+
+### UC-CVFIC-01 · A arte chega depois que o orçamento virou OS · `must` `[T0]`
+
+**Dado** a OS aberta sem a arte **Quando** anexo, troco ou removo um arquivo **Então** valem os mesmos formatos e tamanho do orçamento, a conferência da arte roda para o arquivo novo e o arquivo que o orçamento ainda usa não some do disco. Se a arte já estava aprovada, volta a esperar aprovação. OS encerrada não muda; OS ou arquivo de outra empresa é 404.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-02 · Aprovar arte com prova · `must`
+
+**Dado** a OS sem arquivo **Quando** registro a aprovação **Então** preciso escrever como ela foi aprovada fora do sistema. **Dado** a arte fora de proporção ou com qualidade baixa **Então** leio os avisos e confirmo, e o histórico guarda que foi aprovada assim.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-03 · O serviço de chamado não espera arte · `must`
+
+**Dado** o orçamento que nasceu de um chamado **Quando** vira OS **Então** não espera arte, e com prazo correndo também não espera o sinal; sem prazo, o sinal segue a regra da empresa. A OS comum continua parando.
+Teste: `ManutencaoContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-04 · Entregar com saldo pergunta · `must` `[V0]`
+
+**Dado** a OS com saldo **Quando** marco entregue, na ficha ou na lista **Então** a tela diz quanto falta e pergunta se entrego assim mesmo. Não barra, e a escolha entra no histórico, com o valor só para quem vê preço.
+Teste: `SaldoDaOsContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-05 · Pronta com pendência pergunta · `should`
+
+**Dado** nome para reimprimir, ou peça sem produção registrada quando as outras têm **Quando** marco pronta **Então** a tela avisa e pergunta. O que ficou para reimprimir se resolve também depois da entrega.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-06 · O cartão do dinheiro diz a verdade · `must` `[V0]`
+
+**Quando** abro o pagamento **Então** o valor vem sugerido (o sinal que falta, depois o saldo) e o texto diz se o dinheiro entra sozinho na venda ou se fica só na OS. Cancelar atualiza o cartão na hora. "Foi engano" pergunta antes e deixa no histórico quem desfez, quando e o valor.
+Teste: `SaldoDaOsContratoTest` · `tests/js/cv-ficha-da-os.test.tsx` · `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-09 · Cancelar conta a obra · `must` `[V0]`
+
+**Dado** ida à obra, material gasto lá e dano **Quando** cancelo **Então** o gasto soma tudo, o valor sugerido não cobra do cliente o dano da gráfica, e a janela lembra do terceirizado que não vai mais; o lembrete fica no histórico.
+Teste: `SaldoDaOsContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-10 · Começar o trabalho · `must`
+
+**Quando** começo o trabalho numa OS na etapa Arte, com arte e sinal certos **Então** ela passa para Produção, na empresa que ligou "Começar o trabalho muda a etapa"; nas outras a etapa só muda no botão. A máquina se escolhe do cadastro, e o nome escrito diferente vira o do cadastro; os m² que faltam vêm sugeridos; a linha mostra peça, perda, motivo e lote.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-11 · Garantia só do que foi vendido · `must`
+
+**Dado** as regras de garantia da fonte, do LED e da lona **Quando** entrego uma faixa **Então** só a lona e as partes que valem para todo pedido entram.
+Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+### UC-CVFIC-12 · Vaga e devolução do veículo · `should`
+
+**Quando** a saída vem antes da entrada, ou depois da hora de devolver **Então** a tela diz qual dos dois está errado. Devolver sem a vistoria assinada só com a pessoa ciente, e fica marcado. Devolvido, a vaga some.
+Teste: `EnvelopamentoContratoTest` · `tests/js/cv-ficha-da-os.test.tsx` · `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-13 · Marcar a instalação entra no histórico · `should`
+
+**Quando** marco a instalação da equipe ou do terceirizado **Então** "O que mudou" mostra dia, horário e quem marcou.
+Teste: `PontosETerceirizadosContratoTest`.
+
+Status: 🧪
+
+### UC-CVFIC-14 · A ficha diz tudo o que falta · `must`
+
+**Dado** arte e sinal faltando **Então** o selo diz os dois. A etapa que seria recusada fica travada com o motivo, e a lista leva à ficha em vez de oferecer o botão. Com instalação vendida o destaque é instalar. Parcelas e o que fica por conta do cliente aparecem, e a venda à mão abre com o cliente.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-15 · Ficha curta · `should`
+
+**Dado** várias funções ligadas e sem uso nesta OS **Então** elas viram botões em "Se precisar nesta OS"; com registro, o cartão volta ao lugar. Enquanto grava, a tela avisa, e o formulário só fecha com a ficha nova.
+Teste: `tests/js/cv-ficha-da-os.test.tsx`.
 
 Status: 🧪

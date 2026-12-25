@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
  *  pontualidade   OS entregues no mês até o dia prometido ÷ OS entregues com prazo. Adiada pelo cliente não conta
  *                 (instalação remarcada ou visita perdida por causa dele); a espera do cliente já empurrou o prazo.
  *  refugo         m² perdido por motivo e por máquina, e o percentual sobre o impresso
- *  produtividade  m² impresso por hora apontada, por máquina
+ *  produtividade  m² impresso por hora apontada, por máquina. Apontamento de menos de um minuto (começou e terminou no
+ *                 mesmo clique) fica fora só desta conta, e `curtos` diz quantos foram
  *  lotes          peças impressas com mais de um lote de bobina, que podem sair com cor diferente
  *
  * Por pessoa só com `$porPessoa` (permissão `producao.desempenho.ver`, decisão D-PERM de 2026-10-15): sem ela, nada de
@@ -24,15 +25,21 @@ final class NumerosDaProducao
     /** Por que se perde material; a mesma lista na ficha da OS. */
     public const MOTIVOS = ['Cor errada', 'Medida errada', 'Arte errada', 'Defeito do material', 'Problema da máquina', 'Acabamento', 'Outro'];
 
+    /** Em segundos: abaixo disso o apontamento não mede o tempo da impressão. */
+    private const CURTO = 60;
+
     /** @return array<string, mixed> */
     public function doMes(int $businessId, Carbon $mes, bool $porPessoa): array
     {
         [$de, $ate] = [$mes->copy()->startOfMonth(), $mes->copy()->endOfMonth()];
         $ap = fn () => DB::table('comvis_apontamentos as a')->where('a.business_id', $businessId)->whereBetween('a.finalizado_em', [$de, $ate])
             ->where(fn ($q) => $q->whereNull('a.observacoes')->orWhere('a.observacoes', 'not like', '[CANCELADO]%'));
-        $agrupar = fn ($q, string $campo) => $q->groupBy('nome')->orderByDesc('m2')->get([DB::raw("{$campo} as nome"), DB::raw('SUM(a.m2_produzido) as m2'), DB::raw('SUM(a.m2_refugo) as refugo'), DB::raw('SUM(a.duracao_segundos) as seg')])
+        $agrupar = fn ($q, string $campo) => $q->groupBy('nome')->orderByDesc('m2')->get([DB::raw("{$campo} as nome"), DB::raw('SUM(a.m2_produzido) as m2'), DB::raw('SUM(a.m2_refugo) as refugo'), DB::raw('SUM(CASE WHEN a.duracao_segundos >= '.self::CURTO.' THEN a.duracao_segundos ELSE 0 END) as seg'),
+                DB::raw('SUM(CASE WHEN a.duracao_segundos >= '.self::CURTO.' THEN a.m2_produzido ELSE 0 END) as m2_medido'), DB::raw('SUM(COALESCE(a.duracao_segundos, 0) < '.self::CURTO.') as curtos')])
             ->map(fn ($l) => ['nome' => (string) $l->nome, 'm2' => round((float) $l->m2, 3), 'refugo_m2' => round((float) $l->refugo, 3),
-                'm2_por_hora' => (int) $l->seg > 0 ? round((float) $l->m2 / ((int) $l->seg / 3600), 2) : null,
+                'm2_por_hora' => (int) $l->seg >= 300 ? // menos de cinco minutos não mede ritmo: daria milhares de m² por hora
+                    round((float) $l->m2_medido / ((int) $l->seg / 3600), 2) : null,
+                'curtos' => (int) $l->curtos,
                 'refugo_pct' => self::pct((float) $l->refugo, (float) $l->m2 + (float) $l->refugo)])->all();
 
         return [

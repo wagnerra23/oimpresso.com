@@ -71,26 +71,44 @@ describe('ficha da OS', () => {
   };
   it('UC-CVLIB-05 · com a impressão segura, a ficha diz por quê e não oferece iniciar', () => {
     const base = { os: { ...os, etapa: 'arte' }, itens: [], apontamentos: [], meu: null, podeApontar: true, ocupado: false, agir: vi.fn() };
-    const { rerender } = render(<Producao {...base} segura="A OS OS-5 ainda não pode ir para a produção: falta aprovar a arte." />);
+    const { rerender } = render(<Producao {...base} segura="A OS-5 ainda não pode ir para a produção: falta aprovar a arte." />);
     expect(screen.getByText(/falta aprovar a arte/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Iniciar produção/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Começar o trabalho/ })).toBeNull();
     rerender(<Producao {...base} segura={null} />);
-    expect(screen.getByRole('button', { name: /Iniciar produção/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Começar o trabalho/ })).toBeTruthy();
   });
   it('UC-CVPNL-05 · desligada, o pedido é o de sempre', () => {
     const f = responde({});
     abrir([]);
     expect(screen.queryByLabelText(/m² perdidos/)).toBeNull();
     fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '3,5' } });
-    fireEvent.click(screen.getByRole('button', { name: /Finalizar produção/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Terminar o trabalho/ }));
     expect(JSON.parse(f.mock.calls[0]![1].body)).toEqual({ m2_produzido: '3.5', observacoes: null });
   });
   it('UC-CVPNL-05 · ligada, perda sem motivo não deixa finalizar', () => {
     abrir(['Cor errada']);
     fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '3' } });
-    expect((screen.getByRole('button', { name: /Finalizar produção/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: /Terminar o trabalho/ }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.change(screen.getByLabelText(/m² perdidos/), { target: { value: '1' } });
-    expect((screen.getByRole('button', { name: /Finalizar produção/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Terminar o trabalho/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('UC-CVPNL-05 · a perda de uma impressão não passa para a próxima', () => {
+    const f = responde({});
+    const agir = vi.fn((fn: () => Promise<unknown>) => { void fn(); });
+    const base = { os, itens: [], apontamentos: [], podeApontar: true, motivosDeRefugo: ['Cor errada'], ocupado: false, agir };
+    const meu = { id: 9, os_id: 5, os_numero: 'OS-5', maquina: null, iniciado_em: null };
+    const { rerender } = render(<Producao {...base} meu={meu} />);
+    fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '15' } });
+    fireEvent.change(screen.getByLabelText(/m² perdidos/), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText(/Lote da bobina/), { target: { value: 'L-1' } });
+    rerender(<Producao {...base} meu={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /Começar o trabalho/ }));
+    rerender(<Producao {...base} meu={{ ...meu, id: 10 }} />);
+    fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: /Terminar o trabalho/ }));
+    const ultima = f.mock.calls.at(-1)!;
+    expect(ultima[0]).toContain('/10/finalizar');
+    expect(JSON.parse(ultima[1].body)).toMatchObject({ m2_produzido: '3', m2_refugo: null, refugo_motivo: null, lote: null });
   });
   it('UC-CVMGR-06 · linhas soltas e em faixa', () => {
     expect(linhasDe('3, 7-9 3;12')).toEqual([3, 7, 8, 9, 12]);
@@ -105,20 +123,60 @@ describe('orçamento', () => {
     expect(screen.queryByRole('button', { name: 'Aprovar pelo comercial' })).toBeNull();
     expect((screen.getByRole('button', { name: 'Aprovar pelo financeiro' }) as HTMLButtonElement).disabled).toBe(false);
   });
+  it('UC-CVMGR-05 · diz quem já aprovou, e quem deu a primeira não dá a segunda', () => {
+    render(<AcoesDoOrcamento id={3} numero="ORC-3" aberto funcoes={{ repetir: false, perder: null, aprovar: ['comercial', 'financeiro'] }} faltam={['financeiro']} aprovaram={[{ papel: 'comercial', nome: 'Bia', eu: false }]} />);
+    expect(contrato('aprovacoes')?.textContent).toContain('Comercial: aprovado por Bia.');
+    expect((screen.getByRole('button', { name: 'Aprovar pelo financeiro' }) as HTMLButtonElement).disabled).toBe(false);
+    cleanup();
+    render(<AcoesDoOrcamento id={3} numero="ORC-3" aberto funcoes={{ repetir: false, perder: null, aprovar: ['comercial', 'financeiro'] }} faltam={['financeiro']} aprovaram={[{ papel: 'comercial', nome: 'Bia', eu: true }]} />);
+    expect((screen.getByRole('button', { name: 'Aprovar pelo financeiro' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(contrato('aprovacoes')?.textContent).toContain('A segunda aprovação é de outra pessoa.');
+  });
 
   const orcamento = { empresa: 'Gráfica', numero: 'ORC-1', data_emissao: null, data_validade: null, itens: [], subtotal: 10, desconto: 0, extras: 0, custo_instalacao: 0, custo_entrega: 0, total: 10, situacao: 'aberto' as const, decisao: null };
-  it('UC-CVMGR-01 · com pessoa autorizada, só aceita com o nome; sem, o pedido é o de sempre', () => {
+  it('UC-CVMGR-01 · UC-CVACEP-12 · o aceite pede o nome e uma confirmação com o total; com pessoa autorizada, avisa', () => {
     render(<AceitePublico token="t" feito={null} orcamento={{ ...orcamento, pede_nome: true }} />);
-    const aceitar = screen.getByRole('button', { name: 'Aceitar orçamento' });
-    expect((aceitar as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Seu nome completo'), { target: { value: 'Ana Souza' } });
-    fireEvent.click(aceitar);
+    expect(contrato('quem-aprova')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar orçamento' }));
+    expect(post).not.toHaveBeenCalled(); // um toque só não fecha o negócio
+    expect(contrato('quem-aprova')?.textContent).toMatch(/ORC-1.*10,00.*Só pessoas autorizadas/);
+    const confirmar = () => screen.getByRole('button', { name: 'Confirmar o aceite' }) as HTMLButtonElement;
+    expect(confirmar().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Seu nome completo'), { target: { value: ' Ana Souza ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar orçamento' }));
+    fireEvent.click(confirmar());
     expect(post).toHaveBeenLastCalledWith('/orcamento-cv/t/aceitar', { quem: 'Ana Souza' });
     cleanup();
     render(<AceitePublico token="t" feito={null} orcamento={orcamento} />);
-    expect(contrato('quem-aprova')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Aceitar orçamento' }));
-    expect(post).toHaveBeenLastCalledWith('/orcamento-cv/t/aceitar', {});
+    expect(contrato('quem-aprova')?.textContent).not.toContain('autorizadas');
+  });
+
+  it('UC-CVACEP-13 [V0] · antes de aceitar, o cliente vê prazo, sinal e parcelas; sem combinado, nada', () => {
+    render(<AceitePublico token="t" feito={null} orcamento={{ ...orcamento, total: 332.01, data_prazo: '2027-01-10', sinal_pct: 50, parcelas_dias: [30, 60] }} />);
+    // Conta à mão: metade de 332,01 = 166,005 → 166,01.
+    const t = contrato('condicoes')?.textContent?.replace(/\s/g, ' ');
+    expect(t).toMatch(/Entrega até 10\/01\/2027\. Se a arte ou o sinal demorar/);
+    expect(t).toContain('Sinal de 50% para começar: ' + ['R', '$'].join('') + ' 166,01.');
+    expect(t).toContain('O que faltar em 30 e 60 dias depois da entrega.');
+    cleanup();
+    render(<AceitePublico token="t" feito={null} orcamento={{ ...orcamento, data_prazo: null, sinal_pct: 0, parcelas_dias: [] }} />);
+    expect(contrato('condicoes')).toBeNull();
+  });
+
+  it('UC-CVACEP-14 · depois do aceite, a página diz o que falta para começar', () => {
+    const aceito = { ...orcamento, situacao: 'decidido' as const, decisao: 'aceito' as const };
+    render(<AceitePublico token="t" feito="Orçamento aceito." orcamento={{ ...aceito, proximos: { arte: true, sinal: { pct: 50, valor: 5 } } }} />);
+    expect(contrato('proximos-passos')?.textContent).toMatch(/Mande a arte para Gráfica.*sinal de 50%.*5,00/);
+    cleanup();
+    render(<AceitePublico token="t" feito={null} orcamento={{ ...aceito, proximos: { arte: false, sinal: { pct: 50, valor: 5 } } }} />); // voltou ao link outro dia
+    expect(contrato('proximos-passos')?.textContent).not.toContain('arte');
+    expect(contrato('indisponivel')).toBeNull();
+    cleanup();
+    render(<AceitePublico token="t" feito={null} orcamento={{ ...aceito, proximos: null }} />);
+    expect(contrato('proximos-passos')).toBeNull();
+    expect(contrato('indisponivel')).not.toBeNull();
   });
 
   it('UC-CVAND-01 · o andamento marca a etapa de agora', () => {
@@ -126,5 +184,11 @@ describe('orçamento', () => {
     expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('Impressão');
     expect(contrato('esperando')).not.toBeNull();
     expect(document.body.textContent).not.toContain('R$');
+  });
+
+  it('UC-CVAND-03 · entrega em partes: diz quantas já saíram', () => {
+    const pecas = [{ descricao: 'Adesivo', quantidade: 50, entregue: 30 }, { descricao: 'Banner', quantidade: 2, entregue: 2 }, { descricao: 'Placa', quantidade: 1, entregue: 0 }];
+    render(<AndamentoPublico andamento={{ empresa: 'Gráfica', numero: 'OS-1', prazo: null, entregue_em: null, esperando_cliente: false, passos: [{ nome: 'Pronto', situacao: 'agora' }], pecas }} />);
+    expect(screen.getAllByRole('listitem').slice(1).map((l) => l.textContent)).toEqual(['Adesivo30 de 50 entregues', 'Banner2 un., já entregue', 'Placa1 un.']);
   });
 });

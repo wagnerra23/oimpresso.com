@@ -16,6 +16,7 @@ use Tests\Support\EstoqueFixture;
  *
  * CONTA À MÃO: saldo P 5 e M 5. Conta P = 3 e M = 6: falta 2 (−20,00) e sobra 1 (+10,00).
  * Aprovado: P 5 − 2 = 3, M 5 + 1 = 6. Vendeu 1 P depois de contado: P 5 − 1 − 2 = 2.
+ * @covers-us US-ESTOQUE-008
  */
 uses(DatabaseTransactions::class);
 

@@ -508,7 +508,7 @@ it('detalhe traz só as ações de avanço da etapa, com o gate; sem permissão 
     expect($acoes[0]['critica'])->toBeTrue();
     expect($acoes[0]['pode'])->toBeFalse();
     // OS sem item: o gate do ERP barra a conclusão e diz o que falta.
-    expect($acoes[0]['bloqueio'])->toContain('Orçamento com ≥ 1 item lançado');
+    expect($acoes[0]['bloqueio'])->toContain('Orçamento com pelo menos um item');
 
     Permission::firstOrCreate(['name' => 'oficinaauto.service_order.update', 'guard_name' => 'web']);
     $this->user->givePermissionTo('oficinaauto.service_order.update');

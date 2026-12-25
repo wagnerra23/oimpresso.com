@@ -104,7 +104,10 @@ class JuridicoAcesso
     {
         $query = Caso::query();
 
-        return $query->where($query->qualifyColumn('origem'), Caso::ORIGEM_ESCRITORIO);
+        $query->where($query->qualifyColumn('origem'), Caso::ORIGEM_ESCRITORIO);
+
+        // Sigiloso, barreira e unidade valem em toda lista, busca e abertura (US-JURIDICO-030).
+        return auth()->user() !== null ? app(\Modules\Juridico\Services\Escritorio\EquipeDoEscritorio::class)->alcance($query, auth()->user()) : $query;
     }
 
     /** Caso do escritório que o advogado abre, ou 404 (outra empresa ou caso da associação). */

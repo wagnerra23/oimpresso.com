@@ -26,6 +26,9 @@ use Modules\PaymentGateway\Models\Cobranca;
  */
 final class CobrancaAbertaDoTitulo
 {
+    /** Em `cobrancas.payload_gateway`: a multa e os juros da loja que o link cobrou junto do principal (UC-VLOJ-629). */
+    public const ACRESCIMO = 'acrescimo_da_loja';
+
     /** `cobrancas.status` ainda pagável (vocabulário do PaymentGateway). */
     private const PAGAVEL = ['emitida', 'vencida'];
 
@@ -48,6 +51,27 @@ final class CobrancaAbertaDoTitulo
     public function pagas(int $businessId, int $tituloId): Collection
     {
         return $this->daDivida($businessId, $tituloId, ['paga']);
+    }
+
+    /**
+     * Tira da lista a conta que já tem cobrança pagável dela ou da venda ou fatura que a gerou. A dívida dividida em
+     * partes, `abertas()` confere na hora de emitir.
+     *
+     * @template T of \Illuminate\Database\Eloquent\Builder<\Modules\Financeiro\Models\Titulo>
+     *
+     * @param  T  $q
+     * @return T
+     */
+    public function semCobranca($q, int $businessId)
+    {
+        // SUPERADMIN: a empresa de quem chama filtra.
+        $de = fn (string $tipo) => Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('status', [...self::PAGAVEL, 'pending'])->where('origem_type', $tipo)->select('origem_id')->whereNotNull('origem_id');
+        $q->whereNotIn('fin_titulos.id', $de('fin_titulo'));
+        foreach (self::DA_ORIGEM as $origem => $tipo) {
+            $q->where(fn ($w) => $w->where('fin_titulos.origem', '!=', $origem)->orWhereNull('fin_titulos.origem_id')->orWhereNotIn('fin_titulos.origem_id', $de($tipo)));
+        }
+
+        return $q;
     }
 
     /** @param list<string> $status @return Collection<int, Cobranca> */
@@ -88,6 +112,14 @@ final class CobrancaAbertaDoTitulo
         };
 
         return $aberto === null || $aberto === $cobranca->principalCentavos();
+    }
+
+    /** @return array{multa: int, juros: int} centavos cobrados a mais que o principal, na emissão pelo link */
+    public static function acrescimo(Cobranca $cobranca): array
+    {
+        $a = ((array) $cobranca->getAttribute('payload_gateway'))[self::ACRESCIMO] ?? [];
+
+        return ['multa' => (int) ($a['multa'] ?? 0), 'juros' => (int) ($a['juros'] ?? 0)];
     }
 
     /** A cobrança aberta que cobra outro valor. Impede gerar outra até ser cancelada. */

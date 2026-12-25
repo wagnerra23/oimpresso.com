@@ -133,6 +133,8 @@ module: Connector
 
 - [ConnectorAbas.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/ConnectorAbas.tsx)
 - [QuemUsa.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/QuemUsa.tsx)
+- [RegrasDaCredencial.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/RegrasDaCredencial.tsx)
+- [WebhooksAba.tsx](../../../Modules/Connector/Resources/js/Pages/Api/_components/WebhooksAba.tsx)
 
 ## Charters (lei da tela)
 
@@ -162,6 +164,7 @@ module: Connector
 - [.gitkeep](../../../Modules/Connector/Providers/.gitkeep)
 - [.gitkeep](../../../Modules/Connector/Resources/assets/.gitkeep)
 - [quemUsaTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/quemUsaTexto.ts)
+- [regrasTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/regrasTexto.ts)
 - [.gitkeep](../../../Modules/Connector/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Connector/Resources/lang/ar/lang.php)
 - [lang.php](../../../Modules/Connector/Resources/lang/ce/lang.php)

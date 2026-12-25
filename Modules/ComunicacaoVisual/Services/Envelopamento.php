@@ -43,6 +43,9 @@ final class Envelopamento
             }
             if (! empty($d['devolver_em'])) {
                 $p->devolver_em = Carbon::parse($d['devolver_em']);
+                if ($p->vaga_ate !== null && $p->devolver_em->lt($p->vaga_ate)) {
+                    throw new \DomainException('O veículo sai da vaga em '.$p->vaga_ate->format('d/m H:i').', depois da hora de devolver. Acerte uma das duas.');
+                }
             }
         });
     }
@@ -80,8 +83,11 @@ final class Envelopamento
     public function reservar(int $businessId, int $id, string $vaga, CarbonInterface $de, CarbonInterface $ate): PecaDoCliente
     {
         $vaga = mb_substr(trim($vaga), 0, 40);
-        if ($vaga === '' || $ate <= $de) {
-            throw new \DomainException('Diga a vaga, quando entra e quando sai.');
+        if ($vaga === '') {
+            throw new \DomainException('Diga a vaga.');
+        }
+        if ($ate <= $de) {
+            throw new \DomainException('A saída da vaga tem de ser depois da entrada.');
         }
 
         return $this->mudar($businessId, $id, function (PecaDoCliente $p) use ($businessId, $id, $vaga, $de, $ate) {
@@ -94,8 +100,11 @@ final class Envelopamento
         });
     }
 
-    /** @param list<string> $conferido chaves de CONFERIR */
-    public function devolver(int $businessId, int $id, string $aQuem, array $conferido, ?string $cuidados): PecaDoCliente
+    /**
+     * @param  list<string>  $conferido  chaves de CONFERIR
+     * @param  bool  $semVistoria  a pessoa sabe que o cliente não assinou a vistoria e devolve assim mesmo; fica anotado
+     */
+    public function devolver(int $businessId, int $id, string $aQuem, array $conferido, ?string $cuidados, bool $semVistoria = false): PecaDoCliente
     {
         $falta = array_diff_key(self::CONFERIR, array_flip($conferido));
         if ($falta !== []) {
@@ -105,8 +114,13 @@ final class Envelopamento
             throw new \DomainException('Diga quem levou o veículo.');
         }
 
-        return $this->mudar($businessId, $id, fn (PecaDoCliente $p) => $p->forceFill(['devolvida_a' => mb_substr(trim($aQuem), 0, 120), 'devolvida_em' => now(),
-            'devolucao_json' => ['conferido' => array_keys(self::CONFERIR), 'cuidados' => mb_substr(trim((string) $cuidados) ?: self::CUIDADOS, 0, 1000)]]));
+        return $this->mudar($businessId, $id, function (PecaDoCliente $p) use ($aQuem, $cuidados, $semVistoria) {
+            if ($p->vistoria_em === null && ! $semVistoria) {
+                throw new \DomainException('O cliente não assinou a vistoria: sem ela não há como provar um risco antigo. Faça a vistoria ou confirme que vai devolver sem.');
+            }
+            $p->forceFill(['devolvida_a' => mb_substr(trim($aQuem), 0, 120), 'devolvida_em' => now(),
+                'devolucao_json' => ['conferido' => array_keys(self::CONFERIR), 'cuidados' => mb_substr(trim((string) $cuidados) ?: self::CUIDADOS, 0, 1000)] + ($p->vistoria_em === null ? ['sem_vistoria' => true] : [])]);
+        });
     }
 
     /** @throws \DomainException veículo da OS sem vistoria assinada */

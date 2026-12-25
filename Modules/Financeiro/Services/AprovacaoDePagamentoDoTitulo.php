@@ -32,7 +32,7 @@ final class AprovacaoDePagamentoDoTitulo implements AprovacaoDePagamento
     public const USUARIO_DE_FORA = 'O usuário que aprovou não é desta empresa.';
 
     /** Só com a alçada ligada na empresa (US-FIN-101). */
-    public const PROPRIA_CONTA = 'Quem lançou a conta não aprova a própria. Peça a outra pessoa.';
+    public const PROPRIA_CONTA = 'Quem lançou a conta, ou mudou o valor ou o favorecido dela, não aprova. Peça a outra pessoa.';
 
     private const COLUNAS = ['id', 'numero', 'cliente_id', 'cliente_descricao', 'valor_aberto', 'vencimento', 'status', 'aprovacao_status'];
 

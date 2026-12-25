@@ -140,12 +140,19 @@ class SellPosController extends Controller
                     'delete' => $user->can('sell.delete'),
                     'payments' => $user->can('sell.payments') || $user->can('edit_sell_payment'),
                     'print' => $user->can('print_invoice'),
+                    // As outras ações da linha na tela antiga (SellController@index, coluna Ação).
+                    'editPayment' => ! $user->can('sell.update') && $user->can('edit_pos_payment'),
+                    'shipping' => $this->businessUtil->is_admin($user) || $user->hasAnyPermission(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping']),
+                    'return' => $user->can('access_sell_return') || $user->can('access_own_sell_return'),
+                    'list' => $user->can('sell.view'),
+                    'export' => $user->can('view_export_buttons'),
                 ],
                 'urls' => [
                     'list' => '/sells-list-json',
                     'create' => '/pos/create',
+                    'clientes' => '/sells/pos-clientes',
                 ],
-            ]);
+            ] + app(\App\Services\Sells\ListaDoPos::class)->paraATela((int) request()->session()->get('user.business_id')));
         }
 
         $business_id = request()->session()->get('user.business_id');
@@ -1762,7 +1769,7 @@ class SellPosController extends Controller
             // calcula nada. Sem nota nem pagamento, segue o caminho de sempre (abaixo).
             // UC-VLOJ-22: a loja da venda e a do pedido (é dela que o estoque sai) têm de ser do usuário.
             $empresaDaVenda = (int) $request->session()->get('user.business_id');
-            $daVenda = Transaction::where('business_id', $empresaDaVenda)->find($id, ['id', 'location_id', 'is_direct_sale']);
+            $daVenda = Transaction::where('business_id', $empresaDaVenda)->find($id, ['id', 'location_id', 'is_direct_sale', 'status', 'sub_status', 'is_quotation']);
             $lojas = app(\App\Services\Loja\LojaDoUsuario::class);
             $lojaAlheia = $daVenda === null ? null : ($lojas->recusa($empresaDaVenda, 'editar venda', $daVenda->location_id)
                 ?? ((int) $daVenda->location_id === (int) $request->input('location_id') ? null
@@ -1775,6 +1782,16 @@ class SellPosController extends Controller
             $travada = $this->travaDaVenda($request, (int) $id, $input);
             if ($travada !== null) {
                 return $travada;
+            }
+
+            // UC-SEDIT-24: a tela React e a Venda V3 pedem o total ao servidor; o que elas não mandam fica como está.
+            $manterAusentes = $request->boolean('calcular_total_no_servidor');
+            // UC-SEDIT-25: a tela aberta antes deste conserto lê o orçamento como `draft` e devolve `draft`, o que o tirava
+            // da lista de orçamentos. A tela nova diz o que leu em `status_lido`; aí `draft` é escolha da pessoa.
+            if ($manterAusentes && $input['status'] === 'draft' && $input['sub_status'] === null
+                && $daVenda?->status === 'draft' && $request->input('status_lido', 'draft') === 'draft') {
+                $input['sub_status'] = $daVenda->sub_status;
+                $input['is_quotation'] = (int) $daVenda->is_quotation;
             }
 
             if (!empty($input['products'])) {
@@ -1836,6 +1853,16 @@ class SellPosController extends Controller
                 $recusaDoCarne = $refazer->recusa($transaction_before, (float) $this->transactionUtil->num_uf($input['final_total'] ?? $transaction_before->final_total), $input);
                 if ($recusaDoCarne !== null) {
                     $output = ['success' => 0, 'msg' => $recusaDoCarne];
+
+                    return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
+                }
+
+                // UC-VLOJ-627: receber parcela vencida pela edição da venda pularia a multa e os juros da loja.
+                $mandaPagamento = $request->has('payment') || !$request->boolean('calcular_total_no_servidor');
+                $recusaDoAtraso = $mandaPagamento && ($input['status'] ?? '') === 'final' && empty($input['is_credit_sale']) && (!$is_direct_sale || auth()->user()->can('sell.payments'))
+                    ? app(\App\Services\Loja\CobrancaDoAtraso::class)->recusaNaVenda($transaction_before, (array) ($input['payment'] ?? []), fn ($v) => (float) $this->transactionUtil->num_uf($v)) : null;
+                if ($recusaDoAtraso !== null) {
+                    $output = ['success' => 0, 'msg' => $recusaDoAtraso];
 
                     return $is_direct_sale || $da_tela_v3 ? back()->with('status', $output) : $output;
                 }
@@ -2010,7 +2037,8 @@ class SellPosController extends Controller
                 //Begin transaction
                 DB::beginTransaction();
 
-                $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id);
+                $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id,
+                    recebidas: $manterAusentes ? array_map('strval', array_keys($request->all())) : null);
                 if ($viraVenda) {
                     $pixNoCaixa->usar($transaction, $input);
                 }
@@ -2065,7 +2093,7 @@ class SellPosController extends Controller
                     ? $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id) : [];
 
                 //Update Sell lines
-                $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);
+                $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, manter_ausentes: $manterAusentes);
 
                 // Venda V3 reaberta (US-SELL-081 · UC-V419/V420): medidas e produção de cada linha, na
                 // mesma transação. Sem a marca (Edit, Blade, PDV) nada muda.
@@ -2245,10 +2273,13 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
+                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException)
                     ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
+
+        // Recusada cedo, a edição chega aqui sem ter gravado nada: o destino sai da venda como estava, ou da lista (antes, erro 500).
+        $transaction ??= $transaction_before ?? null;
 
         // Recusa na tela React: volta para a edição com o motivo, e o que a pessoa digitou continua lá.
         if ($inertia && empty($output['success'])) {
@@ -2258,7 +2289,7 @@ class SellPosController extends Controller
         if (!$is_direct_sale && !$da_tela_v3) {
             return $output;
         } else {
-            if ($input['status'] == 'draft') {
+            if (($input['status'] ?? '') == 'draft') {
                 if (isset($input['is_quotation']) && $input['is_quotation'] == 1) {
                     return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
                 } else {
@@ -2273,7 +2304,7 @@ class SellPosController extends Controller
                         ->with('status', $output);
                 }
 
-                if ($transaction->type == 'sales_order') {
+                if ($transaction?->type == 'sales_order') {
                     return redirect()
                         ->action([\App\Http\Controllers\SalesOrderController::class, 'index'])
                         ->with('status', $output);
@@ -2325,7 +2356,7 @@ class SellPosController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|void
      */
     public function destroy($id)
     {
@@ -2338,6 +2369,11 @@ class SellPosController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+                // UC-VLOJ-641: apagar devolve a peça à loja da venda e apaga os pagamentos dela.
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir venda', $id);
+                if ($lojaAlheia !== null) {
+                    return ['success' => false, 'msg' => $lojaAlheia];
+                }
                 //Begin transaction
                 DB::beginTransaction();
 
@@ -2829,7 +2865,7 @@ class SellPosController extends Controller
      * Shows invoice url.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\JsonResponse|void
      */
     public function showInvoiceUrl($id)
     {
@@ -2843,6 +2879,9 @@ class SellPosController extends Controller
                 ->queImprimePara(auth()->user()) // UC-SIDX-14: o link público mostra a venda inteira
                 ->findorfail($id);
             $url = $this->transactionUtil->getInvoiceUrl($id, $business_id);
+            if (request()->wantsJson()) { // Lista do POS em React: copia o link (UC-POS-12)
+                return response()->json(['url' => $url]);
+            }
 
             return view('sale_pos.partials.invoice_url_modal')
                 ->with(compact('transaction', 'url'));
@@ -3597,7 +3636,10 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
 
-            $atraso = app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $business_id, $data);
+            // O orçamento já pago não é venda a prazo: o que entrou está gravado nele.
+            $pago = (float) DB::table('transaction_payments')->where('transaction_id', $transaction->id)->selectRaw('SUM(IF(is_return = 1, -amount, amount)) AS v')->value('v');
+            $atraso = (float) $transaction->final_total <= $pago + 0.004 ? null
+                : app(\App\Services\Loja\BloqueioPorAtraso::class)->recusa((int) $business_id, $data);
             if ($atraso !== null) {
                 return redirect()->back()->with('status', ['success' => 0, 'msg' => $atraso]);
             }

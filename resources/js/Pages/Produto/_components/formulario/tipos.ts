@@ -107,6 +107,11 @@ export interface CamposProduto extends Record<CampoPersonalizado, string> {
   /** `months` · `days` · `''` (não aplicável). */
   expiry_period_type?: string;
   product_locations?: number[];
+  /** UC-PCAD-42 · UC-PEDIT-40: os campos do Blade que dependem da empresa ou de um módulo. */
+  secondary_unit_id?: number | string;
+  preparation_time_in_minutes?: number | string;
+  woocommerce_disable_sync?: number;
+  repair_model_id?: number | string;
 }
 
 /**
@@ -192,6 +197,12 @@ export interface OpcoesProduto {
   /** UC-PCAD-28 · UC-PEDIT-28: libera o "+" de unidade (`unit.create`) e de marca (`brand.create`). */
   podeCriarUnidade?: boolean;
   podeCriarMarca?: boolean;
+  /** A empresa vende e compra numa segunda unidade (Configurações da empresa). */
+  segundaUnidade?: boolean;
+  /** WooCommerce no pacote: mostra "Não enviar para a loja virtual". */
+  lojaVirtual?: boolean;
+  /** Reparos no pacote: os modelos de aparelho. */
+  modelosDeAparelho?: OptionMap | null;
   /** UC-PCAD-32: os modelos de variação da empresa, com os valores. */
   modelosVariacao?: ModeloVariacao[];
   /** UC-VLOJ-160: coleção e estação; ausente quando a empresa não usa. */

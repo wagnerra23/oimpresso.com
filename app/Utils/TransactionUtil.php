@@ -270,9 +270,11 @@ class TransactionUtil extends Util
      * @param  array  $input
      * @param  float  $invoice_total
      * @param  int  $user_id
+     * @param  list<string>|null  $recebidas  chaves que o pedido trouxe: a coluna sem chave fica como está (UC-SEDIT-24).
+     *                                        null = form Blade, em que ausente quer dizer desmarcado.
      * @return object
      */
-    public function updateSellTransaction($transaction_id, $business_id, $input, $invoice_total, $user_id, $uf_data = true, $change_invoice_number = true)
+    public function updateSellTransaction($transaction_id, $business_id, $input, $invoice_total, $user_id, $uf_data = true, $change_invoice_number = true, ?array $recebidas = null)
     {
         $transaction = $transaction_id;
 
@@ -387,6 +389,9 @@ class TransactionUtil extends Util
         if (! empty($input['transaction_date'])) {
             $update_date['transaction_date'] = $input['transaction_date'];
         }
+        if ($recebidas !== null) {
+            $update_date = \App\Services\Sells\CamposNaoEnviados::daVenda($update_date, $recebidas);
+        }
 
         $transaction->fill($update_date);
         $transaction->update();
@@ -405,8 +410,10 @@ class TransactionUtil extends Util
      * @param  array  $extra_line_parameters = []
      *   Example: ['database_trasnaction_linekey' => 'products_line_key'];
      * @return boolean/object
+     *
+     * @param  bool  $manter_ausentes  UC-SEDIT-24: no item que já existe, o que o pedido não traz fica como está
      */
-    public function createOrUpdateSellLines($transaction, $products, $location_id, $return_deleted = false, $status_before = null, $extra_line_parameters = [], $uf_data = true)
+    public function createOrUpdateSellLines($transaction, $products, $location_id, $return_deleted = false, $status_before = null, $extra_line_parameters = [], $uf_data = true, bool $manter_ausentes = false)
     {
         $lines_formatted = [];
         $modifiers_array = [];
@@ -428,7 +435,7 @@ class TransactionUtil extends Util
 
             //Check if transaction_sell_lines_id is set, used when editing.
             if (! empty($product['transaction_sell_lines_id'])) {
-                $edit_id_temp = $this->editSellLine($product, $location_id, $status_before, $multiplier, $uf_data, $business_id);
+                $edit_id_temp = $this->editSellLine($product, $location_id, $status_before, $multiplier, $uf_data, $business_id, $manter_ausentes);
                 $edit_ids = array_merge($edit_ids, $edit_id_temp);
 
                 //update or create modifiers for existing sell lines
@@ -700,7 +707,7 @@ class TransactionUtil extends Util
      * @param  int  $location_id
      * @return bool
      */
-    public function editSellLine($product, $location_id, $status_before, $multiplier = 1, $uf_data = true, $business_id = null)
+    public function editSellLine($product, $location_id, $status_before, $multiplier = 1, $uf_data = true, $business_id = null, bool $manter_ausentes = false)
     {
         //Get the old order quantity
         $sell_line = TransactionSellLine::with(['product', 'warranties'])
@@ -747,7 +754,7 @@ class TransactionUtil extends Util
         }
 
         //Update sell lines.
-        $sell_line->fill(['product_id' => $product['product_id'],
+        $colunas = ['product_id' => $product['product_id'],
             'variation_id' => $product['variation_id'],
             'quantity' => $uf_data ? $this->num_uf($product['quantity']) * $multiplier : $product['quantity'] * $multiplier,
             'unit_price_before_discount' => $unit_price_before_discount,
@@ -761,11 +768,14 @@ class TransactionUtil extends Util
             'sub_unit_id' => ! empty($product['sub_unit_id']) ? $product['sub_unit_id'] : null,
             'res_service_staff_id' => ! empty($product['res_service_staff_id']) ? $product['res_service_staff_id'] : null,
             'secondary_unit_quantity' => ! empty($product['secondary_unit_quantity']) ? $this->num_uf($product['secondary_unit_quantity']) : 0,
-        ]);
+        ];
+        $sell_line->fill($manter_ausentes ? \App\Services\Sells\CamposNaoEnviados::doItem($colunas, $product) : $colunas);
         $sell_line->save();
 
         //Set warranty
-        if (! empty($product['warranty_id'])) {
+        if ($manter_ausentes && ! array_key_exists('warranty_id', $product)) {
+            // UC-SEDIT-24: o pedido não falou de garantia; a do item fica.
+        } elseif (! empty($product['warranty_id'])) {
             $warranty_ids = $sell_line->warranties->pluck('warranty_id')->toArray();
             if (! in_array($product['warranty_id'], $warranty_ids)) {
                 $warranty_ids[] = $product['warranty_id'];
@@ -876,12 +886,20 @@ class TransactionUtil extends Util
             $prefix_type = 'purchase_payment';
         }
         // Com adiantamento na lista, o saldo é lido com trava: o mesmo sinal não paga duas vendas (US-FIN-096).
+        $com_saldo = collect($payments)->contains(fn ($p) => ($p['method'] ?? null) === 'advance');
+        if ($com_saldo) {
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->vencerDoCliente((int) $transaction->business_id, (int) $transaction->contact_id);
+        }
         $contact_balance = Contact::where('id', $transaction->contact_id)
-            ->when(collect($payments)->contains(fn ($p) => ($p['method'] ?? null) === 'advance'), fn ($q) => $q->lockForUpdate())
+            ->when($com_saldo, fn ($q) => $q->lockForUpdate())
             ->value('balance');
         // Soma das linhas "Adiantamento" novas desta gravação. Cada linha passava sozinha contra o
         // saldo, então duas linhas que juntas passavam do saldo eram aceitas (UC-SADI-03).
         $advance_somado = 0.0;
+        if ($com_saldo) {
+            // As linhas editadas primeiro: o saldo que elas devolvem ou usam vale para as novas (UC-VLOJ-645).
+            $payments = collect($payments)->sortBy(fn ($p) => empty($p['payment_id']) ? 1 : 0)->values()->all();
+        }
         $denominations = [];
         foreach ($payments as $payment) {
             //Check if transaction_sell_lines_id is set.
@@ -891,6 +909,7 @@ class TransactionUtil extends Util
             } else {
                 $payment_amount = $uf_data ? $this->num_uf($payment['amount']) : $payment['amount'];
                 if ($payment['method'] == 'advance') {
+                    $contact_balance = $edit_ids === [0] ? $contact_balance : Contact::where('id', $transaction->contact_id)->lockForUpdate()->value('balance');
                     $advance_somado += (float) $payment_amount;
                     // Em centavos, para 0,1 + 0,2 não passar de 0,30 por arredondamento de float.
                     if (round($advance_somado * 100) > round((float) $contact_balance * 100)) {
@@ -1038,7 +1057,12 @@ class TransactionUtil extends Util
 
         \App\Account::exigirDaEmpresa($payment['account_id'] ?? null, $transaction->business_id);
 
+        $paga_com_saldo = $this->acertarSaldoAoEditar($tp, $payment, (string) $transaction_type);
         $tp->update($payment);
+        if ($paga_com_saldo) {
+            $this->updateContactBalance($tp->payment_for, $tp->valorRecebido(), 'deduct');
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->consumir($tp);
+        }
 
         if (! empty($denominations)) {
             $this->updateCashDenominations($tp, $denominations);
@@ -1048,6 +1072,42 @@ class TransactionUtil extends Util
         event(new TransactionPaymentUpdated($tp, $transaction->type));
 
         return true;
+    }
+
+    /**
+     * UC-VLOJ-645: a linha editada que era, ou passa a ser, paga com o saldo do cliente. Antes o saldo não mudava: trocar dinheiro
+     * por crédito quitava a venda de graça, e apagar o pagamento depois criava crédito do nada. O que a linha usava volta ao saldo
+     * aqui; o que ela passa a usar é conferido aqui e sai logo depois de gravar (devolve true).
+     *
+     * @param  array<string, mixed>  $novo  já com `amount` em número
+     */
+    private function acertarSaldoAoEditar(TransactionPayment $tp, array $novo, string $tipo): bool
+    {
+        $forma = (string) ($tp->getAttributes()['method'] ?? ''); // crua: a lista de formas do banco não traz `advance`
+        $era = $forma === 'advance';
+        $vira = (string) ($novo['method'] ?? $forma) === 'advance';
+        $mudou = $era !== $vira || abs((float) $novo['amount'] - (float) $tp->amount) >= 0.005;
+        if (! $mudou || (! $era && ! $vira) || $tp->is_return || ! in_array($tipo, ['sell', 'purchase'], true)) {
+            return false;
+        }
+        if (\App\Services\Loja\ValePresente::ehUso($tp)) {
+            throw new \App\Services\Loja\LojaException('Pagamento com vale-presente não muda por aqui: apague o pagamento, que o saldo volta ao vale, e receba de novo.');
+        }
+        $credito = app(\App\Domain\Devolucao\Services\CreditoDoCliente::class);
+        if ($era) {
+            $this->updateContactBalance($tp->payment_for, $tp->valorRecebido(), 'add');
+            $credito->desfazerUsos($tp);
+        }
+        if ($vira) {
+            $credito->vencerDoCliente((int) $tp->business_id, (int) $tp->payment_for);
+            $saldo = (float) Contact::where('business_id', $tp->business_id)->whereKey($tp->payment_for)->lockForUpdate()->value('balance');
+            $usa = (float) $novo['amount'] + (float) $tp->acrescimo_multa + (float) $tp->acrescimo_juros;
+            if (round($usa * 100) > round($saldo * 100)) {
+                throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+            }
+        }
+
+        return $vira;
     }
 
     /**
@@ -2480,12 +2540,19 @@ class TransactionUtil extends Util
     public function getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id = null, $sale_type = null)
     {
         if ($status == 'final') {
+            if (DB::transactionLevel() === 0) {
+                return DB::transaction(fn () => $this->getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id, $sale_type));
+            }
             if (empty($invoice_scheme_id)) {
                 $scheme = $this->getInvoiceScheme($business_id, $location_id);
             } else {
                 $scheme = InvoiceScheme::where('business_id', $business_id)
                                         ->find($invoice_scheme_id);
             }
+            // UC-VNUM-01: relê o contador travando a linha dele. Lido solto, duas vendas no mesmo instante saíam com o mesmo
+            // número. A gravação lá embaixo já segurava esta linha até o fim da venda; agora a leitura também segura. Venda
+            // desfeita devolve o número, como sempre: não nasce buraco.
+            $scheme = InvoiceScheme::whereKey($scheme->id)->lockForUpdate()->first();
 
             if ($scheme->scheme_type == 'blank') {
                 $prefix = $scheme->prefix;
@@ -2500,7 +2567,7 @@ class TransactionUtil extends Util
                 $max = (int)str_pad(1, $scheme->total_digits, '1');
                 $count = rand(1000, 9*$max);
             }
-            $count = str_pad($count, $scheme->total_digits, '0', STR_PAD_LEFT);
+            $count = str_pad((string) $count, $scheme->total_digits, '0', STR_PAD_LEFT);
 
             //Prefix + count
             $invoice_no = $prefix.$count;
@@ -3422,6 +3489,11 @@ class TransactionUtil extends Util
             }
         }
 
+        $vencePrimeiro = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business['id'], 'vence_primeiro_sai_primeiro');
+        // US-ESTOQUE-012: o que está em endereço bloqueado ou em inspeção não sai (só a perda, por ajuste).
+        if ($mapping_type !== 'stock_adjustment') {
+            app(\App\Services\Suprimentos\EnderecosDoEstoque::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
+        }
         $qty_selling = null;
         foreach ($transaction_lines as $line) {
             //Check if stock is not enabled then no need to assign purchase & sell.
@@ -3464,6 +3536,10 @@ class TransactionUtil extends Util
                 $query->where('PL.id', $purchase_line_id);
             }
 
+            // US-ESTOQUE-009: com a regra da empresa, o lote que vence antes sai antes; sem validade, por último.
+            if ($vencePrimeiro) {
+                $query->orderByRaw('PL.exp_date IS NULL')->orderBy('PL.exp_date');
+            }
             //Sort according to LIFO or FIFO
             if ($business['accounting_method'] == 'lifo') {
                 $query = $query->orderBy('transaction_date', 'desc');
@@ -6388,7 +6464,7 @@ class TransactionUtil extends Util
             $final_total = $transaction_data['final_total'];
         }
 
-        $transaction_data['total_before_tax'] = $transaction_data['final_total'];
+        $transaction_data['total_before_tax'] = $final_total;
         $tax_id = ! empty($request->input('tax_id')) ? $request->input('tax_id') : $transaction->tax_id;
         if (! empty($tax_id)) {
             $transaction_data['tax_id'] = $tax_id;
@@ -6406,8 +6482,14 @@ class TransactionUtil extends Util
             $transaction_data['document'] = $document_name;
         }
 
-        $transaction_data['is_recurring'] = $request->has('is_recurring') ? 1 : 0;
-        $transaction_data['recur_interval'] = ! empty($request->input('recur_interval')) ? $request->input('recur_interval') : 0;
+        // UC-VAPI-04: no form, caixa desmarcada não vem e quer dizer não. Na API ($format_data = false), o que não veio fica
+        // como está: antes, mudar o valor de uma despesa fixa pela API a fazia parar de se repetir.
+        if ($format_data || $request->has('is_recurring')) {
+            $transaction_data['is_recurring'] = $request->boolean('is_recurring') ? 1 : 0;
+        }
+        if ($format_data || $request->has('recur_interval')) {
+            $transaction_data['recur_interval'] = ! empty($request->input('recur_interval')) ? $request->input('recur_interval') : 0;
+        }
         $transaction_data['recur_interval_type'] = ! empty($request->input('recur_interval_type')) ? $request->input('recur_interval_type') : $transaction->recur_interval_type;
         $transaction_data['recur_repetitions'] = ! empty($request->input('recur_repetitions')) ? $request->input('recur_repetitions') : $transaction->recur_repetitions;
         $transaction_data['subscription_repeat_on'] = ! empty($request->input('subscription_repeat_on')) ? $request->input('subscription_repeat_on') : $transaction->subscription_repeat_on;
@@ -6548,7 +6630,8 @@ class TransactionUtil extends Util
             $em = \Carbon::parse($inputs['paid_on'])->toDateString();
             $plano = app(\App\Services\Loja\RecebimentoDaDivida::class)->plano((int) $business_id, (int) $contact_id, (float) $recebido, $em,
                 \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id));
-            $acrescimo = \App\Services\Loja\CobrancaDoAtraso::campos($plano['partes'], $em, $inputs['note'] ?? null);
+            $inputs['note'] = \App\Services\Loja\CobrancaDoAtraso::juntarNota($inputs['note'] ?? null, $plano['nota']); // UC-VLOJ-630
+            $acrescimo = \App\Services\Loja\CobrancaDoAtraso::campos($plano['partes'], $em, $inputs['note']);
             if ($acrescimo !== null) {
                 $inputs = ['amount' => $acrescimo['amount'] + $plano['sobra'] / 100] + $acrescimo + $inputs;
             }
@@ -6808,10 +6891,11 @@ class TransactionUtil extends Util
             // ficava parcial para sempre.
             $total_received = $purchase_order->purchase_lines->sum('po_quantity_purchased');
             $falta = $purchase_order->purchase_lines
-                ->contains(fn ($linha) => (float) $linha->po_quantity_purchased < (float) $linha->quantity);
+                ->contains(fn ($linha) => (float) $linha->po_quantity_purchased < (float) $linha->quantity - 0.00005);
 
+            // UC-EST-41: encerrado com saldo a receber continua encerrado (US-ESTOQUE-009).
             $status = $total_received == 0 ? 'ordered' : 'partial';
-            if (! $falta) {
+            if (! $falta || $purchase_order->getAttribute('pedido_encerrado_em') !== null) {
                 $status = 'completed';
             }
             $purchase_order->status = $status;

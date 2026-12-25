@@ -74,6 +74,7 @@ contains:
   - "ConferenciaDocumentoController — página pública do QR: confere tipo, número, data e quem emitiu, sem o paciente (US-FISIO-090)"
   - "RecepcaoController — tela /fisio/recepcao: a recepção (permissão fisio.recepcao, sem fisio.access) emite e reimprime só a declaração de comparecimento, vendo só nome, data e horário (US-FISIO-085)"
   - "PortalDocumentoEmitidoController — paciente baixa pelo portal o documento que a clínica emitiu para ele, com PIN e teleatendimento (US-FISIO-090)"
+  - "GestaoFisioController — funções do Fisio por empresa, avisos e encerramento de pacote e troca de profissional das consultas — US-FISIO-120"
 not_contains:
   - "Certificado digital A1 da empresa → Modules/NfeBrasil (CertificadoService::certificadoAtivo + carregarCertificado, pelo contrato Contracts\\CertificadoDaEmpresa); o Fisio só assina o PDF em memória e nunca lê nfe_certificados nem o disco do certificado (US-FISIO-090)"
   - "Envio de WhatsApp → Modules/Whatsapp (canal da clínica — meta_cloud ou whatsmeow — via ChannelDriverFactory)"

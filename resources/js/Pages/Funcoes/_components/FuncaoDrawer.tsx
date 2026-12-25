@@ -16,7 +16,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Inline, Stack } from '@/Components/layout';
 
-import { chave, corpoDoFormulario, type Editor, type ItemDoEditor } from './funcao-form';
+import { chave, corpoDoFormulario, marcadosDoModelo, type Editor, type ItemDoEditor } from './funcao-form';
 
 export type { Editor };
 
@@ -39,6 +39,15 @@ export default function FuncaoDrawer({ editor, onClose }: { editor: Editor; onCl
     lista.filter((i) => i.tipo === 'checkbox').forEach((i) => (ligado ? n.add(chave(i)) : n.delete(chave(i))));
     return n;
   });
+
+  const [modelo, setModelo] = useState<string | null>(null);
+  const usarModelo = (qual: string) => {
+    const m = editor.modelos?.find((x) => x.chave === qual);
+    if (!m) return;
+    setModelo(qual);
+    setMarcados(marcadosDoModelo(m, itens));
+    if (!nome.trim() || editor.modelos?.some((x) => x.nome === nome)) setNome(m.nome);
+  };
 
   const salvar = (e?: FormEvent) => {
     e?.preventDefault();
@@ -63,6 +72,15 @@ export default function FuncaoDrawer({ editor, onClose }: { editor: Editor; onCl
             <Label htmlFor="fd-nome">Nome da função *</Label>
             <Input id="fd-nome" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Vendedor balcão" />
           </Stack>
+          {editor.modelos?.length ? (
+            <Stack gap={2}>
+              <p id="fd-modelos" className="text-sm font-medium">Começar de um modelo</p>
+              <Inline wrap gap={2} role="group" aria-labelledby="fd-modelos">
+                {editor.modelos.map((m) => <Button key={m.chave} type="button" size="sm" variant={modelo === m.chave ? 'secondary' : 'outline'} aria-pressed={modelo === m.chave} onClick={() => usarModelo(m.chave)}>{m.nome}</Button>)}
+              </Inline>
+              <p className="text-sm text-muted-foreground" aria-live="polite">{editor.modelos.find((m) => m.chave === modelo)?.para ?? 'O modelo marca as permissões do cargo. Você confere e muda o que quiser antes de salvar.'}</p>
+            </Stack>
+          ) : null}
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar permissões…" aria-label="Filtrar permissões" />
           {editor.grupos.map((g, gi) => {
             const visiveis = g.itens.filter((i) => !termo || i.rotulo.toLowerCase().includes(termo) || g.titulo.toLowerCase().includes(termo));

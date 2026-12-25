@@ -207,6 +207,9 @@ class PurchaseOrderController extends Controller
                     'editar' => auth()->user()->can('purchase_order.update'),
                     // Onda E parte 3: "Receber" abre a compra já com o pedido (`/purchases/create?pedido=`).
                     'receber' => auth()->user()->can('purchase.create'),
+                    // US-ESTOQUE-009: encerrar o que não vai chegar, na empresa que ligou.
+                    'encerrar' => auth()->user()->can('purchase_order.update')
+                        && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'encerrar_pedido'),
                 ],
                 'pedidos' => Inertia::defer(fn () => $this->pedidosDaTela((int) $business_id, request())),
                 'opcoes' => Inertia::defer(fn () => $this->opcoesFiltroPedidos((int) $business_id)),
@@ -342,6 +345,7 @@ class PurchaseOrderController extends Controller
                     'transactions.shipping_status',
                     // Onda E parte 3: a entrega prometida pelo fornecedor, para a tela marcar o atraso.
                     'transactions.delivery_date',
+                    'transactions.pedido_encerrado_em',
                     DB::raw("CONCAT(COALESCE(u.surname, ''),' ',COALESCE(u.first_name, ''),' ',COALESCE(u.last_name,'')) as added_by"),
                     DB::raw('SUM(pl.quantity - pl.po_quantity_purchased) as po_qty_remaining')
                 )
@@ -427,6 +431,7 @@ class PurchaseOrderController extends Controller
             'envio_rotulo' => ! empty($row->shipping_status) ? ($envios[$row->shipping_status] ?? $row->shipping_status) : null,
             'adicionado_por' => trim(preg_replace('/\s+/', ' ', (string) $row->added_by)),
             // Onda E parte 3: entrega prometida (só a data, no formato da empresa) e dias de atraso.
+            'encerrado' => ! empty($row->pedido_encerrado_em),
             'entrega' => ! empty($row->delivery_date) ? \Carbon::parse($row->delivery_date)->format($formatoData) : null,
             'atraso_dias' => PedidosAtrasados::diasDeAtraso(
                 $row->delivery_date !== null ? (string) $row->delivery_date : null,
@@ -635,7 +640,7 @@ class PurchaseOrderController extends Controller
             }
 
             if ($request->input('additional_expense_value_4') != '') {
-                $transaction_data['additional_expense_key_4'] = $request->input('additional_expense_key_1');
+                $transaction_data['additional_expense_key_4'] = $request->input('additional_expense_key_4');
                 $transaction_data['additional_expense_value_4'] = $this->productUtil->num_uf($request->input('additional_expense_value_4'), $currency_details) * $exchange_rate;
             }
 
@@ -668,15 +673,17 @@ class PurchaseOrderController extends Controller
             $this->transactionUtil->activityLog($transaction, 'added');
 
             // US-COM-032: pedido acima do limite de quem o fez espera aprovação (alçada desligada por padrão).
-            $aprovacao = class_exists(\Modules\Compras\Services\AlcadaDoPedido::class)
-                ? app(\Modules\Compras\Services\AlcadaDoPedido::class)->registrar((int) $business_id, (int) $transaction->id, (int) $user_id)
-                : null;
+            // US-ESTOQUE-012: e passa pela requisição aprovada, pelo contrato e pelo orçamento, nas empresas que ligaram.
+            $aprovacao = app(\App\Services\Suprimentos\ControleDoPedido::class)->conferir((int) $business_id, (int) $transaction->id, (int) $user_id);
 
             DB::commit();
 
             $output = ['success' => 1,
                 'msg' => $aprovacao === 'pendente' ? 'Pedido salvo. Ele passou do seu limite e aguarda aprovação.' : __('lang_v1.added_success'),
             ];
+        } catch (\DomainException $e) {
+            DB::rollBack();
+            app(\App\Services\Estoque\PortaDoMovimento::class)->recusar('purchases', $e->getMessage());
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -978,12 +985,8 @@ class PurchaseOrderController extends Controller
             // nascia. Subir o valor na edição mantinha a aprovação dada ao valor antigo e o
             // pedido podia virar compra recebida sem quem tem alçada ver o valor novo. Valor
             // mudou: a regra roda de novo para o valor gravado, com quem editou como autor.
-            $aprovacao = null;
-            if ((string) $transaction_before->final_total !== (string) $transaction->fresh()->final_total
-                && class_exists(\Modules\Compras\Services\AlcadaDoPedido::class)) {
-                $aprovacao = app(\Modules\Compras\Services\AlcadaDoPedido::class)
-                    ->registrar((int) $business_id, (int) $transaction->id, (int) auth()->id());
-            }
+            $aprovacao = app(\App\Services\Suprimentos\ControleDoPedido::class)->conferir((int) $business_id, (int) $transaction->id, (int) auth()->id(),
+                (string) $transaction_before->final_total !== (string) $transaction->fresh()->final_total);
 
             DB::commit();
 
@@ -992,6 +995,9 @@ class PurchaseOrderController extends Controller
                     ? 'Pedido salvo. O valor novo passou do seu limite e aguarda aprovação.'
                     : __('purchase.purchase_update_success'),
             ];
+        } catch (\DomainException $e) {
+            DB::rollBack();
+            app(\App\Services\Estoque\PortaDoMovimento::class)->recusar('purchases', $e->getMessage());
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -1026,6 +1032,10 @@ class PurchaseOrderController extends Controller
                                 ->where('type', 'purchase_order')
                                 ->with('purchase_lines')
                                 ->findOrFail($id);
+                if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'pedido_recebido_nao_exclui')
+                    && (float) PurchaseLine::where('transaction_id', $transaction->id)->sum('po_quantity_purchased') > 0) {
+                    return ['success' => false, 'msg' => 'Este pedido já recebeu mercadoria e não pode ser excluído. Exclua antes a compra que o recebeu.']; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+                }
 
                 //unset purchase_order_line_id if set
                 PurchaseLine::whereIn('purchase_order_line_id', $transaction->purchase_lines->pluck('id'))
@@ -1096,10 +1106,10 @@ class PurchaseOrderController extends Controller
                         'location',
                         'payment_lines'
                     )
-                    ->first();
+                    // Quem só vê os próprios pedidos também só baixa os próprios, como na lista e no detalhe.
+                    ->when(! auth()->user()->can('purchase_order.view_all'), fn ($q) => $q->where('created_by', request()->session()->get('user.id')))
+                    ->firstOrFail();
 
-
-        
         foreach ($purchase->purchase_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
                 $formated_purchase_line = $this->productUtil->changePurchaseLineUnit($value, $business_id);
@@ -1113,7 +1123,7 @@ class PurchaseOrderController extends Controller
         //Logo
         $logo = $invoice_layout->show_logo != 0 && ! empty($invoice_layout->logo) && file_exists(public_path('uploads/invoice_logos/'.$invoice_layout->logo)) ? asset('uploads/invoice_logos/'.$invoice_layout->logo) : false;
 
-        $word_format = $invoice_layout->common_settings['num_to_word_format'] ? $invoice_layout->common_settings['num_to_word_format'] : 'international';
+        $word_format = ($invoice_layout->common_settings['num_to_word_format'] ?? null) ?: 'international';
         $total_in_words = $this->transactionUtil->numToWord($purchase->final_total, null, $word_format);
 
         $custom_labels = json_decode(session('business.custom_labels'), true);
@@ -1140,7 +1150,9 @@ class PurchaseOrderController extends Controller
         $mpdf->showWatermarkText = true;
         $mpdf->SetTitle('PO-'.$purchase->ref_no.'.pdf');
         $mpdf->WriteHTML($body);
-        $mpdf->Output('PO-'.$purchase->ref_no.'.pdf', 'I');
+        $nome = 'PO-'.preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $purchase->ref_no).'.pdf';
+
+        return response($mpdf->Output($nome, 'S'), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$nome.'"']);
     }
 
     /**

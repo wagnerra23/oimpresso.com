@@ -21,7 +21,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * @property string $a_partir_de
  * @property string $modo
  * @property string $valor
- * @property string|null $fator estrutura: distância entre travessas (m); LED: watts de cada módulo
+ * @property string|null $fator estrutura: distância entre travessas (m); LED: watts de cada módulo; letra e veículo: custo de cada peça (R$)
  * @property \Illuminate\Support\Carbon|null $vale_de
  * @property \Illuminate\Support\Carbon|null $vale_ate
  * @property bool $ativo

@@ -180,7 +180,7 @@ it('UC-JUNICA-37 [T0] · se um colega salvou a OS depois que a Jana preencheu, o
             'campo' => 'etapa', 'rotulo' => 'Etapa', 'era' => 'producao', 'agora' => 'finalizando',
             'era_rotulo' => 'Produção', 'agora_rotulo' => 'Acabamento',
         ]])
-        ->and($corpo['message'])->toStartWith('A OS '.$this->numero.' mudou depois que a Jana preencheu')
+        ->and($corpo['message'])->toStartWith('A '.$this->numero.' mudou depois que a Jana preencheu')
         ->and(cvrEtapa($this->os))->toBe('finalizando')
         // O rascunho segue aberto e a ficha o mostra vencido: a pessoa descarta e pede de novo.
         ->and(DB::table('jana_rascunhos')->where('id', $r['rascunho'])->value('estado'))->toBe('aberto')
@@ -226,7 +226,7 @@ it('UC-JUNICA-35 [T0] · só preenche o que a pessoa pode mudar, na própria emp
 
     expect($semPermissao)->toBe(['ok' => false, 'erro' => 'Não encontrei essa OS para você mudar.'])
         ->and($daOutra['ok'])->toBeFalse()
-        ->and($pulando)->toBe(['ok' => false, 'erro' => "A OS {$this->numero} está em Produção: o próximo passo é Acabamento."])
+        ->and($pulando)->toBe(['ok' => false, 'erro' => "A {$this->numero} está em Produção: o próximo passo é Acabamento."])
         ->and($entregue['ok'])->toBeFalse()
         ->and($entregue['erro'])->toContain('gera a venda')
         ->and($intruso['ok'])->toBeFalse()
