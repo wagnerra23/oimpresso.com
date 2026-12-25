@@ -161,7 +161,7 @@ abstract class Rotina
      *
      * @return \Illuminate\Database\Eloquent\Builder<Titulo>
      */
-    private function daPessoa(int $biz): \Illuminate\Database\Eloquent\Builder
+    protected function daPessoa(int $biz): \Illuminate\Database\Eloquent\Builder
     {
         $quem = auth()->user();
 

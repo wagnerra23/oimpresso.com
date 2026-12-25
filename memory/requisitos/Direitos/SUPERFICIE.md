@@ -106,6 +106,7 @@ module: Direitos
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [direitos.php](../../../Modules/Direitos/Resources/lang/en/direitos.php)
 - [direitos.php](../../../Modules/Direitos/Resources/lang/pt-BR/direitos.php)
 - [composer.json](../../../Modules/Direitos/composer.json)
 - [module.json](../../../Modules/Direitos/module.json)

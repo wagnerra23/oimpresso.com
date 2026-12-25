@@ -122,6 +122,7 @@ module: ServicoSocial
 
 - [RascunhoDaSecaoAgent.php](../../../Modules/ServicoSocial/Ai/Agents/RascunhoDaSecaoAgent.php)
 - [FonteDaSecao.php](../../../Modules/ServicoSocial/Contracts/FonteDaSecao.php)
+- [servicosocial.php](../../../Modules/ServicoSocial/Resources/lang/en/servicosocial.php)
 - [servicosocial.php](../../../Modules/ServicoSocial/Resources/lang/pt-BR/servicosocial.php)
 - [composer.json](../../../Modules/ServicoSocial/composer.json)
 - [module.json](../../../Modules/ServicoSocial/module.json)

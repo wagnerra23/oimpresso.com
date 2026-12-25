@@ -14,12 +14,12 @@ final class RotinasDoFinanceiro
 {
     /** @var list<class-string<Rotina>> na ordem da tela */
     public const TODAS = [
-        Renegociar::class, ImportarPlanilha::class, ReterImposto::class, Reembolso::class, DividirEntreCentros::class,
+        Renegociar::class, ImportarPlanilha::class, ReterImposto::class, Reembolso::class, DividirEntreCentros::class, CentrosDeCusto::class,
         ChequeRecebido::class, ChequeDestino::class, Promessa::class, Reajuste::class, ComissaoDoMes::class,
         Orcamento::class, FecharMes::class, ReabrirMes::class, Emprestimo::class, Aplicacao::class, Antecipacao::class,
         DefinirCobrador::class, Alcada::class, DadosBancarios::class, ConfirmarDadosBancarios::class, LoteDePagamentos::class,
         BoletosEmLote::class, TaxasDoCartao::class, ConferirCartao::class, ConciliarCartao::class, RegraDoExtrato::class, ContaEmMoeda::class, AtualizarCambio::class,
-        NovoContrato::class, Medicao::class, Protesto::class, ConvidarEmpresa::class, AceitarConvite::class,
+        NovoContrato::class, Medicao::class, Protesto::class, Negativar::class, CobrarNoCartao::class, ConvidarEmpresa::class, AceitarConvite::class,
         PausarLembretes::class, ComissaoPorFaixa::class, DevolverPix::class, BoletosRecebidos::class, BancoDeReserva::class, DividirRecebimento::class,
         ExportarContas::class, ChaveDeIntegracao::class, AcessoDoContador::class, AvisoDoDia::class,
         Devedores::class, SaldoPorDia::class, ResultadoRecebido::class, ResultadoPorCentro::class, ProvisaoParaPerda::class, CenarioDeCaixa::class,
@@ -30,7 +30,7 @@ final class RotinasDoFinanceiro
     /** As que só mexem em contas escolhidas na lista, e a lista respeita a loja. As outras somam ou mostram a empresa toda. */
     private const DA_LOJA = [
         Renegociar::class, ReterImposto::class, Reembolso::class, DividirEntreCentros::class, ChequeRecebido::class, Promessa::class, Antecipacao::class,
-        LoteDePagamentos::class, BoletosEmLote::class, Protesto::class,
+        LoteDePagamentos::class, BoletosEmLote::class, Protesto::class, Negativar::class, CobrarNoCartao::class,
     ];
 
     public function __construct(private readonly RecursosDoFinanceiro $recursos, private readonly ContasDaLoja $lojas)

@@ -176,13 +176,13 @@ function Rotina({ rotina }: { rotina: NonNullable<Props['aberta']> }) {
 
       {rotina.arquivos.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Arquivos</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{rotina.arquivos.some((a) => a.situacao === 'pagina') ? 'Páginas de pagamento' : 'Arquivos'}</CardTitle></CardHeader>
           <CardContent>
             <Stack gap={2}>
               {rotina.arquivos.map((a, i) => (
                 <Inline key={i} justify="between" gap={3} className="text-sm">
                   <span>{a.nome}</span>
-                  {a.url ? <a href={a.url} className="text-primary underline" aria-label={`Baixar ${a.nome}`}>Baixar</a> : <span className="text-muted-foreground">{a.situacao === 'falhou' ? 'Não deu certo. Peça de novo.' : 'Montando…'}</span>}
+                  {a.url ? <a href={a.url} className="text-primary underline" aria-label={`${a.situacao === 'pagina' ? 'Abrir a página de' : 'Baixar'} ${a.nome}`} {...(a.situacao === 'pagina' ? { target: '_blank', rel: 'noreferrer' } : {})}>{a.situacao === 'pagina' ? 'Abrir a página' : 'Baixar'}</a> : <span className="text-muted-foreground">{a.situacao === 'falhou' ? 'Não deu certo. Peça de novo.' : 'Montando…'}</span>}
                 </Inline>
               ))}
             </Stack>

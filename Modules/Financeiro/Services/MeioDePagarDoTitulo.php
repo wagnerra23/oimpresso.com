@@ -25,7 +25,7 @@ use Modules\PaymentGateway\Models\Cobranca;
 class MeioDePagarDoTitulo
 {
     /**
-     * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string}|null
+     * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string, cartao?: true}|null
      */
     public function de(int $businessId, object $titulo): ?array
     {
@@ -37,9 +37,9 @@ class MeioDePagarDoTitulo
     }
 
     /**
-     * Meio de pagar de UMA cobrança já carregada (envio ao emitir, US-RB-060).
+     * Meio de pagar de UMA cobrança já carregada (envio ao emitir, US-RB-060). No cartão, `boleto_url` é a página de pagamento.
      *
-     * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string}|null
+     * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string, cartao?: true}|null
      */
     public function daCobranca(object $cobranca): ?array
     {
@@ -49,7 +49,7 @@ class MeioDePagarDoTitulo
             'boleto_url' => $this->texto($cobranca->boleto_pdf_url ?? null),
         ];
 
-        return array_filter($meio) === [] ? null : $meio;
+        return array_filter($meio) === [] ? null : $meio + (($cobranca->tipo ?? null) === 'card' ? ['cartao' => true] : []);
     }
 
     /** Parágrafo pronto para o corpo do e-mail (vazio quando não há meio de pagar). */
@@ -66,7 +66,7 @@ class MeioDePagarDoTitulo
             $linhas[] = "Linha digitável do boleto: {$meio['linha_digitavel']}";
         }
         if ($meio['boleto_url']) {
-            $linhas[] = "Boleto: {$meio['boleto_url']}";
+            $linhas[] = (empty($meio['cartao']) ? 'Boleto: ' : 'Página para pagar no cartão: ').$meio['boleto_url'];
         }
 
         return "\n\n".implode("\n", $linhas);

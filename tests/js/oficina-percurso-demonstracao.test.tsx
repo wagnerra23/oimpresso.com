@@ -23,7 +23,8 @@ import FatosDaOs from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/Fat
 import type { DetalheOs } from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/tipos';
 import { rotuloDaAcao } from '@/Pages/OficinaAuto/ServiceOrders/_components/avisoDaCobranca';
 import ServiceOrderItemFormSheet from '@/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderItemFormSheet';
-import type { ApprovalInfo } from '@/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor';
+import DviInlineEditor, { type ApprovalInfo, type DviInlineItem } from '@/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor';
+import AbaAprovacao from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/AbaAprovacao';
 
 const pedidos: Array<{ url: string; corpo: Record<string, unknown> | null }> = [];
 const opcoes = [{ id: 9, nome: 'Pastilha dianteira', detalhe: 'PST-1 · 4 em estoque', preco: 150 }, { id: 10, nome: 'Pastilha traseira', detalhe: 'PST-2 · 0 em estoque', preco: 90 }];
@@ -155,6 +156,31 @@ describe('UC-OSH-43 · a OS se explica sem conta de cabeça', () => {
     render(<PecasEServicos os={os({ status })} onMudou={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /Adicionar item|Editar item|Excluir item/ })).toBeNull();
     expect(screen.getByText('Pastilha')).toBeTruthy();
+  });
+
+  it('OS cancelada não fala de cobrança futura nem de nota a emitir; a aberta segue falando', () => {
+    const cobranca = { situacao: 'sem_venda' as const, concluida: false, entregue: false, tem_cliente: true };
+    const aba = (x: Partial<DetalheOs>) => render(<AbaAprovacao os={os({ cobranca, ...x })} enviando={false} onEnviar={vi.fn()} />);
+    aba({});
+    const aberta = document.body.textContent ?? '';
+    expect(aberta).toContain('A cobrança nasce ao concluir o serviço.');
+    expect(aberta).toMatch(/NF-e|NFS-e/);
+    cleanup();
+    aba({ status: 'cancelada' });
+    expect(document.body.textContent).not.toMatch(/A cobrança nasce|NF-e|NFS-e/);
+    cleanup();
+    // Cancelada que chegou a cobrar continua mostrando a cobrança.
+    aba({ status: 'cancelada', cobranca: { ...cobranca, situacao: 'aberta', titulo: 'R1', valor: 270, aberto: 270 } });
+    expect(document.body.textContent).toMatch(/270,00/);
+  });
+
+  it('orçamento fechado não oferece levar o item da vistoria', () => {
+    const itens: DviInlineItem[] = [{ id: 1, descricao: 'Freio dianteiro', categoria: 'freios', severity: 'critico' } as unknown as DviInlineItem];
+    const { rerender } = render(<DviInlineEditor serviceOrderId={7} initialItems={itens} />);
+    expect(screen.getByRole('button', { name: 'Levar Freio dianteiro ao orçamento' })).toBeTruthy();
+    rerender(<DviInlineEditor serviceOrderId={7} initialItems={itens} orcamentoFechado />);
+    expect(screen.queryByRole('button', { name: /ao orçamento/ })).toBeNull();
+    expect(screen.getByDisplayValue('Freio dianteiro')).toBeTruthy();
   });
 
   it('retorno em garantia mostra total zero; só a OS sem item está a orçar', () => {

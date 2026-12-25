@@ -80,6 +80,11 @@ class FinanceiroServiceProvider extends ServiceProvider
             $events->listen(\Modules\RecurringBilling\Events\FaturaCancelada::class, [\Modules\Financeiro\Listeners\CancelarTituloDaFaturaRecorrente::class, 'handle']);
         }
 
+        // US-RB-072: o vencimento de uma fatura em aberto mudou → o título acompanha.
+        if (class_exists(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class)) {
+            $events->listen(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class, [\Modules\Financeiro\Listeners\MudarVencimentoDoTituloRecorrente::class, 'handle']);
+        }
+
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
@@ -117,6 +122,7 @@ class FinanceiroServiceProvider extends ServiceProvider
         \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
         \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor
         \Modules\Financeiro\Services\Rotinas\Medicao::vigiar();
+        \Modules\Financeiro\Services\Rotinas\Negativar::vigiar(); // US-FIN-107: paga a conta, sai a negativação
         \App\Transaction::observe(\Modules\Financeiro\Observers\TransactionObserver::class);
         \App\TransactionPayment::observe(\Modules\Financeiro\Observers\TransactionPaymentObserver::class);
         // ADR 0183 — observa cash_registers pra detectar fechamento e disparar event

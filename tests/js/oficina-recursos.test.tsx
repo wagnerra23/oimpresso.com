@@ -59,6 +59,14 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('UC-OSH-43 · a OS se explica sozinha', () => {
   const lucro = { receita: 440, pecas: 0, terceiros: 0, mao_de_obra: 0, cartao: 0, comissao: 0, recuperado: 0, lucro: 440, margem_pct: 100 };
+  it('OS cancelada não mostra lucro, e o tempo parado diz o que esperava', () => {
+    render(<SecoesDaCobranca os={os({ status: 'cancelada' })} d={d({ fechada: true, lucro: { ...lucro, sem_custo: [], falta_na_mao_de_obra: null } })} abrir={vi.fn()} />);
+    expect(screen.queryByText('Lucro desta OS')).toBeNull();
+    cleanup();
+    render(<SecoesDoServico os={os()} d={d({ aprovacao: 'pendente', parada: { aprovacao: 5, peca: 0, box: 4 } })} abrir={vi.fn()} />);
+    expect(screen.getByText('esperando aprovação 5 h, na recepção 4 h')).toBeTruthy();
+  });
+
   it('faltando gasto, não chama de lucro nem mostra percentual, e não repete a peça', () => {
     const { rerender } = render(<SecoesDaCobranca os={os()} d={d({ lucro: { ...lucro, sem_custo: ['Lona', 'Lona', 'Filtro'], falta_na_mao_de_obra: null } })} abrir={vi.fn()} />);
     expect(screen.getByText('Sobra até aqui')).toBeTruthy();

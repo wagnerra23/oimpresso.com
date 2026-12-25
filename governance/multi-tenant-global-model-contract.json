@@ -31,6 +31,21 @@
     "Modules/Captacao/Entities/PaginaDeEditais.php": {
       "reason": "Lista da plataforma com as paginas oficiais publicas que o robo de editais le todo dia (captacao_editais_paginas): nome, url e hash do texto lido. Nao guarda dado de empresa nem dado pessoal; so a plataforma escreve.",
       "decision": "memory/decisions/0504-captacao-catalogo-comum-de-editais.md"
+    },
+    "Modules/Cms/Entities/CmsPage.php": {
+      "reason": "Paginas, posts e depoimentos do site publico do oimpresso (cms_pages). O site e um so, igual para todos: a tabela nao tem business_id nem guarda dado de empresa cliente. So o superadmin edita (rotas do painel com middleware superadmin); a leitura e publica.",
+      "decision": "memory/requisitos/Cms/adr/tech/0001-site-unico-sem-escopo-por-empresa.md",
+      "approved": "[W] 2026-12-22 (\"Sim, site único\") e 2026-12-25 (\"Sim para tudo\", relayed pela sessao coordenadora)"
+    },
+    "Modules/Cms/Entities/CmsPageMeta.php": {
+      "reason": "Blocos de conteudo das paginas do site publico do oimpresso (cms_page_metas). O site e um so, igual para todos: a tabela nao tem business_id nem guarda dado de empresa cliente. So o superadmin edita (rotas do painel com middleware superadmin); a leitura e publica.",
+      "decision": "memory/requisitos/Cms/adr/tech/0001-site-unico-sem-escopo-por-empresa.md",
+      "approved": "[W] 2026-12-22 (\"Sim, site único\") e 2026-12-25 (\"Sim para tudo\", relayed pela sessao coordenadora)"
+    },
+    "Modules/Cms/Entities/CmsSiteDetail.php": {
+      "reason": "Configuracoes do site publico do oimpresso (cms_site_details). O site e um so, igual para todos: a tabela nao tem business_id nem guarda dado de empresa cliente. So o superadmin edita (rotas do painel com middleware superadmin); a leitura e publica.",
+      "decision": "memory/requisitos/Cms/adr/tech/0001-site-unico-sem-escopo-por-empresa.md",
+      "approved": "[W] 2026-12-22 (\"Sim, site único\") e 2026-12-25 (\"Sim para tudo\", relayed pela sessao coordenadora)"
     }
   }
 }

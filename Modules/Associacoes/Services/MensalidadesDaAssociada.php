@@ -252,12 +252,32 @@ final class MensalidadesDaAssociada
             ]);
         }
         // Valor novo na ficha vale para as próximas faturas; fatura já gerada não muda.
-        if (round((float) $plano->valor, 2) !== $valor || $plano->name !== $nome) {
+        $mudouValor = round((float) $plano->valor, 2) !== $valor;
+        if ($mudouValor || $plano->name !== $nome) {
             $plano->forceFill(['valor' => $valor, 'name' => $nome, 'ativo' => true])->save();
+        }
+        if ($mudouValor) {
+            $this->levarValorAosContratos($biz, (int) $plano->id, $valor);
         }
 
         return $plano;
     }
+
+    /** O contrato novo guarda o próprio preço: quando a associação muda o dela, ele muda junto, como quem já era associado. */
+    private function levarValorAosContratos(int $biz, int $planoId, float $valor): void
+    {
+        Subscription::query()->where('business_id', $biz)->where('plan_id', $planoId)->where('status', '!=', 'canceled')
+            ->chunkById(500, function ($contratos) use ($valor): void {
+                foreach ($contratos as $s) {
+                    $meta = (array) $s->metadata;
+                    if (round((float) ($meta['valor'] ?? 0), 2) !== $valor) {
+                        unset($meta['valor_cheio']); // o valor cheio passa a ser este
+                        $s->forceFill(['metadata' => ['valor' => $valor] + $meta])->save();
+                    }
+                }
+            });
+    }
+
     /** Reaproveita a assinatura viva da associada neste plano; senão cria, vencendo no dia da ficha. */
     private function assinatura(Associada $associada, Associacao $associacao, Plan $plano, float $valor): Subscription
     {
