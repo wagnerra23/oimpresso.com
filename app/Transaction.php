@@ -444,16 +444,17 @@ class Transaction extends Model
      */
     public function scopeQueAListaMostraPara($query, $user)
     {
+        $query->tap(\App\Services\Acesso\LojasPermitidas::limite('transactions.location_id', $user));
         if (! self::soVeAsPropriasVendas($user)) {
             return $query;
         }
 
         return $query->where(function ($q) use ($user) {
             if ($user->hasAnyPermission(self::VE_AS_QUE_CRIOU)) {
-                $q->orWhere('transactions.created_by', $user->id);
+                $q->orWhereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe($user->id));
             }
             if ($user->hasAnyPermission(self::VE_AS_DE_COMISSAO)) {
-                $q->orWhere('transactions.commission_agent', $user->id);
+                $q->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe($user->id));
             }
             foreach (['draft' => null, 'quotation' => 'quotation'] as $lista => $subStatus) {
                 $todos = $user->can("{$lista}.view_all");

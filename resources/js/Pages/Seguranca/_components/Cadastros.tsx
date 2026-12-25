@@ -9,7 +9,7 @@ export function Cadastros({ excluidos, leituras, auditando, agir }: { excluidos:
     <Stack gap={5} data-contract="seguranca-cadastros">
       <section className="space-y-3">
         <div><h2 className="text-sm font-semibold text-foreground">Excluídos nos últimos 90 dias</h2>
-          <p className="text-xs text-muted-foreground">Usuário volta sem entrar no sistema, para você conferir a função antes. Produto, venda e compra não ficam aqui.</p></div>
+          <p className="text-xs text-muted-foreground">Usuário volta sem entrar no sistema, para você conferir a função antes. Venda volta como rascunho e compra como pendente: estoque e pagamento só mudam quando você confirmar lá. Produto não fica aqui.</p></div>
         {excluidos.length ? (
           <ul className="divide-y divide-border">
             {excluidos.map((x) => (

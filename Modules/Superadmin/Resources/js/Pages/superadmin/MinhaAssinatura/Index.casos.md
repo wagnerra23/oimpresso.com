@@ -82,4 +82,21 @@ passou e cada módulo que deixa de ter.
 
 Status: 🧪
 
-> 2026-12-25 · [CC] revalidado (bump `last_run`): entraram os UC-SAMA-07, 09 e 10; `SuperadminMinhaAssinaturaContratoTest`, `TrocaDePlanoTest` e `RegrasPorEmpresaTest` verdes. Os testes de navegador rodam só na lane deles.
+## UC-SAMA-12 · Plano vencido só lê, por qualquer caminho · `must`
+
+**Dado** a regra de somente leitura ligada pela plataforma para essa empresa (nasce desligada) e o plano vencido **Quando** ela
+grava pela tela, pela API, pelo aplicativo ou pelos endereços antigos de ativar e duplicar **Então** recebe o aviso do plano e nada muda; ler segue
+normal, o programa de mesa também, e ao pagar volta a gravar.
+
+Status: 🧪
+
+## UC-SAMA-13 · Cancelada, a empresa usa até o fim do período pago · `must` `[T0]`
+
+**Dado** uma assinatura vigente **Quando** a equipe da plataforma cancela **Então** ela para de renovar, os módulos do plano seguem
+abertos até o último dia pago e a tela diz "Cancelada" com a data; no dia seguinte fecham. Por inadimplência o acesso termina
+na hora, e quem já estava cancelada antes desta regra continua como está. A que já estava bloqueada ou
+esperando pagamento não volta a valer por ter sido cancelada com outro motivo. Assinatura nova paga vale por cima.
+
+Status: 🧪
+
+> 2026-12-25 · [CC] revalidado (bump `last_run`): entraram os UC-SAMA-07, 09, 10 e 12; `SuperadminMinhaAssinaturaContratoTest`, `TrocaDePlanoTest` e `RegrasPorEmpresaTest` verdes. Os testes de navegador rodam só na lane deles.

@@ -10,7 +10,7 @@ last_run: "2026-12-25"
 
 # Casos de Uso & Aceite — Segurança
 
-> Testes: [`SegurancaDaEmpresaTest.php`](../../../../tests/Feature/Users/SegurancaDaEmpresaTest.php), [`RegrasPorEmpresaTest.php`](../../../../tests/Feature/Users/RegrasPorEmpresaTest.php) e [`GovernancaDeAcessoTest.php`](../../../../tests/Feature/Users/GovernancaDeAcessoTest.php), lane `acessos-pest.yml` (MySQL).
+> Testes: [`SegurancaDaEmpresaTest.php`](../../../../tests/Feature/Users/SegurancaDaEmpresaTest.php), [`RegrasPorEmpresaTest.php`](../../../../tests/Feature/Users/RegrasPorEmpresaTest.php), [`GovernancaDeAcessoTest.php`](../../../../tests/Feature/Users/GovernancaDeAcessoTest.php) e [`LojaELeituraContratoTest.php`](../../../../tests/Feature/Users/LojaELeituraContratoTest.php), lane `acessos-pest.yml` (MySQL).
 > **Status:** ✅ passa · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
 
 ## UC-SEGU-01 · Só o administrador abre, e as regras são da empresa dele · `[T0]`
@@ -118,11 +118,11 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-27 · Auditoria que não se mexe sem aparecer
-- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença · E marcar que algo foi desfeito, que é do sistema, não conta como mudança.
+- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança · E apagar os dados de uma pessoa a pedido tira o conteúdo da linha, deixa quem mexeu e quando, e a conferência segue fechando; trecho que já não fechava continua acusando, e trecho que falta no meio também.
 - **Status: 🧪**
 
 ## UC-SEGU-28 · Auditoria antiga em arquivo
-- **Aceite:** Dado um prazo definido na plataforma · Quando ele passa · Então o trecho vai para um arquivo compactado fora da pasta pública, relido e contado antes de sair do banco · E sem prazo definido nada sai.
+- **Aceite:** Dado um prazo definido na plataforma · Quando ele passa · Então o trecho vai para um arquivo compactado fora da pasta pública, relido e contado antes de sair do banco · E a conferência refaz a conta dele pelo arquivo: trecho marcado como arquivado sem o arquivo aparece · E sem prazo definido nada sai.
 - **Status: 🧪**
 
 ## UC-SEGU-29 · Cada um só na sua loja · `[T0]`
@@ -132,6 +132,47 @@ last_run: "2026-12-25"
 ## UC-SEGU-30 · Saber se o endereço de rede chega certo
 - **Aceite:** Dado o histórico de entradas · Quando o dono da plataforma roda `php artisan acesso:conferir` · Então lê se os endereços são de cada pessoa ou do intermediário da hospedagem, antes de ligar rede permitida · E nada é gravado.
 - **Status: 🧪**
+
+## UC-SEGU-34 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
+- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E desligada, ou com acesso a todas as lojas, nada muda.
+- **Status: 🧪**
+
+## UC-SEGU-35 · Liberar loja para outra pessoa · `[T0]`
+- **Aceite:** Dado a regra ligada · Quando alguém libera para um colega uma loja que ele mesmo não acessa, na tela ou no cadastro pela API · Então é recusado com o motivo · E a loja que o colega já tinha pode voltar igual no formulário · E o administrador libera qualquer uma.
+- **Status: 🧪**
+
+## UC-SEGU-36 · Não juntar na mesma função tarefas que convém separar
+- **Aceite:** Dado a regra ligada · Quando alguém cria ou altera uma função que passaria a cadastrar fornecedor e pagar, vender e apagar a venda ou outro par da lista · Então a função não é gravada e a mensagem diz qual par · E a função que já juntava antes continua podendo ser salva · E o mesmo vale para a função trazida em arquivo e para o substituto, que somaria o que o titular pode · E desligada, só avisa, como antes.
+- **Status: 🧪**
+
+## UC-SEGU-37 · Venda, compra e despesa apagadas voltam sem estragar nada · `must` `[T0]`
+
+**Dado** uma venda, um pedido, uma compra ou uma despesa apagada há até 90 dias **Quando** o administrador toca em "Trazer de volta"
+**Então** a venda volta como rascunho, a compra como pendente e a despesa a pagar, com os mesmos itens e valores, e nada muda em estoque, caixa
+ou nota; a observação diz qual era e quanto tinha de pagamento. Volta uma vez só. Pessoa, loja ou produto que não existe mais impede, com o motivo.
+Compra e despesa voltam com a conta a pagar no Financeiro, e com data em mês fechado não voltam: a mensagem diz qual mês.
+Outra empresa não alcança. O que foi importado por planilha não entra, e o cliente que pediu para apagar os dados sai daqui também.
+
+Status: 🧪
+
+## UC-SEGU-38 · Esconder documento, limite de crédito ou salário de uma função · `must` `[T0]`
+
+**Dado** que marquei uma função em Regras › Campos escondidos **Quando** alguém só com essa função abre o cadastro, a lista, a planilha ou a API
+**Então** o CPF, o CNPJ, o RG, o limite ou o salário não vem no lugar nenhum da resposta, e a tela diz que está escondido. Ao salvar o cadastro, o valor
+gravado fica como estava; campo ainda vazio aceita o que a pessoa digitar. O documento da própria empresa, a nota e o recibo seguem completos.
+Administrador e quem tem outra função que vê o campo veem normalmente. A cópia dos dados do cliente, que sai com o documento inteiro, só baixa quem vê o
+documento. O salário é o do cadastro; a folha de pagamento segue a permissão de folha. Função de outra empresa é recusada. Sem marcar nada, nada muda.
+
+Status: 🧪
+
+## UC-SEGU-39 · Ver as vendas da equipe e só as contas do próprio centro de custo · `[T0]`
+
+**Dado** um líder que só vê as próprias vendas **Quando** marco em Pessoas › O que vê quem é da equipe dele **Então** a lista, a ficha, a devolução, a API e o
+aplicativo mostram também as vendas dessas pessoas, e de mais ninguém. **Dado** uma pessoa com centros de custo marcados **Quando** abre o Financeiro **Então**
+vê e soma só as contas divididas para eles e as que ela lançou, e as telas que somam a empresa inteira recusam com o motivo. Sem nada marcado, vale só a
+função. Administrador vê tudo, e pessoa ou centro de outra empresa é recusado.
+
+Status: 🧪
 
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.

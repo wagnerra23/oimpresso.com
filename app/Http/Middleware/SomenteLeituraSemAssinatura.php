@@ -103,22 +103,37 @@ class SomenteLeituraSemAssinatura
         'nucleopaciente.recebimentos.*',
     ];
 
+    /** Endereços antigos que gravam por GET: ativar, duplicar, tirar anexo, marcar prato pronto. São gravação do mesmo jeito. */
+    public const GRAVAM_POR_GET = ['contacts/update-status/*', 'products/activate/*', 'delete-media/*', 'sells/duplicate/*', 'toggle-subscription/*',
+        'selling-price-group/activate-deactivate/*', 'discount/activate/*', 'account/activate/*', 'account/delete-account-transaction/*',
+        'business-location/activate-deactivate/*', 'stock-adjustments/remove-expired-stock/*', 'repair/delete-media/*', 'modules/kitchen/mark-as-cooked/*',
+        'modules/orders/mark-as-served/*', 'modules/orders/mark-line-order-as-served/*'];
+
+    /** No aplicativo: sair, aviso lido, agenda do paciente, preferência de menu, conta que não grava e consulta de pagamento. */
+    private const DO_APLICATIVO = ['app.sair', 'app.notificacoes.*', 'app.agendamentos.*', 'app.perfil-menu.update', 'app.orcamentos.calcular', 'app.pagamentos.consultar'];
+
     public function __construct(private readonly SituacaoAssinatura $situacao, private readonly ?PlanoDaEmpresa $plano = null) {}
 
-    public function handle(Request $request, Closure $next): Response
+    /** `$so = 'plano'`: na API vale só o plano do ERP; a situação da VivaFibro é das telas dela. */
+    public function handle(Request $request, Closure $next, string $so = ''): Response
     {
-        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true) && ! $request->is(...self::GRAVAM_POR_GET)) {
             return $next($request);
         }
         $user = $request->user();
-        if ($user === null || $request->routeIs(...self::LIBERADAS) || $request->routeIs(...self::CLINICAS)) {
+        if ($user === null || $request->routeIs(...self::LIBERADAS, ...self::CLINICAS, ...self::DO_APLICATIVO)) {
             return $next($request);
         }
-        if ($user->can('superadmin')) {
+        // Na API a regra vem primeiro: desligada, o pedido segue sem consultar permissão nem banco.
+        if ($so === 'plano' && ! $this->plano?->somenteLeitura((int) $user->business_id)) {
             return $next($request);
         }
-        $empresa = (int) ($request->session()->get('user.business_id') ?: $user->business_id);
-        $daVivaFibro = $this->situacao->somenteLeitura($empresa);
+        // O usuário central do programa de mesa atende todas as empresas; o plano da dele não é o de quem ele atende.
+        if ($user->can('superadmin') || $so === 'plano' && in_array((int) $user->getAuthIdentifier(), array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+            return $next($request);
+        }
+        $empresa = (int) (($request->hasSession() ? $request->session()->get('user.business_id') : null) ?: $user->business_id);
+        $daVivaFibro = $so !== 'plano' && $this->situacao->somenteLeitura($empresa);
         // Plano do ERP vencido, com a regra ligada pela plataforma: renovar segue possível.
         if (! $daVivaFibro && ($request->is('subscription', 'subscription/*') || ! $this->plano?->somenteLeitura($empresa))) {
             return $next($request);

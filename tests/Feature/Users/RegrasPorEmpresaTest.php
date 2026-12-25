@@ -204,6 +204,12 @@ it('sair pelo aplicativo encerra só aquele acesso', function () {
     TokenPassport::json($this, $este, 'POST', '/api/app/sair')->assertOk()->assertJson(['ok' => true]);
     $usar = fn (string $t) => TokenPassport::json($this, $t, 'GET', '/api/user')->status();
     expect($usar($este))->toBe(401)->and($usar($outro))->toBe(200);
+
+    // Aplicativo antigo demais para o resto ainda sai.
+    config(['acesso.app_versao_minima' => '9.0']);
+    TokenPassport::json($this, $outro, 'GET', '/api/app/inicio')->assertStatus(426);
+    TokenPassport::json($this, $outro, 'POST', '/api/app/sair')->assertOk();
+    expect($usar($outro))->toBe(401);
 });
 
 it('UC-SEGU-16 entrada de lugar novo avisa a própria pessoa só com a regra ligada', function () {

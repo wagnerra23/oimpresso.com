@@ -137,12 +137,12 @@ class SellController extends Controller
             if (! auth()->user()->can('direct_sell.view')) {
                 $sells->where(function ($q) {
                     if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                        $q->where('transactions.created_by', request()->session()->get('user.id'));
+                        $q->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
 
                     //if user is commission agent display only assigned sells
                     if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                        $q->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                        $q->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
                 });
             }
@@ -1437,6 +1437,7 @@ class SellController extends Controller
         }
         // Lista de POS: mesma restrição de local do legado (SellController@index AJAX,
         // `permitted_locations`). Só neste modo — o default do Sells/Index não muda.
+        $q->tap(\App\Services\Acesso\LojasPermitidas::limite());
         if ($listaPos) {
             $permittedLocations = auth()->user()->permitted_locations();
             if ($permittedLocations !== 'all') {
@@ -1476,10 +1477,10 @@ class SellController extends Controller
             // Permission scope (mesmo padrão do index() AJAX).
             $q->where(function ($qq) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', request()->session()->get('user.id'));
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
             });
         }
@@ -1912,6 +1913,7 @@ class SellController extends Controller
             ->where('type', 'sell')
             ->where('status', 'final')
             ->vendaComumOuBonificacao('sub_type')
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite())
             ->whereIn('id', $ids);
 
         // Permission scope (mesmo padrão do inertiaList — defesa em profundidade).
@@ -1919,10 +1921,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('created_by', $userId);
+                    $qq->whereIn('created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('commission_agent', $userId);
+                    $qq->orWhereIn('commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }
@@ -2037,10 +2039,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', $userId);
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', $userId);
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }
@@ -3663,6 +3665,8 @@ class SellController extends Controller
 
             return Inertia::render('Sells/Edit', [
                 'saleId' => (int) $id,
+                // UC-SEDIT-40: volta ao salvar, para avisar quando outra pessoa mudou a venda no meio.
+                'versao' => \App\Support\MesmaVersao::doLancamento((int) $business_id, (int) $id),
                 'headline' => $headline,
                 'form' => Inertia::defer($formPayload),
                 'permissions' => [
@@ -3725,6 +3729,7 @@ class SellController extends Controller
         // `ajax()` sozinho não separa a visita do fetch (§5 2026-09-08). `?classico=1` mantém o Blade.
         if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
             $draftCount = Transaction::where('business_id', $business_id)
+                ->tap(\App\Services\Acesso\LojasPermitidas::limite())
                 ->where('type', 'sell')
                 ->where('status', 'draft')
                 ->whereNull('sub_status')
@@ -3802,6 +3807,7 @@ class SellController extends Controller
         // para todas) — o `.env` pode desligar por empresa sem deploy.
         if (! request()->boolean('classico') && \App\Support\Mwart::telaReact('vendas_cotacoes', (int) $business_id)) {
             $quoteBase = Transaction::where('business_id', $business_id)
+                ->tap(\App\Services\Acesso\LojasPermitidas::limite())
                 ->where('type', 'sell')
                 ->where('status', 'draft')
                 ->where('sub_status', 'quotation');

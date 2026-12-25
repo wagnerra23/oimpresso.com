@@ -92,18 +92,39 @@ final class ProtecaoDeConta
     }
 
     /**
-     * Lojas liberadas: ninguém amplia as próprias.
+     * Lojas liberadas: ninguém amplia as próprias. Com `conferir_loja` ou `conferir_funcao_de_terceiros`,
+     * ninguém libera a outra pessoa uma loja que não tem; o que ela já tinha pode voltar igual no formulário.
      *
      * @param  array<int, string>  $permissoes  'access_all_locations' e 'location.<id>'
      */
-    public function ampliarLojas(User $autor, User $alvo, array $permissoes, int $businessId): ?string
+    public function ampliarLojas(User $autor, ?User $alvo, array $permissoes, int $businessId): ?string
     {
-        if ((int) $autor->id !== (int) $alvo->id || $this->administra($autor, $businessId)
-            || $autor->can('access_all_locations') || $this->alemDe($autor, $permissoes) === []) {
+        if ($this->administra($autor, $businessId) || $autor->can('access_all_locations')) {
             return null;
         }
+        if ($alvo !== null && (int) $autor->id === (int) $alvo->id) {
+            return $this->alemDe($autor, $permissoes) === [] ? null : 'Peça a um administrador da empresa para liberar outra loja para você.';
+        }
+        $regras = app(RegrasDaEmpresa::class);
+        if (! $regras->vale('conferir_loja', $businessId) && ! $regras->vale('conferir_funcao_de_terceiros', $businessId)) {
+            return null;
+        }
+        $jaTinha = $alvo === null ? [] : $alvo->permissions->pluck('name')->all();
 
-        return 'Peça a um administrador da empresa para liberar outra loja para você.';
+        return $this->alemDe($autor, array_diff($permissoes, $jaTinha)) === [] ? null
+            : 'Você só pode liberar lojas que também acessa. Peça a um administrador da empresa.';
+    }
+
+    /**
+     * As lojas que o pedido de cadastro quer liberar, no formato das permissões.
+     *
+     * @return array<int, string>
+     */
+    public static function lojasDoPedido(\Illuminate\Http\Request $request): array
+    {
+        return in_array($request->input('access_all_locations'), ['access_all_locations', 1, '1', true], true)
+            ? ['access_all_locations']
+            : array_map(fn ($l) => is_numeric($l) ? 'location.'.(int) $l : (string) $l, array_filter((array) $request->input('location_permissions', []), is_scalar(...)));
     }
 
     /**

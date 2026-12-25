@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Acesso\RegrasDaPlataforma;
 use App\Services\SituacaoDoSistema;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** /situacao: página pública, quando ligada em `acesso.pagina_de_situacao`. Publicar e encerrar aviso é da equipe da plataforma. */
+/** /situacao: página pública, quando ligada nas regras da plataforma. Publicar e encerrar aviso é da equipe da plataforma. */
 final class SituacaoController extends Controller
 {
     public function __construct(private readonly SituacaoDoSistema $situacao) {}
@@ -18,9 +19,10 @@ final class SituacaoController extends Controller
     public function ver(Request $request): Response
     {
         $equipe = (bool) $request->user()?->can('superadmin');
-        abort_unless($equipe || config('acesso.pagina_de_situacao'), 404);
+        abort_unless($equipe || app(RegrasDaPlataforma::class)->vale('pagina_de_situacao'), 404);
 
-        return Inertia::render('Site/Situacao', $this->situacao->agora() + ['equipe' => $equipe, 'ensaio' => $equipe ? $this->situacao->ensaio() : null]);
+        return Inertia::render('Site/Situacao', $this->situacao->agora() + ['equipe' => $equipe, 'ensaio' => $equipe ? $this->situacao->ensaio() : null,
+            'regras' => $equipe ? app(RegrasDaPlataforma::class)->paraATela() : null]);
     }
 
     public function publicar(Request $request): RedirectResponse

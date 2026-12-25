@@ -18,6 +18,9 @@ return [
     // Função mais ampla que a da própria pessoa só é dada, criada ou alterada em outra por um administrador.
     'conferir_funcao_de_terceiros' => (bool) env('ACESSO_CONFERIR_FUNCAO_DE_TERCEIROS', false),
 
+    // Função que passa a juntar tarefas que convém separar (cadastrar fornecedor e pagar...) é recusada.
+    'separar_tarefas' => (bool) env('ACESSO_SEPARAR_TAREFAS', false),
+
     // Empresa desativada encerra também a sessão e o acesso do aplicativo que já estavam abertos.
     'encerrar_empresa_desativada' => (bool) env('ACESSO_ENCERRAR_EMPRESA_DESATIVADA', false),
 
@@ -58,16 +61,24 @@ return [
     // vê e exporta tudo, e volta a gravar ao pagar).
     'avisar_plano' => (bool) env('ACESSO_AVISAR_PLANO', false),
     'troca_de_plano' => (bool) env('ACESSO_TROCA_DE_PLANO', false),
+    // O administrador da empresa cadastra os sistemas dela que recebem aviso (Segurança › Avisos a outros sistemas).
+    'avisos_proprios' => (bool) env('ACESSO_AVISOS_PROPRIOS', false),
+
     'somente_leitura_vencido' => (bool) env('ACESSO_SOMENTE_LEITURA_VENCIDO', false),
 
     // Conector: chamadas por minuto somadas de todas as pessoas da empresa. 0 = sem esse limite.
     'conector_por_minuto_empresa' => (int) env('CONNECTOR_POR_MINUTO_EMPRESA', 0),
+
+    // Fila: as empresas se revezam, em vez de tudo por ordem de chegada (UC-SITU-04).
+    'fila_em_rodizio' => (bool) env('ACESSO_FILA_EM_RODIZIO', false),
 
     // Endereços (ou faixas) dos intermediários da hospedagem, separados por vírgula. Vazio: vale o
     // endereço da conexão.
     'proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('ACESSO_PROXIES', ''))))),
 
     // Meses que a auditoria fica no banco antes de ir para arquivo. 0 = fica sempre; o mínimo é 12.
+    // Dias que os dados da empresa ficam depois do fim do contrato; 0 = sem prazo. Vencido, a plataforma pode marcar a exclusão.
+    'guarda_apos_contrato_dias' => (int) env('ACESSO_GUARDA_APOS_CONTRATO_DIAS', 0),
     'guardar_auditoria_meses' => (int) env('ACESSO_GUARDAR_AUDITORIA_MESES', 0),
 
     // Menor versão do aplicativo que ainda entra; vazio aceita todas.

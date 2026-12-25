@@ -15,6 +15,9 @@ class PainelWebhooks
 {
     public const ULTIMOS = 20;
 
+    /** Quantos avisos a tela pode pedir de uma vez: os últimos, ou mais para trás. */
+    public const PASSOS = [self::ULTIMOS, 100, 500];
+
     /** evento => o nome na tela e o que vai no aviso. Só aparece o que o disparador desta versão emite. */
     private const ROTULOS = [
         DisparadorWebhookSaida::VENDA_FINALIZADA => ['Venda finalizada', 'Número, data, total e situação do pagamento'],
@@ -49,9 +52,12 @@ class PainelWebhooks
         return $saida;
     }
 
-    /** @return array{destinos: array<int, array<string, mixed>>, avisos: array<int, array<string, mixed>>} */
-    public function daEmpresa(int $businessId): array
+    /** @return array{destinos: array<int, array<string, mixed>>, avisos: array<int, array<string, mixed>>, historico: array{so_falhas: bool, ate: int, total: int, falharam: int, proximo: int|null}} */
+    public function daEmpresa(int $businessId, bool $soFalhas = false, int $ate = self::ULTIMOS): array
     {
+        $ate = in_array($ate, self::PASSOS, true) ? $ate : self::ULTIMOS;
+        $total = WebhookEntrega::query()->where('business_id', $businessId)->count();
+        $falharam = WebhookEntrega::query()->where('business_id', $businessId)->where('status', WebhookEntrega::FALHOU)->count();
         $ultimos = WebhookEntrega::query()->where('business_id', $businessId)
             ->groupBy('destino_id')->selectRaw('destino_id, MAX(created_at) as ultimo')->pluck('ultimo', 'destino_id');
 
@@ -60,8 +66,11 @@ class PainelWebhooks
             ->get(['id', 'business_id', 'url', 'eventos', 'ativo', 'created_at']);
 
         $avisos = WebhookEntrega::query()->where('business_id', $businessId)
-            ->orderByDesc('id')->limit(self::ULTIMOS)->get();
+            ->when($soFalhas, fn ($q) => $q->where('status', WebhookEntrega::FALHOU))
+            ->orderByDesc('id')->limit($ate)->get();
         $urls = $destinos->pluck('url', 'id');
+        $ativos = $destinos->where('ativo', true)->pluck('id')->all();
+        $deste = $soFalhas ? $falharam : $total;
 
         return [
             'destinos' => $destinos->map(fn (WebhookDestino $d) => [
@@ -81,8 +90,17 @@ class PainelWebhooks
                 'situacao' => $e->status,
                 'detalhe' => $this->detalhe($e),
                 'tentativas' => $e->tentativas,
+                'pode_reenviar' => $e->status === WebhookEntrega::FALHOU && in_array($e->destino_id, $ativos, true),
             ])->all(),
+            'historico' => ['so_falhas' => $soFalhas, 'ate' => $ate, 'total' => $deste, 'falharam' => $falharam,
+                'proximo' => $deste > $ate ? collect(self::PASSOS)->first(fn (int $p) => $p > $ate) : null],
         ];
+    }
+
+    /** O que a tela pediu ver do histórico. @return array{0: bool, 1: int} */
+    public static function pedido(\Illuminate\Http\Request $request): array
+    {
+        return [$request->query('avisos') === WebhookEntrega::FALHOU, $request->integer('ate', self::ULTIMOS)];
     }
 
     private function oQueFoi(WebhookEntrega $e): string

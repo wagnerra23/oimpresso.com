@@ -469,10 +469,10 @@ class PedidosController extends Controller
             $q->where(function ($qq) use ($user) {
                 $qq->whereRaw('1 = 0');
                 if ($user->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->orWhere('t.created_by', $user->id);
+                    $qq->orWhereIn('t.created_by', \App\Services\Acesso\Alcance::equipe($user->id));
                 }
                 if ($user->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('t.commission_agent', $user->id);
+                    $qq->orWhereIn('t.commission_agent', \App\Services\Acesso\Alcance::equipe($user->id));
                 }
             });
         }

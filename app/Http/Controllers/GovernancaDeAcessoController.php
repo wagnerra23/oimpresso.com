@@ -9,6 +9,7 @@ use App\Services\Acesso\Excluidos;
 use App\Services\Acesso\FuncoesEmArquivo;
 use App\Services\Acesso\Planilha;
 use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\LancamentosApagados;
 use App\Services\Acesso\RegistroDeAcesso;
 use App\Services\Acesso\RevisaoDeAcessos;
 use App\Services\Acesso\Substituicao;
@@ -35,6 +36,21 @@ final class GovernancaDeAcessoController extends Controller
         }
 
         return $this->resposta(app(Substituicao::class)->definir($substituto, $this->pessoa($biz, (int) $dados['titular_id']), $dados['ate'], $biz), 'Substituto definido.');
+    }
+
+    /** De quem a pessoa também vê as vendas, e de que centros de custo ela vê as contas (UC-SEGU-39). */
+    public function alcance(Request $request, int $user): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $alvo = User::query()->where('business_id', $biz)->findOrFail($user);
+        $alcance = app(\App\Services\Acesso\Alcance::class);
+        $d = $request->validate([
+            'equipe' => 'present|array|max:500', 'equipe.*' => ['integer', Rule::exists('users', 'id')->where('business_id', $biz)->where('user_type', 'user')],
+            'centros' => 'present|array|max:500', 'centros.*' => ['integer', Rule::in(array_column($alcance->daEmpresa($biz)['centros'], 'id'))],
+        ]);
+        $alcance->salvar($alvo, $d['equipe'], $d['centros']);
+
+        return response()->json(['success' => true, 'msg' => 'Salvo.']);
     }
 
     public function abrirRevisao(Request $request, RevisaoDeAcessos $revisao): JsonResponse
@@ -107,7 +123,7 @@ final class GovernancaDeAcessoController extends Controller
         }
         if (! ($dados['confirmar'] ?? false)) {
             return response()->json(['success' => true, 'msg' => '', 'previa' => [
-                'funcoes' => array_map(fn ($f) => ['nome' => $f['nome'], 'situacao' => $f['situacao'], 'permissoes' => count($f['permissoes']), 'fora' => $f['fora']], $previa['funcoes']),
+                'funcoes' => array_map(fn ($f) => ['nome' => $f['nome'], 'situacao' => $f['situacao'], 'permissoes' => count($f['permissoes']), 'fora' => $f['fora'], 'junta' => $f['junta']], $previa['funcoes']),
                 'regras' => count($previa['regras'])]]);
         }
         $n = $arquivo->importar($biz, $previa, (bool) ($dados['com_regras'] ?? false));
@@ -118,7 +134,14 @@ final class GovernancaDeAcessoController extends Controller
     public function trazerDeVolta(Request $request, Excluidos $excluidos): JsonResponse
     {
         $biz = $this->empresa($request);
-        $dados = $request->validate(['tipo' => ['required', Rule::in(array_keys(Excluidos::TIPOS))], 'id' => 'required|integer']);
+        $dados = $request->validate(['tipo' => ['required', Rule::in([...array_keys(Excluidos::TIPOS), ...array_column(LancamentosApagados::TIPOS, 0)])], 'id' => 'required|integer']);
+        if (! isset(Excluidos::TIPOS[$dados['tipo']])) {
+            return $this->resposta(app(LancamentosApagados::class)->trazerDeVolta($biz, (int) $dados['id'], (int) $request->user()->id), match ($dados['tipo']) {
+                'venda' => 'De volta como rascunho, em Vendas. Confira e finalize: estoque e recebimento só mudam aí.',
+                'compra' => 'De volta como pendente, em Compras. O estoque entra quando você marcar como recebida.',
+                default => 'De volta. Confira e lance o pagamento de novo, se houver.',
+            });
+        }
 
         return $this->resposta($excluidos->trazerDeVolta($biz, $dados['tipo'], (int) $dados['id']),
             $dados['tipo'] === 'usuario' ? 'De volta, sem entrar no sistema. Confira a função e libere em Usuários.' : 'De volta.');

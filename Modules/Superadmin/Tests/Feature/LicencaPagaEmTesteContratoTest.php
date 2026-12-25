@@ -102,3 +102,36 @@ it('UC-SAASS-23 · empresa em teste vende, cadastra e vê o período: o limite d
     $gravada = DB::table('subscriptions')->find($s->id);
     expect([$gravada->start_date, $gravada->end_date, $gravada->status])->toBe([null, null, 'waiting'])->and($gravada->package_details)->toContain('novo_module');
 });
+
+// @covers-us US-SUPER-003
+it('UC-SAMA-13 · cancelada vale até o último dia pago; por falta de pagamento, ou cancelada antes da regra, não', function () {
+    $servico = app(\Modules\Superadmin\Services\SubscriptionLifecycleService::class);
+    $vigente = fn (): ?int => \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($this->biz)?->id;
+    $paga = ['status' => 'approved', 'start_date' => '2031-01-01', 'end_date' => '2031-01-31', 'trial_end_date' => null];
+
+    $s = ($this->licenca)($paga);
+    expect($servico->cancel($s, 'preco'))->toBeTrue()->and($s->fresh()->status)->toBe('cancelled')->and($vigente())->toBe($s->id);
+    expect(app(\App\Contracts\Acesso\PlanoDaEmpresa::class)->limites($this->biz))->not->toBe([]);
+    Carbon::setTestNow('2031-01-31 23:00:00');
+    expect($vigente())->toBe($s->id);
+    Carbon::setTestNow('2031-02-01 00:10:00');
+    expect($vigente())->toBeNull();
+
+    Carbon::setTestNow('2031-01-10 09:00:00');
+    $nova = ($this->licenca)($paga);
+    expect($vigente())->toBe($nova->id);
+    $nova->forceDelete();
+    $s->forceDelete();
+
+    $deve = ($this->licenca)($paga);
+    $servico->cancel($deve, 'inadimplencia');
+    expect($vigente())->toBeNull();
+    // A que já não valia não volta a valer por ter sido cancelada com outro motivo.
+    foreach (['declined', 'waiting'] as $situacao) {
+        $parada = ($this->licenca)(['status' => $situacao] + $paga);
+        expect($servico->cancel($parada, 'sem_uso'))->toBeTrue()->and($vigente())->toBeNull($situacao);
+        $parada->forceDelete();
+    }
+    ($this->licenca)(['status' => 'cancelled'] + $paga);
+    expect($vigente())->toBeNull();
+});

@@ -53,7 +53,7 @@ describe('UC-PRO-07 · o "voltar" leva à Conversa, não ao Painel', () => {
     expect(visit).toHaveBeenCalledWith(CONVERSA);
   });
 
-  it('"Ativar Jana Pro" avisa que nada foi ativado nem cobrado, e não mostra "ativo"', () => {
+  it('"Ativar Jana Pro", para quem não administra, avisa que nada foi ativado nem cobrado, e não mostra "ativo"', () => {
     expect(screen.getByRole('status').textContent).toBe('');
     fireEvent.click(screen.getByRole('button', { name: /ativar jana pro/i }));
     expect(screen.getByRole('status').textContent).toMatch(/nada foi cobrado nem ativado/i);

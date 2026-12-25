@@ -186,6 +186,8 @@ class ClienteAuditoriaController extends Controller
 
         $attributes = is_array($properties['attributes'] ?? null) ? $properties['attributes'] : [];
         $old = is_array($properties['old'] ?? null) ? $properties['old'] : [];
+        // UC-SEGU-38: o histórico não conta o valor que a função da pessoa não vê.
+        [$attributes, $old] = [\App\Services\Acesso\CamposSensiveis::noHistorico($attributes), \App\Services\Acesso\CamposSensiveis::noHistorico($old)];
 
         // Campo afetado: primeira chave de attributes (Spatie logOnlyDirty
         // garante so dirty fields). Em deletes attributes pode vir vazio.

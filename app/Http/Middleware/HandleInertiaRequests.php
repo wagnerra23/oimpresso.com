@@ -89,6 +89,8 @@ class HandleInertiaRequests extends Middleware
                     'ui_presence'           => $user->ui_presence ?? 'disponivel', // disponivel|ocupado|ausente|invisivel
                 ] : null,
                 'can' => $user ? $this->userPermissions($user) : [],
+                // Campos que a empresa escondeu da função de quem está aqui: a tela mostra o aviso no lugar do valor.
+                'campos_escondidos' => $user instanceof \App\User ? app(\App\Services\Acesso\CamposSensiveis::class)->de($user, (int) $businessId) : [],
                 // Wagner 2026-05-20: superadmin "Sign in as user" (ManageUserController::signInAsUser)
                 // grava previous_user_id/previous_username na sessao. Expor pro React permite
                 // AppShellV2 mostrar banner "Voltar para X" em todas as telas Inertia (antes
@@ -157,7 +159,7 @@ class HandleInertiaRequests extends Middleware
                 // instalado (try/catch — não trava render).
                 'nfe_cert_status' => fn () => $user && $businessId ? $this->nfeCertStatus((int) $businessId) : null,
                 // Plano acabando, vencido ou no limite: só para quem administra a empresa.
-                'aviso_do_sistema' => fn () => $user && config('acesso.pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
+                'aviso_do_sistema' => fn () => $user && app(\App\Services\Acesso\RegrasDaPlataforma::class)->vale('pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
                 'aviso_do_plano' => fn () => $user instanceof \App\User && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
                 // US-WA-083: counts reais pros 3 atalhos da Sidebar (Tarefas,
                 // Chat, Atendimento). Antes eram hard-coded mock `{6, 3, 2}` em

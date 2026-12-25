@@ -103,9 +103,9 @@ class ConnectorServiceProvider extends ServiceProvider
                 Limit::perMinute(120)->by("usuario:{$usuario}|ip:{$request->ip()}"),
                 Limit::perMinute(600)->by("usuario:{$usuario}"),
             ];
-            // Com `acesso.conector_por_minuto_empresa`, uma empresa com muitas integrações não toma a vez das outras. O usuário central do programa
+            // Com o limite por empresa das regras da plataforma, uma empresa com muitas integrações não toma a vez das outras. O usuário central do programa
             // de mesa atende todas e fica só com os limites acima.
-            $porEmpresa = (int) config('acesso.conector_por_minuto_empresa', 0);
+            $porEmpresa = (int) app(\App\Services\Acesso\RegrasDaPlataforma::class)->valor('conector_por_minuto_empresa');
             if ($porEmpresa > 0 && ! in_array((int) $usuario, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
                 $limites[] = Limit::perMinute(max(60, $porEmpresa))
                     ->by('empresa:'.(int) $request->user()->getAttribute('business_id'))

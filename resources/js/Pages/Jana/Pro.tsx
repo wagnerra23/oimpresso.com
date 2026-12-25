@@ -14,6 +14,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { router } from '@inertiajs/react'
 import AppShellV2 from '@/Layouts/AppShellV2'
 import { PageHeader } from '@/Components/PageHeader'
+import { fmtDataBr } from '@/Lib/datetime-br'
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,6 +38,19 @@ interface Props {
   pricing: { monthly: number; trialDays: number }
   proof: ProofAngles
   business: { id: number | null; name: string }
+  /** O que aconteceu com o pedido da empresa. Só a plataforma liga. */
+  pedido?: { situacao: 'nenhum' | 'pedido' | 'ativo' | 'recusado' | 'desligado' | 'desistiu'; quando: string | null; motivo: string | null }
+  pode_pedir?: boolean
+}
+
+/** O que o rodapé diz: "ativo" só quando está ativo. */
+function recadoDoPedido(plan: Props['plan'], pedido: Props['pedido'], avisado: boolean): string {
+  if (plan === 'pro') return 'A Jana Pro está ativa na sua empresa.'
+  if (pedido?.situacao === 'pedido') return `Pedido enviado em ${fmtDataBr(pedido.quando)}. Ligamos a Jana Pro depois de confirmar o pagamento; nada foi cobrado ainda.`
+  if (avisado) return 'Só o administrador da empresa pede a Jana Pro. Nada foi cobrado nem ativado.'
+  if (pedido?.situacao === 'recusado') return `O último pedido não foi aceito: ${pedido.motivo ?? 'fale com o suporte'}`
+  if (pedido?.situacao === 'desligado') return `A Jana Pro foi desligada em ${fmtDataBr(pedido.quando)}: ${pedido.motivo ?? 'fale com o suporte'}`
+  return ''
 }
 
 // ── Cores do card de prova — "ilha" dark dentro de página que pode estar clara ──
@@ -111,11 +125,18 @@ function CmpRow({
 const IcCheck = () => <Check className="inline-block size-4 align-[-3px] text-success" strokeWidth={3} />
 const IcX = () => <X className="inline-block size-[15px] align-[-2px] text-muted-foreground/45" strokeWidth={2.5} />
 
-function ProPage({ plan, pricing, proof }: Props) {
-  // A assinatura pela tela é Sprint JANA-B (ADR 0140). Até lá o clique diz isso: a tela nunca
-  // mostra "ativo" sem ter ativado.
+function ProPage({ plan, pricing, proof, pedido, pode_pedir = false }: Props) {
+  // O clique registra o pedido; quem liga é a plataforma, depois do pagamento. A tela nunca mostra
+  // "ativa" sem estar ativa. A cobrança pela tela é Sprint JANA-B (ADR 0140).
   const [avisado, setAvisado] = useState(false)
-  const activate = () => setAvisado(true)
+  const [enviando, setEnviando] = useState(false)
+  const emAberto = pedido?.situacao === 'pedido'
+  const activate = () => {
+    if (plan === 'pro' || emAberto || enviando) return
+    if (!pode_pedir) { setAvisado(true); return }
+    router.post('/ia/pro/pedido', {}, { preserveScroll: true, onStart: () => setEnviando(true), onFinish: () => setEnviando(false) })
+  }
+  const desistir = () => router.delete('/ia/pro/pedido', { preserveScroll: true })
 
   // "Voltar ao chat" e "Falar com a Jana" prometem a CONVERSA, e `/ia` deixou de ser
   // ela: a onda de fusão (US-COPI-148) fez `/ia` virar o Painel e moveu o chat pra
@@ -139,7 +160,8 @@ function ProPage({ plan, pricing, proof }: Props) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [])
+    // Sem lista: activate muda com o plano e o pedido, e o atalho não pode pedir de novo o que já foi pedido.
+  })
 
   const priceLabel = fmtBRL(pricing.monthly)
 
@@ -406,18 +428,22 @@ function ProPage({ plan, pricing, proof }: Props) {
           {pricing.trialDays} dias grátis
         </div>
         <div role="status" className="flex-1 text-right text-[13px] text-muted-foreground">
-          {avisado && 'A ativação ainda é feita pela nossa equipe. Fale com o suporte; nada foi cobrado nem ativado.'}
+          {recadoDoPedido(plan, pedido, avisado)}
         </div>
         <button type="button" onClick={voltar} className={btnGhost}>
           Falar com a Jana sobre o Pro
         </button>
-        <button
+        {emAberto && pode_pedir && plan === 'free' && (
+          <button type="button" onClick={desistir} className={btnGhost}>Desistir do pedido</button>
+        )}
+        {plan === 'free' && !emAberto && <button
           type="button"
           onClick={activate}
+          disabled={enviando}
           className={`inline-flex items-center gap-2 rounded-md border border-primary bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 ${focusRing}`}
         >
           <ArrowRight className="size-3.5" /> Ativar Jana Pro
-        </button>
+        </button>}
       </footer>
     </div>
   )

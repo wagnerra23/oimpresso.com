@@ -25,10 +25,23 @@ final class LicencaDaEmpresa
         if ($aprovada !== null) {
             return $aprovada;
         }
+        $cancelada = self::canceladaAindaPaga((int) $businessId);
+        if ($cancelada !== null) {
+            return $cancelada;
+        }
         $teste = Subscription::where('business_id', (int) $businessId)->where('status', 'waiting')->whereNull('start_date')
             ->whereDate('trial_end_date', '>=', Carbon::today()->toDateString())->orderByDesc('id')->first();
 
         return $teste !== null && self::segueAsRegrasNovas($teste, 'superadmin_licencas.teste_com_modulos') ? self::comOPeriodoDoTeste($teste) : null;
+    }
+
+    /** Cancelada para de renovar, e o que foi pago vale até o fim. Sem o dia do cancelamento, ou por falta de pagamento, não vale. */
+    private static function canceladaAindaPaga(int $businessId): ?Subscription
+    {
+        $hoje = Carbon::today()->toDateString();
+
+        return ! self::temColuna('cancelada_em') ? null : Subscription::where('business_id', $businessId)->where('status', 'cancelled')->whereNotNull('cancelada_em')
+            ->whereDate('start_date', '<=', $hoje)->whereDate('end_date', '>=', $hoje)->orderByDesc('start_date')->orderByDesc('id')->first();
     }
 
     /**
@@ -53,18 +66,18 @@ final class LicencaDaEmpresa
     public static function marcarAsNovas(): void
     {
         Subscription::creating(function (Subscription $s): void {
-            if (! array_key_exists('regras_novas', $s->getAttributes()) && self::temRegrasNovas()) {
+            if (! array_key_exists('regras_novas', $s->getAttributes()) && self::temColuna('regras_novas')) {
                 $s->setAttribute('regras_novas', true);
             }
         });
     }
 
-    private static function temRegrasNovas(): bool
+    public static function temColuna(string $coluna): bool
     {
         static $tem = [];
-        $base = DB::connection()->getDriverName().':'.DB::connection()->getDatabaseName();
+        $base = DB::connection()->getDriverName().':'.DB::connection()->getDatabaseName().':'.$coluna;
 
         // Só guarda o "sim": o "não" muda assim que a migration roda.
-        return ($tem[$base] ?? false) || ($tem[$base] = Schema::hasColumn('subscriptions', 'regras_novas'));
+        return ($tem[$base] ?? false) || ($tem[$base] = Schema::hasColumn('subscriptions', $coluna));
     }
 }

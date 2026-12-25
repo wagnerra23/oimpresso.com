@@ -7,6 +7,7 @@
 //     que a rotina não mediu (null) aparece "não medido", nunca como zero;
 //   - o Módulo mostra estado/versão/migrações medidos e leva às confirmações do InstallController.
 import { useMemo, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -74,6 +75,7 @@ export function DocsAba({ endpoints }: { endpoints: Endpoint[] }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm">Campos, exemplos de resposta e o arquivo para o Postman estão na <Link href="/connector/documentacao" className="underline">documentação para quem integra</Link>, que o administrador de cada empresa também abre.</p>
       <div data-contract="docs-como-entra" className="grid gap-3 md:grid-cols-2">
         <section className={card}>
           <h3 className="mb-2 font-semibold">Como um app externo entra</h3>

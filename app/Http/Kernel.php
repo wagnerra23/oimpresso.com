@@ -60,6 +60,8 @@ class Kernel extends HttpKernel
             // nem Produção pelo endereço; /home leva ao início do espaço. Regra em config/espacos.php.
             \App\Http\Middleware\RespeitaEspacoDaEmpresa::class,
             \App\Http\Middleware\RegistraExportacao::class,
+            // Documento, limite e salário não saem para a função da qual a empresa os escondeu; sem a regra, nada muda.
+            \App\Http\Middleware\EscondeCampos::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             // PR C1 (ADR 0476 D3 · C1-07): empresa VivaFibro com teste encerrado ou mensalidade
             // vencida grava só o que é clínico; o resto fica em só leitura (403 com aviso). GET nunca é barrado;
@@ -105,6 +107,7 @@ class Kernel extends HttpKernel
         'auth' => \App\Http\Middleware\Authenticate::class,
         'gestao' => \App\Http\Middleware\FuncaoDaGestaoLigada::class,
         'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
+        'loja.permitida' => \App\Http\Middleware\LojaPermitida::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \App\Http\Middleware\EncerraOutrosAcessos::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,

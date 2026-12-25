@@ -28,17 +28,24 @@ final class ConfereLeitura
         'caixa' => ['view_cash_register'],
         'estoque' => ['stock_report.view'],
         'produtos' => ['product.view', 'product.create', 'sell.create', 'direct_sell.access', 'purchase.create'],
+        'contatos' => ['customer.view', 'customer.view_own', 'supplier.view', 'supplier.view_own'],
+        'leads' => ['crm.access_all_leads', 'crm.access_own_leads'],
     ];
 
     public function handle(Request $request, Closure $next, string $leitura): mixed
     {
         $pessoa = $request->user();
-        if ($pessoa instanceof User && app(RegrasDaEmpresa::class)->vale('conferir_leituras', (int) $pessoa->business_id)
-            && ! $pessoa->canAny(self::LEITURAS[$leitura])
-            && ! in_array((int) $pessoa->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+        if ($pessoa instanceof User && self::vale($pessoa) && ! $pessoa->canAny(self::LEITURAS[$leitura])) {
             abort(403, 'Unauthorized action.');
         }
 
         return $next($request);
+    }
+
+    /** A regra está ligada para esta pessoa? O usuário central do programa de mesa atende todas as empresas e fica de fora. */
+    public static function vale(User $pessoa): bool
+    {
+        return app(RegrasDaEmpresa::class)->vale('conferir_leituras', (int) $pessoa->business_id)
+            && ! in_array((int) $pessoa->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true);
     }
 }

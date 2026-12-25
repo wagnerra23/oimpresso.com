@@ -55,6 +55,9 @@ Route::middleware(['web', 'auth', 'language', 'AdminSidebarMenu', 'superadmin', 
     Route::put('/settings', [Modules\Superadmin\Http\Controllers\SuperadminSettingsController::class, 'update']);
     Route::get('/edit-subscription/{id}', [Modules\Superadmin\Http\Controllers\SuperadminSubscriptionsController::class, 'editSubscription']);
     Route::post('/update-subscription', [Modules\Superadmin\Http\Controllers\SuperadminSubscriptionsController::class, 'updateSubscription']);
+    Route::post('/encerradas/{id}', [Modules\Superadmin\Http\Controllers\SuperadminSubscriptionsController::class, 'marcarExclusao'])->whereNumber('id');
+    Route::delete('/encerradas/{id}', [Modules\Superadmin\Http\Controllers\SuperadminSubscriptionsController::class, 'desmarcarExclusao'])->whereNumber('id');
+    Route::post('/adicionais/{id}', [Modules\Superadmin\Http\Controllers\SuperadminSubscriptionsController::class, 'adicional'])->whereNumber('id');
     // `show` renderizava `superadmin::show` (inexistente, 500); `destroy` tem corpo vazio.
     Route::resource('/superadmin-subscription', Modules\Superadmin\Http\Controllers\SuperadminSubscriptionsController::class)
         ->except(['show', 'destroy']);

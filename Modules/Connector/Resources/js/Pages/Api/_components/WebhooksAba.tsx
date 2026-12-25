@@ -20,8 +20,9 @@ import { Inline, Stack } from '@/Components/layout';
 import EmptyState from '@/Components/shared/EmptyState';
 
 export interface Destino { id: number; empresa: string; url: string; avisa: string[]; ativo: boolean; criado: string | null; ultimo_aviso: string | null }
-export interface Aviso { id: number; quando: string | null; aviso: string; url: string; situacao: 'pendente' | 'entregue' | 'falhou'; detalhe: string; tentativas: number }
-export interface Webhooks { destinos: Destino[]; avisos: Aviso[] }
+export interface Aviso { id: number; quando: string | null; aviso: string; url: string; situacao: 'pendente' | 'entregue' | 'falhou'; detalhe: string; tentativas: number; pode_reenviar?: boolean }
+export interface Historico { so_falhas: boolean; ate: number; total: number; falharam: number; proximo: number | null }
+export interface Webhooks { destinos: Destino[]; avisos: Aviso[]; historico?: Historico | null }
 export interface EventoDeAviso { chave: string; nome: string; vai: string }
 export interface SegredoDoDestino { empresa: string; url: string; segredo: string }
 type Empresa = { id: number; nome: string };
@@ -41,7 +42,11 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
 }) {
   const [novo, setNovo] = useState(false);
   const [desativar, setDesativar] = useState<Destino | null>(null);
-  const { destinos, avisos } = dados;
+  const [enviando, setEnviando] = useState<number | null>(null);
+  const { destinos, avisos, historico } = dados;
+  // Só relê os avisos; o resto da página fica como está.
+  const ver = (soFalhas: boolean, ate: number) => router.reload({ only: ['webhooks'], data: { avisos: soFalhas ? 'falhou' : undefined, ate: ate > 20 ? ate : undefined } });
+  const reenviar = (id: number) => router.post(`/connector/webhooks/avisos/${id}/enviar`, {}, { preserveScroll: true, onStart: () => setEnviando(id), onFinish: () => setEnviando(null) });
 
   if (demo) {
     return <div data-contract="webhook-vazio"><EmptyState title="Webhooks desligados na demonstração" description="Neste ambiente nenhum destino é listado nem cadastrado." /></div>;
@@ -91,9 +96,16 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
           </section>
 
           <section data-contract="webhook-entregas" aria-labelledby="wh-avisos">
-            <h2 id="wh-avisos" className="font-semibold">Últimos avisos</h2>
-            <p className="text-xs text-muted-foreground">Os 20 mais recentes. Quando o outro sistema não responde, o envio é repetido até 5 vezes, em cerca de uma hora e meia.</p>
-            {avisos.length === 0 ? <p className="mt-2 text-sm">Nenhum aviso enviado ainda. O primeiro sai na próxima vez que algo escolhido acontecer.</p> : (
+            <Inline gap={4} align="start" justify="between" wrap>
+              <h2 id="wh-avisos" className="font-semibold">Últimos avisos</h2>
+              {historico && (historico.falharam > 0 || historico.so_falhas) && (
+                <Button variant="outline" size="sm" aria-pressed={historico.so_falhas} onClick={() => ver(!historico.so_falhas, 20)}>
+                  {historico.so_falhas ? 'Ver todos' : `Ver só os não entregues (${historico.falharam})`}
+                </Button>
+              )}
+            </Inline>
+            <p className="text-xs text-muted-foreground">{historico ? `${avisos.length} de ${historico.total}, do mais novo para o mais antigo.` : 'Os 20 mais recentes.'} Quando o outro sistema não responde, o envio é repetido até 5 vezes, em cerca de uma hora e meia.</p>
+            {avisos.length === 0 ? <p className="mt-2 text-sm">{historico?.so_falhas ? 'Nenhum aviso sem entrega.' : 'Nenhum aviso enviado ainda. O primeiro sai na próxima vez que algo escolhido acontecer.'}</p> : (
               <table className={`mt-2 ${TABELA}`}>
                 <thead><tr className={CABECALHO}><th className={SO_NO_LARGO}>Quando</th><th className="w-1/2 max-md:pl-0! md:w-auto">Aviso</th><th className={SO_NO_LARGO}>Destino</th><th>Resultado</th><th className={SO_NO_LARGO}>Tentativas</th></tr></thead>
                 <tbody>{avisos.map((a) => (
@@ -101,11 +113,13 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
                     <td className={`${SO_NO_LARGO} whitespace-nowrap tabular-nums`}>{a.quando}</td>
                     <td className="max-md:pl-0!">{a.aviso}<p className={`mt-1 ${QUEBRA} text-xs text-muted-foreground md:hidden`}>{a.quando} · {a.url}</p></td>
                     <td className={SO_NO_LARGO}><span className={`${QUEBRA} font-mono text-xs`}>{a.url}</span></td>
-                    <td><Badge variant={SITUACAO[a.situacao].cor}>{SITUACAO[a.situacao].nome}</Badge><p className="mt-1 text-xs text-muted-foreground">{a.detalhe}<span className="md:hidden"> · {a.tentativas} de 5</span></p></td>
-                    <td className={`${SO_NO_LARGO} tabular-nums`}>{a.tentativas} de 5</td>
+                    <td><Badge variant={SITUACAO[a.situacao].cor}>{SITUACAO[a.situacao].nome}</Badge><p className="mt-1 text-xs text-muted-foreground">{a.detalhe}<span className="md:hidden"> · {a.tentativas > 5 ? a.tentativas : `${a.tentativas} de 5`}</span></p>
+                      {a.pode_reenviar && <Button variant="link" size="sm" className="h-auto p-0" disabled={enviando !== null} aria-label={`Enviar de novo: ${a.aviso}`} onClick={() => reenviar(a.id)}>{enviando === a.id ? 'Enviando…' : 'Enviar de novo'}</Button>}</td>
+                    <td className={`${SO_NO_LARGO} tabular-nums`}>{a.tentativas > 5 ? a.tentativas : `${a.tentativas} de 5`}</td>
                   </tr>))}</tbody>
               </table>
             )}
+            {historico?.proximo && <Button className="mt-2" variant="ghost" size="sm" onClick={() => ver(historico.so_falhas, historico.proximo as number)}>Ver mais antigos</Button>}
           </section>
         </>
       )}

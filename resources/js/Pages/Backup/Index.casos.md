@@ -163,7 +163,7 @@ last_run: "2026-12-23"
 ## UC-BKP-15 · Cópia para teste sem dado pessoal
 
 - **Aceite:** Dado a cópia restaurada num banco separado · Quando rodo `copia:sem-dado-pessoal` · Então nome, documento,
-  contato e texto livre viram dado inventado, e credencial, conversa e registro somem · E documento, telefone ou e-mail
+  contato e texto livre viram dado inventado, e credencial, conversa, registro e dado de saúde somem · E documento, com ou sem pontuação, telefone ou e-mail
   que sobrar reprova a cópia, com a coluna · E o banco em uso é recusado.
 - **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
 

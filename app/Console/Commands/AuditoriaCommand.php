@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Listeners\AvisaFalhaDaCopia;
 use App\Services\Acesso\ArquivoDaAuditoria;
 use App\Services\Acesso\SeloDaAuditoria;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Cuida do registro de auditoria.
@@ -19,13 +21,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class AuditoriaCommand extends Command
 {
-    protected $signature = 'auditoria {acao : selar | conferir | trancar | destrancar | arquivar} {--simular : Em arquivar, só conta}';
+    protected $signature = 'auditoria {acao : selar | conferir | trancar | destrancar | arquivar} {--simular : Em arquivar, só conta} {--avisar : Em conferir, avisa a plataforma quando a conta não fecha}';
 
     protected $description = 'Sela, confere, tranca ou arquiva o registro de auditoria';
 
     private const TRAVAS = [
-        'auditoria_sem_apagar' => "BEFORE DELETE ON activity_log FOR EACH ROW BEGIN IF COALESCE(@auditoria_arquivo, 0) <> 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registro de auditoria nao se apaga.'; END IF; END",
-        'auditoria_sem_mudar' => "BEFORE UPDATE ON activity_log FOR EACH ROW BEGIN IF NOT (OLD.description <=> NEW.description AND OLD.properties <=> NEW.properties AND OLD.causer_id <=> NEW.causer_id AND OLD.subject_id <=> NEW.subject_id AND OLD.subject_type <=> NEW.subject_type AND OLD.created_at <=> NEW.created_at) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registro de auditoria nao se altera.'; END IF; END",
+        'auditoria_sem_apagar' => "BEFORE DELETE ON activity_log FOR EACH ROW BEGIN IF NOT EXISTS (SELECT 1 FROM acesso_selos s WHERE OLD.id BETWEEN s.de_id AND s.ate_id AND s.arquivado_em IS NOT NULL) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registro de auditoria nao se apaga.'; END IF; END",
+        'auditoria_sem_mudar' => "BEFORE UPDATE ON activity_log FOR EACH ROW BEGIN IF NOT (OLD.description <=> NEW.description AND (OLD.properties <=> NEW.properties OR NEW.properties = '{\"apagado\":true}') AND OLD.causer_id <=> NEW.causer_id AND OLD.subject_id <=> NEW.subject_id AND OLD.subject_type <=> NEW.subject_type AND OLD.created_at <=> NEW.created_at) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O registro de auditoria nao se altera.'; END IF; END",
     ];
 
     public function handle(SeloDaAuditoria $selo, ArquivoDaAuditoria $arquivo): int
@@ -52,7 +54,11 @@ final class AuditoriaCommand extends Command
     {
         $r = $selo->conferir();
         foreach ($r['problemas'] as $p) {
-            $this->error("Trecho de {$p['de']} a {$p['ate']}, selado em {$p['quando']}: tinha {$p['linhas']} linhas, tem {$p['achadas']}, e a conta não fecha.");
+            $this->error("Trecho de {$p['de']} a {$p['ate']}, selado em {$p['quando']}: tinha {$p['linhas']} linhas, tem {$p['achadas']}, e a conta não fecha.".($p['achadas'] === 0 ? ' Se ele já foi arquivado, o arquivo não está em storage/app/auditoria.' : ''));
+        }
+        if (! $r['ok'] && $this->option('avisar')) {
+            Log::critical('Auditoria: a conta de um trecho selado não fecha', ['trechos' => $r['problemas']]);
+            AvisaFalhaDaCopia::avisar('A conferência da auditoria achou trecho que não fecha. Rode auditoria conferir no servidor.');
         }
         $this->line($r['ok'] ? "Auditoria íntegra em {$r['trechos']} trechos." : 'Auditoria alterada.');
 

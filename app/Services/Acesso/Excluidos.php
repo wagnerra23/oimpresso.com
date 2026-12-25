@@ -8,7 +8,7 @@ use App\Utils\ModuleUtil;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
-/** Cadastros excluídos nos últimos meses, quem excluiu, e trazer de volta. */
+/** Cadastros excluídos nos últimos meses, quem excluiu, e trazer de volta. Lançamento é com `LancamentosApagados`. */
 final class Excluidos
 {
     public const DIAS = 90;

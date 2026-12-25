@@ -61,9 +61,11 @@ final class MesFechado
         foreach ($datas as $data) {
             if (substr((string) $data, 0, 7) <= $ultimo) {
                 $recusa = 'O mês '.implode('/', array_reverse(explode('-', $ultimo))).' está fechado. Use uma data depois dele ou peça para reabrir em Rotinas.';
-                session()->flash('error', $recusa); // telas que só mostram o aviso do topo
+                if (request()->hasSession()) {
+                    session()->flash('error', $recusa); // telas que só mostram o aviso do topo
+                }
 
-                throw ValidationException::withMessages(['mes_fechado' => $recusa]);
+                throw \App\Support\MotivoDaRecusa::anotar(ValidationException::withMessages(['mes_fechado' => $recusa]));
             }
         }
     }

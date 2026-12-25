@@ -68,6 +68,9 @@ final class PlanoDaEmpresa implements Contrato
         $hoje = now()->startOfDay();
         $renovado = Subscription::query()->where('business_id', $businessId)->approved()->whereDate('start_date', '>=', $plano->end_date->toDateString())->exists();
         $dias = (int) $hoje->diffInDays($plano->end_date->copy()->startOfDay());
+        if (! $renovado && $plano->status === 'cancelled') {
+            return ['tom' => 'atencao', 'titulo' => 'Assinatura cancelada', 'detalhe' => 'Vale até '.$plano->end_date->format('d/m/Y')];
+        }
         if (! $renovado && $dias <= self::AVISAR_DIAS) {
             return ['tom' => 'atencao', 'titulo' => $this->emTeste($plano) ? 'Seu teste está acabando' : 'Seu plano está acabando',
                 'detalhe' => match ($dias) { 0 => 'Termina hoje', 1 => 'Termina amanhã', default => "Termina em {$dias} dias" }];
@@ -95,10 +98,14 @@ final class PlanoDaEmpresa implements Contrato
         return (float) $s->getAttribute('package_price') <= 0 || $s->getAttribute('paid_via') === null;
     }
 
+    public function temPlano(int $businessId): bool
+    {
+        return $this->vigente($businessId) !== null;
+    }
+
     private function vigente(int $businessId): ?Subscription
     {
-        /** @var Subscription|null */
-        return Subscription::active_subscription($businessId);
+        return LicencaDaEmpresa::vigente($businessId);
     }
 
     private function jaTeve(int $businessId): bool

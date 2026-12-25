@@ -100,6 +100,7 @@ module: Whatsapp
 - [ConversaDoNumero.php](../../../Modules/Whatsapp/Services/Contacts/ConversaDoNumero.php)
 - [ConversationContactLinker.php](../../../Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php)
 - [LidPhoneResolver.php](../../../Modules/Whatsapp/Services/Contacts/LidPhoneResolver.php)
+- [MostraConversasDaPessoa.php](../../../Modules/Whatsapp/Services/Contacts/MostraConversasDaPessoa.php)
 - [VinculoClienteDaConversa.php](../../../Modules/Whatsapp/Services/Contacts/VinculoClienteDaConversa.php)
 - [CsatDispatcher.php](../../../Modules/Whatsapp/Services/Csat/CsatDispatcher.php)
 - [CsatResponseParser.php](../../../Modules/Whatsapp/Services/Csat/CsatResponseParser.php)

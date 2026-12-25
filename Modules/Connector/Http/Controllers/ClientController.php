@@ -113,7 +113,7 @@ class ClientController extends Controller
             'credencial' => $is_demo ? null : session('connector_credencial'),
             // Aba Webhooks (US-CONN-021): destinos e avisos da empresa da sessao. Eager como os
             // clients: poucas linhas, consultas com indice.
-            'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id),
+            'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id, ...PainelWebhooks::pedido(request())),
             'webhook_eventos' => app(PainelWebhooks::class)->eventos(),
             'empresa' => ['id' => (int) $business_id, 'nome' => (string) Business::whereKey($business_id)->value('name')],
             // Unica vez que o segredo sai. Closure + pull: so gasta quando a tela pede a prop. Como flash, a
@@ -134,7 +134,9 @@ class ClientController extends Controller
             return [];
         }
         $do = fn () => DB::table('licenca_log')->whereIn('client_id', array_map('strval', $ids))->where('created_at', '>=', now()->subDays(30))->whereNotNull('http_status');
-        $erros = $do()->where('http_status', '>=', 400)->orderBy('id')->get(['client_id', 'endpoint', 'http_status', 'created_at'])->keyBy('client_id');
+        // Só o último erro de cada uma: trazer todos os do mês pesava a tela.
+        $erros = DB::table('licenca_log')->whereIn('id', $do()->where('http_status', '>=', 400)->groupBy('client_id')->selectRaw('MAX(id)'))
+            ->get(['client_id', 'endpoint', 'http_status', 'created_at'])->keyBy('client_id');
 
         return $do()->groupBy('client_id')->selectRaw('client_id, COUNT(*) as n, SUM(http_status >= 400) as erros')->get()
             ->mapWithKeys(fn ($l) => [(int) $l->client_id => ['chamadas' => (int) $l->n, 'erros' => (int) $l->erros,

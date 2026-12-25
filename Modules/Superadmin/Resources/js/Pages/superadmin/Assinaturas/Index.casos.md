@@ -323,6 +323,33 @@ Status: 🧪
 
 ---
 
+## UC-SAASS-24 · Adicional pedido pela empresa é ligado, recusado ou desligado · `must`
+
+**Dado** uma empresa que pediu a Jana Pro **Quando** a plataforma liga, depois de conferir o pagamento **Então** ela passa a valer na
+hora e a tela da empresa diz "ativa". Recusar ou desligar pede um motivo, que a empresa lê. Dois cliques não mudam duas vezes, pedido
+que a empresa desistiu não liga, e ligar não cria cobrança.
+
+Teste: `Modules/Superadmin/Tests/Feature/AdicionaisDoPlanoContratoTest.php` e `tests/js/jana-pro-pedido.test.tsx`. Contrato: ADR 0140.
+
+Status: 🧪
+
+---
+
+## UC-SAASS-25 · Prazo de guarda e exclusão dos dados quando o contrato acaba · `must` `[T0]`
+
+**Dado** um prazo definido em Situação do sistema (de 90 dias para cima; zero não tem prazo) **Quando** o contrato de uma empresa acaba **Então** ela lê em
+Minha assinatura até quando os dados ficam, e a plataforma vê a lista. Vencido o prazo, a plataforma marca a exclusão digitando o nome da empresa;
+em sete dias dá para desistir, e quem volta a pagar sai da fila. Depois a rotina apaga os dados de clientes, usuários e acessos. Vendas, notas e
+valores ficam, sem o nome de ninguém, e o prontuário de saúde fica pelo prazo da lei, sem identificar a pessoa pelo cadastro. A limpeza alcança o que
+os módulos guardam: consulta marcada, responsável, dependente, inscrição em evento, parte de processo, ponto, conversa e anexo. Renovação pedida e ainda
+não confirmada segura a exclusão por 30 dias, e a empresa que voltou e saiu de novo pode ser marcada outra vez. Nada se apaga sozinho, e outra empresa não é tocada.
+
+Teste: `Modules/Superadmin/Tests/Feature/GuardaDosDadosContratoTest.php`, `tests/Feature/Domain/Loja/PessoasNosModulosTest.php` e `tests/js/guarda-dos-dados.test.tsx`.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos (do F1 §2)
 
 - **DQE:** 1 assinatura pendente · 1 vencida · 1 cancelada · 1 em trial · 1 bloqueada.

@@ -671,12 +671,12 @@ class ProductSellController extends ApiController
         if (! $user->can('direct_sell.view')) {
             $query->where(function ($q) use ($user) {
                 if ($user->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $q->where('transactions.created_by', $user->id);
+                    $q->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe($user->id));
                 }
 
                 //if user is commission agent display only assigned sells
                 if ($user->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $q->orWhere('transactions.commission_agent', $user->id);
+                    $q->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe($user->id));
                 }
             });
         }
@@ -934,7 +934,7 @@ class ProductSellController extends ApiController
         $business_id = $user->business_id;
         $type = request()->get('type', null);
 
-        $query = Contact::where('business_id', $business_id);
+        $query = Contact::where('business_id', $business_id)->tap(\App\Services\Acesso\ContatosVisiveis::limite($user));
 
         if ($type == 'supplier') {
             $query->onlySuppliers();

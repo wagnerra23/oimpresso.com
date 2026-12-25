@@ -182,3 +182,71 @@ it('UC-VLOJ-531 · apagar limpa as ligações do CRM e o telefone da mensalidade
     expect([$ver($dela), $ver($solta)])->toBe([['', null], ['', null]])->and($ver($deOutro))->toBe(['48911112222', $this->nome])->and($ver($daVizinha))->toBe(['48988887777', $this->nome])
         ->and(DB::table('rb_subscriptions')->where('id', $mensalidade)->value('contact_phone_cached'))->toBeNull();
 });
+
+it('UC-VLOJ-381 · apagar tira só o que é dela do histórico da venda, o cartão do pagamento e os envios; quem volta pode pedir de novo', function () {
+    $venda = ($this->comprar)(100.0);
+    $venda = is_object($venda) ? (int) $venda->id : (int) $venda;
+    // Nome igual a uma palavra do próprio registro: o histórico da venda continua inteiro.
+    DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'attributes']);
+    $historico = fn () => DB::table('activity_log')->where('subject_type', App\Transaction::class)->where('subject_id', $venda)->orderBy('id')->pluck('properties', 'id')->all();
+    activity()->performedOn(App\Transaction::find($venda))->withProperties(['attributes' => ['final_total' => 100, 'status' => 'final'], 'old' => ['final_total' => 90], 'email' => 'beltrana@exemplo.test'])->log('payment_reminder');
+    $antes = $historico();
+    DB::table('transaction_payments')->where('transaction_id', $venda)->update(['card_holder_name' => 'BELTRANA I TESTE', 'card_number' => '4111', 'cheque_number' => '77', 'bank_account_number' => '123', 'note' => 'ligar beltrana@exemplo.test às 9h']);
+    $conversa = DB::table('whatsapp_conversations')->insertGetId(['business_id' => $this->biz, 'contact_id' => $this->cliente, 'customer_phone' => '+5548988887777', 'status' => 'open', 'created_at' => now()]);
+    DB::table('whatsapp_messages')->insert(['business_id' => $this->biz, 'conversation_id' => $conversa, 'direction' => 'outbound', 'provider' => 'zapi', 'type' => 'text', 'body' => 'Oi Beltrana', 'status' => 'sent', 'created_at' => now()]);
+    ($this->apagar)()->assertOk();
+
+    $depois = $historico();
+    expect(array_keys($depois))->toBe(array_keys($antes))->and(implode('', $depois))->not->toContain('beltrana@exemplo.test');
+    foreach ($antes as $id => $p) {
+        $semEmail = fn (string $j) => array_diff_key((array) json_decode($j, true), ['email' => 0]);
+        expect($semEmail($depois[$id]))->toEqual($semEmail($p));
+    }
+    $pago = DB::table('transaction_payments')->where('transaction_id', $venda)->first();
+    expect([$pago->card_holder_name, $pago->card_number, $pago->cheque_number, $pago->bank_account_number])->toBe([null, null, null, null])
+        ->and((float) $pago->amount)->toBe(100.0)->and($pago->note)->toBe("ligar Cliente {$this->cliente} (dados apagados) às 9h")
+        ->and(DB::table('whatsapp_messages')->where('conversation_id', $conversa)->value('body'))->toBe(ApagaConversasDaPessoa::TEXTO);
+
+    // Apagada, não se pede outra vez; cadastrou de novo na mesma ficha, pode.
+    ($this->apagar)()->assertStatus(422);
+    DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Beltrana Voltou', 'mobile' => '48977776666']);
+    $this->getJson("/cliente/{$this->cliente}/dados-pessoais")->assertJsonPath('apagado_em', null);
+    ($this->apagar)()->assertOk();
+    expect(($this->ler)()->name)->toBe("Cliente {$this->cliente} (dados apagados)");
+});
+
+it('UC-DPESL-03 · [T0] a cópia a pedido traz só os dados desta pessoa, em planilhas, e fica registrada', function () {
+    ($this->comprar)(100.0);
+    $outra = CaixaDaLoja::cliente($this->biz);
+    DB::table('contacts')->where('id', $outra)->update(['name' => 'Sicrana Que Nao Pediu']);
+    DB::table('contacts')->where('id', $this->cliente)->update(['obs_comercial' => '=1+1']);
+    DB::table('document_and_notes')->insert(array_map(fn (array $n) => $n + ['business_id' => $this->biz, 'notable_type' => Contact::class, 'notable_id' => $this->cliente, 'created_by' => $this->gerente->id, 'created_at' => now(), 'updated_at' => now()],
+        [['heading' => 'Combinado', 'description' => 'Liga à tarde', 'is_private' => 0], ['heading' => 'Só da equipe', 'description' => 'recado interno', 'is_private' => 1]]));
+
+    $arquivo = $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertOk()->assertDownload()->baseResponse->getFile()->getPathname();
+    $zip = new ZipArchive();
+    $zip->open($arquivo);
+    $tudo = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $tudo[(string) $zip->getNameIndex($i)] = (string) $zip->getFromIndex($i);
+    }
+    $zip->close();
+    @unlink($arquivo);
+
+    expect(array_keys($tudo))->toContain('Cadastro.csv', 'Vendas.csv', 'Itens das vendas.csv', 'Pagamentos.csv', 'Anotações.csv', 'LEIA-ME.txt')
+        ->and($tudo['Cadastro.csv'])->toContain($this->nome, '111.444.777-35', 'Rua Inventada', "'=1+1") // pii-allowlist (documento fictício)
+        ->and($tudo['Pagamentos.csv'])->toContain('100.0000')
+        ->and($tudo['Anotações.csv'])->toContain('Liga à tarde')->not->toContain('recado interno')
+        ->and(implode('', $tudo))->not->toContain('Sicrana Que Nao Pediu');
+    $registro = DB::table('loja_pedidos_de_dados')->where('contact_id', $this->cliente)->where('tipo', 'copia')->sole();
+    expect([$registro->pedido_por, (int) $registro->user_id])->toBe(['email', $this->gerente->id]);
+    // Baixar não impede apagar depois, nem conta como resposta.
+    $this->getJson("/cliente/{$this->cliente}/dados-pessoais")->assertJsonPath('apagado_em', null)->assertJsonPath('respondido_por', null);
+
+    CaixaDaLoja::entrar($this, $this->vendedora);
+    $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertForbidden();
+    CaixaDaLoja::entrar($this, $this->gerente);
+    $this->get('/cliente/'.CaixaDaLoja::cliente($this->vizinha).'/dados-pessoais/copia?pedido_por=email')->assertNotFound();
+    $this->regras->definir($this->biz, 'dados_do_cliente', false);
+    $this->get("/cliente/{$this->cliente}/dados-pessoais/copia?pedido_por=email")->assertNotFound();
+});

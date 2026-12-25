@@ -28,7 +28,9 @@ final class AcessoConferirCommand extends Command
         'despesas' => ['expense', 'expense-refund'],
         'caixa' => ['cash-register'],
         'estoque' => ['product-stock-report'],
-        'produtos' => ['product', 'variation'],
+        'produtos' => ['product', 'variation', 'new_product'],
+        'contatos' => ['contactapi', 'new_contactapi'],
+        'leads' => ['leads', 'crm/leads'],
     ];
 
     /** @var array<int, bool> dono de chave de integração => usou na janela */
