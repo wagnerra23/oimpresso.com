@@ -181,8 +181,8 @@ class HandleInertiaRequests extends Middleware
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // Respostas e perguntas da equipe que a pessoa ainda não leu em "Meus chamados".
                 'voz_novidades' => fn () => $user && $businessId ? $this->vozNovidades((int) $businessId, (int) $user->id) : 0,
-                // O que a empresa de software conta ao cliente (US-FORJA-030): nulo com as chaves desligadas.
-                'do_sistema' => fn () => $user && $businessId ? $this->doSistema((int) $businessId, $user) : null,
+                // O que a empresa de software conta ao cliente (US-FORJA-030): nulo com as chaves desligadas e para quem entra por outra porta, como o contador.
+                'do_sistema' => fn () => $user instanceof \App\User && $businessId ? $this->doSistema((int) $businessId, $user) : null,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,

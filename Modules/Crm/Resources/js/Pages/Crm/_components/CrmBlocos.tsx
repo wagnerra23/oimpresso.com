@@ -185,8 +185,8 @@ export function CrmPilula({ tom = 'mute', children }: { tom?: TomPilula; childre
 export function CrmMini({ cabecalho, linhas, vazio = 'Sem dados' }: { cabecalho?: string[]; linhas: ReactNode[][]; vazio?: string }) {
   const colunas = cabecalho?.length ?? (linhas[0]?.length || 2);
   const borda = { borderBottomColor: 'var(--border-2)' };
-  // Com cinco colunas ou mais a tabela não cabe no celular: cada linha vira uma ficha com o nome da coluna ao lado.
-  const ficha = colunas > 4 && !!cabecalho;
+  // Com quatro colunas ou mais a tabela não cabe no celular: cada linha vira uma ficha com o nome da coluna ao lado.
+  const ficha = colunas > 3 && !!cabecalho;
   const valor = ficha ? ' max-md:block max-md:border-b-0 max-md:px-0 max-md:py-0.5 max-md:before:float-left max-md:before:font-sans max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]' : '';
   return (
     <table className="w-full border-separate border-spacing-0 text-[12.5px]">
