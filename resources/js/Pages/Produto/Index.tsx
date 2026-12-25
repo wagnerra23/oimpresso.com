@@ -18,7 +18,7 @@
 
 import '../../../css/cowork-produto-bundle.css';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { modoDeNavegar } from './_components/lista/navegacao';
+import { estoqueInicialDoEndereco, modoDeNavegar, semEstoqueInicial } from './_components/lista/navegacao';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Download, FileSpreadsheet, Package, Plus, Search, Tag } from 'lucide-react';
@@ -235,7 +235,15 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
   // UC-PIDX-43: "Informar NCM" nos selecionados.
   const [ncmModal, setNcmModal] = useState(false);
   const [rapido, setRapido] = useState(false);
-  const [inicial, setInicial] = useState<{ id: number; nome: string } | null>(null);
+  // UC-PIDX-61: o cadastro leva para cá com `?estoque_inicial={id}`, e a janela abre sozinha.
+  const [inicial, setInicial] = useState<{ id: number; nome: string } | null>(() => {
+    const id = typeof window === 'undefined' ? null : estoqueInicialDoEndereco(window.location.search);
+    return id === null ? null : { id, nome: '' };
+  });
+  useEffect(() => {
+    if (estoqueInicialDoEndereco(window.location.search) === null) return;
+    window.history.replaceState(window.history.state, '', semEstoqueInicial(window.location.pathname + window.location.search));
+  }, []);
   const [hora, setHora] = useState(hhmm);
   // Painel de detalhe: o produto aberto (a URL `?ver={id}` abre direto, e serve de link).
   const [verId, setVerId] = useState<number | null>(() => {

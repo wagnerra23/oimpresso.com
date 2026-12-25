@@ -160,3 +160,4 @@ it('não dispara mutação em GET /cobranca (read-only puro)')
 |---|---|---|
 | 2026-05-19 | Wagner [W] + Claude Code [CL] | F3 PaymentGateway UI Tela 1 entregue — substitui /financeiro/boletos. Escopo expandido pix+card+pix_recv+subscription_license. Cowork F1.5 score 96/100. Bundle CSS canon `cowork-payment-gateway-bundle.css` aplicado inteiro (regra Wagner 2026-05-18). |
 | 2026-12-11 | Claude Code [CC] | Auditoria de usabilidade: Remessa/Retorno honesta, KPI de janela fixo removido, QR do Pix real, Cartão desligado com motivo, Revisar sem jargão, ação de copiar renomeada, erro com próximo passo (UC-COB-16..18). |
+| 2026-12-24 | [W+C] | Faixa com o passo de hoje na troca de arquivos com o Inter e atalho direto para a tela guiada (UC-COB-24). |

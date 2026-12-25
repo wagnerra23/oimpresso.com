@@ -30,3 +30,14 @@ export interface CredencialGateway {
 export function ehPorArquivo(g: CredencialGateway): boolean {
   return String(g.key ?? g.driver ?? '').endsWith('_cnab');
 }
+
+/** Inter por arquivo: na página da conta fica a tela guiada, com envio e retorno. */
+export function ehInterPorArquivo(g: CredencialGateway): boolean {
+  return (g.key ?? g.driver) === 'inter_cnab';
+}
+
+/** A conta do Inter, quando ela é a única por arquivo em uso. Com outro banco por arquivo, a gaveta mostra as opções. */
+export function contaUnicaDoInter(gateways: CredencialGateway[]): number | null {
+  const emUso = gateways.filter((g) => ehPorArquivo(g) && g.ativo);
+  return emUso.length === 1 && ehInterPorArquivo(emUso[0]!) ? emUso[0]!.id : null;
+}

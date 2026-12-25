@@ -12,7 +12,7 @@ related_adrs:
   - "0106-recalibracao-velocidade-fator-10x-ia-pair"
   - "0170-paymentgateway-extracao-camada-cobranca"
 pii: true
-updated_at: "2026-11-19"
+updated_at: "2026-12-24"
 last_updated: "2026-06-24"
 version: "0.1"
 owner: wagner
@@ -359,3 +359,20 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - Smoke na homologação do BB (registro, consulta e baixa de um boleto) antes da homologação da 199 com o Ricardo, com o código de barras devolvido igual ao do PDF.
 
 **Implementado em:** _pendente_
+
+### US-PG-016 · Trocar os arquivos do Inter por um caminho guiado
+
+> owner: wagner · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** decisão [W] 2026-12-24: a API do Inter está fechada para a conta por 6 meses, e a cobrança vai por arquivo. Depois do boleto por arquivo (#13373), ele perguntou se quem usa faria a troca de forma fluida e escolheu *"Construir a tela"*.
+
+**Aceite:**
+- A página do retorno da conta Inter por arquivo vira "Arquivos do Inter", aberta no passo do dia: enviar ao banco, trazer a confirmação, trazer os pagamentos (UC-PGCNAB-21 a 24).
+- A Cobrança diz o que falta hoje e leva ao passo (UC-COB-24).
+- Quem troca arquivos tem permissão própria, que nasce sem nenhum papel (UC-PGCNAB-25).
+- Gerar o arquivo não envia nada ao banco, e só a confirmação da conferência dá baixa.
+
+**Implementado em:** `Modules/PaymentGateway/Services/Cnab/Inter/InterPassoDoDia.php` · `Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.tsx` · `resources/js/Pages/Financeiro/Cobranca/_components/HojeNoInter.tsx`
+
+**Testado em:** `Modules/PaymentGateway/Tests/Feature/BoletoInterPorArquivoPontaAPontaTest.php` · `tests/js/paymentgateway-inter-por-arquivo.test.tsx`

@@ -471,6 +471,7 @@ Prefix `paymentgateway.*`:
 | `paymentgateway.cobranca.cancel` | Eliana[E], admin |
 | `paymentgateway.cobranca.refund` | admin financeiro (Tier escalado) |
 | `paymentgateway.webhook.replay` | superadmin (debug) |
+| `paymentgateway.arquivos.trocar` | quem cuida da cobrança por arquivo: gera o envio e aplica o retorno ([W] 2026-12-24; nasce sem ninguém) |
 
 ---
 
