@@ -26,6 +26,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { Cadastros } from './_components/Cadastros';
 import { CopiasDosDados } from './_components/CopiasDosDados';
 import { DonoEFuncoes } from './_components/DonoEFuncoes';
+import { OQueVe, type Alcances } from './_components/OQueVe';
 import { QuemPodeOQue } from './_components/QuemPodeOQue';
 import { RegrasForm } from './_components/RegrasForm';
 import { Revisao } from './_components/Revisao';
@@ -55,6 +56,7 @@ interface Props {
   quem?: QuemPode[];
   governanca?: Governanca;
   substitutos?: Substituto[];
+  alcances?: Alcances;
   dono: { id: number; nome: string } | null;
   sou_dono: boolean;
   excluidos?: Excluido[];
@@ -145,6 +147,7 @@ export default function SegurancaIndex(p: Props) {
           <Stack gap={5}>
             <DataTable columns={colunasPessoas} data={p.pessoas} caption="Pessoas da empresa" rowKey={(x) => x.id} showSearch={false} />
             <Deferred data="substitutos" fallback={<Skeleton className="h-20 w-full" />}><Substitutos pessoas={p.pessoas} substitutos={p.substitutos ?? []} agir={agir} /></Deferred>
+            <Deferred data="alcances" fallback={<Skeleton className="h-20 w-full" />}><OQueVe pessoas={p.pessoas} alcances={p.alcances ?? { equipe: {}, centro: {}, centros: [] }} agir={agir} /></Deferred>
           </Stack>
         ) : null}
 

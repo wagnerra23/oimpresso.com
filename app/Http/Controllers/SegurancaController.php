@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\Acesso\AcessoDoAplicativo;
+use App\Services\Acesso\Alcance;
 use App\Services\Acesso\Aparelhos;
 use App\Services\Acesso\CamposSensiveis;
 use App\Services\Acesso\ConferenciaDeSeguranca;
@@ -82,6 +83,7 @@ final class SegurancaController extends Controller
                 'uso' => app(UsoPorArea::class)->sugestoes($biz),
             ], 'uso'),
             'substitutos' => Inertia::defer(fn () => app(Substituicao::class)->daEmpresa($biz), 'uso'),
+            'alcances' => Inertia::defer(fn () => app(Alcance::class)->daEmpresa($biz), 'uso'),
             'dono' => app(TrocaDeDono::class)->atual($biz),
             'sou_dono' => (int) ($request->user()->id) === (int) (app(TrocaDeDono::class)->atual($biz)['id'] ?? 0),
             'excluidos' => Inertia::defer(fn () => collect([...app(Excluidos::class)->daEmpresa($biz), ...app(\App\Services\Acesso\LancamentosApagados::class)->daEmpresa($biz)])->sortByDesc('quando')->values()->all(), 'uso'),

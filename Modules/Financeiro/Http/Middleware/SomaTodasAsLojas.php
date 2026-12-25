@@ -27,7 +27,7 @@ final class SomaTodasAsLojas
     {
         $quem = $request->user();
         abort_if($request->routeIs(array_map(fn (string $t) => "financeiro.{$t}", self::TELAS)) && $quem instanceof User && $this->titulos->limitada((int) $quem->business_id, $quem),
-            403, 'Esta tela soma todas as lojas, e o seu acesso é só à sua.');
+            403, 'Esta tela soma a empresa inteira, e o seu acesso é só a uma parte.');
 
         return $next($request);
     }

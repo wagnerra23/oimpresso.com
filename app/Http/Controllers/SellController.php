@@ -137,12 +137,12 @@ class SellController extends Controller
             if (! auth()->user()->can('direct_sell.view')) {
                 $sells->where(function ($q) {
                     if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                        $q->where('transactions.created_by', request()->session()->get('user.id'));
+                        $q->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
 
                     //if user is commission agent display only assigned sells
                     if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                        $q->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                        $q->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
                 });
             }
@@ -1444,10 +1444,10 @@ class SellController extends Controller
             // Permission scope (mesmo padrão do index() AJAX).
             $q->where(function ($qq) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', request()->session()->get('user.id'));
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
             });
         }
@@ -1888,10 +1888,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('created_by', $userId);
+                    $qq->whereIn('created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('commission_agent', $userId);
+                    $qq->orWhereIn('commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }
@@ -2006,10 +2006,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', $userId);
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', $userId);
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }

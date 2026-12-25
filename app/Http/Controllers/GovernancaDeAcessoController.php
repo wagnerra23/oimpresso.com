@@ -38,6 +38,21 @@ final class GovernancaDeAcessoController extends Controller
         return $this->resposta(app(Substituicao::class)->definir($substituto, $this->pessoa($biz, (int) $dados['titular_id']), $dados['ate'], $biz), 'Substituto definido.');
     }
 
+    /** De quem a pessoa também vê as vendas, e de que centros de custo ela vê as contas (UC-SEGU-39). */
+    public function alcance(Request $request, int $user): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $alvo = User::query()->where('business_id', $biz)->findOrFail($user);
+        $alcance = app(\App\Services\Acesso\Alcance::class);
+        $d = $request->validate([
+            'equipe' => 'present|array|max:500', 'equipe.*' => ['integer', Rule::exists('users', 'id')->where('business_id', $biz)->where('user_type', 'user')],
+            'centros' => 'present|array|max:500', 'centros.*' => ['integer', Rule::in(array_column($alcance->daEmpresa($biz)['centros'], 'id'))],
+        ]);
+        $alcance->salvar($alvo, $d['equipe'], $d['centros']);
+
+        return response()->json(['success' => true, 'msg' => 'Salvo.']);
+    }
+
     public function abrirRevisao(Request $request, RevisaoDeAcessos $revisao): JsonResponse
     {
         $biz = $this->empresa($request);

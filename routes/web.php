@@ -817,6 +817,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
     });
     Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\GovernancaDeAcessoController::class)->group(function () {
+        Route::put('/pessoas/{user}/alcance', 'alcance')->whereNumber('user')->name('alcance');
         Route::put('/pessoas/{user}/substituicao', 'substituir')->whereNumber('user')->name('substituir');
         Route::post('/revisoes', 'abrirRevisao')->name('revisoes.abrir');
         Route::put('/revisoes/{id}', 'decidir')->whereNumber('id')->name('revisoes.decidir');

@@ -169,7 +169,7 @@ class SellReturnController extends Controller
             $query->whereIn('transactions.location_id', $permitted_locations);
         }
         if (! auth()->user()->can('direct_sell.access') && auth()->user()->can('view_own_sell_only')) {
-            $query->where('transactions.created_by', auth()->user()->id);
+            $query->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(auth()->user()->id));
         }
 
         if ($temNfe && $nota === 'nfe') {
@@ -585,7 +585,7 @@ class SellReturnController extends Controller
         }
 
         if (! auth()->user()->can('direct_sell.access') && auth()->user()->can('view_own_sell_only')) {
-            $query->where('created_by', auth()->user()->id);
+            $query->whereIn('created_by', \App\Services\Acesso\Alcance::equipe(auth()->user()->id));
         }
 
         $sell = $query->first();

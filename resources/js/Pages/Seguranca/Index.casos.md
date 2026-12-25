@@ -163,6 +163,15 @@ Administrador e quem tem outra função que vê o campo veem normalmente. Funç�
 
 Status: 🧪
 
+## UC-SEGU-39 · Ver as vendas da equipe e só as contas do próprio centro de custo · `[T0]`
+
+**Dado** um líder que só vê as próprias vendas **Quando** marco em Pessoas › O que vê quem é da equipe dele **Então** a lista, a ficha, a devolução, a API e o
+aplicativo mostram também as vendas dessas pessoas, e de mais ninguém. **Dado** uma pessoa com centros de custo marcados **Quando** abre o Financeiro **Então**
+vê e soma só as contas divididas para eles e as que ela lançou, e as telas que somam a empresa inteira recusam com o motivo. Sem nada marcado, vale só a
+função. Administrador vê tudo, e pessoa ou centro de outra empresa é recusado.
+
+Status: 🧪
+
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.
 - **Status: 🧪**
