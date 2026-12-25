@@ -129,7 +129,7 @@ it('UC-RBPLN-04 · a receita da tela Planos é a mesma da tela Assinaturas, e te
     $this->contrato([], $this->vizinho);
     $k = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
         'X-Inertia-Partial-Component' => 'RecurringBilling/Planos/Index', 'X-Inertia-Partial-Data' => 'kpis'])->get('/recurring-billing/planos')->assertOk()->json('props.kpis');
-    expect((float) $k['receita_por_mes'])->toBe(850.0)->and((float) ($this->kpis)()['mrr'])->toBe(850.0);
+    expect([(float) $k['receita_por_mes'], (float) $k['ticket_medio']])->toBe([850.0, 283.33])->and((float) ($this->kpis)()['mrr'])->toBe(850.0);
 });
 
 it('UC-RBSUB-35 · a próxima fatura mostrada é a que o gerador faz: desconto que acaba, item único, valor combinado; pausado e de saída não têm', function () {

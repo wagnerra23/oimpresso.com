@@ -390,7 +390,7 @@ class PlanController extends Controller
         $ativos      = (clone $base)->where('ativo', true)->count();
 
         // A mesma receita da tela Assinaturas: o que os contratos cobram, não o preço de tabela; teste grátis fica de fora.
-        $receita = app(SubscriptionRepository::class)->mrrBaselineCached($businessId);
+        $porMes = app(SubscriptionRepository::class)->receitaPorContrato($businessId);
 
         // Distribuição de ciclos (só ativos pra ser sinal útil).
         $distribuicao = (clone $base)
@@ -403,7 +403,8 @@ class PlanController extends Controller
         return [
             'total_planos'    => $total,
             'total_ativos'    => $ativos,
-            'receita_por_mes' => round($receita, 2),
+            'receita_por_mes' => round((float) $porMes->sum(), 2),
+            'ticket_medio'    => round((float) $porMes->filter(fn (float $v) => $v > 0)->avg(), 2),
             'distribuicao'    => [
                 'monthly'    => (int) ($distribuicao['monthly']    ?? 0),
                 'quarterly'  => (int) ($distribuicao['quarterly']  ?? 0),

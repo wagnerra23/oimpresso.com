@@ -62,7 +62,9 @@ interface PlansPaginated {
 interface KpisPayload {
   total_planos: number;
   total_ativos: number;
+  /** Em reais: o que os contratos cobram num mês, e a média de quem paga. Os mesmos números da tela Assinaturas. */
   receita_por_mes: number;
+  ticket_medio: number;
   distribuicao: {
     monthly: number;
     quarterly: number;
@@ -372,7 +374,7 @@ export default function PlanosIndex(props: PageProps) {
               <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 {kpis ? (
                   <>
-                    {kpis.total_planos} {kpis.total_planos === 1 ? 'PLANO' : 'PLANOS'} · {kpis.total_ativos} {kpis.total_ativos === 1 ? 'ATIVO' : 'ATIVOS'} · POR MÊS {BRL(kpis.receita_por_mes)}
+                    {kpis.total_planos} {kpis.total_planos === 1 ? 'PLANO' : 'PLANOS'} · {kpis.total_ativos} {kpis.total_ativos === 1 ? 'ATIVO' : 'ATIVOS'} · MRR potencial {BRL(kpis.receita_por_mes)}
                   </>
                 ) : (
                   'carregando…'
@@ -409,15 +411,15 @@ export default function PlanosIndex(props: PageProps) {
 
         <FlashBanner flash={flash} />
 
-        {/* KPIs — Onda 21 v9,75: 4 cards (Receita por mês, Total planos, Total ativos, Plano top) + Distribuição abaixo */}
+        {/* KPIs — Onda 21 v9,75: 4 cards (Ticket médio, Total planos, Total ativos, Plano top) + Distribuição abaixo */}
         <Deferred data="kpis" fallback={<KpiSkeleton />}>
           {kpis && (
             <>
               <div data-contract="kpis" className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <KpiCard
-                  label="Receita por mês"
-                  value={BRL(kpis.receita_por_mes)}
-                  delta="a mesma da tela Assinaturas"
+                  label="Ticket médio · MRR potencial"
+                  value={BRL(kpis.ticket_medio)}
+                  delta={`MRR total ${BRL(kpis.receita_por_mes)}`}
                   deltaTone="ok"
                   hero
                 />
@@ -434,7 +436,7 @@ export default function PlanosIndex(props: PageProps) {
                   deltaTone="ok"
                 />
                 <KpiCard
-                  label="Plano mais usado"
+                  label="Plano top vendido"
                   value={topPlan ? topPlan.name : '—'}
                   delta={
                     topPlan && topPlan.assinaturas_ativas_count > 0

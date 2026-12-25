@@ -80,7 +80,7 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Status: 🧪**
 
 ## UC-RBPLN-04 · A receita da tela Planos é a dos contratos · `must` `[V0]`
-- **Aceite:** Dado contrato com preço próprio, em teste e anual, Quando abro Planos, Então a receita por mês é a mesma da tela Assinaturas.
+- **Aceite:** Dado contrato com preço próprio, em teste e anual, Quando abro Planos, Então a receita e o ticket médio são os mesmos da tela Assinaturas.
 - **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBPLN-04`.
 - **Contrato:** US-RB-077.
 - **Regressão que defende:** receita pelo preço de tabela, com teste grátis somado.

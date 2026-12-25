@@ -595,7 +595,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 {kpis ? (
                   <>
-                    {kpis.active_count - kpis.trialing_count} ATIVAS{kpis.trialing_count > 0 ? ` · ${kpis.trialing_count} EM TESTE` : ''} · POR MÊS {BRL(kpis.mrr)} · CANCELAMENTO {kpis.churn_rate}%
+                    {kpis.active_count - kpis.trialing_count} ATIVAS{kpis.trialing_count > 0 ? ` · ${kpis.trialing_count} EM TESTE` : ''} · MRR {BRL(kpis.mrr)} · CHURN {kpis.churn_rate}%
                   </>
                 ) : (
                   'carregando…'
@@ -629,13 +629,13 @@ export default function RecurringBillingIndex(props: PageProps) {
               {/* Hint do protótipo (`KpiStrip`): ativas + ticket médio. Antes: "baseline", porque o
                   backend manda mrr_delta = 0 fixo (SubscriptionIndexPresenter::computeKpis). */}
               <KpiCard
-                label="Receita por mês"
+                label="MRR · receita recorrente"
                 value={BRL(kpis.mrr)}
                 delta={`${assinaturasAtivas(kpis.active_count, kpis.trialing_count)} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.paying_count))}`}
                 hero
               />
               <KpiCard
-                label="Saídas neste mês"
+                label="Churn este mês"
                 value={`${kpis.churn_count} ${kpis.churn_count === 1 ? 'cancelamento' : 'cancelamentos'}`}
                 delta={`taxa ${kpis.churn_rate}%`}
                 deltaTone={kpis.churn_count > 0 ? 'warn' : 'neutral'}
@@ -709,7 +709,7 @@ export default function RecurringBillingIndex(props: PageProps) {
                 </Inline>
               )}
               <div role="status" aria-live="polite" className="ml-auto whitespace-nowrap text-[12px] text-muted-foreground tabular-nums">
-                {filtered.length} de {subscriptions?.meta.total ?? subsData.length} · por mês, no filtro{' '}
+                {filtered.length} de {subscriptions?.meta.total ?? subsData.length} · MRR filtrado{' '}
                 <span className="font-mono font-semibold text-foreground">{BRL(filteredMrr)}</span>
               </div>
             </div>
