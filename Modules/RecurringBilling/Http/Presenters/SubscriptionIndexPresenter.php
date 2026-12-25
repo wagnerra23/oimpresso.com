@@ -226,7 +226,7 @@ class SubscriptionIndexPresenter
                 $proxima === $now->copy()->addDay()->toDateString() => 'amanhã',
                 default => Carbon::parse($proxima)->format('d/m/Y'),
             },
-            'next_charge_value' => round($faturas->only($nextCharges->keys()->all())->sum() / 100, 2),
+            'next_charge_value' => round(array_sum(array_intersect_key($faturas, $nextCharges->all())) / 100, 2),
             'next_charge_count' => $nextCharges->count(),
             'failed_count'      => $failed,
             'retrying_count'    => $retrying,

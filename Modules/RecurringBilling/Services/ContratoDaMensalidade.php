@@ -266,7 +266,7 @@ final class ContratoDaMensalidade
         $porDia = ($faturada === null ? $cheia : $this->soComPercentual($cheia, $faturada)) / (30 * $meses);
 
         // Contrato novo que ainda não teve a primeira fatura: só muda a data. Nada foi pago, então não há dia a mais nem a menos.
-        $antesDaPrimeira = $faturada === null && $sub->start_date !== null && CicloDaAssinatura::avancar($sub->start_date, $meses, $sub->start_date->day)->gte($atual)
+        $antesDaPrimeira = $faturada === null && CicloDaAssinatura::avancar(Carbon::parse($sub->start_date), $meses, $sub->start_date->day)->gte($atual)
             && ! Invoice::query()->where('business_id', $businessId)->where('subscription_id', $sub->id)->exists();
 
         return ['de' => $atual->toDateString(), 'para' => $novo->toDateString(), 'dias' => $dias,

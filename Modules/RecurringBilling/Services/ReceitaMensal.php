@@ -50,25 +50,30 @@ final class ReceitaMensal
      * lançado para ela. Nulo quando não sai fatura: pausado, cancelado, ou que acaba antes.
      *
      * @param  Collection<int, Subscription>  $contratos
-     * @return Collection<int, int|null>
+     * @return array<int, int|null>
      */
-    public static function proximaFatura(Collection $contratos): Collection
+    public static function proximaFatura(Collection $contratos): array
     {
         $ids = $contratos->filter(fn (Subscription $s) => $s->getKey() !== null)->groupBy(fn (Subscription $s) => (int) $s->getAttribute('business_id'));
         $lancados = ! FuncoesDaMensalidade::esquemaPronto() ? collect() : $ids->flatMap(fn (Collection $g, $biz) => Lancamento::withoutGlobalScopes()->where('business_id', (int) $biz) // SUPERADMIN: também no agendamento, sem sessão; a empresa filtra.
             ->whereIn('subscription_id', $g->map(fn (Subscription $s) => (int) $s->getKey())->all())->whereNull('encerrado_em')->where('aguarda_aprovacao', false)->orderBy('id')->get()
             ->filter(ValorDaFatura::sobra(...)))->groupBy('subscription_id');
 
-        return $contratos->map(function (Subscription $s) use ($lancados): ?int {
+        $quanto = [];
+        foreach ($contratos as $k => $s) {
             $vence = $s->next_due_date;
             if ($vence === null || in_array($s->status, ['paused', 'canceled'], true) || ValorDaFatura::acaba($s, $vence)) {
-                return null;
+                $quanto[$k] = null;
+
+                continue;
             }
             $valor = self::valorEm($s, self::base($s), (array) (((array) $s->getAttribute('metadata'))['valores_futuros'] ?? []), $vence);
             $dela = ($lancados[$s->getKey()] ?? collect())->filter(fn (Lancamento $l) => $l->a_partir_de === null || $l->a_partir_de->lte($vence))->values();
 
-            return ValorDaFatura::compor([], $valor, $valor, $dela)['total'];
-        })->toBase();
+            $quanto[$k] = ValorDaFatura::compor([], $valor, $valor, $dela)['total'];
+        }
+
+        return $quanto;
     }
 
     /** O valor já combinado para uma data vale da fatura daquele dia em diante; antes dela, o de hoje. */
