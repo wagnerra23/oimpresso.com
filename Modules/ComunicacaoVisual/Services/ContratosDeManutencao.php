@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Contracts\Rh\CalendarioDaEmpresa;
+use App\Support\FeriadosNacionais;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -83,7 +85,7 @@ final class ContratosDeManutencao
                     if ($dia->lt(Carbon::today()->subMonthsNoOverflow((int) $c->a_cada_meses))) {
                         continue; // contrato antigo cadastrado agora: não cria visita de meses que já passaram
                     }
-                    Chamado::create(['business_id' => $businessId, 'contato_id' => $c->contato_id, 'contrato_id' => $c->id, 'os_id' => $this->ultimaOs($businessId, (int) $c->contato_id), 'origem' => 'contrato', 'situacao' => 'aberto',
+                    Chamado::create(['business_id' => $businessId, 'contato_id' => $c->contato_id, 'contrato_id' => $c->id, 'origem' => 'contrato', 'situacao' => 'aberto',
                         'descricao' => "Visita do contrato {$c->nome}, ".$dia->format('m/Y'), 'servico' => 'Visita preventiva', 'prazo_em' => self::prazoDaVisita($c, $dia)]);
                     $n++;
                 }
@@ -97,17 +99,30 @@ final class ContratosDeManutencao
     }
 
     /**
-     * O prazo é o dia da visita. Contrato cadastrado depois desse dia não nasce atrasado: a visita do período corrente ganha
+     * O prazo é o dia da visita, ou o próximo dia de trabalho quando ele cai em folga ou feriado do cadastro. Contrato cadastrado depois desse dia não nasce atrasado: a visita do período corrente ganha
      * uma semana a contar de hoje, sem passar da véspera da próxima.
      */
     private static function prazoDaVisita(ContratoDeManutencao $c, Carbon $dia): Carbon
     {
         if ($c->created_at === null || $dia->toDateString() >= $c->created_at->toDateString() || $dia->gte(Carbon::today())) {
-            return $dia->copy()->endOfDay();
+            return self::diaDeTrabalho($c, $dia)->endOfDay();
         }
         $vespera = $dia->copy()->addMonthsNoOverflow((int) $c->a_cada_meses)->subDay();
 
         return Carbon::today()->addDays(self::DIAS_ANTES)->min($vespera)->max(Carbon::today())->endOfDay();
+    }
+
+    private static function diaDeTrabalho(ContratoDeManutencao $c, Carbon $dia): Carbon
+    {
+        $calendario = app()->bound(CalendarioDaEmpresa::class) ? app(CalendarioDaEmpresa::class) : null;
+        $folgas = $calendario?->expediente((int) $c->business_id)['folgas'] ?? [];
+        $folgas = $folgas === [] || count($folgas) >= 7 ? [0, 6] : $folgas;
+        $feriados = $calendario?->diasNaoUteis((int) $c->business_id, null, $dia, $dia->copy()->addDays(20)) ?? [];
+        for ($d = $dia->copy(), $n = 0; $n < 20 && (in_array($d->dayOfWeek, $folgas, true) || in_array($d->toDateString(), $feriados, true) || FeriadosNacionais::cai($d)); $n++) {
+            $d->addDay();
+        }
+
+        return $d;
     }
 
     /** Os serviços que o contrato vigente de cada cliente tem hoje na tabela, sem valor: a pessoa escolhe em vez de digitar. @return array<int, list<string>> */
@@ -280,14 +295,6 @@ final class ContratosDeManutencao
         $q = ContratoDeManutencao::query()->where('comvis_contratos.business_id', $businessId)->whereKey($id);
 
         return ($travar ? $q->lockForUpdate() : $q)->first() ?? throw (new ModelNotFoundException)->setModel(ContratoDeManutencao::class, [$id]);
-    }
-
-    private function ultimaOs(int $businessId, int $contatoId): ?int
-    {
-        $id = DB::table('comvis_os as o')->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
-            ->where('o.business_id', $businessId)->where('q.contato_id', $contatoId)->where('o.status_etapa', 'concluida')->whereNull('o.deleted_at')->max('o.id');
-
-        return $id === null ? null : (int) $id;
     }
 
     /** @param list<array{valor: string}> $itens */

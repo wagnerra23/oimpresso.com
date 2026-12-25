@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Instalacao;
 use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 use Modules\ComunicacaoVisual\Entities\Os;
 use Modules\ComunicacaoVisual\Entities\PendenciaDaOs;
@@ -20,6 +21,9 @@ use Modules\ComunicacaoVisual\Entities\PendenciaDaOs;
  *  documento   licença, ART, autorização do shopping         trava AGENDAR; vence: a data tem de cobrir o dia
  *  seguranca   EPI, NR-35, área isolada                      trava a CHEGADA e CONCLUIR a instalação
  *  carga       o que a equipe leva                           trava a CHEGADA e CONCLUIR a instalação
+ *
+ * Segurança e carga valem por ida: o que uma equipe conferiu não aparece conferido para a outra, e remarcar pede de novo. O que
+ * o coordenador marcou na ficha da OS vale para todas as idas.
  *
  * Documento renovado: vale o que cobre o dia. O vencido de mesmo nome sai da conta sozinho, sem precisar ser apagado.
  * Trocar a data ou apagar uma linha deixa quem, quando e o que era em "O que mudou".
@@ -48,6 +52,17 @@ final class PendenciasDaOs
             'descricao' => mb_substr(trim($descricao), 0, 255), 'validade' => $tipo === 'documento' ? $validade : null, 'user_id' => $userId] + ($tipo === 'documento' ? self::doDocumento($dados) : []));
     }
 
+    /** O que o orçamento deixou por conta do cliente (ponto de energia, licença) vira linha para conferir antes de agendar. Só com a função ligada. */
+    public function doCombinado(int $businessId, int $osId, ?string $porConta, ?int $userId): void
+    {
+        if (trim((string) $porConta) === '' || ! $this->recursos->ligado($businessId, 'pendencias')) {
+            return;
+        }
+        foreach (array_slice(array_filter(array_map(fn (string $l) => trim($l, " \t-.;"), preg_split('/\R|;/u', (string) $porConta) ?: [])), 0, 20) as $linha) {
+            $this->criar($businessId, $osId, 'local', "Por conta do cliente: {$linha}", null, $userId);
+        }
+    }
+
     /** @param array<string, mixed> $dados o que mudou no documento (validade, número, responsável, horário permitido); o que não veio fica como está */
     public function resolver(int $businessId, int $id, bool $resolvida, ?int $userId, ?string $validade = null, array $dados = []): PendenciaDaOs
     {
@@ -56,6 +71,11 @@ final class PendenciasDaOs
             $antes = $p->validade;
             $p->forceFill(($resolvida === ($p->resolvida_em !== null) ? [] : ['resolvida_em' => $resolvida ? now() : null, 'resolvida_por' => $resolvida ? $userId : null])
                 + ($p->tipo === 'documento' && ($validade !== null || array_key_exists('validade', $dados)) ? ['validade' => $validade] : []) + ($p->tipo === 'documento' ? self::doDocumento($dados) : []))->save();
+            if (! $resolvida && in_array($p->tipo, self::DA_EQUIPE, true)) { // desmarcada na ficha, deixa de valer em todas as idas
+                foreach (Instalacao::query()->where('cv_instalacoes.business_id', $businessId)->where('os_id', $p->os_id)->whereNotNull('conferencia_json')->lockForUpdate()->get() as $i) {
+                    $i->forceFill(['conferencia_json' => array_diff_key($i->conferencia_json ?? [], [$id => true]) ?: null])->save();
+                }
+            }
             if ($p->validade?->toDateString() !== $antes?->toDateString()) {
                 $this->anotar($p, 'documento_alterado', "{$p->descricao}: ".($antes === null ? 'não tinha validade' : 'valia até '.$antes->format('d/m/Y')).($p->validade === null ? ', agora sem validade' : ', agora vale até '.$p->validade->format('d/m/Y')), $userId);
             }
@@ -78,26 +98,58 @@ final class PendenciasDaOs
     /** A equipe marca segurança e carga na tela da instalação dela. Local e documento são de quem cuida da OS. */
     public function conferirNaInstalacao(int $businessId, int $instalacaoId, int $id, bool $resolvida, ?int $userId): PendenciaDaOs
     {
-        $osId = DB::table('cv_instalacoes')->where('business_id', $businessId)->where('id', $instalacaoId)->whereNull('deleted_at')->value('os_id');
-        $p = $this->achar($businessId, $id);
-        if ($osId === null || (int) $osId !== (int) $p->os_id || ! in_array($p->tipo, self::DA_EQUIPE, true)) {
-            throw (new ModelNotFoundException)->setModel(PendenciaDaOs::class, [$id]);
-        }
+        return DB::transaction(function () use ($businessId, $instalacaoId, $id, $resolvida, $userId) {
+            $i = Instalacao::query()->where('cv_instalacoes.business_id', $businessId)->whereKey($instalacaoId)->lockForUpdate()->first();
+            $p = $this->achar($businessId, $id);
+            if ($i === null || (int) $i->os_id !== (int) $p->os_id || ! in_array($p->tipo, self::DA_EQUIPE, true)) {
+                throw (new ModelNotFoundException)->setModel(PendenciaDaOs::class, [$id]);
+            }
+            $i->forceFill(['conferencia_json' => ($resolvida ? [$id => ['em' => now()->toIso8601String(), 'por' => $userId]] : []) + array_diff_key($i->conferencia_json ?? [], [$id => true]) ?: null])->save();
 
-        return $this->resolver($businessId, $id, $resolvida, $userId);
+            // Na ficha da OS a linha aparece resolvida enquanto alguma ida a conferiu.
+            return $this->resolver($businessId, $id, $resolvida || $this->idasQueConferiram($businessId, (int) $p->os_id)->has($id), $userId);
+        });
     }
 
-    /** @return list<array{id: int, tipo: string, descricao: string, resolvida: bool, por: string|null, em: string|null}> */
-    public function daEquipe(int $businessId, int $osId): array
+    /** Remarcada, a equipe confere de novo no dia: o cinto e a carga daquele dia não são os deste. */
+    public function novaIda(int $businessId, Instalacao $i): void
     {
-        if (! $this->recursos->ligado($businessId, 'pendencias')) {
+        foreach (array_keys($i->conferencia_json ?? []) as $id) {
+            if (PendenciaDaOs::query()->where('comvis_os_pendencias.business_id', $businessId)->whereKey($id)->exists()) {
+                $this->conferirNaInstalacao($businessId, (int) $i->id, (int) $id, false, null);
+            }
+        }
+        $i->refresh();
+    }
+
+    /** @return Collection<int, bool> pendências conferidas em alguma ida da OS */
+    private function idasQueConferiram(int $businessId, int $osId): Collection
+    {
+        return DB::table('cv_instalacoes')->where('business_id', $businessId)->where('os_id', $osId)->whereNull('deleted_at')->whereNotNull('conferencia_json')->pluck('conferencia_json')
+            ->flatMap(fn ($j) => array_keys(json_decode((string) $j, true) ?: []))->mapWithKeys(fn ($id) => [(int) $id => true]);
+    }
+
+    /** @return list<array{id: int, tipo: string, descricao: string, resolvida: bool, por: string|null, em: string|null}> como está nesta ida */
+    public function daEquipe(int $businessId, int $instalacaoId): array
+    {
+        $i = ! $this->recursos->ligado($businessId, 'pendencias') ? null : DB::table('cv_instalacoes')->where('business_id', $businessId)->where('id', $instalacaoId)->whereNotNull('os_id')->first(['os_id', 'conferencia_json']);
+        if ($i === null) {
             return [];
         }
+        $nesta = json_decode((string) $i->conferencia_json, true) ?: [];
+        $emAlguma = $this->idasQueConferiram($businessId, (int) $i->os_id);
+        $linhas = DB::table('comvis_os_pendencias')->where('business_id', $businessId)->where('os_id', $i->os_id)->whereIn('tipo', self::DA_EQUIPE)->orderBy('id')->get(['id', 'tipo', 'descricao', 'resolvida_em', 'resolvida_por'])
+            // Marcada só na ficha da OS vale para todas as idas; marcada numa ida, vale para aquela.
+            ->map(fn ($p) => [$p, $nesta[$p->id] ?? ($p->resolvida_em !== null && ! $emAlguma->has((int) $p->id) ? ['em' => $p->resolvida_em, 'por' => $p->resolvida_por] : null)]);
+        $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $linhas->map(fn ($l) => $l[1]['por'] ?? null)->filter()->unique()->all())->get(['id', 'first_name', 'last_name'])->keyBy('id');
 
-        return DB::table('comvis_os_pendencias as p')->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'p.resolvida_por')->on('u.business_id', '=', 'p.business_id'))
-            ->where('p.business_id', $businessId)->where('p.os_id', $osId)->whereIn('p.tipo', self::DA_EQUIPE)->orderBy('p.id')->get(['p.id', 'p.tipo', 'p.descricao', 'p.resolvida_em', 'u.first_name', 'u.last_name'])
-            ->map(fn ($p) => ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'resolvida' => $p->resolvida_em !== null,
-                'por' => $p->resolvida_em === null ? null : (trim($p->first_name.' '.$p->last_name) ?: null), 'em' => $p->resolvida_em === null ? null : Carbon::parse($p->resolvida_em)->toIso8601String()])->all();
+        return $linhas->map(function (array $l) use ($nomes) {
+            [$p, $ok] = $l;
+            $u = $ok === null ? null : $nomes->get($ok['por']);
+
+            return ['id' => (int) $p->id, 'tipo' => (string) $p->tipo, 'descricao' => (string) $p->descricao, 'resolvida' => $ok !== null,
+                'por' => $u === null ? null : (trim($u->first_name.' '.$u->last_name) ?: null), 'em' => $ok === null ? null : Carbon::parse($ok['em'])->toIso8601String()];
+        })->all();
     }
 
     private function achar(int $businessId, int $id): PendenciaDaOs
@@ -175,28 +227,23 @@ final class PendenciasDaOs
     }
 
     /** @throws \DomainException segurança ou carga sem conferir: a equipe não começa (US-COMVIS-064) */
-    public function exigirParaComecar(int $businessId, int $osId): void
+    public function exigirParaComecar(int $businessId, int $instalacaoId): void
     {
-        if ($this->recursos->ligado($businessId, 'pendencias')) {
-            $this->exigirDaEquipe($businessId, $osId, 'começar a instalação');
-        }
+        $this->exigirDaEquipe($businessId, $instalacaoId, 'começar a instalação');
     }
 
     /** @throws \DomainException segurança ou carga sem conferir */
-    public function exigirParaConcluir(int $businessId, int $osId): void
+    public function exigirParaConcluir(int $businessId, int $instalacaoId): void
     {
-        if ($this->recursos->ligado($businessId, 'pendencias')) {
-            $this->exigirDaEquipe($businessId, $osId, 'concluir a instalação');
-        }
+        $this->exigirDaEquipe($businessId, $instalacaoId, 'concluir a instalação');
     }
 
-    private function exigirDaEquipe(int $businessId, int $osId, string $acao): void
+    private function exigirDaEquipe(int $businessId, int $instalacaoId, string $acao): void
     {
-        self::recusarAbertas(DB::table('comvis_os_pendencias')->where('business_id', $businessId)->where('os_id', $osId)
-            ->whereIn('tipo', self::DA_EQUIPE)->whereNull('resolvida_em')->orderBy('id')->get(['tipo', 'descricao']), $acao);
+        self::recusarAbertas(collect($this->daEquipe($businessId, $instalacaoId))->where('resolvida', false)->map(fn (array $p) => (object) $p)->values(), $acao);
     }
 
-    /** @param Collection<int, \stdClass> $aberta */
+    /** @param Collection<int, covariant \stdClass> $aberta */
     private static function recusarAbertas(Collection $aberta, string $acao): void
     {
         if ($aberta->isEmpty()) {

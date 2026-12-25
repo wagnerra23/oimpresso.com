@@ -121,3 +121,17 @@ Status: 🧪
 Teste: `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪
+
+### UC-CVAG-12 · O aviso aparece junto do botão · `must`
+
+**Quando** agendo e a equipe já está ocupada, ou falta algo **Então** o motivo aparece logo acima de "Agendar", e o "Instalação agendada" no mesmo lugar, sem precisar rolar a tela.
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRUA-33 · Altura pede a análise de risco · `must`
+
+**Quando** marco "Treinamento de altura" **Então** "Análise de risco no dia" fica marcada junto e não se desmarca. **Dada** a instalação em altura gravada sem ela **Quando** a equipe registra a chegada **Então** o sistema pede a análise antes.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

@@ -6,6 +6,20 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-25 — consertos do uso real na empresa de demonstração
+
+### Fixed
+
+- Material gasto no local pergunta de qual unidade saiu, com o saldo. UC-CVRUA-31.
+- A segurança é conferida em cada ida; altura pede sempre a análise de risco do dia. UC-CVRUA-32 e 33.
+- Agenda: a recusa e o aviso de agendada aparecem junto do botão. UC-CVAG-12.
+- Ficha da OS: o destaque é agendar quando não há ida marcada; aviso de vistoria sem assinatura; o que fica por conta do cliente vira linha a conferir; peça recebida entra em "O que mudou". UC-CVFIC-17 e 18, UC-CVENV-11, UC-CVDIA-05.
+- Manutenção: a visita do contrato não se liga a OS alheia ao contrato e cai em dia de trabalho; lista de clientes sem linha vazia; serviço do contrato sai por unidade. UC-CVMAN-05 e 20, UC-CVFAC-18.
+- Rede de lojas: "Falta liberar" no lugar de "Sem medida"; a loja aparece na lista de OS. UC-CVRED-22.
+- Terceirizado: a recusa antiga e o link desmarcado saem da tela. UC-CVTER-12.
+- Endereço já gravado com a faixa do CEP sai limpo; instalação em parte tem o aviso certo; a foto da visita serve para simular. UC-CVVIS-22, UC-CVATE-13, UC-CVSIM-03.
+- No Financeiro, o sinal e a taxa da visita dizem de onde vieram. UC-CVVIS-26 e UC-CVSDO-14.
+
 ## [Unreleased] - 2026-12-24 — a OS da calculadora anda como o pedido de venda (tudo desligado por empresa)
 
 ### Added
@@ -16,6 +30,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 ### Fixed
 
+- A previsão da fila pula os feriados nacionais sem ninguém cadastrar, e a OS que espera arte ou sinal não ganha data. O link do RH só aparece para quem consegue abrir. UC-CVPNL-18, 19 e 23.
+- Quem aprova vê ali mesmo que o cliente tem empenho; a correção do empenho abre no lugar. UC-CVPNL-24.
+- O orçamento reaberto diz por que cobra mais que a área da peça. UC-CVSAL-12.
+- Falha da IA diz se é para esperar ou trocar o arquivo, com o código para o suporte. UC-CVIA-12.
+- Mensagens de validação em português do Brasil, em todo o sistema (`lang/pt/validation.php`).
 - Duas regras novas nascem desligadas por empresa: ilhós a cada 50 cm (`ilhos_automatico`) e começar o trabalho muda a etapa (`comecar_avanca`). UC-CVACB-07 e UC-CVFIC-10.
 - O sinal da OS e a taxa da visita aparecem no Financeiro no dia em que entraram, uma vez só. UC-CVSDO-14 e 15, UC-CVVIS-26.
 - Letra caixa e parte de veículo têm custo por peça: a margem e o lucro da OS contam com ele. UC-CVFAC-17.

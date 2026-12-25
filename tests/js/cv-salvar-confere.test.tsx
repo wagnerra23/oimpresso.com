@@ -72,7 +72,9 @@ describe('Calculadora CV · Salvar confere antes', () => {
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
     fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
     await waitFor(() => expect((globalThis.fetch as unknown as Fetch).mock.calls.length).toBe(1));
-    fireEvent.click(await screen.findByRole('button', { name: /Salvar orçamento/ }));
+    const salvar = await screen.findByRole('button', { name: /Salvar orçamento/ });
+    await waitFor(() => expect((salvar as HTMLButtonElement).disabled).toBe(false)); // fica travado até a conferência voltar
+    fireEvent.click(salvar);
 
     await waitFor(() => expect((globalThis.fetch as unknown as Fetch).mock.calls.length).toBe(2));
     expect((globalThis.fetch as unknown as Fetch).mock.calls[1][0]).toBe('/comunicacao-visual/api/orcamentos');

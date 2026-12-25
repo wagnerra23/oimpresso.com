@@ -265,6 +265,13 @@ describe('Leituras com IA', () => {
     const baixou = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { feito.push({ nome: 'baixar', a: [this.download] }); });
     Object.assign(URL, { createObjectURL: (f: File | Blob) => `blob:${(f as File).name ?? 'saida'}`, revokeObjectURL: () => undefined });
     vi.stubGlobal('Image', class { onload?: () => void; onerror?: () => void; naturalWidth = 800; naturalHeight = 400; nome = ''; set src(v: string) { this.nome = v; queueMicrotask(() => (v.includes('ruim') ? this.onerror : this.onload)?.()); } });
+    const { unmount } = render(<SimularNaFoto fotos={[{ id: 1, url: '/f/ruim' }, { id: 2, url: '/f/fachada' }]} />); // UC-CVSIM-03
+    fireEvent.click(screen.getByRole('button', { name: 'Usar a foto 1 da visita' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Esta foto não abriu');
+    fireEvent.click(screen.getByRole('button', { name: 'Usar a foto 2 da visita' }));
+    await screen.findByText('Agora escolha a imagem da arte.');
+    expect(screen.queryByRole('button', { name: /Usar a foto/ })).toBeNull();
+    unmount();
     render(<SimularNaFoto />);
     const arquivo = (rotulo: string, nome: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { files: [new File(['x'], nome, { type: 'image/png' })] } });
     arquivo('Foto da fachada', 'ruim.png');

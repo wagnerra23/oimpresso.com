@@ -115,7 +115,7 @@ it('UC-CVRED-07 a visita de medição sai para todas as lojas com o mesmo roteir
     DB::table('comvis_visitas')->where('id', $v[0]->id)->update(['status' => 'feita']);
     $itens = $this->api('POST', "campanha-lojas/{$a}/medidas")->assertOk()->json('itens');
     expect([$itens[0]['descricao'], $itens[0]['largura_m'], $itens[0]['altura_m'], $itens[1]['descricao']])->toBe(['Faixa', 2.8, 0.9, 'Vitrine']);
-    expect(($this->situacao)())->toEqual([$a => 'medida', $b => 'a_medir', $c => 'aberta']);
+    expect(($this->situacao)())->toEqual([$a => 'medida', $b => 'a_medir', $c => 'a_liberar']);
 });
 
 it('UC-CVRED-08 ondas por região, com data e equipe, e o endereço de cada loja na instalação', function () {
@@ -174,7 +174,7 @@ it('UC-CVRED-09 o cliente da rede acompanha por um link, sem preço nem dado int
     $link = parse_url((string) $this->api('POST', "campanhas/{$this->campanha}/link")->assertOk()->json('link'), PHP_URL_PATH);
     $this->semLogin();
     $p = $this->get($link)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')->viewData('page')['props'];
-    expect($p['tipo'])->toBe('campanha')->and(array_column($p['dados']['lojas'], 'etapa'))->toBe(['liberada', 'aberta', 'aberta'])
+    expect($p['tipo'])->toBe('campanha')->and(array_column($p['dados']['lojas'], 'etapa'))->toBe(['liberada', 'a_liberar', 'a_liberar'])
         ->and(json_encode($p))->not->toContain('material_id')->not->toContain('preco')->not->toContain('ia_parecer')->not->toContain('valor');
     $this->get('/cv/'.str_repeat('a', 48))->assertNotFound();
     $novo = $this->api('POST', "campanhas/{$this->campanha}/link")->json('link');
@@ -328,4 +328,19 @@ it('UC-CVRED-15 desligada responde 404, e quem só vê não muda', function () {
     $this->desligar('rede_de_lojas');
     $this->como($this->user, 'GET', 'rede')->assertNotFound();
     ($this->acao)('liberar', ['lojas' => [$a]])->assertNotFound();
+});
+
+it('UC-CVRED-22 loja com itens e medidas diz que falta liberar, não que falta medir; e a lista de OS diz de qual loja é cada uma', function () {
+    [$a] = ($this->tresLojas)();
+    $this->api('POST', "campanhas/{$this->campanha}/lojas", ['nome' => 'Loja D', 'itens' => []])->assertCreated();
+    expect(array_count_values(($this->situacao)()))->toBe(['a_liberar' => 3, 'aberta' => 1]);
+    ($this->acao)('liberar', ['lojas' => [$a]])->assertOk();
+    $ver = function () use ($a) {
+        $m = new ReflectionMethod(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class, 'lista');
+
+        return collect($m->invoke(app(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class), $this->biz->id, null, true))->firstWhere('id', ($this->osDa)($a))['cliente'];
+    };
+    expect($ver())->toStartWith('Rede T')->toEndWith(' · Loja A');
+    $this->desligar('rede_de_lojas');
+    expect($ver())->toStartWith('Rede T')->not->toContain('Loja A');
 });
