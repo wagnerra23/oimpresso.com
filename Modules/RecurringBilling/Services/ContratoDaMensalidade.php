@@ -431,8 +431,10 @@ final class ContratoDaMensalidade
             if ($sub->status !== 'canceled') {
                 throw new DomainException('Só contrato cancelado pode ser reaberto.');
             }
+            // A saída fica guardada: o contrato volta, e os números do tempo em que o cliente esteve fora não mudam.
             $sub->update(['status' => 'active', 'canceled_at' => null, 'churn_reason' => null, 'cancelar_em' => null, 'vigencia_fim' => null,
-                'next_due_date' => $proximaCobranca, 'billing_anchor_date' => $proximaCobranca, 'metadata' => ContratosParados::liberar((array) $sub->metadata)]);
+                'next_due_date' => $proximaCobranca, 'billing_anchor_date' => $proximaCobranca, 'metadata' => ContratosParados::liberar(ClientesDaCarteira::guardarSaida($sub))]
+                + ($sub->desistiuNoTeste() ? ['trial_ends_at' => Carbon::today()->toDateString()] : []));
             $this->registrar($sub, 'Contrato reaberto. Próxima cobrança em '.Carbon::parse($proximaCobranca)->format('d/m/Y').'.', SubscriptionEvent::KIND_STATUS, $usuario);
 
             return $sub;

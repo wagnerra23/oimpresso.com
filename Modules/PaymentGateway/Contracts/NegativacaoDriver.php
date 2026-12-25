@@ -17,6 +17,9 @@ interface NegativacaoDriver
      */
     public function negativar(Cobranca $cobranca, object $cred, array $devedor): string;
 
+    /** O código da negativação que vale para esta cobrança no provedor, ou null. Só lê. */
+    public function negativacaoViva(Cobranca $cobranca, object $cred): ?string;
+
     /** Pede a retirada. A que já não vale mais (paga, recusada ou cancelada) conta como retirada. */
     public function retirarNegativacao(string $codigo, object $cred): void;
 }

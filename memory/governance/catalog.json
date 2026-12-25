@@ -5088,6 +5088,13 @@
       "desc": "sub-página 4 (Manifesto DF-e + prazo 90d)"
     },
     {
+      "id": "component:Fiscal/EmitenteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "EmitenteController",
+      "desc": "dados da empresa que saem na nota (função cadastro_emitente, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/EventosController",
       "type": "component",
       "module": "Fiscal",
@@ -17262,6 +17269,12 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/DfeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/EmitenteController",
       "type": "hasComponent",
       "source": "contains"
     },
