@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
 use Modules\OficinaAuto\Services\Recursos\AcompanhamentoDaOs;
 use Modules\OficinaAuto\Services\Recursos\CicloDaOs;
@@ -164,7 +165,11 @@ class OsRecursosController extends RecursoController
     {
         $this->abertaParaMexer($order);
 
-        return $this->ok('Peças separadas.', ['faltas' => $estoque->separar($order)]);
+        $faltas = $estoque->separar($order);
+        $semCadastro = $order->items()->where('tipo', ServiceOrderItem::TIPO_PECA)->whereNull('product_id')->orderBy('id')->pluck('descricao')->all();
+
+        return $this->ok('Peças separadas.', ['faltas' => $faltas, 'aviso' => $semCadastro === [] ? null
+            : 'Ficou de fora, por não estar ligada ao cadastro: '.implode(', ', $semCadastro).'. Edite o item e escolha a peça.']);
     }
 
     public function cotar(Request $r, ServiceOrder $order, PecasDaOs $pecas): JsonResponse

@@ -5,6 +5,7 @@ namespace App\Services\Contas;
 use App\Account;
 use App\AccountTransaction;
 use App\BusinessLocation;
+use App\Contracts\Financeiro\ContasDaPessoa;
 use App\User;
 use App\Utils\ModuleUtil;
 use App\Utils\Util;
@@ -71,6 +72,11 @@ class ContasDoNucleo
 
         if (! $this->moduleUtil->is_admin($user, $businessId) && $permitted_locations != 'all') { // @phpstan-ignore argument.type (docblock do Util diz "obj"; recebe o User, como no AccountController)
             $accounts->whereIn('accounts.id', $account_ids);
+        }
+        // US-FIN-105: conta reservada a outras pessoas. Função desligada: lista vazia, consulta igual.
+        $reservadas = app()->bound(ContasDaPessoa::class) ? app(ContasDaPessoa::class)->bloqueadas($businessId, $user) : [];
+        if ($reservadas !== []) {
+            $accounts->whereNotIn('accounts.id', $reservadas);
         }
 
         return $accounts;

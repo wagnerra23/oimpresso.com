@@ -563,6 +563,11 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
 });
 }
 
+// Anexos e arquivos enviados: o servidor web repassa para cá (`public/.htaccess`) e a tela confere o dono.
+// Sem `auth` porque a foto de produto da vitrine é aberta; o resto pede login.
+Route::get('/uploads/{pasta}/{arquivo}', \App\Http\Controllers\ArquivoEnviadoController::class)
+    ->where('arquivo', '.*')->name('arquivo.enviado');
+
 // Política de privacidade PÚBLICA do app oimpresso (ERP + ponto) — sem login. As lojas
 // (Google Play / App Store) exigem URL estável. Só texto: não lê banco nem sessão.
 // Ver memory/requisitos/Site/RUNBOOK-privacidade.md.

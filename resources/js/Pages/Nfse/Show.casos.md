@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-006, US-NFSE-010]
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: UC-NFSD-01..04 na lane sqlite do ci.yml; UC-NFSD-05/06 na lane nfse-pest (MySQL) — veredito pendente deste PR"
 ---
 
@@ -42,6 +42,8 @@ Nunca biz=4.
 | UC-NFSD-06 | O detalhe diz o ambiente do provedor da empresa | should | charter Mission (*"resolve o destino de uma nota"*) · ADR 0093 | `NfseShowTelaTest` | 🧪 |
 | UC-NFSD-08 | Detalhe e emissão entram na moldura do Fiscal (abas, aba NFS-e ativa) só com o Fiscal liberado | must | `Index.charter.md` Mission 2026-12-21 · protótipo `fiscal-page.jsx` (FxShell) | `NfseIndexTelaTest` | 🧪 |
 | UC-NFSD-09 | Na 1ª requisição depois do login, nota de outra empresa não abre, não baixa e não cancela | must `[T0]` | charter Non-Goals (*"NÃO acessa nota de outro tenant"*) · ADR 0093 | `NfseShowTelaTest` | 🧪 |
+| UC-NFSD-10 | Trocar a nota por outra: a nova cita a antiga e a antiga só é cancelada com a nova autorizada | must `[T0]` | leiaute nacional, grupo `subst` · US-NFSE-006 | `NfseSubstituicaoTest` | 🧪 |
+| UC-NFSD-11 | Nova recusada não derruba a antiga; a troca exige função, permissão e valor que caiba na venda | must `[T0]` | US-NFSE-006 · ADR 0093 | `NfseSubstituicaoTest` | 🧪 |
 
 ## UC-NFSD-01 · O id da URL só resolve nota do business da sessão · `must` `[T0]`
 
@@ -124,6 +126,21 @@ Nunca biz=4.
   filtrava e a nota (tomador, valor, XML) abria com 200. O UC-NFSD-01 não via: ele parte da sessão já preenchida.
 - **Teste:** `NfseShowTelaTest` — *"[T0] UC-NFSD-09 · …"* (lane `nfse-pest`) e
   `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` — *"QA T26 · isolamento · 1ª requisição…"*.
+- **Status: 🧪**
+
+## UC-NFSD-10 · Trocar a nota por outra · `must` `[T0]`
+
+- **Aceite:** Dado uma NFS-e emitida e a função `substituir_nfse` ligada · Quando se informa o valor e a descrição certos e o
+  motivo · Então sai uma DPS com o grupo `subst`, válida no esquema oficial, para o mesmo cliente, mês e cidade do serviço; a antiga
+  vira cancelada só quando a nova é autorizada, e um segundo pedido não emite outra.
+- **Teste:** `NfseSubstituicaoTest` — *"UC-NFSD-10 · …"* (lane `nfse-pest`).
+- **Status: 🧪**
+
+## UC-NFSD-11 · A troca que não dá certo não muda nada · `must` `[T0]`
+
+- **Aceite:** Dado a nova recusada pela prefeitura · Então a antiga continua emitida. Motivo curto, falta de `nfse.cancel`, valor acima do
+  total da venda ou função desligada · Então nada é enviado.
+- **Teste:** `NfseSubstituicaoTest` — *"UC-NFSD-11 · …"* (lane `nfse-pest`).
 - **Status: 🧪**
 
 ## Fora do contrato por enquanto

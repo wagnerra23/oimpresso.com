@@ -154,7 +154,7 @@ class ProcessAsaasWebhookJob implements ShouldQueue
             'type'             => 'credit',
             'sub_type'         => 'deposit',
             'note'             => 'Boleto recebido via Asaas — ' . $externalRef,
-            'transaction_date' => $paidAt,
+            'operation_date'   => $paidAt,
             'created_by'       => (int) $donoDaEmpresa,
             'created_at'       => now(),
             'updated_at'       => now(),

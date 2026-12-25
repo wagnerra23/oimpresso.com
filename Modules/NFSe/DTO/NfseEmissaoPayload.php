@@ -46,7 +46,22 @@ final class NfseEmissaoPayload
         public readonly ?string $ibsCbsIndOp = null,
         // Alíquota efetiva do Simples (%, ex.: '6.00') → `totTrib/pTotTribSN` do optante ME/EPP.
         public readonly ?string $aliquotaSimplesNacional = null,
+        // Cidade onde o serviço foi feito (IBGE), quando não é a da empresa. Decide onde o ISS é devido
+        // nos serviços da LC 116/2003, art. 3º; a conta é da Sefin. Null = a cidade da empresa.
+        public readonly ?string $municipioPrestacao = null,
+        // Troca de uma nota errada por esta (grupo `subst`): a linha, a chave e o motivo da que sai.
+        public readonly ?int    $substituiId = null,
+        public readonly ?string $substituiChave = null,
+        public readonly ?string $substituiCodigo = null,
+        public readonly ?string $substituiMotivo = null,
     ) {}
+
+    public function substituindo(int $id, string $chave, string $codigo, string $motivo): self
+    {
+        return new self(...array_merge(get_object_vars($this), [
+            'substituiId' => $id, 'substituiChave' => $chave, 'substituiCodigo' => $codigo, 'substituiMotivo' => $motivo,
+        ]));
+    }
 
     /**
      * Mesma nota com o número da DPS definitivo. O número sai do id da `nfse_emissoes`
@@ -122,6 +137,8 @@ final class NfseEmissaoPayload
             $this->competencia->format('Y-m'),
             // Só entra quando marcado: nota sem a marcação mantém a chave de antes.
             ...($this->retencaoFederalSujeito ? ['ret-fed'] : []),
+            // A que substitui é outro documento, mesmo com os dados iguais aos da antiga.
+            ...($this->substituiChave !== null ? ["subst-{$this->substituiChave}"] : []),
             ...$extra,
         ]));
     }

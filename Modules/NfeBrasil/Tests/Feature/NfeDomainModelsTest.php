@@ -232,34 +232,34 @@ it('NfeEmissao mesma serie+numero em business diferente é OK (multi-tenant)', f
     expect(NfeEmissao::count())->toBe(2);
 });
 
-it('NfeEmissao::isCancelavel — NFC-e dentro de 24h', function () {
+it('NfeEmissao::isCancelavel — NFC-e dentro de 30 minutos', function () {
     $emi = NfeEmissao::create([
         'business_id' => 1, 'transaction_id' => 10,
         'modelo' => '65', 'serie' => '001', 'numero' => 1,
         'valor_total' => 10, 'status' => 'autorizada',
-        'emitido_em' => now()->subHours(20),
+        'emitido_em' => now()->subMinutes(20),
     ]);
 
     expect($emi->isCancelavel())->toBeTrue();
 });
 
-it('NfeEmissao::isCancelavel — NFC-e após 24h não é cancelável', function () {
+it('NfeEmissao::isCancelavel — NFC-e após 30 minutos não é cancelável', function () {
     $emi = NfeEmissao::create([
         'business_id' => 1, 'transaction_id' => 11,
         'modelo' => '65', 'serie' => '001', 'numero' => 2,
         'valor_total' => 10, 'status' => 'autorizada',
-        'emitido_em' => now()->subHours(25),
+        'emitido_em' => now()->subMinutes(35),
     ]);
 
     expect($emi->isCancelavel())->toBeFalse();
 });
 
-it('NfeEmissao::isCancelavel — NFe modelo 55 tem 168h (7 dias)', function () {
+it('NfeEmissao::isCancelavel — NFe modelo 55 tem 24 horas', function () {
     $emi = NfeEmissao::create([
         'business_id' => 1, 'transaction_id' => 12,
         'modelo' => '55', 'serie' => '001', 'numero' => 3,
         'valor_total' => 100, 'status' => 'autorizada',
-        'emitido_em' => now()->subHours(100),
+        'emitido_em' => now()->subHours(23),
     ]);
 
     expect($emi->isCancelavel())->toBeTrue();

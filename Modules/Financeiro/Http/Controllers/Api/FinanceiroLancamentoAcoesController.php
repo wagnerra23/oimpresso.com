@@ -22,6 +22,7 @@ use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\Financeiro\Services\EstornoDeBaixa;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
+use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\ValorDoTituloPeloDono;
 
 /**
@@ -399,7 +400,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             }
         }
         if (isset($d['conta_id']) && ! DB::table('fin_contas_bancarias')->where('business_id', $bizId)
-            ->where('id', (int) $d['conta_id'])->whereNull('deleted_at')->exists()) {
+            ->where('id', (int) $d['conta_id'])->whereNotIn('id', app(ContasReservadas::class)->idsBloqueados($bizId, auth()->user()))->whereNull('deleted_at')->exists()) {
             $campos['conta_id'] = 'Conta bancária não encontrada.';
         }
         $forma = null;
@@ -494,7 +495,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             return $this->invalido(['vencimento_restante' => 'Escolha o vencimento do restante.']);
         }
         $contaId = isset($c['conta_id']) ? (int) $c['conta_id'] : null;
-        if ($contaId !== null && ! DB::table('fin_contas_bancarias')->where('business_id', $bizId)->where('id', $contaId)->whereNull('deleted_at')->exists()) {
+        if ($contaId !== null && ! DB::table('fin_contas_bancarias')->where('business_id', $bizId)->where('id', $contaId)->whereNotIn('id', app(ContasReservadas::class)->idsBloqueados($bizId, auth()->user()))->whereNull('deleted_at')->exists()) {
             return $this->invalido(['conta_id' => 'Conta bancária não encontrada.']);
         }
         $forma = null;
@@ -557,7 +558,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             'observacoes' => 'Baixa pelo app',
             'created_by' => $user->id,
         ]);
-        $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save();
+        \Modules\Financeiro\Services\Recursos\MesFechado::pagando(fn () => $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save());
         $this->historico($t, $user, $texto);
 
         return null;
