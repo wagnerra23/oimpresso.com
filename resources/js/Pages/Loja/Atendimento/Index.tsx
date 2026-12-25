@@ -40,7 +40,7 @@ export default function Atendimento({ lojas, combina, tamanho }: AtendimentoProp
   return (
     <>
       <Head title="Ajuda no atendimento" />
-      <PageHeader title="Ajuda no atendimento" subtitle="EscolhaDoFiltro a peça que a cliente quer. O resto sai das vendas da loja." />
+      <PageHeader title="Ajuda no atendimento" subtitle="Escolha a peça que a cliente quer. O resto sai das vendas da loja." />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Card>
           <CardContent className="pt-6">
@@ -55,7 +55,7 @@ export default function Atendimento({ lojas, combina, tamanho }: AtendimentoProp
           </CardContent>
         </Card>
         {erro && <p role="alert" className="text-sm text-destructive">Não deu para consultar agora. Tente de novo.</p>}
-        {peca && tamanho && !cliente && <p className="text-sm text-muted-foreground">EscolhaDoFiltro a cliente para ver o tamanho dela.</p>}
+        {peca && tamanho && !cliente && <p className="text-sm text-muted-foreground">Escolha a cliente para ver o tamanho dela.</p>}
         {t && (
           <Card>
             <CardHeader><CardTitle className="text-base">Tamanho dela nesta peça</CardTitle></CardHeader>

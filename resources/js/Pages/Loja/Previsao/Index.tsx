@@ -90,7 +90,7 @@ function PecaNova({ dias }: { dias: number }) {
   }
   return (
     <Stack gap={3} align="stretch">
-      <p className="text-sm text-muted-foreground">Peça nova não tem venda. EscolhaDoFiltro uma parecida que já vendeu: a conta usa os primeiros {dias} dias dela.</p>
+      <p className="text-sm text-muted-foreground">Peça nova não tem venda. Escolha uma parecida que já vendeu: a conta usa os primeiros {dias} dias dela.</p>
       <BuscaDePeca url="/loja/previsao/pecas" rotulo="Peça parecida" escolhida={peca?.peca ?? null} onEscolher={(p) => { setPeca(p); setR(null); }} />
       <Inline gap={3} align="end" wrap>
         <Stack gap={1} align="start"><Label htmlFor="prev-ajuste">Espero vender (% da parecida)</Label><NumericInputPtBR id="prev-ajuste" className="w-28" precision={0} value={ajuste} onChange={setAjuste} /></Stack>
