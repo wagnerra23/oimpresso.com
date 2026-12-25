@@ -962,6 +962,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/Feature/Sells/LinkDePagamentoJuntoTest.php` (os dois, com processos de verdade) e os `UC-SH-23 …` de `tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php`; operadora de cartão simulada.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SH-24 · Quem vai mexer na dívida espera o cartão do link acabar `[V0]`
+- **Persona:** quem agrupa, renegocia ou dá destino a um pagamento no Financeiro enquanto o cliente paga a mesma venda pelo link.
+- **Aceite:** Dado uma venda de 60,00 sendo paga no cartão pelo link · Quando alguém agrupa ou renegocia essa conta com outra de 30,00, ou aplica nela um pagamento sem destino · Então espera a operadora responder e é recusado, porque a conta já está paga · E entram 60,00 uma vez só, a outra conta segue com 30,00 em aberto e o pagamento sem destino segue pendente.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::origensDosTitulos()` antes da transação e `travarConta()` dentro dela.
+- **Teste:** `tests/Feature/Sells/LinkDePagamentoJuntoTest.php` — `UC-SH-24 …` (dois processos de verdade, nas três ações); operadora de cartão simulada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SIDX-19 · Filtro que terminou ontem não é "antigo" `[must]`
 - **Persona:** quem abre a lista com um filtro personalizado salvo.
 - **Aceite:** Dado hoje 20/12 · Quando o filtro salvo termina em 20/12 ou 19/12 · Então a faixa "Filtro antigo escondendo vendas novas" não aparece e o chip fica normal, de manhã ou à noite · Quando termina em 18/12 · Então a faixa aparece e o chip fica marcado.
