@@ -2423,7 +2423,7 @@ final class CasosDosRamos
             ['Modules/Clinica/Tests/Feature/GestaoDaClinicaContratoTest.php', 'UC-CLIGES-35'],
         ]],
         'UC-FLX-738' => ['Do cadastro pelo QR à prestação de contas', 'atendimento', 'Percurso completo', 'Cadastro, mensalidade recebida, projeto e contas, numa demonstração inteira', 'pequena', ['associacao'], '', [
-            ['Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php', 'UC-ASSOCJOR-01'],
+            ['Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php', 'UC-ASSJOR-01'],
         ]],
         'UC-FLX-739' => ['Cadastrar associado sem repetir', 'atendimento', 'Associado', 'Compara CPF, telefone e nome antes de criar', 'pequena', ['associacao'], '', [
             ['Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php', 'UC-ASSOCI-01'],

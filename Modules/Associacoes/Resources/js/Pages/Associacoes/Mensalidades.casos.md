@@ -84,7 +84,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Teste:** `tests/js/associacoes-confirmar-acao.test.tsx` — `UC-ASSOCM-09`.
 - **Status: 🧪**
 
-## UC-ASSOCJOR-01 · Do cadastro pelo QR à mensalidade recebida e à prestação de contas · `must`
+## UC-ASSJOR-01 · Do cadastro pelo QR à mensalidade recebida e à prestação de contas · `must`
 - **Aceite:** Dado uma associação fictícia (98, vizinha 99) · Quando a pessoa se cadastra pelo link, a tesouraria gera e recebe a mensalidade, e o projeto recebe o aporte e lança a despesa com nota · Então cada valor entra no Financeiro uma vez só, "Marcar como pago" não baixa o mês seguinte e a prestação fecha com o que foi lançado · E a vizinha não vê nada.
 - **Teste:** `Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php`
 - **Status: 🧪**

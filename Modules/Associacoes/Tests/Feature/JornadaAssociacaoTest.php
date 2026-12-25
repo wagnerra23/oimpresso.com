@@ -102,7 +102,7 @@ function jorAssocCentavos(mixed $v): int
     return (int) round(((float) $v) * 100);
 }
 
-it('UC-ASSOCJOR-01 · do cadastro pelo QR à mensalidade recebida e à prestação de contas que fecha, sem cobrar nem receber duas vezes', function () {
+it('UC-ASSJOR-01 · do cadastro pelo QR à mensalidade recebida e à prestação de contas que fecha, sem cobrar nem receber duas vezes', function () {
     // ── Véspera: o que se prepara antes da demonstração ──────────────────────
     $this->travelTo(Carbon::parse('2027-02-08 15:00:00'));
     // SUPERADMIN: a ficha nasce com o superadmin em Associação › Associações; aqui, direto na empresa do teste.
@@ -195,7 +195,7 @@ it('UC-ASSOCJOR-01 · do cadastro pelo QR à mensalidade recebida e à prestaç�
     // 5. A tesouraria dá a baixa do Pix; o segundo clique não recebe de novo.
     jorAssocEntrar($this, $this->diretoria);
     $baixar = fn () => $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$rosa]]);
-    $baixar()->assertSessionHas('success', 'Recebimento registrado no Financeiro: 1 título, R$ 30,00.');
+    $baixar()->assertSessionHas('success', 'Recebimento registrado no Financeiro: 1 título, R$ '.number_format(30, 2, ',', '.').'.');
     $baixar()->assertSessionHas('success', 'Nenhuma mensalidade em aberto nas associadas selecionadas.');
     $baixas = DB::table('fin_titulo_baixas')->where('business_id', $this->b98)->where('titulo_id', $titulo)->get();
     expect($baixas)->toHaveCount(1)
