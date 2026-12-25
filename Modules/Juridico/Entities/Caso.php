@@ -24,6 +24,15 @@ use InvalidArgumentException;
  * @property string                          $tipo
  * @property string                          $situacao
  * @property string|null                     $resultado          deferido|negado|outro, só no encerrado (US-JURIDICO-008)
+ * @property string|null                     $titulo
+ * @property string|null                     $area
+ * @property string|null                     $etapa
+ * @property string|null                     $etapa_em
+ * @property string|null                     $valor_causa
+ * @property string|null                     $risco              provavel|possivel|remoto
+ * @property string|null                     $valor_risco
+ * @property int|null                        $unidade_id
+ * @property int                             $sigiloso
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Autorizacao                $autorizacao

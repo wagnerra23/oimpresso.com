@@ -12,6 +12,8 @@ tests/js/dfib-conta-inteira.spec.tsx
 tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
 # Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
 tests/js/captacao-etapa-responsavel.test.tsx
+# Comportamento React — Tela de gestão, valor em branco não vira zero (US-CLIN-010, US-ASSOC-060, US-JURIDICO-030)
+tests/js/gestao-painel.test.tsx
 # Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
 tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 # Comportamento React — Caixa Unificada, troca de conversa x atualização automática (UC-CXU-24)
@@ -139,6 +141,8 @@ tests/js/fisio-usabilidade-onda3.test.tsx
 tests/js/cliente-extrato-email.test.tsx
 tests/js/cliente-ficha-recusa-servidor.test.tsx
 tests/js/cliente-form-grupo-nenhum.test.tsx
+# Abrir e salvar sem mexer não inventa valor: venda e cliente (UC-SEDIT-25, UC-CEDI-06)
+tests/js/edicao-nao-inventa-valor.test.tsx
 # Comportamento React — Ponto, atalho "Config" dos Colaboradores abre a configuração (UC-COLIDX-06)
 tests/js/ponto-colaboradores-link-config.test.tsx
 # Comportamento React — Ponto, "hoje" é o dia de Brasília também depois das 21h (UC-INTCRE-05)

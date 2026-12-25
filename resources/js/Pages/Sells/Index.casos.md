@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): a gaveta (`SaleSheet.tsx`), com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
@@ -773,6 +773,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 2. **Cadência:** rodar ao fim de toda mexida em Sells/Index. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-25 · [CC] +UC-VAPI-03 e 04: pela API, o que o pedido não traz fica como está (venda e despesa). A lista não muda. `last_run` 2026-12-24 → 2026-12-25 (G-6).
 - 2026-11-26 · [W+C] Forma, sem UC novo: o menu "Visões" saiu e a lista passou a mostrar a barra de abas do módulo (`AbasVendas`, aba "Todas as vendas" ativa), a mesma das outras telas de Vendas. O subtítulo do cabeçalho passou a contar as vendas e o faturado de hoje e o estado das cobranças (estouradas, atrasando ou "tudo em dia"), como no protótipo. Decisões [W] 2026-11-25, itens 06 e 07 da conferência lista × protótipo. Teste `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-11-26 · [W+C] Forma, sem UC novo: botão "Colunas (N)" na linha de controles, como no protótipo (decisão [W] 2026-11-25, item 08). A pessoa liga, desliga e reordena as colunas que a tabela já tem (item 10: sem colunas novas); cada visão guarda a própria escolha; sem escolha, a tabela é a mesma de antes. Seleção e Venda são fixas; Comissão só com comissão ligada. Testes `tests/js/sells-colunas-lista.test.ts` e `tests/js/sells-colunas-modal.test.tsx`.
 - 2026-11-26 · [W+C] Forma, sem UC novo: a visão salva "Hoje" passa a existir de verdade (vendas do dia, como no protótipo) e é com ela que a lista abre para quem nunca escolheu uma visão (decisão [W] 2026-11-25, item 08). Até aqui o id `hoje` carregava o rótulo "Pendentes pgto."; esse par virou o id `pendentes-pgto`. Quem já tinha uma visão gravada continua nela: a ROTA LIVRE pediu "Todas" em 2026-05-21 (#1311). Teste `tests/js/sells-visao-salva.test.ts`.
@@ -1018,6 +1019,18 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
 - **Aceite:** Dado uma venda com nota autorizada · Quando a API manda editar ou excluir · Então nada muda: itens, valor e saldo ficam como estavam.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VAPI-03 · Pela API, o que o pedido não traz fica como está `[V0]` `[must]`
+- **Fonte:** o mesmo defeito do UC-SEDIT-24, procurado na API a pedido da coordenação em 25/12/2026.
+- **Aceite:** Dado uma venda com itens, despesa extra e entrega · Quando a API manda só uma observação · Então itens, campos, total e estoque ficam iguais · E o item vendido em caixa não multiplica a quantidade que o pedido não trouxe.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-VAPI-03`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VAPI-04 · Pela API, alterar a despesa fixa não a faz parar de se repetir `[V0]` `[must]`
+- **Fonte:** a mesma procura do UC-VAPI-03.
+- **Aceite:** Dado uma despesa que se repete todo mês · Quando a API muda só a observação · Então ela continua se repetindo · E mandar que não se repete continua valendo.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-VAPI-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 ## UC-JUROF-03 · Pagar venda em atraso

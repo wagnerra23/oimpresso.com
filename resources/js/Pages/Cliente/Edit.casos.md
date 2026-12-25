@@ -5,8 +5,8 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — abrir/salvar edição e o isolamento por tenant não mudam no refactor.
 owner: wagner
-last_run: "2026-10-06"
-last_run_nota: "2026-10-06 revalidado na thread Crm/09: o Edit.tsx ganhou o modo lead (só com `destino`); o caminho do cliente que estes UC descrevem não mudou. Lane cliente-pest no head do #8755 (run 37451275901): ClienteEditInertiaTest PASS, 267 passed · 1362 assertions. Status seguem 🧪 (manifesto não regravado)."
+last_run: "2026-12-25"
+last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão da tela. Antes, 2026-10-06 revalidado na thread Crm/09: o Edit.tsx ganhou o modo lead (só com `destino`); o caminho do cliente que estes UC descrevem não mudou. Lane cliente-pest no head do #8755 (run 37451275901): ClienteEditInertiaTest PASS, 267 passed · 1362 assertions. Status seguem 🧪 (manifesto não regravado)."
 ---
 
 # Casos de Uso & Aceite — Edição de cliente
@@ -64,6 +64,15 @@ last_run_nota: "2026-10-06 revalidado na thread Crm/09: o Edit.tsx ganhou o modo
 
 ---
 
+## UC-CEDI-06 · Salvar o cadastro sem mexer não responde pelo cliente
+- **Persona:** quem corrige o telefone de um cliente antigo, com o cadastro incompleto.
+- **Aceite:** Dado um cadastro sem tipo de pessoa, consumidor final nem contribuinte, e marcado para exportação · Quando abre a edição em página inteira e salva sem mexer · Então os três continuam sem resposta e a exportação continua marcada.
+- **Teste:** `tests/Feature/Roles/ClienteUpdateSemCelularTest.php` + `tests/js/edicao-nao-inventa-valor.test.tsx` — `UC-CEDI-06`.
+- **Regressão que defende:** a tela gravava como resposta o padrão que mostra, e zerava a exportação, que ela não mostra.
+- **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] `opening_balance` exibido já descontado do pago** (via `getTotalAmountPaid`) — anchor em teste de payload dedicado.
@@ -78,6 +87,7 @@ last_run_nota: "2026-10-06 revalidado na thread Crm/09: o Edit.tsx ganhou o modo
 | UC-CEDI-03 | CU-CLI-02 · CU-CLI-11 | — |
 | UC-CEDI-04 | CU-CLI-03 | — |
 | UC-CEDI-05 | CU-CLI-02 | — |
+| UC-CEDI-06 | CU-CLI-02 | — |
 
 > Coluna US **vazia de propósito**: nenhuma das 22 US do SPEC declara estes dois testes no seu `**Testado em:**` (a US-CRM-073, a mais próxima, aponta pra `tests/br-inputs.test.tsx`). Declarar vínculo por semelhança de tema tiraria a US do backlog sem prova — é a gamificação que o `citadoComoAncora` foi endurecido pra impedir.
 
@@ -88,6 +98,7 @@ last_run_nota: "2026-10-06 revalidado na thread Crm/09: o Edit.tsx ganhou o modo
 4. **Vitest (UC-CEDI-05):** `npx vitest run tests/js/cliente-form-grupo-nenhum.test.tsx` — roda no job `Frontend / Vite build`.
 
 ## Trilha do tempo
+- 2026-12-25 · [CC] +UC-CEDI-06: exportação, tipo de pessoa, consumidor final e contribuinte ficam como estavam ao salvar sem mexer. `last_run` 2026-10-06 → 2026-12-25 (G-6).
 - 2026-11-21 · [F+C] UC-CEDI-05: a página ficava em branco porque o "Nenhum" do grupo chegava com id vazio ao `<SelectItem>` do Radix. O `_form/ClienteForm` passa a usar só os grupos de verdade (o "Nenhum" é a sentinela dele). Teste Vitest que desenha o formulário; os testes de servidor não pegavam.
 - 2026-10-27 · [CC] cutover F5: tela só React, fallback Blade apagado (sessão mig-nucleo-contatos-geral).
 - 2026-07-27 · [CC] chip S-Cliente do passo 5 (agent `sdd-from-source`). **Nenhum UC reescrito.** Correções factuais: "lane ativa" era falso (lane criada agora, **advisory**, força declarada) + o 404 do UC-CEDI-03 **não** vem de global scope (`app/Contact.php` tem 0 `addGlobalScope` — medido), vem do `where()` manual. Refs: [SDD Cliente](../../../../memory/requisitos/Cliente/SDD-cadastro-cliente-v1.0.md) §5.4.2/§6.1 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md).

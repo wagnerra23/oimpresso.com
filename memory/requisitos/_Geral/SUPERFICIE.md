@@ -78,6 +78,7 @@ module: _Geral
 - [PageHeader.tsx](../../../resources/js/Components/shared/PageHeader.tsx)
 - [PageHeaderModuleNav.tsx](../../../resources/js/Components/shared/PageHeaderModuleNav.tsx)
 - [PageHeaderTabs.tsx](../../../resources/js/Components/shared/PageHeaderTabs.tsx)
+- [Paginas.tsx](../../../resources/js/Components/shared/Paginas.tsx)
 - [PainelDoAssistente.tsx](../../../resources/js/Components/shared/PainelDoAssistente.tsx)
 - [PeriodBar.tsx](../../../resources/js/Components/shared/PeriodBar.tsx)
 - [PwaInstallBanner.tsx](../../../resources/js/Components/shared/PwaInstallBanner.tsx)
