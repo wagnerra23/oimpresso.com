@@ -356,7 +356,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
             <Deferred data="rows" fallback={
               <div className="fx-empty">
                 <b>Carregando notas…</b>
-                <small>Buscando emissões no banco · multi-tenant scope ativo</small>
+                <small>Buscando as notas emitidas</small>
               </div>
             }>
               {filters.cliente && (

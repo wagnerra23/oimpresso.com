@@ -562,7 +562,7 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Status: 🧪**
 
 ## UC-RBCTR-87 · Mudar o dia antes da primeira fatura · `must` `[V0]`
-- **Aceite:** Dado um contrato novo sem fatura, Quando mudo o dia, Então só a data muda. Depois da primeira fatura, os dias a mais ou a menos são acertados.
+- **Aceite:** Dado um contrato novo sem fatura, Quando mudo o dia, Então só a data muda. Depois da primeira fatura, os dias a mais ou a menos são acertados. Vale até um mês depois da primeira data combinada; além disso, ou se o contrato já teve fatura, mesmo apagada, os dias entram na conta.
 - **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-87`.
 - **Contrato:** US-RB-077.
 - **Regressão que defende:** cobrar dias extras de quem ainda não pagou nada.
@@ -580,6 +580,34 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Teste:** [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-89`.
 - **Contrato:** US-RB-077.
 - **Regressão que defende:** botão Salvar fora da tela.
+- **Status: 🧪**
+
+## UC-RBCTR-90 · Trocar o dia durante o teste grátis · `must` `[V0]`
+- **Aceite:** Dado um contrato em teste, Quando troco o dia, Então a tela promete uma data depois do fim do teste, e a fatura sai nela.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-90`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** prometer dia 15 e cobrar no dia 25.
+- **Status: 🧪**
+
+## UC-RBCTR-91 · Voltar atrás na troca do dia · `must` `[V0]`
+- **Aceite:** Dado um contrato que nunca teve fatura e uma troca que lançou dias, Quando volto ao dia de antes, Então o acerto deixa de valer, a prévia diz isso e a fatura sai pela mensalidade.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-91`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** cobrar pelos dias de uma troca desfeita.
+- **Status: 🧪**
+
+## UC-RBCTR-92 · Trocar o dia depois de uma pausa · `must` `[V0]`
+- **Aceite:** Dado um contrato pausado no teste grátis, ou parado antes da primeira fatura, Quando troco o dia, Então a data vale depois do fim do teste e a troca não custa nada.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-92`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** prometer dia 15 e cobrar no dia 25; cobrar dias de quem nunca foi faturado.
+- **Status: 🧪**
+
+## UC-RBCTR-93 · Planilha abaixo do preço do plano · `must` `[V0]`
+- **Aceite:** Dada a segunda aprovação ligada, Quando a planilha traz um contrato abaixo do limite de desconto, Então a linha volta com o motivo e não é criada; as outras entram.
+- **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-93`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** desconto sem aprovação pela planilha.
 - **Status: 🧪**
 
 ---

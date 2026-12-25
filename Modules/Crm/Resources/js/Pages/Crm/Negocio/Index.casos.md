@@ -275,3 +275,13 @@ A história mostra antes e depois no jeito que se lê, e nome de gente de fora n
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDNEG-16 · a história mostra antes e depois no jeito que se lê, e nome de gente de fora não aparece [T0]`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDJOR-01 · Do primeiro contato à mensalidade recebida, numa empresa de software · `must`
+
+Dado uma empresa de software fictícia (98, vizinha 99) com as funções de vendas ligadas · Quando o contato vira negócio, a cliente aceita pelo link a proposta de 480,00 por mês mais 1.200,00 de implantação, a implantação é vendida, feita e aceita, uma dúvida vira chamado com meia hora de trabalho, e a mensalidade é recebida no Financeiro · Então o negócio vale 1.680,00, a implantação fica concluída, a fatura e o título são de 480,00 e recebem uma baixa só, e o lucro da cliente fecha em 1.170,00 antes da mensalidade.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/JornadaEmpresaDeSoftwareTest.php` — `UC-VDJOR-01 · do primeiro contato à mensalidade recebida, e o lucro do cliente fecha no centavo`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-25; o veredito do CI entra no manifesto quando a lane rodar no PR.

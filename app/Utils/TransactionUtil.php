@@ -228,6 +228,8 @@ class TransactionUtil extends Util
             // Transporte da NF-e (UC-V409): só as chaves que vierem. A Nova venda V3 manda; o Blade
             // e o Sells/Create não mandam, e as colunas ficam no default do banco.
             ...$this->transporteDaVenda((int) $business_id, $input),
+            // Pedido de compra do cliente (UC-FNFE-144): só com a função do Fiscal ligada.
+            ...\Modules\NfeBrasil\Services\Venda\PedidoDoCliente::paraGravar((int) $business_id, $input),
             'packing_charge' => ! empty($input['packing_charge']) ? $input['packing_charge'] : 0,
             'packing_charge_type' => ! empty($input['packing_charge_type']) ? $input['packing_charge_type'] : null,
             'service_custom_field_1' => ! empty($input['service_custom_field_1']) ? $input['service_custom_field_1'] : null,
@@ -359,6 +361,8 @@ class TransactionUtil extends Util
             // A Nova venda V3 manda ao salvar o orçamento reaberto; o Blade, o Sells/Edit, a API e o
             // WooCommerce não mandam, e a venda deles fica com o transporte que já tinha.
             ...$this->transporteDaVenda((int) $business_id, $input),
+            // Pedido de compra do cliente (UC-FNFE-144): só com a função do Fiscal ligada.
+            ...\Modules\NfeBrasil\Services\Venda\PedidoDoCliente::paraGravar((int) $business_id, $input),
             'packing_charge' => ! empty($input['packing_charge']) ? $input['packing_charge'] : 0,
             'packing_charge_type' => ! empty($input['packing_charge_type']) ? $input['packing_charge_type'] : null,
             'service_custom_field_1' => ! empty($input['service_custom_field_1']) ? $input['service_custom_field_1'] : null,

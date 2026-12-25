@@ -323,6 +323,7 @@ class CockpitController extends Controller
             : null;
 
         return [
+            'mes'                     => $inicioMes->format('Y-m'),
             'emitidas'                => $emitidas,
             'autorizadas'             => $autorizadas,
             'autorizadasPct'          => $emitidas > 0 ? round($autorizadas * 100 / $emitidas, 1) : 0.0,

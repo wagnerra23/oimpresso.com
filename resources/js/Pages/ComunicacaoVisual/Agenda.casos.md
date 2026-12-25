@@ -135,3 +135,10 @@ Status: 🧪
 Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪
+
+### UC-CVAG-13 · O aviso diz o dia e a grade vai até ele · `should`
+
+**Quando** agendo para uma semana que não é a da tela **Então** o aviso diz o dia e a hora, e a grade passa para aquela semana com a ida nova, sem apagar o que está no formulário.
+Teste: `tests/js/cv-agenda.test.tsx`.
+
+Status: 🧪

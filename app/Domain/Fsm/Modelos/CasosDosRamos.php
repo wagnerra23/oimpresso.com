@@ -3256,5 +3256,71 @@ final class CasosDosRamos
             ['tests/Feature/Domain/Loja/TendenciasPelasFotosTest.php', 'UC-VLOJ-705'],
             ['tests/Feature/Domain/Loja/TendenciasPelasFotosTest.php', 'UC-VLOJ-706'],
         ]],
+        'UC-FLX-900' => ['INSS e imposto de renda retidos na nota de serviço', 'financeiro', 'NFS-e · Enviar DPS', 'Calcula as duas retenções, e o Financeiro cobra o valor líquido', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NFSe/Tests/Feature/NfseInssIrrfEObraTest.php', 'UC-NFSEM-12'],
+            ['Modules/NFSe/Tests/Feature/NfseInssIrrfEObraTest.php', 'UC-NFSEM-14'],
+        ]],
+        'UC-FLX-901' => ['Nota de serviço de obra', 'financeiro', 'NFS-e · Enviar DPS', 'Leva os dados da obra e tira o material da base do ISS', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NFSe/Tests/Feature/NfseInssIrrfEObraTest.php', 'UC-NFSEM-13'],
+        ]],
+        'UC-FLX-902' => ['Nota de entrada de produtor rural', 'financeiro', 'NF-e · Transmitir', 'Cita a nota do produtor', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php', 'UC-FNFE-130'],
+        ]],
+        'UC-FLX-903' => ['Venda para a Zona Franca', 'financeiro', 'NF-e · Transmitir', 'Desconta o ICMS do preço e mostra o que foi dispensado', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php', 'UC-FNFE-129'],
+        ]],
+        'UC-FLX-904' => ['Guia do imposto do outro estado (GNRE)', 'financeiro', 'NF-e · Retorno 100', 'Mostra o valor e gera o arquivo da guia', 'media', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/GuiaEPedidoTest.php', 'UC-FNFE-132'],
+            ['Modules/Fiscal/Tests/Feature/GuiaEPedidoTest.php', 'UC-FNFE-133'],
+        ]],
+        'UC-FLX-905' => ['Conferir a nota do fornecedor com o pedido', 'compra', 'Conferido', 'Aponta quantidade, preço e item que ninguém pediu', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/GuiaEPedidoTest.php', 'UC-FDFE-22'],
+        ]],
+        'UC-FLX-906' => ['Diferença de ICMS na compra de outro estado', 'financeiro', 'Fechamento do mês', 'Estimativa item por item, para o contador confirmar', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/DifalDaCompraTest.php', 'UC-FDFE-23'],
+            ['Modules/Fiscal/Tests/Feature/DifalDaCompraTest.php', 'UC-FDFE-24'],
+        ]],
+        'UC-FLX-907' => ['Transmitir, encerrar e cancelar o MDF-e', 'financeiro', 'NF-e · Transmitir', 'Sai das notas da viagem e troca o motorista, por enquanto só no ambiente de teste da SEFAZ', 'media', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-20'],
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-21'],
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-22'],
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-24'],
+            ['Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php', 'UC-FTX-29'],
+        ]],
+        'UC-FLX-908' => ['Emitir o CT-e de quem transporta', 'financeiro', 'NF-e · Transmitir', 'Confere antes de enviar e cancela no prazo, por enquanto só no ambiente de teste da SEFAZ', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-25'],
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-26'],
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-27'],
+        ]],
+        'UC-FLX-909' => ['O CT-e do frete contratado chega sozinho', 'financeiro', 'NF-e · Validar', 'Entra uma vez, com o valor, as notas e quem paga', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php', 'UC-FTX-28'],
+            ['Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php', 'UC-FTX-31'],
+        ]],
+        'UC-FLX-910' => ['Nota de exportação', 'financeiro', 'NF-e · Transmitir', 'Sai sem ICMS, com o destinatário no exterior e o local de embarque', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php', 'UC-FNFE-127'],
+            ['Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php', 'UC-FNFE-131'],
+        ]],
+        'UC-FLX-911' => ['Nota de entrada da importação', 'financeiro', 'NF-e · Transmitir', 'Leva a declaração de importação, DI ou Duimp', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php', 'UC-FNFE-128'],
+            ['Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php', 'UC-FNFE-131'],
+        ]],
+        'UC-FLX-912' => ['SPED Contribuições, de PIS e Cofins', 'financeiro', 'NF-e · Validar', 'Junta produto, balcão e serviço do mês; só para o Lucro Presumido', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/SpedContribuicoesTest.php', 'UC-FSPED-26'],
+            ['Modules/Fiscal/Tests/Feature/SpedContribuicoesTest.php', 'UC-FSPED-27'],
+        ]],
+        'UC-FLX-913' => ['Inventário no SPED', 'financeiro', 'NF-e · Validar', 'Em fevereiro leva o saldo de 31/12, com o custo das últimas entradas', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/SpedDasNotasTest.php', 'UC-FSPED-24'],
+        ]],
+        'UC-FLX-914' => ['Outro sistema emite e consulta a nota', 'financeiro', 'NF-e · Transmitir', 'Vê só as notas da própria empresa, e pedir de novo não repete a nota', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/OutroSistemaTest.php', 'UC-FNFE-134'],
+            ['Modules/Fiscal/Tests/Feature/OutroSistemaTest.php', 'UC-FNFE-135'],
+        ]],
+        'UC-FLX-915' => ['Avisar o outro sistema quando a nota muda', 'financeiro', 'NF-e · Retorno 100', 'Vai uma vez só, sem nome nem valor', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/OutroSistemaTest.php', 'UC-FCFG-29'],
+        ]],
+        'UC-FLX-916' => ['Avisar quando a regra oficial muda', 'financeiro', 'NF-e · Validar', 'Mostra os produtos afetados, a partir de 60 dias antes', 'grande', self::TODAS, 'Nasce desligado; liga em Fiscal › Configuração › Funções da nota', [
+            ['Modules/Fiscal/Tests/Feature/MudancasDeRegraTest.php', 'UC-NFTR-103'],
+            ['Modules/Fiscal/Tests/Feature/MudancasDeRegraTest.php', 'UC-FCKP-30'],
+        ]],
     ];
 }

@@ -1254,6 +1254,8 @@ class SellController extends Controller
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
+            // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
+            'pedidoDoCliente'      => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::campo((int) $business_id) !== null,
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
             'vendaSemInternet'     => \App\Services\Sells\VendaOffline::pelaLoja((int) $business_id),
@@ -3603,6 +3605,8 @@ class SellController extends Controller
                         // staff_note (sale.staff_note), commission_agent select responsável,
                         // is_recurring assinatura recorrente, customer_secondary_address (cobrança ≠ entrega).
                         'staff_note' => $transaction->staff_note ? (string) $transaction->staff_note : null,
+                        // UC-FNFE-144: null = a empresa não usa, e a tela não mostra o campo.
+                        'pedido_do_cliente' => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::daVenda($transaction),
                         'commission_agent' => $transaction->commission_agent ? (int) $transaction->commission_agent : null,
                         'is_recurring' => (int) ($transaction->is_recurring ?? 0),
                         'customer_secondary_address' => $transaction->customer_secondary_address ?? '',

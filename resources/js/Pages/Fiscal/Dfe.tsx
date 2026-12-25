@@ -429,7 +429,7 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
         )}
 
         <Deferred data="rows" fallback={
-          <div className="fx-empty"><b>Carregando DF-e…</b><small>Busca em NfeDfeRecebido scoped</small></div>
+          <div className="fx-empty"><b>Carregando DF-e…</b><small>Buscando as notas dos fornecedores</small></div>
         }>
           {dataRows.length === 0 ? (
             <div className="fx-empty">

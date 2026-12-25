@@ -13,6 +13,11 @@ use Modules\Officeimpresso\Entities\Licenca_Computador;
  */
 final class VersoesInstaladas implements ProgramaInstalado
 {
+    public function usa(int $businessId): bool
+    {
+        return Licenca_Computador::query()->where('business_id', $businessId)->exists();
+    }
+
     public function versoes(): array
     {
         return Licenca_Computador::query()->whereNotNull('versao_exe')->where('versao_exe', '!=', '')

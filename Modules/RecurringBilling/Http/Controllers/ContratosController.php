@@ -466,6 +466,7 @@ class ContratosController extends Controller
         return array_filter([
             'A próxima cobrança passa de '.Carbon::parse($r['de'])->format('d/m/Y').' para '.Carbon::parse($r['para'])->format('d/m/Y').'.',
             $r['acerto'] === 0 ? null : ($r['acerto'] > 0 ? 'Ela cobra ' : 'Ela abate ').ContratoDaMensalidade::reais(abs($r['acerto'])).' por '.abs($r['dias']).' dias a '.($r['dias'] > 0 ? 'mais.' : 'menos.'),
+            ! isset($r['desfaz']) ? null : ($r['desfaz'] > 0 ? 'A cobrança' : 'O abatimento').' de '.ContratoDaMensalidade::reais(abs($r['desfaz'])).' da troca anterior deixa de valer.',
         ]);
     }
 

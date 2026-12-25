@@ -8,6 +8,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### O que a volta nas telas achou — 2026-12-25
+
+- **Pedido do cliente:** a função levava o número à nota, mas nenhuma tela da venda tinha onde digitar. Nova venda e Editar venda
+  ganham o campo, só com a função ligada (UC-FNFE-144).
+- **Prévia:** avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso (UC-FNFE-145).
+- **Painel e SPED:** o mês fixo em maio de 2026 vira o mês contado; "Entregue" vira "Mês fechado"; saem os textos de
+  desenvolvimento das telas do Fiscal, e o aviso de sucesso não aparece mais duas vezes (UC-FNFE-146).
+- **NCM padrão** em Fiscal › Configuração mostra o mesmo que a emissão usa.
+
 ### Dados da empresa na nota — 2026-12-25
 
 - **Empresa criada só no online** não emitia NF-e nem NFC-e: nenhuma tela gravava CNPJ, razão social, inscrição, endereço e cidade

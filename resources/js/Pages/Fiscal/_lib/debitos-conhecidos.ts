@@ -80,7 +80,7 @@ export const DEBITOS_CONHECIDOS: readonly DebitoConhecido[] = [
   { tela: "sped", tom: "warning", decisao: false, ancora: "Sped.casos.md",
     rotulo: "sem teste",
     titulo: "Panorama das 5 competências",
-    texto: "mês, notas autorizadas, valor, status (aberto/pronto/entregue) e prazo. SpedController::index agrega; nenhum teste asserta o payload das 5 competências. (O gate do export deixou de ser só \"tem notas?\" em 2026-09-03: agora são as 4 checagens do UC-FSF1-03 mais a contagem de notas, e as checagens têm teste. O que segue sem teste é a agregação em si.) (O prazo exibido usa dia 15 como heurística; o prazo legal da EFD é fixado por cada UF.)" },
+    texto: "mês, notas autorizadas, valor, status (aberto/pronto/fechado) e prazo. SpedController::index agrega; nenhum teste asserta o payload das 5 competências. (O gate do export deixou de ser só \"tem notas?\" em 2026-09-03: agora são as 4 checagens do UC-FSF1-03 mais a contagem de notas, e as checagens têm teste. O que segue sem teste é a agregação em si.) (O prazo exibido usa dia 15 como heurística; o prazo legal da EFD é fixado por cada UF.)" },
   { tela: "sped", tom: "warning", decisao: false, ancora: "Sped.casos.md",
     rotulo: "sem teste",
     titulo: "Smoke PVA-EFD homologação CONFAZ",

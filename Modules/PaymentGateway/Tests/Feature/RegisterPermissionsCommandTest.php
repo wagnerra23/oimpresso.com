@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 
-// Transação: cada caso apaga as permissões do módulo, e sem ela o UC-PGCNAB-25 falhava quando rodava depois.
+// Apaga as permissões paymentgateway.% para medir o comando. Dentro de transação, para não tirar dos outros testes a que nasce na migração.
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**

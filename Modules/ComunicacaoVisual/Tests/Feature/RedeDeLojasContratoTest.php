@@ -331,7 +331,8 @@ it('UC-CVRED-15 desligada responde 404, e quem só vê não muda', function () {
 });
 
 it('UC-CVRED-22 loja com itens e medidas diz que falta liberar, não que falta medir; e a lista de OS diz de qual loja é cada uma', function () {
-    [$a] = ($this->tresLojas)();
+    $lojas = ($this->tresLojas)();
+    [$a] = $lojas;
     $this->api('POST', "campanhas/{$this->campanha}/lojas", ['nome' => 'Loja D', 'itens' => []])->assertCreated();
     expect(array_count_values(($this->situacao)()))->toBe(['a_liberar' => 3, 'aberta' => 1]);
     ($this->acao)('liberar', ['lojas' => [$a]])->assertOk();
@@ -341,6 +342,13 @@ it('UC-CVRED-22 loja com itens e medidas diz que falta liberar, não que falta m
         return collect($m->invoke(app(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class), $this->biz->id, null, true))->firstWhere('id', ($this->osDa)($a))['cliente'];
     };
     expect($ver())->toStartWith('Rede T')->toEndWith(' · Loja A');
+    // UC-CVFIC-19: outra loja com o mesmo nome e outro código, também com OS na lista: as duas levam o código.
+    $loja = fn (int $campanhaLoja) => (int) DB::table('comvis_campanha_lojas')->where('id', $campanhaLoja)->value('local_id');
+    $b = $lojas[1];
+    ($this->acao)('liberar', ['lojas' => [$b]])->assertOk();
+    DB::table('comvis_locais')->where('id', $loja($a))->update(['codigo' => 'T1']);
+    DB::table('comvis_locais')->where('id', $loja($b))->update(['nome' => 'Loja A', 'codigo' => 'T2']);
+    expect($ver())->toEndWith(' · Loja A (T1)');
     $this->desligar('rede_de_lojas');
     expect($ver())->toStartWith('Rede T')->not->toContain('Loja A');
 });

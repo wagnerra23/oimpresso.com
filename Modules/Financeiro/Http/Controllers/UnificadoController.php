@@ -838,7 +838,7 @@ class UnificadoController extends Controller
                 $total = 0.0;
                 $dataBaixa = now()->toDateString();
                 $trava = app(PagamentoDaVendaPeloFinanceiro::class);
-                $origens = $titulos->flatMap(fn (Titulo $t) => $trava->origensDoTitulo($businessId, (int) $t->id))->unique()->sort()->values()->all();
+                $origens = $trava->origensDosTitulos($businessId, $titulos->map(fn (Titulo $t) => (int) $t->id)->values()->all());
                 DB::transaction(function () use ($trava, $origens, &$elegiveis, &$semAprovacao, &$comAtraso, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
                     array_map(fn (int $venda) => $trava->travarConta($businessId, $venda), $origens); // a venda primeiro: ver o motivo lá
                     // Relê com trava: o mesmo lote enviado duas vezes acha tudo quitado na segunda.
