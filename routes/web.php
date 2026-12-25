@@ -1787,7 +1787,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Onda E parte 3: os cartões "cobrar o fornecedor" dos pedidos atrasados. Antes do resource (show).
     Route::get('purchase-order/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'pedidos'])
         ->name('purchase-order.cartoes-do-gerente');
-    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', 'envio.unico')->middlewareFor(['update', 'destroy'], 'um.por.vez')->middlewareFor('index', 'filtro.simples');
+    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', ['envio.unico', 'um.por.vez:purchase_requisition_ids,suprimentos'])->middlewareFor('update', 'um.por.vez:suprimentos')->middlewareFor('destroy', 'um.por.vez')->middlewareFor('index', 'filtro.simples');
     Route::post('purchase-order/{id}/encerrar', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'encerrar'])->whereNumber('id')->name('purchase-order.encerrar');
     Route::post('purchase-order/{id}/reabrir', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'reabrir'])->whereNumber('id')->name('purchase-order.reabrir');
     Route::get('get-purchase-orders/{contact_id}', [PurchaseOrderController::class, 'getPurchaseOrders']);

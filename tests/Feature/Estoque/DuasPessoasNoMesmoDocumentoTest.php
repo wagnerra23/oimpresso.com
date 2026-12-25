@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\UmPorVez;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
+use App\Utils\Util;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -37,12 +39,14 @@ beforeEach(function () {
     $this->comprar = fn (float $q, array $extra = []): Transaction => Transaction::findOrFail(S::comprar($this, $this->local, $this->fornecedor, [S::item($this->peca, (string) $q)], (string) ($q * 10), $extra)->id);
 
     /** Solta os pedidos juntos: os dois só passam da linha de saldo quando os dois já chegaram onde iam esperar. */
-    $this->juntos = function (array $pedidos, int $linhaDoPedido = 0): array {
+    $this->juntos = function (array $pedidos, string $prender = ''): array {
         $c = config('database.connections.'.config('database.default'));
         $trava = new PDO("mysql:host={$c['host']};port={$c['port']};dbname={$c['database']}", $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $trava->beginTransaction();
         $trava->query('SELECT id FROM variation_location_details WHERE product_id IN ('.implode(',', array_map(fn ($p) => $p->productId, $this->produtos)).') FOR UPDATE')->fetchAll();
-        $trava->query("SELECT id FROM purchase_lines WHERE id = {$linhaDoPedido} FOR UPDATE")->fetchAll();
+        if ($prender !== '') {
+            $trava->query("SELECT id FROM {$prender} FOR UPDATE")->fetchAll();
+        }
         // Parado na linha de saldo ou esperando a vez do documento: nos dois casos já não anda sozinho.
         $parados = fn (): int => (int) $trava->query("SELECT COUNT(*) FROM information_schema.processlist p LEFT JOIN information_schema.innodb_trx t ON t.trx_mysql_thread_id = p.id
             WHERE p.db = DATABASE() AND (t.trx_state = 'LOCK WAIT' OR p.state LIKE 'User lock%')")->fetchColumn();
@@ -72,6 +76,13 @@ afterEach(function () {
     if (! isset($this->produtos)) {
         return;
     }
+    foreach (['contrato_de_fornecimento', 'compra_para_filiais'] as $regra) {
+        app(RegrasDeSuprimentos::class)->definir(S::BIZ, $regra, false);
+    }
+    DB::table('estoque_pedidos_filial')->where('created_by', $this->pessoa->id)->delete();
+    $contratos = DB::table('compras_contratos')->where('contact_id', $this->fornecedor)->pluck('id');
+    DB::table('compras_contrato_itens')->whereIn('contrato_id', $contratos)->delete();
+    DB::table('compras_contratos')->whereIn('id', $contratos)->delete();
     $feitas = DB::table('transactions')->where('id', '>', $this->ultima)->whereIn('location_id', [$this->local, $this->destino])->pluck('id');
     DB::table('transaction_sell_lines_purchase_lines')->whereIn('purchase_line_id', DB::table('purchase_lines')->whereIn('transaction_id', $feitas)->pluck('id'))->delete();
     foreach (['transaction_sell_lines', 'purchase_lines', 'stock_adjustment_lines', 'transaction_payments'] as $tabela) {
@@ -176,9 +187,31 @@ it('UC-EST-70 · duas entradas do mesmo pedido ao mesmo tempo somam no recebido'
         'purchase_price_inc_tax' => 10, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
     EstoqueFixture::setStock($this->peca, 0, $this->local, 0);
     $receber = fn (string $q): array => ['POST', '/purchases', S::compra($this->local, $this->fornecedor, [S::item($this->peca, $q, '10', ['purchase_order_line_id' => $linha])], (string) ((int) $q * 10), ['purchase_order_ids' => [$pedido]])];
-    ($this->juntos)([$receber('4'), $receber('6')], $linha);
+    ($this->juntos)([$receber('4'), $receber('6')], "purchase_lines WHERE id = {$linha}");
     expect(($this->saldo)())->toBe(10.0)->and((float) DB::table('purchase_lines')->where('id', $linha)->value('po_quantity_purchased'))->toBe(10.0)
         ->and(DB::table('transactions')->where('id', $pedido)->value('status'))->toBe('completed');
+});
+
+it('UC-SUPRI-55 · dois pedidos juntos não passam do contrato, um pela tela do pedido e outro pelo contrato', function () {
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'contrato_de_fornecimento', true);
+    app(Util::class)->setAndGetReferenceCount('purchase_order', S::BIZ);
+    $this->postJson('/suprimentos/compras/contratos', ['fornecedor' => $this->fornecedor, 'numero' => 'DP-1', 'inicio' => now()->toDateString(), 'fim' => now()->addYear()->toDateString(),
+        'itens' => [['produto' => $this->peca->variationId(), 'quantidade' => 100, 'preco' => 8]]])->assertOk();
+    $item = DB::table('compras_contrato_itens')->where('variation_id', $this->peca->variationId())->value('id');
+    $pedir = ['POST', "/suprimentos/compras/contratos/{$item}/pedir", ['quantidade' => 60, 'local' => $this->local]];
+    $digitar = ['POST', '/purchase-order', array_merge(S::compra($this->local, $this->fornecedor, [S::item($this->peca, '60', '8')], '480'), ['ref_no' => '', 'transaction_date' => now()->format('d/m/Y H:i')])];
+    $r = ($this->juntos)([$pedir, $digitar], "reference_counts WHERE ref_type = 'purchase_order' AND business_id = ".S::BIZ);
+    expect((float) DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.type', 'purchase_order')->where('t.location_id', $this->local)->sum('l.quantity'))
+        ->toBe(60.0, json_encode($r, JSON_UNESCAPED_UNICODE));
+});
+
+it('UC-SUPRI-55 · a mesma compra dividida em duas telas não reparte mais do que chegou', function () {
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'compra_para_filiais', true);
+    $compra = ($this->comprar)(10);
+    app(Util::class)->setAndGetReferenceCount('stock_transfer', S::BIZ);
+    $dividir = ['POST', "/suprimentos/deposito/dividir/{$compra->id}-{$this->peca->variationId()}/dividir", ['partes' => [['filial' => $this->destino, 'quantidade' => 8]]]];
+    ($this->juntos)([$dividir, $dividir], "reference_counts WHERE ref_type = 'stock_transfer' AND business_id = ".S::BIZ);
+    expect((float) DB::table('estoque_pedidos_filial')->where('purchase_id', $compra->id)->sum('quantidade'))->toBe(8.0);
 });
 
 it('UC-EST-67 · quem espera demais recebe o aviso, e outro documento não espera ninguém', function () {
@@ -190,7 +223,7 @@ it('UC-EST-67 · quem espera demais recebe o aviso, e outro documento não esper
         $r = Request::create("/purchases/{$id}", 'DELETE', ['transaction_id' => $id], [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
         $r->setUserResolver(fn () => $this->pessoa);
 
-        return (new UmPorVez(0))->handle($r, fn () => 'passou');
+        return app(UmPorVez::class, ['espera' => 0])->handle($r, fn () => 'passou');
     };
     expect($pedir($livre->id))->toBe('passou')
         ->and($pedir($presa->id)->getData(true)['msg'])->toContain('Outra pessoa está gravando');

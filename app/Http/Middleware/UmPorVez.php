@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Estoque\Vez;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * US-ESTOQUE-013: dois pedidos sobre o mesmo documento correm um depois do outro.
@@ -16,8 +17,7 @@ use Illuminate\Support\Facades\DB;
  * compra aberta em duas telas, os dois pedidos liam o documento ainda vivo e o saldo andava duas vezes. Aqui o segundo
  * espera antes de ler: quando chega a vez dele, encontra o que o primeiro gravou e recebe a resposta de sempre.
  *
- * A vez é da família do documento (a devolução espera a compra dela, a entrada da transferência espera a saída) e mora
- * no banco (`GET_LOCK`), então vale entre servidores e some sozinha se a conexão cair.
+ * A vez é da família do documento (a devolução espera a compra dela, a entrada da transferência espera a saída).
  */
 final class UmPorVez
 {
@@ -25,38 +25,39 @@ final class UmPorVez
     private const CAMPOS = ['transaction_id', 'purchase_id', 'purchase_return_id', 'purchase_order_ids', 'sales_order_ids'];
 
     /** @param int $espera segundos até desistir com o aviso */
-    public function __construct(private readonly int $espera = 15) {}
+    public function __construct(private readonly Vez $vez, private readonly RegrasDeSuprimentos $regras, private readonly int $espera = 15) {}
 
-    /** @param string|null $soDe nome do campo, quando só ele pede a vez (a gravação de compra só espera os pedidos que recebe) */
-    public function handle(Request $request, Closure $next, ?string $soDe = null): mixed
+    /**
+     * @param  string  ...$de  vazio: os documentos do endereço e do formulário. Um nome de campo: só os documentos dele (a gravação de
+     *                         compra só espera os pedidos que recebe). `suprimentos`: também a fila de quem confere contrato e orçamento.
+     */
+    public function handle(Request $request, Closure $next, string ...$de): mixed
     {
         $empresa = (int) ($request->user()->business_id ?? 0);
-        if ($request->isMethodSafe() || $empresa <= 0 || ! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+        if ($request->isMethodSafe() || $empresa <= 0) {
             return $next($request);
         }
-
-        $vezes = [];
+        $vezes = array_map(fn (int $id) => "documento:{$empresa}:{$id}", $this->familias($request, $empresa, array_values(array_diff($de, ['suprimentos']))));
+        if (in_array('suprimentos', $de, true) && ($this->regras->ligada($empresa, 'contrato_de_fornecimento') || $this->regras->ligada($empresa, 'orcamento_de_compra'))) {
+            $vezes[] = Vez::suprimentos($empresa);
+        }
+        if (! $this->vez->pegar($vezes, $this->espera)) {
+            return $this->recusar($request);
+        }
         try {
-            foreach ($this->familias($request, $empresa, $soDe) as $id) {
-                $nome = "documento:{$empresa}:{$id}";
-                if ((int) DB::scalar('SELECT GET_LOCK(?, ?)', [$nome, $this->espera]) !== 1) {
-                    return $this->recusar($request);
-                }
-                $vezes[] = $nome;
-            }
-
             return $next($request);
         } finally {
-            foreach (array_reverse($vezes) as $nome) {
-                DB::scalar('SELECT RELEASE_LOCK(?)', [$nome]);
-            }
+            $this->vez->soltar($vezes);
         }
     }
 
-    /** @return list<int> em ordem, para dois pedidos com os mesmos documentos não se travarem */
-    private function familias(Request $request, int $empresa, ?string $soDe): array
+    /**
+     * @param  list<string>  $campos
+     * @return list<int> em ordem, para dois pedidos com os mesmos documentos não se travarem
+     */
+    private function familias(Request $request, int $empresa, array $campos): array
     {
-        $ids = $soDe !== null ? [$request->input($soDe)] : [...array_values($request->route()?->parameters() ?? []), ...array_map(fn ($c) => $request->input($c), self::CAMPOS)];
+        $ids = $campos !== [] ? array_map(fn ($c) => $request->input($c), $campos) : [...array_values($request->route()?->parameters() ?? []), ...array_map(fn ($c) => $request->input($c), self::CAMPOS)];
         $ids = collect($ids)->flatten()->filter(fn ($v) => is_numeric($v) && (int) $v > 0)->map(fn ($v) => (int) $v)->unique()->take(200);
         if ($ids->isEmpty()) {
             return [];
