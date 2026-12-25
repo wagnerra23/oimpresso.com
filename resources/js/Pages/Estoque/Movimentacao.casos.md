@@ -488,6 +488,41 @@ last_run: "2026-07-02"
 - **Teste:** `tests/Feature/Estoque/UltimaPecaDisputadaTest.php` (duas conexões de verdade; sem o conserto, falha).
 - **Status: 🧪**
 
+## UC-EST-67 · O mesmo documento excluído em duas telas
+- **Fluxo:** excluir compra, ajuste, venda, transferência ou devolução ao fornecedor. Vale sempre, sem regra: é conserto.
+- **Aceite:** Dado um documento aberto por duas pessoas · Quando as duas excluem juntas · Então o saldo e o lote andam uma vez; quem chega depois recebe a resposta de documento que não existe mais. Quem espera mais de 15 segundos recebe o aviso, e outro documento não espera ninguém.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-68 · Duas devoluções da mesma compra ao mesmo tempo
+- **Fluxo:** devolver compra pela tela de devolução ao fornecedor.
+- **Aceite:** Dado uma compra de 10 · Quando duas pessoas devolvem 8 juntas · Então o saldo fica 2 e existe uma devolução só, em vez de saldo -6.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-69 · A mesma ordem finalizada em duas telas
+- **Fluxo:** finalizar ordem de fabricação em rascunho.
+- **Aceite:** Dado uma ordem de 10 que usa 20 de insumo · Quando duas pessoas finalizam juntas · Então entram 10 e saem 20, em vez de 20 e 40.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-70 · Duas entradas do mesmo pedido ao mesmo tempo
+- **Fluxo:** lançar compra ligada a pedido de compra.
+- **Aceite:** Dado um pedido de 10 · Quando uma pessoa recebe 4 e outra 6 juntas · Então o pedido fica com 10 recebidos e completo.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-71 · Onde o estoque pode ter andado em dobro
+- **Fluxo:** `php artisan estoque:conferir-dobro [--business=] [--desde=]`. Só lê.
+- **Aceite:** Dado documento excluído duas vezes, devolução gravada duas vezes no mesmo minuto, ordem que gastou o insumo em dobro ou pedido com recebido diferente das entradas · Quando rodo o comando · Então cada um aparece com empresa, quantidade e datas, e nada é alterado. Ajuste e transferência antigos só aparecem se a exclusão deixou registro.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (um caso de cada sinal e um que não é sinal).
+- **Status: 🧪**
+
 ---
 
 ## UC-INV-02 · INV-2: rascunho/cotação NÃO movimenta
@@ -548,6 +583,7 @@ last_run: "2026-07-02"
 - 2026-09-04 · [CC] UC-EST-09 — idempotência da transferência (R-XFER-003). Defeito confirmado no CT 100 (origem 7→4 numa repetição; 7→−2 em três) e corrigido nos DOIS caminhos (`updateStatus` e `update`), com 2 controles positivos travando o verde contra vácuo. Produção media ZERO transferências no dia, então o fix é preventivo e não houve backfill.
 - 2026-12-24 · [CC] UC-EST-20 a UC-EST-28: casos da revisão de qualidade de estoque (importação com três casas, kit na devolução, caixa, ajuste e transferência de vários lotes, redução de venda, reserva consumida, histórico só de leitura, venda cancelada).
 - 2026-12-24 · [CC] UC-EST-29 a UC-EST-40: a conferência no servidor antes de mexer no estoque (US-ESTOQUE-006), com o controle positivo ao lado de cada recusa.
+- 2026-12-25 · [CC] UC-EST-67 a UC-EST-71: dois pedidos no mesmo documento correm um depois do outro, e o comando que conta os casos antigos (US-ESTOQUE-013).
 - 2026-12-24 · [CC] UC-EST-66: o lote é travado e relido na hora de casar a saída (US-ESTOQUE-009).
 - 2026-12-24 · [CC] UC-EST-63 a UC-EST-65: versão da receita, previsto contra usado, terminar parte e trocar insumo (US-ESTOQUE-010).
 - 2026-12-24 · [CC] UC-EST-50 a UC-EST-62: a nota do fornecedor vira compra (US-COM-003) e as regras da US-ESTOQUE-009.
