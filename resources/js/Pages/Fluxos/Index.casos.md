@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então), provado por teste citando o id.
 por_que: quem configura o fluxo muda como toda venda anda — o acesso é fronteira de permissão, e o encaixe tem de bater com o catálogo.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Fluxos/Index
@@ -238,10 +238,11 @@ last_run: "2026-12-24"
 ## UC-FLXT-26 · A aba Casos de uso junta os casos prontos de cada ramo
 - **Persona:** dono que quer ver o que o sistema já faz no ramo dele.
 - **Fonte:** [W] 2026-12-24, "Vai ficar junto nos casos de uso do fluxo do sistema ?".
-- **Aceite:** Dado os 38 casos do protótipo e os prontos de gráfica, comunicação visual, oficina e loja de roupa
-  (`CasosDosRamos`) · Quando abre a aba · Então vêm numa lista só, sem número nem título repetido, com o filtro Ramo ·
+- **Aceite:** Dado os 38 casos do protótipo e os prontos de gráfica, comunicação visual, oficina, loja de roupa,
+  clínica, associação e escritório de advocacia (`CasosDosRamos`) · Quando abre a aba · Então vêm numa lista só, sem número nem título repetido, com o filtro Ramo ·
   E cada caso de ramo diz o processo, a etapa, o que faz, o porte, onde liga quando nasce desligado, e os testes que o
-  provam · E caso cujo teste sumiu, mudou de nome ou foi para quarentena reprova a suíte: o estado sai do teste.
+  provam · E caso cujo teste sumiu, mudou de nome ou foi para quarentena reprova a suíte: o estado sai do teste ·
+  E ramo sem modelo de fluxo (clínica, associação, advocacia) aparece só no filtro, não no perfil da empresa.
 - **Teste:** `CasosDosRamosTest` e `FluxosTelaContratoTest` ("UC-FLXT-26").
 - **Status: 🧪**
 
