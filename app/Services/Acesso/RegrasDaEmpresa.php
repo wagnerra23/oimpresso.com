@@ -38,17 +38,22 @@ final class RegrasDaEmpresa
         'copia_dos_dados' => false,
         'pedir_senha_de_novo' => false,    // usuários, funções, segurança, credenciais e contas pedem a senha outra vez
         'auditar_leitura' => false,        // registra quem abriu cadastro de cliente, de usuário e folha
+        'contar_uso' => false,             // em que dia cada pessoa usou cada área, para sugerir função mais enxuta
+        'proprio_limite' => false,         // desconto e comissão da própria pessoa: só administrador aumenta
+        'senha_em_todo_cadastro' => false, // pessoa de contato e associação também recusam senha fácil
+        'menu_segue_permissao' => false,   // o menu de RH e mensagens só oferece o que a pessoa abre
         'varias_empresas' => false,        // quem tem login em mais de uma empresa troca entre elas sem sair
         // Só a plataforma muda (Superadmin › Clientes):
         'encerrar_empresa_desativada' => false,
         'conferir_modulos_do_plano' => false,
         'somente_leitura_vencido' => false,
+        'cota_na_equipe' => false,         // a equipe da clínica conta no limite de usuários do plano
         'avisar_plano' => false,           // o administrador vê no menu que o plano acaba ou o limite enche
         'troca_de_plano' => false,         // a empresa confere e pede a troca de plano sozinha
     ];
 
     /** Regras que só a plataforma muda. */
-    public const DA_PLATAFORMA = ['encerrar_empresa_desativada', 'conferir_modulos_do_plano', 'somente_leitura_vencido', 'avisar_plano', 'troca_de_plano'];
+    public const DA_PLATAFORMA = ['encerrar_empresa_desativada', 'conferir_modulos_do_plano', 'somente_leitura_vencido', 'cota_na_equipe', 'avisar_plano', 'troca_de_plano'];
 
     /** A regra vale para esta empresa: ligada por ela ou para todas em `config/acesso.php`. */
     public function vale(string $regra, int $businessId): bool

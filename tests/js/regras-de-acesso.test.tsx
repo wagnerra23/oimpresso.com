@@ -16,7 +16,7 @@ import { SecaoRegras } from '../../Modules/Superadmin/Resources/js/Pages/superad
 
 const regras = {
   segundo_fator: 'livre', segundo_fator_funcoes: [], horario: null, redes: [], senha_minimo: 8, senha_validade_dias: 0, senha_sem_repetir: 0,
-  sem_uso_dias: 0, conferir_leituras: false, conferir_loja: false, conferir_jana: false, varias_empresas: false, conferir_funcao_de_terceiros: false, encerrar_outros_ao_trocar_senha: false, avisar_lugar_novo: false, pedir_senha_de_novo: false, auditar_leitura: false,
+  sem_uso_dias: 0, conferir_leituras: false, conferir_loja: false, conferir_jana: false, varias_empresas: false, conferir_funcao_de_terceiros: false, encerrar_outros_ao_trocar_senha: false, avisar_lugar_novo: false, pedir_senha_de_novo: false, auditar_leitura: false, contar_uso: false, proprio_limite: false, senha_em_todo_cadastro: false, menu_segue_permissao: false,
   suporte_pede_sim: false, suporte_liberado_ate: null, copia_dos_dados: false,
 } as unknown as Parameters<typeof RegrasForm>[0]['regras'];
 

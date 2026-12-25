@@ -6,6 +6,7 @@ use App\BusinessLocation;
 use App\Services\Acesso\NomeReservado;
 use App\Services\Acesso\ProtecaoDeConta;
 use App\Services\Acesso\RegistroDeAcesso;
+use App\Services\Acesso\RegrasDaEmpresa;
 use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\ModuleUtil;
@@ -508,7 +509,8 @@ class ManageUserController extends Controller
             return $motivo;
         }
 
-        if ((int) $autor->id === (int) $editado->id && ! $protecao->administra($autor, $negocio) && $this->aumentaOProprioLimite($request, $editado)) {
+        if ((int) $autor->id === (int) $editado->id && ! $protecao->administra($autor, $negocio)
+            && app(RegrasDaEmpresa::class)->vale('proprio_limite', $negocio) && $this->aumentaOProprioLimite($request, $editado)) {
             return 'Peça a um administrador da empresa para aumentar o seu limite de desconto ou a sua comissão.';
         }
 

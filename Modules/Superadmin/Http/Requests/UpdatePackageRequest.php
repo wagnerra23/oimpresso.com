@@ -48,7 +48,7 @@ class UpdatePackageRequest extends FormRequest
             'sort_order'        => ['nullable', 'integer'],
             'is_active'         => ['nullable'],
             'custom_permissions' => ['nullable', 'array', function (string $campo, mixed $valor, \Closure $recusar): void {
-                if ($falta = DependenciaDeModulos::problema((array) $valor, (array) (Package::query()->find($this->route('package'))?->getAttribute('custom_permissions') ?? []))) {
+                if (config('acesso.pacote_confere_dependencia') && $falta = DependenciaDeModulos::problema((array) $valor, (array) (Package::query()->find($this->route('package'))?->getAttribute('custom_permissions') ?? []))) {
                     $recusar($falta);
                 }
             }],

@@ -58,6 +58,7 @@ class RegrasDaEmpresaController extends Controller
             ['encerrar_empresa_desativada', 'Empresa desativada sai na hora', $ativa ? 'Ativa hoje: ninguém sai.' : 'Desativada: quem ainda está dentro sai no clique seguinte.'],
             ['conferir_modulos_do_plano', 'Módulo fora do plano não abre pelo endereço', $fora === [] ? 'Todos os módulos estão no plano.' : 'Deixam de abrir: '.implode(', ', $fora).'.'],
             ['somente_leitura_vencido', 'Plano vencido fica em somente leitura', $plano === null ? 'Sem plano vigente: a empresa para de gravar.' : 'Plano vigente: nada muda hoje.'],
+            ['cota_na_equipe', 'A equipe da clínica conta no limite de usuários', 'Cadastrar gente na equipe para quando o limite do plano enche.'],
             ['avisar_plano', 'Avisa no menu que o plano acaba ou o limite enche', ($aviso = app(PlanoDaEmpresa::class)->aviso($businessId)) === null ? 'Hoje não há aviso para mostrar.' : 'O administrador passa a ver: '.$aviso['titulo'].'.'],
             ['troca_de_plano', 'A empresa pede a troca de plano sozinha', 'Em Minha assinatura, ela vê a conta e registra o pedido. Nada é cobrado nem avisado; espera a confirmação aqui.'],
         ]);

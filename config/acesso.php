@@ -30,6 +30,27 @@ return [
     // Módulo fora do plano da empresa não abre pelo endereço.
     'conferir_modulos_do_plano' => (bool) env('ACESSO_CONFERIR_MODULOS_DO_PLANO', false),
 
+    // Conta em que dia cada pessoa usou cada área do sistema, para sugerir função mais enxuta.
+    'contar_uso' => (bool) env('ACESSO_CONTAR_USO', false),
+
+    // Limite de desconto e comissão da própria pessoa só um administrador aumenta.
+    'proprio_limite' => (bool) env('ACESSO_PROPRIO_LIMITE', false),
+
+    // Pessoa de contato com acesso, cadastro de associação e empresa criada pelo dossiê seguem a regra de senha nova.
+    'senha_em_todo_cadastro' => (bool) env('ACESSO_SENHA_EM_TODO_CADASTRO', false),
+
+    // O menu de RH e de mensagens só oferece a tela que a pessoa abre.
+    'menu_segue_permissao' => (bool) env('ACESSO_MENU_SEGUE_PERMISSAO', false),
+
+    // A equipe da clínica conta no limite de usuários do plano.
+    'cota_na_equipe' => (bool) env('ACESSO_COTA_NA_EQUIPE', false),
+
+    // O pacote não é salvo com um módulo sem aquele de que ele depende.
+    'pacote_confere_dependencia' => (bool) env('ACESSO_PACOTE_CONFERE_DEPENDENCIA', false),
+
+    // Página pública /situacao e o aviso de parada nas telas. Desligada, só a equipe da plataforma abre a página.
+    'pagina_de_situacao' => (bool) env('ACESSO_PAGINA_DE_SITUACAO', false),
+
     // Quem tem conta em mais de uma empresa troca entre elas sem sair.
     'varias_empresas' => (bool) env('ACESSO_VARIAS_EMPRESAS', false),
 

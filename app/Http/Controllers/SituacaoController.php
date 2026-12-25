@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** /situacao: página pública. Publicar e encerrar aviso é da equipe da plataforma. */
+/** /situacao: página pública, quando ligada em `acesso.pagina_de_situacao`. Publicar e encerrar aviso é da equipe da plataforma. */
 final class SituacaoController extends Controller
 {
     public function __construct(private readonly SituacaoDoSistema $situacao) {}
@@ -18,6 +18,7 @@ final class SituacaoController extends Controller
     public function ver(Request $request): Response
     {
         $equipe = (bool) $request->user()?->can('superadmin');
+        abort_unless($equipe || config('acesso.pagina_de_situacao'), 404);
 
         return Inertia::render('Site/Situacao', $this->situacao->agora() + ['equipe' => $equipe, 'ensaio' => $equipe ? $this->situacao->ensaio() : null]);
     }

@@ -91,10 +91,11 @@ class ConnectorServiceProvider extends ServiceProvider
                 Limit::perMinute(120)->by("usuario:{$usuario}|ip:{$request->ip()}"),
                 Limit::perMinute(600)->by("usuario:{$usuario}"),
             ];
-            // Uma empresa com muitas integrações não toma a vez das outras. O usuário central do programa
+            // Com `connector.por_minuto_empresa`, uma empresa com muitas integrações não toma a vez das outras. O usuário central do programa
             // de mesa atende todas e fica só com os limites acima.
-            if (! in_array((int) $usuario, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
-                $limites[] = Limit::perMinute(max(60, (int) config('connector.por_minuto_empresa', 1200)))
+            $porEmpresa = (int) config('connector.por_minuto_empresa', 0);
+            if ($porEmpresa > 0 && ! in_array((int) $usuario, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+                $limites[] = Limit::perMinute(max(60, $porEmpresa))
                     ->by('empresa:'.(int) $request->user()->getAttribute('business_id'))
                     ->response(fn ($r, array $cabecalhos) => response()->json(['message' => 'A empresa passou do limite de chamadas por minuto. Espere '.($cabecalhos['Retry-After'] ?? 60).' segundos e tente de novo.'], 429, $cabecalhos));
             }

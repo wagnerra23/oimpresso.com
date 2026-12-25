@@ -44,7 +44,7 @@ final class UsoPorArea
         }
         $area = $this->areaDo($request->path());
         $dia = now()->toDateString();
-        if ($area === null || ! Cache::add("acesso.uso.{$u->id}.{$area}.{$dia}", 1, now()->endOfDay())) {
+        if ($area === null || ! app(RegrasDaEmpresa::class)->vale('contar_uso', (int) $u->business_id) || ! Cache::add("acesso.uso.{$u->id}.{$area}.{$dia}", 1, now()->endOfDay())) {
             return;
         }
         DB::table('acesso_uso')->insertOrIgnore(['business_id' => $u->business_id, 'user_id' => $u->id, 'area' => $area, 'dia' => $dia]);

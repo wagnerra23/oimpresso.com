@@ -20,6 +20,10 @@ export interface Regras {
   copia_dos_dados: boolean;
   pedir_senha_de_novo: boolean;
   auditar_leitura: boolean;
+  contar_uso: boolean;
+  proprio_limite: boolean;
+  senha_em_todo_cadastro: boolean;
+  menu_segue_permissao: boolean;
 }
 export interface Funcao { id: number; nome: string }
 export interface Pessoa { id: number; nome: string; usuario: string | null; ativo: boolean; valido_ate: string | null; segundo_fator: boolean; parada: boolean }

@@ -64,6 +64,8 @@ it('UC-SITU-01 a situação abre sem login e não chama de parada o dia que não
     DB::table('sistema_batimentos')->insert([['dia' => now()->subDays(3)->toDateString(), 'minutos' => 400, 'ultimo' => now()->subDays(3)],
         ['dia' => now()->subDays(2)->toDateString(), 'minutos' => 1438, 'ultimo' => now()->subDays(2)], ['dia' => now()->subDay()->toDateString(), 'minutos' => 715, 'ultimo' => now()->subDay()]]);
     app(SituacaoDoSistema::class)->bater();
+    $this->get('/situacao')->assertNotFound(); // nasce desligada
+    config(['acesso.pagina_de_situacao' => true]);
     $this->get('/situacao')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Site/Situacao')->where('equipe', false)->where('ensaio', null)
         ->where('partes.2', ['nome' => 'Tarefas automáticas', 'ok' => true])
         ->where('dias.0.pct', null)->where('dias.26.pct', null)->where('dias.27.pct', fn ($v) => (float) $v === 100.0)->where('dias.28.pct', fn ($v) => (float) $v === 50.0)->where('dias.29.pct', null));
@@ -100,9 +102,14 @@ it('UC-SAPAC-17 o pacote não fica com um módulo sem o que ele precisa, e o que
     $this->actingAs(User::findOrFail($equipe->id));
     session(['user.business_id' => 98, 'user.id' => $equipe->id]);
     DB::table('system')->updateOrInsert(['key' => 'app_currency_id'], ['value' => (string) DB::table('currencies')->value('id')]);
+    config(['acesso.pacote_confere_dependencia' => true]);
     $this->post('/superadmin/packages', $pacote)->assertSessionHasErrors('custom_permissions');
     $this->post('/superadmin/packages', ['custom_permissions' => ['fiscal_module' => 1, 'nfebrasil_module' => 1]] + $pacote)->assertSessionHasNoErrors();
     expect(DB::table('packages')->where('name', $pacote['name'])->count())->toBe(1);
+
+    // desligada, o pacote é salvo como sempre
+    config(['acesso.pacote_confere_dependencia' => false]);
+    $this->post('/superadmin/packages', ['name' => 'Livre '.uniqid()] + $pacote)->assertSessionHasNoErrors();
 });
 
 it('UC-BKP-14 volta só uma empresa: o que sumiu, e com --exato também o que mudou, sem tocar na outra', function () {

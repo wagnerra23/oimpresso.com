@@ -257,12 +257,14 @@ it('cadastro excluído e preço de tabela ficam na auditoria com o que era antes
     expect($logs)->toHaveCount(2)->and(json_decode($logs[1], true))->toMatchArray(['old' => ['preço em Atacado' => '8'], 'attributes' => ['preço em Atacado' => '5']]);
 });
 
-it('formato errado no cadastro de pessoa é recusado, e ninguém aumenta o próprio limite', function () {
+it('UC-SEGU-31 formato errado é recusado, e com a regra ligada o próprio limite só sobe com o administrador', function () {
     regEntrar($this, $this->pessoa);
     foreach ([['email' => ['x']], ['username' => ['x']], ['location_permissions' => [['x']]]] as $corpo) {
         $this->putJson("/users/{$this->pessoa->id}", $corpo)->assertStatus(422);
     }
     DB::table('users')->where('id', $this->pessoa->id)->update(['max_sales_discount_percent' => 10]);
+    $this->putJson("/users/{$this->pessoa->id}", ['max_sales_discount_percent' => '11'])->assertOk(); // nasce desligada
+    $this->regras->salvar(98, ['proprio_limite' => true]);
     $this->putJson("/users/{$this->pessoa->id}", ['max_sales_discount_percent' => '99'])->assertStatus(422);
     $this->putJson("/users/{$this->pessoa->id}", ['max_sales_discount_percent' => '5'])->assertOk();
     foreach ([substr((string) $this->admin->username, 0, 6), ''] as $outro) {
@@ -278,4 +280,17 @@ it('data para sair exige outro administrador sem data', function () {
     $this->putJson("/seguranca/pessoas/{$outro->id}", ['valido_ate' => now()->addDay()->toDateString()])->assertOk();
     $this->putJson("/seguranca/pessoas/{$this->admin->id}", ['valido_ate' => now()->subDay()->toDateString()])->assertStatus(422);
     $this->putJson("/seguranca/pessoas/{$this->admin->id}", ['valido_ate' => now()->addYear()->toDateString()])->assertStatus(422);
+});
+
+it('UC-SEGU-33 com a regra ligada, a pessoa de contato que entra no portal também cria senha difícil', function () {
+    $regras = function (): array {
+        $r = \App\Http\Requests\Cliente\StoreContactRequest::create('/contacts', 'POST', ['contact_persons' => [['first_name' => 'Ana', 'allow_login' => 1, 'username' => 'ana', 'password' => '1234']]]);
+        $r->setLaravelSession(app('session.store'));
+
+        return array_keys($r->rules());
+    };
+    regEntrar($this, $this->admin);
+    expect($regras())->not->toContain('contact_persons.0.password');
+    $this->regras->salvar(98, ['senha_em_todo_cadastro' => true]);
+    expect($regras())->toContain('contact_persons.0.password');
 });

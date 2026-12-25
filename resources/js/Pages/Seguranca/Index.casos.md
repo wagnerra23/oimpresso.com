@@ -94,7 +94,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-21 · Função mais enxuta pelo uso
-- **Aceite:** Dado 30 dias de uso contado · Quando abro Revisão · Então vejo as áreas liberadas em cada função que ninguém dela usou em 60 dias · E antes de 30 dias a tela diz que ainda está contando.
+- **Aceite:** Dado a regra `contar_uso` ligada e 30 dias de uso contado · Quando abro Revisão · Então vejo as áreas liberadas em cada função que ninguém dela usou em 60 dias · E antes de 30 dias a tela diz que ainda está contando · E desligada, nada é gravado.
 - **Status: 🧪**
 
 ## UC-SEGU-22 · Passar a empresa para outro dono · `[T0]`
@@ -131,4 +131,16 @@ last_run: "2026-12-25"
 
 ## UC-SEGU-30 · Saber se o endereço de rede chega certo
 - **Aceite:** Dado o histórico de entradas · Quando o dono da plataforma roda `php artisan acesso:conferir` · Então lê se os endereços são de cada pessoa ou do intermediário da hospedagem, antes de ligar rede permitida · E nada é gravado.
+- **Status: 🧪**
+
+## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
+- **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.
+- **Status: 🧪**
+
+## UC-SEGU-32 · Menu só com o que a pessoa abre
+- **Aceite:** Dado a regra ligada · Quando alguém sem permissão olha o menu de RH e de mensagens · Então não há link que recuse a entrada · E desligada, o menu é o de sempre.
+- **Status: 🧪**
+
+## UC-SEGU-33 · Senha difícil também para pessoa de contato
+- **Aceite:** Dado a regra ligada · Quando cadastro uma pessoa de contato com acesso ao portal · Então a senha segue a mesma regra de senha nova · E desligada, o cadastro é o de sempre.
 - **Status: 🧪**

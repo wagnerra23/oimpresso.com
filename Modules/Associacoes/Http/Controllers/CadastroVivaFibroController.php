@@ -44,7 +44,7 @@ class CadastroVivaFibroController extends Controller
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:191'],
             'usuario' => ['required', 'string', 'min:4', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
-            'senha' => ['bail', 'required', 'string', 'max:120', new SenhaNova($request->input('usuario'), $request->input('email'))],
+            'senha' => ['bail', 'required', 'string', 'min:8', 'max:120', ...(config('acesso.senha_em_todo_cadastro') ? [new SenhaNova($request->input('usuario'), $request->input('email'))] : [])],
             'plano' => ['required', 'string', 'in:'.implode(',', array_keys((array) config('vivafibro.planos')))],
             'ciclo' => ['required', 'string', 'in:'.implode(',', array_keys((array) config('vivafibro.ciclos')))],
             'aceites' => ['array'],

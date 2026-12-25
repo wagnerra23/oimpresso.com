@@ -200,12 +200,16 @@ it('UC-CONN-41 e UC-CONN-43 limite por empresa, e o uso de cada credencial', fun
     foreach (range(1, 60) as $_) {
         \Illuminate\Support\Facades\RateLimiter::hit(md5('connectorempresa:98'), 60);
     }
+    config(['connector.por_minuto_empresa' => 0]);
+    $chamar()->assertOk(); // nasce sem esse limite
+    config(['connector.por_minuto_empresa' => 60]);
     expect($chamar()->assertStatus(429)->json('message'))->toContain('limite de chamadas');
     $cliente = DB::table('oauth_access_tokens')->where('user_id', $this->admin->id)->value('client_id');
     expect(DB::table('licenca_log')->where('client_id', (string) $cliente)->where('http_status', 200)->exists())->toBeTrue();
 });
 
-it('o menu não oferece tela que a pessoa não abre', function (array $permissoes) {
+it('UC-SEGU-32 com a regra ligada, o menu não oferece tela que a pessoa não abre', function (array $permissoes) {
+    app(App\Services\Acesso\RegrasDaEmpresa::class)->salvar(98, ['menu_segue_permissao' => true]);
     DB::table('system')->updateOrInsert(['key' => 'superadmin_version'], ['value' => '1']);
     DB::table('system')->updateOrInsert(['key' => 'essentials_version'], ['value' => '1']);
     DB::table('subscriptions')->where('business_id', 98)->delete();

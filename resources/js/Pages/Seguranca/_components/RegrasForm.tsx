@@ -19,6 +19,10 @@ const CONFERENCIAS = [
   ['avisar_lugar_novo', 'Avisar por e-mail entrada de lugar novo', 'O aviso vai para a dona da conta, com o aparelho, a hora e a rede.'],
   ['pedir_senha_de_novo', 'Pedir a senha de novo nas telas sensíveis', 'Usuários, funções, segurança, configurações, credenciais, contas de cobrança e cópias. Vale por 15 minutos.'],
   ['auditar_leitura', 'Registrar quem abriu cadastro', 'Cliente, usuário e folha. Aparece na aba Cadastros.'],
+  ['contar_uso', 'Contar o uso por área', 'Em que dia cada pessoa usou cada área. Serve para sugerir, em Revisão, o que tirar de cada função.'],
+  ['proprio_limite', 'Limite de desconto e comissão com o administrador', 'Quem edita usuários não aumenta o próprio limite nem a própria comissão.'],
+  ['senha_em_todo_cadastro', 'Senha difícil também para pessoa de contato', 'O cliente que entra no portal segue a mesma regra de senha nova.'],
+  ['menu_segue_permissao', 'Menu só com o que a pessoa abre', 'RH e mensagens deixam de mostrar telas que recusariam a entrada.'],
   ['varias_empresas', 'Trocar de empresa sem sair', 'Quem tem login aqui e em outra empresa liga os dois em Meu perfil, com a senha de cada um. As duas precisam liberar.'],
 ] as const;
 const COMERCIAL: Horario = { dias: [1, 2, 3, 4, 5], de: '07:00', ate: '19:00' };

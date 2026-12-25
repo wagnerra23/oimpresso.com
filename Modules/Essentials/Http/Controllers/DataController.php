@@ -339,12 +339,13 @@ class DataController extends Controller
             $taxonomia = fn (string $key, string $label, string $href): array => $taxonomiaReact
                 ? ['key' => $key, 'label' => $label, 'href' => $href]
                 : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
-            // A aba só aparece para quem a tela deixa entrar: a mesma permissão que o controller confere.
+            // Com a regra `menu_segue_permissao`, a aba só aparece para quem a tela deixa entrar.
             /** @var mixed $eu */
             $eu = auth()->user();
-            $so = fn (bool $pode, array $aba): array => $pode ? [$aba] : [];
+            $livre = ! app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('menu_segue_permissao', (int) $business_id);
+            $so = fn (bool $pode, array $aba): array => $livre || $pode ? [$aba] : [];
             $admin = (bool) $module_util->is_admin($eu, $business_id);
-            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia, $eu, $so, $admin) {
+            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia, $eu, $so, $admin, $livre) {
                 // ADR 0180 Fase 4 Wave D FINANÇAS+PESSOAS (2026-05-21): entry HRM é
                 // principal do grupo PESSOAS — declara atalho kbd + primary action
                 // + ghosts tabs no `attributes` propagados pelo LegacyMenuAdapter
@@ -367,7 +368,7 @@ class DataController extends Controller
                             'active'   => request()->segment(1) == 'hrm',
                             'style'    => config('app.env') == 'demo' ? 'background-color: #605ca8 !important;' : '',
                             'shortcut' => 'G H',
-                            'primary'  => ! $eu->can('user.create') ? null : [
+                            'primary'  => ! $livre && ! $eu->can('user.create') ? null : [
                                 'label'    => 'Novo colaborador',
                                 'href'     => '/users/create',
                                 'shortcut' => 'N',
@@ -417,13 +418,13 @@ class DataController extends Controller
                 // Dropdown "Essentials" — Tarefas, Mensagens, Documentos, Lembretes
                 $menu->dropdown(
                     __('essentials::lang.essentials'),
-                    function ($sub) use ($eu) {
+                    function ($sub) use ($eu, $livre) {
                         $sub->url(
                             action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'index']),
                             __('essentials::lang.todo'),
                             ['icon' => 'fa fas fa-check-circle']
                         );
-                        if ($eu->can('essentials.view_message') || $eu->can('essentials.create_message')) {
+                        if ($livre || $eu->can('essentials.view_message') || $eu->can('essentials.create_message')) {
                             $sub->url(
                                 action([\Modules\Essentials\Http\Controllers\EssentialsMessageController::class, 'index']),
                                 __('essentials::lang.messages'),

@@ -153,6 +153,9 @@ it('UC-SEGU-21 sugere tirar da função a área que ninguém dela usa, só depoi
 
     govEntrar($this, $quem);
     $this->get('/sells');
+    expect(DB::table('acesso_uso')->where('user_id', $quem->id)->exists())->toBeFalse(); // nasce desligada
+    app(RegrasDaEmpresa::class)->salvar(98, ['contar_uso' => true]);
+    $this->get('/sells');
     $this->get('/sells');
     expect(DB::table('acesso_uso')->where('user_id', $quem->id)->count())->toBeLessThanOrEqual(1);
     DB::table('acesso_uso')->insertOrIgnore(['business_id' => 98, 'user_id' => $quem->id, 'area' => 'vendas', 'dia' => now()->toDateString()]);

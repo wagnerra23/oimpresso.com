@@ -75,7 +75,7 @@ export function Revisao({ dados, agir }: { dados: Governanca; agir: Agir }) {
       </Parte>
 
       <Parte titulo="Função mais enxuta" ajuda="Áreas liberadas na função que ninguém dela usou nos últimos 60 dias.">
-        {!dados.uso.pronto ? <p className="text-sm text-muted-foreground">{dados.uso.desde ? `O uso começou a ser contado em ${fmtDataBr(dados.uso.desde)}. A sugestão aparece depois de 30 dias.` : 'O uso começa a ser contado agora. A sugestão aparece depois de 30 dias.'}</p>
+        {!dados.uso.pronto ? <p className="text-sm text-muted-foreground">{dados.uso.desde ? `O uso começou a ser contado em ${fmtDataBr(dados.uso.desde)}. A sugestão aparece depois de 30 dias.` : 'Ligue Contar o uso por área, em Regras. A sugestão aparece depois de 30 dias.'}</p>
           : dados.uso.funcoes.length ? (
             <ul className="divide-y divide-border">
               {dados.uso.funcoes.map((f) => <li key={f.id} className="py-2 text-sm"><a className="font-medium underline underline-offset-4" href={`/roles?funcao=${f.id}`}>{f.nome}</a> <span className="text-muted-foreground">({f.pessoas} {f.pessoas === 1 ? 'pessoa' : 'pessoas'})</span><span className="block">Sem uso: {f.sobra.map((s) => s.area).join(', ')}</span></li>)}

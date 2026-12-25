@@ -14,7 +14,7 @@ last_run: "2026-12-25"
 > **Status:** ✅ passa · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
 
 ## UC-SITU-01 · Ver se o sistema está no ar, sem entrar
-- **Aceite:** Dado alguém sem login · Quando abre `/situacao` · Então vê cada parte funcionando ou com problema, os avisos e os últimos 30 dias · E não vê dado de empresa nenhuma, nem o ensaio da cópia · E dia sem contagem aparece como sem contagem, não como parada.
+- **Aceite:** Dado `acesso.pagina_de_situacao` ligado e alguém sem login · Quando abre `/situacao` · Então vê cada parte funcionando ou com problema, os avisos e os últimos 30 dias · E não vê dado de empresa nenhuma, nem o ensaio da cópia · E dia sem contagem aparece como sem contagem, não como parada · E desligada, só a equipe da plataforma abre.
 - **Status: 🧪**
 
 ## UC-SITU-02 · Avisar de uma parada

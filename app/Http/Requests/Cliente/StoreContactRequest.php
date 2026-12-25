@@ -6,6 +6,7 @@ namespace App\Http\Requests\Cliente;
 
 use App\Rules\BR\CpfCnpj;
 use App\Rules\SenhaNova;
+use App\Services\Acesso\RegrasDaEmpresa;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -110,6 +111,9 @@ class StoreContactRequest extends FormRequest
     private function senhasDasPessoasDeContato(): array
     {
         $regras = [];
+        if (! app(RegrasDaEmpresa::class)->vale('senha_em_todo_cadastro', (int) $this->session()->get('user.business_id'))) {
+            return $regras;
+        }
         foreach ((array) $this->input('contact_persons', []) as $i => $pessoa) {
             if (is_array($pessoa) && ! empty($pessoa['first_name']) && ! empty($pessoa['allow_login'])) {
                 $regras["contact_persons.{$i}.password"] = ['bail', 'required', 'string', 'max:255',

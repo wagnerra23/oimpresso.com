@@ -794,12 +794,21 @@ it('UC-VFMOD-10 · com a mensalidade vencida, a pessoa ainda confirma o acesso, 
 });
 
 it('UC-VFCAD-06 · o cadastro recusa senha curta, óbvia ou igual ao usuário, com o motivo no campo', function () {
+    config(['acesso.senha_em_todo_cadastro' => true]);
     $empresas = DB::table('business')->count();
     foreach (['1234567', '12345678', null] as $senha) {
         $d = vfDados();
         $d['senha'] = $senha ?? $d['usuario'];
         $this->from('/cadastro/vivafibro')->post('/cadastro/vivafibro', $d)->assertRedirect('/cadastro/vivafibro')->assertSessionHasErrors('senha');
     }
+
+    expect(DB::table('business')->count())->toBe($empresas);
+
+    // desligada, vale só o mínimo de sempre
+    config(['acesso.senha_em_todo_cadastro' => false]);
+    $this->post('/cadastro/vivafibro', vfDados(['senha' => '12345678']))->assertSessionHasNoErrors();
+    expect(DB::table('business')->count())->toBe($empresas + 1);
+    config(['acesso.senha_em_todo_cadastro' => true]);
 
     // a empresa criada pela rede, no dossiê da associação, segue a mesma regra
     $adm = $this->usuarioComPermissoes(['superadmin'], \App\Business::find(VF_VENDEDORA));
@@ -808,5 +817,4 @@ it('UC-VFCAD-06 · o cadastro recusa senha curta, óbvia ou igual ao usuário, c
     session(['user.business_id' => VF_VENDEDORA, 'user.id' => $adm->id]);
     $this->from('/associacoes')->post("/associacoes/{$ficha}/empresa", ['nome' => 'Fixture', 'email' => uniqid().'@exemplo.test', 'usuario' => 'fx'.uniqid(), 'senha' => '12345678'])
         ->assertSessionHasErrors('senha')->assertSessionDoesntHaveErrors(['email', 'usuario', 'nome']);
-    expect(DB::table('business')->count())->toBe($empresas);
 });

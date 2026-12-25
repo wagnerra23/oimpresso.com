@@ -51,7 +51,7 @@ class StorePackageRequest extends FormRequest
             'sort_order'        => ['nullable', 'integer'],
             'is_active'         => ['nullable'],
             'custom_permissions' => ['nullable', 'array', function (string $campo, mixed $valor, \Closure $recusar): void {
-                if ($falta = DependenciaDeModulos::problema((array) $valor, [])) {
+                if (config('acesso.pacote_confere_dependencia') && $falta = DependenciaDeModulos::problema((array) $valor, [])) {
                     $recusar($falta);
                 }
             }],

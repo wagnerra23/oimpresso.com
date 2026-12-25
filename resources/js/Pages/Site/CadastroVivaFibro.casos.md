@@ -53,6 +53,6 @@ related_us: [US-ASSOC-018, US-ASSOC-033]
 - **Status: 🧪**
 
 ## UC-VFCAD-06 · Senha fácil de adivinhar não entra · `must`
-- **Aceite:** Dado o formulário com senha curta, óbvia ou igual ao usuário · Quando envia · Então o motivo aparece no campo e nenhuma empresa nasce. Vale também para a empresa criada pelo dossiê da associação.
+- **Aceite:** Dado `acesso.senha_em_todo_cadastro` ligado e o formulário com senha curta, óbvia ou igual ao usuário · Quando envia · Então o motivo aparece no campo e nenhuma empresa nasce. Vale também para a empresa criada pelo dossiê da associação. Desligado, vale só o mínimo de 8.
 - **Teste:** `VivaFibroVendaContratoTest` — `UC-VFCAD-06`.
 - **Status: 🧪**
