@@ -15,6 +15,12 @@ use Modules\NfeBrasil\Support\ArquivoFiscal;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('MySQL-only: a tabela de cidades e a empresa vêm do schema real.');
+    }
+});
+
 /** Linha digitada à mão: o programa deu o número seguinte ao de Brasília, 5300108. */
 function linhaDeCidade(int $empresa, string $nome, string $uf, int $codigo): int
 {
