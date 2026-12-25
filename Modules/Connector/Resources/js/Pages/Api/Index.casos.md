@@ -244,6 +244,22 @@ não rola para o lado e dá para cadastrar e desativar. Teste: `e2e/connector-we
 
 Status: 🧪
 
+## UC-CONN-48 · A venda aberta pela API segue a regra da lista · `must` `[T0]`
+
+**Dado** um usuário com acesso à API **Quando** abre uma ou várias vendas pelo número **Então** vale a mesma
+regra da lista: as permissões, as lojas, só as próprias ou as da sua comissão, e a situação de pagamento.
+Quem registra venda relê a que registrou. Teste: `Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php`.
+
+Status: 🧪
+
+## UC-CONN-49 · A lista de devoluções segue a regra da tela · `must` `[T0]`
+
+**Dado** devoluções de venda registradas **Quando** a API pede a lista **Então** ela exige a permissão da tela
+de devoluções, mostra só as próprias a quem só vê as próprias e responde normalmente quando há devolução.
+Teste: `Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php`.
+
+Status: 🧪
+
 ## Backlog (sem teste ainda — não são UC até ganharem um)
 
 - [BACKLOG] Nome repetido avisa e não bloqueia ("depois ninguém sabe qual revogar") — implementado na tela, sem teste.

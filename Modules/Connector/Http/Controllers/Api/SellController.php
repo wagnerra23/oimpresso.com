@@ -11,6 +11,7 @@ use App\Transaction;
 use App\TransactionPayment;
 use App\TransactionSellLine;
 use App\Unit;
+use App\User;
 use App\Utils\BusinessUtil;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ContactUtil;
@@ -19,6 +20,7 @@ use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use App\Variation;
 use DB;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -74,6 +76,68 @@ class SellController extends ApiController
         $this->dummyPaymentLine = ['method' => 'cash', 'amount' => 0, 'note' => '', 'card_transaction_number' => '', 'card_number' => '', 'card_type' => '', 'card_holder_name' => '', 'card_month' => '', 'card_year' => '', 'card_security' => '', 'cheque_number' => '', 'bank_account_number' => '',
             'is_return' => 0, 'transaction_no' => '', ];
         parent::__construct();
+    }
+
+    /** Permissões que abrem a lista de vendas; abrir uma venda pede as mesmas. */
+    private const VE_VENDAS = ['sell.view', 'direct_sell.access', 'direct_sell.view', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping'];
+
+    /**
+     * Lojas, autoria e situação de pagamento que a pessoa vê: uma regra só para a lista e para a venda aberta.
+     *
+     * @param  Builder<Transaction>  $query
+     */
+    private function soAsQueVe(Builder $query, User $user, bool $is_admin): void
+    {
+        $business_id = $user->business_id;
+        $permitted_locations = $user->permitted_locations($business_id);
+        if ($permitted_locations != 'all') {
+            $query->whereIn('transactions.location_id', $permitted_locations);
+        }
+
+        if (! $user->can('direct_sell.view')) {
+            $query->where(function ($q) use ($user) {
+                if ($user->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
+                    $q->where('transactions.created_by', $user->id);
+                }
+
+                //if user is commission agent display only assigned sells
+                if ($user->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
+                    $q->orWhere('transactions.commission_agent', $user->id);
+                }
+            });
+        }
+
+        if (! $is_admin) {
+            $payment_status_arr = [];
+            if (auth()->user()->can('view_paid_sells_only')) {
+                $payment_status_arr[] = 'paid';
+            }
+
+            if (auth()->user()->can('view_due_sells_only')) {
+                $payment_status_arr[] = 'due';
+            }
+
+            if (auth()->user()->can('view_partial_sells_only')) {
+                $payment_status_arr[] = 'partial';
+            }
+
+            if (empty($payment_status_arr)) {
+                if (auth()->user()->can('view_overdue_sells_only')) {
+                    $query->OverDue();
+                }
+            } else {
+                if (auth()->user()->can('view_overdue_sells_only')) {
+                    $query->where(function ($q) use ($payment_status_arr) {
+                        $q->whereIn('transactions.payment_status', $payment_status_arr)
+                        ->orWhere(function ($qr) {
+                            $qr->OverDue();
+                        });
+                    });
+                } else {
+                    $query->whereIn('transactions.payment_status', $payment_status_arr);
+                }
+            }
+        }
     }
 
     /**
@@ -280,7 +344,7 @@ class SellController extends ApiController
         $business_id = $user->business_id;
         $is_admin = $this->businessUtil->is_admin($user, $business_id);
 
-        if (! $is_admin && ! auth()->user()->hasAnyPermission(['sell.view', 'direct_sell.access', 'direct_sell.view', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping'])) {
+        if (! $is_admin && ! auth()->user()->hasAnyPermission(self::VE_VENDAS)) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -297,23 +361,7 @@ class SellController extends ApiController
 
         $query->with($with);
 
-        $permitted_locations = $user->permitted_locations($business_id);
-        if ($permitted_locations != 'all') {
-            $query->whereIn('transactions.location_id', $permitted_locations);
-        }
-
-        if (! $user->can('direct_sell.view')) {
-            $query->where(function ($q) use ($user) {
-                if ($user->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $q->where('transactions.created_by', $user->id);
-                }
-
-                //if user is commission agent display only assigned sells
-                if ($user->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $q->orWhere('transactions.commission_agent', $user->id);
-                }
-            });
-        }
+        $this->soAsQueVe($query, $user, $is_admin);
 
         if (! empty($filters['status'])) {
             if ($filters['status'] == 'final' || $filters['status'] == 'draft') {
@@ -336,38 +384,6 @@ class SellController extends ApiController
         $payment_status = [];
         if (! empty($filters['payment_status'])) {
             $payment_status = explode(',', $filters['payment_status']);
-        }
-
-        if (! $is_admin) {
-            $payment_status_arr = [];
-            if (auth()->user()->can('view_paid_sells_only')) {
-                $payment_status_arr[] = 'paid';
-            }
-
-            if (auth()->user()->can('view_due_sells_only')) {
-                $payment_status_arr[] = 'due';
-            }
-
-            if (auth()->user()->can('view_partial_sells_only')) {
-                $payment_status_arr[] = 'partial';
-            }
-
-            if (empty($payment_status_arr)) {
-                if (auth()->user()->can('view_overdue_sells_only')) {
-                    $query->OverDue();
-                }
-            } else {
-                if (auth()->user()->can('view_overdue_sells_only')) {
-                    $query->where(function ($q) use ($payment_status_arr) {
-                        $q->whereIn('transactions.payment_status', $payment_status_arr)
-                        ->orWhere(function ($qr) {
-                            $qr->OverDue();
-                        });
-                    });
-                } else {
-                    $query->whereIn('transactions.payment_status', $payment_status_arr);
-                }
-            }
         }
 
         if (! empty($payment_status)) {
@@ -624,10 +640,26 @@ class SellController extends ApiController
         $user = Auth::user();
 
         $business_id = $user->business_id;
+        $is_admin = $this->businessUtil->is_admin($user, $business_id);
+        $ve = $is_admin || $user->hasAnyPermission(self::VE_VENDAS);
+        // Quem registra venda relê a que registrou, mesmo sem ver a lista.
+        $registra = $user->hasAnyPermission(['sell.create', 'direct_sell.access']);
+        abort_unless($ve || $registra, 403, 'Unauthorized action.');
+
         $sell_ids = explode(',', $sell_ids);
 
-        $query = Transaction::where('business_id', $business_id)
-                        ->whereIn('id', $sell_ids);
+        $query = Transaction::where('transactions.business_id', $business_id)
+                        ->where('transactions.type', 'sell')
+                        ->whereIn('transactions.id', $sell_ids)
+                        ->where(function ($q) use ($user, $is_admin, $ve, $registra) {
+                            if ($ve) {
+                                // O `whereNotNull` segura o grupo quando a pessoa vê tudo: grupo vazio some, e sobraria só o `orWhere`.
+                                $q->where(fn ($lista) => $this->soAsQueVe($lista->whereNotNull('transactions.id'), $user, $is_admin));
+                            }
+                            if ($registra) {
+                                $q->orWhere('transactions.created_by', $user->id);
+                            }
+                        });
 
         $with = ['sell_lines', 'payment_lines'];
 
@@ -2229,6 +2261,8 @@ class SellController extends ApiController
      */
     public function listSellReturn()
     {
+        $this->exigirPermissao('access_sell_return', 'access_own_sell_return');
+
         $filters = request()->input();
         $user = Auth::user();
         $business_id = $user->business_id;
@@ -2243,6 +2277,10 @@ class SellController extends ApiController
         $permitted_locations = $user->permitted_locations();
         if ($permitted_locations != 'all') {
             $query->whereIn('transactions.location_id', $permitted_locations);
+        }
+
+        if (! $user->can('access_sell_return')) {
+            $query->where('transactions.created_by', $user->id);
         }
 
         if (! empty($sell_id)) {
