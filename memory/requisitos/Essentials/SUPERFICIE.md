@@ -14,9 +14,7 @@ module: Essentials
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Essentials/**` + `resources/js/Pages/Essentials/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 332 arquivos em 18 papéis.
-
-## Controllers — 19
+## Controllers
 
 - [AttendanceController.php](../../../Modules/Essentials/Http/Controllers/AttendanceController.php)
 - [DashboardController.php](../../../Modules/Essentials/Http/Controllers/DashboardController.php)
@@ -38,7 +36,7 @@ module: Essentials
 - [ShiftController.php](../../../Modules/Essentials/Http/Controllers/ShiftController.php)
 - [ToDoController.php](../../../Modules/Essentials/Http/Controllers/ToDoController.php)
 
-## Requests (validação) — 11
+## Requests (validação)
 
 - [StoreDocumentRequest.php](../../../Modules/Essentials/Http/Requests/StoreDocumentRequest.php)
 - [StoreHolidayRequest.php](../../../Modules/Essentials/Http/Requests/StoreHolidayRequest.php)
@@ -52,7 +50,7 @@ module: Essentials
 - [ToDoUploadDocumentRequest.php](../../../Modules/Essentials/Http/Requests/ToDoUploadDocumentRequest.php)
 - [UpdateReminderRequest.php](../../../Modules/Essentials/Http/Requests/UpdateReminderRequest.php)
 
-## Services — 11
+## Services
 
 - [AttendanceImportService.php](../../../Modules/Essentials/Services/AttendanceImportService.php)
 - [CalendarioDaEmpresaService.php](../../../Modules/Essentials/Services/CalendarioDaEmpresaService.php)
@@ -66,7 +64,7 @@ module: Essentials
 - [TarefasDoApp.php](../../../Modules/Essentials/Services/TarefasDoApp.php)
 - [TodoService.php](../../../Modules/Essentials/Services/TodoService.php)
 
-## Models / Entities — 22
+## Models / Entities
 
 - [Document.php](../../../Modules/Essentials/Entities/Document.php)
 - [DocumentShare.php](../../../Modules/Essentials/Entities/DocumentShare.php)
@@ -91,25 +89,25 @@ module: Essentials
 - [Shift.php](../../../Modules/Essentials/Entities/Shift.php)
 - [ToDo.php](../../../Modules/Essentials/Entities/ToDo.php)
 
-## Jobs — 1
+## Jobs
 
 - [ImportarPresencaJob.php](../../../Modules/Essentials/Jobs/ImportarPresencaJob.php)
 
-## Console / Commands — 1
+## Console / Commands
 
 - [AutoClockOutUser.php](../../../Modules/Essentials/Console/AutoClockOutUser.php)
 
-## Providers — 2
+## Providers
 
 - [EssentialsServiceProvider.php](../../../Modules/Essentials/Providers/EssentialsServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Essentials/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Essentials/Routes/api.php)
 - [web.php](../../../Modules/Essentials/Routes/web.php)
 
-## Migrations (schema) — 38
+## Migrations (schema)
 
 - [2018_10_01_151252_create_documents_table.php](../../../Modules/Essentials/Database/Migrations/2018_10_01_151252_create_documents_table.php)
 - [2018_10_02_151803_create_document_shares_table.php](../../../Modules/Essentials/Database/Migrations/2018_10_02_151803_create_document_shares_table.php)
@@ -150,16 +148,16 @@ module: Essentials
 - [2026_10_26_000001_add_ferias_clt_to_essentials_leave_types.php](../../../Modules/Essentials/Database/Migrations/2026_10_26_000001_add_ferias_clt_to_essentials_leave_types.php)
 - [2026_10_27_100000_create_essentials_folha_modelo_verba_tables.php](../../../Modules/Essentials/Database/Migrations/2026_10_27_100000_create_essentials_folha_modelo_verba_tables.php)
 
-## Seeders — 1
+## Seeders
 
 - [EssentialsDatabaseSeeder.php](../../../Modules/Essentials/Database/Seeders/EssentialsDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Essentials/Config/config.php)
 - [retention.php](../../../Modules/Essentials/Config/retention.php)
 
-## Views (Blade) — 80
+## Views (Blade)
 
 - [create.blade.php](../../../Modules/Essentials/Resources/views/allowance_deduction/create.blade.php)
 - [edit.blade.php](../../../Modules/Essentials/Resources/views/allowance_deduction/edit.blade.php)
@@ -242,7 +240,7 @@ module: Essentials
 - [view.blade.php](../../../Modules/Essentials/Resources/views/todo/view.blade.php)
 - [view_shared_docs.blade.php](../../../Modules/Essentials/Resources/views/todo/view_shared_docs.blade.php)
 
-## Telas (Inertia/React) — 17
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Essentials/Documents/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Essentials/Holidays/Index.tsx)
@@ -262,14 +260,14 @@ module: Essentials
 - [Index.tsx](../../../resources/js/Pages/Essentials/Todo/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/Essentials/Todo/Show.tsx)
 
-## Componentes / apoio de tela — 4
+## Componentes / apoio de tela
 
 - [EssentialsFalhaDeCarga.tsx](../../../resources/js/Pages/Essentials/_components/EssentialsFalhaDeCarga.tsx)
 - [KbFormulario.tsx](../../../resources/js/Pages/Essentials/_components/KbFormulario.tsx)
 - [SeletorUsuarios.tsx](../../../resources/js/Pages/Essentials/_components/SeletorUsuarios.tsx)
 - [TodoFormulario.tsx](../../../resources/js/Pages/Essentials/_components/TodoFormulario.tsx)
 
-## Charters (lei da tela) — 17
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Essentials/Documents/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Essentials/Holidays/Index.charter.md)
@@ -289,7 +287,7 @@ module: Essentials
 - [Index.charter.md](../../../resources/js/Pages/Essentials/Todo/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/Essentials/Todo/Show.charter.md)
 
-## Casos (contrato UC) — 17
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Essentials/Documents/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Essentials/Holidays/Index.casos.md)
@@ -309,12 +307,12 @@ module: Essentials
 - [Index.casos.md](../../../resources/js/Pages/Essentials/Todo/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Essentials/Todo/Show.casos.md)
 
-## Testes (Pest) — 35
+## Testes (Pest)
 
-- 35 em [Modules/Essentials/Tests/Feature/](../../../Modules/Essentials/Tests/Feature)
+- [Modules/Essentials/Tests/Feature/](../../../Modules/Essentials/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 52
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/Essentials/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Essentials/Console/.gitkeep)

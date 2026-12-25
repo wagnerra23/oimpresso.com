@@ -24,34 +24,6 @@
     "supersedesPartially",
     "supersededBy"
   ],
-  "stats": {
-    "modules": 53,
-    "nodes": 1527,
-    "edges": 2061,
-    "by_node_type": {
-      "module": 64,
-      "table": 185,
-      "adr": 185,
-      "component": 957,
-      "api": 136
-    },
-    "by_edge_type": {
-      "ownsTable": 156,
-      "ownsLegacyView": 13,
-      "consumesTable": 30,
-      "providesApi": 140,
-      "charteredByAdr": 30,
-      "governedByAdr": 105,
-      "hasComponent": 966,
-      "dependsOn": 260,
-      "delegatesTo": 206,
-      "migratesTo": 1,
-      "supersedes": 27,
-      "supersedesPartially": 96,
-      "supersededBy": 31
-    },
-    "dangling": 0
-  },
   "nodes": [
     {
       "id": "adr:0002",
@@ -2908,7 +2880,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "PortasDaAssociacaoController",
-      "desc": "páginas por link, sem senha: votação, inscrição em evento, termo do voluntário, conferência de certificado e transparência — US-ASSOC-060"
+      "desc": "páginas por link, que abrem sem login, para votação, inscrição em evento, termo do voluntário, conferência de certificado e transparência — US-ASSOC-060"
     },
     {
       "id": "component:Associacoes/ProcessosController",

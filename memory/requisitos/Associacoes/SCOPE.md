@@ -62,7 +62,7 @@ contains:
   - "PortalAposentadoriaController + MinhaAposentadoria — \"Minha aposentadoria\" na área do associado: extrato do CNIS em PDF lido no servidor (só os vínculos ficam, em assoc_aposentadoria), data da deficiência e quanto falta pela LC 142 como estimativa; só o associado vê e apaga — US-ASSOC-038 · ADR 0486 D3"
   - "GestaoAssociativaController — gestão da associação em /associacoes/gestao: as telas das funções que cada associação liga (categorias, acordo, assembleia, votação, eventos, contas, doações, voluntários) — US-ASSOC-060"
   - "GestaoAssociativaAcoesController — as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-ASSOC-060"
-  - "PortasDaAssociacaoController — páginas por link, sem senha: votação, inscrição em evento, termo do voluntário, conferência de certificado e transparência — US-ASSOC-060"
+  - "PortasDaAssociacaoController — páginas por link, que abrem sem login, para votação, inscrição em evento, termo do voluntário, conferência de certificado e transparência — US-ASSOC-060"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
