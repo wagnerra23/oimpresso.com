@@ -498,12 +498,12 @@ class TransactionPaymentController extends Controller
             }
             $this->exigirPermissao('apagar', $transaction);
             // Quem só vê as próprias vendas não mexe no recebimento das outras (a mesma regra da lista e da gaveta).
-            if ($transaction?->getAttribute('type') === 'sell' && ! Transaction::whereKey($transaction->id)->queAListaMostraPara(auth()->user())->exists()) {
-                abort(404);
-            }
+            $alheia = fn (?Transaction $conta): bool => $conta?->getAttribute('type') === 'sell' && ! Transaction::whereKey($conta->id)->queAListaMostraPara(auth()->user())->exists();
+            abort_if($alheia($transaction), 404);
             // O recebimento da ficha apaga junto as partes dele: todas têm de ser de loja da pessoa.
             $contas = Transaction::where('business_id', $business_id)->whereIn('id', TransactionPayment::where('parent_id', $payment->id)->select('transaction_id'))->get();
             foreach ($contas as $conta) {
+                abort_if($alheia($conta), 404);
                 $this->exigirLoja('apagar', $conta);
             }
             $exclusao = app(\App\Services\Sells\ExclusaoDoRecebimento::class);
@@ -547,7 +547,7 @@ class TransactionPaymentController extends Controller
                     TransactionPayment::deletePayment($payment);
                 }
                 if ($transaction?->getAttribute('type') === 'sell') {
-                    $exclusao->trocoSemRecebimento((int) $transaction->id);
+                    $exclusao->trocoSemRecebimento((int) $transaction->id, (string) $payment->getRawOriginal('method'));
                 }
 
                 DB::commit();

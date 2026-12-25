@@ -7,6 +7,7 @@ namespace App\Services\Sells;
 use App\Services\Loja\CompraDaFuncionaria;
 use App\Transaction;
 use App\TransactionPayment;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
 use Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda;
@@ -40,9 +41,11 @@ final class ExclusaoDoRecebimento
         if ($deVenda && ! empty($pagamento->is_return)) {
             return self::TROCO;
         }
-        $juntos = DB::table('transaction_payments')->where('id', $pagamento->id)->orWhere('parent_id', $pagamento->id)->get(['id', 'method', 'transaction_no']);
+        $juntos = DB::table('transaction_payments')->where('id', $pagamento->id)->orWhere('parent_id', $pagamento->id)->get(['id', 'method', 'transaction_no', 'paid_through_link', 'gateway']);
         foreach ($juntos as $p) {
-            if (str_starts_with((string) $p->transaction_no, LancarPagamentoDaCobrancaNaVenda::PREFIXO) || str_starts_with((string) $p->transaction_no, LancarPagamentoDaCobrancaNaVenda::PREFIXO_TITULO)) {
+            // Cartão pago no link do documento: excluído, a venda voltaria a dever e o mesmo link cobraria de novo.
+            if (! empty($p->paid_through_link) || ! empty($p->gateway)
+                || str_starts_with((string) $p->transaction_no, LancarPagamentoDaCobrancaNaVenda::PREFIXO) || str_starts_with((string) $p->transaction_no, LancarPagamentoDaCobrancaNaVenda::PREFIXO_TITULO)) {
                 return DesfazerBaixa::DO_BANCO;
             }
             if ($p->method === CompraDaFuncionaria::METODO && str_starts_with((string) $p->transaction_no, 'FOLHA-')) {
@@ -75,12 +78,18 @@ final class ExclusaoDoRecebimento
     }
 
     /** Excluído o recebimento, o troco dele não fica sozinho na venda, como dinheiro que a loja deu. */
-    public function trocoSemRecebimento(int $vendaId): void
+    public function trocoSemRecebimento(int $vendaId, string $forma): void
     {
         $linhas = TransactionPayment::where('transaction_id', $vendaId)->orderBy('id')->get();
-        $centavos = fn (bool $troco): int => (int) round($linhas->filter(fn (TransactionPayment $p) => ! empty($p->is_return) === $troco)->sum(fn (TransactionPayment $p) => (float) $p->amount) * 100);
-        if ($centavos(true) > $centavos(false)) {
-            $linhas->filter(fn (TransactionPayment $p) => ! empty($p->is_return))->each(fn (TransactionPayment $p) => TransactionPayment::deletePayment($p));
+        $daForma = $linhas->filter(fn (TransactionPayment $p) => $p->getRawOriginal('method') === $forma);
+        $centavos = fn (Collection $de, bool $troco): int => (int) round($de->filter(fn (TransactionPayment $p) => ! empty($p->is_return) === $troco)->sum(fn (TransactionPayment $p) => (float) $p->amount) * 100);
+        // Primeiro o troco da mesma forma (60 em Pix + 40 em dinheiro com 20 de troco: sai o dinheiro, sai o troco); depois, o que não cabe no que restou.
+        foreach ([$daForma, $linhas] as $de) {
+            if ($centavos($de, true) > $centavos($de, false)) {
+                $de->filter(fn (TransactionPayment $p) => ! empty($p->is_return))->each(fn (TransactionPayment $p) => TransactionPayment::deletePayment($p));
+
+                return;
+            }
         }
     }
 }

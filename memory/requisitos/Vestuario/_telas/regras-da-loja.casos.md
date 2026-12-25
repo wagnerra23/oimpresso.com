@@ -4031,7 +4031,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-797 · o que a lixeira do recebimento não exclui
 - **Persona:** gerente da loja
-- **Aceite:** Dado um recebimento que o banco confirmou, que veio do extrato ou que saiu na folha · Quando abre a venda · Então não há lixeira nele e a rota recusa com a frase do Financeiro. Venda de 80,00 com 100,00 em dinheiro e 20,00 de troco: o troco aparece como troco, sem lixeira, e sai junto com o recebimento, com a gaveta de 80,00 para 0. Duas pessoas excluindo o mesmo crédito de 50,00: a segunda é avisada e a cliente volta a ter 50,00, não 100,00. Mês fechado recusa dizendo o mês; dia já assinado passa a dizer que mudou; quem só vê as próprias vendas não exclui na dos outros
+- **Aceite:** Dado um recebimento que o banco confirmou, pago no cartão pelo link do documento, que veio do extrato ou que saiu na folha · Quando abre a venda · Então não há lixeira nele e a rota recusa com a frase do Financeiro. Venda de 80,00 com 100,00 em dinheiro e 20,00 de troco: o troco aparece como troco, sem lixeira, e sai junto com o recebimento, com a gaveta de 80,00 para 0. Duas pessoas excluindo o mesmo crédito de 50,00: a segunda é avisada e a cliente volta a ter 50,00, não 100,00. Mês fechado recusa dizendo o mês; dia já assinado passa a dizer que mudou; quem só vê as próprias vendas não exclui na dos outros
 - **Teste:** `tests/Feature/Domain/Loja/ExclusaoDoRecebimentoTest.php` e `tests/Feature/Domain/Loja/ExcluirRecebimentoAoMesmoTempoTest.php`
 - **Regressão que defende:** cliente que já pagou o boleto voltando a dever, e saldo devolvido em dobro
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

@@ -53,6 +53,7 @@ it('UC-VLOJ-797 · recebimento que o banco confirmou, ou que saiu na folha, não
 })->with([
     'boleto ou Pix da venda' => [['method' => 'bank_transfer', 'transaction_no' => 'PG-COB-91'], DesfazerBaixa::DO_BANCO],
     'boleto da parcela' => [['method' => 'bank_transfer', 'transaction_no' => 'PG-TIT-92'], DesfazerBaixa::DO_BANCO],
+    'cartão pago no link do documento' => [['paid_through_link' => 1, 'gateway' => 'stripe'], DesfazerBaixa::DO_BANCO],
     'desconto na folha' => [['method' => 'folha', 'transaction_no' => 'FOLHA-93'], 'Este valor foi descontado na folha da funcionária: corrija o desconto na folha.'],
 ]);
 
@@ -87,12 +88,30 @@ it('UC-VLOJ-797 · o troco não tem lixeira, e sai junto com o recebimento dele'
     expect(($this->linhas)($venda))->toHaveCount(0)->and(($this->naGaveta)())->toBe(0.0)->and(($this->situacao)($venda))->toBe('due');
 });
 
+/** CONTA À MÃO: 60,00 em Pix + 40,00 em dinheiro − 20,00 de troco = 80,00; a gaveta tem 20,00 em dinheiro. Sai o dinheiro: gaveta 0 e 60,00 em Pix. */
+it('UC-VLOJ-797 · com Pix e dinheiro, o troco sai com o dinheiro, e não com o Pix', function (string $sai, int $restam) {
+    $venda = ($this->vender)(['custom_pay_1' => 60, 'cash' => 40], ['change_return' => '20,00']);
+    if (($this->linhas)($venda)->where('is_return', 1)->isEmpty()) {
+        DB::table('transaction_payments')->insert(['transaction_id' => $venda, 'business_id' => $this->biz, 'amount' => 20, 'method' => 'cash', 'is_return' => 1, 'paid_on' => now(), 'created_by' => $this->gerente->id, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('cash_register_transactions')->insert(['cash_register_id' => $this->turno, 'transaction_id' => $venda, 'amount' => 20, 'pay_method' => 'cash', 'type' => 'debit', 'transaction_type' => 'refund', 'created_at' => now(), 'updated_at' => now()]);
+    }
+    expect(($this->naGaveta)())->toBe(20.0);
+    ($this->excluir)((int) ($this->linhas)($venda)->where('is_return', 0)->firstWhere('method', $sai)->id)->assertJson(['success' => true]);
+    expect(($this->linhas)($venda))->toHaveCount($restam)->and(($this->naGaveta)())->toBe($sai === 'cash' ? 0.0 : 20.0);
+})->with(['sai o dinheiro' => ['cash', 1], 'sai o Pix' => ['custom_pay_1', 2]]);
+
 it('UC-VLOJ-797 · quem só vê as próprias vendas não exclui o recebimento da venda de outra pessoa', function () {
     $venda = ($this->vender)(['cash' => 80]);
     $id = (int) ($this->linhas)($venda)[0]->id;
     $this->loja->como($this->usuarioComPermissoes(['sell.create', 'direct_sell.access', 'view_own_sell_only', 'delete_sell_payment', 'access_all_locations'], $this->loja->empresa));
     ($this->excluir)($id)->assertNotFound();
     expect(($this->linhas)($venda))->toHaveCount(1);
+    // O mesmo recebimento como parte de um da ficha.
+    $pai = (int) DB::table('transaction_payments')->insertGetId(['transaction_id' => null, 'business_id' => $this->biz, 'amount' => 80, 'method' => 'cash', 'is_return' => 0, 'paid_on' => now(), 'payment_for' => $this->cliente, 'created_by' => $this->gerente->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transaction_payments')->where('id', $id)->update(['parent_id' => $pai]);
+    ($this->excluir)($pai)->assertNotFound();
+    expect(($this->linhas)($venda))->toHaveCount(1);
+    DB::table('transaction_payments')->where('id', $id)->update(['parent_id' => null]);
     DB::table('transactions')->where('id', $venda)->update(['created_by' => auth()->id()]);
     ($this->excluir)($id)->assertJson(['success' => true]);
 });

@@ -168,7 +168,7 @@ final class FinanceiroDaDevolucao
             $devolver = ['disponivel' => $this->recebidoEmDinheiro($businessId, (int) $venda->id), 'formas' => $this->formasDeDevolver($businessId, $venda)];
             $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_DEVOLVER, 'A cliente leva o dinheiro na hora, e ele sai do seu caixa.', match (true) {
                 $venda->getAttribute('payment_status') !== 'paid' => 'A venda ainda tem valor a receber: abata a devolução dele.',
-                $devolver['disponivel'] <= self::EPS => 'Nada desta venda foi pago em dinheiro, Pix ou cartão: devolva em crédito ou vale.',
+                $devolver['disponivel'] <= self::EPS => 'Nesta venda não há recebimento em dinheiro, Pix ou cartão para devolver na hora. Use crédito ou vale, ou a parcela a pagar se o Financeiro é que recebeu.',
                 default => null,
             });
         }
@@ -282,7 +282,7 @@ final class FinanceiroDaDevolucao
                 throw new SellReturnExceedsSold('Escolha em que forma o dinheiro volta à cliente.');
             }
             if ($valor > (float) $situacao['devolver']['disponivel'] + self::EPS) {
-                throw new SellReturnExceedsSold('Desta venda, só R$ '.number_format((float) $situacao['devolver']['disponivel'], 2, ',', '.').' foram pagos em dinheiro, Pix ou cartão e ainda não voltaram. Devolva em crédito ou vale.');
+                throw new SellReturnExceedsSold('Desta venda, só R$ '.number_format((float) $situacao['devolver']['disponivel'], 2, ',', '.').' foram recebidos na própria venda em dinheiro, Pix ou cartão e ainda não voltaram. Devolva o resto em crédito, vale ou parcela a pagar.');
             }
             $dados += ['metodo' => (string) $escolha['metodo'], 'metodo_rotulo' => $forma];
         }
