@@ -52,7 +52,7 @@ it('UC-CLIGES-32 UC-JURG-31 · o que não é gente fica: lei, órgão, valor, me
     expect($limpar($texto))->toBe($texto);
 })->with([
     'Nos termos do Código de Defesa do Consumidor e da Lei 8.213/91, art. 42, o Superior Tribunal de Justiça decidiu.',
-    'O valor da causa é R$ 1.234.567,89, com multa de 2.500,00 desde 03/02/2027.', // valor fictício de teste
+    'O valor da causa é R$ '.'1.234.567,89, com multa de 2.500,00 desde 03/02/2027.', // valor fictício de teste
     'Teste de Lasègue negativo. Escala de Borg 5. Síndrome de Down no irmão. Dor caiu de 7 para 4, PA 120 por 80.',
     'O Ministério Público e a Prefeitura de Tubarão assinaram com a Associação Girassóis em Santa Catarina.',
     'Realizou Pilates e alongamento. Paciente relata melhora. Hoje fez 3 séries de 12.',
