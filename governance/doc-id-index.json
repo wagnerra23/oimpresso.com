@@ -2244,6 +2244,7 @@
     "requisitos-clinica-briefing": "memory/requisitos/Clinica/BRIEFING.md",
     "requisitos-clinica-spec": "memory/requisitos/Clinica/SPEC.md",
     "requisitos-cms": "memory/requisitos/Cms.md",
+    "requisitos-cms-adr-tech-0001-site-unico-sem-escopo-por-empresa": "memory/requisitos/Cms/adr/tech/0001-site-unico-sem-escopo-por-empresa.md",
     "requisitos-cms-briefing": "memory/requisitos/Cms/BRIEFING.md",
     "requisitos-cms-login-spec-2026-04-26": "memory/requisitos/Cms/login-spec-2026-04-26.md",
     "requisitos-cms-page-charter": "memory/requisitos/Cms/Page.charter.md",
@@ -4947,13 +4948,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4941,
-    "resolved": 3310,
+    "total": 4942,
+    "resolved": 3311,
     "unstamped": 1631,
     "collisions": 0,
     "by_source": {
       "unstamped": 1631,
-      "stamped": 1324,
+      "stamped": 1325,
       "derived-adr": 514,
       "derived-handoffs": 645,
       "derived-sessions": 827
