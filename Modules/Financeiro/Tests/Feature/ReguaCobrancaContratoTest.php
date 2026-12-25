@@ -322,3 +322,21 @@ it('trava ligada · a régua registra o lembrete barrado e não o manda quando a
     (new ReguaCobrancaJob($this->bizA, REGUA_HOJE))->handle(app(ReguaCobrancaConfig::class));
     Mail::assertNothingSent();
 });
+
+it('só mensalidade · com a trava, título antigo ou manual não recebe lembrete, com dias ou com etapas', function (bool $comEtapas) {
+    $configs = app(ReguaCobrancaConfig::class);
+    if ($comEtapas) {
+        $configs->definirEtapas($this->bizA, [['fase' => 'apos', 'dias' => 5, 'canais' => ['email']]]);
+    }
+    $ajustes = (array) json_decode((string) DB::table('business')->where('id', $this->bizA)->value('common_settings'), true);
+    DB::table('business')->where('id', $this->bizA)->update(['common_settings' => json_encode([ReguaCobrancaConfig::CHAVE_SO_MENSALIDADE => true] + $ajustes)]);
+    $antigo = reguaTitulo($this->bizA, $this->ownerA, 5, reguaContato($this->bizA, $this->ownerA));
+    // origem_id de fatura inexistente e boleto não exigido: aqui só importa a escolha do título.
+    $mensalidade = reguaTitulo($this->bizA, $this->ownerA, 5, reguaContato($this->bizA, $this->ownerA), ['origem' => 'recurring']);
+    $migrada = reguaTitulo($this->bizA, $this->ownerA, 5, reguaContato($this->bizA, $this->ownerA), ['origem' => 'recurring', 'metadata' => json_encode(['migrado_da_empresa' => 1])]);
+
+    (new ReguaCobrancaJob($this->bizA, REGUA_HOJE))->handle($configs);
+
+    expect(reguaLembretes($antigo))->toHaveCount(0)->and(reguaLembretes($mensalidade))->toHaveCount(1)->and(reguaLembretes($migrada))->toHaveCount(0);
+    expect($configs->soMensalidade($this->bizB))->toBeFalse();
+})->with(['dias' => false, 'etapas' => true]);
