@@ -200,7 +200,7 @@ final class ResolverPagamentoSemDestino
             $saida = $this->lancamento->criar($comum + ['tipo' => 'pagar', 'status' => 'quitado', 'valor_aberto' => 0, 'vencimento' => $dia,
                 'observacoes' => 'Pagamento devolvido ao cliente pelo banco · '.self::deOnde($pendencia).' (US-FIN-103)']);
             $baixa = TituloBaixa::create(['business_id' => $biz, 'titulo_id' => $saida->id, 'conta_bancaria_id' => $contaId, 'valor_baixa' => $restante / 100,
-                'data_baixa' => $dia, 'meio_pagamento' => $this->meio($pendencia, $cobranca), 'idempotency_key' => $this->chave($pendencia, $restante),
+                'data_baixa' => $dia, 'meio_pagamento' => $this->meio($pendencia, $cobranca), 'idempotency_key' => $this->chaveLivre($biz, $pendencia, $restante),
                 'observacoes' => 'Devolvido pelo banco · '.self::deOnde($pendencia).' (US-FIN-103)', 'created_by' => $userId]);
             $receber = ! $cobrarDeNovo ? null : $this->lancamento->criar($comum + ['tipo' => 'receber', 'status' => 'aberto', 'valor_aberto' => $restante / 100,
                 'vencimento' => now()->toDateString(), 'plano_conta_id' => $deOrigem?->plano_conta_id,
@@ -287,9 +287,20 @@ final class ResolverPagamentoSemDestino
     }
 
     /** UUID determinístico por (pendência, quanto faltava): o mesmo clique repetido bate no UNIQUE da baixa. */
-    private function chave(PagamentoSemDestino $pendencia, int $restanteCentavos): string
+    /** A pendência está travada e aberta: chave já usada é de outra parcela do cartão, do mesmo valor, decidida antes. */
+    private function chaveLivre(int $biz, PagamentoSemDestino $pendencia, int $restanteCentavos): string
     {
-        $h = md5('financeiro.pagamento-sem-destino.' . $pendencia->id . '.' . $restanteCentavos);
+        for ($n = 0; ; $n++) {
+            $chave = $this->chave($pendencia, $restanteCentavos, $n);
+            if (! DB::table('fin_titulo_baixas')->where('business_id', $biz)->where('idempotency_key', $chave)->exists()) {
+                return $chave;
+            }
+        }
+    }
+
+    private function chave(PagamentoSemDestino $pendencia, int $restanteCentavos, int $vez = 0): string
+    {
+        $h = md5('financeiro.pagamento-sem-destino.' . $pendencia->id . '.' . $restanteCentavos . ($vez > 0 ? '.' . $vez : ''));
 
         return sprintf('%s-%s-%s-%s-%s', substr($h, 0, 8), substr($h, 8, 4), substr($h, 12, 4), substr($h, 16, 4), substr($h, 20, 12));
     }

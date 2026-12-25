@@ -41,9 +41,9 @@ final class NegativarNoAsaasJob implements ShouldQueue
         if ($p === null) {
             return;
         }
-        // Pago enquanto o pedido esperava na fila: ninguém é negativado por uma conta paga.
-        if (! $this->emAberto()) {
-            $this->fica('retirada', 'Negativação não pedida: a conta não está mais em aberto.');
+        // Pago ou prorrogado enquanto o pedido esperava na fila: ninguém é negativado por uma conta em dia.
+        if (! $this->devendo()) {
+            $this->fica('retirada', 'Negativação não pedida: a conta não está mais vencida em aberto.');
 
             return;
         }
@@ -53,11 +53,15 @@ final class NegativarNoAsaasJob implements ShouldQueue
         } catch (PaymentGatewayException $e) {
             [$recusou, $porque] = self::motivo($e);
             $this->fica($recusou ? 'aprovada' : 'sem_resposta', $recusou ? 'O Asaas não aceitou a negativação'.$porque.'.' : 'O Asaas não respondeu ao pedido de negativação. Peça de novo: se ele já existir lá, é o mesmo.');
-
-            return;
+            if ($recusou) {
+                return;
+            }
+            $pedido = null;
         }
-        $this->fica('negativada', 'Negativação pedida ao Asaas.', ['pedido' => $pedido]);
-        if (! $this->emAberto()) { // pago durante o pedido: o aviso da baixa passou antes de haver o que retirar
+        if ($pedido !== null) {
+            $this->fica('negativada', 'Negativação pedida ao Asaas.', ['pedido' => $pedido]);
+        }
+        if (! $this->devendo()) { // pago durante o pedido: o aviso da baixa passou antes de haver o que retirar
             $this->fica('retirando', null);
             $this->retirar($gateway);
         }
@@ -70,20 +74,37 @@ final class NegativarNoAsaasJob implements ShouldQueue
             return;
         }
         $cobranca = Cobranca::query()->where('business_id', $this->businessId)->findOrFail($p->cobranca_id);
+        $pedido = (string) $p->pedido;
         try {
-            $gateway->retirarNegativacao($cobranca, (string) $p->pedido);
+            // O pedido ficou sem resposta: só o Asaas sabe se a negativação existe, e com que código.
+            $pedido = $pedido !== '' ? $pedido : (string) $gateway->negativacaoViva($cobranca);
+            if ($pedido === '') {
+                $this->fica('retirada', 'O Asaas não tem negativação desta conta. Nada a retirar.');
+
+                return;
+            }
+            $gateway->retirarNegativacao($cobranca, $pedido);
         } catch (PaymentGatewayException $e) {
             [$recusou, $porque] = self::motivo($e);
-            $this->fica('negativada', $recusou ? 'O Asaas não aceitou retirar a negativação'.$porque.'. Confira no site dele.' : 'O Asaas não respondeu à retirada da negativação. Peça de novo em Negativar pelo Asaas.');
+            $this->fica($pedido !== '' ? 'negativada' : 'sem_resposta', $recusou ? 'O Asaas não aceitou retirar a negativação'.$porque.'. Confira no site dele.' : 'O Asaas não respondeu à retirada da negativação. Peça de novo em Negativar pelo Asaas.', $pedido !== '' ? ['pedido' => $pedido] : []);
 
             return;
         }
         $this->fica('retirada', 'Retirada da negativação pedida ao Asaas.');
     }
 
-    private function emAberto(): bool
+    /** O pedido morreu no meio: fica como sem resposta, que se confere no Asaas, e não preso em "pedindo". */
+    public function failed(?\Throwable $e): void
     {
-        return Titulo::query()->where('business_id', $this->businessId)->whereKey($this->tituloId)->whereIn('status', ['aberto', 'parcial'])->exists();
+        DB::table('fin_protestos')->where('business_id', $this->businessId)->where('titulo_id', $this->tituloId)->whereIn('situacao', ['pedindo', 'retirando'])
+            ->update(['situacao' => 'sem_resposta', 'updated_at' => now()]);
+    }
+
+    /** Lida com trava: espera a baixa que estiver sendo gravada agora. */
+    private function devendo(): bool
+    {
+        return DB::transaction(fn () => Titulo::query()->where('business_id', $this->businessId)->whereKey($this->tituloId)->whereIn('status', ['aberto', 'parcial'])
+            ->whereDate('vencimento', '<', now()->toDateString())->sharedLock()->exists());
     }
 
     private function linha(string $situacao): ?object
