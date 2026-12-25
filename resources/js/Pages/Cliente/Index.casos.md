@@ -674,9 +674,9 @@ last_run: "2026-12-25"
 
 ## UC-DPESL-03 · A pessoa pede uma cópia dos dados dela
 - **Persona:** gerente
-- **Aceite:** Dado a chave `dados_do_cliente` e a permissão de alterar a ficha · Quando toca em "Baixar dados a pedido" · Então recebe um zip com uma planilha por assunto (cadastro, endereços, vendas, itens, pagamentos, contas, conversas, agendamentos, ordens de serviço, veículos, ligações, mensalidades, clínica e associação), só desta pessoa, com o que ficou de fora dito no LEIA-ME, sem anotação interna, e o pedido fica registrado
+- **Aceite:** Dado a chave `dados_do_cliente` e a permissão de alterar a ficha · Quando toca em "Baixar dados a pedido" · Então recebe um zip com uma planilha por assunto (cadastro, endereços, vendas, itens, pagamentos, contas, conversas, agendamentos, ordens de serviço, veículos, ligações, mensalidades, clínica e associação), só desta pessoa e só os assuntos que quem gera abre no sistema, com o que ficou de fora (e o que é do advogado e do prontuário) dito no LEIA-ME, sem anotação interna, e o pedido fica registrado
 - **Teste:** `tests/Feature/Domain/Loja/DadosDoClienteTest.php` · `tests/Feature/Domain/Loja/PessoasNosModulosTest.php` · `tests/js/loja-atacado-e-clientes.test.tsx`
-- **Regressão que defende:** entregar dado de outra pessoa junto, ou menos do que a empresa guarda sem avisar
+- **Regressão que defende:** entregar dado de outra pessoa junto, menos do que a empresa guarda sem avisar, ou um assunto que quem gera não abre
 - **Status: ⬜** (contrato nasce neste PR)
 
 ## UC-JUROF-01 · A janela mostra a conta e envia uma vez
