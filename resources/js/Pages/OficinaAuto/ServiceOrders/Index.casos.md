@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 related_us: [US-OFICINA-004]
 related_cu: [CU-OFI-05, CU-OFI-14, CU-OFI-15]
 ---
@@ -27,7 +27,7 @@ related_cu: [CU-OFI-05, CU-OFI-14, CU-OFI-15]
 - **Status: 🧪**
 
 ## UC-OOS-03 · Saber quanto somam
-- **Aceite:** Dado um filtro com mais de uma página · Então o rodapé traz a quantidade e a soma de todas as OS do filtro, igual à soma do total de cada OS · E item excluído não conta · E OS aberta sem item mostra "a orçar".
+- **Aceite:** Dado um filtro com mais de uma página · Então o rodapé traz a quantidade e a soma de todas as OS do filtro, igual à soma do total de cada OS · E item excluído não conta · E OS aberta sem item mostra "a orçar", e retorno em garantia, que tem item e soma zero, mostra o zero.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/ListaDeOrdensTest.php` + `tests/js/oficina-ordens.test.tsx`
 - **Status: 🧪**
 

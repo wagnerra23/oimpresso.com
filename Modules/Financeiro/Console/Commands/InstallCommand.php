@@ -200,7 +200,7 @@ class InstallCommand extends Command
         if (! class_exists(\Modules\Superadmin\Entities\Subscription::class)) {
             $this->warn('[sub]   Modulo Superadmin ausente — sem assinatura onde escrever.');
         } else {
-            $sub = \Modules\Superadmin\Entities\Subscription::active_subscription($businessId);
+            $sub = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($businessId);
 
             if ($sub === null) {
                 $this->warn("[sub]   Sem assinatura ATIVA pro business $businessId — o gate SEGUE FECHADO.");

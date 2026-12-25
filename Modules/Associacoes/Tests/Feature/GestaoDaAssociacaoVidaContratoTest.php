@@ -222,6 +222,23 @@ it('UC-ASSOCV-09 · mudar o valor vale para o próximo mês e não mexe no que j
     expect((float) ($this->titulos)($x)->last()->valor_total)->toBe(45.0);
 });
 
+it('UC-ASSOCV-09 · o valor novo alcança quem já era associado e quem entrou depois, para cima e para baixo, e não a outra associação', function () {
+    [$antigo, $novo] = [($this->assoc)(), ($this->assoc)()];
+    foreach ([$antigo, $novo] as $x) { $this->m->gerar($x); }
+    DB::table('rb_subscriptions')->where('contact_id', $antigo->contact_id)->update(['preco_proprio' => null]); // contrato de antes: cobra pelo plano
+    $deOutro = DB::table('rb_subscriptions')->where('business_id', '!=', $this->b)->orderBy('id')->pluck('metadata', 'id')->all();
+    foreach ([45, 20] as $n => $valor) {
+        $this->a->forceFill(['mensalidade_valor' => $valor])->save();
+        $this->travel(1)->months();
+        foreach ([$antigo, $novo] as $x) {
+            $this->m->gerar($x);
+            expect((float) ($this->titulos)($x)->last()->valor_total)->toBe((float) $valor)
+                ->and((float) DB::table('rb_invoices')->where('contact_id', $x->contact_id)->orderByDesc('vencimento')->value('valor'))->toBe((float) $valor);
+        }
+    }
+    expect(DB::table('rb_subscriptions')->where('business_id', '!=', $this->b)->orderBy('id')->pluck('metadata', 'id')->all())->toBe($deOutro);
+});
+
 it('UC-ASSOCV-10 · desconto que acabou volta ao valor cheio sozinho, só em quem ligou a função', function () {
     ($this->ligar)('categorias');
     $x = ($this->assoc)();

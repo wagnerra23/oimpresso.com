@@ -114,7 +114,7 @@ it('UC-RBSUB-10 · status_counts dos chips sai do mesmo mapa da linha (e failed/
     filAssinatura($this->b98, $plano, 'canceled');
 
     $kpis = SubscriptionIndexPresenter::computeKpis(app(SubscriptionRepository::class)->allForKpis($this->b98));
-    $esperado = ['em_dia' => 0, 'retentando' => 0, 'falhou' => 0, 'pausada' => 0, 'cancelada' => 0];
+    $esperado = ['em_dia' => 0, 'atrasada' => 0, 'retentando' => 0, 'falhou' => 0, 'pausada' => 0, 'cancelada' => 0];
     foreach (Subscription::query()->where('business_id', $this->b98)->get() as $s) {
         $esperado[SubscriptionIndexPresenter::deriveVisualStatus($s)]++;
     }

@@ -259,7 +259,7 @@ it('US-FIN-107 · G25 · trilha: o registro entra no fim da transação, na orde
         ->and(app(Trilha::class)->conferir($this->biz)['quebra'])->toBeNull();
 });
 
-it('US-FIN-107 · M26 · cartão em 3 vezes: a página é do Asaas, a conta é recebida inteira e uma vez só', function () {
+it('UC-FROT-07 · US-FIN-107 · M26 · cartão em 3 vezes: a página é do Asaas, a conta é recebida inteira e uma vez só', function () {
     $cliente = $this->novoContato('customer');
     $t = rfTitulo($this, 'receber', 100, ['cliente_id' => $cliente, 'vencimento' => '2031-04-30']);
     $this->como()->postJson('/financeiro/rotinas/cobrar-no-cartao/previa', ['dados' => ['titulo' => $t]])->assertNotFound(); // desligada
@@ -314,7 +314,7 @@ it('US-FIN-107 · M26 · sem resposta, pedir de novo acha a cobrança que já ex
     expect(rqComentario($t))->toContain('O CPF informado é inválido')->and(rfT($t)->status)->toBe('aberto');
 });
 
-it('US-FIN-107 · M28 · negativar: uma pessoa separa, outra aprova com prazo, e só depois dele o pedido vai; paga a conta, a retirada sai sozinha', function () {
+it('UC-FROT-08 · US-FIN-107 · M28 · negativar: uma pessoa separa, outra aprova com prazo, e só depois dele o pedido vai; paga a conta, a retirada sai sozinha', function () {
     rqAsaas($this);
     $cliente = $this->novoContato('customer');
     $t = rfTitulo($this, 'receber', 120, ['cliente_id' => $cliente, 'cliente_descricao' => 'Devedora RQ', 'vencimento' => '2031-03-01']);
