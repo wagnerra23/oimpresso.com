@@ -1,5 +1,5 @@
 // Loja de roupa: o que o ensaio da demonstração pelas telas achou (24/12/2026).
-// @covers-us UC-VET-25 UC-S13 UC-S14 UC-SCAIXA-21 UC-SCAIXA-22
+// @covers-us UC-VET-25 UC-S13 UC-S14 UC-SCAIXA-24 UC-SCAIXA-25
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -61,7 +61,7 @@ describe('UC-S14 · venda no cartão não pede o que a loja não pode guardar', 
   });
 });
 
-describe('UC-SCAIXA-21 · a soma do dia fecha com o fiado', () => {
+describe('UC-SCAIXA-24 · a soma do dia fecha com o fiado', () => {
   it('mostra o que ficou a receber entre as formas e o faturado; sem fiado, a linha não aparece', () => {
     const { rerender } = render(<SellsCaixaIndex />);
     expect(screen.getByText('A receber (venda a prazo)').parentElement?.textContent).toContain('120,00');
@@ -71,7 +71,7 @@ describe('UC-SCAIXA-21 · a soma do dia fecha com o fiado', () => {
   });
 });
 
-describe('UC-SCAIXA-22 · abrir o caixa na própria tela', () => {
+describe('UC-SCAIXA-25 · abrir o caixa na própria tela', () => {
   it('manda o troco em português e a loja escolhida', () => {
     render(<SellsCaixaIndex />);
     fireEvent.change(screen.getByLabelText('Quanto há de troco na gaveta?'), { target: { value: '100' } });

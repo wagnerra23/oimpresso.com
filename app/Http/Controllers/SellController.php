@@ -775,14 +775,14 @@ class SellController extends Controller
             'porOrigem' => \Inertia\Inertia::defer(fn () => $dia()['porOrigem'], 'dia'),
             'totalDia' => \Inertia\Inertia::defer(fn () => $dia()['totalDia'], 'dia'),
             'countDia' => \Inertia\Inertia::defer(fn () => $dia()['countDia'], 'dia'),
-            // UC-SCAIXA-21: a parte do faturado que ficou a prazo, para as formas de pagamento fecharem com o total.
+            // UC-SCAIXA-24: a parte do faturado que ficou a prazo, para as formas de pagamento fecharem com o total.
             'aReceberDia' => \Inertia\Inertia::defer(fn () => $dia()['aReceberDia'], 'dia'),
             // UC-VLOJ-33: fechamento por loja. `optional`: só é calculado quando a tela pede (`only: ['porLoja']`).
             'porLoja' => \Inertia\Inertia::optional(fn () => app(\App\Services\Loja\CaixaPorLoja::class)->doDia($business_id, $dayStart, $dayEnd, $porLoja)),
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
-            // UC-SCAIXA-22: abrir o turno nesta tela. Só as lojas que a pessoa pode usar.
+            // UC-SCAIXA-25: abrir o turno nesta tela. Só as lojas que a pessoa pode usar.
             'locais' => fn () => collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             'permissions' => [
                 'view' => true, // Já passou o gate acima
@@ -948,7 +948,7 @@ class SellController extends Controller
             }
         }
 
-        $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução'];
+        $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução', 'sangria' => 'Sangria', 'suprimento' => 'Suprimento'];
         $movimentos = \DB::table('cash_register_transactions as crt')
             ->join('cash_registers as cr', 'cr.id', '=', 'crt.cash_register_id')
             ->leftJoin('transactions as t', function ($j) use ($business_id) {
@@ -983,7 +983,10 @@ class SellController extends Controller
             // que close_register_modal.blade.php preenche "Total em dinheiro" (o campo gravado):
             // cash_in_hand + total_cash − total_cash_refund − total_cash_expense. Nada novo.
             'esperadoDinheiro' => $m2((float) $d->cash_in_hand + (float) $d->total_cash
-                - (float) $d->total_cash_refund - (float) $d->total_cash_expense),
+                - (float) $d->total_cash_refund - (float) $d->total_cash_expense + (float) $d->total_movimento_caixa),
+            // US-FIN-099: sangria, suprimento e conferência por forma, só na empresa que ligou.
+            'recursos' => array_intersect_key(app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->daEmpresa($business_id),
+                ['caixa_movimentos' => 1, 'caixa_conferencia' => 1]),
             'cartoes' => (int) $d->total_card_slips,
             'cheques' => (int) $d->total_cheques,
             'userId' => (int) $reg->user_id,

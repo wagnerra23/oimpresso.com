@@ -36,7 +36,7 @@ Caixa do dia — resumo financeiro por forma de pagamento + **por origem** (Balc
 ## Goals — Features (faz · v1 Cowork canon)
 
 - AppShellV2 sidebar dark (260px) + `.sells-cowork` wrapper escopa CSS verbatim do prototype + `.vc-page` Cowork canon (já em sells-cowork.css linha 4171+)
-- Header com h1 "Caixa do dia" + subtitle "Conferência por forma de pagamento, sangrias e fechamento" + date picker (`vc-date`) + ghost "Imprimir Z" (abre `/cash-register/register-details` legacy em nova aba) + primary: "Fechar caixa" com caixa aberto (só com `close_cash_register`) → leva à Conferência física desta tela; "Abrir caixa" sem caixa aberto (só com `sell.create`) → leva ao campo do troco (UC-SCAIXA-22)
+- Header com h1 "Caixa do dia" + subtitle "Conferência por forma de pagamento, sangrias e fechamento" + date picker (`vc-date`) + ghost "Imprimir Z" (abre `/cash-register/register-details` legacy em nova aba) + primary: "Fechar caixa" com caixa aberto (só com `close_cash_register`) → leva à Conferência física desta tela; "Abrir caixa" sem caixa aberto (só com `sell.create`) → leva ao campo do troco (UC-SCAIXA-25)
   - _Reconciliado 2026-09-23 (decisão [W]: "o caixa segue o código atual"). Antes: primary "Fechar caixa" sempre visível e "Imprimir Z" placeholder._
 - 4 KPI hero cards (`os-kpis` Cowork canon):
   - Faturado no dia (BRL + count vendas)
@@ -65,7 +65,7 @@ Caixa do dia — resumo financeiro por forma de pagamento + **por origem** (Balc
 
 ## Non-Goals — não faz nesta v1 (Onda 6)
 
-- ❌ Lançar sangria/suprimento — o caixa do UltimatePOS não grava esses tipos; seria regra nova (decisão [W])
+- ~~❌ Lançar sangria/suprimento~~ — **emendado 2026-12-24 (US-FIN-099, [W] "Todos"):** existe na empresa que ligar `caixa_movimentos`; desligada, segue fora
 - ❌ Histórico de caixas fechados — vai pra `/cash-register/close-register/{id}` legacy ou `/financeiro/caixa` (ADR 0183 PR D já entrega)
 - ❌ Rota/endpoint novo de fechamento — a conferência física grava pelo `POST /cash-register/close-register` existente; a contagem por cédula segue no modal legado, pelo link "Prefiro contar por cédula" da conferência
 - ❌ Impressão Z própria — por ora "Imprimir Z" reaproveita `/cash-register/register-details` legacy (Onda 6+2 substitui) · _reconciliado 2026-09-23 (decisão [W])_

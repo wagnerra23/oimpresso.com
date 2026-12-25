@@ -171,24 +171,43 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Regressão que defende:** turno contar mais do que a venda recebeu, ou fechamento antigo mudar sozinho.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
-## UC-SCAIXA-21 · A soma do dia fecha com o fiado `[V0]` `[T0]` `[must]`
+## UC-SCAIXA-21 · Retirada e reforço mudam o esperado do caixa
+- **Aceite:** Dado a função ligada e um turno com 100,00 · Quando registro reforço de 50,00 e retirada de 30,00 · Então o esperado em dinheiro é 120,00 em todas as telas · E o mesmo envio repetido conta uma vez.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-SCAIXA-21`.
+- **Regressão que defende:** caixa com falta falsa depois da retirada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-23 · O que é pago em dinheiro com o caixa aberto passa pela gaveta
+- **Aceite:** Dado a função ligada e o caixa aberto com 50,00 · Quando recebo em dinheiro 100,00 de uma venda de ontem e pago 30,00 de despesa · Então o esperado é 120,00 · E apagar o pagamento desfaz só o que ele tinha posto · Desligada, o esperado segue 50,00.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-SCAIXA-23`.
+- **Regressão que defende:** gaveta que nunca fecha porque o dinheiro entrou e o caixa não soube.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-22 · O contado de cada forma fica gravado
+- **Aceite:** Dado a função ligada · Quando fecho informando o contado do cartão · Então a sobra ou falta do cartão e do dinheiro ficam gravadas em separado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-SCAIXA-22`.
+- **Regressão que defende:** sobra de uma forma esconder a falta de outra.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-24 · A soma do dia fecha com o fiado `[V0]` `[T0]` `[must]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
 - **Aceite:** Dado 150,00 recebidos e uma venda de 120,00 com 20,00 de entrada no Pix · Quando abro o dia · Então "A receber (venda a prazo)" mostra 100,00, as formas mais o a receber dão o faturado, e o Pix aparece com o nome que a empresa deu. Sem fiado, a linha não aparece.
-- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-21`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-24`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
 - **Regressão que defende:** formas somando 296,00 em cima de um total de 416,00, sem explicação; "Custom pay 1" no lugar de Pix.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
-## UC-SCAIXA-22 · O turno abre e fecha nesta tela `[T0]` `[must]`
+## UC-SCAIXA-25 · O turno abre e fecha nesta tela `[T0]` `[must]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
 - **Aceite:** Dado quem pode vender e ainda não abriu o caixa · Quando informa o troco e toca em "Abrir caixa e vender" · Então o turno abre com esse troco, na loja escolhida entre as dela, e a tela de venda aparece. Quem chega por `/cash-register/create` e vê o Caixa do dia cai aqui; o reparo segue na tela antiga. "Fechar caixa" leva à contagem desta tela.
-- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-22`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-25`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
 - **Regressão que defende:** mandar a vendedora a um endereço do sistema para abrir o caixa; fechar numa página solta, sem a contagem.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.
-- `[BACKLOG]` Sangria e suprimento: o caixa do UltimatePOS não grava esses tipos (`cash_register_transactions.transaction_type` só tem `initial`/`sell`/`expense`/`refund`); exigiria regra e endpoint novos — decisão [W].
+- ~~`[BACKLOG]`~~ Feito no US-FIN-099 (UC-SCAIXA-21). Sangria e suprimento: o caixa do UltimatePOS não grava esses tipos (`cash_register_transactions.transaction_type` só tem `initial`/`sell`/`expense`/`refund`); exigiria regra e endpoint novos — decisão [W].
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.
 - 2026-12-11 · [L+C] revalidação G-6: o grid ficou no padrão das listas de Vendas — títulos em caixa alta (10,5px/600, `--text-dim` sobre `--bg-2`), valores à direita (o `text-align:left` da célula ganhava do `.vc-num`) e um título "Lançamentos do turno" separando os lançamentos dos totais por forma (antes as duas tabelas coladas pareciam uma só). Só forma: os números de UC-SCAIXA-05/10 não mudam. Prova: `tests/js/sells-caixa-grid.test.tsx`.

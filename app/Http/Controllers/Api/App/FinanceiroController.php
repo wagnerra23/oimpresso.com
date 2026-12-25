@@ -42,6 +42,9 @@ class FinanceiroController extends Controller
         'outro' => 'Outro',
     ];
 
+    /** Aparece na conta já quitada, mas ninguém escolhe ao lançar (US-FIN-104). */
+    private const SO_LEITURA = ['vale' => 'Vale da devolução'];
+
     /** O que a linha mostra em `valor`: o que falta (em aberto) ou o que foi baixado (liquidado). `b` = baixas sem estorno. */
     private const VALOR = "(CASE WHEN t.status = 'quitado' THEN b.pago ELSE t.valor_aberto END)";
 
@@ -533,7 +536,7 @@ class FinanceiroController extends Controller
             'emissao' => $t->emissao ? substr((string) $t->emissao, 0, 10) : null,
             'competencia' => $t->competencia_mes ? (string) $t->competencia_mes : null,
             'venda_em' => $t->venda_em ? substr((string) $t->venda_em, 0, 10) : null,
-            'forma_pagamento' => $t->forma_pagamento ? (self::FORMAS[(string) $t->forma_pagamento] ?? null) : null,
+            'forma_pagamento' => $t->forma_pagamento ? ((self::FORMAS + self::SO_LEITURA)[(string) $t->forma_pagamento] ?? null) : null,
             'conta_id' => $t->conta_id !== null ? (int) $t->conta_id : null,
             'nf_numero' => $nf !== null && $nf !== '' ? (string) $nf : null,
             'nosso_numero' => $t->nosso_numero ? (string) $t->nosso_numero : null,
@@ -592,7 +595,7 @@ class FinanceiroController extends Controller
             ->whereNull('b.estorno_de_id')
             ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
             // A perda quita sem dinheiro: não é recebido/pago (a compensação segue como antes).
-            ->where(fn ($q) => \Modules\Financeiro\Models\TituloBaixa::semPerda($q, 'b.meio_pagamento'))
+            ->where(fn ($q) => \Modules\Financeiro\Services\Recursos\SoDinheiro::recebidas($q, $bizId, 'b.meio_pagamento'))
             ->whereNull('t.deleted_at')
             ->groupBy('t.tipo')
             ->selectRaw('t.tipo as tipo, SUM(b.valor_baixa) as total')
@@ -600,7 +603,7 @@ class FinanceiroController extends Controller
             ->mapWithKeys(fn ($l) => [$l->tipo => $l->total]);
 
         $recebido = round((float) ($mov['receber'] ?? 0), 2);
-        $pago = round((float) ($mov['pagar'] ?? 0), 2);
+        $pago = round((float) ($mov['pagar'] ?? 0) + \Modules\Financeiro\Services\Recursos\SoDinheiro::despesasPagas($bizId, $ini, $fim)['valor'], 2);
 
         return [
             'mes' => $hoje->format('Y-m'),
@@ -638,6 +641,7 @@ class FinanceiroController extends Controller
                 $j->on('a.id', '=', 'f.account_id')->where('a.business_id', '=', $bizId);
             })
             ->where('f.business_id', $bizId)
+            ->whereNotIn('f.account_id', app(\App\Contracts\Financeiro\ContasDaPessoa::class)->bloqueadas($bizId, auth()->user()))
             ->whereNull('f.deleted_at')
             ->orderBy('f.id')
             ->get(['f.id', 'f.banco_codigo', 'f.agencia', 'f.saldo_cached', 'a.name'])

@@ -377,7 +377,7 @@ it('UC-VREM-10 · cada papel faz só o seu, e a loja vizinha não vê nem mexe e
     expect(DB::table('variations')->where('product_id', $this->produto)->pluck('sell_price_inc_tax')->map(fn ($p) => (float) $p)->unique()->values()->all())->toBe([60.0]);
 });
 
-it('UC-SCAIXA-21 · o dia da loja fecha: dinheiro, cartão, vale da troca e fiado somam o que foi vendido', function () {
+it('UC-SCAIXA-24 · o dia da loja fecha: dinheiro, cartão, vale da troca e fiado somam o que foi vendido', function () {
     jlrCadastrar($this);
     jlrComprar($this, ['P/Preto' => 5, 'M/Preto' => 10, 'P/Azul' => 5, 'M/Azul' => 5], 'received');
     jlrComo($this, $this->vendedora);

@@ -3,7 +3,7 @@
 //   module: Fiscal (cockpit unificado)
 //   status: em-implementacao
 //   stories: US-FISCAL-001 (cockpit NF-e · NFC-e — sub-página 2 do design KB-9.75)
-//   rules: R-FIN-001 (multi-tenant), R-SEFAZ-001 (24h cancel NFC-e / 168h NF-e)
+//   rules: R-FIN-001 (multi-tenant), R-SEFAZ-001 (prazo de cancelar do estado e do modelo)
 //   adrs: 0093 (multi-tenant), 0104 (MWART), 0114 (cowork-loop), 0143 (FSM cancel cascade)
 //   tests: Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest
 //
@@ -21,7 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Archive, Eraser, RefreshCw, Search } from 'lucide-react';
+import { Archive, Eraser, RefreshCw, Search, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -29,6 +29,7 @@ import FxShell from './_components/FxShell';
 import InutilizacaoModal from './_components/InutilizacaoModal';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
+import NotaDeOperacaoModal, { type OperacoesDaTela } from './_components/NotaDeOperacaoModal';
 import NotaDrawer, { type NotaRow } from './_components/NotaDrawer';
 import SendToContabilDrawer from './_components/SendToContabilDrawer';
 import { chipCount, chipProps, type ChipTone } from './_lib/chip-filtro';
@@ -39,6 +40,7 @@ import {
   motivoAlemDoSelo,
   notaRecusada,
   prazoCancel,
+  restaCurto,
   sefazPill,
   truncKey,
   type SefazCodesMap,
@@ -75,7 +77,7 @@ interface Counts {
 const VISOES: { id: string; label: string; tab: Filters['tab']; status: Filters['status']; tone?: ChipTone; conta: (c: Counts) => number }[] = [
   { id: 'todas',       label: 'Todas',             tab: 'todos',      status: 'todas',       conta: (c) => c.total },
   { id: 'resolver',    label: 'Pra resolver hoje', tab: 'todos',      status: 'rejeitadas',  tone: 'danger', conta: (c) => c.rejeitadas },
-  { id: 'janela24',    label: 'Janela 24h aberta', tab: 'todos',      status: 'cancelaveis', tone: 'warn',   conta: (c) => c.cancelaveis },
+  { id: 'janela24',    label: 'Dá para cancelar', tab: 'todos',      status: 'cancelaveis', tone: 'warn',   conta: (c) => c.cancelaveis },
   { id: 'processando', label: 'Aguardando SEFAZ',  tab: 'todos',      status: 'processando', conta: (c) => c.processando },
   { id: 'nfce',        label: 'Só balcão (NFC-e)', tab: 'saida_nfce', status: 'todas',       conta: (c) => c.nfce },
 ];
@@ -95,15 +97,20 @@ interface NfeProps {
   notaFoco?: NotaRow | null;
   // Botão "Eventos" do topo (UC-FNFE-94): eventos e inutilizações dos últimos 30 dias (deferred).
   eventos30d?: number;
+  // Nota que não é venda (UC-FNFE-120): null com a função desligada na empresa.
+  operacoes?: OperacoesDaTela | null;
 }
 
-export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null, eventos30d }: NfeProps) {
+export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null, eventos30d, operacoes = null }: NfeProps) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   // A gaveta já abre na nota pedida pelo link; fechar segue normal.
   const [opened, setOpened] = useState<NotaRow | null>(notaFoco);
   const [cursor, setCursor] = useState(0);
-  const [inutOpen, setInutOpen] = useState(false);
+  // `?inutilizar=55-1-10-12` (conferência do mês, UC-FNFE-121): abre a janela com a faixa preenchida.
+  const [faixa] = useState(() => /^(55|65)-(\d{1,3})-(\d+)-(\d+)$/.exec(new URLSearchParams(window.location.search).get('inutilizar') ?? ''));
+  const [inutOpen, setInutOpen] = useState(faixa !== null);
   const [contabilOpen, setContabilOpen] = useState(false);
+  const [operacaoOpen, setOperacaoOpen] = useState(false);
   // Seleção e lote (backend dos UC-FCKP-22..24): o mesmo backend e a mesma confirmação do Painel.
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [saida, setSaida] = useState<TipoSaidaLote | null>(null);
@@ -256,7 +263,12 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
             >
               <Eraser size={12} aria-hidden="true"/> Inutilizar faixa
             </Button>
-            {/* Sem "Emitir": NF-e e NFC-e são emitidas só pelas vendas (decisão do dono, 2026-12-03). */}
+            {operacoes && (
+              <Button type="button" variant="outline" size="cowork" onClick={() => setOperacaoOpen(true)} data-acao="nota-sem-venda">
+                <Truck size={12} aria-hidden="true"/> Nota sem venda
+              </Button>
+            )}
+            {/* Sem "Emitir": a nota de venda sai só pela venda (decisão do dono, 2026-12-03). A de cima é a que não tem venda. */}
           </>
         }
       >
@@ -309,7 +321,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                   <SelectItem value="todas">Todos status · {counts.total}</SelectItem>
                   <SelectItem value="autorizadas">Autorizadas · {counts.autorizadas}</SelectItem>
                   <SelectItem value="rejeitadas">Rejeitadas · {counts.rejeitadas}</SelectItem>
-                  <SelectItem value="cancelaveis">Janela 24h · {counts.cancelaveis}</SelectItem>
+                  <SelectItem value="cancelaveis">Dá para cancelar · {counts.cancelaveis}</SelectItem>
                   <SelectItem value="processando">Processando · {counts.processando}</SelectItem>
                 </SelectContent>
               </Select>
@@ -466,7 +478,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                             <td>
                               {cancel ? (
                                 <span className={`fx-timepill u-${cancel.urgency}`}>
-                                  cancelar em <b>{cancel.h}h</b>
+                                  cancelar em <b>{restaCurto(cancel)}</b>
                                 </span>
                               ) : notaRecusada(n.status) ? (
                                 <span className="fx-timepill u-crit"><b>ação</b></span>
@@ -556,10 +568,14 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
         onConfirm={confirmarSaida}
         onClose={() => setSaida(null)}
       />
+      {operacoes && operacaoOpen && <NotaDeOperacaoModal operacoes={operacoes} onClose={() => setOperacaoOpen(false)} />}
       <InutilizacaoModal
         open={inutOpen}
         onClose={() => setInutOpen(false)}
-        defaultModelo={filters.tab === 'saida_nfce' ? '65' : '55'}
+        defaultModelo={faixa ? (faixa[1] as '55' | '65') : filters.tab === 'saida_nfce' ? '65' : '55'}
+        defaultSerie={faixa?.[2]}
+        defaultDe={faixa?.[3]}
+        defaultAte={faixa?.[4]}
       />
       <SendToContabilDrawer open={contabilOpen} onClose={() => setContabilOpen(false)} />
     </>
