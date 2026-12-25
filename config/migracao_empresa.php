@@ -34,7 +34,7 @@ return [
 
     // Chave única repetida: a linha do destino vale e a da origem fica na origem.
     'colisao_fica' => [
-        'nfse_provider_configs', 'nfe_dfe_nsu_state', 'nfe_contadores', 'nfe_operacoes_fiscais', 'payment_gateway_credentials',
+        'nfse_provider_configs', 'nfe_dfe_nsu_state', 'nfe_cte_nsu_state', 'nfe_contadores', 'nfe_operacoes_fiscais', 'payment_gateway_credentials',
         'jana_assuntos', 'jana_metas', 'consulta_os_empresas', 'vestuario_settings', 'fin_contabil_contas',
     ],
 

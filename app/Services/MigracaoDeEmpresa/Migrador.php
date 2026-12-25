@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MigracaoDeEmpresa;
 
+use App\Services\Acesso\RegrasDaEmpresa;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -95,8 +96,8 @@ final class Migrador
         if ((int) config('constants.operator_business_id') !== $this->destino) {
             $avisos[] = "No dia, trocar OPERATOR_BUSINESS_ID para {$this->destino} e pôr {$this->origem} em SUPPORT_EXCLUDED_BUSINESS_IDS.";
         }
-        if (! config('acesso.conferir_leituras')) {
-            $avisos[] = 'acesso.conferir_leituras está desligado: relatório de itens, estoque e lucro abrem para quem é só do atendimento.';
+        if (! app(RegrasDaEmpresa::class)->vale('conferir_leituras', $this->destino)) {
+            $avisos[] = 'A regra conferir_leituras está desligada no destino: relatório de itens, estoque e lucro abrem para quem é só do atendimento.';
         }
         $avisos[] = 'As chaves liga/desliga e os ajustes da empresa não vão: conferir business.common_settings, módulos ligados, fin_recursos e as chaves por empresa.';
 
