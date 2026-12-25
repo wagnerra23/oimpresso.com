@@ -9,6 +9,26 @@
 1. `resources/js/Pages/OficinaAuto/Vehicles/Edit.tsx` — edição de veículo
 2. `resources/js/Pages/OficinaAuto/ServiceOrders/Edit.tsx` — edição de OS
 
+## ServiceOrders/Edit.tsx (desde 2026-12-24)
+
+O mesmo formulário da Nova OS ([RUNBOOK-create.md](RUNBOOK-create.md) tem as peças). Contrato: `Edit.charter.md` e
+`Edit.casos.md` (UC-OED-01 a 27).
+
+| Antes (gaveta de 720px) | Agora |
+|---|---|
+| Gaveta, fechar no X ou fora | Página no módulo, com as abas; Cancelar volta para a OS |
+| Lista suspensa de veículos | Cartão do veículo com "Trocar", que abre a busca |
+| Status no topo | "Situação", no grupo "Dados da OS", com as três datas |
+| "Itens da OS (N)" | Grupo "Peças e serviços", o último; cada item segue gravado na hora |
+| "Observações" | "Relato"; obrigatório só quando a OS já tem um |
+| Combustível em % livre | Cinco leituras; a porcentagem antiga aparece como opção e não é arredondada |
+| Mecânico e box fora da edição | No formulário |
+| "Salvar alterações" | "Salvar" |
+
+- **Datas:** a tela mostrava a hora em UTC e cada salvamento somava três horas (UC-OED-22). O conserto vale daqui
+  para a frente; as OS já salvas pela edição antiga podem ter datas deslocadas e não foram corrigidas.
+- **Vazio x ausente:** `assigned_user_id` e `box_label` vazios limpam; ausentes não mexem (UC-OED-26).
+
 ## Contrato (V0)
 
 Mesmo contrato dos Create.tsx (mesmos campos), mas:

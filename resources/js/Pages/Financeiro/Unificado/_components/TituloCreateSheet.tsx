@@ -11,7 +11,7 @@
 // Substitui o stub /unificado/novo (Non-Goal #1 do charter v6).
 
 import { useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -27,6 +27,7 @@ import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
 import { FinCampo, FinErrosSoltos } from './FinCampo';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
 import { hojeLocal } from '@/Lib/datetime-br';
+import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 
 // PR I (2026-05-25) G5 — sugestão de valor último/médio por contraparte.
 interface ValorSugerido {
@@ -84,6 +85,12 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
     forma_pagamento: '' as string,
   });
 
+  // Uma chave por abertura da gaveta: o mesmo lançamento enviado duas vezes cria um título só (US-FIN-096).
+  const chave = useRef(novaChaveDeEnvio());
+  useEffect(() => {
+    chave.current = novaChaveDeEnvio();
+  }, [open]);
+
   // Reset quando trocar tipo (usuário fechou drawer e abriu outro). Com o rascunho da Jana, começa preenchido.
   useEffect(() => {
     form.setData({
@@ -111,9 +118,11 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, ras
       valor_total: form.data.valor_total,
       forma_pagamento: form.data.forma_pagamento || null,
       ...(rascunho ? { rascunho: rascunho.id } : {}),
+      idempotency_key: chave.current,
     };
+    // O `data` nas opções do post é ignorado pelo Inertia: o corpo certo vai pelo transform, como na gaveta da baixa.
+    form.transform(() => data as any);
     form.post('/financeiro/unificado', {
-      ...({ data } as any),
       preserveScroll: true,
       onSuccess: () => onClose(),
       onError: (errs) => focarPrimeiroErro(errs as Record<string, string>, CAMPOS_CRIAR),

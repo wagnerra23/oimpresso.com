@@ -46,6 +46,8 @@ abstract class FinanceiroTestCase extends TestCase
             'business.id' => $this->business->id,
             'business.name' => $this->business->name,
             'is_admin' => true,
+            // Como o SetSessionData faz no login de verdade: sem a moeda, tela que formata valor pelo num_f responde 500.
+            'currency' => ['thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
         ]);
 
         $this->actingAs($this->admin);

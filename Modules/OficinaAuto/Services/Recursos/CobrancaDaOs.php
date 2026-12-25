@@ -62,8 +62,26 @@ final class CobrancaDaOs
             $this->abater($venda, $franquia);
             $this->contaSimples($os, "SO-{$os->id}-F", (int) $os->clienteDaCobranca(), 'Franquia do seguro', $franquia, (int) $dados['created_by']);
         }
+        $this->repetirGlosas($os, $venda, (int) $dados['created_by']);
 
         return $venda;
+    }
+
+    /** OS reaberta e concluída de novo: o que a seguradora já tinha recusado continua recusado. */
+    private function repetirGlosas(ServiceOrder $os, Transaction $venda, int $userId): void
+    {
+        foreach ($this->ficha->eventos((int) $os->business_id, ['service_order_id' => (int) $os->id, 'tipo' => 'glosa']) as $g) {
+            $valor = round(min((float) $g->dados['valor'], (float) $venda->final_total), 2);
+            $valor <= 0 ?: $this->aplicarGlosa($os, $venda, $valor, (string) $g->dados['quem_paga'], $userId);
+        }
+    }
+
+    private function aplicarGlosa(ServiceOrder $os, Transaction $venda, float $valor, string $quemPaga, int $userId): void
+    {
+        $this->abater($venda, $valor);
+        if ($quemPaga === 'cliente') {
+            $this->contaSimples($os, $this->referencia($os, 'G'), (int) $os->clienteDaCobranca(), 'Valor não coberto pelo seguro', $valor, $userId);
+        }
     }
 
     /** A seguradora pediu ou aceitou serviço a mais depois da conclusão. */
@@ -83,10 +101,7 @@ final class CobrancaDaOs
             if ($valor <= 0 || $valor > round((float) $venda->final_total - $pago, 2)) {
                 throw new RegraDaOficina('A glosa não pode passar do que a seguradora ainda deve nesta OS.');
             }
-            $this->abater($venda, $valor);
-            if ($quemPaga === 'cliente') {
-                $this->contaSimples($os, $this->referencia($os, 'G'), (int) $os->clienteDaCobranca(), 'Valor não coberto pelo seguro', $valor, $userId);
-            }
+            $this->aplicarGlosa($os, $venda, $valor, $quemPaga, $userId);
             $this->ficha->evento((int) $os->business_id, 'glosa', ['valor' => $valor, 'quem_paga' => $quemPaga, 'motivo' => $motivo], (int) $os->id);
         });
     }

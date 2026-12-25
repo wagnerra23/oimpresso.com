@@ -67,7 +67,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
 }
 
 function Erro({ msg }: { msg?: string }) {
-  return msg ? <Text size="xs" tone="destructive">{msg}</Text> : null;
+  return msg ? <Text size="xs" tone="destructive" role="alert">{msg}</Text> : null;
 }
 
 /* ───────────── Editar dados ───────────── */
@@ -542,10 +542,10 @@ function AbaDocumentos({ entidade: e, podeEditar }: Props) {
         {e.documentos.length === 0 ? (
           <EmptyState icon="folder-open" title="Nenhum documento anexado" description="Estatuto, ata, cartão CNPJ e certidões: cole o link (Drive, site da associação, Receita)." />
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto"><table className="w-full text-sm">
             <caption className="sr-only">Documentos da entidade</caption>
             <thead className="border-b border-border text-left text-xs text-muted-foreground">
-              <tr><th className="p-3">Documento</th><th className="p-3">Anexado</th><th className="p-3">Validade</th><th className="p-3 text-right">Ações</th></tr>
+              <tr><th scope="col" className="p-3">Documento</th><th scope="col" className="p-3">Anexado</th><th scope="col" className="p-3">Validade</th><th scope="col" className="p-3 text-right">Ações</th></tr>
             </thead>
             <tbody>
               {e.documentos.map((d, i) => (
@@ -562,7 +562,7 @@ function AbaDocumentos({ entidade: e, podeEditar }: Props) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Card>
       {podeEditar && (

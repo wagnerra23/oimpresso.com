@@ -138,6 +138,7 @@ it('UC-CVVER-05 orçamento perdido guarda o motivo e fecha o link; o aceito não
     ($this->api)('POST', "orcamentos/{$this->orc->id}/perder", ['motivo' => 'porque sim'])->assertStatus(422);
     ($this->api)('POST', "orcamentos/{$this->orc->id}/perder", ['motivo' => 'preco'])->assertOk();
     expect((array) DB::table('comvis_orcamentos')->where('id', $this->orc->id)->first(['status', 'motivo_perda']))->toBe(['status' => 'recusado', 'motivo_perda' => 'preco']);
+    expect(collect(\Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController::recentes($this->biz->id))->firstWhere('id', $this->orc->id)['motivo_perda'])->toBe('Preço');
     $this->post("/orcamento-cv/{$token}/aceitar")->assertSessionHasErrors('decisao');
     ($this->api)('POST', "orcamentos/{$this->orc->id}/perder", ['motivo' => 'preco'])->assertStatus(422);
 });

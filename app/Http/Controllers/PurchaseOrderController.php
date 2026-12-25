@@ -8,6 +8,7 @@ use App\Contact;
 use App\CustomerGroup;
 use App\Media;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
 use App\TaxRate;
 use App\Transaction;
 use App\User;
@@ -251,6 +252,19 @@ class PurchaseOrderController extends Controller
         );
 
         $this->assertRefsDoPedido($request);
+    }
+
+    /** Filial, fornecedor, itens e total do pedido conferidos no servidor antes de gravar (US-ESTOQUE-006). */
+    private function conferirPedido(Request $request, ?Transaction $pedido = null): void
+    {
+        $business_id = (int) $request->session()->get('user.business_id');
+        $porta = app(PortaDoMovimento::class);
+        $porta->filial($business_id, $pedido?->location_id ?? $request->input('location_id'));
+        if ($pedido === null || $request->has('contact_id')) { // sem o campo, a edição mantém o fornecedor gravado
+            $porta->contato($business_id, $request->input('contact_id'));
+        }
+        $porta->itens($business_id, $request->input('purchases'), 'purchases', ['pp_without_discount', 'purchase_price', 'purchase_price_inc_tax', 'item_tax']);
+        $porta->totalDaCompra($request->all());
     }
 
     /**
@@ -533,6 +547,7 @@ class PurchaseOrderController extends Controller
         // Tier 0 (ADR 0093) — fora do try de propósito: dentro dele o 422 virava o
         // "algo deu errado" do catch genérico e o pedido seguia sem dizer por quê.
         $this->assertRefsDoPedidoNovo($request);
+        $this->conferirPedido($request);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -870,6 +885,7 @@ class PurchaseOrderController extends Controller
 
         // Tier 0 (ADR 0093) — fora do try pelo mesmo motivo do store(): dentro dele o 422 vira mensagem genérica.
         $this->assertRefsDoPedido($request);
+        $this->conferirPedido($request, $transaction);
 
         try {
             //Validate document size

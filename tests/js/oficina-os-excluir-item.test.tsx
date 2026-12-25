@@ -16,7 +16,7 @@ const transform = vi.fn()
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
-  router: { visit: (...a: unknown[]) => visit(...a), reload: vi.fn(), post: vi.fn() },
+  router: { visit: (...a: unknown[]) => visit(...a), reload: vi.fn(), post: vi.fn(), on: () => () => undefined },
   usePage: () => ({ props: { shell: { menu: [] } }, url: '/oficina-auto/ordens-servico/77' }),
   useForm: (inicial: Record<string, unknown>) => ({
     data: inicial,

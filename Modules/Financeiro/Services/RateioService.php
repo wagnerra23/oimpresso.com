@@ -103,6 +103,37 @@ class RateioService
         return $distribuido;
     }
 
+    /**
+     * US-FIN-096: a baixa em partes separou `$filho` de `$pai`. Cada centro leva a sua fatia do pedaço pago (maior resto,
+     * em centavos) e o pai fica com o que sobrou de cada um: a soma por centro é a de antes. Sem rateio, nada.
+     * O percentual guardado segue o do rateio original. Chamar na transação da baixa, com os valores novos já gravados.
+     */
+    public function separar(Titulo $pai, Titulo $filho): void
+    {
+        $linhas = TituloRateio::query()->where('business_id', $pai->business_id)->where('titulo_id', $pai->id)->orderBy('id')->lockForUpdate()->get();
+        $pesos = $linhas->map(fn (TituloRateio $l) => self::paraInteiro((string) $l->valor, 2))->all();
+        $total = array_sum($pesos);
+        $pago = self::paraInteiro((string) $filho->valor_total, 2);
+        if ($total <= 0 || $pago <= 0 || $pago >= $total) {
+            return;
+        }
+        $partes = array_map(fn (int $p) => intdiv($p * $pago, $total), $pesos);
+        $restos = array_map(fn (int $p) => ($p * $pago) % $total, $pesos);
+        $ordem = array_keys($restos);
+        usort($ordem, fn ($a, $b) => $restos[$b] <=> $restos[$a] ?: $a <=> $b);
+        for ($k = 0, $sobra = $pago - array_sum($partes); $k < $sobra; $k++) {
+            $partes[$ordem[$k]]++;
+        }
+        foreach ($linhas as $i => $linha) {
+            if ($partes[$i] > 0) {
+                TituloRateio::query()->create(['business_id' => $pai->business_id, 'titulo_id' => $filho->id, 'centro_custo_id' => $linha->centro_custo_id,
+                    'percentual' => $linha->percentual, 'valor' => self::deInteiro($partes[$i], 2)]);
+            }
+            $linha->valor = self::deInteiro($pesos[$i] - $partes[$i], 2);
+            $linha->save();
+        }
+    }
+
     private function porPercentual(int $totalCentavos, array $ids, array $linhas): array
     {
         $pcts = array_map(fn ($l) => self::paraInteiro((string) ($l['percentual'] ?? '0'), 4), $linhas);

@@ -2,6 +2,7 @@
 
 namespace Modules\Connector\Http\Controllers;
 
+use App\Business;
 use App\Utils\ModuleUtil;
 use App\Utils\Util;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Inertia\Inertia;
 use Laravel\Passport\Passport;
 use Modules\Connector\Console\Commands\ConnectorHealthCommand;
 use Modules\Connector\Http\Requests\StoreOauthClientRequest;
+use Modules\Connector\Services\WebhookSaida\PainelWebhooks;
 
 class ClientController extends Controller
 {
@@ -103,6 +105,11 @@ class ClientController extends Controller
             'saude' => ConnectorHealthCommand::historico(),
             // Unica vez que o segredo sai: o flash da criacao, lido aqui e descartado.
             'credencial' => $is_demo ? null : session('connector_credencial'),
+            // Aba Webhooks (US-CONN-021): destinos e avisos da empresa da sessao. Eager como os
+            // clients: poucas linhas, consultas com indice. O segredo so vem no flash da criacao.
+            'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id),
+            'empresa' => ['id' => (int) $business_id, 'nome' => (string) Business::whereKey($business_id)->value('name')],
+            'webhook_segredo' => $is_demo ? null : session('connector_webhook_segredo'),
         ]);
     }
 

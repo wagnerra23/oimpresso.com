@@ -251,9 +251,9 @@ o veredito, a US segue pendente — arquivo existir não é teste passar (LC-13)
 > owner: — · priority: p1 · estimate: 12h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php` · `Modules/Connector/Jobs/EnviarWebhookSaidaJob.php` · `Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php` · `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php` — 2026-10-26: núcleo + evento `venda.finalizada`; faltam o cadastro do destino pela API, os eventos de cliente, venda cancelada e estoque, e a página no OpenAPI
+**Implementado em:** _parcial_ · `Modules/Connector/Services/WebhookSaida/DisparadorWebhookSaida.php` · `Modules/Connector/Jobs/EnviarWebhookSaidaJob.php` · `Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php` · `Modules/Connector/Http/Controllers/WebhookDestinoController.php` · `Modules/Connector/Services/WebhookSaida/PainelWebhooks.php` · `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php` — 2026-10-26: núcleo + evento `venda.finalizada`; 2026-12-23: cadastro do destino no painel (UC-CONN-30 a 35); faltam os eventos de cliente, venda cancelada e estoque, e a página no OpenAPI
 
-**Testado em:** `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php`
+**Testado em:** `Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php` · `Modules/Connector/Tests/Feature/ApiClientsPanelTest.php`
 
 **DoD:** venda finalizada da empresa avisa só os destinos dela, uma vez por venda, com payload sem dado pessoal; a entrega sai assinada (HMAC-SHA256 conferível pelo destino); recusa do destino não vira entregue e, esgotadas as tentativas, fica falhou; job com empresa errada não envia; segredo cifrado no banco; "uma vez por venda" garantido por índice único; destino só https em endereço público, conferido de novo a cada envio, sem seguir redirecionamento.
 

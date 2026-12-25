@@ -82,20 +82,6 @@ jobs:
     name: PHP / Pest (Compras · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -125,8 +111,8 @@ jobs:
       # FV-F2 (plano SDD 2026-06-12): setup extraído pra composite action reusável
       # pelas lanes de burn-down por módulo. PHP + Composer + .env + migrate
       # (schema baseline) + seed mínimo multi-tenant (a action é dona dos tenants, com o
-      # 2º do Tier 0 cross-tenant). O service container MySQL permanece DECLARADO ACIMA no job
-      # (composite action não pode declarar services — limitação GitHub Actions).
+      # 2º do Tier 0 cross-tenant). A própria action sobe o MySQL, e só quando
+      # a lane tem o que testar (sem `services:` no job).
       - name: Setup Pest MySQL (PHP + deps + .env + migrate + seed mínimo multi-tenant)
         if: steps.changes.outputs.compras == 'true'
         uses: ./.github/actions/pest-mysql-setup

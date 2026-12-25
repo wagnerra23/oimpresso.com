@@ -129,13 +129,14 @@ it('UC-PCLIB-08 · Tier 0: cobrança de outra empresa nunca paga a venda da 98',
     expect($l->lancar(($this->evento)($cob98, $this->b98, 30000)))->toBe('lancado');
 });
 
-it('UC-PCLIB-08 · o business dono do SaaS fica de fora (lá o Financeiro já cria o título quitado)', function () {
+it('UC-PCLIB-08 · na empresa dona do SaaS também: um pagamento na venda, e nenhum título PG- à parte', function () {
+    // US-FIN-097: antes a dona ficava de fora, e a venda paga seguia em aberto ao lado de um título PG- quitado.
     config(['app.saas_owner_business_id' => $this->b98]);
     $tx = ($this->venda)($this->b98, '1000.00');
     $cob = ($this->cobranca)($this->b98, $tx, 30000);
 
-    // Direto no listener: o event() acionaria também o do Financeiro, que escreve no dono do SaaS.
-    app(LancarPagamentoDaCobrancaNaVenda::class)->handle(($this->evento)($cob, $this->b98, 30000));
+    event(($this->evento)($cob, $this->b98, 30000));
 
-    expect(($this->pagamentos)($tx))->toHaveCount(0);
+    expect(($this->pagamentos)($tx))->toHaveCount(1)
+        ->and(DB::table('fin_titulos')->where('business_id', $this->b98)->where('numero', 'PG-'.$cob)->count())->toBe(0);
 });

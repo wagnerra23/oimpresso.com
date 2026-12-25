@@ -13,6 +13,7 @@ use Modules\ComunicacaoVisual\Entities\Orcamento;
 use Modules\ComunicacaoVisual\Entities\OrcamentoItem;
 use Modules\ComunicacaoVisual\Entities\Os;
 use Modules\ComunicacaoVisual\Http\Requests\AprovarOrcamentoRequest;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\MargemDoOrcamento;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
@@ -104,6 +105,8 @@ class OrcamentoController extends Controller
             return $mudou;
         }
 
+        // US-COMVIS-050: sem vendedor escolhido, é de quem fez. Antes ficava vazio e nada somava por vendedor.
+        $calculado['vendedor_id'] ??= (int) auth()->id();
         $orcamento = $this->gravador->gravar($this->businessId(), $calculado);
         // UC-JUNICA-39: salvou o orçamento que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
         if ($rascunho > 0) {
@@ -180,7 +183,9 @@ class OrcamentoController extends Controller
             ->withCount('itens')
             ->orderByDesc('id')
             ->limit($limite)
-            ->get(['id', 'numero', 'status', 'total', 'data_emissao']);
+            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'parcelas_dias', 'pela_internet', 'empenho_id', 'contato_id', 'motivo_perda']);
+        $duas = app(\Modules\ComunicacaoVisual\Services\DuasAprovacoes::class);
+        $combina = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'combinado_cliente');
 
         // UC-FLX-01: número da OS de cada orçamento aprovado, numa consulta só.
         /** @var array<int, string> $osPorOrcamento */
@@ -198,6 +203,14 @@ class OrcamentoController extends Controller
                 // cast 'date' (Carbon), mas o @property da entity diz string: normaliza pelos dois.
                 'data_emissao' => $o->data_emissao ? Carbon::parse($o->data_emissao)->toDateString() : null,
                 'itens'        => (int) $o->getAttribute('itens_count'),
+                'motivo_perda' => $o->motivo_perda === null ? null : (\Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::MOTIVOS_DE_PERDA[$o->motivo_perda] ?? $o->motivo_perda),
+                'pela_internet' => (bool) $o->getAttribute('pela_internet'),
+                'empenho_id'   => $o->getAttribute('empenho_id') === null ? null : (int) $o->getAttribute('empenho_id'),
+                'contato_id'   => $o->contato_id,
+                // US-COMVIS-044: aprovações que faltam (vazio com a função desligada ou abaixo do valor).
+                'faltam_aprovar' => $duas->situacao($businessId, $o)['faltam'],
+                'combinado'    => $combina ? ['entregar_a' => $o->getAttribute('entregar_a'), 'entregar_endereco' => $o->getAttribute('entregar_endereco'), 'pedido_cliente' => $o->getAttribute('pedido_cliente'),
+                    'parcelas_dias' => $o->getAttribute('parcelas_dias')] : null,
             ])
             ->values()
             ->all();
@@ -229,6 +242,9 @@ class OrcamentoController extends Controller
             'custo_instalacao' => (float) $o->custo_instalacao,
             'custo_entrega'    => (float) $o->custo_entrega,
             'total'            => (float) $o->total,
+            // UC-CVSAL-10: o que está gravado é o que a tela mostra ao reabrir, sem refazer a conta.
+            'subtotal'         => (float) $o->subtotal,
+            'total_acabamentos' => (float) $o->acabamentos,
             // UC-CVPRZ-01: o prazo prometido volta ao reabrir (null = sem prazo).
             'data_prazo'       => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
             // UC-FLX-01: a OS que o orçamento gerou ao ser aprovado (null antes disso).
@@ -240,6 +256,9 @@ class OrcamentoController extends Controller
             // US-COMVIS-032: urgência e componentes da instalação escolhidos.
             'regra_urgencia_id' => $o->regra_urgencia_id,
             'instalacao'       => $o->instalacao_json['entrada'] ?? null,
+            // US-COMVIS-067: o que o cliente providencia e a opção que este orçamento é na proposta.
+            'por_conta_cliente' => $o->por_conta_cliente,
+            'opcao'            => $o->opcao_grupo === null ? null : (string) $o->opcao_nome,
             'arquivos'         => OrcamentoArquivoController::doOrcamento($businessId, $o->id),
             'itens'            => $itens->map(fn (OrcamentoItem $i) => [
                 'material_id'       => $i->material_id,
@@ -248,8 +267,11 @@ class OrcamentoController extends Controller
                 'altura_m'          => (float) $i->altura_m,
                 'quantidade'        => (int) $i->quantidade,
                 'preco_unitario_m2' => (float) $i->preco_unitario_m2,
+                'subtotal'          => (float) $i->subtotal,
                 'preco_automatico'  => $i->preco_origem !== null && $i->preco_origem !== 'manual',
                 'material_do_cliente' => (bool) $i->material_do_cliente,
+                'regra_peca_id'     => $i->regra_peca_id,
+                'medida_estimada'   => (bool) $i->medida_estimada,
                 'regras'            => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::regrasEscolhidas($i),
                 // US-COMVIS-001: reabrir devolve os acabamentos escolhidos (o preço é recalculado).
                 'acabamentos'       => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::acabamentosEscolhidos($i),
@@ -302,6 +324,7 @@ class OrcamentoController extends Controller
 
             // UC-JUNICA-38: o que havia antes, para saber se só o prazo mudou (aí o Salvar tem volta).
             $antes = self::retrato($orcamento);
+            $calculado['vendedor_id'] ??= $orcamento->vendedor_id;
             $gravado = $this->gravador->regravar($businessId, $orcamento, $calculado);
             // UC-CVACE-04: o link aberto mostra a versão antiga; o cliente não pode aceitá-la.
             $linksFechados = app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);
@@ -521,9 +544,9 @@ class OrcamentoController extends Controller
         return $request->validate([
             // Cabeçalho
             'data_emissao'   => ['required', 'date'],
-            'data_validade'  => ['nullable', 'date', 'after_or_equal:data_emissao'],
+            'data_validade'  => ['nullable', 'date', DepoisDe::regra($request, 'data_emissao')],
             // CR-EXT-08: prazo de entrega prometido ao cliente; vira o prazo da OS.
-            'data_prazo'     => ['nullable', 'date', 'after_or_equal:data_emissao'],
+            'data_prazo'     => ['nullable', 'date', DepoisDe::regra($request, 'data_emissao')],
             'contato_id'     => $this->regraCliente(),
             'vendedor_id'    => $this->regraVendedor(),
             'desconto'       => ['nullable', 'numeric', 'min:0'],
@@ -541,6 +564,12 @@ class OrcamentoController extends Controller
             'instalacao.altura_m'     => ['nullable', 'numeric', 'min:0', 'max:999'],
             'instalacao.equipamentos' => ['nullable', 'array', 'max:20'],
             'instalacao.equipamentos.*' => ['integer', 'min:1'],
+            'instalacao.dias_equipamento' => ['nullable', 'integer', 'min:0', 'max:365'], // US-COMVIS-066
+            'instalacao.horarios'     => ['nullable', 'array', 'max:5'],
+            'instalacao.horarios.*'   => ['integer', 'min:1'],
+            'instalacao.diarias'      => ['nullable', 'numeric', 'min:0', 'max:365'],
+            'instalacao.noites'       => ['nullable', 'numeric', 'min:0', 'max:365'],
+            'por_conta_cliente'       => ['nullable', 'string', 'max:1000'], // US-COMVIS-067
 
             // Itens (mínimo 1)
             'itens'          => ['required', 'array', 'min:1'],
@@ -553,6 +582,8 @@ class OrcamentoController extends Controller
             'itens.*.observacoes'       => ['nullable', 'string', 'max:500'],
             'itens.*.preco_automatico'    => ['nullable', 'boolean'],
             'itens.*.material_do_cliente' => ['nullable', 'boolean'],
+            'itens.*.regra_peca_id'       => ['nullable', 'integer', 'min:1'],
+            'itens.*.medida_estimada'     => ['nullable', 'boolean'],
             'itens.*.regras'              => ['nullable', 'array', 'max:10'],
             'itens.*.regras.*'            => ['integer', 'min:1'],
             // UC-FLX-33: posto e horas de máquina só alimentam o custo previsto, não o preço.
