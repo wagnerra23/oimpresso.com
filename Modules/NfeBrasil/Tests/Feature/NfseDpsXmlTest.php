@@ -90,6 +90,9 @@ it('R-NFSE-005 a DPS assinada é válida no XSD oficial da versão do ambiente (
     'presumido, tomador CNPJ' => [[]],
     'retenção federal (R-NFSE-003)' => [['retencaoFederalSujeito' => true, 'retPisCentavos' => 975, 'retCofinsCentavos' => 4500, 'retCsllCentavos' => 1500]],
     'Simples, tomador CPF, ISS retido' => [['regimePrestador' => 'simples', 'tomadorCnpj' => null, 'tomadorCpf' => '123.456.789-09', 'issRetido' => true, 'prestadorIm' => null]], // pii-allowlist (CPF sintético de teste)
+    'INSS, imposto de renda e PIS, Cofins e CSLL juntos (UC-NFSEM-13)' => [['retPisCentavos' => 975, 'retCofinsCentavos' => 4500, 'retCsllCentavos' => 1500, 'retInssCentavos' => 16500, 'retIrrfCentavos' => 2250]],
+    'obra pelo endereço, com material fora da base (UC-NFSEM-13)' => [['lc116Codigo' => '7.02', 'cTribNac' => '070201', 'deducaoCentavos' => 50000, 'obra' => ['cep' => '88701000', 'endereco' => 'Rua A', 'numero' => '10', 'bairro' => 'Centro']]],
+    'obra pelo CNO (UC-NFSEM-13)' => [['lc116Codigo' => '7.02', 'cTribNac' => '070201', 'obra' => ['cno' => '123456789012']]],
     'tomador sem documento' => [['tomadorCnpj' => null, 'tomadorCpf' => null, 'tomadorEmail' => null]],
     'perfil da empresa de cobrança: Simples, licenciamento 1.05, tomador CNPJ sem e-mail' => [['regimePrestador' => 'simples', 'lc116Codigo' => '1.05', 'cTribNac' => '010501', 'tomadorEmail' => null, 'prestadorIm' => null, 'valorServicos' => 1.0]],
 ])->with([

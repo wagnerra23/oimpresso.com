@@ -8,7 +8,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Fiscal\Services\Sped\NotaNoSped;
 use Modules\NfeBrasil\Models\NfeEmissao;
-use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use RuntimeException;
@@ -51,7 +50,7 @@ class SpedContribuicoesService extends SpedDasNotasService
         $this->conferirRegime($businessId, $ini);
         $this->pendencias = [];
         $this->receitas = [];
-        $this->ajustes = array_intersect_key(FuncoesDoFiscal::ajustes($businessId), $this->ajustes);
+        $this->ajustes = self::ajustesDoSped($businessId);
         $business = $this->carregarBusiness($businessId) ?? throw new RuntimeException("Business {$businessId} não encontrado.");
         $cnpj = (string) preg_replace('/\D/', '', (string) $business->tax_number);
 

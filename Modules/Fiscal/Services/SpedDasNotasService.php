@@ -45,6 +45,14 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
     /** @var array{sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
     protected array $ajustes = ['sped_atividade' => 'revenda', 'sped_cod_receita' => '', 'sped_saldo_credor' => 0.0];
 
+    /** @return array{sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
+    protected static function ajustesDoSped(int $businessId): array
+    {
+        $a = FuncoesDoFiscal::ajustes($businessId);
+
+        return ['sped_atividade' => (string) $a['sped_atividade'], 'sped_cod_receita' => (string) $a['sped_cod_receita'], 'sped_saldo_credor' => (float) $a['sped_saldo_credor']];
+    }
+
     /** O que o contador precisa decidir ou completar antes de entregar. Vale depois de `gerar()`. @return list<string> */
     public function pendencias(): array
     {
@@ -55,7 +63,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
     {
         $this->validar($businessId, $ano, $mes);
         $this->pendencias = [];
-        $this->ajustes = array_intersect_key(FuncoesDoFiscal::ajustes($businessId), $this->ajustes);
+        $this->ajustes = self::ajustesDoSped($businessId);
         $this->credita = ! in_array((string) DB::table('nfe_business_configs')->where('business_id', $businessId)->value('regime'), ['simples', 'mei', ''], true);
         $business = $this->carregarBusiness($businessId) ?? throw new RuntimeException("Business {$businessId} não encontrado.");
         $ini = CarbonImmutable::create($ano, $mes, 1)->startOfMonth();
@@ -72,6 +80,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         array_push($this->pendencias, ...$inventario['avisos']);
 
         $this->contadores = [];
+        $apuracao = [];
         $corpo = $this->blocoC($proprias, $recebidas, $apuracao);
         $linhas = $this->bloco0($business, $ini, $fim, $proprias, $recebidas, $inventario['itens']);
         array_push($linhas, $this->linha('B001', ['1']), $this->linha('B990', ['2']), ...$corpo);
@@ -195,10 +204,10 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
     /**
      * @param list<array{emissao:NfeEmissao,nota:?NotaNoSped}> $proprias
      * @param list<array{nota:NotaNoSped,data:string,produtos:Collection<int,object>}> $recebidas
-     * @param array<string,mixed>|null $apuracao preenchida com o que o Bloco E precisa
+     * @param array<string,mixed> $apuracao preenchida com o que o Bloco E precisa
      * @return list<string>
      */
-    private function blocoC(array $proprias, array $recebidas, ?array &$apuracao): array
+    private function blocoC(array $proprias, array $recebidas, array &$apuracao): array
     {
         $apuracao = ['debitos' => 0, 'creditos' => 0, 'st' => [], 'difal' => [], 'ipi' => []];
         $linhas = [$this->registroC001($proprias === [] && $recebidas === [] ? 1 : 0)];
@@ -316,7 +325,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         }
         $k = $i['cfop'] . '|' . $i['cst_ipi'];
         $s = $soma[$k] ?? ['valor' => 0, 'bc' => 0, 'ipi' => 0];
-        $soma[$k] = ['valor' => $s['valor'] + $i['operacao'], 'bc' => $s['bc'] + $i['bc_ipi'], 'ipi' => $s['ipi'] + $i['ipi']];
+        $soma[$k] = ['valor' => $s['valor'] + (int) $i['operacao'], 'bc' => $s['bc'] + (int) $i['bc_ipi'], 'ipi' => $s['ipi'] + (int) $i['ipi']];
     }
 
     /** @param array<string,mixed> $a @return list<string> */

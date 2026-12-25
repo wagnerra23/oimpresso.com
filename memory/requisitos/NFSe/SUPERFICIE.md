@@ -14,7 +14,7 @@ module: NFSe
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NFSe/**` + `resources/js/Pages/Nfse/**` (namespace Inertia `Nfse`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `NFSe` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 88 arquivos em 19 papéis.
+**Total mapeado:** 91 arquivos em 19 papéis.
 
 ## Controllers — 4
 
@@ -29,9 +29,10 @@ module: NFSe
 - [IndexNfseRequest.php](../../../Modules/NFSe/Http/Requests/IndexNfseRequest.php)
 - [StoreNfseRequest.php](../../../Modules/NFSe/Http/Requests/StoreNfseRequest.php)
 
-## Services — 6
+## Services — 7
 
 - [CancelamentoFiscalNfse.php](../../../Modules/NFSe/Services/CancelamentoFiscalNfse.php)
+- [DadosDaObra.php](../../../Modules/NFSe/Services/DadosDaObra.php)
 - [NfseDeTeste.php](../../../Modules/NFSe/Services/NfseDeTeste.php)
 - [NfseEmissaoService.php](../../../Modules/NFSe/Services/NfseEmissaoService.php)
 - [NotaDaVendaNfse.php](../../../Modules/NFSe/Services/NotaDaVendaNfse.php)
@@ -101,9 +102,10 @@ module: NFSe
 - [Index.tsx](../../../resources/js/Pages/Nfse/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/Nfse/Show.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela — 3
 
 - [NfseMoldura.tsx](../../../resources/js/Pages/Nfse/_components/NfseMoldura.tsx)
+- [RetencoesEObra.tsx](../../../resources/js/Pages/Nfse/_components/RetencoesEObra.tsx)
 - [SubstituirNfse.tsx](../../../resources/js/Pages/Nfse/_components/SubstituirNfse.tsx)
 
 ## Charters (lei da tela) — 3
@@ -118,9 +120,9 @@ module: NFSe
 - [Index.casos.md](../../../resources/js/Pages/Nfse/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Nfse/Show.casos.md)
 
-## Testes (Pest) — 17
+## Testes (Pest) — 18
 
-- 17 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
+- 18 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 20

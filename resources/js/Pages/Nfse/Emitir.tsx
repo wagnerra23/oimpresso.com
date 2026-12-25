@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 
 import NfseMoldura from './_components/NfseMoldura';
+import RetencoesEObra, { retencoesDeclaradas } from './_components/RetencoesEObra';
 
 interface Config {
   lc116_codigo_default: string | null;
@@ -52,6 +53,8 @@ interface Props {
   desdobrosNacionais?: Record<string, { codigo: string; descricao: string }[]>;
   /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
   abasFiscal?: boolean;
+  /** Funções da empresa que mudam este formulário: `nfse_inss_irrf` e `nfse_obra`. */
+  funcoes?: string[];
 }
 
 /** "07.10" e "7.10" viram "7.10", a chave da tabela de desdobros. */
@@ -84,7 +87,7 @@ function focarCampo(id: string) {
   el.focus({ preventScroll: true });
 }
 
-export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, abasFiscal = false }: Props) {
+export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, abasFiscal = false, funcoes = [] }: Props) {
   const today = new Date();
   const mesAtual = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 
@@ -105,6 +108,11 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
     atendimento_domiciliar: false as boolean,
     ctrib_nac:      '',
     municipio_prestacao: '',
+    inss: '',
+    irrf: '',
+    material_inss: '',
+    material_iss: '',
+    obra: { cno: '', cep: '', endereco: '', numero: '', bairro: '' },
     transaction_id: venda?.transaction_id ?? null as number | null,
   });
 
@@ -112,8 +120,9 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
 
   const valorNum  = parseFloat(data.valor_servicos) || 0;
   const aliqNum   = parseFloat(data.aliquota_iss)   || 0;
-  const valorIss  = valorNum * aliqNum;
-  const valorLiq  = data.iss_retido ? valorNum - valorIss : valorNum;
+  const valorIss  = (valorNum - (funcoes.includes('nfse_obra') ? parseFloat(data.material_iss) || 0 : 0)) * aliqNum;
+  const retido    = funcoes.includes('nfse_inss_irrf') && data.tomador_cnpj ? retencoesDeclaradas(valorNum, data) : { inss: 0, irrf: 0 };
+  const valorLiq  = (data.iss_retido ? valorNum - valorIss : valorNum) - retido.inss - retido.irrf;
 
   const certAlerta = config && !config.cert_valido;
   const semConfig  = !config;
@@ -480,6 +489,10 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                     </p>
                   </div>
                 </Inline>
+
+                {funcoes.length > 0 && (
+                  <RetencoesEObra funcoes={funcoes} data={data} setData={setData} errors={errors as Record<string, string | undefined>} />
+                )}
 
                 {/* Resumo financeiro */}
                 {valorNum > 0 && (

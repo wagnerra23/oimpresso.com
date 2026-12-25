@@ -27,6 +27,8 @@ final class FuncoesDoFiscal
         'operacoes' => 'Notas de remessa, retorno, consignação, entrega futura, transferência, complemento e estorno',
         'corrigir_recusa' => 'Nota recusada pela inscrição do cliente: busca o cadastro na SEFAZ, mostra o que muda e reenvia com um clique',
         'substituir_nfse' => 'Trocar uma NFS-e errada por outra, com o cancelamento da antiga feito pela prefeitura',
+        'nfse_inss_irrf' => 'NFS-e com retenção de INSS e de imposto de renda, na alíquota que quem emite marcar',
+        'nfse_obra' => 'NFS-e de obra: o número ou o endereço dela, e o material fora da base do ISS',
         'simples_2027' => 'Simples: a nota mostra a parte do IBS e da CBS que vai dentro do DAS, a partir de 01/03/2027',
         'simples_por_fora' => 'Simples que optou por pagar o IBS e a CBS por fora: a nota sai com o imposto destacado, como a do regime normal',
         'sped_das_notas' => 'O SPED sai das notas autorizadas, item por item, com as compras recebidas e a lista do que falta o contador decidir',
@@ -63,7 +65,7 @@ final class FuncoesDoFiscal
         return array_values(array_intersect(array_keys(self::FUNCOES), (array) (self::ler($businessId)['ligadas'] ?? [])));
     }
 
-    /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>} */
+    /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>,simples_anexo:string,simples_rbt12:float,sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
     public static function ajustes(int $businessId): array
     {
         return array_intersect_key((array) (self::ler($businessId)['ajustes'] ?? []), self::AJUSTES) + self::AJUSTES;

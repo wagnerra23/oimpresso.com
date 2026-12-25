@@ -21,6 +21,8 @@ Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED n
 - **Exportação, importação, Zona Franca e produtor rural** na nota sem venda (`operacoes`).
 - **Guia do ICMS de outro estado** (`gnre`), **nota do fornecedor contra o pedido** (`nota_com_pedido`), **aviso de mudança de regra**
   (`mudancas_de_regra`), **notas pela API** (`api_notas`) e **aviso a outro sistema** (`aviso_nota`).
+- **NFS-e com INSS e imposto de renda retidos** (`nfse_inss_irrf`) e **de obra** (`nfse_obra`): o número no CNO ou o endereço, e o material
+  fora da base do ISS em 7.02 e 7.05. Três colunas novas em `nfse_emissoes`; o Financeiro soma o que foi retido.
 - **NFS-e de empresa sem regime** diz que falta o regime (dizia que o certificado era inválido), e **filtro repetido na URL** não derruba
   mais as telas do Fiscal.
 
