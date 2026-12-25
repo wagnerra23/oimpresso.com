@@ -118,7 +118,7 @@ Api/Index (Inertia) — PR-a, thread 04 (2026-10-01)
 // Thread 08 (2026-10-05)
   webhooks: { destinos: Array<{ id, empresa, url, avisa: string[], ativo, criado, ultimo_aviso }>, avisos: Array<{ id, quando, aviso, url, situacao, detalhe, tentativas }> }
   webhook_eventos: Array<{ chave, nome, vai }>             // só o que esta versão emite
-  webhook_segredo: { empresa, url, segredo } | null        // flash do cadastro, uma vez
+  webhook_segredo: { empresa, url, segredo } | null        // sai da sessão ao ser mostrado, uma vez
   empresa: { id: number, nome: string }                    // a da sessão
   saude: Array<{ executado_em: string, ok: bool, tokens_active_24h: number|null,
                  licencas_recent_24h: number|null, rotas_registradas: number, issues: string[],

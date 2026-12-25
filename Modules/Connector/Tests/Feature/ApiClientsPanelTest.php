@@ -571,6 +571,12 @@ it('UC-CONN-32 · cadastro grava na empresa da sessao e o segredo aparece uma ve
     $cru = (string) DB::table('connector_webhook_destinos')->where('id', $destino->id)->value('segredo');
     $this->assertStringNotContainsString($segredo, $cru);
 
+    // Outro pedido no meio (a resposta aos cookies recarrega só `consent`) não gasta o segredo.
+    $versao = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $parcial = $this->get('/connector/client?aba=webhooks', ['X-Inertia' => 'true', 'X-Inertia-Version' => $versao,
+        'X-Inertia-Partial-Component' => 'Api/Index', 'X-Inertia-Partial-Data' => 'consent'])->assertOk();
+    $this->assertStringNotContainsString($segredo, (string) $parcial->getContent());
+
     $primeira = $this->get('/connector/client?aba=webhooks');
     $this->assertSame($segredo, $primeira->viewData('page')['props']['webhook_segredo']['segredo']);
     $this->assertStringNotContainsString($segredo, (string) $this->get('/connector/client?aba=webhooks')->getContent());

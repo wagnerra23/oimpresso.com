@@ -69,14 +69,15 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
             </Inline>
             <table className={`mt-2 ${TABELA}`}>
               <thead><tr className={CABECALHO}>
-                <th className="w-full md:w-auto">Endereço</th><th className={SO_NO_LARGO}>Avisa quando</th><th>Situação</th><th className={SO_NO_LARGO}>Último aviso</th><th className={SO_NO_LARGO}>Criado</th><th><span className="sr-only">Ações</span></th>
+                <th>Endereço</th><th className={SO_NO_LARGO}>Avisa quando</th><th className={SO_NO_LARGO}>Situação</th><th className={SO_NO_LARGO}>Último aviso</th><th className={SO_NO_LARGO}>Criado</th><th><span className="sr-only">Ações</span></th>
               </tr></thead>
               <tbody>{destinos.map((d) => (
                 <tr key={d.id} className="border-b">
                   <td><span className={`${QUEBRA} font-mono text-xs`}>{d.url}</span>
-                    <p className="mt-1 text-xs text-muted-foreground md:hidden">{d.avisa.join(', ')} · {d.ultimo_aviso ? `último aviso ${d.ultimo_aviso}` : 'nenhum aviso ainda'}</p></td>
+                    <p className="mt-1 text-xs text-muted-foreground md:hidden">{d.avisa.join(', ')} · {d.ultimo_aviso ? `último aviso ${d.ultimo_aviso}` : 'nenhum aviso ainda'}</p>
+                    <Badge className="mt-1.5 md:hidden" variant={d.ativo ? 'success' : 'neutral'}>{d.ativo ? 'Ativo' : 'Desativado'}</Badge></td>
                   <td className={SO_NO_LARGO}>{d.avisa.join(', ')}</td>
-                  <td><Badge variant={d.ativo ? 'success' : 'neutral'}>{d.ativo ? 'Ativo' : 'Desativado'}</Badge></td>
+                  <td className={SO_NO_LARGO}><Badge variant={d.ativo ? 'success' : 'neutral'}>{d.ativo ? 'Ativo' : 'Desativado'}</Badge></td>
                   <td className={`${SO_NO_LARGO} tabular-nums`}>{d.ultimo_aviso ?? 'Nenhum ainda'}</td>
                   <td className={`${SO_NO_LARGO} tabular-nums`}>{d.criado}</td>
                   <td className="text-right">{d.ativo && (
@@ -94,11 +95,11 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
             <p className="text-xs text-muted-foreground">Os 20 mais recentes. Quando o outro sistema não responde, o envio é repetido até 5 vezes, em cerca de uma hora e meia.</p>
             {avisos.length === 0 ? <p className="mt-2 text-sm">Nenhum aviso enviado ainda. O primeiro sai na próxima vez que algo escolhido acontecer.</p> : (
               <table className={`mt-2 ${TABELA}`}>
-                <thead><tr className={CABECALHO}><th className={SO_NO_LARGO}>Quando</th><th className="w-1/2 md:w-auto">Aviso</th><th className={SO_NO_LARGO}>Destino</th><th>Resultado</th><th className={SO_NO_LARGO}>Tentativas</th></tr></thead>
+                <thead><tr className={CABECALHO}><th className={SO_NO_LARGO}>Quando</th><th className="w-1/2 max-md:pl-0! md:w-auto">Aviso</th><th className={SO_NO_LARGO}>Destino</th><th>Resultado</th><th className={SO_NO_LARGO}>Tentativas</th></tr></thead>
                 <tbody>{avisos.map((a) => (
                   <tr key={a.id} className="border-b">
                     <td className={`${SO_NO_LARGO} whitespace-nowrap tabular-nums`}>{a.quando}</td>
-                    <td>{a.aviso}<p className={`mt-1 ${QUEBRA} text-xs text-muted-foreground md:hidden`}>{a.quando} · {a.url}</p></td>
+                    <td className="max-md:pl-0!">{a.aviso}<p className={`mt-1 ${QUEBRA} text-xs text-muted-foreground md:hidden`}>{a.quando} · {a.url}</p></td>
                     <td className={SO_NO_LARGO}><span className={`${QUEBRA} font-mono text-xs`}>{a.url}</span></td>
                     <td><Badge variant={SITUACAO[a.situacao].cor}>{SITUACAO[a.situacao].nome}</Badge><p className="mt-1 text-xs text-muted-foreground">{a.detalhe}<span className="md:hidden"> · {a.tentativas} de 5</span></p></td>
                     <td className={`${SO_NO_LARGO} tabular-nums`}>{a.tentativas} de 5</td>

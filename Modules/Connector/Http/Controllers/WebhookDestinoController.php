@@ -33,9 +33,10 @@ class WebhookDestinoController extends Controller
         ]);
         $this->auditar($destino, 'connector_webhook_created');
 
-        // Única vez que o segredo sai: flash lido pelo painel e descartado. Nunca no log nem na auditoria.
+        // Única vez que o segredo sai: o painel tira da sessão ao mostrar. Nunca no log nem na auditoria.
+        session()->put('connector_webhook_segredo', ['empresa' => (string) $destino->empresa?->name, 'url' => $destino->url, 'segredo' => $segredo]);
+
         return redirect()->back()
-            ->with('connector_webhook_segredo', ['empresa' => (string) $destino->empresa?->name, 'url' => $destino->url, 'segredo' => $segredo])
             ->with('status', ['success' => true, 'msg' => 'Destino cadastrado.']);
     }
 
