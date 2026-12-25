@@ -363,18 +363,6 @@ jobs:
           }
           EOF
 
-      # O checkout não traz storage/oauth-*.key; trocar a senha pela tela confere o aplicativo e precisa delas (como na connector-pest).
-      - name: Chaves Passport (passport:keys)
-        if: steps.changes.outputs.acessos == 'true'
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_PORT: "3306"
-          DB_DATABASE: oimpresso_test
-          DB_USERNAME: root
-          DB_PASSWORD: root
-        run: php artisan passport:keys --force
-
       - name: Run Pest (Acessos · MySQL) — DESCOBERTA, não allowlist
         if: steps.changes.outputs.acessos == 'true'
         # phpunit.xml aponta DB_CONNECTION=sqlite :memory: (sem force="true"), então
