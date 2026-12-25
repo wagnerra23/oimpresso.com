@@ -42,20 +42,20 @@ class OrcamentoArquivoController extends Controller
             return $orcamento;
         }
 
-        // `media` aceita até constants.document_size_limit (bytes); a regra `max` é em KB.
-        $maxKb = (int) floor(((int) config('constants.document_size_limit', 5000000)) / 1024);
+        $maxMb = (int) config('comunicacao-visual.arte_max_mb', 50);
         $request->validate([
             'arquivos'   => ['required', 'array', 'min:1', 'max:10'],
-            'arquivos.*' => ['file', 'max:' . $maxKb, 'extensions:' . implode(',', self::EXTENSOES)],
+            'arquivos.*' => ['file', 'max:' . $maxMb * 1024, 'extensions:' . implode(',', self::EXTENSOES)],
         ], [
             'arquivos.required'    => 'Escolha ao menos um arquivo.',
             'arquivos.max'         => 'Envie no máximo 10 arquivos de cada vez.',
-            'arquivos.*.max'       => 'Cada arquivo pode ter no máximo ' . round($maxKb / 1024, 1) . ' MB.',
+            'arquivos.*.max'       => "Cada arquivo pode ter no máximo {$maxMb} MB. Para arte maior, exporte em PDF.",
+            'arquivos.*.uploaded'  => "O arquivo não chegou inteiro. Confira se tem até {$maxMb} MB e tente de novo.",
             'arquivos.*.extensions' => 'Formato não aceito. Use: ' . implode(', ', self::EXTENSOES) . '. Arte em SVG: exporte em PDF.',
         ]);
 
         foreach ($request->file('arquivos') as $arquivo) {
-            $nome = Media::uploadFile($arquivo);
+            $nome = Media::uploadFile($arquivo, $maxMb * 1024 * 1024);
             if ($nome === null) {
                 return response()->json(['message' => 'Não consegui gravar ' . $arquivo->getClientOriginalName() . '.'], 422);
             }
@@ -83,7 +83,9 @@ class OrcamentoArquivoController extends Controller
         $registro = Media::query()->where('business_id', $businessId)
             ->where('model_type', Orcamento::class)->where('model_id', $orcamento->id)
             ->findOrFail($media);
-        Media::deleteMedia($businessId, $registro->id);
+        // O arquivo da versão nova é o mesmo da OS (UC-CVVER-06): sai daqui, mas fica no disco enquanto alguém usa.
+        Media::query()->where('business_id', $businessId)->where('file_name', $registro->file_name)->whereKeyNot($registro->id)->exists()
+            ? $registro->delete() : Media::deleteMedia($businessId, $registro->id);
 
         return response()->json(self::doOrcamento($businessId, $orcamento->id), 200);
     }

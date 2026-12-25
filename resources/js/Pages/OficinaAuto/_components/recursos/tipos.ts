@@ -66,7 +66,7 @@ export interface Tempo { item: number; previsto: number; feito: number; estourou
 
 export interface Lucro {
   receita: number; pecas: number; terceiros: number; mao_de_obra: number; cartao: number; comissao: number;
-  recuperado: number; lucro: number; margem_pct: number | null; sem_custo: string[];
+  recuperado: number; lucro: number; margem_pct: number | null; sem_custo: string[]; falta_na_mao_de_obra?: 'equipe' | 'custo' | 'tempo' | null;
 }
 
 export interface Plano {
@@ -93,6 +93,8 @@ export interface RecursosDaOs {
   garantias?: Array<{ item: number; descricao: string; dias: number; ate: string | null; ate_km: number | null; vigente: boolean }>;
   tempos?: Tempo[];
   planos?: Plano[];
+  /** Esta OS é o retorno de outra. */
+  retorno_de?: { os: number; tipo: string } | null;
   contestada?: boolean;
   aprovacao?: 'dispensada' | 'pendente' | 'aprovada' | 'sem_contrato' | 'sem_limite';
   parada?: { aprovacao: number; peca: number; box: number };

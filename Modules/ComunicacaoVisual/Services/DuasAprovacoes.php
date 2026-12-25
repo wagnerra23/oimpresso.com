@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
 
@@ -28,6 +29,31 @@ final class DuasAprovacoes
             ->orderBy('id')->pluck('user_id', 'papel')->map(fn ($u) => (int) $u)->all();
 
         return ['precisa' => $precisa, 'limite' => $limite === null ? null : (float) $limite, 'feitas' => $feitas, 'faltam' => $precisa ? array_values(array_diff(array_keys(self::PAPEIS), array_keys($feitas))) : []];
+    }
+
+    /** O que a tela mostra: o que falta e quem já deu. @return array{faltam: list<string>, feitas: list<array{papel: string, nome: string, eu: bool}>} */
+    public function paraTela(int $businessId, Orcamento $orc, ?int $userId): array
+    {
+        $s = $this->situacao($businessId, $orc);
+        $nomes = $s['feitas'] === [] ? [] : DB::table('users')->where('business_id', $businessId)->whereIn('id', $s['feitas'])->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)])->all();
+
+        return ['faltam' => $s['faltam'], 'feitas' => array_map(fn (string $papel, int $id) => ['papel' => $papel, 'nome' => $nomes[$id] ?? 'outra pessoa', 'eu' => $id === $userId], array_keys($s['feitas']), $s['feitas'])];
+    }
+
+    /** Duas pessoas ativas, uma que aprova pelo comercial e outra pelo financeiro. Com uma só, nenhum orçamento acima do valor anda. */
+    public function temDuasPessoas(int $businessId): bool
+    {
+        [$comercial, $financeiro] = [[], []];
+        foreach (User::query()->where('business_id', $businessId)->where('user_type', 'user')->where('status', 'active')->where('allow_login', 1)->orderBy('id')->lazy(100) as $u) {
+            $u->can(self::PAPEIS['comercial']) && $comercial[] = $u->id;
+            $u->can(self::PAPEIS['financeiro']) && $financeiro[] = $u->id;
+            if ($comercial !== [] && $financeiro !== [] && count(array_unique([...$comercial, ...$financeiro])) > 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function conferir(int $businessId, Orcamento $orc): void

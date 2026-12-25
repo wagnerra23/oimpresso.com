@@ -78,3 +78,19 @@ Status: 🧪
 Teste: `PontosETerceirizadosContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVTER-10 · Mudar o dia ou desmarcar · `must`
+
+**Dado** o serviço marcado para o terceirizado **Quando** mudo o dia **Então** documento e horário são conferidos de novo e o link dele continua o mesmo. **Quando** desmarco com o motivo **Então** o link fecha e a OS guarda o registro.
+Teste: `PontosETerceirizadosContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVTER-11 · O certificado fica anexado · `must`
+
+**Quando** anexo o certificado de cada documento **Então** ele se abre pela lista. O vencido diz que venceu, e a OS vem com o nome do cliente.
+Teste: `PontosETerceirizadosContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

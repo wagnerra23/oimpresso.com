@@ -7,6 +7,7 @@ namespace Modules\ComunicacaoVisual\Services\Ia;
 use App\Contracts\Ia\LimiteDeIa;
 use App\Exceptions\LimiteDeIaAtingido;
 use App\Media;
+use App\Support\Plataforma\RegistroDeUsoDeIa;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ final class IaDaRua
 {
     public const PREFIXO = 'comvis.';
 
-    public function __construct(private readonly LimiteDeIa $limite) {}
+    public function __construct(private readonly LimiteDeIa $limite, private readonly RegistroDeUsoDeIa $registro) {}
 
     /** Largura e altura estimadas de uma área da foto. @return array{largura_m: float, altura_m: float, area_m2: float, confianca: string, como: string} */
     public function medida(int $businessId, UploadedFile $foto, string $area, string $referencia, float $tamanho, ?int $userId): array
@@ -142,7 +143,7 @@ final class IaDaRua
     /** Usos do mês por pessoa e por campanha, da mesma conta do limite. @return array{pessoas: list<array{nome: string, usos: int}>, campanhas: list<array{id: int, nome: string, usos: int}>, total: int} */
     public function gastos(int $businessId): array
     {
-        $usos = DB::table('ai_usage_log')->where('business_id', $businessId)->where('operation', 'uso')->where('status', 'ok')->where('feature', 'like', self::PREFIXO.'%')->where('created_at', '>=', now()->startOfMonth())->get(['feature', 'user_id']);
+        $usos = $this->registro->usosDaFamiliaNoMes($businessId, 'uso', self::PREFIXO);
         $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $usos->pluck('user_id')->filter()->unique()->all())->get(['id', 'first_name', 'last_name'])->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
         $porCampanha = $usos->map(fn ($u) => preg_match('/:c(\d+)$/', (string) $u->feature, $m) === 1 ? (int) $m[1] : null)->filter()->countBy();
         $campanhas = DB::table('comvis_campanhas')->where('business_id', $businessId)->whereIn('id', $porCampanha->keys()->all())->pluck('nome', 'id');

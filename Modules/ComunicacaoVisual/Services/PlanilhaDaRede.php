@@ -7,6 +7,8 @@ namespace Modules\ComunicacaoVisual\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
  * A planilha que o cliente da rede manda, uma linha por item de cada loja (US-COMVIS-073). Só lê e confere: quem grava é
@@ -39,7 +41,9 @@ final class PlanilhaDaRede
     public function ler(UploadedFile $arquivo): array
     {
         try {
-            $tabela = IOFactory::load((string) $arquivo->getRealPath())->getActiveSheet()->toArray(null, true, false, false);
+            $livro = IOFactory::load((string) $arquivo->getRealPath());
+            // No nosso modelo as lojas são a aba "Lojas", mesmo que a pessoa salve com a do exemplo aberta.
+            $tabela = ($livro->getSheetByName('Lojas') ?? $livro->getActiveSheet())->toArray(null, true, false, false);
         } catch (\Throwable) {
             throw new \DomainException('Não conseguimos abrir esta planilha. Salve como .xlsx ou .csv e tente de novo.');
         }
@@ -53,6 +57,32 @@ final class PlanilhaDaRede
         }
 
         return ['titulos' => $titulos, 'linhas' => $linhas, 'mapa' => self::mapear($titulos)];
+    }
+
+    /** O arquivo .xlsx em branco: os títulos na primeira aba, que é a que se lê, e o exemplo na segunda. */
+    public function modelo(): string
+    {
+        $titulos = array_column(self::CAMPOS, 0);
+        $livro = new Spreadsheet;
+        $livro->getActiveSheet()->setTitle('Lojas')->fromArray($titulos);
+        $livro->createSheet()->setTitle('Exemplo')->fromArray([$titulos,
+            ['001', 'Loja Centro', 'Rua Um, 100', 'Tubarão', 'SC', 'Sul', '', 'Gerente da loja', '48 90000-0000', 'Testeira', 'Lona 440g', '3,5', '1,2', '1'],
+            ['001', 'Loja Centro', '', '', '', '', '', '', '', 'Adesivo de vitrine', 'Adesivo', '2', '1', '2'],
+            ['002', 'Loja Praia', 'Avenida Dois, 20', 'Laguna', 'SC', 'Sul', 'Pequena', '', '', '', '', '', '', ''],
+            ['Uma linha por item. Loja com modelo e sem item recebe os itens do modelo da campanha. Medidas em metros.'],
+        ], null, 'A1', true);
+        foreach ($livro->getAllSheets() as $aba) {
+            $aba->getStyle('A1:N1')->getFont()->setBold(true);
+            foreach (range('A', 'N') as $c) {
+                $aba->getColumnDimension($c)->setWidth(18);
+            }
+        }
+        $livro->setActiveSheetIndex(0);
+        ob_start();
+        (new Xlsx($livro))->save('php://output');
+        $livro->disconnectWorksheets();
+
+        return (string) ob_get_clean();
     }
 
     /** @param list<string> $titulos @return array<string, int|null> campo => coluna */

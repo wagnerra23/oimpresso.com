@@ -17,6 +17,7 @@ contains:
   - "Api/ContactController"
   - "Api/Crm/CallLogsController"
   - "Api/Crm/FollowUpController"
+  - "Api/EntradasNaLojaController"
   - "Api/ExpenseController"
   - "Api/FieldForce/FieldForceController"
   - "Api/LicencaComputadorController"
@@ -38,6 +39,7 @@ contains:
   - "EnviarWebhookSaidaJob — entrega assinada, com novas tentativas"
   - "VendaFinalizadaParaWebhookSaida — listener do evento de venda"
   - "ConnectorHealthCommand — connector:health, diário 06:15 BRT"
+  - "Api/EntradasNaLojaController — entradas na loja pela API, da empresa do token"
   - "Resources/js/Pages/Api/Index.tsx — painel do superadmin em /connector/client"
 not_contains:
   - "Middleware log.delphi e tabelas licenca_computador/licenca_log → Modules/Officeimpresso — a API só responde com ele ligado (declarado em Modules/Officeimpresso/module.json)"

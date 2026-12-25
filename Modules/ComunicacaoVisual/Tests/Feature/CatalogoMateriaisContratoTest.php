@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\ComunicacaoVisual\Http\Controllers\CatalogoController;
 use Modules\ComunicacaoVisual\Services\CatalogoInicial;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\WithSeededTenant;
 
@@ -299,6 +300,9 @@ it('UC-CVCAT-04 · catálogo pronto cria material, acabamento e produto em m² l
     expect((int) $produto->business_id)->toBe($biz)->and($produto->name)->toBe('Lona Front 280g')->and((int) $produto->enable_stock)->toBe(0)
         ->and((string) $produto->ncm)->toBe('')->and($produto->short_name)->toBeIn(['m2', 'm²'])->and((int) $produto->allow_decimal)->toBe(1)
         ->and(trim((string) $produto->sku))->not->toBe('')->and($produto->sub_sku)->toBe($produto->sku)->and((float) $produto->default_sell_price)->toBe(42.9);
+    // UC-CVCAT-05 · o produto nasce com o custo do material. Conta à mão: lona de custo 12,00 a 42,90 → lucro de (42,90 − 12) ÷ 12 = 257,5%.
+    $preco = DB::table('variations')->where('product_id', $lona->product_id)->first(['default_purchase_price', 'dpp_inc_tax', 'profit_percent']);
+    expect([(float) $lona->preco_custo_m2, (float) $preco->default_purchase_price, (float) $preco->dpp_inc_tax, (float) $preco->profit_percent])->toBe([12.0, 12.0, 12.0, 257.5]);
     expect(DB::table('product_locations')->where('product_id', $lona->product_id)->count())
         ->toBe(DB::table('business_locations')->where('business_id', $biz)->count());
 
@@ -339,6 +343,35 @@ it('UC-CVCAT-04 · sem criar produto o material nasce solto e o motivo aparece; 
     $livre = DB::table('products')->insertGetId(['business_id' => $biz, 'name' => 'PS 2mm Branco', 'type' => 'single', 'unit_id' => $un, 'tax_type' => 'exclusive',
         'enable_stock' => 0, 'alert_quantity' => 0, 'sku' => 'CVP-'.uniqid(), 'barcode_type' => 'C128', 'created_by' => $gestor->id, 'created_at' => now(), 'updated_at' => now()]);
     expect(cvCatalogo($this, $gestor, 'catalogoPronto', $um('PS 2mm Branco', 110))->getData(true)['produtos'])->toBe(1);
+    expect(DB::table('variations')->where('product_id', $livre)->count())->toBe(0); // UC-CVCAT-05: o que já existia não ganha custo nem preço
     expect((int) DB::table('comvis_materiais')->where('business_id', $biz)->where('nome', 'PS 2mm Branco')->value('product_id'))->toBe($livre)
         ->and($produtos())->toBe($antes + 1);
+});
+
+it('UC-CVMAT-07 · o material diz se controla estoque, liga o controle com a permissão de produto e mostra o saldo; o da 99 não existe', function () {
+    $biz = $this->biz->id;
+    DB::table('comvis_materiais')->where('business_id', $biz)->delete();
+    $agora = ['created_at' => now(), 'updated_at' => now()];
+    $un = DB::table('units')->insertGetId(['business_id' => $biz, 'actual_name' => 'Metro quadrado', 'short_name' => 'm2', 'allow_decimal' => 1, 'created_by' => $this->gestor->id] + $agora);
+    $produto = DB::table('products')->insertGetId(['business_id' => $biz, 'name' => 'Lona '.$this->sufixo, 'type' => 'single', 'unit_id' => $un, 'tax_type' => 'exclusive', 'enable_stock' => 0,
+        'alert_quantity' => 0, 'sku' => 'CVE-'.uniqid(), 'barcode_type' => 'C128', 'created_by' => $this->gestor->id] + $agora);
+    $novo = fn (string $nome, ?int $p) => DB::table('comvis_materiais')->insertGetId(['business_id' => $biz, 'nome' => $nome, 'categoria' => 'lona', 'unidade' => 'm2', 'preco_custo_m2' => 12, 'preco_venda_m2' => 42.9, 'ativo' => true, 'product_id' => $p] + $agora);
+    $lona = $novo('Lona Estoque', $produto);
+    $solto = $novo('Vinil Solto', null);
+    $gestor = $this->usuarioComPermissoes(['comvis.material.manage', 'product.update'], $this->biz);
+    $lista = fn () => collect(cvCatalogoPagina($this, $gestor, 'materiais')['props']['materiais'])->pluck('estoque_m2', 'nome')->all();
+    $aviso = fn () => collect(app(RecursosDaGrafica::class)->paraTela($biz))->firstWhere('recurso', 'baixa_estoque')['aviso'];
+
+    expect($lista())->toBe(['Lona Estoque' => null, 'Vinil Solto' => null])->and($aviso())->toContain('2 materiais não controlam estoque')->toContain('Lona Estoque');
+    expect(cvCatalogoPagina($this, $gestor)['props']['podeEstoque'])->toBe(['controlar' => true, 'lancar' => false]);
+
+    $ligar = fn ($user, int $id) => cvCatalogo($this, $user, 'controlarEstoque', [], ['id' => $id])->getStatusCode();
+    expect([$ligar($this->gestor, $lona), $ligar($gestor, (int) $this->materialOutra), $ligar($gestor, $solto)])->toBe([403, 404, 422])
+        ->and((int) DB::table('products')->where('id', $produto)->value('enable_stock'))->toBe(0);
+    expect(cvCatalogo($this, $gestor, 'controlarEstoque', [], ['id' => $lona])->getData(true))->toBe(['product_id' => $produto]);
+
+    // Ligado, o saldo começa em zero e o produto tem os locais da empresa: é neles que o estoque inicial entra.
+    expect((int) DB::table('products')->where('id', $produto)->value('enable_stock'))->toBe(1)
+        ->and(DB::table('product_locations')->where('product_id', $produto)->count())->toBe(DB::table('business_locations')->where('business_id', $biz)->whereNull('deleted_at')->count())
+        ->and((float) $lista()['Lona Estoque'])->toBe(0.0)->and($aviso())->toContain('Vinil Solto não controla estoque');
 });

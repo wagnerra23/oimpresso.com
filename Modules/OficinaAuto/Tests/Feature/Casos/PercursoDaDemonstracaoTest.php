@@ -183,3 +183,85 @@ it('todo plano de manutenção aparece, vencido ou em dia, e sai da lista quando
     $this->postJson("/oficina-auto/planos/{$vencido}/parar")->assertStatus(422);
     expect(collect($this->getJson('/oficina-auto/planos')->json('planos'))->pluck('plano')->all())->not->toContain($vencido);
 });
+
+it('UC-OSH-42 · o lucro diz quando o gasto com a mão de obra ficou de fora', function () {
+    $this->f->ligar('pecas');
+    [$os, $itens] = $this->f->osOrcada('em_execucao');
+    $lucro = fn () => $this->f->fazer('get', $os, 'recursos')->assertOk()->json('lucro');
+    expect($lucro()['falta_na_mao_de_obra'])->toBe('equipe');
+    $this->f->ligar('pecas', 'equipe');
+    expect($lucro()['falta_na_mao_de_obra'])->toBe('custo');
+    $this->putJson('/oficina-auto/recursos/ajustes', ['custo_hora' => 40])->assertOk();
+    expect($lucro()['falta_na_mao_de_obra'])->toBe('tempo');
+    DB::table('oficina_os_tempos')->insert(['business_id' => $this->f->biz, 'service_order_id' => $os, 'item_id' => $itens['mao_obra'], 'user_id' => $this->f->gerente->id,
+        'inicio' => now()->subHours(3), 'fim' => now()->subHours(1), 'created_at' => now(), 'updated_at' => now()]);
+    expect($lucro())->toMatchArray(['falta_na_mao_de_obra' => null, 'mao_de_obra' => 80]);
+});
+
+/** A sequência de venda da empresa: um número previsível, com `invoice_count` partindo de zero. */
+function sequenciaDeVenda(int $biz, int $local): int
+{
+    DB::table('invoice_schemes')->where('business_id', $biz)->update(['is_default' => 0]);
+    $id = (int) DB::table('invoice_schemes')->insertGetId(['business_id' => $biz, 'name' => 'Percurso', 'scheme_type' => 'blank', 'number_type' => 'sequential', 'prefix' => 'PV',
+        'start_number' => 71, 'invoice_count' => 0, 'total_digits' => 5, 'is_default' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('business_locations')->where('id', $local)->update(['invoice_scheme_id' => $id]);
+
+    return $id;
+}
+
+it('UC-OSH-43 · a venda da OS nasce numerada, na mesma sequência da venda do balcão', function () {
+    $this->f->ligar('venda', 'controle', 'pecas');
+    $serie = sequenciaDeVenda($this->f->biz, $this->f->loc);
+    [$um] = $this->f->osOrcada('pronto_retirada');
+    [$dois] = $this->f->osOrcada('pronto_retirada');
+    expect($this->f->venda($um)->invoice_no)->toBe('PV00071')->and($this->f->venda($dois)->invoice_no)->toBe('PV00072')
+        ->and((int) DB::table('invoice_schemes')->where('id', $serie)->value('invoice_count'))->toBe(2);
+
+    // Reabrir não renumera a venda desfeita; a nova segue a fila.
+    $antiga = (int) $this->f->venda($um)->id;
+    $this->f->fazer('post', $um, 'reabrir', ['motivo' => 'Faltou um item'])->assertOk();
+    $this->f->acao($um, 'concluir_servico')->assertOk();
+    expect(DB::table('transactions')->where('id', $antiga)->value('invoice_no'))->toBe('PV00071')
+        ->and(DB::table('transactions')->where('id', $this->f->linha($um)->transaction_id)->value('invoice_no'))->toBe('PV00073');
+});
+
+it('UC-OSH-43 · empresa sem sequência de venda conclui a OS do mesmo jeito', function () {
+    $this->f->ligar('venda');
+    DB::statement('SET FOREIGN_KEY_CHECKS = 0'); // o cadastro antigo em que a sequência do local sumiu
+    DB::table('business_locations')->where('business_id', $this->f->biz)->update(['invoice_scheme_id' => 0]);
+    DB::table('invoice_schemes')->where('business_id', $this->f->biz)->delete();
+    DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+    [$os] = $this->f->osOrcada('pronto_retirada');
+    expect($this->f->venda($os))->not->toBeNull()->and($this->f->venda($os)->invoice_no)->toBeNull();
+});
+
+it('UC-OSH-43 · OS cancelada não diz que falta receber', function () {
+    $this->f->ligar('entrega', 'controle');
+    [$os] = $this->f->osOrcada('em_execucao');
+    $this->f->acao($os, 'cancelar_os')->assertOk();
+    expect($this->f->linha($os)->status)->toBe('cancelada')
+        ->and($this->f->fazer('get', $os, 'recursos')->assertOk()->json('falta_receber'))->toBeNull();
+});
+
+it('UC-OSH-43 · o retorno diz em qual OS abriu, e a OS nova diz de onde veio', function () {
+    $this->f->ligar('garantia');
+    [$os, $itens] = $this->f->osOrcada('pronto_retirada');
+    $r = $this->f->fazer('post', $os, 'retorno', ['itens' => [$itens['peca']], 'tipo' => 'garantia', 'motivo' => 'Voltou o barulho'])->assertOk();
+    $nova = (int) $r->json('os');
+    expect($r->json('msg'))->toBe("Retorno aberto na OS #{$nova}.")
+        ->and($this->f->fazer('get', $nova, 'recursos')->assertOk()->json('retorno_de'))->toBe(['os' => $os, 'tipo' => 'garantia'])
+        ->and($this->f->fazer('get', $os, 'recursos')->json('retorno_de'))->toBeNull();
+});
+
+it('UC-OSH-43 · clientes de mesmo nome vêm com a cidade e o fim do celular, e só eles', function () {
+    $this->f->ligar('frota');
+    $a = $this->f->contato('Cliente Percurso Repetido');
+    $b = $this->f->contato('Cliente Percurso Repetido');
+    $c = $this->f->contato('Cliente Percurso Repetido Único');
+    DB::table('contacts')->where('id', $a)->update(['city' => 'Tubarão', 'mobile' => '(48) 90000-0001']);
+    DB::table('contacts')->where('id', $b)->update(['city' => null, 'mobile' => '']);
+    $opcoes = collect($this->getJson('/oficina-auto/opcoes?tipo=cliente&q='.urlencode('Percurso Repetido'))->assertOk()->json('opcoes'))->keyBy('id');
+    expect($opcoes[$a]['detalhe'])->toBe('Tubarão · celular final 0001')->and($opcoes[$b]['detalhe'])->toBe("cadastro {$b}")->and($opcoes[$c])->not->toHaveKey('detalhe');
+    $lista = app(\Modules\OficinaAuto\Services\FormularioDaOs::class)->clientes($this->f->biz, $a)->keyBy('id');
+    expect($lista[$a]->getAttribute('detalhe'))->toBe('Tubarão · celular final 0001');
+});

@@ -1,7 +1,9 @@
 // EditarRemessaSheet — drawer PT-02 (760px) que substitui o modal Blade sell.partials.edit_shipping.
+// Usado em Remessas e na Lista do POS ("Editar envio").
 // Lê   GET /sells/edit-shipping/{id} (JSON — mesmo endpoint, Accept application/json)
-// Grava PUT /sells/update-shipping/{id} (endpoint existente; nenhuma rota nova).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+// Grava PUT /sells/update-shipping/{id} (endpoint existente; nenhuma rota nova). Só vai o que a pessoa
+// mudou: o que ela não tocou não pode ser regravado por cima do que outra pessoa salvou nesse meio tempo.
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
 import { Button } from '@/Components/ui/button';
@@ -10,17 +12,26 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import type { Remessa } from '../Index';
+import AnexosDaRemessa, { type AnexoDaRemessa } from './AnexosDaRemessa';
+import HistoricoDaRemessa, { type MudancaDaRemessa } from './HistoricoDaRemessa';
 
 interface Props {
-  remessa: Remessa | null;
-  urls: { edit: string; update: string };
+  remessa: { id: number; fatura: string; cliente: string } | null;
+  urls: { edit: string; update: string; anexar: string; excluirAnexo: string };
   customLabels: Record<string, string>;
+  camposObrigatorios: string[];
   onClose: () => void;
   onSalvo: () => void;
 }
 
 type Form = Record<string, string>;
+interface Resposta extends Record<string, unknown> {
+  shipping_statuses?: Record<string, string>;
+  users?: Record<string, string>;
+  documentos?: AnexoDaRemessa[];
+  pode_excluir_documento?: boolean;
+  historico?: MudancaDaRemessa[];
+}
 
 const NENHUM = '__nenhum__';
 const CAMPOS_TEXTO = ['delivered_to', 'shipping_details', 'shipping_address', 'shipping_note'];
@@ -33,45 +44,64 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return <Stack asChild gap={1} className="text-xs font-medium text-muted-foreground"><label>{rotulo}{children}</label></Stack>;
 }
 
-export default function EditarRemessaSheet({ remessa, urls, customLabels, onClose, onSalvo }: Props) {
+/** O entregador que saiu da empresa continua na remessa: aparece como está, em vez de parecer vazio. */
+function comOAtual(opcoes: Record<string, string>, atual: string | undefined): Array<[string, string]> {
+  const lista = Object.entries(opcoes).filter(([k]) => k !== '');
+  return atual && !(atual in opcoes) ? [[atual, 'Entregador atual, fora da lista'], ...lista] : lista;
+}
+
+export default function EditarRemessaSheet({ remessa, urls, customLabels, camposObrigatorios, onClose, onSalvo }: Props) {
   const [form, setForm] = useState<Form>({});
-  const [status, setStatus] = useState<Record<string, string>>({});
-  const [usuarios, setUsuarios] = useState<Record<string, string>>({});
+  const [lido, setLido] = useState<Resposta>({});
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const inicial = useRef<Form>({});
   const fechar = useRef(onClose);
   useEffect(() => { fechar.current = onClose; }, [onClose]);
 
+  const id = remessa?.id ?? null;
+  const campos = useMemo(() => ['shipping_status', 'delivery_person', ...CAMPOS_TEXTO, ...Object.keys(customLabels)], [customLabels]);
+
+  const ler = useMemo(() => async (): Promise<Resposta> => {
+    const r = await fetch(`${urls.edit}${id}`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+    if (!r.ok) throw new Error(String(r.status));
+    return (await r.json()) as Resposta;
+  }, [urls.edit, id]);
+
   useEffect(() => {
-    if (!remessa) return;
+    if (id === null) return;
+    let vale = true;
     setCarregando(true);
     setForm({});
-    fetch(urls.edit + remessa.id, {
-      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      credentials: 'same-origin',
-    })
-      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    ler()
       .then((d) => {
-        const inicial: Form = {};
-        ['shipping_status', 'delivery_person', ...CAMPOS_TEXTO, ...Object.keys(customLabels)].forEach((k) => {
-          inicial[k] = d[k] == null ? '' : String(d[k]);
-        });
-        setForm(inicial);
-        setStatus(d.shipping_statuses ?? {});
-        setUsuarios(d.users ?? {});
+        if (!vale) return;
+        inicial.current = Object.fromEntries(campos.map((k) => [k, d[k] == null ? '' : String(d[k])]));
+        setForm(inicial.current);
+        setLido(d);
       })
-      .catch(() => { toast.error('Não foi possível abrir a remessa.'); fechar.current(); })
-      .finally(() => setCarregando(false));
-  }, [remessa, urls.edit, customLabels]);
+      .catch(() => { if (vale) { toast.error('Não foi possível abrir a remessa.'); fechar.current(); } })
+      .finally(() => { if (vale) setCarregando(false); });
+    return () => { vale = false; };
+  }, [id, ler, campos]);
 
+  const status = lido.shipping_statuses ?? {};
   const set = (k: string, v: string) => setForm((x) => ({ ...x, [k]: v }));
+  const mudou = Object.entries(form).filter(([k, v]) => v !== inicial.current[k]);
+
+  /** Anexo entra e sai na hora, sem passar pelo Salvar: relê só os anexos e não toca no que está sendo digitado. */
+  const relerAnexos = async (): Promise<number> => {
+    const d = await ler();
+    setLido((x) => ({ ...x, documentos: d.documentos }));
+    return d.documentos?.length ?? 0;
+  };
 
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     if (!remessa || salvando) return;
+    if (mudou.length === 0) { onClose(); return; }
     setSalvando(true);
-    const corpo: Record<string, string | null> = {};
-    Object.entries(form).forEach(([k, v]) => { corpo[k] = v === '' ? null : v; });
+    const corpo: Record<string, string | null> = Object.fromEntries(mudou.map(([k, v]) => [k, v === '' ? null : v]));
     try {
       const res = await fetch(urls.update + remessa.id, {
         method: 'PUT',
@@ -90,7 +120,7 @@ export default function EditarRemessaSheet({ remessa, urls, customLabels, onClos
         return;
       }
       const rotulo = status[form.shipping_status ?? ''] ?? 'sem status';
-      toast.success(`Remessa de ${remessa.fatura} atualizada para “${rotulo}”.`);
+      toast.success('shipping_status' in corpo ? `Remessa de ${remessa.fatura} atualizada para “${rotulo}”.` : `Remessa de ${remessa.fatura} atualizada.`);
       onSalvo();
     } catch {
       toast.error('Erro de rede ao salvar a remessa.');
@@ -106,12 +136,12 @@ export default function EditarRemessaSheet({ remessa, urls, customLabels, onClos
           <SheetTitle>Editar remessa · {remessa?.fatura}</SheetTitle>
           <SheetDescription>{remessa?.cliente}</SheetDescription>
         </header>
-        {carregando ? (
+        {carregando || !remessa ? (
           <p className="p-6 text-sm text-muted-foreground">Carregando remessa…</p>
         ) : (
           <Stack asChild gap={0} className="flex-1 overflow-hidden">
           <form onSubmit={salvar}>
-            <Grid cols={1} gap={4} className="flex-1 overflow-y-auto p-5 sm:grid-cols-2">
+            <Grid cols={1} gap={4} className="flex-1 content-start overflow-y-auto p-5 sm:grid-cols-2">
               <Campo rotulo="Status de envio">
                 <Select value={form.shipping_status || NENHUM} onValueChange={(v) => set('shipping_status', v === NENHUM ? '' : v)}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
@@ -126,7 +156,7 @@ export default function EditarRemessaSheet({ remessa, urls, customLabels, onClos
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NENHUM}>Sem entregador</SelectItem>
-                    {Object.entries(usuarios).map(([k, l]) => <SafeSelectItem key={k} value={k}>{l}</SafeSelectItem>)}
+                    {comOAtual(lido.users ?? {}, inicial.current.delivery_person).map(([k, l]) => <SafeSelectItem key={k} value={k}>{l}</SafeSelectItem>)}
                   </SelectContent>
                 </Select>
               </Campo>
@@ -134,8 +164,8 @@ export default function EditarRemessaSheet({ remessa, urls, customLabels, onClos
                 <Input value={form.delivered_to ?? ''} onChange={(e) => set('delivered_to', e.target.value)} />
               </Campo>
               {Object.entries(customLabels).map(([k, l]) => (
-                <Campo key={k} rotulo={l}>
-                  <Input value={form[k] ?? ''} onChange={(e) => set(k, e.target.value)} />
+                <Campo key={k} rotulo={camposObrigatorios.includes(k) ? `${l} *` : l}>
+                  <Input required={camposObrigatorios.includes(k)} value={form[k] ?? ''} onChange={(e) => set(k, e.target.value)} />
                 </Campo>
               ))}
               <Campo rotulo="Detalhes de envio *">
@@ -149,11 +179,14 @@ export default function EditarRemessaSheet({ remessa, urls, customLabels, onClos
                   <Textarea rows={3} value={form.shipping_note ?? ''} onChange={(e) => set('shipping_note', e.target.value)} />
                 </Campo>
               </div>
+              <AnexosDaRemessa venda={remessa.id} anexos={lido.documentos ?? []} podeExcluir={lido.pode_excluir_documento === true}
+                urls={urls} csrf={csrf} reler={relerAnexos} />
+              <HistoricoDaRemessa mudancas={lido.historico ?? []} />
             </Grid>
             <Inline asChild justify="end" gap={2} className="border-t border-border px-5 py-3">
             <footer>
               <Button type="button" variant="outline" onClick={onClose} disabled={salvando}>Cancelar</Button>
-              <Button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar remessa'}</Button>
+              <Button type="submit" disabled={salvando || mudou.length === 0}>{salvando ? 'Salvando…' : 'Salvar remessa'}</Button>
             </footer>
             </Inline>
           </form>

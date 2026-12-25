@@ -174,6 +174,56 @@ it('UC-CVPNL-13 o empenho segura o pedido fora do saldo, do preço, do prazo ou 
     $recusa([$this->lona, 1, 45], 'venceu');
 });
 
+it('UC-CVPNL-21 o empenho se corrige, reforça e anula, com quem fez e por quê, e nunca fica com saldo negativo', function () {
+    ($this->ligar)('empenho');
+    $orgao = ($this->cliente)($this->biz->id, 'Prefeitura Teste');
+    $dados = ['contato_id' => $orgao, 'numero' => '2026NE7', 'vale_ate' => '2026-12-31', 'itens' => [['material_id' => $this->lona, 'm2' => 30, 'preco_m2' => 45]]];
+    $id = ($this->api)('POST', 'empenhos', $dados)->assertCreated()->json('id');
+    $orc = ($this->orcar)($this->biz->id, [[$this->lona, 20, 45]], $orgao);
+    app(EmpenhoDoGoverno::class)->ligar($this->biz->id, $orc->id, $id);
+    ($this->os)($orc->refresh()); // 20 m² usados
+    $ver = fn () => app(EmpenhoDoGoverno::class)->listar($this->biz->id)[0] ?? null;
+    $lona = fn () => array_values(array_intersect_key($ver()['itens'][0], ['m2' => 1, 'saldo' => 1]));
+    $mov = fn (string $tipo, float $m2, ?int $material = null) => ($this->api)('POST', "empenhos/{$id}/movimentos", ['tipo' => $tipo, 'motivo' => 'Nota 2026NE9', 'itens' => [['material_id' => $material ?? $this->lona, 'm2' => $m2]]]);
+
+    // Conta à mão: 30 + 15 = 45, saldo 25 · anula 25 → 20, saldo 0 · mais 0,001 não dá.
+    $mov('reforco', 15)->assertOk();
+    expect($lona())->toBe([45.0, 25.0]);
+    $mov('anulacao', 25.001)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'só dá para anular 25 m²'));
+    $mov('anulacao', 25)->assertOk();
+    expect($lona())->toBe([20.0, 0.0]);
+    $mov('reforco', 1, $this->vinil)->assertStatus(422);
+
+    // Corrigir: motivo obrigatório, nunca abaixo do usado, material em OS não sai, e o que muda fica escrito.
+    $corrigir = fn (array $x) => ($this->api)('PUT', "empenhos/{$id}", $x + ['motivo' => 'Digitado errado'] + $dados);
+    ($this->api)('PUT', "empenhos/{$id}", $dados)->assertStatus(422)->assertJsonValidationErrors('motivo');
+    $corrigir(['itens' => [['material_id' => $this->lona, 'm2' => 19, 'preco_m2' => 45]]])->assertStatus(422);
+    $corrigir(['itens' => [['material_id' => $this->vinil, 'm2' => 5, 'preco_m2' => 80]]])->assertStatus(422);
+    $corrigir(['contato_id' => ($this->cliente)($this->biz->id, 'Outro órgão')])->assertStatus(422);
+    $corrigir(['numero' => '2026NE8', 'itens' => [['material_id' => $this->lona, 'm2' => 40, 'preco_m2' => 46], ['material_id' => $this->vinil, 'm2' => 5, 'preco_m2' => 80]]])->assertOk();
+    expect([$ver()['numero'], $lona(), count($ver()['itens'])])->toBe(['2026NE8', [40.0, 20.0], 2]);
+    $h = $ver()['historico'];
+    expect(array_column($h, 'tipo'))->toBe(['correcao', 'anulacao', 'reforco'])->and($h[0]['quando'])->toBe('20/10/2026 08:00')->and($h[0]['quem'])->not->toBeNull()
+        ->and($h[0]['motivo'])->toBe('Digitado errado')->and(implode(' ', $h[0]['mudancas']))->toContain('2026NE7 para 2026NE8')->toContain('20 m² para 40 m²')->toContain('45,00 para R$ '.'46,00')->toContain('entrou com 5 m²');
+
+    // Outra empresa e quem não cuida do cadastro não chegam nele.
+    expect(fn () => app(EmpenhoDoGoverno::class)->movimentar($this->outra->id, $id, 'reforco', [['material_id' => $this->lona, 'm2' => 1]], 'x'))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    ($this->api)('POST', "empenhos/{$id}/movimentos", ['tipo' => 'reforco', 'motivo' => 'x', 'itens' => [['material_id' => $this->lona, 'm2' => 1]]], $this->usuarioComPermissoes(['comvis.os.view'], $this->biz))->assertForbidden();
+});
+
+it('UC-CVPNL-21 empenho anulado por inteiro sai da lista, e o mesmo número pode ser cadastrado de novo', function () {
+    ($this->ligar)('empenho');
+    $dados = ['contato_id' => ($this->cliente)($this->biz->id, 'Câmara Teste'), 'numero' => '2026NE5', 'vale_ate' => '2026-12-31', 'itens' => [['material_id' => $this->lona, 'm2' => 30, 'preco_m2' => 4.5]]];
+    $id = ($this->api)('POST', 'empenhos', $dados)->assertCreated()->json('id');
+    ($this->api)('POST', "empenhos/{$id}/movimentos", ['tipo' => 'anulacao', 'motivo' => 'Lançado duas vezes', 'itens' => [['material_id' => $this->lona, 'm2' => 30]]])->assertOk();
+    $lista = fn () => app(EmpenhoDoGoverno::class)->listar($this->biz->id);
+    expect($lista())->toBe([]);
+    ($this->api)('PUT', "empenhos/{$id}", ['motivo' => 'x'] + $dados)->assertNotFound();
+    $dados['itens'][0]['preco_m2'] = 45;
+    expect(($this->api)('POST', 'empenhos', $dados)->assertCreated()->json('id'))->toBe($id);
+    expect([$lista()[0]['itens'][0]['saldo'], $lista()[0]['itens'][0]['preco_m2'], array_column($lista()[0]['historico'], 'tipo')])->toBe([30.0, 45.0, ['correcao', 'anulacao']]);
+});
+
 it('UC-CVPNL-14 a OS vendida numa unidade entra na fila da que produz, e a venda não muda de lugar', function () {
     ($this->ligar)('painel_producao', 'outra_unidade');
     $longe = EstoqueFixture::locationId($this->biz->id, 'B');
@@ -257,6 +307,25 @@ it('UC-CVPED-02 o pedido entra como rascunho para conferir, sem OS, sem venda e 
         ->and($o->observacoes)->toContain('Cliente da Rua')->toContain('90000-0000')->toContain('portaria')
         ->and((int) OrcamentoItem::withoutGlobalScopes()->where('orcamento_id', $o->id)->count())->toBe(1)
         ->and([DB::table('comvis_os')->count(), DB::table('transactions')->count()])->toBe([$os, $vendas]);
+});
+
+it('UC-CVPED-04 o orçamento mostra quem pediu e quem já é cliente com o telefone; salvar não apaga', function () {
+    ($this->ligar)('pedido_internet');
+    $path = '/pedido-cv/'.app(PedidoPelaInternet::class)->ajustar($this->biz->id, [$this->lona])['codigo'];
+    $corpo = ['itens' => [['material_id' => $this->lona, 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1]], 'nome' => 'Ana, da Padaria', 'telefone' => '(48) 98888-7766', 'recado' => "Com ilhós.\nLigue, telefone 123.", 'total_visto' => 50];
+    DB::table('contacts')->where('id', ($this->cliente)($this->outra->id, 'De outra empresa'))->update(['mobile' => '48988887766']);
+    $numero = $this->postJson($path, $corpo)->assertCreated()->json('numero');
+    $id = (int) DB::table('comvis_orcamentos')->where('business_id', $this->biz->id)->where('numero', $numero)->value('id');
+    $quem = fn () => \Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController::paraTela($this->biz->id, $id)['quem_pediu'];
+    expect($quem())->toBe(['nome' => 'Ana, da Padaria', 'telefone' => '(48) 98888-7766', 'recado' => "Com ilhós.\nLigue, telefone 123.", 'ja_cliente' => null]);
+
+    DB::table('contacts')->where('id', $ana = ($this->cliente)($this->biz->id, 'Padaria da Ana'))->update(['mobile' => '+55 48 98888-7766']);
+    expect($quem()['ja_cliente'])->toBe(['id' => $ana, 'nome' => 'Padaria da Ana', 'celular' => '+55 48 98888-7766']);
+    // A calculadora não manda a observação: antes, salvar apagava o nome e o telefone.
+    ($this->api)('PUT', "orcamentos/{$id}", ['data_emissao' => '2026-10-20', 'contato_id' => $ana, 'itens' => [['descricao' => 'Lona', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 50]]])->assertOk();
+    expect($quem()['nome'])->toBe('Ana, da Padaria');
+    $comum = ($this->orcar)($this->biz->id, [[$this->lona, 1, 50]]);
+    expect(\Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController::paraTela($this->biz->id, $comum->id)['quem_pediu'])->toBeNull();
 });
 
 it('UC-CVPED-03 robô não grava, e a empresa tem limite de pedidos por dia', function () {

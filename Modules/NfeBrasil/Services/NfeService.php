@@ -429,7 +429,11 @@ class NfeService
         // R-NFE-037: venda a não contribuinte de outra UF leva o grupo ICMSUFDest, que exige a
         // alíquota interna do destino (a SEFAZ rejeita a nota sem o grupo). Sem a interna
         // cadastrada a nota é recusada com a saída — nunca sai com DIFAL zero por falta de dado.
-        $this->garantirInternaDoDifal($destReal !== null, $ufOrigem, $ufDestino, $contribuinte, $interna);
+        // R-NFE-048: Simples e MEI não recolhem esse DIFAL, então a nota deles não precisa da interna. Sem o
+        // regime no cadastro (o 1.0 abaixo), segue pedindo a tabela: a regra ainda pode trazer ICMS.
+        $crtDaNota = $this->crtDaNota($business, $emitente['emit']);
+        $this->garantirInternaDoDifal($destReal !== null, $ufOrigem, $ufDestino, $contribuinte, $interna,
+            $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, 1.0, $emitente['crt'] !== null));
 
         // Onda 5: natureza escolhida no lançamento — só as criadas pela tela, de saída normal (ver o método).
         $natureza = $operacaoId === null ? null : $this->naturezaDoLancamento($businessId, $operacaoId, (string) $modelo, $bonificacao);
@@ -450,6 +454,7 @@ class NfeService
             // UC-V425: casas decimais da empresa (Configurações > Empresa).
             casasUnitario:  CasasDecimais::ajusteDoUnitario($business->unit_price_precision ?? null),
             casasQuantidade: isset($business->quantity_precision) ? (int) $business->quantity_precision : null,
+            crtDaNota:      $crtDaNota,
         );
         if ($cfop !== null) {
             $itens['dets'] = self::comCfop($itens['dets'], $cfop);
@@ -842,9 +847,9 @@ class NfeService
     }
 
     /** R-NFE-037 · interestadual a não contribuinte sem interna do destino: recusa com a saída. */
-    private function garantirInternaDoDifal(bool $temDestinatario, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?float $interna): void
+    private function garantirInternaDoDifal(bool $temDestinatario, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?float $interna, bool $dispensado = false): void
     {
-        if ($temDestinatario && $ufDestino !== $ufOrigem && $contribuinte === false && $interna === null) {
+        if (! $dispensado && $temDestinatario && $ufDestino !== $ufOrigem && $contribuinte === false && $interna === null) {
             throw AliquotaInternaNaoCadastradaException::para($ufDestino);
         }
     }
@@ -945,6 +950,26 @@ class NfeService
         return $linhas;
     }
 
+    /** CFOP de venda dentro do estado → o par dele fora: [contribuinte, não contribuinte]. */
+    private const CFOP_DE_VENDA_PARA_FORA = ['5101' => ['6101', '6107'], '5102' => ['6102', '6108']];
+
+    /**
+     * R-NFE-048 · a venda a cliente de outra UF leva o CFOP interestadual par do que está na Configuração padrão.
+     *
+     * A Configuração padrão guarda um CFOP só, em geral 5102, e a nota para fora do estado saía com ele: a SEFAZ
+     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). Os pares são os do Anexo II do Convênio s/nº de 1970;
+     * não contribuinte tem código próprio (6107 e 6108). CFOP fora da lista (o de ST é do contador), ou
+     * escolhido na regra ou na operação, sai como está.
+     */
+    public static function cfopDaVendaParaFora(string $cfop, string $ufOrigem, string $ufDestino, ?bool $contribuinte): string
+    {
+        if (strtoupper($ufOrigem) === strtoupper($ufDestino) || strtoupper($ufDestino) === 'EX') {
+            return $cfop;
+        }
+
+        return self::CFOP_DE_VENDA_PARA_FORA[$cfop][$contribuinte === false ? 1 : 0] ?? $cfop;
+    }
+
     /**
      * Thread 17 · monta `dets` + `total` + `metadata` a partir das linhas (R-NFE-023..025b).
      *
@@ -986,6 +1011,7 @@ class NfeService
         ?int $operacaoId = null,
         ?int $casasUnitario = null,
         ?int $casasQuantidade = null,
+        ?int $crtDaNota = null,
     ): array {
         // R-NFE-024 controle: sem NCM padrão válido não há saída — mesma recusa do
         // R-NFE-022 em emitirParaTransaction (defesa em profundidade, sem DB).
@@ -1084,6 +1110,15 @@ class NfeService
                 ),
             };
 
+            // R-NFE-048: a nota do Simples (CRT 1) e do MEI (CRT 4) sai sem o grupo ICMSUFDest.
+            $comDifal = $temDifal && ! $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, $tributo->aliquota_icms, $crtEmitente !== null);
+            [$pInter, $vDifal] = [$tributo->aliquota_icms, $tributo->valor_difal];
+            if ($comDifal && $pInter <= 0 && in_array($crtDaNota, [1, 4], true)) {
+                // UF que cobra do Simples por lei própria: a regra do Simples não traz alíquota, vale a interestadual do Senado.
+                $pInter = $motor->interestadualDoSenado($contexto, $businessId, $ufOrigem, $ufDestino);
+                $vDifal = max(0.0, round($base * ($internaDestino - $pInter), 2));
+            }
+
             $vprod = $it['vprod_cent'] / 100.0;
             // P-155: no local do regime normal (CRT 3) vale o CST da regra; sem CRT, como antes.
             $codigoIcms = $crtEmitente === 3
@@ -1104,7 +1139,9 @@ class NfeService
                 'gtin'    => isset($it['gtin']) && $it['gtin'] !== '' ? (string) $it['gtin'] : null,
                 'product_id'   => $it['product_id'] ?? null,
                 'sell_line_id' => $it['sell_line_id'] ?? null,
-                'cfop'    => $tributo->cfop,
+                'cfop'    => $tributo->cfop_do_padrao
+                    ? self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, $destinatarioContribuinte)
+                    : $tributo->cfop,
                 'ucm'     => substr((string) $it['unidade'], 0, 6),
                 'qcom'    => (float) $it['quantidade'],
                 'vuncom'  => $it['vuncom'],
@@ -1175,17 +1212,17 @@ class NfeService
                 'nivel_tributacao' => $tributo->nivel_usado,
                 // R-NFE-037: DIFAL da venda a não contribuinte de outra UF (grupo ICMSUFDest).
                 // Os valores são os do motor (R-NFE-017/035); o vNF não muda.
-                'difal' => $temDifal ? [
+                'difal' => $comDifal ? [
                     'vbc'       => $base,
                     'p_interna' => $internaDestino,
-                    'p_inter'   => $tributo->aliquota_icms,
+                    'p_inter'   => $pInter,
                     'p_fcp'     => (float) ($tributo->fcp ?? 0),
                     'v_fcp'     => $tributo->valor_fcp,
-                    'v_difal'   => $tributo->valor_difal,
+                    'v_difal'   => $vDifal,
                 ] : null,
             ];
-            if ($temDifal) {
-                $tot['v_icms_uf_dest'] += $tributo->valor_difal;
+            if ($comDifal) {
+                $tot['v_icms_uf_dest'] += $vDifal;
                 $tot['v_fcp_uf_dest']  += $tributo->valor_fcp;
             }
             if ($tributo->cst_ipi !== null) {
@@ -2701,7 +2738,7 @@ class NfeService
      * CRT da nota: o do local, senão o da empresa. O cadastro da empresa só guarda 1, 2 ou 3, e o MEI
      * tem código próprio, o 4 (NT 2024.001): quem escolheu MEI na Tributação sai com ele.
      */
-    private function crtDaNota(object $business, array $emitOverride): int
+    public function crtDaNota(object $business, array $emitOverride): int
     {
         $crt = (int) ($emitOverride['crt'] ?? $business->regime ?? 1);
 
