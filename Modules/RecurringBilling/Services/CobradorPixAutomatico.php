@@ -36,6 +36,17 @@ class CobradorPixAutomatico
 
     public const JANELA_MAX_DIAS = 10;
 
+    /** Ligado para a instalação toda (variável do servidor) ou só para esta empresa (função `pix_automatico`). */
+    public static function ligado(int $businessId): bool
+    {
+        return (bool) config('recurringbilling.cobrar_pix_automatico', false) || app(FuncoesDaMensalidade::class)->ligada($businessId, 'pix_automatico');
+    }
+
+    public static function ligadoEmAlguma(): bool
+    {
+        return (bool) config('recurringbilling.cobrar_pix_automatico', false) || app(FuncoesDaMensalidade::class)->empresasCom('pix_automatico') !== [];
+    }
+
     /**
      * @return list<array{fatura_id:int, numero_documento:string, vencimento:string, valor_centavos:int, acao:string}>
      */
@@ -97,6 +108,14 @@ class CobradorPixAutomatico
                 ->pluck('status');
             if ($tentativas->contains(fn ($s) => in_array($s, ['pending', 'emitida', 'vencida', 'paga'], true))) {
                 $linha['acao'] = 'ja_cobrada';
+                $resultado[] = $linha;
+
+                continue;
+            }
+
+            // US-RB-073: depois de tantas recusas seguidas, para de tentar e deixa para a pessoa resolver.
+            if ($tentativas->filter(fn ($s) => $s === 'erro')->count() >= max(1, (int) config('recurringbilling.tentativas_maximas', 3))) {
+                $linha['acao'] = 'limite_de_tentativas';
                 $resultado[] = $linha;
 
                 continue;

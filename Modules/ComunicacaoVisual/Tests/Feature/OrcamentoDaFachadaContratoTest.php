@@ -69,6 +69,33 @@ it('UC-CVFAC-01 [V0] letra caixa cobra por letra, pela altura, e a proposta não
     ($this->orcar)([['altura_m' => 0.05, 'regra_peca_id' => $p]])->assertStatus(422);
 });
 
+it('UC-CVFAC-17 [V0] o custo de cada letra entra na margem, na peça gravada e no lucro da OS; sem custo, a margem continua escondida', function () {
+    $p = ($this->regra)('letra', 'Letra ACM', 60, ['a_partir_de' => 10, 'fator' => 20]);
+    ($this->regra)('letra', 'Letra ACM', 95, ['a_partir_de' => 40, 'fator' => 38.5]);
+    $sem = ($this->regra)('letra', 'Letra inox', 300, ['a_partir_de' => 10]);
+    DB::table('comvis_materiais')->where('id', $this->mat)->update(['preco_custo_m2' => 50]);
+    $itens = [['descricao' => 'PADARIA', 'altura_m' => 0.45, 'largura_m' => 0.3, 'quantidade' => 8, 'regra_peca_id' => $p], ['descricao' => 'Painel', 'largura_m' => 2, 'material_id' => $this->mat, 'preco_automatico' => true]];
+    $conta = fn (array $i, $quem = null) => $this->actingAs($quem ?? $this->user)->withSession(['user.business_id' => $this->biz->id, 'business.id' => $this->biz->id])
+        ->postJson('/comunicacao-visual/api/calcular', ['data_emissao' => '2026-10-20', 'itens' => array_map(fn ($x) => $x + ['descricao' => 'Peça', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1], $i)])->assertOk();
+    // Conta à mão: letras 8 × 95 = 760, custam 8 × 38,50 = 308; painel 2 m² × 200 = 400, custa 2 × 50 = 100. 1160 − 408 = 752.
+    $r = $conta($itens)->assertJsonPath('total', 1160)->assertJsonPath('margem.custo', 408)->assertJsonPath('margem.margem', 752);
+    expect($r->json('itens.0'))->not->toHaveKey('custo_da_peca');
+    $conta([['altura_m' => 0.45, 'regra_peca_id' => $sem]])->assertJsonPath('margem.margem', null);
+
+    // Quem não cuida do custo não o recebe, nem na conta nem nas regras.
+    $vendedor = $this->usuarioComPermissoes(['comvis.orcamento.create', 'comvis.orcamento.view'], $this->biz);
+    expect(json_encode($conta($itens, $vendedor)->json()))->not->toContain('308')->not->toContain('custo_da_peca')
+        ->and(collect(\Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController::paraTela($this->biz->id, true)['regras'])->where('tipo', 'letra')->pluck('fator')->filter()->all())->toBe([]);
+
+    $id = ($this->idDe)(($this->orcar)($itens));
+    expect(DB::table('comvis_orcamento_itens')->where('orcamento_id', $id)->orderBy('ordem')->pluck('custo_previsto')->map(fn ($c) => (float) $c)->all())->toBe([308.0, 100.0]);
+    // Na OS: impressos os 2 m² do painel, o material custou 308 + 100.
+    $os = (int) app(\Modules\ComunicacaoVisual\Services\OrcamentoViraOs::class)->aprovar($this->biz->id, $id)[0]->id;
+    DB::table('comvis_apontamentos')->insert(['business_id' => $this->biz->id, 'os_id' => $os, 'operador_id' => $this->user->id, 'iniciado_em' => now()->subHour(), 'finalizado_em' => now(), 'm2_produzido' => 2, 'created_at' => now(), 'updated_at' => now()]);
+    $pc = app(\Modules\ComunicacaoVisual\Services\PosCalculoDaOs::class)->daOs($this->biz->id, $os);
+    expect([$pc['orcado']['material'], $pc['real']['material']])->toBe(['408.00', '408.00']);
+});
+
 it('UC-CVFAC-02 [V0] fachada: painel por m² e estrutura por metro no mesmo orçamento', function () {
     $e = ($this->regra)('estrutura', 'Metalon 20 × 20', 18, ['modo' => 'metro', 'fator' => 1]);
     // 4 × 1 m a 200 = 800. Quadro: 2×4 + 2×1 + 3 travessas de 1 = 13 m × 18 = 234. Total 1034.
@@ -87,6 +114,10 @@ it('UC-CVFAC-03 [V0] estrutura em barras inteiras, com a sobra dita', function (
     $id = ($this->idDe)(($this->orcar)([['largura_m' => 4, 'material_id' => $this->mat, 'preco_automatico' => true, 'regras' => [$e]]]));
     expect([($this->total)($id), ($this->somaDoBanco)($id)])->toBe([1070.0, 1070.0]) // 800 + 3 × 90
         ->and(json_decode((string) DB::table('comvis_orcamento_itens')->where('orcamento_id', $id)->value('acabamentos_json'), true)[0]['nome'])->toBe('Metalon: 3 barras de 6 m, sobra 5 m');
+    // UC-CVFAC-16: a gráfica vê barras e sobra; o cliente vê o nome e o valor.
+    $porMetro = ($this->regra)('estrutura', 'Tubo: 20 × 20', 18, ['modo' => 'metro', 'fator' => 1]);
+    $b = ($this->idDe)(($this->orcar)([['largura_m' => 4, 'material_id' => $this->mat, 'preco_automatico' => true, 'regras' => [$e, $porMetro]]]));
+    expect(OrcamentoParaCliente::montar($this->biz->id, $b)['itens'][0]['acabamentos'])->toEqual([['nome' => 'Metalon', 'valor' => 270], ['nome' => 'Tubo: 20 × 20', 'valor' => 234]]);
 });
 
 it('UC-CVFAC-04 [V0] luminoso calcula os módulos pela área e a fonte mais barata que aguenta com folga', function () {

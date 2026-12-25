@@ -80,6 +80,11 @@ class FinanceiroServiceProvider extends ServiceProvider
             $events->listen(\Modules\RecurringBilling\Events\FaturaCancelada::class, [\Modules\Financeiro\Listeners\CancelarTituloDaFaturaRecorrente::class, 'handle']);
         }
 
+        // US-RB-072: o vencimento de uma fatura em aberto mudou → o título acompanha.
+        if (class_exists(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class)) {
+            $events->listen(\Modules\RecurringBilling\Events\FaturaVencimentoMudou::class, [\Modules\Financeiro\Listeners\MudarVencimentoDoTituloRecorrente::class, 'handle']);
+        }
+
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
@@ -174,8 +179,14 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->bind(\Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class, \Modules\Financeiro\Services\CancelamentoDaOrigem::class);
         $this->app->bind(\Modules\Financeiro\Contracts\RecebeTituloDaOrigem::class, \Modules\Financeiro\Services\RecebimentoDaOrigem::class);
         $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
+        // O sinal da OS aparece no dia em que entra, antes de existir venda (UC-CVSDO-14).
+        $this->app->bind(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \Modules\Financeiro\Services\RecebidoAntesDaVenda::class);
         // Dinheiro que vira receita sem venda: o sinal retido da reserva (UC-VLOJ-543).
         $this->app->bind(\App\Contracts\Financeiro\ReceitaAvulsa::class, \Modules\Financeiro\Services\ReceitaAvulsa::class);
+        // Conta a receber sem venda, pela origem: os royalties do franqueado (UC-VLOJ-693).
+        $this->app->bind(\App\Contracts\Financeiro\ContaAReceberDaOrigem::class, \Modules\Financeiro\Services\ContaAReceberDaOrigem::class);
+        // Parcela do acordo recebida no balcão (UC-VLOJ-631): a mesma baixa do pagamento de venda.
+        $this->app->bind(\App\Contracts\Financeiro\RecebeParcelaDoAcordo::class, \Modules\Financeiro\Services\TituloAutoService::class);
 
         // US-FIN-071 — a Recorrência gera a fatura a tempo do lembrete antes do vencimento.
         $this->app->bind(

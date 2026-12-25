@@ -86,7 +86,7 @@ LANG = {
 "contact_id_already_exists": "ID de contacto ya existe", 
 "register": "Registro", 
 "specify_business_name": "Por favor, especifique el nombre de su empresa", 
-"password_min_length": "La contraseña debe tener un mínimo de 4 caracteres", 
+"password_min_length": "La contraseña debe tener un mínimo de 8 caracteres", 
 "password_mismatch": "Contraseña no coincide", 
 "invalid_username": "Nombre de usuario o usuario no válido ya existe",
 'details': 'Detalles',

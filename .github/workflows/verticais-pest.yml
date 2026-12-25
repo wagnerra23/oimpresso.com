@@ -1682,9 +1682,11 @@ jobs:
             Modules/Superadmin/Tests/Feature/AssinaturaAtivaDeterministaTest.php \
             Modules/Superadmin/Tests/Feature/CrossTenantSuperadminTest.php \
             Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php \
+            Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaPagaUpdateSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaVencidaBloqueaSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/PackageManagerServiceTest.php \
+            Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php \
             Modules/Superadmin/Tests/Feature/SecurityHardeningTest.php \
             Modules/Superadmin/Tests/Feature/SitePricingContratoTest.php \
             Modules/Superadmin/Tests/Feature/SubscriptionConfirmContratoTest.php \

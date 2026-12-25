@@ -45,6 +45,17 @@ class RecurringBillingServiceProvider extends ServiceProvider
 
         // US-RB-066: o título da fatura quitado à mão (dinheiro, Pix direto) → fatura paga + InvoicePaid;
         // o estorno da baixa reabre a fatura. A porta é pública do Financeiro.
+        // US-RB-072: a fatura paga libera quem estava bloqueado e lança o encargo do atraso; a cancelada devolve o
+        // crédito e o desconto que ela usou. Só age na empresa com a função ligada.
+        \Illuminate\Support\Facades\Event::listen(
+            \Modules\RecurringBilling\Events\InvoicePaid::class,
+            [\Modules\RecurringBilling\Listeners\SeguirFaturaNoContrato::class, 'paga'],
+        );
+        \Illuminate\Support\Facades\Event::listen(
+            \Modules\RecurringBilling\Events\FaturaCancelada::class,
+            [\Modules\RecurringBilling\Listeners\SeguirFaturaNoContrato::class, 'cancelada'],
+        );
+
         if (class_exists(\Modules\Financeiro\Events\TituloQuitacaoMudou::class)) {
             \Illuminate\Support\Facades\Event::listen(
                 \Modules\Financeiro\Events\TituloQuitacaoMudou::class,
@@ -189,6 +200,11 @@ class RecurringBillingServiceProvider extends ServiceProvider
                 \Modules\RecurringBilling\Console\Commands\LancarAssinaturasLegadoCommand::class,
                 \Modules\RecurringBilling\Console\Commands\EmitirBoletosDaFaturaCommand::class,
                 \Modules\RecurringBilling\Console\Commands\ConferirAssinaturasCommand::class,
+                // US-RB-072 — o contrato da mensalidade.
+                \Modules\RecurringBilling\Console\Commands\FuncoesCommand::class,
+                \Modules\RecurringBilling\Console\Commands\RegrasNovasCommand::class,
+                \Modules\RecurringBilling\Console\Commands\ContratosDoDiaCommand::class,
+                \Modules\RecurringBilling\Console\Commands\AtualizarIndicesCommand::class,
             ]);
         }
     }
@@ -215,6 +231,25 @@ class RecurringBillingServiceProvider extends ServiceProvider
                     );
                 });
 
+            // US-RB-079 — IPCA e IGP-M do Banco Central, todo dia 12 (o índice do mês sai até lá). Só se alguma empresa usa o reajuste.
+            $schedule->command('rb:indices')
+                ->monthlyOn(12, '04:10')
+                ->timezone('America/Sao_Paulo')
+                ->when(fn () => app(\Modules\RecurringBilling\Services\FuncoesDaMensalidade::class)->empresasCom('reajuste') !== [])
+                ->withoutOverlapping()
+                ->environments(['live']);
+
+            // US-RB-072 — antes de gerar a fatura: teste que acabou, renovação, fim marcado, acordo, bloqueio e foto do
+            // mês. Só passa pelas empresas com alguma função do contrato ligada.
+            $schedule->command('rb:contratos-do-dia')
+                ->dailyAt('02:30')
+                ->timezone('America/Sao_Paulo')
+                ->withoutOverlapping()
+                ->environments(['live'])
+                ->onFailure(function () {
+                    \Illuminate\Support\Facades\Log::channel('single')->error('Schedule rb:contratos-do-dia FALHOU — renovação, teste grátis e bloqueio por atraso não rodaram hoje.');
+                });
+
             // US-RECURRINGBILLING-003 — boleto da mensalidade a tempo do lembrete das 09:00. Desligado: só
             // emite nas empresas listadas em fiscal.boleto_fatura_recorrente_business_ids.
             $schedule->command('rb:emitir-boletos')
@@ -235,7 +270,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
             $schedule->command('rb:cobrar-pix-automatico')
                 ->dailyAt('06:00')
                 ->timezone('America/Sao_Paulo')
-                ->when(fn () => (bool) config('recurringbilling.cobrar_pix_automatico', false))
+                ->when(fn () => \Modules\RecurringBilling\Services\CobradorPixAutomatico::ligadoEmAlguma())
                 ->withoutOverlapping()
                 ->environments(['live']);
         });

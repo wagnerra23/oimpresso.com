@@ -248,6 +248,7 @@ module: Juridico
 - [teto_e_minimo.php](../../../Modules/Juridico/Database/Data/calculo/teto_e_minimo.php)
 - [quesitos-guia-v1.php](../../../Modules/Juridico/Database/Data/quesitos-guia-v1.php)
 - [PrazoDoEscritorio.php](../../../Modules/Juridico/Notifications/PrazoDoEscritorio.php)
+- [juridico.php](../../../Modules/Juridico/Resources/lang/en/juridico.php)
 - [juridico.php](../../../Modules/Juridico/Resources/lang/pt-BR/juridico.php)
 - [composer.json](../../../Modules/Juridico/composer.json)
 - [module.json](../../../Modules/Juridico/module.json)

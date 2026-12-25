@@ -23,6 +23,8 @@ interface Titulo {
   valor_aberto: number;
   situacao: 'aberto' | 'pago' | 'vencido' | 'indisponivel';
   meio: Meio | null;
+  /** Parcela vencida com a multa e os juros da loja (UC-VLOJ-629). Ausente quando não há. */
+  acrescimo?: { dias: number; multa: number; juros: number; total: number };
 }
 
 interface Props {
@@ -93,7 +95,12 @@ export default function PagamentoPublico({ token, titulo, gerado }: Props) {
 
         <section className="bg-card rounded-lg border shadow-sm p-5 text-center" data-contract="valor">
           <p className="text-sm text-muted-foreground">Valor a pagar</p>
-          <p className="text-3xl font-bold tabular-nums">{brl(titulo.valor_aberto)}</p>
+          <p className="text-3xl font-bold tabular-nums">{brl(titulo.acrescimo?.total ?? titulo.valor_aberto)}</p>
+          {titulo.acrescimo && (
+            <p className="text-sm text-muted-foreground mt-1">
+              {brl(titulo.valor_aberto)} + {brl(titulo.acrescimo.multa)} de multa + {brl(titulo.acrescimo.juros)} de juros, hoje
+            </p>
+          )}
         </section>
 
         {!aberto && (

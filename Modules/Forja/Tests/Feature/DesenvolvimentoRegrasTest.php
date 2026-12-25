@@ -123,19 +123,19 @@ it('UC-DEV-142 — uma pessoa sozinha não desmarca a mudança sensível, e rees
     dvPorta($a, '/forja/tarefas/DV-SX', ['sensivel' => false])->assertOk();
 });
 
-it('UC-DEV-143 — a chave de programa segue o login da pessoa quando a regra está ligada', function (array $campos) {
+it('UC-DEV-143 — a chave de programa segue o login da pessoa quando a regra está ligada', function (array $campos, bool $semARegra) {
     config(['copiloto.mcp.auth_cache_ttl' => 0, 'copiloto.mcp.token_cache_ttl' => 0]);
     $u = dvUser(['jana.mcp.use', 'jana.mcp.usage.all', 'jana.mcp.tasks.read']);
     $chave = collect(McpToken::gerar($u->id, 'teste'))->first(fn ($v) => is_string($v) && str_starts_with($v, 'mcp_'));
     $pedir = fn () => $this->getJson('/api/mcp/health/auth', ['Authorization' => "Bearer {$chave}"]);
     $pedir()->assertOk();
     DB::table('users')->where('id', $u->id)->update($campos);
-    $pedir()->assertOk(); // desligada: como é hoje
+    $pedir()->assertStatus($semARegra ? 200 : 401); // pessoa inativa já não entra, com ou sem a regra
     Recursos::gravar('acesso_por_programa', true);
     $pedir()->assertUnauthorized();
     DB::table('users')->where('id', $u->id)->update(['allow_login' => 1, 'status' => 'active']);
     $pedir()->assertOk();
-})->with(['login desligado' => [['allow_login' => 0]], 'pessoa inativa' => [['status' => 'inactive']]]);
+})->with(['login desligado' => [['allow_login' => 0], true], 'pessoa inativa' => [['status' => 'inactive'], false]]);
 
 it('UC-DEV-144 — reconhece senha e chave nos formatos comuns, e deixa passar o texto comum', function (string $texto, bool $segredo) {
     expect(RegrasDaTarefa::temSegredo($texto))->toBe($segredo);

@@ -94,7 +94,8 @@ class AgendaDaSemana
 
         return [
             'sessoes' => (clone $dia)->count(),
-            'confirmadas' => (clone $dia)->whereNotNull('confirmed_at')->count(),
+            // Quem chegou, está em atendimento ou já foi atendido veio: conta como confirmado, mesmo sem ter avisado antes.
+            'confirmadas' => (clone $dia)->where(fn ($q) => $q->whereNotNull('confirmed_at')->orWhereIn('status', ['chegou', 'em_atendimento', 'realizado']))->count(),
             'faltas_mes' => $base()->where('status', 'faltou')->whereBetween('starts_at', [$hoje->copy()->startOfMonth(), $hoje->copy()->endOfMonth()])->count(),
         ];
     }

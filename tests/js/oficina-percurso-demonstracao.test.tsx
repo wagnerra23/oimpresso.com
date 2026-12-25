@@ -18,8 +18,13 @@ vi.mock('@/Pages/Sells/_components/QuickAddCustomerSheet', () => ({
 import ServicosProntos from '@/Pages/OficinaAuto/_components/gestao/ServicosProntos';
 import ApprovalGateCard from '@/Pages/OficinaAuto/ServiceOrders/_components/ApprovalGateCard';
 import CampoCliente from '@/Pages/OficinaAuto/ServiceOrders/_components/CampoCliente';
+import PecasEServicos from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/PecasEServicos';
+import FatosDaOs from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/FatosDaOs';
+import type { DetalheOs } from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/tipos';
+import { rotuloDaAcao } from '@/Pages/OficinaAuto/ServiceOrders/_components/avisoDaCobranca';
 import ServiceOrderItemFormSheet from '@/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderItemFormSheet';
-import type { ApprovalInfo } from '@/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor';
+import DviInlineEditor, { type ApprovalInfo, type DviInlineItem } from '@/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor';
+import AbaAprovacao from '@/Pages/OficinaAuto/ServiceOrders/_components/detalhe/AbaAprovacao';
 
 const pedidos: Array<{ url: string; corpo: Record<string, unknown> | null }> = [];
 const opcoes = [{ id: 9, nome: 'Pastilha dianteira', detalhe: 'PST-1 · 4 em estoque', preco: 150 }, { id: 10, nome: 'Pastilha traseira', detalhe: 'PST-2 · 0 em estoque', preco: 90 }];
@@ -86,7 +91,7 @@ describe('UC-OSH-38 · a OS só diz enviado quando o link saiu', () => {
     cartao({ ...base, link_enviado_em: null, link_nao_saiu: 'o cliente não tem celular cadastrado' });
     expect(screen.getByRole('status').textContent).toContain('O link ainda não foi enviado: o cliente não tem celular cadastrado');
     expect(screen.queryByText(/Link enviado/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Enviar o link de novo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pedir o link de novo' })).toBeTruthy();
   });
 
   it('na fila, diz que falta a confirmação; confirmado, diz enviado', () => {
@@ -133,5 +138,77 @@ describe('UC-OGE-15 · peça do serviço pronto', () => {
     fireEvent.click(busca);
     fireEvent.click(await screen.findByText('Pastilha dianteira'));
     expect((screen.getByRole('textbox', { name: 'Valor do item 2' }) as HTMLInputElement).value).toBe('150,00');
+  });
+});
+
+describe('UC-OSH-43 · a OS se explica sem conta de cabeça', () => {
+  const item = { id: 3, tipo: 'peca' as const, descricao: 'Pastilha', quantidade: 2, valor_unitario: 150, valor_total: 270, product_id: null, notes: null };
+  const os = (x: Partial<DetalheOs> = {}): DetalheOs => ({ id: 7, number: 'OS-00007', status: 'aberta', expected_completion: null, entered_at: null, completed_at: null, notes: null, vehicle: null, contact: null, items: [item], items_total: 270, ...x });
+
+  it('o desconto do item aparece ao lado da conta, e item sem desconto fica como estava', () => {
+    render(<PecasEServicos os={os({ items: [item, { ...item, id: 4, descricao: 'Filtro', valor_total: 300 }] })} onMudou={vi.fn()} />);
+    expect(document.body.textContent).toMatch(/2 × R\$\s150,00 · desconto de R\$\s30,00/);
+    expect(document.body.textContent?.match(/desconto de/g)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Adicionar item/ })).toBeTruthy();
+  });
+
+  it.each(['concluida', 'entregue', 'cancelada'])('OS %s não oferece mudar os itens', (status) => {
+    render(<PecasEServicos os={os({ status })} onMudou={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /Adicionar item|Editar item|Excluir item/ })).toBeNull();
+    expect(screen.getByText('Pastilha')).toBeTruthy();
+  });
+
+  it('OS cancelada não fala de cobrança futura nem de nota a emitir; a aberta segue falando', () => {
+    const cobranca = { situacao: 'sem_venda' as const, concluida: false, entregue: false, tem_cliente: true };
+    const aba = (x: Partial<DetalheOs>) => render(<AbaAprovacao os={os({ cobranca, ...x })} enviando={false} onEnviar={vi.fn()} />);
+    aba({});
+    const aberta = document.body.textContent ?? '';
+    expect(aberta).toContain('A cobrança nasce ao concluir o serviço.');
+    expect(aberta).toMatch(/NF-e|NFS-e/);
+    cleanup();
+    aba({ status: 'cancelada' });
+    expect(document.body.textContent).not.toMatch(/A cobrança nasce|NF-e|NFS-e/);
+    cleanup();
+    // Cancelada que chegou a cobrar continua mostrando a cobrança.
+    aba({ status: 'cancelada', cobranca: { ...cobranca, situacao: 'aberta', titulo: 'R1', valor: 270, aberto: 270 } });
+    expect(document.body.textContent).toMatch(/270,00/);
+  });
+
+  it('orçamento fechado não oferece levar o item da vistoria', () => {
+    const itens: DviInlineItem[] = [{ id: 1, descricao: 'Freio dianteiro', categoria: 'freios', severity: 'critico' } as unknown as DviInlineItem];
+    const { rerender } = render(<DviInlineEditor serviceOrderId={7} initialItems={itens} />);
+    expect(screen.getByRole('button', { name: 'Levar Freio dianteiro ao orçamento' })).toBeTruthy();
+    rerender(<DviInlineEditor serviceOrderId={7} initialItems={itens} orcamentoFechado />);
+    expect(screen.queryByRole('button', { name: /ao orçamento/ })).toBeNull();
+    expect(screen.getByDisplayValue('Freio dianteiro')).toBeTruthy();
+  });
+
+  it('retorno em garantia mostra total zero; só a OS sem item está a orçar', () => {
+    render(<FatosDaOs os={os({ items_total: 0 })} modo="pagina" />);
+    expect(document.body.textContent).toMatch(/R\$\s0,00/);
+    cleanup();
+    render(<FatosDaOs os={os({ items: [], items_total: 0 })} modo="pagina" />);
+    expect(screen.getByText('A orçar')).toBeTruthy();
+  });
+
+  it('a quantidade inteira abre sem casas decimais', () => {
+    form();
+    expect(campo('item-quantidade').value).toBe('1');
+    fireEvent.focus(campo('item-quantidade'));
+    fireEvent.change(campo('item-quantidade'), { target: { value: '1,5' } });
+    fireEvent.blur(campo('item-quantidade'));
+    expect(campo('item-quantidade').value).toBe('1,500');
+  });
+
+  it('o rótulo gravado no fluxo sai em português de tela', () => {
+    expect(rotuloDaAcao('Cliente aprovou — pedir peças')).toBe('Cliente aprovou: pedir peças');
+    expect(rotuloDaAcao('Enviar orçamento pra aprovação')).toBe('Enviar orçamento para aprovação');
+  });
+
+  it('dois clientes de mesmo nome se distinguem pela cidade e pelo celular', () => {
+    render(<CampoCliente clientes={[{ id: 1, name: 'Cliente Teste', detalhe: 'Tubarão · celular final 0001' }, { id: 2, name: 'Cliente Teste', detalhe: 'Laguna' }]} valor="1" onEscolher={vi.fn()} />);
+    expect(campo('contact_id').textContent).toContain('Cliente Teste · Tubarão · celular final 0001');
+    fireEvent.click(campo('contact_id'));
+    expect(screen.getByText('Laguna')).toBeTruthy();
   });
 });

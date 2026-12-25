@@ -8,8 +8,7 @@
     $medida = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, ',', '.'), '0'), ',');
     $data = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('d/m/Y') : null;
     $linhas = array_filter([
-        'Subtotal das peças' => $subtotal,
-        'Acabamentos' => $acabamentos,
+        'Peças com acabamento' => $subtotal + $acabamentos, // a soma da coluna Valor
         'Instalação' => $custo_instalacao,
         'Entrega' => $custo_entrega,
         'Outros acréscimos' => $extras,
@@ -50,6 +49,12 @@
         <tr><th>Válido até</th><td>{{ $data($data_validade) ?? '—' }}</td></tr>
         @if ($data_prazo)
             <tr><th>Prazo de entrega</th><td>{{ $data($data_prazo) }}</td></tr>
+        @endif
+        @if (($sinal_pct ?? 0) > 0 || ! empty($parcelas_dias))
+            <tr><th>Pagamento</th><td>{{ implode('. ', array_filter([
+                ($sinal_pct ?? 0) > 0 ? 'Sinal de '.$medida($sinal_pct).'% para começar: '.$brl($sinal_valor) : null,
+                empty($parcelas_dias) ? null : 'O que faltar, em '.implode(', ', $parcelas_dias).' dias depois da entrega',
+            ])) }}</td></tr>
         @endif
         @if (! empty($pedido_cliente))
             <tr><th>Seu pedido de compra</th><td>{{ $pedido_cliente }}</td></tr>

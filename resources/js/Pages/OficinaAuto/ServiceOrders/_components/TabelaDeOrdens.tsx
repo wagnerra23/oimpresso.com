@@ -23,6 +23,8 @@ export interface OrdemDaLista {
   saida: string | null;
   mecanico: string | null;
   total: number;
+  /** retorno em garantia tem item e soma zero: não está "a orçar" */
+  tem_itens?: boolean;
 }
 
 export interface PaginaDeOrdens {
@@ -110,7 +112,7 @@ export default function TabelaDeOrdens({ pagina, total, onAbrir, onPagina }: Pro
                   </td>
                   <td className={TD + ' max-w-[84px] truncate text-muted-foreground max-md:hidden'} title={o.mecanico ?? 'Sem mecânico'}>{o.mecanico ?? '—'}</td>
                   <td className={TD + ' whitespace-nowrap text-right tabular-nums'}>
-                    {o.total > 0 ? brl(o.total) : <span className="text-muted-foreground">{o.aberta ? 'a orçar' : '—'}</span>}
+                    {o.total > 0 || o.tem_itens ? brl(o.total) : <span className="text-muted-foreground">{o.aberta ? 'a orçar' : '—'}</span>}
                   </td>
                 </tr>
               );

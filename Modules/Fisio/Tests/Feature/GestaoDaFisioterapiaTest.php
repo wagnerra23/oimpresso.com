@@ -84,7 +84,7 @@ it('UC-FGES-04 · aviso de pacote vencendo, vencido com sobra e acabando', funct
     ($this->pacote)(1);
     ($this->pacote)(9, now()->addDays(60)->toDateString());
     $m = collect(app(PacoteDaConsulta::class)->avisos($this->b))->where('paciente_id', $this->p->id)->pluck('motivo')->values()->all();
-    expect($m)->toBe(['venceu com 3 sessões sobrando', 'vence em '.now()->addDays(5)->format('d/m/Y'), 'falta 1 sessão']);
+    expect($m)->toBe(['venceu com 3 sessões sobrando', 'vence em '.now()->addDays(5)->format('d/m/Y'), 'resta 1 sessão']);
 });
 
 it('UC-FGES-05 · a clínica encerra o pacote: a sobra sai por lançamento inverso e a usada fica', function () {

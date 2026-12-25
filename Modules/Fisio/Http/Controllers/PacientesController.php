@@ -26,6 +26,7 @@ use Modules\Fisio\Services\Documentos\DocumentosDaClinica;
 use Modules\Fisio\Services\Documentos\ModelosDeDocumento;
 use Modules\Fisio\Services\Documentos\SessoesRealizadas;
 use Modules\Fisio\Services\ColunaDoPaciente;
+use Modules\Fisio\Services\ConfiguracaoClinica;
 use Modules\Fisio\Services\EditorProgramaPayload;
 use Modules\Fisio\Services\FisioAcesso;
 use Modules\Fisio\Services\MedicamentosDoPaciente;
@@ -162,6 +163,8 @@ class PacientesController extends Controller
             'transferencias' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->historico($paciente), 'responsavel'),
             'condicoes' => Patient::CONDITION_FLAGS,
             'pode_editar' => $this->podeEditar($request),
+            // O CREFITO que assina é o do perfil (UC-FPS-03): a tela mostra qual, ou avisa que falta.
+            'crefito_perfil' => app(ConfiguracaoClinica::class)->crefitoDe($this->businessId($request), (int) $request->user()->id),
             // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
             'dossie' => $this->dossieLiberado($request),
         ];
@@ -441,6 +444,7 @@ class PacientesController extends Controller
             'business_id' => $biz,
             'type' => 'customer',
             'is_customer' => 1,
+            'contact_type' => 'person', // paciente é pessoa física; sem isto a ficha do cliente abre em jurídica
             'name' => $novo['nome'],
             'mobile' => $novo['celular'],
             'contact_status' => 'active',

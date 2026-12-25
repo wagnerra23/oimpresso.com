@@ -9,6 +9,7 @@ use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Drivers\BcbPixDriver;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Jornada de aprovação do mandato do Pix Automático (US-RB-020 · decisão [W] 2026-10-26).
@@ -64,7 +65,7 @@ class MandatoPixAutomatico
 
         [$centavos, $periodicidade] = $this->valorEPeriodicidade($sub, $metadata);
         $documento = (string) DB::table('contacts')->where('business_id', $businessId)
-            ->where('id', (int) $sub->getAttribute('contact_id'))->value('tax_number');
+            ->where('id', (int) $sub->getAttribute('contact_id'))->selectRaw(DocumentoDoCliente::sql().' as documento')->value('documento');
 
         $loc = $this->driver->criarLocationRecorrencia($credencial);
         $rec = $this->driver->emitirPixAutomatico(new EmitirCobrancaInput(

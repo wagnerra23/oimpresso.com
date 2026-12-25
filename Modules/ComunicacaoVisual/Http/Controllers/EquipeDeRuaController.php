@@ -21,7 +21,9 @@ use Modules\ComunicacaoVisual\Services\EquipeDeRua;
 use Modules\ComunicacaoVisual\Services\ExtrasNoLocal;
 use Modules\ComunicacaoVisual\Services\FotosDeCampo;
 use Modules\ComunicacaoVisual\Services\MaterialDeCampo;
+use Modules\ComunicacaoVisual\Services\PendenciasDaOs;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
+use Modules\ComunicacaoVisual\Services\RoteiroDaVisita;
 use Modules\ComunicacaoVisual\Services\TreinamentosDaEquipe;
 
 /**
@@ -29,6 +31,8 @@ use Modules\ComunicacaoVisual\Services\TreinamentosDaEquipe;
  *
  *   GET  /comunicacao-visual/dia?dia=AAAA-MM-DD         o dia da pessoa; quem coordena vê o de todos
  *   POST …/api/instalacoes/{id}/chegar|sair|ocorrencias|material|extras
+ *   PUT  …/api/instalacoes/{id}/pendencias/{pendencia}  segurança e carga conferidas no local
+ *   POST …/api/extras/{id}/link|cancelar                outro link para o mesmo pedido, ou desistir dele
  *   POST …/api/ocorrencias/{id}/acerto · POST …/api/fotos · GET …/api/fotos/{id}
  *   PUT  …/api/treinamentos · GET …/api/equipe-de-rua/desempenho?de=&ate=
  *
@@ -114,6 +118,30 @@ class EquipeDeRuaController extends Controller
         return $this->tentar(fn () => $extras->pedir($biz, (int) $this->equipe->achar($biz, $id)->os_id, $id, $d['descricao'], $d['valor'], (int) auth()->id()), 201);
     }
 
+    /** O link anterior deixa de abrir. */
+    public function novoLinkDoExtra(int $id, ExtrasNoLocal $extras): JsonResponse
+    {
+        $biz = $this->noExtra($id, $extras);
+
+        return $this->tentar(fn () => $extras->novoLink($biz, $id));
+    }
+
+    public function cancelarExtra(int $id, ExtrasNoLocal $extras): JsonResponse
+    {
+        $biz = $this->noExtra($id, $extras);
+
+        return $this->tentar(fn () => ['situacao' => $extras->cancelar($biz, $id, (int) auth()->id())->situacao]);
+    }
+
+    /** Segurança e carga, marcadas por quem está no local; fica quem e quando. */
+    public function conferir(Request $request, int $id, int $pendencia, PendenciasDaOs $pendencias): JsonResponse
+    {
+        $biz = $this->naInstalacao('pendencias', $id);
+        $ok = (bool) $request->validate(['resolvida' => ['required', 'boolean']])['resolvida'];
+
+        return $this->tentar(fn () => ['id' => $pendencia, 'resolvida' => $pendencias->conferirNaInstalacao($biz, $id, $pendencia, $ok, (int) auth()->id())->resolvida_em !== null]);
+    }
+
     /** Produtos com estoque, para escolher o material gasto. */
     public function materiais(Request $request): JsonResponse
     {
@@ -168,6 +196,14 @@ class EquipeDeRuaController extends Controller
         return response()->json(['data' => $custo->porInstalador($biz, Carbon::parse($d['de']), Carbon::parse($d['ate']))]);
     }
 
+    /** O pedido segue a instalação em que foi feito; sem instalação, só quem cuida da OS. */
+    private function noExtra(int $id, ExtrasNoLocal $extras): int
+    {
+        $instalacao = $extras->instalacaoDoPedido($this->biz(), $id);
+
+        return $instalacao === null ? $this->entrar('extras_no_local', ['comvis.os.update_status']) : $this->naInstalacao('extras_no_local', $instalacao);
+    }
+
     private function naInstalacao(string $recurso, int $id): int
     {
         $biz = $this->entrar($recurso, ['comvis.os.update_status', 'comvis.campo']);
@@ -179,8 +215,9 @@ class EquipeDeRuaController extends Controller
     /** A foto segue a regra do dono dela: visita ou ocorrência de uma instalação. */
     private function naFoto(string $dono, int $donoId, bool $soVer = false): int
     {
-        $ver = $soVer ? ['comvis.os.view', 'comvis.orcamento.create', 'comvis.os.update_status', 'comvis.campo'] : ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.campo'];
-        $biz = $this->entrar(['visita' => 'visitas', 'documento' => 'pendencias', 'peca' => 'envelopamento', 'ponto' => 'pontos_instalados', 'local' => 'pontos_instalados', 'loja' => 'rede_de_lojas', 'campanha' => 'rede_de_lojas', 'chamado' => 'manutencao'][$dono] ?? 'equipe_de_rua', $ver);
+        $ver = $dono === 'parceiro' ? ['comvis.os.update_status'] : ($soVer ? ['comvis.os.view', 'comvis.orcamento.create', 'comvis.os.update_status', 'comvis.campo'] : ['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.campo']);
+        $daVisita = $dono === 'visita' && DB::table('comvis_visitas')->where('business_id', $this->biz())->where('id', $donoId)->value('tipo') === RoteiroDaVisita::MANUTENCAO ? 'manutencao' : 'visitas';
+        $biz = $this->entrar(['visita' => $daVisita, 'documento' => 'pendencias', 'peca' => 'envelopamento', 'ponto' => 'pontos_instalados', 'local' => 'pontos_instalados', 'loja' => 'rede_de_lojas', 'campanha' => 'rede_de_lojas', 'arte' => 'rede_de_lojas', 'parceiro' => 'terceirizados', 'chamado' => 'manutencao'][$dono] ?? 'equipe_de_rua', $ver);
         if ($this->pode(array_diff($ver, ['comvis.campo']))) {
             return $biz;
         }

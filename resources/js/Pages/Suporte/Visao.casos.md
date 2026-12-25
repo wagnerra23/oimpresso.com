@@ -45,6 +45,12 @@ last_run_ci: "2026-10-13 (PR contratos de tela, telas-soltas thread 01) — REVA
 - **Teste:** `SupportAcessarComoTest` ("UC-SUP-07 · tela Visao renderiza resumo + usuários").
 - **Status: 🧪**
 
+## UC-SUP-11 · Entrar com motivo e só com o sim do cliente quando ele pediu
+- **Persona:** agente de suporte.
+- **Aceite:** Dado um motivo · Quando entro como um usuário · Então o motivo fica na trilha · E, se a empresa autoriza cada entrada e não liberou, recebo **403** com o que pedir a ela · E, com prazo configurado, a conta aberta pelo suporte se encerra quando ele passa.
+- **Teste:** `SupportAcessarComoTest` ("UC-SUP-11").
+- **Status: 🧪**
+
 ---
 
 ## Coberto pelo service (provado em `SupportAcessarComoTest`, nível-unidade)

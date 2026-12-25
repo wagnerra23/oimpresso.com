@@ -308,7 +308,7 @@ it('multi-tenant: --business=98 cria só pra biz=98, biz=99 fica sem rows demo',
 // Teste 7: empresa com dados reais é recusada, com ou sem --clean
 // ------------------------------------------------------------------
 
-it('UC-CVHIG-05 · empresa protegida não recebe dado de demonstração, e nada é gravado', function () {
+it('UC-CVHIG-06 · empresa protegida não recebe dado de demonstração, e nada é gravado', function () {
     bootstrapDemoTest();
     config(['app.protected_business_ids' => [98]]);
     $contar = fn () => [DB::table('comvis_orcamentos')->where('business_id', 98)->count(), DB::table('comvis_os')->where('business_id', 98)->count(), DB::table('comvis_materiais')->where('business_id', 98)->count()];

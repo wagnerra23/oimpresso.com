@@ -8,6 +8,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Venda do Simples e do MEI para outro estado — 2026-12-25
+
+- **NF-e para pessoa física de outro estado:** a empresa do Simples e do MEI não emitia, porque o grupo do DIFAL levava alíquota
+  0,00, que o leiaute recusa, ou porque pedia a tabela do estado. Agora a nota sai sem o grupo (R-NFE-048). O estado marcado como
+  cobrador do Simples leva o DIFAL com a interestadual do Senado.
+- **CFOP da venda para fora:** o 5102 da Configuração padrão sai como 6102 ou 6108 (a SEFAZ recusava com a rejeição 733).
+- **Item isento** (CST 40 e 41, CSOSN 103, 300 e 400) para pessoa física de outro estado sai sem o grupo do DIFAL (R-NFE-049).
+- **MEI vendendo para fora:** o 5102 sai como 6102 também para pessoa física; o 6108 é recusado (rejeição 337).
+- **Nota da cobrança recorrente** para outro estado: usa o CFOP e o DIFAL da venda; antes saía 5102 e era recusada (R-NFE-050).
+
 ### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
 
 - **Prazo de cancelar do estado e do modelo** (`nfebrasil.prazo_cancelamento`): 30 minutos na NFC-e, 24 horas na NF-e, com o prazo

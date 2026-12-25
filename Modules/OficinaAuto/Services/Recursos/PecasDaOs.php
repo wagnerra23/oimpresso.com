@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /** Função `pecas`: origem, custo e prazo de cada peça ou serviço de terceiro, e o lucro da OS. */
 final class PecasDaOs
@@ -29,6 +30,7 @@ final class PecasDaOs
     public function marcarDoCliente(ServiceOrderItem $item): void
     {
         DB::transaction(function () use ($item): void {
+            UmaPorVez::aberta((int) $item->business_id, (int) $item->service_order_id);
             if ($item->tipo !== ServiceOrderItem::TIPO_PECA) {
                 throw new RegraDaOficina('Só peça pode ser do cliente.');
             }
@@ -132,7 +134,7 @@ final class PecasDaOs
     /**
      * Lucro da OS, antes ou depois de fechar. Custo da peça: o informado na OS ou, sem ele, o custo do cadastro.
      *
-     * @return array{receita:float,pecas:float,terceiros:float,mao_de_obra:float,cartao:float,comissao:float,recuperado:float,lucro:float,margem_pct:?float,sem_custo:list<string>}
+     * @return array{receita:float,pecas:float,terceiros:float,mao_de_obra:float,cartao:float,comissao:float,recuperado:float,lucro:float,margem_pct:?float,sem_custo:list<string>,falta_na_mao_de_obra:?string} `falta_na_mao_de_obra`: por que o gasto com a mão de obra cobrada não entrou na conta ('equipe' desligada, 'custo' da hora ou 'tempo')
      */
     public function lucro(ServiceOrder $os): array
     {
@@ -163,7 +165,11 @@ final class PecasDaOs
         $r = array_map(fn ($v) => round($v, 2), $r);
         $r['lucro'] = round($r['receita'] - $r['pecas'] - $r['terceiros'] - $r['mao_de_obra'] - $r['cartao'] - $r['comissao'] + $r['recuperado'], 2);
 
-        return $r + ['margem_pct' => $r['receita'] > 0 ? round($r['lucro'] * 100 / $r['receita'], 1) : null, 'sem_custo' => $semCusto];
+        $cobrouMaoDeObra = $itens->contains(fn ($p) => $p->item->tipo === ServiceOrderItem::TIPO_MAO_OBRA && (float) $p->item->valor_total > 0);
+        $falta = ! $cobrouMaoDeObra || $r['mao_de_obra'] > 0 || $r['comissao'] > 0 ? null
+            : (! $this->recursos->ligado($biz, 'equipe') ? 'equipe' : ((float) $ajustes['custo_hora'] > 0 ? 'tempo' : 'custo'));
+
+        return $r + ['margem_pct' => $r['receita'] > 0 ? round($r['lucro'] * 100 / $r['receita'], 1) : null, 'sem_custo' => $semCusto, 'falta_na_mao_de_obra' => $falta];
     }
 
     private function reais(float $valor): string

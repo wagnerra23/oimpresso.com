@@ -5,7 +5,7 @@ irmaos: BulkEdit.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: editar N produtos de uma vez é a operação com maior raio de dano do catálogo — um erro silencioso aqui multiplica por N, e não há desfazer.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-25"
 last_run_ci: "Revalidação de 2026-12-23, com o #13276 no main: no CT 100, no tenant 98, passaram os 284 testes de servidor do cadastro, dos vínculos, dos limites, da origem e da edição em massa (commit d45256b0bd, mesmo código desta tela e do ProductController), sem nenhum pulado; na tela, os 511 testes de tests/js/produto-*. O CI deste PR é a prova que vale. Antes: PR de 2026-12-22 (tela Blade: UC-PBULK-10 e UC-PBULK-11): no CT 100 os 8 testes do ProdutoBulkEditBladePrecoTest passaram, 5 deles vermelhos antes da correção. O CI deste PR é a prova que vale."
 ---
 
@@ -37,7 +37,7 @@ Sem eles, este arquivo soaria mais forte do que a realidade. Medidos em 2026-07-
 
 | # | Fato | Como re-medir |
 |---|---|---|
-| **1** | **O operador chega na edição em massa, mas pela tela Blade.** A lista React (`Produto/Index.tsx`, padrão de `/products`) mostra "Edição em massa" a quem tem `product.update` e envia um formulário comum, sem `X-Inertia`: o servidor abre a Blade. Só o botão da lista **Blade** depende de `enable_product_bulk_edit` (`false`). Nenhum caminho abre `BulkEdit.tsx`. _(Corrigido em 2026-12-22: antes dizia que o operador não chegava.)_ | `grep -n "bulk-edit" resources/js/Pages/Produto/Index.tsx` · `grep -rn "enable_product_bulk_edit" config resources/views app` |
+| **1** | **A tela que abre é a da empresa.** Com a chave `useV2ProdutoCadastro` ligada, a lista abre esta tela React por visita Inertia, e a página inteira também a serve; desligada, a lista manda formulário comum e abre a Blade, como sempre (UC-PBULK-14, 2026-12-25). `?classico=1` abre a Blade. Só o botão da lista **Blade** depende de `enable_product_bulk_edit` (`false`). | `grep -n "abrirEdicaoEmMassa" -r resources/js/Pages/Produto` · `grep -n "abreCadastroReact" app/Http/Controllers/ProductController.php` |
 | **2** | ~~**O botão Salvar da tela React aponta pra uma rota que não existe.**~~ **FECHADO em 2026-09-21** — o `.tsx` foi repontado pro writer real. Era: `BulkEdit.tsx` fazia `post('/products/mass-update')`, **0** ocorrências em `routes/`. O writer real é `POST /products/bulk-update` → `ProductController@bulkUpdate` (`routes/web.php:443 (verificado@d4afe95)`). ⚖️ **DECIDIDO [W] 2026-07-27: repontar a tela** (não criar alias). O charter §Goals e o RUNBOOK §3.2 já declaram a rota certa; **a linha do `.tsx` foi aplicada em 2026-09-21** — destravada pelo [#7523](https://github.com/wagnerra23/oimpresso.com/pull/7523), que entregou o `UC-PBULK-05` (o writer passou a derivar a chave ausente, então o reponte deixou de ser órfão). O fato **1** segue valendo: a flag continua `false`. | `grep -rn "mass-update" routes/ resources/js/Pages/Produto/ memory/requisitos/Produto/` |
 | **3** | **As telas React do Produto seguem inalcançáveis em prod** (sidebar usa `<a href>` puro, sem `X-Inertia` → cai no Blade). | mesmo enquadramento dos irmãos `Edit`/`Show`/`Index` |
 
@@ -69,6 +69,12 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 | UC-PBULK-09 | Só o preço que a pessoa mexeu muda; salvar sem mexer não altera nada | must `[V0]` | REGRA MESTRE de valor · `AR-PROD-007` | `ProdutoBulkEditPrecoTest` · `produto-edicao-em-massa-preco.test.tsx` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 | UC-PBULK-10 | Na tela Blade, salvar sem mexer mantém as quatro casas do preço | must `[V0]` | REGRA MESTRE de valor | `ProdutoBulkEditBladePrecoTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 | UC-PBULK-11 | Na tela Blade, tabela sem preço continua sem preço | must `[V0]` | REGRA MESTRE de valor · `UC-PTAB-01` | `ProdutoBulkEditBladePrecoTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
+| UC-PBULK-12 | Abrir e salvar sem mexer não muda nenhuma coluna do produto | must `[V0]` | REGRA MESTRE de valor | `EdicaoEmMassaNadaMudaTest` · `produto-edicao-em-massa-preco.test.tsx` | 🧪 |
+| UC-PBULK-13 | Os cinco preços e a tabela de preço: muda o mexido e o que sai dele | must `[V0]` | `AR-PROD-007` · Blade | `EdicaoEmMassaNadaMudaTest` · `produto-edicao-em-massa-preco.test.tsx` | 🧪 |
+| UC-PBULK-14 | A chave da empresa decide a tela | must | ADR 0104 | `EdicaoEmMassaNadaMudaTest` · `produto-navegacao.test.ts` | 🧪 |
+| UC-PBULK-15 | O lote recusado volta para a tela com o que foi digitado | must | `CU-PROD-06`.4 | `EdicaoEmMassaNadaMudaTest` · `produto-edicao-em-massa-preco.test.tsx` | 🧪 |
+| UC-PBULK-16 | O local que a tela não lista fica no produto | must | Editar (`ProductController@update`) | `EdicaoEmMassaNadaMudaTest` | 🧪 |
+| UC-PBULK-17 | Acrescentar produto à lista aberta | should `[T0]` | Blade `#search_product` | `EdicaoEmMassaNadaMudaTest` | 🧪 |
 | UC-PBULK-08 | O lote recusa preço negativo e nada grava | must `[V0]` | REGRA MESTRE de valor · `CU-PROD-06`.3 | `ProdutoBulkEditRecusaTest` | 🧪 passou no CT 100 em 2026-12-22; aguarda a lane |
 
 > 🧪 **e não ✅/❌**: eu não rodo teste (CT 100 · [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
@@ -311,6 +317,74 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 
 ---
 
+## UC-PBULK-12 · Abrir e salvar sem mexer não muda nenhuma coluna · `must` `[V0]`
+
+- **Aceite:** *Dado* um lote com produto simples, com variação e kit, todos com os campos cheios, preços de quatro casas, preço em tabela
+  (em dinheiro e em percentual), estoque e um local desativado · *Quando* abro a edição em massa e salvo sem mexer, duas vezes · *Então*
+  nenhuma coluna de `products`, `variations`, `product_variations`, `product_locations`, `product_racks`, `variation_group_prices` e
+  `variation_location_details` muda. Vale para esta tela e para a Blade.
+- **Trocar a categoria** tira a subcategoria, que é da outra; voltar à de antes traz a subcategoria de volta. Marca, categoria ou imposto que já
+  saiu da lista aparece como "Cadastro atual, fora da lista" e fica como está.
+- **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php) e
+  [`produto-edicao-em-massa-preco.test.tsx`](../../../../tests/js/produto-edicao-em-massa-preco.test.tsx).
+- **Status: 🧪**
+
+---
+
+## UC-PBULK-13 · Os cinco preços e a tabela de preço · `must` `[V0]`
+
+- **Aceite:** *Quando* mudo um preço · *Então* só ele e os que saem dele mudam, na tela e no banco:
+  - compra com imposto: refaz a compra sem imposto e o lucro; a venda fica;
+  - lucro (%): refaz as duas vendas; a compra fica;
+  - venda sem imposto: refaz a com imposto e o lucro; a compra fica;
+  - preço numa tabela: muda só ele, e tabela em percentual continua em percentual. Tabela sem preço aparece vazia, não zero.
+- O último preço de venda mexido é o que vale. Lucro abaixo de −100% daria venda negativa, e o lote recusa.
+- **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php), com a conta à mão no comentário, e
+  [`produto-edicao-em-massa-preco.test.tsx`](../../../../tests/js/produto-edicao-em-massa-preco.test.tsx).
+- **Status: 🧪**
+
+---
+
+## UC-PBULK-14 · A chave da empresa decide a tela · `must`
+
+- **Aceite:** *Dado* a chave do cadastro (`useV2ProdutoCadastro`) desligada, ou ligada só em outra empresa · *Então* a edição em massa abre a Blade,
+  como antes. *Dado* a chave ligada · *Então* abre esta tela, pela lista ou em página inteira; `?classico=1` abre a Blade. Recarregar a página volta
+  para a lista, porque a seleção vai no envio.
+- **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php) e
+  [`produto-navegacao.test.ts`](../../../../tests/js/produto-navegacao.test.ts).
+- **Status: 🧪**
+
+---
+
+## UC-PBULK-15 · O lote recusado volta para a tela com o que foi digitado · `must`
+
+- **Aceite:** *Dado* um lote com um erro (preço negativo, cadastro de outra empresa) · *Quando* salvo por esta tela · *Então* nada grava, a tela continua
+  aberta com o motivo e com o que digitei. Na Blade a recusa volta para a lista, como sempre.
+- **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php) e
+  [`produto-edicao-em-massa-preco.test.tsx`](../../../../tests/js/produto-edicao-em-massa-preco.test.tsx).
+- **Status: 🧪**
+
+---
+
+## UC-PBULK-16 · O local que a tela não lista fica no produto · `must`
+
+- **Aceite:** *Dado* um produto num local ativo e em outro desativado, ou que a pessoa não tem permissão de ver · *Quando* desmarco o que a tela mostra e
+  salvo · *Então* o outro continua no produto.
+- **Medido antes da correção (2026-12-25):** salvar sem mexer pela Blade tirava o local desativado.
+- **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php).
+- **Status: 🧪**
+
+---
+
+## UC-PBULK-17 · Acrescentar produto à lista aberta · `should` `[T0]`
+
+- **Aceite:** *Dado* a edição em massa aberta · *Quando* busco um produto por nome ou SKU e escolho · *Então* ele entra no fim da lista com os mesmos dados,
+  sem perder o que já digitei. Produto de outra empresa não entra.
+- **Teste:** [`EdicaoEmMassaNadaMudaTest`](../../../../tests/Feature/Produto/EdicaoEmMassaNadaMudaTest.php).
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = **órfão** = violação no `casos-gate` (e trava o
@@ -345,16 +419,8 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 > sozinho no momento certo — antecipar só pagaria o custo sem colher o ganho.
 > Tentativa registrada em [#4845](https://github.com/wagnerra23/oimpresso.com/pull/4845) (fechado).
 
-- **[BACKLOG] O que a tela React perdeu em relação à Blade legada** (`AR-PROD-*` / MWART) — a Blade
-  edita **6 famílias** que o React não tem: (1) **buscar e ADICIONAR produto** à matriz sem voltar
-  pra lista (`#search_product` → `/products/get-product-to-edit/{id}`); (2) **custo com imposto**
-  (`dpp_inc_tax`); (3) **margem %** (`profit_percent`) com recálculo encadeado custo↔margem↔venda —
-  o coração do `AR-PROD-007`/`AR-PROD-093`; (4) **venda com imposto** (`sell_price_inc_tax`);
-  (5) **preços por tabela** (`group_prices` por variação); (6) **localizações** do produto (o charter
-  §Goals lista a coluna "Locations (multi)"; a tabela React não a renderiza — o payload só a
-  round-tripa). Cada família vira UC quando [W] decidir se é **Non-Goal** (bulk enxuto por desenho)
-  ou **gap de paridade** a fechar. Registrado também na
-  [PARIDADE-charter-vs-legado.md](../../../../memory/requisitos/Produto/PARIDADE-charter-vs-legado.md).
+- ~~**[BACKLOG] O que a tela React perdeu em relação à Blade legada**~~ — **FEITO em 2026-12-25**: buscar e acrescentar produto (UC-PBULK-17), compra
+  com imposto, lucro e venda sem imposto, preço por tabela (UC-PBULK-13) e locais (UC-PBULK-16).
 - **[BACKLOG] Custo/margem sem gate de permissão** — `AR-PROD-015` `[V0]`: no Delphi os campos
   **somem** para quem não pode ver custo. A matriz (React **e** Blade) mostra custo a qualquer um
   com `product.update`, sem consultar `view_purchase_price`. **1 fonte só** (Delphi) — a Blade desta
@@ -363,10 +429,7 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 - **[BACKLOG] `403` sem `product.update`** — RUNBOOK §1 promete. O guard existe (`abort(403)` nos 3
   métodos). Vira UC quando houver fixture de usuário sem permissão que não dependa do papel do
   usuário seedado (hoje o seed de biz=1 é admin, então o caso não é exercitável sem montar user novo).
-- **[BACKLOG] `bulk-edit` sem `selected_products` devolve corpo vazio** — o método simplesmente não
-  retorna nada (`if (! empty(...))` sem `else`), então o Laravel devolve **200 com corpo vazio**. O
-  RUNBOOK §1 promete *"sem `selected_products` → redirect Index"*. Fato ≠ promessa; o remédio é
-  decisão [W] (redirect vs 422).
+- ~~**[BACKLOG] `bulk-edit` sem `selected_products` devolve corpo vazio**~~ — **FEITO em 2026-12-25**: volta para a lista (UC-PBULK-14).
 - **[BACKLOG] `enable_product_bulk_edit = false`** — esconde só o botão da lista Blade, com a nota upstream
   *"Will be depreciated in future"*; pela lista React a edição em massa abre (fato 1). Decisão [W]: trocar a
   Blade por esta tela, manter as duas, ou substituir pelo caminho `/unificado`.
@@ -375,7 +438,7 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
 
 ## Refs
 
-- Charter (lei): [`BulkEdit.charter.md`](BulkEdit.charter.md) — `v1`, `draft`, `last_validated: 2026-05-15`
+- Charter (lei): [`BulkEdit.charter.md`](BulkEdit.charter.md) — `v1`, `draft`, `last_validated: 2026-12-25`
 - SDD (âncora dos CU): [`SDD-tela-cadastro-produto-v1.0.md`](../../../../memory/requisitos/Produto/SDD-tela-cadastro-produto-v1.0.md)
   §5.3 **F5** (fluxo import/bulk) + §6.1 `CU-PROD-06` / `CU-PROD-10`
 - Paridade Delphi: [`ANTI-REGRESSAO-cadastro-produto-legacy.md`](../../../../memory/requisitos/Produto/ANTI-REGRESSAO-cadastro-produto-legacy.md)

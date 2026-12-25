@@ -4,7 +4,7 @@
  * TIER 0 — VALOR: centavos inteiros, a última parcela fecha o centavo, e o servidor confere de novo
  * (soma das parcelas = total da compra, ou a compra volta).
  */
-import { dividirComSobraNaUltima, emCentavos, centavosEmTexto } from '@/Pages/Sells/_components/crediario';
+import { dividirComSobraNaUltima, emCentavos, centavosEmReais } from '@/Pages/Sells/_components/crediario';
 
 export interface ParcelaDaCompra {
   vencimento: string;
@@ -77,7 +77,7 @@ export function campoDasParcelas(ligado: boolean, e: EstadoDasParcelas, total: n
   if (!ligado) return {};
   const parcelas = parcelasAtuais(e, total, dataCompra);
   return {
-    parcelas_compra: parcelas.length === 0 ? '' : parcelas.map((p) => ({ vencimento: p.vencimento, valor: centavosEmTexto(emCentavos(p.valor)), forma_pagamento: p.forma_pagamento })),
+    parcelas_compra: parcelas.length === 0 ? '' : parcelas.map((p) => ({ vencimento: p.vencimento, valor: centavosEmReais(emCentavos(p.valor)), forma_pagamento: p.forma_pagamento })),
   };
 }
 

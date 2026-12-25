@@ -56,6 +56,9 @@ jobs:
       - name: 'paths-ignore das lanes advisory · fail-closed (bite: allowlist, ignore alargado, required, filtro que le inerte)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/advisory-paths-ignore.test.mjs
+      - name: 'Telas no envio (bite: tela mudada, suite que nunca passou e erro rodam; so o main trazido pula)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/telas-no-envio.test.mjs
 
       - name: Retorno Code -> Design §10.2 (3 canais · advisory + bite/release)
         if: always() && steps.setup.outcome == 'success'

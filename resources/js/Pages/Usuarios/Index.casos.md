@@ -67,12 +67,25 @@ last_run: "2026-12-01"
   vendas/OS no nome e a atividade · E usuário de outro negócio responde 404 em edit, ficha e update.
 - **Status: 🧪**
 
+## UC-USR-12 · Incluir ou desligar muitas pessoas por planilha · `[T0]`
+- **Aceite:** Dado uma planilha com pessoas · Quando confiro · Então cada linha diz se vai dar certo e por quê, e nada é
+  gravado · E ao gravar, cada linha passa pelas regras do cadastro (função, e-mail, limite do plano, último
+  administrador), as boas entram e as ruins ficam de fora com o motivo · E função e pessoa de outro negócio não são achadas.
+- **Status: 🧪**
+
+## UC-USR-13 · A pessoa cria a própria senha por um link · `[T0]`
+- **Aceite:** Dado uma pessoa com login · Quando gero o link · Então quem abre cria a senha e entra pelo login · E o link
+  vale 7 dias e uma vez, não abre alterado, não sai para pessoa de outro negócio nem para quem eu não posso alterar · E o
+  sistema não manda mensagem.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Na tela, trocar o botão de excluir pelo motivo e oferecer desativar quando houver venda/OS no
   nome (D5, [W] 2026-08-19) — hoje a tela mostra o `msg` da recusa no aviso, depois do clique.
-- [BACKLOG] Convite por e-mail e link de redefinição de senha — sem fluxo no legado.
+- [BACKLOG] Mandar o link do convite por e-mail pelo sistema — hoje quem administra copia e envia.
 
 ## Trilha do tempo
 - 2026-10-07 · [CL] criado com a thread `sistema/playbook/01`.
 - 2026-10-09 · [CL] UC-USUA-05 com a thread `sistema/playbook/10` (guarda de exclusão no `destroy()`).
 - 2026-12-01 · [CL] UC-USUA-01 reescrito e UC-USR-11 com a thread `sistema/playbook/11` (Blades removidas, drawer de cadastro/edição/ficha).
+- 2026-12-24 · [CL] UC-USR-12 (planilha de pessoas) e UC-USR-13 (link para criar a senha).

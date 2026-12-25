@@ -9,6 +9,7 @@
 import * as React from 'react';
 import { useRef, useState } from 'react';
 import { useForm } from '@inertiajs/react';
+import { SegundoFator, type EstadoDoFator } from './_components/SegundoFator';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Stack, Inline, Grid } from '@/Components/layout';
@@ -61,6 +62,7 @@ interface Usuario {
 }
 
 interface Props {
+  segundo_fator: EstadoDoFator;
   usuario: Usuario;
   languages: Record<string, string>;
   custom_field_labels: {
@@ -185,8 +187,8 @@ function SectionCard({
   );
 }
 
-function Perfil({ usuario, languages, custom_field_labels }: Props) {
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('conta');
+function Perfil({ segundo_fator, usuario, languages, custom_field_labels }: Props) {
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>(segundo_fator.codigos_novos ? 'seguranca' : 'conta');
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(usuario.photo_url);
 
@@ -555,6 +557,11 @@ function Perfil({ usuario, languages, custom_field_labels }: Props) {
                 </Inline>
               </form>
             </SectionCard>
+            <div className="mt-4">
+              <SectionCard icon={Lock} title="Segundo fator" desc="Um código do celular, além da senha">
+                <SegundoFator estado={segundo_fator} />
+              </SectionCard>
+            </div>
           </div>
         )}
       </div>

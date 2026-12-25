@@ -466,7 +466,7 @@ it('UC-SANEG-24 · o documento de quem veio do programa instalado também avisa 
     expect($confere('00.000.000/0000-00')->fails())->toBeFalse(); // valor padrão da coluna não é documento de ninguém · pii-allowlist
 });
 
-it('UC-CVHIG-05 · a demonstração da gráfica não entra em empresa protegida, nem para limpar', function () {
+it('UC-CVHIG-06 · a demonstração da gráfica não entra em empresa protegida, nem para limpar', function () {
     config(['app.protected_business_ids' => [98]]);
     $conta = fn () => array_map(fn ($t) => DB::table($t)->where('business_id', 98)->count(), ['comvis_orcamentos', 'comvis_os', 'comvis_materiais', 'contacts']);
     $antes = $conta();

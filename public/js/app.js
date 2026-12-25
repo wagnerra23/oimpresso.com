@@ -954,11 +954,10 @@ $(document).ready(function() {
         rules: {
             current_password: {
                 required: true,
-                minlength: 5,
             },
             new_password: {
                 required: true,
-                minlength: 5,
+                minlength: 8,
             },
             confirm_password: {
                 equalTo: '#new_password',

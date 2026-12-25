@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Rotinas;
 
 use App\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
+use Modules\RecurringBilling\Services\ContratoDaMensalidade;
+use Modules\RecurringBilling\Services\ValorDaFatura;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
 
 /** Reajuste das mensalidades por percentual, com o valor de cada uma antes e depois. As faturas já emitidas não mudam (US-FIN-100). */
@@ -31,10 +34,21 @@ final class Reajuste extends Rotina
     {
         $linhas = $this->conta($biz, $d);
         $antes = array_sum(array_column($linhas, 'antes'));
+        // Valor combinado que a fatura ainda não usa: o aumento real é maior (ou menor) que o percentual. Dizer antes do sim.
+        $foraDoCombinado = [];
+        foreach ($linhas as $l) {
+            if (($cobra = app(ContratoDaMensalidade::class)->mensalidade($l['s'])) !== $l['antes']) {
+                $foraDoCombinado[] = $this->pessoa($l['s']).': a fatura de hoje sai por '.self::reais($cobra).', o preço do plano.';
+            }
+            $em = ((array) $l['s']->metadata)['reajustada_em'] ?? null;
+            if ($em !== null && Carbon::parse($em)->gt(now()->subYear())) {
+                $foraDoCombinado[] = $this->pessoa($l['s']).': já teve reajuste em '.Carbon::parse($em)->format('d/m/Y').'. Este soma por cima.';
+            }
+        }
         $depois = array_sum(array_column($linhas, 'depois'));
 
         return $this->quadro(['Cliente', 'Hoje', 'Reajustado', 'Diferença'], array_map(fn (array $l) => [$this->pessoa($l['s']), self::reais($l['antes']), self::reais($l['depois']),
-            self::reais($l['depois'] - $l['antes'])], $linhas), [['Soma de hoje', self::reais($antes)], ['Soma reajustada', self::reais($depois)]], ['Vale da próxima fatura em diante. O cliente não é avisado por aqui.']);
+            self::reais($l['depois'] - $l['antes'])], $linhas), [['Soma de hoje', self::reais($antes)], ['Soma reajustada', self::reais($depois)]], ['Vale da próxima fatura em diante. O cliente não é avisado por aqui.', ...$foraDoCombinado]);
     }
 
     public function fazer(int $biz, array $d, User $quem): string
@@ -43,7 +57,7 @@ final class Reajuste extends Rotina
         foreach ($linhas as $l) {
             $r = app(AssinaturaCobrancaService::class)->atualizarCobrancaAssinatura($biz, (int) $l['s']->id, ['valor' => $l['depois'] / 100]);
             if (! ($r['ok'] ?? false)) {
-                throw new \DomainException('Não foi possível reajustar a assinatura de '.$this->pessoa($l['s']).'. Nada foi mudado.');
+                throw new \DomainException('Não foi possível reajustar a assinatura de '.$this->pessoa($l['s']).'. Nada foi mudado. '.($r['error'] ?? ''));
             }
             $s = $l['s']->fresh();
             $s->update(['metadata' => ['reajustada_em' => now()->toDateString()] + (array) $s->metadata]);
@@ -71,7 +85,8 @@ final class Reajuste extends Rotina
     /** @return \Illuminate\Support\Collection<int, Subscription> */
     private function ativas(int $biz): \Illuminate\Support\Collection
     {
-        return Subscription::query()->where('business_id', $biz)->whereIn('status', ['active', 'trialing', 'past_due', 'paused'])->with('plan')->orderBy('id')->limit(1000)->get();
+        return Subscription::query()->where('business_id', $biz)->whereIn('status', ['active', 'trialing', 'past_due', 'paused'])->with('plan')->orderBy('id')->limit(1000)->get()
+            ->filter(fn (Subscription $s) => app(ValorDaFatura::class)->porLicenca($s) === null)->values(); // preço por licença se reajusta em Contratos
     }
 
     private function valor(Subscription $s): int

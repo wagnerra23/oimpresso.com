@@ -44,8 +44,13 @@ class DisparadorWebhookSaida
     /** Conversa do atendimento começou, voltou, mudou de situação ou de responsável (`o_que`). */
     public const CONVERSA_SITUACAO = 'conversa.situacao';
 
+    public const CONTRATO_CRIADO = 'contrato.criado';
+    public const CONTRATO_CANCELADO = 'contrato.cancelado';
+    public const FATURA_GERADA = 'fatura.gerada';
+    public const FATURA_PAGA = 'fatura.paga';
+
     /** Eventos que esta versão emite. Destino só pode assinar estes. */
-    public const EVENTOS = [self::VENDA_FINALIZADA, self::CONVERSA_SITUACAO];
+    public const EVENTOS = [self::VENDA_FINALIZADA, self::CONVERSA_SITUACAO, self::CONTRATO_CRIADO, self::CONTRATO_CANCELADO, self::FATURA_GERADA, self::FATURA_PAGA];
 
     /**
      * @param  array<string, mixed>  $dados

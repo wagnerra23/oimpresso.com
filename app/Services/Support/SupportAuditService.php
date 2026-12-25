@@ -51,6 +51,7 @@ class SupportAuditService
         ?string $ip = null,
         ?string $userAgent = null,
         ?int $targetUserId = null,
+        ?string $motivo = null,
     ): SupportAccessLog {
         $userId = $supportUser instanceof User ? (int) $supportUser->id : $supportUser;
 
@@ -62,7 +63,7 @@ class SupportAuditService
             'route'           => $route,
             'ip'              => $ip,
             'user_agent'      => $userAgent,
-        ]);
+        ] + ($motivo === null ? [] : ['motivo' => mb_substr($motivo, 0, 200)]));
     }
 
     /** Entrada bem-sucedida num tenant-cliente. */
@@ -94,8 +95,8 @@ class SupportAuditService
         return $this->record($agente, $businessId, $action, request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255), $targetUserId);
     }
 
-    public function recordImpersonation(User|int $supportUser, int $businessId, int $targetUserId, ?string $route = null, ?string $ip = null, ?string $userAgent = null): SupportAccessLog
+    public function recordImpersonation(User|int $supportUser, int $businessId, int $targetUserId, ?string $route = null, ?string $ip = null, ?string $userAgent = null, ?string $motivo = null): SupportAccessLog
     {
-        return $this->record($supportUser, $businessId, self::ACTION_ACESSOU_COMO, $route, $ip, $userAgent, $targetUserId);
+        return $this->record($supportUser, $businessId, self::ACTION_ACESSOU_COMO, $route, $ip, $userAgent, $targetUserId, $motivo);
     }
 }

@@ -11,6 +11,7 @@ contains:
   - "InstallController"
   - "OrcamentoController"
   - "OrcamentoArquivoController (arquivos anexados ao orçamento antes de virar OS — /comunicacao-visual/api/orcamentos/{id}/arquivos, UC-FLX-01)"
+  - "OsArquivoController (anexar, trocar e retirar arquivo da OS depois de aprovada — /comunicacao-visual/api/os/{os}/arquivos)"
   - "OrcamentoAceiteController (gera o link de aceite do orçamento — POST /comunicacao-visual/api/orcamentos/{id}/link, US-COMVIS-023 · UC-CVACE-01/02)"
   - "Public/OrcamentoAceitePublicoController — página pública SEM login onde o cliente aceita ou pede ajuste do orçamento (/orcamento-cv/{token}, token sha256 de uso único, throttle 30/1, US-COMVIS-023 · UC-CVACEP-01..04)"
   - "ProtocoloInstalacaoPublicoController (Http/Controllers/Public) — link público SEM login do protocolo da instalação concluída, que vai ao cliente (/instalacao-cv/{biz}/{id}/protocolo, URL assinada com validade de 7 dias, throttle 30/1, US-COMVIS-007 · UC-CVINST-15..16)"
@@ -48,6 +49,7 @@ contains:
   - "Services/EstruturaEmBarras, OpcoesDaProposta (letra caixa, luminoso, estrutura e opções na proposta — US-COMVIS-066 e 067 · UC-CVFAC-01..12)"
   - "EnvelopamentoController + Services/Envelopamento (vistoria, vaga, painéis e histórico do veículo — US-COMVIS-068 · UC-CVENV-01..08)"
   - "ManutencaoController + Services/Manutencao, GarantiaPorParte, ContratosDeManutencao, Portfolio, OrcamentoAvulso (depois da entrega — /comunicacao-visual/manutencao, US-COMVIS-069 a 071 · UC-CVMAN-01..12)"
+  - "SaldoController + Services/SaldoDaOs (sinal, recebimentos, devolução e saldo da OS — /comunicacao-visual/api/os/{os}/saldo, US-COMVIS-081 · UC-CVSDO-01..11)"
   - "RedeController + Services/CampanhaEmRede, PlanilhaDaRede (campanha em rede de lojas — /comunicacao-visual/rede, US-COMVIS-073 e 074 · UC-CVRED-01..15)"
   - "PontoController + Services/PontosInstalados (placas numeradas com QR — /comunicacao-visual/pontos, US-COMVIS-075 · UC-CVPTO-01..07)"
   - "TerceirizadoController + Services/Terceirizados, HistoricoDaOs (instalador terceirizado e quem mudou o quê — /comunicacao-visual/terceirizados, US-COMVIS-076 · UC-CVTER-01..06)"
@@ -76,6 +78,7 @@ not_contains:
   - "FSM canon (sale_processes/stages/actions) → app/Domain/Fsm/ (shared infra ADR 0143)"
   - "Quadro do PCP, roteiros e apontamento por etapa → Modules/Producao (consumido via App\\Contracts\\Producao, ADR 0431/0436)"
   - "Aviso ao cliente por WhatsApp → Modules/Whatsapp (ouve o evento InstalacaoAgendada)"
+  - "Agente de leitura por IA (foto, legenda e edital) → Modules/Jana (Ai/Agents/LeitorDaRuaAgent, usado por Services/Ia/IaDaRua)"
 trust_required: L2
 owner: wagner
 permission_prefix: comvis.*

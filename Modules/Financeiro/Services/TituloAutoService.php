@@ -3,6 +3,7 @@
 namespace Modules\Financeiro\Services;
 
 use App\CashRegister;
+use App\Contracts\Financeiro\RecebeParcelaDoAcordo;
 use App\Transaction;
 use App\TransactionPayment;
 use App\Util\OtelHelper;
@@ -41,7 +42,7 @@ use Modules\Financeiro\Models\TituloBaixa;
  * Fase 5.5 (2026-05-21): + suporte expense → Observer cobre novas expenses
  * automaticamente (F5 backfill cobre histórico via comando artisan).
  */
-class TituloAutoService
+class TituloAutoService implements RecebeParcelaDoAcordo
 {
     /** Mesmo valor de LancarPagamentoDaCobrancaNaVenda::PREFIXO_TITULO (PaymentGateway). */
     public const PREFIXO_PAGAMENTO_DO_BOLETO_DO_TITULO = 'PG-TIT-';
@@ -1044,7 +1045,7 @@ class TituloAutoService
                     'data_baixa' => $tp->paid_on
                         ? Carbon::parse($tp->paid_on, config('app.timezone'))->toDateString()
                         : Carbon::now(config('app.timezone'))->toDateString(),
-                    'meio_pagamento' => $this->mapearMeioPagamento($tp->method),
+                    'meio_pagamento' => MeioDaFormaDePagamento::de((int) $tx->business_id, $tp->method),
                     'idempotency_key' => $this->idempotencyKeyParaBaixa($tx->business_id, $tp),
                     'transaction_payment_id' => $tp->id,
                     'observacoes' => $tp->note ?: null,
@@ -1091,6 +1092,42 @@ class TituloAutoService
 
             return $baixa;
         });
+    }
+
+    /**
+     * UC-VLOJ-631: parcela de acordo recebida na ficha da cliente. O pagamento não tem venda; a baixa vai direto no título do
+     * acordo, com a multa e os juros dele, e `cancelarPagamento` a desfaz como a de qualquer pagamento. Em partes o título
+     * fica `parcial`, sem se dividir.
+     */
+    public function receber(TransactionPayment $pagamento, int $tituloId): void
+    {
+        DB::transaction(function () use ($pagamento, $tituloId): void {
+            $biz = (int) $pagamento->business_id;
+            // SUPERADMIN: a empresa é a do pagamento, sempre explícita; a trava faz o segundo recebimento ler o que o primeiro gravou.
+            $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $biz)->where('tipo', 'receber')
+                ->where('cliente_id', $pagamento->payment_for)->where('origem_chave', 'like', AgrupamentoDeTitulos::PREFIXO_CHAVE.'%')->lockForUpdate()->find($tituloId);
+            if ($titulo === null || ! in_array($titulo->status, ['aberto', 'parcial'], true)
+                || round((float) $pagamento->amount * 100) > round((float) $titulo->valor_aberto * 100)) {
+                throw new \App\Services\Loja\LojaException('A parcela do acordo mudou enquanto você recebia. Abra a ficha de novo e confira o valor.');
+            }
+            $conta = $this->resolverContaBancaria($biz, $pagamento->account_id);
+            // SUPERADMIN: INSERT com o business_id do título conferido acima
+            $baixa = TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)->create([
+                'business_id' => $biz, 'titulo_id' => $titulo->id, 'conta_bancaria_id' => $conta?->id, 'valor_baixa' => (float) $pagamento->amount,
+                'juros' => (float) ($pagamento->getAttributes()['acrescimo_juros'] ?? 0), 'multa' => (float) ($pagamento->getAttributes()['acrescimo_multa'] ?? 0),
+                'data_baixa' => Carbon::parse($pagamento->paid_on, config('app.timezone'))->toDateString(), 'meio_pagamento' => MeioDaFormaDePagamento::de($biz, $pagamento->method),
+                'idempotency_key' => $this->idempotencyKeyParaBaixa($biz, $pagamento), 'transaction_payment_id' => $pagamento->id,
+                'observacoes' => $pagamento->note ?: null, 'created_by' => $pagamento->created_by ?? 1,
+            ]);
+            $this->recalcularTitulo($titulo);
+            // SUPERADMIN: idem
+            CaixaMovimento::query()->withoutGlobalScope(BusinessScopeImpl::class)->create([
+                'business_id' => $biz, 'conta_bancaria_id' => $conta?->id, 'tipo' => 'entrada', 'valor' => $pagamento->valorRecebido(), 'data' => $baixa->data_baixa, 'saldo_apos' => 0,
+                'origem_tipo' => 'titulo_baixa', 'origem_id' => $baixa->id, 'descricao' => "Recebimento {$titulo->numero} — ".($pagamento->method ?? 'pagamento'),
+                'metadata' => ['transaction_payment_id' => $pagamento->id], 'created_by' => $pagamento->created_by ?? 1,
+            ]);
+        });
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo((int) $pagamento->business_id, $tituloId);
     }
 
     /**
@@ -1185,6 +1222,10 @@ class TituloAutoService
                         ],
                         'created_by' => $tp->created_by ?? 1,
                     ]);
+            }
+
+            if (empty($tp->transaction_id)) { // parcela de acordo: as vendas dele voltam a dever (UC-VLOJ-632)
+                app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo((int) $original->business_id, (int) $original->titulo_id);
             }
 
             return $estorno;
@@ -1346,23 +1387,6 @@ class TituloAutoService
             ->first();
 
         return is_array($titulo?->metadata['retencao_nfse'] ?? null) ? $titulo : null;
-    }
-
-    /**
-     * Mapeia transaction_payments.method (enum core UltimatePOS) →
-     * fin_titulo_baixas.meio_pagamento (enum Financeiro). Default: 'outro'.
-     */
-    private function mapearMeioPagamento(?string $method): string
-    {
-        return match ($method) {
-            RetencaoNfseTituloService::METODO => 'retencao',
-            'cash' => 'dinheiro',
-            'card' => 'cartao_credito',
-            'cheque' => 'cheque',
-            'bank_transfer' => 'transferencia',
-            'pix' => 'pix',
-            default => 'outro',
-        };
     }
 
     /**

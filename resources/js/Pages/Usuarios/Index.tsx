@@ -16,6 +16,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router } from '@inertiajs/react';
+import PessoasPorPlanilha from './_components/PessoasPorPlanilha';
 import UsuarioForm from './_components/UsuarioForm';
 import { pedirJson } from './_components/pedirJson';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -163,6 +164,14 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
     if (r.success) router.reload({ only: ['usuarios'] });
   };
 
+  const [planilha, setPlanilha] = useState(false);
+  const [convite, setConvite] = useState<{ nome: string; link: string; dias: number } | null>(null);
+  const gerarLink = async (u: Usuario) => {
+    const r = await pedirJson<{ success: boolean; msg?: string; message?: string; link?: string; dias?: number }>(`/users/${u.id}/convite`, 'POST');
+    if (r.dados?.link) setConvite({ nome: u.nome, link: r.dados.link, dias: r.dados.dias ?? 7 });
+    else setAviso(r.dados?.msg ?? r.dados?.message ?? 'Não foi possível gerar o link.');
+  };
+
   const colunas: ColumnDef<Usuario, unknown>[] = [
     {
       id: 'usuario', header: 'Usuário',
@@ -194,6 +203,7 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
             <DropdownMenuItem onSelect={() => setDetalhe(u)}>Ver detalhes</DropdownMenuItem>
             {pode.editar && <DropdownMenuItem onSelect={() => abrirForm(u.id)}>Editar usuário</DropdownMenuItem>}
             {pode.editar && !u.voce && <DropdownMenuItem onSelect={() => trocarSituacao(u)}>{u.ativo ? 'Desativar' : 'Ativar'}</DropdownMenuItem>}
+            {pode.editar && !u.voce && u.ativo && u.usuario && <DropdownMenuItem onSelect={() => void gerarLink(u)}>Link para criar a senha</DropdownMenuItem>}
             {podeExcluir(u) && (
               <>
                 <DropdownMenuSeparator />
@@ -213,6 +223,7 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
           subtitle={usuariosProp ? <><strong>{usuarios.length}</strong> usuários · {ativos} ativos · {funcoes.length} funções</> : 'quem acessa o sistema'}
           actions={<>
             <Button variant="ghost" asChild><Link href="/roles">Funções</Link></Button>
+            {pode.criar && <Button variant="outline" onClick={() => setPlanilha(true)}>Por planilha</Button>}
             {pode.criar && <Button onClick={() => abrirForm()}><Plus className="size-4" /> Novo usuário</Button>}
           </>} />
       </div>
@@ -353,6 +364,20 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
           {form && <UsuarioForm key={form.id ?? 'novo'} id={form.id} onFechar={() => setForm(null)} onSalvo={salvo} />}
         </SheetContent>
       </Sheet>
+
+      {planilha ? <PessoasPorPlanilha onFechar={() => setPlanilha(false)} onGravou={() => router.reload({ only: ['usuarios'] })} /> : null}
+
+      <AlertDialog open={!!convite} onOpenChange={(v) => !v && setConvite(null)}>
+        <AlertDialogContent data-contract="convite">
+          <AlertDialogHeader><AlertDialogTitle>Link de {convite?.nome}</AlertDialogTitle></AlertDialogHeader>
+          <p className="text-sm text-muted-foreground">Quem abrir cria a senha desta conta. Vale {convite?.dias} dias e uma vez. Envie só para a própria pessoa.</p>
+          <Input readOnly aria-label="Link" value={convite?.link ?? ''} onFocus={(e) => e.target.select()} />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Fechar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { void navigator.clipboard?.writeText(convite?.link ?? ''); setAviso('Link copiado.'); }}>Copiar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!excluir} onOpenChange={(v) => !v && setExcluir(null)}>
         <AlertDialogContent data-contract="confirm-excluir">
