@@ -209,8 +209,6 @@ it('UC-TRCRT-04 · transferência pendente fica registrada e NÃO mexe no estoqu
 
 it('UC-TRCRT-05 · a linha traz o saldo do local de origem e o último custo de compra', function () {
     [$origem, , $produto] = ($this->cenario)();
-    Permission::firstOrCreate(['name' => 'view_purchase_price', 'guard_name' => 'web']);
-    $this->usuario->givePermissionTo('view_purchase_price'); // sem ela o custo não vai (UC-EST-73)
 
     $r = $this->actingAs($this->usuario)->withSession($this->sessao)->getJson(
         '/stock-transfers/produto-linha?variation_id=' . $produto->variations[0]['variation_id'] . '&location_id=' . $origem

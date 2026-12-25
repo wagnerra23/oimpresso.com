@@ -32,6 +32,8 @@ final class RegrasDeSuprimentos
         'transferencia_cobre_venda_sem_lote' => 'Ao concluir a transferência pela situação, a venda sem lote do destino passa a sair do lote que chegou, e o custo dela muda.',
         'transferencia_pelo_custo_do_lote' => 'A transferência leva para o destino o custo do lote que saiu, não o do cadastro.',
         'vencido_nao_entra_na_fabricacao' => 'A ordem de fabricação não usa lote vencido.',
+        'custo_so_para_quem_ve' => 'Quem não tem a permissão de ver preço de compra deixa de receber o custo na transferência, no ajuste e no histórico da cotação; o servidor preenche.',
+        'cambio_na_compra' => 'Na empresa configurada para comprar em outra moeda, a compra nova pede o câmbio (sem a regra, grava com câmbio 1).',
         'bloquear_ate_conferir' => 'A mercadoria comprada só pode sair depois da conferência no recebimento (número = desde quando, AAAAMMDD).',
         'material_com_terceiro' => 'Controle do que é nosso e está com cliente ou fornecedor: segue no estoque, mas não é vendido.',
         'prazo_do_fornecedor' => 'Prazo de entrega por fornecedor e produto, comparado com o que ele cumpriu.',

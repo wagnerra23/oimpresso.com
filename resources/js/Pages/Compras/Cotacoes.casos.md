@@ -33,6 +33,6 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Status: 🧪**
 
 ## UC-COTA-05 · Sem ver preço de compra `[should]`
-- **Aceite:** Dado alguém sem a permissão de ver preço de compra · Quando abre a cotação · Então não vê o que já foi pago a cada fornecedor; quem cota segue vendo o que responderam, e quem só acompanha não vê valor nenhum.
+- **Aceite:** Dado alguém sem a permissão de ver preço de compra, na empresa com `custo_so_para_quem_ve` · Quando abre a cotação · Então não vê o que já foi pago a cada fornecedor; quem cota segue vendo o que responderam, e quem só acompanha não vê valor nenhum.
 - **Teste:** `tests/Feature/Estoque/CotacaoEConferenciaTest.php`
 - **Status: 🧪**

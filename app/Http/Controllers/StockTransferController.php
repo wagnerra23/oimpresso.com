@@ -474,9 +474,9 @@ class StockTransferController extends Controller
             'unidade' => (string) $product->getAttribute('unit'),
             'unit_id' => $unit_id,
             'permite_decimal' => (int) $product->getAttribute('unit_allow_decimal') === 1,
-            // Mesmo valor que a Blade põe no campo de preço da linha (`last_purchased_price`). Quem não vê preço de compra
-            // recebe zero, e o servidor preenche ao gravar (`CustoDaTransferencia::completar`).
-            'custo' => app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto() ? (float) $product->getAttribute('last_purchased_price') : 0.0,
+            // Mesmo valor que a Blade põe no campo de preço da linha (`last_purchased_price`). Com a regra
+            // `custo_so_para_quem_ve`, quem não vê preço de compra recebe zero, e o servidor preenche ao gravar (`CustoDaTransferencia::completar`).
+            'custo' => app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto($business_id) ? (float) $product->getAttribute('last_purchased_price') : 0.0,
             'sub_unidades' => $sub_unidades,
             'usa_lote' => $usa_lote,
             'usa_validade' => $usa_validade,

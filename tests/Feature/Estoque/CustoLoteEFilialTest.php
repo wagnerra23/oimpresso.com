@@ -74,6 +74,9 @@ it('UC-EST-73 · quem não vê preço de compra não recebe o custo, e o servido
     $p = S::produtoComSaldo($origem, 10, 12.5);
     DB::table('variations')->where('id', $p->variationId())->update(['default_purchase_price' => 12.5, 'dpp_inc_tax' => 12.5]);
     $linha = "/stock-transfers/produto-linha?variation_id={$p->variationId()}&location_id={$origem}";
+    // Sem a regra, recebe como sempre recebeu.
+    expect((float) $this->getJson($linha)->assertOk()->json('custo'))->toBe(12.5);
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'custo_so_para_quem_ve', true);
     expect((float) $this->getJson($linha)->assertOk()->json('custo'))->toBe(0.0);
 
     $saida = clfTransferir($this, $origem, $destino, $p, '4', '0');
@@ -251,4 +254,22 @@ it('UC-EST-79 · prazo por fornecedor se grava na tela e a reposição conta com
     app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'custo_medio_movel', null);
     S::comprar($this, $local, $f, [S::item($p, '10', '90')], '900');
     expect((float) DB::table('compras_custo_medio')->where('variation_id', $p->variationId())->value('custo_medio'))->toBe(15.0);
+});
+
+it('UC-PURCRE-25 · o câmbio só é pedido na empresa que compra em outra moeda e ligou a regra', function () {
+    S::entrar($this, ['purchase.view', 'purchase.create', 'view_purchase_price']);
+    $cambio = function (): mixed {
+        $valor = 'tela não abriu';
+        $this->get('/purchases/create')->assertInertia(function (Inertia\Testing\AssertableInertia $i) use (&$valor) {
+            $valor = $i->toArray()['props']['cambio'];
+        });
+
+        return $valor;
+    };
+    DB::table('business')->where('id', S::BIZ)->update(['purchase_in_diff_currency' => 1, 'purchase_currency_id' => DB::table('currencies')->value('id'), 'p_exchange_rate' => 5.5]);
+    expect($cambio())->toBeNull();
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'cambio_na_compra', true);
+    expect($cambio())->toBe(5.5);
+    DB::table('business')->where('id', S::BIZ)->update(['purchase_in_diff_currency' => 0]);
+    expect($cambio())->toBeNull();
 });

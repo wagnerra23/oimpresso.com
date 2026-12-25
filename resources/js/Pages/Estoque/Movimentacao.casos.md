@@ -531,8 +531,8 @@ last_run: "2026-07-02"
 - **Status: 🧪**
 
 ## UC-EST-73 · Quem não vê preço de compra não recebe o custo
-- **Fluxo:** Estoque › Transferências e Ajustes › Novo, por quem não tem `view_purchase_price`.
-- **Aceite:** Dado um produto de 12,50 · Quando a pessoa transfere 4 ou ajusta 2 · Então a tela não recebe o custo e o servidor grava 50,00 e 25,00.
+- **Fluxo:** Estoque › Transferências e Ajustes › Novo, por quem não tem `view_purchase_price`, com `custo_so_para_quem_ve` ligada.
+- **Aceite:** Dado um produto de 12,50 · Quando a pessoa transfere 4 ou ajusta 2 · Então a tela não recebe o custo e o servidor grava 50,00 e 25,00. Sem a regra, recebe como sempre recebeu.
 - **Contrato:** US-ESTOQUE-014.
 - **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
 - **Status: 🧪**

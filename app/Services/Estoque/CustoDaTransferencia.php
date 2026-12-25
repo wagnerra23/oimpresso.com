@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  *
  *  - `peloLote` (regra `transferencia_pelo_custo_do_lote`): a entrada no destino leva o custo dos lotes que saíram, não o
  *    do cadastro. Sem isso, transferir 10 de 10,00 com o cadastro em 20,00 cria 100,00 de estoque do nada.
- *  - `completar`: quem não vê preço de compra não recebe o custo na tela, então quem preenche é o servidor.
+ *  - `completar` (regra `custo_so_para_quem_ve`): quem não vê preço de compra não recebe o custo na tela, então quem
+ *    preenche é o servidor.
  *
  * Tier 0 (ADR 0093): só documentos da empresa recebida.
  */
@@ -65,16 +66,17 @@ final class CustoDaTransferencia
         }
     }
 
-    public function veCusto(): bool
+    /** Sem a regra `custo_so_para_quem_ve`, todos recebem, como sempre foi. */
+    public function veCusto(int $empresa): bool
     {
-        return auth()->user()?->can('view_purchase_price') ?? false;
+        return ! $this->regras->ligada($empresa, 'custo_so_para_quem_ve') || (auth()->user()?->can('view_purchase_price') ?? false);
     }
 
     /** O item que chegou sem custo, de quem não vê custo, recebe o do cadastro, e o total é refeito. Só mexe no pedido, não grava. */
     public function completar(Request $request, int $empresa, int $local): void
     {
         $itens = $request->input('products');
-        if ($this->veCusto() || ! is_array($itens)) {
+        if ($this->veCusto($empresa) || ! is_array($itens)) {
             return;
         }
         $total = 0.0;

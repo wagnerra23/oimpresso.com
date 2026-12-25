@@ -69,7 +69,7 @@ it('UC-COTA-02 · a cotação nasce da requisição, com os itens dela', functio
 });
 
 it('UC-COTA-03 · cada item mostra o que já foi pago, por fornecedor: último, menor e quantas compras', function () {
-    S::entrar($this, [...COTA_PERMISSOES, 'view_purchase_price']);
+    S::entrar($this, COTA_PERMISSOES);
     $local = S::local();
     [$a, $b] = [S::fornecedor(), S::fornecedor()];
     $p = EstoqueFixture::singleProduct(S::BIZ);
@@ -209,6 +209,8 @@ it('UC-COTA-05 · sem ver preço de compra, a cotação não conta o que já foi
     expect($responder())->toMatchArray(['ja_pago' => [['ultimo' => 7.77] + $responder()['ja_pago'][0]]]);
 
     S::entrar($this, COTA_PERMISSOES);
+    expect($responder()['ja_pago'])->toHaveCount(1); // sem a regra, como sempre foi
+    app(RegrasDeSuprimentos::class)->definir(S::BIZ, 'custo_so_para_quem_ve', true);
     expect($responder())->toMatchArray(['ja_pago' => [], 'melhor' => $f]);
 
     S::entrar($this, ['purchase_order.view_all']);

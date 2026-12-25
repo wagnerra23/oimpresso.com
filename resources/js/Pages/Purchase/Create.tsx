@@ -111,7 +111,7 @@ export interface PurchaseCreatePageProps {
   default_purchase_status: PurchaseStatus | null;
   payment_types: Record<string, string>;
   currency: CurrencyDetails;
-  /** Último câmbio usado; nulo na empresa que compra só na moeda dela. */
+  /** Último câmbio usado; nulo na empresa que compra só na moeda dela ou sem a regra `cambio_na_compra`. */
   cambio?: number | null;
   customer_groups: OptionMap;
   accounts: OptionMap;

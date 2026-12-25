@@ -383,9 +383,11 @@ O avaliador achou caminhos em que o valor ou a regra se perdiam ao passar de um 
 | `material_com_terceiro` | o que está no conserto pode ser vendido | segue no saldo e no valor, mas não sai |
 | `prazo_do_fornecedor` | o prazo só era lido | tem tela, com o que o fornecedor cumpriu |
 | `custo_medio_movel` | só pela configuração da instalação inteira | liga em uma empresa |
+| `custo_so_para_quem_ve` | quem não vê preço de compra recebe o custo na transferência, no ajuste e no histórico da cotação | não recebe, e o servidor grava o certo |
+| `cambio_na_compra` | a compra nova em outra moeda grava com câmbio 1 | pede o câmbio e mostra o total em reais |
 | `periodo_fechado_ate` | já existia, mas venda, devolução avulsa, estoque inicial, sobra e reabertura passavam | nenhuma porta passa |
 
-Valem para todas: quem não vê preço de compra não recebe o custo na transferência, no ajuste e no histórico da cotação; a compra em outra moeda pede o câmbio; e o custo médio, onde está ligado, conta a devolução ao fornecedor e a correção de preço.
+Vale para todas: o custo médio, onde está ligado, conta a devolução ao fornecedor e a correção de preço.
 
 **Aceite:**
 - [x] Transferir, devolver e corrigir não criam nem somem valor.
