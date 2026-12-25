@@ -36,6 +36,7 @@ final class PessoaVendas
             ->where('contact_id', $contactId)
             ->where('type', 'sell')
             ->where('status', 'final')
+            ->whereRaw(LojasDaPessoa::sql())
             ->selectRaw('COUNT(*) AS qtd, COALESCE(SUM(final_total), 0) AS soma, MAX(transaction_date) AS ultima')
             ->first();
 
@@ -64,6 +65,7 @@ final class PessoaVendas
             ->where('t.type', 'sell')
             ->where('t.status', 'final')
             ->whereIn('t.payment_status', ['due', 'partial'])
+            ->whereRaw(LojasDaPessoa::sql('t'))
             ->groupBy('t.contact_id')
             ->get([
                 't.contact_id',

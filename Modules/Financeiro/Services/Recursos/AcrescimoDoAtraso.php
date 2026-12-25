@@ -19,6 +19,12 @@ final class AcrescimoDoAtraso
     {
     }
 
+    /** O mesmo, só na empresa que ligou a função. @return array{dias: int, multa: int, juros: int, total: int} */
+    public function seLigado(int $businessId, int $abertoCentavos, string $vencimento): array
+    {
+        return $this->recursos->ligado($businessId, 'acrescimos_na_segunda_via') ? $this->calcular($businessId, $abertoCentavos, $vencimento) : ['dias' => 0, 'multa' => 0, 'juros' => 0, 'total' => 0];
+    }
+
     /** @return array{dias: int, multa: int, juros: int, total: int} em centavos; tudo zero se a conta não venceu */
     public function calcular(int $businessId, int $abertoCentavos, string $vencimento, ?CarbonImmutable $em = null): array
     {

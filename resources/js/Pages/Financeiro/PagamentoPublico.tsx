@@ -14,6 +14,7 @@ interface Meio {
   linha_digitavel: string | null;
   pix_copia_cola: string | null;
   boleto_url: string | null;
+  cartao?: boolean;
 }
 
 interface Titulo {
@@ -123,7 +124,7 @@ export default function PagamentoPublico({ token, titulo, gerado }: Props) {
             {meio.linha_digitavel && <Codigo rotulo="Linha digitável do boleto" valor={meio.linha_digitavel} />}
             {meio.boleto_url && (
               <a className="text-sm text-primary underline" href={meio.boleto_url} target="_blank" rel="noreferrer noopener">
-                Abrir o boleto em PDF
+                {meio.cartao ? 'Pagar no cartão' : 'Abrir o boleto em PDF'}
               </a>
             )}
           </section>
