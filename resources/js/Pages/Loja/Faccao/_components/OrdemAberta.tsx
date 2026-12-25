@@ -42,7 +42,7 @@ export default function OrdemAberta({ ordem, titulo, faccao, situacoes, onFechar
     <Sheet open onOpenChange={(a) => !a && onFechar()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader><SheetTitle>{titulo}</SheetTitle><SheetDescription>Ordem {ordem.id}, facção {faccao}</SheetDescription></SheetHeader>
-        <Stack gap={5} align="stretch" className="mt-4">
+        <Stack gap={5} align="stretch" className="px-4">
           <Inline gap={2} wrap><Badge variant="neutral">{situacoes[ordem.situacao]}</Badge>{ordem.observacao && <span className="text-sm text-muted-foreground">{ordem.observacao}</span>}</Inline>
           <Stack gap={2} align="stretch">
             <h3 className="font-medium">{rascunho ? 'Material que vai' : 'Material'}</h3>
@@ -50,9 +50,10 @@ export default function OrdemAberta({ ordem, titulo, faccao, situacoes, onFechar
               <Inline key={m.variation_id} gap={3} justify="between" wrap className="border-b border-border pb-2">
                 <Stack gap={0} align="start"><span className="text-sm font-medium">{m.nome}</span>
                   <span className="text-xs text-muted-foreground">{rascunho ? `A ficha pede ${qtd(m.quantidade)} ${m.unidade}${m.saldo !== null ? `, você tem ${qtd(m.saldo)}` : ''}` : `Foram ${qtd(m.quantidade)} ${m.unidade}${m.custo !== null ? ` (${brl(m.custo)})` : ''}`}</span></Stack>
-                {rascunho ? <NumericInputPtBR className="w-28 text-right" aria-label={`Quanto de ${m.nome} vai`} value={real[m.variation_id] ?? 0} onChange={(n) => setReal((r) => ({ ...r, [m.variation_id]: n }))} /> : naFaccao && <span className="text-sm">{qtd(m.com_a_faccao)} {m.unidade} ainda com ela</span>}
+                {rascunho ? <NumericInputPtBR className="w-28! text-right" aria-label={`Quanto de ${m.nome} vai`} value={real[m.variation_id] ?? 0} onChange={(n) => setReal((r) => ({ ...r, [m.variation_id]: n }))} /> : naFaccao && <span className="text-sm">{qtd(m.com_a_faccao)} {m.unidade} ainda com ela</span>}
               </Inline>
             ))}
+            {ordem.materiais.length === 0 && <p className="text-sm text-muted-foreground">Sem ficha técnica: nenhum tecido sai do estoque por esta ordem.</p>}
             {falta.length > 0 && <p role="alert" className="text-sm text-destructive">Falta no estoque: {falta.map((m) => m.nome).join(', ')}.</p>}
           </Stack>
           <Stack gap={2} align="stretch">
@@ -62,8 +63,8 @@ export default function OrdemAberta({ ordem, titulo, faccao, situacoes, onFechar
                 <Stack gap={0} align="start"><span className="text-sm font-medium">{i.nome}</span><span className="text-xs text-muted-foreground">{qtd(i.quantidade)} pedidas{i.voltou > 0 ? `, ${qtd(i.voltou)} voltaram` : ''}{i.perdida > 0 ? `, ${qtd(i.perdida)} perdidas` : ''}</span></Stack>
                 {naFaccao && (i.resta > 0 ? (
                   <Inline gap={2}>
-                    <Stack gap={1}><Label htmlFor={`boas-${i.id}`} className="text-xs">Boas</Label><NumericInputPtBR id={`boas-${i.id}`} className="w-20 text-right" precision={0} value={volta[i.id]?.boas ?? 0} onChange={(n) => marcar(i.id, { boas: n })} /></Stack>
-                    <Stack gap={1}><Label htmlFor={`perd-${i.id}`} className="text-xs">Perdidas</Label><NumericInputPtBR id={`perd-${i.id}`} className="w-20 text-right" precision={0} value={volta[i.id]?.perdidas ?? 0} onChange={(n) => marcar(i.id, { perdidas: n })} /></Stack>
+                    <Stack gap={1}><Label htmlFor={`boas-${i.id}`} className="text-xs">Boas</Label><NumericInputPtBR id={`boas-${i.id}`} className="w-20! text-right" precision={0} value={volta[i.id]?.boas ?? 0} onChange={(n) => marcar(i.id, { boas: n })} /></Stack>
+                    <Stack gap={1}><Label htmlFor={`perd-${i.id}`} className="text-xs">Perdidas</Label><NumericInputPtBR id={`perd-${i.id}`} className="w-20! text-right" precision={0} value={volta[i.id]?.perdidas ?? 0} onChange={(n) => marcar(i.id, { perdidas: n })} /></Stack>
                   </Inline>
                 ) : <span className="text-sm text-muted-foreground">Completo</span>)}
               </Inline>

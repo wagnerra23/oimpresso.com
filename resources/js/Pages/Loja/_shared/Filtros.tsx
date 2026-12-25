@@ -30,7 +30,7 @@ export function Dia({ rotulo, valor, mudar, max }: { rotulo: string; valor: stri
   return (
     <Stack gap={1} align="start">
       <Label htmlFor={id}>{rotulo}</Label>
-      <Input id={id} type="date" className="w-40" defaultValue={valor} key={valor} max={max} onChange={(e) => { if (/^20\d{2}-\d{2}-\d{2}$/.test(e.target.value) && e.target.value !== valor) mudar(e.target.value); }} />
+      <Input id={id} type="date" className="w-40!" defaultValue={valor} key={valor} max={max} onChange={(e) => { if (/^20\d{2}-\d{2}-\d{2}$/.test(e.target.value) && e.target.value !== valor) mudar(e.target.value); }} />
     </Stack>
   );
 }

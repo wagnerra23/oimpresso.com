@@ -19,6 +19,7 @@ export interface Regra {
   chave: string; nome: string; texto: string; ligada: boolean; valor: number | null;
   numero: { rotulo: string; sufixo: string; casas: number; maximo: number; obrigatorio: boolean } | null;
   avisos: { texto: string; url: string | null; rotulo?: string }[];
+  acao?: { texto: string; rotulo: string; url: string } | null; // passo que a própria regra oferece, só no clique (UC-VLOJ-752)
 }
 export interface Mudanca { id: number; nome: string; quando: string; quem: string; antes: string; depois: string; desfaz: boolean }
 export interface RegrasProps {
@@ -38,6 +39,12 @@ function UmaRegra({ r, empresa }: { r: Regra; empresa: number }) {
     setSalvando(false);
     if (resposta.ok) { setErro(''); router.reload({ only: ['grupos', 'historico'] }); } else setErro(Object.values(resposta.erros)[0] ?? '');
   }
+  async function fazer(url: string) {
+    setSalvando(true);
+    const resposta = await enviarJson(url, { empresa });
+    setSalvando(false);
+    if (resposta.ok) { setErro(''); router.reload({ only: ['grupos'] }); } else setErro(Object.values(resposta.erros)[0] ?? '');
+  }
   return (
     <li className="py-4" data-contract="regra-da-loja">
       <Inline gap={3} justify="between" align="start">
@@ -49,7 +56,7 @@ function UmaRegra({ r, empresa }: { r: Regra; empresa: number }) {
           <p className="text-sm text-muted-foreground">{r.texto}</p>
           {r.numero && (
             <Inline gap={2} wrap>
-              <NumericInputPtBR aria-label={`${r.numero.rotulo} (${r.numero.sufixo})`} className="w-28" precision={r.numero.casas} value={numero} onChange={setNumero} />
+              <NumericInputPtBR aria-label={`${r.numero.rotulo} (${r.numero.sufixo})`} className="w-28!" precision={r.numero.casas} value={numero} onChange={setNumero} />
               <span className="text-sm">{r.numero.sufixo}</span>
               {r.ligada && <Button size="sm" variant="outline" disabled={salvando || numero === (r.valor ?? 0)} onClick={() => void gravar(true)}>Salvar número</Button>}
             </Inline>
@@ -59,6 +66,12 @@ function UmaRegra({ r, empresa }: { r: Regra; empresa: number }) {
               <strong>{a.rotulo ?? (r.ligada ? 'Falta:' : 'Antes de ligar:')}</strong> {a.texto} {a.url && <a className="underline" href={a.url}>Abrir</a>}
             </p>
           ))}
+          {r.acao && (
+            <Inline gap={2} wrap>
+              <span className="text-sm">{r.acao.texto}</span>
+              <Button size="sm" variant="outline" disabled={salvando} onClick={() => void fazer(r.acao!.url)}>{salvando ? 'Gravando…' : r.acao.rotulo}</Button>
+            </Inline>
+          )}
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         </Stack>
         <Switch aria-labelledby={`regra-${r.chave}`} checked={r.ligada} disabled={salvando} onCheckedChange={(v) => void gravar(v)} />

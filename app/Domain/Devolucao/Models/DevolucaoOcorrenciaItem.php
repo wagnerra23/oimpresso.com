@@ -85,7 +85,12 @@ class DevolucaoOcorrenciaItem extends Model
         'comercial' => 'Comercial',
         'transporte' => 'Transporte',
         'cliente' => 'Cliente',
+        'nao_serviu' => 'Não serviu / trocou o tamanho',
+        'arrependimento' => 'Não gostou / arrependimento',
     ];
+
+    /** Causas do balcão da loja de roupa (UC-VLOJ-719): o relatório por causa só as mostra a quem as usa. */
+    public const CAUSAS_DA_LOJA = ['nao_serviu', 'arrependimento'];
 
     public const RESOLUCAO_DEVOLVER = 'devolver';
 

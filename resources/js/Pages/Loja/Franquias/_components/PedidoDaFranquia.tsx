@@ -55,7 +55,7 @@ export default function PedidoDaFranquia({ pedido: p, franqueado, rede, podePedi
               <li key={i.id} className="py-2"><Inline gap={2} justify="between" wrap>
                 <Stack gap={0} align="start"><span className="text-sm">{i.nome} <span className="text-muted-foreground">({i.sku})</span></span>
                   <span className="text-xs text-muted-foreground">pediu {qtd(i.pedida)}{i.aprovada !== null ? `, aprovado ${qtd(i.aprovada)}` : ''}{i.separada !== null ? `, separado ${qtd(i.separada)}` : ''}, {brl(i.preco)} cada{passo === 'separar' && origem ? `, a loja tem ${qtd(i.saldos[origem] ?? 0)}` : ''}</span></Stack>
-                {passo && <NumericInputPtBR aria-label={`${passo === 'aprovar' ? 'Aprovar' : 'Separar'} ${i.nome}`} className="w-20" precision={0} value={quantas[i.id] ?? 0} onChange={(q) => setQuantas({ ...quantas, [i.id]: q })} />}
+                {passo && <NumericInputPtBR aria-label={`${passo === 'aprovar' ? 'Aprovar' : 'Separar'} ${i.nome}`} className="w-20!" precision={0} value={quantas[i.id] ?? 0} onChange={(q) => setQuantas({ ...quantas, [i.id]: q })} />}
               </Inline></li>
             ))}
           </ul>

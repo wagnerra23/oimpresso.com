@@ -41,7 +41,7 @@ final class PedidoDoTerminal
     public function fechar(object $t, float $totalVisto, int $sacolas, ?string $cpf): void
     {
         $cpf = $cpf === null || $cpf === '' ? null : self::cpf($cpf);
-        DB::transaction(function () use ($t, $totalVisto, $sacolas, $cpf) {
+        ConsignacaoDaVenda::umPorVez((int) $t->business_id, function () use ($t, $totalVisto, $sacolas, $cpf) {
             $term = DB::table('loja_terminais')->where('id', $t->id)->lockForUpdate()->first();
             $p = DB::table('loja_auto_pedidos')->where('id', $term->pedido_id)->lockForUpdate()->first();
             if ($p === null) {
@@ -152,7 +152,7 @@ final class PedidoDoTerminal
     /** A atendente contou as peças. "Diferente" cancela o pedido: o cliente passa tudo de novo, com ela. */
     public function conferir(int $biz, int $id, bool $certo, ?string $motivo, int $userId): void
     {
-        DB::transaction(function () use ($biz, $id, $certo, $motivo, $userId) {
+        ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $id, $certo, $motivo, $userId) {
             $p = DB::table('loja_auto_pedidos')->where('business_id', $biz)->where('id', $id)->lockForUpdate()->first();
             if ($p === null || $p->situacao !== 'aguardando' || ! $p->conferir || $p->conferido_em !== null) {
                 throw new LojaException('Este pedido não está esperando conferência.');
@@ -167,18 +167,15 @@ final class PedidoDoTerminal
     public function cancelar(int $biz, int $id, string $motivo, int $userId): void
     {
         $p = $this->vivo($biz, $id);
-        if ($p->situacao !== 'aguardando') {
-            throw new LojaException('Só pedido esperando pagamento pode ser cancelado.');
-        }
+        self::exigirAguardando($p);
         if ($p->pix_id !== null) {
             $this->pix->cancelar($biz, (int) $p->pix_id);
         }
-        DB::transaction(function () use ($biz, $id, $motivo, $userId) {
+        ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $id, $motivo, $userId) {
             $p = DB::table('loja_auto_pedidos')->where('business_id', $biz)->where('id', $id)->lockForUpdate()->first();
-            if ($p->situacao === 'aguardando') {
-                DB::table('loja_auto_pedidos')->where('id', $id)->update(['motivo' => mb_substr($motivo, 0, 200)]);
-                $this->soltarPecas($biz, $p, 'cancelado', $userId);
-            }
+            self::exigirAguardando($p); // UC-VLOJ-785: o caixa recebeu enquanto a tela mandava cancelar
+            DB::table('loja_auto_pedidos')->where('id', $id)->update(['motivo' => mb_substr($motivo, 0, 200)]);
+            $this->soltarPecas($biz, $p, 'cancelado', $userId);
         });
     }
 
@@ -194,7 +191,7 @@ final class PedidoDoTerminal
                     }
                     $this->pix->cancelar($biz, (int) $p->pix_id); // banco fora do ar: fica para a próxima volta
                 }
-                DB::transaction(function () use ($biz, $p, &$n) {
+                ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $p, &$n) {
                     $p = DB::table('loja_auto_pedidos')->where('business_id', $biz)->where('id', $p->id)->lockForUpdate()->first();
                     if ($p->situacao === 'aguardando' && $p->expira_em < now()->toDateTimeString()) {
                         $this->soltarPecas($biz, $p, 'expirado', 0);
@@ -261,13 +258,18 @@ final class PedidoDoTerminal
         return $c;
     }
 
-    private function podeReceber(object $p): void
+    private static function exigirAguardando(object $p): void
     {
         if ($p->situacao !== 'aguardando') {
             throw new LojaException(match ($p->situacao) {
                 'pago' => 'Este pedido já foi pago.', 'expirado' => 'O prazo deste pedido acabou e as peças voltaram a vender. Passe de novo.', 'cancelado' => 'Este pedido foi cancelado.', default => 'O cliente ainda está passando as peças.'
             });
         }
+    }
+
+    private function podeReceber(object $p): void
+    {
+        self::exigirAguardando($p);
         if ($p->conferir && $p->conferido_em === null) {
             throw new LojaException('Este pedido foi sorteado para conferência. Confira as peças antes de receber.');
         }
@@ -275,7 +277,7 @@ final class PedidoDoTerminal
 
     private function virarVenda(int $biz, int $id, string $forma, int $autor, ?int $noCaixa): int
     {
-        return DB::transaction(function () use ($biz, $id, $forma, $autor, $noCaixa) {
+        return ConsignacaoDaVenda::umPorVez($biz, function () use ($biz, $id, $forma, $autor, $noCaixa) {
             $p = DB::table('loja_auto_pedidos')->where('business_id', $biz)->where('id', $id)->lockForUpdate()->first();
             if ($p->situacao === 'pago') {
                 return (int) $p->venda_id;

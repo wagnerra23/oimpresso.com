@@ -10,13 +10,15 @@ export interface ClienteEscolhido { id: number; nome: string }
 export default function EscolherCliente({ url, valor, onChange, rotulo = 'Cliente' }: { url: string; valor: ClienteEscolhido | null; onChange: (c: ClienteEscolhido | null) => void; rotulo?: string }) {
   const [busca, setBusca] = useState('');
   const [achados, setAchados] = useState<ClienteEscolhido[]>([]);
+  const [visto, setVisto] = useState<{ termo: string; falhou: boolean } | null>(null); // a última busca que respondeu
   useEffect(() => {
     if (valor || busca.trim().length < 2) { setAchados([]); return; }
     let vale = true;
     const t = setTimeout(() => {
       fetch(`${url}?q=${encodeURIComponent(busca.trim())}`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-        .then((r) => (r.ok ? (r.json() as Promise<{ revendedores: ClienteEscolhido[] }>) : { revendedores: [] }))
-        .then((j) => { if (vale) setAchados(j.revendedores); }).catch(() => undefined);
+        .then((r) => (r.ok ? (r.json() as Promise<{ revendedores: ClienteEscolhido[] }>) : Promise.reject(new Error(String(r.status)))))
+        .then((j) => { if (vale) { setAchados(j.revendedores); setVisto({ termo: busca.trim(), falhou: false }); } })
+        .catch(() => { if (vale) { setAchados([]); setVisto({ termo: busca.trim(), falhou: true }); } });
     }, 250);
     return () => { vale = false; clearTimeout(t); };
   }, [busca, url, valor]);
@@ -39,7 +41,9 @@ export default function EscolherCliente({ url, valor, onChange, rotulo = 'Client
               ))}
             </ul>
           )}
-          {busca.trim().length >= 2 && achados.length === 0 && <p className="text-xs text-muted-foreground">Nenhum cliente com esse nome.</p>}
+          {busca.trim().length >= 2 && achados.length === 0 && (
+            <p className="text-xs text-muted-foreground">{visto?.termo !== busca.trim() ? 'Procurando...' : visto.falhou ? 'Não deu para procurar. Tente de novo.' : 'Nenhum cliente com esse nome.'}</p>
+          )}
         </>
       )}
     </Stack>

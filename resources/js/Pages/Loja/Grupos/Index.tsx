@@ -75,7 +75,7 @@ export default function Grupos({ lojas, grupos, categorias, colecoes }: GruposPr
             <CardHeader><CardTitle className="text-base">{edicao.id ? 'Mudar grupo' : 'Novo grupo'}</CardTitle></CardHeader>
             <CardContent>
               <Stack gap={3} align="stretch">
-                <Stack gap={1} align="start"><Label htmlFor="grupo-nome">Nome</Label><Input id="grupo-nome" className="w-64" maxLength={60} placeholder="Ex.: Shopping" value={edicao.nome} onChange={(e) => setEdicao({ ...edicao, nome: e.target.value })} /></Stack>
+                <Stack gap={1} align="start"><Label htmlFor="grupo-nome">Nome</Label><Input id="grupo-nome" className="w-64!" maxLength={60} placeholder="Ex.: Shopping" value={edicao.nome} onChange={(e) => setEdicao({ ...edicao, nome: e.target.value })} /></Stack>
                 {Object.entries(lojas).map(([id, nome]) => (
                   <Inline key={id} gap={2}>
                     <Checkbox id={`grupo-loja-${id}`} checked={edicao.lojas.includes(Number(id))} onCheckedChange={(v) => setEdicao({ ...edicao, lojas: v === true ? [...edicao.lojas, Number(id)] : edicao.lojas.filter((l) => l !== Number(id)) })} />

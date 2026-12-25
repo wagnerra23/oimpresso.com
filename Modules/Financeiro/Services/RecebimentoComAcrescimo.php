@@ -121,6 +121,37 @@ final class RecebimentoComAcrescimo
         }
     }
 
+    /**
+     * Trocar o vencimento, ou a parcela por outra, não apaga a multa e os juros que ela já deve (UC-VLOJ-782). null = pode:
+     * a pessoa pode dispensar, o vencimento não foi para a frente, ou o acréscimo cobrado cobre o devido.
+     *
+     * @param  iterable<Titulo>  $titulos
+     * @param  int  $cobrado  centavos de acréscimo já postos na parcela nova
+     */
+    public function recusaDeNovoPrazo(iterable $titulos, string $novo, ?\Illuminate\Contracts\Auth\Access\Authorizable $quem, string $oQue, int $cobrado = 0): ?string
+    {
+        if ($quem?->can(self::PERMISSAO_DISPENSAR)) {
+            return null;
+        }
+        $some = 0;
+        $desde = '';
+        foreach ($titulos as $t) {
+            $vencia = $t->vencimento->toDateString();
+            $hoje = now()->toDateString();
+            $taxas = in_array($t->status, ['aberto', 'parcial'], true) && $novo > $vencia && $vencia < $hoje ? $this->taxas($t) : null;
+            if ($taxas === null) {
+                continue;
+            }
+            $d = $this->devido($t, $hoje, $taxas);
+            if ($d['multa'] + $d['juros'] > 0) {
+                $some += $d['multa'] + $d['juros'];
+                $desde = $desde === '' ? $vencia : min($desde, $vencia);
+            }
+        }
+
+        return $some <= $cobrado ? null : CobrancaDoAtraso::textoDoPrazo($oQue, 'R$ '.number_format($some / 100, 2, ',', '.'), $desde);
+    }
+
     /** Baixa em partes: o que sobra já pagou multa e juros até `$em`; o pedaço recebido guarda como era antes. */
     public static function marcarPagoAte(Titulo $resto, Titulo $pedaco, string $em): void
     {

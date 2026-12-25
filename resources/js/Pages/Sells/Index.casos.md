@@ -1061,3 +1061,5 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
 - **Regressão que defende:** loja sem a regra passar a cobrar
 - **Status: ⬜** (contrato nasce neste PR)
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-724 e 725**: "Faturado hoje" inteiro até 99.999,99, e a venda paga em mais de uma forma diz todas. Os outros UCs não mudam.

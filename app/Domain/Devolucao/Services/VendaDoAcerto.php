@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Devolucao\Services;
 
 use App\Business;
-use App\CashRegister;
 use App\Domain\Devolucao\Exceptions\ConsignacaoRecusada;
 use App\Exceptions\AdvanceBalanceNotAvailable;
 use App\Exceptions\PurchaseSellMismatch;
@@ -31,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  * Forma de pagamento (protótipo Devolução V3.2, `FORMAS_AC`):
  *   - dinheiro / pix: recebido agora; o título nasce e é baixado. Entra no caixa aberto do usuário;
  *   - prazo: sem pagamento; o título fica a receber com o vencimento escolhido;
- *   - cartao: como dinheiro e pix, na forma cartão (reserva da loja);
+ *   - cartao: como dinheiro e pix, na forma cartão (reserva da loja); a condicional diz se é crédito ou débito;
  *   - credito: paga com o crédito do revendedor (o crédito do cliente da onda 3, o saldo do contato);
  *     se não cobrir, a diferença fica a receber com o vencimento.
  *
@@ -39,10 +38,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class VendaDoAcerto
 {
-    public const FORMAS = ['dinheiro', 'pix', 'cartao', 'prazo', 'credito'];
+    public const FORMAS = ['dinheiro', 'pix', 'cartao', 'cartao_credito', 'cartao_debito', 'prazo', 'credito'];
 
     /** forma → método do ERP. PIX = custom_pay_1, a convenção da web (RegistrarVendaRapida::METODOS). */
-    private const METODO = ['dinheiro' => 'cash', 'pix' => 'custom_pay_1', 'cartao' => 'card'];
+    private const METODO = ['dinheiro' => 'cash', 'pix' => 'custom_pay_1', 'cartao' => 'card', 'cartao_credito' => 'card', 'cartao_debito' => 'card'];
+
+    /** O tipo do cartão, como a tela de venda grava (`card_type`). */
+    private const TIPO_DO_CARTAO = ['cartao_credito' => 'credit', 'cartao_debito' => 'debit'];
 
     public function __construct(
         private readonly TransactionUtil $transactionUtil,
@@ -148,7 +150,7 @@ final class VendaDoAcerto
         $noCaixa = false;
         // O sinal abatido não passa pela gaveta de hoje: só o que entrou agora.
         $agora = array_values(array_filter($pagamentos, fn (array $p) => $p['method'] !== 'advance'));
-        if ($agora !== [] && empty($mais['sem_caixa']) && $this->caixaAberto($businessId, $userId) !== null) {
+        if ($agora !== [] && empty($mais['sem_caixa']) && app(\App\Services\Sells\TurnoDoCaixa::class)->daLoja($businessId, $userId, $localId) !== null) {
             $this->cashRegisterUtil->addSellPayments($venda, $agora);
             $noCaixa = true;
         }
@@ -227,11 +229,6 @@ final class VendaDoAcerto
         }
     }
 
-    private function caixaAberto(int $businessId, int $userId): ?CashRegister
-    {
-        return CashRegister::where('business_id', $businessId)->where('user_id', $userId)->where('status', 'open')->first();
-    }
-
     private function vencimento(string $forma, ?string $vencimento): ?Carbon
     {
         if (! in_array($forma, ['prazo', 'credito'], true)) {
@@ -281,6 +278,7 @@ final class VendaDoAcerto
         return [[
             'amount' => $total,
             'method' => self::METODO[$forma],
+            'card_type' => self::TIPO_DO_CARTAO[$forma] ?? null,
             'paid_on' => now()->toDateTimeString(),
             // createOrUpdatePaymentLines lê transaction_no_<N> sem isset para custom_pay_N.
             'transaction_no_1' => null,

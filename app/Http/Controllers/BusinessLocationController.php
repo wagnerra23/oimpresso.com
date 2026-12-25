@@ -202,6 +202,11 @@ class BusinessLocationController extends Controller
      */
     private function validateInvoiceRefs(array $input, int $business_id): ?string
     {
+        // O campo tem 10 caracteres: 88700-000 ou 88700000. Antes o banco cortava o que passasse (UC-VLOJ-737).
+        if (mb_strlen(trim((string) ($input['zip_code'] ?? ''))) > 10) {
+            return 'O CEP tem 8 números. Escreva como 88700-000 ou 88700000.';
+        }
+
         //Obrigatorios (NOT NULL + FK)
         $required = [
             'invoice_scheme_id' => InvoiceScheme::class,
