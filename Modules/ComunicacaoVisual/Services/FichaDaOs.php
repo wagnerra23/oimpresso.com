@@ -171,13 +171,14 @@ class FichaDaOs
     {
         $linhas = DB::table('comvis_apontamentos as a')
             ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'a.operador_id')->where('u.business_id', $businessId))
+            ->leftJoin('comvis_orcamento_itens as i', fn ($j) => $j->on('i.id', '=', 'a.orcamento_item_id')->where('i.business_id', $businessId))
             ->where('a.business_id', $businessId)
             ->where('a.os_id', $osId)
             ->orderByDesc('a.iniciado_em')->orderByDesc('a.id')
             ->limit(50)
             // Do operador só o nome: `users` guarda documento e dados bancários (mesma regra do UC-CVAPT-01).
             ->get(['a.id', 'a.maquina', 'a.iniciado_em', 'a.finalizado_em', 'a.duracao_segundos', 'a.m2_produzido',
-                'a.m2_orcado', 'a.observacoes', 'u.first_name', 'u.last_name']);
+                'a.m2_orcado', 'a.m2_refugo', 'a.observacoes', 'i.descricao as peca', 'u.first_name', 'u.last_name']);
 
         return $linhas->map(function ($a) use ($hora) {
             $obs = (string) ($a->observacoes ?? '');
@@ -192,6 +193,8 @@ class FichaDaOs
                 'duracao_segundos' => $a->duracao_segundos !== null ? (int) $a->duracao_segundos : null,
                 'm2_produzido' => $a->m2_produzido !== null ? (float) $a->m2_produzido : null,
                 'm2_orcado' => $a->m2_orcado !== null ? (float) $a->m2_orcado : null,
+                'm2_refugo' => (float) $a->m2_refugo,
+                'peca' => $a->peca,
                 'situacao' => $a->finalizado_em === null ? 'em_andamento' : ($cancelado ? 'cancelado' : 'finalizado'),
                 'observacoes' => $obs !== '' ? $obs : null,
             ];

@@ -290,3 +290,21 @@ it('UC-CVVIS-12 Tier 0: nada de outra empresa, e quem é da rua só abre as visi
     ($this->como)($this->tecnico, 'POST', 'api/visitas', ['tipo' => 'interna'])->assertForbidden();
     ($this->como)($this->tecnico, 'POST', "api/visitas/{$minha}/orcamento")->assertForbidden();
 });
+
+it('UC-CVVIS-20 o endereço da visita e do dia leva número e bairro, sem repetir o número já escrito na rua', function () {
+    ($this->ligar)($this->biz->id, 'visitas', 'equipe_de_rua');
+    DB::table('contacts')->where('id', $this->cli)->update(['address_line_1' => 'Rua das Flores', 'numero' => '100', 'neighborhood' => 'Centro']);
+    ($this->marcar)()->assertCreated();
+    $gravado = fn () => DB::table('comvis_visitas')->where('business_id', $this->biz->id)->latest('id')->value('endereco');
+    expect($gravado())->toBe('Rua das Flores, 100, Centro, Cidade B, SC');
+    DB::table('contacts')->where('id', $this->cli)->update(['address_line_1' => 'Rua das Flores, 100', 'neighborhood' => null]);
+    ($this->marcar)(['inicio' => '2026-10-21 14:00', 'fim' => '2026-10-21 15:00'])->assertCreated();
+    expect($gravado())->toBe('Rua das Flores, 100, Cidade B, SC');
+
+    $os = (int) DB::table('comvis_os')->insertGetId(['business_id' => $this->biz->id, 'numero' => 'OS-T-'.uniqid(), 'status_etapa' => 'entrega', 'orcamento_id' => ($this->orcar)()->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('cv_instalacoes')->insert(['business_id' => $this->biz->id, 'os_id' => $os, 'data_agendada' => '2026-10-21 16:00', 'data_fim' => '2026-10-21 17:00', 'status' => 'agendada', 'equipe_user_ids_json' => json_encode([$this->tecnico->id]), 'created_at' => now(), 'updated_at' => now()]);
+    $dia = app(\Modules\ComunicacaoVisual\Services\EquipeDeRua::class)->dia($this->biz->id, $this->tecnico->id, Carbon::parse('2026-10-21'))['itens'];
+    $instalacao = collect($dia)->last();
+    expect($instalacao['endereco'])->toBe('Rua das Flores, 100, Cidade B, SC')
+        ->and($instalacao['titulo'])->toBe(DB::table('comvis_os')->where('id', $os)->value('numero')); // o número da OS, não o da casa
+});

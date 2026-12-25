@@ -71,7 +71,7 @@ describe('ficha da OS', () => {
   };
   it('UC-CVLIB-05 · com a impressão segura, a ficha diz por quê e não oferece iniciar', () => {
     const base = { os: { ...os, etapa: 'arte' }, itens: [], apontamentos: [], meu: null, podeApontar: true, ocupado: false, agir: vi.fn() };
-    const { rerender } = render(<Producao {...base} segura="A OS OS-5 ainda não pode ir para a produção: falta aprovar a arte." />);
+    const { rerender } = render(<Producao {...base} segura="A OS-5 ainda não pode ir para a produção: falta aprovar a arte." />);
     expect(screen.getByText(/falta aprovar a arte/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Iniciar produção/ })).toBeNull();
     rerender(<Producao {...base} segura={null} />);
@@ -91,6 +91,24 @@ describe('ficha da OS', () => {
     expect((screen.getByRole('button', { name: /Finalizar produção/ }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.change(screen.getByLabelText(/m² perdidos/), { target: { value: '1' } });
     expect((screen.getByRole('button', { name: /Finalizar produção/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('UC-CVPNL-05 · a perda de uma impressão não passa para a próxima', () => {
+    const f = responde({});
+    const agir = vi.fn((fn: () => Promise<unknown>) => { void fn(); });
+    const base = { os, itens: [], apontamentos: [], podeApontar: true, motivosDeRefugo: ['Cor errada'], ocupado: false, agir };
+    const meu = { id: 9, os_id: 5, os_numero: 'OS-5', maquina: null, iniciado_em: null };
+    const { rerender } = render(<Producao {...base} meu={meu} />);
+    fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '15' } });
+    fireEvent.change(screen.getByLabelText(/m² perdidos/), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText(/Lote da bobina/), { target: { value: 'L-1' } });
+    rerender(<Producao {...base} meu={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar produção/ }));
+    rerender(<Producao {...base} meu={{ ...meu, id: 10 }} />);
+    fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: /Finalizar produção/ }));
+    const ultima = f.mock.calls.at(-1)!;
+    expect(ultima[0]).toContain('/10/finalizar');
+    expect(JSON.parse(ultima[1].body)).toMatchObject({ m2_produzido: '3', m2_refugo: null, refugo_motivo: null, lote: null });
   });
   it('UC-CVMGR-06 · linhas soltas e em faixa', () => {
     expect(linhasDe('3, 7-9 3;12')).toEqual([3, 7, 8, 9, 12]);

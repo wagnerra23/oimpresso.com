@@ -68,7 +68,7 @@ export function DocumentosDaOcorrencia({
       <Grid gap={2} className="md:grid-cols-3">
         <CartaoDocumento
           titulo="NF-e de devolução"
-          sub={`finNFe 4 · CFOP espelho${ref}`}
+          sub={`Devolve a mercadoria e o imposto${ref}`}
           selo={`${devolver.length} ${devolver.length === 1 ? 'item' : 'itens'}`}
           linhas={devolver}
           rodape={<span>Total {totalDevolucao} · volta ao estoque</span>}
@@ -76,7 +76,7 @@ export function DocumentosDaOcorrencia({
         />
         <CartaoDocumento
           titulo="OS de retrabalho"
-          sub={`${refacao.tipo === 'cobravel' ? 'Cobrável, gera venda nova' : refacao.tipo === 'garantia' ? 'Garantia, sem cobrança' : 'Escolha garantia ou cobrável'}${refacao.motivo ? ` · ${refacao.motivo}` : ''}`}
+          sub={refazer.length === 0 ? 'Só quando uma peça volta para conserto' : `${refacao.tipo === 'cobravel' ? 'Cobrável, gera venda nova' : refacao.tipo === 'garantia' ? 'Garantia, sem cobrança' : 'Escolha garantia ou cobrável'}${refacao.motivo ? ` · ${refacao.motivo}` : ''}`}
           selo={`${refazer.length} ${refazer.length === 1 ? 'item' : 'itens'}`}
           linhas={refazer}
           rodape={
@@ -89,7 +89,7 @@ export function DocumentosDaOcorrencia({
         />
         <CartaoDocumento
           titulo={abatimentoSoFinanceiro ? 'Abatimento' : 'Nota de Crédito'}
-          sub={abatimentoSoFinanceiro ? 'Venda sem NF-e: só no financeiro, sem documento fiscal' : `finNFe 5 · tpNFCredito 04${ref}`}
+          sub={abatimentoSoFinanceiro ? 'Venda sem NF-e: só no financeiro, sem documento fiscal' : `Só o valor, a mercadoria fica${ref}`}
           selo={`${abater.length} ${abater.length === 1 ? 'item' : 'itens'}`}
           linhas={abater}
           rodape={

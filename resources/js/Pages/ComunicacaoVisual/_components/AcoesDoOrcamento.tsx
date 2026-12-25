@@ -63,7 +63,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
       {opcao !== null && (
         <Inline asChild wrap gap={2} className="basis-full">
           <form data-contract="nova-opcao" onSubmit={(e) => { e.preventDefault(); void agir(async () => { const r = (await enviar(`/comunicacao-visual/api/orcamentos/${id}/opcoes`, { nome: opcao })) as { id: number }; router.visit(`/comunicacao-visual?orcamento=${r.id}`); }); }}>
-            <Input aria-label="Nome da opção" placeholder="Ex.: com iluminação" maxLength={60} className="w-56" value={opcao} onChange={(e) => setOpcao(e.target.value)} />
+            <Input aria-label="Nome da opção" placeholder="Ex.: com iluminação" maxLength={60} className="w-56!" value={opcao} onChange={(e) => setOpcao(e.target.value)} />
             <Button type="submit" size="sm" disabled={ocupado || opcao.trim() === ''}>Criar opção</Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpcao(null)}>Voltar</Button>
           </form>

@@ -271,6 +271,9 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
   function abrir(novo: 'entrega' | 'avaria') {
     setQtd(Object.fromEntries(m.saldo.map((p) => [p.id, novo === 'entrega' && p.falta > 0 ? String(p.falta) : ''])));
     setObs('');
+    setRecebeu('');
+    setVolumes('1');
+    setFrete({ transportadora: '', rastreio: '' });
     setModo(novo);
   }
   function gravar(e: FormEvent) {
@@ -310,7 +313,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
               <Inline asChild gap={2} className="ml-auto">
                 <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/prateleira`, { prateleira: lugar }, 'PUT'); }); }}>
                   <Label htmlFor="e-lugar" className="text-xs text-muted-foreground">Prateleira</Label>
-                  <Input id="e-lugar" value={lugar} maxLength={40} className="h-8 w-24" onChange={(e) => setLugar(e.target.value)} />
+                  <Input id="e-lugar" value={lugar} maxLength={40} className="h-8 w-24!" onChange={(e) => setLugar(e.target.value)} />
                   {lugar !== (m.prateleira ?? '') && <Button type="submit" size="sm" variant="ghost" disabled={ocupado}>Salvar</Button>}
                 </form>
               </Inline>
@@ -323,7 +326,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
                 {linhas.map((p) => (
                   <Inline key={p.id} gap={3}>
                     <Label htmlFor={`e-${p.id}`} variant="shadcn" className="min-w-0 flex-1 break-words leading-snug">{p.descricao}</Label>
-                    <Input id={`e-${p.id}`} type="number" min={0} max={modo === 'entrega' ? p.falta : p.entregue} className="w-20 shrink-0 text-right tabular-nums" value={qtd[p.id] ?? ''} onChange={(e) => setQtd({ ...qtd, [p.id]: e.target.value })} />
+                    <Input id={`e-${p.id}`} type="number" min={0} max={modo === 'entrega' ? p.falta : p.entregue} className="w-20! shrink-0 text-right tabular-nums" value={qtd[p.id] ?? ''} onChange={(e) => setQtd({ ...qtd, [p.id]: e.target.value })} />
                     <span className="w-12 shrink-0 text-xs text-muted-foreground">de {modo === 'entrega' ? p.falta : p.entregue}</span>
                   </Inline>
                 ))}
@@ -436,8 +439,8 @@ export function Pendencias({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco)
                     {Object.entries(TIPO_PENDENCIA).map(([k, v]) => (<SelectItem key={k} value={k}>{v}</SelectItem>))}
                   </SelectContent>
                 </Select>
-                <Input aria-label="O que falta" placeholder="O que falta" value={texto} maxLength={255} className="min-w-48 flex-1" onChange={(e) => setTexto(e.target.value)} />
-                {tipo === 'documento' && <Input aria-label="Vale até" type="date" value={validade} className="w-40" onChange={(e) => setValidade(e.target.value)} />}
+                <Input aria-label="O que falta" placeholder="O que falta" value={texto} maxLength={255} className="min-w-48 flex-1 w-auto!" onChange={(e) => setTexto(e.target.value)} />
+                {tipo === 'documento' && <Input aria-label="Vale até" type="date" value={validade} className="w-40!" onChange={(e) => setValidade(e.target.value)} />}
                 {tipo === 'documento' && <>{campoDoc('numero', 'Número', { className: 'w-36', maxLength: 60 })}{campoDoc('responsavel', 'Responsável técnico', { className: 'w-48', maxLength: 120 })}{campoDoc('hora_de', 'Permitido das', { className: 'w-28', type: 'time' })}{campoDoc('hora_ate', 'Permitido até', { className: 'w-28', type: 'time' })}</>}
                 <Button type="submit" size="sm" variant="outline" disabled={ocupado || texto.trim() === ''}>Adicionar</Button>
               </form>

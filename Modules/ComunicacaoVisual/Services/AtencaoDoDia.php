@@ -57,7 +57,7 @@ final class AtencaoDoDia
             $quando = $this->quando($inicio, $hoje);
             $link = "/comunicacao-visual/instalacoes/{$i->id}";
             if (Carbon::parse($i->data_fim ?? $i->data_agendada)->lt($hoje) || $i->status === Instalacao::A_REMARCAR) {
-                $saida[] = $this->aviso('instalacao_atrasada', 'agora', "A instalação da OS {$i->numero} era {$quando} e não foi concluída.", 'Conclua ou marque outro dia.', $link);
+                $saida[] = $this->aviso('instalacao_atrasada', 'agora', "A instalação da ".NumeroDaOs::com($i->numero)." era {$quando} e não foi concluída.", 'Conclua ou marque outro dia.', $link);
 
                 continue;
             }
@@ -88,7 +88,7 @@ final class AtencaoDoDia
                 continue;
             }
             if ($causas !== []) {
-                $saida[] = $this->aviso('instalacao_ameacada', $dias <= 1 ? 'agora' : 'logo', "A instalação da OS {$i->numero} é {$quando}, mas ".implode('; ', $causas).'.', 'Resolva a causa ou remarque antes de a equipe sair.', $link);
+                $saida[] = $this->aviso('instalacao_ameacada', $dias <= 1 ? 'agora' : 'logo', "A instalação da ".NumeroDaOs::com($i->numero)." é {$quando}, mas ".implode('; ', $causas).'.', 'Resolva a causa ou remarque antes de a equipe sair.', $link);
             }
         }
 
@@ -106,7 +106,7 @@ final class AtencaoDoDia
                 $dias = (int) Carbon::parse($t->prometido_para)->diffInDays($hoje);
                 $quem = $t->name ?: 'O terceiro';
 
-                return $this->aviso('terceiro_atrasado', 'agora', "{$quem} não devolveu \"{$t->descricao}\" da OS {$t->numero}: ".($dias === 1 ? '1 dia' : "{$dias} dias").' de atraso.', 'Cobre a entrega ou refaça em outro lugar.', "/comunicacao-visual/ordens/{$t->os_id}",
+                return $this->aviso('terceiro_atrasado', 'agora', "{$quem} não devolveu \"{$t->descricao}\" da ".NumeroDaOs::com($t->numero).": ".($dias === 1 ? '1 dia' : "{$dias} dias").' de atraso.', 'Cobre a entrega ou refaça em outro lugar.', "/comunicacao-visual/ordens/{$t->os_id}",
                     'Olá'.($t->name ? ', '.$t->name : '').". O serviço \"{$t->descricao}\" estava combinado para ".Carbon::parse($t->prometido_para)->format('d/m').'. Consegue me dizer que dia fica pronto?', $t->mobile);
             })->all();
     }
@@ -118,20 +118,20 @@ final class AtencaoDoDia
             ->whereExists(fn ($q) => $q->from('cv_instalacoes as i')->whereColumn('i.os_id', 'o.id')->where('i.business_id', $businessId)->whereNull('i.deleted_at')->where('i.ida', 'instalacao')->where('i.status', 'concluida')->where('i.data_realizada', '<', $hoje))
             ->whereNotExists(fn ($q) => $q->from('cv_instalacoes as x')->whereColumn('x.os_id', 'o.id')->where('x.business_id', $businessId)->whereNull('x.deleted_at')->whereNotIn('x.status', ['concluida', 'cancelada']))
             ->orderBy('o.id')->limit(50)->get(['o.id', 'o.numero'])
-            ->map(fn ($o) => $this->aviso('instalada_aberta', 'logo', "A OS {$o->numero} já foi instalada e continua aberta.", 'Confira e conclua a OS.', "/comunicacao-visual/ordens/{$o->id}"))->all();
+            ->map(fn ($o) => $this->aviso('instalada_aberta', 'logo', "A ".NumeroDaOs::com($o->numero)." já foi instalada e continua aberta.", 'Confira e conclua a OS.', "/comunicacao-visual/ordens/{$o->id}"))->all();
     }
 
     /** Obra instalada e ainda com saldo: o melhor dia de cobrar é o da entrega (US-COMVIS-081). O valor não vai na linha: a tela é de toda a equipe. @return list<array<string, mixed>> */
     public function comSaldo(int $businessId): array
     {
-        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso('saldo_a_cobrar', 'logo', "A OS {$o['numero']}".($o['cliente'] ? ", de {$o['cliente']}," : '').' já foi instalada e ainda tem saldo a receber.', 'Cobre o saldo ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}",
-            'Olá'.($o['cliente'] ? ', '.$o['cliente'] : '').". A instalação da OS {$o['numero']} foi concluída. Podemos acertar o saldo?", $o['telefone']), app(SaldoDaOs::class)->aCobrar($businessId));
+        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso('saldo_a_cobrar', 'logo', "A ".NumeroDaOs::com($o['numero']).($o['cliente'] ? ", de {$o['cliente']}," : '').' já foi instalada e ainda tem saldo a receber.', 'Cobre o saldo ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}",
+            'Olá'.($o['cliente'] ? ', '.$o['cliente'] : '').". A instalação da ".NumeroDaOs::com($o['numero'])." foi concluída. Podemos acertar o saldo?", $o['telefone']), app(SaldoDaOs::class)->aCobrar($businessId));
     }
 
     /** OS cancelada com sinal a devolver, ou com o combinado ainda a receber (US-COMVIS-081). @return list<array<string, mixed>> */
     public function canceladas(int $businessId): array
     {
-        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso($o['devolver'] ? 'a_devolver' : 'saldo_a_cobrar', $o['devolver'] ? 'agora' : 'logo', "A OS {$o['numero']}".($o['cliente'] ? ", de {$o['cliente']}," : '').' foi cancelada e '.($o['devolver'] ? 'há dinheiro do cliente para devolver.' : 'falta receber o valor combinado.'),
+        return ! $this->recursos->ligado($businessId, 'saldo_da_os') ? [] : array_map(fn (array $o) => $this->aviso($o['devolver'] ? 'a_devolver' : 'saldo_a_cobrar', $o['devolver'] ? 'agora' : 'logo', "A ".NumeroDaOs::com($o['numero']).($o['cliente'] ? ", de {$o['cliente']}," : '').' foi cancelada e '.($o['devolver'] ? 'há dinheiro do cliente para devolver.' : 'falta receber o valor combinado.'),
             $o['devolver'] ? 'Devolva e registre na OS.' : 'Cobre ou registre o pagamento na OS.', "/comunicacao-visual/ordens/{$o['os_id']}", null, $o['telefone']), app(SaldoDaOs::class)->canceladasAAcertar($businessId));
     }
 
@@ -147,7 +147,7 @@ final class AtencaoDoDia
         if ($this->recursos->ligado($businessId, 'pendencias')) {
             foreach (DB::table('comvis_os_pendencias as p')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))->where('p.business_id', $businessId)->where('p.tipo', 'documento')
                 ->whereNotNull('p.validade')->where('p.validade', '<=', $ate('documento'))->whereNotIn('o.status_etapa', ['concluida', 'cancelada'])->whereNull('o.deleted_at')->get(['p.descricao', 'p.validade', 'p.os_id', 'o.numero']) as $p) {
-                $junta((string) $p->validade, "\"{$p->descricao}\", da OS {$p->numero},", 'Renove antes da instalação.', "/comunicacao-visual/ordens/{$p->os_id}");
+                $junta((string) $p->validade, "\"{$p->descricao}\", da ".NumeroDaOs::com($p->numero).",", 'Renove antes da instalação.', "/comunicacao-visual/ordens/{$p->os_id}");
             }
         }
         if ($this->recursos->ligado($businessId, 'treinamentos')) {
@@ -226,7 +226,7 @@ final class AtencaoDoDia
     {
         return DB::table('comvis_os as o')->where('o.business_id', $businessId)->whereNull('o.deleted_at')->where('o.status_etapa', 'instalacao')->whereNotExists(fn ($q) => $q->from('cv_instalacoes as i')->whereColumn('i.os_id', 'o.id')
             ->whereColumn('i.business_id', 'o.business_id')->whereNull('i.deleted_at')->where('i.status', '!=', 'cancelada'))->orderBy('o.data_prazo')->limit(50)->get(['o.id', 'o.numero', 'o.data_prazo'])
-            ->map(fn ($o) => $this->aviso('sem_dia', $o->data_prazo !== null && $o->data_prazo <= Carbon::today()->addDays(2)->toDateString() ? 'agora' : 'logo', "A OS {$o->numero} está pronta e sem dia de instalação".($o->data_prazo ? ', com prazo em '.Carbon::parse($o->data_prazo)->format('d/m') : '').'.', 'Marque o dia.', "/comunicacao-visual/agenda?os={$o->id}"))->all();
+            ->map(fn ($o) => $this->aviso('sem_dia', $o->data_prazo !== null && $o->data_prazo <= Carbon::today()->addDays(2)->toDateString() ? 'agora' : 'logo', "A ".NumeroDaOs::com($o->numero)." está pronta e sem dia de instalação".($o->data_prazo ? ', com prazo em '.Carbon::parse($o->data_prazo)->format('d/m') : '').'.', 'Marque o dia.', "/comunicacao-visual/agenda?os={$o->id}"))->all();
     }
 
     /** @return array{tipo: string, nivel: string, titulo: string, acao: string, link: ?string, texto: ?string, telefone: ?string} */

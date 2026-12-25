@@ -19,7 +19,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sh
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import { printServiceOrder } from '@/Lib/printServiceOrder';
-import { enviarLinkDeAprovacao } from '../../ServiceOrders/_components/acoesDaOs';
+import { enviarLinkDeAprovacao, type AprovacaoEmMaos } from '../../ServiceOrders/_components/acoesDaOs';
 import PlacaVeiculo from '../../ServiceOrders/_components/board/PlacaVeiculo';
 import AbaAprovacao from '../../ServiceOrders/_components/detalhe/AbaAprovacao';
 import EntradaDoVeiculo from '../../ServiceOrders/_components/detalhe/EntradaDoVeiculo';
@@ -65,6 +65,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
   const [error, setError] = useState<string | null>(null);
   const [aba, setAba] = useState<Aba>('servico');
   const [enviando, setEnviando] = useState(false);
+  const [emMaos, setEmMaos] = useState<AprovacaoEmMaos | null>(null);
   // Sobe a cada mudança da OS: próximo passo, ações e histórico releem.
   const [versao, setVersao] = useState(0);
   // Funções da oficina ligadas na empresa: sem nenhuma, nada é pedido e a tela é a de sempre.
@@ -121,8 +122,10 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
   const pedirAprovacao = useCallback(() => {
     if (!serviceOrderId) return;
     setEnviando(true);
-    void enviarLinkDeAprovacao(serviceOrderId).then(() => {
+    void enviarLinkDeAprovacao(serviceOrderId).then((r) => {
       setEnviando(false);
+      setEmMaos(r.emMaos);
+      if (r.emMaos) setAba('aprovacao');
       // Relê mesmo quando o link não saiu: o servidor grava o pedido antes de enviar.
       handleFsmTransition();
     });
@@ -334,7 +337,7 @@ export function ServiceOrderRichBody({ serviceOrderId, enabled, modo = 'gaveta',
           {aba === 'aprovacao' && (
             <>
               {recursos ? <SecoesDaCobranca os={data} d={recursos} abrir={setAcao} /> : null}
-              <AbaAprovacao os={data} enviando={enviando} onEnviar={pedirAprovacao} />
+              <AbaAprovacao os={data} enviando={enviando} onEnviar={pedirAprovacao} emMaos={emMaos} />
             </>
           )}
 

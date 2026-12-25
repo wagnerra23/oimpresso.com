@@ -94,8 +94,8 @@ export function Laudos({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
           <form className="rounded-lg border bg-muted/30 p-4" onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(`${API}/os/${osId}/laudos`, { responsavel: f.quem, observacoes: f.obs || null, verificacoes: f.v.filter((c) => c.o_que.trim() !== '').map((c) => ({ ...c, medido: c.medido || null })) }); setF(null); }); }}>
             {f.v.map((c, i) => (
               <Inline key={i} wrap gap={2}>
-                <Input aria-label={`O que conferir ${i + 1}`} className="min-w-40 flex-1" maxLength={120} value={c.o_que} onChange={(e) => mudar(i, { o_que: e.target.value })} />
-                <Input aria-label={`Medido ${i + 1}`} placeholder="Medido (opcional)" className="w-40" maxLength={120} value={c.medido} onChange={(e) => mudar(i, { medido: e.target.value })} />
+                <Input aria-label={`O que conferir ${i + 1}`} className="min-w-40 flex-1 w-auto!" maxLength={120} value={c.o_que} onChange={(e) => mudar(i, { o_que: e.target.value })} />
+                <Input aria-label={`Medido ${i + 1}`} placeholder="Medido (opcional)" className="w-40!" maxLength={120} value={c.medido} onChange={(e) => mudar(i, { medido: e.target.value })} />
                 <Inline gap={2}><Checkbox id={`ld-${i}`} checked={c.ok} onCheckedChange={(v) => mudar(i, { ok: v === true })} /><Label htmlFor={`ld-${i}`}>Certo</Label></Inline>
               </Inline>
             ))}

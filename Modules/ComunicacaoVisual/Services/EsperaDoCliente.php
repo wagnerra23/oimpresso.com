@@ -95,7 +95,7 @@ final class EsperaDoCliente
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$os->numero} está encerrada.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." está encerrada.");
         }
 
         return $os;
