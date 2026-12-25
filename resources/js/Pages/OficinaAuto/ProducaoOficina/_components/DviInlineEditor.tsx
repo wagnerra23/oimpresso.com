@@ -74,6 +74,10 @@ export interface ApprovalInfo {
   state: ApprovalState;
   total: number;
   requested_at: string | null;
+  /** O WhatsApp aceitou o link nesta hora; null = ainda não saiu. */
+  link_enviado_em?: string | null;
+  /** Por que o link não sai (cliente sem celular, por exemplo). */
+  link_nao_saiu?: string | null;
   decided_at: string | null;
   decision: string | null;
   /** O cliente já tinha aprovado e o orçamento ganhou item ou preço (UC-OBD-17). */

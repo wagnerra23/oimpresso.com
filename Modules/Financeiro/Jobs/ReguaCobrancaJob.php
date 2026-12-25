@@ -22,6 +22,7 @@ use Modules\Financeiro\Mail\LembreteCobrancaMail;
 use Modules\Financeiro\Services\CanaisDeCobranca;
 use Modules\Financeiro\Services\EsperaDoBanco;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
+use Modules\Financeiro\Services\Recursos\DiasDaReguaPorGrupo;
 use Modules\Financeiro\Services\ReguaCobrancaConfig;
 
 /**
@@ -84,9 +85,10 @@ class ReguaCobrancaJob implements ShouldQueue
 
             return;
         }
-        $ultima = max($config['dias']);
+        $porGrupo = app(DiasDaReguaPorGrupo::class);
+        $regraDosGrupos = $porGrupo->daEmpresa($this->businessId);
         $etapaPorData = [];
-        foreach ($config['dias'] as $d) {
+        foreach (array_unique(array_merge($config['dias'], ...array_values($regraDosGrupos))) as $d) {
             $etapaPorData[$hoje->copy()->subDays($d)->toDateString()] = ['apos', $d];
         }
         if (Schema::hasColumn('fin_titulo_lembretes', 'fase')) {
@@ -105,10 +107,19 @@ class ReguaCobrancaJob implements ShouldQueue
             ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
 
         $banco = app(EsperaDoBanco::class);
+        $semCobranca = $this->clientesSemCobranca();
+        $doGrupo = $porGrupo->dosClientes($this->businessId, $regraDosGrupos, $titulos->pluck('cliente_id'));
         foreach ($titulos as $titulo) {
             [$fase, $etapa] = $etapaPorData[Carbon::parse($titulo->vencimento)->toDateString()];
+            $dias = $doGrupo[(int) $titulo->cliente_id] ?? $config['dias'];
+            if ($dias === [] || ($fase === 'apos' && ! in_array($etapa, $dias, true))) {
+                continue; // o grupo deste cliente tem outros dias, ou não recebe lembrete
+            }
+            if ($this->donoDissePraNaoCobrar($semCobranca, $titulo, $fase, $etapa)) {
+                continue;
+            }
             $espera = $banco->motivo($this->businessId, $titulo, $hoje);
-            $this->processar($titulo, $fase, $etapa, $fase === 'apos' && $etapa === $ultima, $config['whatsapp'], $espera);
+            $this->processar($titulo, $fase, $etapa, $fase === 'apos' && $etapa === max($dias), $config['whatsapp'], $espera);
         }
     }
 
@@ -218,15 +229,17 @@ class ReguaCobrancaJob implements ShouldQueue
             ->whereIn('vencimento', array_keys($etapaPorData))
             ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
 
-        $semCobranca = app()->bound(ClientesSemCobranca::class) ? app(ClientesSemCobranca::class) : new CobraTodosOsClientes();
+        $semCobranca = $this->clientesSemCobranca();
         $banco = app(EsperaDoBanco::class);
+        $porGrupo = app(DiasDaReguaPorGrupo::class);
+        $doGrupo = $porGrupo->dosClientes($this->businessId, $porGrupo->daEmpresa($this->businessId), $titulos->pluck('cliente_id'));
         foreach ($titulos as $titulo) {
             $e = $etapaPorData[Carbon::parse($titulo->vencimento)->toDateString()];
-            if ($titulo->cliente_id && $semCobranca->naoCobrar($this->businessId, (int) $titulo->cliente_id)) {
-                if ($this->novaLinha($titulo, $e['fase'], $e['dias'], 'regra_dono')) {
-                    $this->fecharLinha($titulo, $e['fase'], $e['dias'], 'regra_dono', 'nao_enviado', 'nao_cobrar', null);
-                }
-
+            $dias = $doGrupo[(int) $titulo->cliente_id] ?? null;
+            if ($dias !== null && ($dias === [] || ($e['fase'] === 'apos' && ! in_array($e['dias'], $dias, true)))) {
+                continue; // o grupo deste cliente só recebe nas etapas dos dias dele
+            }
+            if ($this->donoDissePraNaoCobrar($semCobranca, $titulo, $e['fase'], $e['dias'])) {
                 continue;
             }
             $contato = $titulo->cliente_id
@@ -238,6 +251,24 @@ class ReguaCobrancaJob implements ShouldQueue
             $espera = $banco->motivo($this->businessId, $titulo, $hoje);
             $e['acao'] === 'aviso' ? $this->avisarNaEtapa($titulo, $e, $contato, $espera) : $this->tarefaDaEtapa($titulo, $e, $contato, $espera);
         }
+    }
+
+    private function clientesSemCobranca(): ClientesSemCobranca
+    {
+        return app()->bound(ClientesSemCobranca::class) ? app(ClientesSemCobranca::class) : new CobraTodosOsClientes();
+    }
+
+    /** Regra do dono "não cobrar", pausa e promessa: nada ao cliente, e uma linha por etapa para a auditoria. */
+    private function donoDissePraNaoCobrar(ClientesSemCobranca $semCobranca, object $titulo, string $fase, int $dias): bool
+    {
+        if (! $titulo->cliente_id || ! $semCobranca->naoCobrar($this->businessId, (int) $titulo->cliente_id)) {
+            return false;
+        }
+        if ($this->novaLinha($titulo, $fase, $dias, 'regra_dono')) {
+            $this->fecharLinha($titulo, $fase, $dias, 'regra_dono', 'nao_enviado', 'nao_cobrar', null);
+        }
+
+        return true;
     }
 
     /** @param  array{fase: string, dias: int, canais: list<string>, modelo: string}  $e */

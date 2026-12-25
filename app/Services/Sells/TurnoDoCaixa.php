@@ -50,6 +50,61 @@ final class TurnoDoCaixa
         return true;
     }
 
+    /**
+     * US-FIN-104, só na empresa que ligou `gaveta_completa`: conta antiga recebida, compra ou despesa paga com o caixa
+     * aberto também passou pela gaveta. O pagamento pela ficha do contato entra conta por conta, e a sobra (sinal) à parte.
+     */
+    public function registrarPagamento(TransactionPayment $pagamento, int $userId): void
+    {
+        $biz = (int) $pagamento->business_id;
+        if (! self::gavetaCompleta($biz) || $pagamento->getRawOriginal('method') === 'advance' || ! empty($pagamento->is_return)) {
+            return;
+        }
+        $turno = $this->aberto($biz, $userId);
+        if ($turno === null || $this->antesDoTurno($turno, $pagamento->paid_on)) {
+            return;
+        }
+        $partes = empty($pagamento->transaction_id) ? TransactionPayment::where('business_id', $biz)->where('parent_id', $pagamento->id)->get()->all() : [$pagamento];
+        $sobra = empty($pagamento->transaction_id) ? (float) $pagamento->amount : 0.0;
+        $forma = (string) $pagamento->getRawOriginal('method');
+        foreach ($partes as $p) {
+            $tipo = (string) Transaction::where('business_id', $biz)->whereKey($p->transaction_id)->value('type');
+            $sobra -= $p === $pagamento ? 0.0 : (float) $p->amount;
+            if (in_array($tipo, ['sell', 'opening_balance'], true)) {
+                $this->lancar($turno, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
+            } elseif (in_array($tipo, self::SAI, true)) {
+                $this->lancar($turno, (int) $p->transaction_id, $forma, 'debit', 'expense', (float) $p->amount);
+            }
+        }
+        if ($sobra > self::EPS) {
+            $sai = $pagamento->getRawOriginal('payment_type') === 'debit';
+            $this->lancar($turno, null, $forma, $sai ? 'debit' : 'credit', $sai ? 'expense' : 'sell', round($sobra, 2));
+        }
+    }
+
+    private const SAI = ['purchase', 'expense'];
+
+    private static function gavetaCompleta(int $businessId): bool
+    {
+        return \Illuminate\Support\Facades\Schema::hasTable('fin_recursos')
+            && DB::table('fin_recursos')->where('business_id', $businessId)->where('recurso', 'gaveta_completa')->where('ligado', true)->exists();
+    }
+
+    /** O dinheiro que saiu (compra, despesa) ou entrou como sinal volta, no turno que ainda está aberto. */
+    private function desfazerNaGaveta(TransactionPayment $pagamento, ?int $transactionId): void
+    {
+        $forma = (string) $pagamento->getRawOriginal('method');
+        $linha = DB::table('cash_register_transactions as m')->join('cash_registers as t', 't.id', '=', 'm.cash_register_id')
+            ->where('t.business_id', $pagamento->business_id)->where('t.status', 'open')->where('m.transaction_id', $transactionId)
+            ->where('m.pay_method', $forma)->whereIn('m.transaction_type', ['sell', 'expense'])->where('m.amount', round((float) $pagamento->amount, 2))
+            ->orderByDesc('m.id')->first(['m.cash_register_id', 'm.type', 'm.transaction_type']);
+        $turno = $linha === null ? null : CashRegister::where('business_id', $pagamento->business_id)->find($linha->cash_register_id);
+        if ($turno !== null) {
+            // Negativo no mesmo tipo: a coluna do turno volta ao que era, em vez de virar outra coisa.
+            $this->lancar($turno, $transactionId, $forma, $linha->type, $linha->transaction_type, -1 * (float) $pagamento->amount);
+        }
+    }
+
     /** Devolução paga ao cliente: sai do turno aberto de quem pagou. */
     public function registrarReembolso(TransactionPayment $pagamento, int $userId): bool
     {
@@ -181,11 +236,16 @@ final class TurnoDoCaixa
         $doPagamento = empty($pagamento->transaction_id) ? null
             : Transaction::where('business_id', $pagamento->business_id)->find($pagamento->transaction_id);
         if ($doPagamento === null) {
+            if (empty($pagamento->transaction_id) && self::gavetaCompleta((int) $pagamento->business_id)) {
+                $this->desfazerNaGaveta($pagamento, null);
+            }
+
             return;
         }
         match ($doPagamento->getRawOriginal('type')) {
             'sell', 'opening_balance' => $this->acertar($doPagamento, $this->pagoPorForma($doPagamento), $userId),
             'sell_return' => $this->desfazerReembolso($pagamento, $userId),
+            'purchase', 'expense' => self::gavetaCompleta((int) $pagamento->business_id) ? $this->desfazerNaGaveta($pagamento, (int) $pagamento->transaction_id) : null,
             default => null,
         };
     }

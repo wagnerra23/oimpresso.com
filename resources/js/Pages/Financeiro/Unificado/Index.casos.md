@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1427,6 +1427,66 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Teste:** `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-28` (fuso fixo de São Paulo).
 - **Status: 🧪**
 
+## UC-FUNI-40 · Juros, multa e desconto entram separados na baixa
+- **Aceite:** Dado a função ligada e uma conta de 100,00 · Quando recebo 100,00 com 3,50 de juros, 2,00 de multa e 1,25 de desconto · Então a conta zera e entram 104,25 · Com a função desligada os campos não aparecem e não valem.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-40`.
+- **Regressão que defende:** juros virar valor da conta ou sumir.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-33 · Dar como perda a conta que não vai ser recebida
+- **Aceite:** Dado a função ligada e uma conta a receber vencida · Quando dou como perda com o motivo · Então ela sai do que há a receber e não conta como recebida · E conta em dia, a pagar ou de outra empresa não passa.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-33`.
+- **Regressão que defende:** perda virar dinheiro recebido.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-41 · O lançamento repetido avisa antes de gravar
+- **Aceite:** Dado a função ligada e uma conta igual (pessoa, valor, vencimento perto) · Quando lanço outra · Então a tela avisa e só grava se eu confirmar.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FUNI-41`.
+- **Regressão que defende:** a mesma conta paga duas vezes.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-32 · O total é o da lista filtrada
+- **Aceite:** Dado uma busca ou filtro com mais de uma página · Quando olho o total da lista · Então ele soma todas as páginas do filtro, e só as contas da empresa.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` — `UC-FUNI-32`.
+- **Regressão que defende:** o total de uma página lido como o total do cliente.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-34 · O valor digitado com vírgula é o que fica gravado
+- **Aceite:** Dado "1.234,56" no lançamento ou na baixa · Quando salvo · Então fica 1234,56 · E "1.234", que pode ser duas coisas, é recusado com a explicação.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` — `UC-FUNI-34`.
+- **Regressão que defende:** conta de mil reais gravada como um real.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-35 · Desfazer o recebimento ou o pagamento dado por engano
+- **Aceite:** Dado a função ligada e uma conta recebida aqui · Quando desfaço com o motivo · Então ela volta a ficar em aberto, a venda volta a dever e as duas linhas ficam no histórico · E o que veio da venda, do banco, do extrato ou de um cheque é recusado, com o lugar certo para desfazer · Com a função desligada não há botão nem rota.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-desfazer-baixa.test.tsx` — `UC-FUNI-35`.
+- **Regressão que defende:** conta marcada como paga por engano sem conserto pela tela; dinheiro do banco desfeito só de um lado.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-36 · Recebido e Pago são o dinheiro que andou
+- **Aceite:** Dado a função ligada e duas contas, de 60,00 e 40,00, agrupadas · Quando recebo a parcela de 100,00 · Então o Recebido, o relatório e a base do DAS sobem 100,00, não 200,00 · E a despesa paga em Despesas entra no Pago.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-36`.
+- **Regressão que defende:** agrupamento contado como recebimento; imposto calculado sobre o dobro.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-37 · Ler o boleto recebido e a conta a pagar nascer com os números certos
+- **Aceite:** Dado o PDF de um boleto ou da conta de luz · Quando envio · Então o valor e o vencimento vêm da linha digitável, sem usar IA · E criar grava a conta a pagar com esse valor · E PDF sem texto ou com senha é recusado com o que fazer.
+- **Teste:** `Modules/Financeiro/Tests/Feature/LerBoletoContratoTest.php` e `tests/js/financeiro-ler-boleto.test.tsx` — `UC-FUNI-37`.
+- **Regressão que defende:** a gaveta mandava campos que o servidor recusava, e a conta lida nunca era criada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-38 · A lista fala a língua de quem usa
+- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período".
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-38`.
+- **Regressão que defende:** "#V-5" para a venda 1001; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-39 · Receber não zera o saldo previsto
+- **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
+- **Regressão que defende:** o cartão principal caindo a zero logo depois do recebimento.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
@@ -1632,6 +1692,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+
+- 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
 
 - 2026-12-11 · [CC] UC-FUNI-12..16 (usabilidade, pergunta de suporte): Espaço abre a gaveta de baixa; o lote pede
   confirmação; histórico e comentários vêm do servidor; saem a conciliação "100% match", a etapa "Conciliado" e o

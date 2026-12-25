@@ -124,7 +124,8 @@ class InvoiceGeneratorService
             $planCiclo = (string) $plan->getAttribute('ciclo');
             // O valor e o ciclo editados na assinatura vencem os do plano. Desligado por padrão: muda
             // quanto e quando se cobra. Quem muda sai em `rb:conferir-assinaturas`. Ligar é decisão [W].
-            if ((bool) config('fiscal.fatura_usa_valor_da_assinatura', false)) {
+            // A reajustada na rotina do Financeiro já teve o sim, com a prévia do valor (US-FIN-100).
+            if ((bool) config('fiscal.fatura_usa_valor_da_assinatura', false) || ! empty(((array) $sub->getAttribute('metadata'))['reajustada_em'])) {
                 [$planValor, $planCiclo] = self::efetivo($sub);
             }
         } else {
