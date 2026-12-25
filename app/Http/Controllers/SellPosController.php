@@ -140,12 +140,18 @@ class SellPosController extends Controller
                     'delete' => $user->can('sell.delete'),
                     'payments' => $user->can('sell.payments') || $user->can('edit_sell_payment'),
                     'print' => $user->can('print_invoice'),
+                    // As outras ações da linha na tela antiga (SellController@index, coluna Ação).
+                    'editPayment' => ! $user->can('sell.update') && $user->can('edit_pos_payment'),
+                    'shipping' => $this->businessUtil->is_admin($user) || $user->hasAnyPermission(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping']),
+                    'return' => $user->can('access_sell_return') || $user->can('access_own_sell_return'),
+                    'list' => $user->can('sell.view'),
                 ],
                 'urls' => [
                     'list' => '/sells-list-json',
                     'create' => '/pos/create',
+                    'clientes' => '/sells/pos-clientes',
                 ],
-            ]);
+            ] + app(\App\Services\Sells\ListaDoPos::class)->paraATela((int) request()->session()->get('user.business_id')));
         }
 
         $business_id = request()->session()->get('user.business_id');
@@ -2656,6 +2662,9 @@ class SellPosController extends Controller
                 ->queImprimePara(auth()->user()) // UC-SIDX-14: o link público mostra a venda inteira
                 ->findorfail($id);
             $url = $this->transactionUtil->getInvoiceUrl($id, $business_id);
+            if (request()->wantsJson()) { // Lista do POS em React: copia o link (UC-POS-12)
+                return response()->json(['url' => $url]);
+            }
 
             return view('sale_pos.partials.invoice_url_modal')
                 ->with(compact('transaction', 'url'));

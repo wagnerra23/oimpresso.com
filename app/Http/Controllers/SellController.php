@@ -603,8 +603,17 @@ class SellController extends Controller
 
                     return $status;
                 })
-                ->editColumn('so_qty_remaining', '{{@format_quantity($so_qty_remaining)}}')
-                ->setRowAttr([
+                ->editColumn('so_qty_remaining', '{{@format_quantity($so_qty_remaining)}}');
+
+            // UC-REM-10: a tela React de Remessas lê o id da linha (o removeColumn acima o tira do JSON) e a hora como
+            // está gravada, no fuso da empresa (o @format_datetime da coluna Data soma horas). Colunas a mais; o Blade não as lê.
+            if ($only_shipments) {
+                $datatable->setRowId(fn ($row) => $row->id)
+                    ->addColumn('data_hora', fn ($row) => (string) $row->getRawOriginal('transaction_date'))
+                    ->addColumn('documento', fn ($row) => empty($row->document) ? null : asset('uploads/documents/'.rawurlencode($row->document)));
+            }
+
+            $datatable->setRowAttr([
                     'data-href' => function ($row) {
                         if (auth()->user()->can('sell.view') || auth()->user()->can('view_own_sell_only')) {
                             return  action([\App\Http\Controllers\SellController::class, 'show'], [$row->id]);
@@ -1331,6 +1340,7 @@ class SellController extends Controller
             if ($permittedLocations !== 'all') {
                 $q->whereIn('transactions.location_id', $permittedLocations);
             }
+            app(\App\Services\Sells\ListaDoPos::class)->filtrar($q, $request, auth()->user(), $this->businessUtil->is_admin(auth()->user()));
         }
 
         // US-SELL-021 — JOIN nfe_emissoes só quando precisamos da NF_DT_EMISSAO.
@@ -1431,6 +1441,9 @@ class SellController extends Controller
             'sum_total_paid'  => $sumTotalPaid,
             'sum_due'         => max(0.0, $sumFinalTotal - $sumTotalPaid),
         ];
+        if ($listaPos) { // UC-POS-09: contagem por situação, forma e tipo de serviço no rodapé
+            $totals += app(\App\Services\Sells\ListaDoPos::class)->resumo($q, (int) $business_id);
+        }
 
         // total_paid via subquery — coluna não existe em transactions (UltimatePOS pattern).
         // Ref: TransactionUtil.php:2400 e :2983.
@@ -1552,9 +1565,10 @@ class SellController extends Controller
             ]]);
 
         $podeDevolver = auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return');
+        $detalhesDoPos = $listaPos ? app(\App\Services\Sells\ListaDoPos::class)->detalhes((int) $business_id, array_map('intval', $txIds)) : collect();
 
         $rows = $rows
-            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $podeDevolver) {
+            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $podeDevolver, $detalhesDoPos, $listaPos) {
                 // Calcula overdue inline (boolean derivado, evita re-query).
                 $overdue = false;
                 $daysToDue = null;
@@ -1712,7 +1726,7 @@ class SellController extends Controller
                     'devolucao' => $devolucaoByTx->get($r->id),
                     // P-031 — venda de origem quando esta nasceu de "Duplicar". null = não duplicada.
                     'duplicated_from' => $duplicadaDeByTx->get($r->id),
-                ];
+                ] + ($listaPos ? ['pos' => $detalhesDoPos->get($r->id)] : []);
             });
 
         return response()->json([
@@ -4091,6 +4105,12 @@ class SellController extends Controller
 
         $shipping_statuses = $this->transactionUtil->shipping_statuses();
 
+        $activities = Activity::forSubject($transaction)
+           ->with(['causer', 'subject'])
+           ->where('activity_log.description', 'shipping_edited')
+           ->latest()
+           ->get();
+
         // Thread 02 (venda-menu) — o drawer de Sells/Shipments/Index pede JSON pelo MESMO endpoint.
         // O modal Blade segue recebendo HTML: o jQuery dele manda Accept text/html (wantsJson=false).
         if (request()->wantsJson() && ! request()->header('X-Inertia')) {
@@ -4109,14 +4129,24 @@ class SellController extends Controller
                 'shipping_custom_field_5' => $transaction->shipping_custom_field_5,
                 'shipping_statuses' => $shipping_statuses,
                 'users' => $users,
+                'documentos' => $transaction->media->where('model_media_type', 'shipping_document')->map(fn ($m) => [
+                    'id' => (int) $m->id,
+                    'nome' => (string) $m->display_name,
+                    'url' => (string) $m->display_url,
+                    'imagem' => (bool) isFileImage($m->display_url),
+                    'por' => trim((string) optional($m->uploaded_by_user)->user_full_name),
+                ])->values(),
+                'pode_excluir_documento' => auth()->user()->can('product.update'), // a permissão do deleteMedia
+                'historico' => $activities->map(fn ($a) => [
+                    'id' => (int) $a->id,
+                    'quando' => $a->created_at->format('Y-m-d H:i'),
+                    'quem' => trim((string) optional($a->causer)->user_full_name),
+                    'de' => ($de = $a->changes['old']['shipping_status'] ?? '') !== '' ? ($shipping_statuses[$de] ?? $de) : null,
+                    'para' => ($para = $a->changes['attributes']['shipping_status'] ?? '') !== '' && $para !== $de ? ($shipping_statuses[$para] ?? $para) : null,
+                    'nota' => is_string($nota = $a->getExtraProperty('update_note')) && $nota !== '' ? $nota : null,
+                ])->values(),
             ]);
         }
-
-        $activities = Activity::forSubject($transaction)
-           ->with(['causer', 'subject'])
-           ->where('activity_log.description', 'shipping_edited')
-           ->latest()
-           ->get();
 
         return view('sell.partials.edit_shipping')
                ->with(compact('transaction', 'shipping_statuses', 'activities', 'users'));
@@ -4211,10 +4241,14 @@ class SellController extends Controller
                     $shipping_labels['shipping_custom_field_'.$i] = (string) $custom_labels['shipping']['custom_field_'.$i];
                 }
             }
+            $obrigatorios = array_values(array_filter(array_keys($shipping_labels), fn ($campo) => ! empty($custom_labels['shipping']['is_'.str_replace('shipping_', '', $campo).'_required'])));
 
             return Inertia::render('Sells/Shipments/Index', [
                 'shippingStatuses' => $shipping_statuses,
                 'customLabels' => $shipping_labels,
+                'camposObrigatorios' => $obrigatorios,
+                'colunaGarcom' => $is_service_staff_enabled,
+                'hoje' => now()->format('Y-m-d'), // no fuso da empresa (middleware Timezone)
                 // Sem a lista de clientes: o filtro "Cliente" busca em `shipmentsClientes()` conforme a
                 // pessoa digita. A lista inteira travava o navegador (2026-12-18: 12.880 opções no
                 // Select, 19,7 s de thread presa) e o customersDropdown rodava duas vezes por visita.
@@ -4222,6 +4256,7 @@ class SellController extends Controller
                     'businessLocations' => $business_locations,
                     'salesRepresentative' => $sales_representative,
                     'deliveryPersons' => $delevery_person,
+                    'serviceStaffs' => $service_staffs ?? [], // só com o módulo de garçons ligado
                 ],
                 'permissions' => [
                     'print' => $is_admin || auth()->user()->can('print_invoice'),
@@ -4232,6 +4267,8 @@ class SellController extends Controller
                     'edit' => '/sells/edit-shipping/',
                     'update' => '/sells/update-shipping/',
                     'clientes' => '/shipments/clientes',
+                    'anexar' => '/attach-medias-to-model',
+                    'excluirAnexo' => '/delete-media/',
                 ],
             ]);
         }
@@ -4258,6 +4295,19 @@ class SellController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        return $this->clientesDoFiltro();
+    }
+
+    /** O mesmo filtro "Cliente" na Lista do POS: `GET /sells/pos-clientes?q=`, com a permissão da tela (`SellPosController@index`). */
+    public function posClientes()
+    {
+        abort_unless(auth()->user()->can('sell.view') || auth()->user()->can('sell.create'), 403, 'Unauthorized action.');
+
+        return $this->clientesDoFiltro();
+    }
+
+    private function clientesDoFiltro(): JsonResponse
+    {
         $business_id = (int) request()->session()->get('user.business_id');
         $palavras = preg_split('/[\s\p{Z}]+/u', trim((string) request()->input('q', '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 

@@ -246,6 +246,8 @@ it('UC-REM-07 Inertia renderiza Sells/Shipments/Index e o Blade segue como fallb
         'edit' => '/sells/edit-shipping/',
         'update' => '/sells/update-shipping/',
         'clientes' => '/shipments/clientes',
+        'anexar' => '/attach-medias-to-model',
+        'excluirAnexo' => '/delete-media/',
     ]);
     // UC-REM-08: a lista inteira de clientes não vai mais para a tela (o filtro busca no servidor).
     expect(array_key_exists('customers', $p['filters']))->toBeFalse();
