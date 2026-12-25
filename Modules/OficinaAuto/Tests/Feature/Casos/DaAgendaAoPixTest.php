@@ -118,3 +118,18 @@ it('UC-OSH-38 · a foto da OS abre por um endereço assinado, só para a empresa
     $this->get(strtok($minha, '?'))->assertForbidden();
     $this->get($novo($this->vizinha)->display_url)->assertNotFound();
 });
+
+it('UC-OSH-07 · com a peça na prateleira, o sim do cliente vai direto à execução: 560,00 na venda e 10 viram 8', function () {
+    $os = $this->f->os();
+    $this->f->acao($os, 'iniciar_diagnostico')->assertOk();
+    $visto = (int) $this->postJson("/oficina-auto/ordens-servico/{$os}/dvi", ['categoria' => 'freios', 'descricao' => 'Freios dianteiros', 'severity' => 'atencao',
+        'recomendacao' => 'troca do fluido de freio', 'valor_recomendado' => 80])->assertCreated()->json('item.id');
+    expect($this->postJson("/oficina-auto/ordens-servico/{$os}/dvi/{$visto}/to-orcamento")->assertCreated()->json('item.descricao'))->toBe('Freios dianteiros: troca do fluido de freio');
+    $this->f->orcar($os); // 2 × 150,00 + 1,5 × 120,00
+    foreach (['enviar_orcamento' => 'aguardando_aprovacao', 'aprovar_executar' => 'em_execucao', 'concluir_servico' => 'pronto_retirada'] as $acao => $etapa) {
+        $this->f->acao($os, $acao)->assertOk()->assertJsonPath('to_stage.key', $etapa);
+    }
+
+    // Na mão: 80 + 300 + 180 = 560. Estoque: 10 − 2 = 8.
+    expect((float) $this->f->venda($os)->final_total)->toBe(560.0)->and($this->f->saldo())->toBe(8.0);
+});
