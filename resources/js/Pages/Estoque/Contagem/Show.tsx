@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { RotateCcw } from 'lucide-react';
+import { Camera, RotateCcw } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -23,6 +23,7 @@ import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { enviar, fmtBRL } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
 import { lerNumero, novaChave } from '@/Pages/Sells/Consignacao/_components/consignacao';
+import LeitorDeCodigo from './_components/LeitorDeCodigo';
 import LeituraRfid from './_components/LeituraRfid';
 import { BASE, SITUACAO, fmtDiferenca, fmtQtd, type Contagem, type Permissoes } from './_components/contagem';
 
@@ -94,6 +95,7 @@ function Contando({ contagem, contados, totais, faltantes, permissions, rfid }: 
   const [ultima, setUltima] = useState<{ texto: string; erro: boolean } | null>(null);
   const [semRede, setSemRede] = useState<Leitura[]>([]);
   const [ocupado, setOcupado] = useState(false);
+  const [camera, setCamera] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
   const fila = useRef<Promise<void>>(Promise.resolve());
   const { pedir, dialogo } = useConfirmarAcao();
@@ -199,8 +201,17 @@ function Contando({ contagem, contados, totais, faltantes, permissions, rfid }: 
                   <Input id="leitor-qtd" inputMode="decimal" className="text-right font-mono" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
                 </Stack>
                 <Button type="submit">Somar</Button>
+                <Button type="button" variant="outline" aria-pressed={camera} onClick={() => setCamera((a) => !a)}>
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  {camera ? 'Fechar câmera' : 'Usar a câmera'}
+                </Button>
               </form>
             </Inline>
+            {camera && (
+              <div className="mt-3 max-w-md">
+                <LeitorDeCodigo onLer={(lido) => mandar({ codigo: lido, quantidade: 1, chave: novaChave() })} />
+              </div>
+            )}
             <p role="status" className={`mt-3 text-base font-medium ${ultima?.erro ? 'text-destructive' : 'text-foreground'}`}>
               {ultima?.texto ?? 'Cada leitura soma uma peça.'}
             </p>
@@ -380,10 +391,10 @@ function Diferencas({ contagem, diferencas, recusa_aprovar, totais }: Props & { 
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   {fechada && <th scope="col" className="py-2 pr-2 text-left font-medium"><span className="sr-only">Contar de novo</span></th>}
                   <th scope="col" className="py-2 text-left font-medium">Peça</th>
-                  <th scope="col" className="py-2 text-right font-medium">Sistema</th>
-                  <th scope="col" className="py-2 text-right font-medium">Contado</th>
-                  <th scope="col" className="py-2 text-right font-medium">Diferença</th>
-                  {comValor && <th scope="col" className="py-2 text-right font-medium">Custo</th>}
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">Sistema</th>
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">Contado</th>
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">Diferença</th>
+                  {comValor && <th scope="col" className="py-2 pl-3 text-right font-medium">Custo</th>}
                 </tr>
               </thead>
               <tbody>
@@ -399,10 +410,10 @@ function Diferencas({ contagem, diferencas, recusa_aprovar, totais }: Props & { 
                       </td>
                     )}
                     <td className="py-2 pr-2"><NomeDaPeca peca={d} /></td>
-                    <td className="py-2 text-right font-mono">{fmtQtd(d.saldo)}</td>
-                    <td className="py-2 text-right font-mono">{fmtQtd(d.contado)}</td>
-                    <td className={`py-2 text-right font-mono font-semibold ${d.diferenca < 0 ? 'text-destructive' : 'text-info'}`}>{fmtDiferenca(d.diferenca)}</td>
-                    {comValor && <td className="py-2 text-right font-mono">{d.valor === null ? '—' : fmtBRL(d.valor)}</td>}
+                    <td className="py-2 pl-3 text-right font-mono">{fmtQtd(d.saldo)}</td>
+                    <td className="py-2 pl-3 text-right font-mono">{fmtQtd(d.contado)}</td>
+                    <td className={`py-2 pl-3 text-right font-mono font-semibold ${d.diferenca < 0 ? 'text-destructive' : 'text-info'}`}>{fmtDiferenca(d.diferenca)}</td>
+                    {comValor && <td className="whitespace-nowrap py-2 pl-3 text-right font-mono">{d.valor === null ? '—' : fmtBRL(d.valor).replace('-', '−')}</td>}
                   </tr>
                 ))}
               </tbody>

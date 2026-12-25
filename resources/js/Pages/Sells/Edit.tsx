@@ -310,6 +310,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // UC-SEDIT-09 — o servidor calcula o final_total por diferença (a tela não calcula
       // imposto, embalagem nem despesas), e os números vão em pt-BR pro num_uf.
       calcular_total_no_servidor: 1,
+      // UC-SEDIT-25 — o status que a tela leu: sem ele, o servidor não sabe se "rascunho" foi escolhido.
+      status_lido: props.form?.transaction.status,
       discount_amount: numeroParaEnvio(Number(data.discount_amount) || 0),
       shipping_charges: numeroParaEnvio(Number(data.shipping_charges) || 0),
       // UC-JUNICA-36 — o rascunho e o total mostrado, se a venda está como a Jana deixou (descartar ou mexer
@@ -727,7 +729,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
               </p>
             )}
             <p className="text-xs text-muted-foreground mt-1">
-              Digite ≥2 caracteres pra buscar. Cliente atual já vinculado à venda.
+              Digite duas letras para trocar o cliente desta venda.
             </p>
             {errors.contact_id && (
               <p className="text-xs text-destructive mt-1" role="alert">{errors.contact_id}</p>

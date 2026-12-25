@@ -1538,6 +1538,13 @@ class StockTransferController extends Controller
                     }
                 }
 
+                // O núcleo só cobre a venda sem lote do destino com compra já "recebida" (UC-EST-43). Muda o custo da
+                // venda já gravada, por isso só na empresa que ligou; desligada, a venda segue sem lote.
+                if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'transferencia_cobre_venda_sem_lote')) {
+                    $purchase_transfer->status = 'received';
+                    $purchase_transfer->save();
+                }
+
                 //Adjust stock over selling if found
                 $this->productUtil->adjustStockOverSelling($purchase_transfer);
 

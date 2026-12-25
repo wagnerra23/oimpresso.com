@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Recursos;
 
+use App\AccountTransaction;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Database\Eloquent\Model;
@@ -82,13 +83,39 @@ final class MesFechado
             $modelo::deleting(fn (Model $m) => $conferir($m, true));
         };
         // valor_aberto e status mudam quando se recebe hoje uma conta antiga: não são mudança do mês fechado.
-        $vigia(Titulo::class, 'competencia_mes', ['valor_total', 'plano_conta_id'], fn (Titulo $t) => $t->titulo_pai_id === null && ! self::$pagando);
+        // O pedaço de uma baixa em partes (manual) é conta como as outras; a parcela segue a venda, que já tem a sua trava.
+        $daPessoa = fn (Titulo $t) => ! self::$pagando && ($t->titulo_pai_id === null || $t->origem === 'manual');
+        $vigia(Titulo::class, 'competencia_mes', ['valor_total', 'plano_conta_id'], $daPessoa);
+        // Reativar traz de volta para o mês fechado um valor que ele não tinha.
+        Titulo::updating(function (Titulo $t) use ($daPessoa): void {
+            if ($t->origem === 'manual' && $t->isDirty('status') && $t->getRawOriginal('status') === 'cancelado' && $daPessoa($t)) {
+                app(self::class)->exigirAberto((int) $t->business_id, [$t->getRawOriginal('competencia_mes'), $t->getAttributes()['competencia_mes'] ?? null]);
+            }
+        });
         $vigia(TituloBaixa::class, 'data_baixa', ['valor_baixa', 'juros', 'multa', 'desconto']);
         $vigia(Transaction::class, 'transaction_date', ['final_total', 'status', 'type'], fn (Transaction $t) => in_array($t->type, ['sell', 'purchase', 'expense', 'sell_return', 'purchase_return'], true));
         $vigia(TransactionPayment::class, 'paid_on', ['amount', 'method']);
+
+        // Depósito, retirada e transferência direto na conta: a linha não guarda a empresa, quem guarda é a conta.
+        $daConta = function (AccountTransaction $m, bool $sempre): void {
+            if (auth()->guest() || (! $sempre && $m->exists && ! self::mudou($m, ['amount', 'type', 'operation_date']))) {
+                return;
+            }
+            $biz = (int) DB::table('accounts')->where('id', $m->getAttribute('account_id'))->value('business_id');
+            if ($biz > 0) {
+                app(self::class)->exigirAberto($biz, [$m->getRawOriginal('operation_date'), $m->getAttributes()['operation_date'] ?? now()->toDateString()]);
+            }
+        };
+        AccountTransaction::saving(fn (AccountTransaction $m) => $daConta($m, false));
+        AccountTransaction::deleting(fn (AccountTransaction $m) => $daConta($m, true));
     }
 
     private static bool $pagando = false;
+
+    public static function estaPagando(): bool
+    {
+        return self::$pagando;
+    }
 
     /** A baixa em partes tira do título o que foi pago: é pagamento de hoje, não mudança da conta antiga. */
     public static function pagando(\Closure $fazer): mixed

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Estoque;
 
 use App\Exceptions\PurchaseSellMismatch;
+use App\Services\Loja\RegrasDaLoja;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +22,8 @@ use Modules\Compras\Services\CurvaAbcReposicao;
  *  - Peça que ninguém leu não aparece como diferença. Por isso a tela lista as que faltam contar, e quem conta diz
  *    quando elas são zero.
  *  - Quem contou não aprova, salvo o administrador da empresa.
+ *  - Duas regras por empresa (US-ESTOQUE-008): contar de novo o item com diferença grande antes de fechar, e quem abriu
+ *    não aprova, nem sendo administrador.
  *
  * Tier 0: a empresa é sempre explícita.
  */
@@ -32,7 +36,17 @@ final class ContagemDaLoja
 
     private const SUGESTAO_DESCANSO = 7;
 
-    public function __construct(private readonly ContagemInventarioService $contagem) {}
+    public function __construct(
+        private readonly ContagemInventarioService $contagem,
+        private readonly RegrasDaLoja $regrasDaLoja,
+        private readonly RegrasDeSuprimentos $regras,
+    ) {}
+
+    /** A mesma tela serve à loja e ao estoque em geral: basta uma das duas chaves da empresa. */
+    public function ligada(int $businessId): bool
+    {
+        return $this->regrasDaLoja->ligada($businessId, 'contagem_de_estoque') || $this->regras->ligada($businessId, 'contagem_de_estoque');
+    }
 
     /**
      * @param  array{category_id?:?int, brand_id?:?int, colecao?:?string, sugestao?:bool}  $setor
@@ -153,6 +167,29 @@ final class ContagemDaLoja
         });
     }
 
+    /**
+     * Fecha a contagem. Com a regra `recontar_acima_de` (% do saldo), o item com diferença maior precisa ter sido contado
+     * de novo ou corrigido: a mensagem diz qual, sem dizer o saldo.
+     */
+    public function fechar(int $businessId, int $contagemId, int $userId): void
+    {
+        $limite = $this->regras->valor($businessId, 'recontar_acima_de');
+        if ($limite !== null) {
+            $nomes = DB::table('estoque_contagem_itens as i')->join('products as p', 'p.id', '=', 'i.product_id')
+                ->where('i.business_id', $businessId)->where('i.contagem_id', $contagemId)
+                ->whereRaw('ABS(i.qtd_contada - i.saldo_no_momento) > ABS(i.saldo_no_momento) * ? / 100', [(int) $limite])
+                ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('estoque_contagem_leituras as l')->whereColumn('l.contagem_id', 'i.contagem_id')
+                    ->whereColumn('l.variation_id', 'i.variation_id')
+                    ->whereIn('l.modo', [ContagemInventarioService::MODO_RECONTAR, ContagemInventarioService::MODO_SUBSTITUIR]))
+                ->orderBy('p.name')->pluck('p.name')->all();
+            if ($nomes !== []) {
+                $resto = count($nomes) - 3;
+                throw new ContagemInventarioException('recontar', 'Conte de novo antes de fechar: '.implode(', ', array_slice($nomes, 0, 3)).($resto > 0 ? " e mais {$resto}" : '').'. A diferença passa do limite da empresa.');
+            }
+        }
+        $this->contagem->fechar($businessId, $contagemId, $userId);
+    }
+
     /** Desiste da contagem sem mexer no saldo. */
     public function cancelar(int $businessId, int $contagemId): void
     {
@@ -183,6 +220,10 @@ final class ContagemDaLoja
      */
     public function recusaDeAprovar(int $businessId, int $contagemId, User $usuario): ?string
     {
+        if ($this->regras->ligada($businessId, 'contagem_aprovada_por_outro')
+            && DB::table('estoque_contagens')->where('business_id', $businessId)->where('id', $contagemId)->where('aberta_por', $usuario->id)->exists()) {
+            return 'Quem abriu a contagem não aprova. Peça a outra pessoa com permissão.';
+        }
         if ($usuario->hasRole('Admin#'.$businessId)) {
             return null;
         }

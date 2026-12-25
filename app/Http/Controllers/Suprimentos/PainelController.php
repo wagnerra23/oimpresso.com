@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Suprimentos;
+
+use App\Http\Controllers\Controller;
+use App\Services\Suprimentos\Painel\Assunto;
+use App\Services\Suprimentos\Painel\Catalogo;
+use App\Services\Suprimentos\Painel\Contexto;
+use App\Services\Suprimentos\Painel\Formulario;
+use App\Support\FiliaisDoUsuario;
+use DomainException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Uma tela para os controles de compra, estoque e fabricação (US-ESTOQUE-012). Sem a regra ligada o endereço não existe;
+ * sem a permissão é recusado. Todo campo passa pelo `Formulario`, que confere tipo, empresa e filial.
+ */
+class PainelController extends Controller
+{
+    private const NA_TELA = 200;
+
+    public function __construct(private readonly Catalogo $catalogo, private readonly Formulario $formulario) {}
+
+    public function show(Request $request, string $grupo, ?string $assunto = null): Response|\Inertia\Response
+    {
+        [$c, $lista, $chave, $a] = $this->abrir($request, $grupo, $assunto);
+        $verCusto = (bool) $c->usuario->can('view_purchase_price');
+        $colunas = array_filter($a->colunas(), fn ($col) => $verCusto || $col[1] !== 'custo');
+        $busca = Str::lower(Str::ascii($c->busca));
+        $linhas = collect($a->linhas($c))
+            ->when($busca !== '', fn ($x) => $x->filter(fn ($l) => str_contains(
+                Str::lower(Str::ascii(implode(' ', array_map(fn ($k) => is_scalar($l[$k] ?? null) ? (string) $l[$k] : '', array_keys($colunas))))), $busca
+            )))->values();
+        if ($request->boolean('planilha')) {
+            return $this->planilha($a->titulo(), $colunas, $linhas->all());
+        }
+        $mudar = (bool) $c->usuario->can($a->permissaoDeMudar());
+
+        return Inertia::render('Suprimentos/Painel', [
+            'grupo' => ['chave' => $grupo, 'titulo' => Catalogo::GRUPOS[$grupo][0]],
+            'assuntos' => collect($lista)->map(fn (Assunto $x, $k) => ['chave' => $k, 'titulo' => $x->titulo()])->values(),
+            'assunto' => ['chave' => $chave, 'titulo' => $a->titulo(), 'explica' => $a->explica(), 'botao' => $a->botao()],
+            'busca' => $c->busca,
+            'colunas' => collect($colunas)->map(fn ($col, $k) => ['chave' => $k, 'rotulo' => $col[0], 'tipo' => $col[1]])->values(),
+            'linhas' => $linhas->take(self::NA_TELA)->map(fn ($l) => ['id' => (string) $l['id'], 'celulas' => array_intersect_key($l, $colunas),
+                'acoes' => $mudar ? array_values($l['acoes'] ?? []) : [], 'valores' => (object) ($l['valores'] ?? [])])->all(),
+            'total' => $linhas->count(),
+            'numeros' => array_values(array_filter($a->numeros($c), fn ($n) => $verCusto || $n['tipo'] !== 'custo')),
+            'campos' => $mudar ? $this->formulario->paraTela($c, $a->campos($c)) : [],
+            'acoes' => (object) ($mudar ? array_map(fn ($x) => ['campos' => $this->formulario->paraTela($c, $x['campos'] ?? [])] + $x, $a->acoes($c)) : []),
+        ]);
+    }
+
+    public function store(Request $request, string $grupo, string $assunto): JsonResponse
+    {
+        [$c, , , $a] = $this->abrir($request, $grupo, $assunto, true);
+
+        return $this->fazer(fn () => $a->gravar($c, $this->formulario->ler($c, $a->campos($c), $request->all())));
+    }
+
+    public function agir(Request $request, string $grupo, string $assunto, string $id, string $acao): JsonResponse
+    {
+        [$c, , , $a] = $this->abrir($request, $grupo, $assunto, true);
+        $definicao = $a->acoes($c)[$acao] ?? abort(404);
+
+        return $this->fazer(fn () => $a->agir($c, $id, $acao, $this->formulario->ler($c, $definicao['campos'] ?? [], $request->all())));
+    }
+
+    /** @return array{0: Contexto, 1: array<string, Assunto>, 2: string, 3: Assunto} */
+    private function abrir(Request $request, string $grupo, ?string $assunto, bool $mudar = false): array
+    {
+        $empresa = (int) $request->session()->get('user.business_id');
+        $usuario = $request->user();
+        $lista = $this->catalogo->doGrupo($empresa, $grupo, $usuario);
+        $chave = $assunto ?? array_key_first($lista);
+        abort_if($chave === null || ! isset($lista[$chave]), 404);
+        abort_if($mudar && ! $usuario->can($lista[$chave]->permissaoDeMudar()), 403);
+
+        return [new Contexto($empresa, $usuario, FiliaisDoUsuario::lista($empresa), mb_substr(trim((string) $request->query('busca', '')), 0, 100)), $lista, $chave, $lista[$chave]];
+    }
+
+    /** Tudo ou nada; a recusa da regra volta em linguagem de gente. */
+    private function fazer(callable $trabalho): JsonResponse
+    {
+        try {
+            return response()->json(['mensagem' => DB::transaction($trabalho)]);
+        } catch (DomainException|InvalidArgumentException|\App\Exceptions\PurchaseSellMismatch $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /** @param array<string, array{0: string, 1: string}> $colunas @param list<array<string, mixed>> $linhas */
+    private function planilha(string $titulo, array $colunas, array $linhas): Response
+    {
+        $celula = function (mixed $v, string $tipo): string {
+            if (is_array($v)) {
+                $v = $v[0] ?? '';
+            }
+            if (is_numeric($v) && in_array($tipo, ['qtd', 'dinheiro', 'custo', 'pct'], true)) {
+                return number_format((float) $v, $tipo === 'qtd' ? 4 : 2, ',', '');
+            }
+
+            // Texto que começa com sinal de fórmula seria executado pela planilha.
+            return preg_match('/^[=+\-@\t\r]/', (string) $v) === 1 ? "'".$v : (string) $v;
+        };
+
+        return response()->streamDownload(function () use ($colunas, $linhas, $celula): void {
+            $saida = fopen('php://output', 'w');
+            fwrite($saida, "\xEF\xBB\xBF");
+            fputcsv($saida, array_column($colunas, 0), ';', '"', '');
+            foreach ($linhas as $l) {
+                fputcsv($saida, array_map(fn ($k) => $celula($l[$k] ?? '', $colunas[$k][1]), array_keys($colunas)), ';', '"', '');
+            }
+            fclose($saida);
+        }, Str::slug($titulo).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+}

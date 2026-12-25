@@ -15,7 +15,7 @@ import SubNav from '@/Components/shared/SubNav';
 import { Inline, Stack } from '@/Components/layout';
 import { corpoDaRequisicao } from '../MinimoMaximo/_components/compra';
 import BuscaDePeca from '../_shared/BuscaDePeca';
-import { Escolha } from '../_shared/Filtros';
+import { EscolhaDoFiltro } from '../_shared/Filtros';
 import Tabela from '../_shared/Tabela';
 import { dia, qtd, semVazios } from '../_shared/texto';
 import { enviarJson } from '../_shared/transferencia';
@@ -59,7 +59,7 @@ function Prevista({ dados, podeRequisitar, dias }: { dados?: Previsao; podeRequi
             </Inline>
           </CardHeader>
           <CardContent>
-            {l.total > l.linhas.length && <p role="status" className="pb-2 text-sm">Mostrando {l.linhas.length} de {l.total} tamanhos, e a requisição leva só estes. Escolha uma categoria para ver o resto.</p>}
+            {l.total > l.linhas.length && <p role="status" className="pb-2 text-sm">Mostrando {l.linhas.length} de {l.total} tamanhos, e a requisição leva só estes. EscolhaDoFiltro uma categoria para ver o resto.</p>}
             <Tabela legenda={`Previsão de ${l.loja.nome}`} linhas={l.linhas} chave={(x) => x.variation_id} colunas={[
               { titulo: 'Peça', ver: (x) => x.produto }, { titulo: 'Tamanho e cor', ver: (x) => x.grade || '—' }, { titulo: 'Vendeu em 90 dias', numero: true, ver: (x) => qtd(x.vendeu) }, { titulo: 'Dias em falta', numero: true, ver: (x) => x.sem_peca },
               { titulo: 'Época', numero: true, ver: (x) => qtd(x.epoca) }, { titulo: `Previsão ${dias} dias`, numero: true, ver: (x) => qtd(x.previsao) }, { titulo: 'Saldo', numero: true, ver: (x) => qtd(x.saldo) }, { titulo: 'Já vem', numero: true, ver: (x) => qtd(x.vem) },
@@ -90,7 +90,7 @@ function PecaNova({ dias }: { dias: number }) {
   }
   return (
     <Stack gap={3} align="stretch">
-      <p className="text-sm text-muted-foreground">Peça nova não tem venda. Escolha uma parecida que já vendeu: a conta usa os primeiros {dias} dias dela.</p>
+      <p className="text-sm text-muted-foreground">Peça nova não tem venda. EscolhaDoFiltro uma parecida que já vendeu: a conta usa os primeiros {dias} dias dela.</p>
       <BuscaDePeca url="/loja/previsao/pecas" rotulo="Peça parecida" escolhida={peca?.peca ?? null} onEscolher={(p) => { setPeca(p); setR(null); }} />
       <Inline gap={3} align="end" wrap>
         <Stack gap={1} align="start"><Label htmlFor="prev-ajuste">Espero vender (% da parecida)</Label><NumericInputPtBR id="prev-ajuste" className="w-28" precision={0} value={ajuste} onChange={setAjuste} /></Stack>
@@ -119,9 +119,9 @@ export default function PrevisaoDeCompra({ filtros, lojas, categorias, podeRequi
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <SubNav ariaLabel="Previsão de compra" value={aba} onChange={setAba} items={[{ value: 'previsao', label: 'Peças que já vendem' }, { value: 'nova', label: 'Peça nova' }]} />
         <Inline gap={3} align="end" wrap>
-          <Escolha rotulo="Comprar para" valor={filtros.dias} opcoes={[{ id: 30, nome: '30 dias' }, { id: 45, nome: '45 dias' }, { id: 60, nome: '60 dias' }, { id: 90, nome: '90 dias' }]} mudar={(v) => navegar({ dias: Number(v) })} largura="w-36" />
-          {aba === 'previsao' && Object.keys(lojas).length > 1 && <Escolha rotulo="Loja" valor={filtros.loja} opcoes={lojas} todas="Todas" mudar={(v) => navegar({ loja: v ? Number(v) : null })} />}
-          {aba === 'previsao' && Object.keys(categorias).length > 0 && <Escolha rotulo="Categoria" valor={filtros.categoria} opcoes={categorias} todas="Todas" mudar={(v) => navegar({ categoria: v ? Number(v) : null })} />}
+          <EscolhaDoFiltro rotulo="Comprar para" valor={filtros.dias} opcoes={[{ id: 30, nome: '30 dias' }, { id: 45, nome: '45 dias' }, { id: 60, nome: '60 dias' }, { id: 90, nome: '90 dias' }]} mudar={(v) => navegar({ dias: Number(v) })} largura="w-36" />
+          {aba === 'previsao' && Object.keys(lojas).length > 1 && <EscolhaDoFiltro rotulo="Loja" valor={filtros.loja} opcoes={lojas} todas="Todas" mudar={(v) => navegar({ loja: v ? Number(v) : null })} />}
+          {aba === 'previsao' && Object.keys(categorias).length > 0 && <EscolhaDoFiltro rotulo="Categoria" valor={filtros.categoria} opcoes={categorias} todas="Todas" mudar={(v) => navegar({ categoria: v ? Number(v) : null })} />}
         </Inline>
         {aba === 'previsao' ? <DeferredComErro data="dados" fallback={<Skeleton className="h-64 w-full" />}><Prevista dados={dados} podeRequisitar={podeRequisitar} dias={filtros.dias} /></DeferredComErro> : <PecaNova key={filtros.dias} dias={filtros.dias} />}
       </Stack>

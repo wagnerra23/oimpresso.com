@@ -392,5 +392,341 @@ final class CasosDosRamos
         'UC-FLX-150' => ['Avisar que está pronto', 'entrega', 'Pronto', 'Guarda desde quando está pronta e avisa o cliente', 'micro', self::GRAFICAS, 'Nasce desligado; liga em Comunicação visual › Materiais › Funções da gráfica', [
             ['Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php', 'UC-CVMUD-12'],
         ]],
+        'UC-FLX-151' => ['Objetos deixados no carro', 'venda', 'Diagnóstico', 'Guarda o que ficou no carro e quem deixou, na OS e no papel', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P03 e P49 ·'],
+        ]],
+        'UC-FLX-152' => ['Cobrar o diagnóstico quando o cliente recusa o serviço', 'venda', 'Diagnóstico', 'Orçamento recusado com diagnóstico cobrado', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P05 ·'],
+        ]],
+        'UC-FLX-153' => ['Orçar peça e mão de obra em linhas separadas, com desconto', 'venda', 'Aguardando peça', 'Desconto é repartido entre os itens, no centavo, e zero devolve o preço cheio', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P06 ·'],
+        ]],
+        'UC-FLX-154' => ['Lançar um serviço pronto (peças e mão de obra) de uma vez', 'venda', 'Aguardando peça', 'Lança peça, mão de obra, tempo e garantia de uma vez', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P07 e G26 ·'],
+        ]],
+        'UC-FLX-155' => ['Cliente aprova só parte do orçamento', 'venda', 'Aguardando peça', 'Só o aprovado entra na conta; vale no balcão e no link', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P10 e P12 ·'],
+        ]],
+        'UC-FLX-156' => ['Cliente recusa: nada é cobrado nem baixado', 'venda', 'Aguardando peça', 'Orçamento recusado: nada cobrado nem baixado, situação cancelada e carro livre', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P11 ·'],
+        ]],
+        'UC-FLX-157' => ['Guardar o serviço recusado e lembrar na próxima visita', 'venda', 'Aguardando peça', 'O recusado fica no carro e volta na próxima visita', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P10 e P12 ·'],
+        ]],
+        'UC-FLX-158' => ['Orçamento vencido não pode ser aprovado', 'venda', 'Aguardando peça', 'Link vencido não aprova', 'micro', ['oficina'], '', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P14 ·'],
+        ]],
+        'UC-FLX-159' => ['Registrar aprovação por telefone ou no balcão', 'venda', 'Aguardando peça', 'Aprovação por telefone ou balcão guarda quem, por onde, quando e o valor', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P15 ·'],
+        ]],
+        'UC-FLX-160' => ['Baixar a peça uma vez e avisar quando falta', 'venda', 'Em serviço', 'Avisa quando falta peça, e a conclusão baixa uma vez só', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P16 ·'],
+        ]],
+        'UC-FLX-161' => ['Peça trazida pelo cliente: não cobra nem baixa', 'venda', 'Em serviço', 'Peça trazida pelo cliente fica na OS sem cobrar nem baixar', 'micro', ['oficina'], '', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P17 ·'],
+        ]],
+        'UC-FLX-162' => ['Peça encomendada para a OS, com previsão', 'venda', 'Aguardando peça', 'Guarda a peça pedida e a data em que chega', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P18 e P19 ·'],
+        ]],
+        'UC-FLX-163' => ['Peça que não chega no prazo aparece como atrasada', 'venda', 'Aguardando peça', 'Destaca a encomenda que passou da data', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P18 e P19 ·'],
+        ]],
+        'UC-FLX-164' => ['Tirar a peça não usada antes de fechar', 'venda', 'Em serviço', 'Peça não usada, tirada antes de fechar, não é cobrada nem baixada', 'micro', ['oficina'], '', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P20 ·'],
+        ]],
+        'UC-FLX-165' => ['Entregar sem receber só com autorização', 'venda', 'Pronto', 'Entregar sem receber só com liberação do gerente', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P23 ·'],
+        ]],
+        'UC-FLX-166' => ['Prazo de garantia por serviço e por peça, no papel', 'venda', 'Pronto', 'Guarda o prazo de cada item e imprime na OS', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função garantia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P25 e P27 ·'],
+        ]],
+        'UC-FLX-167' => ['Avisar que a garantia venceu', 'venda', 'Entregue', 'Compara a data e o km da volta com o prazo do item', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função garantia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P25 e P27 ·'],
+        ]],
+        'UC-FLX-168' => ['Histórico completo pela placa', 'venda', 'Diagnóstico', 'Mostra todas as OS do carro', 'micro', ['oficina'], '', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P28 e P29 ·'],
+        ]],
+        'UC-FLX-169' => ['Carro mudou de dono: o serviço antigo fica com o dono antigo', 'venda', 'Diagnóstico', 'O dono novo não vê o que foi feito para o antigo', 'micro', ['oficina'], '', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P28 e P29 ·'],
+        ]],
+        'UC-FLX-170' => ['Cancelar OS aberta', 'venda', 'Entregue', 'Cancelar OS aberta fecha a situação e solta o carro', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P32 ·'],
+        ]],
+        'UC-FLX-171' => ['Carro pronto que ninguém retira: dias parado', 'venda', 'Pronto', 'Carro pronto que ninguém retira aparece com os dias', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P33 ·'],
+        ]],
+        'UC-FLX-172' => ['Reabrir OS concluída com controle', 'venda', 'Pronto', 'Reabrir desfaz venda, título e estoque; concluir de novo cobra o valor certo uma vez', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P36 e P40 ·'],
+        ]],
+        'UC-FLX-173' => ['Cliente acompanha o andamento por link', 'venda', 'Pronto', 'Cliente acompanha pelo link, sem ver valor, e link mexido ou função desligada não abre', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função acompanhamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P38 ·'],
+        ]],
+        'UC-FLX-174' => ['Preço ou quantidade maior que o aprovado pede novo sim', 'venda', 'Aguardando peça', 'Derruba a aprovação quando o valor passa do aprovado', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P13 e P39 ·'],
+        ]],
+        'UC-FLX-175' => ['Desfazer uma OS já concluída: cobrança e estoque', 'venda', 'Pronto', 'Excluir OS já cobrada é recusado, e excluir OS aberta continua valendo', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P40 ·'],
+        ]],
+        'UC-FLX-176' => ['Cliente desiste com o carro desmontado: cobrar o que foi feito', 'venda', 'Pronto', 'Cliente desiste com o carro desmontado: cobra só o que foi feito', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P41 ·'],
+        ]],
+        'UC-FLX-177' => ['Reclamação de dano ou objeto sumido, com foto de entrada e saída', 'venda', 'Entregue', 'Reclamação de dano guarda as fotos de entrada e saída e o que foi anotado na chegada', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P42 ·'],
+        ]],
+        'UC-FLX-178' => ['Retorno que não é garantia vira serviço cobrado', 'venda', 'Entregue', 'Cobra o serviço quando o retorno não é garantia', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função garantia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P26, P27 e P43 ·'],
+        ]],
+        'UC-FLX-179' => ['Avisar quando a peça custa mais do que o orçado', 'venda', 'Aguardando peça', 'Avisa quando a peça custa mais do que o orçado', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P45 ·'],
+        ]],
+        'UC-FLX-180' => ['Dizer se a peça é original, paralela, recondicionada ou usada', 'venda', 'Aguardando peça', 'Mostra a condição da peça antes de o cliente aprovar', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P46 e P47 ·'],
+        ]],
+        'UC-FLX-181' => ['Registrar o destino da peça trocada', 'venda', 'Em serviço', 'Imprime o destino da peça antiga na OS', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P46 e P47 ·'],
+        ]],
+        'UC-FLX-182' => ['Recusa de item de segurança com ciência do cliente', 'venda', 'Diagnóstico', 'Recusar item de segurança exige o nome de quem está ciente', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P48 ·'],
+        ]],
+        'UC-FLX-183' => ['Quem deixou, quem aprovou, quem paga e quem retirou', 'venda', 'Entregue', 'Guarda os quatro nomes na OS e no papel', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P03 e P49 ·'],
+        ]],
+        'UC-FLX-184' => ['Cobrar óleo a granel e material de consumo', 'venda', 'Em serviço', 'Óleo por litro baixa a fração, e o material de consumo entra com teto, numa linha só', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P50 ·'],
+        ]],
+        'UC-FLX-185' => ['Descontar a taxa da maquininha do lucro da OS', 'venda', 'Entregue', 'Tira a taxa do cartão do lucro', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P60 e P51 ·'],
+        ]],
+        'UC-FLX-186' => ['Registrar o teste de rua', 'venda', 'Diagnóstico', 'Teste de rua guarda quem dirigiu e quanto rodou', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P53 ·'],
+        ]],
+        'UC-FLX-187' => ['Conferir a placa antiga e a Mercosul, e km menor que o da última visita', 'venda', 'Diagnóstico', 'Placa antiga e Mercosul são o mesmo carro, e km menor pede confirmação', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'P54 ·'],
+        ]],
+        'UC-FLX-188' => ['Avisar o cliente quando o carro fica pronto', 'venda', 'Pronto', 'Avisa o cliente que o carro está pronto, uma vez, e diz quando não saiu', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P55 ·'],
+        ]],
+        'UC-FLX-189' => ['Serviço terceirizado: fornecedor, custo, prazo e margem', 'venda', 'Em serviço', 'Guarda fornecedor, custo e prazo do terceiro', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P56 e P57 ·'],
+        ]],
+        'UC-FLX-190' => ['Terceiro atrasa ou cobra diferente', 'venda', 'Em serviço', 'Mostra o atraso e leva a diferença para o lucro', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P56 e P57 ·'],
+        ]],
+        'UC-FLX-191' => ['Controlar o casco da peça à base de troca', 'venda', 'Em serviço', 'Casco da peça à base de troca fica pendente até voltar', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P59 ·'],
+        ]],
+        'UC-FLX-192' => ['Ver o lucro da OS antes de fechar', 'venda', 'Em serviço', 'Compara o que a OS cobra com o que ela custa', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php', 'P60 e P51 ·'],
+        ]],
+        'UC-FLX-193' => ['Registrar o descarte de óleo e resíduos', 'venda', 'Entregue', 'Descarte de óleo e resíduo com coletor e comprovante', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php', 'P62 ·'],
+        ]],
+        'UC-FLX-194' => ['Agenda por box e mecânico, sem dois no mesmo box', 'venda', 'Diagnóstico', 'Dois carros não ficam no mesmo box nem com o mesmo mecânico na mesma hora', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M01 ·'],
+        ]],
+        'UC-FLX-195' => ['Cliente falta ou remarca', 'venda', 'Diagnóstico', 'Remarcar leva para o dia novo com a mesma checagem, e a falta fica registrada', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M02 ·'],
+        ]],
+        'UC-FLX-196' => ['Lotação dos boxes e dos mecânicos no dia', 'venda', 'Diagnóstico', 'Conta as horas marcadas por box e por mecânico', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M05 e G30 ·'],
+        ]],
+        'UC-FLX-197' => ['Um mecânico por serviço na mesma OS', 'venda', 'Em serviço', 'Cada serviço da OS tem o seu mecânico', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M06, M07, M08 e G15 ·'],
+        ]],
+        'UC-FLX-198' => ['Mecânico marca início, pausa e fim', 'venda', 'Em serviço', 'Cada mecânico tem o seu relógio', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M06, M07, M08 e G15 ·'],
+        ]],
+        'UC-FLX-199' => ['Tempo padrão por serviço, previsto contra feito', 'venda', 'Em serviço', 'Compara o tempo previsto com o marcado', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M06, M07, M08 e G15 ·'],
+        ]],
+        'UC-FLX-200' => ['Comissão do mecânico', 'venda', 'Entregue', 'Calcula com o percentual de cada mecânico', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M09 e M10 ·'],
+        ]],
+        'UC-FLX-201' => ['Compra de peça ligada à OS, com o custo real', 'venda', 'Aguardando peça', 'Compra ligada à OS traz o custo real para o lucro', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M17 ·'],
+        ]],
+        'UC-FLX-202' => ['Cotar a peça com vários fornecedores', 'venda', 'Aguardando peça', 'Cotação com vários fornecedores nasce da OS', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M18 ·'],
+        ]],
+        'UC-FLX-203' => ['Margem automática por faixa de custo', 'venda', 'Aguardando peça', 'Preço sugerido pela faixa de custo', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M22 ·'],
+        ]],
+        'UC-FLX-204' => ['Peça aprovada fica reservada para a OS', 'venda', 'Aguardando peça', 'Peça aprovada fica reservada: o balcão não a vê, e quantidade menor ou item tirado a devolve', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M24 ·'],
+        ]],
+        'UC-FLX-205' => ['Quem retirou a peça no estoque', 'venda', 'Aguardando peça', 'Guarda quem retirou a peça no estoque', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M26 ·'],
+        ]],
+        'UC-FLX-206' => ['Conferência de qualidade antes de entregar', 'venda', 'Pronto', 'Sem conferência de qualidade não entrega', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M27 ·'],
+        ]],
+        'UC-FLX-207' => ['Índice de retorno por mecânico', 'venda', 'Entregue', 'Índice de retorno por mecânico', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M28 ·'],
+        ]],
+        'UC-FLX-208' => ['Mecânico não vê preço nem custo', 'venda', 'Em serviço', 'Mecânico não recebe preço nem custo em nenhuma resposta', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M29 ·'],
+        ]],
+        'UC-FLX-209' => ['Desconto acima do limite pede gerente', 'venda', 'Aguardando peça', 'Desconto acima do limite pede gerente', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'M30 ·'],
+        ]],
+        'UC-FLX-210' => ['Taxa de aprovação e valor médio da OS', 'venda', 'Aguardando peça', 'Taxa de aprovação e valor médio da OS', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'M31 ·'],
+        ]],
+        'UC-FLX-211' => ['Pesquisa de satisfação da OS, dois dias depois da entrega', 'venda', 'Entregue', 'Uma pergunta por OS, só quando a empresa liga', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função entrega', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M33 ·'],
+        ]],
+        'UC-FLX-212' => ['Duas pessoas mexendo na mesma OS', 'venda', 'Em serviço', 'Duas pessoas na mesma OS: quem salvou por último com a tela velha é avisado', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'M34 ·'],
+        ]],
+        'UC-FLX-213' => ['Saber quem mudou preço, item e situação da OS', 'venda', 'Diagnóstico', 'Dá para saber quem mudou preço, item e situação da OS', 'pequena', ['oficina'], '', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M37 ·'],
+        ]],
+        'UC-FLX-214' => ['Seguradora paga uma parte e o cliente a franquia', 'venda', 'Pronto', 'Seguradora paga a parte dela e o cliente paga a franquia, na soma da OS', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função cobranca', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M40 ·'],
+        ]],
+        'UC-FLX-215' => ['Avisar na hora quando o serviço estoura o tempo', 'venda', 'Em serviço', 'Avisa enquanto o serviço ainda está rodando que ele estourou o tempo', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M41 ·'],
+        ]],
+        'UC-FLX-216' => ['Estornar a comissão em retorno ou cancelamento', 'venda', 'Entregue', 'Cancelamento e retorno em garantia estornam a comissão', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M42 ·'],
+        ]],
+        'UC-FLX-217' => ['Conversa do WhatsApp presa à OS', 'venda', 'Diagnóstico', 'Conversa do WhatsApp fica presa à OS, e só a da própria empresa', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função acompanhamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M43 ·'],
+        ]],
+        'UC-FLX-218' => ['Peça com defeito: recuperar o custo com o fornecedor', 'venda', 'Em serviço', 'Peça com defeito: o que o fornecedor devolve volta para o lucro da OS', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função pecas', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M47 ·'],
+        ]],
+        'UC-FLX-219' => ['Avisar que o cliente deve ou passou do limite, ao abrir a OS', 'venda', 'Diagnóstico', 'Ao abrir a OS, avisa que o cliente deve ou passou do limite', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php', 'M48 ·'],
+        ]],
+        'UC-FLX-220' => ['Cliente empresa com vários carros', 'venda', 'Diagnóstico', 'Frota se acha pelo nome da empresa dona', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função controle', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php', 'M49 ·'],
+        ]],
+        'UC-FLX-221' => ['Uma fatura no mês juntando várias OS', 'venda', 'Entregue', 'Uma fatura no mês juntando as OS; a contestada fica de fora até ter resposta', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'M50 e G32 ·'],
+        ]],
+        'UC-FLX-222' => ['Várias unidades, cada usuário na sua', 'venda', 'Diagnóstico', 'Cada um só vê e mexe nas OS da sua unidade', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função unidades', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeUnidadesTest.php', 'G01 ·'],
+        ]],
+        'UC-FLX-223' => ['Comparar as unidades', 'venda', 'Entregue', 'Comparar unidades é de quem vê todas', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função unidades', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeUnidadesTest.php', 'G03 ·'],
+        ]],
+        'UC-FLX-224' => ['Atender numa unidade o carro da outra, com o histórico', 'venda', 'Diagnóstico', 'A outra unidade atende o carro com o histórico completo na mão', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função unidades', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeUnidadesTest.php', 'G04 ·'],
+        ]],
+        'UC-FLX-225' => ['Tabela de preço por contrato', 'venda', 'Diagnóstico', 'Preço do contrato entra no item, uma vez só, e não mexe em cliente sem contrato', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G06 ·'],
+        ]],
+        'UC-FLX-226' => ['Até um valor segue sem pedir; acima pede ao gestor da frota', 'venda', 'Aguardando peça', 'Segue sem pedir até o limite do contrato e segura o que passa', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G07 e G08 ·'],
+        ]],
+        'UC-FLX-227' => ['Só o gestor da frota aprova; o motorista só deixa e retira', 'venda', 'Aguardando peça', 'Recusa a aprovação de quem não é o gestor', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G07 e G08 ·'],
+        ]],
+        'UC-FLX-228' => ['Número do pedido do cliente na OS e na cobrança', 'venda', 'Pronto', 'Número do pedido é exigido e sai na cobrança, com o prazo do contrato', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G10 ·'],
+        ]],
+        'UC-FLX-229' => ['Plano de manutenção por km, horas ou data', 'venda', 'Entregue', 'Calcula a próxima manutenção pelo que vencer primeiro', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G11, G12 e G19 ·'],
+        ]],
+        'UC-FLX-230' => ['Lista dos carros vencidos no plano', 'venda', 'Entregue', 'Lista os carros da frota com manutenção vencida', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G11, G12 e G19 ·'],
+        ]],
+        'UC-FLX-231' => ['Custo por carro e por km', 'venda', 'Entregue', 'Custo por carro e por km rodado', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G13 ·'],
+        ]],
+        'UC-FLX-232' => ['Página da frota com carros, OS e documentos', 'venda', 'Entregue', 'Mostra só os carros daquela frota', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G14, G32 e G34 ·'],
+        ]],
+        'UC-FLX-233' => ['Várias equipes em paralelo na mesma OS', 'venda', 'Em serviço', 'Duas pessoas trabalham na mesma OS ao mesmo tempo', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M06, M07, M08 e G15 ·'],
+        ]],
+        'UC-FLX-234' => ['Pneu e peça por posição e número de série', 'venda', 'Em serviço', 'Guarda a posição e a série na OS', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G17 e G18 ·'],
+        ]],
+        'UC-FLX-235' => ['Socorro fora da oficina: deslocamento e horário', 'venda', 'Diagnóstico', 'Guarda local, km e horário do socorro', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G17 e G18 ·'],
+        ]],
+        'UC-FLX-236' => ['Horímetro para máquinas', 'venda', 'Diagnóstico', 'Conta a manutenção por horas de uso', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G11, G12 e G19 ·'],
+        ]],
+        'UC-FLX-237' => ['Fila de recepção por consultor', 'venda', 'Diagnóstico', 'Fila da recepção por consultor, na ordem de chegada', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'G21 ·'],
+        ]],
+        'UC-FLX-238' => ['Mesma tabela de serviços em todas as unidades', 'venda', 'Aguardando peça', 'O mesmo serviço pronto vale para todas as unidades', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função orcamento', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php', 'P07 e G26 ·'],
+        ]],
+        'UC-FLX-239' => ['Receber dados do sistema da frota ou do rastreador', 'venda', 'Entregue', 'Km e horas chegam da planilha ou do sistema da frota e refazem a manutenção, só nos carros daquele cliente', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G28 ·'],
+        ]],
+        'UC-FLX-240' => ['Turnos e escala da equipe', 'venda', 'Diagnóstico', 'A lotação só conta quem está na escala do dia', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função equipe', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php', 'M05 e G30 ·'],
+        ]],
+        'UC-FLX-241' => ['Frota contesta uma OS da fatura', 'venda', 'Entregue', 'A OS contestada sai da fatura até ter resposta', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G14, G32 e G34 ·'],
+        ]],
+        'UC-FLX-242' => ['Defeito relatado pelo motorista vira pedido de serviço', 'venda', 'Diagnóstico', 'O motorista relata pela página e a oficina recebe o pedido', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G14, G32 e G34 ·'],
+        ]],
+        'UC-FLX-243' => ['Tempo parado por causa: peça, aprovação ou box', 'venda', 'Entregue', 'Tempo parado por causa: box, aprovação e peça', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função frota', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php', 'G35 ·'],
+        ]],
+        'UC-FLX-244' => ['Ditar a queixa e o laudo em vez de digitar', 'venda', 'Diagnóstico', 'Ditar devolve o texto e não grava nada', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I01 ·'],
+        ]],
+        'UC-FLX-245' => ['Anotação do mecânico em texto que o cliente entende', 'venda', 'Aguardando peça', 'Texto para o cliente sai sem nome, placa nem telefone, e número inventado vem apontado', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I02 ·'],
+        ]],
+        'UC-FLX-246' => ['Sugerir os serviços do orçamento pela queixa e pela vistoria', 'venda', 'Diagnóstico', 'Serviço sugerido só passa se for da casa, com o preço da casa', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I03 ·'],
+        ]],
+        'UC-FLX-247' => ['Causas possíveis do defeito, com o que conferir', 'venda', 'Diagnóstico', 'Causas possíveis vêm com o que conferir, e sem queixa não gasta chamada', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I04 ·'],
+        ]],
+        'UC-FLX-248' => ['Resumo do histórico do carro na chegada', 'venda', 'Diagnóstico', 'Resumo do carro usa só o histórico dele, e carro novo não gasta chamada', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I05 ·'],
+        ]],
+        'UC-FLX-249' => ['Resumo do dia: o que tem alguém esperando', 'venda', 'qualquer etapa', 'O resumo do dia mostra só o que tem alguém esperando', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A01 ·'],
+        ]],
+        'UC-FLX-250' => ['Mensagem pronta para orçamento parado, carro pronto e agenda', 'venda', 'Aguardando peça', 'Deixa pronta a mensagem de orçamento parado, carro pronto e agenda de amanhã, e não envia nada', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A02 ·'],
+        ]],
+        'UC-FLX-251' => ['Lembrar o serviço recusado depois de um mês', 'venda', 'Aguardando peça', 'Lembra o serviço recusado depois de um mês, com o de segurança primeiro', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A03 ·'],
+        ]],
+        'UC-FLX-252' => ['Perguntar sobre as OS em linguagem comum', 'venda', 'qualquer etapa', 'Pergunta em linguagem comum vira consulta da própria empresa', 'micro', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I09 ·'],
+        ]],
+        'UC-FLX-253' => ['Foto da peça sugere a situação e o serviço', 'venda', 'Diagnóstico', 'Foto da peça sugere a situação e o serviço; foto ruim pede outra', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I07 ·'],
+        ]],
+        'UC-FLX-254' => ['Vistoria falada vira itens para confirmar', 'venda', 'Diagnóstico', 'Fala da vistoria vira itens para confirmar, sem categoria inventada', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I06 ·'],
+        ]],
+        'UC-FLX-255' => ['Plano de 12 meses do carro', 'venda', 'Entregue', 'Monta o plano pelo uso do carro', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A04 ·'],
+        ]],
+        'UC-FLX-256' => ['Achar horário livre por box, mecânico e turno', 'venda', 'Diagnóstico', 'Acha horário livre respeitando turno, box e o que já está marcado', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A05 ·'],
+        ]],
+        'UC-FLX-257' => ['Resposta sugerida para a pergunta do cliente', 'venda', 'Em serviço', 'Resposta sugerida para o cliente leva a situação da OS e não envia nada', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I08 ·'],
+        ]],
+        'UC-FLX-258' => ['Avisar OS com tempo, custo ou margem fora do normal', 'venda', 'Em serviço', 'Avisa OS com margem baixa, custo faltando ou tempo estourado, sem mostrar dinheiro a quem não pode ver', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A07 ·'],
+        ]],
+        'UC-FLX-259' => ['Cliente pede horário por link', 'venda', 'Diagnóstico', 'O cliente pede horário pelo link; a agenda só muda quando a oficina aceita', 'pequena', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A06 ·'],
+        ]],
+        'UC-FLX-260' => ['Prever a data da manutenção pelo uso do carro', 'venda', 'Entregue', 'Calcula a data pelo km rodado entre as visitas', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A04 ·'],
+        ]],
+        'UC-FLX-261' => ['Mostrar o defeito que volta no carro ou no modelo', 'venda', 'Entregue', 'Mostra o defeito que volta no mesmo carro e no mesmo modelo', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função automacao', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php', 'A08 ·'],
+        ]],
+        'UC-FLX-262' => ['Resumo do mês escrito para o gestor da frota', 'venda', 'Entregue', 'Relatório da frota sai sem placa para a IA e volta com ela', 'media', ['oficina'], 'Nasce desligado; o suporte liga a função ia', [
+            ['Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php', 'I10 ·'],
+        ]],
     ];
 }

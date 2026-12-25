@@ -129,3 +129,19 @@ it('apagar o celular grava a edição com celular vazio', function () {
         'Apagar o celular NÃO gravou a edição. Logs: ' . implode(' | ', $this->logs),
     );
 });
+
+it('UC-CEDI-06 · salvar o cadastro sem mexer não muda exportação, tipo de pessoa, consumidor final nem contribuinte', function () {
+    $colunas = ['is_export', 'export_custom_field_1', 'contact_type', 'consumidor_final', 'contribuinte'];
+    DB::table('contacts')->where('id', $this->contatoId)->update(['is_export' => 1, 'export_custom_field_1' => 'fatura',
+        'contact_type' => null, 'consumidor_final' => null, 'contribuinte' => null]);
+    $antes = (array) DB::table('contacts')->where('id', $this->contatoId)->first($colunas);
+
+    // O que a tela manda quando o cadastro não tem a resposta (Cliente/Edit.tsx, transform).
+    $semMexer = array_merge(csuPayload($this->nome, '48999990000'), ['contact_type_radio' => null, 'consumidor_final' => null, 'contribuinte' => null]);
+    csuEditar($this, $this->contatoId, $semMexer)->assertRedirect();
+    expect((array) DB::table('contacts')->where('id', $this->contatoId)->first($colunas))->toBe($antes);
+
+    // Quem manda a chave continua mudando.
+    csuEditar($this, $this->contatoId, ['is_export' => 0] + $semMexer)->assertRedirect();
+    expect((int) DB::table('contacts')->where('id', $this->contatoId)->value('is_export'))->toBe(0);
+});

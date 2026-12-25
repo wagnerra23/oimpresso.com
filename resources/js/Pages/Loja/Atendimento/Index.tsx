@@ -10,7 +10,7 @@ import { Label } from '@/Components/ui/label';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import BuscaDePeca, { type PecaAchada } from '../_shared/BuscaDePeca';
 import EscolherCliente, { type ClienteEscolhido } from '../_shared/EscolherCliente';
-import { Escolha } from '../_shared/Filtros';
+import { EscolhaDoFiltro } from '../_shared/Filtros';
 
 interface Sugestao {
   combina: { base: 'vendas' | 'colecao' | 'nada'; pecas: { product_id: number; peca: string; vendas: number | null; tamanhos: string[] }[] } | null;
@@ -40,7 +40,7 @@ export default function Atendimento({ lojas, combina, tamanho }: AtendimentoProp
   return (
     <>
       <Head title="Ajuda no atendimento" />
-      <PageHeader title="Ajuda no atendimento" subtitle="Escolha a peça que a cliente quer. O resto sai das vendas da loja." />
+      <PageHeader title="Ajuda no atendimento" subtitle="EscolhaDoFiltro a peça que a cliente quer. O resto sai das vendas da loja." />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Card>
           <CardContent className="pt-6">
@@ -50,12 +50,12 @@ export default function Atendimento({ lojas, combina, tamanho }: AtendimentoProp
                 <BuscaDePeca url="/loja/atendimento/pecas" rotulo="Peça" escolhida={peca?.peca ?? null} onEscolher={(p: PecaAchada | null) => setPeca(p)} />
               </Stack>
               {tamanho && <EscolherCliente url="/loja/atendimento/clientes" valor={cliente} onChange={setCliente} rotulo="Cliente (para o tamanho)" />}
-              {Object.keys(lojas).length > 1 && <Escolha rotulo="Loja" valor={loja} opcoes={lojas} todas="Todas" mudar={setLoja} />}
+              {Object.keys(lojas).length > 1 && <EscolhaDoFiltro rotulo="Loja" valor={loja} opcoes={lojas} todas="Todas" mudar={setLoja} />}
             </Grid>
           </CardContent>
         </Card>
         {erro && <p role="alert" className="text-sm text-destructive">Não deu para consultar agora. Tente de novo.</p>}
-        {peca && tamanho && !cliente && <p className="text-sm text-muted-foreground">Escolha a cliente para ver o tamanho dela.</p>}
+        {peca && tamanho && !cliente && <p className="text-sm text-muted-foreground">EscolhaDoFiltro a cliente para ver o tamanho dela.</p>}
         {t && (
           <Card>
             <CardHeader><CardTitle className="text-base">Tamanho dela nesta peça</CardTitle></CardHeader>

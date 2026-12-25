@@ -124,6 +124,7 @@ it('UC-CV-07 · UC-CV-10 — a pagina do hub entrega o catalogo ativo do busines
     $inativo = 'Lona INATIVA-' . uniqid();
     contratoTelaCvMaterial($this->biz->id, $ativo);
     contratoTelaCvMaterial($this->biz->id, $inativo, false);
+    DB::table('comvis_materiais')->where('nome', $ativo)->update(['minimo_m2' => 0.25, 'perda_pct' => 10, 'largura_bobina_m' => 1.6, 'preco_solda_m' => 10]);
 
     $resposta = contratoTelaCvAbrir($this, $operador);
     $resposta->assertOk(); // pré-condição anti-vácuo: sem 200 o teste mediu o gate, não o contrato
@@ -133,6 +134,8 @@ it('UC-CV-07 · UC-CV-10 — a pagina do hub entrega o catalogo ativo do busines
     $payload = json_encode($pagina['props'] ?? [], JSON_UNESCAPED_UNICODE) ?: '';
 
     expect(str_contains($payload, $ativo))->toBeTrue('O catálogo ativo do business não chega à calculadora (CU-CV-09 item 1).');
+    // UC-CVFAC-14: sem estes a prévia mostra um total e o servidor outro.
+    expect(collect($pagina['props']['materiais'])->firstWhere('nome', $ativo))->toMatchArray(['minimo_m2' => 0.25, 'perda_pct' => 10.0, 'largura_bobina_m' => 1.6, 'preco_solda_m' => 10.0]);
     expect(str_contains($payload, $inativo))->toBeFalse('Material inativo chegou à calculadora (CU-CV-09 item 1: catálogo ATIVO).');
 });
 
