@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Acesso\AcessoDoAplicativo;
 use App\Services\Acesso\Aparelhos;
 use App\Services\Acesso\ConferenciaDeSeguranca;
 use App\Services\Acesso\ConflitosDeFuncao;
@@ -108,8 +109,11 @@ final class SegurancaController extends Controller
         }
         $depois = $this->regras->salvar($biz, $dados);
         app(RegistroDeAcesso::class)->mudou(\App\Business::findOrFail($biz), 'regra_de_acesso_alterada', $antes, $depois, $biz);
+        $mudouOCodigo = [$antes['segundo_fator'], $antes['segundo_fator_funcoes']] != [$depois['segundo_fator'], $depois['segundo_fator_funcoes']];
+        $n = $mudouOCodigo && $depois['segundo_fator'] !== 'livre' ? AcessoDoAplicativo::encerrarSemCodigo($biz) : 0;
 
-        return response()->json(['success' => true, 'msg' => 'Regras salvas.', 'regras' => $depois]);
+        return response()->json(['success' => true, 'regras' => $depois,
+            'msg' => 'Regras salvas.'.($n > 0 ? ' '.($n === 1 ? '1 acesso do aplicativo foi encerrado' : "{$n} acessos do aplicativo foram encerrados").': a pessoa entra de novo com o código.' : '')]);
     }
 
     /** O sim do cliente para o suporte entrar, com hora para acabar. Zero encerra já. */

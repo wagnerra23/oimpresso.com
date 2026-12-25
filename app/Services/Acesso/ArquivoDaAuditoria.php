@@ -39,11 +39,30 @@ final class ArquivoDaAuditoria
         return $total;
     }
 
+    /** @return \Generator<int, \stdClass> as linhas guardadas do trecho; nada quando o arquivo sumiu */
+    public static function linhas(object $s): \Generator
+    {
+        $caminho = storage_path('app/'.self::PASTA.'/'.self::nome($s));
+        $gz = is_file($caminho) ? gzopen($caminho, 'rb') : false;
+        while ($gz !== false && ($l = gzgets($gz)) !== false) {
+            $linha = json_decode($l);
+            if ($linha instanceof \stdClass) {
+                yield $linha;
+            }
+        }
+        $gz !== false && gzclose($gz);
+    }
+
+    private static function nome(object $s): string
+    {
+        return sprintf('auditoria-%s-%d-%d.ndjson.gz', substr((string) $s->created_at, 0, 10), $s->de_id, $s->ate_id);
+    }
+
     private function umTrecho(object $s): void
     {
         $disco = Storage::build(['driver' => 'local', 'root' => storage_path('app/'.self::PASTA)]);
         $disco->makeDirectory('');
-        $nome = sprintf('auditoria-%s-%d-%d.ndjson.gz', substr((string) $s->created_at, 0, 10), $s->de_id, $s->ate_id);
+        $nome = self::nome($s);
         $gz = gzopen($disco->path($nome), 'wb9') ?: throw new \RuntimeException('Não consegui gravar o arquivo da auditoria.');
         foreach (DB::table('activity_log')->whereBetween('id', [$s->de_id, $s->ate_id])->orderBy('id')->lazyById(2000) as $l) {
             gzwrite($gz, json_encode($l, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n");
@@ -62,13 +81,10 @@ final class ArquivoDaAuditoria
         }
 
         DB::transaction(function () use ($s): void {
-            DB::statement('SET @auditoria_arquivo = 1');
-            try {
-                DB::table('activity_log')->whereBetween('id', [$s->de_id, $s->ate_id])->delete();
-                DB::table('acesso_selos')->where('id', $s->id)->update(['arquivado_em' => now()]);
-            } finally {
-                DB::statement('SET @auditoria_arquivo = 0');
-            }
+            // A trava do banco só deixa sair linha de trecho marcado como arquivado, e a conferência refaz a conta
+            // desse trecho pelo arquivo: marcar sem arquivar aparece.
+            DB::table('acesso_selos')->where('id', $s->id)->update(['arquivado_em' => now()]);
+            DB::table('activity_log')->whereBetween('id', [$s->de_id, $s->ate_id])->delete();
         });
     }
 }

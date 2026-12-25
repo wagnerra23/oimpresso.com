@@ -281,6 +281,22 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-CONN-44 · Contatos e leads pela API pedem a permissão da tela · `must` `[T0]`
+
+**Dado** a regra "Valores só para quem tem a permissão" ligada na empresa **Quando** alguém sem permissão de clientes,
+fornecedores ou leads pede esses cadastros pela API **Então** recebe 403 **E** quem só vê os próprios recebe os que
+cadastrou e os que foram passados a ele, um lado de cada vez **E** desligada, nada muda.
+Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
+
+Status: 🧪
+
+## UC-CONN-45 · Preço de custo pela API só para quem vê custo · `must` `[T0]`
+
+**Dado** a mesma regra ligada **Quando** quem não vê preço de compra nas telas pede produto pela API **Então** os
+campos de custo vêm vazios e o resto vem igual **E** quem vê custo recebe tudo. Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
+
+Status: 🧪
+
 ## Backlog (sem teste ainda — não são UC até ganharem um)
 
 - [BACKLOG] Nome repetido avisa e não bloqueia ("depois ninguém sabe qual revogar") — implementado na tela, sem teste.

@@ -81,7 +81,7 @@ function lelEntrar($teste, User $u): void
     session(['user.business_id' => 98, 'user.id' => $u->id, 'user' => ['id' => $u->id, 'business_id' => 98], 'business.id' => 98]);
 }
 
-it('UC-SEGU-30 as listas e as somas mostram só a loja da pessoa', function () {
+it('UC-SEGU-36 as listas e as somas mostram só a loja da pessoa', function () {
     $quem = lelPessoa(['sell.view', 'direct_sell.view', 'customer.view', 'sell.payments', 'purchase.payments', 'sales_representative.view'], $this->minha);
     $cliente = lelContato($quem);
     $aqui = lelLancamento($this->minha, $cliente, $quem);
@@ -115,7 +115,7 @@ it('UC-SEGU-30 as listas e as somas mostram só a loja da pessoa', function () {
     expect($this->getJson('/sells-list-json?per_page=100')->getContent())->toContain('"id":'.$la.',');
 });
 
-it('UC-SEGU-30 o lançamento que vem no corpo do pedido também é conferido', function () {
+it('UC-SEGU-36 o lançamento que vem no corpo do pedido também é conferido', function () {
     $quem = lelPessoa(['purchase.update', 'purchase.update_status', 'purchase.view'], $this->minha);
     $fornecedor = lelContato($quem, 'supplier');
     [$aqui, $la] = [lelLancamento($this->minha, $fornecedor, $quem, 'purchase'), lelLancamento($this->outra, $fornecedor, $quem, 'purchase')];
@@ -129,7 +129,7 @@ it('UC-SEGU-30 o lançamento que vem no corpo do pedido também é conferido', f
     expect($this->postJson('/purchases/update-status', ['purchase_id' => $aqui, 'status' => 'pending'])->getStatusCode())->not->toBe(403);
 });
 
-it('UC-SEGU-30 na API a venda, a despesa, o caixa e o lucro seguem a loja da pessoa', function () {
+it('UC-SEGU-36 na API a venda, a despesa, o caixa e o lucro seguem a loja da pessoa', function () {
     $quem = lelPessoa(['sell.view', 'direct_sell.view', 'all_expense.access', 'view_cash_register', 'profit_loss_report.view', 'access_shipping'], $this->minha);
     $cliente = lelContato($quem);
     [$aqui, $la] = [lelLancamento($this->minha, $cliente, $quem), lelLancamento($this->outra, $cliente, $quem)];
@@ -156,7 +156,7 @@ it('UC-SEGU-30 na API a venda, a despesa, o caixa e o lucro seguem a loja da pes
     expect($soma())->toBe(100.0);
 });
 
-it('UC-SEGU-31 só se libera a outra pessoa a loja que também se tem', function () {
+it('UC-SEGU-37 só se libera a outra pessoa a loja que também se tem', function () {
     $autor = lelPessoa(['user.create', 'user.update', 'user.view'], $this->minha);
     $colega = lelPessoa(['user.view'], $this->minha);
     $salvar = function (array $lojas) use ($autor, $colega) {
@@ -230,4 +230,72 @@ it('UC-CONN-45 preço de custo pela API só para quem vê custo nas telas', func
             ->and($pedir($com, $o)->assertOk()->getContent())->toContain('37.77');
         $pedir($semProduto, $o)->assertForbidden();
     }
+});
+
+it('UC-SPASSO-05 exigir o código encerra o acesso do aplicativo tirado só com a senha', function () {
+    $papel = Role::firstOrCreate(['name' => 'Admin#98', 'guard_name' => 'web'], ['business_id' => 98]);
+    $admin = lelPessoa([]);
+    $admin->assignRole($papel);
+    [$semCodigo, $comCodigo, $deFora] = [lelPessoa(['sell.view']), lelPessoa(['sell.view']), User::factory()->create(['business_id' => 99])];
+    $aplicativo = TokenPassport::criarClient(null, ['personal_access_client' => 0, 'password_client' => 1]);
+    $integracao = TokenPassport::criarClient(null);
+    $acesso = function (User $u, int $client) {
+        DB::table('oauth_access_tokens')->insert(['id' => $id = bin2hex(random_bytes(20)), 'user_id' => $u->id, 'client_id' => $client, 'revoked' => 0, 'created_at' => now()->subHour(), 'updated_at' => now(), 'expires_at' => now()->addDay()]);
+
+        return $id;
+    };
+    $sai = [$acesso($semCodigo, $aplicativo)];
+    $fica = [$acesso($semCodigo, $integracao), $acesso($deFora, $aplicativo)];
+    // Quem já usava o código: o acesso tirado depois de ligar passou por ele.
+    DB::table('acesso_contas')->insert(['user_id' => $comCodigo->id, 'business_id' => 98, 'fator_segredo' => 'x', 'fator_ligado_em' => now()->subDay(), 'updated_at' => now()]);
+    $fica[] = $acesso($comCodigo, $aplicativo);
+
+    lelEntrar($this, User::findOrFail($admin->id));
+    $this->putJson('/seguranca/regras', ['senha_minimo' => 10])->assertOk();
+    expect(DB::table('oauth_access_tokens')->whereIn('id', [...$sai, ...$fica])->where('revoked', 1)->count())->toBe(0);
+
+    expect($this->putJson('/seguranca/regras', ['segundo_fator' => 'todos'])->assertOk()->json('msg'))->toContain('1 acesso do aplicativo foi encerrado');
+    expect(DB::table('oauth_access_tokens')->whereIn('id', $sai)->where('revoked', 1)->count())->toBe(1)
+        ->and(DB::table('oauth_access_tokens')->whereIn('id', $fica)->where('revoked', 1)->count())->toBe(0);
+});
+
+it('UC-SPASSO-06 arquivo enviado segue a mesma conferência das telas', function () {
+    $quem = lelPessoa(['sell.view']);
+    $nome = 'lel'.uniqid().'.pdf';
+    $caminho = public_path('uploads/media/'.$nome);
+    is_dir(dirname($caminho)) || mkdir(dirname($caminho), 0755, true);
+    file_put_contents($caminho, "%PDF-1.4\nteste");
+    try {
+        DB::table('media')->insert(['business_id' => 98, 'file_name' => $nome, 'uploaded_by' => $quem->id, 'model_type' => \App\Transaction::class, 'model_id' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        lelEntrar($this, $quem);
+        $this->get('/uploads/media/'.$nome)->assertOk();
+
+        $this->regras->salvar(98, ['segundo_fator' => 'todos']);
+        $this->get('/uploads/media/'.$nome)->assertRedirect(route('acesso.passo.ver'));
+        $this->withSession(['acesso.confirmado' => $quem->id])->get('/uploads/media/'.$nome)->assertOk();
+
+        DB::table('users')->where('id', $quem->id)->update(['status' => 'inactive']);
+        lelEntrar($this, User::findOrFail($quem->id));
+        $this->withSession(['acesso.confirmado' => $quem->id])->get('/uploads/media/'.$nome)->assertRedirect();
+
+        // Foto de vitrine continua aberta para quem não entrou.
+        DB::table('media')->where('file_name', $nome)->update(['model_type' => \App\Product::class]);
+        app('auth')->forgetGuards();
+        session()->flush();
+        $this->get('/uploads/media/'.$nome)->assertOk();
+    } finally {
+        @unlink($caminho);
+    }
+});
+
+it('UC-SEGU-28 trecho marcado como arquivado sem o arquivo aparece na conferência', function () {
+    $selo = app(\App\Services\Acesso\SeloDaAuditoria::class);
+    DB::table('acesso_selos')->delete();
+    DB::table('activity_log')->delete();
+    $id = (int) DB::table('activity_log')->insertGetId(['log_name' => 'default', 'description' => 'conferir', 'business_id' => 98, 'properties' => '{"a":"ç"}', 'created_at' => now()->subYears(3), 'updated_at' => now()]);
+    $selo->selar();
+    DB::table('acesso_selos')->update(['created_at' => now()->subYears(3)]);
+    DB::table('acesso_selos')->update(['arquivado_em' => now()]);
+    DB::table('activity_log')->where('id', $id)->delete();
+    expect($selo->conferir())->ok->toBeFalse()->problemas->{0}->achadas->toBe(0);
 });
