@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\RecurringBilling\Http\Requests\Concerns\BarraSemPermissao;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -19,9 +20,11 @@ use Illuminate\Validation\Rule;
  */
 class UpdatePlanRequest extends FormRequest
 {
+    use BarraSemPermissao;
+
     public function authorize(): bool
     {
-        return true;
+        return $this->user() === null || $this->pode('recurringbilling.plans.manage');
     }
 
     public function rules(): array
@@ -49,6 +52,12 @@ class UpdatePlanRequest extends FormRequest
             'fiscal_type'     => ['nullable', 'string', Rule::in(['nfe', 'nfse', 'none'])],
             'fiscal_cfop'     => ['nullable', 'required_if:fiscal_type,nfe', 'string', 'max:8'],
             'fiscal_servico'  => ['nullable', 'required_if:fiscal_type,nfse', 'string', 'max:8'],
+            // US-RB-072: preço por licença em faixas e franquia de uso; ficam em metadata, gravados pelo controller.
+            'faixas'                   => ['sometimes', 'nullable', 'array', 'max:10'],
+            'faixas.*.ate'             => ['nullable', 'integer', 'min:1', 'max:999'],
+            'faixas.*.preco_centavos'  => ['required', 'integer', 'min:1', 'max:99999999'],
+            'franquia'                 => ['sometimes', 'nullable', 'integer', 'min:0', 'max:999999999'],
+            'preco_excedente_centavos' => ['nullable', 'required_with:franquia', 'integer', 'min:1', 'max:99999999'],
         ];
     }
 
@@ -65,8 +74,8 @@ class UpdatePlanRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $name = (string) $this->input('name', '');
-        $slug = (string) $this->input('slug', '');
+        $name = is_scalar($this->input('name')) ? (string) $this->input('name') : '';
+        $slug = is_scalar($this->input('slug')) ? (string) $this->input('slug') : '';
 
         $this->merge([
             'slug'        => $slug !== '' ? Str::slug($slug) : Str::slug($name),

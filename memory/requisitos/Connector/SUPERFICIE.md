@@ -33,6 +33,7 @@ module: Connector
 - [ExpenseController.php](../../../Modules/Connector/Http/Controllers/Api/ExpenseController.php)
 - [FieldForceController.php](../../../Modules/Connector/Http/Controllers/Api/FieldForce/FieldForceController.php)
 - [LicencaComputadorController.php](../../../Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php)
+- [MensalidadeController.php](../../../Modules/Connector/Http/Controllers/Api/MensalidadeController.php)
 - [OImpressoRegistroController.php](../../../Modules/Connector/Http/Controllers/Api/OImpressoRegistroController.php)
 - [ProductController.php](../../../Modules/Connector/Http/Controllers/Api/ProductController.php)
 - [ProductSellController.php](../../../Modules/Connector/Http/Controllers/Api/ProductSellController.php)
@@ -94,6 +95,7 @@ module: Connector
 
 ## Events / Listeners
 
+- [MensalidadeParaWebhookSaida.php](../../../Modules/Connector/Listeners/MensalidadeParaWebhookSaida.php)
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
 ## Console / Commands

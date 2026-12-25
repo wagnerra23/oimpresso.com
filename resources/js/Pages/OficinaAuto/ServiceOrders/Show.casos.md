@@ -409,7 +409,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Status: 🧪**
 
 ## UC-OSH-43 · A venda da OS tem número e a OS se explica sozinha
-- **Aceite:** Quando a OS conclui · Então a venda nasce numerada na mesma sequência da venda do balcão, e reabrir não renumera a antiga · E o desconto do item aparece ao lado da conta · E OS cobrada ou cancelada não oferece mudar os itens, e a cancelada diz isso no topo e não mostra valor a receber · E o retorno em garantia diz de qual OS veio, com o link nas duas · E o próximo passo diz o que falta fazer, em verbo · E, faltando gasto, a tela mostra "Sobra até aqui", sem chamar de lucro · E clientes de mesmo nome se distinguem pela cidade e pelo fim do celular.
+- **Aceite:** Quando a OS conclui · Então a venda nasce numerada na mesma sequência da venda do balcão, e reabrir não renumera a antiga · E o desconto do item aparece ao lado da conta · E OS cobrada ou cancelada não oferece mudar os itens, e a cancelada diz isso no topo e não mostra valor a receber, lucro, cobrança futura nem nota a emitir · E OS fechada não oferece levar item da vistoria ao orçamento · E o retorno em garantia diz de qual OS veio, com o link nas duas · E o próximo passo diz o que falta fazer, em verbo · E, faltando gasto, a tela mostra "Sobra até aqui", sem chamar de lucro · E clientes de mesmo nome se distinguem pela cidade e pelo fim do celular.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php` + `tests/js/oficina-percurso-demonstracao.test.tsx`
 - **Status: 🧪**
 

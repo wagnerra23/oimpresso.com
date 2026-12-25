@@ -179,13 +179,17 @@ it('US-FIN-100 · reajuste mostra antes e depois, e a próxima fatura sai pelo v
     $sub = fn (array $extra = []) => \Modules\RecurringBilling\Models\Subscription::create($extra + ['business_id' => $this->biz, 'plan_id' => $plano->id, 'contact_id' => $this->contato, 'status' => 'active',
         'start_date' => '2031-01-15', 'next_due_date' => '2031-04-15', 'billing_anchor_date' => '2031-01-15']);
     [$a, $b] = [$sub(), $sub(['metadata' => ['valor' => 150, 'ciclo' => 'mensal']])];
+    DB::table('rb_subscriptions')->whereIn('id', [$a->id, $b->id])->update(['preco_proprio' => null]); // de antes: a fatura sai pelo plano
     // À mão, 4,62%: 99,90 -> 104,52 (104,51538); 150,00 -> 156,93.
     $dados = ['percentual' => 4.62, 'assinaturas' => [$a->id, $b->id]];
     $p = rfPrevia($this, 'reajuste', $dados)->assertOk();
     expect(array_column($p->json('linhas'), 2))->toBe(['R$ 104,52', 'R$ 156,93']);
+    expect(implode(' ', $p->json('avisos')))->toContain('99,90, o preço do plano');
     rfFazer($this, 'reajuste', $dados)->assertSessionHas('success');
     app(\Modules\RecurringBilling\Services\InvoiceGeneratorService::class)->run($this->biz, '2031-04-15');
     expect(DB::table('rb_invoices')->whereIn('subscription_id', [$a->id, $b->id])->orderBy('subscription_id')->pluck('valor')->map(fn ($v) => (float) $v)->all())->toBe([104.52, 156.93]);
+    // Segundo reajuste no mesmo ano: a prévia avisa.
+    expect(implode(' ', rfPrevia($this, 'reajuste', $dados)->assertOk()->json('avisos')))->toContain('já teve reajuste em');
     rfPrevia($this, 'reajuste', ['percentual' => 0] + $dados)->assertStatus(422);
 });
 
