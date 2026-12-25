@@ -62,8 +62,9 @@ final class SeloDaAuditoria
             }
             $n = $linhas()->update(['properties' => self::APAGADO]);
             foreach ($trechos as [$s, $anterior]) {
-                DB::table('acesso_selos')->where('id', $s->id)->update(['selo' => $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, self::paraOProximo($s))[0],
-                    'selo_original' => self::paraOProximo($s), 'refeito_em' => now()]);
+                $novo = $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, self::paraOProximo($s))[0];
+                DB::table('acesso_selos')->where('id', $s->id)->update(['selo' => $novo, 'selo_original' => self::paraOProximo($s), 'refeito_em' => now()]);
+                TestemunhoDoSelo::refeito((int) $s->id, $novo);
             }
 
             return $n;
@@ -79,9 +80,10 @@ final class SeloDaAuditoria
     /**
      * Refaz a conta: do trecho que está no banco, pelo banco; do já arquivado, pelo arquivo. Arquivo que sumiu é problema.
      *
-     * No fim compara com a lista guardada fora do banco: selo que falta ou foi trocado por outro também é problema.
+     * Compara com a lista guardada fora do banco: selo que falta, foi trocado, cobre outra quantidade de linhas ou diz que foi
+     * refeito sem o sistema ter refeito também é problema. Lista que sumiu é aviso à parte.
      *
-     * @return array{ok: bool, trechos: int, testemunhados: int, problemas: array<int, array{de: int, ate: int, quando: string, linhas: int, achadas: int}>}
+     * @return array{ok: bool, trechos: int, testemunhados: int, lista: string|null, voltas: list<array{quando: string, motivo: string}>, problemas: array<int, array{de: int, ate: int, quando: string, linhas: int, achadas: int}>}
      */
     public function conferir(): array
     {
@@ -89,16 +91,18 @@ final class SeloDaAuditoria
         $problemas = [];
         $trechos = $vistos = 0;
         $proximo = 1;
-        $testemunho = TestemunhoDoSelo::ler();
+        $fora = TestemunhoDoSelo::estado();
+        $testemunho = $fora['selos'];
         foreach (DB::table('acesso_selos')->orderBy('id')->cursor() as $s) {
             $trechos++;
             $guardado = $testemunho[(int) $s->id] ?? null;
-            if ($guardado !== null && hash_equals($guardado['selo'], self::paraOProximo($s))) {
+            [$selo, $linhas] = $s->arquivado_em === null ? $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, $s->selo_original ?? null)
+                : $this->conta(ArquivoDaAuditoria::linhas($s), $anterior, $s->selo_original ?? null);
+            if ($guardado !== null && hash_equals($guardado['selo'], self::paraOProximo($s)) && $guardado['linhas'] === $linhas
+                && (($s->selo_original ?? null) === null || in_array((string) $s->selo, $guardado['refeitos'], true))) {
                 unset($testemunho[(int) $s->id]);
                 $vistos++;
             }
-            [$selo, $linhas] = $s->arquivado_em === null ? $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior, $s->selo_original ?? null)
-                : $this->conta(ArquivoDaAuditoria::linhas($s), $anterior, $s->selo_original ?? null);
             // Cada trecho começa onde o de antes acabou.
             if ((int) $s->de_id !== $proximo || ! hash_equals((string) $s->selo, $selo)) {
                 $problemas[] = ['de' => (int) $s->de_id, 'ate' => (int) $s->ate_id, 'quando' => (string) $s->created_at, 'linhas' => (int) $s->linhas, 'achadas' => $linhas];
@@ -112,7 +116,13 @@ final class SeloDaAuditoria
             }
         }
 
-        return ['ok' => $problemas === [], 'trechos' => $trechos, 'testemunhados' => $vistos, 'problemas' => $problemas];
+        $lista = match (true) {
+            $fora['sumiu'] => 'O arquivo com a lista dos selos sumiu.',
+            $fora['recomecou'] !== null => "A lista dos selos sumiu e foi refeita em {$fora['recomecou']} com o que havia no banco.",
+            default => null,
+        };
+
+        return ['ok' => $problemas === [] && $lista === null, 'trechos' => $trechos, 'testemunhados' => $vistos, 'lista' => $lista, 'voltas' => $fora['voltas'], 'problemas' => $problemas];
     }
 
     /** @return array{0: string, 1: int} */

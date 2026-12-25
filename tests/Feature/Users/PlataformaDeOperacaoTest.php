@@ -173,7 +173,9 @@ it('UC-BKP-14 a pessoa que volta traz a função e o produto traz a loja; ligaç
 });
 
 it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusado', function () {
-    opeCopia($this, ['contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles', 'fin_cheques', 'fin_extrato_lancamentos', 'fisio_patient_social', 'acesso_contas', 'crm_schedules', 'accounts', 'jr_provas', 'invoice_layouts']);
+    $semRepetir = ['transaction_orcamento_aceites', 'fin_titulo_links_pagamento', 'pcp_aprovacoes_arte', 'clinica_ofertas', 'clinica_satisfacao', 'clinica_teleconsultas', 'comvis_extras', 'comvis_links',
+        'comvis_orcamento_aceites', 'jr_links', 'ponto_push_dispositivos'];
+    opeCopia($this, [...$semRepetir, 'contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles', 'fin_cheques', 'fin_extrato_lancamentos', 'fisio_patient_social', 'acesso_contas', 'crm_schedules', 'accounts', 'jr_provas', 'invoice_layouts']);
     $c = DB::connection('ensaio');
     $c->statement('SET FOREIGN_KEY_CHECKS = 0');
     $c->table('contacts')->insert(['business_id' => 98, 'type' => 'customer', 'name' => 'Fulana de Teste', 'mobile' => '(48) 99999-1234', 'email' => 'fulana@real.test.br', 'tax_number' => implode('.', ['111', '222', '333-44']), 'created_by' => 1]);
@@ -194,6 +196,15 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
     opeLinha($c, 'accounts', ['name' => 'Conta', 'account_number' => '77889-9']);
     opeLinha($c, 'jr_provas', ['texto_lido' => 'Laudo de Fulana']);
 
+    // Duas linhas em tabela com código que não se repete: o código some e a cópia não para no meio.
+    foreach ($semRepetir as $t) {
+        $colunas = collect($c->select('SHOW COLUMNS FROM `'.$t.'`'))->filter(fn ($col) => $col->Key !== 'PRI' && $col->Default === null);
+        foreach ([1, 2] as $n) {
+            opeLinha($c, $t, $colunas->filter(fn ($col) => $col->Key === 'UNI' && str_contains($col->Type, 'char'))->mapWithKeys(fn ($col) => [$col->Field => "segredo {$n}"])->all()
+                + $colunas->filter(fn ($col) => $col->Null === 'NO' && str_contains($col->Type, 'int'))->mapWithKeys(fn ($col) => [$col->Field => $n])->all());
+        }
+    }
+
     $this->artisan('copia:sem-dado-pessoal')->assertExitCode(2);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => config('database.default')])->assertExitCode(2);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertSuccessful();
@@ -207,6 +218,10 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
         ->and((array) $c->table('transaction_payments')->first(['card_number', 'card_holder_name', 'bank_account_number']))->not->toContain('4111000011112222', 'Fulana', '778899')
         ->and((array) $c->table('vehicles')->first(['plate', 'chassis', 'renavam']))->not->toContain('REA1L23', '9BWREAL', '123123123')
         ->and((float) $c->table('transaction_payments')->value('amount'))->toBe(5.0);
+
+    foreach ($semRepetir as $t) {
+        expect($c->table($t)->count())->toBeIn([0, 2])->and(json_encode($c->table($t)->get()))->not->toContain('segredo');
+    }
 
     expect((array) $c->table('users')->first(['id_proof_number', 'gender', 'blood_group']))->not->toContain('5556667', 'female', 'O+')
         ->and($c->table('fin_cheques')->value('emitente'))->not->toContain('Fulana')

@@ -3,6 +3,7 @@
 namespace Modules\NfeBrasil\Models;
 
 use App\Concerns\HasBusinessScope;
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
@@ -49,6 +50,9 @@ class NfeEvento extends Model
     /** Evento de nota do roteiro de teste (`NotaDeTeste`) não aparece em tela nem relatório. */
     protected static function booted(): void
     {
+        // Evento de nota de outra loja some junto com a nota.
+        static::addGlobalScope('notas_da_loja', fn ($q) => NotasDaLoja::lojas() === null ? $q
+            : $q->where(fn ($q) => $q->whereNull('nfe_eventos.emissao_id')->orWhereIn('nfe_eventos.emissao_id', NfeEmissao::query()->select('id'))));
         static::addGlobalScope('sem_teste', fn ($q) => $q->whereNull($q->qualifyColumn('payload_json') . '->teste'));
     }
 

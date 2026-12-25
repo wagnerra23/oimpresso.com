@@ -2,6 +2,7 @@
 
 namespace Modules\NFSe\Models;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\NFSe\Models\Concerns\NfseBusinessScope;
@@ -25,6 +26,11 @@ class NfseEmissao extends Model
     use SoftDeletes, NfseBusinessScope, LogsActivity;
 
     protected $table = 'nfse_emissoes';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new NotasDaLoja());
+    }
 
     protected $fillable = [
         'business_id', 'numero', 'serie', 'rps_numero', 'competencia',

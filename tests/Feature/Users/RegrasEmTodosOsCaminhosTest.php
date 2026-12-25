@@ -73,6 +73,28 @@ function tcLancamento(int $loja, int $contato, User $quem, string $tipo = 'sell'
         'created_by' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
 }
 
+/** Uma linha com o que a tabela exige, preenchido com valor neutro. */
+function tcLinha(string $tabela, array $campos): int
+{
+    $campos += ['business_id' => 98];
+    foreach (DB::select('SHOW COLUMNS FROM `'.$tabela.'`') as $col) {
+        if ($col->Null === 'NO' && $col->Default === null && $col->Extra === '' && ! array_key_exists($col->Field, $campos)) {
+            $campos[$col->Field] = match (true) {
+                str_contains($col->Type, 'date') || str_contains($col->Type, 'timestamp') => '2026-01-01',
+                str_starts_with($col->Type, 'enum') => explode("'", $col->Type)[1],
+                str_contains($col->Type, 'json') => '{}',
+                preg_match('/char\((\d+)/', $col->Type, $m) === 1 => substr(uniqid().uniqid(), -min(26, (int) $m[1])),
+                default => 1,
+            };
+        }
+    }
+    DB::statement('SET FOREIGN_KEY_CHECKS = 0');
+    $id = (int) DB::table($tabela)->insertGetId($campos);
+    DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+
+    return $id;
+}
+
 function tcEntrar($teste, User $u): void
 {
     app()->forgetScopedInstances();
@@ -99,27 +121,51 @@ it('UC-SEGU-34 todo endereço de venda, compra e ordem com número segue a loja 
     $cliente = tcContato($quem);
     $id = ['sell' => tcLancamento($outra, $cliente, $quem), 'purchase' => tcLancamento($outra, $cliente, $quem, 'purchase')];
     $aqui = tcLancamento($minha, $cliente, $quem);
+    $daVenda = ['transaction_id' => $id['sell']];
+    $id += ['nota' => tcLinha('nfe_emissoes', $daVenda), 'servico' => tcLinha('nfse_emissoes', $daVenda), 'recebida' => tcLinha('nfe_dfe_recebidos', ['transaction_id' => $id['purchase']]),
+        'rascunho' => tcLinha('nfe_rascunhos', ['location_id' => $outra]), 'producao' => tcLinha('pcp_ordens', $daVenda), 'grafica' => tcLinha('comvis_os', $daVenda),
+        'proposta' => tcLinha('compras_propostas_preco', ['transaction_id' => $id['purchase']]), 'cotacao' => tcLinha('compras_cotacoes', ['location_id' => $outra]),
+        'caixa' => tcLinha('cash_registers', ['location_id' => $outra, 'user_id' => $quem->id])];
     // Começo do endereço => que lançamento o número é. Fica fora o que não leva número de lançamento e o que tem conferência própria.
     $assuntos = ['sells/' => 'sell', 'api/sells/' => 'sell', 'vendas/{venda}/' => 'sell', 'producao/vendas/' => 'sell', 'pos/' => 'sell', 'nfe-brasil/transactions/' => 'sell', 'nfe-brasil/api/transactions/' => 'sell',
         'fiscal/acoes/venda-devolucao/' => 'sell', 'repair/repair/' => 'sell', 'repair/print-label/' => 'sell', 'repair/print-repair/' => 'sell', 'repair/edit-repair/' => 'sell',
         'purchases/' => 'purchase', 'purchase-order/' => 'purchase', 'purchase-requisition/' => 'purchase', 'purchase-return/edit/' => 'purchase', 'compras/{id}/' => 'purchase', 'expenses/' => 'purchase',
-        'stock-adjustments/' => 'purchase', 'stock-transfers/' => 'purchase', 'manufacturing/production/' => 'purchase', 'crm/order-request/' => 'sell'];
+        'stock-adjustments/' => 'purchase', 'stock-transfers/' => 'purchase', 'manufacturing/production/' => 'purchase', 'crm/order-request/' => 'sell',
+        'fiscal/nfe/' => 'nota', 'fiscal/acoes/nfe/' => 'nota', 'nfse/transactions/' => 'sell', 'nfse/{nfse}' => 'servico', 'fiscal/dfe/' => 'recebida', 'fiscal/acoes/dfe/' => 'recebida', 'nfe-brasil/manifestacao/' => 'recebida',
+        'fiscal/rascunhos/' => 'rascunho', 'producao/ordens/' => 'producao', 'producao/os/' => 'grafica', 'comunicacao-visual/ordens/' => 'grafica', 'comunicacao-visual/api/os/' => 'grafica',
+        'compras/propostas-preco/' => 'proposta', 'compras/cotacoes/' => 'cotacao', 'financeiro/caixa/' => 'caixa', 'cash-register/' => 'caixa'];
     $fora = '#^(sells/(create-v3|pos)/|stock-adjustments/remove-expired-stock|expenses/import|purchase-order/get-|expenses/media)#';
     $enderecos = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_contains($r->uri(), '{') && preg_match($fora, $r->uri()) !== 1)
-        ->flatMap(fn ($r) => collect($assuntos)->filter(fn ($t, $c) => str_starts_with($r->uri(), $c))->map(fn ($t) => [$r->methods()[0], '/'.preg_replace('/\{[^}]+\}/', (string) $id[$t], $r->uri())])->values()->take(1))
+        ->flatMap(fn ($r) => collect($assuntos)->filter(fn ($t, $c) => str_starts_with($r->uri(), $c))->map(fn ($t) => [$r->methods()[0], '/'.preg_replace('/\{[^}]+\}/', (string) $id[$t], str_replace('{acao}', 'confirmar', $r->uri()))])->values()->take(1))
         ->unique(fn ($e) => implode(' ', $e))->values();
-    expect($enderecos->count())->toBeGreaterThan(60);
+    expect($enderecos->count())->toBeGreaterThan(120);
 
     $this->regras->salvar(98, ['conferir_loja' => true]);
+    $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class); // três voltas nos mesmos endereços
     $abriu = [];
     foreach ($enderecos as [$metodo, $url]) {
         tcEntrar($this, $quem);
-        $r = $this->json($metodo, $url);
-        if ($r->getStatusCode() !== 403) {
-            $abriu[] = "{$metodo} {$url} = {$r->getStatusCode()}";
+        // O campo do aviso não muda nada fora do endereço dos avisos.
+        foreach ([$url, $url.'?template_for=new_booking', $url.'?template_for=send_ledger'] as $u) {
+            $r = $this->json($metodo, $u);
+            if ($r->getStatusCode() !== 403) {
+                $abriu[] = "{$metodo} {$u} = {$r->getStatusCode()}";
+            }
         }
     }
     expect($abriu)->toBe([]);
+    tcEntrar($this, $quem);
+    $this->getJson("/nfse/emitir?transaction_id={$id['sell']}")->assertForbidden();
+    $this->postJson('/nfse/emitir', ['transaction_id' => $id['sell']])->assertForbidden();
+    $this->postJson('/fiscal/acoes/dfe/lote', ['ids' => [$id['recebida']], 'acao' => 'cienciar'])->assertForbidden();
+    // A oficina que produz para outra loja abre a ordem dela, e a nota sem venda segue a loja em que saiu.
+    $aviso = 'Este lançamento é de uma loja que você não acessa.';
+    DB::table('comvis_os')->where('id', $id['grafica'])->update(['producao_location_id' => $minha]);
+    $solta = tcLinha('nfe_emissoes', ['location_id' => $outra]);
+    expect($this->getJson("/comunicacao-visual/ordens/{$id['grafica']}")->json('message'))->not->toBe($aviso)
+        ->and($this->getJson("/fiscal/nfe/{$solta}/detalhe")->json('message'))->toBe($aviso);
+    DB::table('nfe_emissoes')->where('id', $solta)->update(['location_id' => $minha]);
+    expect($this->getJson("/fiscal/nfe/{$solta}/detalhe")->json('message'))->not->toBe($aviso);
 
     // Pelo número no corpo, e o aviso ao cliente. A reserva de mesa não é lançamento.
     tcEntrar($this, $quem);
@@ -164,6 +210,73 @@ it('UC-SEGU-34 balanço, caixa do dia, contatos e a API do contato somam só a l
     $this->regras->salvar(98, ['conferir_loja' => true]);
     $depois = $ler();
     expect($depois)->toBe([100.0, 50.0, 100.0, 50.0, 100.0, 100.0, 50.0, false, 100.0]);
+});
+
+it('UC-SEGU-34 as notas, o caixa do turno, o painel do aplicativo e a oficina mostram só a loja da pessoa', function () {
+    [$minha, $outra] = [tcLoja(), tcLoja()];
+    $quem = tcPessoa(['fiscal.access', 'fiscal.nfe.view', 'fiscal.nfse.view', 'fiscal.nfe.acoes', 'fiscal.dfe.view', 'fiscal.dfe.manage', 'fiscal.sped.view', 'view_cash_register', 'dashboard.data', 'financeiro.access', 'repair.view', 'sell.view'], $minha);
+    foreach (['fiscal', 'financeiro', 'repair', 'nfse'] as $m) {
+        DB::table('system')->updateOrInsert(['key' => $m.'_version'], ['value' => '1.0']);
+    }
+    tcPlano(now()->addYear()->toDateString(), ['fiscal_module' => 1, 'financeiro_module' => 1, 'repair_module' => 1, 'nfse_module' => 1]);
+    $cliente = tcContato($quem);
+    [$aqui, $la] = [tcLancamento($minha, $cliente, $quem), tcLancamento($outra, $cliente, $quem)];
+    $nota = fn (array $x) => tcLinha('nfe_emissoes', $x + ['modelo' => '55', 'serie' => 1, 'numero' => random_int(1000, 99999999), 'status' => 'autorizada', 'valor_total' => 10, 'emitido_em' => now(), 'created_at' => now()]);
+    foreach (['nfe_eventos', 'nfe_emissoes', 'nfse_emissoes', 'nfe_dfe_recebidos', 'cash_registers', 'repair_job_sheets'] as $t) {
+        DB::table($t)->where('business_id', 98)->delete();
+    }
+    $situacao = tcLinha('repair_statuses', ['name' => 'Recebido', 'sort_order' => 1]);
+    $daqui = $nota(['transaction_id' => $aqui]);
+    $dela = $nota(['transaction_id' => $la]);
+    $nota([]); // sem venda e sem loja continua à vista
+    $nota(['location_id' => $outra]);
+    foreach ([$daqui, $dela] as $n) {
+        tcLinha('nfe_eventos', ['emissao_id' => $n, 'tipo' => '110110', 'payload_json' => null, 'created_at' => now()]);
+    }
+    foreach ([$aqui, $la] as $t) {
+        tcLinha('nfse_emissoes', ['transaction_id' => $t, 'status' => 'emitida', 'valor_servicos' => 5, 'created_at' => now()]);
+        tcLinha('nfe_dfe_recebidos', ['transaction_id' => $t, 'status_manifestacao' => 'pendente', 'data_emissao' => now()]);
+    }
+    foreach ([$minha, $outra] as $l) {
+        tcLinha('cash_registers', ['location_id' => $l, 'user_id' => $quem->id, 'status' => 'close', 'closing_amount' => 50, 'created_at' => now()]);
+        tcLinha('repair_job_sheets', ['location_id' => $l, 'contact_id' => $cliente, 'status_id' => $situacao, 'created_by' => $quem->id, 'created_at' => now()]);
+    }
+    $token = TokenPassport::emitir($quem);
+    $tela = function (string $url, string $componente, string $props) use ($quem): array {
+        tcEntrar($this, $quem);
+
+        return (array) $this->get($url, ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+            'X-Inertia-Partial-Component' => $componente, 'X-Inertia-Partial-Data' => $props])->assertOk()->json('props');
+    };
+    $ler = function () use ($tela, $token): array {
+        $nfe = $tela('/fiscal/nfe', 'Fiscal/Nfe', 'counts,rows');
+        $caixa = $tela('/financeiro/caixa', 'Financeiro/Caixa/Index', 'caixas,stats');
+        app('auth')->forgetGuards();
+        $app = TokenPassport::json($this, $token, 'GET', '/api/app/fiscal')->assertOk()->json('contadores.todos');
+
+        return ['nfe' => $nfe['counts']['total'], 'linhas' => count($nfe['rows']['data'] ?? $nfe['rows']), 'cockpit' => $tela('/fiscal', 'Fiscal/Cockpit', 'kpis')['kpis']['emitidas'],
+            'nfse' => $tela('/fiscal/nfse', 'Fiscal/Nfse', 'counts')['counts']['total'], 'dfe' => $tela('/fiscal/dfe', 'Fiscal/Dfe', 'counts')['counts']['total'],
+            'eventos' => $tela('/fiscal/eventos', 'Fiscal/Eventos', 'counts')['counts']['total'], 'caixas' => count($caixa['caixas']), 'fechado' => (float) $caixa['stats']['soma_fechamentos'], 'app' => $app,
+            'oficina' => $tela('/repair/producao-oficina', 'Repair/ProducaoOficina/Index', 'totals')['totals']['os']];
+    };
+    $painel = fn () => TokenPassport::json($this, $token, 'GET', '/api/app/dashboard')->assertOk()->json('kpis.a_receber');
+
+    expect($ler())->toBe(['nfe' => 4, 'linhas' => 4, 'cockpit' => 4, 'nfse' => 2, 'dfe' => 2, 'eventos' => 2, 'caixas' => 2, 'fechado' => 100.0, 'app' => 6, 'oficina' => 2]);
+    expect($painel())->not->toBeNull();
+    tcEntrar($this, $quem);
+    expect($this->getJson('/fiscal/contabilidade/resumo')->getStatusCode())->not->toBe(403);
+
+    $this->regras->salvar(98, ['conferir_loja' => true]);
+    expect($ler())->toBe(['nfe' => 2, 'linhas' => 2, 'cockpit' => 2, 'nfse' => 1, 'dfe' => 1, 'eventos' => 1, 'caixas' => 1, 'fechado' => 50.0, 'app' => 3, 'oficina' => 1]);
+    expect($painel())->toBeNull(); // o Financeiro só separa por loja com a função dele
+    // Fechamento fiscal é da empresa inteira: pela metade sairia errado.
+    tcEntrar($this, $quem);
+    foreach (['/fiscal/contabilidade/resumo', '/fiscal/contabilidade/relatorio', '/fiscal/sped', '/fiscal/sped/icms-ipi/2026/11'] as $url) {
+        $this->getJson($url)->assertForbidden();
+    }
+    // Gravar continua vendo a empresa inteira, para o número da nota não se repetir.
+    app()->instance('request', \Illuminate\Http\Request::create('/nfe-brasil/emissoes', 'POST'));
+    expect(\Modules\NfeBrasil\Models\NfeEmissao::where('business_id', 98)->count())->toBe(4);
 });
 
 it('UC-SEGU-34 a despesa que se repete, no aplicativo, segue a loja da pessoa', function () {
@@ -297,6 +410,15 @@ it('UC-SANEG-21 o módulo fora do plano não abre pelo aplicativo nem por outro 
 
     tcPlano(now()->addYear()->toDateString(), ['ponto_module' => 1, 'financeiro_module' => 1, 'oficina_auto_module' => 1, 'fiscal_module' => 1]);
     expect(array_filter($enderecos, $aviso))->toBe([]);
+
+    // O que a API atende por outro módulo pede os dois.
+    $crm = [['GET', '/connector/api/crm/follow-ups'], ['POST', '/connector/api/crm/follow-ups'], ['GET', '/connector/api/crm/leads'], ['POST', '/connector/api/crm/call-logs']];
+    foreach ([[], ['connector_module' => 1], ['crm_module' => 1]] as $modulos) {
+        tcPlano(now()->addYear()->toDateString(), $modulos);
+        expect(array_filter($crm, $aviso))->toBe($crm);
+    }
+    tcPlano(now()->addYear()->toDateString(), ['connector_module' => 1, 'crm_module' => 1]);
+    expect(array_filter($crm, $aviso))->toBe([]);
 });
 
 it('UC-SEGU-27 selo que falta no banco aparece pela lista guardada fora dele', function () {
@@ -322,6 +444,34 @@ it('UC-SEGU-27 selo que falta no banco aparece pela lista guardada fora dele', f
     $r = $selo->conferir();
     expect($r['ok'])->toBeFalse()->and($r['problemas'][0])->toMatchArray(['de' => (int) $ultimo->de_id, 'linhas' => 1, 'achadas' => 0]);
     $this->artisan('auditoria', ['acao' => 'conferir'])->assertFailed();
+
+    // Depois de voltar uma cópia do banco, quem cuida do servidor registra, e a conferência volta a valer.
+    $this->artisan('auditoria', ['acao' => 'banco-voltou'])->assertExitCode(2);
+    $this->artisan('auditoria', ['acao' => 'banco-voltou', '--motivo' => 'Cópia de ontem restaurada'])->expectsOutputToContain('Cópia de ontem restaurada')->assertSuccessful();
+    $linha('terceira', 2);
+    $selo->selar();
+    expect($selo->conferir())->toMatchArray(['ok' => true, 'trechos' => 2, 'testemunhados' => 2]);
+
+    // Selo que se diz refeito sem o sistema ter refeito, ou com outra quantidade de linhas, acusa.
+    $s = DB::table('acesso_selos')->orderByDesc('id')->first();
+    DB::table('acesso_selos')->where('id', $s->id)->update(['selo_original' => $s->selo]);
+    expect($selo->conferir()['ok'])->toBeFalse();
+    DB::table('acesso_selos')->where('id', $s->id)->update(['selo_original' => null]);
+    expect($selo->conferir()['ok'])->toBeTrue();
+
+    // Linha cortada por falta de espaço volta na próxima vez, sem estragar a seguinte.
+    $linhas = file($lista);
+    file_put_contents($lista, substr(implode('', $linhas), 0, -20));
+    $linha('quarta', 1);
+    $selo->selar();
+    expect($selo->conferir())->toMatchArray(['ok' => true, 'trechos' => 3, 'testemunhados' => 3]);
+
+    // Arquivo que sumiu é avisado, também depois de o sistema fazer outro.
+    unlink($lista);
+    expect($selo->conferir())->toMatchArray(['ok' => false, 'problemas' => []])->and($selo->conferir()['lista'])->toContain('sumiu');
+    \App\Services\Acesso\TestemunhoDoSelo::anotar();
+    expect($selo->conferir())->toMatchArray(['ok' => false, 'testemunhados' => 3])->and($selo->conferir()['lista'])->toContain('refeita em');
+    $this->artisan('auditoria', ['acao' => 'banco-voltou', '--motivo' => 'Disco trocado e lista perdida'])->assertSuccessful();
     unlink($lista);
     rmdir(dirname($lista));
 });

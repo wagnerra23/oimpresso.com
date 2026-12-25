@@ -76,6 +76,11 @@ class CaixaController extends Controller
                 ->when($temLoja, fn ($q) => $q->leftJoin('business_locations as bl', fn ($j) => $j->on('bl.id', '=', 'cr.location_id')->on('bl.business_id', '=', 'cr.business_id'))
                     ->addSelect(['cr.location_id', 'bl.name as location_name']));
 
+            // Quem é de uma loja vê os turnos dela, na lista e no total do topo.
+            $lojas = $temLoja ? $this->lojasDaPessoa($businessId, $request->user()) : null;
+            $soDelas = fn ($q, string $coluna) => $lojas === null ? $q : $q->where(fn ($q) => $q->whereIn($coluna, $lojas)->orWhereNull($coluna));
+            $soDelas($query, 'cr.location_id');
+
             if ($statusFilter === 'open' || $statusFilter === 'close') {
                 $query->where('cr.status', $statusFilter);
             }
@@ -155,8 +160,8 @@ class CaixaController extends Controller
 
             // Total agregado pra cards do topo
             // closure D-14: por business, não muda com filtro — pula no partial reload
-            $stats = function () use ($businessId) {
-                $row = DB::table('cash_registers')
+            $stats = function () use ($businessId, $soDelas) {
+                $row = $soDelas(DB::table('cash_registers'), 'location_id')
                     ->where('business_id', $businessId)
                     ->selectRaw('
                         COUNT(*) as total_caixas,
@@ -187,6 +192,15 @@ class CaixaController extends Controller
                 ],
             ]);
         }, ['op' => 'index']);
+    }
+
+    /** @return list<int>|null null = todas; a regra é a da empresa (`conferir_loja`) ou a do Financeiro (`por_loja`) */
+    private function lojasDaPessoa(int $businessId, ?\App\User $quem): ?array
+    {
+        $doFinanceiro = $quem !== null && app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->ligado($businessId, 'por_loja')
+            ? $quem->permitted_locations($businessId) : 'all';
+
+        return $doFinanceiro === 'all' ? \App\Services\Acesso\LojasPermitidas::de($quem) : array_map(intval(...), (array) $doFinanceiro);
     }
 
     /**

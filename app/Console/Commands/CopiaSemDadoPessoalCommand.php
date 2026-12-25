@@ -105,7 +105,9 @@ final class CopiaSemDadoPessoalCommand extends Command
                 if ($novo === self::GERAL) {
                     $sets[] = $this->semClassificar($col, $d, $id, isset($unicas[$tabela][$col]) ? $sal : null);
                 } elseif ($novo !== null) {
-                    $novo = str_replace('%ID%', $id, $novo);
+                    // Valor igual em toda linha não cabe em coluna que não se repete: entra um código.
+                    $repete = ! str_contains($novo, '%ID%') || $id === '1';
+                    $novo = $repete && isset($unicas[$tabela][$col]) && ! ($novo === 'NULL' && $d['nula']) ? self::codigo($sal, $col) : str_replace('%ID%', $id, $novo);
                     $valor = $novo === 'NULL' ? ($d['nula'] ? 'NULL' : "''") : ($d['tamanho'] ? "LEFT({$novo}, {$d['tamanho']})" : $novo);
                     // Texto longo pode ser estrutura guardada como texto, e o banco recusa outra coisa nela.
                     $valor = $d['tipo'] === 'longtext' && $valor !== 'NULL' ? "IF(JSON_VALID(`{$col}`), '{}', {$valor})" : $valor;
@@ -135,11 +137,19 @@ final class CopiaSemDadoPessoalCommand extends Command
         if ($d['tipo'] === 'json') {
             return "`{$col}` = IF(`{$col}` IS NULL, NULL, {$vazia})";
         }
-        $texto = $sal === null ? "CONCAT('Texto ', {$id})" : "SHA2(CONCAT('{$sal}', `{$col}`), 256)";
+        $texto = $sal === null ? "CONCAT('Texto ', {$id})" : self::codigo($sal, $col);
         $texto = $d['tamanho'] ? "LEFT({$texto}, {$d['tamanho']})" : $texto;
         $cabe = ! $d['tamanho'] || $d['tamanho'] > 20 ? "IF(JSON_VALID(`{$col}`), {$vazia}, {$texto})" : $texto;
 
         return "`{$col}` = IF(`{$col}` IS NULL OR `{$col}` = '', `{$col}`, {$cabe})";
+    }
+
+    /** Código sem volta, diferente para cada valor. Em pedaços de dez: número comprido no meio dele pareceria documento na busca final. */
+    private static function codigo(string $sal, string $col): string
+    {
+        $h = "SHA2(CONCAT('{$sal}', `{$col}`), 256)";
+
+        return "CONCAT_WS('g', LEFT({$h}, 10), SUBSTR({$h}, 11, 10), SUBSTR({$h}, 21, 10))";
     }
 
     /** @return array<string, array<string, true>> colunas em índice que não aceita repetição, fora a chave da tabela */

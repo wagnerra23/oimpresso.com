@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Scopes\NotasDaLoja;
 use App\Services\Acesso\RegrasDaEmpresa;
 use App\User;
 use Closure;
@@ -37,6 +38,14 @@ final class LojaPermitida
         '#^compras/\{id\}/#' => ['transactions'], '#^purchase-(return/edit|order|requisition)/\{(?!location)#' => ['transactions'],
         '#^get-purchase-requisition-lines/\{#' => ['transactions'], '#^nfe-brasil/(api/)?transactions/\{tx\}#' => ['transactions'],
         '#^nfe-brasil/emissoes/\{id\}#' => ['nfe_emissoes'], '#^fiscal/acoes/venda-devolucao/\{#' => ['transactions'],
+        '#^fiscal/(acoes/)?nfe/\{#' => ['nfe_emissoes'], '#^fiscal/rascunhos/\{id\}#' => ['nfe_rascunhos'],
+        '#^fiscal/acoes/operacoes#' => ['nfe_emissoes', 'origem_id'], '#^fiscal/acoes/dfe/lote$#' => ['nfe_dfe_recebidos', 'ids'],
+        '#^(fiscal/(acoes/)?dfe|nfe-brasil/manifestacao)/\{#' => ['nfe_dfe_recebidos'],
+        '#^nfse/emitir$#' => ['transactions', 'transaction_id'], '#^nfse/transactions/\{tx\}#' => ['transactions'], '#^nfse/\{nfse\}#' => ['nfse_emissoes'],
+        '#^producao/ordens/\{id\}#' => ['pcp_ordens'], '#^producao/lotes/\{id\}#' => ['purchase_lines'], '#^compras/propostas-preco/\{id\}#' => ['compras_propostas_preco'],
+        '#^(financeiro/caixa|cash-register(/close-register)?)/\{#' => ['cash_registers'],
+        '#^compras/cotacoes/\{cotacao\}#' => ['compras_cotacoes'],
+        '#^(producao/os|comunicacao-visual/ordens)/\{id\}#' => ['comvis_os'], '#^comunicacao-visual/api/os/\{os\}#' => ['comvis_os'],
         '#^manufacturing/production/\{#' => ['transactions'], '#^crm/order-request/\{#' => ['transactions'],
         '#^repair/(repair|edit-repair|print-label|print-repair)/\{#' => ['transactions'], '#^repair/update-repair-status$#' => ['transactions', 'repair_id'],
         '#^(api/)?repair/job-sheets?(-update)?/(add-parts/|print/|print-label/|save-parts/)?\{#' => ['repair_job_sheets'],
@@ -48,16 +57,23 @@ final class LojaPermitida
         '#^notification/(get-template/\{|send$)#' => ['transactions', 'transaction_id'],
     ];
 
+    /** Fechamento fiscal é da empresa toda: pela metade sairia errado, então não abre para quem é de uma loja. */
+    private const DA_EMPRESA_INTEIRA = '#^fiscal/(sped|das|contabilidade)(/|$)#';
+
     /** Nomes no endereço que são o número do lançamento; variação, contato e loja não entram. */
     private const NUMERO = ['id', 'transaction_id', 'vendaId', 'sell', 'po', 'expense', 'purchase', 'purchase_order', 'purchase_order_id', 'sales_order', 'purchase_return',
         'sell_return', 'stock_adjustment', 'stock_transfer', 'payment', 'payment_id', 'sale', 'venda', 'tx', 'sellReturn', 'nota', 'production', 'repair', 'job_sheet',
-        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id', 'order'];
+        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id', 'order', 'nfse', 'emissao', 'recebido', 'os', 'cotacao', 'turno', 'cash_register'];
 
     /** Linha de venda ou compra: não guarda a empresa, quem confere a empresa é o lançamento dela. */
     private const LINHAS = ['purchase_lines', 'transaction_sell_lines'];
 
     /** Ordem de serviço: a loja está no registro dela, e não num lançamento. Tabela => coluna que guarda o número da ordem. */
     private const ORDENS = ['repair_job_sheets' => 'id', 'oficina_os_fichas' => 'service_order_id'];
+
+    /** Registro com loja própria, além da do lançamento dele, quando há um: basta a pessoa ser de uma das duas. */
+    private const LOJA_PROPRIA = ['comvis_os' => 'producao_location_id', 'nfe_emissoes' => 'location_id', 'nfe_rascunhos' => 'location_id', 'compras_cotacoes' => 'location_id',
+        'cash_registers' => 'location_id'];
 
     /** Avisos em que o número não é de lançamento: reserva de mesa e extrato do contato. */
     private const AVISO_DE_OUTRA_COISA = ['new_booking', 'send_ledger'];
@@ -76,15 +92,19 @@ final class LojaPermitida
         if ($tabela === null) {
             [$tabela, $corpo] = $this->doEndereco($request);
         }
-        if ($tabela === null || ! $u instanceof User || $this->regras->vale('conferir_loja', (int) $u->business_id) === false) {
+        if (! $u instanceof User || $this->regras->vale('conferir_loja', (int) $u->business_id) === false || ($lojas = $u->permitted_locations((int) $u->business_id)) === 'all') {
             return $next($request);
         }
-        $lojas = $u->permitted_locations((int) $u->business_id);
-        if ($lojas === 'all' || $this->pode($request, array_map(intval(...), (array) $lojas), $tabela, (int) $u->business_id, $corpo)) {
+        $lojas = array_map(intval(...), (array) $lojas);
+        if ($request->isMethodSafe()) {
+            $request->attributes->set(NotasDaLoja::PEDIDO, $lojas);
+        }
+        $daEmpresa = preg_match(self::DA_EMPRESA_INTEIRA, (string) $request->route()?->uri()) === 1;
+        if (! $daEmpresa && ($tabela === null || $this->pode($request, $lojas, $tabela, (int) $u->business_id, $corpo))) {
             return $next($request);
         }
 
-        $aviso = 'Este lançamento é de uma loja que você não acessa.';
+        $aviso = $daEmpresa ? 'Esta tela soma a empresa inteira, e o seu acesso é só a uma parte.' : 'Este lançamento é de uma loja que você não acessa.';
 
         return $request->expectsJson() || $request->ajax() && ! $request->header('X-Inertia')
             ? response()->json(['success' => false, 'msg' => $aviso, 'message' => $aviso], 403) : abort(403, $aviso);
@@ -93,7 +113,9 @@ final class LojaPermitida
     /** @return array{0: string|null, 1: string} */
     private function doEndereco(Request $request): array
     {
-        if (in_array($request->route('template_for') ?? $request->input('template_for'), self::AVISO_DE_OUTRA_COISA, true)) {
+        // Só no endereço dos avisos: nos outros o campo não quer dizer nada, e o número continua sendo conferido.
+        if (str_starts_with((string) $request->route()?->uri(), 'notification/')
+            && in_array($request->route('template_for') ?? $request->input('template_for'), self::AVISO_DE_OUTRA_COISA, true)) {
             return [null, ''];
         }
         foreach (self::ENDERECOS as $padrao => $de) {
@@ -114,15 +136,15 @@ final class LojaPermitida
                     return false;
                 }
             }
-            if ($corpo !== '' && ! $this->alcanca($request->input($corpo), $tabela, $lojas, $businessId)) {
-                return false;
-            }
             foreach (self::CAMPOS as $campo) {
                 $loja = $request->input($campo);
                 if (is_numeric($loja) && ! in_array((int) $loja, $lojas, true) && ! $this->destinoDeTransferencia($request, $campo)) {
                     return false;
                 }
             }
+        }
+        if ($corpo !== '' && ! $this->alcanca($request->input($corpo), $tabela, $lojas, $businessId)) {
+            return false;
         }
         $noEndereco = array_intersect_key($request->route()?->parameters() ?? [], array_flip(self::NUMERO));
         // `payments/{payment}` com GET mostra os pagamentos da venda: ali o número é o da venda.
@@ -157,6 +179,13 @@ final class LojaPermitida
             $loja = DB::table($tabela)->where('business_id', $businessId)->where(self::ORDENS[$tabela], $id)->value('location_id');
 
             return $loja === null || in_array((int) $loja, $lojas, true);
+        }
+        if (isset(self::LOJA_PROPRIA[$tabela])) {
+            $r = DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->first();
+            $loja = $r?->{self::LOJA_PROPRIA[$tabela]};
+            if (($r->transaction_id ?? null) === null || $loja !== null && in_array((int) $loja, $lojas, true)) {
+                return $loja === null || in_array((int) $loja, $lojas, true);
+            }
         }
         $transacao = $tabela === 'transactions' ? $id : (int) DB::table($tabela)
             ->when(! in_array($tabela, self::LINHAS, true), fn ($q) => $q->where('business_id', $businessId))->where('id', $id)->value('transaction_id');

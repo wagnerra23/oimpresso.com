@@ -118,7 +118,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-27 · Auditoria que não se mexe sem aparecer
-- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança · E apagar os dados de uma pessoa a pedido tira o conteúdo da linha, deixa quem mexeu e quando, e a conferência segue fechando; trecho que já não fechava continua acusando, e trecho que falta no meio também · E a lista dos selos fica também fora do banco e na cópia de segurança: trecho que sai do banco inteiro, com o selo, aparece por ela.
+- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança · E apagar os dados de uma pessoa a pedido tira o conteúdo da linha, deixa quem mexeu e quando, e a conferência segue fechando; trecho que já não fechava continua acusando, e trecho que falta no meio também · E a lista dos selos fica também fora do banco e na cópia de segurança: trecho que sai do banco inteiro, com o selo, aparece por ela, e também o que cobre outra quantidade de linhas ou se diz refeito sem o sistema ter refeito · E se o arquivo some, a conferência avisa · E depois de restaurar uma cópia do banco, `auditoria banco-voltou --motivo="…"` registra o ocorrido e a conferência volta a valer.
 - **Status: 🧪**
 
 ## UC-SEGU-28 · Auditoria antiga em arquivo
@@ -134,7 +134,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-34 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
-- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E o balanço, o caixa do dia, o saldo dos contatos e todo endereço que leva o número de uma venda, compra ou ordem seguem também, inclusive a ordem da oficina, na tela e no aplicativo · E desligada, ou com acesso a todas as lojas, nada muda.
+- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E o balanço, o caixa do dia, o saldo dos contatos e todo endereço que leva o número de uma venda, compra ou ordem seguem também, inclusive a ordem da oficina e a da gráfica, a nota, a cotação e o turno do caixa, na tela e no aplicativo · E as listas e os totais do Fiscal, o caixa do turno, o quadro da oficina e o painel do aplicativo mostram só a loja dele · E o SPED, o DAS e o pacote do contador, que são da empresa inteira, não abrem para ele, e antes de ligar vejo quem perde · E desligada, ou com acesso a todas as lojas, nada muda.
 - **Status: 🧪**
 
 ## UC-SEGU-35 · Liberar loja para outra pessoa · `[T0]`

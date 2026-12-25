@@ -29,9 +29,10 @@ final class ModuloDoPlano
         'Woocommerce' => 'woocommerce_module',
     ];
 
-    /** Telas do aplicativo feitas fora da pasta do módulo: começo do endereço => chave no pacote. */
+    /** O que é feito fora da pasta do módulo, no aplicativo e na API: começo do endereço => chave no pacote, além da do módulo que atende. */
     private const ENDERECOS = ['api/app/ponto/' => 'ponto_module', 'api/app/financeiro' => 'financeiro_module', 'api/app/os' => 'oficina_auto_module',
-        'api/app/veiculos' => 'oficina_auto_module', 'api/app/chat' => 'jana_module', 'api/app/fiscal' => 'fiscal_module'];
+        'api/app/veiculos' => 'oficina_auto_module', 'api/app/chat' => 'jana_module', 'api/app/fiscal' => 'fiscal_module',
+        'connector/api/crm/' => 'crm_module'];
 
     public function __construct(private readonly RegrasDaEmpresa $regras, private readonly ModuleUtil $modulos) {}
 
@@ -43,9 +44,9 @@ final class ModuloDoPlano
             return $next($request);
         }
         $empresa = (int) ($request->hasSession() ? $request->session()->get('user.business_id') : $pessoa?->business_id);
-        $chave = $this->chaveDa($request);
-        if ($chave === null || $pessoa === null || $empresa < 1 || $this->regras->vale('conferir_modulos_do_plano', $empresa) === false
-            || $this->modulos->hasThePermissionInSubscription($empresa, $chave)) {
+        $chaves = $this->chavesDe($request);
+        if ($chaves === [] || $pessoa === null || $empresa < 1 || $this->regras->vale('conferir_modulos_do_plano', $empresa) === false
+            || collect($chaves)->every(fn (string $c) => (bool) $this->modulos->hasThePermissionInSubscription($empresa, $c))) {
             return $next($request);
         }
 
@@ -57,15 +58,12 @@ final class ModuloDoPlano
         return $request->expectsJson() || ! $request->hasSession() ? response()->json(['message' => $aviso], 403) : response($aviso, 403);
     }
 
-    private function chaveDa(Request $request): ?string
+    /** @return list<string> todas precisam estar no pacote */
+    private function chavesDe(Request $request): array
     {
-        $classe = (string) $request->route()?->getControllerClass();
-        foreach (self::ENDERECOS as $comeco => $chave) {
-            if (str_starts_with((string) $request->route()?->uri(), $comeco)) {
-                return $chave;
-            }
-        }
+        $chaves = array_filter(self::ENDERECOS, fn (string $comeco) => str_starts_with((string) $request->route()?->uri(), $comeco), ARRAY_FILTER_USE_KEY);
+        $doModulo = preg_match('/^\\\\?Modules\\\\([A-Za-z]+)\\\\/', (string) $request->route()?->getControllerClass(), $m) === 1 ? (self::MODULOS[$m[1]] ?? null) : null;
 
-        return preg_match('/^\\\\?Modules\\\\([A-Za-z]+)\\\\/', $classe, $m) === 1 ? (self::MODULOS[$m[1]] ?? null) : null;
+        return array_values(array_unique(array_filter([...array_values($chaves), $doModulo])));
     }
 }
