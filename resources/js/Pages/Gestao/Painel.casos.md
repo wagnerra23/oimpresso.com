@@ -292,7 +292,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-ASSOCV-09 · Mudar o valor vale para o próximo mês e não mexe no que já foi lançado · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então mudar o valor vale para o próximo mês e não mexe no que já foi lançado.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então mudar o valor vale para o próximo mês, tanto para quem já era associado quanto para quem entrou depois, e não mexe no que já foi lançado.
 - **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-09`.
 - **Status: 🧪**
 

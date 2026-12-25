@@ -188,6 +188,8 @@ it('US-FIN-100 · reajuste mostra antes e depois, e a próxima fatura sai pelo v
     rfFazer($this, 'reajuste', $dados)->assertSessionHas('success');
     app(\Modules\RecurringBilling\Services\InvoiceGeneratorService::class)->run($this->biz, '2031-04-15');
     expect(DB::table('rb_invoices')->whereIn('subscription_id', [$a->id, $b->id])->orderBy('subscription_id')->pluck('valor')->map(fn ($v) => (float) $v)->all())->toBe([104.52, 156.93]);
+    // Segundo reajuste no mesmo ano: a prévia avisa.
+    expect(implode(' ', rfPrevia($this, 'reajuste', $dados)->assertOk()->json('avisos')))->toContain('já teve reajuste em');
     rfPrevia($this, 'reajuste', ['percentual' => 0] + $dados)->assertStatus(422);
 });
 

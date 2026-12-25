@@ -537,6 +537,14 @@ it('UC-RBCTR-77 · quem escolhe a próxima cobrança libera o contrato: reativar
     expect($this->faturas($s))->toBe([['2031-01-20', '100.00']])->and(DB::table('rb_invoices')->where('subscription_id', $s->id)->where('status', 'open')->value('numero_documento'))->toBe("RB-{$s->id}-2031-01-2");
 });
 
+it('UC-RBCTR-77 · fatura do mês em aberto com a data mudada também ocupa o número: o contrato de antes segue parado e entra na lista', function () {
+    $s = $this->contrato(['next_due_date' => '2030-12-20']);
+    $this->fatura($s, '2031-01-05', ['numero_documento' => "RB-{$s->id}-2030-12"]);
+    $this->gerar('2031-01-01');
+    expect(DB::table('rb_invoices')->where('subscription_id', $s->id)->count())->toBe(1)
+        ->and(array_column(app(NumerosDosContratos::class)->conferencia($this->biz, Carbon::today())['contrato_parado'], 'id'))->toContain((int) $s->id);
+});
+
 it('UC-RBCTR-78 · troca no meio do mês com desconto: o acerto é do que o cliente paga, e não do preço cheio', function () {
     $this->ligar(['proporcional', 'itens', 'valor_do_contrato']);
     $monta = function (string $valor, float $percentual, string $novo): array {

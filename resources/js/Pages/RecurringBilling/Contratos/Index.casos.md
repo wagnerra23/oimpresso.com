@@ -492,7 +492,7 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Status: 🧪**
 
 ## UC-RBCTR-77 · Contrato parado só volta com alguém mandando · `must` `[T0]` `[V0]`
-- **Aceite:** Dado um contrato de antes que parou porque a fatura do mês foi cancelada ou apagada, Quando a rotina roda, Então nada é cobrado e ele aparece em Conferência e em `rb:regras-novas` com os vencimentos parados. Quando confirmo Voltar a cobrar, Então a próxima fatura sai do próximo vencimento em diante, e o que venceu parado não é gerado.
+- **Aceite:** Dado um contrato de antes que parou porque a fatura do mês foi cancelada, apagada ou teve a data mudada, Quando a rotina roda, Então nada é cobrado e ele aparece em Conferência e em `rb:regras-novas` com os vencimentos parados. Quando confirmo Voltar a cobrar, Então a próxima fatura sai do próximo vencimento em diante, e o que venceu parado não é gerado.
 - **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-77`, e `tests/js/recurring-contratos.test.tsx`.
 - **Contrato:** US-RB-079.
 - **Regressão que defende:** a publicação cobrar sozinha meses passados.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Rotinas;
 
 use App\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
@@ -38,6 +39,10 @@ final class Reajuste extends Rotina
         foreach ($linhas as $l) {
             if (($cobra = app(ContratoDaMensalidade::class)->mensalidade($l['s'])) !== $l['antes']) {
                 $foraDoCombinado[] = $this->pessoa($l['s']).': a fatura de hoje sai por '.self::reais($cobra).', o preço do plano.';
+            }
+            $em = ((array) $l['s']->metadata)['reajustada_em'] ?? null;
+            if ($em !== null && Carbon::parse($em)->gt(now()->subYear())) {
+                $foraDoCombinado[] = $this->pessoa($l['s']).': já teve reajuste em '.Carbon::parse($em)->format('d/m/Y').'. Este soma por cima.';
             }
         }
         $depois = array_sum(array_column($linhas, 'depois'));

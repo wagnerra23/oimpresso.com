@@ -32,7 +32,7 @@ final class ContratosParados
         return [self::LIBERADO => now()->toDateString()] + (array) $metadata;
     }
 
-    /** A fatura deste vencimento já existiu, foi cancelada ou apagada, e ninguém mandou o contrato voltar? */
+    /** O número da fatura deste mês já está usado (cancelada, apagada ou com a data mudada), e ninguém mandou o contrato voltar? */
     public function parado(Subscription $s, Carbon $vencimento): bool
     {
         if ($s->getAttribute('preco_proprio') || isset(((array) $s->getAttribute('metadata'))[self::LIBERADO]) || CicloDaAssinatura::dias($s) !== null) {
@@ -41,8 +41,7 @@ final class ContratosParados
 
         // SUPERADMIN: roda no agendamento, sem sessão; a empresa do contrato filtra. Conta as apagadas: o número delas segue ocupado.
         return Invoice::withoutGlobalScopes()->where('business_id', $s->getAttribute('business_id'))
-            ->where('numero_documento', sprintf('RB-%d-%s', $s->getKey(), $vencimento->format('Y-m')))
-            ->where(fn ($q) => $q->where('status', 'canceled')->orWhereNotNull('deleted_at'))->exists();
+            ->where('numero_documento', sprintf('RB-%d-%s', $s->getKey(), $vencimento->format('Y-m')))->exists();
     }
 
     /**
