@@ -27,6 +27,7 @@ contains:
   - "Services/GuiaDeOutroEstado — arquivo da GNRE do DIFAL e da ST que a nota destacou (função gnre, desligada por empresa)"
   - "Services/NotaContraPedido — nota do fornecedor contra o pedido de compra, só leitura (função nota_com_pedido, desligada por empresa)"
   - "Services/AvisoDeNota — aviso a outro sistema quando a nota muda, pelo webhook do Connector (função aviso_nota, desligada por empresa)"
+  - "RascunhosController — nota em rascunho da condicional e da transferência da loja, transmitida só pelo clique de quem tem fiscal.nfe.acoes (chaves nota_da_condicional e transferencia_com_nota, desligadas por empresa)"
   - "Services/Sped/EfdIcmsIpiLeiaute — ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
   - "Services/SpedReferenciaArquivoService"
   - "Services/NotasUnifiedService — lista unificada de notas do Cockpit (substituiu o mock)"

@@ -7,7 +7,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
-import { Escolha } from '../../_shared/Filtros';
+import { EscolhaDoFiltro } from '../../_shared/Filtros';
 import Tabela from '../../_shared/Tabela';
 import { primeiroErro, qtd, semVazios } from '../../_shared/texto';
 
@@ -50,8 +50,8 @@ export default function Sortimento({ grupo, categorias, colecoes }: { grupo: { i
   return (
     <Stack gap={3} align="stretch">
       <Inline gap={3} align="end" wrap>
-        {colecoes.length > 0 && <Escolha rotulo="Coleção" valor={filtro.colecao} opcoes={colecoes.map((c) => ({ id: c, nome: c }))} todas="Todas" mudar={(colecao) => setFiltro({ ...filtro, colecao })} />}
-        {Object.keys(categorias).length > 0 && <Escolha rotulo="Categoria" valor={filtro.categoria} opcoes={categorias} todas="Todas" mudar={(categoria) => setFiltro({ ...filtro, categoria })} />}
+        {colecoes.length > 0 && <EscolhaDoFiltro rotulo="Coleção" valor={filtro.colecao} opcoes={colecoes.map((c) => ({ id: c, nome: c }))} todas="Todas" mudar={(colecao) => setFiltro({ ...filtro, colecao })} />}
+        {Object.keys(categorias).length > 0 && <EscolhaDoFiltro rotulo="Categoria" valor={filtro.categoria} opcoes={categorias} todas="Todas" mudar={(categoria) => setFiltro({ ...filtro, categoria })} />}
         <Stack gap={1} align="start"><Label htmlFor="sort-busca">Peça</Label><Input id="sort-busca" type="search" className="w-52" placeholder="Nome ou código" value={filtro.busca} onChange={(e) => setFiltro({ ...filtro, busca: e.target.value })} /></Stack>
       </Inline>
       {lista?.cortou && <p className="text-sm">Mostrando as primeiras {lista.pecas.length} peças. Use os filtros para ver as outras.</p>}

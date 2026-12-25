@@ -109,6 +109,10 @@ class Kernel extends ConsoleKernel
 
         // UC-VLOJ-353: reserva da loja com o prazo vencido solta a peça; o sinal fica de crédito do cliente.
         $schedule->command('loja:vencer-reservas')->dailyAt('02:20')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-686: pedido do autoatendimento que ninguém pagou no prazo solta as peças.
+        $schedule->command('loja:soltar-autoatendimento')->everyFiveMinutes()->withoutOverlapping(10)->environments(['live']);
+        // UC-VLOJ-706: foto de tendência com mais de 90 dias é apagada.
+        $schedule->command('loja:apagar-fotos-de-tendencia')->dailyAt('03:35')->withoutOverlapping(30)->environments(['live']);
         // UC-VLOJ-472: remarcação que alguém aprovou para hoje, antes de a loja abrir.
         $schedule->command('loja:remarcacoes-do-dia')->dailyAt('05:40')->withoutOverlapping(30)->environments(['live']);
         // UC-VLOJ-462: aviso da manhã no sino (como foi ontem e tamanhos acabando), só para quem trabalha na loja.
