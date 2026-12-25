@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1515,
-    "edges": 2049,
+    "nodes": 1518,
+    "edges": 2052,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 945,
+      "component": 948,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 954,
+      "hasComponent": 957,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -4682,6 +4682,13 @@
       "desc": "Onda 31 US-FIN-037 grant/revoke acesso contador parceiro (biz-side, consent LGPD)"
     },
     {
+      "id": "component:Financeiro/Api/CobrancaPorIntegracaoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/CobrancaPorIntegracaoController",
+      "desc": "criar e consultar conta a receber por outro sistema, com a chave da empresa (US-FIN-102, função chave_de_integracao, desligada por empresa)"
+    },
+    {
       "id": "component:Financeiro/Api/FinanceiroAnexosController",
       "type": "component",
       "module": "Financeiro",
@@ -4829,6 +4836,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/MovimentoDoCaixaController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "MovimentoDoCaixaController",
+      "desc": "entrada, sangria e retirada na gaveta aberta e aprovação do fechamento (US-FIN-099, funções caixa_movimentos e caixa_conferencia, desligadas por empresa)"
+    },
+    {
       "id": "component:Financeiro/PagamentoSemDestinoController",
       "type": "component",
       "module": "Financeiro",
@@ -4876,6 +4890,13 @@
       "module": "Financeiro",
       "name": "ResyncFromCoreCommand",
       "desc": "financeiro:resync-from-core re-espelha valor_total inflado (num_uf) com --apply; modo --aberto só leitura lista títulos parciais com aberto divergente das baixas (US-FIN-073)"
+    },
+    {
+      "id": "component:Financeiro/RotinasController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "RotinasController",
+      "desc": "/financeiro/rotinas: lista, prévia e gravação das rotinas e consultas (US-FIN-100 a 105), cada uma desligada por empresa"
     },
     {
       "id": "component:Financeiro/TituloAutoService",
@@ -16419,6 +16440,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/CobrancaPorIntegracaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/Api/FinanceiroAnexosController",
       "type": "hasComponent",
       "source": "contains"
@@ -16545,6 +16572,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/MovimentoDoCaixaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/PagamentoSemDestinoController",
       "type": "hasComponent",
       "source": "contains"
@@ -16582,6 +16615,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/ResyncFromCoreCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/RotinasController",
       "type": "hasComponent",
       "source": "contains"
     },

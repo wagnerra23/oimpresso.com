@@ -732,6 +732,7 @@ class ContactController extends ApiController
     {
         $this->exigirPermissao('sell.payments', 'purchase.payments');
 
+        $nivel = DB::transactionLevel();
         try {
             // Leituras comuns antes da transação: dentro dela fixariam a foto do banco antes das travas (US-FIN-102).
             $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
@@ -744,7 +745,9 @@ class ContactController extends ApiController
 
             return new CommonResource($payment);
         } catch (\Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > $nivel) { // a conta de outra empresa é recusada antes de abrir a transação
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             return $this->otherExceptions($e);

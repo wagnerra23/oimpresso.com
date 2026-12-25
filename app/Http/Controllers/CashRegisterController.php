@@ -9,8 +9,6 @@ use App\Utils\CashRegisterUtil;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Modules\Financeiro\Services\Recursos\MovimentoDoCaixa;
-use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 
 class CashRegisterController extends Controller
 {
@@ -243,11 +241,12 @@ class CashRegisterController extends Controller
                                 ->where('status', 'open')
                                 ->update($input);
             // US-FIN-099: a sobra ou a falta de cada forma fica gravada, na empresa que ligou a função.
-            if (app(RecursosDoFinanceiro::class)->ligado((int) $business_id, 'caixa_conferencia')) {
+            $conferencia = app(\App\Contracts\Financeiro\ConferenciaDoCaixa::class);
+            if ($conferencia->ligada((int) $business_id)) {
                 $contado = collect((array) $request->input('contado'))->only(['card', 'cheque', 'bank_transfer', 'other', ...array_map(fn ($n) => "custom_pay_{$n}", range(1, 7))])
                     ->filter(fn ($v) => $v !== null && $v !== '')->map(fn ($v) => (float) $this->cashRegisterUtil->num_uf($v))->all();
                 foreach ($turnos as $id) {
-                    app(MovimentoDoCaixa::class)->conferir((int) $business_id, (int) $id, ['cash' => (float) $input['closing_amount']] + $contado,
+                    $conferencia->conferir((int) $business_id, (int) $id, ['cash' => (float) $input['closing_amount']] + $contado,
                         $request->input('closing_note'), (int) auth()->id());
                 }
             }
