@@ -28,8 +28,7 @@ class WebhookDestinoController extends Controller
             'business_id' => $request->empresaDaSessao(),
             'url' => $request->validated('url'),
             'segredo' => $segredo,
-            // Sem escolha, é o aviso de sempre: só a venda finalizada.
-            'eventos' => array_values(array_unique($request->validated('eventos') ?? [])) ?: [DisparadorWebhookSaida::VENDA_FINALIZADA],
+            'eventos' => [DisparadorWebhookSaida::VENDA_FINALIZADA],
             'ativo' => true,
             'created_by' => $request->user()->id,
         ]);

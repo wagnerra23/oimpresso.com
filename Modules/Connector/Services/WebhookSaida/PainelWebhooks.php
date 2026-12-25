@@ -23,7 +23,7 @@ class PainelWebhooks
 
         $destinos = WebhookDestino::query()->with('empresa:id,name')->where('business_id', $businessId)
             ->orderByDesc('ativo')->orderByDesc('id')
-            ->get(['id', 'business_id', 'url', 'eventos', 'ativo', 'created_at']);
+            ->get(['id', 'business_id', 'url', 'ativo', 'created_at']);
 
         $avisos = WebhookEntrega::query()->where('business_id', $businessId)
             ->orderByDesc('id')->limit(self::ULTIMOS)->get();
@@ -34,7 +34,6 @@ class PainelWebhooks
                 'id' => $d->id,
                 'empresa' => (string) $d->empresa?->name,
                 'url' => $d->url,
-                'eventos' => $d->eventos,
                 'ativo' => $d->ativo,
                 'criado' => $d->created_at?->format('d/m/Y'),
                 'ultimo_aviso' => isset($ultimos[$d->id]) ? date('d/m/Y H:i', (int) strtotime((string) $ultimos[$d->id])) : null,
@@ -42,26 +41,13 @@ class PainelWebhooks
             'avisos' => $avisos->map(fn (WebhookEntrega $e) => [
                 'id' => $e->id,
                 'quando' => $e->created_at?->format('d/m/Y H:i'),
-                'aviso' => self::frase($e),
+                'aviso' => 'Venda '.($e->payload['dados']['numero'] ?? $e->recurso_id).' finalizada',
                 'url' => (string) ($urls[$e->destino_id] ?? ''),
                 'situacao' => $e->status,
                 'detalhe' => $this->detalhe($e),
                 'tentativas' => $e->tentativas,
             ])->all(),
         ];
-    }
-
-    private static function frase(WebhookEntrega $e): string
-    {
-        $numero = (string) ($e->payload['dados']['numero'] ?? $e->recurso_id);
-
-        return match ($e->evento) {
-            DisparadorWebhookSaida::CONTRATO_CRIADO => "Contrato {$numero} criado",
-            DisparadorWebhookSaida::CONTRATO_CANCELADO => "Contrato {$numero} cancelado",
-            DisparadorWebhookSaida::FATURA_GERADA => "Fatura {$numero} gerada",
-            DisparadorWebhookSaida::FATURA_PAGA => "Fatura {$numero} paga",
-            default => "Venda {$numero} finalizada",
-        };
     }
 
     /** Resultado em palavras. O texto técnico de `ultimo_erro` (classe da exceção, SQL) não vai à tela. */

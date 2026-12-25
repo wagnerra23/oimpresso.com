@@ -183,14 +183,6 @@ Status: 🧪
 
 Status: 🧪
 
-## UC-CONN-36 · O destino escolhe os avisos · `must` `[T0]`
-
-**Dado** um cadastro com a lista de avisos (venda finalizada, contrato criado ou cancelado, fatura gerada ou paga)
-**Quando** gravo **Então** o destino recebe só esses; sem escolha, recebe a venda finalizada, como antes; aviso fora da
-lista é recusado. O histórico diz qual aviso foi.
-
-Status: 🧪
-
 ## UC-CONN-33 · Só endereço público e sem repetição · `must` `[T0]`
 
 **Dado** um endereço `http`, de rede interna ou já ativo na empresa **Quando** cadastro **Então** a
