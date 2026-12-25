@@ -13,6 +13,7 @@ use Modules\RecurringBilling\Models\Lancamento;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
 use Modules\RecurringBilling\Support\DiaDoVencimento;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * US-RB-072 — os números e as listas do painel dos contratos. Só lê (menos `fotografar`, que grava a foto do mês uma
@@ -35,7 +36,7 @@ final class NumerosDosContratos
     /** Quem deve, quanto, desde quando e há quantos dias, com o total por faixa de atraso. */
     public function atrasados(int $businessId, Carbon $hoje): array
     {
-        $linhas = Invoice::query()->where('business_id', $businessId)->whereIn('status', ['open', 'overdue'])->whereDate('vencimento', '<', $hoje->toDateString())
+        $linhas = Invoice::query()->where('business_id', $businessId)->foraDeAcordo()->whereIn('status', ['open', 'overdue'])->whereDate('vencimento', '<', $hoje->toDateString())
             ->orderBy('vencimento')->get()->groupBy('contact_id');
         $nomes = $this->nomes($businessId, $linhas->keys()->all());
         $faixas = array_fill_keys(array_keys(self::FAIXAS), ['clientes' => 0, 'centavos' => 0]);
@@ -165,15 +166,18 @@ final class NumerosDosContratos
         $limite = $hoje->copy()->startOfMonth()->addMonths(12);
         Subscription::query()->where('business_id', $businessId)->whereIn('status', ['active', 'trialing', 'past_due'])->whereNotNull('next_due_date')->with('plan')
             ->chunkById(500, function ($subs) use (&$meses, $limite, $businessId): void {
-                $itens = Lancamento::query()->where('business_id', $businessId)->whereIn('subscription_id', $subs->modelKeys())->where('tipo', 'item')->whereNull('vezes')
-                    ->whereNull('encerrado_em')->selectRaw('subscription_id, SUM(valor_centavos) as soma')->groupBy('subscription_id')->pluck('soma', 'subscription_id');
+                // O que se repete todo mês e o que vale por um número de faturas; cobrança de uma vez e crédito ficam de fora.
+                $lancados = Lancamento::query()->where('business_id', $businessId)->whereIn('subscription_id', $subs->modelKeys())->whereIn('tipo', ['item', 'desconto'])
+                    ->whereNull('encerrado_em')->where('aguarda_aprovacao', false)->orderBy('id')->get()->groupBy('subscription_id');
                 foreach ($subs as $s) {
                     $fim = $s->cancelar_em ?? ($s->renovacao === 'encerra' ? $s->vigencia_fim : null);
-                    $valor = $this->contratos->mensalidade($s) + (int) ($itens[$s->id] ?? 0);
+                    $mensalidade = $this->contratos->mensalidade($s);
+                    $dele = $lancados[$s->id] ?? collect();
                     $dia = DiaDoVencimento::de($s) ?? $s->next_due_date->day;
                     $emDias = CicloDaAssinatura::dias($s);
                     $passo = CicloDaAssinatura::meses(CicloDaAssinatura::de($s));
                     for ($n = 0, $v = $s->next_due_date->copy(); $v->lt($limite) && ($fim === null || $v->lt($fim)); $n++) {
+                        $valor = self::comLancamentos($mensalidade, $dele, $v, $n);
                         if (isset($meses[$v->format('Y-m')])) {
                             $meses[$v->format('Y-m')][$s->status !== 'trialing' && $s->vigencia_fim !== null && $v->lt($s->vigencia_fim) ? 'contratado' : 'suposto'] += $valor;
                         }
@@ -183,6 +187,14 @@ final class NumerosDosContratos
             });
 
         return $meses;
+    }
+
+    /** A mensalidade com os itens e descontos que ainda valem na enésima fatura a partir de agora. */
+    private static function comLancamentos(int $mensalidade, Collection $lancados, Carbon $vencimento, int $n): int
+    {
+        $valem = $lancados->filter(fn (Lancamento $l) => ($l->vezes === null || $l->usadas + $n < $l->vezes) && ($l->a_partir_de === null || $l->a_partir_de->lte($vencimento)));
+
+        return Lancamento::comPermanentes($mensalidade, $valem);
     }
 
     /** Clientes por mês de entrada: quantos entraram, quantos seguem e quanto já pagaram. */
@@ -242,11 +254,15 @@ final class NumerosDosContratos
         $semNota = app(PainelDasMensalidades::class)->pagasSemNfse($businessId, $hoje->copy()->subDays(60)->toImmutable(), $hoje->copy()->endOfDay()->toImmutable());
         $comNfse = array_flip(app(PainelDasMensalidades::class)->assinaturasComNfse($businessId));
         $semNota = array_values(array_filter($semNota, fn ($p) => isset($comNfse[$p['subscription_id']])));
-        $nomes = $this->nomes($businessId, $parados->pluck('contact_id')->merge($semTitulo->pluck('contact_id'))->merge(array_column($semNota, 'contact_id'))->all());
+        // Fatura que entrou num acordo e o banco não cancelou, ou que o cliente pagou depois: o valor está também nas parcelas.
+        $noAcordo = Invoice::query()->where('business_id', $businessId)->whereNotNull('metadata->no_acordo')->whereIn('status', ['open', 'overdue', 'paid'])
+            ->whereIn('metadata->no_acordo', DB::table('rb_acordos')->where('business_id', $businessId)->where('status', '!=', 'cancelado')->select('id'))->orderBy('id')->limit(200)->get();
+        $nomes = $this->nomes($businessId, $parados->pluck('contact_id')->merge($noAcordo->pluck('contact_id'))->merge($semTitulo->pluck('contact_id'))->merge(array_column($semNota, 'contact_id'))->all());
 
         return [
             'contrato_sem_fatura' => $parados->map(fn ($s) => ['id' => (int) $s->id, 'cliente' => $nomes[$s->contact_id] ?? 'cliente sem cadastro', 'desde' => $s->next_due_date?->toDateString()])->all(),
             'fatura_sem_conta' => $semTitulo->map(fn ($f) => ['id' => (int) $f->id, 'cliente' => $nomes[$f->contact_id] ?? 'cliente sem cadastro', 'numero' => $f->numero_documento])->values()->all(),
+            'fatura_do_acordo_viva' => $noAcordo->map(fn ($f) => ['id' => (int) $f->id, 'cliente' => $nomes[$f->contact_id] ?? 'cliente sem cadastro', 'numero' => $f->numero_documento, 'paga' => $f->status === 'paid'])->values()->all(),
             'paga_sem_nota' => array_map(fn ($p) => ['id' => $p['fatura_id'], 'cliente' => $nomes[$p['contact_id']] ?? 'cliente sem cadastro', 'numero' => $p['numero']], $semNota),
         ];
     }
@@ -256,11 +272,21 @@ final class NumerosDosContratos
     {
         $inicio = Carbon::createFromFormat('!Y-m', $mes);
         $faturas = Invoice::query()->where('business_id', $businessId)->where('status', 'paid')->whereBetween('pago_em', [$inicio, $inicio->copy()->endOfMonth()])
-            ->whereHas('subscription', fn ($q) => $q->where('business_id', $businessId)->where(fn ($w) => $w->whereNotNull('vendedor_id')->orWhereNotNull('revenda_contact_id')))->with('subscription')->get();
+            ->where(fn ($q) => $q->whereNull('metadata->tipo')->orWhere('metadata->tipo', '!=', 'multa'))->whereNotNull('subscription_id')->get();
+        // Na fatura única, cada contrato tem as suas linhas: a comissão da filial é de quem vendeu a filial.
+        $partes = $faturas->flatMap(function (Invoice $f): array {
+            $linhas = collect((array) ($f->metadata['linhas'] ?? []))->whereIn('tipo', ['mensalidade', 'item', 'desconto']);
+
+            return $linhas->isEmpty() ? [[(int) $f->subscription_id, (int) round((float) $f->valor * 100)]]
+                : $linhas->groupBy(fn ($l) => (int) ($l['contrato'] ?? $f->subscription_id))->map(fn ($g, $id) => [(int) $id, (int) $g->sum('centavos')])->values()->all();
+        });
+        $contratos = Subscription::query()->where('business_id', $businessId)->whereIn('id', $partes->pluck(0)->unique()->all())
+            ->where(fn ($w) => $w->whereNotNull('vendedor_id')->orWhereNotNull('revenda_contact_id'))->get()->keyBy('id');
         $r = ['vendedores' => [], 'revendas' => []];
-        foreach ($faturas as $f) {
-            $base = collect((array) ($f->metadata['linhas'] ?? []))->whereIn('tipo', ['mensalidade', 'item', 'desconto'])->sum('centavos') ?: (int) round((float) $f->valor * 100);
-            $s = $f->subscription;
+        foreach ($partes as [$id, $base]) {
+            if (($s = $contratos[$id] ?? null) === null) {
+                continue;
+            }
             foreach ([['vendedores', $s->vendedor_id, $s->comissao_percentual], ['revendas', $s->revenda_contact_id, $s->repasse_percentual]] as [$grupo, $id, $p]) {
                 if ($id === null || $p === null) {
                     continue;
@@ -273,9 +299,13 @@ final class NumerosDosContratos
         }
         // A carteira da revenda aparece mesmo no mês em que ninguém pagou.
         $carteira = Subscription::query()->where('business_id', $businessId)->whereIn('status', self::VIVOS)->whereNotNull('revenda_contact_id')->with('plan')->get()->groupBy('revenda_contact_id')
-            ->map(fn (Collection $g) => ['contratos' => $g->count(), 'por_mes' => (int) $g->sum(fn ($s) => $this->porMes($s))])->all();
+            ->map(fn (Collection $g) => ['contratos' => $g->count(), 'por_mes' => (int) $g->sum(fn ($s) => $this->porMes($s)), 'lista' => $g->all()])->all();
+        $clientes = $this->nomes($businessId, collect($carteira)->pluck('lista')->flatten()->pluck('contact_id')->all());
+        // Quem são os clientes de cada revenda, com a situação e o que cada um paga por mês.
+        $carteira = array_map(fn (array $c) => ['lista' => array_map(fn (Subscription $s) => ['id' => (int) $s->id, 'cliente' => $clientes[(int) $s->contact_id] ?? 'cliente sem cadastro',
+            'situacao' => $s->status, 'por_mes' => $this->porMes($s), 'repasse' => $s->repasse_percentual === null ? null : (float) $s->repasse_percentual], $c['lista'])] + $c, $carteira);
         foreach ($r['revendas'] as $id => $_) {
-            $carteira[$id] ??= ['contratos' => 0, 'por_mes' => 0];
+            $carteira[$id] ??= ['contratos' => 0, 'por_mes' => 0, 'lista' => []];
         }
         foreach (array_diff_key($carteira, $r['revendas']) as $id => $_) {
             $r['revendas'][$id] = ['id' => (int) $id, 'faturas' => 0, 'base' => 0, 'centavos' => 0];
@@ -291,14 +321,14 @@ final class NumerosDosContratos
     public function paraProtesto(int $businessId, Carbon $hoje, int $dias = 60): array
     {
         $lista = array_values(array_filter($this->atrasados($businessId, $hoje)['clientes'], fn ($c) => $c['dias'] >= $dias));
-        $cad = DB::table('contacts')->where('business_id', $businessId)->whereIn('id', array_column($lista, 'contato'))->get()->keyBy('id');
+        $cad = DB::table('contacts')->where('business_id', $businessId)->whereIn('id', array_column($lista, 'contato'))->selectRaw('*, '.DocumentoDoCliente::sql().' as documento')->get()->keyBy('id');
 
         return array_map(function (array $c) use ($cad): array {
             $k = $cad[$c['contato']] ?? null;
-            $falta = array_keys(array_filter(['CPF ou CNPJ' => empty($k->tax_number), 'endereço' => empty($k->address_line_1), 'cidade' => empty($k->city),
+            $falta = array_keys(array_filter(['CPF ou CNPJ' => empty($k->documento), 'endereço' => empty($k->address_line_1), 'cidade' => empty($k->city),
                 'estado' => empty($k->state), 'CEP' => empty($k->zip_code)]));
 
-            return ['contato' => $c['contato'], 'cliente' => $c['cliente'], 'documento' => (string) ($k->tax_number ?? ''), 'desde' => $c['desde'], 'dias' => $c['dias'],
+            return ['contato' => $c['contato'], 'cliente' => $c['cliente'], 'documento' => (string) ($k->documento ?? ''), 'desde' => $c['desde'], 'dias' => $c['dias'],
                 'centavos' => $c['centavos'], 'faturas' => array_column($c['faturas'], 'numero'), 'falta' => $falta];
         }, $lista);
     }
@@ -309,10 +339,10 @@ final class NumerosDosContratos
         if ($businessId !== (int) config('officeimpresso.mensalidade_business_id', 0) || ! Schema::hasTable('licenca_computador')) {
             return [];
         }
-        $soDigitos = fn (string $c) => "REPLACE(REPLACE(REPLACE(REPLACE({$c}, '.', ''), '/', ''), '-', ''), ' ', '')";
+        $soDigitos = DocumentoDoCliente::soDigitos(...);
         $contratadas = DB::table('rb_subscriptions as s')->join('contacts as c', fn ($j) => $j->on('c.id', '=', 's.contact_id')->where('c.business_id', $businessId))
-            ->where('s.business_id', $businessId)->whereIn('s.status', self::VIVOS)->whereNull('s.deleted_at')->whereNotNull('s.licencas_contratadas')->whereNotNull('c.tax_number')
-            ->selectRaw($soDigitos('c.tax_number').' as cnpj, MIN(c.id) as contato, SUM(s.licencas_contratadas) as n')->groupBy('cnpj')->get();
+            ->where('s.business_id', $businessId)->whereIn('s.status', self::VIVOS)->whereNull('s.deleted_at')->whereNotNull('s.licencas_contratadas')->whereRaw(DocumentoDoCliente::sql('c').' IS NOT NULL')
+            ->selectRaw(DocumentoDoCliente::digitos('c').' as cnpj, MIN(c.id) as contato, SUM(s.licencas_contratadas) as n')->groupBy('cnpj')->get();
         $emUso = DB::table('licenca_computador as l')->join('business as b', 'b.id', '=', 'l.business_id')->where('l.bloqueado', '!=', 1)->whereNotNull('b.cnpj')
             ->selectRaw($soDigitos('b.cnpj').' as cnpj, COUNT(*) as n')->groupBy('cnpj')->pluck('n', 'cnpj');
         $nomes = $this->nomes($businessId, $contratadas->pluck('contato')->all());
@@ -365,11 +395,11 @@ final class NumerosDosContratos
         if ($businessId !== (int) config('officeimpresso.mensalidade_business_id', 0) || ! Schema::hasTable('licenca_computador')) {
             return [];
         }
-        $soDigitos = fn (string $c) => "REPLACE(REPLACE(REPLACE(REPLACE({$c}, '.', ''), '/', ''), '-', ''), ' ', '')";
+        $soDigitos = DocumentoDoCliente::soDigitos(...);
         $ultimo = DB::table('licenca_computador as l')->join('business as b', 'b.id', '=', 'l.business_id')->whereNotNull('b.cnpj')->whereNotNull('l.dt_ultimo_acesso')
             ->selectRaw($soDigitos('b.cnpj').' as cnpj, MAX(l.dt_ultimo_acesso) as ultimo')->groupBy('cnpj')->pluck('ultimo', 'cnpj');
         $saida = [];
-        foreach (DB::table('contacts')->where('business_id', $businessId)->whereNotNull('tax_number')->selectRaw('id, '.$soDigitos('tax_number').' as cnpj')->get() as $c) {
+        foreach (DB::table('contacts')->where('business_id', $businessId)->whereRaw(DocumentoDoCliente::sql().' IS NOT NULL')->selectRaw('id, '.DocumentoDoCliente::digitos().' as cnpj')->get() as $c) {
             $dias = $c->cnpj !== '' && isset($ultimo[$c->cnpj]) ? (int) Carbon::parse($ultimo[$c->cnpj])->startOfDay()->diffInDays($hoje) : 0;
             if ($dias >= 15) {
                 $saida[(int) $c->id] = $dias;
@@ -393,7 +423,8 @@ final class NumerosDosContratos
 
     public function porMes(Subscription $s): int
     {
-        return (int) round(CicloDaAssinatura::porMes($s, $this->contratos->mensalidade($s)));
+        return (int) round(CicloDaAssinatura::porMes($s,
+            Lancamento::comPermanentes($this->contratos->mensalidade($s), Lancamento::permanentes((int) $s->business_id, [(int) $s->id])->get($s->id, collect()))));
     }
 
     /** @return array<int, string> */

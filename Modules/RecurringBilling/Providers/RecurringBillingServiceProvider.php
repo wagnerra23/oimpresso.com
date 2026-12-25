@@ -231,6 +231,14 @@ class RecurringBillingServiceProvider extends ServiceProvider
                     );
                 });
 
+            // US-RB-079 — IPCA e IGP-M do Banco Central, todo dia 12 (o índice do mês sai até lá). Só se alguma empresa usa o reajuste.
+            $schedule->command('rb:indices')
+                ->monthlyOn(12, '04:10')
+                ->timezone('America/Sao_Paulo')
+                ->when(fn () => app(\Modules\RecurringBilling\Services\FuncoesDaMensalidade::class)->empresasCom('reajuste') !== [])
+                ->withoutOverlapping()
+                ->environments(['live']);
+
             // US-RB-072 — antes de gerar a fatura: teste que acabou, renovação, fim marcado, acordo, bloqueio e foto do
             // mês. Só passa pelas empresas com alguma função do contrato ligada.
             $schedule->command('rb:contratos-do-dia')
@@ -262,7 +270,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
             $schedule->command('rb:cobrar-pix-automatico')
                 ->dailyAt('06:00')
                 ->timezone('America/Sao_Paulo')
-                ->when(fn () => (bool) config('recurringbilling.cobrar_pix_automatico', false))
+                ->when(fn () => \Modules\RecurringBilling\Services\CobradorPixAutomatico::ligadoEmAlguma())
                 ->withoutOverlapping()
                 ->environments(['live']);
         });

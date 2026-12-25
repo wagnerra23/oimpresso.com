@@ -9,8 +9,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\RecurringBilling\Models\Invoice;
+use Modules\RecurringBilling\Models\Lancamento;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Repository — agrupa intent comum de Subscription (rb_subscriptions).
@@ -73,10 +76,12 @@ class SubscriptionRepository
                 ->ativas()
                 ->where('status', '!=', 'trialing') // em teste grátis não é receita
                 ->with(['plan:id,valor,ciclo,ciclo_dias'])
-                ->get(['id', 'plan_id', 'metadata', 'total_revenue_cached']);
+                ->get(array_merge(['id', 'business_id', 'plan_id', 'metadata', 'total_revenue_cached'], FuncoesDaMensalidade::esquemaPronto() ? ['preco_proprio'] : []));
+            $permanentes = Lancamento::permanentes($businessId, $assinaturas->modelKeys());
 
             // O plano diz "yearly" e a assinatura "anual": sem o nome certo, a anual contava inteira no mês.
-            return (float) $assinaturas->sum(fn ($s) => CicloDaAssinatura::porMes($s, (float) (($s->metadata ?? [])['valor'] ?? $s->plan?->valor ?? 0)));
+            return (float) $assinaturas->sum(fn ($s) => CicloDaAssinatura::porMes($s,
+                Lancamento::comPermanentes((int) round((float) (($s->metadata ?? [])['valor'] ?? $s->plan?->valor ?? 0) * 100), $permanentes[$s->id] ?? collect()) / 100));
         }, [
             'module'      => 'RecurringBilling',
             'op'          => 'subscription.repo.mrr',
@@ -192,7 +197,7 @@ class SubscriptionRepository
                 $busca = '%' . trim((string) $filtros['busca']) . '%';
                 $q->whereHas('contact', function ($sub) use ($busca) {
                     $sub->where('name', 'like', $busca)
-                        ->orWhere('tax_number', 'like', $busca);
+                        ->orWhereRaw(DocumentoDoCliente::sql().' LIKE ?', [$busca]);
                 });
             }
 

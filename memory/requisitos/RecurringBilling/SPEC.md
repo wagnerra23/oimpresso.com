@@ -1584,6 +1584,29 @@ Decisão de [W] em 24/12/2026.
 - [x] Contrato e licença gravados antes não mudam.
 - [x] `rb:regras-novas` conta, só lendo, quantos e quais mudariam se a regra fosse levada também a eles.
 
+### US-RB-079 · O que a avaliação independente reprovou na mensalidade
+
+> owner: — · priority: p0 · estimate: 12h · type: bug
+
+**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `RotinaDosContratos.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `ReajusteDosContratos.php`, `NumerosDosContratos.php`, `FuncoesDaMensalidade.php` · `Modules/RecurringBilling/Support/CicloDaAssinatura.php`, `DocumentoDoCliente.php` · `Modules/Connector/Http/Controllers/Api/MensalidadeController.php` · `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` · `Modules/RecurringBilling/Services/FaturaEncerrada.php` · `Modules/Financeiro/Services/TituloDaMensalidade.php` (UC-RBCTR-52 a 76, UC-RBFAT-40, UC-RBFAT-41, UC-RBPOR-05, UC-SAASS-22)
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php` · `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`
+
+**Como** empresa que vive de mensalidade
+**Quero** que ligar uma função, reenviar um pedido ou perder o banco por um dia não cobre a mais nem bloqueie quem está em dia
+**Para** confiar na rotina da noite
+
+**Aceite:**
+- [x] Plano a cada tantos dias só muda quem já era cliente com a função `ciclo_em_dias`; `rb:regras-novas` e `rb:conferir-assinaturas` listam esses contratos.
+- [x] Ligar o teste grátis cobra do dia em diante, nunca os meses que passaram.
+- [x] Fatura que virou acordo não conta de novo nem bloqueia; o cancelamento no banco é tentado todo dia.
+- [x] O mesmo envio lança uma vez; dois pagamentos de licença juntos dão dois períodos.
+- [x] CPF ou CNPJ vale de onde estiver no cadastro; descontos somam no limite de aprovação; prazo apagado volta ao padrão; um reajuste por ano.
+- [x] Multa de fidelidade é cobrada ou dispensada por quem cancela; filial que sai não entra na fatura única; comissão vai para o vendedor de cada contrato.
+- [x] Nota, Pix Automático e volta da pausa ligam por empresa; índices entram por botão e rotina; outro sistema lê contratos e faturas pela API.
+- [x] Fatura vencida pode sair como perda sem contar como recebida, e fatura paga pode ser devolvida em crédito ou por conta a pagar (`perda`, `devolucao`, desligadas).
+- [x] Função não desliga enquanto deixaria contrato sem cobrança ou cliente bloqueado.
+
 ### Demais casos de cobrança recorrente — onde já estão
 
 | Caso | Onde |

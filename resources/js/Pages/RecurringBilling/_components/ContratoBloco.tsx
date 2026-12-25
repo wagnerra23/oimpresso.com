@@ -16,7 +16,7 @@ export interface Contrato {
   mensalidade: number; status: string; proxima: string | null; licencas: number | null; teste_ate: string | null;
   vigencia_fim: string | null; renovacao: string | null; vigencia_meses: number | null; fidelidade_ate: string | null; multa_fidelidade: number; multa_fidelidade_percentual: string | null;
   cancelar_em: string | null; reajuste_indice: string | null; reajuste_em: string | null; pedido_do_cliente: string | null; nivel_atendimento: string | null;
-  valores_futuros: Array<{ a_partir_de: string; valor_centavos: number }>; ofertas: Array<{ em: string; oferta: string; aceita: boolean }>;
+  valores_futuros: Array<{ a_partir_de: string; valor_centavos: number; por_licenca?: boolean }>; ofertas: Array<{ em: string; oferta: string; aceita: boolean }>;
   reajuste_percentual: string | null; reajuste_teto: string | null; preco_por_licenca_centavos: number | null; pagador_contact_id: number | null; revenda_contact_id: number | null; revenda: string | null;
   repasse_percentual: string | null; vendedor_id: number | null; comissao_percentual: string | null; vendedores: Array<{ id: number; nome: string }>;
   arquivo: string | null; pagador: string | null; principal: number | null; lancamentos: Lancamento[]; planos: PlanoDoContrato[]; link_do_cliente: string | null;
@@ -114,7 +114,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
           {c.valores_futuros.map((f) => (
             <div key={f.a_partir_de} className="contents">
               <dt className="text-muted-foreground">Desde {dia(f.a_partir_de)}</dt>
-              <dd className="text-foreground">{reais(f.valor_centavos)}</dd>
+              <dd className="text-foreground">{reais(f.valor_centavos)}{f.por_licenca ? ' por licença' : ''}</dd>
             </div>
           ))}
         </dl></Grid>

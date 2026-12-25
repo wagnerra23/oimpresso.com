@@ -2,6 +2,7 @@
 
 namespace Modules\RecurringBilling\Http\Controllers;
 
+use Modules\RecurringBilling\Http\Controllers\Concerns\LeTexto;
 use Modules\RecurringBilling\Http\Controllers\Concerns\ExigePermissaoRb;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
+use Modules\RecurringBilling\Services\ContratoDaMensalidade;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\MandatoPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
@@ -41,6 +43,7 @@ use App\Services\Jana\RascunhosAoLado;
  */
 class RecurringBillingController extends Controller
 {
+    use LeTexto;
     use ExigePermissaoRb;
 
     public function __construct(private readonly SubscriptionRepository $subscriptions)
@@ -57,15 +60,15 @@ class RecurringBillingController extends Controller
         $filters = [
             // Filtro em linha (2026-12-10 [W]): status visual multi-select em CSV
             // ("retentando,falhou"); vazio = todas. Normalizado no repositório.
-            'status_visual' => implode(',', SubscriptionRepository::listaStatusVisual($request->string('status', '')->toString())),
+            'status_visual' => implode(',', SubscriptionRepository::listaStatusVisual(self::texto($request, 'status', ''))),
             'plan_id'       => max(0, $request->integer('plan_id')),
-            'when'          => $request->string('when', 'any')->toString(),
-            'busca'         => $request->string('q', '')->toString(),
+            'when'          => self::texto($request, 'when', 'any'),
+            'busca'         => self::texto($request, 'q', ''),
             // F3b (2026-06-29) — preset "Personalizado": intervalo custom de próxima cobrança.
-            'from'          => $request->string('from', '')->toString(),
-            'to'            => $request->string('to', '')->toString(),
+            'from'          => self::texto($request, 'from', ''),
+            'to'            => self::texto($request, 'to', ''),
         ];
-        $tab = $request->string('tab', 'assinaturas')->toString();
+        $tab = self::texto($request, 'tab', 'assinaturas');
 
         return Inertia::render('RecurringBilling/Index', [
             'filters'    => $filters,
@@ -209,13 +212,19 @@ class RecurringBillingController extends Controller
      * Cancelamento imediato: status=canceled + canceled_at=now + churn_reason.
      * AuditLog automático via LogsActivity.
      */
-    public function cancelar(CancelSubscriptionRequest $request, int $id, AssinaturaCobrancaService $cobrancas): RedirectResponse|JsonResponse
+    public function cancelar(CancelSubscriptionRequest $request, int $id, AssinaturaCobrancaService $cobrancas, ContratoDaMensalidade $contratos): RedirectResponse|JsonResponse
     {
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('cancel', $sub);
 
         if ($sub->status === 'canceled') {
             return $this->respondError($request, 'Assinatura já está cancelada.', 422);
+        }
+        $decisao = $request->validated('multa');
+        try {
+            $multa = $contratos->multaDecidida((int) $sub->business_id, (int) $sub->id, $decisao);
+        } catch (\DomainException $e) {
+            return $this->respondError($request, $e->getMessage(), 422);
         }
 
         $sub->update([
@@ -228,7 +237,10 @@ class RecurringBillingController extends Controller
         $faturas = $cobrancas->faturasDoContratoCancelado(
             (int) $sub->business_id, (int) $sub->id, $request->input('faturas_a_vencer') === 'cancelar',
         );
-        $msg = sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason).AssinaturaCobrancaService::resumoDasFaturas($faturas);
+        if ($multa > 0 && $decisao === 'cobrar') {
+            $contratos->cobrarMulta((int) $sub->business_id, $sub, $multa);
+        }
+        $msg = sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason).AssinaturaCobrancaService::resumoDasFaturas($faturas).ContratoDaMensalidade::fraseDaMulta($multa, $decisao);
 
         return $this->respondOk($request, $msg, ['subscription' => $sub->fresh(), 'faturas_abertas' => $faturas]);
     }
@@ -240,7 +252,7 @@ class RecurringBillingController extends Controller
      */
     public function solicitarPixAutomatico(Request $request, int $id, MandatoPixAutomatico $mandatos): RedirectResponse|JsonResponse
     {
-        abort_unless((bool) config('recurringbilling.cobrar_pix_automatico', false), 404);
+        abort_unless(\Modules\RecurringBilling\Services\CobradorPixAutomatico::ligado((int) session('user.business_id')), 404);
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('update', $sub);
 
@@ -279,6 +291,11 @@ class RecurringBillingController extends Controller
             $sub->id,
             $sub->paused_until ? ' até '.$sub->paused_until->format('d/m/Y') : ' indefinidamente'
         );
+        $voltaSozinha = app(FuncoesDaMensalidade::class)->ligada((int) $sub->business_id, 'volta_da_pausa')
+            || in_array((int) $sub->business_id, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true);
+        if ($sub->paused_until !== null) {
+            $msg .= $voltaSozinha ? ' Volta sozinha nesse dia.' : ' Ela não volta sozinha: reative no dia, ou ligue "Volta da pausa" em Contratos.';
+        }
 
         return $this->respondOk($request, $msg, ['subscription' => $sub->fresh()]);
     }
@@ -424,7 +441,7 @@ class RecurringBillingController extends Controller
         Gate::authorize('create', Subscription::class);
 
         $businessId = (int) session('user.business_id');
-        $q = trim((string) $request->input('q', ''));
+        $q = trim(self::texto($request, 'q', ''));
 
         if (mb_strlen($q) < 2) {
             return response()->json(['contacts' => []], 200);
@@ -524,10 +541,17 @@ class RecurringBillingController extends Controller
         if ($mexeNasLicencas) {
             $sub->fresh()->update(['licencas_contratadas' => $licencas]);
         }
+        $depois = $sub->fresh('plan');
+        $aviso = isset($dados['valor']) || isset($dados['ciclo'])
+            ? ' A próxima fatura sai por '.ContratoDaMensalidade::reais(app(ContratoDaMensalidade::class)->mensalidade($depois)).'.' : '';
+        // UC-RBSUB-23: contrato de antes da regra segue o plano. A tela diz isso em vez de deixar parecer que o valor mudou.
+        if ($aviso !== '' && $depois->plan_id !== null && ! app(FuncoesDaMensalidade::class)->cobraPeloContrato($depois)) {
+            $aviso .= ' Este contrato segue o preço do plano: para cobrar pelo valor do contrato, ligue "Valor do contrato" na aba Funções.';
+        }
 
         return $this->respondOk(
             $request,
-            sprintf('Assinatura #%d atualizada.', $sub->id),
+            sprintf('Assinatura #%d atualizada.', $sub->id).$aviso,
             ['subscription' => $sub->fresh()],
         );
     }
@@ -563,7 +587,7 @@ class RecurringBillingController extends Controller
     private function respondOk(Request $request, string $message, array $payload = []): RedirectResponse|JsonResponse
     {
         if (self::querJson($request)) {
-            return response()->json(['ok' => true, 'message' => $message] + $payload);
+            return response()->json(['ok' => true, 'message' => $message, 'msg' => $message] + $payload);
         }
 
         return redirect()->back()->with('success', $message);
@@ -578,7 +602,7 @@ class RecurringBillingController extends Controller
     private function respondError(Request $request, string $message, int $status): RedirectResponse|JsonResponse
     {
         if (self::querJson($request)) {
-            return response()->json(['ok' => false, 'message' => $message], $status);
+            return response()->json(['ok' => false, 'message' => $message, 'msg' => $message], $status);
         }
 
         return redirect()->back()->withErrors(['_error' => $message]);

@@ -104,7 +104,11 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
             Route::post('/importar', [ContratosController::class, 'importar'])->name('recurring-billing.contratos.importar');
             Route::post('/acordo', [ContratosController::class, 'acordo'])->name('recurring-billing.contratos.acordo');
             Route::post('/confiar/{contato}', [ContratosController::class, 'confiar'])->whereNumber('contato')->name('recurring-billing.contratos.confiar');
+            Route::post('/desbloquear/{contato}', [ContratosController::class, 'desbloquear'])->whereNumber('contato')->name('recurring-billing.contratos.desbloquear');
+            Route::post('/indices', [ContratosController::class, 'indices'])->middleware('throttle:6,1')->name('recurring-billing.contratos.indices');
             Route::post('/faturas/{fatura}/vencimento', [ContratosController::class, 'vencimento'])->whereNumber('fatura')->name('recurring-billing.contratos.vencimento');
+            Route::post('/faturas/{fatura}/perda', [ContratosController::class, 'perda'])->whereNumber('fatura')->name('recurring-billing.contratos.perda');
+            Route::post('/faturas/{fatura}/devolver', [ContratosController::class, 'devolver'])->whereNumber('fatura')->name('recurring-billing.contratos.devolver');
             Route::post('/custo', [ContratosController::class, 'custo'])->name('recurring-billing.contratos.custo');
             Route::post('/risco/ia', [ContratosController::class, 'explicarRisco'])->middleware('throttle:10,1')->name('recurring-billing.contratos.risco.ia');
             Route::post('/reajuste', [ContratosController::class, 'reajuste'])->name('recurring-billing.contratos.reajuste');

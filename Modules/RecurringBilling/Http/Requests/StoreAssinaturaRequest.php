@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\RecurringBilling\Http\Requests\Concerns\BarraSemPermissao;
 use Illuminate\Validation\Rule;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
@@ -22,9 +23,11 @@ use Modules\RecurringBilling\Services\NotaDaAssinatura;
  */
 class StoreAssinaturaRequest extends FormRequest
 {
+    use BarraSemPermissao;
+
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->pode('recurringbilling.subscriptions.manage');
     }
 
     public function rules(): array

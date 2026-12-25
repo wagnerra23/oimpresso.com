@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\RecurringBilling\Http\Controllers;
 
+use Modules\RecurringBilling\Http\Controllers\Concerns\LeTexto;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PlanController extends Controller
 {
+    use LeTexto;
+
     /**
      * GET /recurring-billing/planos
      *
@@ -77,7 +80,7 @@ class PlanController extends Controller
 
         $perPage = (int) $request->integer('per_page', 25);
         $perPage = max(10, min(100, $perPage));
-        $search  = trim((string) $request->string('q', ''));
+        $search  = trim(self::texto($request, 'q', ''));
 
         return [
             'filters' => [

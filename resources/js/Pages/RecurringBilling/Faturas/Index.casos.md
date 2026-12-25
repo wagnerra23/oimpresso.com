@@ -517,6 +517,25 @@ last_run_ci: "2026-12-21 (PR hero do tema escuro) — só a cor do cartão Pago 
 
 ---
 
+## UC-RBFAT-40 · Dar a fatura como perda · `must` `[V0]`
+- **Aceite:** Dado a função ligada e uma fatura vencida, Quando dou como perda com o motivo, Então a cobrança é cancelada no
+  banco e a conta a receber fecha como perda, sem contar como recebida nem gerar comissão ou nota. Se o banco não cancelar,
+  nada é gravado. Perda dada no financeiro vale igual, e estornar lá reabre a fatura.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) · `tests/js/recurring-faturas-cancelar-e-vazio.test.tsx` — `UC-RBFAT-40`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** fatura perdida somando no recebido do mês.
+- **Status: 🧪**
+
+## UC-RBFAT-41 · Devolver valor de fatura paga · `must` `[V0]`
+- **Aceite:** Dado a função ligada, Quando devolvo parte ou tudo, Então vira crédito na próxima fatura ou conta a pagar ao
+  cliente; a soma nunca passa do que foi pago, e o reenvio do mesmo pedido vale uma vez. Nenhum dinheiro sai sozinho.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) · `tests/js/recurring-faturas-cancelar-e-vazio.test.tsx` — `UC-RBFAT-41`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** devolver duas vezes o mesmo valor.
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Sem a permissão `recurringbilling.invoices.cancel` → **403** antes de tocar o gateway

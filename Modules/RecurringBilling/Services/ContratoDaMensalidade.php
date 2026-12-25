@@ -7,12 +7,15 @@ namespace Modules\RecurringBilling\Services;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\RecurringBilling\Models\Cupom;
+use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Lancamento;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DiaDoVencimento;
 
 /**
  * US-RB-072 — o que se faz com um contrato vivo: lançar item, desconto ou crédito, trocar no meio do ciclo, mudar o
@@ -25,10 +28,11 @@ final class ContratoDaMensalidade
 {
     public const TIPOS = ['item', 'unico', 'desconto', 'credito'];
 
-    public function __construct(private readonly FuncoesDaMensalidade $funcoes, private readonly ValorDaFatura $valores) {}
+    public function __construct(private readonly FuncoesDaMensalidade $funcoes, private readonly ValorDaFatura $valores, private readonly FaturaEmAberto $faturas) {}
 
     /**
-     * @param  array{tipo: string, descricao: string, valor_centavos?: int|null, percentual?: float|null, vezes?: int|null, a_partir_de?: string|null, origem?: string|null}  $dados
+     * @param  array{tipo: string, descricao: string, valor_centavos?: int|null, percentual?: float|null, vezes?: int|null, a_partir_de?: string|null, origem?: string|null, envio?: string|null}  $dados
+     *         envio: a chave que a tela cria ao abrir o formulário. O mesmo envio lança uma vez só, ainda que o pedido chegue repetido.
      */
     public function lancar(int $businessId, int $subId, array $dados, ?int $usuario = null): Lancamento
     {
@@ -47,11 +51,17 @@ final class ContratoDaMensalidade
 
         return DB::transaction(function () use ($businessId, $subId, $dados, $centavos, $percentual, $usuario): Lancamento {
             $sub = $this->travar($businessId, $subId);
-            $origem = $dados['origem'] ?? null;
-            if ($origem !== null && ($ja = Lancamento::query()->where('business_id', $businessId)->where('origem', $origem)->first()) !== null) {
+            $envio = $dados['envio'] ?? null;
+            $origem = $dados['origem'] ?? ($envio === null ? null : "envio:{$subId}:".sha1((string) $envio));
+            // Pedido sem chave (programa que chama direto): igual ao de instantes atrás é o mesmo pedido chegando de novo.
+            $ja = Lancamento::query()->where('business_id', $businessId)->when($origem !== null, fn ($q) => $q->where('origem', $origem),
+                fn ($q) => $q->where('subscription_id', $sub->id)->whereNull('origem')->whereNull('encerrado_em')->where('created_at', '>=', now()->subMinutes(2))->where('tipo', $dados['tipo'])
+                    ->where('descricao', trim($dados['descricao']))->where('valor_centavos', $centavos)->where('percentual', $percentual)->where('a_partir_de', $dados['a_partir_de'] ?? null)
+                    ->where('created_by', $usuario))->first();
+            if ($ja !== null) {
                 return $ja;
             }
-            $espera = $dados['tipo'] === 'desconto' && $this->passaDoLimite($businessId, $sub, $centavos, $percentual);
+            $espera = in_array($dados['tipo'], ['desconto', 'credito'], true) && $this->passaDoLimite($businessId, $sub, $centavos, $percentual);
             $l = Lancamento::create([
                 'business_id' => $businessId, 'subscription_id' => $sub->id, 'tipo' => $dados['tipo'], 'descricao' => trim($dados['descricao']),
                 'valor_centavos' => $centavos, 'percentual' => $percentual, 'vezes' => $dados['tipo'] === 'unico' ? 1 : ($dados['vezes'] ?? null),
@@ -72,10 +82,10 @@ final class ContratoDaMensalidade
         return DB::transaction(function () use ($businessId, $lancamentoId, $usuario): Lancamento {
             $l = $this->lancamento($businessId, $lancamentoId);
             if (! $l->aguarda_aprovacao) {
-                throw new DomainException('Este desconto não espera aprovação.');
+                throw new DomainException('Este lançamento não espera aprovação.');
             }
             if ((int) $l->created_by === $usuario) {
-                throw new DomainException('Quem deu o desconto não aprova: outra pessoa precisa aprovar.');
+                throw new DomainException('Quem deu o abatimento não aprova: outra pessoa precisa aprovar.');
             }
             $l->update(['aguarda_aprovacao' => false, 'aprovado_por' => $usuario]);
             $this->registrar($this->travar($businessId, (int) $l->subscription_id), "Aprovado: {$l->descricao}.", SubscriptionEvent::KIND_PLAN, $usuario);
@@ -155,7 +165,8 @@ final class ContratoDaMensalidade
         $depois = $this->mensalidade($this->comTroca($sub->replicate()->setRelations($sub->getRelations())->forceFill(['id' => $sub->id]), $novo));
         $fim = Carbon::parse($sub->next_due_date)->startOfDay();
         $dias = CicloDaAssinatura::dias($sub);
-        $inicio = $dias !== null ? $fim->copy()->subDays($dias) : $fim->copy()->subMonthsNoOverflow(CicloDaAssinatura::meses(CicloDaAssinatura::de($sub)));
+        // No dia do cliente: quem vence no 31 e está em 28/02 teve o ciclo começando em 31/01, e não em 28/01.
+        $inicio = $dias !== null ? $fim->copy()->subDays($dias) : CicloDaAssinatura::avancar($fim, -CicloDaAssinatura::meses(CicloDaAssinatura::de($sub)), DiaDoVencimento::de($sub));
         $total = (int) $inicio->diffInDays($fim);
         // Só o ciclo que já foi faturado tem acerto: contrato que ainda não teve fatura troca sem conta nenhuma.
         $faturado = DB::table('rb_invoices')->where('business_id', $businessId)->where('subscription_id', $subId)
@@ -177,14 +188,18 @@ final class ContratoDaMensalidade
             if (! in_array($sub->status, ['active', 'trialing', 'paused', 'past_due'], true)) {
                 throw new DomainException('Contrato cancelado não troca de plano. Reabra o contrato primeiro.');
             }
+            self::semSaidaMarcada($sub);
             $r = $this->simularTroca($businessId, $subId, $novo, $hoje);
+            if (isset($novo['valor_centavos'])) {
+                $this->conferirBaixa($sub, $r['antes'], $r['depois']);
+            }
             $this->comTroca($sub, $novo)->save();
             $dia = ($hoje ?? Carbon::today())->toDateString();
             if ($r['acerto'] !== 0) {
                 Lancamento::create(['business_id' => $businessId, 'subscription_id' => $subId, 'tipo' => $r['acerto'] > 0 ? 'unico' : 'credito',
                     'descricao' => sprintf('%s da troca em %s, %d de %d dias', $r['acerto'] > 0 ? 'Diferença' : 'Crédito', Carbon::parse($dia)->format('d/m/Y'),
                         $r['dias_restantes'], $r['dias_do_ciclo']),
-                    'valor_centavos' => abs($r['acerto']), 'vezes' => $r['acerto'] > 0 ? 1 : null, 'created_by' => $usuario]);
+                    'valor_centavos' => abs($r['acerto']), 'vezes' => $r['acerto'] > 0 ? 1 : null, 'origem' => 'acerto:'.Str::uuid(), 'created_by' => $usuario]);
             }
             $this->registrar($sub, sprintf('Troca: mensalidade de %s para %s. %s', self::reais($r['antes']), self::reais($r['depois']),
                 $r['acerto'] === 0 ? 'Vale da próxima fatura.' : ($r['acerto'] > 0 ? 'Cobra ' : 'Credita ').self::reais(abs($r['acerto'])).' na próxima fatura.'),
@@ -206,6 +221,7 @@ final class ContratoDaMensalidade
             throw new DomainException('O dia vai de 1 a 31.');
         }
         $sub = $this->achar($businessId, $subId);
+        self::semSaidaMarcada($sub);
         if (CicloDaAssinatura::dias($sub) !== null) {
             throw new DomainException('Este plano cobra a cada tantos dias: não tem dia fixo no mês.');
         }
@@ -235,11 +251,11 @@ final class ContratoDaMensalidade
             while ($ancora->daysInMonth < $dia) {
                 $ancora->subMonthNoOverflow();
             }
-            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString()]);
+            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString(), 'metadata' => ['dia_do_vencimento' => $dia] + (array) $sub->metadata]);
             if ($r['acerto'] !== 0) {
                 Lancamento::create(['business_id' => $businessId, 'subscription_id' => $subId, 'tipo' => $r['acerto'] > 0 ? 'unico' : 'credito',
                     'descricao' => sprintf('Mudança do vencimento para o dia %d: %d dias a %s', $dia, abs($r['dias']), $r['dias'] > 0 ? 'mais' : 'menos'),
-                    'valor_centavos' => abs($r['acerto']), 'vezes' => $r['acerto'] > 0 ? 1 : null, 'created_by' => $usuario]);
+                    'valor_centavos' => abs($r['acerto']), 'vezes' => $r['acerto'] > 0 ? 1 : null, 'origem' => 'acerto:'.Str::uuid(), 'created_by' => $usuario]);
             }
             $this->registrar($sub, sprintf('Vencimento passou para o dia %d. Próxima cobrança: %s.', $dia, Carbon::parse($r['para'])->format('d/m/Y')),
                 SubscriptionEvent::KIND_STATUS, $usuario);
@@ -275,7 +291,11 @@ final class ContratoDaMensalidade
                     throw new DomainException('O contrato principal não pode ser ele mesmo nem depender de outro.');
                 }
             }
+            $antes = $this->mensalidade($sub);
             $sub->fill($dados);
+            if ($sub->isDirty('preco_por_licenca_centavos')) {
+                $this->conferirBaixa($sub, $antes, $this->mensalidade($sub));
+            }
             $mudou = array_keys($sub->getDirty());
             $sub->save();
             if ($mudou !== []) {
@@ -295,40 +315,52 @@ final class ContratoDaMensalidade
         'reajuste_em' => 'data do reajuste', 'reajuste_percentual' => 'percentual do reajuste', 'reajuste_teto' => 'teto do reajuste', 'pagador_contact_id' => 'quem paga', 'contrato_principal_id' => 'contrato principal', 'pedido_do_cliente' => 'pedido do cliente',
         'vendedor_id' => 'vendedor', 'comissao_percentual' => 'comissão', 'revenda_contact_id' => 'revenda', 'repasse_percentual' => 'repasse', 'nivel_atendimento' => 'nível de atendimento'];
 
-    /** Valor que muda numa data combinada: a rotina do dia aplica antes de gerar a fatura daquela data. */
-    public function agendarValor(int $businessId, int $subId, string $aPartirDe, int $centavos, ?int $usuario = null): void
+    /**
+     * Valor que muda numa data combinada: a rotina do dia aplica antes de gerar a fatura daquela data. No contrato que
+     * cobra por licença, o valor é o preço de cada licença.
+     */
+    public function agendarValor(int $businessId, int $subId, string $aPartirDe, int $centavos, ?int $usuario = null): string
     {
         $this->exigir($businessId, 'vigencia');
         if ($centavos <= 0) {
             throw new DomainException('Informe um valor maior que zero.');
         }
-        DB::transaction(function () use ($businessId, $subId, $aPartirDe, $centavos, $usuario): void {
+        return DB::transaction(function () use ($businessId, $subId, $aPartirDe, $centavos, $usuario): string {
             $sub = $this->travar($businessId, $subId);
-            if ($sub->plan_id !== null && ! $this->funcoes->cobraPeloContrato($sub)) {
+            $porLicenca = $this->valores->porLicenca($sub) !== null;
+            if (! $porLicenca && $sub->plan_id !== null && ! $this->funcoes->cobraPeloContrato($sub)) {
                 throw new DomainException('A empresa cobra pelo preço do plano. Ligue "valor do contrato" para combinar valor por data.');
             }
+            $this->conferirBaixa($sub, $this->mensalidade($sub), $porLicenca ? $centavos * (int) $sub->licencas_contratadas : $centavos);
             $meta = (array) $sub->metadata;
             $futuros = array_values(array_filter((array) ($meta['valores_futuros'] ?? []), fn ($v) => $v['a_partir_de'] !== $aPartirDe));
-            $futuros[] = ['a_partir_de' => $aPartirDe, 'valor_centavos' => $centavos];
+            $futuros[] = ['a_partir_de' => $aPartirDe, 'valor_centavos' => $centavos] + ($porLicenca ? ['por_licenca' => true] : []);
             usort($futuros, fn ($a, $b) => $a['a_partir_de'] <=> $b['a_partir_de']);
             $sub->update(['metadata' => ['valores_futuros' => $futuros] + $meta]);
-            $this->registrar($sub, sprintf('Combinado: %s a partir de %s.', self::reais($centavos), Carbon::parse($aPartirDe)->format('d/m/Y')), SubscriptionEvent::KIND_PLAN, $usuario);
+            $texto = sprintf('Combinado: %s%s a partir de %s.', self::reais($centavos), $porLicenca ? ' por licença' : '', Carbon::parse($aPartirDe)->format('d/m/Y'));
+            $this->registrar($sub, $texto, SubscriptionEvent::KIND_PLAN, $usuario);
+
+            return $texto;
         });
     }
 
-    /** Cancela na data em que o período já cobrado acaba. Até lá o contrato segue valendo e não gera fatura nova. */
-    public function cancelarNoFim(int $businessId, int $subId, string $motivo, ?int $usuario = null): string
+    /**
+     * Cancela na data em que o período já cobrado acaba. Até lá o contrato segue valendo e não gera fatura nova. Com multa
+     * de fidelidade, quem cancela diz se cobra: a fatura dela sai no dia em que o contrato encerra.
+     */
+    public function cancelarNoFim(int $businessId, int $subId, string $motivo, ?int $usuario = null, ?string $multa = null): string
     {
         $this->exigir($businessId, 'vigencia');
 
-        return DB::transaction(function () use ($businessId, $subId, $motivo, $usuario): string {
+        return DB::transaction(function () use ($businessId, $subId, $motivo, $usuario, $multa): string {
             $sub = $this->travar($businessId, $subId);
             if ($sub->status === 'canceled') {
                 throw new DomainException('O contrato já está cancelado.');
             }
             $fim = Carbon::parse($sub->next_due_date)->toDateString();
-            $sub->update(['cancelar_em' => $fim, 'churn_reason' => $motivo]);
-            $this->registrar($sub, 'Cancela em '.Carbon::parse($fim)->format('d/m/Y').', no fim do período já cobrado.', SubscriptionEvent::KIND_STATUS, $usuario);
+            $valor = $this->multaDecidida($businessId, $subId, $multa, Carbon::parse($fim));
+            $sub->update(['cancelar_em' => $fim, 'churn_reason' => $motivo, 'metadata' => ($valor > 0 && $multa === 'cobrar' ? ['multa_na_saida' => true] : []) + (array) $sub->metadata]);
+            $this->registrar($sub, 'Cancela em '.Carbon::parse($fim)->format('d/m/Y').', no fim do período já cobrado.'.self::fraseDaMulta($valor, $multa), SubscriptionEvent::KIND_STATUS, $usuario);
 
             return $fim;
         });
@@ -341,7 +373,7 @@ final class ContratoDaMensalidade
             if ($sub->cancelar_em === null || $sub->status === 'canceled') {
                 throw new DomainException('Não há cancelamento marcado.');
             }
-            $sub->update(['cancelar_em' => null, 'churn_reason' => null]);
+            $sub->update(['cancelar_em' => null, 'churn_reason' => null, 'metadata' => array_diff_key((array) $sub->metadata, ['multa_na_saida' => 1])]);
             $this->registrar($sub, 'Cancelamento marcado foi desfeito.', SubscriptionEvent::KIND_STATUS, $usuario);
         });
     }
@@ -381,16 +413,52 @@ final class ContratoDaMensalidade
         return (int) round($mensal * $meses * (float) $sub->multa_fidelidade_percentual / 100);
     }
 
-    /** A oferta feita para o cliente não sair, com o resultado. Aceita e com percentual, já vira desconto. */
+    /** A multa de quem sai agora. Havendo multa, exige a decisão de quem cancela: `cobrar` ou `dispensar`. */
+    public function multaDecidida(int $businessId, int $subId, ?string $decisao, ?Carbon $saida = null): int
+    {
+        $multa = $this->funcoes->ligada($businessId, 'vigencia') ? $this->multaDeFidelidade($businessId, $subId, $saida) : 0;
+        if ($multa > 0 && ! in_array($decisao, ['cobrar', 'dispensar'], true)) {
+            throw new DomainException('Sair antes da fidelidade custa '.self::reais($multa).'. Diga se a multa é cobrada ou dispensada.');
+        }
+
+        return $multa;
+    }
+
+    /** A fatura da multa, com vencimento em dez dias. Uma por contrato e dia de saída. */
+    public function cobrarMulta(int $businessId, Subscription $sub, int $centavos, ?Carbon $saida = null): Invoice
+    {
+        $saida ??= Carbon::today();
+        $numero = sprintf('MF-%d-%s', $sub->id, $saida->format('Y-m-d'));
+
+        return Invoice::query()->where('business_id', $businessId)->where('numero_documento', $numero)->first()
+            ?? $this->faturas->avulsa($businessId, $sub, $numero, $centavos, $saida->copy()->addDays(10)->toDateString(), 'multa', 'Multa por sair antes da fidelidade');
+    }
+
+    public static function fraseDaMulta(int $centavos, ?string $decisao): string
+    {
+        return $centavos === 0 ? '' : ($decisao === 'cobrar' ? ' Multa de fidelidade cobrada: ' : ' Multa de fidelidade dispensada: ').self::reais($centavos).'.';
+    }
+
+    /**
+     * A oferta feita para o cliente não sair, com o resultado. Aceita e com percentual, já vira desconto. A mesma oferta no
+     * mesmo dia é o mesmo pedido chegando de novo.
+     */
     public function ofertaParaFicar(int $businessId, int $subId, string $oferta, bool $aceita, ?float $percentual = null, ?int $vezes = null, ?int $usuario = null): void
     {
         DB::transaction(function () use ($businessId, $subId, $oferta, $aceita, $percentual, $vezes, $usuario): void {
             $sub = $this->travar($businessId, $subId);
             $meta = (array) $sub->metadata;
-            $meta['ofertas'][] = ['em' => now()->toDateString(), 'oferta' => $oferta, 'aceita' => $aceita, 'por' => $usuario];
+            $esta = ['em' => now()->toDateString(), 'oferta' => $oferta, 'aceita' => $aceita, 'percentual' => $percentual, 'vezes' => $vezes];
+            foreach ((array) ($meta['ofertas'] ?? []) as $o) {
+                if (array_intersect_key($o, $esta) == $esta) {
+                    return;
+                }
+            }
+            $meta['ofertas'][] = $esta + ['por' => $usuario];
             $sub->update(['metadata' => $meta]);
             if ($aceita && $percentual !== null) {
-                $this->lancar($businessId, $subId, ['tipo' => 'desconto', 'descricao' => $oferta, 'percentual' => $percentual, 'vezes' => $vezes], $usuario);
+                $this->lancar($businessId, $subId, ['tipo' => 'desconto', 'descricao' => $oferta, 'percentual' => $percentual, 'vezes' => $vezes,
+                    'origem' => "oferta:{$subId}:".sha1(json_encode($esta))], $usuario);
             }
             $this->registrar($sub, sprintf('Oferta para ficar: %s. %s.', $oferta, $aceita ? 'Aceita' : 'Recusada'), SubscriptionEvent::KIND_NOTE, $usuario);
         });
@@ -425,6 +493,7 @@ final class ContratoDaMensalidade
             $sub->plan_id = $plano->id;
             $sub->setRelation('plan', $plano);
             $meta['valor'] = (string) $plano->valor;
+            unset($meta['valor_cheio']); // o preço de tabela do plano novo é o cheio daqui em diante
         }
         if (isset($novo['valor_centavos'])) {
             if ($novo['valor_centavos'] <= 0) {
@@ -443,15 +512,48 @@ final class ContratoDaMensalidade
         return $sub;
     }
 
+    /** Soma o que já foi abatido sem aprovação: dividir em cinco descontos pequenos não escapa do limite. */
     private function passaDoLimite(int $businessId, Subscription $sub, int $centavos, ?float $percentual): bool
     {
         if (! $this->funcoes->ligada($businessId, 'segunda_aprovacao')) {
             return false;
         }
         $mensalidade = $this->mensalidade($sub);
-        $parte = $percentual ?? ($mensalidade > 0 ? $centavos * 100 / $mensalidade : 100);
+        $cheia = max($mensalidade, (int) ($sub->metadata['valor_cheio'] ?? 0));
+        $em = fn (int $c, ?float $p) => $p !== null ? (int) round($cheia * $p / 100) : $c;
+        $semAprovacao = Lancamento::query()->where('business_id', $businessId)->where('subscription_id', $sub->id)->whereIn('tipo', ['desconto', 'credito'])
+            ->whereNotNull('created_by')->whereNull('aprovado_por')->whereNull('encerrado_em')->where('aguarda_aprovacao', false)
+            // O crédito dos dias que sobram numa troca de plano é conta do sistema, não abatimento dado por alguém.
+            ->where(fn ($q) => $q->whereNull('origem')->orWhere('origem', 'not like', 'acerto:%'))->get()
+            ->sum(fn (Lancamento $l) => $l->tipo === 'credito' ? $l->valor_centavos - $l->consumido_centavos
+                : ($l->vezes !== null && $l->usadas >= $l->vezes ? 0 : $em($l->valor_centavos, $l->percentual === null ? null : (float) $l->percentual)));
+        $abatido = $cheia - $mensalidade + (int) $semAprovacao + $em($centavos, $percentual);
 
-        return $parte > $this->funcoes->parametro($businessId, 'desconto_sem_aprovacao');
+        return $cheia <= 0 || $abatido * 100 > $cheia * $this->funcoes->parametro($businessId, 'desconto_sem_aprovacao') + 0.001;
+    }
+
+    /**
+     * Baixar o valor do contrato além do limite também é desconto. Aqui não há quem aprove no meio da troca, então recusa e
+     * aponta o caminho que tem aprovação. Guarda o valor cheio, para baixar aos poucos contar do mesmo ponto.
+     */
+    public function conferirBaixa(Subscription $sub, int $antes, int $depois): void
+    {
+        if ($depois >= $antes || ! $this->funcoes->ligada((int) $sub->business_id, 'segunda_aprovacao')) {
+            return;
+        }
+        $cheia = max($antes, (int) ($sub->metadata['valor_cheio'] ?? 0));
+        if (($cheia - $depois) * 100 > $cheia * $this->funcoes->parametro((int) $sub->business_id, 'desconto_sem_aprovacao') + 0.001) {
+            throw new DomainException('Baixar de '.self::reais($cheia).' para '.self::reais($depois).' passa do limite sem aprovação. Lance como desconto: ele vale depois que outra pessoa aprovar.');
+        }
+        $sub->metadata = ['valor_cheio' => $cheia] + (array) $sub->metadata;
+    }
+
+    /** Com a saída marcada não sai mais fatura: não haveria onde cobrar nem creditar a diferença. */
+    private static function semSaidaMarcada(Subscription $sub): void
+    {
+        if ($sub->cancelar_em !== null && $sub->status !== 'canceled') {
+            throw new DomainException('Este contrato já tem cancelamento marcado para '.$sub->cancelar_em->format('d/m/Y').'. Desfaça o cancelamento antes.');
+        }
     }
 
     private function exigir(int $businessId, string $funcao): void

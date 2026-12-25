@@ -79,7 +79,7 @@ describe('UC-RBCTR-31 — o bloco Contrato da assinatura', () => {
   });
 
   it('a recusa fica escrita no diálogo, e ação de função desligada não aparece', async () => {
-    servidor({ 'GET /recurring-billing/7/contrato': [200, contrato], '/contrato/lancar': [422, { ok: false, msg: 'Informe um valor maior que zero.' }] });
+    const f = servidor({ 'GET /recurring-billing/7/contrato': [200, contrato], '/contrato/lancar': [422, { ok: false, msg: 'Informe um valor maior que zero.' }] });
     render(<ContratoBloco subId={7} />);
     expect(await screen.findByText('Boas-vindas')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cancelar no fim do período' })).toBeNull();
@@ -91,6 +91,11 @@ describe('UC-RBCTR-31 — o bloco Contrato da assinatura', () => {
     fireEvent.click(d.getByRole('button', { name: 'Lançar' }));
     expect((await d.findByRole('alert')).textContent).toBe('Informe um valor maior que zero.');
     expect(ok).not.toHaveBeenCalled();
+    // UC-RBCTR-55: tentar de novo no mesmo formulário manda a mesma chave, e o servidor lança uma vez só.
+    fireEvent.click(d.getByRole('button', { name: 'Lançar' }));
+    await waitFor(() => expect(f.mock.calls.length).toBe(3));
+    expect(corpo(f, 1).envio).toMatch(/^[0-9a-f-]{36}$/);
+    expect(corpo(f, 2).envio).toBe(corpo(f, 1).envio);
   });
 });
 
@@ -182,6 +187,28 @@ describe('UC-RBCTR-35 — a tela Contratos', () => {
     expect(screen.queryByRole('button', { name: 'Fazer acordo' })).toBeNull();
     rerender(<Contratos key="f" aba="funcoes" podeLigar={false} podeMexer={false} podeReajustar={false} eu={1} funcoes={funcoes} />);
     expect((screen.getByRole('switch') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('UC-RBCTR-60 prazo apagado vai como vazio, e não como zero; texto não vai', async () => {
+    const f = servidor({ 'contratos/funcoes': [200, { msg: 'Valores gravados.', funcoes }] });
+    render(<Contratos aba="funcoes" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} />);
+    const campo = screen.getByLabelText('Dias de atraso até bloquear') as HTMLInputElement;
+    fireEvent.change(campo, { target: { value: 'dez' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar' }));
+    expect(ruim).toHaveBeenCalled();
+    expect(f).not.toHaveBeenCalled();
+    fireEvent.change(campo, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar' }));
+    await waitFor(() => expect(campo.value).toBe('15'));
+    expect(corpo(f, 0)).toEqual({ parametros: { dias_para_bloquear: null } });
+  });
+
+  it('UC-RBCTR-68 bloqueado por engano: libera e mostra o aviso para copiar', async () => {
+    servidor({ 'contratos/desbloquear/3': [200, { msg: 'Desbloqueado.', texto: 'O acesso já está liberado.' }] });
+    render(<Contratos aba="atrasados" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} atrasados={{ ...atrasados, bloqueio: [{ contato: 3, situacao: 'bloqueado', bloqueia_em: null }] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Foi engano' }));
+    expect(await screen.findByText('O acesso já está liberado.')).toBeTruthy();
+    expect(screen.getByText(/Nada foi enviado/)).toBeTruthy();
   });
 
   it('listas vazias dizem que está vazio, em vez de tela em branco', () => {

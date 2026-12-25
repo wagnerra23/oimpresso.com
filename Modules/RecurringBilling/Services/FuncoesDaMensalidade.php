@@ -38,6 +38,12 @@ final class FuncoesDaMensalidade
         'ia' => 'A IA explica quem pode sair e reescreve a mensagem pronta, dentro do limite de IA da empresa. Nada é enviado.',
         'foto_do_mes' => 'No primeiro dia do mês, guarda como a carteira fechou, para comparar os meses.',
         'segunda_aprovacao' => 'Desconto acima do limite espera a aprovação de outra pessoa.',
+        'perda' => 'Fatura vencida que ninguém mais espera receber sai como perda, com motivo, sem contar como dinheiro recebido.',
+        'devolucao' => 'Devolver o valor de uma fatura paga: crédito na próxima, ou conta a pagar ao cliente. Nenhum dinheiro sai sozinho.',
+        'ciclo_em_dias' => 'O plano "a cada tantos dias" cobra a cada tantos dias também de quem já era cliente. Sem ligar, esses seguem cobrados uma vez por mês.',
+        'volta_da_pausa' => 'O contrato pausado até uma data volta sozinho nela. Os meses parados não são cobrados.',
+        'nota_automatica' => 'A mensalidade paga emite a nota de serviço sozinha. Emite nota de verdade.',
+        'pix_automatico' => 'Cobra pelo Pix Automático quem autorizou no banco, e tenta de novo quando falha. Cobra de verdade.',
     ];
 
     public const PADROES = [
@@ -49,6 +55,9 @@ final class FuncoesDaMensalidade
         'desconto_sem_aprovacao' => 10.0,
         'avisar_dias_antes' => 30,
     ];
+
+    /** Parâmetro que não pode ser zero: bloquear com zero dia alcançaria quem venceu ontem. */
+    public const MINIMOS = ['dias_para_bloquear' => 1, 'avisar_dias_antes' => 1];
 
     public function ligada(int $businessId, string $funcao): bool
     {
@@ -79,12 +88,12 @@ final class FuncoesDaMensalidade
         }
         $v = $this->ler($businessId)['parametros'][$nome] ?? null;
 
-        return is_numeric($v) && (float) $v >= 0 ? (float) $v : (float) self::PADROES[$nome];
+        return is_numeric($v) && (float) $v >= (self::MINIMOS[$nome] ?? 0) ? (float) $v : (float) self::PADROES[$nome];
     }
 
     /**
      * @param  array<string, bool>  $funcoes
-     * @param  array<string, float|int>  $parametros
+     * @param  array<string, float|int|null>  $parametros  null volta ao padrão
      */
     public function definir(int $businessId, array $funcoes, array $parametros = []): void
     {
@@ -92,16 +101,50 @@ final class FuncoesDaMensalidade
         if (array_diff_key($parametros, self::PADROES) !== []) {
             throw new InvalidArgumentException('Parâmetro desconhecido: '.implode(', ', array_keys(array_diff_key($parametros, self::PADROES))));
         }
+        foreach ($parametros as $nome => $v) {
+            if ($v !== null && $v < (self::MINIMOS[$nome] ?? 0)) {
+                throw new InvalidArgumentException('O prazo precisa ser de pelo menos '.(self::MINIMOS[$nome] ?? 0).' dia.');
+            }
+        }
+        foreach (array_keys(array_filter($funcoes, fn ($ligar) => ! $ligar)) as $nome) {
+            if ($this->ligada($businessId, $nome) && ($motivo = $this->naoDesliga($businessId, $nome)) !== null) {
+                throw new InvalidArgumentException($motivo);
+            }
+        }
         DB::transaction(function () use ($businessId, $funcoes, $parametros): void {
             $bruto = DB::table('business')->where('id', $businessId)->lockForUpdate()->value('common_settings');
             $tudo = is_string($bruto) ? (array) json_decode($bruto, true) : [];
             $atual = (array) ($tudo[self::CHAVE] ?? []);
             $tudo[self::CHAVE] = [
                 'ligadas' => array_map('boolval', $funcoes) + (array) ($atual['ligadas'] ?? []),
-                'parametros' => $parametros + (array) ($atual['parametros'] ?? []),
+                'parametros' => array_filter($parametros + (array) ($atual['parametros'] ?? []), fn ($v) => $v !== null),
             ];
             DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($tudo)]);
         });
+    }
+
+    /** Desligar com algo pela metade deixaria contrato sem cobrança ou cliente bloqueado para sempre. null = pode desligar. */
+    private function naoDesliga(int $businessId, string $funcao): ?string
+    {
+        $contratos = fn () => DB::table('rb_subscriptions')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'canceled');
+        $n = match ($funcao) {
+            'vigencia' => $contratos()->where(fn ($q) => $q->whereNotNull('cancelar_em')->orWhere(fn ($x) => $x->where('renovacao', 'encerra')->whereNotNull('vigencia_fim')))->count(),
+            'teste_gratis' => $contratos()->where('status', 'trialing')->whereNotNull('trial_ends_at')->count(),
+            'bloqueio' => DB::table('rb_bloqueios')->where('business_id', $businessId)->whereNull('liberado_em')->count(),
+            default => 0,
+        };
+
+        return $n === 0 ? null : match ($funcao) {
+            'vigencia' => "Não desligou: {$n} contrato(s) com fim ou cancelamento marcado ficariam sem cobrança e sem encerrar. Desfaça a marca antes.",
+            'teste_gratis' => "Não desligou: {$n} contrato(s) em teste grátis nunca passariam a cobrar. Espere o teste acabar ou cancele antes.",
+            default => "Não desligou: {$n} cliente(s) ficariam bloqueados para sempre. Desbloqueie antes.",
+        };
+    }
+
+    /** @return list<int> as empresas com esta função ligada */
+    public function empresasCom(string $funcao): array
+    {
+        return array_values(array_filter($this->empresasComFuncao(), fn (int $biz) => $this->ligada($biz, $funcao)));
     }
 
     /** @return list<int> as empresas com alguma função ligada: a rotina diária só passa por elas. */

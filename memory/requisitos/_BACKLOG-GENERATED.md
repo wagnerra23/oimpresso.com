@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1274 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1275 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -13,7 +13,7 @@
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
 | [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
-| [`RecurringBilling`](#recurringbilling) | 46 | 0 | 0 | 0 | 46 |
+| [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`ComunicacaoVisual`](#comunicacaovisual) | 38 | 0 | 0 | 0 | 38 |
@@ -501,6 +501,7 @@
 - **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
 - **US-RB-070** — Cancelar o contrato e mudar o preço do plano sem surpresa para quem já é cliente _(`p0`)_
 - **US-RB-071** — Pagou, desbloqueou: a licença bloqueada por atraso volta com o pagamento _(`p0`)_
+- **US-RB-079** — O que a avaliação independente reprovou na mensalidade _(`p0`)_
 - **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
 - **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
 - **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_

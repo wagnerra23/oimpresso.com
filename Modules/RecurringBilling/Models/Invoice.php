@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -97,6 +99,13 @@ class Invoice extends Model
     }
 
     /** Em aberto com o vencimento passado: `overdue` só é gravado por um banco, o resto fica `open`. */
+    /** Sem as que já viraram acordo: a dívida delas está nas parcelas, mesmo quando o banco ainda não cancelou a antiga. */
+    public function scopeForaDeAcordo(Builder $q): Builder
+    {
+        return ! FuncoesDaMensalidade::esquemaPronto() ? $q : $q->where(fn (Builder $w) => $w->whereNull('rb_invoices.metadata->no_acordo')
+            ->orWhereIn('rb_invoices.metadata->no_acordo', DB::table('rb_acordos')->whereColumn('rb_acordos.business_id', 'rb_invoices.business_id')->where('status', 'cancelado')->select('id')));
+    }
+
     public function scopeEmAtraso(Builder $q): Builder
     {
         return $q->where(fn (Builder $w) => $w->where('status', 'overdue')

@@ -41,6 +41,8 @@ export interface Acao {
   campos: Campo[];
   /** O servidor calcula e mostra antes de aplicar. */
   previa?: boolean;
+  /** Manda uma chave criada ao abrir o formulário: o mesmo envio, repetido pela rede, vale uma vez. */
+  umaVez?: boolean;
   confirmar: string;
   perigosa?: boolean;
 }

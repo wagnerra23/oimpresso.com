@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\RecurringBilling\Models\Bloqueio;
 use Modules\RecurringBilling\Models\Invoice;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * US-RB-072 — quem atrasa a mensalidade além do prazo tem o sistema bloqueado, e volta sozinho quando paga.
@@ -46,8 +47,8 @@ final class BloqueioPorAtraso
         $saida = [];
         foreach ($atrasos as $contato => $desde) {
             $dias = (int) Carbon::parse($desde)->startOfDay()->diffInDays($hoje);
-            $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $contato)->first(['name', 'supplier_business_name', 'tax_number']);
-            $empresas = $this->empresasDoCnpj((string) ($c->tax_number ?? ''));
+            $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $contato)->selectRaw('name, supplier_business_name, '.DocumentoDoCliente::sql().' as documento')->first();
+            $empresas = $this->empresasDoCnpj((string) ($c->documento ?? ''));
             $empresa = count($empresas) === 1 && $empresas[0] !== $businessId ? $empresas[0] : null;
             $jaBloqueada = $empresa !== null && (bool) DB::table('business')->where('id', $empresa)->value('officeimpresso_bloqueado');
             $saida[] = ['contato' => (int) $contato, 'cliente' => trim((string) (($c->supplier_business_name ?? '') ?: ($c->name ?? ''))), 'dias' => $dias, 'empresa' => $empresa,
@@ -127,12 +128,30 @@ final class BloqueioPorAtraso
         return $ate;
     }
 
+    /** Bloqueado por engano: volta agora e não bloqueia de novo por 30 dias, tempo de acertar a fatura. */
+    public function desfazerEngano(int $businessId, int $contato, string $por, ?Carbon $hoje = null): string
+    {
+        if (! $this->vale($businessId)) {
+            throw new DomainException('Função desligada nesta empresa: bloqueio por atraso.');
+        }
+
+        return DB::transaction(function () use ($businessId, $contato, $por, $hoje): string {
+            $b = Bloqueio::query()->where('business_id', $businessId)->where('contact_id', $contato)->whereNull('liberado_em')->lockForUpdate()->first()
+                ?? throw new DomainException('Este cliente não está bloqueado por atraso.');
+            $ate = ($hoje ?? Carbon::today())->copy()->addDays(30)->toDateString();
+            $b->update(['confianca_ate' => $ate]);
+            $this->liberar($businessId, $contato, mb_substr("engano: {$por}", 0, 60));
+
+            return $ate;
+        });
+    }
+
     /** Quem usa o sistema: o cliente do contrato, mesmo quando quem paga a fatura é outro CNPJ. */
     private const USUARIO = 'COALESCE((SELECT s.contact_id FROM rb_subscriptions s WHERE s.id = rb_invoices.subscription_id AND s.business_id = rb_invoices.business_id), rb_invoices.contact_id)';
 
     private function vencidas(int $businessId, string $antesDe): \Illuminate\Database\Eloquent\Builder
     {
-        return Invoice::query()->where('rb_invoices.business_id', $businessId)->whereIn('status', ['open', 'overdue'])->whereDate('vencimento', '<', $antesDe);
+        return Invoice::query()->where('rb_invoices.business_id', $businessId)->foraDeAcordo()->whereIn('status', ['open', 'overdue'])->whereDate('vencimento', '<', $antesDe);
     }
 
     private function liberar(int $businessId, int $contato, string $por): bool

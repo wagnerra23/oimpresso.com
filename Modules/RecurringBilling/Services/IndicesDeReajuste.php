@@ -54,6 +54,14 @@ final class IndicesDeReajuste
         return ['percentual' => round(($fator - 1) * 100, 2), 'de' => $meses[0], 'ate' => $meses[11]];
     }
 
+    /** Até que mês os dois índices estão guardados. null = nunca buscou. */
+    public function ultimoMes(): ?string
+    {
+        $por = DB::table('rb_indices')->selectRaw('indice, MAX(mes) as mes')->groupBy('indice')->pluck('mes', 'indice');
+
+        return $por->count() === count(self::SERIES) ? (string) $por->min() : null;
+    }
+
     /** O último acumulado que dá para calcular, olhando até três meses para trás: o índice do mês sai no mês seguinte. */
     public function maisRecente(string $indice, Carbon $em): ?array
     {

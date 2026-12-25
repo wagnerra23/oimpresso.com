@@ -12,6 +12,7 @@ use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\BloqueioPorAtraso;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
 
 /**
  * US-RB-078 — as regras da mensalidade decididas por [W] em 24/12/2026 valem para o que nascer depois delas. Este comando
@@ -83,6 +84,9 @@ final class RegrasNovasCommand extends Command
 
             return abs($valor - (float) $s->plan->getAttribute('valor')) > 0.001 || $ciclo !== (string) $s->plan->getAttribute('ciclo');
         });
+        $emDias = $vivos->filter(fn (Subscription $s) => CicloDaAssinatura::diasDoPlano($s) !== null && CicloDaAssinatura::dias($s) === null);
+        $testes = $vivos->filter(fn (Subscription $s) => $s->status === 'trialing' && ($fim = $s->trial_ends_at ?? $s->next_due_date) !== null && $fim->lte($hoje));
+        $pausas = $vivos->filter(fn (Subscription $s) => $s->status === 'paused' && $s->paused_until !== null && $s->paused_until->lte($hoje));
         $prazo = (int) $funcoes->parametro($biz, 'dias_para_bloquear');
         $ids = fn ($c) => $c->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
         $cancelados = DB::table('rb_invoices as i')->join('rb_subscriptions as s', 's.id', '=', 'i.subscription_id')->where('i.business_id', $biz)->where('s.business_id', $biz)
@@ -90,6 +94,9 @@ final class RegrasNovasCommand extends Command
 
         return [
             ['Cada contrato com o próprio preço: a próxima fatura mudaria', (string) $biz, $ids($preco)],
+            ['Plano "a cada tantos dias": hoje cobra por mês e passaria a cobrar em dias (ciclo_em_dias)', (string) $biz, $ids($emDias)],
+            ['Teste grátis que já acabou: ligar teste_gratis passa a cobrar a partir do dia', (string) $biz, $ids($testes)],
+            ['Pausa com data vencida: ligar volta_da_pausa volta a cobrar', (string) $biz, $ids($pausas)],
             ['Contrato sem índice de reajuste: falta escrever o do contrato', (string) $biz, $ids($vivos->whereNull('reajuste_indice'))],
             ["Bloqueio com {$prazo} dias, desligado: seriam bloqueados hoje", (string) $biz, array_values(array_map(fn (array $l) => $l['contato'],
                 array_filter($bloqueio->lista($biz, $hoje), fn (array $l) => $l['situacao'] === 'vai_bloquear' && $l['dias'] > $prazo)))],

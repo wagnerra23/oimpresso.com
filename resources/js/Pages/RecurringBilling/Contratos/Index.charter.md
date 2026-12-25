@@ -5,7 +5,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-24"
 parent_module: RecurringBilling
-related_us: [US-RB-072, US-RB-073]
+related_us: [US-RB-072, US-RB-073, US-RB-079]
 related_adrs: [93, 101, 104, 107, 110, 114]
 tier: A
 charter_version: 1
@@ -27,7 +27,9 @@ Dizer a quem cuida das mensalidades o que vence, quem deve, como a carteira anda
 - Atrasados: quem deve, por faixa de dias, com acordo parcelado (prévia antes de fechar) e o que falta no cadastro para protesto
 - Números: movimento do mês, motivos, previsão com o assinado e o suposto, valor e tempo médio por cliente, quem ficou, custo de trazer um cliente, comissão e repasse
 - Ajuda da IA, só no clique: explica quem pode sair e reescreve a mensagem pronta
-- Conferência: contrato sem fatura, fatura sem conta a receber, paga sem nota
+- Conferência: contrato sem fatura, fatura sem conta a receber, acordo com a fatura antiga viva, paga sem nota
+- Bloqueado por engano volta com um clique, com o aviso pronto para copiar
+- Clientes de cada revenda, com situação, valor por mês e repasse
 - Funções: liga e desliga por empresa; tudo nasce desligado
 - Planilha: importa com conferência antes de gravar e exporta a carteira
 - Cada aba carrega só o que mostra (`Inertia::defer`)

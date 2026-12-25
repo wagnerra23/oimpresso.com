@@ -283,6 +283,16 @@ class AssinaturaCobrancaService
         $mudouCiclo = $ciclo !== null && CicloDaAssinatura::daTela((string) $ciclo) !== $cicloAtual;
         $mudouForma = $formaPagamento !== null && $formaPagamento !== $formaAtual;
 
+        if ($mudouValor) {
+            try {
+                $contratos = app(ContratoDaMensalidade::class);
+                $contratos->conferirBaixa($subscription, $contratos->mensalidade($subscription), (int) round($valor * 100));
+                $metadata = $subscription->metadata ?? [];
+            } catch (\DomainException $e) {
+                return ['ok' => false, 'error' => $e->getMessage(), 'http_status' => 422, 'subscription' => $subscription];
+            }
+        }
+
         if (! $mudouValor && ! $mudouCiclo && ! $mudouForma) {
             return [
                 'ok' => true,

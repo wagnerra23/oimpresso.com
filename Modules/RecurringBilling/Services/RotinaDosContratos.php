@@ -22,6 +22,7 @@ final class RotinaDosContratos
         private readonly AcordoDeDivida $acordos,
         private readonly BloqueioPorAtraso $bloqueio,
         private readonly NumerosDosContratos $numeros,
+        private readonly ContratoDaMensalidade $contratos,
     ) {}
 
     /** @return array<string, int> */
@@ -34,7 +35,7 @@ final class RotinaDosContratos
 
         if ($f['teste_gratis']) {
             $r['testes_encerrados'] = $this->cada($r, $businessId, fn ($q) => $q->where('status', 'trialing')
-                ->whereRaw('COALESCE(trial_ends_at, next_due_date) <= ?', [$hoje->toDateString()]), $this->encerrarTeste(...));
+                ->whereRaw('COALESCE(trial_ends_at, next_due_date) <= ?', [$hoje->toDateString()]), fn (Subscription $s) => $this->encerrarTeste($s, $hoje));
         }
         if ($f['vigencia']) {
             $r['valores_aplicados'] = $this->cada($r, $businessId, fn ($q) => $q->whereIn('status', ['active', 'trialing', 'paused'])
@@ -59,7 +60,8 @@ final class RotinaDosContratos
                 Log::error("rb.contratos: {$funcao} falhou", ['business_id' => $businessId, 'erro' => $e->getMessage()]);
             }
         }
-        if ($f['foto_do_mes']) {
+        // Só na virada: ligada no meio do mês, a primeira foto sairia com os valores de hoje no lugar dos do mês fechado.
+        if ($f['foto_do_mes'] && $hoje->day <= 3) {
             $r['foto'] = $this->numeros->fotografar($businessId, $hoje->copy()->subMonthNoOverflow()->format('Y-m'));
         }
 
@@ -83,10 +85,12 @@ final class RotinaDosContratos
         return $feitos;
     }
 
-    private function encerrarTeste(Subscription $s): bool
+    /** Cobra dali em diante. Teste que acabou faz tempo cobra a partir de hoje: os meses que passaram não viram fatura. */
+    private function encerrarTeste(Subscription $s, Carbon $hoje): bool
     {
-        $fim = $s->trial_ends_at ?? $s->next_due_date;
-        $s->update(['status' => 'active', 'next_due_date' => $s->next_due_date === null || $s->next_due_date->lt($fim) ? $fim->toDateString() : $s->next_due_date->toDateString()]);
+        $proxima = collect([$s->trial_ends_at, $s->next_due_date])->filter()->map(fn ($d) => $d->toDateString())->max();
+        $s->update(['status' => 'active'] + ($proxima >= $hoje->toDateString() ? ['next_due_date' => $proxima]
+            : ['next_due_date' => $hoje->toDateString(), 'billing_anchor_date' => $hoje->toDateString()]));
         $this->registrar($s, 'O teste grátis acabou: o contrato passa a cobrar em '.$s->next_due_date->format('d/m/Y').'.');
 
         return true;
@@ -109,8 +113,12 @@ final class RotinaDosContratos
     private function encerrar(Subscription $s): bool
     {
         $marcado = $s->cancelar_em !== null;
+        $multa = $marcado && ! empty($s->metadata['multa_na_saida']) ? $this->contratos->multaDeFidelidade((int) $s->business_id, (int) $s->id, $s->cancelar_em) : 0;
+        if ($multa > 0) {
+            $this->contratos->cobrarMulta((int) $s->business_id, $s, $multa, $s->cancelar_em);
+        }
         $s->update(['status' => 'canceled', 'canceled_at' => now(), 'churn_reason' => $s->churn_reason ?? 'outro']);
-        $this->registrar($s, $marcado ? 'Cancelado no fim do período já cobrado, como estava marcado.' : 'O contrato chegou ao fim e não renova.');
+        $this->registrar($s, $marcado ? 'Cancelado no fim do período já cobrado, como estava marcado.'.ContratoDaMensalidade::fraseDaMulta($multa, 'cobrar') : 'O contrato chegou ao fim e não renova.');
 
         return true;
     }
@@ -127,10 +135,13 @@ final class RotinaDosContratos
         if ($meta['valores_futuros'] === []) {
             unset($meta['valores_futuros']);
         }
-        $antes = (string) ($meta['valor'] ?? $s->plan?->valor ?? '0');
-        $meta['valor'] = number_format($novo['valor_centavos'] / 100, 2, '.', '');
-        $s->update(['metadata' => $meta]);
-        $this->registrar($s, sprintf('Valor combinado: de %s para %s, da próxima fatura.', ContratoDaMensalidade::reais((int) round((float) $antes * 100)),
+        $porLicenca = ! empty($novo['por_licenca']);
+        $antes = $porLicenca ? (int) $s->preco_por_licenca_centavos : $this->contratos->mensalidade($s);
+        if (! $porLicenca) {
+            $meta['valor'] = number_format($novo['valor_centavos'] / 100, 2, '.', '');
+        }
+        $s->update(['metadata' => $meta] + ($porLicenca ? ['preco_por_licenca_centavos' => $novo['valor_centavos']] : []));
+        $this->registrar($s, sprintf('%s combinado: %s%s, da próxima fatura.', $porLicenca ? 'Preço por licença' : 'Valor', $antes > 0 ? 'de '.ContratoDaMensalidade::reais($antes).' para ' : '',
             ContratoDaMensalidade::reais($novo['valor_centavos'])));
 
         return true;

@@ -7,6 +7,7 @@ namespace Modules\RecurringBilling\Services;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\RecurringBilling\Models\Acordo;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
@@ -43,9 +44,9 @@ final class AcordoDeDivida
         if (Carbon::parse($primeira)->lt(Carbon::today())) {
             throw new DomainException('A primeira parcela não pode ser no passado.');
         }
-        $faturas = Invoice::query()->where('business_id', $businessId)->whereIn('id', $faturaIds)->emAtraso()->orderBy('vencimento')->orderBy('id')->get();
+        $faturas = Invoice::query()->where('business_id', $businessId)->whereIn('id', $faturaIds)->foraDeAcordo()->emAtraso()->orderBy('vencimento')->orderBy('id')->get();
         if ($faturas->isEmpty() || $faturas->count() !== count(array_unique($faturaIds))) {
-            throw new DomainException('Escolha só faturas vencidas em aberto desta empresa.');
+            throw new DomainException('Escolha só faturas vencidas em aberto desta empresa, que não estejam em outro acordo.');
         }
         if ($faturas->pluck('contact_id')->unique()->count() > 1) {
             throw new DomainException('O acordo é de um cliente só.');
@@ -123,6 +124,7 @@ final class AcordoDeDivida
     public function acompanhar(int $businessId, ?Carbon $hoje = null): array
     {
         $r = ['cumpridos' => 0, 'quebrados' => 0];
+        $this->cancelarAsQueFicaram($businessId);
         $limite = ($hoje ?? Carbon::today())->copy()->subDays((int) $this->funcoes->parametro($businessId, 'dias_para_quebrar_acordo'))->toDateString();
         foreach (Acordo::query()->where('business_id', $businessId)->where('status', 'ativo')->orderBy('id')->get() as $a) {
             $parcelas = Invoice::query()->where('business_id', $businessId)->where('metadata->tipo', 'acordo')->where('metadata->acordo_id', $a->id)->orderBy('vencimento')->get();
@@ -138,6 +140,20 @@ final class AcordoDeDivida
         }
 
         return $r;
+    }
+
+    /** O banco recusou na hora do acordo: a fatura antiga segue viva junto das parcelas. Tenta de novo todo dia até cancelar. */
+    private function cancelarAsQueFicaram(int $businessId): void
+    {
+        $vivas = Invoice::query()->where('business_id', $businessId)->whereNotNull('metadata->no_acordo')->whereIn('status', ['open', 'overdue'])
+            ->whereIn('metadata->no_acordo', Acordo::query()->where('business_id', $businessId)->where('status', '!=', 'cancelado')->select('id'))->orderBy('id')->get();
+        foreach ($vivas as $f) {
+            try {
+                $this->cobrancas->cancelInvoice($businessId, (int) $f->id, 'ACERTOS');
+            } catch (\Throwable $e) {
+                Log::warning('rb.acordo: a fatura antiga segue no banco', ['business_id' => $businessId, 'fatura_id' => $f->id, 'erro' => $e->getMessage()]);
+            }
+        }
     }
 
     private function quebrar(int $businessId, Acordo $a, \Illuminate\Support\Collection $abertas): void

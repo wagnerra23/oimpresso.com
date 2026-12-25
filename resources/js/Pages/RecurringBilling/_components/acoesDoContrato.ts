@@ -8,7 +8,7 @@ export interface PlanoDoContrato { id: number; nome: string; centavos: number; c
 
 const desconto = (v: Valores) => v.tipo === 'desconto';
 
-export interface GenteDoContrato { pagador: string | null; revenda: string | null; vendedores: Array<{ id: number; nome: string }> }
+export interface GenteDoContrato { multa_fidelidade?: number; preco_por_licenca_centavos?: number | null; pagador: string | null; revenda: string | null; vendedores: Array<{ id: number; nome: string }> }
 
 export function acoesDoContrato(planos: PlanoDoContrato[], gente: GenteDoContrato): Record<string, Acao & { funcao: string }> {
   return {
@@ -26,7 +26,7 @@ export function acoesDoContrato(planos: PlanoDoContrato[], gente: GenteDoContrat
       campos: [{ nome: 'dia', rotulo: 'Dia do mês', tipo: 'numero', obrigatorio: true, dica: 'No mês que não tem esse dia, vence no último.' }],
     },
     lancar: {
-      chave: 'lancar', funcao: 'itens', titulo: 'Lançar item, desconto ou crédito', confirmar: 'Lançar',
+      chave: 'lancar', funcao: 'itens', titulo: 'Lançar item, desconto ou crédito', confirmar: 'Lançar', umaVez: true,
       campos: [
         { nome: 'tipo', rotulo: 'O que é', tipo: 'escolha', obrigatorio: true, opcoes: [['item', 'Item de todo mês'], ['unico', 'Cobrança de uma vez'], ['desconto', 'Desconto'], ['credito', 'Crédito do cliente']] },
         { nome: 'descricao', rotulo: 'Descrição', tipo: 'texto', obrigatorio: true, dica: 'Aparece para o cliente na fatura.' },
@@ -69,12 +69,14 @@ export function acoesDoContrato(planos: PlanoDoContrato[], gente: GenteDoContrat
     },
     agendar_valor: {
       chave: 'agendar_valor', funcao: 'vigencia', titulo: 'Combinar valor para uma data', confirmar: 'Combinar',
-      campos: [{ nome: 'a_partir_de', rotulo: 'A partir de', tipo: 'data', obrigatorio: true }, { nome: 'valor_centavos', rotulo: 'Valor', tipo: 'dinheiro', obrigatorio: true }],
+      campos: [{ nome: 'a_partir_de', rotulo: 'A partir de', tipo: 'data', obrigatorio: true }, { nome: 'valor_centavos', rotulo: 'Valor', tipo: 'dinheiro', obrigatorio: true, dica: 'No contrato que cobra por licença, é o preço de cada licença.' }],
     },
     cancelar_no_fim: {
       chave: 'cancelar_no_fim', funcao: 'vigencia', titulo: 'Cancelar no fim do período', confirmar: 'Marcar cancelamento', perigosa: true,
       texto: 'O cliente usa até o fim do que já foi cobrado, e nenhuma fatura nova sai. Dá para desfazer até lá.',
-      campos: [{ nome: 'churn_reason', rotulo: 'Motivo', tipo: 'escolha', obrigatorio: true, opcoes: MOTIVOS_DE_CANCELAMENTO.map(([v, r]) => [v, r]) }],
+      campos: [{ nome: 'churn_reason', rotulo: 'Motivo', tipo: 'escolha', obrigatorio: true, opcoes: MOTIVOS_DE_CANCELAMENTO.map(([v, r]) => [v, r]) },
+        ...((gente.multa_fidelidade ?? 0) > 0 ? [{ nome: 'multa', rotulo: 'Multa de fidelidade', tipo: 'escolha' as const, obrigatorio: true, opcoes: [['cobrar', 'Cobrar'], ['dispensar', 'Dispensar']] as Array<[string, string]>,
+          dica: `Sair hoje custa ${reais(gente.multa_fidelidade!)}. A fatura sai no dia em que o contrato encerra, pelo que faltar até lá.` }] : [])],
     },
     desistir_do_cancelamento: {
       chave: 'desistir_do_cancelamento', funcao: 'vigencia', titulo: 'Desfazer o cancelamento', confirmar: 'Desfazer', texto: 'O contrato segue como antes.', campos: [],

@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Models\ChargeAttempt;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Services\CobradorPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
 /**
@@ -44,7 +45,7 @@ class SubscriptionIndexPresenter
         return [
             'id'         => $sub->id,
             'client'     => $sub->contact?->name ?? '—',
-            'cnpj'       => $sub->contact?->tax_number ?? null,
+            'cnpj'       => $sub->contact?->tax_number ?: ($sub->contact?->getAttribute('cpf_cnpj') ?: null),
             'plan_id'    => $sub->plan_id,
             'plan_name'  => $sub->plan?->name ?? '—',
             'plan_cycle' => self::translateCycle(CicloDaAssinatura::de($sub) ?? 'monthly'),
@@ -99,7 +100,7 @@ class SubscriptionIndexPresenter
         // US-RB-020: mandato do Pix Automático (BCB). null = recurso desligado (a seção some);
         // status null = sem mandato ainda. O QR só vai enquanto aguarda o cliente (CRIADA).
         $mandato = (array) (($sub->metadata ?? [])['pix_automatico'] ?? []);
-        $row['pix_automatico'] = config('recurringbilling.cobrar_pix_automatico', false) ? [
+        $row['pix_automatico'] = CobradorPixAutomatico::ligado((int) $sub->business_id) ? [
             'status'         => $mandato['status'] ?? null,
             'pix_copia_cola' => ($mandato['status'] ?? null) === 'CRIADA' ? ($mandato['pix_copia_cola'] ?? null) : null,
         ] : null;

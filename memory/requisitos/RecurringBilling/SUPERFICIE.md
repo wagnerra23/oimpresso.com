@@ -14,12 +14,13 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 301 arquivos em 20 papéis.
+**Total mapeado:** 305 arquivos em 20 papéis.
 
-## Controllers — 14
+## Controllers — 15
 
 - [AsaasWebhookController.php](../../../Modules/RecurringBilling/Http/Controllers/AsaasWebhookController.php)
 - [ExigePermissaoRb.php](../../../Modules/RecurringBilling/Http/Controllers/Concerns/ExigePermissaoRb.php)
+- [LeTexto.php](../../../Modules/RecurringBilling/Http/Controllers/Concerns/LeTexto.php)
 - [ConfiguracoesController.php](../../../Modules/RecurringBilling/Http/Controllers/ConfiguracoesController.php)
 - [ContratosController.php](../../../Modules/RecurringBilling/Http/Controllers/ContratosController.php)
 - [DataController.php](../../../Modules/RecurringBilling/Http/Controllers/DataController.php)
@@ -33,10 +34,11 @@ module: RecurringBilling
 - [SubscriptionFavoriteController.php](../../../Modules/RecurringBilling/Http/Controllers/SubscriptionFavoriteController.php)
 - [SubscriptionNoteController.php](../../../Modules/RecurringBilling/Http/Controllers/SubscriptionNoteController.php)
 
-## Requests (validação) — 7
+## Requests (validação) — 8
 
 - [CancelInvoiceRequest.php](../../../Modules/RecurringBilling/Http/Requests/CancelInvoiceRequest.php)
 - [CancelSubscriptionRequest.php](../../../Modules/RecurringBilling/Http/Requests/CancelSubscriptionRequest.php)
+- [BarraSemPermissao.php](../../../Modules/RecurringBilling/Http/Requests/Concerns/BarraSemPermissao.php)
 - [PauseSubscriptionRequest.php](../../../Modules/RecurringBilling/Http/Requests/PauseSubscriptionRequest.php)
 - [StoreAssinaturaRequest.php](../../../Modules/RecurringBilling/Http/Requests/StoreAssinaturaRequest.php)
 - [StorePlanRequest.php](../../../Modules/RecurringBilling/Http/Requests/StorePlanRequest.php)
@@ -246,14 +248,14 @@ module: RecurringBilling
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Portal/Index.casos.md)
 
-## Testes (Pest) — 83
+## Testes (Pest) — 84
 
-- 81 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 82 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
 - 1 em [Modules/RecurringBilling/Tests/Feature/Concerns/](../../../Modules/RecurringBilling/Tests/Feature/Concerns)
 - 1 em [Modules/RecurringBilling/Tests/Support/](../../../Modules/RecurringBilling/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 42
+## Demais arquivos (manifestos, docs, assets e misc) — 43
 
 - [ConselheiroDaCarteiraAgent.php](../../../Modules/RecurringBilling/Ai/Agents/ConselheiroDaCarteiraAgent.php)
 - [.gitkeep](../../../Modules/RecurringBilling/Config/.gitkeep)
@@ -283,6 +285,7 @@ module: RecurringBilling
 - [.gitkeep](../../../Modules/RecurringBilling/Routes/.gitkeep)
 - [CicloDaAssinatura.php](../../../Modules/RecurringBilling/Support/CicloDaAssinatura.php)
 - [DiaDoVencimento.php](../../../Modules/RecurringBilling/Support/DiaDoVencimento.php)
+- [DocumentoDoCliente.php](../../../Modules/RecurringBilling/Support/DocumentoDoCliente.php)
 - [.gitkeep](../../../Modules/RecurringBilling/Tests/Feature/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Tests/Unit/.gitkeep)
 - [composer.json](../../../Modules/RecurringBilling/composer.json)

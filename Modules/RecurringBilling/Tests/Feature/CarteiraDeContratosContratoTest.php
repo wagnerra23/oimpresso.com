@@ -65,7 +65,7 @@ it('UC-RBSUB-29 · a receita mensal não conta quem está em teste, e soma cada 
     $this->contrato();
     $this->contrato(['status' => 'trialing']);
     foreach ([['quarterly', '300.00'], ['semiannual', '600.00'], ['yearly', '1200.00']] as [$ciclo, $v]) { $this->contrato(['plan_id' => $this->plano(['ciclo' => $ciclo, 'valor' => $v])]); }
-    $this->contrato(['plan_id' => $this->plano(['ciclo' => 'custom', 'ciclo_dias' => 45, 'valor' => '150.00'])]);
+    $this->contrato(['preco_proprio' => 1, 'plan_id' => $this->plano(['ciclo' => 'custom', 'ciclo_dias' => 45, 'valor' => '150.00'])]);
     expect(($this->kpis)()['mrr'])->toBe(500.0);
 });
 
@@ -93,7 +93,7 @@ it('UC-RBFAT-37 · mensal, trimestral, semestral, anual e a cada 45 dias saem na
     $casos = ['monthly' => ['2031-01-20', '2031-02-20', '2031-03-20'], 'quarterly' => ['2031-01-20', '2031-04-20', '2031-07-20'], 'semiannual' => ['2031-01-20', '2031-07-20', '2032-01-20'],
         'yearly' => ['2031-01-20', '2032-01-20', '2033-01-20'], 'custom' => ['2031-01-20', '2031-03-06', '2031-04-20']];
     foreach ($casos as $ciclo => $datas) {
-        $s = $this->contrato(['plan_id' => $this->plano(['ciclo' => $ciclo, 'ciclo_dias' => $ciclo === 'custom' ? 45 : null])]);
+        $s = $this->contrato(['preco_proprio' => 1, 'plan_id' => $this->plano(['ciclo' => $ciclo, 'ciclo_dias' => $ciclo === 'custom' ? 45 : null])]);
         foreach ($datas as $d) { app(\Modules\RecurringBilling\Services\InvoiceGeneratorService::class)->run($this->biz, $d, false, 0, [$s->id]); }
         expect([$ciclo, array_column($this->faturas($s), 0)])->toBe([$ciclo, $datas]);
     }

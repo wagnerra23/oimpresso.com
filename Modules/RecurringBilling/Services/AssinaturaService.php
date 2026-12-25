@@ -275,7 +275,7 @@ class AssinaturaService
 
     /**
      * US-FIN-097 — "pausada até" uma data que já chegou: volta pela mesma regra do botão Reativar, sem cobrar os
-     * meses parados. Só nas empresas de `recurringbilling_pausas.retomar_business_ids` (vazia = nenhuma): quem
+     * meses parados. Só nas empresas de `recurringbilling_pausas.retomar_business_ids` ou com a função `volta_da_pausa`: quem
      * está esquecido na pausa passa a ser cobrado. Antes de ligar, `rb:conferir-assinaturas` lista quem volta.
      *
      * @return array{retomadas:int, erros:int}
@@ -283,7 +283,8 @@ class AssinaturaService
     public function retomarVencidas(int $businessId): array
     {
         $r = ['retomadas' => 0, 'erros' => 0];
-        if (! in_array($businessId, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true)) {
+        if (! in_array($businessId, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true)
+            && ! app(FuncoesDaMensalidade::class)->ligada($businessId, 'volta_da_pausa')) {
             return $r;
         }
 

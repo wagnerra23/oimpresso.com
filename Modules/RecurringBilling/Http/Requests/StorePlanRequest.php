@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\RecurringBilling\Http\Requests\Concerns\BarraSemPermissao;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
@@ -22,12 +23,14 @@ use Illuminate\Support\Str;
  */
 class StorePlanRequest extends FormRequest
 {
+    use BarraSemPermissao;
+
     public function authorize(): bool
     {
         // Gate (permission/superadmin/multi-tenant) centralizado no PlanController.
         // FormRequest sempre permite quando rota web carrega auth middleware —
         // testes Pest podem instanciar via ::create() sem auth user.
-        return true;
+        return $this->user() === null || $this->pode('recurringbilling.plans.manage');
     }
 
     public function rules(): array
@@ -84,8 +87,8 @@ class StorePlanRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $name = (string) $this->input('name', '');
-        $slug = (string) $this->input('slug', '');
+        $name = is_scalar($this->input('name')) ? (string) $this->input('name') : '';
+        $slug = is_scalar($this->input('slug')) ? (string) $this->input('slug') : '';
 
         $this->merge([
             'slug'        => $slug !== '' ? Str::slug($slug) : Str::slug($name),

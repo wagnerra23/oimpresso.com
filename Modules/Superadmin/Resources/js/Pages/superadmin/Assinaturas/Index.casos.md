@@ -299,6 +299,18 @@ Status: 🧪
 
 ---
 
+## UC-SAASS-22 · Dois pagamentos juntos dão dois períodos · `must`
+
+**Dado** uma licença nova aprovada
+**Quando** dois pagamentos diferentes dela chegam no mesmo instante
+**Então** o segundo período começa onde o primeiro acaba: quem paga dois leva dois.
+
+Teste: `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`. Contrato: US-RB-079.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos (do F1 §2)
 
 - **DQE:** 1 assinatura pendente · 1 vencida · 1 cancelada · 1 em trial · 1 bloqueada.

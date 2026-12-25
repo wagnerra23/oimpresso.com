@@ -323,6 +323,174 @@ last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em M
 - **Regressão que defende:** levar a regra a contrato gravado sem o dono ver antes.
 - **Status: 🧪**
 
+## UC-RBCTR-52 · Plano a cada tantos dias: quem já era cliente não muda sozinho · `must` `[V0]`
+- **Aceite:** Dado um plano de 15 dias, um contrato de antes e um novo, Então o de antes segue cobrado uma vez por mês até a empresa ligar a função, o novo cobra a cada 15 dias, e as duas conferências listam o de antes.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-52`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** cobrar quem já é cliente com outra frequência no dia da publicação.
+- **Status: 🧪**
+
+## UC-RBCTR-53 · Ligar o teste grátis não cobra o passado · `must` `[V0]`
+- **Aceite:** Dado um teste que acabou há sete meses, Quando ligo a função, Então sai uma fatura, com a data do dia; teste que acaba hoje cobra hoje, e próxima cobrança no futuro fica como está.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-53`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** sete faturas atrasadas de uma vez.
+- **Status: 🧪**
+
+## UC-RBCTR-54 · Acordo com o banco fora do ar · `must` `[V0]`
+- **Aceite:** Dado que o banco recusou cancelar a fatura antiga, Então ela não conta como dívida, não bloqueia quem está em dia com o acordo, aparece na conferência, não entra em outro acordo, e a rotina tenta cancelar todo dia.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-54`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** bloquear cliente que cumpre o acordo e cobrar a mesma dívida duas vezes.
+- **Status: 🧪**
+
+## UC-RBCTR-55 · O mesmo envio vale uma vez · `must` `[V0]`
+- **Aceite:** Quando o mesmo pedido de lançamento chega repetido, Então entra um só, com ou sem a chave do formulário; a mesma oferta no mesmo dia dá um desconto só; outro formulário lança outro.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-55`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** seis implantações cobradas por conexão lenta.
+- **Status: 🧪**
+
+## UC-RBCTR-57 · Pausar com data de volta · `must`
+- **Aceite:** Quando pauso com data, Então a resposta diz se o contrato volta sozinho; ele só volta na empresa que ligou a função, sem cobrar os meses parados.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-57`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** contrato esquecido na pausa, ou cobrado sem aviso.
+- **Status: 🧪**
+
+## UC-RBCTR-58 · CNPJ do cadastro em página inteira · `must`
+- **Aceite:** Dado um cliente com o CNPJ só em `cpf_cnpj`, Então bloqueio, licença a mais, protesto e planilha acham esse cliente.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-58`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** devedor de 100 dias sem bloqueio por falta de um número que estava no cadastro.
+- **Status: 🧪**
+
+## UC-RBCTR-59 · Abater aos poucos não escapa da aprovação · `must` `[V0]`
+- **Aceite:** Dado o limite de 10%, Então descontos, créditos e baixas de valor somam no mesmo limite; o que passa espera outra pessoa ou é recusado com o caminho certo.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-59`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** cinco descontos de 10% dados por uma pessoa só.
+- **Status: 🧪**
+
+## UC-RBCTR-60 · Prazo apagado volta ao padrão · `must`
+- **Aceite:** Quando apago um prazo na tela, Então vale o de fábrica; zero dia para bloquear é recusado, e texto não é enviado.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-60`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** bloquear todo mundo com um dia de atraso.
+- **Status: 🧪**
+
+## UC-RBCTR-61 · Um reajuste por ano · `must` `[V0]`
+- **Aceite:** Então antes da data o contrato não entra, e data atrasada há anos dá um reajuste só, com a próxima data no futuro.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-61`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** o mesmo percentual aplicado três vezes no dia.
+- **Status: 🧪**
+
+## UC-RBCTR-62 · Vencimento em 29, 30 e 31 · `must` `[V0]`
+- **Aceite:** Dado quem vence no 31, Então a troca em fevereiro conta 28 dias, e pedir o dia 31 em fevereiro volta ao 31 em março.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-62`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** cobrar dias que o ciclo não tem e perder o dia do cliente.
+- **Status: 🧪**
+
+## UC-RBCTR-63 · Multa de fidelidade ao sair · `must` `[V0]`
+- **Aceite:** Dado um contrato dentro da fidelidade, Então cancelar mostra a multa e exige cobrar ou dispensar; cobrada, vira uma fatura só, na hora ou no dia em que o contrato encerra; desistir apaga a decisão.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) e [`recurring-cancelar-assinatura.test.tsx`](../../../../../tests/js/recurring-cancelar-assinatura.test.tsx) — `UC-RBCTR-63`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** multa combinada que ninguém cobra nem dispensa.
+- **Status: 🧪**
+
+## UC-RBCTR-64 · Fatura única com alguém saindo, e comissão de cada contrato · `must` `[V0]`
+- **Aceite:** Então filial que está saindo não entra na fatura da matriz, matriz que está saindo não leva a filial, e a comissão de cada contrato vai para o vendedor dele.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-64`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** cobrar filial encerrada e pagar comissão à pessoa errada.
+- **Status: 🧪**
+
+## UC-RBCTR-65 · Desconto e item na previsão e na receita mensal · `must` `[V0]`
+- **Aceite:** Então o que se repete entra nas duas contas, e o que vale por algumas faturas entra só nelas.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-65`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** prever o dobro do que a fatura vai cobrar.
+- **Status: 🧪**
+
+## UC-RBCTR-66 · Valor por data em contrato por licença · `must` `[V0]`
+- **Aceite:** Então o valor combinado é o preço de cada licença, e a tela diz isso.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-66`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** aceitar 300,00 e cobrar 100,00.
+- **Status: 🧪**
+
+## UC-RBCTR-67 · Saída marcada e função desligada · `must` `[V0]`
+- **Aceite:** Dado um cancelamento marcado, Então trocar o dia ou o plano é recusado, e a função não desliga enquanto houver contrato que ficaria sem cobrança ou cliente que ficaria bloqueado.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-67`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** contrato ativo que nunca mais fatura.
+- **Status: 🧪**
+
+## UC-RBCTR-68 · Bloqueado por engano · `must`
+- **Aceite:** Quando clico em Foi engano, Então o cliente volta na hora, o aviso fica pronto para copiar e ele não bloqueia de novo por 30 dias; pagamento estornado volta a contar como atraso.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) e [`recurring-contratos.test.tsx`](../../../../../tests/js/recurring-contratos.test.tsx) — `UC-RBCTR-68`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** bloquear de novo na mesma noite.
+- **Status: 🧪**
+
+## UC-RBCTR-69 · Mudar o valor na edição · `must` `[V0]`
+- **Aceite:** Quando edito o valor ou o prazo, Então a resposta diz por quanto a próxima fatura sai; no contrato antigo, que segue o plano (UC-RBSUB-23), ela diz isso e qual função ligar.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-69`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** a tela dizer "atualizada" e a fatura sair pelo preço do plano.
+- **Status: 🧪**
+
+## UC-RBCTR-70 · Nota, Pix Automático e volta da pausa por empresa · `must` `[T0]`
+- **Aceite:** Então cada uma liga na aba Funções, só para a empresa, sem variável do servidor.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-70`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** ligar em todas para atender uma.
+- **Status: 🧪**
+
+## UC-RBCTR-71 · Carteira da revenda, atendimento e próxima cobrança · `should`
+- **Aceite:** Então a revenda aparece com a lista dos clientes dela, o atendimento combinado grava e apaga, e a lista filtra pelo intervalo da próxima cobrança.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-71`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** ver só um total, sem saber de quem.
+- **Status: 🧪**
+
+## UC-RBCTR-72 · Sem permissão e pedido torto · `must` `[T0]`
+- **Aceite:** Então quem não pode recebe 403 antes da conferência dos campos, e filtro ou código em lista não derruba a tela.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-72`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** ensinar os campos a quem não pode, e erro 500.
+- **Status: 🧪**
+
+## UC-RBCTR-73 · Outro sistema lê contratos e faturas · `should` `[T0]`
+- **Aceite:** Dado um token com a permissão, Então `/connector/api/mensalidade` devolve contratos e faturas só da empresa dele; de outra empresa, 404; sem permissão, 403.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-73`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** vazar a carteira da vizinha.
+- **Status: 🧪**
+
+## UC-RBCTR-74 · Índices do Banco Central sem comando à mão · `must`
+- **Aceite:** Então o botão busca na hora, a rotina busca todo mês só se alguma empresa usa o reajuste, e o Banco Central fora do ar vira um recado.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-74`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** reajuste parado porque ninguém rodou o comando.
+- **Status: 🧪**
+
+## UC-RBCTR-75 · Foto do mês só na virada · `must`
+- **Aceite:** Dado que liguei a função no dia 20, Então a primeira foto sai no começo do mês seguinte.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-75`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** guardar os valores de hoje como se fossem do mês fechado.
+- **Status: 🧪**
+
+## UC-RBCTR-76 · Adiar fatura em plano por dias · `must` `[V0]`
+- **Aceite:** Dado um plano de 15 dias, Quando adio uma fatura para o dia da seguinte, Então saem as duas.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-76`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** perder uma cobrança.
+- **Status: 🧪**
+
 ---
 
 ## Refs

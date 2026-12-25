@@ -36,6 +36,17 @@ class CobradorPixAutomatico
 
     public const JANELA_MAX_DIAS = 10;
 
+    /** Ligado para a instalação toda (variável do servidor) ou só para esta empresa (função `pix_automatico`). */
+    public static function ligado(int $businessId): bool
+    {
+        return (bool) config('recurringbilling.cobrar_pix_automatico', false) || app(FuncoesDaMensalidade::class)->ligada($businessId, 'pix_automatico');
+    }
+
+    public static function ligadoEmAlguma(): bool
+    {
+        return (bool) config('recurringbilling.cobrar_pix_automatico', false) || app(FuncoesDaMensalidade::class)->empresasCom('pix_automatico') !== [];
+    }
+
     /**
      * @return list<array{fatura_id:int, numero_documento:string, vencimento:string, valor_centavos:int, acao:string}>
      */

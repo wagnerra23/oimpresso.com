@@ -44,7 +44,15 @@ final class ReajusteDosContratos
             throw new DomainException('Escolha contratos desta empresa.');
         }
 
-        return $subs->map(fn (Subscription $s) => $this->conta($s, $baixar))->all();
+        return $subs->map(fn (Subscription $s) => self::naHora($s, $this->conta($s, $baixar)))->all();
+    }
+
+    /** O reajuste vale da próxima fatura: antes de ela chegar à data combinada, ainda não é a hora. */
+    private static function naHora(Subscription $s, array $linha): array
+    {
+        $cedo = $s->reajuste_em !== null && $s->reajuste_em->gt(Carbon::today()) && ($s->next_due_date === null || $s->reajuste_em->gt($s->next_due_date));
+
+        return $linha['motivo'] === null && $cedo ? ['motivo' => 'só a partir de '.$s->reajuste_em->format('d/m/Y')] + $linha : $linha;
     }
 
     /** A conta de um contrato, sem gravar. É a mesma da agenda, da mensagem ao cliente e da gravação. */
@@ -207,7 +215,12 @@ final class ReajusteDosContratos
                 throw new DomainException('Um dos contratos mudou depois do pedido de reajuste. Recuse e faça a prévia de novo.');
             }
             $ultima = (int) DB::table('rb_invoices')->where('business_id', $businessId)->where('subscription_id', $s->id)->max('id');
-            $proximo = CicloDaAssinatura::avancar($s->reajuste_em, 12, $s->reajuste_em->day)->toDateString();
+            // Um reajuste por ano: data parada há dois anos não dá direito a dois reajustes no mesmo dia.
+            $anos = 1;
+            do {
+                $proximo = CicloDaAssinatura::avancar($s->reajuste_em, 12 * $anos++, $s->reajuste_em->day);
+            } while ($proximo->lte(Carbon::today()));
+            $proximo = $proximo->toDateString();
             $this->mudar($s, (int) $l->depois_centavos, $l->por_licenca_centavos === null ? null : (int) $l->por_licenca_centavos, $proximo, now()->toDateString());
             DB::table('rb_reajustes')->where('id', $l->id)->update(['situacao' => 'aplicado', 'ultima_fatura' => $ultima, 'aprovado_por' => (int) $l->created_by === (int) $usuario ? null : $usuario, 'updated_at' => now()]);
             $this->registrar($s, sprintf('Reajuste de %s%% (%s%s): de %s para %s, da próxima fatura.', number_format((float) $l->percentual, 2, ',', '.'), self::INDICES[$l->indice] ?? $l->indice,

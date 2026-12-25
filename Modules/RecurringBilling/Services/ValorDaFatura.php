@@ -97,7 +97,16 @@ final class ValorDaFatura
 
         return Subscription::query()->where('business_id', $biz)->where('contrato_principal_id', $principal->getKey())->where('status', 'active')
             ->whereDate('next_due_date', Carbon::parse($principal->getAttribute('next_due_date'))->toDateString())->with('plan')->orderBy('id')->get()
-            ->filter(fn (Subscription $s) => CicloDaAssinatura::doPlano(CicloDaAssinatura::de($s)) === $ciclo)->toBase()->values();
+            ->filter(fn (Subscription $s) => CicloDaAssinatura::doPlano(CicloDaAssinatura::de($s)) === $ciclo
+                && ! self::acaba($s, Carbon::parse($principal->getAttribute('next_due_date'))))->toBase()->values();
+    }
+
+    /** O contrato acaba antes deste vencimento: cancelamento marcado, ou fim sem renovação. */
+    public static function acaba(Subscription $s, Carbon $vencimento): bool
+    {
+        $fim = $s->getAttribute('cancelar_em') ?? ($s->getAttribute('renovacao') === 'encerra' ? $s->getAttribute('vigencia_fim') : null);
+
+        return $fim !== null && $vencimento->toDateString() >= Carbon::parse($fim)->toDateString();
     }
 
     /** Este contrato vai na fatura do principal? Só se o principal está vivo e vence junto; senão ele fatura sozinho. */
@@ -110,7 +119,7 @@ final class ValorDaFatura
         $p = Subscription::query()->where('business_id', $sub->getAttribute('business_id'))->where('status', 'active')->with('plan')->find($id);
 
         return $p !== null && CicloDaAssinatura::doPlano(CicloDaAssinatura::de($p)) === $ciclo
-            && Carbon::parse($p->getAttribute('next_due_date'))->isSameDay(Carbon::parse($sub->getAttribute('next_due_date')));
+            && Carbon::parse($p->getAttribute('next_due_date'))->isSameDay($vence = Carbon::parse($sub->getAttribute('next_due_date'))) && ! self::acaba($p, $vence);
     }
 
     /** @param  list<array{id: int|null, tipo: string, descricao: string, centavos: int}>  $linhas */

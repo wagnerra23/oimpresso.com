@@ -37,6 +37,13 @@ last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em M
 - **Regressão que defende:** troca por toque sem querer no celular.
 - **Status: 🧪**
 
+## UC-RBPOR-05 · A segunda via do boleto que já saiu · `must`
+- **Aceite:** Dado um boleto já emitido, Então ele aparece na fatura dele com a linha digitável, sem depender de variável do servidor.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBPOR-05`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** cliente sem a segunda via de um boleto que existe.
+- **Status: 🧪**
+
 ---
 
 ## Refs

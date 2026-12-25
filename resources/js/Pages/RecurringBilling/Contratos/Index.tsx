@@ -32,6 +32,7 @@ interface Agenda {
   licencas: Array<{ contato: number; cliente: string; contratadas: number; em_uso: number }>;
   risco: Array<{ id: number; cliente: string; motivos: string[]; centavos: number }>;
   lotes: LoteDeReajuste[];
+  indice_ate?: string | null;
 }
 interface LoteDeReajuste { lote: string; quando: string; quem: string | null; quem_id: number; aprovou: string | null; contratos: number; antes: number; depois: number; situacao: 'aguarda' | 'aplicado' | 'recusado' | 'desfeito' }
 interface Devedor { contato: number; cliente: string; desde: string; dias: number; faixa: string; centavos: number; encargos: number; faturas: Array<{ id: number; numero: string; vencimento: string; centavos: number }> }
@@ -50,12 +51,14 @@ interface Numeros {
   movimento: { clientes_inicio: number; clientes_sairam: number; perda_clientes: number | null; perda_receita: number | null; inicio: number; nova: number; volta: number; ampliada: number; reduzida: number; perdida: number; fim: number } | null;
   entrada: Array<{ mes: string; entraram: number; seguem: number; recebido: number; por_cliente: number }>;
   competencia: Record<string, number>;
-  comissoes: Record<'vendedores' | 'revendas', Array<{ id: number; nome: string; faturas: number; base: number; centavos: number; contratos?: number; por_mes?: number }>>;
+  comissoes: Record<'vendedores' | 'revendas', Array<{ id: number; nome: string; faturas: number; base: number; centavos: number; contratos?: number; por_mes?: number; lista?: ClienteDaRevenda[] }>>;
 }
+interface ClienteDaRevenda { id: number; cliente: string; situacao: string; por_mes: number; repasse: number | null }
 interface Conferencia {
   contrato_sem_fatura: Array<{ id: number; cliente: string; desde: string | null }>;
   fatura_sem_conta: Array<{ id: number; cliente: string; numero: string }>;
   paga_sem_nota: Array<{ id: number; cliente: string; numero: string }>;
+  fatura_do_acordo_viva?: Array<{ id: number; cliente: string; numero: string; paga: boolean }>;
 }
 interface Funcoes { lista: Array<{ nome: string; texto: string; ligada: boolean }>; parametros: Record<string, number> }
 
@@ -100,7 +103,7 @@ function Tabela({ colunas, linhas }: { colunas: string[]; linhas: Array<{ chave:
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            {colunas.map((c, i) => <th key={c} scope="col" className={`py-2 pr-3 font-medium ${i > 0 ? 'whitespace-nowrap' : ''}`}>{c}</th>)}
+            {colunas.map((c, i) => <th key={`${i}-${c}`} scope="col" className={`py-2 pr-3 font-medium ${i > 0 ? 'whitespace-nowrap' : ''}`}>{c}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -125,7 +128,7 @@ const DO_LOTE = { aguarda: 'espera aprovação', aplicado: 'valendo', recusado: 
 interface LinhaDoReajuste { id: number; percentual: number | null; do_indice: number | null; antes: number; depois: number; motivo: string | null }
 
 /** Reajuste pelo índice de cada contrato: escolhe, vê antes e depois, confirma. A soma vista vai junto e o servidor confere. */
-function Reajustes({ linhas, lotes, ligado, eu }: { linhas: Agenda['reajustes']; lotes: LoteDeReajuste[]; ligado: boolean; eu: number }) {
+function Reajustes({ linhas, lotes, ligado, eu, indiceAte }: { linhas: Agenda['reajustes']; lotes: LoteDeReajuste[]; ligado: boolean; eu: number; indiceAte?: string | null }) {
   const [ids, setIds] = useState<number[]>(linhas.filter((l) => l.motivo === null).map((l) => l.id));
   const [baixar, setBaixar] = useState(false);
   const [previa, setPrevia] = useState<LinhaDoReajuste[] | null>(null);
@@ -176,6 +179,10 @@ function Reajustes({ linhas, lotes, ligado, eu }: { linhas: Agenda['reajustes'];
                 </Button>
                 {previa && <Button size="sm" variant="ghost" onClick={() => setPrevia(null)}>Voltar</Button>}
               </Inline>
+              <Inline gap={2} className="flex-wrap">
+                <span className="text-xs text-muted-foreground">{indiceAte ? `IPCA e IGP-M guardados até ${mesAno(indiceAte)}. Atualiza sozinho todo mês.` : 'IPCA e IGP-M ainda não foram buscados.'}</span>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void enviar('contratos/indices', {})}>Buscar índices agora</Button>
+              </Inline>
             </Stack>
           )}
         </Bloco>
@@ -196,11 +203,11 @@ function Reajustes({ linhas, lotes, ligado, eu }: { linhas: Agenda['reajustes'];
 }
 
 function AbaAgenda({ a, reajustar, eu, ia }: { a: Agenda; reajustar: boolean; eu: number; ia: boolean }) {
-  const nada = Object.values(a).every((l) => l.length === 0);
+  const nada = Object.values(a).every((l) => !Array.isArray(l) || l.length === 0);
   if (nada) return <EmptyState title="Nada vencendo por agora" description="Reajuste, fim de contrato, teste grátis e cancelamento marcado aparecem aqui antes da data." />;
   return (
     <Stack gap={4}>
-      <Reajustes key={a.reajustes.map((r) => r.id).join()} linhas={a.reajustes} lotes={reajustar ? a.lotes : []} ligado={reajustar} eu={eu} />
+      <Reajustes key={a.reajustes.map((r) => r.id).join()} linhas={a.reajustes} lotes={reajustar ? a.lotes : []} ligado={reajustar} eu={eu} indiceAte={a.indice_ate} />
       {a.terminando.length > 0 && (
         <Bloco titulo="Contratos terminando">
           <Tabela colunas={['Cliente', 'Vai até', 'Mensalidade', 'No fim']} linhas={a.terminando.map((r) => ({ chave: r.id, celulas: [<Contrato key="c" id={r.id}>{r.cliente}</Contrato>, dia(r.em), <Num key="m">{reais(r.centavos)}</Num>,
@@ -292,14 +299,26 @@ function AbaAtrasados({ a, ligadas, podeMexer }: { a: Atrasados; ligadas: Record
   const bloqueio = new Map(a.bloqueio.map((b) => [b.contato, b]));
   const protesto = new Map(a.protesto.map((p) => [p.contato, p]));
 
-  async function confiar(contato: number) {
-    const r = await chamar(`contratos/confiar/${contato}`, {});
-    if (r.ok) { toast.success(r.dados?.msg ?? 'Liberado.'); recarregar(); } else toast.error(r.msg);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  async function liberar(como: 'confiar' | 'desbloquear', contato: number) {
+    const r = await chamar<{ texto?: string }>(`contratos/${como}/${contato}`, {});
+    if (r.ok) { toast.success(r.dados?.msg ?? 'Liberado.'); setAviso(r.dados?.texto ?? null); recarregar(); } else toast.error(r.msg);
   }
 
   if (a.clientes.length === 0) return <EmptyState title="Ninguém em atraso" description="Fatura vencida e não paga aparece aqui, da mais antiga para a mais nova." variant="success" />;
   return (
     <Stack gap={4}>
+      {aviso && (
+        <div role="status" className="rounded-md bg-muted p-3 text-sm text-foreground">
+          <p>Aviso pronto para mandar ao cliente. Nada foi enviado.</p>
+          <p className="mt-1 text-muted-foreground">{aviso}</p>
+          <Inline gap={2} className="mt-2">
+            <Button size="sm" onClick={() => void navigator.clipboard.writeText(aviso).then(() => toast.success('Aviso copiado.'), () => toast.error('Não foi possível copiar. Selecione e copie à mão.'))}>Copiar</Button>
+            <Button size="sm" variant="ghost" onClick={() => setAviso(null)}>Fechar</Button>
+          </Inline>
+        </div>
+      )}
       <Grid cols={4} gap={3}>
         {Object.entries(a.faixas).map(([faixa, f]) => (
           <div key={faixa} className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
@@ -330,7 +349,8 @@ function AbaAtrasados({ a, ligadas, podeMexer }: { a: Atrasados; ligadas: Record
                       <Num>{reais(c.centavos)}</Num>
                       {c.encargos > 0 && <div className="text-xs text-muted-foreground">com multa e juros, {reais(c.centavos + c.encargos)}</div>}
                     </div>
-                    {podeMexer && b?.situacao === 'bloqueado' && <Button size="sm" variant="outline" onClick={() => void confiar(c.contato)}>Liberar por confiança</Button>}
+                    {podeMexer && b?.situacao === 'bloqueado' && <Button size="sm" variant="outline" onClick={() => void liberar('confiar', c.contato)}>Liberar por confiança</Button>}
+                    {podeMexer && b?.situacao === 'bloqueado' && <Button size="sm" variant="ghost" onClick={() => void liberar('desbloquear', c.contato)}>Foi engano</Button>}
                     {podeMexer && ligadas.acordo && acordo !== c.contato && <Button size="sm" variant="outline" onClick={() => setAcordo(c.contato)}>Fazer acordo</Button>}
                   </Inline>
                 </Inline>
@@ -446,6 +466,8 @@ function Risco({ linhas, ia }: { linhas: Agenda['risco']; ia: boolean }) {
   );
 }
 
+const STATUS: Record<string, string> = { active: 'ativo', trialing: 'em teste', past_due: 'atrasado', paused: 'pausado' };
+
 function AbaNumeros({ n }: { n: Numeros }) {
   const comissoes = [...n.comissoes.vendedores.map((c) => ({ ...c, papel: 'vendedor' })), ...n.comissoes.revendas.map((c) => ({ ...c, papel: 'revenda' }))];
   return (
@@ -481,6 +503,11 @@ function AbaNumeros({ n }: { n: Numeros }) {
       <Bloco titulo="Comissão e repasse deste mês" vazio={comissoes.length === 0 && 'Nenhum contrato com vendedor ou revenda teve pagamento neste mês.'}>
         <Tabela colunas={['Quem', 'Faturas pagas', 'Sobre', 'Recebe']} linhas={comissoes.map((c) => ({ chave: `${c.papel}-${c.id}`, celulas: [`${c.nome}, ${c.papel}${c.contratos !== undefined ? `, ${c.contratos} ${c.contratos === 1 ? 'contrato' : 'contratos'} de ${reais(c.por_mes ?? 0)} por mês` : ''}`, c.faturas, <Num key="b">{reais(c.base)}</Num>, <Num key="v">{reais(c.centavos)}</Num>] }))} />
       </Bloco>
+      {n.comissoes.revendas.filter((r) => (r.lista?.length ?? 0) > 0).map((r) => (
+        <Bloco key={r.id} titulo={`Clientes de ${r.nome}`}>
+          <Tabela colunas={['Cliente', 'Situação', 'Por mês', 'Repasse']} linhas={r.lista!.map((l) => ({ chave: l.id, celulas: [<Contrato key="c" id={l.id}>{l.cliente}</Contrato>, STATUS[l.situacao] ?? l.situacao, <Num key="m">{reais(l.por_mes)}</Num>, l.repasse === null ? 'sem repasse' : pct(l.repasse)] }))} />
+        </Bloco>
+      ))}
     </Grid>
   );
 }
@@ -489,6 +516,8 @@ function AbaConferencia({ c }: { c: Conferencia }) {
   const blocos: Array<[string, string, Array<{ id: number; cliente: string; detalhe: string }>]> = [
     ['Contrato que devia ter gerado fatura', 'A data já passou e a fatura não saiu.', c.contrato_sem_fatura.map((l) => ({ ...l, detalhe: l.desde ? `desde ${dia(l.desde)}` : 'sem data de cobrança' }))],
     ['Fatura sem conta a receber', 'A fatura existe, mas não está no financeiro.', c.fatura_sem_conta.map((l) => ({ ...l, detalhe: l.numero }))],
+    ['Fatura que já virou acordo e segue viva', 'O valor também está nas parcelas do acordo. A rotina tenta cancelar no banco todo dia; se o cliente pagou a antiga, acerte as parcelas.',
+      (c.fatura_do_acordo_viva ?? []).map((l) => ({ ...l, detalhe: `${l.numero}, ${l.paga ? 'paga' : 'o banco ainda não cancelou'}` }))],
     ['Fatura paga sem nota', 'O contrato emite NFS-e e a nota não saiu, nos últimos 60 dias.', c.paga_sem_nota.map((l) => ({ ...l, detalhe: l.numero }))],
   ];
   if (blocos.every(([, , l]) => l.length === 0)) return <EmptyState title="Tudo confere" description="Contrato, fatura, conta a receber e nota batem." variant="success" />;
@@ -508,15 +537,27 @@ const NOME: Record<string, string> = {
   valor_do_contrato: 'Valor do contrato', teste_gratis: 'Teste grátis', itens: 'Itens, descontos e créditos', proporcional: 'Troca no meio do mês', licencas: 'Preço por licença',
   vigencia: 'Fim, renovação e reabertura', bloqueio: 'Bloqueio por atraso', acordo: 'Acordo de dívida', encargos: 'Multa e juros', portal: 'Página do cliente', adiar_fatura: 'Adiar uma fatura',
   fatura_unica: 'Fatura única', cupom: 'Cupom', reajuste: 'Reajuste pelo índice', ia: 'Ajuda da IA', foto_do_mes: 'Foto do mês', segunda_aprovacao: 'Segunda aprovação',
+  perda: 'Dar fatura como perda', devolucao: 'Devolver valor pago', ciclo_em_dias: 'Plano a cada tantos dias', volta_da_pausa: 'Volta da pausa', nota_automatica: 'Nota automática da mensalidade', pix_automatico: 'Pix Automático',
 };
 
+const comVirgula = (p: Record<string, number>) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, String(v).replace('.', ',')]));
+
 function AbaFuncoes({ f, podeLigar }: { f: Funcoes; podeLigar: boolean }) {
-  const [parametros, setParametros] = useState<Record<string, string>>(Object.fromEntries(Object.entries(f.parametros).map(([k, v]) => [k, String(v).replace('.', ',')])));
+  const [parametros, setParametros] = useState<Record<string, string>>(comVirgula(f.parametros));
   const [busy, setBusy] = useState<string | null>(null);
+
+  /** Campo vazio volta ao valor de fábrica; o que não é número não vai. */
+  function gravarPrazos() {
+    const lidos = Object.entries(parametros).map(([k, v]) => [k, v.trim() === '' ? null : Number(v.replace(',', '.'))] as const);
+    const ruim = lidos.find(([, v]) => v !== null && !Number.isFinite(v));
+    if (ruim) { toast.error(`Escreva só números em "${PARAMETROS[ruim[0]] ?? ruim[0]}".`); return; }
+    void enviar('parametros', { parametros: Object.fromEntries(lidos) });
+  }
 
   async function enviar(chave: string, corpo: Record<string, unknown>) {
     setBusy(chave);
-    const r = await chamar('contratos/funcoes', corpo);
+    const r = await chamar<{ funcoes?: Funcoes }>('contratos/funcoes', corpo);
+    if (r.ok && corpo.parametros && r.dados?.funcoes) setParametros(comVirgula(r.dados.funcoes.parametros));
     setBusy(null);
     if (r.ok) { toast.success(r.dados?.msg ?? 'Gravado.'); router.reload({ only: ['funcoes'] }); } else toast.error(r.msg);
   }
@@ -541,7 +582,8 @@ function AbaFuncoes({ f, podeLigar }: { f: Funcoes; podeLigar: boolean }) {
         {!podeLigar && <p className="mt-2 text-xs text-muted-foreground">Seu usuário vê, mas não liga. Peça a quem administra as configurações da cobrança.</p>}
       </Bloco>
       <Bloco titulo="Prazos e limites">
-        <form onSubmit={(e) => { e.preventDefault(); void enviar('parametros', { parametros: Object.fromEntries(Object.entries(parametros).map(([k, v]) => [k, Number(v.replace(',', '.')) || 0])) }); }}>
+        <p className="mb-3 text-sm text-muted-foreground">Campo vazio volta ao valor de fábrica.</p>
+        <form onSubmit={(e) => { e.preventDefault(); gravarPrazos(); }}>
           <Grid cols={3} gap={3}>
             {Object.entries(parametros).map(([k, v]) => (
               <div key={k}>

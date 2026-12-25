@@ -65,3 +65,20 @@ it('UC-SAASS-21 · a mensalidade seguinte, paga, estende a licença uma vez; val
     $periodos = DB::table('subscriptions')->where('business_id', $this->biz)->orderBy('id')->get(['start_date', 'end_date'])->map(fn ($p) => [substr((string) $p->start_date, 0, 10), substr((string) $p->end_date, 0, 10)])->all();
     expect($periodos)->toHaveCount(2)->and($periodos[0])->toBe(['2031-01-10', '2031-02-10'])->and($periodos[1][1])->toBeGreaterThanOrEqual('2031-03-10');
 });
+
+// @covers-us US-RB-079
+it('UC-SAASS-22 · dois pagamentos diferentes no mesmo instante dão dois períodos seguidos, e não dois iguais', function () {
+    $s = ($this->licenca)([]);
+    ($this->paga)($s, 9999401);
+    // O outro pagamento grava o período dele enquanto este espera a vez de travar a empresa.
+    $outro = false;
+    DB::listen(function ($q) use (&$outro, $s): void {
+        if (! $outro && str_contains($q->sql, 'for update') && str_contains($q->sql, '`business`')) {
+            $outro = true;
+            DB::table('subscriptions')->insert((array) DB::table('subscriptions')->where('id', $s->id)->select(['business_id', 'package_id', 'package_price', 'package_details', 'created_id', 'status', 'paid_via'])->first()
+                + ['start_date' => '2031-02-11', 'end_date' => '2031-03-11', 'payment_transaction_id' => '9999402', 'regras_novas' => 1]);
+        }
+    });
+    ($this->paga)($s->fresh(), 9999403);
+    expect($outro)->toBeTrue()->and(($this->fim)())->toBe('2031-04-12');
+});

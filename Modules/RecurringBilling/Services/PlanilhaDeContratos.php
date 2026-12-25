@@ -10,6 +10,7 @@ use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -66,7 +67,7 @@ final class PlanilhaDeContratos
         $digitos = preg_replace('/\D+/', '', $c['cliente']) ?? '';
         $q = DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['customer', 'both'])->whereNull('deleted_at');
         $ids = (in_array(strlen($digitos), [11, 14], true)
-            ? $q->whereRaw("REPLACE(REPLACE(REPLACE(REPLACE(tax_number, '.', ''), '/', ''), '-', ''), ' ', '') = ?", [$digitos])
+            ? $q->whereRaw(DocumentoDoCliente::digitos().' = ?', [$digitos])
             : $q->where(fn ($w) => $w->where('name', $c['cliente'])->orWhere('supplier_business_name', $c['cliente'])))->limit(2)->pluck('id');
         if ($ids->count() !== 1) {
             return [[], $ids->isEmpty() ? 'Cliente não encontrado.' : 'Mais de um cliente com esse nome ou documento.'];

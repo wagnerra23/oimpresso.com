@@ -44,7 +44,8 @@ class PortalDaMensalidadeController extends Controller
         $subs = Subscription::query()->where('business_id', $empresa)->where('contact_id', $cliente)->where('status', '!=', 'canceled')->with('plan')->orderBy('id')->get();
         $faturas = Invoice::query()->where('business_id', $empresa)->where(fn ($q) => $q->where('contact_id', $cliente)->orWhereIn('subscription_id', $subs->modelKeys()))
             ->whereIn('status', ['open', 'overdue', 'paid'])->orderByDesc('vencimento')->limit(24)->get();
-        $pagaveis = $boletos->habilitado() ? $boletos->pagaveis($empresa, $faturas->whereIn('status', ['open', 'overdue'])->modelKeys()) : collect();
+        // O boleto que já foi emitido aparece sempre: emitir é que depende das chaves de boleto da instalação.
+        $pagaveis = $boletos->pagaveis($empresa, $faturas->whereIn('status', ['open', 'overdue'])->modelKeys());
         $hoje = Carbon::today()->toDateString();
         // A nota desta empresa ligada à fatura pela chave que a emissão gravou nela.
         $chaves = $faturas->mapWithKeys(fn (Invoice $f) => [(int) $f->id => (string) ($f->metadata['nfse_idempotency'] ?? '')])->filter();

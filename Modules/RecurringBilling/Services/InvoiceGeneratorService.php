@@ -164,8 +164,7 @@ class InvoiceGeneratorService
         $subId       = (int) $sub->getKey();
 
         // US-RB-072: contrato com fim marcado, ou sem renovação, não gera fatura do que passa do fim.
-        $fim = $sub->getAttribute('cancelar_em') ?? ($sub->getAttribute('renovacao') === 'encerra' ? $sub->getAttribute('vigencia_fim') : null);
-        if (($fim !== null && $vencimento->gte(Carbon::parse($fim))) || app(ValorDaFatura::class)->vaiNaDoPrincipal($sub, $planCiclo)) {
+        if (ValorDaFatura::acaba($sub, $vencimento) || app(ValorDaFatura::class)->vaiNaDoPrincipal($sub, $planCiclo)) {
             $stats['skipped']++;
 
             return $stats;
@@ -180,7 +179,8 @@ class InvoiceGeneratorService
             ->where('business_id', $businessId)
             ->where('subscription_id', $subId)
             ->when($emDias > 0,
-                fn ($q) => $q->whereDate('vencimento', $vencimento->toDateString()),
+                fn ($q) => $q->where(fn ($w) => $w->where('metadata->vencimento_original', $vencimento->toDateString())
+                    ->orWhere(fn ($x) => $x->whereNull('metadata->vencimento_original')->whereDate('vencimento', $vencimento->toDateString()))),
                 // Fatura com o vencimento adiado segue sendo do mês dela (US-RB-072): sem isso, adiar para o mês
                 // seguinte fazia esse mês não ser cobrado.
                 fn ($q) => $q->where(fn ($w) => $w->where('metadata->vencimento_original', 'like', $vencimento->format('Y-m').'-%')

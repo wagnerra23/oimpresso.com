@@ -4,7 +4,7 @@
 // Dados fictícios (tenant 98). Comando: npx vitest run tests/js/recurring-cancelar-assinatura.test.tsx
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 type Opcoes = { onSuccess?: () => void; onError?: (e: Record<string, string>) => void; onFinish?: () => void };
 const post = vi.fn();
@@ -55,5 +55,17 @@ describe('UC-RBSUB-24 — cancelar a assinatura', () => {
     confirmar();
     expect(fechar).toHaveBeenCalled();
     expect(reload).toHaveBeenCalledWith({ only: ['subscriptions', 'kpis'] });
+  });
+
+  it('UC-RBCTR-63 com multa de fidelidade, só cancela depois de dizer se cobra', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ funcoes: { vigencia: true }, multa_fidelidade: 10000 }), { status: 200, headers: { 'Content-Type': 'application/json' } }))));
+    abrir();
+    await waitFor(() => expect(screen.getByText(/Multa de fidelidade/).textContent).toContain('100,00'));
+    const botao = screen.getByRole('button', { name: 'Cancelar assinatura' }) as HTMLButtonElement;
+    expect(botao.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Cobrar a multa' }));
+    confirmar();
+    expect(post.mock.calls[0]![1]).toEqual({ churn_reason: 'outro', faturas_a_vencer: 'cancelar', multa: 'cobrar' });
+    vi.unstubAllGlobals();
   });
 });

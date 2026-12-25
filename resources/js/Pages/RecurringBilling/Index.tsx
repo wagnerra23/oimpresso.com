@@ -22,7 +22,9 @@ import { printSubDetail, installPrintStyles } from './_components/printExtractSt
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
 import { ticketMedio, precisamDeAcao } from './_components/kpis';
 import ContratoBloco from './_components/ContratoBloco';
+import AcaoDialog from './_components/AcaoDialog';
 import CancelarAssinaturaDialog from './_components/CancelarAssinaturaDialog';
+import type { Acao } from './_components/contrato';
 import HistoricoPagamentos from './_components/HistoricoPagamentos';
 import type { HistoricoMes } from './_components/historico';
 import { Segmented } from '@/Components/ui/segmented';
@@ -969,6 +971,12 @@ function postAction(url: string, payload: Record<string, unknown> = {}, confirmM
   });
 }
 
+/** UC-RBCTR-57 — pausar dizendo até quando. */
+const PAUSAR: Acao = {
+  chave: 'pausar', titulo: 'Pausar a assinatura', confirmar: 'Pausar', texto: 'Enquanto estiver pausada, nenhuma fatura nova sai. Os meses parados não são cobrados depois.',
+  campos: [{ nome: 'paused_until', rotulo: 'Volta em', tipo: 'data', dica: 'Vazio, fica pausada até alguém reativar.' }],
+};
+
 type TroubleId = 'boleto-recusado' | 'cartao-expirado' | 'cliente-sumiu' | 'suspensao';
 function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t: TroubleId | null) => void; onEdit?: (sub: SubRow) => void }) {
   const fiscalLabels: Record<FiscalType, { label: string; long: string }> = {
@@ -990,6 +998,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
 
   // UC-RBSUB-24: o diálogo pergunta também o que fazer com a fatura que já saiu.
   const [cancelando, setCancelando] = useState<{ motivo: string; origem: HTMLElement | null } | null>(null);
+  const [pausando, setPausando] = useState(false);
   const abrirCancelamento = (motivo: string) => setCancelando({ motivo, origem: document.activeElement as HTMLElement | null });
 
   return (
@@ -1002,6 +1011,9 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           origem={cancelando.origem}
           onClose={() => setCancelando(null)}
         />
+      )}
+      {pausando && (
+        <AcaoDialog acao={PAUSAR} url={`${sub.id}/pausar`} onClose={() => setPausando(false)} onFeito={() => router.reload({ only: ['subscriptions', 'kpis'] })} />
       )}
       {/* Header — Onda 13 v9,75 add botão PDF (print extrato) */}
       <div className="flex items-start gap-3 border-b border-border pb-3">
@@ -1163,7 +1175,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
                 icon={Pause}
                 label="Pausar"
                 hint="P"
-                onClick={() => postAction(`/recurring-billing/${sub.id}/pausar`, {}, 'Pausar esta assinatura?')}
+                onClick={() => setPausando(true)}
               />
               <ActionBtn
                 icon={XCircle}
@@ -1178,7 +1190,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
                 icon={Pause}
                 label="Pausar"
                 hint="P"
-                onClick={() => postAction(`/recurring-billing/${sub.id}/pausar`, {}, 'Pausar enquanto resolve inadimplência?')}
+                onClick={() => setPausando(true)}
               />
               {suggestedTrouble && onTrouble && (
                 <ActionBtn

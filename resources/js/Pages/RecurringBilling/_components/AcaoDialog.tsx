@@ -11,6 +11,7 @@ import { Label } from '@/Components/ui/label';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
+import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 import CampoCliente from './CampoCliente';
 import { chamar, type Acao, type Campo, type Valores } from './contrato';
 
@@ -80,13 +81,14 @@ export default function AcaoDialog({ acao, url, iniciais, onClose, onFeito }: {
   const [previa, setPrevia] = useState<string[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [envio] = useState(novaChaveDeEnvio);
   const campos = acao.campos.filter((c) => !c.quando || c.quando(v));
   const falta = campos.some((c) => c.obrigatorio && c.tipo !== 'simnao' && (vazio(v[c.nome]) || (c.tipo === 'dinheiro' && !v[c.nome])));
 
   async function enviar(simular: boolean) {
     setBusy(true);
     setErro(null);
-    const r = await chamar<{ previa?: string[] }>(url, { ...paraEnviar(acao.campos, v, iniciais), ...(simular ? { simular: true } : {}) });
+    const r = await chamar<{ previa?: string[] }>(url, { ...paraEnviar(acao.campos, v, iniciais), ...(simular ? { simular: true } : {}), ...(acao.umaVez ? { envio } : {}) });
     setBusy(false);
     if (!r.ok) {
       setErro(r.msg);

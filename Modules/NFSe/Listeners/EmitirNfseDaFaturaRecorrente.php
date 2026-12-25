@@ -11,6 +11,7 @@ use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\NfseEmissaoService;
 use Modules\RecurringBilling\Events\InvoicePaid;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\NotaDaFatura;
 use Modules\RecurringBilling\Services\RegistrosDaCobrancaRecorrente;
 use Throwable;
@@ -33,7 +34,7 @@ use Throwable;
  * vendedora, tomador = associação, não o contato). Dois listeners na mesma fatura dariam nota em dobro.
  *
  * Flag por empresa, padrão desligada: `fiscal.nfse_fatura_recorrente_business_ids` (env
- * `NFSE_FATURA_RECORRENTE_BIZ`, lista de business_id). Ligar é decisão [W].
+ * `NFSE_FATURA_RECORRENTE_BIZ`, lista de business_id) ou a função `nota_automatica` da empresa. Ligar é decisão [W].
  */
 class EmitirNfseDaFaturaRecorrente
 {
@@ -47,7 +48,15 @@ class EmitirNfseDaFaturaRecorrente
 
     public static function ligadaPara(int $businessId): bool
     {
-        return $businessId > 0 && in_array($businessId, array_map('intval', (array) config('fiscal.nfse_fatura_recorrente_business_ids', [])), true);
+        return $businessId > 0 && (in_array($businessId, array_map('intval', (array) config('fiscal.nfse_fatura_recorrente_business_ids', [])), true)
+            || app(FuncoesDaMensalidade::class)->ligada($businessId, 'nota_automatica'));
+    }
+
+    /** @return list<int> as da lista do servidor e as que ligaram `nota_automatica` na tela da mensalidade. */
+    public static function empresas(): array
+    {
+        return array_values(array_unique(array_merge(array_map('intval', (array) config('fiscal.nfse_fatura_recorrente_business_ids', [])),
+            app(FuncoesDaMensalidade::class)->empresasCom('nota_automatica'))));
     }
 
     public function handle(InvoicePaid $e): void

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
@@ -26,8 +27,10 @@ use Modules\RecurringBilling\Services\BloqueioPorAtraso;
 use Modules\RecurringBilling\Services\ContratoDaMensalidade;
 use Modules\RecurringBilling\Services\CrescimentoDaCarteira;
 use Modules\RecurringBilling\Services\FaturaEmAberto;
+use Modules\RecurringBilling\Services\FaturaEncerrada;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\IaDaCarteira;
+use Modules\RecurringBilling\Services\IndicesDeReajuste;
 use Modules\RecurringBilling\Services\MensagensDoContrato;
 use Modules\RecurringBilling\Services\NumerosDosContratos;
 use Modules\RecurringBilling\Services\PlanilhaDeContratos;
@@ -64,7 +67,7 @@ class ContratosController extends Controller
             'podeReajustar' => $this->pode('recurringbilling.plans.manage'),
             'eu' => (int) $request->user()?->getAuthIdentifier(),
             'agenda' => Inertia::defer(fn () => $this->numeros->agenda($biz, $hoje) + ['licencas' => $this->numeros->licencasAcima($biz), 'risco' => array_slice($this->numeros->risco($biz, $hoje), 0, 50),
-                'lotes' => $this->funcoes->ligada($biz, 'reajuste') ? app(ReajusteDosContratos::class)->lotes($biz) : []]),
+                'lotes' => $this->funcoes->ligada($biz, 'reajuste') ? app(ReajusteDosContratos::class)->lotes($biz) : [], 'indice_ate' => app(IndicesDeReajuste::class)->ultimoMes()]),
             'atrasados' => Inertia::defer(fn () => $this->numeros->atrasados($biz, $hoje) + [
                 'bloqueio' => $this->funcoes->ligada($biz, 'bloqueio') ? app(BloqueioPorAtraso::class)->lista($biz, $hoje) : [],
                 'protesto' => $this->numeros->paraProtesto($biz, $hoje),
@@ -81,7 +84,7 @@ class ContratosController extends Controller
     {
         $this->exigirPermissao('recurringbilling.configuracoes.manage', $request);
         $d = $request->validate(['funcao' => ['nullable', Rule::in(array_keys(FuncoesDaMensalidade::CATALOGO))], 'ligar' => ['required_with:funcao', 'boolean'],
-            'parametros' => ['nullable', 'array'], 'parametros.*' => ['numeric', 'min:0', 'max:365']]);
+            'parametros' => ['nullable', 'array'], 'parametros.*' => ['nullable', 'numeric', 'min:0', 'max:365']]);
         $biz = $this->empresa();
         if (($d['funcao'] ?? null) === 'bloqueio' && $biz !== (int) config('officeimpresso.mensalidade_business_id', 0)) {
             return response()->json(['ok' => false, 'msg' => 'Só a empresa que cobra as licenças do sistema pode bloquear por atraso.'], 422);
@@ -89,7 +92,7 @@ class ContratosController extends Controller
 
         return $this->responder(function () use ($biz, $d): array {
             try {
-                $this->funcoes->definir($biz, isset($d['funcao']) ? [$d['funcao'] => (bool) $d['ligar']] : [], array_map('floatval', $d['parametros'] ?? []));
+                $this->funcoes->definir($biz, isset($d['funcao']) ? [$d['funcao'] => (bool) $d['ligar']] : [], array_map(fn ($v) => $v === null ? null : (float) $v, $d['parametros'] ?? []));
             } catch (\InvalidArgumentException $e) {
                 throw new DomainException($e->getMessage());
             }
@@ -132,7 +135,7 @@ class ContratosController extends Controller
     /** Regras de cada ação: o que o pedido traz. Ação fora daqui é 404. */
     private const REGRAS = [
         'lancar' => ['tipo' => 'required|in:item,unico,desconto,credito', 'descricao' => 'required|string|max:150', 'valor_centavos' => 'nullable|integer|min:1|max:999999999',
-            'percentual' => 'nullable|numeric|min:0.01|max:100', 'vezes' => 'nullable|integer|min:1|max:120', 'a_partir_de' => 'nullable|date_format:Y-m-d'],
+            'percentual' => 'nullable|numeric|min:0.01|max:100', 'vezes' => 'nullable|integer|min:1|max:120', 'a_partir_de' => 'nullable|date_format:Y-m-d', 'envio' => 'nullable|string|max:64'],
         'encerrar_lancamento' => ['lancamento' => 'required|integer'],
         'aprovar' => ['lancamento' => 'required|integer'],
         'cupom' => ['codigo' => 'required|string|max:30'],
@@ -147,7 +150,7 @@ class ContratosController extends Controller
             'comissao_percentual' => 'sometimes|nullable|numeric|min:0|max:100', 'revenda_contact_id' => 'sometimes|nullable|integer', 'repasse_percentual' => 'sometimes|nullable|numeric|min:0|max:100',
             'nivel_atendimento' => 'sometimes|nullable|string|max:60'],
         'agendar_valor' => ['a_partir_de' => 'required|date_format:Y-m-d', 'valor_centavos' => 'required|integer|min:1|max:999999999'],
-        'cancelar_no_fim' => ['churn_reason' => 'required|in:preço,loja fechou,inadimplência,trocou fornecedor,serviço insatisfatório,outro'],
+        'cancelar_no_fim' => ['churn_reason' => 'required|in:preço,loja fechou,inadimplência,trocou fornecedor,serviço insatisfatório,outro', 'multa' => 'nullable|in:cobrar,dispensar'],
         'desistir_do_cancelamento' => [],
         'reabrir' => ['proxima' => 'required|date_format:Y-m-d'],
         'oferta' => ['oferta' => 'required|string|max:150', 'aceita' => 'required|boolean', 'percentual' => 'nullable|numeric|min:0.01|max:100', 'vezes' => 'nullable|integer|min:1|max:36'],
@@ -182,8 +185,8 @@ class ContratosController extends Controller
                 'trocar' => implode(' ', $this->frasesDaTroca($this->contratos->trocar($biz, $id, $d, $eu))),
                 'dia' => implode(' ', $this->frasesDoDia($this->contratos->mudarDia($biz, $id, (int) $d['dia'], $eu))),
                 'combinar' => $this->contratos->combinar($biz, $id, $d, $eu) !== null ? 'Contrato atualizado.' : '',
-                'agendar_valor' => $this->contratos->agendarValor($biz, $id, $d['a_partir_de'], (int) $d['valor_centavos'], $eu) ?? 'Valor combinado para a data.',
-                'cancelar_no_fim' => 'Cancela em '.Carbon::parse($this->contratos->cancelarNoFim($biz, $id, $d['churn_reason'], $eu))->format('d/m/Y').', no fim do período já cobrado.',
+                'agendar_valor' => $this->contratos->agendarValor($biz, $id, $d['a_partir_de'], (int) $d['valor_centavos'], $eu),
+                'cancelar_no_fim' => 'Cancela em '.Carbon::parse($this->contratos->cancelarNoFim($biz, $id, $d['churn_reason'], $eu, $d['multa'] ?? null))->format('d/m/Y').', no fim do período já cobrado.',
                 'desistir_do_cancelamento' => $this->contratos->desistirDoCancelamento($biz, $id, $eu) ?? 'Cancelamento desfeito: o contrato segue.',
                 'reabrir' => 'Contrato reaberto. Próxima cobrança em '.Carbon::parse($this->contratos->reabrir($biz, $id, $d['proxima'], $eu)->next_due_date)->format('d/m/Y').'.',
                 'oferta' => $this->contratos->ofertaParaFicar($biz, $id, $d['oferta'], (bool) $d['aceita'], isset($d['percentual']) ? (float) $d['percentual'] : null, $d['vezes'] ?? null, $eu) ?? 'Oferta registrada.',
@@ -255,6 +258,35 @@ class ContratosController extends Controller
             .'. Sem pagamento até lá, bloqueia de novo.']);
     }
 
+    /** Bloqueado por engano: volta na hora, com o aviso pronto para copiar. */
+    public function desbloquear(Request $request, int $contato, BloqueioPorAtraso $bloqueio): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.subscriptions.manage', $request);
+
+        return $this->responder(fn () => ['msg' => 'Desbloqueado. Não bloqueia de novo antes de '.Carbon::parse($bloqueio->desfazerEngano($this->empresa(), $contato, (string) ($request->user()?->first_name ?? 'sistema')))->addDay()->format('d/m/Y').'.',
+            'texto' => 'Olá! O seu acesso ao sistema foi bloqueado por engano nosso e já está liberado. Pedimos desculpas. Se algo ainda não abrir, responda esta mensagem.']);
+    }
+
+    /** Busca agora o IPCA e o IGP-M no Banco Central. A rotina busca sozinha todo mês. */
+    public function indices(Request $request, IndicesDeReajuste $indices): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.plans.manage', $request);
+
+        return $this->responder(function () use ($indices): array {
+            if (! $this->funcoes->ligada($this->empresa(), 'reajuste')) {
+                throw new DomainException('Função desligada nesta empresa: reajuste pelo índice.');
+            }
+            try {
+                array_map(fn (string $i) => $indices->atualizar($i), ['ipca', 'igpm']);
+            } catch (\Throwable $e) {
+                Log::warning('rb.indices: Banco Central não respondeu', ['erro' => $e->getMessage()]);
+                throw new DomainException('O Banco Central não respondeu agora. Tente de novo em alguns minutos.');
+            }
+
+            return ['msg' => 'IPCA e IGP-M atualizados até '.Carbon::createFromFormat('!Y-m', $indices->ultimoMes() ?? now()->format('Y-m'))->format('m/Y').'.'];
+        });
+    }
+
     public function vencimento(Request $request, int $fatura, FaturaEmAberto $faturas): JsonResponse
     {
         $this->exigirPermissao('recurringbilling.invoices.charge', $request);
@@ -262,6 +294,27 @@ class ContratosController extends Controller
 
         return $this->responder(fn () => ['msg' => 'Vencimento mudou para '.$faturas->mudarVencimento($this->empresa(), $fatura, $d['vencimento'], (int) $request->user()?->getAuthIdentifier())
             ->vencimento->format('d/m/Y').'. O contrato segue no dia dele.']);
+    }
+
+    public function perda(Request $request, int $fatura, FaturaEncerrada $encerrada): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.invoices.cancel', $request);
+        $d = $request->validate(['motivo' => 'required|string|max:150']);
+
+        return $this->responder(fn () => ['msg' => 'Fatura '.$encerrada->perder($this->empresa(), $fatura, $d['motivo'], (int) $request->user()?->getAuthIdentifier())->numero_documento.' dada como perda. Ela não conta como recebida.']);
+    }
+
+    public function devolver(Request $request, int $fatura, FaturaEncerrada $encerrada): JsonResponse
+    {
+        $this->exigirPermissao('recurringbilling.invoices.cancel', $request);
+        $d = $request->validate(['valor_centavos' => 'required|integer|min:1|max:999999999', 'modo' => 'required|in:credito,dinheiro', 'motivo' => 'required|string|max:150', 'envio' => 'nullable|string|max:64']);
+
+        return $this->responder(function () use ($encerrada, $fatura, $d, $request): array {
+            $r = $encerrada->devolver($this->empresa(), $fatura, (int) $d['valor_centavos'], $d['modo'], $d['motivo'], (int) $request->user()?->getAuthIdentifier(), $d['envio'] ?? null);
+
+            return ['msg' => ContratoDaMensalidade::reais($r['centavos']).($d['modo'] === 'dinheiro' ? ' em contas a pagar, no nome do cliente. O financeiro faz o pagamento.'
+                : ($r['espera'] ? ' de crédito, que vale depois que outra pessoa aprovar.' : ' de crédito na próxima fatura.'))];
+        });
     }
 
     /** Reajuste pelo índice do contrato: prévia, gravação com a soma vista, aprovação, recusa e desfazer. */
@@ -298,7 +351,9 @@ class ContratosController extends Controller
     {
         $this->exigirPermissao('recurringbilling.plans.manage', $request);
         $biz = $this->empresa();
-        $request->merge(['codigo' => mb_strtoupper(trim((string) $request->input('codigo')))]);
+        if (is_string($request->input('codigo'))) {
+            $request->merge(['codigo' => mb_strtoupper(trim($request->input('codigo')))]);
+        }
         $d = $request->validate(['codigo' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9-]+$/', Rule::unique('rb_cupons', 'codigo')->where('business_id', $biz)],
             'percentual' => 'nullable|required_without:valor_centavos|numeric|min:0.01|max:100', 'valor_centavos' => 'nullable|integer|min:1', 'vezes' => 'nullable|integer|min:1|max:120',
             'valido_ate' => 'nullable|date_format:Y-m-d|after_or_equal:today', 'limite' => 'nullable|integer|min:1'],
