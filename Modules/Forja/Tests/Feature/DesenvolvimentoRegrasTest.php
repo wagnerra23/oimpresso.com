@@ -156,14 +156,14 @@ it('UC-DEV-145 — duas pessoas no mesmo texto: a segunda é avisada, e o texto 
     [$ana, $rui] = [dvEquipe(), dvEquipe()];
     $visto = dvPorta($ana, '/forja/tarefas/DV-TX', metodo: 'GET')->json('tarefa.detalhes');
     dvPorta($ana, '/forja/tarefas/DV-TX', ['description' => 'Texto da Ana', 'vistos' => ['description' => $visto]])->assertOk();
-    expect(dvPorta($rui, '/forja/tarefas/DV-TX', ['description' => 'Texto do Rui', 'vistos' => ['description' => $visto]])->assertUnprocessable()->json('msg'))->toContain($ana->username)->toContain('Detalhes');
+    expect(dvPorta($rui, '/forja/tarefas/DV-TX', ['description' => 'Texto do Rui', 'vistos' => ['description' => $visto]])->assertUnprocessable()->json('msg'))->toContain(trim("{$ana->first_name} {$ana->last_name}") . ' mudou')->toContain('Detalhes');
     dvPorta($rui, '/forja/tarefas/DV-TX', ['description' => 'Texto do Rui'])->assertUnprocessable(); // sem dizer o que leu, também não
     expect(McpTask::where('task_id', 'DV-TX')->value('description'))->toBe('Texto da Ana');
 
     dvPorta($rui, '/forja/tarefas/DV-TX', ['priority' => 'p1', 'vistos' => ['priority' => 'p2']])->assertOk();
     $h = collect(dvPorta($rui, '/forja/tarefas/DV-TX', metodo: 'GET')->json('tarefa.historico'));
     expect($h->firstWhere('campo', 'Detalhes')['texto_antes'])->toBe($longo)
-        ->and($h->firstWhere('campo', 'Prioridade'))->toMatchArray(['from_value' => 'p2', 'to_value' => 'p1', 'author' => $rui->username]);
+        ->and($h->firstWhere('campo', 'Prioridade'))->toMatchArray(['from_value' => 'p2', 'to_value' => 'p1', 'author' => trim("{$rui->first_name} {$rui->last_name}")]);
 });
 
 it('UC-DEV-145 — a dependência nova não apaga a que outra pessoa pôs no meio do caminho', function () {

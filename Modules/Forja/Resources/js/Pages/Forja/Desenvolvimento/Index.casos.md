@@ -524,3 +524,11 @@ Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Mod
 ## UC-DEV-173 — A planilha baixada antes de renomear a tarefa não cria outra na volta
 Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php).)
 **Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-174 — A tela chama a pessoa pelo nome; o login fica só por dentro
+Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoLadosTest.php) e [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-175 — No celular, a aba aberta fica à vista e nada cobre o título da gaveta
+Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx) e nas fotos do UC-DEV-170.)
+**Pronto quando:** o teste que cita este caso passa.

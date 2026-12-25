@@ -61,12 +61,21 @@ final class Pessoas
 
                 return [
                     'id' => (int) $u->id, 'nome' => trim("{$u->first_name} {$u->last_name}"), 'setor' => $u->setor, 'setor_id' => $u->setor_id, 'cargo' => $u->cargo, 'admissao' => $u->admissao,
-                    'tempo_de_casa' => $meses === null ? null : (intdiv($meses, 12) ? intdiv($meses, 12) . ' ano(s)' . ($meses % 12 ? ' e ' . $meses % 12 . ' mês(es)' : '') : "{$meses} mês(es)"),
+                    'tempo_de_casa' => $meses === null ? null : self::tempoDeCasa($meses),
                     // Dia e mês, sem o ano: a idade não é assunto da equipe.
                     'aniversario' => $u->dob ? substr((string) $u->dob, 5) : null,
                     'faz_anos_no_mes' => $u->dob && substr((string) $u->dob, 5, 2) === $hoje->format('m'),
                 ];
             });
+    }
+
+    /** 34 meses → "2 anos e 10 meses"; 12 → "1 ano"; 0 → "menos de 1 mês". */
+    private static function tempoDeCasa(int $meses): string
+    {
+        [$a, $m] = [intdiv($meses, 12), $meses % 12];
+        $partes = array_filter([$a ? $a . ($a === 1 ? ' ano' : ' anos') : null, $m ? $m . ($m === 1 ? ' mês' : ' meses') : null]);
+
+        return implode(' e ', $partes) ?: 'menos de 1 mês';
     }
 
     /** Registros de uma pessoa. Quem lê os de outra fica anotado. */

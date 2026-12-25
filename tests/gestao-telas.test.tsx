@@ -109,6 +109,33 @@ describe('telas de gestão', () => {
     expect(screen.getByText('Voltar ao mês')).toBeTruthy();
   });
 
+  it('painel: valor comprido leva a conta da letra que o faz caber, e período igual é dito como igual (UC-PDON-20)', () => {
+    abre(Painel, { ...painel, ordem: ['vendas', 'dinheiro', 'producao'], cartoes: { vendas: { ...painel.cartoes.vendas, mesmos_dias_antes: 1000, variacao_pct: 0 }, dinheiro: { receber: 1150006.4, receber_atrasado: 0, mensalidade: 0, pagar: 0, pagar_atrasado: 0 }, producao: { abertos: 0, atrasados: 0, por_area: [] } } });
+    expect(screen.getByText(/Igual ao dos mesmos 10 dias do mês anterior/)).toBeTruthy();
+    expect(screen.queryByText(/0,0%/)).toBeNull();
+    const valor = screen.getByText(/1\.150\.006,40/);
+    expect(valor.closest<HTMLElement>('[class~="@container"]')?.style.getPropertyValue('--letras')).toBe(String(valor.textContent?.length));
+    expect(screen.getByText('Nenhum serviço em aberto.')).toBeTruthy();
+  });
+
+  it('metas: o nome da pessoa não se repete, e o responsável só aparece quando é outro (UC-META-05)', () => {
+    const meta = { id: 1, pai_id: null, titulo: 'Meta da Carla', indicador: 'venda', escopo: 'pessoa', escopo_id: 3, alvo: 100, prazo: null, responsavel_id: 3, realizado: 100, falta: 0, pct: 100, batida: true, previsao: null, no_ritmo: true, por_dia: 0, encerrada: false, de: 'Carla', responsavel: 'Carla', soma_abaixo: null };
+    abre(Metas, { ...metas, metas: [meta, { ...meta, id: 2, titulo: 'Vender mais', de: 'Empresa', responsavel: 'Gil', soma_abaixo: { quantas: 1, alvo: 100, realizado: 50 } }] });
+    const linhas = screen.getAllByRole('listitem').map((l) => l.textContent ?? '');
+    expect(linhas[0]?.match(/Carla/g)).toHaveLength(1);
+    expect(linhas[1]).toContain('Vender mais · Empresa · responsável: Gil');
+    expect(linhas[1]).toContain('1 meta abaixo soma');
+  });
+
+  it('pessoas: tabela larga vira ficha no celular, com o nome da coluna em cada valor e sem o que está em branco (UC-PES-01)', () => {
+    abre(Pessoas, { ...pessoas(true), aba: 'equipe', lista: [{ id: 7, nome: 'Ana Teste', setor: 'Suporte', cargo: null, admissao: '2024-02-05', tempo_de_casa: '1 ano', aniversario: null }] });
+    const setor = screen.getByRole('cell', { name: 'Suporte' });
+    expect(setor.getAttribute('data-rotulo')).toBe('Setor');
+    expect(setor.className).toContain('max-md:flow-root');
+    for (const vazia of screen.getAllByRole('cell', { name: '—' })) expect(vazia.className).toContain('max-md:hidden');
+    expect(screen.getByText('1 pessoa')).toBeTruthy();
+  });
+
   it('lucro: cliente no prejuízo e horas sem custo ficam à vista', () => {
     abre(LucroCliente, lucro);
     expect(screen.getByText(/Cliente A \(prejuízo\)/)).toBeTruthy();

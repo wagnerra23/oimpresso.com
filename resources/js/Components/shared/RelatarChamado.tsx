@@ -22,6 +22,7 @@ import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
+import { useCockpit } from '@/Hooks/useCockpit';
 import { abrirRelatar, falar, marcarNovidades, moduloDaTela, useNovidades, type AbaRelatar, type ItemComEnderecos, type MeuChamado } from '@/Lib/chamados';
 
 const TIPOS = [
@@ -146,6 +147,7 @@ export default function RelatarChamado() {
   const ativo = !!props.shell?.voz_do_cliente;
   const doSistema = props.shell?.do_sistema;
   const novidades = useNovidades(props.shell?.voz_novidades ?? 0);
+  const cockpit = useCockpit();
   const [aba, setAba] = useState<AbaRelatar | null>(null);
   const [f, setF] = useState<Rascunho>(rascunho);
   const [onde, setOnde] = useState<string | null>(null);
@@ -270,9 +272,10 @@ export default function RelatarChamado() {
     <>
       <Dialog open={aba !== null} onOpenChange={(v) => !v && ir(null)}>
         <DialogContent
-          className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+          container={cockpit}
+          className="max-h-[90dvh] overflow-y-auto max-sm:p-4 sm:max-w-lg"
           data-contract="shell-reclamar-dialogo"
-          onOpenAutoFocus={(e) => { if (aba === 'novo') { e.preventDefault(); texto.current?.focus(); } }}
+          onOpenAutoFocus={(e) => { e.preventDefault(); if (aba === 'novo') texto.current?.focus(); else (e.currentTarget as HTMLElement).focus(); }}
         >
           <DialogHeader>
             <DialogTitle>Reclamar ou sugerir</DialogTitle>
@@ -280,6 +283,7 @@ export default function RelatarChamado() {
           </DialogHeader>
           <SubNav
             ariaLabel="Reclamar ou sugerir"
+            className="max-sm:[&>[role=tab]]:px-1.5"
             value={aba ?? 'novo'}
             onChange={(v) => ir(v as AbaRelatar)}
             items={[

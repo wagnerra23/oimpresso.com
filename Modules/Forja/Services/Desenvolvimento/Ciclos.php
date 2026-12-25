@@ -162,7 +162,7 @@ final class Ciclos implements FechaCiclo
             'passa' => $cabe > 0 && $horas > $cabe,
             'manutencao' => ['reservado' => round($cabe * $pctManutencao / 100, 1), 'usado' => $this->horas($tarefas->whereIn('task_id', $manutencao))],
             'tarefas' => $tarefas->map(fn (McpTask $t): array => [
-                'id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status, 'quem' => $t->owner, 'horas' => $t->estimate_h === null ? null : (float) $t->estimate_h,
+                'id' => $t->task_id, 'titulo' => $t->title, 'situacao' => $t->status, 'quem' => $this->pessoas->chama($t->owner), 'horas' => $t->estimate_h === null ? null : (float) $t->estimate_h,
                 'meta' => $t->custom_fields['meta_do_ciclo'] ?? null,
             ])->values()->all(),
             'metas' => McpCycleGoal::where('cycle_id', $c->id)->orderBy('sort_order')->get()->map(function (McpCycleGoal $g) use ($tarefas): array {

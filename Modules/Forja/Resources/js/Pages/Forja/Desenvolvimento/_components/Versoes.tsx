@@ -62,7 +62,7 @@ export default function Versoes({ dados, pode }: { dados: Dados; pode: Pode }) {
         : <Cartao titulo="Quem está em qual versão">
           <Stack gap={2} divider>
             {dados.clientes.map((c) => (
-              <Inline key={`${c.business_id}-${c.produto}`} justify="between" gap={3} wrap className="pt-2 first:pt-0">
+              <Inline key={`${c.business_id}-${c.produto}`} justify="between" gap={3} wrap className="pb-2 last:pb-0">
                 <Text size="sm">{c.empresa}</Text>
                 <Inline gap={2}><Badge variant="neutral">{dados.produtos[c.produto] ?? c.produto} {c.numero}</Badge>{c.visto_em && <Miudo>visto em {diaEHora(c.visto_em)}</Miudo>}</Inline>
               </Inline>
@@ -91,13 +91,13 @@ export default function Versoes({ dados, pode }: { dados: Dados; pode: Pode }) {
             </Inline>
             {v.empresas && <Text size="sm">Só para: {v.empresas.map(nomeDaEmpresa).join(', ')}</Text>}
             {v.desfeita_motivo && <Text size="sm"><b>O que deu errado:</b> {v.desfeita_motivo}</Text>}
-            {planejada && v.falta.length > 0 && <Text size="sm" tone="warning">Para publicar: {v.falta.join('; ')}.</Text>}
+            {planejada && v.falta.length > 0 && <Text size="sm" className="text-warning-fg">Para publicar: {v.falta.join('; ')}.</Text>}
             {planejada && (
               <Stack gap={1}>
                 {v.conferencia.map((i, n) => (
-                  <Inline key={i.item} gap={2}>
+                  <Inline key={i.item} gap={2} wrap>
                     <Checkbox id={`v${v.id}-${n}`} checked={!!i.por} disabled={!pode.publicar || indo} onCheckedChange={(feito) => void fazer(v, 'conferir', { item: n, feito: feito === true })} />
-                    <Label htmlFor={`v${v.id}-${n}`}>{i.item}</Label>
+                    <Label variant="shadcn" className="font-normal" htmlFor={`v${v.id}-${n}`}>{i.item}</Label>
                     {i.por && <Miudo>{i.por}, {diaEHora(i.em)}</Miudo>}
                   </Inline>
                 ))}
@@ -130,7 +130,7 @@ export default function Versoes({ dados, pode }: { dados: Dados; pode: Pode }) {
             <Escrever rotulo="Número" valor={nova.numero} limite={40} mudar={(n) => setNova({ ...nova, numero: n })} />
             <Escrever rotulo="Prevista para (opcional)" tipo="date" valor={nova.para} mudar={(para) => setNova({ ...nova, para })} />
           </Grid>
-          <Inline gap={2}><Switch id="versao-urgente" checked={nova.urgente} onCheckedChange={(urgente) => setNova({ ...nova, urgente })} /><Label htmlFor="versao-urgente">Correção urgente: não espera a lista de conferência</Label></Inline>
+          <Inline gap={2}><Switch id="versao-urgente" checked={nova.urgente} onCheckedChange={(urgente) => setNova({ ...nova, urgente })} /><Label variant="shadcn" htmlFor="versao-urgente">Correção urgente: não espera a lista de conferência</Label></Inline>
           {nova.urgente && <Escolher rotulo="Corrige a versão" valor={nova.corrige} mudar={(corrige) => setNova({ ...nova, corrige })} vazio="Nenhuma" opcoes={publicadas.map((v) => ({ value: String(v.id), label: v.numero }))} />}
         </Janela>
       )}

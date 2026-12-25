@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Gestao/Painel
@@ -135,5 +135,14 @@ last_run: "2026-12-24"
 
 ---
 
+## UC-PDON-20 · Nenhum valor sai cortado, e mês igual ao anterior é dito como igual
+- **Dado** um valor comprido num cartão estreito, no celular ou no computador · **Quando** o painel abre · **Então** a letra diminui até o valor caber inteiro, com centavos.
+- **Dado** vendas iguais às do período anterior · **Então** a tela e o resumo pronto dizem "igual", e não "0,0% acima".
+- **Teste:** `tests/gestao-telas.test.tsx` e `tests/Feature/GestaoPessoas/PainelDoDonoTest.php`.
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
+- 2026-12-25 · margens, números e textos acertados depois das primeiras fotos.
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

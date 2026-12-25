@@ -138,12 +138,13 @@ interface ColunaQuadro {
 
 /** O card do quadro — `.fj-kc` do protótipo (`KanbanCard`, :445-465). */
 function QuadroCard({
-  t, favorito, onFavoritar, agents,
+  t, favorito, onFavoritar, agents, nomes,
 }: {
   t: TarefaLista;
   favorito: boolean;
   onFavoritar: (id: string) => void;
   agents: string[];
+  nomes?: Record<string, string>;
 }) {
   return (
     <div className="fj-kc" data-testid="quadro-card">
@@ -158,7 +159,7 @@ function QuadroCard({
       <div className="fj-kc-title">{t.title}</div>
 
       <div className="fj-kc-foot">
-        <OwnerSeal papel={t.forja_papel} owner={t.owner} agents={agents} />
+        <OwnerSeal papel={t.forja_papel} owner={t.owner} agents={agents} nomes={nomes} />
         {t.forja_onda && <span className="fj-onda-chip">~{t.forja_onda}</span>}
         <span className="fj-kc-spacer" />
         {t.is_blocked && <LockIco />}
@@ -168,11 +169,12 @@ function QuadroCard({
 }
 
 export default function TrabalhoQuadro({
-  tasks, eixo, agents = [], favoritos, onFavoritar,
+  tasks, eixo, agents = [], nomes, favoritos, onFavoritar,
 }: {
   tasks: TarefaLista[];
   eixo: EixoQuadro;
   agents?: string[];
+  nomes?: Record<string, string>;
   favoritos: Set<string>;
   onFavoritar: (id: string) => void;
 }) {
@@ -270,7 +272,7 @@ export default function TrabalhoQuadro({
                   t={t}
                   favorito={favoritos.has(t.task_id)}
                   onFavoritar={onFavoritar}
-                  agents={agents}
+                  agents={agents} nomes={nomes}
                 />
               ))}
               {/* "vazia", não "arraste aqui" — ver o bloco SEM DRAG no topo. */}

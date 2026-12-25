@@ -218,6 +218,7 @@ final class TarefasDaEquipe
             'prioridade'  => $t->priority,
             'modulo'      => $t->module,
             'quem'        => $t->owner,
+            'quem_nome'   => $this->pessoas->chama($t->owner),
             'dono_saiu'   => $this->pessoas->saiu($t->owner),
             'prazo'       => $t->due_date?->toDateString(),
             'horas'       => $t->estimate_h === null ? null : (float) $t->estimate_h,
@@ -236,7 +237,7 @@ final class TarefasDaEquipe
                 ->get(['action', 'pr_number', 'branch', 'occurred_at'])->all(),
             'comentarios' => McpTaskComment::where('task_id', $t->task_id)->orderBy('id')->get(['author', 'body', 'created_at'])
                 // A hora daqui: o formato padrão do modelo sairia na hora de Londres.
-                ->map(fn (McpTaskComment $c): array => ['author' => $c->author, 'body' => $c->body, 'created_at' => $c->created_at?->toDateTimeString()])->all(),
+                ->map(fn (McpTaskComment $c): array => ['author' => $this->pessoas->chama($c->author), 'body' => $c->body, 'created_at' => $c->created_at?->toDateTimeString()])->all(),
             'historico'   => HistoricoSemDados::ler($t->task_id, McpTaskEvent::where('task_id', $t->task_id)->where('event_type', '!=', 'commented')->orderByDesc('id')->limit(60)
                 ->get())->map(fn (McpTaskEvent $e): array => $this->noHistorico($e))->all(),
         ];
@@ -281,7 +282,7 @@ final class TarefasDaEquipe
             }
             $nome = ExtrasDaTarefa::CAMPOS[$campo] ?? self::NOMES[$campo] ?? $campo;
             $quem = McpTaskEvent::where('task_id', $id)->whereIn('note', ["Campo '{$campo}' atualizado via tasks-update", $nome])->orderByDesc('id')->value('author');
-            throw new DomainException(($quem ? "{$quem} mudou" : 'Alguém mudou') . " \"{$nome}\" enquanto você escrevia. Feche e abra a tarefa para ver o que está gravado; copie antes o seu texto.");
+            throw new DomainException(($quem ? "{$this->pessoas->chama($quem)} mudou" : 'Alguém mudou') . " \"{$nome}\" enquanto você escrevia. Feche e abra a tarefa para ver o que está gravado; copie antes o seu texto.");
         }
     }
 
@@ -297,8 +298,11 @@ final class TarefasDaEquipe
         $outra = preg_match('/^Linked \w+ (\S+)$/', (string) $e->note, $l) ? $l[1] : null;
         $campo = preg_match("/^Campo '(\w+)' atualizado/", (string) $e->note, $m) ? $m[1] : null;
 
+        $gente = $campo === 'owner' || $e->event_type === 'assigned';
+
         return [
-            'event_type' => $e->event_type, 'from_value' => $e->from_value, 'to_value' => $e->to_value, 'author' => $e->author, 'note' => $outra ? "disse que esta espera a {$outra}" : $e->note, 
+            'event_type' => $e->event_type, 'from_value' => $gente ? $this->pessoas->chama($e->from_value) : $e->from_value,
+            'to_value' => $gente ? $this->pessoas->chama($e->to_value) : $e->to_value, 'author' => $this->pessoas->chama($e->author), 'note' => $outra ? "disse que esta espera a {$outra}" : $e->note, 
             // `occurred_at` antigo foi gravado pelo relógio do banco, que pode estar em outro fuso.
             'occurred_at' => ($e->created_at ?? $e->occurred_at)?->toDateTimeString(),
             'campo' => $campo ? (self::NOMES[$campo] ?? null) : (in_array($e->note, ExtrasDaTarefa::CAMPOS, true) ? $e->note : null),

@@ -4,13 +4,10 @@ import { router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
-import KpiCard from '@/Components/shared/KpiCard';
-import KpiGrid from '@/Components/shared/KpiGrid';
-import { Button } from '@/Components/ui/button';
 import { Segmented } from '@/Components/ui/segmented';
 import { Stack } from '@/Components/layout';
-import { diaMesAno, porcento } from './_components/formatos';
-import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao, type Opcao } from './_components/gestao';
+import { diaMesAno, porcento, quantos } from './_components/formatos';
+import { Abrir, Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, type Opcao } from './_components/gestao';
 import { Ficha, type Periodo, type Registro } from './_components/Ficha';
 import { Organograma, PedidosDaPessoa, Pesquisas, Vagas, type DaEquipe, type No, type Pedido, type Pesquisa, type Vaga } from './_components/PessoasPartes';
 
@@ -41,16 +38,16 @@ export default function Pessoas(p: Props) {
   return (
     <>
       <div data-contract="cabecalho">
-        <PageHeader title="Pessoas" subtitle={pode.gestor ? `${lista.length} na sua visão` : 'Seus registros e pedidos'} below={<ModuleTabs modulo="Gestão" />} />
+        <PageHeader title="Pessoas" subtitle={pode.gestor ? quantos(lista.length, 'pessoa', 'pessoas') : 'Seus registros e pedidos'} below={<ModuleTabs modulo="Gestão" />} />
       </div>
-      <Stack gap={4}>
+      <CorpoDaGestao>
         <RecusaDaGestao errors={p.errors} />
-        <div data-contract="abas" className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} aria-label="Partes da tela" /></div>
+        <div data-contract="abas" className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} className="w-max whitespace-nowrap" aria-label="Partes da tela" /></div>
 
         {aba === 'equipe' && (
           <Bloco titulo="Equipe" ancora="equipe">
             <TabelaDaGestao linhas={lista} chave={(l) => l.id} vazio="Ninguém para mostrar." colunas={[
-              { titulo: 'Pessoa', valor: (l) => <Button type="button" variant="link" size="sm" onClick={() => abrir(l.id)}>{l.nome}</Button> }, { titulo: 'Setor', valor: (l) => l.setor ?? '—' }, { titulo: 'Cargo', valor: (l) => l.cargo ?? '—' },
+              { titulo: 'Pessoa', valor: (l) => <Abrir onClick={() => abrir(l.id)}>{l.nome}</Abrir> }, { titulo: 'Setor', valor: (l) => l.setor ?? '—' }, { titulo: 'Cargo', valor: (l) => l.cargo ?? '—' },
               { titulo: 'Entrada', valor: (l) => diaMesAno(l.admissao) }, { titulo: 'Tempo de casa', valor: (l) => l.tempo_de_casa ?? '—' }, { titulo: 'Aniversário', valor: (l) => (l.aniversario ? l.aniversario.split('-').reverse().join('/') : '—') }]} />
           </Bloco>
         )}
@@ -72,7 +69,7 @@ export default function Pessoas(p: Props) {
 
         {aba === 'vencendo' && (
           <Bloco titulo="Vencendo em 30 dias" ancora="vencendo">
-            <TabelaDaGestao linhas={p.vencendo} chave={(v) => v.id} vazio="Nada vencendo." colunas={[{ titulo: 'Pessoa', valor: (v) => <Button type="button" variant="link" size="sm" onClick={() => abrir(v.user_id)}>{v.pessoa}</Button> }, { titulo: 'O quê', valor: (v) => v.titulo }, { titulo: 'Vence', direita: true, valor: (v) => diaMesAno(v.vence_em) }]} />
+            <TabelaDaGestao linhas={p.vencendo} chave={(v) => v.id} vazio="Nada vencendo." colunas={[{ titulo: 'Pessoa', valor: (v) => <Abrir onClick={() => abrir(v.user_id)}>{v.pessoa}</Abrir> }, { titulo: 'O quê', valor: (v) => v.titulo }, { titulo: 'Vence', direita: true, valor: (v) => diaMesAno(v.vence_em) }]} />
           </Bloco>
         )}
 
@@ -93,15 +90,15 @@ export default function Pessoas(p: Props) {
 
         {aba === 'ano' && p.rotatividade && (
           <Stack gap={4}>
-            <KpiGrid cols={3}>
-              <KpiCard label={`Entraram em ${ano}`} value={p.rotatividade.entradas} /><KpiCard label="Saíram" value={p.rotatividade.saidas} /><KpiCard label="Rotatividade" value={porcento(p.rotatividade.rotatividade_pct)} description="Média de entradas e saídas sobre a equipe" />
-            </KpiGrid>
+            <KpiGridDaGestao cols={3}>
+              <KpiCardDaGestao label={`Entraram em ${ano}`} value={p.rotatividade.entradas} /><KpiCardDaGestao label="Saíram" value={p.rotatividade.saidas} /><KpiCardDaGestao label="Rotatividade" value={porcento(p.rotatividade.rotatividade_pct)} description="Média de entradas e saídas sobre a equipe" />
+            </KpiGridDaGestao>
             <Bloco titulo="Por setor"><TabelaDaGestao linhas={p.rotatividade.por_setor} chave={(s) => s.setor} vazio="Ninguém entrou nem saiu." colunas={[{ titulo: 'Setor', valor: (s) => s.setor }, { titulo: 'Entraram', direita: true, valor: (s) => s.entradas }, { titulo: 'Saíram', direita: true, valor: (s) => s.saidas }]} /></Bloco>
             <Bloco titulo="Motivos de saída"><TabelaDaGestao linhas={Object.entries(p.rotatividade.por_motivo)} chave={([m]) => m} vazio="Nenhuma saída no ano." colunas={[{ titulo: 'Motivo', valor: ([m]) => m }, { titulo: 'Pessoas', direita: true, valor: ([, n]) => n }]} /></Bloco>
             <Bloco titulo="Quem viu dados de outras pessoas"><TabelaDaGestao linhas={p.leituras} chave={(_, i) => i} vazio="Ninguém ainda." colunas={[{ titulo: 'Quem', valor: (l) => l.quem }, { titulo: 'Viu', valor: (l) => `${LEITURA[l.o_que] ?? l.o_que}${l.de_quem ? ` de ${l.de_quem}` : ''}` }, { titulo: 'Quando', direita: true, valor: (l) => `${diaMesAno(l.quando)} ${l.quando.slice(11, 16)}` }]} /></Bloco>
           </Stack>
         )}
-      </Stack>
+      </CorpoDaGestao>
     </>
   );
 }

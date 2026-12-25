@@ -82,7 +82,7 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
             <Cartao titulo="Metas">
               <Stack gap={2} divider>
                 {c.metas.map((m) => (
-                  <Inline key={m.id} justify="between" gap={3} wrap className="pt-2 first:pt-0">
+                  <Inline key={m.id} justify="between" gap={3} wrap className="pb-2 last:pb-0">
                     <Stack gap={0}><Text size="sm">{m.texto}</Text><Miudo>{plural(m.prontas, 'pronta', 'prontas')} de {m.tarefas}{m.resultado ? ` · ${m.resultado}` : ''}</Miudo></Stack>
                     <Inline gap={2}>
                       <Badge variant={m.situacao === 'done' ? 'success' : m.situacao === 'missed' ? 'warning' : 'neutral'} dot>{DA_META[m.situacao]}</Badge>
@@ -102,7 +102,7 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
             {c.tarefas.length === 0 && <Text size="sm" tone="muted">{c.fim ? 'Nenhuma ficou neste ciclo.' : 'Nada escolhido ainda.'}</Text>}
             <Stack gap={2} divider>
               {c.tarefas.map((t) => (
-                <Inline key={t.id} justify="between" gap={3} wrap className="pt-2 first:pt-0">
+                <Inline key={t.id} justify="between" gap={3} wrap className="pb-2 last:pb-0">
                   <Inline gap={2} wrap><Situacao s={t.situacao} /><LinkDaTarefa id={t.id}>{t.titulo}</LinkDaTarefa><Miudo>{[t.quem ?? 'sem ninguém', t.horas === null ? 'sem horas previstas' : `${numero(t.horas)} h`].join(' · ')}</Miudo></Inline>
                   {aberto && pode.decidir && (
                     <Inline gap={2}>
@@ -122,7 +122,7 @@ export default function Ciclos({ dados, pode }: { dados: Dados; pode: Pode }) {
         <Cartao titulo="Todas as equipes" id="planos">
           <Stack gap={3} divider>
             {dados.planos.map((p) => (
-              <Stack key={p.id} gap={1} className="pt-3 first:pt-0">
+              <Stack key={p.id} gap={1} className="pb-3 last:pb-0">
                 <Inline gap={2} wrap><Text size="sm" weight="medium">{p.equipe}: {p.nome}</Text><Badge variant={p.situacao === 'active' ? 'info' : 'neutral'} dot>{DO_CICLO[p.situacao] ?? p.situacao}</Badge><Miudo>de {dia(p.de)} a {dia(p.ate)} · {plural(p.prontas, 'pronta', 'prontas')} de {p.tarefas}</Miudo></Inline>
                 {p.espera.map((e) => <Text key={`${e.id}-${e.de}`} size="sm"><LinkDaTarefa id={e.id}>{e.titulo}</LinkDaTarefa> espera {e.de_equipe}: <LinkDaTarefa id={e.de}>{e.de_titulo}</LinkDaTarefa> <Situacao s={e.de_situacao} /></Text>)}
               </Stack>

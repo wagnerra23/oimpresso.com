@@ -214,7 +214,7 @@ class PessoasController extends GestaoController
                 throw new DomainException('Nada foi lançado. Já têm pedido nesses dias: ' . implode(', ', $r['conflitos']) . '.');
             }
 
-            return "Férias coletivas lançadas para {$r['lancadas']} pessoa(s).";
+            return 'Férias coletivas lançadas para ' . ($r['lancadas'] === 1 ? '1 pessoa' : "{$r['lancadas']} pessoas") . '.';
         });
     }
 
@@ -242,7 +242,11 @@ class PessoasController extends GestaoController
 
     public function apagarDados(Request $request, int $id): RedirectResponse
     {
-        return $this->tentar(fn () => count($this->pessoas->apagarDadosSemObrigacao($request->user(), $id)) . ' dado(s) apagado(s). O que a lei manda guardar continua.');
+        return $this->tentar(function () use ($request, $id) {
+            $n = count($this->pessoas->apagarDadosSemObrigacao($request->user(), $id));
+
+            return ($n === 1 ? '1 dado apagado' : "{$n} dados apagados") . '. O que a lei manda guardar continua.';
+        });
     }
 
     public function vaga(Request $request): RedirectResponse

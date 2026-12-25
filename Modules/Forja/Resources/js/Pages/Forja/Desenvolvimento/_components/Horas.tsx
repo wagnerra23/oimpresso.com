@@ -53,7 +53,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
         {dados.clientes.length === 0 && <EmptyState icon="clock" title="Nenhuma hora neste mês" description="Lance as horas pela tarefa ou por aqui." />}
         <Stack gap={2} divider>
           {dados.clientes.map((c) => (
-            <Inline key={c.id} justify="between" gap={3} wrap className="pt-2 first:pt-0">
+            <Inline key={c.id} justify="between" gap={3} wrap className="pb-2 last:pb-0">
               <Stack gap={0}>
                 <Text size="sm" weight="medium">{c.cliente}</Text>
                 <Miudo>{[`${horas(c.cobra)} para cobrar`, c.nao_cobra > 0 && `${horas(c.nao_cobra)} sem cobrar`, c.custo !== null && `custou ${dinheiro(c.custo)}`].filter(Boolean).join(' · ')}</Miudo>
@@ -77,7 +77,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
         )}>
           <Stack gap={2} divider>
             {dados.lancamentos.map((l) => (
-              <Inline key={l.id} justify="between" gap={3} wrap className="pt-2 first:pt-0" data-lancamento={l.id}>
+              <Inline key={l.id} justify="between" gap={3} wrap className="pb-2 last:pb-0" data-lancamento={l.id}>
                 <Inline gap={3} align="start">
                   {!dados.fechado && pode.decidir && esperam.includes(l) && <Checkbox className="mt-1" aria-label={`Marcar ${horas(l.minutos)} de ${l.pessoa} em ${dia(l.dia)}`} checked={marcados.includes(l.id)} onCheckedChange={(v) => setMarcados(v === true ? [...marcados, l.id] : marcados.filter((x) => x !== l.id))} />}
                   <Stack gap={0}>
@@ -105,7 +105,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
         <Cartao titulo="Previsto e feito">
           <Miudo>As tarefas que terminaram no mês: {numero(dados.previsto.previsto)} h previstas, {numero(dados.previsto.feito)} h feitas.</Miudo>
           <Stack gap={2} divider>
-            {dados.previsto.tarefas.map((t) => <Inline key={t.id} justify="between" gap={3} wrap className="pt-2 first:pt-0"><LinkDaTarefa id={t.id}>{t.titulo}</LinkDaTarefa><Text size="sm" tone={t.feito > t.previsto * 1.2 ? 'warning' : 'default'}>{numero(t.previsto)} h → {numero(t.feito)} h</Text></Inline>)}
+            {dados.previsto.tarefas.map((t) => <Inline key={t.id} justify="between" gap={3} wrap className="pb-2 last:pb-0"><LinkDaTarefa id={t.id}>{t.titulo}</LinkDaTarefa><Text size="sm" tone={t.feito > t.previsto * 1.2 ? 'warning' : 'default'}>{numero(t.previsto)} h → {numero(t.feito)} h</Text></Inline>)}
           </Stack>
         </Cartao>
       )}
@@ -123,7 +123,7 @@ export default function Horas({ dados, pode, filtros }: { dados: Dados; pode: Po
           </Grid>
           <Escrever rotulo="Tarefa (opcional)" ajuda="O número dela, como DEV-12." valor={f.tarefa} limite={40} mudar={(tarefa) => setF({ ...f, tarefa })} />
           <BuscarEmpresas um rotulo="Cliente" ajuda="Sem cliente, é trabalho interno." empresas={dados.empresas} escolhidas={f.cliente} mudar={(cliente) => setF({ ...f, cliente })} />
-          {f.cliente.length > 0 && <Inline gap={2}><Switch id="horas-cobra" checked={f.cobra} onCheckedChange={(cobra) => setF({ ...f, cobra })} /><Label htmlFor="horas-cobra">Conta no pacote do cliente</Label></Inline>}
+          {f.cliente.length > 0 && <Inline gap={2}><Switch id="horas-cobra" checked={f.cobra} onCheckedChange={(cobra) => setF({ ...f, cobra })} /><Label variant="shadcn" htmlFor="horas-cobra">Conta no pacote do cliente</Label></Inline>}
           <Escrever rotulo="O que foi feito (opcional)" valor={f.nota} limite={200} mudar={(nota) => setF({ ...f, nota })} />
         </Janela>
       )}

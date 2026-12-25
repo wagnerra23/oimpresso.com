@@ -4,6 +4,7 @@
  * Âncora: Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index.casos.md. O que NÃO prova: regra,
  * permissão e gravação — isso é do Pest (Modules/Forja/Tests/Feature/Desenvolvimento*Test.php).
  */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { dados, fila, filtros, pode, recursos, tarefa } from './fixtures/desenvolvimento';
@@ -242,6 +243,40 @@ describe('UC-DEV-132 · a tarefa na lista da Equipe', () => {
     fireEvent.click(await screen.findByRole('button', { name: '68 pontos' }));
     expect(screen.getByText(/2 clientes esperam: 20 \+ Gravidade 4: 40 .*Total: 68/)).toBeTruthy();
     expect(screen.getByText('sai entre 19/03 e 23/03')).toBeTruthy();
+  });
+});
+
+describe('UC-DEV-174 e UC-DEV-175 · a aparência que as fotos mostraram', () => {
+  it('a lista mostra o nome, não o login; com a função desligada, fica como era', () => {
+    lista(recursos);
+    const dono = () => screen.getByTestId('trabalho-linha').querySelector('.fj-owner');
+    expect(dono()?.textContent).toBe('Ana Souza');
+    expect(dono()?.getAttribute('title')).toBe('Humano: Ana Souza');
+    cleanup();
+    lista(null);
+    expect(dono()?.textContent).toBe('ana');
+  });
+
+  it('quando as abas não cabem, a faixa rola até a aberta', () => {
+    const caixa = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return (this.getAttribute('aria-selected') === 'true' ? { left: 600, width: 80 } : { left: 0, width: 360 }) as DOMRect;
+    });
+    const largo = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(700);
+    abrir('ajustes');
+    expect(screen.getByRole('tablist', { name: 'Desenvolvimento' }).scrollLeft).toBe(460);
+    caixa.mockRestore();
+    largo.mockRestore();
+  });
+
+  it('com a gaveta aberta, o botão do menu sai da frente; a estrela fica na linha do título', () => {
+    const css = (f: string) => readFileSync(`resources/css/${f}.css`, 'utf8');
+    expect(css('cockpit')).toMatch(/body:has\(\[data-slot="sheet-content"\][^{]*\.sb-mobile-toggle \{ display: none; \}/);
+    expect(css('cowork-forja-bundle')).toMatch(/\.fj-list \.fj-row \.fj-star\{ order:-1; \}/);
+  });
+
+  it('nos Ajustes, o nome da função sai no tamanho do texto, não no de rótulo', () => {
+    abrir('ajustes');
+    expect(screen.getByText('Criar e mudar tarefa na tela').className).toContain('text-sm');
   });
 });
 

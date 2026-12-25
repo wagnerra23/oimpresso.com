@@ -117,6 +117,7 @@ class TrabalhoController extends Controller
         return $ligados + [
             'dono'    => $eu->can('superadmin'),
             'pessoas' => $equipe->todas()->map(fn (array $p): array => ['usuario' => $p['usuario'], 'nome' => $p['nome']])->values()->all(),
+            'nomes'   => (object) $equipe->nomes(),
             'pode'    => ['fazer' => $equipe->pode($eu, 'fazer'), 'decidir' => $equipe->pode($eu, 'decidir'), 'publicar' => $equipe->pode($eu, 'publicar'), 'dono' => $eu->can('superadmin')],
             'modelos' => TarefasDaEquipe::MODELOS,
             'equipes' => DB::table('forja_dev_equipes')->orderBy('nome')->get(['id', 'nome'])->all(),

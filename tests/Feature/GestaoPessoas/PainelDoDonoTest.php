@@ -118,6 +118,15 @@ it('UC-PDON-08: resumo da semana e do mês saem sozinhos, uma vez, com os númer
         ->and($r['mes']['de'])->toBe('2026-10-01')->and($r['semana']['texto'][0])->toStartWith('Vendas: R$ ');
 });
 
+it('UC-PDON-20: semana igual à anterior sai como igual no resumo, e não como 0,0% acima', function () {
+    G::venda($this->biz, 700, '2026-03-04');
+    G::venda($this->biz, 700, '2026-03-11');
+    $texto = fn (string $segunda) => $this->p->gerarResumo($this->biz, 'semana', CarbonImmutable::parse($segunda))['texto'][0];
+    expect($texto('2026-03-09'))->toBe('Vendas: R$ 700,00, igual à semana anterior.');
+    G::venda($this->biz, 70, '2026-03-12');
+    expect($texto('2026-03-09'))->toBe('Vendas: R$ 770,00, 10,0% acima da semana anterior.');
+});
+
 it('UC-PDON-09: escolher a loja filtra, e loja que a pessoa não vê fica vazia', function () {
     $loja = EstoqueFixture::locationId($this->biz);
     G::venda($this->biz, 500, '2026-11-05');

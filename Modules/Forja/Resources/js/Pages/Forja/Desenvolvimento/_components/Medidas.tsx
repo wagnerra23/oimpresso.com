@@ -76,7 +76,7 @@ export default function Medidas({ dados, filtros }: { dados: Dados; pode: Pode; 
         <Segmented aria-label="Período" value={String(filtros.dias)} onValueChange={(dias) => ver({ dias })}
           options={[{ value: '30', label: '30 dias' }, { value: '90', label: '90 dias' }, { value: '365', label: '1 ano' }]} />
       </Inline>
-      <Grid fit="sm" gap={3}>
+      <Grid fit="md" gap={3}>
         <KpiCard label="Dias até entregar" value={numero(p.dias_ate_entregar)} description="Metade sai antes disso, contando do pedido" />
         <KpiCard label="Entregas por semana" value={numero(p.entregas_por_semana)} description={plural(p.entregas, 'entrega', 'entregas')} />
         <KpiCard label="No prazo" value={pct(p.no_prazo_pct)} description="Das que tinham prazo" />
@@ -114,7 +114,7 @@ export default function Medidas({ dados, filtros }: { dados: Dados; pode: Pode; 
       {dados.resultados.length > 0 && (
         <Cartao titulo="Deu o resultado que se esperava?">
           <Stack gap={2} divider>
-            {dados.resultados.map((r) => <Stack key={r.id} gap={0} className="pt-2 first:pt-0"><LinkDaTarefa id={r.id}>{r.titulo}</LinkDaTarefa><Text size="sm">Esperado: {r.esperado}</Text><Text size="sm" tone={r.obtido ? 'default' : 'muted'}>{r.obtido ? `Aconteceu: ${r.obtido}` : 'Falta dizer o que aconteceu.'}</Text></Stack>)}
+            {dados.resultados.map((r) => <Stack key={r.id} gap={0} className="pb-2 last:pb-0"><LinkDaTarefa id={r.id}>{r.titulo}</LinkDaTarefa><Text size="sm">Esperado: {r.esperado}</Text><Text size="sm" tone={r.obtido ? 'default' : 'muted'}>{r.obtido ? `Aconteceu: ${r.obtido}` : 'Falta dizer o que aconteceu.'}</Text></Stack>)}
           </Stack>
         </Cartao>
       )}

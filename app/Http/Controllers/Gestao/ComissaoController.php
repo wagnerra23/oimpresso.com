@@ -68,7 +68,7 @@ class ComissaoController extends GestaoController
         return $this->tentar(function () use ($dados, $request) {
             $n = $this->comissao->fechar($this->biz(), $this->mes($dados['mes']), (int) $request->user()->id);
 
-            return $n ? "Mês fechado para {$n} pessoa(s). As contas a pagar foram geradas." : 'Nada a fechar neste mês.';
+            return $n ? 'Mês fechado para ' . ($n === 1 ? '1 pessoa' : "{$n} pessoas") . '. As contas a pagar foram geradas.' : 'Nada a fechar neste mês.';
         });
     }
 

@@ -9,6 +9,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
+import { useCockpit } from '@/Hooks/useCockpit';
 import { SITUACAO, TOM_DA_SITUACAO, type Empresa, type Opcao } from './comum';
 
 export const Situacao = ({ s }: { s: string }) => <Badge variant={TOM_DA_SITUACAO[s] ?? 'neutral'} dot>{SITUACAO[s] ?? s}</Badge>;
@@ -64,12 +65,13 @@ const NENHUM = '__nenhum';
 export function Escolher({ rotulo, valor, mudar, opcoes, vazio, ajuda, desligado }: {
   rotulo: string; valor: string; mudar: (v: string) => void; opcoes: Opcao[]; /** nome da escolha vazia, se ela existe */ vazio?: string; ajuda?: string; desligado?: boolean;
 }) {
+  const cockpit = useCockpit();
   return (
     <Campo rotulo={rotulo} ajuda={ajuda}>
       {(id) => (
         <Select value={valor || (vazio ? NENHUM : '')} onValueChange={(v) => mudar(v === NENHUM ? '' : v)} disabled={desligado}>
           <SelectTrigger id={id} className="w-full"><SelectValue placeholder="Escolha" /></SelectTrigger>
-          <SelectContent>
+          <SelectContent container={cockpit}>
             {vazio && <SelectItem value={NENHUM}>{vazio}</SelectItem>}
             {opcoes.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>
@@ -126,6 +128,7 @@ export function Janela({ titulo, explica, botao, salvar, fechar, children, larga
 }) {
   const [erro, setErro] = useState<string | null>(null);
   const [indo, setIndo] = useState(false);
+  const cockpit = useCockpit();
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -137,7 +140,7 @@ export function Janela({ titulo, explica, botao, salvar, fechar, children, larga
   };
   return (
     <Dialog open onOpenChange={(v) => !v && !indo && fechar()}>
-      <DialogContent className={larga ? 'max-h-[90dvh] overflow-y-auto sm:max-w-2xl' : 'max-h-[90dvh] overflow-y-auto'}>
+      <DialogContent container={cockpit} className={larga ? 'max-h-[90dvh] overflow-y-auto sm:max-w-2xl' : 'max-h-[90dvh] overflow-y-auto'}>
         <form onSubmit={(e) => void enviar(e)} noValidate>
           <Stack gap={4}>
             <DialogHeader>

@@ -97,13 +97,14 @@ export function RoleBadge({ papel, showName }: { papel: string; showName?: boole
  * charter proíbe a heurística com todas as letras: `claude*` erra, e o selo
  * mente sobre quem fez o trabalho.
  */
-export function OwnerSeal({ papel, owner, agents }: { papel: string | null; owner: string | null; agents: string[] }) {
+export function OwnerSeal({ papel, owner, agents, nomes }: { papel: string | null; owner: string | null; agents: string[]; /** login => nome, com a tarefa na tela ligada */ nomes?: Record<string, string> }) {
   if (papel && PAPEIS[papel]) return <RoleBadge papel={papel} />;
   if (!owner) return <span className="fj-owner vazio">—</span>;
   const ag = agents.includes(owner.toLowerCase());
+  const nome = nomes?.[owner.toLowerCase()] ?? owner;
   return (
-    <span className={'fj-owner' + (ag ? ' agente' : '')} title={(ag ? 'Agente: ' : 'Humano: ') + owner}>
-      {ag ? IcAgente : IcHumano}{owner}
+    <span className={'fj-owner' + (ag ? ' agente' : '')} title={(ag ? 'Agente: ' : 'Humano: ') + nome}>
+      {ag ? IcAgente : IcHumano}<span className="truncate">{nome}</span>
     </span>
   );
 }

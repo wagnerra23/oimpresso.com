@@ -165,7 +165,15 @@ it('UC-PES-11: organograma mostra setores em árvore com responsável e pessoas'
 
 it('UC-PES-12: aniversário sem o ano e tempo de casa', function () {
     $a = app(Pessoas::class)->lista($this->gestor)->firstWhere('id', $this->ana->id);
-    expect($a['aniversario'])->toBe('11-20')->and($a['faz_anos_no_mes'])->toBeTrue()->and($a['tempo_de_casa'])->toBe('2 ano(s) e 9 mês(es)');
+    expect($a['aniversario'])->toBe('11-20')->and($a['faz_anos_no_mes'])->toBeTrue()->and($a['tempo_de_casa'])->toBe('2 anos e 9 meses');
+    $tempo = function (string $entrada) {
+        DB::table('ponto_colaborador_config')->where('user_id', $this->ana->id)->update(['admissao' => $entrada]);
+
+        return app(Pessoas::class)->lista($this->gestor)->firstWhere('id', $this->ana->id)['tempo_de_casa'];
+    };
+    $hoje = \Carbon\CarbonImmutable::now();
+    expect($tempo($hoje->subMonths(13)->toDateString()))->toBe('1 ano e 1 mês')->and($tempo($hoje->subYears(3)->toDateString()))->toBe('3 anos')
+        ->and($tempo($hoje->subDays(5)->toDateString()))->toBe('menos de 1 mês');
 });
 
 it('UC-PES-13: entradas e saídas do ano por setor e motivo', function () {

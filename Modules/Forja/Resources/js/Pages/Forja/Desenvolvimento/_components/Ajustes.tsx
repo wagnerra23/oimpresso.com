@@ -57,9 +57,9 @@ export default function Ajustes({ dados }: { dados: Dados }) {
             {Object.entries(dados.catalogo).filter(([, r]) => r.grupo === g).map(([chave, r]) => {
               const v = dados.ligados[chave];
               return (
-                <Inline key={chave} justify="between" align="start" gap={4} className="pt-3 first:pt-0">
-                  <Stack gap={0}>
-                    <Label htmlFor={`chave-${chave}`}>{r.nome}</Label>
+                <Inline key={chave} justify="between" align="start" gap={4} className="pb-3 last:pb-0">
+                  <Stack gap={1}>
+                    <Label variant="shadcn" htmlFor={`chave-${chave}`}>{r.nome}</Label>
                     <Miudo>{r.efeito}</Miudo>
                     {Array.isArray(v) && <Inline gap={2} wrap><Badge variant="info">Só {plural(v.length, 'empresa', 'empresas')}</Badge><Button size="sm" variant="ghost" onClick={() => setCliente({ chave, empresas: v })}>Mudar quais</Button></Inline>}
                   </Stack>
@@ -75,7 +75,7 @@ export default function Ajustes({ dados }: { dados: Dados }) {
         <Miudo>O papel só vale com “{dados.catalogo.papeis?.nome}” ligado. As horas dizem quanto cabe no ciclo.</Miudo>
         <Stack gap={2} divider>
           {dados.pessoas.map((p) => (
-            <Inline key={p.id} justify="between" gap={3} wrap className="pt-2 first:pt-0">
+            <Inline key={p.id} justify="between" gap={3} wrap className="pb-2 last:pb-0">
               <Stack gap={0}>
                 <Text size="sm" weight="medium">{p.nome}</Text>
                 <Miudo>{[p.dono ? 'Dono' : p.papeis.map((x) => dados.papeis[x]).join(', ') || 'Só vê', p.horas_semana ? `${numero(p.horas_semana)} h por semana` : 'sem horas', dados.equipes.find((e) => e.id === p.equipe_id)?.nome].filter(Boolean).join(' · ')}</Miudo>
@@ -101,7 +101,7 @@ export default function Ajustes({ dados }: { dados: Dados }) {
         {dados.regras.length === 0 && <Text size="sm" tone="muted">Nenhuma ainda.</Text>}
         <Stack gap={2} divider>
           {dados.regras.map((r) => (
-            <Inline key={r.id} justify="between" gap={3} wrap className="pt-2 first:pt-0">
+            <Inline key={r.id} justify="between" gap={3} wrap className="pb-2 last:pb-0">
               <Stack gap={0}><Text size="sm" weight="medium">{r.nome}</Text><Miudo>{frase(r)}</Miudo></Stack>
               <Inline gap={2}>
                 <Badge variant={r.ligada ? 'success' : 'neutral'} dot>{r.ligada ? 'Ligada' : 'Desligada'}</Badge>
@@ -123,7 +123,7 @@ export default function Ajustes({ dados }: { dados: Dados }) {
         <Janela titulo={pessoa.p.nome} botao="Salvar" fechar={() => setPessoa(null)}
           salvar={async () => (await agir(`/forja/desenvolvimento/ajustes/pessoas/${pessoa.p.id}`, { papeis: pessoa.papeis, horas_semana: pessoa.horas ? Number(pessoa.horas.replace(',', '.')) : 0, custo_hora: pessoa.custo ? Number(pessoa.custo.replace(',', '.')) : null, equipe_id: pessoa.equipe ? Number(pessoa.equipe) : null }, true)).erro}>
           <Stack gap={2} role="group" aria-label="O que esta pessoa faz">
-            {Object.entries(dados.papeis).map(([k, nome]) => <Inline key={k} gap={2}><Checkbox id={`papel-${k}`} checked={pessoa.papeis.includes(k)} onCheckedChange={(v) => setPessoa({ ...pessoa, papeis: v === true ? [...pessoa.papeis, k] : pessoa.papeis.filter((x) => x !== k) })} /><Label htmlFor={`papel-${k}`}>{nome}</Label></Inline>)}
+            {Object.entries(dados.papeis).map(([k, nome]) => <Inline key={k} gap={2}><Checkbox id={`papel-${k}`} checked={pessoa.papeis.includes(k)} onCheckedChange={(v) => setPessoa({ ...pessoa, papeis: v === true ? [...pessoa.papeis, k] : pessoa.papeis.filter((x) => x !== k) })} /><Label variant="shadcn" htmlFor={`papel-${k}`}>{nome}</Label></Inline>)}
           </Stack>
           <Grid cols={2} gap={3}>
             <Escrever rotulo="Horas por semana" valor={pessoa.horas} mudar={(horas) => setPessoa({ ...pessoa, horas })} />
@@ -142,7 +142,7 @@ export default function Ajustes({ dados }: { dados: Dados }) {
           <Escrever rotulo="Nome" valor={equipe.nome} limite={60} mudar={(nome) => setEquipe({ ...equipe, nome })} />
           <Stack gap={2} role="group" aria-label="Projetos desta equipe">
             <Text size="sm" weight="medium">Projetos</Text>
-            {dados.projetos.map((p) => <Inline key={p.key} gap={2}><Checkbox id={`proj-${p.key}`} checked={equipe.projetos.includes(p.key)} onCheckedChange={(v) => setEquipe({ ...equipe, projetos: v === true ? [...equipe.projetos, p.key] : equipe.projetos.filter((x) => x !== p.key) })} /><Label htmlFor={`proj-${p.key}`}>{p.name}</Label></Inline>)}
+            {dados.projetos.map((p) => <Inline key={p.key} gap={2}><Checkbox id={`proj-${p.key}`} checked={equipe.projetos.includes(p.key)} onCheckedChange={(v) => setEquipe({ ...equipe, projetos: v === true ? [...equipe.projetos, p.key] : equipe.projetos.filter((x) => x !== p.key) })} /><Label variant="shadcn" htmlFor={`proj-${p.key}`}>{p.name}</Label></Inline>)}
           </Stack>
         </Janela>
       )}
@@ -157,7 +157,7 @@ export default function Ajustes({ dados }: { dados: Dados }) {
             {regra.acao === 'prioridade' && <Escolher rotulo="Prioridade" valor={regra.valor} mudar={(valor) => setRegra({ ...regra, valor })} opcoes={PRIORIDADES} />}
             {['avisar', 'quem'].includes(regra.acao) && <Escolher rotulo="Pessoa" valor={regra.valor} mudar={(valor) => setRegra({ ...regra, valor })} opcoes={dados.pessoas.map((p) => ({ value: p.usuario, label: p.nome }))} />}
           </Grid>
-          <Inline gap={2}><Switch id="regra-ligada" checked={regra.ligada} onCheckedChange={(ligada) => setRegra({ ...regra, ligada })} /><Label htmlFor="regra-ligada">Ligada</Label></Inline>
+          <Inline gap={2}><Switch id="regra-ligada" checked={regra.ligada} onCheckedChange={(ligada) => setRegra({ ...regra, ligada })} /><Label variant="shadcn" htmlFor="regra-ligada">Ligada</Label></Inline>
         </Janela>
       )}
       {dialogo}

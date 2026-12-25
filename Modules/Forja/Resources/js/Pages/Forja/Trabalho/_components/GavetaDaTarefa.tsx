@@ -10,6 +10,7 @@ import { Label } from '@/Components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Switch } from '@/Components/ui/switch';
+import { useCockpit } from '@/Hooks/useCockpit';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { modulosDoMenu } from '@/Lib/abas-chamados';
 import { falar } from '@/Lib/chamados';
@@ -20,7 +21,7 @@ import { quemFaz, type RecursosDaTela } from './tarefaNaTela';
 
 type Extra = string | number | boolean | null | undefined;
 interface Tarefa {
-  id: string; numero: string; titulo: string; detalhes: string | null; tipo: string | null; situacao: string; pode_ir: string[]; prioridade: string; modulo: string | null; quem: string | null; dono_saiu: boolean;
+  id: string; numero: string; titulo: string; detalhes: string | null; tipo: string | null; situacao: string; pode_ir: string[]; prioridade: string; modulo: string | null; quem: string | null; quem_nome: string | null; dono_saiu: boolean;
   prazo: string | null; horas: number | null; extras: Record<string, Extra>; conferida: string | null; aprovacoes: string[]; clientes: number; pedidos: number;
   versao: { produto: string; numero: string; situacao: string; publicada_em: string | null } | null; horas_feitas: number; notas: Array<{ nota: number; texto: string | null }>; travada_por: string[];
   subtarefas: Array<{ task_id: string; title: string; status: string }>; codigo: Array<{ action: string; pr_number: number | null; branch: string | null; occurred_at: string | null }>;
@@ -87,6 +88,7 @@ const Parte = ({ titulo, children }: { titulo: string; children: React.ReactNode
 export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: string; recursos: RecursosDaTela; fechar: () => void; abrir: (id: string) => void }) {
   const { agir, indo } = useAcao(['tasks', 'kpis', 'pendencias']);
   const { pedir, dialogo } = useConfirmarAcao();
+  const cockpit = useCockpit();
   const modulos = modulosDoMenu(usePage().props);
   const [t, setT] = useState<Tarefa | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
@@ -116,7 +118,7 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
 
   return (
     <Sheet open onOpenChange={(v) => !v && fechar()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-2xl" data-contract="forja.tarefa.gaveta">
+      <SheetContent container={cockpit} className="w-full overflow-y-auto sm:max-w-2xl" data-contract="forja.tarefa.gaveta">
         <SheetHeader>
           <SheetTitle>{t?.titulo ?? 'Tarefa'}</SheetTitle>
           <SheetDescription>{t?.numero ?? id}</SheetDescription>
@@ -130,7 +132,7 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
                 <Situacao s={t.situacao} />
                 {t.clientes > 0 && <Badge variant="info">{plural(t.clientes, 'cliente espera', 'clientes esperam')}</Badge>}
                 {t.travada_por.length > 0 && <Badge variant="warning">Espera {t.travada_por.join(', ')}</Badge>}
-                {t.dono_saiu && <Badge variant="danger">{t.quem} saiu da equipe</Badge>}
+                {t.dono_saiu && <Badge variant="danger">{t.quem_nome} saiu da equipe</Badge>}
                 {t.versao && <Badge variant="neutral">{t.versao.situacao === 'publicada' ? 'Saiu na' : t.versao.situacao === 'desfeita' ? 'Desfeita na' : 'Vai na'} {t.versao.numero}</Badge>}
                 {t.id.startsWith('CHAM-') && <RelatoDaTarefa tarefa={t.id} titulo={t.titulo} />}
               </Inline>
@@ -149,7 +151,7 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
               <Grid fit="sm" gap={3}>
                 <Escolher rotulo="Situação" valor={t.situacao} desligado={!fazer || indo} mudar={situar} opcoes={[t.situacao, ...t.pode_ir.filter((s) => s !== t.situacao)].map((s) => ({ value: s, label: SITUACAO[s] ?? s }))} />
                 <Escolher rotulo="Quem faz" valor={t.quem ?? ''} vazio="Ninguém" desligado={!fazer || indo} mudar={(owner) => void mudar({ owner: owner || null })}
-                  opcoes={[...quemFaz(recursos.pessoas), ...(t.quem && !quemFaz(recursos.pessoas).some((p) => p.value === t.quem) ? [{ value: t.quem, label: t.quem }] : [])]} />
+                  opcoes={[...quemFaz(recursos.pessoas), ...(t.quem && !quemFaz(recursos.pessoas).some((p) => p.value === t.quem) ? [{ value: t.quem, label: t.quem_nome ?? t.quem }] : [])]} />
                 <Escolher rotulo="Prioridade" valor={t.prioridade} desligado={!decidir || indo} mudar={(priority) => void mudar({ priority })} opcoes={PRIORIDADES} />
                 <Escolher rotulo="O que é" valor={t.tipo ?? ''} desligado={!fazer || indo} mudar={(type) => void mudar({ type })} opcoes={TIPOS.some((o) => o.value === t.tipo) || !t.tipo ? TIPOS : [...TIPOS, { value: t.tipo, label: t.tipo }]} />
                 <Escolher rotulo="Módulo" valor={t.modulo ?? ''} desligado={!fazer || indo} mudar={(module) => void mudar({ module })} opcoes={[...new Set([...modulos, ...(t.modulo ? [t.modulo] : [])])].map((m) => ({ value: m, label: m }))} />
@@ -159,8 +161,8 @@ export default function GavetaDaTarefa({ id, recursos, fechar, abrir }: { id: st
                 <Texto rotulo="Horas previstas" linhas={1} limite={6} pode={fazer} valor={t.horas === null ? '' : numero(t.horas, 2)} salvar={(v) => mudar({ estimate_h: v ? Number(v.replace(',', '.')) : null })} />
               </Grid>
               <Inline gap={5} wrap>
-                <Inline gap={2}><Switch id="t-manutencao" checked={!!x.manutencao} disabled={!fazer || indo} onCheckedChange={(manutencao) => void mudar({ manutencao })} /><Label htmlFor="t-manutencao">É manutenção</Label></Inline>
-                <Inline gap={2}><Switch id="t-sensivel" checked={!!x.sensivel} disabled={!decidir || indo} onCheckedChange={(sensivel) => void mudar({ sensivel })} /><Label htmlFor="t-sensivel">Mudança sensível</Label></Inline>
+                <Inline gap={2}><Switch id="t-manutencao" checked={!!x.manutencao} disabled={!fazer || indo} onCheckedChange={(manutencao) => void mudar({ manutencao })} /><Label variant="shadcn" htmlFor="t-manutencao">É manutenção</Label></Inline>
+                <Inline gap={2}><Switch id="t-sensivel" checked={!!x.sensivel} disabled={!decidir || indo} onCheckedChange={(sensivel) => void mudar({ sensivel })} /><Label variant="shadcn" htmlFor="t-sensivel">Mudança sensível</Label></Inline>
               </Inline>
 
               <Parte titulo="O trabalho">
