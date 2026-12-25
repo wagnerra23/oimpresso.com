@@ -14,7 +14,7 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 337 arquivos em 18 papéis.
+**Total mapeado:** 339 arquivos em 18 papéis.
 
 ## Controllers — 38
 
@@ -267,7 +267,7 @@ module: Associacoes
 - [Relatorios.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx)
 - [Painel.tsx](../../../resources/js/Pages/Associacoes/Painel.tsx)
 
-## Componentes / apoio de tela — 15
+## Componentes / apoio de tela — 16
 
 - [AreaDoAssociado.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/AreaDoAssociado.tsx)
 - [AssociacaoHeader.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/AssociacaoHeader.tsx)
@@ -282,6 +282,7 @@ module: Associacoes
 - [PesquisasEParcerias.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PesquisasEParcerias.tsx)
 - [PlanoDaAssociacao.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PlanoDaAssociacao.tsx)
 - [PresencaPeloCelular.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PresencaPeloCelular.tsx)
+- [ReceberMensalidade.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ReceberMensalidade.tsx)
 - [VaziosDaGestao.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/VaziosDaGestao.tsx)
 - [mensalidade.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/mensalidade.tsx)
 
@@ -352,13 +353,14 @@ module: Associacoes
 - 42 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 12
+## Demais arquivos (manifestos, docs, assets e misc) — 13
 
 - [dados-leis-vivafibro.php](../../../Modules/Associacoes/Resources/dados-leis-vivafibro.php)
 - [buscaDescontos.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/buscaDescontos.ts)
 - [entidades.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/entidades.ts)
 - [mensalidade-formato.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/mensalidade-formato.ts)
 - [porParceiro.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/porParceiro.ts)
+- [receber-mensalidade.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/receber-mensalidade.ts)
 - [tipos.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/tipos.ts)
 - [trilhaAssociacao.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/trilhaAssociacao.ts)
 - [useAcao.ts](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/useAcao.ts)

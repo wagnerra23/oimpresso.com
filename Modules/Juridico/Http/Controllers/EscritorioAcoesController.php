@@ -421,7 +421,7 @@ class EscritorioAcoesController extends Controller
         $c = $this->caso($id);
         $d = $r->validate(['tipo' => ['required', 'string'], 'descricao' => ['required', 'string', 'max:160'], 'inicio' => ['required', 'date_format:Y-m-d'], 'dias' => ['required', 'integer', 'min:1', 'max:1800'], 'responsavel_id' => ['nullable', 'integer'], 'em_dobro' => ['nullable', 'boolean']]);
 
-        return $this->fazer(fn () => 'Prazo criado: vence em '.$s->criar($c, ['dias' => (int) $d['dias'] * ($r->boolean('em_dobro') ? 2 : 1), 'descricao' => $r->boolean('em_dobro') ? mb_substr($d['descricao'], 0, 145).' (em dobro)' : $d['descricao'], 'responsavel_id' => isset($d['responsavel_id']) ? (int) $d['responsavel_id'] : null] + $d, $this->pessoa($r))->vence_em->format('d/m/Y').'.');
+        return $this->fazer(fn () => 'Prazo criado: vence em '.$s->criar($c, ['dias' => (int) $d['dias'] * ($r->boolean('em_dobro') ? 2 : 1), 'descricao' => $r->boolean('em_dobro') ? mb_substr($d['descricao'], 0, 145).' (em dobro)' : $d['descricao'], 'responsavel_id' => isset($d['responsavel_id']) ? (int) $d['responsavel_id'] : null] + $d, $this->pessoa($r))->vence_em->format('d/m/Y').'.', true);
     }
 
     public function portal(Request $r, int $id, LinksDoEscritorio $s): RedirectResponse

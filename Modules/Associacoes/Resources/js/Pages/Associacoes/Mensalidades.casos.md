@@ -5,7 +5,7 @@ irmaos: Mensalidades.charter.md (lei) · Mensalidades.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: mensalidade é dinheiro da associação: baixa fora do Financeiro ou de outra empresa quebra o caixa e vaza dado da associada.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
 related_us: [US-ASSOC-024, US-ASSOC-032]
 ---
@@ -44,7 +44,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Status: 🧪**
 
 ## UC-ASSOCM-02 · marcar como pago = baixa no Financeiro · `must`
-- **Aceite:** Dado título em aberto e conta bancária cadastrada · Quando marca como pago · Então nasce a baixa (TituloBaixa) e o título fica quitado. Sem conta: recusa com aviso, nada muda.
+- **Aceite:** Dado título em aberto e conta bancária cadastrada · Quando marca como pago · Então nasce a baixa (TituloBaixa) no que venceu e na deste mês, com a forma de pagamento escolhida. O mês seguinte só entra por "Receber adiantado"; repetir o clique avisa e não baixa nada. Sem conta: recusa com aviso, nada muda.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php`
 - **Status: 🧪**
 

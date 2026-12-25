@@ -244,6 +244,11 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-08`.
 - **Status: 🧪**
 
+## UC-FGES-11 · A sessão se conclui pela agenda quando a evolução do dia está assinada, e cada evolução fecha uma sessão só · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a sessão se conclui pela agenda quando a evolução do dia está assinada, e cada evolução fecha uma sessão só.
+- **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-11`.
+- **Status: 🧪**
+
 # Associações · `/associacoes/gestao/*` · US-ASSOC-060
 
 ## UC-ASSOCV-01 · Tudo nasce desligado e função desligada responde 404 · `must`
@@ -276,8 +281,8 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-06`.
 - **Status: 🧪**
 
-## UC-ASSOCV-07 · Marcar como pago quita o que já está devido e deixa o mês que vem em aberto · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então marcar como pago quita o que já está devido e deixa o mês que vem em aberto.
+## UC-ASSOCV-07 · Marcar como pago quita só o que é devido, e o segundo clique não baixa o mês que vem · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então marcar como pago quita só o que é devido, e o segundo clique não baixa o mês que vem.
 - **Teste:** `GestaoDaAssociacaoVidaContratoTest`: `UC-ASSOCV-07`.
 - **Status: 🧪**
 
@@ -765,6 +770,11 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-47`.
 - **Status: 🧪**
 
+## UC-JURG-48 · O mesmo prazo enviado duas vezes seguidas entra uma vez · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então o mesmo prazo enviado duas vezes seguidas entra uma vez, e no Financeiro o honorário aparece com o nome do cliente.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-48`.
+- **Status: 🧪**
+
 # Cliques ao mesmo tempo · `todas` · US-CLIN-010
 
 ## UC-JUNTOS-01 · Clínica · `must`
@@ -785,6 +795,11 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-JUNTOS-05 · Associação · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então associação: acordo e pagamento na mesma hora, a mensalidade segue um caminho só.
 - **Teste:** `CliquesJuntosTest`: `UC-JUNTOS-05`.
+- **Status: 🧪**
+
+## UC-JUNTOS-06 · Associação · `must`
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então associação: quatro cliques em Marcar como pago, com atraso e o mês seguinte já lançado, baixam só o atraso.
+- **Teste:** `CliquesJuntosTest`: `UC-JUNTOS-06`.
 - **Status: 🧪**
 
 ## UC-JUNTOS-04 · Escritório · `must`
@@ -817,4 +832,4 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **[BACKLOG]** Consulta real ao Diário Eletrônico e ao DataJud (depende da chave e do termo de uso do CNJ).
 
 ## Trilha do tempo
-- 2026-12-24 · [CC] criado com US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013. Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-25 · [CC] criado com US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-030, US-NUT-013. Refs: UI-0013 · ADR 0264 G-1/G-2.

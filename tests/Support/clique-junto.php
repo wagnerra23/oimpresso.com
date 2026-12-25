@@ -28,6 +28,13 @@ $fazer = match ($caso) {
 
         return $d['i'] % 2 === 0 ? fn () => app(Modules\Associacoes\Services\AcordosDeAtraso::class)->fazer($a, $d['user'], 2, today()->addDays(5)) : fn () => app(Modules\Associacoes\Services\MensalidadesDaAssociada::class)->pagar($a, $d['user']);
     },
+    // Quatro cliques em "Marcar como pago": baixa o atrasado uma vez e não toca no mês que vem.
+    'pago' => function () use ($d) {
+        // SUPERADMIN: idem.
+        $a = Modules\Associacoes\Entities\Associada::withoutGlobalScopes()->findOrFail($d['id']);
+
+        return fn () => app(Modules\Associacoes\Services\MensalidadesDaAssociada::class)->pagar($a, $d['user']);
+    },
     'fisio' => function () use ($d) {
         $s = app(Modules\Fisio\Services\Agenda\AgendaService::class);
 

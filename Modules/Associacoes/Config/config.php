@@ -75,7 +75,6 @@ return [
         'carteirinha_em_dia' => ['grupo' => 'Associados', 'rotulo' => 'Carteirinha só vale em dia', 'ajuda' => 'Com mensalidades atrasadas, a conferência da carteirinha diz que ela não vale. Pagou, volta a valer.',
             'ajustes' => ['meses' => ['rotulo' => 'A partir de quantas mensalidades atrasadas', 'tipo' => 'inteiro', 'padrao' => 3, 'min' => 1, 'max' => 24]]],
         'sair_sem_cobranca' => ['grupo' => 'Dinheiro', 'rotulo' => 'Parar a mensalidade de quem sai', 'ajuda' => 'Ao desligar alguém, a mensalidade dos meses seguintes para sozinha. O que ficou em aberto continua no Financeiro.'],
-        'pagar_so_devido' => ['grupo' => 'Dinheiro', 'rotulo' => 'Marcar como pago só o que já é devido', 'ajuda' => 'O botão quita o que venceu e o mês atual. O mês que vem continua em aberto, a não ser que só ele falte.'],
         'acordos' => ['grupo' => 'Dinheiro', 'rotulo' => 'Acordo de atrasados', 'ajuda' => 'Troca as mensalidades vencidas por parcelas que somam o mesmo valor.'],
         'doacoes' => ['grupo' => 'Dinheiro', 'rotulo' => 'Doações e recibos', 'ajuda' => 'Doador avulso ou de todo mês, recibo numerado, recibo do ano e lista de quem falhou. Não cobra ninguém.'],
         'contribuicao' => ['grupo' => 'Dinheiro', 'rotulo' => 'Contribuição das filiadas', 'ajuda' => 'A rede lança a contribuição de cada associação filiada, uma por mês, quando você pedir.',

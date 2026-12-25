@@ -11,7 +11,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Check, Copy, Plus, Upload } from 'lucide-react';
+import { Check, Copy, Plus, Upload, QrCode } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { Grid, Inline, Stack } from '@/Components/layout';
@@ -640,6 +640,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
           badges={{ associadas: lista.length || null }}
           actions={pode_editar ? (
             <div className="flex flex-wrap gap-2">
+              {opcoes?.length === 1 && opcoes[0] && <Button variant="outline" asChild className="min-h-11"><Link href={`/associacoes/${opcoes[0].id}/cadastro-pelo-link`}><QrCode className="size-4" aria-hidden="true" /> Cadastro pelo QR</Link></Button>}
               <Button variant="outline" asChild className="min-h-11"><Link href="/associacoes/associados/importar"><Upload className="size-4" aria-hidden="true" /> Importar</Link></Button>
               <Button className="min-h-11" onClick={() => setCriando(true)} disabled={!opcoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar associado</Button>
             </div>

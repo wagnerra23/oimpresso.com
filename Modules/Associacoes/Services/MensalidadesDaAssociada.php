@@ -394,25 +394,24 @@ final class MensalidadesDaAssociada
     /**
      * "Marcar como pago": quita no Financeiro os títulos de mensalidade ABERTOS da associada, com uma
      * baixa (`fin_titulo_baixas`) em cada um — o mesmo registro da baixa da Visão Unificada do
-     * Financeiro (quitação total, conta ativa da empresa). Com a função "pagar_so_devido" ligada, só o
-     * que já venceu ou vence até o fim deste mês; o mês que vem fica em aberto e só é quitado, sozinho,
-     * quando nada mais está devido. Nenhuma marca local: quem diz que está pago é o Financeiro.
+     * Financeiro (quitação total, conta ativa da empresa). Só o que já venceu ou vence até o fim deste
+     * mês: um segundo clique não acha mais nada e não baixa o mês seguinte. Receber adiantado é escolha
+     * dita na tela, que manda o título exato em $adiantar; repetir o mesmo pedido também não anda para o
+     * próximo. Nenhuma marca local: quem diz que está pago é o Financeiro.
      *
-     * @return array{titulos: int, valor: float}
+     * @param  list<int>  $adiantar  títulos a vencer que a pessoa escolheu receber agora
+     * @return array{titulos: int, valor: float, a_vencer: int}
      */
-    public function pagar(Associada $associada, int $autor, string $meio = 'pix'): array
+    public function pagar(Associada $associada, int $autor, string $meio = 'pix', array $adiantar = []): array
     {
         $biz = (int) $associada->business_id;
         $abertos = $this->titulosDeMensalidade($biz, [(int) $associada->contact_id])
             ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (float) $t->valor_aberto > 0)
             ->sortBy(fn ($t) => [(string) $t->vencimento, (int) $t->id])->values();
+        $aVencer = $abertos->reject(fn ($t) => $this->devido($t));
+        $abertos = $abertos->filter(fn ($t) => $this->devido($t) || in_array((int) $t->id, $adiantar, true))->values();
         if ($abertos->isEmpty()) {
-            return ['titulos' => 0, 'valor' => 0.0];
-        }
-        if (app(FuncoesDaEmpresa::class)->ligada($biz, 'associacoes', 'pagar_so_devido')) {
-            $fimDoMes = Carbon::today()->endOfMonth()->toDateString();
-            $devidos = $abertos->filter(fn ($t) => substr((string) $t->vencimento, 0, 10) <= $fimDoMes)->values();
-            $abertos = $devidos->isNotEmpty() ? $devidos : $abertos->take(1);
+            return ['titulos' => 0, 'valor' => 0.0, 'a_vencer' => $aVencer->count()];
         }
         // US-ASSOC-032: a baixa cai na "Conta que recebe" da regra da mensalidade; sem ela, a regra
         // antiga (a primeira conta da empresa, a de boleto antes).
@@ -449,7 +448,31 @@ final class MensalidadesDaAssociada
             }
         });
 
-        return ['titulos' => $quitados, 'valor' => round($total, 2)];
+        return ['titulos' => $quitados, 'valor' => round($total, 2), 'a_vencer' => 0];
+    }
+
+    /** Venceu ou vence até o fim deste mês. */
+    private function devido(object $titulo): bool
+    {
+        return substr((string) $titulo->vencimento, 0, 10) <= Carbon::today()->endOfMonth()->toDateString();
+    }
+
+    /**
+     * A próxima mensalidade a vencer, só para quem não deve nada: é o que a tela oferece receber adiantado.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $titulos  de uma associada
+     * @return array{id: int, vencimento: string, valor: float}|null
+     */
+    public function adiantavel(\Illuminate\Support\Collection $titulos): ?array
+    {
+        $abertos = $titulos->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (float) $t->valor_aberto > 0)
+            ->sortBy(fn ($t) => [(string) $t->vencimento, (int) $t->id]);
+        $t = $abertos->first();
+        if ($t === null || $this->devido($t)) {
+            return null;
+        }
+
+        return ['id' => (int) $t->id, 'vencimento' => substr((string) $t->vencimento, 0, 10), 'valor' => (float) $t->valor_aberto];
     }
 
     /**

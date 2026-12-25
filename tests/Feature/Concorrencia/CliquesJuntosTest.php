@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-CLIN-010
-// Quatro cliques ao mesmo tempo, em quatro processos de verdade (UC-JUNTOS-01..05): só um vale. Sem transação de
+// Quatro cliques ao mesmo tempo, em quatro processos de verdade (UC-JUNTOS-01..06): só um vale. Sem transação de
 // teste, porque os outros processos precisam ver o dado; tudo o que o teste cria ele apaga no fim. Empresa 98.
 
 use Illuminate\Support\Facades\DB;
@@ -141,6 +141,48 @@ it('UC-JUNTOS-05 · associação: acordo e pagamento na mesma hora, a mensalidad
         // Paga e sem parcelas, ou trocada por duas parcelas (que o outro clique pode ter quitado). Nunca as duas coisas.
         expect([$mensal, $parcelas])->toBeIn([['quitado', 0], ['cancelado', 2]], json_encode([$r, $t]));
     }
+});
+
+it('UC-JUNTOS-06 · associação: quatro cliques em Marcar como pago, com atraso e o mês seguinte já lançado, baixam só o atraso', function () {
+    $u = (int) DB::table('users')->where('business_id', $this->b)->value('id');
+    if (! DB::table('fin_contas_bancarias')->where('business_id', $this->b)->exists()) {
+        $ac = (int) DB::table('accounts')->insertGetId(['business_id' => $this->b, 'name' => $this->marca, 'account_number' => '1', 'created_by' => $u, 'created_at' => now(), 'updated_at' => now()]);
+        $ct = (int) DB::table('fin_contas_bancarias')->insertGetId(['business_id' => $this->b, 'account_id' => $ac, 'banco_codigo' => '001', 'agencia' => '1', 'carteira' => '1', 'beneficiario_documento' => '1', 'beneficiario_razao_social' => 'Fixture', 'ativo_para_boleto' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $this->limpar[] = fn () => DB::table('accounts')->where('id', $ac)->delete();
+        $this->limpar[] = fn () => DB::table('fin_contas_bancarias')->where('id', $ct)->delete();
+    }
+    // SUPERADMIN: fixture na empresa 98.
+    $a = Associacao::withoutGlobalScopes()->create(['business_id' => $this->b, 'nome' => $this->marca, 'cidade' => 'Cidade Fixture', 'mensalidade_valor' => 30, 'mensalidade_dia' => 5]);
+    $c = ($this->contato)($this->marca);
+    $x = Associada::withoutGlobalScopes()->create(['business_id' => $this->b, 'associacao_id' => $a->id, 'contact_id' => $c, 'entrou_em' => now()->subMonth()->toDateString(), 'situacao' => 'ativa']); // SUPERADMIN: idem.
+    $this->limpar[] = function () use ($a, $c, $x) {
+        $s = DB::table('rb_subscriptions')->where('contact_id', $c)->pluck('id');
+        DB::table('fin_titulo_baixas')->whereIn('titulo_id', DB::table('fin_titulos')->where('business_id', $this->b)->where('cliente_id', $c)->pluck('id'))->delete();
+        DB::table('fin_titulos')->where('business_id', $this->b)->where('cliente_id', $c)->delete();
+        DB::table('assoc_acordos')->where('associada_id', $x->id)->delete();
+        DB::table('rb_invoices')->where('contact_id', $c)->delete();
+        DB::table('rb_subscription_events')->whereIn('subscription_id', $s)->delete();
+        DB::table('rb_subscriptions')->whereIn('id', $s)->delete();
+        DB::table('rb_plans')->where('business_id', $this->b)->where('slug', 'mensalidade-associacao-'.$a->id)->delete();
+        DB::table('assoc_associadas')->where('id', $x->id)->delete();
+        DB::table('assoc_associacoes')->where('id', $a->id)->delete();
+    };
+    app(Modules\Associacoes\Services\MensalidadesDaAssociada::class)->gerar($x);
+    DB::table('fin_titulos')->where('business_id', $this->b)->where('cliente_id', $c)->update(['vencimento' => today()->subDays(20)->toDateString()]);
+    // O mês seguinte, já lançado pela mesma assinatura.
+    $t = DB::table('fin_titulos')->where('business_id', $this->b)->where('cliente_id', $c)->first();
+    $f = (array) DB::table('rb_invoices')->where('contact_id', $c)->first();
+    $mes = today()->startOfMonth()->addMonthNoOverflow()->addDays(4)->toDateString();
+    unset($f['id']);
+    $nova = (int) DB::table('rb_invoices')->insertGetId(array_merge($f, ['vencimento' => $mes, 'numero_documento' => $f['numero_documento'].'-B']));
+    $outro = (array) $t;
+    unset($outro['id']);
+    $prox = (int) DB::table('fin_titulos')->insertGetId(array_merge($outro, ['numero' => $t->numero.'B', 'origem_id' => $t->origem_id !== null ? $nova : null, 'origem_chave' => 'recurring:'.$nova, 'vencimento' => $mes]));
+    $r = ($this->juntos)('pago', ['id' => $x->id, 'user' => $u]);
+    expect(DB::table('fin_titulos')->where('id', $t->id)->value('status'))->toBe('quitado', json_encode($r))
+        ->and(DB::table('fin_titulo_baixas')->where('titulo_id', $t->id)->count())->toBe(1)
+        ->and(DB::table('fin_titulos')->where('id', $prox)->value('status'))->toBe('aberto')
+        ->and(DB::table('fin_titulo_baixas')->where('titulo_id', $prox)->count())->toBe(0);
 });
 
 it('UC-JUNTOS-04 · escritório: quatro repasses do mesmo dinheiro do cliente, um só sai', function () {

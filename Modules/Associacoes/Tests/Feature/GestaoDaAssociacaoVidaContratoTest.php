@@ -167,18 +167,32 @@ it('UC-ASSOCV-06 · suspensa volta a cobrar quando a diretoria retoma', function
     expect($this->m->suspensa($x))->toBeFalse()->and(DB::table('rb_subscriptions')->where('contact_id', $x->contact_id)->where('status', 'active')->count())->toBe(1);
 });
 
-it('UC-ASSOCV-07 · marcar como pago quita o que já está devido e deixa o mês que vem em aberto', function () {
-    ($this->ligar)('pagar_so_devido');
+it('UC-ASSOCV-07 · marcar como pago quita só o que é devido, e o segundo clique não baixa o mês que vem', function () {
     $x = ($this->assoc)();
     $this->m->gerar($x);
     $this->travelTo(Carbon::parse('2027-03-25 09:00:00'));
     $this->m->gerar($x);
     $fim = now()->endOfMonth()->toDateString();
-    expect(($this->titulos)($x)->filter(fn ($t) => substr((string) $t->vencimento, 0, 10) > $fim))->not->toBeEmpty();
-    $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$x->id]])->assertSessionHasNoErrors();
-    foreach (($this->titulos)($x) as $t) {
-        expect($t->status)->toBe(substr((string) $t->vencimento, 0, 10) <= $fim ? 'quitado' : 'aberto');
-    }
+    $futuro = ($this->titulos)($x)->filter(fn ($t) => substr((string) $t->vencimento, 0, 10) > $fim)->values();
+    expect($futuro)->not->toBeEmpty();
+    $pagar = fn (array $mais = []) => $this->post('/associacoes/mensalidades/lote', ['acao' => 'pagar', 'associadas' => [$x->id]] + $mais);
+    $confere = function (int $adiantados) use ($x, $fim) {
+        $t = ($this->titulos)($x);
+        expect($t->filter(fn ($l) => substr((string) $l->vencimento, 0, 10) <= $fim)->pluck('status')->unique()->all())->toBe(['quitado'])
+            ->and($t->filter(fn ($l) => substr((string) $l->vencimento, 0, 10) > $fim)->where('status', 'quitado')->count())->toBe($adiantados);
+    };
+    $pagar(['meio' => 'dinheiro'])->assertSessionHasNoErrors()->assertSessionHas('success');
+    $confere(0);
+    expect(DB::table('fin_titulo_baixas')->whereIn('titulo_id', ($this->titulos)($x)->pluck('id'))->pluck('meio_pagamento')->unique()->all())->toBe(['dinheiro']);
+    $pagar()->assertSessionHasNoErrors()->assertSessionHas('warning');
+    $confere(0);
+    // Adiantar é escolha dita, com o título exato: repetir o pedido não anda para o seguinte.
+    $p = $this->m->adiantavel($this->m->titulosDeMensalidade((int) $x->business_id, [(int) $x->contact_id]));
+    expect($p['id'])->toBe((int) $futuro[0]->id);
+    $pagar(['adiantar' => [$p['id']]])->assertSessionHas('success');
+    $pagar(['adiantar' => [$p['id']]])->assertSessionHasNoErrors();
+    $confere(1);
+    $pagar(['meio' => 'inventado'])->assertSessionHasErrors('meio');
 });
 
 it('UC-ASSOCV-08 · categoria isenta não recebe cobrança e desconto conta certo no centavo', function () {

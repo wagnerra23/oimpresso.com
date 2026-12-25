@@ -28,8 +28,10 @@ import { moedaBR, type SituacaoMensalidade } from './_components/mensalidade-for
 import { AvisoSemContaBancaria, VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
 import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
+import { ReceberMensalidade } from './_components/ReceberMensalidade';
+import type { ProximaMensalidade } from './_components/receber-mensalidade';
 
-interface Linha { id: number; nome: string; situacao: SituacaoMensalidade; meses: number; valor_aberto: number; canal: string }
+interface Linha { id: number; nome: string; situacao: SituacaoMensalidade; meses: number; valor_aberto: number; canal: string; proxima?: ProximaMensalidade | null }
 interface Props {
   filtros: { mes: string; situacao: string; q: string };
   meses: string[];
@@ -59,7 +61,8 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
   const alternar = (id: number, sim: boolean) => setSelecionadas((s) => (sim ? [...s, id] : s.filter((x) => x !== id)));
   const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
   const [erroAcao, setErroAcao] = useState<string | null>(null);
-  const enviarLote = (acao: 'segunda_via' | 'pagar' | 'suspender' | 'retomar') => {
+  const [recebendo, setRecebendo] = useState(false);
+  const enviarLote = (acao: 'segunda_via' | 'suspender' | 'retomar') => {
     setErroAcao(null);
     router.post('/associacoes/mensalidades/lote', { acao, associadas: selecionadas }, {
       preserveScroll: true,
@@ -67,7 +70,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
       onError: (e) => setErroAcao(primeiroErro(e)),
     });
   };
-  const lote = (acao: 'segunda_via' | 'pagar' | 'suspender' | 'retomar') => {
+  const lote = (acao: 'segunda_via' | 'suspender' | 'retomar') => {
     if (acao !== 'suspender') return enviarLote(acao);
     const n = selecionadas.length;
     pedirConfirmacao({
@@ -104,6 +107,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
         />
       </div>
       {dialogoConfirmacao}
+      {recebendo && <ReceberMensalidade quem={linhas.filter((l) => selecionadas.includes(l.id))} fechar={() => setRecebendo(false)} aoReceber={() => setSelecionadas([])} />}
       <Stack gap={4} className="p-4">
         <ErroDaAcao mensagem={erroAcao} onFechar={() => setErroAcao(null)} />
         <Grid fit="sm" gap={3} data-contract="kpis">
@@ -199,12 +203,12 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
             </Stack>
           </>
         )}
-        <Text size="sm" tone="muted">Cada linha soma os títulos de mensalidade do Financeiro da associação. Marcar como pago registra a baixa no Financeiro; suspender pausa a assinatura na Cobrança Recorrente.</Text>
+        <Text size="sm" tone="muted">Cada linha soma os títulos de mensalidade do Financeiro da associação. Marcar como pago baixa no Financeiro o que venceu e a deste mês; suspender pausa a assinatura na Cobrança Recorrente.</Text>
       </Stack>
       {pode_editar && selecionadas.length > 0 && (
         <BulkActionBar selectedCount={selecionadas.length} onClear={() => setSelecionadas([])} label="associadas selecionadas">
           <Button size="sm" variant="ghost" onClick={() => lote('segunda_via')}>Enviar 2ª via</Button>
-          <Button size="sm" variant="ghost" onClick={() => lote('pagar')}>Marcar como pago</Button>
+          <Button size="sm" variant="ghost" onClick={() => setRecebendo(true)}>Marcar como pago</Button>
           <Button size="sm" variant="ghost" asChild><a href={exportarUrl}>Exportar</a></Button>
           <Button size="sm" variant="destructive" onClick={() => lote('suspender')}>Suspender</Button>
           <Button size="sm" variant="ghost" onClick={() => lote('retomar')}>Retomar suspensa</Button>

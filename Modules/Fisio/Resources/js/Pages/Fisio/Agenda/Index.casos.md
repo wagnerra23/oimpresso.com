@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a agenda decide quem é atendido e quando. Sessão marcada em cima de outra, falta que não bloqueia quem falta sempre, ou paciente de outra clínica na semana são erro de operação ou vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — FisioAgendaTelaTest entra na lane Verticais · MySQL; o veredito é da lane."
 related_us: [US-FISIO-014, US-FISIO-015]
 ---
@@ -62,7 +62,7 @@ related_us: [US-FISIO-014, US-FISIO-015]
 
 ## UC-FAG-06 · Mudar o status da sessão pela agenda `[T0]` · `must`
 - **Persona:** recepção durante o dia.
-- **Aceite:** Dado uma sessão aguardando · Quando quem tem `fisio.editar` clica nela na semana · Então vê só os próximos status que a regra permite (Confirmar, Chegou, Iniciar atendimento, Marcar falta); confirmar grava o status e a hora da confirmação. "Realizado" não aparece na agenda: exige a evolução assinada, feita na ficha. Transição inválida volta com o motivo; sem `fisio.editar` responde 403 e o bloco só leva à ficha.
+- **Aceite:** Dado uma sessão aguardando · Quando quem tem `fisio.editar` clica nela na semana · Então vê só os próximos status que a regra permite (Confirmar, Chegou, Iniciar atendimento, Marcar falta); confirmar grava o status e a hora da confirmação. Em atendimento, a tela oferece "Concluir sessão": o servidor procura a evolução assinada daquele paciente no dia da sessão, ainda não usada em outra, e marca "Realizado"; sem ela, recusa e diz para assinar na ficha. Transição inválida volta com o motivo; sem `fisio.editar` responde 403 e o bloco só leva à ficha.
 - **Âncora:** etapa 04 §3.2 A10.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php` · `tests/js/fisio-agenda-acoes.test.tsx`
 - **Status: 🧪**

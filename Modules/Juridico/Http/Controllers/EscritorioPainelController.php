@@ -212,6 +212,7 @@ class EscritorioPainelController extends Controller
     {
         $this->exigirLigada($r, 'pre_cadastro');
         $biz = $this->empresa($r);
+        $baixar = array_map(fn ($i) => T::fazer('arquivo'.$i, 'Documento '.($i + 1), self::U.'/pre-cadastros/{id}/arquivo/'.$i, [], ['metodo' => 'baixar']), range(0, 5));
 
         return $this->tela($r, 'Pré-cadastros', $this->abas($r), self::U.'/pre-cadastros')->tabela('novos', 'Para decidir', ['quando' => ['Chegou', 'data_hora'], 'nome' => 'Nome', 'celular' => 'Celular', 'relato' => 'O que contou', 'arquivos' => 'Documentos'], DB::table('jr_cadastros')->where('business_id', $biz)->where('situacao', 'novo')->orderBy('id')->limit(100)->get()->map(function ($x) {
             $d = json_decode(Crypt::decryptString($x->dados), true);
@@ -219,7 +220,11 @@ class EscritorioPainelController extends Controller
 
             return ['id' => $x->id, 'quando' => $x->created_at, 'nome' => $d['nome'], 'celular' => $d['celular'], 'relato' => mb_strimwidth($d['relato'], 0, 600, '…'), 'arquivos' => count($a), '_acoes' => array_merge(['aceitar', 'recusar'], array_map(fn ($i) => 'arquivo'.$i, array_keys($a)))];
         })->all(), 'Nenhum pré-cadastro.', ['novo' => T::fazer('link', 'Gerar link', self::U.'/pre-cadastros/link', [], ['confirmar' => 'Um link por pessoa, vale 15 dias e uma vez só.']), 'acoes' => array_merge([T::fazer('aceitar', 'Aceitar', self::U.'/pre-cadastros/{id}/aceitar', [], ['confirmar' => 'Vira cliente. Depois abra o caso.']), T::fazer('recusar', 'Recusar', self::U.'/pre-cadastros/{id}/recusar', [], ['perigo' => true, 'confirmar' => 'Os dados e os arquivos da pessoa são apagados.'])],
-            array_map(fn ($i) => T::fazer('arquivo'.$i, 'Documento '.($i + 1), self::U.'/pre-cadastros/{id}/arquivo/'.$i, [], ['metodo' => 'baixar']), range(0, 5)))])->resposta();
+            $baixar)])
+            // Aceito vira cliente, mas o que a pessoa anexou continua aqui, para levar ao caso.
+            ->tabela('aceitos', 'Aceitos com documentos', ['quando' => ['Chegou', 'data_hora'], 'nome' => 'Cliente', 'arquivos' => 'Documentos'], DB::table('jr_cadastros as x')->join('contacts as c', 'c.id', '=', 'x.contact_id')->where('x.business_id', $biz)->where('x.situacao', 'aceito')->orderByDesc('x.id')->limit(100)->get(['x.id', 'x.created_at', 'x.arquivos', 'c.name'])
+                ->map(fn ($x) => ['id' => $x->id, 'quando' => $x->created_at, 'nome' => $x->name, 'n' => count((array) json_decode((string) $x->arquivos, true))])->where('n', '>', 0)
+                ->map(fn ($x) => ['id' => $x['id'], 'quando' => $x['quando'], 'nome' => $x['nome'], 'arquivos' => $x['n'], '_acoes' => array_map(fn ($i) => 'arquivo'.$i, range(0, $x['n'] - 1))])->values()->all(), 'Nenhum documento de pré-cadastro aceito.', ['acoes' => $baixar])->resposta();
     }
 
     public function arquivoDoCadastro(Request $r, int $id, int $n): StreamedResponse

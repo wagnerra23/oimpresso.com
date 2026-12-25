@@ -648,6 +648,9 @@ it('UC-JURG-33 · pré-cadastro pelo link: uma vez só, guardado cifrado, aceito
     $this->get("/juridico/escritorio/gestao/pre-cadastros/{$x->id}/arquivo/0")->assertOk();
     ($this->ok)("gestao/pre-cadastros/{$x->id}/aceitar");
     expect((int) DB::table('jr_cadastros')->where('id', $x->id)->value('contact_id'))->toBe($ja);
+    // Aceito sai da fila de decisão, e o que a pessoa anexou continua à mão.
+    expect(($this->linhas)('gestao/pre-cadastros', 'novos'))->toBeEmpty()->and(($this->linhas)('gestao/pre-cadastros', 'aceitos')[0])->toMatchArray(['nome' => 'Lia Antiga', 'arquivos' => 1, '_acoes' => ['arquivo0']]);
+    $this->get("/juridico/escritorio/gestao/pre-cadastros/{$x->id}/arquivo/0")->assertOk();
     $y = $envia('Nina Fixture', '');
     $arq = json_decode($y->arquivos, true)[0]['caminho'];
     Storage::disk((string) config('juridico.disco'))->assertExists($arq);
@@ -891,4 +894,19 @@ it('UC-JURG-47 · com unidades, o caso novo nasce na unidade de quem abre, e ped
     J::como($this, $this->u);
     ($this->acao)('gestao/relatorio', ['contact_id' => $k, 'de' => ['a'], 'ate' => ['b']])->assertSessionHasErrors();
     ($this->acao)('gestao/cadastros/feriados', ['dia' => ['a'], 'ate' => '2027-03-10', 'nome' => ['x']])->assertSessionHasErrors();
+});
+
+it('UC-JURG-48 · o mesmo prazo enviado duas vezes seguidas entra uma vez, e no Financeiro o honorário aparece com o nome do cliente', function () {
+    ($this->ligar)('honorarios');
+    $c = ($this->caso)([], 'Cliente Fixture Prazo');
+    $d = ['tipo' => 'processual', 'descricao' => 'Réplica', 'inicio' => '2027-03-08', 'dias' => 15];
+    ($this->ok)("casos/{$c->id}/gestao/prazo", $d);
+    ($this->ok)("casos/{$c->id}/gestao/prazo", $d);
+    $n = fn () => Modules\Juridico\Entities\Prazo::query()->where('caso_id', $c->id)->count();
+    expect($n())->toBe(1);
+    ($this->ok)("casos/{$c->id}/gestao/prazo", ['dias' => 5] + $d);
+    expect($n())->toBe(2);
+    ($this->ok)("casos/{$c->id}/gestao/contrato", ['tipo' => 'fixo', 'valor' => 100, 'parcelas' => 1, 'inicio' => '2027-03-10']);
+    $t = ($this->titulos)()->last();
+    expect($t->cliente_descricao)->toBe('Cliente Fixture Prazo')->and((string) json_decode($t->metadata, true)['descricao'])->not->toBe('')->not->toBe('Cliente Fixture Prazo');
 });

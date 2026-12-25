@@ -20,6 +20,7 @@ use Modules\Associacoes\Jobs\GerarMensalidadesEmLote;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
+use Modules\Financeiro\Models\Titulo;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -124,7 +125,9 @@ class MensalidadesController extends Controller
             'acao' => ['required', Rule::in(self::ACOES)],
             'associadas' => ['required', 'array', 'min:1', 'max:1000'],
             'associadas.*' => ['integer'],
-            'meio' => ['nullable', 'string', 'max:30'],
+            'meio' => ['nullable', Rule::in(Titulo::FORMAS_PAGAMENTO)],
+            'adiantar' => ['nullable', 'array', 'max:1000'],
+            'adiantar.*' => ['integer'],
         ], ['associadas.required' => 'Selecione ao menos uma associada.']);
         $alvo = $this->associadasAtivas($request)->whereIn('id', array_map('intval', $dados['associadas']));
         if ($alvo->isEmpty()) {
@@ -134,19 +137,26 @@ class MensalidadesController extends Controller
         if ($dados['acao'] === 'pagar') {
             $titulos = 0;
             $valor = 0.0;
+            $semDever = 0;
+            $adiantar = array_map('intval', $dados['adiantar'] ?? []);
             try {
                 foreach ($alvo as $a) {
-                    $r = $this->mensalidades->pagar($a, (int) $request->user()->id, (string) ($dados['meio'] ?? 'pix'));
+                    $r = $this->mensalidades->pagar($a, (int) $request->user()->id, (string) ($dados['meio'] ?? 'pix'), $adiantar);
                     $titulos += $r['titulos'];
                     $valor += $r['valor'];
+                    $semDever += $r['a_vencer'] > 0 ? 1 : 0;
                 }
             } catch (DomainException $e) {
                 throw ValidationException::withMessages(['mensalidade' => $e->getMessage()]);
             }
 
-            return back()->with('success', $titulos === 0
-                ? 'Nenhuma mensalidade em aberto nas associadas selecionadas.'
-                : sprintf('Recebimento registrado no Financeiro: %d %s, R$ %s.', $titulos, $titulos === 1 ? 'título' : 'títulos', number_format($valor, 2, ',', '.')));
+            if ($titulos === 0) {
+                return $semDever > 0
+                    ? back()->with('warning', 'Nada foi baixado: não há mensalidade vencida nem deste mês. A do mês que vem só entra se você escolher receber adiantado.')
+                    : back()->with('success', 'Nenhuma mensalidade em aberto nas associadas selecionadas.');
+            }
+
+            return back()->with('success', sprintf('Recebimento registrado no Financeiro: %d %s, R$ %s.', $titulos, $titulos === 1 ? 'título' : 'títulos', number_format($valor, 2, ',', '.')).($semDever === 0 ? '' : ($semDever === 1 ? ' 1 associada não devia nada e ficou de fora.' : " {$semDever} associadas não deviam nada e ficaram de fora.")));
         }
         if ($dados['acao'] === 'suspender') {
             $n = $alvo->sum(fn (Associada $a) => $this->mensalidades->suspender($a));
@@ -221,6 +231,7 @@ class MensalidadesController extends Controller
                 'nome' => (string) $a->contato?->getAttribute('name'),
                 'situacao' => $sit['situacao'],
                 'meses' => $sit['meses'],
+                'proxima' => $this->mensalidades->adiantavel($dela),
                 'suspensa' => isset($suspensas[(int) $a->contact_id]),
                 'valor_aberto' => round((float) $vencidos->sum('valor_aberto'), 2),
                 'canal' => isset($comWhats[(int) $a->id]) ? 'WhatsApp' : 'Ligar',

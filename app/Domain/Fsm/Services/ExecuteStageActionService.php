@@ -25,7 +25,7 @@ use App\Scopes\ScopeByBusiness;
  *   2. Valida tenancy (subject.business_id == process.business_id) + bloqueia terminal
  *   3. Checa RBAC: permission module-level (StageActionPolicy::grantsByPermission,
  *      ADR 0265) OU $user->hasAnyRole($action->roles)
- *   4. Executa side-effect dentro de DB::transaction (atomicidade)
+ *   4. Dentro de DB::transaction: trava a linha, confere a etapa de novo e executa o side-effect
  *   5. Atualiza $subject->current_stage_id (se target_stage_id != null)
  *   6. Dispara event (se event_class definido) + loga em sale_stage_history (sempre)
  */
@@ -114,6 +114,8 @@ class ExecuteStageActionService
         $mergedPayload = array_merge($action->side_effect_payload ?? [], $payload);
 
         return DB::transaction(function () use ($subject, $action, $user, $mergedPayload, $currentStageId) {
+            $this->travarNaEtapa($subject, $currentStageId);
+
             if ($action->side_effect_class) {
                 /** @var SideEffectInterface $sideEffect */
                 $sideEffect = app($action->side_effect_class);
@@ -144,5 +146,22 @@ class ExecuteStageActionService
                 'executed_at' => now(),
             ]);
         });
+    }
+
+    /**
+     * Uma transição por vez: trava a linha e confere a etapa de novo. Duas telas no mesmo botão passavam as duas
+     * pela conferência lá de cima e o side effect rodava duas vezes (duas vendas da mesma OS).
+     */
+    private function travarNaEtapa(Model $subject, mixed $etapaLida): void
+    {
+        $etapa = $subject->newQueryWithoutScopes()
+            ->where('business_id', $subject->getAttribute('business_id'))
+            ->whereKey($subject->getKey())
+            ->lockForUpdate()
+            ->value('current_stage_id');
+
+        if ((int) $etapa !== (int) $etapaLida) {
+            throw new InvalidActionForCurrentStageException('Este registro já mudou de etapa em outra tela. Atualize a página para ver como ficou.');
+        }
     }
 }

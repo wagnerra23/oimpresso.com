@@ -135,6 +135,17 @@ it('G27 · filtro torto no endereço não derruba as listas', function (string $
     $this->get($rota)->assertOk();
 })->with(['/oficina-auto/ordens-servico?q[]=x&situacao[]=y', '/oficina-auto/veiculos?q[]=x&status[]=y', '/oficina-auto/ordens-servico/board?q[]=x&box[]=1', '/oficina-auto/aprovacoes?q[]=x', '/oficina-auto/agenda?data[]=x&q[]=y']);
 
+it('número fora do tamanho e placa mandada como número são recusados com aviso, sem derrubar a tela', function () {
+    $this->f->ligar('pecas');
+    $this->getJson('/oficina-auto/preco-sugerido?custo=1e500')->assertJsonValidationErrors('custo');
+    $this->getJson('/oficina-auto/preco-sugerido?custo=100')->assertOk()->assertJsonStructure(['preco']);
+    $carro = $this->f->veiculo();
+    foreach ([12345678, ['ABC1D23']] as $torta) {
+        $this->putJson("/oficina-auto/veiculos/{$carro}", ['plate' => $torta, 'secondary_plate' => $torta])->assertJsonValidationErrors(['plate', 'secondary_plate']);
+        $this->postJson('/oficina-auto/veiculos', ['plate' => $torta, 'secondary_plate' => $torta])->assertJsonValidationErrors(['plate', 'secondary_plate']);
+    }
+});
+
 it('M45 · planilha de qualquer sistema traz cliente, carro e histórico, uma vez só', function () {
     $csv = tempnam(sys_get_temp_dir(), 'of').'.csv';
     [$cpf, $soNumeros] = [$c = fake('pt_BR')->cpf(), preg_replace('/\D/', '', $c)];

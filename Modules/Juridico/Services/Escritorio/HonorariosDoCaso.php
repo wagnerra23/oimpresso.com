@@ -374,7 +374,7 @@ final class HonorariosDoCaso
             return null;
         }
         $id = (int) DB::table('jr_cobrancas')->where('business_id', $biz)->where('chave', $chave)->value('id');
-        app(CriaTituloAReceber::class)->criarAReceber(new NovoTituloAReceber(businessId: $biz, contatoId: (int) $c->contact_id, valor: $centavos / 100, vencimento: $vence, descricao: $descricao, origemTipo: self::ORIGEM, origemId: $id, criadoPor: $autor, competenciaMes: $competencia, metadata: ['source' => 'juridico', 'caso_id' => (int) $c->id, 'sem_protesto' => true]));
+        app(CriaTituloAReceber::class)->criarAReceber(new NovoTituloAReceber(businessId: $biz, contatoId: (int) $c->contact_id, valor: $centavos / 100, vencimento: $vence, descricao: (string) (DB::table('contacts')->where('business_id', $biz)->where('id', (int) $c->contact_id)->value('name') ?: $descricao), origemTipo: self::ORIGEM, origemId: $id, criadoPor: $autor, competenciaMes: $competencia, metadata: ['source' => 'juridico', 'caso_id' => (int) $c->id, 'sem_protesto' => true, 'descricao' => $descricao]));
 
         return $id;
     }
