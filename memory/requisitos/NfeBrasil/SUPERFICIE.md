@@ -130,6 +130,7 @@ module: NfeBrasil
 - [CidadesDaNota.php](../../../Modules/NfeBrasil/Services/Venda/CidadesDaNota.php)
 - [ComplementosDaNota.php](../../../Modules/NfeBrasil/Services/Venda/ComplementosDaNota.php)
 - [DadosDaVendaNaNota.php](../../../Modules/NfeBrasil/Services/Venda/DadosDaVendaNaNota.php)
+- [PedidoDoCliente.php](../../../Modules/NfeBrasil/Services/Venda/PedidoDoCliente.php)
 
 ## Models / Entities
 
