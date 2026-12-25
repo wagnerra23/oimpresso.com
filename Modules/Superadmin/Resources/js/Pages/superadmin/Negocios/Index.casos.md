@@ -287,6 +287,19 @@ Status: 🧪
 
 ---
 
+## UC-SANEG-21 · Empresa nova nasce em português e com a data no formato do Brasil · `must`
+
+**Dado** o drawer "Novo cliente"
+**Quando** crio a empresa
+**Então** o dono entra com o sistema em português e a empresa grava as datas como dia/mês/ano. Empresa que já existe não muda.
+**Fonte:** ensaio nas telas em 2026-12-25: a empresa nova abria em inglês e com mês/dia/ano.
+
+Prova: `SuperadminNegociosContratoTest`.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos
 
 - DQE: 1 negócio com 2 locais, 1 com 2 assinaturas, 1 sem assinatura, 1 inativo.

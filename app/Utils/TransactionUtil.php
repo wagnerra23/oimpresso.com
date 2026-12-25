@@ -1717,8 +1717,11 @@ class TransactionUtil extends Util
 
         //Paid & Amount due, only if final
         if ($transaction_type == 'sell' && $transaction->status == 'final') {
-            $paid_amount = $this->getTotalPaid($transaction->id);
-            $due = $transaction->final_total - $paid_amount;
+            // O recebido na tela do Financeiro também é pago: sem ele, o recibo cobrava de novo o cliente (UC-SH-21).
+            $noNucleo = (float) $this->getTotalPaid($transaction->id);
+            $paid_amount = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+                ->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, $noNucleo, (float) $transaction->final_total);
+            $due = round($transaction->final_total - $paid_amount, 4);
 
             $output['total_paid'] = ($paid_amount == 0) ? 0 : $this->num_f($paid_amount, $show_currency, $business_details);
             $output['total_paid_label'] = $il->paid_label;
@@ -1791,6 +1794,14 @@ class TransactionUtil extends Util
                             }
                         }
                     }
+                }
+                if (round($paid_amount - $noNucleo, 2) > 0) {
+                    $dia = app(\App\Services\Sells\RecebidoPeloFinanceiro::class)->ultimoDia((int) $transaction->business_id, (int) $transaction->id);
+                    $output['payments'][] = [
+                        'method' => 'Recebido',
+                        'amount' => $this->num_f($paid_amount - $noNucleo, $show_currency, $business_details),
+                        'date' => $dia === null ? '-' : $this->format_date($dia, false, $business_details),
+                    ];
                 }
             }
         }
@@ -2686,6 +2697,9 @@ class TransactionUtil extends Util
         $output['total_purchase_exc_tax'] = $purchase_details->total_before_tax_sum;
         $output['purchase_due'] = $purchase_details->final_total_sum -
                                     $purchase_details->total_paid;
+        if ($output['purchase_due'] > 0) { // a compra paga na tela do Financeiro não é mais "a pagar" (UC-SH-21)
+            $output['purchase_due'] -= app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $query);
+        }
         $output['total_shipping_charges'] = $purchase_details->total_shipping_charges;
         $output['total_additional_expense'] = $purchase_details->total_expense;
 
@@ -2820,6 +2834,10 @@ class TransactionUtil extends Util
         //$output['total_sell_exc_tax'] = $sell_details->sum('total_exc_tax');
         $output['total_sell_exc_tax'] = $sell_details->total_before_tax;
         $output['invoice_due'] = $sell_details->total_due;
+        // A venda recebida pelo Financeiro não tem pagamento no núcleo: sem isto ela seguia "a receber" (UC-SH-19).
+        if ((float) $output['invoice_due'] > 0) {
+            $output['invoice_due'] -= app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $query);
+        }
         $output['total_shipping_charges'] = $sell_details->total_shipping_charges;
         $output['total_additional_expense'] = $sell_details->total_expense;
 
@@ -5693,7 +5711,8 @@ class TransactionUtil extends Util
         //Get payment totals before start date
         $prev_payments = $this->__paymentQuery($contact_id, $start, null, $location_id)
                             ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 'is_advance')
-                                    ->get();
+                                    ->get()
+                                    ->concat($this->pagosSoNoFinanceiro((int) $contact_id, $start, null, $location_id));
 
         $prev_total_invoice_paid = $prev_payments->where('transaction_type', 'sell')->where('is_return', 0)->sum('amount');
         $prev_total_ob_paid = $prev_payments->where('transaction_type', 'opening_balance')->where('is_return', 0)->sum('amount');
@@ -5743,6 +5762,10 @@ class TransactionUtil extends Util
         }
 
         $transactions = $transaction_query->get();
+        if ($format == 'format_2') {
+            app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) request()->session()->get('user.business_id'),
+                $transactions->whereIn('type', ['sell', 'purchase']));
+        }
         $transaction_types = Transaction::transactionTypes();
         $ledger = [];
 
@@ -5814,7 +5837,8 @@ class TransactionUtil extends Util
         // Get payment totals between dates. O format_2 (resumido) não lista pagamento, mas o total abate.
         $payments = $this->__paymentQuery($contact_id, $start, $end, $location_id)
                         ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 't.ref_no', 't.invoice_no')
-                        ->get();
+                        ->get()
+                        ->concat($this->pagosSoNoFinanceiro((int) $contact_id, $start, $end, $location_id));
 
         $paymentTypes = $this->payment_types(null, true, $business_id);
 
@@ -5991,7 +6015,8 @@ class TransactionUtil extends Util
         //Get Overall transaction payment
         $overall_payments = $this->__paymentQuery($contact_id, null, null, $location_id)
                             ->select('transaction_payments.*', 'bl.name as location_name', 't.type as transaction_type', 'is_advance')
-                                    ->get();
+                                    ->get()
+                                    ->concat($this->pagosSoNoFinanceiro((int) $contact_id, null, null, $location_id));
         $overall_total_invoice_paid = $overall_payments->where('transaction_type', 'sell')->where('is_return', 0)->sum('amount');
         $overall_total_ob_paid = $overall_payments->where('transaction_type', 'opening_balance')->where('is_return', 0)->sum('amount');
         $overall_total_sell_change_return = $overall_payments->where('transaction_type', 'sell')->where('is_return', 1)->sum('amount');
@@ -6073,6 +6098,35 @@ class TransactionUtil extends Util
         }
 
         return $query;
+    }
+
+    /**
+     * O que o contato pagou (ou recebeu) só pela tela do Financeiro, com a forma das linhas de `__paymentQuery`, para o
+     * extrato contar o mesmo que a lista e a ficha (UC-SH-21). Datas como lá: início e fim, ou só "antes do início".
+     *
+     * @return \Illuminate\Support\Collection<int, TransactionPayment>
+     */
+    private function pagosSoNoFinanceiro(int $contact_id, ?string $start, ?string $end = null, $location_id = null): \Illuminate\Support\Collection
+    {
+        $business_id = (int) request()->session()->get('user.business_id');
+        $contas = $this->__transactionQuery($contact_id, null, null, $location_id)->whereIn('transactions.type', ['sell', 'purchase']);
+        $linhas = collect(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->lancamentosSoNoFinanceiro($business_id, $contas))
+            ->filter(fn (array $l) => empty($start) || (empty($end) ? $l['dia'] < $start : $l['dia'] >= $start && $l['dia'] <= $end));
+        $donas = $linhas->isEmpty() ? collect() : Transaction::where('transactions.business_id', $business_id)
+            ->leftJoin('business_locations as bl', 'bl.id', '=', 'transactions.location_id')->whereIn('transactions.id', $linhas->pluck('conta')->unique()->all())
+            ->get(['transactions.id', 'transactions.type', 'transactions.ref_no', 'transactions.invoice_no', 'bl.name as location_name'])->keyBy('id');
+
+        return $linhas->values()->map(function (array $l) use ($donas, $contact_id): TransactionPayment {
+            $conta = $donas[$l['conta']];
+
+            return (new TransactionPayment)->forceFill([
+                'transaction_id' => $conta->id, 'amount' => $l['valor'], 'paid_on' => $l['dia'].' 00:00:00', 'method' => null, 'is_return' => 0,
+                'is_advance' => 0, 'parent_id' => null, 'payment_for' => $contact_id, 'payment_type' => null, 'payment_ref_no' => '',
+                'note' => $conta->type === 'sell' ? 'Recebido no Financeiro. ' : 'Pago no Financeiro. ',
+                'transaction_type' => $conta->type, 'location_name' => (string) $conta->getAttribute('location_name'),
+                'ref_no' => $conta->ref_no, 'invoice_no' => $conta->invoice_no,
+            ]);
+        });
     }
 
     /**

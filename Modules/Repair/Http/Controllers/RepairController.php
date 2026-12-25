@@ -240,7 +240,7 @@ class RepairController extends Controller
 
             $sells->groupBy('transactions.id');
 
-            $datatable = Datatables::of($sells)
+            $datatable = Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $sells))
                 ->addColumn(
                     'action',
                     function ($row) {
