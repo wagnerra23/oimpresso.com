@@ -79,15 +79,21 @@ class UpdateRewardPoints extends Command
                                         ->get();
 
                 foreach ($transactions as $transaction) {
-                    if (! empty($transaction->total_rp_expired) && $transaction->contact->total_rp_used < $transaction->total_rp_expired) {
-                        $contact = $transaction->contact;
-
-                        $diff = $transaction->total_rp_expired - $contact->total_rp_used;
-
-                        $contact->total_rp -= $diff;
-                        $contact->total_rp_expired = $transaction->total_rp_expired;
-                        $contact->save();
+                    $contact = $transaction->contact;
+                    if ($contact === null) {
+                        continue; // cadastro excluído: não derruba o vencimento das outras empresas
                     }
+                    // UC-VLOJ-15: a rotina roda todo dia e a soma traz sempre todos os pontos velhos. Sai só o que
+                    // não foi usado (o uso gasta primeiro o mais antigo) nem vencido num dia anterior.
+                    $vence = (int) $transaction->total_rp_expired - (int) $contact->total_rp_used - (int) $contact->total_rp_expired;
+                    if ($vence <= 0) {
+                        continue;
+                    }
+                    // Saldo menor que o vencido (acerto manual): zera, nunca negativa. O vencido é marcado inteiro,
+                    // senão a diferença comeria os próximos pontos que a cliente ganhar.
+                    $contact->total_rp -= min($vence, max(0, (int) $contact->total_rp));
+                    $contact->total_rp_expired += $vence;
+                    $contact->save();
                 }
             }
 

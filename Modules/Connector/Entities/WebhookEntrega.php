@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $duracao_ms
  * @property string|null $ultimo_erro
  * @property \Illuminate\Support\Carbon|null $entregue_em
+ * @property \Illuminate\Support\Carbon|null $created_at
  * @property-read WebhookDestino|null $destino
  */
 class WebhookEntrega extends Model

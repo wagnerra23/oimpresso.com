@@ -38,6 +38,7 @@ import { StrictMode } from 'react';
 import { configureEcho } from '@laravel/echo-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { motivoDaRecusa } from '@/Lib/recusaDoServidor';
 
 configureEcho({
     broadcaster: 'reverb',
@@ -320,7 +321,7 @@ if (typeof window !== 'undefined') {
     };
 
     type EventoHttpInertia = {
-        detail?: { response?: { status?: number } };
+        detail?: { response?: { status?: number; data?: unknown } };
         preventDefault?: () => void;
     };
 
@@ -340,6 +341,14 @@ if (typeof window !== 'undefined') {
         'httpException',
         aoReceber503,
     );
+
+    // Recusa com motivo: mostra o motivo e deixa a pessoa onde estava, no lugar da janela de erro do sistema.
+    (router.on as unknown as (nome: string, cb: (e: EventoHttpInertia) => void) => void)('httpException', (evento) => {
+        const motivo = motivoDaRecusa(evento?.detail?.response);
+        if (motivo === null) return;
+        evento.preventDefault?.();
+        toast.error(motivo);
+    });
 }
 
 // ── PWA Service Worker registration (US-FIN-036, Onda 30) ─────────────────

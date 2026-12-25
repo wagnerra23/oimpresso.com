@@ -5,8 +5,17 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela juntou o crediário da loja com o prazo de cancelar da SEFAZ. Os cinco testes de contrato da tela
+     (SellsShow*ContratoTest, UC-VSHOW-01 a 08, 17, 22 a 26 e 28) foram reexecutados e passam. Nenhum UC muda de texto. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário. A venda em parcelas mostra as parcelas, quem retirou e imprime carnê e promissória
+     (UC-VLOJ-133 e 137). Venda sem parcelas fica igual. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): esta tela, com a chave `cupom_de_presente` ligada, o menu Imprimir ganha "Cupom de presente" (UC-TROCP-03, em `SellReturn/Presente.casos.md`).
+     Desligada, o menu é o de antes. Nenhum UC muda de texto ou de status. -->
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: desde 11/12 a tela ganhou só as linhas de item sem cadastro da venda importada (UC-VSHOW-28); os totais e os pagamentos seguem iguais. Nenhum UC desta tela muda
 de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->

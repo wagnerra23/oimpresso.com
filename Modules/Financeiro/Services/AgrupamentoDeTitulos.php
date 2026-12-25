@@ -106,7 +106,7 @@ class AgrupamentoDeTitulos
             throw new InvalidArgumentException('Vencimento inválido.');
         }
 
-        return DB::transaction(function () use ($businessId, $ids, $userId, $vencimento) {
+        $grupo = DB::transaction(function () use ($businessId, $ids, $userId, $vencimento) {
             // SUPERADMIN: business_id explícito (rotina chamada também fora da sessão, nos testes)
             $titulos = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
                 ->where('business_id', $businessId)
@@ -224,6 +224,26 @@ class AgrupamentoDeTitulos
                 'titulo_numero' => $novo === null ? null : (string) $novo->numero,
             ];
         });
+        $this->acertarContas($businessId, $grupo['agrupamento_id']);
+
+        return $grupo;
+    }
+
+    /**
+     * US-FIN-096: a venda, a compra ou a despesa de cada parcela do grupo mostra a situação certa depois de agrupar (o que
+     * se compensou lá dentro está pago) e de desfazer (volta a dever). Só a situação, nenhum valor; fora da transação do
+     * grupo, porque ali os títulos estão travados, e falha não desfaz o agrupamento.
+     */
+    private function acertarContas(int $businessId, int $agrupamentoId): void
+    {
+        $situacao = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        foreach (DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $agrupamentoId)->pluck('titulo_id') as $id) {
+            try {
+                $situacao->sincronizarDoTitulo($businessId, (int) $id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /**
@@ -250,12 +270,15 @@ class AgrupamentoDeTitulos
             }
 
             if ($grupo->titulo_id !== null) {
-                // SUPERADMIN: título do grupo pelo id e business_id explícitos
-                $novo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
+                // SUPERADMIN: títulos do grupo pelo id e business_id explícitos. A renegociação tem vários
+                // (entrada e parcelas, `agrupamento:{id}:…`); o agrupamento, um só.
+                $novos = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
                     ->where('business_id', $businessId)
+                    ->where(fn ($q) => $q->where('id', $grupo->titulo_id)->orWhere('origem_chave', 'like', self::PREFIXO_CHAVE.$agrupamentoId.':%'))
+                    ->orderBy('id')
                     ->lockForUpdate()
-                    ->find($grupo->titulo_id);
-                if ($novo !== null) {
+                    ->get();
+                foreach ($novos as $novo) {
                     $pago = (float) DB::table('fin_titulo_baixas')
                         ->where('business_id', $businessId)
                         ->where('titulo_id', $novo->id)
@@ -293,7 +316,7 @@ class AgrupamentoDeTitulos
                     'conta_bancaria_id' => null,
                     'valor_baixa' => -1 * (float) $baixa->valor_baixa,
                     'data_baixa' => $hoje,
-                    'meio_pagamento' => self::MEIO,
+                    'meio_pagamento' => $baixa->meio_pagamento, // compensação ou, na renegociação, o desconto
                     'idempotency_key' => 'ag_est_'.$baixa->id,
                     'transaction_payment_id' => null,
                     'estorno_de_id' => $baixa->id,
@@ -324,6 +347,7 @@ class AgrupamentoDeTitulos
                     'updated_at' => now(),
                 ]);
         });
+        $this->acertarContas($businessId, $agrupamentoId);
     }
 
     /**
@@ -364,7 +388,7 @@ class AgrupamentoDeTitulos
             ->whereIn('titulo_id', $tituloIds)
             ->whereNull('desfeito_em')
             ->pluck('id', 'titulo_id')
-            ->all();
+            ->all() + $this->parcelasDeAcordo($businessId, $tituloIds);
         $grupoIds = array_values(array_unique(array_merge(array_values($comoOrigem), array_values($comoNovo))));
         if ($grupoIds === []) {
             return [];
@@ -390,19 +414,29 @@ class AgrupamentoDeTitulos
             ->pluck('numero', 'id')
             ->all();
 
-        $forma = function (object $g, string $papel) use ($itens, $numerosNovos): array {
-            return [
+        $acordos = RenegociacaoDeTitulos::disponivel()
+            ? DB::table('fin_titulo_renegociacoes')->where('business_id', $businessId)->whereIn('agrupamento_id', $grupoIds)->get()->keyBy('agrupamento_id')
+            : collect();
+
+        $forma = function (object $g, string $papel) use ($itens, $numerosNovos, $acordos): array {
+            $r = $acordos->get($g->id);
+
+            return ($r === null ? [] : ['acordo' => [
+                'saldo_antigo' => round((float) $r->saldo_antigo, 2), 'acrescimo' => round((float) $r->acrescimo, 2),
+                'desconto' => round((float) $r->desconto, 2), 'entrada' => round((float) $r->entrada, 2), 'parcelas' => (int) $r->parcelas,
+            ]]) + [
                 'id' => (int) $g->id,
                 'numero' => (string) $g->numero,
                 'saldo' => round((float) $g->saldo, 2),
                 'papel' => $papel,
                 'titulo_id' => $g->titulo_id === null ? null : (int) $g->titulo_id,
                 'titulo_numero' => $g->titulo_id === null ? null : (string) ($numerosNovos[$g->titulo_id] ?? ''),
-                'itens' => collect($itens->get($g->id, []))->map(fn ($i) => [
-                    'titulo_id' => (int) $i->titulo_id,
-                    'numero' => (string) $i->numero,
-                    'tipo' => (string) $i->tipo,
-                    'valor' => round((float) $i->valor, 2),
+                // Na renegociação a mesma parcela tem a linha do desconto: aparece uma vez, com o valor inteiro.
+                'itens' => collect($itens->get($g->id, []))->groupBy('titulo_id')->map(fn ($linhas) => [
+                    'titulo_id' => (int) $linhas[0]->titulo_id,
+                    'numero' => (string) $linhas[0]->numero,
+                    'tipo' => $linhas[0]->tipo === 'pagar' ? 'pagar' : 'receber',
+                    'valor' => round((float) $linhas->sum(fn ($i) => (float) $i->valor), 2),
                 ])->values()->all(),
             ];
         };
@@ -412,14 +446,32 @@ class AgrupamentoDeTitulos
             $saida[(int) $tituloId] = $forma($grupos[$grupoId], 'origem');
         }
         foreach ($comoNovo as $tituloId => $grupoId) {
-            $saida[(int) $tituloId] = $forma($grupos[$grupoId], 'resultado');
+            // Parcela nova que já entrou em outro grupo: vale o grupo de agora, que é o que a pessoa pode desfazer.
+            $saida[(int) $tituloId] ??= $forma($grupos[$grupoId], 'resultado');
         }
 
         return $saida;
     }
 
-    /** G-0001, G-0002… por empresa. Roda dentro da transação do agrupar(). */
-    private function proximoNumero(int $businessId): string
+    /**
+     * Parcelas novas de uma renegociação viva: a chave delas diz o grupo (`agrupamento:{id}:p2`).
+     *
+     * @param  list<int>  $tituloIds
+     * @return array<int, int> título => grupo
+     */
+    private function parcelasDeAcordo(int $businessId, array $tituloIds): array
+    {
+        $grupoDe = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $tituloIds)
+            ->where('origem_chave', 'like', self::PREFIXO_CHAVE.'%:%')->pluck('origem_chave', 'id')
+            ->map(fn ($chave) => (int) substr((string) $chave, strlen(self::PREFIXO_CHAVE)))->all();
+        $vivos = $grupoDe === [] ? [] : DB::table('fin_titulo_agrupamentos')->where('business_id', $businessId)
+            ->whereIn('id', array_unique(array_values($grupoDe)))->whereNull('desfeito_em')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return array_filter($grupoDe, fn (int $g) => in_array($g, $vivos, true));
+    }
+
+    /** G-0001, G-0002… por empresa. Roda dentro da transação do agrupar() e do renegociar(). */
+    public function proximoNumero(int $businessId): string
     {
         $ultimo = DB::table('fin_titulo_agrupamentos')
             ->where('business_id', $businessId)

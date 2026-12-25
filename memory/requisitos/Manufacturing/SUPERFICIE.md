@@ -14,9 +14,7 @@ module: Manufacturing
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Manufacturing/**` + `resources/js/Pages/Manufacturing/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 177 arquivos em 17 papéis.
-
-## Controllers — 6
+## Controllers
 
 - [DataController.php](../../../Modules/Manufacturing/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Manufacturing/Http/Controllers/InstallController.php)
@@ -25,14 +23,14 @@ module: Manufacturing
 - [RecipeController.php](../../../Modules/Manufacturing/Http/Controllers/RecipeController.php)
 - [SettingsController.php](../../../Modules/Manufacturing/Http/Controllers/SettingsController.php)
 
-## Requests (validação) — 4
+## Requests (validação)
 
 - [ValidaNumerosDaOrdem.php](../../../Modules/Manufacturing/Http/Requests/Concerns/ValidaNumerosDaOrdem.php)
 - [StoreProductionRequest.php](../../../Modules/Manufacturing/Http/Requests/StoreProductionRequest.php)
 - [StoreRecipeRequest.php](../../../Modules/Manufacturing/Http/Requests/StoreRecipeRequest.php)
 - [UpdateProductionRequest.php](../../../Modules/Manufacturing/Http/Requests/UpdateProductionRequest.php)
 
-## Services — 6
+## Services
 
 - [InsumosDaReceitaService.php](../../../Modules/Manufacturing/Services/InsumosDaReceitaService.php)
 - [FabricacaoNaJana.php](../../../Modules/Manufacturing/Services/Jana/FabricacaoNaJana.php)
@@ -41,27 +39,27 @@ module: Manufacturing
 - [ReceitasParaProductBom.php](../../../Modules/Manufacturing/Services/ReceitasParaProductBom.php)
 - [RecipeBomService.php](../../../Modules/Manufacturing/Services/RecipeBomService.php)
 
-## Models / Entities — 3
+## Models / Entities
 
 - [MfgIngredientGroup.php](../../../Modules/Manufacturing/Entities/MfgIngredientGroup.php)
 - [MfgRecipe.php](../../../Modules/Manufacturing/Entities/MfgRecipe.php)
 - [MfgRecipeIngredient.php](../../../Modules/Manufacturing/Entities/MfgRecipeIngredient.php)
 
-## Console / Commands — 1
+## Console / Commands
 
 - [ReceitasParaProductBomCommand.php](../../../Modules/Manufacturing/Console/ReceitasParaProductBomCommand.php)
 
-## Providers — 2
+## Providers
 
 - [ManufacturingServiceProvider.php](../../../Modules/Manufacturing/Providers/ManufacturingServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Manufacturing/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Manufacturing/Routes/api.php)
 - [web.php](../../../Modules/Manufacturing/Routes/web.php)
 
-## Migrations (schema) — 13
+## Migrations (schema)
 
 - [2019_07_15_114211_add_manufacturing_module_version_to_system_table.php](../../../Modules/Manufacturing/Database/Migrations/2019_07_15_114211_add_manufacturing_module_version_to_system_table.php)
 - [2019_07_15_114403_create_mfg_recipes_table.php](../../../Modules/Manufacturing/Database/Migrations/2019_07_15_114403_create_mfg_recipes_table.php)
@@ -77,15 +75,15 @@ module: Manufacturing
 - [2021_02_16_190302_add_manufacturing_module_indexing.php](../../../Modules/Manufacturing/Database/Migrations/2021_02_16_190302_add_manufacturing_module_indexing.php)
 - [2021_04_07_154331_add_mfg_ingredient_group_id_to_transaction_sell_lines_table.php](../../../Modules/Manufacturing/Database/Migrations/2021_04_07_154331_add_mfg_ingredient_group_id_to_transaction_sell_lines_table.php)
 
-## Seeders — 1
+## Seeders
 
 - [ManufacturingDatabaseSeeder.php](../../../Modules/Manufacturing/Database/Seeders/ManufacturingDatabaseSeeder.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Manufacturing/Config/config.php)
 
-## Views (Blade) — 13
+## Views (Blade)
 
 - [index.blade.php](../../../Modules/Manufacturing/Resources/views/index.blade.php)
 - [master.blade.php](../../../Modules/Manufacturing/Resources/views/layouts/master.blade.php)
@@ -101,7 +99,7 @@ module: Manufacturing
 - [ingredients_for_production.blade.php](../../../Modules/Manufacturing/Resources/views/recipe/ingredients_for_production.blade.php)
 - [index.blade.php](../../../Modules/Manufacturing/Resources/views/settings/index.blade.php)
 
-## Telas (Inertia/React) — 6
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Manufacturing/Index.tsx)
 - [IngredientesEditor.tsx](../../../resources/js/Pages/Manufacturing/IngredientesEditor.tsx)
@@ -110,7 +108,7 @@ module: Manufacturing
 - [Report.tsx](../../../resources/js/Pages/Manufacturing/Report.tsx)
 - [Settings.tsx](../../../resources/js/Pages/Manufacturing/Settings.tsx)
 
-## Componentes / apoio de tela — 7
+## Componentes / apoio de tela
 
 - [BuscaInsumo.tsx](../../../resources/js/Pages/Manufacturing/_components/BuscaInsumo.tsx)
 - [ExcluirReceitaDialog.tsx](../../../resources/js/Pages/Manufacturing/_components/ExcluirReceitaDialog.tsx)
@@ -120,7 +118,7 @@ module: Manufacturing
 - [NovaReceitaDialog.tsx](../../../resources/js/Pages/Manufacturing/_components/NovaReceitaDialog.tsx)
 - [OrdemDrawer.tsx](../../../resources/js/Pages/Manufacturing/_components/OrdemDrawer.tsx)
 
-## Charters (lei da tela) — 6
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Manufacturing/Index.charter.md)
 - [IngredientesEditor.charter.md](../../../resources/js/Pages/Manufacturing/IngredientesEditor.charter.md)
@@ -129,7 +127,7 @@ module: Manufacturing
 - [Report.charter.md](../../../resources/js/Pages/Manufacturing/Report.charter.md)
 - [Settings.charter.md](../../../resources/js/Pages/Manufacturing/Settings.charter.md)
 
-## Casos (contrato UC) — 6
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Manufacturing/Index.casos.md)
 - [IngredientesEditor.casos.md](../../../resources/js/Pages/Manufacturing/IngredientesEditor.casos.md)
@@ -138,13 +136,13 @@ module: Manufacturing
 - [Report.casos.md](../../../resources/js/Pages/Manufacturing/Report.casos.md)
 - [Settings.casos.md](../../../resources/js/Pages/Manufacturing/Settings.casos.md)
 
-## Testes (Pest) — 55
+## Testes (Pest)
 
-- 54 em [Modules/Manufacturing/Tests/Feature/](../../../Modules/Manufacturing/Tests/Feature)
-- 1 em [Modules/Manufacturing/Tests/Support/](../../../Modules/Manufacturing/Tests/Support)
+- [Modules/Manufacturing/Tests/Feature/](../../../Modules/Manufacturing/Tests/Feature)
+- [Modules/Manufacturing/Tests/Support/](../../../Modules/Manufacturing/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 45
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [AssertsBusinessChain.php](../../../Modules/Manufacturing/Concerns/AssertsBusinessChain.php)
 - [HasManufacturingProductChain.php](../../../Modules/Manufacturing/Concerns/HasManufacturingProductChain.php)

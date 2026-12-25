@@ -283,8 +283,8 @@ class ReguaCobrancaJob implements ShouldQueue
         if (! $this->novaLinha($titulo, $e['fase'], $e['dias'], 'tarefa')) {
             return; // uma tarefa por título e etapa
         }
-        // Falta de linha digitável não impede a ligação; pagamento que ainda não apareceu impede.
-        if ($espera === EsperaDoBanco::SEM_RETORNO) {
+        // Falta de linha digitável não impede a ligação; pagamento que ainda não apareceu, ou que espera destino, impede.
+        if (in_array($espera, [EsperaDoBanco::SEM_RETORNO, EsperaDoBanco::PAGO], true)) {
             $this->fecharLinha($titulo, $e['fase'], $e['dias'], 'tarefa', 'nao_enviado', $espera, null);
 
             return;

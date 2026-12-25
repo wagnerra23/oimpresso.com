@@ -24,6 +24,9 @@ import { FinCampo, FinErrosSoltos } from './FinCampo';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
 import { hojeLocal } from '@/Lib/datetime-br';
 import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { Label } from '@/Components/ui/label';
+import { calcularAcrescimo, centavos, type RegraDeAcrescimo } from '../_lib/acrescimo';
 
 /** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
 const CAMPOS_BAIXA: Array<[string, string]> = [
@@ -40,6 +43,9 @@ interface BaixaLancamento {
   plano_conta_id: number | null;
   /** Forma PREVISTA do título (pré-seleciona a baixa — fila P6, inventário 2026-07-07). */
   forma_pagamento?: string | null;
+  vencimento?: string | null;
+  /** Até que dia multa e juros já foram pagos (baixa em partes). */
+  acrescimo_pago_ate?: string | null;
 }
 
 interface ContaOpt {
@@ -53,13 +59,15 @@ interface FinBaixaSheetProps {
   lancamento: BaixaLancamento;
   contas: ContaOpt[];
   planos: PlanoConta[];
+  /** Multa e juros da loja (chave `juros_no_crediario`); null/ausente = desligada, gaveta de sempre. */
+  acrescimo?: RegraDeAcrescimo | null;
 }
 
 function brl(n: number): string {
   return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
 }
 
-export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: FinBaixaSheetProps) {
+export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acrescimo = null }: FinBaixaSheetProps) {
   const receber = lancamento.kind === 'receivable';
   const aberto = lancamento.valor_aberto > 0 ? lancamento.valor_aberto : lancamento.valor;
   // Fila P6 (inventário 2026-07-07): forma prevista do título pré-seleciona o select
@@ -68,8 +76,19 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
     ? (lancamento.forma_pagamento as string)
     : '';
 
+  // Multa e juros na data escolhida, em centavos. Sem a chave ligada (ou a pagar) é sempre zero.
+  const regra = receber ? acrescimo : null;
+  const acrescimoEm = (data: string) => regra
+    ? calcularAcrescimo(centavos(aberto), lancamento.vencimento ?? '', data, regra, lancamento.acrescimo_pago_ate)
+    : { dias: 0, multa: 0, juros: 0 };
+  const devidoEm = (data: string, dispensa: boolean) => {
+    const a = acrescimoEm(data);
+    return dispensa ? aberto : (centavos(aberto) + a.multa + a.juros) / 100;
+  };
+
   const form = useForm({
-    valor_baixa: aberto,
+    dispensar_acrescimo: false,
+    valor_baixa: devidoEm(hojeLocal(), false),
     conta_bancaria_id: (contas[0]?.id ?? '') as number | '',
     meio_pagamento: formaPrevista,
     plano_conta_id: lancamento.plano_conta_id as number | null,
@@ -83,7 +102,8 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
   useEffect(() => {
     chave.current = novaChaveDeEnvio();
     form.setData({
-      valor_baixa: aberto,
+      dispensar_acrescimo: false,
+      valor_baixa: devidoEm(hojeLocal(), false),
       conta_bancaria_id: (contas[0]?.id ?? '') as number | '',
       meio_pagamento: formaPrevista,
       plano_conta_id: lancamento.plano_conta_id as number | null,
@@ -92,7 +112,17 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lancamento.id, open]);
 
-  const parcial = form.data.valor_baixa > 0 && form.data.valor_baixa < aberto - 0.001;
+  const daData = acrescimoEm(form.data.data_baixa);
+  const temAcrescimo = daData.multa + daData.juros > 0;
+  const devido = devidoEm(form.data.data_baixa, form.data.dispensar_acrescimo);
+  const parcial = form.data.valor_baixa > 0 && form.data.valor_baixa < devido - 0.001;
+  // Mudou a data ou a dispensa: o valor acompanha, menos quando a pessoa já digitou outro.
+  const comNovoDevido = (data: string, dispensa: boolean) => form.setData({
+    ...form.data,
+    data_baixa: data,
+    dispensar_acrescimo: dispensa,
+    valor_baixa: centavos(form.data.valor_baixa) === centavos(devido) ? devidoEm(data, dispensa) : form.data.valor_baixa,
+  });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -103,7 +133,11 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
       plano_conta_id: form.data.plano_conta_id ?? null,
       data_baixa: form.data.data_baixa,
     };
-    form.transform((d) => ({ ...d, idempotency_key: chave.current }));
+    form.transform(({ dispensar_acrescimo, ...d }) => ({
+      ...d,
+      ...(regra && dispensar_acrescimo ? { dispensar_acrescimo: 1 } : {}),
+      idempotency_key: chave.current,
+    }));
     form.post(`/financeiro/unificado/${lancamento.id}/baixar`, {
       ...({ data } as Record<string, unknown>),
       preserveScroll: true,
@@ -159,16 +193,37 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
                   variant="link"
                   size="xs"
                   className="h-6 px-0 text-[11px] text-muted-foreground"
-                  onClick={() => form.setData('valor_baixa', aberto)}
+                  onClick={() => form.setData('valor_baixa', devido)}
                 >
-                  Usar o valor em aberto ({brl(aberto)})
+                  {temAcrescimo && !form.data.dispensar_acrescimo ? 'Usar o valor devido' : 'Usar o valor em aberto'} ({brl(devido)})
                 </Button>
                 {parcial && (
                   <span role="status" className="text-warning-fg">
-                    Baixa parcial · continuam em aberto {brl(Math.max(0, aberto - form.data.valor_baixa))}
+                    Baixa parcial · continuam em aberto {brl(Math.max(0, devido - form.data.valor_baixa))}
                   </span>
                 )}
               </Inline>
+              {temAcrescimo && (
+                <Stack gap={2} className="rounded-md border border-border p-3 text-[12px]" data-contract="acrescimo-por-atraso">
+                  <p>
+                    Vencida há {daData.dias} {daData.dias === 1 ? 'dia' : 'dias'}: {brl(aberto)} + multa {brl(daData.multa / 100)} + juros{' '}
+                    {brl(daData.juros / 100)} = <strong>{brl(devidoEm(form.data.data_baixa, false))}</strong>
+                  </p>
+                  {parcial && !form.data.dispensar_acrescimo && (
+                    <p className="text-muted-foreground">O valor paga primeiro a multa e os juros, e depois a parcela.</p>
+                  )}
+                  {regra?.pode_dispensar && (
+                    <Inline gap={2} align="center">
+                      <Checkbox
+                        id="bx-dispensar"
+                        checked={form.data.dispensar_acrescimo}
+                        onCheckedChange={(c) => comNovoDevido(form.data.data_baixa, c === true)}
+                      />
+                      <Label htmlFor="bx-dispensar">Dispensar multa e juros</Label>
+                    </Inline>
+                  )}
+                </Stack>
+              )}
 
               <FinCampo
                 id="bx-conta"
@@ -233,7 +288,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
                   id="bx-data"
                   type="date"
                   value={form.data.data_baixa}
-                  onChange={(e) => form.setData('data_baixa', e.target.value)}
+                  onChange={(e) => comNovoDevido(e.target.value, form.data.dispensar_acrescimo)}
                 />
               </FinCampo>
             </Stack>

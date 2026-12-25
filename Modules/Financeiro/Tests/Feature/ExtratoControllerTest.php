@@ -62,6 +62,9 @@ uses(FinanceiroTestCase::class, ExtratoControllerTestApoio::class);
 
 beforeEach(function () {
     $this->actAsAdmin();
+    // A conta segue o local da pessoa (US-FIN-098); aqui ela vê todos.
+    \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'access_all_locations', 'guard_name' => 'web']);
+    $this->admin->givePermissionTo('access_all_locations');
 
     // Cria fin_extrato_lancamentos se não existir (migração nova US-RB-046)
     if (! Schema::hasTable('fin_extrato_lancamentos')) {

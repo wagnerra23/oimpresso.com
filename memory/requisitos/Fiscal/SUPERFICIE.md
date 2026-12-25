@@ -14,12 +14,9 @@ module: Fiscal
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fiscal/**` + `resources/js/Pages/Fiscal/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 188 arquivos em 13 papéis.
-
-## Controllers — 18
+## Controllers
 
 - [AcoesController.php](../../../Modules/Fiscal/Http/Controllers/AcoesController.php)
-- [NotasController.php](../../../Modules/Fiscal/Http/Controllers/Api/NotasController.php)
 - [CockpitController.php](../../../Modules/Fiscal/Http/Controllers/CockpitController.php)
 - [ConfigController.php](../../../Modules/Fiscal/Http/Controllers/ConfigController.php)
 - [ContabilidadeController.php](../../../Modules/Fiscal/Http/Controllers/ContabilidadeController.php)
@@ -37,52 +34,44 @@ module: Fiscal
 - [SpedController.php](../../../Modules/Fiscal/Http/Controllers/SpedController.php)
 - [TransporteController.php](../../../Modules/Fiscal/Http/Controllers/TransporteController.php)
 
-## Middleware — 1
+## Middleware
 
 - [FiscalLiberado.php](../../../Modules/Fiscal/Http/Middleware/FiscalLiberado.php)
 
-## Services — 18
+## Services
 
-- [AvisoDeNota.php](../../../Modules/Fiscal/Services/AvisoDeNota.php)
 - [ConferenciaDoMesService.php](../../../Modules/Fiscal/Services/ConferenciaDoMesService.php)
 - [ConferenciaSpedService.php](../../../Modules/Fiscal/Services/ConferenciaSpedService.php)
-- [DifalDaCompra.php](../../../Modules/Fiscal/Services/DifalDaCompra.php)
 - [FiscalPacote.php](../../../Modules/Fiscal/Services/FiscalPacote.php)
-- [GuiaDeOutroEstado.php](../../../Modules/Fiscal/Services/GuiaDeOutroEstado.php)
-- [NotaContraPedido.php](../../../Modules/Fiscal/Services/NotaContraPedido.php)
 - [NotaDetalheService.php](../../../Modules/Fiscal/Services/NotaDetalheService.php)
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)
 - [RoteiroDeTeste.php](../../../Modules/Fiscal/Services/RoteiroDeTeste.php)
 - [SefazCstatService.php](../../../Modules/Fiscal/Services/SefazCstatService.php)
 - [EfdIcmsIpiLeiaute.php](../../../Modules/Fiscal/Services/Sped/EfdIcmsIpiLeiaute.php)
-- [InventarioDoAno.php](../../../Modules/Fiscal/Services/Sped/InventarioDoAno.php)
-- [NotaNoSped.php](../../../Modules/Fiscal/Services/Sped/NotaNoSped.php)
-- [SpedContribuicoesService.php](../../../Modules/Fiscal/Services/SpedContribuicoesService.php)
-- [SpedDasNotasService.php](../../../Modules/Fiscal/Services/SpedDasNotasService.php)
 - [SpedIcmsIpiGeneratorService.php](../../../Modules/Fiscal/Services/SpedIcmsIpiGeneratorService.php)
 - [SpedReferenciaArquivoService.php](../../../Modules/Fiscal/Services/SpedReferenciaArquivoService.php)
 
-## Events / Listeners — 1
+## Events / Listeners
 
 - [InvalidaCockpitCacheListener.php](../../../Modules/Fiscal/Listeners/InvalidaCockpitCacheListener.php)
 
-## Console / Commands — 3
+## Console / Commands
 
 - [CertHealthCheckCommand.php](../../../Modules/Fiscal/Console/Commands/CertHealthCheckCommand.php)
 - [HabilitarBusinessCommand.php](../../../Modules/Fiscal/Console/Commands/HabilitarBusinessCommand.php)
 - [RoteiroDeTesteCommand.php](../../../Modules/Fiscal/Console/Commands/RoteiroDeTesteCommand.php)
 
-## Providers — 2
+## Providers
 
 - [FiscalServiceProvider.php](../../../Modules/Fiscal/Providers/FiscalServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Fiscal/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Fiscal/Routes/api.php)
 - [web.php](../../../Modules/Fiscal/Routes/web.php)
 
-## Telas (Inertia/React) — 9
+## Telas (Inertia/React)
 
 - [Cockpit.tsx](../../../resources/js/Pages/Fiscal/Cockpit.tsx)
 - [Config.tsx](../../../resources/js/Pages/Fiscal/Config.tsx)
@@ -94,7 +83,7 @@ module: Fiscal
 - [Sped.tsx](../../../resources/js/Pages/Fiscal/Sped.tsx)
 - [Transporte.tsx](../../../resources/js/Pages/Fiscal/Transporte.tsx)
 
-## Componentes / apoio de tela — 32
+## Componentes / apoio de tela
 
 - [AcoesNota.tsx](../../../resources/js/Pages/Fiscal/_components/AcoesNota.tsx)
 - [AlertasFiscais.tsx](../../../resources/js/Pages/Fiscal/_components/AlertasFiscais.tsx)
@@ -104,7 +93,6 @@ module: Fiscal
 - [DebitosConhecidos.tsx](../../../resources/js/Pages/Fiscal/_components/DebitosConhecidos.tsx)
 - [DecisaoPendente.tsx](../../../resources/js/Pages/Fiscal/_components/DecisaoPendente.tsx)
 - [DensidadeToggle.tsx](../../../resources/js/Pages/Fiscal/_components/DensidadeToggle.tsx)
-- [DifalDaCompra.tsx](../../../resources/js/Pages/Fiscal/_components/DifalDaCompra.tsx)
 - [EventosDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/EventosDrawer.tsx)
 - [FuncoesDaNota.tsx](../../../resources/js/Pages/Fiscal/_components/FuncoesDaNota.tsx)
 - [FxShell.tsx](../../../resources/js/Pages/Fiscal/_components/FxShell.tsx)
@@ -112,7 +100,6 @@ module: Fiscal
 - [JanaSugere.tsx](../../../resources/js/Pages/Fiscal/_components/JanaSugere.tsx)
 - [LoteSaidaModal.tsx](../../../resources/js/Pages/Fiscal/_components/LoteSaidaModal.tsx)
 - [NFSeDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NFSeDrawer.tsx)
-- [NotaContraPedido.tsx](../../../resources/js/Pages/Fiscal/_components/NotaContraPedido.tsx)
 - [NotaDeOperacaoModal.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDeOperacaoModal.tsx)
 - [NotaDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawer.tsx)
 - [NotaDrawerDetalhe.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawerDetalhe.tsx)
@@ -122,14 +109,12 @@ module: Fiscal
 - [SavedViewsChips.tsx](../../../resources/js/Pages/Fiscal/_components/SavedViewsChips.tsx)
 - [SeloProcedencia.tsx](../../../resources/js/Pages/Fiscal/_components/SeloProcedencia.tsx)
 - [SendToContabilDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/SendToContabilDrawer.tsx)
-- [SpedContribuicoes.tsx](../../../resources/js/Pages/Fiscal/_components/SpedContribuicoes.tsx)
-- [TransporteAcoes.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteAcoes.tsx)
 - [TransporteDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteDrawer.tsx)
 - [DrawerBase.tsx](../../../resources/js/Pages/Fiscal/_components/_shared/DrawerBase.tsx)
 - [linkify.tsx](../../../resources/js/Pages/Fiscal/_lib/linkify.tsx)
 - [paginas-fiscais.tsx](../../../resources/js/Pages/Fiscal/_lib/paginas-fiscais.tsx)
 
-## Charters (lei da tela) — 9
+## Charters (lei da tela)
 
 - [Cockpit.charter.md](../../../resources/js/Pages/Fiscal/Cockpit.charter.md)
 - [Config.charter.md](../../../resources/js/Pages/Fiscal/Config.charter.md)
@@ -141,7 +126,7 @@ module: Fiscal
 - [Sped.charter.md](../../../resources/js/Pages/Fiscal/Sped.charter.md)
 - [Transporte.charter.md](../../../resources/js/Pages/Fiscal/Transporte.charter.md)
 
-## Casos (contrato UC) — 9
+## Casos (contrato UC)
 
 - [Cockpit.casos.md](../../../resources/js/Pages/Fiscal/Cockpit.casos.md)
 - [Config.casos.md](../../../resources/js/Pages/Fiscal/Config.casos.md)
@@ -153,12 +138,12 @@ module: Fiscal
 - [Sped.casos.md](../../../resources/js/Pages/Fiscal/Sped.casos.md)
 - [Transporte.casos.md](../../../resources/js/Pages/Fiscal/Transporte.casos.md)
 
-## Testes (Pest) — 62
+## Testes (Pest)
 
-- 62 em [Modules/Fiscal/Tests/Feature/](../../../Modules/Fiscal/Tests/Feature)
+- [Modules/Fiscal/Tests/Feature/](../../../Modules/Fiscal/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 22
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [CertificadoVencendoMail.php](../../../Modules/Fiscal/Mail/CertificadoVencendoMail.php)
 - [fiscal.php](../../../Modules/Fiscal/Resources/lang/pt-BR/fiscal.php)

@@ -3,6 +3,9 @@
 namespace Modules\Financeiro\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Services\Loja\CarneImpresso;
+use App\Services\Loja\Crediario;
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,10 +26,14 @@ use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Models\TituloComment;
 use Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo;
 use App\Services\Jana\RascunhosAoLado;
+use App\Support\EnvioUnico;
 use Modules\Financeiro\Services\BoletoOcrService;
 use Modules\Financeiro\Services\Jana\ContaPagarDaNota;
 use Modules\Financeiro\Services\LembretesCobrancaService;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
+use Modules\Financeiro\Services\EstornoDeBaixa;
+use Modules\Financeiro\Services\RecebimentoComAcrescimo;
+use Modules\Financeiro\Services\RenegociacaoDeTitulos;
 use Modules\Financeiro\Services\RetencaoNfseTituloService;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 use App\Account;
@@ -66,7 +73,7 @@ class UnificadoController extends Controller
         // contas a receber ou contas a pagar (redirect das telas antigas, [W] 2026-12-10).
         // Nesses métodos a trava é por tipo: tiposVisiveis() + autorizarTitulo().
         $this->middleware('can:financeiro.dashboard.view')
-            ->except(['index', 'baixar', 'comments', 'auditTrail', 'listarAnexos', 'baixarAnexo']);
+            ->except(['index', 'baixar', 'estornar', 'comments', 'auditTrail', 'listarAnexos', 'baixarAnexo']);
     }
 
     /**
@@ -248,7 +255,7 @@ class UnificadoController extends Controller
                               return;
                           }
                           $maxDate = (clone $today)->subDays($min)->toDateString();
-                          $minDate = (clone $today)->subDays($max + 1)->toDateString();
+                          $minDate = (clone $today)->subDays($max)->toDateString();
                           $qqq->whereBetween('vencimento', [$minDate, $maxDate]);
                       });
                   }
@@ -385,6 +392,16 @@ class UnificadoController extends Controller
             'lembretes' => Inertia::optional(fn () => in_array('receber', $tipos, true)
                 ? app(LembretesCobrancaService::class)->doBusiness((int) $businessId)
                 : null),
+            // Multa e juros no recebimento (chave `juros_no_crediario`); null = desligada, gaveta de sempre.
+            'acrescimoPorAtraso' => ($taxas = app(\App\Services\Loja\AcrescimoPorAtraso::class)->taxas((int) $businessId)) === null ? null
+                : $taxas + ['pode_dispensar' => (bool) $request->user()?->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR)],
+            // Link para o cliente pagar por Pix ou boleto (chave `link_de_pagamento`, UC-VLOJ-376); falso = sem o botão.
+            'linkDePagamento' => in_array('receber', $tipos, true) && LinkDePagamentoDoTitulo::ligado((int) $businessId),
+            // Renegociar parcelas (chave `crediario`); null = desligada ou sem permissão, sem o botão.
+            'renegociar' => $this->podeAgrupar($request) && app(RegrasDaLoja::class)->ligada((int) $businessId, Crediario::REGRA)
+                ? ['pode_dar_desconto' => (bool) $request->user()?->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR)] : null,
+            // Desfazer recebimento ou pagamento (EstornoDeBaixa): só para quem dá a baixa.
+            'podeEstornar' => ! app(RegrasDaLoja::class)->ligada((int) $businessId, Crediario::REGRA) ? null : ['receber' => EstornoDeBaixa::podeEstornar($request->user(), 'receber'), 'pagar' => EstornoDeBaixa::podeEstornar($request->user(), 'pagar')],
             'periodLabel' => $periodLabel,
             'businessName' => $businessName,
             // UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota (`?rascunho={id}`), só o
@@ -426,8 +443,37 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
         $userId = $request->user()->id;
         $request->assertPlanoCoerente();
+        // US-FIN-096: a gaveta gera a chave ao abrir; o mesmo lançamento enviado duas vezes cria um título só.
+        $chave = $request->input('idempotency_key');
+        if (! EnvioUnico::ocupar('titulo_novo', $businessId, $chave)) {
+            return back()->with('success', 'Este lançamento já foi enviado. Confira na lista.');
+        }
 
-        $titulo = DB::transaction(function () use ($request, $businessId, $userId) {
+        try {
+            $titulo = $this->criarTituloDaGaveta($request, $businessId, (int) $userId);
+        } catch (Throwable $e) {
+            EnvioUnico::devolver('titulo_novo', $businessId, $chave);
+            throw $e;
+        }
+
+        $label = $titulo->tipo === 'receber' ? 'a receber' : 'a pagar';
+
+        // PR F (2026-05-25) G9 — Event TituloCriado abre caminho de extensão
+        // (notify fornecedor, recalcular cache KPIs, sincronizar accounting).
+        // Listener canônico inicial: OnTituloCriadoLog (audit log INFO).
+        TituloCriado::dispatch($titulo);
+
+        // UC-JUNICA-65: salvou a conta que a Jana preencheu com a foto da nota; fecha só o rascunho aberto desta pessoa.
+        if ($request->integer('rascunho') > 0) {
+            app(RascunhosAoLado::class)->fechar($businessId, (int) $userId, $request->integer('rascunho'), 'salvo', ContaPagarDaNota::TIPO, 0);
+        }
+
+        return back()->with('success', "Lançamento {$titulo->numero} ({$label}) criado.");
+    }
+
+    private function criarTituloDaGaveta(StoreTituloRequest $request, int $businessId, int $userId): Titulo
+    {
+        return DB::transaction(function () use ($request, $businessId, $userId) {
             // US-FIN-085: número R-/P- com lock e padrões do título vêm do LancamentoDeTitulo (mesma receita de antes).
             $valor = (float) $request->input('valor_total');
 
@@ -452,20 +498,6 @@ class UnificadoController extends Controller
                 'updated_by'        => $userId,
             ]);
         });
-
-        $label = $titulo->tipo === 'receber' ? 'a receber' : 'a pagar';
-
-        // PR F (2026-05-25) G9 — Event TituloCriado abre caminho de extensão
-        // (notify fornecedor, recalcular cache KPIs, sincronizar accounting).
-        // Listener canônico inicial: OnTituloCriadoLog (audit log INFO).
-        TituloCriado::dispatch($titulo);
-
-        // UC-JUNICA-65: salvou a conta que a Jana preencheu com a foto da nota; fecha só o rascunho aberto desta pessoa.
-        if ($request->integer('rascunho') > 0) {
-            app(RascunhosAoLado::class)->fechar($businessId, (int) $userId, $request->integer('rascunho'), 'salvo', ContaPagarDaNota::TIPO, 0);
-        }
-
-        return back()->with('success', "Lançamento {$titulo->numero} ({$label}) criado.");
     }
 
     /**
@@ -500,20 +532,27 @@ class UnificadoController extends Controller
         $pendencia = null;
         if ($request->has('valor_total')) {
             $valorTotal = (float) $request->input('valor_total');
+            // US-FIN-096: a venda, a compra e a despesa são donas do valor; mudado só aqui, ele voltava na próxima
+            // mudança da origem. A mesma recusa do app.
+            $origem = ['venda' => 'uma venda', 'compra' => 'uma compra', 'despesa' => 'uma despesa'][(string) $titulo->getAttribute('origem')] ?? null;
+            if ($origem !== null && round($valorTotal, 2) !== round((float) $titulo->valor_total, 2)) {
+                throw ValidationException::withMessages(['valor_total' => "O valor de lançamento gerado por {$origem} se altera na origem."]);
+            }
             if ($valorDono->precisaDoDono($request->user(), $businessId, $titulo, $valorTotal)) {
                 $pendencia = $valorDono->pedir($titulo, $valorTotal, $request->user());
             } else {
-                // Recalcula valor_aberto preservando baixas existentes.
-                $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
                 if (round($valorTotal, 2) !== round((float) $titulo->valor_total, 2)) {
                     $titulo->derrubarAprovacao();
                 }
                 $payload['valor_total'] = $valorTotal;
-                $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
             }
         }
 
         $titulo->fill($payload)->save();
+        if (isset($payload['valor_total'])) {
+            // US-FIN-096: aberto e situação saem da mesma conta de sempre; valor igual ao já pago fecha a conta.
+            app(\Modules\Financeiro\Services\TituloAutoService::class)->recalcularTitulo($titulo);
+        }
 
         if ($pendencia !== null) {
             return back()->with('success', "Lançamento {$titulo->numero} atualizado. O valor novo espera o dono confirmar no celular; até lá vale o valor atual.");
@@ -734,14 +773,27 @@ class UnificadoController extends Controller
 
                 $elegiveis = $titulos->take(0);
                 $semAprovacao = 0;
+                $comAtraso = 0;
                 $total = 0.0;
                 $dataBaixa = now()->toDateString();
-                DB::transaction(function () use (&$elegiveis, &$semAprovacao, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
+                DB::transaction(function () use (&$elegiveis, &$semAprovacao, &$comAtraso, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
                     // Relê com trava: o mesmo lote enviado duas vezes acha tudo quitado na segunda.
                     $livres = Titulo::where('business_id', $businessId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()
                         ->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true) && (float) $t->valor_aberto > 0);
                     $elegiveis = $livres->filter(fn (Titulo $t) => $t->bloqueioDePagamento() === null);
                     $semAprovacao = $livres->count() - $elegiveis->count();
+                    // Vencida com multa e juros a cobrar (chave `juros_no_crediario`): o lote não pergunta o valor, então ela fica de fora.
+                    $regra = app(RecebimentoComAcrescimo::class);
+                    $taxas = $livres->where('tipo', 'receber')->isEmpty() ? null : $regra->taxas($livres->firstWhere('tipo', 'receber'));
+                    if ($taxas !== null) {
+                        $semAcrescimo = $elegiveis->filter(function (Titulo $t) use ($regra, $taxas, $dataBaixa): bool {
+                            $d = $t->tipo === 'receber' ? $regra->devido($t, $dataBaixa, $taxas) : ['multa' => 0, 'juros' => 0];
+
+                            return $d['multa'] + $d['juros'] === 0;
+                        });
+                        $comAtraso = $elegiveis->count() - $semAcrescimo->count();
+                        $elegiveis = $semAcrescimo;
+                    }
                     foreach ($elegiveis as $titulo) {
                         $valor = (float) $titulo->valor_aberto;
                         TituloBaixa::create([
@@ -764,7 +816,11 @@ class UnificadoController extends Controller
                 $this->situacaoDaVendaDepoisDaBaixa($businessId, $elegiveis->map(fn (Titulo $t) => (int) $t->id)->values()->all());
                 $count = $elegiveis->count();
                 $auditar($count, $total);
-                $pulados = count($ids) - $count - $semAprovacao;
+                $pulados = count($ids) - $count - $semAprovacao - $comAtraso;
+                $avisoAtraso = $comAtraso > 0 ? " $comAtraso ".($comAtraso === 1 ? 'vencido tem' : 'vencidos têm').' multa e juros: receba um a um.' : '';
+                if ($count === 0 && $comAtraso > 0) {
+                    return back()->with('error', 'Nenhuma baixa feita:'.$avisoAtraso);
+                }
                 if ($count === 0 && $semAprovacao > 0) {
                     return back()->with('error', 'Nenhuma baixa feita: '.($semAprovacao === 1 ? 'o pagamento selecionado não está aprovado.' : "os $semAprovacao pagamentos selecionados não estão aprovados."));
                 }
@@ -772,6 +828,7 @@ class UnificadoController extends Controller
                 if ($semAprovacao > 0) {
                     $msg .= " $semAprovacao sem aprovação ".($semAprovacao === 1 ? 'ficou' : 'ficaram').' de fora.';
                 }
+                $msg .= $avisoAtraso;
                 if ($pulados > 0) {
                     $msg .= " $pulados pulados (já quitados/cancelados).";
                 }
@@ -934,11 +991,18 @@ class UnificadoController extends Controller
             ? PlanoConta::where('business_id', $businessId)->find((int) $request->input('plano_conta_id'))
             : null;
 
+        // Multa e juros da parcela vencida (chave `juros_no_crediario`); null = desligada, tudo como antes.
+        $comAcrescimo = app(RecebimentoComAcrescimo::class);
+        $taxas = $comAcrescimo->taxas($titulo);
+        $dispensar = $taxas !== null && $request->boolean('dispensar_acrescimo');
+        abort_if($dispensar && ! $user->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR), 403, 'Seu usuário não pode dispensar multa e juros.');
+
         $valor = 0.0;
         $restante = 0.0;
         $parcial = false;
+        $extra = ['multa' => 0, 'juros' => 0, 'dispensado' => 0]; // centavos
 
-        $recusa = DB::transaction(function () use ($businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, &$valor, &$restante, &$parcial): ?RedirectResponse {
+        $recusa = DB::transaction(function () use ($businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, &$valor, &$restante, &$parcial, &$extra, $comAcrescimo, $taxas, $dispensar): ?RedirectResponse {
             // Relê com trava: dois envios ao mesmo tempo entram em fila, e o segundo vê o que o
             // primeiro gravou (chave, situação, aprovação e valor em aberto).
             $titulo = Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($titulo->id);
@@ -955,7 +1019,18 @@ class UnificadoController extends Controller
             if ($aberto < 0.005) {
                 return back()->with('error', 'Este lançamento não tem valor em aberto.');
             }
-            $valor = $informado === null ? $aberto : min((float) $informado, $aberto);
+            if ($taxas !== null) {
+                // Primeiro multa e juros, depois o principal; o que não cabe é recusado, nunca cortado.
+                try {
+                    $extra = $comAcrescimo->repartir($titulo, $informado === null ? null : (float) $informado, $dataBaixa, $taxas, $dispensar);
+                } catch (\DomainException $e) {
+                    throw ValidationException::withMessages(['valor_baixa' => $e->getMessage()]);
+                }
+                $valor = $extra['principal'] / 100;
+            } else {
+                $valor = $informado === null ? $aberto : min((float) $informado, $aberto);
+            }
+            $notaDispensa = $extra['dispensado'] > 0 ? ' · multa e juros dispensados: R$ '.number_format($extra['dispensado'] / 100, 2, ',', '.') : '';
             $restante = round($aberto - $valor, 2);
             $parcial = $restante > 0.001;
             if ($parcial && ($inteiro = $titulo->bloqueioDeBaixaParcial()) !== null) {
@@ -996,6 +1071,9 @@ class UnificadoController extends Controller
                     'created_by'        => $request->user()->id,
                     'updated_by'        => $request->user()->id,
                 ]);
+                if ($extra['multa'] + $extra['juros'] + $extra['dispensado'] > 0) {
+                    RecebimentoComAcrescimo::marcarPagoAte($titulo, $filho, $dataBaixa);
+                }
                 $filho->save();
 
                 TituloBaixa::create([
@@ -1003,15 +1081,20 @@ class UnificadoController extends Controller
                     'titulo_id'         => $filho->id,
                     'conta_bancaria_id' => $conta->id,
                     'valor_baixa'       => $valor,
+                    'juros'             => $extra['juros'] / 100,
+                    'multa'             => $extra['multa'] / 100,
                     'data_baixa'        => $dataBaixa,
                     'meio_pagamento'    => $meio,
                     'idempotency_key'   => $chave !== '' ? $chave : (string) Str::uuid(),
-                    'observacoes'       => "Baixa parcial de {$paiNumero}",
+                    'observacoes'       => "Baixa parcial de {$paiNumero}{$notaDispensa}",
                     'created_by'        => $request->user()->id,
                 ]);
 
-                // Reduz o original pro restante (fill evita acesso dinâmico).
-                $titulo->fill(['valor_total' => $restante, 'valor_aberto' => $restante])->save();
+                // Reduz o original pelo que saiu para o filho (fill evita acesso dinâmico). O total desce só o valor
+                // recebido agora: com um pagamento anterior já baixado neste título, levá-lo ao restante faria esse
+                // pagamento contar outra vez no próximo recálculo (US-FIN-096).
+                $titulo->fill(['valor_total' => round((float) $titulo->valor_total - $valor, 2), 'valor_aberto' => $restante])->save();
+                app(\Modules\Financeiro\Services\RateioService::class)->separar($titulo, $filho);
             } else {
                 // Quitação total: baixa no próprio título.
                 TituloBaixa::create([
@@ -1019,10 +1102,12 @@ class UnificadoController extends Controller
                     'titulo_id'         => $titulo->id,
                     'conta_bancaria_id' => $conta->id,
                     'valor_baixa'       => $valor,
+                    'juros'             => $extra['juros'] / 100,
+                    'multa'             => $extra['multa'] / 100,
                     'data_baixa'        => $dataBaixa,
                     'meio_pagamento'    => $meio,
                     'idempotency_key'   => $chave !== '' ? $chave : (string) Str::uuid(),
-                    'observacoes'       => 'Baixa via Visão Unificada',
+                    'observacoes'       => 'Baixa via Visão Unificada'.$notaDispensa,
                     'created_by'        => $request->user()->id,
                 ]);
                 $titulo->valor_aberto = 0;
@@ -1043,11 +1128,43 @@ class UnificadoController extends Controller
         $msg = $parcial
             ? "{$base} parcial de R$ ".number_format($valor, 2, ',', '.')." — {$paiNum} segue com R$ ".number_format($restante, 2, ',', '.')
             : "{$base} confirmado";
+        if ($extra['multa'] + $extra['juros'] > 0) {
+            $msg .= '. Multa e juros: R$ '.number_format(($extra['multa'] + $extra['juros']) / 100, 2, ',', '.');
+        }
         if ($parcial && ($antiga = app(\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::class)->comValorAntigo($businessId, (int) $titulo->id)) !== null) {
             $msg .= '. '.\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::aviso($antiga);
         }
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * POST /financeiro/unificado/{id}/estornar — desfaz o recebimento ou pagamento, com motivo. A regra é a do app
+     * (EstornoDeBaixa) e a permissão é a mesma de dar a baixa. Repetir o envio não estorna duas vezes: o segundo acha
+     * o título já em aberto.
+     */
+    public function estornar(Request $request, int $id, EstornoDeBaixa $estorno): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+        abort_unless(app(RegrasDaLoja::class)->ligada($businessId, Crediario::REGRA), 404);
+        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
+        abort_unless(EstornoDeBaixa::podeEstornar($request->user(), (string) $titulo->tipo), 403);
+        $motivo = trim((string) $request->validate(
+            ['motivo' => 'required|string|min:3|max:200'],
+            ['motivo.*' => 'Escreva o motivo (de 3 a 200 letras).'],
+        )['motivo']);
+
+        try {
+            DB::transaction(function () use ($businessId, $id, $estorno, $request, $motivo): void {
+                $estorno->estornar(Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id), $request->user(), 'via Visão Unificada', $motivo);
+            });
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
+        }
+        $this->situacaoDaVendaDepoisDaBaixa($businessId, [$id]);
+
+        return back()->with('success', $titulo->tipo === 'receber' ? 'Recebimento desfeito: o lançamento voltou a receber.' : 'Pagamento desfeito: o lançamento voltou a pagar.');
     }
 
     /**
@@ -1236,7 +1353,7 @@ class UnificadoController extends Controller
      */
     public function gerarLinkPagamento(Request $request, int $tituloId, LinkDePagamentoDoTitulo $links): JsonResponse
     {
-        abort_unless(LinkDePagamentoDoTitulo::ligado(), 404);
+        abort_unless(LinkDePagamentoDoTitulo::ligado((int) session('user.business_id')), 404);
         $businessId = (int) session('user.business_id');
         $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($tituloId));
 
@@ -1246,10 +1363,12 @@ class UnificadoController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        $url = url('/pagar/'.$link['token']);
+
         return response()->json([
-            'url'       => url('/pagar/'.$link['token']),
+            'url'       => $url,
             'expira_em' => $link['expira_em']->toIso8601String(),
-        ]);
+        ] + $links->mensagem($businessId, $tituloId, $url));
     }
 
     // ─────────── Comments + Audit (Onda DB 2026-05-18) ───────────
@@ -1575,7 +1694,9 @@ class UnificadoController extends Controller
             ->join('fin_titulos as t', 't.id', '=', 'tb.titulo_id')
             ->where('tb.business_id', $businessId)
             ->where('t.status', '!=', 'cancelado') // não conta baixas de títulos cancelados (Wagner 2026-06-03)
+            // US-FIN-096: recebimento desfeito sai junto com o estorno dele, como no cartão Recebido (UC-FUNI-25).
             ->whereNull('tb.estorno_de_id')
+            ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->where('e.business_id', $businessId)->whereColumn('e.estorno_de_id', 'tb.id'))
             ->where(fn ($q) => TituloBaixa::semPerda($q, 'tb.meio_pagamento')) // a perda não mexe no saldo
             ->whereBetween('tb.data_baixa', [$inicioStr, $hojeStr])
             ->groupBy('tb.data_baixa', 't.tipo')
@@ -1811,7 +1932,7 @@ class UnificadoController extends Controller
         $today = now();
         $bucketRange = function (int $minDays, int $maxDays) use ($today) {
             $maxDate = (clone $today)->subDays($minDays)->toDateString();
-            $minDate = (clone $today)->subDays($maxDays + 1)->toDateString();
+            $minDate = (clone $today)->subDays($maxDays)->toDateString(); // as faixas não se sobrepõem: 30 dias é só 30-60
             return [$minDate, $maxDate];
         };
 
@@ -2003,6 +2124,53 @@ class UnificadoController extends Controller
     }
 
     /**
+     * POST /financeiro/unificado/renegociar — troca parcelas em aberto de uma cliente por parcelas novas, com entrada,
+     * juros ou desconto (chave `crediario`). Mesma permissão de agrupar; dar desconto pede a de dispensar juros.
+     */
+    public function renegociar(Request $request, RenegociacaoDeTitulos $renegociacao): RedirectResponse
+    {
+        abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para renegociar parcelas.');
+        $businessId = (int) session('user.business_id');
+        abort_unless(app(RegrasDaLoja::class)->ligada($businessId, Crediario::REGRA), 404);
+        $valor = ['nullable', 'numeric', 'min:0', 'max:99999999', 'decimal:0,2'];
+        $d = $request->validate([
+            'ids' => 'required|array|min:1|max:48', 'ids.*' => 'integer|min:1|distinct',
+            'acrescimo' => $valor, 'desconto' => $valor, 'entrada' => $valor,
+            'parcelas' => 'required|integer|min:1|max:'.RenegociacaoDeTitulos::MAX_PARCELAS, 'primeiro' => 'required|date_format:Y-m-d',
+            'conta_bancaria_id' => 'nullable|integer', 'meio_pagamento' => 'nullable|string|max:20',
+        ], ['parcelas.*' => 'Escolha de 1 a 48 parcelas.', 'primeiro.*' => 'Escolha o primeiro vencimento.', '*.numeric' => 'Valor inválido.', '*.decimal' => 'Use no máximo 2 casas depois da vírgula.']);
+        $desconto = RecebimentoComAcrescimo::centavos($d['desconto'] ?? 0);
+        abort_if($desconto > 0 && ! $request->user()->can(RecebimentoComAcrescimo::PERMISSAO_DISPENSAR), 403, 'Seu usuário não pode dar desconto na renegociação.');
+        $titulos = Titulo::where('business_id', $businessId)->whereIn('id', $d['ids'])->get();
+        $titulos->each(fn (Titulo $t) => $this->autorizarTitulo($request, $t));
+
+        try {
+            $acordo = $renegociacao->renegociar($businessId, $d['ids'], (int) $request->user()->id, [
+                'acrescimo' => RecebimentoComAcrescimo::centavos($d['acrescimo'] ?? 0), 'desconto' => $desconto,
+                'entrada' => RecebimentoComAcrescimo::centavos($d['entrada'] ?? 0), 'parcelas' => (int) $d['parcelas'], 'primeiro' => $d['primeiro'],
+                'conta_bancaria_id' => isset($d['conta_bancaria_id']) ? (int) $d['conta_bancaria_id'] : null, 'meio' => (string) ($d['meio_pagamento'] ?? 'dinheiro'),
+            ]);
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['ids' => $e->getMessage()]);
+        }
+        $this->situacaoDaVendaDepoisDaBaixa($businessId, $titulos->map(fn (Titulo $t) => (int) $t->id)->values()->all());
+
+        return back()->with('success', "Acordo {$acordo['numero']} feito: {$d['parcelas']} ".((int) $d['parcelas'] === 1 ? 'parcela' : 'parcelas').' somando R$ '.number_format($acordo['total'] / 100, 2, ',', '.').'.');
+    }
+
+    /** GET /financeiro/unificado/acordos/{id}/carne e /promissoria — papel do acordo, o mesmo da venda. */
+    public function papelDoAcordo(Request $request, int $id, string $papel, RenegociacaoDeTitulos $renegociacao): \Illuminate\Contracts\View\View
+    {
+        $businessId = (int) session('user.business_id');
+        abort_unless(in_array('receber', $this->tiposVisiveis($request), true), 403);
+        $acordo = app(RegrasDaLoja::class)->ligada($businessId, Crediario::REGRA) ? $renegociacao->paraImprimir($businessId, $id) : null;
+        abort_if($acordo === null, 404);
+        $dados = app(CarneImpresso::class)->montar($businessId, $acordo['cliente_id'], 'Acordo '.$acordo['numero'], $acordo['emissao'], $acordo['parcelas']);
+
+        return view("crediario.{$papel}", $dados + ['bobina' => $request->query('papel') === '80']);
+    }
+
+    /**
      * POST /financeiro/unificado/agrupamentos/{id}/desfazer — desfaz o agrupamento de parcelas:
      * estorna as baixas de compensação das originais e cancela a parcela nova (recusado se ela já
      * teve recebimento). Mesma permissão de agrupar. Tier 0: o grupo é procurado na empresa.
@@ -2012,6 +2180,7 @@ class UnificadoController extends Controller
         abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para desfazer agrupamento.');
         $businessId = (int) session('user.business_id');
         $validated = $request->validate(['motivo' => 'required|string|min:3|max:255']);
+        $trocadas = DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $id)->distinct()->pluck('titulo_id')->map(fn ($v) => (int) $v)->all();
         try {
             app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
                 ->desfazer($businessId, $id, (int) $request->user()->id, (string) $validated['motivo']);
@@ -2020,6 +2189,8 @@ class UnificadoController extends Controller
         } catch (\DomainException $e) {
             throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
         }
+
+        $this->situacaoDaVendaDepoisDaBaixa($businessId, $trocadas); // o desconto do acordo deixa de contar na venda
 
         return back()->with('success', 'Agrupamento desfeito: as parcelas voltaram ao aberto de antes.');
     }
@@ -2097,11 +2268,12 @@ class UnificadoController extends Controller
         $kind = $t->tipo === 'receber' ? 'receivable' : 'payable';
         $status = $this->deriveStatus($t, $hoje, $vencendoLimite);
 
-        $ultimaBaixa = $t->relationLoaded('baixas') ? $t->baixas->first() : null;
+        // Só a baixa que vale: depois de desfeita, o lançamento em aberto não mostra data nem conta de pagamento.
+        $ultimaBaixa = $this->temBaixaAtiva($t) ? $this->baixasQueValem($t)->first() : null;
         $dataBaixa = $ultimaBaixa?->data_baixa; // acesso único (Larastan ratchet: 1× data_baixa)
         // Conta exibida: a REALIZADA (baixa) tem prioridade; senão a PREVISTA (título); senão "—".
-        $contaBancariaNome = $ultimaBaixa?->contaBancaria?->nome
-            ?? $ultimaBaixa?->contaBancaria?->account?->name
+        $contaBancariaNome = data_get($ultimaBaixa, 'contaBancaria.nome')
+            ?? data_get($ultimaBaixa, 'contaBancaria.account.name')
             ?? $t->contaBancaria?->nome
             ?? '—';
 
@@ -2128,6 +2300,8 @@ class UnificadoController extends Controller
             'status' => $status,
             'descricao' => $descricao,
             'contraparte' => $t->cliente_descricao ?? '—',
+            // O nome vem com a venda junto ("Fulana · #V-12"): quem diz se é a mesma cliente é o cadastro.
+            'cliente_id' => $t->cliente_id === null ? null : (int) $t->cliente_id,
             'contraparte_doc' => $metadata['cliente_documento'] ?? null,
             'categoria' => $t->categoria?->nome ?? 'Sem categoria',
             'categoria_id' => $t->categoria_id,
@@ -2175,6 +2349,8 @@ class UnificadoController extends Controller
             'data_pagamento' => $dataBaixa?->toDateString(),
             'valor' => (float) $t->valor_total,
             'valor_aberto' => (float) $t->valor_aberto,
+            // Até que dia multa e juros já foram pagos (baixa em partes com a chave `juros_no_crediario`).
+            'acrescimo_pago_ate' => $metadata[\App\Services\Loja\AcrescimoPorAtraso::PAGO_ATE] ?? null,
             'nfe_numero' => $nfeNumero,
             'canal' => $canal,
             // Onda 3 (2026-05-20): strip prefix de tag interno (SEEDER_DEMO :: , etc)
@@ -2190,6 +2366,8 @@ class UnificadoController extends Controller
             // Decisão [W] 2026-12-10: título com pagamento ativo não se cancela (estorna antes).
             // Só exibição — a trava real é no servidor (`bulk` action=cancelar).
             'tem_baixa_ativa' => $this->temBaixaAtiva($t),
+            // Multa e juros recebidos com o título (chave `juros_no_crediario` ou boleto pago em atraso).
+            'acrescimo_recebido' => $t->relationLoaded('baixas') ? round((float) $t->baixas->sum(fn ($b) => (float) $b->getAttribute('juros') + (float) $b->getAttribute('multa')), 2) : 0.0,
             // Onda 21 #55 — Workflow aprovação (nullable: títulos sem fluxo)
             'aprovacao_status' => $t->aprovacao_status ?? null,
             // Gerar Boleto no drawer (2026-06-08) — linha digitável persistida em
@@ -2215,16 +2393,22 @@ class UnificadoController extends Controller
      */
     private function temBaixaAtiva(Titulo $t): bool
     {
-        if (! $t->relationLoaded('baixas')) {
-            return false;
-        }
+        return $t->relationLoaded('baixas') && $this->baixasQueValem($t)->isNotEmpty();
+    }
+
+    /** @return \Illuminate\Support\Collection<int, TituloBaixa> na ordem em que vieram, sem estornos nem estornadas */
+    private function baixasQueValem(Titulo $t): \Illuminate\Support\Collection
+    {
         $estornadas = $t->baixas
             ->map(fn ($b) => $b->getAttribute('estorno_de_id'))
             ->filter(fn ($id) => $id !== null)
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        return $t->baixas->contains(fn ($b) => $b->getAttribute('estorno_de_id') === null
+        /** @var \Illuminate\Support\Collection<int, TituloBaixa> $baixas */
+        $baixas = $t->baixas;
+
+        return $baixas->filter(fn (TituloBaixa $b) => $b->getAttribute('estorno_de_id') === null
             && ! in_array((int) $b->getKey(), $estornadas, true));
     }
 
