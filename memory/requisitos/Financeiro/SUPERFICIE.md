@@ -86,6 +86,7 @@ module: Financeiro
 - [RegrasConciliacaoService.php](../../../Modules/Financeiro/Services/Conciliacao/RegrasConciliacaoService.php)
 - [ConferenciaDoDinheiro.php](../../../Modules/Financeiro/Services/ConferenciaDoDinheiro.php)
 - [ContaAClassificar.php](../../../Modules/Financeiro/Services/ContaAClassificar.php)
+- [ContaAReceberDaOrigem.php](../../../Modules/Financeiro/Services/ContaAReceberDaOrigem.php)
 - [ContasDoDia.php](../../../Modules/Financeiro/Services/ContasDoDia.php)
 - [CreditoDeDevolucao.php](../../../Modules/Financeiro/Services/CreditoDeDevolucao.php)
 - [CusteioRkwService.php](../../../Modules/Financeiro/Services/CusteioRkwService.php)

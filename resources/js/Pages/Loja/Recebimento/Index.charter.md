@@ -32,6 +32,7 @@ Contar o que chegou de outra loja e dar destino ao que faltou.
 - Transferências a caminho das lojas da pessoa.
 - Contagem por tamanho, com "Contei e chegou tudo".
 - Faltas com origem, destino, quem decidiu e quando.
+- Com `transferencia_com_nota`, a nota que acompanha as peças e se a contagem confere com ela.
 
 ## Non-Goals — Features (NÃO faz)
 

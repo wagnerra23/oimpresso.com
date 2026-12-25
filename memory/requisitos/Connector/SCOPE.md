@@ -42,6 +42,7 @@ contains:
   - "ConnectorHealthCommand — connector:health, diário 06:15 BRT"
   - "Api/EntradasNaLojaController — entradas na loja pela API, da empresa do token"
   - "Resources/js/Pages/Api/Index.tsx — painel do superadmin em /connector/client"
+  - "Api/EntradasNaLojaController — contador de entradas da porta, por loja e hora (chave de loja entradas_na_loja)"
 not_contains:
   - "Middleware log.delphi e tabelas licenca_computador/licenca_log → Modules/Officeimpresso — a API só responde com ele ligado (declarado em Modules/Officeimpresso/module.json)"
   - "Pacotes e assinaturas → Modules/Superadmin — lidos por active-subscription e packages; salvar-cliente cria os do cliente Delphi novo"

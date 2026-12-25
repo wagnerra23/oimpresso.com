@@ -6,7 +6,7 @@ import { Stack } from '@/Components/layout';
 
 const TODAS = 'todas';
 
-export function Escolha({ rotulo, valor, opcoes, todas, mudar, largura = 'w-52' }: {
+export function EscolhaDoFiltro({ rotulo, valor, opcoes, todas, mudar, largura = 'w-52' }: {
   rotulo: string; valor: string | number | null; opcoes: Record<string, string> | { id: number | string; nome: string }[]; todas?: string; mudar: (v: string | null) => void; largura?: string;
 }) {
   const lista = Array.isArray(opcoes) ? opcoes : Object.entries(opcoes).map(([id, nome]) => ({ id, nome }));

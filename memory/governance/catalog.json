@@ -5151,6 +5151,13 @@
       "desc": "PR #7 ⌘K palette cross-fiscal (US-FISCAL-015 — busca global notas + DF-e)"
     },
     {
+      "id": "component:Fiscal/RascunhosController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "RascunhosController",
+      "desc": "nota em rascunho da condicional e da transferência da loja, transmitida só pelo clique de quem tem fiscal.nfe.acoes (chaves nota_da_condicional e transferencia_com_nota, desligadas por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/FiscalPacote",
       "type": "component",
       "module": "Fiscal",
@@ -17219,6 +17226,12 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/PaletteSearchController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/RascunhosController",
       "type": "hasComponent",
       "source": "contains"
     },
