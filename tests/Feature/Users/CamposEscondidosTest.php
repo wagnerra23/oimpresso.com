@@ -19,7 +19,7 @@ use Spatie\Permission\Models\Role;
 uses(DatabaseTransactions::class);
 
 /** UC-SEGU-38 — a empresa esconde documento, limite de crédito e salário de uma função. */
-const CE_CPF = '529.982.247-25';
+const CE_CPF = '529.982.247-25'; // pii-allowlist (documento fictício)
 
 beforeEach(function () {
     if (! Schema::hasTable('acesso_regras') || ! Schema::hasColumn('contacts', 'cpf_cnpj')) {
@@ -95,7 +95,7 @@ it('UC-SEGU-38 · administrador e quem tem outra função que vê o campo veem; 
 
 it('UC-SEGU-38 · consulta e planilha saem sem o campo; o documento da empresa, o número da nota e o impresso ficam', function () {
     ($this->esconde)(['documento' => [$this->balcao->id], 'limite' => [$this->balcao->id]]);
-    DB::table('business')->where('id', 98)->update(['tax_number_1' => '11.222.333/0001-81']);
+    DB::table('business')->where('id', 98)->update(['tax_number_1' => '11.222.333/0001-81']); // pii-allowlist (documento fictício)
     Route::middleware('web')->group(function () {
         Route::get('_ce/json', fn () => response()->json(['rows' => [['cliente_documento' => '52998224725', 'documento' => '000123', 'total' => 10.0, 'vazio' => (object) [], 'lista' => [],
             'limite_credito' => 80.5, 'obs' => 'CPF '.CE_CPF, 'cnpj_titular' => '11222333000181', 'tem_cpf' => true]]], 200, [], JSON_PRESERVE_ZERO_FRACTION));
