@@ -45,7 +45,8 @@ class GestaoOficinaController extends RecursoController
     public function opcoes(Request $r, OpcoesDaOficina $opcoes, RecursosDaOficina $recursos): JsonResponse
     {
         $this->exigir('service_order.view');
-        abort_if($recursos->ligados($this->empresa()) === [], 404);
+        // A peça do cadastro é escolhida em qualquer OS; as outras buscas são das funções ligadas por empresa.
+        abort_if($r->query('tipo') !== 'peca' && $recursos->ligados($this->empresa()) === [], 404);
         $d = $r->validate(['tipo' => ['required', 'in:'.implode(',', OpcoesDaOficina::TIPOS)], 'q' => ['nullable', 'string', 'max:80']]);
 
         return response()->json(['opcoes' => $opcoes->buscar($this->empresa(), $d['tipo'], $d['q'] ?? '')]);
@@ -276,6 +277,21 @@ class GestaoOficinaController extends RecursoController
         $this->exigir('vehicle.view');
 
         return response()->json(['vencidos' => $planos->vencidos($this->empresa())]);
+    }
+
+    public function planos(PlanosDeManutencao $planos): JsonResponse
+    {
+        $this->exigir('vehicle.view');
+
+        return response()->json(['planos' => $planos->todos($this->empresa())]);
+    }
+
+    public function pararPlano(int $plano, PlanosDeManutencao $planos): JsonResponse
+    {
+        $this->exigir('vehicle.update');
+        $planos->parar($this->empresa(), $plano);
+
+        return $this->ok('Plano tirado da lista.');
     }
 
     public function relatos(): JsonResponse

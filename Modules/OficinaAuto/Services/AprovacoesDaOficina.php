@@ -89,7 +89,8 @@ final class AprovacoesDaOficina
             'cliente'      => $os->contact?->getAttribute('name'),
             'etapa'        => $etapa,
             'resposta'     => $resposta,
-            'enviado_em'   => $enviado?->toIso8601String(),
+            'pedido_em'    => $enviado?->toIso8601String(),
+            'enviado_em'   => $os->approval_link_sent_at?->toIso8601String(),
             // Passado o prazo do token, o cliente abre o link e não consegue mais responder.
             'link_vencido' => $resposta === 'pending' && $enviado !== null
                 && $enviado->copy()->addDays(AprovacaoOsService::TOKEN_TTL_DAYS)->isPast(),

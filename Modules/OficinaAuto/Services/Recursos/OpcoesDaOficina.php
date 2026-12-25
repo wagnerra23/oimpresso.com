@@ -28,11 +28,36 @@ final class OpcoesDaOficina
 
             return $conversas->map(fn ($c) => ['id' => (int) $c->getKey(), 'nome' => ($nomes[$c->getAttribute('contact_id')] ?? 'Sem nome').' · '.$c->getAttribute('customer_phone')])->values()->all();
         }
+        if ($tipo === 'peca') {
+            return $this->pecas($businessId, $q, $limite);
+        }
         [$consulta, $nome] = $this->consulta($businessId, $tipo);
 
         return $consulta->when($q !== '', fn (Builder $c) => $c->whereRaw("{$nome} LIKE ?", ["%{$q}%"]))
             ->orderByRaw($tipo === 'compra' ? 'id DESC' : $nome)->limit($limite)->selectRaw("id, {$nome} AS nome")->get()
             ->map(fn (object $l) => ['id' => (int) $l->id, 'nome' => trim((string) $l->nome)])->all();
+    }
+
+    /**
+     * Peça do cadastro, por nome ou código, com o saldo e o preço de venda (este só para quem vê valores).
+     *
+     * @return list<array{id:int,nome:string,detalhe:string,preco:?float}>
+     */
+    private function pecas(int $businessId, string $q, int $limite): array
+    {
+        $veValores = app(ValoresDaOs::class)->podeVer();
+
+        return DB::table('products as p')->where('p.business_id', $businessId)->where('p.is_inactive', 0)
+            ->when($q !== '', fn (Builder $c) => $c->where(fn (Builder $w) => $w->where('p.name', 'like', "%{$q}%")->orWhere('p.sku', 'like', "%{$q}%")))
+            ->orderBy('p.name')->limit($limite)->select(['p.id', 'p.name', 'p.sku', 'p.enable_stock'])
+            ->selectSub(DB::table('variations')->whereColumn('product_id', 'p.id')->whereNull('deleted_at')->orderBy('id')->limit(1)->select('sell_price_inc_tax'), 'preco')
+            ->selectSub(DB::table('variation_location_details as d')->join('business_locations as l', 'l.id', '=', 'd.location_id')->where('l.business_id', $businessId)
+                ->whereNull('l.deleted_at')->whereColumn('d.product_id', 'p.id')->selectRaw('COALESCE(SUM(d.qty_available), 0)'), 'saldo')
+            ->get()->map(fn (object $l) => [
+                'id' => (int) $l->id, 'nome' => trim((string) $l->name),
+                'detalhe' => implode(' · ', array_filter([(string) $l->sku, (int) $l->enable_stock === 1 ? rtrim(rtrim(number_format((float) $l->saldo, 3, ',', '.'), '0'), ',').' em estoque' : ''])),
+                'preco' => $veValores && $l->preco !== null ? round((float) $l->preco, 2) : null,
+            ])->all();
     }
 
     /** @return array{0:Builder,1:string} a consulta já presa à empresa e a expressão do nome (fixa, nunca vinda da tela) */
@@ -44,7 +69,6 @@ final class OpcoesDaOficina
             'unidade' => [DB::table('business_locations')->where('business_id', $businessId)->whereNull('deleted_at'), 'name'],
             'compra' => [DB::table('transactions')->where('business_id', $businessId)->where('type', 'purchase'), 'ref_no'],
             'veiculo' => [DB::table('vehicles')->where('business_id', $businessId)->whereNull('deleted_at'), 'plate'],
-            'peca' => [DB::table('products')->where('business_id', $businessId)->where('is_inactive', 0), 'name'],
             default => [DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['customer', 'both'])->whereNull('deleted_at'), 'name'],
         };
     }
