@@ -35,9 +35,13 @@ final class FuncoesDoFiscal
         'sped_contribuicoes' => 'Lucro Presumido: o SPED Contribuições sai das notas de produto e de serviço, com o PIS e a Cofins do mês',
         'gnre' => 'A nota com imposto de outro estado mostra o valor da guia e gera o arquivo da GNRE',
         'nota_com_pedido' => 'Conferir a nota do fornecedor com o pedido de compra: quantidade, preço e item que ninguém pediu',
+        'difal_compra' => 'Na compra de outro estado, mostrar a diferença de ICMS devida aqui: uso próprio, imobilizado e a antecipação do Simples',
         'mudancas_de_regra' => 'O Fiscal avisa a mudança de regra oficial com 60 dias, e quantos produtos ela pega',
         'api_notas' => 'Outro sistema consulta as notas e pede a emissão pela API, com o token de um usuário daqui',
         'aviso_nota' => 'Outro sistema é avisado quando a nota é autorizada, recusada ou cancelada',
+        'mdfe' => 'MDF-e da entrega própria: transmitir, encerrar, cancelar e trocar o motorista, por enquanto só no ambiente de teste da SEFAZ',
+        'cte' => 'CT-e de quem faz o transporte: transmitir e cancelar, por enquanto só no ambiente de teste da SEFAZ',
+        'cte_do_frete' => 'O frete que a empresa contratou chega sozinho da SEFAZ, com o valor e as notas de cada CT-e',
         'notas_de_teste' => 'Notas de teste: roteiro na homologação da SEFAZ, sem valor fiscal, numa série só de teste',
     ];
 
@@ -49,6 +53,7 @@ final class FuncoesDoFiscal
         'sped_atividade' => 'revenda',  // revenda ou industria: decide o CFOP da compra
         'sped_cod_receita' => '',       // código da guia do ICMS no estado, do contador
         'sped_saldo_credor' => 0.0,     // crédito que sobrou do mês anterior ao arquivo
+        'difal_compra_base' => 'dupla', // dupla (LC 87, art. 13, § 6º) ou unica, no estado que cobra só a diferença
         'simples_rbt12' => 0.0,         // receita dos 12 meses do contador. 0 = soma das vendas do sistema
     ];
 
@@ -65,7 +70,7 @@ final class FuncoesDoFiscal
         return array_values(array_intersect(array_keys(self::FUNCOES), (array) (self::ler($businessId)['ligadas'] ?? [])));
     }
 
-    /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>,simples_anexo:string,simples_rbt12:float,sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
+    /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>,simples_anexo:string,simples_rbt12:float,difal_compra_base:string,sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
     public static function ajustes(int $businessId): array
     {
         return array_intersect_key((array) (self::ler($businessId)['ajustes'] ?? []), self::AJUSTES) + self::AJUSTES;
@@ -91,6 +96,9 @@ final class FuncoesDoFiscal
         }
         if (isset($ajustes['sped_atividade']) && ! in_array($ajustes['sped_atividade'], ['revenda', 'industria'], true)) {
             throw new InvalidArgumentException('Atividade do SPED: revenda ou indústria.');
+        }
+        if (isset($ajustes['difal_compra_base']) && ! in_array($ajustes['difal_compra_base'], ['dupla', 'unica'], true)) {
+            throw new InvalidArgumentException('Base da diferença de ICMS: dupla ou única.');
         }
         if (in_array('simples_2027', $ligadas, true) && in_array('simples_por_fora', $ligadas, true)) {
             throw new InvalidArgumentException('Escolha uma das duas: o IBS e a CBS dentro do DAS ou por fora.');

@@ -339,6 +339,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php \
             Modules/Fiscal/Tests/Feature/DasControllerTest.php \
             Modules/Fiscal/Tests/Feature/DfeControllerTest.php \
+            Modules/Fiscal/Tests/Feature/DifalDaCompraTest.php \
             Modules/Fiscal/Tests/Feature/EventosCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/FiltroRepetidoTest.php \
             Modules/Fiscal/Tests/Feature/FiscalPacoteGateTest.php \
@@ -368,6 +369,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/SpedIcmsIpiGeneratorServiceTest.php \
             Modules/Fiscal/Tests/Feature/SpedMotorTributarioIntegrationTest.php \
             Modules/Fiscal/Tests/Feature/TransporteControllerTest.php \
+            Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php \
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \
             Modules/NfeBrasil/Tests/Feature/AbrasfV204CancelDriverTest.php \
             Modules/NfeBrasil/Tests/Feature/AceiteContadorTest.php \
@@ -485,6 +487,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php \
             Modules/NfeBrasil/Tests/Feature/SimplesNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php \
+            Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteRascunhoTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoAbrirTelaPermissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php \

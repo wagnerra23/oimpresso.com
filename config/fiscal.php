@@ -254,6 +254,13 @@ return [
     */
     'sped_liberar_conferido' => env('FISCAL_SPED_LIBERAR_CONFERIDO', false),
 
+    /*
+    | MDF-e e CT-e com validade fiscal (ADR 0444, item 4). Desligada: mesmo na empresa que emite NF-e em produção, os dois
+    | vão para a homologação, numa série só de teste. Ligar é decisão de [W], e antes a empresa que já emitia em outro
+    | sistema precisa dizer o último número dela, porque aqui a série 1 começa no 1.
+    */
+    'transporte_producao' => env('FISCAL_TRANSPORTE_PRODUCAO', false),
+
     /**
      * `paymentgateway:inter-conferir-boletos` em toda empresa com boleto do Inter em aberto, e não só nas
      * de `boleto_fatura_recorrente_business_ids`. DESLIGADA: consulta o banco e baixa o que ele diz que foi

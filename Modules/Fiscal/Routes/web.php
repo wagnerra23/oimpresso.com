@@ -86,6 +86,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Manifesto DF-e (sub-página 4 — PR #3 Wave final).
         Route::get('/dfe', [DfeController::class, 'index'])->name('dfe.index');
         Route::get('/dfe/{recebido}/pedido', [DfeController::class, 'pedido'])->whereNumber('recebido')->middleware('throttle:30,1')->name('dfe.pedido');
+        Route::get('/dfe/{recebido}/difal', [DfeController::class, 'difal'])->whereNumber('recebido')->middleware('throttle:30,1')->name('dfe.difal');
 
         // Cert/Cfg fiscal (sub-página 6 — PR #3 Wave final).
         Route::get('/config', [ConfigController::class, 'index'])->name('config.index');
@@ -105,13 +106,21 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Apuração do DAS (US-FISCAL-030 fatia 2) — só leitura, atrás da flag por empresa useV2FiscalDas.
         Route::get('/das', [DasController::class, 'index'])->name('das');
 
-        // MDF-e · CT-e (US-FISCAL-029 fatia 1, ADR 0444) — lista e rascunho, NÃO transmite.
-        // Atrás da flag por empresa useV2FiscalTransporte (desligada → 404).
+        // MDF-e · CT-e (US-FISCAL-029, ADR 0444) — lista, rascunho, transmissão e frete contratado.
+        // Atrás da flag useV2FiscalTransporte ou das funções `mdfe`, `cte` e `cte_do_frete` da empresa (desligadas → 404).
         Route::get('/transporte', [TransporteController::class, 'index'])->name('transporte');
         Route::post('/transporte/mdfe', [TransporteController::class, 'storeMdfe'])
             ->middleware('throttle:20,1')->name('transporte.mdfe');
         Route::post('/transporte/cte', [TransporteController::class, 'storeCte'])
             ->middleware('throttle:20,1')->name('transporte.cte');
+        Route::post('/transporte/frete/buscar', [TransporteController::class, 'buscarFretes'])
+            ->middleware('throttle:6,1')->name('transporte.frete.buscar');
+        Route::get('/transporte/frete/{id}/xml', [TransporteController::class, 'xmlDoFrete'])->whereNumber('id')->name('transporte.frete.xml');
+        Route::post('/transporte/{tipo}/{id}/{acao}', [TransporteController::class, 'acao'])
+            ->whereIn('tipo', ['mdfe', 'cte'])->whereNumber('id')->whereIn('acao', ['transmitir', 'cancelar', 'encerrar', 'condutor'])
+            ->middleware('throttle:20,1')->name('transporte.acao');
+        Route::get('/transporte/{tipo}/{id}/{formato}', [TransporteController::class, 'arquivo'])
+            ->whereIn('tipo', ['mdfe', 'cte'])->whereNumber('id')->whereIn('formato', ['pdf', 'xml'])->name('transporte.arquivo');
 
         // ─── PR #8 Wave: SPED Fiscal EFD-ICMS/IPI ────────────────────────
         // Download TXT layout CONFAZ v3.1.1 (perfil A) por ano+mês.

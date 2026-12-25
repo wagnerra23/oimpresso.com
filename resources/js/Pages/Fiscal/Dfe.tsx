@@ -15,6 +15,7 @@ import { CheckCircle2, FileSearch, Info, ShieldAlert } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import FxShell from './_components/FxShell';
+import DifalDaCompra from './_components/DifalDaCompra';
 import NotaContraPedido from './_components/NotaContraPedido';
 import { chipCount, chipProps } from './_lib/chip-filtro';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
@@ -103,6 +104,7 @@ interface DfeProps {
   notaFoco?: number | null;
   /** Função ligada e pessoa que vê pedido de compra: mostra a conferência da nota com o pedido. */
   comPedido?: boolean;
+  comDifal?: boolean;
 }
 
 const STATUS_META: Record<StatusManifestacao, { label: string; tone: 'ok' | 'warn' | 'bad' }> = {
@@ -136,7 +138,7 @@ const LOTE_MAX_NOTAS = 50;
 const podeManifestarRow = (d: DfeRow): boolean =>
   d.statusManifestacao === 'pendente' || d.statusManifestacao === 'ciencia';
 
-export default function Dfe({ activeTab, filters: initialFilters, counts, rows, historico, loteResultado = null, notaFoco = null, comPedido = false }: DfeProps) {
+export default function Dfe({ activeTab, filters: initialFilters, counts, rows, historico, loteResultado = null, notaFoco = null, comPedido = false, comDifal = false }: DfeProps) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   // Aba ativa dirigida pela rota (?tab=) — barra canônica navega por href (DS Onda 3).
   const tab = activeTab ?? 'pendente';
@@ -512,6 +514,7 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
                         <td><small>{d.when ?? '—'}</small></td>
                         <td onClick={(e) => e.stopPropagation()}>
                           {comPedido && <NotaContraPedido id={d.id} emitente={d.nomeEmitente ?? ''} />}
+                          {comDifal && <DifalDaCompra id={d.id} emitente={d.nomeEmitente ?? ''} />}
                           {podeManifestar ? (
                             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                               {/* Rótulo em texto, na ordem do protótipo (fiscal-subpages.jsx:169-173):

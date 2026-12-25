@@ -211,13 +211,18 @@ it('UC-FSPED-21 · ST, DIFAL e IPI abrem a apuração própria, por estado', fun
 it('UC-FSPED-22 · o que falta o contador decidir aparece, e nota sem XML para o arquivo com o motivo', function () {
     sdnNota($this->biz, 1, [['vProd' => 100, 'vBC' => 100, 'pICMS' => 17, 'vICMS' => 17]]);
     sdnCompra($this->biz, 21, [['csosn' => '101', 'vProd' => 60]], false);
+    // CT-e de frete pago pela empresa no mês, um cancelado e um de quem recebeu: só o primeiro conta.
+    foreach ([[true, null], [true, now()], [false, null]] as $k => [$nosso, $cancelado]) {
+        DB::table('nfe_cte_recebidos')->insert(['business_id' => $this->biz, 'chave_44' => str_repeat((string) ($k + 1), 44), 'cnpj_emitente' => '99888777000199', 'pago_por_nos' => $nosso, // pii-allowlist (CNPJ fictício)
+            'cancelado_em' => $cancelado, 'emitido_em' => '2026-11-10 10:00:00', 'created_at' => now(), 'updated_at' => now()]);
+    }
     FuncoesDoFiscal::definir($this->biz, ['sped_das_notas'], ['sped_cod_receita' => '']);
     session(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
     $c = app(ConferenciaSpedService::class)->conferir($this->biz, 2026, 11);
 
     expect($c['diferencas'])->toBe([])->and($c['notas'])->toBe(1)->and($c['no_sped'])->toBe(1);
     $tudo = implode("\n", $c['pendencias']);
-    foreach (['código de receita', 'não está ligado a um produto seu', 'é do Simples e destaca crédito', 'Falta o contador'] as $trecho) {
+    foreach (['código de receita', 'não está ligado a um produto seu', 'é do Simples e destaca crédito', 'Falta o contador', 'Frete: 1 CT-e pago pela empresa'] as $trecho) {
         expect($tudo)->toContain($trecho);
     }
     Storage::disk('nfe_fiscal')->delete("sdn/{$this->biz}-1.xml");

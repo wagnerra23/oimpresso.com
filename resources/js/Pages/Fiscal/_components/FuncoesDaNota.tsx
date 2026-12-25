@@ -19,6 +19,7 @@ export interface FuncoesFiscais {
   simplesAnexo: string;
   simplesRbt12: number;
   spedAtividade: string;
+  difalCompraBase?: string;
   spedCodReceita: string;
   spedSaldoCredor: number;
   aviso: { url: string; segredo: string };
@@ -41,6 +42,7 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
     simples_anexo: funcoes.simplesAnexo,
     simples_rbt12: String(funcoes.simplesRbt12 || ''),
     sped_atividade: funcoes.spedAtividade,
+    difal_compra_base: funcoes.difalCompraBase ?? 'dupla',
     sped_cod_receita: funcoes.spedCodReceita,
     sped_saldo_credor: String(funcoes.spedSaldoCredor || ''),
     aviso_url: funcoes.aviso.url,
@@ -111,6 +113,18 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
                     onChange={(e) => form.setData('simples_rbt12', e.target.value)} placeholder="Vazio: soma as vendas do sistema" />
                 </div>
               </Stack>
+            )}
+            {f.chave === 'difal_compra' && ligada('difal_compra') && (
+              <div>
+                <Label htmlFor="difal_compra_base" className="text-xs">Como o seu estado calcula, segundo o contador</Label>
+                <Select value={form.data.difal_compra_base} onValueChange={(v) => form.setData('difal_compra_base', v)}>
+                  <SelectTrigger id="difal_compra_base"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="dupla">Com o imposto por dentro (lei federal)</SelectItem>
+                    <SelectItem value="unica">Só a diferença de alíquota sobre a nota</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             )}
             {f.chave === 'sped_das_notas' && ligada('sped_das_notas') && (
               <Stack gap={2}>

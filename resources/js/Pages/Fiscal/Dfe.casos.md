@@ -93,6 +93,8 @@ related_us: [US-FISCAL-008, US-FISCAL-012]
 | UC-FDFE-20 | o cancelamento feito pelo fornecedor aparece na nota recebida | `[must]` `[T0]` | US-NFE-050 | `NotaDoFornecedorTest` | 🧪 |
 | UC-FDFE-21 | a nota completa que chega depois do resumo grava os itens | `[must]` `[T0]` | US-NFE-050 | `NotaDoFornecedorTest` | 🧪 |
 | UC-FDFE-22 | A nota do fornecedor é conferida com o pedido de compra | `[must]` `[T0]` | função `nota_com_pedido` | `GuiaEPedidoTest` | 🧪 |
+| UC-FDFE-23 | A diferença de ICMS da compra de outro estado, conferida à mão | `[must]` `[T0]` | função `difal_compra` | `DifalDaCompraTest` | 🧪 |
+| UC-FDFE-24 | A conta nasce desligada e é só da própria empresa | `[must]` `[T0]` | função `difal_compra` | `DifalDaCompraTest` | 🧪 |
 
 ---
 
@@ -358,6 +360,20 @@ O resumo chega primeiro e, depois da ciência, vem a nota completa com a mesma c
 
 - **Contrato:** função `nota_com_pedido`
 - **Teste:** `GuiaEPedidoTest` — `UC-FDFE-22 · …`.
+- **Status:** 🧪
+
+## UC-FDFE-23 — A diferença de ICMS da compra de outro estado `[must]` `[T0]`
+
+**Dado** nota de fornecedor de outro estado **Então** cada item mostra quanto falta de ICMS para uso próprio ou imobilizado (LC 87/1996, art. 13, § 6º, com o imposto por dentro) e, no Simples, para revenda (LC 123/2006, art. 13, § 1º, XIII, `g`). Importado usa 4%; item com substituição não paga de novo. No estado que cobra só a diferença de alíquota, a Configuração muda a base.
+
+- **Teste:** `DifalDaCompraTest` — `UC-FDFE-23 · …`.
+- **Status:** 🧪
+
+## UC-FDFE-24 — A conta nasce desligada e diz o que falta `[must]` `[T0]`
+
+**Dado** a função desligada, ou nota de outra empresa **Então** 404. Fornecedor do mesmo estado, ou sem a alíquota interna cadastrada, volta com o motivo. Só calcula: não gera guia nem lançamento.
+
+- **Teste:** `DifalDaCompraTest` — `UC-FDFE-24 · …`.
 - **Status:** 🧪
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)

@@ -7,6 +7,7 @@ namespace Modules\Fiscal\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\Fiscal\Services\Sped\EfdIcmsIpiLeiaute;
 use Modules\Fiscal\Services\Sped\InventarioDoAno;
@@ -71,6 +72,11 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
 
         $proprias = $this->notasProprias($businessId, $ini, $fim);
         $recebidas = $this->notasRecebidas($businessId, $ini, $fim);
+        $fretes = Schema::hasTable('nfe_cte_recebidos') ? DB::table('nfe_cte_recebidos')->where('business_id', $businessId)->where('pago_por_nos', true)
+            ->whereNull('cancelado_em')->whereBetween('emitido_em', [$ini, $fim])->count() : 0;
+        if ($fretes > 0) {
+            $this->pendencias[] = "Frete: {$fretes} CT-e pago" . ($fretes === 1 ? '' : 's') . ' pela empresa no mês não ' . ($fretes === 1 ? 'está' : 'estão') . ' no arquivo (registro D100). O contador lança e decide o crédito.';
+        }
         $primeira = collect($proprias)->pluck('nota')->filter()->first();
         $business->cod_mun = $this->municipio($business, $primeira);
         $this->uf = (string) $business->state;

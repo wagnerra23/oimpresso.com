@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Services\DifalDaCompra;
 use Modules\Fiscal\Services\NotaContraPedido;
 use Modules\NfeBrasil\Models\NfeDfeEvento;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
@@ -65,6 +66,7 @@ class DfeController extends Controller
             // `?nota={id}`: realça a linha pedida pelo link. Só o id volta, e só se a nota é desta
             // empresa (escopo global + `where` explícito); de outra empresa = null.
             'notaFoco' => $this->notaFoco((int) $request->query('nota', 0)),
+            'comDifal' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'difal_compra'),
             'comPedido' => FuncoesDoFiscal::ligada((int) session('user.business_id'), 'nota_com_pedido') && $this->vePedido(),
         ]);
     }
@@ -77,6 +79,23 @@ class DfeController extends Controller
         abort_unless(FuncoesDoFiscal::ligada($biz, 'nota_com_pedido'), 404);
         try {
             return response()->json($conferencia->conferir($biz, $recebido));
+        } catch (\RuntimeException $e) {
+            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                throw $e;
+            }
+
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /** GET /fiscal/dfe/{recebido}/difal: o ICMS devido aqui na compra de outro estado. Só calcula. */
+    public function difal(int $recebido, DifalDaCompra $difal): JsonResponse
+    {
+        abort_unless(auth()->user()->can('superadmin') || auth()->user()->can('fiscal.dfe.manage'), 403, 'Sem permissão fiscal.dfe.manage');
+        $biz = (int) session('user.business_id');
+        abort_unless(FuncoesDoFiscal::ligada($biz, 'difal_compra'), 404);
+        try {
+            return response()->json($difal->daNota($biz, $recebido));
         } catch (\RuntimeException $e) {
             if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
                 throw $e;

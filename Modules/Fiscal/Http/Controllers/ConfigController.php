@@ -203,7 +203,7 @@ class ConfigController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Envio de documentos salvo.']);
     }
 
-    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>,simplesAnexo:string,simplesRbt12:float,spedAtividade:string,spedCodReceita:string,spedSaldoCredor:float,aviso:array{url:string,segredo:string}} */
+    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>,simplesAnexo:string,simplesRbt12:float,spedAtividade:string,spedCodReceita:string,spedSaldoCredor:float,difalCompraBase:string,aviso:array{url:string,segredo:string}} */
     private function funcoesPayload(int $businessId): array
     {
         $ligadas = FuncoesDoFiscal::ligadas($businessId);
@@ -223,6 +223,7 @@ class ConfigController extends Controller
             'spedAtividade' => (string) $ajustes['sped_atividade'],
             'spedCodReceita' => (string) $ajustes['sped_cod_receita'],
             'spedSaldoCredor' => (float) $ajustes['sped_saldo_credor'],
+            'difalCompraBase' => (string) $ajustes['difal_compra_base'],
             'aviso' => AvisoDeNota::destino($businessId),
         ];
     }
@@ -244,6 +245,7 @@ class ConfigController extends Controller
             'sped_atividade' => ['nullable', 'string', 'in:revenda,industria'],
             'sped_cod_receita' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z.\-]*$/'],
             'sped_saldo_credor' => ['nullable', 'numeric', 'min:0'],
+            'difal_compra_base' => ['nullable', 'string', 'in:dupla,unica'],
             'aviso_url' => ['nullable', 'string', 'max:500'],
         ]);
         $businessId = (int) $request->session()->get('business.id');
@@ -261,6 +263,7 @@ class ConfigController extends Controller
                 'sped_atividade' => $dados['sped_atividade'] ?? null,
                 'sped_cod_receita' => (string) ($dados['sped_cod_receita'] ?? ''),
                 'sped_saldo_credor' => (float) ($dados['sped_saldo_credor'] ?? 0),
+                'difal_compra_base' => $dados['difal_compra_base'] ?? null,
                 'autorizados'  => preg_split('/[,;\s]+/', (string) ($dados['autorizados'] ?? ''), -1, PREG_SPLIT_NO_EMPTY),
             ], fn ($v) => $v !== null));
         } catch (\InvalidArgumentException $e) {
