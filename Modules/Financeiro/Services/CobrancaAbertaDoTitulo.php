@@ -26,6 +26,9 @@ use Modules\PaymentGateway\Models\Cobranca;
  */
 final class CobrancaAbertaDoTitulo
 {
+    /** Em `cobrancas.payload_gateway`: a multa e os juros da loja que o link cobrou junto do principal (UC-VLOJ-629). */
+    public const ACRESCIMO = 'acrescimo_da_loja';
+
     /** `cobrancas.status` ainda pagável (vocabulário do PaymentGateway). */
     private const PAGAVEL = ['emitida', 'vencida'];
 
@@ -109,6 +112,14 @@ final class CobrancaAbertaDoTitulo
         };
 
         return $aberto === null || $aberto === $cobranca->principalCentavos();
+    }
+
+    /** @return array{multa: int, juros: int} centavos cobrados a mais que o principal, na emissão pelo link */
+    public static function acrescimo(Cobranca $cobranca): array
+    {
+        $a = ((array) $cobranca->getAttribute('payload_gateway'))[self::ACRESCIMO] ?? [];
+
+        return ['multa' => (int) ($a['multa'] ?? 0), 'juros' => (int) ($a['juros'] ?? 0)];
     }
 
     /** A cobrança aberta que cobra outro valor. Impede gerar outra até ser cancelada. */

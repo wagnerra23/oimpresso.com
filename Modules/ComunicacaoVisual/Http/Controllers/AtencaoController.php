@@ -36,7 +36,7 @@ class AtencaoController extends Controller
     {
         $biz = $this->entrar('atencao_do_dia', self::VER);
 
-        return Inertia::render('ComunicacaoVisual/Atencao', $atencao->montar($biz) + [
+        return Inertia::render('ComunicacaoVisual/Atencao', $atencao->montar($biz, null, $this->pode(['comvis.orcamento.view', 'comvis.orcamento.create'])) + [
             'gastos' => $recursos->ligado($biz, 'ia_da_rua') && $this->pode(['comvis.material.manage']) ? $ia->gastos($biz) : null,
         ]);
     }

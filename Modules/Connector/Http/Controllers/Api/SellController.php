@@ -1305,6 +1305,10 @@ class SellController extends ApiController
             $refazer = app(\App\Services\Sells\RefazerParcelasDaVenda::class);
             $plano_antes = $refazer->vigente($transaction_before);
             $motivo = $refazer->recusa($transaction_before, (float) $input['final_total'], ['status' => $input['status']] + $sell_data);
+            // UC-VLOJ-627: nem recebe parcela vencida pela edição, sem a multa e os juros da loja.
+            $motivo ??= ! empty($input['payment']) && $input['status'] === 'final'
+                ? app(\App\Services\Loja\CobrancaDoAtraso::class)->recusaNaVenda($transaction_before, (array) $input['payment'], fn ($v) => (float) $v) : null;
+            $motivo ??= app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $user->business_id, 'editar venda', $transaction_before->id); // UC-VLOJ-641
             if ($motivo !== null) {
                 return ['success' => false, 'msg' => $motivo];
             }
@@ -1715,6 +1719,10 @@ class SellController extends ApiController
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
+            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir venda', $id); // UC-VLOJ-641
+            if ($lojaAlheia !== null) {
+                return ['success' => false, 'msg' => $lojaAlheia];
+            }
             //Begin transaction
             DB::beginTransaction();
 

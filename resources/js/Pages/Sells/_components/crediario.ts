@@ -50,7 +50,7 @@ export function dividirComSobraNaUltima(centavos: number, n: number): number[] {
   return Array.from({ length: partes }, (_, i) => (i === partes - 1 ? centavos - base * (partes - 1) : base));
 }
 
-export const emReais = (centavos: number): string => (centavos / 100).toFixed(2);
+export const centavosEmReais = (centavos: number): string => (centavos / 100).toFixed(2);
 
 export function montarParcelas(
   faltaCentavos: number,
@@ -63,7 +63,7 @@ export function montarParcelas(
   if (faltaCentavos <= 0) return [];
   const primeiro = /^\d{4}-\d{2}-\d{2}$/.test(crediario.primeiro) ? crediario.primeiro : somarMeses(diaVenda, 1);
   return dividirComSobraNaUltima(faltaCentavos, n).map((c, i) => ({
-    valor: emReais(c),
+    valor: centavosEmReais(c),
     vencimento: somarMeses(primeiro, i),
     forma_pagamento: 'outro',
   }));

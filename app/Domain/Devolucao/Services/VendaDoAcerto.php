@@ -64,8 +64,9 @@ final class VendaDoAcerto
     /**
      * @param  list<array{product_id:int, variation_id:int, quantidade:float, preco:float}>  $linhas  preço com imposto
      * @param  int|null  $vendedoraId  quem atendeu a condicional: é a comissionada, se a empresa usa comissão
-     * @param  array{abater?:float, frete?:float, endereco?:?string, envio?:?string}  $mais  da reserva: o sinal já pago (está no
-     *                                                                                      saldo do cliente), o frete e a entrega
+     * @param  array{abater?:float, frete?:float, endereco?:?string, envio?:?string, sem_caixa?:bool}  $mais  da reserva: o sinal já pago (está no
+     *                                                                                      saldo do cliente), o frete e a entrega; `sem_caixa` =
+     *                                                                                      venda paga no terminal, sem ninguém no caixa
      * @return array{venda: Transaction, pagamentos: list<int>, recebido: float, a_receber: float, no_caixa: bool}
      */
     public function criar(int $businessId, int $localId, int $contatoId, array $linhas, string $forma, ?string $vencimento, string $nota, int $userId, string $quem = 'revendedor', ?int $vendedoraId = null, array $mais = []): array
@@ -93,7 +94,7 @@ final class VendaDoAcerto
             'sale_note' => $nota,
             'customer_group_id' => ! empty($cg->id) ? (int) $cg->id : null,
             'commission_agent' => $vendedoraId !== null && ! empty($business->sales_cmsn_agnt) ? $vendedoraId
-                : ($business->sales_cmsn_agnt === 'logged_in_user' ? $userId : null),
+                : ($business->sales_cmsn_agnt === 'logged_in_user' && empty($mais['sem_caixa']) ? $userId : null),
         ];
         if ($frete > 0 || ! empty($mais['envio'])) {
             $input += ['shipping_charges' => $frete, 'shipping_address' => $mais['endereco'] ?? null, 'shipping_status' => $mais['envio'] ?? null];
@@ -147,7 +148,7 @@ final class VendaDoAcerto
         $noCaixa = false;
         // O sinal abatido não passa pela gaveta de hoje: só o que entrou agora.
         $agora = array_values(array_filter($pagamentos, fn (array $p) => $p['method'] !== 'advance'));
-        if ($agora !== [] && $this->caixaAberto($businessId, $userId) !== null) {
+        if ($agora !== [] && empty($mais['sem_caixa']) && $this->caixaAberto($businessId, $userId) !== null) {
             $this->cashRegisterUtil->addSellPayments($venda, $agora);
             $noCaixa = true;
         }
@@ -271,6 +272,7 @@ final class VendaDoAcerto
             return [];
         }
         if ($forma === 'credito') {
+            app(CreditoDoCliente::class)->vencerDoCliente($businessId, $contatoId); // UC-VLOJ-644
             $usar = round(min($this->creditoDisponivel($businessId, $contatoId), $total), 2);
 
             return $usar > 0 ? [['amount' => $usar, 'method' => 'advance', 'paid_on' => now()->toDateTimeString()]] : [];

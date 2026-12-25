@@ -23,11 +23,12 @@ import { BotaoDeFoto, Recusa } from './_components/campo';
 import { API, chamar, dataDoIso, medidaDigitada, tipoPelaDescricao, useAcao } from './_lib/campo';
 import { LerEdital } from './_components/LeiturasComIa';
 import { EscolherUm, Painelzinho, Texto, type Opcao } from './_components/Formulario';
+import { comPrefixo } from './_components/rotulos';
 
 export interface Ponto {
   id: number; numero: number; tipo: string; descricao: string; texto: string | null; material: string | null; instalado_em: string | null; vida_util_meses: number | null; x: number | null; y: number | null;
   conferencia: { braile?: boolean; fotoluminescente?: boolean; altura_cm?: number | null; aprovado_por?: string }; falhas: string[]; situacao: string; os_id: number | null; os: string | null; trocar_em: string | null; trocar: boolean; quebras: number;
-  fotos: { id: number; url: string; legenda: string | null }[]; historico: { quando: string; o_que: string; solucao: string | null }[];
+  fotos: { id: number; url: string; legenda: string | null }[]; historico: { quando: string; o_que: string; solucao: string | null; chamado_id?: number; situacao?: string }[];
 }
 export interface LocalAberto { local: { id: number; nome: string; endereco: string | null; cidade: string | null; uf: string | null }; planta: { url: string } | null; pontos: Ponto[] }
 interface Props { locais: { id: number; nome: string; codigo: string | null; cidade: string | null; cliente: string | null; pontos: number; trocar: number; quebram_sempre: number }[]; aberto: LocalAberto | null; tipos: Record<string, string>; podeMudar: boolean; clientes: Opcao[]; comManutencao: boolean; ia?: boolean }
@@ -105,12 +106,13 @@ export function UmLocal({ a, tipos, pode, comManutencao, ia }: { a: LocalAberto;
           </CardContent></Card>
         )}
         <Card data-contract="pontos"><CardHeader><CardTitle>Placas ({a.pontos.length})</CardTitle></CardHeader><CardContent>
+          {a.pontos.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma placa neste local.{pode ? ' Toque em Novo ponto para numerar a primeira: cada uma ganha etiqueta com QR e histórico.' : ''}</p>}
           <ul className="divide-y divide-border">
             {a.pontos.map((p) => (
               <li key={p.id} className="py-2" data-ponto={p.id}>
                 <button type="button" aria-expanded={sel === p.id} className="w-full text-left" onClick={() => setSel(sel === p.id ? null : p.id)}>
                   <Inline wrap gap={2}><span className="font-mono text-sm font-bold">{p.numero}</span><span className="text-sm font-medium">{p.descricao}</span>
-                    <Inline gap={2} className="ml-auto">{p.falhas.length > 0 && p.situacao === 'previsto' && <Badge variant="warning">Conferir</Badge>}{p.trocar && <Badge variant="warning">Trocar até {dataDoIso(p.trocar_em)}</Badge>}{p.quebras >= 3 && <Badge variant="destructive">{p.quebras} chamados em 12 meses</Badge>}<Badge variant={p.situacao === 'instalado' ? 'success' : 'neutral'}>{{ previsto: 'Prevista', aprovado: 'Aprovada', instalado: 'Instalada', retirado: 'Retirada' }[p.situacao] ?? p.situacao}</Badge></Inline></Inline>
+                    <Inline gap={2} className="ml-auto">{p.falhas.length > 0 && p.situacao !== 'retirado' && <Badge variant="warning">Conferir</Badge>}{p.trocar && <Badge variant="warning">Trocar até {dataDoIso(p.trocar_em)}</Badge>}{p.quebras >= 3 && <Badge variant="destructive">{p.quebras} chamados em 12 meses</Badge>}<Badge variant={p.situacao === 'instalado' ? 'success' : 'neutral'}>{{ previsto: 'Prevista', aprovado: 'Aprovada', instalado: 'Instalada', retirado: 'Retirada' }[p.situacao] ?? p.situacao}</Badge></Inline></Inline>
                 </button>
                 {sel === p.id && <DetalheDoPonto p={p} tipos={tipos} localId={a.local.id} pode={pode} comManutencao={comManutencao} />}
               </li>
@@ -122,20 +124,32 @@ export function UmLocal({ a, tipos, pode, comManutencao, ia }: { a: LocalAberto;
   );
 }
 
+const CHAMADO: Record<string, [string, 'info' | 'warning' | 'success' | 'neutral']> = { aberto: ['Aberto', 'warning'], agendado: ['Ida marcada', 'info'], resolvido: ['Resolvido', 'success'], cancelado: ['Cancelado', 'neutral'] };
+
 function DetalheDoPonto({ p, tipos, localId, pode, comManutencao }: { p: Ponto; tipos: Record<string, string>; localId: number; pode: boolean; comManutencao: boolean }) {
   const { ocupado, erro, agir } = useAcao(['aberto', 'locais']);
   const [editar, setEditar] = useState(false);
+  const [chamado, setChamado] = useState<string | null>(null); // o que houve; nulo = formulário fechado
+  const [abriu, setAbriu] = useState(false);
+  const aberto = p.historico.find((h) => h.situacao === 'aberto' || h.situacao === 'agendado');
   const foto = (f: File) => { const d = new FormData(); d.append('dono', 'ponto'); d.append('dono_id', String(p.id)); d.append('arquivo', f); void agir(() => chamar('POST', `${API}/fotos`, d)); };
   if (editar) return <FormPonto localId={localId} p={p} tipos={tipos} fechar={() => setEditar(false)} />;
   return (
     <Stack gap={2} className="mt-2 rounded-lg border bg-muted/30 p-4 text-sm">
-      <p>{[tipos[p.tipo], p.texto && `“${p.texto}”`, p.material, p.instalado_em && `instalada em ${dataDoIso(p.instalado_em)}`, p.os && `OS ${p.os}`].filter(Boolean).join(' · ')}</p>
+      <p>{[tipos[p.tipo], p.texto && `“${p.texto}”`, p.material, p.instalado_em && `instalada em ${dataDoIso(p.instalado_em)}`, p.os && comPrefixo(p.os)].filter(Boolean).join(' · ')}</p>
       {p.falhas.length > 0 && <ul className="text-destructive">{p.falhas.map((x) => <li key={x}>{x}</li>)}</ul>}
       {p.conferencia.aprovado_por && <p className="text-muted-foreground">Aprovada por {p.conferencia.aprovado_por}</p>}
       {p.fotos.length > 0 && <Inline wrap gap={2}>{p.fotos.map((x) => <a key={x.id} href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={x.legenda ?? `Foto do ponto ${p.numero}`} className="h-16 w-16 rounded object-cover" loading="lazy" /></a>)}</Inline>}
-      {p.historico.length > 0 && <ul aria-label={`Histórico do ponto ${p.numero}`}>{p.historico.map((h, i) => <li key={i}>{dataDoIso(h.quando)}: {h.o_que}{h.solucao ? `. ${h.solucao}` : ''}</li>)}</ul>}
+      {p.historico.length > 0 && <ul aria-label={`Histórico do ponto ${p.numero}`}>{p.historico.map((h, i) => <li key={h.chamado_id ?? i} className="py-1"><Inline wrap gap={2}><span>{dataDoIso(h.quando)}, chamado: {h.o_que}{h.solucao ? `. ${h.solucao}` : ''}</span>{h.situacao && <Badge variant={CHAMADO[h.situacao]?.[1] ?? 'neutral'}>{CHAMADO[h.situacao]?.[0] ?? h.situacao}</Badge>}{comManutencao && h.chamado_id && (h.situacao === 'aberto' || h.situacao === 'agendado') && <a className="text-primary underline-offset-2 hover:underline" href={`/comunicacao-visual/manutencao#chamado-${h.chamado_id}`}>Ver o chamado</a>}</Inline></li>)}</ul>}
       <Recusa erro={erro} />
-      {pode && <Inline wrap gap={2}><Button type="button" size="sm" variant="outline" onClick={() => setEditar(true)}>Editar</Button><BotaoDeFoto rotulo="Foto" ocupado={ocupado} onEscolher={foto} />{comManutencao && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${API}/chamados`, { ponto_id: p.id, descricao: `Manutenção do ponto ${p.numero}: ${p.descricao}` }))}>Abrir chamado</Button>}</Inline>}
+      {abriu && <p role="status">Chamado aberto. Ele já está em Manutenção, com o prazo.</p>}
+      {chamado !== null && (
+        <Painelzinho nome="Abrir chamado" enviar="Abrir o chamado" ocupado={ocupado} pronto={chamado.trim() !== ''} onVoltar={() => setChamado(null)} onEnviar={() => void agir(() => chamar('POST', `${API}/chamados`, { ponto_id: p.id, descricao: `Placa ${p.numero}, ${p.descricao}: ${chamado.trim()}`.slice(0, 500) })).then((ok) => { if (ok) { setChamado(null); setAbriu(true); } })}>
+          {aberto && <p>Esta placa já tem um chamado em andamento. Abra outro só se for um problema diferente.</p>}
+          <Texto id={`pc-${p.id}`} rotulo="O que houve com a placa" valor={chamado} onMudar={setChamado} maxLength={300} placeholder="Descolou do lado direito" />
+        </Painelzinho>
+      )}
+      {pode && chamado === null && <Inline wrap gap={2}><Button type="button" size="sm" variant="outline" onClick={() => setEditar(true)}>Editar</Button><BotaoDeFoto rotulo="Foto" ocupado={ocupado} onEscolher={foto} />{comManutencao && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => { setAbriu(false); setChamado(''); }}>Abrir chamado</Button>}</Inline>}
     </Stack>
   );
 }

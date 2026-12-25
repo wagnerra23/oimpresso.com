@@ -70,11 +70,14 @@ final class FrotaDaOficina
     public function situacaoDaAprovacao(ServiceOrder $os): string
     {
         $contrato = $this->contrato((int) $os->business_id, $os->clienteDaCobranca());
-        if ($contrato === null || $contrato->limite_aprovacao === null) {
-            return $contrato === null ? 'sem_contrato' : 'sem_limite';
+        if ($contrato === null) {
+            return 'sem_contrato';
         }
         if ($os->approval_decision === 'approved') {
             return 'aprovada';
+        }
+        if ($contrato->limite_aprovacao === null) {
+            return 'sem_limite';
         }
 
         return round((float) $os->total_items, 2) <= round((float) $contrato->limite_aprovacao, 2) ? 'dispensada' : 'pendente';

@@ -6,8 +6,8 @@
  * linha por pessoa da equipe, uma coluna por dia da semana.
  *
  * A tela não decide conflito: agenda pelo POST da API (InstalacaoController@agendar), e quando a API
- * recusa por falta de janela (422 "Sem janela: …") a mensagem dela — com quem e quando — aparece no
- * alerta "Sem janela — não agendado".
+ * recusa por horário ocupado (422 "Horário ocupado: …") a mensagem dela — com quem e quando — aparece no
+ * alerta "Horário ocupado: não agendado".
  *
  * Persona: coordenador de instalação da gráfica, monitor 1280px. Tokens DS v4, sem cor crua.
  *
@@ -38,11 +38,12 @@ import { comPrefixo } from './_components/rotulos';
 
 interface Pessoa { id: number; nome: string }
 /** `prazo` = prazo de entrega prometido ao cliente (AAAA-MM-DD), ou null (UC-CVPRZ-05). */
-interface OsOpcao { id: number; numero: string | null; etapa: string; prazo?: string | null }
+interface OsOpcao { id: number; numero: string | null; etapa: string; prazo?: string | null; cliente?: string | null }
 export interface InstalacaoAgenda {
   id: number;
   os_id: number | null;
   os_numero: string | null;
+  cliente?: string | null;
   inicio: string; // ISO com o offset do servidor
   fim: string;
   equipe: { id: number; nome: string | null }[];
@@ -51,7 +52,7 @@ export interface InstalacaoAgenda {
 }
 
 /** Visita técnica: ocupa a pessoa como a instalação (UC-CVAG-09). */
-export interface VisitaAgenda { id: number; inicio: string; fim: string; pessoa: number }
+export interface VisitaAgenda { id: number; inicio: string; fim: string; pessoa: number; cliente?: string | null; /** A ida de um chamado sem OS. */ manutencao?: boolean }
 
 interface Props {
   bizName?: string;
@@ -204,7 +205,7 @@ export function GradeSemana({ dias, equipe, instalacoes, visitas = [], hoje }: {
                   ))}
                   {visitasDe(pessoa.id, d.iso).map((v) => (
                     <Link key={`v${v.id}`} href={`/comunicacao-visual/visitas/${v.id}`} className="rounded-md border border-border px-2 py-1.5 text-xs hover:bg-muted">
-                      <span className="font-mono font-semibold">{horaDe(v.inicio)}–{horaDe(v.fim)}</span> Visita técnica
+                      <span className="font-mono font-semibold">{horaDe(v.inicio)}–{horaDe(v.fim)}</span> {v.manutencao ? 'Manutenção' : 'Visita técnica'}{v.cliente && <span className="block break-words text-muted-foreground">{v.cliente}</span>}
                     </Link>
                   ))}
                   <Folga minutos={marcado(pessoa.id, d.iso)} />
@@ -234,6 +235,7 @@ export function BlocoInstalacao({ instalacao: i }: { instalacao: InstalacaoAgend
         data-instalacao={i.id}
       >
       <span className="font-mono text-xs font-semibold">{diaDe(i.inicio) === diaDe(i.fim) ? `${horaDe(i.inicio)}–${horaDe(i.fim)}` : `${ddmm(i.inicio)} a ${ddmm(i.fim)}`}</span>
+      {i.cliente && <span className="break-words text-xs font-medium">{i.cliente}</span>}
       <span className="text-xs">{i.os_numero ? comPrefixo(i.os_numero) : `Instalação #${i.id}`}</span>
       {i.veiculo && (
         <Inline gap={1} className="text-xs text-muted-foreground">
@@ -246,6 +248,11 @@ export function BlocoInstalacao({ instalacao: i }: { instalacao: InstalacaoAgend
   );
 }
 
+const hojeAqui = () => new Date().toLocaleDateString('en-CA');
+const agoraAqui = () => new Date().toTimeString().slice(0, 5);
+/** Hoje, o formulário começa na próxima hora cheia, não às 8h que já passaram. Perto da meia-noite fica no fim do dia. */
+const daquiAPouco = (horas: number) => { const h = new Date().getHours() + 1 + horas; return h > 23 ? (horas > 0 ? '23:59' : '23:00') : `${String(h).padStart(2, '0')}:00`; };
+
 export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', comExigencias = false }: {
   equipe: Pessoa[];
   os: OsOpcao[];
@@ -257,8 +264,8 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
 }) {
   const [osId, setOsId] = useState(osInicial);
   const [dia, setDia] = useState(diaPadrao);
-  const [inicio, setInicio] = useState('08:00');
-  const [fim, setFim] = useState('10:00');
+  const [inicio, setInicio] = useState(() => (diaPadrao === hojeAqui() ? daquiAPouco(0) : '08:00'));
+  const [fim, setFim] = useState(() => (diaPadrao === hojeAqui() ? daquiAPouco(2) : '10:00'));
   const [ateODia, setAteODia] = useState('');
   const [ida, setIda] = useState('instalacao');
   const [exige, setExige] = useState<string[]>([]);
@@ -270,6 +277,8 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
   const [semJanela, setSemJanela] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+
+  const jaPassou = dia === hojeAqui() && inicio !== '' && inicio < agoraAqui();
 
   const alternar = (id: number, marcado: boolean) =>
     setEscolhidos((atual) => (marcado ? [...atual, id] : atual.filter((x) => x !== id)));
@@ -312,8 +321,8 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
         return;
       }
       const msg = (data && typeof data.message === 'string' && data.message) || `Não consegui agendar (erro ${res.status}).`;
-      // A API devolve 422 também para dado inválido; o conflito de agenda é o que começa com "Sem janela".
-      if (res.status === 422 && msg.startsWith('Sem janela')) setSemJanela(msg);
+      // A API devolve 422 também para dado inválido; o conflito de agenda é o que começa com "Horário ocupado".
+      if (res.status === 422 && msg.startsWith('Horário ocupado')) setSemJanela(msg);
       else setErro(msg);
     } catch {
       setErro('Falha de conexão ao agendar. Tente de novo.');
@@ -332,13 +341,18 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
         <form onSubmit={agendar}>
           {semJanela && (
             <Alert variant="destructive" role="alert" data-contract="bloqueio">
-              <AlertTitle>Sem janela — não agendado</AlertTitle>
-              <AlertDescription>{semJanela.replace(/^Sem janela:\s*/, '')}</AlertDescription>
+              <AlertTitle>Horário ocupado: não agendado</AlertTitle>
+              <AlertDescription>{semJanela.replace(/^Horário ocupado:\s*/, '')}</AlertDescription>
             </Alert>
           )}
           {erro && (
             <Alert variant="destructive" role="alert">
-              <AlertDescription>{erro}</AlertDescription>
+              <AlertDescription>
+                <Stack gap={1}>
+                  <span>{erro}</span>
+                  {/treinamento/i.test(erro) && <Link className="font-medium underline underline-offset-2" href="/comunicacao-visual/dia#treinamentos">Abrir o cadastro de treinamentos</Link>}
+                </Stack>
+              </AlertDescription>
             </Alert>
           )}
           {ok && (
@@ -355,7 +369,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
               <SelectContent>
                 {os.map((o) => (
                   <SelectItem key={o.id} value={String(o.id)}>
-                    {o.numero ? comPrefixo(o.numero) : `OS #${o.id}`} · {ETAPA[o.etapa] ?? o.etapa}
+                    {o.numero ? comPrefixo(o.numero) : `OS #${o.id}`}{o.cliente ? ` · ${o.cliente}` : ''} · {ETAPA[o.etapa] ?? o.etapa}
                     {o.prazo ? ` · prazo ${ddmm(o.prazo)}` : ''}
                   </SelectItem>
                 ))}
@@ -374,6 +388,7 @@ export function FormAgendar({ equipe, os, diaPadrao, diaMinimo, osInicial = '', 
               <Input id="ag-fim" type="time" value={fim} onChange={(e) => setFim(e.target.value)} required />
             </Campo>
           </Grid>
+          {jaPassou && <p role="status" className="text-sm" data-contract="hora-passada">Este horário de hoje já passou. Agende assim só para registrar um serviço que já começou.</p>}
 
           <Campo id="ag-ate" rotulo="Termina em outro dia">
             <Input id="ag-ate" type="date" min={dia} value={ateODia} onChange={(e) => setAteODia(e.target.value)} />

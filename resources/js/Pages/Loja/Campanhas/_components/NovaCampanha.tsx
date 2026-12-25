@@ -8,7 +8,7 @@ import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
-import { Escolha } from '../../_shared/Filtros';
+import { EscolhaDoFiltro } from '../../_shared/Filtros';
 import { primeiroErro, semVazios } from '../../_shared/texto';
 
 export interface OpcoesDoSegmento { lojas: Record<string, string>; categorias: Record<string, string>; colecoes: string[] }
@@ -58,9 +58,9 @@ export default function NovaCampanha({ opcoes, onCriada }: { opcoes: OpcoesDoSeg
         {dias('camp-parou', 'Não compra há (dias)', 'sem_comprar_dias')}
         <Stack gap={1} align="start"><Label htmlFor="camp-gastou">Gastou pelo menos (R$)</Label><NumericInputPtBR id="camp-gastou" className="w-32" precision={2} value={f.gastou} onChange={(n) => muda({ gastou: n })} /></Stack>
         <Stack gap={1} align="start"><Label htmlFor="camp-tamanho">Veste</Label><Input id="camp-tamanho" className="w-28" maxLength={20} placeholder="M, 42…" value={f.tamanho} onChange={(e) => muda({ tamanho: e.target.value })} /></Stack>
-        <Escolha rotulo="Comprou da categoria" valor={f.categoria} opcoes={opcoes.categorias} todas="Qualquer uma" mudar={(v) => muda({ categoria: v })} />
-        {opcoes.colecoes.length > 0 && <Escolha rotulo="Comprou da coleção" valor={f.colecao} opcoes={opcoes.colecoes.map((c) => ({ id: c, nome: c }))} todas="Qualquer uma" mudar={(v) => muda({ colecao: v })} />}
-        {Object.keys(opcoes.lojas).length > 1 && <Escolha rotulo="Comprou na loja" valor={f.loja} opcoes={opcoes.lojas} todas="Qualquer uma" mudar={(v) => muda({ loja: v })} />}
+        <EscolhaDoFiltro rotulo="Comprou da categoria" valor={f.categoria} opcoes={opcoes.categorias} todas="Qualquer uma" mudar={(v) => muda({ categoria: v })} />
+        {opcoes.colecoes.length > 0 && <EscolhaDoFiltro rotulo="Comprou da coleção" valor={f.colecao} opcoes={opcoes.colecoes.map((c) => ({ id: c, nome: c }))} todas="Qualquer uma" mudar={(v) => muda({ colecao: v })} />}
+        {Object.keys(opcoes.lojas).length > 1 && <EscolhaDoFiltro rotulo="Comprou na loja" valor={f.loja} opcoes={opcoes.lojas} todas="Qualquer uma" mudar={(v) => muda({ loja: v })} />}
       </Grid>
       <Inline gap={2}>
         <Checkbox id="camp-sem-resposta" checked={f.sem_resposta} onCheckedChange={(v) => muda({ sem_resposta: v === true })} />

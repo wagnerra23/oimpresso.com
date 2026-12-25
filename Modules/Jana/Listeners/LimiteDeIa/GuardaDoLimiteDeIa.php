@@ -17,7 +17,8 @@ use Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana;
  * Ponto único por onde passa toda chamada do `laravel/ai` (o mesmo do Langfuse): guarda o gasto de cada uma por empresa
  * e, com a conversa parada no limite, segura também as funções que já existiam antes do limite (UC-IALIM-05).
  *
- * Agente sem empresa (rotina da plataforma) passa direto.
+ * Agente que não guarda a empresa mas foi chamado por `LimiteDeIa::usar()` conta para a empresa de quem usou; sem isso o
+ * gasto dele ficava fora do teto em reais (UC-IALIM-09). Sem empresa nenhuma (rotina da plataforma), passa direto.
  */
 class GuardaDoLimiteDeIa
 {
@@ -63,6 +64,6 @@ class GuardaDoLimiteDeIa
             ? $agente->conversa->getAttribute('business_id')
             : (get_object_vars($agente)['businessId'] ?? get_object_vars($agente)['business_id'] ?? null);
 
-        return is_numeric($empresa) && (int) $empresa > 0 ? (int) $empresa : null;
+        return is_numeric($empresa) && (int) $empresa > 0 ? (int) $empresa : LimiteDeIaDaJana::empresaEmUso();
     }
 }
