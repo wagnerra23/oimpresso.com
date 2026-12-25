@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -67,11 +68,11 @@ class OrdemController extends Controller
             ],
             'hoje' => Carbon::today()->toDateString(),
             'podeAvancar' => $podeAvancar,
-            'contagem' => Inertia::defer(fn () => DB::table('comvis_os')
+            'contagem' => Inertia::defer(fn () => DB::table('comvis_os')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os'))
                 ->where('business_id', $biz)->whereNull('deleted_at')
                 ->selectRaw('status_etapa, count(*) as n')->groupBy('status_etapa')->pluck('n', 'status_etapa')
                 ->map(fn ($n) => (int) $n)
-                ->put('atrasadas', $this->atrasadas(DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at'))->count())),
+                ->put('atrasadas', $this->atrasadas(DB::table('comvis_os')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os'))->where('business_id', $biz)->whereNull('deleted_at'))->count())),
             'ordens' => Inertia::defer(fn () => $this->lista($biz, $etapa, $abertas, $atrasadas, $porPrazo)),
         ]);
     }
@@ -327,7 +328,7 @@ class OrdemController extends Controller
     /** @return list<array<string, mixed>> */
     private function lista(int $biz, ?string $etapa, bool $abertas, bool $atrasadas = false, bool $porPrazo = false): array
     {
-        $q = DB::table('comvis_os as os')
+        $q = DB::table('comvis_os as os')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'os'))
             ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'os.orcamento_id')
                 ->where('orc.business_id', $biz))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')

@@ -194,7 +194,20 @@ it('UC-VLOJ-381 · apagar tira só o que é dela do histórico da venda, o cart�
     DB::table('transaction_payments')->where('transaction_id', $venda)->update(['card_holder_name' => 'BELTRANA I TESTE', 'card_number' => '4111', 'cheque_number' => '77', 'bank_account_number' => '123', 'note' => 'ligar beltrana@exemplo.test às 9h']);
     $conversa = DB::table('whatsapp_conversations')->insertGetId(['business_id' => $this->biz, 'contact_id' => $this->cliente, 'customer_phone' => '+5548988887777', 'status' => 'open', 'created_at' => now()]);
     DB::table('whatsapp_messages')->insert(['business_id' => $this->biz, 'conversation_id' => $conversa, 'direction' => 'outbound', 'provider' => 'zapi', 'type' => 'text', 'body' => 'Oi Beltrana', 'status' => 'sent', 'created_at' => now()]);
+    $quem = DB::table('users')->where('business_id', $this->biz)->value('id');
+    $base = ['business_id' => $this->biz, 'created_at' => now()];
+    $caixinha = DB::table('accounts')->insertGetId($base + ['name' => 'Conta '.uniqid(), 'account_number' => uniqid(), 'created_by' => $quem]);
+    $conta = DB::table('fin_contas_bancarias')->insertGetId($base + ['account_id' => $caixinha, 'banco_codigo' => '001', 'agencia' => '1', 'carteira' => '1', 'beneficiario_documento' => '1', 'beneficiario_razao_social' => 'Fixture', 'ativo_para_boleto' => 0]);
+    $titulo = DB::table('fin_titulos')->insertGetId($base + ['numero' => 'D'.uniqid(), 'tipo' => 'receber', 'status' => 'quitado', 'cliente_id' => $this->cliente, 'cliente_descricao' => 'Beltrana', 'valor_total' => 10, 'valor_aberto' => 0,
+        'emissao' => now(), 'vencimento' => now(), 'competencia_mes' => now()->format('Y-m'), 'origem' => 'manual', 'created_by' => $quem, 'observacoes' => 'cobrar beltrana@exemplo.test na sexta', 'metadata' => json_encode(['recado' => 'beltrana@exemplo.test', 'n' => 1])]);
+    $baixa = DB::table('fin_titulo_baixas')->insertGetId($base + ['titulo_id' => $titulo, 'conta_bancaria_id' => $conta, 'valor_baixa' => 10, 'data_baixa' => now(), 'meio_pagamento' => 'dinheiro', 'idempotency_key' => (string) Illuminate\Support\Str::uuid(), 'created_by' => $quem, 'observacoes' => 'pago por beltrana@exemplo.test']);
+    $caixa = DB::table('fin_caixa_movimentos')->insertGetId($base + ['conta_bancaria_id' => $conta, 'tipo' => 'entrada', 'valor' => 10, 'data' => now(), 'origem_tipo' => 'titulo_baixa', 'origem_id' => $baixa, 'created_by' => $quem,
+        'descricao' => 'beltrana@exemplo.test '.str_repeat('x', 230)]);
     ($this->apagar)()->assertOk();
+    $t = DB::table('fin_titulos')->where('id', $titulo)->first();
+    expect($t->observacoes)->toBe("cobrar Cliente {$this->cliente} (dados apagados) na sexta")->and((float) $t->valor_total)->toBe(10.0)->and(json_decode($t->metadata, true))->toMatchArray(['n' => 1])->and($t->metadata)->not->toContain('beltrana@')
+        ->and(DB::table('fin_titulo_baixas')->where('id', $baixa)->value('observacoes'))->toBe("pago por Cliente {$this->cliente} (dados apagados)")
+        ->and(DB::table('fin_caixa_movimentos')->where('id', $caixa)->value('descricao'))->toStartWith("Cliente {$this->cliente} (dados apagados) x")->toHaveLength(255);
 
     $depois = $historico();
     expect(array_keys($depois))->toBe(array_keys($antes))->and(implode('', $depois))->not->toContain('beltrana@exemplo.test');

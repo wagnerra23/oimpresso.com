@@ -44,8 +44,15 @@ final class LojaPermitida
         '#^nfse/emitir$#' => ['transactions', 'transaction_id'], '#^nfse/transactions/\{tx\}#' => ['transactions'], '#^nfse/\{nfse\}#' => ['nfse_emissoes'],
         '#^producao/ordens/\{id\}#' => ['pcp_ordens'], '#^producao/lotes/\{id\}#' => ['purchase_lines'], '#^compras/propostas-preco/\{id\}#' => ['compras_propostas_preco'],
         '#^(financeiro/caixa|cash-register(/close-register)?)/\{#' => ['cash_registers'],
-        '#^compras/cotacoes/\{cotacao\}#' => ['compras_cotacoes'],
-        '#^(producao/os|comunicacao-visual/ordens)/\{id\}#' => ['comvis_os'], '#^comunicacao-visual/api/os/\{os\}#' => ['comvis_os'],
+        '#^compras/cotacoes/\{cotacao\}#' => ['compras_cotacoes'], '#^nfe-brasil/manifestacao/bulk/#' => ['nfe_dfe_recebidos', 'ids'],
+        '#^(producao/os|comunicacao-visual/ordens)/\{id\}#' => ['comvis_os'], '#^comunicacao-visual/api/(os|ia/arte)/\{os\}#' => ['comvis_os'],
+        '#^comunicacao-visual/(api/)?orcamentos/\{id\}#' => ['comvis_orcamentos'], '#^comunicacao-visual/(api/(ia/)?)?(instalacoes|instalacao)/\{id\}#' => ['cv_instalacoes'],
+        '#^comunicacao-visual/api/entregas/\{id\}#' => ['comvis_entregas'], '#^comunicacao-visual/api/laudos/\{id\}#' => ['comvis_laudos'],
+        '#^comunicacao-visual/api/extras/\{id\}#' => ['comvis_extras'], '#^comunicacao-visual/api/pendencias/\{id\}#' => ['comvis_os_pendencias'],
+        '#^comunicacao-visual/api/pecas-do-cliente/\{id\}#' => ['comvis_pecas_do_cliente'], '#^comunicacao-visual/api/pecas/\{id\}#' => ['comvis_os_itens'],
+        '#^comunicacao-visual/api/terceiros/\{id\}#' => ['comvis_terceiros'], '#^comunicacao-visual/api/recebimentos/\{id\}#' => ['comvis_recebimentos'],
+        '#^comunicacao-visual/api/ocorrencias/\{id\}#' => ['comvis_ocorrencias'], '#^comunicacao-visual/api/apontamentos/\{apontamento\}#' => ['comvis_apontamentos'],
+        '#^producao/romaneios/\{id\}#' => ['pcp_romaneios'],
         '#^manufacturing/production/\{#' => ['transactions'], '#^crm/order-request/\{#' => ['transactions'],
         '#^repair/(repair|edit-repair|print-label|print-repair)/\{#' => ['transactions'], '#^repair/update-repair-status$#' => ['transactions', 'repair_id'],
         '#^(api/)?repair/job-sheets?(-update)?/(add-parts/|print/|print-label/|save-parts/)?\{#' => ['repair_job_sheets'],
@@ -63,7 +70,7 @@ final class LojaPermitida
     /** Nomes no endereço que são o número do lançamento; variação, contato e loja não entram. */
     private const NUMERO = ['id', 'transaction_id', 'vendaId', 'sell', 'po', 'expense', 'purchase', 'purchase_order', 'purchase_order_id', 'sales_order', 'purchase_return',
         'sell_return', 'stock_adjustment', 'stock_transfer', 'payment', 'payment_id', 'sale', 'venda', 'tx', 'sellReturn', 'nota', 'production', 'repair', 'job_sheet',
-        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id', 'order', 'nfse', 'emissao', 'recebido', 'os', 'cotacao', 'turno', 'cash_register'];
+        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id', 'order', 'nfse', 'emissao', 'recebido', 'os', 'cotacao', 'turno', 'cash_register', 'apontamento'];
 
     /** Linha de venda ou compra: não guarda a empresa, quem confere a empresa é o lançamento dela. */
     private const LINHAS = ['purchase_lines', 'transaction_sell_lines'];
@@ -74,6 +81,10 @@ final class LojaPermitida
     /** Registro com loja própria, além da do lançamento dele, quando há um: basta a pessoa ser de uma das duas. */
     private const LOJA_PROPRIA = ['comvis_os' => 'producao_location_id', 'nfe_emissoes' => 'location_id', 'nfe_rascunhos' => 'location_id', 'compras_cotacoes' => 'location_id',
         'cash_registers' => 'location_id'];
+
+    /** Parte de uma ordem da gráfica: não guarda loja, segue a da ordem. O orçamento segue a da ordem que nasceu dele. */
+    private const PARTE_DA_OS = ['cv_instalacoes', 'comvis_entregas', 'comvis_laudos', 'comvis_extras', 'comvis_os_pendencias', 'comvis_pecas_do_cliente', 'comvis_os_itens',
+        'comvis_terceiros', 'comvis_recebimentos', 'comvis_ocorrencias', 'comvis_apontamentos', 'pcp_romaneios', 'comvis_orcamentos'];
 
     /** Avisos em que o número não é de lançamento: reserva de mesa e extrato do contato. */
     private const AVISO_DE_OUTRA_COISA = ['new_booking', 'send_ledger'];
@@ -175,6 +186,12 @@ final class LojaPermitida
     /** @param  array<int, int>  $lojas */
     private function umAlcanca(int $id, string $tabela, array $lojas, int $businessId): bool
     {
+        if (in_array($tabela, self::PARTE_DA_OS, true)) {
+            $os = $tabela === 'comvis_orcamentos' ? DB::table('comvis_os')->where('business_id', $businessId)->where('orcamento_id', $id)->pluck('id')
+                : DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->when($tabela === 'pcp_romaneios', fn ($q) => $q->where('os_tipo', 'comvis_os'))->pluck('os_id')->filter();
+
+            return $os->every(fn ($n) => $this->umAlcanca((int) $n, 'comvis_os', $lojas, $businessId));
+        }
         if (isset(self::ORDENS[$tabela])) {
             $loja = DB::table($tabela)->where('business_id', $businessId)->where(self::ORDENS[$tabela], $id)->value('location_id');
 

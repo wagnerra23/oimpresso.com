@@ -24,6 +24,11 @@ final class SeloDaAuditoria
         $de = (int) ($ultimo->ate_id ?? 0) + 1;
         $ate = (int) DB::table('activity_log')->where('id', '>=', $de)->where('created_at', '<', now()->startOfDay()->toDateTimeString())->max('id');
         if ($ate < $de) {
+            // Sem linha nova, ainda assim anota o selo que na noite dele não coube na lista. Lista que sumiu não é refeita aqui: fica o aviso.
+            if ($ultimo !== null && ! TestemunhoDoSelo::estado()['sumiu']) {
+                TestemunhoDoSelo::anotar();
+            }
+
             return null;
         }
         [$selo, $linhas] = $this->calcular($de, $ate, self::paraOProximo($ultimo));

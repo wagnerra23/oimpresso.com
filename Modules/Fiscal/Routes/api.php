@@ -14,7 +14,7 @@ use Modules\Fiscal\Http\Controllers\Api\NotasController;
 */
 
 Route::middleware(['auth:api', 'throttle:60,1', SomenteLeituraSemAssinatura::class.':plano', ModuloDoPlano::class])->prefix('fiscal')->name('api.fiscal.')->group(function () {
-    Route::get('notas', [NotasController::class, 'index'])->name('notas.index');
+    Route::get('notas', [NotasController::class, 'index'])->middleware('loja.permitida')->name('notas.index');
     Route::get('notas/{nota}', [NotasController::class, 'show'])->whereNumber('nota')->middleware('loja.permitida:nfe_emissoes')->name('notas.show');
     Route::get('notas/{nota}/xml', [NotasController::class, 'xml'])->whereNumber('nota')->middleware('loja.permitida:nfe_emissoes')->name('notas.xml');
     Route::post('vendas/{venda}/nota', [NotasController::class, 'emitir'])->whereNumber('venda')->middleware(['throttle:20,1', 'loja.permitida:transactions'])->name('vendas.nota');

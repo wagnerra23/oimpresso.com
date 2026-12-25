@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Contracts\Rh\CalendarioDaEmpresa;
+use App\Scopes\NotasDaLoja;
 use App\Support\FeriadosNacionais;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -41,6 +42,7 @@ final class FilaDaProducao
             ->leftJoin('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')->on('m.business_id', '=', 'i.business_id'))
             ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
+            ->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))
             ->where('i.business_id', $businessId)->whereNull('o.deleted_at')->whereIn('o.status_etapa', ['arte', 'producao'])
             ->when($unidade !== null, fn ($q) => $q->where('o.producao_location_id', $unidade))
             ->orderBy('i.ordem')->orderBy('i.id')

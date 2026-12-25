@@ -164,6 +164,8 @@ final class DadosDoCliente
             $this->limpar($tabela, $colunas, $daEmpresa);
         }
         $this->limpar('cobrancas', ['payer_name', 'payer_cpf_cnpj', 'payer_email', 'payload_gateway'], $daEmpresa);
+        $this->limpar('fin_titulos', ['observacoes'], $daEmpresa);
+        $this->limpar('fin_titulo_baixas', ['observacoes'], $daEmpresa);
         $this->limpar('loja_pedidos', ['endereco'], $daEmpresa);
         $this->pagamentos($biz, fn ($q) => $q, null);
         $this->limpar('transactions', ['cpf_nota'], fn ($q) => $q->where('business_id', $biz)->when(Schema::hasTable('nfe_emissoes'),
@@ -342,14 +344,33 @@ final class DadosDoCliente
                 if (! Schema::hasColumn($tabela, $coluna)) {
                     continue;
                 }
-                DB::table($tabela)->where('business_id', $biz)->where('contact_id', $id)->whereNotNull($coluna)->orderBy('id')->select(['id', $coluna])->chunkById(200, function ($linhas) use ($tabela, $coluna, $pistas, $nome) {
-                    foreach ($linhas as $l) {
-                        $novo = preg_replace($pistas, $nome, (string) $l->{$coluna});
-                        if ($novo !== null && $novo !== (string) $l->{$coluna}) {
-                            DB::table($tabela)->where('id', $l->id)->update([$coluna => $novo]);
-                        }
-                    }
-                });
+                $this->trocar($tabela, $coluna, fn ($q) => $q->where('business_id', $biz)->where('contact_id', $id), $pistas, $nome);
+            }
+        }
+        // No financeiro a conta é dela, e o recado também fica na baixa e no caixa.
+        $contas = fn () => DB::table('fin_titulos')->where('business_id', $biz)->where('cliente_id', $id)->select('id');
+        $baixas = fn () => DB::table('fin_titulo_baixas')->where('business_id', $biz)->whereIn('titulo_id', $contas())->select('id');
+        foreach (['observacoes', 'metadata'] as $coluna) {
+            $this->trocar('fin_titulos', $coluna, fn ($q) => $q->where('business_id', $biz)->where('cliente_id', $id), $pistas, $nome);
+        }
+        $this->trocar('fin_titulo_baixas', 'observacoes', fn ($q) => $q->where('business_id', $biz)->whereIn('titulo_id', $contas()), $pistas, $nome);
+        foreach (['descricao', 'metadata'] as $coluna) {
+            $this->trocar('fin_caixa_movimentos', $coluna, fn ($q) => $q->where('business_id', $biz)->where('origem_tipo', 'titulo_baixa')->whereIn('origem_id', $baixas()), $pistas, $nome, $coluna === 'descricao' ? 255 : null);
+        }
+    }
+
+    /**
+     * @param  list<string>  $pistas
+     * @param  int|null  $cabe  o tamanho da coluna, quando o texto sem os dados dela pode ficar maior que ela
+     */
+    private function trocar(string $tabela, string $coluna, callable $onde, array $pistas, string $nome, ?int $cabe = null): void
+    {
+        $q = DB::table($tabela)->whereNotNull($coluna);
+        $onde($q);
+        foreach ($q->select(['id', $coluna])->lazyById(200) as $l) {
+            $novo = preg_replace($pistas, $nome, (string) $l->{$coluna});
+            if ($novo !== null && $novo !== (string) $l->{$coluna}) {
+                DB::table($tabela)->where('id', $l->id)->update([$coluna => $cabe === null ? $novo : mb_substr($novo, 0, $cabe)]);
             }
         }
     }

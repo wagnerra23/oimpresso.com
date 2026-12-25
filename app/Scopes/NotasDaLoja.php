@@ -8,9 +8,11 @@ use Illuminate\Contracts\Database\Query\Builder as Consulta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Com a regra `conferir_loja`, quem é de uma loja vê nas telas e na leitura do aplicativo só as notas dela (US-USER-004).
+ * Com a regra `conferir_loja`, quem é de uma loja vê nas telas e na leitura do aplicativo só as notas dela, e na gráfica só as
+ * ordens dela (US-USER-004).
  *
  * Quem liga é o `LojaPermitida`, em pedido de leitura: emissão, cancelamento, numeração, fila e comando seguem vendo a empresa toda.
  * Nota sem venda e sem loja continua à vista, como nas outras listas.
@@ -20,8 +22,8 @@ final class NotasDaLoja implements Scope
     /** Onde o pedido guarda as lojas da pessoa. */
     public const PEDIDO = 'notas_so_das_lojas';
 
-    /** Tabelas com loja própria, além da do lançamento. */
-    private const COM_LOJA = ['nfe_emissoes'];
+    /** Tabela com loja própria, além da do lançamento => a coluna. */
+    private const COM_LOJA = ['nfe_emissoes' => 'location_id', 'comvis_os' => 'producao_location_id'];
 
     /** @return list<int>|null null = sem limite neste pedido */
     public static function lojas(): ?array
@@ -42,9 +44,10 @@ final class NotasDaLoja implements Scope
             return;
         }
         $n ??= $tabela;
-        $temLoja = in_array($tabela, self::COM_LOJA, true);
-        $q->where(function ($q) use ($n, $lojas, $temLoja): void {
-            $q->where(function ($q) use ($n, $lojas, $temLoja): void {
+        $temLoja = isset(self::COM_LOJA[$tabela]);
+        $propria = $n.'.'.(self::COM_LOJA[$tabela] ?? '');
+        $q->where(function ($q) use ($n, $lojas, $temLoja, $propria): void {
+            $q->where(function ($q) use ($n, $lojas, $temLoja, $propria): void {
                 $q->whereNotExists(fn ($t) => $t->from('transactions as da_nota')->whereColumn('da_nota.id', "{$n}.transaction_id")->whereColumn('da_nota.business_id', "{$n}.business_id")
                     ->whereNotNull('da_nota.location_id')->whereNotIn('da_nota.location_id', $lojas)
                     // Transferência tem dois lados: quem é de um deles vê.
@@ -52,12 +55,38 @@ final class NotasDaLoja implements Scope
                         ->whereIn('da_nota.type', ['sell_transfer', 'purchase_transfer'])
                         ->where(fn ($o) => $o->whereColumn('outro_lado.transfer_parent_id', 'da_nota.id')->orWhereColumn('outro_lado.id', 'da_nota.transfer_parent_id'))));
                 if ($temLoja) {
-                    $q->where(fn ($q) => $q->whereNotNull("{$n}.transaction_id")->orWhereNull("{$n}.location_id"));
+                    $q->where(fn ($q) => $q->whereNotNull("{$n}.transaction_id")->orWhereNull($propria));
                 }
             });
             if ($temLoja) {
-                $q->orWhereIn("{$n}.location_id", $lojas);
+                $q->orWhereIn($propria, $lojas);
             }
         });
+    }
+
+    /**
+     * O que é parte de uma ordem da gráfica segue a ordem; sem ordem, continua à vista.
+     *
+     * @param  string  $coluna  a coluna com o número da ordem
+     */
+    public static function limitarPelaOs(Consulta $q, string $coluna, int $businessId): void
+    {
+        if (self::lojas() !== null) {
+            $q->where(fn ($q) => $q->whereNull($coluna)->orWhereIn($coluna, self::ordens($businessId)->select('da_loja.id')));
+        }
+    }
+
+    /** Orçamento que ainda não virou ordem é da empresa; o que virou segue a ordem. */
+    public static function limitarOrcamentos(Consulta $q, string $coluna, int $businessId): void
+    {
+        if (self::lojas() !== null) {
+            $q->where(fn ($q) => $q->whereIn($coluna, self::ordens($businessId)->whereNotNull('da_loja.orcamento_id')->select('da_loja.orcamento_id'))
+                ->orWhereNotIn($coluna, DB::table('comvis_os')->where('business_id', $businessId)->whereNotNull('orcamento_id')->select('orcamento_id')));
+        }
+    }
+
+    private static function ordens(int $businessId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('comvis_os as da_loja')->where('da_loja.business_id', $businessId)->tap(fn ($q) => self::limitar($q, 'comvis_os', 'da_loja'));
     }
 }
