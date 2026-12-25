@@ -51,7 +51,7 @@ const POR: { value: Por; label: string }[] = [
 ];
 // `min-w-0`: sem isso a tabela de um cartão alarga a coluna e a página passa da tela no celular.
 const DOIS = 'grid gap-4 lg:grid-cols-2 [&>*]:min-w-0';
-const TABELA = 'w-full text-sm sm:min-w-[26rem] [&_td]:pr-3 [&_th]:pr-3 [&_th]:align-bottom [&_tr>*:last-child]:pr-0';
+const TABELA = 'w-full text-sm sm:min-w-[26rem] [&_td]:pr-2 [&_th]:py-1 [&_th]:pr-2 [&_th]:align-bottom sm:[&_td]:pr-3 sm:[&_th]:pr-3 [&_tr>*:last-child]:pr-0';
 const pct = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('pt-BR')}%`);
 const antes = (texto: string) => `Período anterior: ${texto}`;
 
