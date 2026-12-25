@@ -5,6 +5,10 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 
 ## [Não publicado]
 
+### Auditoria 2026-12-22 (páginas antigas)
+
+- **SECURITY** As versões `/old` (início, página e post) filtram o conteúdo do painel com o mesmo `HtmlSanitizer` das telas atuais. Antes imprimiam o HTML como estava no banco. O conteúdo publicado hoje sai igual.
+
 ### Auditoria 2026-12-22, lote L2 (código sem uso e rastreio)
 
 - **ADD** Analytics, Pixel e JavaScript livre de Detalhes do site saem também nas telas Inertia públicas, e só com aceite de cookies (decisão [W]). **FIX** A página de contato e as versões `/old` emitiam sem perguntar.
