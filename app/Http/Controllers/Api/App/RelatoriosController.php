@@ -57,7 +57,9 @@ class RelatoriosController extends Controller
     public function blocosVisiveis(User $user): array
     {
         return [
-            'dre' => app(FinanceiroController::class)->podeVerFinanceiro($user),
+            // O resultado soma todas as lojas: quem só vê a própria não o recebe (US-FIN-102).
+            'dre' => app(FinanceiroController::class)->podeVerFinanceiro($user)
+                && ! app(\App\Contracts\Financeiro\TitulosDaPessoa::class)->limitada((int) $user->business_id, $user),
             'vendas' => $user->can('dashboard.data'),
             'producao' => app(PedidosController::class)->podeVerVendas($user),
             'estoque' => $user->can('stock_report.view'),

@@ -2,7 +2,7 @@
 // Só apresentação: devolve o número em reais com duas casas; quem decide e grava é o servidor.
 
 import { Input } from '@/Components/ui/input';
-import { emReais } from '../_lib/moeda';
+import { brl } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 import { FinCampo } from './FinCampo';
 
 export function CampoMoeda({ id, label, valor, onChange, error, hint, required }: {
@@ -14,7 +14,7 @@ export function CampoMoeda({ id, label, valor, onChange, error, hint, required }
         id={id}
         type="text"
         inputMode="numeric"
-        value={emReais(valor)}
+        value={brl(valor)}
         onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '') || 0) / 100)}
       />
     </FinCampo>
