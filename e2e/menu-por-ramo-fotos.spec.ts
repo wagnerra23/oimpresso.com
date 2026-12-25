@@ -42,7 +42,7 @@ test('liga pela conta do superadmin', async ({ page }) => {
 const TELAS: Array<[string, string]> = [
   ['inicio', '/home'], ['vendas', '/sells'], ['orcamentos', '/sells/quotations'], ['produtos', '/products'], ['apoio', '/units'],
   ['clientes', '/cliente'], ['financeiro', '/financeiro/unificado'], ['banco', '/financeiro/contas-bancarias'], ['fiscal', '/fiscal'],
-  ['compras', '/compras'], ['producao', '/producao/painel'], ['caixa', '/financeiro/caixa'], ['relatorios', '/reports/profit-loss'], ['devolucoes', '/vendas/devolucoes'], ['oficina', '/oficina-auto/ordens-servico'], ['empresa', '/business/settings'], ['chamados', '/voz-do-cliente'],
+  ['compras', '/compras'], ['producao', '/producao/painel'], ['caixa', '/financeiro/caixa'], ['relatorios', '/reports/profit-loss'], ['devolucoes', '/vendas/devolucoes'], ['oficina', '/oficina-auto/ordens-servico'], ['impostos', '/tax-rates'], ['devolucoes-de-compra', '/purchase-return'], ['remessas', '/shipments'], ['empresa', '/business/settings'], ['chamados', '/voz-do-cliente'],
 ];
 test('computador', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -54,7 +54,7 @@ test('computador', async ({ page }) => {
   await page.keyboard.press('Control+k'); await page.waitForTimeout(400); await foto(page, '12-busca-da-tela-de-vendas');
   await abrir(page, plataforma, '/compras');
   await page.keyboard.press('Control+k');
-  await page.getByPlaceholder('Buscar tela ou ação').fill('nota'); await page.waitForTimeout(300); await foto(page, '12-busca');
+  await page.getByPlaceholder('Buscar tela ou ação').fill('nfe'); await page.waitForTimeout(300); await foto(page, '12-busca');
   await page.getByPlaceholder('Buscar tela ou ação').fill('xyz'); await page.waitForTimeout(300); await foto(page, '12-busca-vazia');
 });
 test('estreito, recolhido e usuário comum', async ({ page }) => {
@@ -83,8 +83,34 @@ test('escuro', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await abrir(page, plataforma, '/sells/quotations'); await foto(page, '33-escuro');
 });
-test('associação', async ({ page }) => {
-  // Espaço da empresa: a chave ainda está desligada nela; a foto mostra que nada mudou.
+// Peças do menu moram em shadow root na tela antiga; o Playwright entra nele sozinho.
+test('tela antiga', async ({ page }) => {
+  page.on('pageerror', (e) => console.log(`ERRO DE PÁGINA ${e.message.slice(0, 200)}`));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await abrir(page, plataforma, '/associacoes'); await foto(page, '40-associacoes');
+  await abrir(page, plataforma, '/reports/stock-report');
+  await expect(page.getByRole('tab', { name: 'Estoque' })).toBeVisible({ timeout: 15_000 });
+  await foto(page, '14-antiga-relatorio');
+  await page.keyboard.press('Control+k');
+  await page.getByPlaceholder('Buscar tela ou ação').fill('ordem de serviço'); await page.waitForTimeout(300); await foto(page, '14-antiga-busca');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForURL((u) => !u.pathname.startsWith('/reports'), { timeout: 15_000 });
+  await abrir(page, plataforma, '/reports/stock-report');
+  await page.getByRole('tab', { name: 'Comercial' }).click(); await page.waitForURL(/purchase-sell/, { timeout: 15_000 }); await foto(page, '14-antiga-outra-aba');
+  await page.getByRole('button', { name: 'Usar o menu anterior' }).click(); await page.waitForTimeout(2500); await foto(page, '14-antiga-menu-anterior');
+  await page.getByRole('button', { name: 'Usar o menu novo' }).click(); await page.waitForTimeout(2500);
+  await expect(page.getByRole('tab', { name: 'Comercial' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page, plataforma, '/reports/stock-report'); await foto(page, '34-antiga-celular');
+  await page.getByRole('button', { name: 'Abrir menu' }).click(); await page.waitForTimeout(500); await foto(page, '34-antiga-gaveta');
+});
+test('um ramo por empresa', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [n, quem, rotas] of [
+    ['grafica', 301, ['/home', '/comunicacao-visual', '/producao/quadro']], ['oficina', 302, ['/home', '/oficina-auto/ordens-servico/board']],
+    ['loja', 303, ['/home', '/loja/lista-da-vez']], ['clinica', 304, ['/clinica', '/clinica/gestao']], ['associacao', 97, ['/associacoes/inicio', '/associacoes/documentos']],
+  ] as Array<[string, number, string[]]>) {
+    for (const [i, r] of rotas.entries()) { await abrir(page, quem, r); await foto(page, `40-${n}-${i + 1}`); }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page, 302, '/oficina-auto/ordens-servico/board'); await foto(page, '41-oficina-celular');
+  await abrir(page, 304, '/clinica'); await foto(page, '41-clinica-celular');
 });
