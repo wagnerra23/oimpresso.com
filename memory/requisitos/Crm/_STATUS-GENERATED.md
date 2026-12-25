@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 4 |
+| US no SPEC | 27 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 15 |
 | Telas com `casos.md` | 15 |
@@ -36,6 +36,29 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 
 | US | status | Título |
 |---|---|---|
+| US-CRM-001 | `desconhecido` | Migration estender `contacts` com colunas pipeline · **P0** · 2H |
+| US-CRM-002 | `desconhecido` | `crm_motivos_perda` catálogo + seeder padrão · **P0** · 2H |
+| US-CRM-003 | `desconhecido` | `crm_lead_interactions` timeline append-only + observers · **P0** · 4H |
+| US-CRM-004 | `desconhecido` | `crm_lead_tags` + pivot · **P1** · 2H |
+| US-CRM-010 | `desconhecido` | Listener `WhatsappMessageReceived` cria/resolve lead · **P0** · 4H |
+| US-CRM-011 | `desconhecido` | `JanaIntencaoAgent` classifica intenção mensagem entrante · **P0** · 6H |
+| US-CRM-012 | `desconhecido` | `CrmLeadFromWhatsappService.createOrUpdate` + round-robin · **P0** · 4H |
+| US-CRM-013 | `desconhecido` | Auto-resposta template WhatsApp ao criar lead · **P1** · 2H |
+| US-CRM-014 | `desconhecido` | Vincular `whatsapp_conversations.contact_id` ao Lead criado · **P0** · 2H |
+| US-CRM-020 | `desconhecido` | `ConvertLeadToSaleService` cria Transaction + inicia FSM `quote_draft` · **P0**  |
+| US-CRM-021 | `desconhecido` | UI kanban "Ganho" dispara ConvertLeadToSale + redireciona SaleSheet · **P0** · 4 |
+| US-CRM-022 | `desconhecido` | UI kanban "Perdido" modal obrigatório motivo + data reabordagem · **P0** · 4H |
+| US-CRM-023 | `desconhecido` | Cron `lead:reactivate-cold` reabre leads "perdido_timing" com data atingida · ** |
+| US-CRM-030 | `desconhecido` | `crm_lead_scoring_log` + cron `lead:rescore` regras simples · **P1** · 6H |
+| US-CRM-031 | `desconhecido` | SLA novo lead → alerta vendedor superior se sla_responder_em vencido · **P1** ·  |
+| US-CRM-032 | `desconhecido` | Dashboard pipeline com forecast (sum valor_estimado per stage) · **P2** · 6H |
+| US-CRM-040 | `desconhecido` | API REST pública `/api/v1/crm/leads` (token `business_uuid` + reCAPTCHA + rate-l |
+| US-CRM-041 | `desconhecido` | Form embed JS oimpresso.com captura → POST API · **P2** · 4H |
+| US-CRM-050 | `desconhecido` | `lgpd_consent_at` + opt-in/opt-out + endpoint direito esquecimento · **P0** · 6H |
+| US-CRM-060 | `desconhecido` | MWART tela Lead Kanban (atual `crm::lead.index lead_view=kanban`) · **P1** · 12H |
+| US-CRM-061 | `desconhecido` | MWART tela Lead Show (drawer cockpit pattern V2 ADR 0110) · **P2** · 12H |
+| US-CRM-062 | `desconhecido` | MWART CrmDashboard com Recharts · **P2** · 10H |
+| US-CRM-077 | `todo` | Pattern canon `officeimpresso_codigo` nos 3 importers de contacts (gap ADR 0200) |
 | US-CRM-094 | `desconhecido` | Chamado de garantia com SLA — prazo por tipo, fila, responsável e alerta |
 | US-CRM-096 | `desconhecido` | Captura de lead com origem e UTM — o lead entra no funil já com a origem |
 | US-CRM-098 | `desconhecido` | Segmentação RFM — recência, frequência e valor por cliente |

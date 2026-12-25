@@ -2574,6 +2574,8 @@ class ProductController extends Controller
                     'alert_quantity' => $duplicate_product->alert_quantity,
                     'weight' => $duplicate_product->weight,
                     'product_description' => $duplicate_product->product_description,
+                    // UC-PCAD-41: duplicar o simples leva os preços, como o Blade (null nos outros tipos).
+                    'preco' => $this->precoSimplesDoProduto($duplicate_product),
                     'type' => $duplicate_product->type,
                     // UC-PCAD-26 · UC-PCAD-27: duplicar leva as sub-unidades e o IMEI, como o Blade.
                     'sub_unit_ids' => array_map('intval', (array) ($duplicate_product->sub_unit_ids ?? [])),
@@ -3445,6 +3447,7 @@ class ProductController extends Controller
     /**
      * UC-PEDIT-16 — preço gravado do produto simples para a tela Editar React: a variação única,
      * com os valores sem imposto (os "com imposto" a tela deriva da alíquota, como no cadastro).
+     * Também é o preço com que a cópia do simples abre no Novo produto (UC-PCAD-41).
      *
      * @return array{variacaoId: int, compra: float, margem: float, venda: float}|null
      */

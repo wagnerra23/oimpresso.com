@@ -77,6 +77,19 @@ class StoreServiceOrderRequest extends FormRequest
             'entered_at'          => ['nullable', 'date'],
             'expected_completion' => ['nullable', 'date'],
             'notes'               => ['nullable', 'string'],
+            // Quem faz e onde. Só gente da própria empresa (Tier 0 ADR 0093); login de cliente não é mecânico.
+            'assigned_user_id'    => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(
+                    fn ($query) => $query->where('user_type', 'user')->where(
+                        'business_id',
+                        (int) (session('user.business_id') ?? session('business.id') ?? 0)
+                    )
+                ),
+            ],
+            'box_label'           => ['sometimes', 'nullable', 'string', 'max:50'],
             // "Chegou, abrir OS" da Agenda. Empresa, veículo e situação: AgendaDaOficina::atender.
             'agendamento_id'      => ['nullable', 'integer'],
         ];
@@ -105,6 +118,8 @@ class StoreServiceOrderRequest extends FormRequest
         return [
             'vehicle_id.required' => 'Selecione o veículo da OS.',
             'vehicle_id.exists'   => 'Veículo informado não existe ou não pertence ao seu negócio.',
+            'assigned_user_id.exists' => 'Mecânico informado não existe ou não pertence ao seu negócio.',
+            'box_label.max'       => 'O nome do box vai até 50 letras.',
             'status.required'     => 'Informe o status inicial da OS.',
         ];
     }

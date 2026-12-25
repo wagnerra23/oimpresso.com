@@ -77,4 +77,19 @@ describe('Calculadora CV · Salvar confere antes', () => {
     await waitFor(() => expect((globalThis.fetch as unknown as Fetch).mock.calls.length).toBe(2));
     expect((globalThis.fetch as unknown as Fetch).mock.calls[1][0]).toBe('/comunicacao-visual/api/orcamentos');
   });
+
+  it('UC-CVSAL-10 · reaberto mostra o total gravado; aprovado não oferece conferir', () => {
+    const salvo = {
+      id: 9, numero: 'ORC-2026-00009', status: 'aprovado', desconto: 0, extras: 0, custo_instalacao: 0, custo_entrega: 0, subtotal: 591, total_acabamentos: 409, total: 1000,
+      os: { id: 1, numero: 'OS-2026-00001' }, arquivos: [], cliente: null,
+      itens: [{ material_id: null, descricao: 'Faixa', largura_m: 3, altura_m: 1, quantidade: 2, preco_unitario_m2: 95, subtotal: 591 }],
+    };
+    const { container } = render(<Index podeCriar bizName="Gráfica Teste" recentes={[]} orcamento={salvo as never} />);
+    const total = container.querySelector('[data-contract="total"]')?.textContent?.replace(/\s/g, '') ?? '';
+    expect(total).toContain('Totaldoorçamento');
+    expect(total).toContain('1.000,00');
+    expect(total).toContain('591,00');
+    expect(total).toContain('OS-2026-00001criada');
+    expect(screen.queryByRole('button', { name: /Conferir no servidor/ })).toBeNull();
+  });
 });

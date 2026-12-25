@@ -27,7 +27,7 @@ owner: W
   `bizName`, `materiais`, `podeCriar`, `podeVerCusto`, `orcamento` (`?orcamento={id}`) e `recentes` (deferida).
 - Calculadora de m² no cliente; "Conferir no servidor" recalcula no backend (a conta do servidor é a que vale) e,
   para quem gerencia materiais, mostra custo e margem por peça.
-- Depois de conferir: "Salvar orçamento" (ou "Salvar alterações" no reaberto), "Anexar arquivo", "Enviar no WhatsApp"
+- Depois de conferir: "Salvar orçamento" (ou "Salvar alterações" no reaberto), "Anexar arquivo", "Link para o cliente"
   (gera o link de aceite e oferece "Copiar link" e "Abrir no WhatsApp", no WhatsApp do próprio vendedor) e
   "Aprovar e criar OS".
 - Cartões "Orçamentos salvos" (reabre qualquer um) e "Roteiro da produção" (roteiro padrão com que a OS entra no
@@ -57,7 +57,7 @@ no cálculo segue a regra mestre de valor (`memory/proibicoes.md`): dupla confir
 ## 4. O que esta tela NÃO faz
 
 - Não tem o bloco "Na fábrica agora" (PCP) do protótipo: a produção é vista em `/producao/quadro`, no Modules/Producao.
-- Não gera PDF do orçamento. "Enviar no WhatsApp" existe desde 2026-10-27 (#9860), mas manda o link de aceite, não
+- Não gera PDF do orçamento. "Link para o cliente" existe desde 2026-10-27 (#9860), mas manda o link de aceite, não
   um PDF, e quem envia é o WhatsApp do vendedor, não o sistema. "Salvar orçamento" existe desde 2026-10-21.
 - Não fatura a OS: nenhum código liga a OS a venda, NF-e ou NFS-e.
 - Construir ou podar o que falta é decisão de produto ([W]).

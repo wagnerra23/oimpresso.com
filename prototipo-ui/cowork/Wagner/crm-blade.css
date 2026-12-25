@@ -37,3 +37,8 @@
 /* ÓRFÃ (mesma razão): `.mp-header` não é emitido. O respiro vem do `pad` do CliPageHead. */
 /* .pb-root>.mp-header,.cb-root>.mp-header{padding:18px 24px 0} */
 @media (max-width:900px){.pb-root>.mp-header,.cb-root>.mp-header{padding:14px 14px 0}}
+
+/* Estados da tela (só no protótipo) — seletor no cabeçalho, padrão do .cp-preview do crm-portal.css */
+.cb-estado-sel{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-dim)}
+.cb-estado-sel select{height:32px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.cb-estado{padding:24px;border:1px solid var(--border-2);border-radius:8px;background:var(--surface)}

@@ -13,6 +13,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\Devolucao\EmissaoSemRepetir;
 use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
+use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
 use RuntimeException;
@@ -464,16 +465,18 @@ class DevolucaoCompraService
                     $notasItem[] = 'IBS/CBS: optante do Simples não destaca em 2026; o grupo sai da devolução.';
                 } else {
                     $temIbsCbs = true;
-                    $vIbs = $parte($this->texto($ibscbs, 'vIBSUF'));
+                    $ibsPartes = IbsCbsDoItem::doXml($ibscbs, $parte);
+                    $vIbs = (int) round(($ibsPartes['v_uf'] + $ibsPartes['v_mun']) * 100);
                     $vCbs = $parte($this->texto($ibscbs, 'vCBS'));
                     $ibsDet = [
                         'cst'          => $this->texto($ibscbs, 'CST'),
                         'c_class_trib' => $this->texto($ibscbs, 'cClassTrib') ?: null,
                         'vbc'          => $parte($this->texto($ibscbs, 'vBC')) / 100.0,
-                        'aliquota_ibs' => (float) $this->texto($ibscbs, 'pIBSUF') / 100.0,
-                        'aliquota_cbs' => (float) $this->texto($ibscbs, 'pCBS') / 100.0,
+                        'aliquota_ibs' => ($ibsPartes['p_uf'] + $ibsPartes['p_mun']) * (1 - $ibsPartes['red']),
+                        'aliquota_cbs' => $ibsPartes['p_cbs'] * (1 - $ibsPartes['red']),
                         'valor_ibs'    => $vIbs / 100.0,
                         'valor_cbs'    => $vCbs / 100.0,
+                        'partes'       => $ibsPartes,
                     ];
                 }
             }

@@ -399,14 +399,28 @@ class RelatoriosController extends Controller
             ->groupBy('t.commission_agent')
             ->selectRaw('t.commission_agent as agente, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as total')
             ->pluck('total', 'agente');
-        $aberto = $base === 'payment_received'
-            ? $vendas()
+        // US-FIN-096: o recebido direto no Financeiro entra; o devolvido ao cliente sai. A mesma conta do computador.
+        $aMais = app(\App\Utils\TransactionUtil::class)->recebidoAMaisParaComissao($bizId, function ($q) use ($locais, $escopo, $user) {
+            $q->whereNotNull('t.commission_agent')
+                ->when($locais !== 'all', fn ($w) => $w->whereIn('t.location_id', $locais ?: [0]))
+                ->when($escopo === 'propria', fn ($w) => $w->where('t.commission_agent', (int) $user->id));
+        }, $periodo);
+        foreach ($aMais as $agente => $valor) {
+            $recebido[$agente] = (float) ($recebido[$agente] ?? 0) + $valor;
+        }
+        $aberto = collect();
+        if ($base === 'payment_received') {
+            $abertas = $vendas()
                 ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)
-                ->groupBy('t.commission_agent')
-                ->selectRaw('t.commission_agent as agente, SUM(GREATEST(t.final_total - COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
-                    . ' FROM transaction_payments tp WHERE tp.transaction_id = t.id), 0), 0)) as total')
-                ->pluck('total', 'agente')
-            : collect();
+                ->selectRaw('t.id, t.commission_agent as agente, t.final_total, COALESCE((SELECT SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1))'
+                    . ' FROM transaction_payments tp WHERE tp.transaction_id = t.id), 0) as pago')
+                ->get();
+            $centavos = fn ($v): int => (int) round(((float) $v) * 100);
+            $saldos = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->dividas($bizId,
+                $abertas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total) - $centavos($v->pago)])->all(),
+                $abertas->mapWithKeys(fn ($v) => [(int) $v->id => $centavos($v->final_total)])->all());
+            $aberto = $abertas->groupBy('agente')->map(fn ($vs) => $vs->sum(fn ($v) => max(0, $saldos[(int) $v->id])) / 100);
+        }
 
         $ids = $vendido->keys()->merge($recebido->keys())->map(fn ($id) => (int) $id)->unique()->values()->all();
         $usuarios = User::where('business_id', $bizId)

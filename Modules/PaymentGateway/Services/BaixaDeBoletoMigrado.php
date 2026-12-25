@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\PaymentGateway\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 
@@ -24,7 +25,9 @@ use Modules\Financeiro\Models\TituloBaixa;
  *
  * Valor (REGRA MESTRE): `valor_baixa` é o principal abatido (o aberto inteiro); o que o cliente
  * pagou = valor_baixa + juros − desconto, a mesma convenção do OnCobrancaPagaCreateFinanceiroTitulo.
- *   pago ≥ aberto → juros = pago − aberto;
+ *   pago acima do valor do BOLETO → juros (pagou atrasado);
+ *   pago acima só do aberto → é dinheiro do cliente (parte da conta já tinha sido recebida): vai para
+ *   "Pagamentos sem destino", como na baixa normal, e nunca vira receita de juros (US-FIN-097);
  *   pago < aberto → desconto = aberto − pago (desconto do boleto, ex. pontualidade P-086), só até
  *   10% do aberto; acima disso é divergência e vai para conferência humana, sem baixa.
  * Idempotente: a baixa usa uma chave derivada da referência do banco.
@@ -41,16 +44,16 @@ final class BaixaDeBoletoMigrado
     /**
      * @param array{ref:string, seu_numero:string, nosso_numero:string, banco:string, valor_nominal:float,
      *              valor_pago:float, vencimento:?string, pago_em:string, pagador_doc:?string} $rec
-     * @return array{resultado:string, titulo_id:?int, juros:float, desconto:float}
+     * @return array{resultado:string, titulo_id:?int, juros:float, desconto:float, sobra:float}
      */
     public function baixar(int $businessId, array $rec, ?int $contaId, int $autor = 1): array
     {
         $candidatos = $this->candidatos($businessId, $rec);
         if (count($candidatos) > 1) {
-            return ['resultado' => self::AMBIGUO, 'titulo_id' => null, 'juros' => 0.0, 'desconto' => 0.0];
+            return ['resultado' => self::AMBIGUO, 'titulo_id' => null, 'juros' => 0.0, 'desconto' => 0.0, 'sobra' => 0.0];
         }
         if ($candidatos === []) {
-            return ['resultado' => self::NENHUM, 'titulo_id' => null, 'juros' => 0.0, 'desconto' => 0.0];
+            return ['resultado' => self::NENHUM, 'titulo_id' => null, 'juros' => 0.0, 'desconto' => 0.0, 'sobra' => 0.0];
         }
         $tituloId = $candidatos[0];
 
@@ -59,11 +62,13 @@ final class BaixaDeBoletoMigrado
             $titulo = Titulo::withoutGlobalScopes()->where('business_id', $businessId)->lockForUpdate()->findOrFail($tituloId);
             $aberto = round((float) $titulo->valor_aberto, 2);
             $pago = round($rec['valor_pago'], 2);
-            $juros = $pago > $aberto ? round($pago - $aberto, 2) : 0.0;
+            $acima = max(0.0, round($pago - $aberto, 2));
+            $juros = min($acima, max(0.0, round($pago - $rec['valor_nominal'], 2)));
+            $sobra = round($acima - $juros, 2);
             $desconto = $pago < $aberto ? round($aberto - $pago, 2) : 0.0;
 
             if ($desconto > round($aberto * self::DESCONTO_MAXIMO, 2) || ! in_array($titulo->status, ['aberto', 'parcial'], true)) {
-                return ['resultado' => self::DIVERGENTE, 'titulo_id' => $tituloId, 'juros' => $juros, 'desconto' => $desconto];
+                return ['resultado' => self::DIVERGENTE, 'titulo_id' => $tituloId, 'juros' => $juros, 'desconto' => $desconto, 'sobra' => $sobra];
             }
 
             if ($contaId !== null) {
@@ -81,6 +86,18 @@ final class BaixaDeBoletoMigrado
                     'observacoes'       => 'Boleto pago no banco ('.$rec['banco'].') · '.$rec['ref'],
                     'created_by'        => $autor,
                 ]);
+                if ($sobra > 0) {
+                    PagamentoSemDestino::create([
+                        'business_id'    => $businessId,
+                        'cobranca_id'    => null, // o boleto é do sistema antigo: não há cobrança aqui
+                        'titulo_id'      => $titulo->id,
+                        'motivo'         => PagamentoSemDestino::MOTIVO_PAGO_A_MAIS,
+                        'valor_pago'     => $pago,
+                        'valor_restante' => $sobra,
+                        'paga_em'        => substr($rec['pago_em'], 0, 10),
+                        'status'         => PagamentoSemDestino::STATUS_PENDENTE,
+                    ]);
+                }
             }
 
             $titulo->fill([
@@ -94,7 +111,7 @@ final class BaixaDeBoletoMigrado
                 ]),
             ])->save();
 
-            return ['resultado' => self::BAIXADO, 'titulo_id' => $tituloId, 'juros' => $juros, 'desconto' => $desconto];
+            return ['resultado' => self::BAIXADO, 'titulo_id' => $tituloId, 'juros' => $juros, 'desconto' => $desconto, 'sobra' => $sobra];
         });
     }
 

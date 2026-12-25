@@ -59,20 +59,6 @@ jobs:
     name: PHP / Pest (NfeBrasil · MySQL)
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -413,6 +399,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/FechamentoContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/GatesAcoesFiscaisContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/HasArquivosTraitTest.php \
+            Modules/NfeBrasil/Tests/Feature/IbsCbsDaNota2027Test.php \
             Modules/NfeBrasil/Tests/Feature/IcmsUfTest.php \
             Modules/NfeBrasil/Tests/Feature/ImportRegrasCriarOperacoesTest.php \
             Modules/NfeBrasil/Tests/Feature/ImportRegrasCsvArquivoTest.php \
@@ -489,6 +476,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/TributacaoTemplateAplicarTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoTemplateSugestaoTest.php \
             Modules/NfeBrasil/Tests/Feature/UploadCertificadoRequestTest.php \
+            Modules/NfeBrasil/Tests/Feature/VendaNaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave23SaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave25NfeSaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave27NfeSaturationTest.php \

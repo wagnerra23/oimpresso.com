@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-23"
 ---
 
+> **Revalidação `last_run` 2026-12-23 — nota de teste fora do pacote do contador (UC-FNFE-98):** o pacote levava
+> toda nota autorizada ou cancelada do mês, inclusive as de homologação. O UC-FNFE-37 e o UC-FNFE-94 seguem verdes:
+> as notas de produção entram como antes; a gaveta ganha uma linha de aviso na pré-checagem.
+
 > **Revalidação `last_run` 2026-12-23 — Cobrança sem título importado (UC-FNFE-97):** no smoke de produção, 2 das
 > 4 notas com cobrança mostravam o título de outro cliente, importado do sistema antigo. A consulta passa a
 > ignorar título importado. Os outros casos seguem verdes: só muda quais títulos entram.
@@ -211,6 +215,12 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
 | UC-FNFE-97 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
+| UC-FNFE-98 | nota de teste (homologação) não entra no pacote do contador; a gaveta diz quantas ficaram fora | `[must]` `[T0]` | nota de homologação não tem valor fiscal (GLOSSARY do NfeBrasil) · US-NFE-073 | `EnviarXmlContadorTest` (3) · `ContabilidadeEnvioTest` (1) · `fiscal-nfe-contabil.test.tsx` (1) | 🧪 |
+| UC-FNFE-123 | A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-99 | A soma dos pagamentos fecha sempre com o total da nota | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-100 | A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-101 | A NF-e leva o frete, a transportadora, o veículo e os volumes da venda | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-102 | Pedido de marketplace sai como internet, com quem intermediou | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -611,6 +621,15 @@ Status: 🧪
 
 **Dado** um emitente CRT 1 ou 2 em `legacy` **Quando** sai a NF-e, com ou sem IBS/CBS na regra **Então** o XML é o
 mesmo de antes, sem grupo.
+
+Status: 🧪
+
+## UC-FNFE-126 · A nota é conferida no leiaute em que foi montada · `must`
+
+**Dado** um emitente do regime normal, uma devolução do Simples com o item da nota de origem ou uma nota de crédito
+**Quando** a nota é assinada e enviada **Então** a biblioteca confere no leiaute PL_010, o único que tem esses campos, e a
+nota chega à SEFAZ. Antes era conferida no PL_009 e recusada aqui, sem sair do sistema. A venda comum do Simples segue
+conferida no PL_009. Prova em `SerializacaoIbsCbsTest`, com a biblioteca de verdade e só a rede trocada por dublê.
 
 Status: 🧪
 
@@ -1216,6 +1235,36 @@ botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixa
 dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
 real".
 
+## UC-FNFE-123 · A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-123 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** a venda paga em mais de uma forma **Então** cada forma sai com o código da SEFAZ e o valor, o troco no campo próprio e o resto a prazo; forma própria da empresa sai com o nome dela.
+
+## UC-FNFE-99 · A soma dos pagamentos fecha sempre com o total da nota · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-99 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** venda separada, paga a mais ou sem pagamento **Então** pagamentos menos troco = total da nota; na separada, cada forma leva a parte proporcional.
+
+## UC-FNFE-100 · A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-100 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** CPF no caixa ou no cadastro **Então** a NFC-e identifica o consumidor; CPF errado, CNPJ e venda sem cliente seguem anônimos; cliente de outra empresa nunca entra.
+
+## UC-FNFE-101 · A NF-e leva o frete, a transportadora, o veículo e os volumes da venda · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-101 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** a entrega preenchida na venda **Então** o XML traz modalidade, transportadora, placa (só dentro do estado) e volumes; frete cobrado sem modalidade sai por conta do remetente; sem entrega, sem frete.
+
+## UC-FNFE-102 · Pedido de marketplace sai como internet, com quem intermediou · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-102 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** pedido do Mercado Livre **Então** indPres 2, indIntermed 1 e o CNPJ do intermediador; loja virtual própria, indIntermed 0; balcão segue presencial.
+
 ## UC-FNFE-97 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
 
 Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-97 · …`, 1 caso pela rota HTTP; `fiscal-nfe-drawer-detalhe.test.tsx`, 4 casos)
@@ -1230,6 +1279,19 @@ com a venda de outro cliente (smoke de 2026-12-23, US-FIN-092). Quem não vê
 contas a receber lê só que a venda tem cobrança, sem número nem valor. Nota sem venda, venda sem título ou de
 valor zero não mostram a seção. A leitura é a do contrato `CobrancaDasVendas`, o mesmo da folha da OS da
 oficina e do reparo; nada aqui cobra nem dá baixa.
+
+## UC-FNFE-98 · Nota de teste não vai ao contador · `must` `[T0]`
+
+Status: 🧪 (`EnviarXmlContadorTest`, 3 casos no serviço; `ContabilidadeEnvioTest`, 1 caso pela rota HTTP; `fiscal-nfe-contabil.test.tsx`, 1 caso)
+
+Até 2026-12-23 o pacote levava toda nota autorizada ou cancelada do mês, sem olhar o ambiente. **Dado** a empresa
+com uma nota de produção, uma autorizada e uma cancelada em homologação no mesmo mês, e uma de homologação da
+vizinha **Quando** o pacote é montado, enviado ou resumido na gaveta **Então** só a de produção entra no ZIP e no
+total, e a pré-checagem avisa "2 notas de teste (homologação) — não entram no pacote", sem contar a da vizinha. Mês
+que só tem nota de teste não gera ZIP nem e-mail, e os botões dizem por quê. Quem decide é o `tpAmb` do XML de cada
+nota: trocar o ambiente da empresa não muda as notas já emitidas. Nota sem XML guardado segue a regra do
+UC-FNFE-37 (contada como sem XML), e XML sem a marca de ambiente continua no pacote, para nenhuma nota sumir em
+silêncio.
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 

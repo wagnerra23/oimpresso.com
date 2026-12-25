@@ -5,7 +5,7 @@ irmaos: Processos.charter.md (lei) · Processos.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido parado sem ninguém ver vira prazo perdido; processo de outra empresa à vista é vazamento.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest rodar AssociacoesMotorDocumentosProcessosContratoTest."
 related_us: [US-ASSOC-008, US-ASSOC-009, US-ASSOC-012]
 ---
@@ -22,6 +22,7 @@ related_us: [US-ASSOC-008, US-ASSOC-009, US-ASSOC-012]
 |---|---|---|---|
 | UC-ASSOCP-01 | cadastro, abertura, linha do tempo; só a empresa da sessão e só quem edita grava `[T0]` | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
 | UC-ASSOCP-02 | atraso é aviso: a etapa anda mesmo atrasada | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCP-03 | falha visível e sem clique duplo | must | `tests/js/associacoes-falhas-visiveis.test.tsx` |
 
 ---
 
@@ -37,6 +38,13 @@ related_us: [US-ASSOC-008, US-ASSOC-009, US-ASSOC-012]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCP-02`.
 - **Status: 🧪**
 
+## UC-ASSOCP-03 · falha visível e sem clique duplo · `must`
+- **Aceite:** Dado um pedido aberto · Quando a pessoa clica duas vezes em "Concluir esta etapa" · Então só um pedido vai ao servidor, o botão trava até a resposta e a recusa aparece na tela. Se a lista não carregar, a tela avisa e oferece "Tentar de novo".
+- **Prioridade:** must · **US:** US-ASSOC-008
+- **Teste:** `tests/js/associacoes-falhas-visiveis.test.tsx` — `UC-ASSOCP-03`.
+- **Status: 🧪**
+
 ## Histórico
 
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": UC-ASSOCP-03 novo (recusa visível, sem clique duplo, lista que falha). Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] nasce com a onda C (motor de processos · ADR 0463 D4).

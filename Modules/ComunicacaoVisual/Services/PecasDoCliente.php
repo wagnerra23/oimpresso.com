@@ -27,9 +27,17 @@ final class PecasDoCliente
         }
         $placa = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', (string) ($d['placa'] ?? '')));
 
-        return PecaDoCliente::create(['business_id' => $businessId, 'os_id' => $osId, 'descricao' => mb_substr(trim($d['descricao']), 0, 150),
-            'placa' => $placa !== '' ? substr($placa, 0, 10) : null, 'estado' => mb_substr(trim($d['estado']), 0, 500),
-            'conferido_com' => mb_substr(trim($d['conferido_com']), 0, 120), 'user_id' => $userId]);
+        return DB::transaction(function () use ($businessId, $osId, $d, $placa, $userId) {
+            $jaTemVeiculo = DB::table('comvis_pecas_do_cliente')->where('business_id', $businessId)->where('os_id', $osId)->whereNotNull('placa')->exists();
+            $p = PecaDoCliente::create(['business_id' => $businessId, 'os_id' => $osId, 'descricao' => mb_substr(trim($d['descricao']), 0, 150),
+                'placa' => $placa !== '' ? substr($placa, 0, 10) : null, 'estado' => mb_substr(trim($d['estado']), 0, 500),
+                'conferido_com' => mb_substr(trim($d['conferido_com']), 0, 120), 'user_id' => $userId]);
+            if ($placa !== '' && ! $jaTemVeiculo && app(RecursosDaGrafica::class)->ligado($businessId, 'envelopamento')) { // US-COMVIS-068
+                app(RoteiroPadraoDaOs::class)->programarVeiculo($businessId, $osId, $userId);
+            }
+
+            return $p;
+        });
     }
 
     public function dano(int $businessId, int $id, string $dano): PecaDoCliente

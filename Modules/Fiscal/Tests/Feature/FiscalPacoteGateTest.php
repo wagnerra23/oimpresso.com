@@ -80,10 +80,11 @@ it('o pacote de uma empresa não libera a outra: usuário do 99 não entra com o
     $this->post('/fiscal/acoes/dfe/lote', [])->assertStatus(403);
 });
 
-it('usuário com login desligado (allow_login=0) recebe 403 mesmo com pacote e permissão', function () {
+it('usuário com login desligado (allow_login=0) volta para o login mesmo com pacote e permissão', function () {
     $u98 = $this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $this->b98);
     $u98->forceFill(['allow_login' => 0])->save();
     fiscalEntrarComo($u98->fresh(), (int) $this->b98->id);
 
-    $this->get('/fiscal/nfe')->assertStatus(403);
+    $this->get('/fiscal/nfe')->assertRedirect(route('login'));
+    $this->assertGuest();
 });

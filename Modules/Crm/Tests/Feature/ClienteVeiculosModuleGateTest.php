@@ -6,12 +6,14 @@ use App\Business;
 use App\Contact;
 use App\User;
 use App\Utils\ModuleUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
-uses(Tests\TestCase::class);
+uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * Gate de módulo do `ClienteVeiculosController` — endpoint do sub-tab "Placas".
@@ -29,9 +31,8 @@ uses(Tests\TestCase::class);
  * assume seed; criar o próprio não assume nada. O espírito da 0358 (nunca tocar tenant de
  * cliente real, jamais biz=4) é respeitado com folga.
  *
- * ⚠️ ONDE RODA: `Modules/Crm/Tests/Feature` está no `phpunit.xml`, mas **nenhuma lane de
- * PR o executa** — `test-lane-coverage --modulo Crm` → 13/13 fora do PR, e o
- * `modules-pest.yml` tem matrix onde o Crm não está.
+ * ONDE RODA: lane `verticais-pest.yml` (MySQL), desde 2026-12-22 (auditoria Crm, T-02).
+ * Tudo numa transação revertida: o usuário, o papel e o contato criados aqui somem.
  *
  * @see Modules/Crm/Http/Controllers/ClienteVeiculosController::index()
  */
@@ -56,7 +57,7 @@ beforeEach(function () {
         'currency_id' => 1,
         'start_date' => now()->toDateString(),
         'default_profit_percent' => 0,
-        'owner_id' => 1,
+        'owner_id' => (int) DB::table('users')->min('id'),
         'stop_selling_before' => 0,
         'weighing_scale_setting' => '',
         'certificado' => '',
@@ -92,6 +93,9 @@ beforeEach(function () {
         'created_by' => $this->user->id,
     ]);
 });
+
+// Papel e permissão somem no rollback; o cache do Spatie não pode guardá-los.
+afterEach(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());
 
 /** Troca o ModuleUtil do container — o controller resolve por `app(ModuleUtil::class)`. */
 function cvModulo(bool $instalado): void
@@ -143,4 +147,25 @@ it('permissão continua obrigatória — o gate de módulo não abriu buraco de 
     // subisse o gate de módulo acima do gate de permissão passaria despercebido e
     // qualquer autenticado saberia que o cliente existe.
     cvChamar()->assertStatus(403);
+});
+
+it('[T0] cliente de outra empresa responde 404, com o módulo instalado', function () {
+    cvModulo(true);
+    $outro = Business::whereKey(99)->exists() ? 99 : null;
+    if ($outro === null) {
+        (new Business)->forceFill(['id' => 99, 'name' => 'Tenant ficticio 99 (ADR 0358)', 'currency_id' => 1,
+            'owner_id' => (int) DB::table('users')->min('id')])->save();
+        $outro = 99;
+    }
+    $doVizinho = Contact::create([
+        'business_id' => $outro, 'type' => 'customer', 'name' => 'Cliente do vizinho',
+        'contact_status' => 'active', 'is_customer' => 1, 'created_by' => $this->user->id,
+    ]);
+
+    // O usuário do 98 pede a ficha do contato do 99 pelo número: o controller filtra pela
+    // empresa da sessão, então nem a existência do contato vaza.
+    test()->actingAs($this->user)
+        ->withSession(['user.business_id' => $this->biz->id, 'user' => ['business_id' => $this->biz->id, 'id' => $this->user->id]])
+        ->getJson('/cliente/'.$doVizinho->id.'/veiculos')
+        ->assertNotFound();
 });

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -873,6 +873,22 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-CRREG-25 · Com boleto por arquivo, o lembrete espera o retorno do dia · `must` · `💰`
+
+**Dado** a conta que troca arquivo com o banco, uma mensalidade paga e uma em aberto, e o retorno de hoje ainda não lido
+**Quando** a régua roda **Então** nada sai, e o lembrete fica com o motivo "Esperando o retorno do banco de hoje"; o arquivo gravado ontem não serve.
+**Quando** o retorno de hoje é lido e a régua roda de novo **Então** só quem deve recebe, uma vez.
+
+Status: 🧪
+
+## UC-CRREG-26 · A mensagem da mensalidade não sai sem linha digitável · `must`
+
+**Dado** a empresa que cobra a mensalidade por boleto, com uma fatura sem boleto e outra com o boleto ainda no banco
+**Quando** a régua roda **Então** nenhuma mensagem sai, e o motivo é "Boleto ainda sem linha digitável".
+**Quando** o retorno do banco é lido entre 9h e 20h, com a régua ligada **Então** a régua roda de novo 10 minutos depois e a mensagem sai com a linha.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)
@@ -1358,6 +1374,13 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-FUNI-30`.
 - **Regressão que defende:** orçamento que ninguém aprovou somando no a receber.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-FUNI-31 · "Não informar" a forma de pagamento não vira transferência `[should]`
+- **Fonte:** ensaio em produção na empresa de demonstração, 2026-12-24.
+- **Aceite:** Dado um título de 100,00 · Quando a baixa é confirmada com a forma em "Não informar" · Então a baixa grava `outro`, não `transferencia`. A baixa rápida, que não manda o campo, segue como antes; a forma escolhida é gravada como escolhida.
+- **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-31`.
+- **Regressão que defende:** relatório por forma de pagamento com transferência que ninguém informou.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
