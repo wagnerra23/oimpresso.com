@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela que emite e corta o acesso dos apps externos (WR Comercial em campo). Segredo vazado na lista ou credencial de outro negócio visível é incidente; credencial instalada que para de autenticar quebra cliente que não pode ser atualizado.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
+revalidacao_2026_12_23: "Aba Webhooks: UC-CONN-30 a 35 novos. Os casos das outras abas não mudam."
 revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
 ---
 
@@ -172,6 +173,50 @@ Status: 🧪
 
 **Dado** uma credencial em uso **Quando** escolho "Trocar sem parar" **Então** nasce outra com as mesmas regras e o segredo
 aparece uma vez, a antiga segue valendo pelos dias pedidos e depois disso é recusada.
+
+Status: 🧪
+
+## UC-CONN-30 · Cada destino diz de qual empresa é · `must` `[T0]`
+
+**Dado** destinos de duas empresas **Quando** o superadmin abre a aba Webhooks **Então** vê só os
+destinos e avisos da empresa da sessão, com o nome da empresa lido do registro do destino, e nenhum
+segredo no payload ([W] 2026-12-23).
+
+Status: 🧪
+
+## UC-CONN-31 · Destino não cai em empresa errada · `must` `[T0]`
+
+**Dado** o formulário aberto na empresa A **Quando** a empresa ativa muda em outra aba e o usuário
+cadastra **Então** o servidor recusa e não grava nada. O cadastro aceito grava sempre a empresa da
+sessão.
+
+Status: 🧪
+
+## UC-CONN-32 · O segredo do destino aparece uma vez · `must` `[T0]`
+
+**Dado** um cadastro aceito **Quando** o painel recarrega **Então** o segredo de 40 caracteres vem uma
+única vez; na visita seguinte e na trilha de auditoria ele não aparece. No banco fica cifrado.
+
+Status: 🧪
+
+## UC-CONN-33 · Só endereço público e sem repetição · `must` `[T0]`
+
+**Dado** um endereço `http`, de rede interna ou já ativo na empresa **Quando** cadastro **Então** a
+recusa vem em português no campo e nada é gravado.
+
+Status: 🧪
+
+## UC-CONN-34 · Webhook é de superadmin, fora da demonstração · `must` `[T0]`
+
+**Dado** um usuário sem `superadmin`, ou `APP_ENV=demo` **Quando** tenta ver, cadastrar ou desativar
+**Então** não vê destino nem aviso e recebe 403 ao gravar.
+
+Status: 🧪
+
+## UC-CONN-35 · Desativar é da minha empresa e guarda o histórico · `must` `[T0]`
+
+**Dado** um destino **Quando** o desativo **Então** ele fica inativo e os avisos continuam na lista,
+com o resultado em palavras (sem texto técnico de erro). Destino de outra empresa não muda.
 
 Status: 🧪
 

@@ -20,6 +20,9 @@ Route::middleware('throttle:60,1', 'web', 'SetSessionData', 'auth', 'language', 
     // (route:cache falhava com "Another route has already been assigned name [client.index]").
     Route::post('/client/{client}/trocar', [Modules\Connector\Http\Controllers\ClientController::class, 'trocar'])->whereNumber('client')->name('connector.client.trocar');
     Route::resource('/client', 'Modules\Connector\Http\Controllers\ClientController', ['as' => 'connector']);
+    // US-CONN-021 · aba Webhooks do painel: cadastrar e desativar destino (a lista vem no index).
+    Route::post('/webhooks', [Modules\Connector\Http\Controllers\WebhookDestinoController::class, 'store'])->name('connector.webhooks.store');
+    Route::delete('/webhooks/{id}', [Modules\Connector\Http\Controllers\WebhookDestinoController::class, 'destroy'])->whereNumber('id')->name('connector.webhooks.destroy');
     // CONN-O4 · [W] D4 (2026-08-19): a rota GET de regenerar chaves saiu (rodava
     // passport:install --force e derrubava a integracao de todos os negocios). Regenerar
     // chave e operacao de servidor, nao de tela.
