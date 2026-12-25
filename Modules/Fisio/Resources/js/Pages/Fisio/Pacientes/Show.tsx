@@ -153,14 +153,25 @@ const CARTAO = 'flex flex-col gap-3 rounded-lg border border-border bg-card p-4'
  * formulário no botão "Editar". `caso` é a forma da aba Programa (caso clínico + objetivos e
  * contexto, à esquerda, como em `Prescricao.dc.html`); `compacto` vai na coluna das outras abas.
  */
-function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Paciente; condicoes: string[]; podeEditar: boolean; variante: 'caso' | 'compacto' }) {
-  const form = useForm<PerfilClinico>({
+export function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Paciente; condicoes: string[]; podeEditar: boolean; variante: 'caso' | 'compacto' }) {
+  const daFicha = (): PerfilClinico => ({
     main_complaint: paciente.main_complaint ?? '',
     goals: paciente.goals,
     sessions_per_week: paciente.sessions_per_week,
     condition_flags: paciente.condition_flags,
   });
+  const form = useForm<PerfilClinico>(daFicha());
+  // O que estava na ficha ao abrir o formulário: só vai o que a pessoa mudou (UC-FPS-56).
+  const [aberto, setAberto] = useState<PerfilClinico>(daFicha);
   const [editando, setEditando] = useState(false);
+  // A ficha pode ter mudado com a tela aberta (assinar a avaliação completa queixa e objetivos).
+  const abrir = () => {
+    const agora = daFicha();
+    form.clearErrors();
+    form.setData(agora);
+    setAberto(agora);
+    setEditando(true);
+  };
   // Bloquear pede confirmação no AlertDialog do DS (antes era um par de botões inline).
   const { pedir, dialogo } = useConfirmarAcao();
   const bloquear = () =>
@@ -173,7 +184,12 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
     });
   const salvar = (e: FormEvent) => {
     e.preventDefault();
-    form.transform((d) => ({ ...d, goals: limparObjetivos(d.goals) }));
+    form.transform((d) => {
+      const novo: PerfilClinico = { ...d, goals: limparObjetivos(d.goals) };
+      const mudou = (k: keyof PerfilClinico) => JSON.stringify(novo[k]) !== JSON.stringify(aberto[k]);
+      // A meta semanal é obrigatória na rota; o resto que não mudou fica de fora e o servidor não mexe.
+      return Object.fromEntries(Object.entries(novo).filter(([k]) => k === 'sessions_per_week' || mudou(k as keyof PerfilClinico)));
+    });
     form.put(`/fisio/pacientes/${paciente.id}`, { preserveScroll: true, onSuccess: () => setEditando(false) });
   };
 
@@ -188,7 +204,7 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
         />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={form.processing}>Salvar perfil</Button>
-          <Button type="button" variant="ghost" onClick={() => { form.reset(); setEditando(false); }}>Cancelar</Button>
+          <Button type="button" variant="ghost" onClick={() => setEditando(false)}>Cancelar</Button>
           {!paciente.bloqueado && (
             <Button type="button" variant="outline" className="sm:ml-auto" onClick={bloquear}>Bloquear paciente</Button>
           )}
@@ -199,7 +215,7 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
   }
 
   const editar = podeEditar && (
-    <Button size="sm" variant="ghost" onClick={() => setEditando(true)}>Editar</Button>
+    <Button size="sm" variant="ghost" onClick={abrir}>Editar</Button>
   );
   const marcadores = paciente.condition_flags.length === 0 ? (
     <p className="rounded-lg border border-success/30 bg-success-soft p-3 text-sm text-success-fg">

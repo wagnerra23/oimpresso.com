@@ -299,7 +299,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - **Status: 🧪**
 
 ## UC-FPS-56 · A ficha e a avaliação se completam · `should`
-- **Aceite:** Quando a pessoa abre a avaliação · Então a queixa e os objetivos da ficha já vêm escritos, e a tela mostra o CREFITO do cadastro dela (é ele que assina, UC-FPS-03); sem CREFITO, leva a cadastrar. Quando a avaliação é assinada e a ficha está sem queixa ou sem objetivos · Então eles entram na ficha. O que já está escrito na ficha não muda, e a evolução não mexe nela.
+- **Aceite:** Quando a pessoa abre a avaliação · Então a queixa e os objetivos da ficha já vêm escritos, e a tela mostra o CREFITO do cadastro dela (é ele que assina, UC-FPS-03); sem CREFITO, leva a cadastrar. Quando a avaliação é assinada e a ficha está sem queixa ou sem objetivos · Então eles entram na ficha. O que já está escrito na ficha não muda, e a evolução não mexe nela. "Editar" abre com o que está na ficha naquele momento e grava só o que a pessoa mudou.
 - **Regressão que defende:** escrever a mesma queixa duas vezes; campo de CREFITO que se digitava e o sistema ignorava; objetivo assinado que não aparecia em "Objetivos".
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioProntuarioTest.php` · `tests/js/fisio-relogio-da-clinica.test.tsx`
 - **Status: 🧪**

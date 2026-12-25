@@ -119,7 +119,7 @@ it('US-ASSOC-001 · na empresa da plataforma, usuário com acesso e sem vínculo
 });
 
 it('US-ASSOC-001 · a frase de "sem acesso" sai em português em qualquer idioma da empresa, nunca a chave', function (string $modulo) {
-    $arquivo = collect(glob(base_path("Modules/*/Resources/lang/pt-BR/{$modulo}.php")))->sole();
+    $arquivo = collect(glob(base_path("Modules/*/Resources/lang/{pt,pt-BR}/{$modulo}.php"), GLOB_BRACE))->sole();
     foreach (['pt', 'pt-BR', 'en', 'es'] as $idioma) {
         app()->setLocale($idioma);
         foreach (require $arquivo as $chave => $frase) {
@@ -128,5 +128,5 @@ it('US-ASSOC-001 · a frase de "sem acesso" sai em português em qualquer idioma
     }
 })->with([
     'associacoes', 'captacao', 'juridico', 'nucleopaciente', 'medicina', 'nutricao', 'psicologia', 'servicosocial',
-    'terapiaocupacional', 'educacaofisica', 'linhacuidado', 'direitos', 'diagnosticofibro',
+    'terapiaocupacional', 'educacaofisica', 'linhacuidado', 'direitos', 'diagnosticofibro', 'fisio',
 ]);

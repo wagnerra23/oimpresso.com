@@ -475,6 +475,7 @@ module: Fisio
 - [salvarSecao.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/salvarSecao.ts)
 - [semNulo.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/semNulo.ts)
 - [teclasRadio.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/teclasRadio.ts)
+- [fisio.php](../../../Modules/Fisio/Resources/lang/en/fisio.php)
 - [fisio.php](../../../Modules/Fisio/Resources/lang/pt/fisio.php)
 - [README.md](../../../Modules/Fisio/Tests/README.md)
 - [composer.json](../../../Modules/Fisio/composer.json)

@@ -7,7 +7,7 @@
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { campo } from './apoio/noite-em-brasilia';
+import { campo, envios, ultimoEnvio } from './apoio/noite-em-brasilia';
 
 vi.mock('@inertiajs/react', async () => (await import('./apoio/noite-em-brasilia')).inertiaFalso());
 
@@ -15,7 +15,7 @@ import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import SemanaHoras from '../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/SemanaHoras';
 import { topo } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/semana';
 import { quando } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/agendaPortal';
-import { NovoRegistro } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show';
+import { NovoRegistro, Perfil } from '../../Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show';
 
 const INICIO = '2026-12-25T14:00:00-03:00';
 const NOITE = '2026-12-25T22:30:00-03:00';
@@ -61,5 +61,31 @@ describe('UC-FPS-56 · o que a ficha já sabe entra escrito', () => {
   it('UC-FPS-56 sem CREFITO no cadastro, a tela leva a cadastrar', () => {
     render(<NovoRegistro {...base} crefito={null} />);
     expect(screen.getByText('Cadastrar meu CREFITO').getAttribute('href')).toBe('/fisio/onboarding');
+  });
+
+  describe('UC-FPS-56 · editar a ficha depois que ela mudou com a tela aberta', () => {
+    const ficha = { id: 9, nome: 'Paciente Exemplo', telefone: null, main_complaint: null, goals: [] as string[], sessions_per_week: 3, condition_flags: [], bloqueado: false, responsavel: null };
+    const depois = { ...ficha, main_complaint: 'Dor no joelho', goals: ['Subir escada'] };
+    const abrir = () => {
+      envios.length = 0;
+      const tela = (p: typeof ficha) => <Perfil paciente={p as never} condicoes={[]} podeEditar variante="compacto" />;
+      const { rerender } = render(tela(ficha));
+      rerender(tela(depois as never)); // assinou a avaliação: o servidor completou a ficha
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    };
+
+    it('UC-FPS-56 "Editar" abre com o que está na ficha agora, e salvar sem mexer não manda queixa nem objetivos', () => {
+      abrir();
+      expect(campo('fisio-queixa').value).toBe('Dor no joelho');
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+      expect(ultimoEnvio()).toEqual({ metodo: 'put', url: '/fisio/pacientes/9', dados: { sessions_per_week: 3 } });
+    });
+
+    it('UC-FPS-56 vai só o campo que a pessoa mudou, também quando ela apaga de propósito', () => {
+      abrir();
+      fireEvent.change(campo('fisio-queixa'), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+      expect(ultimoEnvio()?.dados).toEqual({ main_complaint: '', sessions_per_week: 3 });
+    });
   });
 });
