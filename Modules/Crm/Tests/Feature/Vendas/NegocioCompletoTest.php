@@ -3,6 +3,7 @@
 // @covers-us US-CRM-100
 // @covers-us US-CRM-101
 // @covers-us US-CRM-102
+// @covers-us US-CRM-108
 
 declare(strict_types=1);
 

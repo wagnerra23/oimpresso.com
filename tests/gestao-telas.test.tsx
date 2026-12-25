@@ -1,3 +1,4 @@
+// @covers-us US-ESS-016
 // Telas de Gestão: cada uma abre com dado e vazia, o formulário manda só o que foi preenchido, e os
 // botões de gerente não aparecem para quem não gerencia. UC-COMI-02 · UC-META-05 · UC-PES-01 · UC-PDON-03 · UC-LCLI-02 · UC-FOLC-06.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';

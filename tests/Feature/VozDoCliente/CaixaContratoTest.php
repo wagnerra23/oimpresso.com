@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
+// @covers-us US-WA-335
 // Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-18, UC-VOZ-19, UC-VOZ-21, UC-VOZ-22, UC-VOZ-23, UC-VOZ-24, UC-VOZ-25 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
