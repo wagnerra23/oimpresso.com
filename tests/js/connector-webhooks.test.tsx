@@ -113,6 +113,7 @@ describe('US-CONN-021 · aba Webhooks', () => {
     fireEvent.click(await screen.findByText('Desativar destino'));
     const caixa = await screen.findByRole('alertdialog');
     expect(apagar).not.toHaveBeenCalled();
+    expect(within(caixa).getByText('Desativar destino').dataset.variant).toBe('destructive');
     fireEvent.click(within(caixa).getByText('Desativar destino'));
     expect(apagar.mock.calls[0]![0]).toBe('/connector/webhooks/7');
   });

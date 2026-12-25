@@ -23,6 +23,8 @@ async function abrir(page: Page, t: (typeof TAMANHOS)[number]) {
   await page.setViewportSize({ width: t.width, height: t.height });
   await page.goto(`/_visreg-login/${plataforma}?to=${encodeURIComponent('/connector/client?aba=webhooks')}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Conector — webhooks' })).toBeVisible();
+  const cookies = page.getByRole('button', { name: 'Só essenciais' });
+  if (await cookies.isVisible().catch(() => false)) await cookies.click();
 }
 
 for (const t of TAMANHOS) {
@@ -34,6 +36,9 @@ for (const t of TAMANHOS) {
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra, 'a página rola para o lado').toBeLessThanOrEqual(0);
 
+    await page.getByRole('heading', { name: 'Últimos avisos' }).evaluate((h) => h.scrollIntoView({ block: 'start' }));
+    await page.screenshot({ path: `${PASTA}/avisos-${t.nome}.png` });
+
     await page.getByRole('button', { name: 'Cadastrar destino' }).first().click();
     await page.getByLabel('Endereço que recebe o aviso').fill('http://sem-seguranca.example');
     await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
@@ -42,8 +47,8 @@ for (const t of TAMANHOS) {
   });
 }
 
-test('UC-CONN-37 · o segredo aparece uma vez, e recarregar não o traz de volta', async ({ page }) => {
-  await abrir(page, TAMANHOS[1]!);
+for (const t of TAMANHOS) test(`UC-CONN-37 · o segredo aparece uma vez, e recarregar não o traz de volta (${t.nome})`, async ({ page }) => {
+  await abrir(page, t);
   const url = `https://example.com/avisos/${Date.now()}`;
   await page.getByRole('button', { name: 'Cadastrar destino' }).first().click();
   await page.getByLabel('Endereço que recebe o aviso').fill(url);
@@ -51,14 +56,14 @@ test('UC-CONN-37 · o segredo aparece uma vez, e recarregar não o traz de volta
 
   const segredo = page.locator('[data-contract="webhook-segredo"] code');
   await expect(segredo).toHaveText(/^[A-Za-z0-9]{40}$/);
-  await page.screenshot({ path: `${PASTA}/segredo-computador.png` });
+  await page.screenshot({ path: `${PASTA}/segredo-${t.nome}.png` });
   await page.reload();
   await expect(page.getByText(url).first()).toBeVisible();
   await expect(segredo).toHaveCount(0);
 
   await page.getByRole('button', { name: `Ações do destino ${url}` }).click();
   await page.getByRole('menuitem', { name: 'Desativar destino' }).click();
-  await page.screenshot({ path: `${PASTA}/desativar-computador.png` });
+  await page.screenshot({ path: `${PASTA}/desativar-${t.nome}.png` });
   await page.getByRole('alertdialog').getByRole('button', { name: 'Desativar destino' }).click();
   await expect(page.getByRole('button', { name: `Ações do destino ${url}` })).toHaveCount(0);
 });
