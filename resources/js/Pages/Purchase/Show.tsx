@@ -133,6 +133,8 @@ interface Props {
   purchase: PurchaseDetail;
   permissions: Permissions;
   precos_propostos?: PrecosPropostosPayload | null;
+  /** Markup da loja em % (chave `markup_na_compra`); null = desligada. */
+  markup_na_compra?: number | null;
 }
 
 // ---------- Helpers ----------
@@ -175,7 +177,7 @@ const PAYMENT_PILL: Record<PaymentStatus, string> = {
 
 // ---------- Página principal ----------
 
-function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
+function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compra = null }: Props) {
   // Confirmação destrutiva pelo AlertDialog do DS (foco preso, Esc cancela, tema respeitado),
   // no lugar do confirm() nativo. Mesmo padrão de Purchase/Index e das listas de Estoque.
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
@@ -371,7 +373,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
 
       {/* Preços propostos pelo recebimento (US-COM-028) — prop deferida */}
       <Deferred data="precos_propostos" fallback={null}>
-        <PrecosPropostos dados={precos_propostos ?? null} podeAprovar={permissions.aprovar_preco} />
+        <PrecosPropostos dados={precos_propostos ?? null} podeAprovar={permissions.aprovar_preco} markup={markup_na_compra === null ? null : { compra: purchase.id, padrao: Number(markup_na_compra) }} />
       </Deferred>
 
       {/* Pagamentos + Totais */}

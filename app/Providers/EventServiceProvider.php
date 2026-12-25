@@ -27,6 +27,7 @@ class EventServiceProvider extends ServiceProvider
 
         \App\Events\TransactionPaymentDeleted::class => [
             \App\Listeners\DeleteAccountTransaction::class,
+            \App\Listeners\SoltarPixDoCaixa::class,
         ],
 
         // Agendador: anota o que começou e recupera a rotina que perdeu o minuto.

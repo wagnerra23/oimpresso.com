@@ -359,8 +359,7 @@ final class PagamentoDaVendaPeloFinanceiro
             $receber = (int) ($lados['receber'] ?? 0);
             $pagar = (int) ($lados['pagar'] ?? 0);
             $maior = max($receber, $pagar);
-            $parcela = $doGrupo->first()->parcela;
-            $naParcela = $parcela === null ? ['coberto' => 0, 'dinheiro' => 0] : $this->recebidoNaParcela($businessId, (int) $parcela, $nivel + 1);
+            $naParcela = $this->recebidoNoGrupo($businessId, (int) $grupo, $doGrupo->first()->parcela, abs($receber - $pagar), $nivel + 1);
             foreach ($doGrupo as $i) {
                 $valor = self::centavos($i->valor);
                 $ehMaior = ($i->tipo === 'receber' ? $receber : $pagar) === $maior;
@@ -376,20 +375,48 @@ final class PagamentoDaVendaPeloFinanceiro
         return $saida;
     }
 
-    /** @return array{coberto: int, dinheiro: int} da parcela do grupo, que também pode estar noutro grupo */
-    private function recebidoNaParcela(int $businessId, int $tituloId, int $nivel): array
+    /**
+     * O que entrou na parcela nova do grupo, que também pode estar noutro grupo. A renegociação (`agrupamento:{id}:p1`,
+     * `:p2`, entrada `:e`) tem várias, e o total delas muda com o acréscimo e o desconto: o coberto é a proporção do que se
+     * trocou (`$trocado`), e só fecha com todas pagas (UC-VLOJ-610).
+     *
+     * @return array{coberto: int, dinheiro: int}
+     */
+    private function recebidoNoGrupo(int $businessId, int $grupo, mixed $parcela, int $trocado, int $nivel): array
     {
         $soma = ['coberto' => 0, 'dinheiro' => 0];
-        // A renegociação divide a conta do grupo em parcelas, filhas dela com a mesma chave (US-FIN-100).
-        $parcelas = DB::table('fin_titulos')->where('business_id', $businessId)->where('titulo_pai_id', $tituloId)
-            ->where('origem_chave', 'like', self::CHAVE_DO_GRUPO.'%:%')->pluck('id')->map(fn ($id) => (int) $id)->all();
-        foreach ($this->baixasDosTitulos($businessId, [$tituloId, ...$parcelas]) as $b) {
+        $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'cancelado')
+            ->where('origem_chave', 'like', self::CHAVE_DO_GRUPO.$grupo.':%')->pluck('valor_total', 'id');
+        $varias = $titulos->isNotEmpty();
+        if ($varias && $parcela !== null && ! $titulos->has($parcela)) {
+            // Na rotina Renegociar a primeira parcela é a própria conta do grupo, sem `:` na chave (US-FIN-100).
+            $titulos->put((int) $parcela, DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $parcela)->value('valor_total'));
+        }
+        $ids = $varias ? $titulos->keys()->map(fn ($id) => (int) $id)->all() : ($parcela === null ? [] : [(int) $parcela]);
+        if ($ids === []) {
+            return $soma;
+        }
+        $total = self::centavos($titulos->sum(fn ($v) => (float) $v));
+        if ($varias) {
+            // A baixa em partes separa um pedaço da parcela num título novo, que continua sendo do acordo.
+            for ($n = 0, $pais = $ids; $n < self::NIVEIS && $pais !== []; $n++) {
+                $filhos = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'cancelado')
+                    ->whereIn('titulo_pai_id', $pais)->whereNotIn('id', $ids)->pluck('valor_total', 'id');
+                $pais = $filhos->keys()->map(fn ($id) => (int) $id)->all();
+                $ids = array_merge($ids, $pais);
+                $total += self::centavos($filhos->sum(fn ($v) => (float) $v));
+            }
+        }
+        foreach ($this->baixasDosTitulos($businessId, $ids) as $b) {
             $soma['coberto'] += in_array($b['meio'], self::MEIOS_SEM_DINHEIRO, true) ? 0 : $b['valor'];
             $soma['dinheiro'] += in_array($b['meio'], self::MEIOS_SEM_ENTRADA, true) ? 0 : $b['valor'];
         }
-        foreach ($this->pelosGrupos($businessId, [$tituloId], $nivel) as $g) {
+        foreach ($this->pelosGrupos($businessId, $ids, $nivel) as $g) {
             $soma['coberto'] += $g['coberto'];
             $soma['dinheiro'] += $g['dinheiro'];
+        }
+        if ($varias) {
+            $soma['coberto'] = $soma['coberto'] >= $total ? $trocado : intdiv($trocado * max(0, $soma['coberto']), max(1, $total));
         }
 
         return $soma;
@@ -401,7 +428,8 @@ final class PagamentoDaVendaPeloFinanceiro
         return DB::table('fin_titulo_agrupamento_itens as i')
             ->join('fin_titulo_agrupamentos as g', fn ($j) => $j->on('g.id', '=', 'i.agrupamento_id')->on('g.business_id', '=', 'i.business_id'))
             ->where('i.business_id', $businessId)->whereIn('i.titulo_id', $titulos)
-            ->whereNull('i.estorno_baixa_id')->whereNull('g.desfeito_em');
+            // O desconto do acordo já é baixa do próprio título: contá-lo aqui também somaria duas vezes.
+            ->whereIn('i.tipo', ['receber', 'pagar'])->whereNull('i.estorno_baixa_id')->whereNull('g.desfeito_em');
     }
 
     private function temAgrupamento(): bool

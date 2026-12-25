@@ -53,12 +53,13 @@ final class EstoqueDaRemessa
      * empresa não vende sem estoque). Devolve o id do ajuste e o id da linha de cada item, na ordem.
      *
      * @param  list<LinhaAjuste>  $linhas
+     * @param  bool  $sempreComSaldo  a condicional confere o saldo mesmo na empresa que vende sem estoque: peça que não está na loja não sai
      * @return array{ajuste:int, linhas:list<int>}
      */
-    public function criar(int $businessId, int $localId, string $referencia, string $nota, array $linhas, int $userId): array
+    public function criar(int $businessId, int $localId, string $referencia, string $nota, array $linhas, int $userId, bool $sempreComSaldo = false, string $documento = 'remessa'): array
     {
         $empresa = $this->empresa($businessId);
-        $this->conferirSaldo($businessId, $localId, $linhas, $empresa['vende_sem_estoque']);
+        $this->conferirSaldo($businessId, $localId, $linhas, $empresa['vende_sem_estoque'] && ! $sempreComSaldo, $documento);
 
         $ajuste = Transaction::create([
             'business_id' => $businessId,
@@ -119,7 +120,7 @@ final class EstoqueDaRemessa
     }
 
     /** Volta ao ajuste (cancelar o acerto): `$quantidade` sai de novo da loja e segura os lotes. */
-    public function repor(int $businessId, int $linhaId, float $quantidade): void
+    public function repor(int $businessId, int $linhaId, float $quantidade, string $documento = 'remessa'): void
     {
         if ($quantidade <= self::EPS) {
             return;
@@ -131,7 +132,7 @@ final class EstoqueDaRemessa
         if ($temSaldo) {
             $this->conferirSaldo($businessId, $localId, [[
                 'product_id' => (int) $linha->product_id, 'variation_id' => (int) $linha->variation_id, 'quantidade' => $quantidade,
-            ]], $empresa['vende_sem_estoque']);
+            ]], $empresa['vende_sem_estoque'], $documento);
         }
 
         $linha->quantity = round((float) $linha->quantity + $quantidade, 4);
@@ -179,7 +180,7 @@ final class EstoqueDaRemessa
      *
      * @param  list<LinhaAjuste>  $linhas
      */
-    private function conferirSaldo(int $businessId, int $localId, array $linhas, bool $vendeSemEstoque): void
+    private function conferirSaldo(int $businessId, int $localId, array $linhas, bool $vendeSemEstoque, string $documento = 'remessa'): void
     {
         if ($vendeSemEstoque) {
             return;
@@ -201,9 +202,10 @@ final class EstoqueDaRemessa
                 $nome = (string) (DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
                     ->where('p.business_id', $businessId)->where('v.id', $variationId)->value('p.name') ?? 'produto');
                 throw new ConsignacaoRecusada(sprintf(
-                    'Estoque insuficiente de %s no local: tem %s, a remessa pede %s.',
+                    'Estoque insuficiente de %s no local: tem %s, a %s pede %s.',
                     $nome,
                     self::qtd($fisico),
+                    $documento,
                     self::qtd($quantidade)
                 ));
             }

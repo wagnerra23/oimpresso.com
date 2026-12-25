@@ -80,11 +80,14 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/unificado/{id}/baixar', [UnificadoController::class, 'baixar'])
             ->whereNumber('id')
             ->name('unificado.baixar');
+        // Desfazer a baixa pelo computador, com motivo: a mesma regra do app (EstornoDeBaixa).
+        Route::post('/unificado/{id}/estornar', [UnificadoController::class, 'estornar'])
+            ->whereNumber('id')
+            ->name('unificado.estornar');
         // Gerar Boleto no drawer (2026-06-08) — emite boleto Inter pra um título
         // existente, sem sair da Visão Unificada. origem_type='fin_titulo' garante
         // baixa (não duplica) no pagamento via OnCobrancaPagaCreateFinanceiroTitulo.
         // US-FIN-099: dívida perdida (função desligada por empresa: 404).
-        Route::post('/unificado/{id}/estornar', [UnificadoController::class, 'estornar'])->whereNumber('id')->name('unificado.estornar'); // US-FIN-104
         Route::post('/unificado/{id}/perda', [UnificadoController::class, 'perda'])->whereNumber('id')->name('unificado.perda');
         Route::post('/unificado/{tituloId}/boleto', [UnificadoController::class, 'emitirBoletoTitulo'])
             ->whereNumber('tituloId')
@@ -105,6 +108,12 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('id')
             ->name('unificado.agrupamentos.desfazer');
         // Onda Edit 2026-05-18 — edit Sheet inline + conferido per-user DB.
+        // Renegociar parcelas da cliente (chave `crediario`); desfazer é a rota de agrupamentos acima.
+        Route::post('/unificado/renegociar', [UnificadoController::class, 'renegociar'])
+            ->name('unificado.renegociar');
+        Route::get('/unificado/acordos/{id}/{papel}', [UnificadoController::class, 'papelDoAcordo'])
+            ->whereNumber('id')->whereIn('papel', ['carne', 'promissoria'])
+            ->name('unificado.acordos.papel');
         Route::put('/unificado/{id}', [UnificadoController::class, 'update'])
             ->whereNumber('id')
             ->name('unificado.update');

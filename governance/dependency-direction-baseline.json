@@ -31,8 +31,16 @@
     "app/Services/CriarOsPorVendaService.php"
   ],
   "allowlist": [
+    "app/Http/Controllers/Loja/CanaisController.php",
+    "app/Http/Controllers/Loja/ColecaoController.php",
+    "app/Http/Controllers/Loja/RemarcacaoProgramadaController.php",
     "app/Http/Controllers/SellsV3Controller.php",
     "app/Services/Espaco/EspacoDaEmpresa.php",
+    "app/Services/Estoque/ContagemDaLoja.php",
+    "app/Services/Loja/ContagemRotativa.php",
+    "app/Services/Loja/FaccaoDaLoja.php",
+    "app/Services/Loja/GradeCruzada.php",
+    "app/Services/Loja/RemarcacaoProgramada.php",
     "app/Services/Sells/PreviaFinanceiraDevolucao.php",
     "app/Services/VivaFibro/NovaEmpresa.php",
     "app/Utils/NotificationUtil.php"
@@ -42,6 +50,14 @@
     "app/Services/Espaco/EspacoDaEmpresa.php": "Espaco da empresa (ADR 0475, PR U1): le a Subscription do Superadmin para saber se a assinatura traz o pacote do espaco. E fonte unica para menu, rota e shell, por isso mora em app/. Superadmin e o dono da assinatura de pacote; nao ha equivalente em app/. Entrou no #11844 (U1) sem registro aqui; registrado no #11849. Curar = mesmo servico de assinatura em app/ que a NovaEmpresa pede (opcao b).",
     "app/Services/Sells/PreviaFinanceiraDevolucao.php": "Dependencia opcional do modulo Financeiro (UC-SRADD-09, previa da devolucao antes de salvar): so leitura, reusa os metodos publicos do DevolucaoVendaTituloService (#10249) para mostrar o mesmo abatimento que a gravacao vai fazer; sem a classe ou sem fin_titulos devolve financeiro=null e a tela segue sem a previa. Nao curado no PR de origem porque Modules/Financeiro estava fora do escopo daquela sessao. Curar = interface de previa de abatimento em app/ implementada pelo modulo (opcao b).",
     "app/Services/VivaFibro/NovaEmpresa.php": "Criacao de empresa da plataforma VivaFibro (ADR 0464/0474 D1), compartilhada por Associacoes e Clinica, que precisam do MESMO caminho: assina um Package do Superadmin e usa o BaseController dele para a assinatura. Superadmin e o dono da assinatura de pacote no oimpresso; nao ha equivalente em app/. Entrou no #11847 (C4) sem registro aqui; registrado no #11859. Curar = mover a assinatura de pacote para um servico de app/ que o Superadmin implemente (opcao b), ou devolver NovaEmpresa ao Superadmin.",
-    "app/Utils/NotificationUtil.php": "Dependencia opcional do modulo Whatsapp (US-WA-320, #9817; registrada no #9946): so age com a flag whatsapp.aviso_automatico.enabled e class_exists(NotificadorClienteWhatsapp); sem o modulo devolve null e o caller segue o link manual sem ler o enum. Curar = interface de notificador em app/ implementada pelo modulo (opcao b)."
+    "app/Utils/NotificationUtil.php": "Dependencia opcional do modulo Whatsapp (US-WA-320, #9817; registrada no #9946): so age com a flag whatsapp.aviso_automatico.enabled e class_exists(NotificadorClienteWhatsapp); sem o modulo devolve null e o caller segue o link manual sem ler o enum. Curar = interface de notificador em app/ implementada pelo modulo (opcao b).",
+    "app/Http/Controllers/Loja/CanaisController.php": "Saldo no Mercado Livre (chave saldo_no_mercado_livre): le o anuncio e despacha o envio do modulo Marketplaces. Curar = interface de saldo do canal em app/ implementada pelo modulo (opcao b). Registrado no #13382.",
+    "app/Http/Controllers/Loja/ColecaoController.php": "Relatorio da colecao (chave colecao): usa a permissao e a configuracao da remarcacao do Vestuario para oferecer o botao Remarcar. Curar = contrato de remarcacao em app/ (opcao b). Registrado no #13382.",
+    "app/Http/Controllers/Loja/RemarcacaoProgramadaController.php": "Remarcacao programada (chave remarcacao_programada): mesma permissao da tela de remarcacao do Vestuario. Curar = contrato de remarcacao em app/ (opcao b). Registrado no #13382.",
+    "app/Services/Estoque/ContagemDaLoja.php": "Contagem de estoque: so le a curva ABC do modulo Compras para separar o setor. Curar = mover CurvaAbcReposicao para app/ (opcao a). Registrado no #13382.",
+    "app/Services/Loja/ContagemRotativa.php": "Contagem rotativa (chave contagem_rotativa): so le a curva ABC do modulo Compras. Curar = mover CurvaAbcReposicao para app/ (opcao a). Registrado no #13382.",
+    "app/Services/Loja/FaccaoDaLoja.php": "Faccao (chave faccao): reusa a conta de receita do ManufacturingUtil para nao ter duas. Curar = interface de receita em app/ implementada pelo modulo (opcao b). Registrado no #13382.",
+    "app/Services/Loja/GradeCruzada.php": "Grade de cor e tamanho (chave grade_cruzada): so le as curvas de tamanho do GradeCurvaService do Vestuario. Curar = mover GradeCurvaService para app/ (opcao a). Registrado no #13382.",
+    "app/Services/Loja/RemarcacaoProgramada.php": "Remarcacao programada (chave remarcacao_programada): aplica o preco pelo mesmo servico Remarcacao do Vestuario, com o historico e a reversao dele. Curar = contrato de remarcacao em app/ (opcao b). Registrado no #13382."
   }
 }

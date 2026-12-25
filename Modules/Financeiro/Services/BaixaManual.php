@@ -30,9 +30,11 @@ final class BaixaManual
      *
      * @param  float|null  $informado  principal; null = tudo o que está em aberto; acima do aberto fica no aberto
      * @param  array{juros?: float, multa?: float, desconto?: float}  $acrescimos
+     * @param  string  $nota  acrescentada à observação da baixa
+     * @param  string|null  $pagoAte  a multa e os juros do atraso ficam acertados até este dia (regra da loja, `RecebimentoComAcrescimo`)
      * @return array{valor: float, restante: float, parcial: bool, baixa: TituloBaixa}
      */
-    public function gravar(Titulo $titulo, int $contaId, ?float $informado, string $meio, string $data, int $userId, string $chave = '', array $acrescimos = [], string $observacao = 'Baixa via Visão Unificada'): array
+    public function gravar(Titulo $titulo, int $contaId, ?float $informado, string $meio, string $data, int $userId, string $chave = '', array $acrescimos = [], string $observacao = 'Baixa via Visão Unificada', string $nota = '', ?string $pagoAte = null): array
     {
         if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
             throw new \DomainException('Titulo ja '.$titulo->status.'. Nao pode receber baixa.');
@@ -74,6 +76,9 @@ final class BaixaManual
                 'created_by' => $userId,
                 'updated_by' => $userId,
             ]);
+            if ($pagoAte !== null) {
+                RecebimentoComAcrescimo::marcarPagoAte($titulo, $dono, $pagoAte);
+            }
             $dono->save();
         }
 
@@ -85,7 +90,7 @@ final class BaixaManual
             'data_baixa' => $data,
             'meio_pagamento' => $meio,
             'idempotency_key' => $chave !== '' ? $chave : (string) Str::uuid(),
-            'observacoes' => $observacao,
+            'observacoes' => $observacao.$nota,
             'created_by' => $userId,
         ] + $extra);
 
@@ -132,6 +137,17 @@ final class BaixaManual
             'observacoes' => $motivo,
             'created_by' => $userId,
         ]);
+        // Pedaço de um recebimento com multa e juros: a parcela de onde saiu volta a dever desde a data de antes.
+        $meta = (array) ($titulo->metadata ?? []);
+        if (isset($meta[RecebimentoComAcrescimo::ANTES]) && $titulo->titulo_pai_id !== null) {
+            // SUPERADMIN: a parcela de origem, com a empresa do chamador explícita.
+            $pai = Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->lockForUpdate()->find($titulo->titulo_pai_id);
+            if ($pai !== null) {
+                RecebimentoComAcrescimo::desmarcarPagoAte($pai, $titulo);
+            }
+            unset($meta[RecebimentoComAcrescimo::ANTES]);
+            $titulo->metadata = $meta;
+        }
         app(TituloAutoService::class)->recalcularTitulo($titulo);
 
         return true;

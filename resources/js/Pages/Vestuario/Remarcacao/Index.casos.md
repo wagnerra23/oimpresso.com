@@ -115,3 +115,6 @@ do sistema, a lista mostra quantos conflitos houve e a diferença ganhou cor. Pr
 - **Aceite:** Dado uma venda de 80,00 paga em Pix · Quando gravo, com ou sem o código da transação · Então a venda fica paga, o estoque baixa e o código informado fica no pagamento.
 - **Teste:** `tests/Feature/Sells/JornadaLojaDeRoupaTest.php` — `UC-VREM-12`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+> 2026-12-24 · [W+C] **UC-VLOJ-161 e 165** ([casos da loja](../../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md)): com a chave de loja `colecao`, filtro por coleção e estação
+> e a lista de peças que vem do relatório. Desligada, a tela e o envio são os de antes (`tests/js/loja-colecao.test.tsx`).

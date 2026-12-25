@@ -10,6 +10,8 @@ last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito penden
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
 
+> ℹ️ **2026-12-24 (G-6): multa e juros, desfazer recebimento e renegociar.** A gaveta de recebimento propõe multa e juros da parcela vencida (chave `juros_no_crediario`, UC-VLOJ-139 a 144); o recebimento se desfaz com motivo, para quem já tinha a permissão no celular (UC-VLOJ-150 a 153); parcelas da mesma cliente viram um acordo novo (chave `crediario`, UC-VLOJ-154 a 158). Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
+
 > ℹ️ **Também em 2026-12-22 (G-6): barra do total e janelas.** A barra "N lançamentos · Total entrada · Total saída" encosta no fim da lista, sem flutuar por cima das contas, e os dois totais ganham a cor de entrada e saída.
 > As janelas Resolver, Fechamento, Resumo do mês e Editar deixam o fundo branco fixo. Zero handler, prop, rota, cálculo ou copy alterado. **Nenhum UC foi reexecutado.**
 
@@ -1778,3 +1780,10 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
 - 2026-12-14 · [W+C] Decisão [W]: valor de título mudado por quem não é o dono espera o dono confirmar no celular (tela do motor). A gaveta Editar mostra o aviso "Valor novo … espera o dono confirmar" e a lista traz `valor_pendente`; até a confirmação o título fica com o valor atual. Casos UC-MOTOR-410..412 em `Forja/Motor/Index.casos.md`, prova `ConferenciaFinanceiroSimulacaoTest`.
 - 2026-12-24 · [W+C] UC-FBT-18..20: cobrança com valor antigo. O boleto cheio pago depois de uma parte recebida baixa só o que falta, a mesma dívida não ganha duas cobranças e o Pix ou boleto com outro valor não vai ao cliente. Prova: `CobrancaComValorAntigoContratoTest`.
+
+## UC-FBT-LINK-01 · Link para o cliente pagar a parcela
+- **Persona:** financeiro da loja
+- **Aceite:** Dado um título a receber em aberto e a chave ligada · Quando clica em "Link para pagar" · Então vê a mensagem com valor, vencimento e endereço, até quando vale, e copia ou abre no WhatsApp; recusado, lê o motivo
+- **Teste:** `tests/js/fin-link-de-pagamento.test.tsx`
+- **Regressão que defende:** link que existia no servidor sem ninguém conseguir gerar pela tela
+- **Status: ⬜** (contrato nasce neste PR)

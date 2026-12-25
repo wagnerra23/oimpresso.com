@@ -1,10 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Compras\Http\Controllers\AlcadaDaCompraController;
 use Modules\Compras\Http\Controllers\ComprasController;
+use Modules\Compras\Http\Controllers\EntradaXmlController;
 use Modules\Compras\Http\Controllers\InstallController;
+use Modules\Compras\Http\Controllers\PrecoDaCompraController;
 use Modules\Compras\Http\Controllers\PropostasPrecoController;
 use Modules\Compras\Http\Controllers\InsumoMetodoCustoController;
+use Modules\Compras\Http\Controllers\QualidadeController;
 use Modules\Compras\Http\Middleware\ComprasLiberado;
 
 /*
@@ -64,4 +68,27 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::put('/insumos/{variation}/metodo-custo', [InsumoMetodoCustoController::class, 'update'])
             ->whereNumber('variation')
             ->name('insumos.metodo-custo');
+    });
+
+// Telas da loja (UC-VLOJ-300 em diante). Quem libera é a chave da empresa (RegrasDaLoja), conferida no controller:
+// desligada, 404. Não pedem o pacote `compras_module`, como o /purchases de onde a compra é lançada.
+Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'throttle:120,1'])
+    ->prefix('loja')
+    ->name('loja.')
+    ->group(function () {
+        // Entrada pelo XML da nota (chave `entrada_xml`).
+        Route::get('/entrada-xml', [EntradaXmlController::class, 'index'])->name('entrada-xml');
+        Route::post('/entrada-xml', [EntradaXmlController::class, 'enviar']);
+        Route::post('/entrada-xml/{nota}/compra', [EntradaXmlController::class, 'gerar'])->whereNumber('nota');
+        // Preço de venda sugerido no detalhe da compra (chave `markup_na_compra`).
+        Route::post('/preco-da-compra/{compra}/sugerir', [PrecoDaCompraController::class, 'sugerir'])->whereNumber('compra');
+        Route::post('/preco-da-compra/{compra}/aceitar', [PrecoDaCompraController::class, 'aceitar'])->whereNumber('compra');
+        Route::post('/preco-da-compra/propostas/{proposta}/recusar', [PrecoDaCompraController::class, 'recusar'])->whereNumber('proposta');
+        // Limites da alçada do pedido de compra e a fila de aprovação (chave `alcada_na_compra`).
+        Route::get('/alcada-da-compra', [AlcadaDaCompraController::class, 'index'])->name('alcada-da-compra');
+        Route::post('/alcada-da-compra', [AlcadaDaCompraController::class, 'definir']);
+        Route::post('/alcada-da-compra/{pedido}', [AlcadaDaCompraController::class, 'decidir'])->whereNumber('pedido');
+        // Qualidade no recebimento, por amostra (chave `qualidade_no_recebimento`).
+        Route::get('/qualidade', [QualidadeController::class, 'index'])->name('qualidade');
+        Route::post('/qualidade/{compra}', [QualidadeController::class, 'registrar'])->whereNumber('compra');
     });

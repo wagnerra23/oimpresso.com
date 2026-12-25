@@ -642,9 +642,13 @@ function sortGraph(graph) {
   return { nodes, edges };
 }
 
-/** Monta o objeto catalog (com stats) e serializa em JSON determinístico + newline final. */
-function serialize(graph) {
-  const { nodes, edges } = sortGraph(graph);
+/**
+ * Totais do grafo. Saem no TERMINAL, não no catalog.json (2026-12-24): um total muda a cada nó
+ * novo, então dois PRs que acrescentam coisas diferentes colidiam sempre no bloco `stats`.
+ * Medido em 21-24/12: 47 de 49 conflitos do catalog.json eram só esse bloco. Ninguém o lia.
+ */
+function estatisticas(graph) {
+  const { nodes, edges } = graph;
   const byEdgeType = {};
   for (const t of EDGE_TYPES) byEdgeType[t] = 0;
   for (const e of edges) byEdgeType[e.type] = (byEdgeType[e.type] || 0) + 1;
@@ -653,21 +657,25 @@ function serialize(graph) {
   for (const n of nodes) byNodeType[n.type] = (byNodeType[n.type] || 0) + 1;
   const danglingTotal =
     graph.diagnostics.dangling_module_refs.length + graph.diagnostics.dangling_adr_refs.length;
+  return {
+    modules: graph.moduleCount,
+    nodes: nodes.length,
+    edges: edges.length,
+    by_node_type: byNodeType,
+    by_edge_type: byEdgeType,
+    dangling: danglingTotal,
+  };
+}
 
+/** Monta o objeto catalog (sem totais, ver `estatisticas`) em JSON determinístico + newline final. */
+function serialize(graph) {
+  const { nodes, edges } = sortGraph(graph);
   const catalog = {
     $generator: 'scripts/governance/catalog-graph.mjs',
     $doc: 'Grafo tipado DERIVADO dos memory/requisitos/*/SCOPE.md (ADR 0256). NÃO editar à mão — a próxima geração sobrescreve. Regenerar: node scripts/governance/catalog-graph.mjs --write',
     $enforcement: 'Quem é required é a branch protection — o dono é governance/required-checks-baseline.json. Nasceu advisory em 2026-07 (ADR 0314/0275) e foi promovido em 2026-08-05 (ADR 0370); este campo NÃO declara o estado atual, aponta pro dono (§5 2026-07-16).',
     node_types: NODE_TYPES,
     edge_types: EDGE_TYPES,
-    stats: {
-      modules: graph.moduleCount,
-      nodes: nodes.length,
-      edges: edges.length,
-      by_node_type: byNodeType,
-      by_edge_type: byEdgeType,
-      dangling: danglingTotal,
-    },
     nodes,
     edges,
     diagnostics: graph.diagnostics,
@@ -1449,6 +1457,7 @@ export {
   adrRelationItems,
   buildGraph,
   serialize,
+  estatisticas,
   sortGraph,
   queryGraph,
   listCoreClassBRecords,

@@ -293,6 +293,8 @@ it('o que a cobertura afirma sobre o código continua verdadeiro', function () {
         ->and(collect(flxChamadores('iss_retido'))->filter(fn ($p) => str_contains($p, 'Modules/Financeiro/'))->isNotEmpty())->toBeTrue()
         // US-FIN-100: a renegociação existe como rotina com prévia, desligada por padrão.
         ->and(collect(flxChamadores('renegoci'))->filter(fn ($p) => str_contains($p, 'Rotinas/Renegociar.php'))->isNotEmpty())->toBeTrue()
+        // UC-VLOJ-154: o acordo de parcelas da loja (chave `crediario`, desligada) passou a existir no Financeiro.
+        ->and(class_exists(\Modules\Financeiro\Services\RenegociacaoDeTitulos::class))->toBeTrue()
         // NfseEmissaoService::cancelar só grava cancelada com a confirmação do provedor (#10987).
         ->and(str_contains($nfseService, '$confirmado = $this->provider->cancelarNoAmbiente('))->toBeTrue()
         ->and(str_contains($nfseService, "'CANCELAMENTO_NAO_CONFIRMADO'"))->toBeTrue()
