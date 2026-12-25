@@ -49,6 +49,10 @@ export default function SitePrivacidade() {
           Detalhes na <a className="underline" href="/privacidade/ponto">política do registro de ponto</a>.
         </li>
         <li>
+          <strong>Comprovante de entrega</strong>, se a empresa usar: a localização do aparelho no
+          momento em que você registra a entrega, guardada junto com o comprovante.
+        </li>
+        <li>
           <strong>Identificador do aparelho e token de notificação</strong>, para saber de qual celular
           veio o acesso e para enviar avisos do sistema.
         </li>
