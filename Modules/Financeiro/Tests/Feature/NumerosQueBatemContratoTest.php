@@ -18,7 +18,8 @@ use Tests\Support\CenarioDoDinheiro;
  * US-FIN-104 — desfazer na tela, Recebido e Pago só com dinheiro, saldo da conta, gaveta e juros no resultado. Cada
  * função é provada desligada (nada muda) e ligada. Empresa 98, fictícia; a vizinha é a 99.
  *
- * @covers-us US-FIN-104 US-FIN-102
+ * @covers-us US-FIN-104
+ * @covers-us US-FIN-102
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, CenarioDoDinheiro::class);
 
