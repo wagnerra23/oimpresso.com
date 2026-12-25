@@ -231,12 +231,12 @@ describe('UC-VLOJ-725 · forma de pagamento na lista de vendas', () => {
   const abrir = (mais: Record<string, unknown>) => render(<SellsTabelaUnificada {...({ rows: [linha(mais)], loading: false, visibleColumns: ['payment'], selectedIds: new Set(), favSet: new Set(), focusIdx: -1, filteredCount: 1,
     rowsRef: { current: [] }, onToggleSel: vi.fn(), onToggleAll: vi.fn(), onRowClick: vi.fn(), onPaySuccess: vi.fn() } as never)} />);
 
-  it('duas formas aparecem por extenso, sem "2×"; duas vezes a mesma forma continua "2×"', () => {
+  it('duas formas aparecem por extenso, sem contagem; duas vezes a mesma forma diz "2 pagamentos"', () => {
     abrir({ payment_method_label: 'Dinheiro + Vale-presente', formas_diferentes: true });
     expect(screen.getByText('Dinheiro + Vale-presente')).toBeTruthy();
-    expect(screen.queryByText('2×')).toBeNull();
+    expect(screen.queryByText('2 pagamentos')).toBeNull();
     cleanup();
     abrir({ payment_method_label: 'Dinheiro', formas_diferentes: false });
-    expect(screen.getByText('2×')).toBeTruthy();
+    expect(screen.getByText('2 pagamentos')).toBeTruthy();
   });
 });
