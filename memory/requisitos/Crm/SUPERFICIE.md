@@ -14,9 +14,7 @@ module: Crm
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Crm/**` + `resources/js/Pages/Crm/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 449 arquivos em 19 papéis.
-
-## Controllers — 40
+## Controllers
 
 - [CallLogController.php](../../../Modules/Crm/Http/Controllers/CallLogController.php)
 - [CampaignController.php](../../../Modules/Crm/Http/Controllers/CampaignController.php)
@@ -47,19 +45,8 @@ module: Crm
 - [ScheduleController.php](../../../Modules/Crm/Http/Controllers/ScheduleController.php)
 - [ScheduleLogController.php](../../../Modules/Crm/Http/Controllers/ScheduleLogController.php)
 - [SellController.php](../../../Modules/Crm/Http/Controllers/SellController.php)
-- [AjustesDeVendasController.php](../../../Modules/Crm/Http/Controllers/Vendas/AjustesDeVendasController.php)
-- [ContratoController.php](../../../Modules/Crm/Http/Controllers/Vendas/ContratoController.php)
-- [ImplantacaoController.php](../../../Modules/Crm/Http/Controllers/Vendas/ImplantacaoController.php)
-- [ImplantacaoPublicaController.php](../../../Modules/Crm/Http/Controllers/Vendas/ImplantacaoPublicaController.php)
-- [MigracaoController.php](../../../Modules/Crm/Http/Controllers/Vendas/MigracaoController.php)
-- [NegocioController.php](../../../Modules/Crm/Http/Controllers/Vendas/NegocioController.php)
-- [OfertaController.php](../../../Modules/Crm/Http/Controllers/Vendas/OfertaController.php)
-- [OfertaPublicaController.php](../../../Modules/Crm/Http/Controllers/Vendas/OfertaPublicaController.php)
-- [PainelDeVendasController.php](../../../Modules/Crm/Http/Controllers/Vendas/PainelDeVendasController.php)
-- [VendasApiController.php](../../../Modules/Crm/Http/Controllers/Vendas/VendasApiController.php)
-- [VendasController.php](../../../Modules/Crm/Http/Controllers/Vendas/VendasController.php)
 
-## Requests (validação) — 16
+## Requests (validação)
 
 - [DeleteProposalRequest.php](../../../Modules/Crm/Http/Requests/DeleteProposalRequest.php)
 - [IndexLeadRequest.php](../../../Modules/Crm/Http/Requests/IndexLeadRequest.php)
@@ -78,12 +65,12 @@ module: Crm
 - [UpdateProposalRequest.php](../../../Modules/Crm/Http/Requests/UpdateProposalRequest.php)
 - [UpdateScheduleRequest.php](../../../Modules/Crm/Http/Requests/UpdateScheduleRequest.php)
 
-## Middleware — 2
+## Middleware
 
 - [CheckContactLogin.php](../../../Modules/Crm/Http/Middleware/CheckContactLogin.php)
 - [ContactSidebarMenu.php](../../../Modules/Crm/Http/Middleware/ContactSidebarMenu.php)
 
-## Services — 42
+## Services
 
 - [AgendaDeTarefasDoCrm.php](../../../Modules/Crm/Services/AgendaDeTarefasDoCrm.php)
 - [BrLookupService.php](../../../Modules/Crm/Services/BrLookupService.php)
@@ -93,7 +80,6 @@ module: Crm
 - [CapturaDeLead.php](../../../Modules/Crm/Services/CapturaDeLead.php)
 - [ChamadoGarantiaService.php](../../../Modules/Crm/Services/ChamadoGarantiaService.php)
 - [ContactBookingService.php](../../../Modules/Crm/Services/ContactBookingService.php)
-- [ContatoRepetido.php](../../../Modules/Crm/Services/ContatoRepetido.php)
 - [CrmLeadService.php](../../../Modules/Crm/Services/CrmLeadService.php)
 - [DealPipelineService.php](../../../Modules/Crm/Services/DealPipelineService.php)
 - [SegmentacaoRfmDoCrm.php](../../../Modules/Crm/Services/Fidelidade/SegmentacaoRfmDoCrm.php)
@@ -102,33 +88,8 @@ module: Crm
 - [PortalContatoMenu.php](../../../Modules/Crm/Services/PortalContatoMenu.php)
 - [ProposalService.php](../../../Modules/Crm/Services/ProposalService.php)
 - [ScheduleService.php](../../../Modules/Crm/Services/ScheduleService.php)
-- [AjudaDaIa.php](../../../Modules/Crm/Services/Vendas/AjudaDaIa.php)
-- [AjustesDeVendas.php](../../../Modules/Crm/Services/Vendas/AjustesDeVendas.php)
-- [AssinaturaDoContrato.php](../../../Modules/Crm/Services/Vendas/AssinaturaDoContrato.php)
-- [AtencaoDeVendas.php](../../../Modules/Crm/Services/Vendas/AtencaoDeVendas.php)
-- [ContatoNovo.php](../../../Modules/Crm/Services/Vendas/ContatoNovo.php)
-- [DiasUteis.php](../../../Modules/Crm/Services/Vendas/DiasUteis.php)
-- [EmpresaOperadora.php](../../../Modules/Crm/Services/Vendas/EmpresaOperadora.php)
-- [FechamentoService.php](../../../Modules/Crm/Services/Vendas/FechamentoService.php)
-- [FunilDaEmpresa.php](../../../Modules/Crm/Services/Vendas/FunilDaEmpresa.php)
-- [HistoriaDoNegocio.php](../../../Modules/Crm/Services/Vendas/HistoriaDoNegocio.php)
-- [ImplantacaoService.php](../../../Modules/Crm/Services/Vendas/ImplantacaoService.php)
-- [ImportacaoDeLista.php](../../../Modules/Crm/Services/Vendas/ImportacaoDeLista.php)
-- [MigracaoService.php](../../../Modules/Crm/Services/Vendas/MigracaoService.php)
-- [ModelosDeImplantacao.php](../../../Modules/Crm/Services/Vendas/ModelosDeImplantacao.php)
-- [NegocioService.php](../../../Modules/Crm/Services/Vendas/NegocioService.php)
-- [OfertaPdf.php](../../../Modules/Crm/Services/Vendas/OfertaPdf.php)
-- [OfertaService.php](../../../Modules/Crm/Services/Vendas/OfertaService.php)
-- [PrazoDeRetorno.php](../../../Modules/Crm/Services/Vendas/PrazoDeRetorno.php)
-- [PropostasAceitas.php](../../../Modules/Crm/Services/Vendas/PropostasAceitas.php)
-- [RecursosDeVendas.php](../../../Modules/Crm/Services/Vendas/RecursosDeVendas.php)
-- [RegrasDeVendas.php](../../../Modules/Crm/Services/Vendas/RegrasDeVendas.php)
-- [RelatoriosDeVendas.php](../../../Modules/Crm/Services/Vendas/RelatoriosDeVendas.php)
-- [SaudeDoCliente.php](../../../Modules/Crm/Services/Vendas/SaudeDoCliente.php)
-- [TarefasDoNegocio.php](../../../Modules/Crm/Services/Vendas/TarefasDoNegocio.php)
-- [VisaoDoVendedor.php](../../../Modules/Crm/Services/Vendas/VisaoDoVendedor.php)
 
-## Models / Entities — 14
+## Models / Entities
 
 - [Campaign.php](../../../Modules/Crm/Entities/Campaign.php)
 - [CrmCallLog.php](../../../Modules/Crm/Entities/CrmCallLog.php)
@@ -145,32 +106,25 @@ module: Crm
 - [ScheduleUser.php](../../../Modules/Crm/Entities/ScheduleUser.php)
 - [SlaPolitica.php](../../../Modules/Crm/Entities/SlaPolitica.php)
 
-## Jobs — 1
-
-- [ImportarListaJob.php](../../../Modules/Crm/Jobs/ImportarListaJob.php)
-
-## Console / Commands — 8
+## Console / Commands
 
 - [CriarFormularioCapturaCommand.php](../../../Modules/Crm/Console/Commands/CriarFormularioCapturaCommand.php)
 - [CrmHealthCommand.php](../../../Modules/Crm/Console/Commands/CrmHealthCommand.php)
-- [CuidarDosClientesCommand.php](../../../Modules/Crm/Console/Commands/CuidarDosClientesCommand.php)
-- [EsquecerContatosCommand.php](../../../Modules/Crm/Console/Commands/EsquecerContatosCommand.php)
 - [RfmCalcularCommand.php](../../../Modules/Crm/Console/Commands/RfmCalcularCommand.php)
-- [VendasFuncoesCommand.php](../../../Modules/Crm/Console/Commands/VendasFuncoesCommand.php)
 - [CreateRecursiveFollowup.php](../../../Modules/Crm/Console/CreateRecursiveFollowup.php)
 - [SendScheduleNotification.php](../../../Modules/Crm/Console/SendScheduleNotification.php)
 
-## Providers — 2
+## Providers
 
 - [CrmServiceProvider.php](../../../Modules/Crm/Providers/CrmServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Crm/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Crm/Routes/api.php)
 - [web.php](../../../Modules/Crm/Routes/web.php)
 
-## Migrations (schema) — 31
+## Migrations (schema)
 
 - [2020_03_19_130231_add_contact_id_to_users_table.php](../../../Modules/Crm/Database/Migrations/2020_03_19_130231_add_contact_id_to_users_table.php)
 - [2020_03_27_133605_create_schedules_table.php](../../../Modules/Crm/Database/Migrations/2020_03_27_133605_create_schedules_table.php)
@@ -202,18 +156,17 @@ module: Crm
 - [2026_10_27_000002_create_crm_rfm_clientes_table.php](../../../Modules/Crm/Database/Migrations/2026_10_27_000002_create_crm_rfm_clientes_table.php)
 - [2026_10_27_120000_add_chamado_garantia_sla_to_crm_schedules.php](../../../Modules/Crm/Database/Migrations/2026_10_27_120000_add_chamado_garantia_sla_to_crm_schedules.php)
 - [2026_10_27_120000_add_origem_utm_e_formularios_captura_crm.php](../../../Modules/Crm/Database/Migrations/2026_10_27_120000_add_origem_utm_e_formularios_captura_crm.php)
-- [2026_12_24_190000_create_crm_vendas_e_implantacao.php](../../../Modules/Crm/Database/Migrations/2026_12_24_190000_create_crm_vendas_e_implantacao.php)
 
-## Seeders — 1
+## Seeders
 
 - [CrmDatabaseSeeder.php](../../../Modules/Crm/Database/Seeders/CrmDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Crm/Config/config.php)
 - [retention.php](../../../Modules/Crm/Config/retention.php)
 
-## Views (Blade) — 67
+## Views (Blade)
 
 - [create.blade.php](../../../Modules/Crm/Resources/views/booking/create.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/booking/index.blade.php)
@@ -279,38 +232,26 @@ module: Crm
 - [log.blade.php](../../../Modules/Crm/Resources/views/schedule_log/partial/log.blade.php)
 - [show.blade.php](../../../Modules/Crm/Resources/views/schedule_log/show.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/sell/index.blade.php)
-- [_papel.blade.php](../../../Modules/Crm/Resources/views/vendas/_papel.blade.php)
-- [contrato.blade.php](../../../Modules/Crm/Resources/views/vendas/contrato.blade.php)
-- [proposta.blade.php](../../../Modules/Crm/Resources/views/vendas/proposta.blade.php)
 
-## Telas (Inertia/React) — 24
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Chamadas/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Configuracoes/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/ImplantacaoPublica/Index.tsx)
-- [Ficha.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Ficha.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Logins/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Marketplace/Index.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Migracao/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/Index.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Pedidos/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/Painel/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/Perfil/Index.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Proposta/Index.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Propostas/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Vendas/Index.tsx)
-- [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.tsx)
 
-## Componentes / apoio de tela — 28
+## Componentes / apoio de tela
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -319,94 +260,61 @@ module: Crm
 - [FormRecorrente.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormRecorrente.tsx)
 - [FormRegistro.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormRegistro.tsx)
 - [TabelaGarantia.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/TabelaGarantia.tsx)
-- [FecharNegocio.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/_components/FecharNegocio.tsx)
-- [FunilAcoes.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/_components/FunilAcoes.tsx)
 - [FunilQuadro.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/_components/FunilQuadro.tsx)
-- [Registros.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/_components/Registros.tsx)
 - [ConverterLead.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/_components/ConverterLead.tsx)
 - [LeadsKanban.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/_components/LeadsKanban.tsx)
 - [CrmLoginGaveta.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Logins/_components/CrmLoginGaveta.tsx)
 - [CrmModeloGaveta.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/_components/CrmModeloGaveta.tsx)
-- [AjudaEHistoria.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/AjudaEHistoria.tsx)
-- [DadosDoNegocio.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/DadosDoNegocio.tsx)
-- [PropostaEContrato.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/PropostaEContrato.tsx)
-- [TarefasDoNegocio.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/TarefasDoNegocio.tsx)
 - [PortalContatoLayout.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/_layout/PortalContatoLayout.tsx)
-- [FormulariosDoSite.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/FormulariosDoSite.tsx)
-- [FunisEPropostas.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/FunisEPropostas.tsx)
-- [ImplantacaoEImportacao.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/ImplantacaoEImportacao.tsx)
-- [Vendedores.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/Vendedores.tsx)
-- [Aulas.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/Aulas.tsx)
 - [CrmBlocos.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmBlocos.tsx)
 - [CrmCabecalho.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmCabecalho.tsx)
-- [vendas.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/vendas.tsx)
 
-## Charters (lei da tela) — 24
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Chamadas/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Configuracoes/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/Index.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/ImplantacaoPublica/Index.charter.md)
-- [Ficha.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Ficha.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Logins/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Marketplace/Index.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Migracao/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/Index.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Painel/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Pedidos/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/Painel/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/Perfil/Index.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Proposta/Index.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Propostas/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Vendas/Index.charter.md)
-- [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.charter.md)
 
-## Casos (contrato UC) — 24
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Chamadas/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Configuracoes/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/Index.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/ImplantacaoPublica/Index.casos.md)
-- [Ficha.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Ficha.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Logins/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Marketplace/Index.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Migracao/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/Index.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Painel/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Pedidos/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/Painel/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/Perfil/Index.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Proposta/Index.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Propostas/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Vendas/Index.casos.md)
-- [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.casos.md)
 
-## Testes (Pest) — 63
+## Testes (Pest)
 
-- 51 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
-- 12 em [Modules/Crm/Tests/Feature/Vendas/](../../../Modules/Crm/Tests/Feature/Vendas)
+- [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 58
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [ClienteProximaAcaoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php)
 - [ClienteResumoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php)
 - [ClienteSegmentoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteSegmentoAgent.php)
-- [VendaAgent.php](../../../Modules/Crm/Ai/Agents/VendaAgent.php)
 - [.gitkeep](../../../Modules/Crm/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Crm/Console/.gitkeep)
 - [CrmLeadRepositoryInterface.php](../../../Modules/Crm/Contracts/CrmLeadRepositoryInterface.php)
@@ -429,14 +337,9 @@ module: Crm
 - [crm.css](../../../Modules/Crm/Resources/assets/sass/crm.css)
 - [acompanhamento.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/acompanhamento.ts)
 - [garantia.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/garantia.ts)
-- [situacao.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Implantacoes/_components/situacao.ts)
-- [tipos.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Negocio/_components/tipos.ts)
-- [conta.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Proposta/_components/conta.ts)
-- [tipos.ts](../../../Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/_components/tipos.ts)
 - [crmJson.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/crmJson.ts)
 - [filtros.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/filtros.ts)
 - [lead.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/lead.ts)
-- [vendasUtil.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/vendasUtil.ts)
 - [.gitkeep](../../../Modules/Crm/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Crm/Resources/lang/ar/lang.php)
 - [lang.php](../../../Modules/Crm/Resources/lang/ce/lang.php)
@@ -455,7 +358,6 @@ module: Crm
 - [lang.php](../../../Modules/Crm/Resources/lang/tr/lang.php)
 - [lang.php](../../../Modules/Crm/Resources/lang/vi/lang.php)
 - [.gitkeep](../../../Modules/Crm/Resources/views/.gitkeep)
-- [ContatoNaoRepetido.php](../../../Modules/Crm/Rules/ContatoNaoRepetido.php)
 - [.gitkeep](../../../Modules/Crm/Tests/.gitkeep)
 - [CrmUtil.php](../../../Modules/Crm/Utils/CrmUtil.php)
 - [composer.json](../../../Modules/Crm/composer.json)

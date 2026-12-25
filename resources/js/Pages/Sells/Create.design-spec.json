@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "b2daa6b9bc",
+  "measured_against_sha": "ee740b80f",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -27,21 +27,53 @@
       "Inline"
     ],
     "local": [
+      "AvisoSemSaldo (./_components/AvisoSemSaldo)",
+      "CREDIARIO_INICIAL (./_components/crediario)",
+      "CampoDoCupom (./_components/DescontosDaLojaNaVenda)",
+      "CrediarioParcelas (./_components/CrediarioParcelas)",
+      "FilaSemInternet (./_components/FilaSemInternet)",
+      "LiberarDesconto (./_components/LiberarDesconto)",
+      "LinhasDosDescontosDaLoja (./_components/DescontosDaLojaNaVenda)",
       "PagarRestanteEm (./_components/PagarRestanteEm)",
       "PaymentRow (./_components/PaymentRow)",
+      "PedidoPorGrade (./_components/PedidoPorGrade)",
       "QuickAddVehicleSheet (./_components/QuickAddVehicleSheet)",
+      "ReceberPix (./_components/ReceberPix)",
       "ReparoSection (./_components/ReparoSection)",
       "ResgatePontos (./_components/ResgatePontos)",
+      "SaidaDeOutraLoja (./_components/SaidaDeOutraLoja)",
+      "ValesPresente (./_components/ValesPresente)",
       "adiantamentoSugerido (./_components/adiantamentoSugerido)",
+      "camposDaFaixa (./_components/pedidoPorGrade)",
       "camposDeSubtipo (./_components/subtipoVenda)",
+      "camposDoCrediario (./_components/crediario)",
+      "camposDosDescontosDaLoja (./_components/descontosDaLoja)",
+      "camposDosVales (./_components/valesPresente)",
+      "chaveDaFila (./_components/semInternet)",
       "creditoAbatido (./_components/adiantamentoSugerido)",
       "creditoDoCliente (./_components/adiantamentoSugerido)",
       "dropdownEntries (./_components/dropdownEntries)",
+      "guardarPecas (./_components/semInternet)",
+      "guardarVenda (./_components/semInternet)",
+      "impedimento (./_components/semInternet)",
       "linhaDoCredito (./_components/adiantamentoSugerido)",
+      "novoUuid (./_components/semInternet)",
+      "pagoComVales (./_components/valesPresente)",
       "precoDaBusca (./_components/precoDaBusca)",
+      "refazerFaixas (./_components/pedidoPorGrade)",
+      "saldoVisto (./_components/saldoVisto)",
+      "temInternet (./_components/semInternet)",
+      "type DescontosDaLojaProps (./_components/descontosDaLoja)",
+      "type Faixa (./_components/pedidoPorGrade)",
+      "type LinhaDaVenda (./_components/pedidoPorGrade)",
+      "type ModoDaSaida (./_components/SaidaDeOutraLoja)",
       "type Payment (./_components/PaymentRow)",
       "type PontosFidelidadeConfig (./_components/ResgatePontos)",
-      "type RepairPosProps (./_components/ReparoSection)"
+      "type RepairPosProps (./_components/ReparoSection)",
+      "type SaldoVisto (./_components/saldoVisto)",
+      "type ValeNaVenda (./_components/valesPresente)",
+      "useDescontosDaLoja (./_components/descontosDaLoja)",
+      "useGradeNaTroca (./_components/pedidoPorGrade)"
     ]
   },
   "hooks": [
@@ -58,7 +90,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 15,
+    "local_components": 47,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

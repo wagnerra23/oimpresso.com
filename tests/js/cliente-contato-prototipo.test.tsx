@@ -48,7 +48,7 @@ describe('Cliente · aba Contato como o protótipo', () => {
     expect(screen.getByText('boleto, Pix e lembretes · se o WhatsApp não sair, vai o e-mail')).toBeTruthy();
   });
 
-  it('UC-CIDX-55 · "Campanhas e avisos" mostra o que o cliente aceita receber; sem valor, tudo', () => {
+  it('UC-CIDX-56 · "Campanhas e avisos" mostra o que o cliente aceita receber; sem valor, tudo', () => {
     render(<ContatoTab contact={{ id: 6, name: 'Gráfica Teste', recebe: 'sem_email' } as never} />);
     const marcado = document.getElementById('ct-recebe')?.textContent;
     expect(marcado).toBeTruthy();

@@ -136,6 +136,7 @@ final class VendaPreenchida
                 self::quantidade($query['qty'] ?? null),
                 $locationId,
                 $priceGroupId,
+                $cliente === null ? null : (int) $cliente['id'],
             );
             if ($item === null) {
                 $avisos[] = self::AVISO_PRODUTO;
@@ -191,7 +192,7 @@ final class VendaPreenchida
      *
      * @return array<string, mixed>|null
      */
-    public function item(int $businessId, int $productId, ?int $variationId, float $qtd, ?int $locationId, ?int $priceGroupId): ?array
+    public function item(int $businessId, int $productId, ?int $variationId, float $qtd, ?int $locationId, ?int $priceGroupId, ?int $contactId = null): ?array
     {
         $produtoId = Product::where('business_id', $businessId)->whereKey($productId)->value('id');
         if ($produtoId === null) {
@@ -207,9 +208,12 @@ final class VendaPreenchida
             return null;
         }
 
-        $linha = $this->productUtil
-            ->filterProduct($businessId, $subSku, $locationId, null, $priceGroupId, [], ['sub_sku'], false, 'exact')
-            ->firstWhere('variation_id', (int) $variacao->getAttribute('id'));
+        /** @var \Illuminate\Support\Collection<int, mixed> $achadas */
+        $achadas = $this->productUtil
+            ->filterProduct($businessId, $subSku, $locationId, null, $priceGroupId, [], ['sub_sku'], false, 'exact');
+        // O mesmo preço da busca do caixa, com a promoção da loja (regra `promocao_no_caixa`; desligada, nada muda).
+        app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca($businessId, $achadas, $locationId, $priceGroupId, $contactId);
+        $linha = $achadas->firstWhere('variation_id', (int) $variacao->getAttribute('id'));
         if ($linha === null) {
             return null;
         }

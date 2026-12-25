@@ -176,8 +176,11 @@ class ContactController extends Controller
         // 404 cross-tenant: o contato precisa existir DENTRO do business.
         $this->exigirAcessoAoContato(\App\Contact::where('business_id', $business_id)->findOrFail($id));
 
+        // UC-VLOJ-590 — o botão "Receber pagamento" da gaveta só existe com a cobrança de atraso ligada.
+        $receber = auth()->user()->can('sell.payments') && app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id);
+
         return response()->json(
-            $this->buildClienteSalesPaginator((int) $id, (int) $business_id, request())
+            $this->buildClienteSalesPaginator((int) $id, (int) $business_id, request()) + ($receber ? ['pode_receber' => true] : [])
         );
     }
 
@@ -938,6 +941,10 @@ class ContactController extends Controller
             $selectCols[] = 'contacts.pgto_padrao';
             $selectCols[] = 'contacts.obs_comercial';
         }
+        // UC-VLOJ-238 — tamanhos que a cliente veste (aba Identificação).
+        if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', 'tamanho_calcado')) {
+            array_push($selectCols, 'contacts.tamanho_blusa', 'contacts.tamanho_calca', 'contacts.tamanho_calcado');
+        }
         // Wave emails extras 2026-05-26 (Onda 1 PR B' Daniela) — emails
         // diferenciados (comercial / NF-e). ContatoTab espera.
         $hasEmailsExtras = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'email_billing');
@@ -1298,6 +1305,9 @@ class ContactController extends Controller
             // Wave drawer 2026-05-22 — campos cadastrais drawer.
             $payload['nascimento'] = $hasDrawerCols ? ($contact->nascimento ?? null) : null;
             $payload['cargo'] = $hasDrawerCols ? ($contact->cargo ?? null) : null;
+            foreach (['tamanho_blusa', 'tamanho_calca', 'tamanho_calcado'] as $tamanho) {
+                $payload[$tamanho] = $contact->{$tamanho} ?? null;
+            }
 
             // ── ContatoTab: telefones + emails + site + canal ────────────────
             // UPOS canon (sempre presentes).

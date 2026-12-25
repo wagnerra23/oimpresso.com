@@ -14,9 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 709 arquivos em 17 papéis.
-
-## Controllers — 32
+## Controllers
 
 - [ProjectsController.php](../../../Modules/Forja/Http/Controllers/Admin/ProjectsController.php)
 - [TeamScopesController.php](../../../Modules/Forja/Http/Controllers/Admin/TeamScopesController.php)
@@ -25,10 +23,6 @@ module: Forja
 - [BriefFetchController.php](../../../Modules/Forja/Http/Controllers/BriefFetchController.php)
 - [CcSessionsController.php](../../../Modules/Forja/Http/Controllers/CcSessionsController.php)
 - [DataController.php](../../../Modules/Forja/Http/Controllers/DataController.php)
-- [LadoDoClienteController.php](../../../Modules/Forja/Http/Controllers/Desenvolvimento/LadoDoClienteController.php)
-- [PainelController.php](../../../Modules/Forja/Http/Controllers/Desenvolvimento/PainelController.php)
-- [RespondeNaTela.php](../../../Modules/Forja/Http/Controllers/Desenvolvimento/RespondeNaTela.php)
-- [TarefasController.php](../../../Modules/Forja/Http/Controllers/Desenvolvimento/TarefasController.php)
 - [ForjaController.php](../../../Modules/Forja/Http/Controllers/ForjaController.php)
 - [InstallController.php](../../../Modules/Forja/Http/Controllers/InstallController.php)
 - [CcIngestController.php](../../../Modules/Forja/Http/Controllers/Mcp/CcIngestController.php)
@@ -51,7 +45,7 @@ module: Forja
 - [TeamController.php](../../../Modules/Forja/Http/Controllers/TeamController.php)
 - [TrabalhoController.php](../../../Modules/Forja/Http/Controllers/TrabalhoController.php)
 
-## Requests (validação) — 23
+## Requests (validação)
 
 - [AddCommentRequest.php](../../../Modules/Forja/Http/Requests/AddCommentRequest.php)
 - [AddSubtaskRequest.php](../../../Modules/Forja/Http/Requests/AddSubtaskRequest.php)
@@ -77,28 +71,13 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 218
+## Services
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
 - [BriefValidator.php](../../../Modules/Forja/Services/BriefValidator.php)
 - [CcIngestService.php](../../../Modules/Forja/Services/CcIngestService.php)
 - [DecisionLinksService.php](../../../Modules/Forja/Services/DecisionLinksService.php)
-- [Ajudante.php](../../../Modules/Forja/Services/Desenvolvimento/Ajudante.php)
-- [Ciclos.php](../../../Modules/Forja/Services/Desenvolvimento/Ciclos.php)
-- [Contratos.php](../../../Modules/Forja/Services/Desenvolvimento/Contratos.php)
-- [Defeitos.php](../../../Modules/Forja/Services/Desenvolvimento/Defeitos.php)
-- [FilaPorResultado.php](../../../Modules/Forja/Services/Desenvolvimento/FilaPorResultado.php)
-- [Horas.php](../../../Modules/Forja/Services/Desenvolvimento/Horas.php)
-- [HorasUteis.php](../../../Modules/Forja/Services/Desenvolvimento/HorasUteis.php)
-- [LadoDoCliente.php](../../../Modules/Forja/Services/Desenvolvimento/LadoDoCliente.php)
-- [Medidas.php](../../../Modules/Forja/Services/Desenvolvimento/Medidas.php)
-- [Novidades.php](../../../Modules/Forja/Services/Desenvolvimento/Novidades.php)
-- [PessoasDaEquipe.php](../../../Modules/Forja/Services/Desenvolvimento/PessoasDaEquipe.php)
-- [Planilha.php](../../../Modules/Forja/Services/Desenvolvimento/Planilha.php)
-- [RegrasProntas.php](../../../Modules/Forja/Services/Desenvolvimento/RegrasProntas.php)
-- [TarefasDaEquipe.php](../../../Modules/Forja/Services/Desenvolvimento/TarefasDaEquipe.php)
-- [Versoes.php](../../../Modules/Forja/Services/Desenvolvimento/Versoes.php)
 - [ForjaAprovacoesService.php](../../../Modules/Forja/Services/ForjaAprovacoesService.php)
 - [ForjaAuditService.php](../../../Modules/Forja/Services/ForjaAuditService.php)
 - [ForjaBacklogService.php](../../../Modules/Forja/Services/ForjaBacklogService.php)
@@ -298,7 +277,7 @@ module: Forja
 - [UserScopeService.php](../../../Modules/Forja/Services/UserScopeService.php)
 - [ValidationResult.php](../../../Modules/Forja/Services/ValidationResult.php)
 
-## Models / Entities — 18
+## Models / Entities
 
 - [CoworkHandoff.php](../../../Modules/Forja/Entities/CoworkHandoff.php)
 - [McpActor.php](../../../Modules/Forja/Entities/McpActor.php)
@@ -319,22 +298,17 @@ module: Forja
 - [Tarefa.php](../../../Modules/Forja/Entities/Motor/Tarefa.php)
 - [Trabalho.php](../../../Modules/Forja/Entities/Motor/Trabalho.php)
 
-## Jobs — 4
+## Jobs
 
 - [MudarArtefatoJob.php](../../../Modules/Forja/Jobs/Motor/MudarArtefatoJob.php)
 - [RespostaDaJanaAoDonoJob.php](../../../Modules/Forja/Jobs/Motor/RespostaDaJanaAoDonoJob.php)
 - [RetransmitirNfeJob.php](../../../Modules/Forja/Jobs/Motor/RetransmitirNfeJob.php)
 - [TrabalhoLongoJob.php](../../../Modules/Forja/Jobs/Motor/TrabalhoLongoJob.php)
 
-## Events / Listeners — 1
-
-- [AplicarRegrasDaEquipe.php](../../../Modules/Forja/Listeners/AplicarRegrasDaEquipe.php)
-
-## Console / Commands — 22
+## Console / Commands
 
 - [BriefHealthCommand.php](../../../Modules/Forja/Console/Commands/BriefHealthCommand.php)
 - [CcSecretSweepCommand.php](../../../Modules/Forja/Console/Commands/CcSecretSweepCommand.php)
-- [CuidarDoDesenvolvimentoCommand.php](../../../Modules/Forja/Console/Commands/CuidarDoDesenvolvimentoCommand.php)
 - [ForjaHealthCommand.php](../../../Modules/Forja/Console/Commands/ForjaHealthCommand.php)
 - [GenerateBriefCommand.php](../../../Modules/Forja/Console/Commands/GenerateBriefCommand.php)
 - [HandoffIngestCommand.php](../../../Modules/Forja/Console/Commands/HandoffIngestCommand.php)
@@ -355,11 +329,11 @@ module: Forja
 - [SkillTierReviewCommand.php](../../../Modules/Forja/Console/Commands/SkillTierReviewCommand.php)
 - [TeamMcpRetentionPruneCommand.php](../../../Modules/Forja/Console/Commands/TeamMcpRetentionPruneCommand.php)
 
-## Providers — 1
+## Providers
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 92
+## Migrations (schema)
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -450,26 +424,22 @@ module: Forja
 - [2026_12_21_100000_create_forja_motor_responsaveis_table.php](../../../Modules/Forja/Database/Migrations/2026_12_21_100000_create_forja_motor_responsaveis_table.php)
 - [2026_12_21_110000_forja_motor_tarefa_com_o_dono.php](../../../Modules/Forja/Database/Migrations/2026_12_21_110000_forja_motor_tarefa_com_o_dono.php)
 - [2026_12_22_120000_seed_chamados_mcp_jira_project.php](../../../Modules/Forja/Database/Migrations/2026_12_22_120000_seed_chamados_mcp_jira_project.php)
-- [2026_12_24_180000_create_desenvolvimento_tables.php](../../../Modules/Forja/Database/Migrations/2026_12_24_180000_create_desenvolvimento_tables.php)
-- [2026_12_24_181000_add_texto_antes_to_mcp_task_events.php](../../../Modules/Forja/Database/Migrations/2026_12_24_181000_add_texto_antes_to_mcp_task_events.php)
-- [2026_12_24_182000_ajusta_tabelas_do_desenvolvimento.php](../../../Modules/Forja/Database/Migrations/2026_12_24_182000_ajusta_tabelas_do_desenvolvimento.php)
 
-## Seeders — 2
+## Seeders
 
 - [ForjaDemoTicketsSeeder.php](../../../Modules/Forja/Database/Seeders/ForjaDemoTicketsSeeder.php)
 - [McpActorsSeeder.php](../../../Modules/Forja/Database/Seeders/McpActorsSeeder.php)
 
-## Config — 4
+## Config
 
 - [brief-retention.php](../../../Modules/Forja/Config/brief-retention.php)
 - [config.php](../../../Modules/Forja/Config/config.php)
 - [retention-mcp.php](../../../Modules/Forja/Config/retention-mcp.php)
 - [retention.php](../../../Modules/Forja/Config/retention.php)
 
-## Telas (Inertia/React) — 18
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.tsx)
-- [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index.tsx)
 - [Celular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.tsx)
 - [Conferencia.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx)
@@ -487,16 +457,8 @@ module: Forja
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.tsx)
 
-## Componentes / apoio de tela — 61
+## Componentes / apoio de tela
 
-- [Ajustes.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/Ajustes.tsx)
-- [Ciclos.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/Ciclos.tsx)
-- [Defeitos.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/Defeitos.tsx)
-- [Horas.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/Horas.tsx)
-- [Medidas.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/Medidas.tsx)
-- [Novidades.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/Novidades.tsx)
-- [Versoes.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/Versoes.tsx)
-- [pecas.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/pecas.tsx)
 - [AvisoNoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular.tsx)
 - [CartaoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoCelular.tsx)
 - [CartaoNoTitulo.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo.tsx)
@@ -526,12 +488,7 @@ module: Forja
 - [RotinasDoDono.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RotinasDoDono.tsx)
 - [TarefasDoGerente.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/TarefasDoGerente.tsx)
 - [ValoresParaConfirmar.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ValoresParaConfirmar.tsx)
-- [FilaPorResultado.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/FilaPorResultado.tsx)
 - [ForjaRunbook.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/ForjaRunbook.tsx)
-- [GavetaDaTarefa.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/GavetaDaTarefa.tsx)
-- [MudarVarias.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/MudarVarias.tsx)
-- [NovaTarefa.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/NovaTarefa.tsx)
-- [PlanilhaDaLista.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/PlanilhaDaLista.tsx)
 - [RelatoDaTarefa.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/RelatoDaTarefa.tsx)
 - [TrabalhoLista.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/TrabalhoLista.tsx)
 - [TrabalhoQuadro.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/TrabalhoQuadro.tsx)
@@ -551,10 +508,9 @@ module: Forja
 - [ForjaTriage.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaTriage.tsx)
 - [TaskDrawer.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/_components/TaskDrawer.tsx)
 
-## Charters (lei da tela) — 18
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.charter.md)
-- [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index.charter.md)
 - [Celular.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.charter.md)
 - [Conferencia.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.charter.md)
@@ -572,10 +528,9 @@ module: Forja
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.charter.md)
 
-## Casos (contrato UC) — 18
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.casos.md)
-- [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index.casos.md)
 - [Celular.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.casos.md)
 - [Conferencia.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md)
@@ -593,18 +548,17 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 145
+## Testes (Pest)
 
-- 86 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
-- 45 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
-- 9 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
-- 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
-- 3 em [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)
+- [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
+- [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
+- [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
+- [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
+- [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 32
+## Demais arquivos (manifestos, docs, assets e misc)
 
-- [AjudanteDaEquipeAgent.php](../../../Modules/Forja/Ai/Agents/AjudanteDaEquipeAgent.php)
 - [ProjectDecomposerAgent.php](../../../Modules/Forja/Ai/Agents/ProjectDecomposerAgent.php)
 - [Tool.php](../../../Modules/Forja/Contracts/Tool.php)
 - [routes.php](../../../Modules/Forja/Http/routes.php)
@@ -614,13 +568,11 @@ module: Forja
 - [HandoffPendingTool.php](../../../Modules/Forja/Mcp/Tools/HandoffPendingTool.php)
 - [HandoffSubmitTool.php](../../../Modules/Forja/Mcp/Tools/HandoffSubmitTool.php)
 - [AvisoDaJanaNotification.php](../../../Modules/Forja/Notifications/Motor/AvisoDaJanaNotification.php)
-- [comum.ts](../../../Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/_components/comum.ts)
 - [desfazer.ts](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/desfazer.ts)
 - [tipos.ts](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos.ts)
 - [useDecisao.ts](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/useDecisao.ts)
 - [Index.design-spec.json](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/Index.design-spec.json)
 - [TrabalhoQuadro.design-spec.json](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/TrabalhoQuadro.design-spec.json)
-- [tarefaNaTela.ts](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/tarefaNaTela.ts)
 - [trabalhoTokens.ts](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/trabalhoTokens.ts)
 - [sessionTokens.ts](../../../Modules/Forja/Resources/js/Pages/team-mcp/CcSessions/_components/sessionTokens.ts)
 - [projectmgmt.php](../../../Modules/Forja/Resources/lang/en/projectmgmt.php)

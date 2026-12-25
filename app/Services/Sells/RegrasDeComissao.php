@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Business;
+use App\Services\Loja\VendaDividida;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -53,46 +54,52 @@ final class RegrasDeComissao
     }
 
     /**
-     * Parte da venda que é desta pessoa, de 0 a 1. Sem divisão gravada, tudo é do vendedor da venda.
-     */
-    public static function parteDaPessoa(string $t, int $userId): string
-    {
-        self::alias($t);
-        $campo = fn (string $c) => "JSON_UNQUOTE(JSON_EXTRACT({$t}.commission_split, '$.{$c}'))";
-
-        return "CASE WHEN {$t}.commission_split IS NULL OR JSON_EXTRACT({$t}.commission_split, '$.mecanico_id') IS NULL"
-            . " THEN IF({$t}.commission_agent = {$userId}, 1, 0)"
-            . " ELSE (IF({$campo('mecanico_id')} = '{$userId}', {$campo('mecanico_pct')}, 0)"
-            . " + IF({$campo('balcao_id')} = '{$userId}', {$campo('balcao_pct')}, 0)) / 100 END";
-    }
-
-    /**
      * Uma linha por pessoa que participa de cada venda da empresa: `venda_id`, `pessoa_id`, `parte`
      * (0 a 1). A soma das partes de uma venda é sempre 1. Para juntar com `joinSub`.
+     *
+     * Vale, nesta ordem: a venda dividida da loja (`VendaDividida`, com a chave dela ligada), a comissão
+     * dividida da oficina (`$divide`) e, sem divisão, a venda inteira do vendedor.
      */
     public static function partes(int $businessId, bool $divide): Builder
     {
-        $base = fn () => DB::table('transactions')->where('business_id', $businessId)->where('type', 'sell');
-        $inteira = $base()->whereNotNull('commission_agent')
+        $loja = VendaDividida::ligada($businessId);
+        $base = fn () => DB::table('transactions')->where('business_id', $businessId)->where('type', 'sell')
+            ->when($loja, fn ($q) => $q->whereNotExists(fn ($x) => $x->selectRaw('1')->from('loja_venda_vendedoras as vv')
+                ->whereColumn('vv.transaction_id', 'transactions.id')->whereColumn('vv.business_id', 'transactions.business_id')));
+        $partes = $base()->whereNotNull('commission_agent')
             ->selectRaw('id as venda_id, commission_agent as pessoa_id, 1 as parte');
-        if (! $divide) {
-            return $inteira;
+        if ($divide) {
+            $campo = fn (string $c) => "JSON_UNQUOTE(JSON_EXTRACT(commission_split, '$.{$c}'))";
+            $temDivisao = "JSON_EXTRACT(commission_split, '$.mecanico_id') IS NOT NULL";
+            $de = fn (string $papel) => $base()->whereRaw($temDivisao)->whereRaw("{$campo($papel . '_pct')} > 0")
+                ->whereRaw("{$campo($papel . '_id')} REGEXP '^[0-9]+$'")
+                ->selectRaw("id as venda_id, CAST({$campo($papel . '_id')} AS UNSIGNED) as pessoa_id, {$campo($papel . '_pct')} / 100 as parte");
+            $partes->whereRaw("NOT COALESCE({$temDivisao}, 0)")->unionAll($de('mecanico'))->unionAll($de('balcao'));
         }
-        $campo = fn (string $c) => "JSON_UNQUOTE(JSON_EXTRACT(commission_split, '$.{$c}'))";
-        $temDivisao = "JSON_EXTRACT(commission_split, '$.mecanico_id') IS NOT NULL";
-        $de = fn (string $papel) => $base()->whereRaw($temDivisao)->whereRaw("{$campo($papel . '_pct')} > 0")
-            ->whereRaw("{$campo($papel . '_id')} REGEXP '^[0-9]+$'")
-            ->selectRaw("id as venda_id, CAST({$campo($papel . '_id')} AS UNSIGNED) as pessoa_id, {$campo($papel . '_pct')} / 100 as parte");
+        if ($loja) {
+            $partes->unionAll(DB::table('loja_venda_vendedoras')->where('business_id', $businessId)
+                ->selectRaw('transaction_id as venda_id, user_id as pessoa_id, pct / 100 as parte'));
+        }
 
-        return $inteira->whereRaw("NOT COALESCE({$temDivisao}, 0)")->unionAll($de('mecanico'))->unionAll($de('balcao'));
+        return $partes;
     }
 
-    /** Deixa só as vendas em que a pessoa tem parte. */
-    public static function filtrarPessoa($query, string $t, int $userId, bool $divide)
+    /**
+     * Deixa na consulta só as vendas em que a pessoa tem parte e devolve o SQL dessa parte, de 0 a 1.
+     *
+     * @param  mixed  $query  Eloquent ou Query Builder, com a venda no alias `$t`
+     */
+    public static function soDaPessoa(mixed $query, string $t, int $businessId, int $userId, bool $divide): string
     {
-        return $divide
-            ? $query->whereRaw('(' . self::parteDaPessoa($t, $userId) . ') > 0')
-            : $query->where("{$t}.commission_agent", $userId);
+        self::alias($t);
+        if (! $divide && ! VendaDividida::ligada($businessId)) {
+            $query->where("{$t}.commission_agent", $userId);
+
+            return '1';
+        }
+        $query->joinSub(self::partes($businessId, $divide), 'pt', 'pt.venda_id', '=', "{$t}.id")->where('pt.pessoa_id', $userId);
+
+        return 'pt.parte';
     }
 
     /** @return array{sem_desconto:bool, divide:bool, meta_sem_devolucao:bool} */

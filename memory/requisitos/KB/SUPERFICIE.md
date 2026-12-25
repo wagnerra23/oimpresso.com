@@ -14,9 +14,7 @@ module: KB
 >
 > **O que isto é:** o inventário completo das raízes `Modules/KB/**` + `resources/js/Pages/kb/**` (namespace Inertia `kb`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `KB` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 185 arquivos em 18 papéis.
-
-## Controllers — 14
+## Controllers
 
 - [GraphController.php](../../../Modules/KB/Http/Controllers/Admin/GraphController.php)
 - [DataController.php](../../../Modules/KB/Http/Controllers/DataController.php)
@@ -33,7 +31,7 @@ module: KB
 - [KbVersionController.php](../../../Modules/KB/Http/Controllers/KbVersionController.php)
 - [MemoriaController.php](../../../Modules/KB/Http/Controllers/MemoriaController.php)
 
-## Requests (validação) — 6
+## Requests (validação)
 
 - [KbTenantRules.php](../../../Modules/KB/Http/Requests/KbTenantRules.php)
 - [StoreDecisionTreeRequest.php](../../../Modules/KB/Http/Requests/StoreDecisionTreeRequest.php)
@@ -42,9 +40,8 @@ module: KB
 - [StoreKbNodeRequest.php](../../../Modules/KB/Http/Requests/StoreKbNodeRequest.php)
 - [StoreKbPathRequest.php](../../../Modules/KB/Http/Requests/StoreKbPathRequest.php)
 
-## Services — 11
+## Services
 
-- [ArtigosParaOAtendimento.php](../../../Modules/KB/Services/ArtigosParaOAtendimento.php)
 - [MetaSuggestion.php](../../../Modules/KB/Services/Dtos/MetaSuggestion.php)
 - [RagResult.php](../../../Modules/KB/Services/Dtos/RagResult.php)
 - [SummaryResult.php](../../../Modules/KB/Services/Dtos/SummaryResult.php)
@@ -56,7 +53,7 @@ module: KB
 - [KbEdgeAutoDeriver.php](../../../Modules/KB/Services/KbEdgeAutoDeriver.php)
 - [KbRagService.php](../../../Modules/KB/Services/KbRagService.php)
 
-## Models / Entities — 13
+## Models / Entities
 
 - [BelongsToBusinessTrait.php](../../../Modules/KB/Entities/Concerns/BelongsToBusinessTrait.php)
 - [KbBridgeState.php](../../../Modules/KB/Entities/KbBridgeState.php)
@@ -72,18 +69,18 @@ module: KB
 - [KbPathStep.php](../../../Modules/KB/Entities/KbPathStep.php)
 - [KbSubcategory.php](../../../Modules/KB/Entities/KbSubcategory.php)
 
-## Observers — 3
+## Observers
 
 - [KbDecisionTreeStepObserver.php](../../../Modules/KB/Observers/KbDecisionTreeStepObserver.php)
 - [KbNodeObserver.php](../../../Modules/KB/Observers/KbNodeObserver.php)
 - [KbNodeVersionObserver.php](../../../Modules/KB/Observers/KbNodeVersionObserver.php)
 
-## Jobs — 2
+## Jobs
 
 - [KbBridgeFromMcpJob.php](../../../Modules/KB/Jobs/KbBridgeFromMcpJob.php)
 - [KbEdgeAutoDeriverJob.php](../../../Modules/KB/Jobs/KbEdgeAutoDeriverJob.php)
 
-## Console / Commands — 6
+## Console / Commands
 
 - [KbClassifyCommand.php](../../../Modules/KB/Console/Commands/KbClassifyCommand.php)
 - [KbCodeGraphCommand.php](../../../Modules/KB/Console/Commands/KbCodeGraphCommand.php)
@@ -92,15 +89,15 @@ module: KB
 - [KbHealthCommand.php](../../../Modules/KB/Console/Commands/KbHealthCommand.php)
 - [KbReindexCommand.php](../../../Modules/KB/Console/Commands/KbReindexCommand.php)
 
-## Providers — 1
+## Providers
 
 - [KBServiceProvider.php](../../../Modules/KB/Providers/KBServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [api.php](../../../Modules/KB/Routes/api.php)
 
-## Migrations (schema) — 14
+## Migrations (schema)
 
 - [2026_05_15_100001_create_kb_categories_table.php](../../../Modules/KB/Database/Migrations/2026_05_15_100001_create_kb_categories_table.php)
 - [2026_05_15_100002_create_kb_subcategories_table.php](../../../Modules/KB/Database/Migrations/2026_05_15_100002_create_kb_subcategories_table.php)
@@ -117,7 +114,7 @@ module: KB
 - [2026_07_23_100000_add_code_drift_state_to_kb_nodes.php](../../../Modules/KB/Database/Migrations/2026_07_23_100000_add_code_drift_state_to_kb_nodes.php)
 - [2026_07_23_110000_create_kb_health_history_table.php](../../../Modules/KB/Database/Migrations/2026_07_23_110000_create_kb_health_history_table.php)
 
-## Seeders — 5
+## Seeders
 
 - [KbBridgeFromMcpSeeder.php](../../../Modules/KB/Database/Seeders/KbBridgeFromMcpSeeder.php)
 - [KbCategoriesSeeder.php](../../../Modules/KB/Database/Seeders/KbCategoriesSeeder.php)
@@ -125,18 +122,18 @@ module: KB
 - [KbOperacionalSeeder.php](../../../Modules/KB/Database/Seeders/KbOperacionalSeeder.php)
 - [KbSubcategoriesSeeder.php](../../../Modules/KB/Database/Seeders/KbSubcategoriesSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/KB/Config/config.php)
 - [retention.php](../../../Modules/KB/Config/retention.php)
 
-## Telas (Inertia/React) — 3
+## Telas (Inertia/React)
 
 - [Graph.tsx](../../../Modules/KB/Resources/js/Pages/ads/Admin/Graph.tsx)
 - [Graph.tsx](../../../resources/js/Pages/kb/Graph.tsx)
 - [Index.v2.tsx](../../../resources/js/Pages/kb/Index.v2.tsx)
 
-## Componentes / apoio de tela — 13
+## Componentes / apoio de tela
 
 - [BlockRenderer.tsx](../../../resources/js/Pages/kb/_components/BlockRenderer.tsx)
 - [CategorySidebar.tsx](../../../resources/js/Pages/kb/_components/CategorySidebar.tsx)
@@ -152,7 +149,7 @@ module: KB
 - [PathsDialog.tsx](../../../resources/js/Pages/kb/_components/PathsDialog.tsx)
 - [TroubleshooterDialog.tsx](../../../resources/js/Pages/kb/_components/TroubleshooterDialog.tsx)
 
-## Charters (lei da tela) — 6
+## Charters (lei da tela)
 
 - [Graph.charter.md](../../../Modules/KB/Resources/js/Pages/ads/Admin/Graph.charter.md)
 - [Graph.charter.md](../../../resources/js/Pages/kb/Graph.charter.md)
@@ -161,21 +158,21 @@ module: KB
 - [PathsDialog.charter.md](../../../resources/js/Pages/kb/_components/PathsDialog.charter.md)
 - [TroubleshooterDialog.charter.md](../../../resources/js/Pages/kb/_components/TroubleshooterDialog.charter.md)
 
-## Casos (contrato UC) — 3
+## Casos (contrato UC)
 
 - [Graph.casos.md](../../../Modules/KB/Resources/js/Pages/ads/Admin/Graph.casos.md)
 - [Graph.casos.md](../../../resources/js/Pages/kb/Graph.casos.md)
 - [Index.v2.casos.md](../../../resources/js/Pages/kb/Index.v2.casos.md)
 
-## Testes (Pest) — 48
+## Testes (Pest)
 
-- 1 em [Modules/KB/Tests/](../../../Modules/KB/Tests)
-- 30 em [Modules/KB/Tests/Feature/](../../../Modules/KB/Tests/Feature)
-- 5 em [Modules/KB/Tests/Feature/Http/](../../../Modules/KB/Tests/Feature/Http)
-- 12 em [Modules/KB/Tests/Unit/](../../../Modules/KB/Tests/Unit)
+- [Modules/KB/Tests/](../../../Modules/KB/Tests)
+- [Modules/KB/Tests/Feature/](../../../Modules/KB/Tests/Feature)
+- [Modules/KB/Tests/Feature/Http/](../../../Modules/KB/Tests/Feature/Http)
+- [Modules/KB/Tests/Unit/](../../../Modules/KB/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 34
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [KbCategoryFactory.php](../../../Modules/KB/Database/Factories/KbCategoryFactory.php)
 - [KbCommentFactory.php](../../../Modules/KB/Database/Factories/KbCommentFactory.php)

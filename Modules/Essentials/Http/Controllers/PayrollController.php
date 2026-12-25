@@ -7,6 +7,7 @@ use App\AccountTransaction;
 use App\BusinessLocation;
 use App\Category;
 use App\Events\TransactionPaymentAdded;
+use App\Services\Loja\LojaException;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
@@ -374,6 +375,14 @@ class PayrollController extends Controller
 
                 $total_sales_target_commission = $this->transactionUtil->calc_percentage($total_sales, $total_sales_target_commission_percent);
 
+                // UC-VLOJ-229 (chave `metas_da_loja`): a folha paga o que o painel de metas mostra, líquido de devolução.
+                $metas_da_loja = app(\App\Services\Loja\MetasDaLoja::class);
+                if ($metas_da_loja->ligada((int) $business_id)) {
+                    $vendido = $metas_da_loja->vendidoPor((int) $business_id, (int) $employee->id, \Illuminate\Support\Carbon::parse($start_date),
+                        \Illuminate\Support\Carbon::parse($end_date), ! empty($settings['calculate_sales_target_commission_without_tax']));
+                    $total_sales_target_commission = $metas_da_loja->comissaoPor((int) $employee->id, $vendido)['valor'];
+                }
+
                 if ($total_sales_target_commission > 0) {
                     $payrolls[$employee->id]['allowances']['allowance_names'][] = __('essentials::lang.sales_target_commission');
                     $payrolls[$employee->id]['allowances']['allowance_amounts'][] = $total_sales_target_commission;
@@ -395,6 +404,15 @@ class PayrollController extends Controller
                         $payrolls[$employee->id]['deductions']['deduction_types'][] = $ad->amount_type;
                         $payrolls[$employee->id]['deductions']['deduction_percents'][] = $ad->amount_type == 'percent' ? $ad->amount : 0;
                     }
+                }
+
+                // UC-VLOJ-365: compras da funcionária na loja, a descontar nesta folha (chave `compra_da_funcionaria`).
+                $compras = app(\App\Services\Loja\CompraDaFuncionaria::class)->naFolha((int) $business_id, (int) $employee->id, $end_date->toDateString());
+                if ($compras > 0) {
+                    $payrolls[$employee->id]['deductions']['deduction_names'][] = \App\Services\Loja\CompraDaFuncionaria::LINHA_DA_FOLHA;
+                    $payrolls[$employee->id]['deductions']['deduction_amounts'][] = $compras;
+                    $payrolls[$employee->id]['deductions']['deduction_types'][] = 'fixed';
+                    $payrolls[$employee->id]['deductions']['deduction_percents'][] = 0;
                 }
             }
 
@@ -514,6 +532,8 @@ class PayrollController extends Controller
             }
 
             $payroll_group->payrollGroupTransactions()->sync($transaction_ids);
+            // UC-VLOJ-366: a linha "Compras na loja" quita as vendas quando a folha é definitiva.
+            app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $payroll_group->id);
 
             DB::commit();
 
@@ -525,6 +545,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -716,6 +740,10 @@ class PayrollController extends Controller
                                 ->findOrFail($id);
 
             $payroll->update($input);
+            $grupoDaFolha = DB::table('essentials_payroll_group_transactions')->where('transaction_id', $payroll->id)->value('payroll_group_id');
+            if ($grupoDaFolha !== null) {
+                app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $grupoDaFolha);
+            }
 
             $payroll->action = 'updated';
             $payroll->transaction_for->notify(new PayrollNotification($payroll));
@@ -729,6 +757,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -1067,6 +1099,7 @@ class PayrollController extends Controller
                     }
                 }
             }
+            app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $payroll_group->id);
             DB::commit();
             $output = ['success' => true,
                 'msg' => __('lang_v1.updated_success'),
@@ -1076,6 +1109,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

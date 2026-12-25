@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista é onde se confere perda e quebra; se ela mistura empresa ou não filtra, o inventário é conferido errado.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -43,6 +43,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Fonte:** padrão PT-01 Lista (filtros encontráveis, estado vazio com saída) + atalho do protótipo de Estoque (`aria-label="Buscar na lista"`, `estoque-page.jsx`).
 - **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-AJIDX-04 · …')`.
 - **Status: 🧪**
+
+## UC-AJIDX-05 · A lista, o detalhe e o relatório dizem o motivo
+- **Persona:** gerente que confere perda
+- **Aceite:** Dado um ajuste com motivo · Quando abre a lista, o "Ver" ou o relatório de ajuste · Então lê "Furto: o que aconteceu", e o relatório soma ajustes, peças e valor por motivo; sem motivo, só a observação, como antes
+- **Teste:** `tests/Feature/Domain/Loja/MotivoDoAjusteTest.php`
+- **Regressão que defende:** motivo gravado que ninguém vê
+- **Status: ⬜** (contrato nasce neste PR)
 
 ## Backlog
 - [BACKLOG] O filtro de filial/período não volta a página: `index()` testa `request()->ajax()` antes de `X-Inertia`, e o Inertia 3.6.1 manda `X-Requested-With` em toda visita XHR — o `router.get(..., { only: ['rows','filters'] })` recebe o JSON do DataTables. Achado por leitura em 2026-10-06; conserto é só de leitura, fora desta thread. **Consertado em 2026-10-09** no cutover pelo menu · thread 04: a decisão React/Blade passou pra antes do ramo `ajax()`; a visita Inertia com `X-Requested-With` recebe a Page (`tests/Feature/CutoverMenu/EstoqueSemXInertiaTest.php`). Vira UC quando um caso citar o filtro.

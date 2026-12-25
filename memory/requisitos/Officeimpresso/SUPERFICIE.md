@@ -14,9 +14,7 @@ module: Officeimpresso
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Officeimpresso/**` + `resources/js/Pages/Officeimpresso/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 129 arquivos em 19 papéis.
-
-## Controllers — 7
+## Controllers
 
 - [AuditController.php](../../../Modules/Officeimpresso/Http/Controllers/AuditController.php)
 - [ClientController.php](../../../Modules/Officeimpresso/Http/Controllers/ClientController.php)
@@ -26,7 +24,7 @@ module: Officeimpresso
 - [LicencaLogController.php](../../../Modules/Officeimpresso/Http/Controllers/LicencaLogController.php)
 - [OfficeimpressoController.php](../../../Modules/Officeimpresso/Http/Controllers/OfficeimpressoController.php)
 
-## Requests (validação) — 6
+## Requests (validação)
 
 - [BulkRevokeLicencaRequest.php](../../../Modules/Officeimpresso/Http/Requests/BulkRevokeLicencaRequest.php)
 - [RevokeLicencaRequest.php](../../../Modules/Officeimpresso/Http/Requests/RevokeLicencaRequest.php)
@@ -35,13 +33,13 @@ module: Officeimpresso
 - [UpdateEmpresaConfigRequest.php](../../../Modules/Officeimpresso/Http/Requests/UpdateEmpresaConfigRequest.php)
 - [UpdateLicencaRequest.php](../../../Modules/Officeimpresso/Http/Requests/UpdateLicencaRequest.php)
 
-## Middleware — 3
+## Middleware
 
 - [CheckDemo.php](../../../Modules/Officeimpresso/Http/Middleware/CheckDemo.php)
 - [LogDelphiAccess.php](../../../Modules/Officeimpresso/Http/Middleware/LogDelphiAccess.php)
 - [LogDesktopAccess.php](../../../Modules/Officeimpresso/Http/Middleware/LogDesktopAccess.php)
 
-## Services — 8
+## Services
 
 - [AcessoOperador.php](../../../Modules/Officeimpresso/Services/AcessoOperador.php)
 - [FirebirdConnector.php](../../../Modules/Officeimpresso/Services/FirebirdImporter/FirebirdConnector.php)
@@ -50,18 +48,17 @@ module: Officeimpresso
 - [LicencaService.php](../../../Modules/Officeimpresso/Services/LicencaService.php)
 - [LicencasContratadas.php](../../../Modules/Officeimpresso/Services/LicencasContratadas.php)
 - [SituacaoPagamento.php](../../../Modules/Officeimpresso/Services/SituacaoPagamento.php)
-- [VersoesInstaladas.php](../../../Modules/Officeimpresso/Services/VersoesInstaladas.php)
 
-## Models / Entities — 2
+## Models / Entities
 
 - [LicencaLog.php](../../../Modules/Officeimpresso/Entities/LicencaLog.php)
 - [Licenca_Computador.php](../../../Modules/Officeimpresso/Entities/Licenca_Computador.php)
 
-## Events / Listeners — 1
+## Events / Listeners
 
 - [LogPassportAccessToken.php](../../../Modules/Officeimpresso/Listeners/LogPassportAccessToken.php)
 
-## Console / Commands — 6
+## Console / Commands
 
 - [ActivityLogSemCopiaCommand.php](../../../Modules/Officeimpresso/Console/Commands/ActivityLogSemCopiaCommand.php)
 - [AlinharPacotesCatalogoCommand.php](../../../Modules/Officeimpresso/Console/Commands/AlinharPacotesCatalogoCommand.php)
@@ -70,17 +67,17 @@ module: Officeimpresso
 - [InspectDelphiApiCommand.php](../../../Modules/Officeimpresso/Console/InspectDelphiApiCommand.php)
 - [ParseLicencaLogCommand.php](../../../Modules/Officeimpresso/Console/ParseLicencaLogCommand.php)
 
-## Providers — 2
+## Providers
 
 - [OfficeimpressoServiceProvider.php](../../../Modules/Officeimpresso/Providers/OfficeimpressoServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Officeimpresso/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Officeimpresso/Routes/api.php)
 - [web.php](../../../Modules/Officeimpresso/Routes/web.php)
 
-## Migrations (schema) — 8
+## Migrations (schema)
 
 - [2024_11_05_101935_create_licenca_computador_table.php](../../../Modules/Officeimpresso/Database/Migrations/2024_11_05_101935_create_licenca_computador_table.php)
 - [2024_11_07_083505_update_licenca_computador_table.php](../../../Modules/Officeimpresso/Database/Migrations/2024_11_07_083505_update_licenca_computador_table.php)
@@ -91,22 +88,22 @@ module: Officeimpresso
 - [2026_04_24_000000_drop_licenca_log_triggers.php](../../../Modules/Officeimpresso/Database/Migrations/2026_04_24_000000_drop_licenca_log_triggers.php)
 - [2026_04_24_100500_add_business_location_id_to_licenca_log.php](../../../Modules/Officeimpresso/Database/Migrations/2026_04_24_100500_add_business_location_id_to_licenca_log.php)
 
-## Seeders — 1
+## Seeders
 
 - [OfficeimpressoDatabaseSeeder.php](../../../Modules/Officeimpresso/Database/Seeders/OfficeimpressoDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Officeimpresso/Config/config.php)
 - [retention.php](../../../Modules/Officeimpresso/Config/retention.php)
 
-## Views (Blade) — 3
+## Views (Blade)
 
 - [index.blade.php](../../../Modules/Officeimpresso/Resources/views/clients/index.blade.php)
 - [nav.blade.php](../../../Modules/Officeimpresso/Resources/views/layouts/nav.blade.php)
 - [design-system.blade.php](../../../Modules/Officeimpresso/Resources/views/layouts/partials/design-system.blade.php)
 
-## Telas (Inertia/React) — 6
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Clientes/Index.tsx)
 - [Show.tsx](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Empresa/Show.tsx)
@@ -115,13 +112,13 @@ module: Officeimpresso
 - [Index.tsx](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Index.tsx)
 - [Timeline.tsx](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Timeline.tsx)
 
-## Componentes / apoio de tela — 3
+## Componentes / apoio de tela
 
 - [LicencaDrawer.tsx](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Licencas/_components/LicencaDrawer.tsx)
 - [MaquinasTable.tsx](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/_components/MaquinasTable.tsx)
 - [OfficeimpressoSubNav.tsx](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/_shared/OfficeimpressoSubNav.tsx)
 
-## Charters (lei da tela) — 6
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Clientes/Index.charter.md)
 - [Show.charter.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Empresa/Show.charter.md)
@@ -130,7 +127,7 @@ module: Officeimpresso
 - [Index.charter.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Index.charter.md)
 - [Timeline.charter.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Timeline.charter.md)
 
-## Casos (contrato UC) — 6
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Clientes/Index.casos.md)
 - [Show.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Empresa/Show.casos.md)
@@ -139,12 +136,12 @@ module: Officeimpresso
 - [Index.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Index.casos.md)
 - [Timeline.casos.md](../../../Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Logs/Timeline.casos.md)
 
-## Testes (Pest) — 35
+## Testes (Pest)
 
-- 35 em [Modules/Officeimpresso/Tests/Feature/](../../../Modules/Officeimpresso/Tests/Feature)
+- [Modules/Officeimpresso/Tests/Feature/](../../../Modules/Officeimpresso/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 22
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/Officeimpresso/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Officeimpresso/Console/.gitkeep)
