@@ -132,7 +132,7 @@ final class PainelDoDono
             }
             $f = $this->feriasVencendo($u, $hoje);
             if ($f !== []) {
-                $itens[] = ['o_que' => 'Férias perto de vencer em dobro', 'quantos' => count($f), 'desde' => null, 'onde' => '/gestao/pessoas?aba=ferias'];
+                $itens[] = ['o_que' => 'Férias perto de vencer em dobro', 'quantos' => count($f), 'desde' => min(array_column($f, 'vence')), 'onde' => '/gestao/pessoas?aba=ferias'];
             }
         }
 
@@ -353,7 +353,11 @@ final class PainelDoDono
         $r = fn (float $v) => 'R$ ' . number_format($v, 2, ',', '.');
         $var = $n['vendido_antes'] > 0 ? round(($n['vendido'] / $n['vendido_antes'] - 1) * 100, 1) : null;
         $frases = [
-            "Vendas: {$r($n['vendido'])}" . ($var === null ? '.' : ', ' . number_format(abs($var), 1, ',', '.') . '% ' . ($var >= 0 ? 'acima' : 'abaixo') . ($tipo === 'mes' ? ' do mês anterior.' : ' da semana anterior.')),
+            "Vendas: {$r($n['vendido'])}" . match (true) {
+                $var === null => '.',
+                abs($var) < 0.05 => $tipo === 'mes' ? ', igual ao mês anterior.' : ', igual à semana anterior.',
+                default => ', ' . number_format(abs($var), 1, ',', '.') . '% ' . ($var > 0 ? 'acima' : 'abaixo') . ($tipo === 'mes' ? ' do mês anterior.' : ' da semana anterior.'),
+            },
             "Entrou {$r($n['recebido'])} e saiu {$r($n['pago'])}.",
             "Em atraso: {$r($n['receber_atrasado'])} a receber e {$r($n['pagar_atrasado'])} a pagar.",
         ];

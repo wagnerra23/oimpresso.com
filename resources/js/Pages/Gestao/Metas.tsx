@@ -2,14 +2,12 @@
 import type { ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import KpiCard from '@/Components/shared/KpiCard';
-import KpiGrid from '@/Components/shared/KpiGrid';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
-import { apagar, brl, diaMesAno, mesPorExtenso, numeroBr, porcento } from './_components/formatos';
-import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Campo, type Opcao } from './_components/gestao';
+import { apagar, brl, deQuem, diaMesAno, mesPorExtenso, numeroBr, porcento, quantos } from './_components/formatos';
+import { Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Campo, type Opcao } from './_components/gestao';
 
 interface Meta {
   id: number; pai_id: number | null; titulo: string; indicador: string; escopo: string; escopo_id: number | null; alvo: number; prazo: string | null; responsavel_id: number | null;
@@ -44,14 +42,14 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
       <div data-contract="cabecalho">
         <PageHeader title="Metas" subtitle="Quanto falta e se o ritmo do mês alcança" below={<ModuleTabs modulo="Gestão" />} actions={<TrocaMes mes={mes} url="/gestao/metas" />} />
       </div>
-      <Stack gap={4}>
+      <CorpoDaGestao>
         <RecusaDaGestao errors={errors} />
         <div data-contract="kpis">
-          <KpiGrid cols={3}>
-            <KpiCard label="Metas do mês" value={metas.length} />
-            <KpiCard label="Batidas" value={metas.filter((m) => m.batida).length} />
-            <KpiCard label="Fora do ritmo" value={metas.length - emDia} description={metas.length > emDia ? 'Precisam de mais por dia' : 'Todas no ritmo'} />
-          </KpiGrid>
+          <KpiGridDaGestao cols={3}>
+            <KpiCardDaGestao label="Metas do mês" value={metas.length} />
+            <KpiCardDaGestao label="Batidas" value={metas.filter((m) => m.batida).length} />
+            <KpiCardDaGestao label="Fora do ritmo" value={metas.length - emDia} description={metas.length > emDia ? 'Precisam de mais por dia' : 'Todas no ritmo'} />
+          </KpiGridDaGestao>
         </div>
         <Bloco titulo="Metas" ancora="metas" acao={pode.definir && <Formulario botao="Nova meta" titulo={`Meta de ${mesPorExtenso(mes)}`} campos={campos} url="/gestao/metas" extra={{ mes }} arruma={arruma} variante="default" />}>
           {metas.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhuma meta neste mês.</p>}
@@ -61,7 +59,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
                 <Stack asChild key={m.id} gap={1} className="py-3">
                   <li>
                     <Inline justify="between" align="center" gap={3} wrap>
-                      <span className="text-sm"><strong>{m.titulo}</strong> · {m.de}{m.responsavel && ` · ${m.responsavel}`}{m.prazo && ` · até ${diaMesAno(m.prazo)}`}</span>
+                      <span className="text-sm"><strong>{m.titulo}</strong>{deQuem(m.titulo, m.de) && ` · ${m.de}`}{m.responsavel && m.responsavel !== m.de && ` · responsável: ${m.responsavel}`}{m.prazo && ` · até ${diaMesAno(m.prazo)}`}</span>
                       <Inline gap={2} align="center">
                         <Badge variant={m.batida || m.no_ritmo ? 'secondary' : 'destructive'}>{m.batida ? 'Batida' : m.encerrada ? 'Não batida' : m.no_ritmo ? 'No ritmo' : 'Fora do ritmo'}</Badge>
                         {m.indicador === 'manual' && !m.encerrada && (m.responsavel_id === pode.eu || pode.tudo) && (
@@ -78,7 +76,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
                       {m.falta > 0 && !m.encerrada && ` · faltam ${valor(m, m.falta)}`}
                       {m.por_dia > 0 && m.indicador !== 'manual' && ` · ${valor(m, m.por_dia)} por dia`}
                       {m.previsao !== null && !m.encerrada && ` · neste ritmo, fecha em ${valor(m, m.previsao)}`}
-                      {m.soma_abaixo && ` · ${m.soma_abaixo.quantas} abaixo somam ${valor(m, m.soma_abaixo.realizado)} de ${valor(m, m.soma_abaixo.alvo)}`}
+                      {m.soma_abaixo && ` · ${quantos(m.soma_abaixo.quantas, 'meta abaixo soma', 'metas abaixo somam')} ${valor(m, m.soma_abaixo.realizado)} de ${valor(m, m.soma_abaixo.alvo)}`}
                     </p>
                   </li>
                 </Stack>
@@ -89,7 +87,7 @@ export default function Metas({ mes, metas, historico, indicadores, pode, opcoes
         <Bloco titulo="Meses anteriores" ancora="historico">
           <TabelaDaGestao linhas={historico} chave={(h) => h.mes} vazio="Ainda não há mês terminado com meta." colunas={[{ titulo: 'Mês', valor: (h) => mesPorExtenso(h.mes) }, { titulo: 'Metas', direita: true, valor: (h) => h.metas }, { titulo: 'Batidas', direita: true, valor: (h) => h.batidas }]} />
         </Bloco>
-      </Stack>
+      </CorpoDaGestao>
     </>
   );
 }

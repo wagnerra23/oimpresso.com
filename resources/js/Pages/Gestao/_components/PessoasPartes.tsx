@@ -1,7 +1,7 @@
 // Partes da tela de Pessoas: pedidos, setores em árvore, vagas e pesquisa anônima.
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
-import { brl, diaMesAno, enviar, numeroBr } from './formatos';
+import { brl, diaMesAno, enviar, numeroBr, quantos } from './formatos';
 import { Bloco, Formulario, TabelaDaGestao, type Opcao } from './gestao';
 
 export interface Pedido { id: number; pessoa: string; tipo: string; titulo: string; data: string | null; situacao: string; tem_arquivo: boolean; valor: number | null; recusa: string | null; para_mim: boolean }
@@ -90,9 +90,9 @@ export function Pesquisas({ pesquisas, podeAbrir }: { pesquisas: Pesquisa[]; pod
         <Bloco key={p.id} titulo={p.titulo} acao={p.aberta && !p.respondi
           ? <Formulario botao="Responder" titulo={p.titulo} descricao="Sua resposta é guardada sem o seu nome. Nota de 0 a 10." url={`/gestao/pessoas/pesquisas/${p.id}`} enviar="Enviar" campos={p.perguntas.map((q, i) => ({ nome: `n${i}`, rotulo: q, tipo: 'numero' as const }))} arruma={(v) => ({ notas: p.perguntas.map((_, i) => Number(v[`n${i}`])) })} />
           : <span className="text-sm text-muted-foreground">{p.respondi ? 'Você já respondeu' : 'Encerrada'}</span>}>
-          {p.respostas === null ? <p className="text-sm text-muted-foreground">{p.perguntas.length} pergunta(s){p.encerra_em ? `, até ${diaMesAno(p.encerra_em)}` : ''}.</p>
+          {p.respostas === null ? <p className="text-sm text-muted-foreground">{quantos(p.perguntas.length, 'pergunta', 'perguntas')}{p.encerra_em ? `, até ${diaMesAno(p.encerra_em)}` : ''}.</p>
             : p.medias ? <TabelaDaGestao linhas={p.perguntas.map((q, i) => ({ q, m: p.medias?.[i] ?? 0 }))} chave={(l) => l.q} vazio="" colunas={[{ titulo: 'Pergunta', valor: (l) => l.q }, { titulo: `Média de ${p.respostas}`, direita: true, valor: (l) => numeroBr(l.m, 1) }]} />
-              : <p className="text-sm text-muted-foreground">{p.respostas} resposta(s). O resultado aparece com cinco, para ninguém ser reconhecido.</p>}
+              : <p className="text-sm text-muted-foreground">{quantos(p.respostas, 'resposta', 'respostas')}. O resultado aparece com cinco, para ninguém ser reconhecido.</p>}
         </Bloco>
       ))}
     </Stack>

@@ -4,8 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { Link, router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import KpiCard from '@/Components/shared/KpiCard';
-import KpiGrid from '@/Components/shared/KpiGrid';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -13,8 +11,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { brl, diaMesAno, enviar, numeroBr, porcento } from './_components/formatos';
-import { Bloco, TabelaDaGestao, type Opcao } from './_components/gestao';
+import { brl, comparado, deQuem, diaMesAno, enviar, numeroBr, porcento } from './_components/formatos';
+import { Bloco, CorpoDaGestao, KpiCardDaGestao, KpiGridDaGestao, TabelaDaGestao, type Opcao } from './_components/gestao';
 
 interface Cartoes {
   espera?: { o_que: string; quantos: number; desde: string | null; onde: string }[];
@@ -34,25 +32,25 @@ function Cartao({ chave, titulo, c }: { chave: keyof Cartoes; titulo: string; c:
   let corpo: ReactNode = null;
   if (chave === 'espera' && c.espera) {
     corpo = <TabelaDaGestao linhas={c.espera} chave={(e) => e.o_que} vazio="Nada esperando você." colunas={[
-      { titulo: 'O quê', valor: (e) => <Link href={e.onde} className="underline-offset-2 hover:underline">{e.o_que}</Link> }, { titulo: 'Quantos', direita: true, valor: (e) => e.quantos }, { titulo: 'Desde', direita: true, valor: (e) => diaMesAno(e.desde) }]} />;
+      { titulo: 'O quê', valor: (e) => <Link href={e.onde} className="underline-offset-2 hover:underline">{e.o_que}</Link> }, { titulo: 'Quantos', direita: true, valor: (e) => e.quantos }, { titulo: 'Data', direita: true, valor: (e) => diaMesAno(e.desde) }]} />;
   } else if (chave === 'vendas' && c.vendas) {
     const v = c.vendas;
     corpo = (
       <Stack gap={1} className="text-sm tabular-nums">
         <strong className="text-2xl">{brl(v.vendido)}</strong>
-        {v.previsao === null ? <span>{v.variacao_pct === null ? 'Sem venda no período anterior.' : `${porcento(Math.abs(v.variacao_pct))} ${v.variacao_pct >= 0 ? 'acima' : 'abaixo'} dos ${v.dias} dias anteriores (${brl(v.mesmos_dias_antes)}).`}</span> : <><span>{v.variacao_pct === null ? 'Sem venda nos mesmos dias do mês anterior.' : `${porcento(Math.abs(v.variacao_pct))} ${v.variacao_pct >= 0 ? 'acima' : 'abaixo'} dos mesmos ${v.dia} dias do mês anterior (${brl(v.mesmos_dias_antes)}).`}</span>
-        <span className="text-muted-foreground">Neste ritmo, o mês fecha em {brl(v.previsao)}. O anterior fechou em {brl(v.mes_anterior)}.</span></>}
+        <span>{v.variacao_pct === null ? `Sem venda ${v.previsao === null ? 'no período anterior' : 'nos mesmos dias do mês anterior'}.` : `${comparado(v.variacao_pct, v.previsao === null ? `dos ${v.dias} dias anteriores` : `dos mesmos ${v.dia} dias do mês anterior`)} (${brl(v.mesmos_dias_antes)}).`}</span>
+        {v.previsao !== null && <span className="text-muted-foreground">Neste ritmo, o mês fecha em {brl(v.previsao)}. O anterior fechou em {brl(v.mes_anterior)}.</span>}
       </Stack>
     );
   } else if (chave === 'metas' && c.metas) {
     corpo = <TabelaDaGestao linhas={c.metas} chave={(m) => m.id} destaque={(m) => !m.no_ritmo} vazio="Nenhuma meta neste mês." colunas={[
-      { titulo: 'Meta', valor: (m) => `${m.titulo} (${m.de})` }, { titulo: 'Feito', direita: true, valor: (m) => porcento(m.pct) }, { titulo: 'Situação', direita: true, valor: (m) => (m.batida ? 'Batida' : m.no_ritmo ? 'No ritmo' : 'Fora do ritmo') }]} />;
+      { titulo: 'Meta', valor: (m) => (deQuem(m.titulo, m.de) ? `${m.titulo} (${m.de})` : m.titulo) }, { titulo: 'Feito', direita: true, valor: (m) => porcento(m.pct) }, { titulo: 'Situação', direita: true, valor: (m) => (m.batida ? 'Batida' : m.no_ritmo ? 'No ritmo' : 'Fora do ritmo') }]} />;
   } else if (chave === 'dinheiro' && c.dinheiro) {
     corpo = (
-      <KpiGrid cols={2}>
-        <KpiCard label="A receber" value={brl(c.dinheiro.receber)} description={`${brl(c.dinheiro.receber_atrasado)} em atraso${c.dinheiro.mensalidade ? `, ${brl(c.dinheiro.mensalidade)} de mensalidade` : ''}`} />
-        <KpiCard label="A pagar" value={brl(c.dinheiro.pagar)} description={`${brl(c.dinheiro.pagar_atrasado)} em atraso`} />
-      </KpiGrid>
+      <KpiGridDaGestao cols={2}>
+        <KpiCardDaGestao label="A receber" value={brl(c.dinheiro.receber)} description={`${brl(c.dinheiro.receber_atrasado)} em atraso${c.dinheiro.mensalidade ? `, ${brl(c.dinheiro.mensalidade)} de mensalidade` : ''}`} />
+        <KpiCardDaGestao label="A pagar" value={brl(c.dinheiro.pagar)} description={`${brl(c.dinheiro.pagar_atrasado)} em atraso`} />
+      </KpiGridDaGestao>
     );
   } else if (chave === 'mudou' && c.mudou) {
     corpo = <TabelaDaGestao linhas={c.mudou} chave={(m) => `${m.tipo}-${m.nome}`} vazio="Nada mudou contra o período anterior." colunas={[
@@ -61,7 +59,8 @@ function Cartao({ chave, titulo, c }: { chave: keyof Cartoes; titulo: string; c:
   } else if (chave === 'producao' && c.producao) {
     corpo = (
       <Stack gap={1} className="text-sm">
-        <p><strong className="text-2xl tabular-nums">{numeroBr(c.producao.abertos)}</strong> em aberto, {numeroBr(c.producao.atrasados)} com a entrega atrasada.</p>
+        {c.producao.abertos === 0 ? <p className="m-0 text-muted-foreground">Nenhum serviço em aberto.</p>
+          : <p className="m-0"><strong className="text-2xl tabular-nums">{numeroBr(c.producao.abertos)}</strong> em aberto, {c.producao.atrasados === 0 ? 'nenhum' : numeroBr(c.producao.atrasados)} com a entrega atrasada.</p>}
         {c.producao.por_area.length > 1 && c.producao.por_area.map((a) => <span key={a.area}>{a.area}: {numeroBr(a.abertos)} em aberto, {numeroBr(a.atrasados)} em atraso.</span>)}
       </Stack>
     );
@@ -102,13 +101,13 @@ export default function Painel({ cartoes, ordem, disponiveis, loja, lojas, perio
           </Inline>
         } />
       </div>
-      <Stack gap={4}>
+      <CorpoDaGestao>
         <Inline gap={3} align="end" wrap data-contract="periodo">
           <Stack gap={1}><Label htmlFor="p-de">De</Label><Input id="p-de" type="date" value={datas.de} onChange={(e) => setDatas({ ...datas, de: e.target.value })} /></Stack>
           <Stack gap={1}><Label htmlFor="p-ate">Até</Label><Input id="p-ate" type="date" value={datas.ate} onChange={(e) => setDatas({ ...datas, ate: e.target.value })} /></Stack>
-          <Button type="button" variant="outline" disabled={!datas.de || !datas.ate} onClick={() => ver(String(loja ?? 0), datas)}>Ver período</Button>
-          {periodo && <Button type="button" variant="ghost" onClick={() => ver(String(loja ?? 0), null)}>Voltar ao mês</Button>}
-          <span className="text-sm text-muted-foreground">{periodo ? `Vendas e o que mudou: ${diaMesAno(periodo.de)} a ${diaMesAno(periodo.ate)}. O resto é a situação de agora.` : 'Vendas e o que mudou: este mês, até hoje.'}</span>
+          <Button type="button" size="sm" variant="outline" disabled={!datas.de || !datas.ate} onClick={() => ver(String(loja ?? 0), datas)}>Ver período</Button>
+          {periodo && <Button type="button" size="sm" variant="ghost" onClick={() => ver(String(loja ?? 0), null)}>Voltar ao mês</Button>}
+          <span className="w-full text-sm text-muted-foreground sm:w-auto">{periodo ? `Vendas e o que mudou: ${diaMesAno(periodo.de)} a ${diaMesAno(periodo.ate)}. O resto é a situação de agora.` : 'Vendas e o que mudou: este mês, até hoje.'}</span>
         </Inline>
         {escolhendo && (
           <Bloco titulo="Cartões do meu painel" ancora="escolha">
@@ -116,14 +115,14 @@ export default function Painel({ cartoes, ordem, disponiveis, loja, lojas, perio
               {[...ordem, ...disponiveis.map((d) => d.chave).filter((k) => !ordem.includes(k))].map((k, i) => (
                 <Inline key={k} gap={3} align="center">
                   <Checkbox id={`c-${k}`} checked={ordem.includes(k)} onCheckedChange={() => trocar(k)} />
-                  <Label htmlFor={`c-${k}`} className="cursor-pointer">{nome(k)}</Label>
+                  <Label variant="shadcn" htmlFor={`c-${k}`} className="cursor-pointer">{nome(k)}</Label>
                   {ordem.includes(k) && i > 0 && <Button type="button" size="sm" variant="ghost" aria-label={`Subir ${nome(k)}`} onClick={() => subir(k)}>↑</Button>}
                 </Inline>
               ))}
             </Stack>
           </Bloco>
         )}
-        <Grid fit="lg" gap={4} data-contract="cartoes">
+        <Grid cols={1} gap={4} className="md:grid-cols-2 xl:grid-cols-3" data-contract="cartoes">
           {ordem.map((k) => <Cartao key={k} chave={k} titulo={nome(k)} c={cartoes} />)}
         </Grid>
         {ordem.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cartão escolhido. Use Escolher cartões.</p>}
@@ -139,7 +138,7 @@ export default function Painel({ cartoes, ordem, disponiveis, loja, lojas, perio
             </Stack>
           </Bloco>
         )}
-      </Stack>
+      </CorpoDaGestao>
     </>
   );
 }

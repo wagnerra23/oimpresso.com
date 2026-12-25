@@ -4,7 +4,7 @@ irmaos: Pessoas.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Gestao/Pessoas
@@ -202,4 +202,5 @@ last_run: "2026-12-24"
 ---
 
 ## Trilha do tempo
+- 2026-12-25 · depois das primeiras fotos: textos no singular e no plural, sem nome repetido, e a tabela larga vira ficha no celular (UC-PES-01 e UC-PES-12).
 - 2026-12-24 · nasceu com a tela, a partir da lista de casos de gestão por porte.

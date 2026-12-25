@@ -2,15 +2,13 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import KpiCard from '@/Components/shared/KpiCard';
-import KpiGrid from '@/Components/shared/KpiGrid';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
-import { apagar, brl, diaMesAno, enviar, mesPorExtenso, porcento } from './_components/formatos';
-import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Opcao } from './_components/gestao';
+import { apagar, brl, diaMesAno, enviar, mesPorExtenso, porcento, quantos } from './_components/formatos';
+import { Abrir, Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes, type Opcao } from './_components/gestao';
 
 interface Linha { venda_id: number | null; numero: string | null; data: string | null; tipo: string; descricao: string | null; base: number; percentual: number | null; comissao: number }
 interface Pessoa { user_id: number; nome: string; base: number; total: number; fechado: boolean; conta_id: number | null; linhas: Linha[] }
@@ -44,14 +42,14 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
           actions={<TrocaMes mes={mes} url="/gestao/comissao" />}
         />
       </div>
-      <Stack gap={4}>
+      <CorpoDaGestao>
         <RecusaDaGestao errors={errors} />
         <div data-contract="kpis">
-          <KpiGrid cols={3}>
-            <KpiCard label="Total do mês" value={brl(comissao.total)} />
-            <KpiCard label="Pessoas" value={comissao.pessoas.length} />
-            <KpiCard label="Situação" value={comissao.fechado ? 'Fechado' : 'Aberto'} description={comissao.fechado ? 'O valor não muda mais' : 'O valor ainda muda com as vendas'} />
-          </KpiGrid>
+          <KpiGridDaGestao cols={3}>
+            <KpiCardDaGestao label="Total do mês" value={brl(comissao.total)} />
+            <KpiCardDaGestao label="Pessoas" value={comissao.pessoas.length} />
+            <KpiCardDaGestao label="Situação" value={comissao.fechado ? 'Fechado' : 'Aberto'} description={comissao.fechado ? 'O valor não muda mais' : 'O valor ainda muda com as vendas'} />
+          </KpiGridDaGestao>
         </div>
 
         <Bloco
@@ -69,7 +67,7 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
               {pode.fechar && faltaFechar.length > 0 && (
                 <Button type="button" size="sm" onClick={() => pedir({
                   titulo: `Fechar ${mesPorExtenso(mes)}?`,
-                  descricao: `Gera ${faltaFechar.length} conta(s) a pagar, somando ${brl(faltaFechar.reduce((s, p) => s + p.total, 0))}. Depois disso o valor do mês não muda.`,
+                  descricao: `Gera ${quantos(faltaFechar.length, 'conta', 'contas')} a pagar, somando ${brl(faltaFechar.reduce((s, p) => s + p.total, 0))}. Depois disso o valor do mês não muda.`,
                   rotuloConfirmar: 'Fechar o mês', onConfirmar: () => enviar('/gestao/comissao/fechar', { mes }),
                 })}>Fechar o mês</Button>
               )}
@@ -80,8 +78,8 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
           <Stack gap={0} className="divide-y">
             {comissao.pessoas.map((p) => (
               <Fragment key={p.user_id}>
-                <Inline align="center" justify="between" gap={3} className="py-2">
-                  <Button type="button" variant="ghost" size="sm" aria-expanded={aberta === p.user_id} onClick={() => setAberta(aberta === p.user_id ? null : p.user_id)}>{p.nome}</Button>
+                <Inline align="center" justify="between" gap={3} wrap className="py-2">
+                  <Abrir aria-expanded={aberta === p.user_id} onClick={() => setAberta(aberta === p.user_id ? null : p.user_id)}>{p.nome}</Abrir>
                   <Inline gap={3} align="center">
                     {p.fechado && <Badge variant="secondary">Fechado</Badge>}
                     <span className="text-sm text-muted-foreground tabular-nums">sobre {brl(p.base)}</span>
@@ -140,7 +138,7 @@ export default function Comissao({ comissao, mes, pode, contestacoes, regras, er
             ]} />}
           </Bloco>
         )}
-      </Stack>
+      </CorpoDaGestao>
       {dialogo}
     </>
   );

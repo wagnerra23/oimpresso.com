@@ -9,7 +9,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 import { apagar, diaMesAno, horas } from './_components/formatos';
-import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao } from './_components/gestao';
+import { Bloco, CorpoDaGestao, Formulario, RecusaDaGestao, TabelaDaGestao } from './_components/gestao';
 
 interface Linha { user_id: number; pessoa: string; contact_id: number | null; cliente: string; minutos: number }
 interface Minha { id: number; data: string; minutos: number; descricao: string | null; cliente: string | null }
@@ -23,12 +23,12 @@ export default function Horas({ de, ate, linhas, minhas, errors }: Props) {
       <div data-contract="cabecalho">
         <PageHeader title="Horas por cliente" subtitle="O tempo de cada pessoa em cada cliente" below={<ModuleTabs modulo="Gestão" />} />
       </div>
-      <Stack gap={4}>
+      <CorpoDaGestao>
         <RecusaDaGestao errors={errors} />
         <Inline gap={3} align="end" wrap data-contract="filtros">
           <Stack gap={1}><Label htmlFor="h-de">De</Label><Input id="h-de" type="date" value={periodo.de} onChange={(e) => setPeriodo({ ...periodo, de: e.target.value })} /></Stack>
           <Stack gap={1}><Label htmlFor="h-ate">Até</Label><Input id="h-ate" type="date" value={periodo.ate} onChange={(e) => setPeriodo({ ...periodo, ate: e.target.value })} /></Stack>
-          <Button type="button" onClick={() => router.get('/gestao/horas', periodo, { preserveScroll: true })}>Ver</Button>
+          <Button type="button" size="sm" onClick={() => router.get('/gestao/horas', periodo, { preserveScroll: true })}>Ver</Button>
           <Formulario botao="Lançar horas" titulo="Minhas horas de trabalho" url="/gestao/lucro-por-cliente/horas" campos={[
             { nome: 'contact_id', rotulo: 'Cliente', tipo: 'busca', fonte: 'cliente' }, { nome: 'data', rotulo: 'Dia', tipo: 'data' }, { nome: 'minutos', rotulo: 'Minutos', tipo: 'numero' }, { nome: 'descricao', rotulo: 'O que foi feito', opcional: true }]} />
         </Inline>
@@ -43,7 +43,7 @@ export default function Horas({ de, ate, linhas, minhas, errors }: Props) {
             { titulo: 'Dia', valor: (m) => diaMesAno(m.data) }, { titulo: 'Cliente', valor: (m) => m.cliente ?? 'Sem cliente' }, { titulo: 'O que foi feito', valor: (m) => m.descricao ?? '—' }, { titulo: 'Horas', direita: true, valor: (m) => horas(m.minutos) },
             { titulo: '', direita: true, valor: (m) => <Button type="button" size="sm" variant="ghost" aria-label={`Apagar o lançamento de ${diaMesAno(m.data)}`} onClick={() => apagar(`/gestao/horas/${m.id}`)}>Apagar</Button> }]} />
         </Bloco>
-      </Stack>
+      </CorpoDaGestao>
     </>
   );
 }

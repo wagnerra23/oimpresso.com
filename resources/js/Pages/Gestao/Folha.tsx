@@ -3,14 +3,12 @@ import type { ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import KpiCard from '@/Components/shared/KpiCard';
-import KpiGrid from '@/Components/shared/KpiGrid';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
-import { Inline, Stack } from '@/Components/layout';
+import { Inline } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { brl, diaMesAno, enviar, horas, mesPorExtenso, porcento } from './_components/formatos';
-import { Bloco, Formulario, RecusaDaGestao, TabelaDaGestao, TrocaMes } from './_components/gestao';
+import { Bloco, CorpoDaGestao, Formulario, KpiCardDaGestao, KpiGridDaGestao, RecusaDaGestao, TabelaDaGestao, TrocaMes } from './_components/gestao';
 
 type Unidade = 'valor' | 'min' | 'dias';
 type Pessoa = { user_id: number; nome: string; matricula: string; setor: string | null } & Record<string, number | string | null>;
@@ -35,15 +33,15 @@ export default function Folha({ mes, resumo, campos, rubricas, custo, config, au
       <div data-contract="cabecalho">
         <PageHeader title="Resumo para o contador" subtitle="Horas, faltas, férias, comissão e verbas do mês. O imposto quem calcula é o contador." below={<ModuleTabs modulo="Gestão" />} actions={<TrocaMes mes={mes} url="/gestao/folha" />} />
       </div>
-      <Stack gap={4}>
+      <CorpoDaGestao>
         <RecusaDaGestao errors={errors} />
         <div data-contract="kpis">
-          <KpiGrid cols={4}>
-            <KpiCard label="Pessoas" value={resumo.pessoas.length} />
-            <KpiCard label="Custo de pessoal" value={brl(custo.total)} description={config.encargos_pct ? `Com ${porcento(config.encargos_pct)} de encargos` : 'Encargos não informados'} />
-            <KpiCard label="Da receita" value={porcento(custo.pct_receita)} />
-            <KpiCard label="Situação" value={resumo.fechado_em ? 'Fechado' : 'Aberto'} description={resumo.fechado_em ? `${diaMesAno(resumo.fechado_em)}, por ${resumo.fechado_por ?? '—'}` : undefined} />
-          </KpiGrid>
+          <KpiGridDaGestao cols={4}>
+            <KpiCardDaGestao label="Pessoas" value={resumo.pessoas.length} />
+            <KpiCardDaGestao label="Custo de pessoal" value={brl(custo.total)} description={config.encargos_pct ? `Com ${porcento(config.encargos_pct)} de encargos` : 'Encargos não informados'} />
+            <KpiCardDaGestao label="Da receita" value={porcento(custo.pct_receita)} />
+            <KpiCardDaGestao label="Situação" value={resumo.fechado_em ? 'Fechado' : 'Aberto'} description={resumo.fechado_em ? `${diaMesAno(resumo.fechado_em)}, por ${resumo.fechado_por ?? '—'}` : undefined} />
+          </KpiGridDaGestao>
         </div>
         {resumo.mudou.length > 0 && <p role="status" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">Mudou depois do fechamento: {resumo.mudou.join(', ')}. O resumo abaixo é o que foi enviado; combine a diferença com o contador.</p>}
 
@@ -91,7 +89,7 @@ export default function Folha({ mes, resumo, campos, rubricas, custo, config, au
             ? <p className="text-sm tabular-nums">O mês passa de {brl(simulacao.hoje_mes)} para <strong>{brl(simulacao.novo_mes)}</strong>: {brl(simulacao.contratar_mes)} de contratação e {brl(simulacao.reajuste_mes)} de reajuste. Até dezembro ({simulacao.meses} meses) são {brl(simulacao.no_ano)} a mais; em doze meses, {brl(simulacao.em_doze_meses)}.</p>
             : <p className="text-sm text-muted-foreground">Informe quem entra ou o reajuste para ver o efeito no mês e no ano.</p>}
         </Bloco>
-      </Stack>
+      </CorpoDaGestao>
       {dialogo}
     </>
   );

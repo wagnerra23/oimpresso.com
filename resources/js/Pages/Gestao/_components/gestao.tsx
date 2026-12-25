@@ -1,6 +1,8 @@
 // Peças comuns das telas de Gestão: formatos, bloco com tabela, troca de mês e o formulário em janela.
 import { router } from '@inertiajs/react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import KpiCard from '@/Components/shared/KpiCard';
+import KpiGrid from '@/Components/shared/KpiGrid';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
@@ -33,52 +35,91 @@ export function TrocaMes({ mes, url }: { mes: string; url: string }) {
   );
 }
 
+/** Corpo da tela: a mesma margem do cabeçalho. Sem ele os blocos encostam na borda. */
+export function CorpoDaGestao({ children }: { children: ReactNode }) {
+  return <Stack gap={4} className="px-6 pt-4 pb-7" data-contract="corpo">{children}</Stack>;
+}
+
+/** Números da tela: dois por linha no celular; o último, quando sobra sozinho, ocupa a linha. */
+export function KpiGridDaGestao({ cols, children }: { cols: 2 | 3 | 4; children: ReactNode }) {
+  return <KpiGrid cols={cols} className="grid-cols-2 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">{children}</KpiGrid>;
+}
+
+/** Um número que nunca sai cortado: a letra diminui até caber na largura do cartão. */
+export function KpiCardDaGestao(props: ComponentProps<typeof KpiCard>) {
+  return (
+    <div className="@container min-w-0" style={{ '--letras': String(props.value).length } as CSSProperties}>
+      <KpiCard {...props} className="h-full [&_.truncate]:text-[length:min(var(--fs-7),calc((100cqw_-_2.2rem)/(var(--letras)*0.58)))]" />
+    </div>
+  );
+}
+
+/** Nome que abre a ficha, dentro de tabela: alinhado com o resto da linha e quebrando quando é comprido. */
+export function Abrir({ children, onClick, ...resto }: { children: ReactNode; onClick: () => void; 'aria-expanded'?: boolean }) {
+  return <Button type="button" variant="link" size="sm" className="h-auto min-h-6 justify-start p-0 text-left whitespace-normal" onClick={onClick} {...resto}>{children}</Button>;
+}
+
 export function Bloco({ titulo, acao, children, className, ancora }: { titulo: ReactNode; acao?: ReactNode; children: ReactNode; className?: string; ancora?: string }) {
   return (
-    <Card className={className} data-contract={ancora}>
-      <CardHeader className="pb-2">
+    <Card className={cn('gap-3 py-5', className)} data-contract={ancora}>
+      <CardHeader className="px-4 sm:px-6">
         <Inline align="center" justify="between" gap={3} wrap>
-          <CardTitle className="text-base">{titulo}</CardTitle>
+          <CardTitle as="h2" className="m-0 text-base">{titulo}</CardTitle>
           {acao}
         </Inline>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="px-4 sm:px-6">{children}</CardContent>
     </Card>
   );
 }
 
 export interface Coluna<T> { titulo: string; valor: (l: T) => ReactNode; direita?: boolean }
 
+// Com mais de três colunas a tabela não cabe no celular: cada linha vira uma ficha, com o nome da coluna ao
+// lado do valor e sem o que está em branco. Os papéis vão escritos porque `display: block` os apaga.
+const FICHA = {
+  linha: 'max-md:block max-md:py-2',
+  primeira: 'max-md:block max-md:px-0 max-md:py-0.5 max-md:font-medium',
+  valor: 'max-md:flow-root max-md:px-0 max-md:py-0.5 max-md:text-right max-md:before:float-left max-md:before:mr-3 max-md:before:text-xs max-md:before:leading-5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]',
+};
+const emBranco = (v: ReactNode) => v === null || v === undefined || v === false || v === '' || v === '—';
+
 /** Tabela simples de leitura. Sem linhas, mostra o texto de vazio no lugar. */
 export function TabelaDaGestao<T>({ linhas, colunas, vazio, chave, destaque, rodape }: {
   linhas: T[]; colunas: Coluna<T>[]; vazio: string; chave: (l: T, i: number) => string | number; destaque?: (l: T) => boolean; rodape?: ReactNode[];
 }) {
-  if (!linhas.length) return <p className="py-3 text-sm text-muted-foreground">{vazio}</p>;
+  if (!linhas.length) return <p className="m-0 py-1 text-sm text-muted-foreground">{vazio}</p>;
+  const ficha = colunas.length > 3;
+  /* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- em `display: block` o navegador deixa de anunciar a tabela; o papel escrito a devolve */
+  const celula = (c: Coluna<T>, i: number, v: ReactNode) => (
+    <td key={c.titulo} role="cell" data-rotulo={c.titulo} className={cn('px-2 py-2 align-top', c.direita && 'text-right tabular-nums', ficha && (i === 0 ? FICHA.primeira : FICHA.valor), ficha && emBranco(v) && 'max-md:hidden')}>{v}</td>
+  );
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground">
-            {colunas.map((c) => <th key={c.titulo} scope="col" className={cn('px-2 py-2 font-medium', c.direita && 'text-right')}>{c.titulo}</th>)}
+      <table role="table" className={cn('w-full text-sm', ficha && 'max-md:block')}>
+        <thead role="rowgroup" className={cn(ficha && 'max-md:hidden')}>
+          <tr role="row" className="border-b text-left text-xs text-muted-foreground">
+            {colunas.map((c) => <th key={c.titulo} role="columnheader" scope="col" className={cn('px-2 py-2 font-medium', c.direita && 'text-right')}>{c.titulo}</th>)}
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody role="rowgroup" className={cn('divide-y', ficha && 'max-md:block')}>
           {linhas.map((l, i) => (
-            <tr key={chave(l, i)} className={cn(destaque?.(l) && 'bg-destructive/10')}>
-              {colunas.map((c) => <td key={c.titulo} className={cn('px-2 py-2 align-top', c.direita && 'text-right tabular-nums')}>{c.valor(l)}</td>)}
+            <tr key={chave(l, i)} role="row" className={cn(destaque?.(l) && 'bg-destructive/10', destaque?.(l) && ficha && 'max-md:px-2', ficha && FICHA.linha)}>
+              {colunas.map((c, k) => celula(c, k, c.valor(l)))}
             </tr>
           ))}
         </tbody>
         {rodape && (
-          <tfoot>
-            <tr className="border-t font-medium">
-              {rodape.map((r, i) => <td key={i} className={cn('px-2 py-2', colunas[i]?.direita && 'text-right tabular-nums')}>{r}</td>)}
+          <tfoot role="rowgroup" className={cn(ficha && 'max-md:block')}>
+            <tr role="row" className={cn('border-t font-medium', ficha && FICHA.linha)}>
+              {colunas.map((c, k) => celula(c, k, rodape[k]))}
             </tr>
           </tfoot>
         )}
       </table>
     </div>
   );
+  /* eslint-enable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */
 }
 
 export interface Campo {
