@@ -1,0 +1,150 @@
+name: Prévia das fotos (temporário)
+on:
+  push:
+    branches: [claude/webhooks-previa-fotos]
+    paths: ['.github/workflows/previa-webhooks.yml', 'e2e/connector-webhooks.spec.ts', 'resources/**']
+permissions:
+  contents: write
+jobs:
+  fotos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: oimpresso_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:8000
+      E2E_BYPASS_LOGIN_ID: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_mysql, gd, bcmath, intl
+          coverage: none
+
+      - name: Wait for MySQL ready
+        run: |
+          for i in {1..30}; do
+            if mysqladmin ping -h127.0.0.1 -uroot -proot --silent; then echo "MySQL ready"; break; fi
+            echo "Waiting MySQL... $i"; sleep 2
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/composer
+            ~/.composer/cache
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Composer install
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts --ignore-platform-req=ext-opentelemetry
+
+      - name: NPM ci
+        run: npm ci
+
+      - name: App bootstrap (.env + key + schema-squash migrate + seed biz=1)
+        run: |
+          mkdir -p storage/framework/cache storage/framework/views storage/framework/sessions storage/framework/testing storage/logs bootstrap/cache
+          cat > .env <<'EOF'
+          APP_NAME=oimpresso-e2e
+          APP_KEY=
+          APP_ENV=testing
+          APP_DEBUG=true
+          APP_URL=http://127.0.0.1:8000
+          LOG_CHANNEL=stderr
+          DB_CONNECTION=mysql
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_DATABASE=oimpresso_test
+          DB_USERNAME=root
+          DB_PASSWORD=root
+          CACHE_DRIVER=array
+          QUEUE_CONNECTION=sync
+          SESSION_DRIVER=file
+          MAIL_MAILER=array
+          BCRYPT_ROUNDS=4
+          TELESCOPE_ENABLED=false
+          VIEW_COMPILED_PATH=storage/framework/views
+          LC_CONSELHO_DRIVER=teste
+          LC_ASSINATURA_DRIVER=teste
+          ADMINISTRATOR_USERNAMES=visreg_u2_plataforma
+          VIVAFIBRO_EMPRESA_VENDEDORA=1
+          MWART_REPAIR_JOB_SHEET_INDEX=true
+          MWART_REPAIR_JOB_SHEET_INDEX_BIZ=98
+          MWART_REPAIR_JOB_SHEET_CREATE=true
+          MWART_REPAIR_JOB_SHEET_CREATE_BIZ=98
+          MWART_REPAIR_JOB_SHEET_SHOW=true
+          MWART_REPAIR_JOB_SHEET_SHOW_BIZ=98
+          MWART_REPAIR_JOB_SHEET_ADD_PARTS=true
+          MWART_REPAIR_JOB_SHEET_ADD_PARTS_BIZ=98
+          FEATURE_FLAGS_FORCED_ON=useV3SellsGravar
+          NFSE_FATURA_RECORRENTE_BIZ=
+          EOF
+          php artisan key:generate --force
+          php artisan package:discover --ansi
+          php artisan migrate --force
+          php artisan db:seed --force
+          php artisan db:seed --class=Database\\Seeders\\VisregTenantSeeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregUsabilidadeTarefasSeeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregPontoSubscriptionSeeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregAssociacoesPortalSeeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregEspacoAssociacaoSeeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregJornadaAssociadoSeeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregClinicaC4Seeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregUsabilidadeU2Seeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregEncantarE1Seeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregVivaFibroCadastroSeeder --force
+          php artisan db:seed --class=Modules\\OficinaAuto\\Database\\Seeders\\OficinaAutoFsmSeeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
+          php artisan db:seed --class=Database\\Seeders\\VisregConnectorWebhooksSeeder --force
+          echo "=== seed check ==="
+          php artisan tinker --execute="echo 'business='.\App\Business::count().' users='.\App\User::count();"
+
+      - name: Build Inertia
+        run: npm run build:inertia
+
+      - name: Install Playwright system dependencies
+        uses: ./.github/actions/playwright-system-deps
+        with:
+          browsers: chromium
+
+      - name: Playwright install (chromium)
+        run: npx playwright install chromium
+
+      - name: Fotos
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
+          npx wait-on http://127.0.0.1:8000 --timeout 90000
+          npx playwright test e2e/connector-webhooks.spec.ts
+      - name: Guardar as fotos no ramo
+        if: always()
+        run: |
+          mkdir -p previa-webhooks && rm -f previa-webhooks/*.png
+          cp test-results/connector-webhooks/*.png previa-webhooks/
+          git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f previa-webhooks && git commit -m "fotos das telas (dados fictícios)" && git push origin HEAD:claude/webhooks-previa-fotos

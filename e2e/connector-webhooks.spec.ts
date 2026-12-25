@@ -42,8 +42,8 @@ for (const t of TAMANHOS) {
   });
 }
 
-test('UC-CONN-37 · o segredo aparece uma vez, e recarregar não o traz de volta', async ({ page }) => {
-  await abrir(page, TAMANHOS[1]!);
+for (const t of TAMANHOS) test(`UC-CONN-37 · o segredo aparece uma vez no ${t.nome}`, async ({ page }) => {
+  await abrir(page, t);
   const url = `https://example.com/avisos/${Date.now()}`;
   await page.getByRole('button', { name: 'Cadastrar destino' }).first().click();
   await page.getByLabel('Endereço que recebe o aviso').fill(url);
@@ -51,14 +51,14 @@ test('UC-CONN-37 · o segredo aparece uma vez, e recarregar não o traz de volta
 
   const segredo = page.locator('[data-contract="webhook-segredo"] code');
   await expect(segredo).toHaveText(/^[A-Za-z0-9]{40}$/);
-  await page.screenshot({ path: `${PASTA}/segredo-computador.png` });
+  await page.screenshot({ path: `${PASTA}/segredo-${t.nome}.png` });
   await page.reload();
   await expect(page.getByText(url).first()).toBeVisible();
   await expect(segredo).toHaveCount(0);
 
   await page.getByRole('button', { name: `Ações do destino ${url}` }).click();
   await page.getByRole('menuitem', { name: 'Desativar destino' }).click();
-  await page.screenshot({ path: `${PASTA}/desativar-computador.png` });
+  await page.screenshot({ path: `${PASTA}/desativar-${t.nome}.png` });
   await page.getByRole('alertdialog').getByRole('button', { name: 'Desativar destino' }).click();
   await expect(page.getByRole('button', { name: `Ações do destino ${url}` })).toHaveCount(0);
 });
