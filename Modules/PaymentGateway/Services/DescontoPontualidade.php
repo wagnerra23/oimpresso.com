@@ -107,7 +107,8 @@ final class DescontoPontualidade
         if ($valor <= 0 || $limite === '' || $pagoCentavos <= 0) {
             return 0;
         }
-        if ($pagaEm->format('Y-m-d') > $limite) {
+        // `pago_em`: o dia em que o cliente pagou, quando o arquivo do banco diz; o crédito pode cair depois.
+        if ((string) ($desconto['pago_em'] ?? $pagaEm->format('Y-m-d')) > $limite) {
             return 0;
         }
         $falta = $abertoCentavos - $pagoCentavos;

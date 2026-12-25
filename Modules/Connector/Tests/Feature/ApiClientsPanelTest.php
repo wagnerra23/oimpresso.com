@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// @covers-us US-CONN-021
+
 namespace Modules\Connector\Tests\Feature;
 
 use App\Business;
@@ -14,6 +16,9 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Passport;
+use Modules\Connector\Entities\WebhookDestino;
+use Modules\Connector\Entities\WebhookEntrega;
+use Modules\Connector\Services\WebhookSaida\ResolvedorDns;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -479,4 +484,176 @@ it('UC-CONN-16 · ambiente demo nao expoe clients', function () {
 
     $res->assertOk();
     $res->assertDontSee($c->secret);
+});
+
+// ── Webhooks (US-CONN-021) · UC-CONN-30 a 35 ──────────────────────────
+function whkDestino(Business $b, string $url, bool $ativo = true): WebhookDestino
+{
+    return WebhookDestino::withoutGlobalScopes()->create([
+        'business_id' => $b->id, 'url' => $url, 'segredo' => 'segredo-de-teste-que-nao-sai', 'ativo' => $ativo,
+        'eventos' => ['venda.finalizada'],
+    ]);
+}
+
+function whkAviso(WebhookDestino $d, array $campos): WebhookEntrega
+{
+    return WebhookEntrega::withoutGlobalScopes()->create($campos + [
+        'business_id' => $d->business_id, 'destino_id' => $d->id, 'entrega_uuid' => (string) Str::uuid(),
+        'evento' => 'venda.finalizada', 'payload' => ['dados' => ['numero' => 'V-1042']], 'status' => WebhookEntrega::PENDENTE,
+    ]);
+}
+
+/** DNS fixo: o teste não consulta a rede. */
+function whkDns(string $ip): void
+{
+    app()->instance(ResolvedorDns::class, new class($ip) extends ResolvedorDns
+    {
+        public function __construct(private string $ip) {}
+
+        public function ips(string $host): array
+        {
+            return [$this->ip];
+        }
+    });
+}
+
+function whkTotal(): int
+{
+    return WebhookDestino::withoutGlobalScopes()->count();
+}
+
+it('UC-CONN-30 · aba webhooks traz so a empresa da sessao, com o nome do registro e sem segredo', function () {
+    $outra = $this->seededSupportClientTenant();
+    $meu = whkDestino($this->business, 'https://meu.example/aviso');
+    $dela = whkDestino($outra, 'https://dela.example/aviso');
+    whkAviso($meu, []);
+    whkAviso($dela, ['payload' => ['dados' => ['numero' => 'V-DA-OUTRA']]]);
+
+    $res = $this->actingAs($this->superadmin)->get('/connector/client?aba=webhooks');
+
+    $res->assertOk();
+    $this->assertStringNotContainsString('segredo-de-teste-que-nao-sai', (string) $res->getContent());
+    $props = $res->viewData('page')['props'];
+    $destinos = collect($props['webhooks']['destinos']);
+    $this->assertSame((string) $this->business->name, $destinos->firstWhere('id', $meu->id)['empresa']);
+    $this->assertNull($destinos->firstWhere('id', $dela->id));
+    $this->assertNotNull($destinos->firstWhere('id', $meu->id)['ultimo_aviso']);
+    $avisos = collect($props['webhooks']['avisos'])->pluck('aviso');
+    $this->assertContains('Venda V-1042 finalizada', $avisos);
+    $this->assertNotContains('Venda V-DA-OUTRA finalizada', $avisos);
+    $this->assertSame(['id' => $this->business->id, 'nome' => (string) $this->business->name], $props['empresa']);
+});
+
+it('UC-CONN-31 · cadastro com a empresa trocada em outra aba e recusado e nao grava', function () {
+    whkDns('93.184.216.34');
+    $antes = whkTotal();
+
+    $this->actingAs($this->superadmin)
+        ->post('/connector/webhooks', ['empresa_id' => $this->seededSupportClientTenant()->id, 'url' => 'https://erp.example/aviso'])
+        ->assertSessionHasErrors('empresa_id');
+
+    $this->assertSame($antes, whkTotal());
+});
+
+it('UC-CONN-32 · cadastro grava na empresa da sessao e o segredo aparece uma vez', function () {
+    whkDns('93.184.216.34');
+
+    $this->actingAs($this->superadmin)
+        ->post('/connector/webhooks', ['empresa_id' => $this->business->id, 'url' => 'https://erp.example/aviso?token=abc'])
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    $destino = WebhookDestino::withoutGlobalScopes()->where('url', 'https://erp.example/aviso?token=abc')->sole();
+    $segredo = (string) session('connector_webhook_segredo.segredo');
+    $this->assertSame((int) $this->business->id, (int) $destino->business_id);
+    $this->assertSame(40, strlen($segredo));
+    $this->assertSame($segredo, $destino->segredo);
+    $cru = (string) DB::table('connector_webhook_destinos')->where('id', $destino->id)->value('segredo');
+    $this->assertStringNotContainsString($segredo, $cru);
+
+    $primeira = $this->get('/connector/client?aba=webhooks');
+    $this->assertSame($segredo, $primeira->viewData('page')['props']['webhook_segredo']['segredo']);
+    $this->assertStringNotContainsString($segredo, (string) $this->get('/connector/client?aba=webhooks')->getContent());
+
+    $trilha = DB::table('activity_log')->where('description', 'connector_webhook_created')->where('subject_id', $destino->id)->sole();
+    $this->assertStringContainsString('erp.example', (string) $trilha->properties);
+    $this->assertStringNotContainsString($segredo, (string) $trilha->properties);
+    $this->assertStringNotContainsString('token=abc', (string) $trilha->properties);
+});
+
+it('UC-CONN-33 · endereco sem https, de rede interna ou repetido e recusado', function (string $url, string $ip, string $msg) {
+    whkDns($ip);
+    whkDestino($this->business, 'https://repetido.example/aviso');
+    $antes = whkTotal();
+
+    $this->actingAs($this->superadmin)
+        ->post('/connector/webhooks', ['empresa_id' => $this->business->id, 'url' => $url])
+        ->assertSessionHasErrors(['url' => $msg]);
+
+    $this->assertSame($antes, whkTotal());
+})->with([
+    'http' => ['http://erp.example/aviso', '93.184.216.34', 'Use um endereço completo que comece com https://'],
+    'texto solto' => ['erp da loja', '93.184.216.34', 'Use um endereço completo que comece com https://'],
+    'ip interno direto' => ['https://127.0.0.1/aviso', '93.184.216.34', 'Esse endereço aponta para uma rede interna.'],
+    'rede interna' => ['https://interno.example/aviso', '10.0.0.5', 'Esse endereço aponta para uma rede interna.'],
+    'repetido' => ['https://repetido.example/aviso', '93.184.216.34', 'Esse endereço já está cadastrado e ativo.'],
+]);
+
+it('UC-CONN-34 · sem superadmin nao ve, nao cadastra e nao desativa', function () {
+    whkDns('93.184.216.34');
+    $d = whkDestino($this->business, 'https://meu.example/aviso');
+    $antes = whkTotal();
+    $this->actingAs($this->tecnico);
+
+    $this->get('/connector/client?aba=webhooks')->assertForbidden();
+    $this->post('/connector/webhooks', ['empresa_id' => $this->business->id, 'url' => 'https://erp.example/aviso'])->assertForbidden();
+    $this->delete("/connector/webhooks/{$d->id}")->assertForbidden();
+
+    $this->assertSame($antes, whkTotal());
+    $this->assertTrue($d->fresh()->ativo);
+});
+
+it('UC-CONN-34 · demonstracao nao lista, nao cadastra e nao desativa', function () {
+    config(['app.env' => 'demo']);
+    $d = whkDestino($this->business, 'https://meu.example/aviso');
+    whkAviso($d, []);
+    $this->actingAs($this->superadmin);
+
+    $this->assertSame(['destinos' => [], 'avisos' => []], $this->get('/connector/client?aba=webhooks')->viewData('page')['props']['webhooks']);
+    $this->post('/connector/webhooks', ['empresa_id' => $this->business->id, 'url' => 'https://erp.example/aviso'])->assertForbidden();
+    $this->delete("/connector/webhooks/{$d->id}")->assertForbidden();
+    $this->assertTrue($d->fresh()->ativo);
+});
+
+it('UC-CONN-35 · desativar so alcanca a propria empresa e guarda o historico', function () {
+    $meu = whkDestino($this->business, 'https://meu.example/aviso');
+    $dela = whkDestino($this->seededSupportClientTenant(), 'https://dela.example/aviso');
+    whkAviso($meu, []);
+    $this->actingAs($this->superadmin);
+
+    $this->delete("/connector/webhooks/{$dela->id}")->assertRedirect();
+    $this->delete("/connector/webhooks/{$meu->id}")->assertRedirect();
+
+    $ativo = fn (WebhookDestino $d) => (bool) DB::table('connector_webhook_destinos')->where('id', $d->id)->value('ativo');
+    $this->assertTrue($ativo($dela), 'destino de outra empresa não muda');
+    $this->assertFalse($ativo($meu));
+    $this->assertSame(1, WebhookEntrega::withoutGlobalScopes()->where('destino_id', $meu->id)->count());
+});
+
+it('UC-CONN-35 · lista os 20 avisos mais recentes com o resultado em palavras', function () {
+    $d = whkDestino($this->business, 'https://meu.example/aviso');
+    $velho = whkAviso($d, []);
+    foreach (range(1, 17) as $ignorado) {
+        whkAviso($d, []);
+    }
+    $ok = whkAviso($d, ['status' => WebhookEntrega::ENTREGUE, 'http_status' => 200, 'duracao_ms' => 310, 'tentativas' => 1]);
+    $falhou = whkAviso($d, ['status' => WebhookEntrega::FALHOU, 'ultimo_erro' => 'erro de conexão: ConnectException', 'tentativas' => 5]);
+    $espera = whkAviso($d, ['ultimo_erro' => 'HTTP 503', 'tentativas' => 2]);
+
+    $avisos = collect($this->actingAs($this->superadmin)->get('/connector/client?aba=webhooks')->viewData('page')['props']['webhooks']['avisos']);
+
+    $this->assertCount(20, $avisos);
+    $this->assertNull($avisos->firstWhere('id', $velho->id));
+    $this->assertSame('HTTP 200 em 0,3 s', $avisos->firstWhere('id', $ok->id)['detalhe']);
+    $this->assertSame('Sem resposta do endereço', $avisos->firstWhere('id', $falhou->id)['detalhe']);
+    $this->assertSame('HTTP 503 · tenta de novo sozinho', $avisos->firstWhere('id', $espera->id)['detalhe']);
 });

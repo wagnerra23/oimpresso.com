@@ -6,6 +6,7 @@ namespace Modules\RecurringBilling\Services;
 
 use Modules\PaymentGateway\Dto\CobrancaStatus;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
+use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\PaymentGatewayService;
 
@@ -29,6 +30,12 @@ class CobrancaNoGateway
     public function cancelar(int $businessId, string $gatewayKey, string $ref, string $motivo): void
     {
         $this->servico($businessId, $gatewayKey)->cancelar(self::cobranca($ref), $motivo);
+    }
+
+    /** A cobrança que está no painel: cancela pela conta que a emitiu e grava `cancelada` nela (US-FIN-103). */
+    public function cancelarCobranca(Cobranca $cobranca, string $motivo): void
+    {
+        (new PaymentGatewayService())->cancelar($cobranca, $motivo);
     }
 
     public function estornar(int $businessId, string $gatewayKey, string $ref, string $motivo, ?int $valorCentavos = null): void

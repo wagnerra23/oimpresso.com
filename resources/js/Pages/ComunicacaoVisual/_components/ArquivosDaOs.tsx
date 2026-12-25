@@ -10,6 +10,8 @@ import { TextoDaArte } from './Automacao';
 import { ConferenciaDaArte } from './DiaADiaDaOs';
 import type { Agir, Mudancas } from './MudancasDaOs';
 
+/** O mesmo teto de `comunicacao-visual.arte_max_mb`. */
+const MAIOR_ARQUIVO = 50 * 1024 * 1024;
 const ACEITA = '.pdf,.jpg,.jpeg,.png,.ai,.eps,.cdr,.tif,.tiff,.psd';
 
 function EscolherArquivo({ rotulo, nome = rotulo, varios = false, ocupado, onEscolher, discreto = false }: { rotulo: string; nome?: string; varios?: boolean; ocupado: boolean; onEscolher: (f: File[]) => void; discreto?: boolean }) {
@@ -29,8 +31,9 @@ export function ArquivosDaOs({ osId, arquivos, m, aprovada, podeAnexar, podeRevi
   const mandar = (f: File[], troca?: number) => {
     // Um envio por arquivo: juntos, passariam do tamanho que o servidor recebe de uma vez.
     agir(async () => {
+      const grande = f.find((x) => x.size > MAIOR_ARQUIVO);
+      if (grande) throw new Error(`${grande.name} tem mais de 50 MB. Exporte em PDF ou diminua a arte.`);
       for (const [i, x] of f.entries()) {
-        if (x.size > MAIOR_ARQUIVO) throw new Error(`${x.name} tem mais de 50 MB. Exporte em PDF ou diminua a arte.`);
         const corpo = new FormData();
         corpo.append('arquivos[]', x);
         if (troca && i === 0) corpo.append('troca', String(troca));

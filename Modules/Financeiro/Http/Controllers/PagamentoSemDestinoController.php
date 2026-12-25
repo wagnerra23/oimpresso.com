@@ -38,7 +38,9 @@ class PagamentoSemDestinoController extends Controller
         $pendencia = PagamentoSemDestino::withoutGlobalScopes()->where('business_id', $biz)->findOrFail($id);
         // Pelo Model do dono (PaymentGateway), não DB::table cru (catraca de acoplamento por tabela).
         // SUPERADMIN: só o escopo de empresa da sessão sai; o business_id da sessão filtra explicitamente.
-        $contato = Cobranca::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $biz)->where('id', $pendencia->cobranca_id)->value('contact_id');
+        $contato = Cobranca::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $biz)->where('id', $pendencia->cobranca_id)->value('contact_id')
+            // Boleto do sistema antigo não tem cobrança: o cliente é o do título de origem.
+            ?? DB::table('fin_titulos')->where('business_id', $biz)->where('id', $pendencia->titulo_id)->value('cliente_id');
 
         $q = trim((string) $request->query('q', ''));
         $titulos = DB::table('fin_titulos')
