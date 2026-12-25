@@ -123,3 +123,5 @@ edaf567a860a78952fb36814f70da9b0651461fd:.github/workflows/deploy.yml:curl-auth-
 2f2473effdf7694f34003688c6a390d01ebd45da:Modules/PaymentGateway/Tests/Feature/C6DriverTest.php:generic-api-key:121
 # PR #12964 (flag:audit-compactar): nome de flag ficticio do teste, campo com "key" no nome e 10+ caracteres, no 1o commit do PR; o commit seguinte (88fb2d2307) encurtou o valor. Nada a rotacionar.
 d3dbb67e1656896f0ecb0b47a968f730133f372f:tests/Feature/Console/FlagAuditCompactarTest.php:generic-api-key:65
+# PR #13445 (US-COM-037): lista de nomes de coluna (additional_expense_key_1 a 4) no 1o commit do PR, sem valor nenhum; o commit seguinte monta os nomes num laco. Nada a rotacionar.
+b5d3e31009c89231d4ecbb72b68ed22fee698daa:app/Services/Compras/EdicaoDaCompra.php:generic-api-key:34

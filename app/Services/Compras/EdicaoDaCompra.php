@@ -31,7 +31,6 @@ final class EdicaoDaCompra
     private const TEXTOS = [
         'status', 'discount_type', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4',
         'shipping_custom_field_1', 'shipping_custom_field_2', 'shipping_custom_field_3', 'shipping_custom_field_4', 'shipping_custom_field_5',
-        'additional_expense_key_1', 'additional_expense_key_2', 'additional_expense_key_3', 'additional_expense_key_4',
     ];
 
     private const VALORES = [
@@ -56,7 +55,8 @@ final class EdicaoDaCompra
         }
 
         $cambio = $this->cambio($compra);
-        foreach (self::TEXTOS as $campo) {
+        $despesas = array_map(fn (int $n): string => "additional_expense_key_{$n}", range(1, 4));
+        foreach ([...self::TEXTOS, ...$despesas] as $campo) {
             $pedido += [$campo => $compra->getAttribute($campo)];
         }
         // Desconto em porcentagem não é dinheiro: não passa pelo câmbio.
