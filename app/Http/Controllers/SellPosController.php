@@ -2956,8 +2956,9 @@ class SellPosController extends Controller
 
         if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
             $title = $transaction->business->name . ' | ' . $transaction->invoice_no;
-            $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
-            $total_payable = $transaction->final_total - $paid_amount;
+            $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+            $paid_amount = $financeiro->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, (float) $this->transactionUtil->getTotalPaid($transaction->id), (float) $transaction->final_total);
+            $total_payable = $financeiro->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
 
             $total_payable_formatted = $this->transactionUtil->num_f($total_payable, true, $business_details);
             $date_formatted = $this->transactionUtil->format_date($transaction->transaction_date, true, $business_details);
@@ -3023,8 +3024,12 @@ class SellPosController extends Controller
         try {
             $transaction_before = $transaction->replicate();
 
-            $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
-            $total_payable = $transaction->final_total - $paid_amount;
+            // O que ainda falta, contando o que o Financeiro já recebeu: a venda recebida lá não é cobrada de novo no cartão.
+            $total_payable = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+                ->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
+            if ($total_payable <= 0) {
+                return redirect($payment_link)->with('status', ['success' => 0, 'msg' => 'Esta venda já está paga. Nada foi cobrado.']);
+            }
 
             $pay_function = 'pay_' . $request->gateway;
 

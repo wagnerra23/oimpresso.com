@@ -164,6 +164,11 @@ final class InspecaoDoRecebimento
             ]);
         }
         $this->transactionUtil->updatePaymentStatus($id, $dados['final_total']);
+        // Gravada direto na tabela, a devolução não avisa ninguém: o custo médio precisa saber dela (UC-EST-76).
+        $medio = app(CustoMedioMovel::class);
+        if ($medio->ligado($businessId)) {
+            DB::afterCommit(fn () => rescue(fn () => $medio->sincronizar($id, $existente !== null)));
+        }
 
         return $id;
     }

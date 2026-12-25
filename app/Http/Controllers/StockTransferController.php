@@ -247,6 +247,8 @@ class StockTransferController extends Controller
             ->map(fn ($name, $id) => ['id' => $id, 'label' => $name])
             ->values();
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return Inertia::render('StockTransfer/Index', [
             'rows' => $rows->map(fn ($r) => [
                 'id' => $r->id,
@@ -257,7 +259,7 @@ class StockTransferController extends Controller
                 'status' => $r->status === 'final' ? 'completed' : $r->status,
                 // UC-VLOJ-744: a origem já baixou e o destino ainda não somou (peça em trânsito fora do saldo).
                 'saiu_da_origem' => $r->sub_status === \App\Services\Loja\EstoqueEmTransito::MARCA && $r->status !== 'final',
-                'final_total' => (float) $r->final_total,
+                'final_total' => $ve_custo ? (float) $r->final_total : null,
                 'shipping_charges' => (float) $r->shipping_charges,
                 'additional_notes' => $r->additional_notes,
             ]),
@@ -477,8 +479,9 @@ class StockTransferController extends Controller
             'unidade' => (string) $product->getAttribute('unit'),
             'unit_id' => $unit_id,
             'permite_decimal' => (int) $product->getAttribute('unit_allow_decimal') === 1,
-            // Mesmo valor que a Blade põe no campo de preço da linha (`last_purchased_price`).
-            'custo' => (float) $product->getAttribute('last_purchased_price'),
+            // Mesmo valor que a Blade põe no campo de preço da linha (`last_purchased_price`). Com a regra
+            // `custo_so_para_quem_ve`, quem não vê preço de compra recebe zero, e o servidor preenche ao gravar (`CustoDaTransferencia::completar`).
+            'custo' => app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto($business_id) ? (float) $product->getAttribute('last_purchased_price') : 0.0,
             'sub_unidades' => $sub_unidades,
             'usa_lote' => $usa_lote,
             'usa_validade' => $usa_validade,
@@ -538,6 +541,7 @@ class StockTransferController extends Controller
             $porta->recusar('transfer_location_id', 'O destino precisa ser diferente da origem.');
         }
         $this->conferirItensESituacao($porta, $negocio, $request);
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->completar($request, $negocio, $origem);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -795,8 +799,10 @@ class StockTransferController extends Controller
             return response()->json($this->detalheJson($sell_transfer, $location_details, $statuses, $lot_n_exp_enabled));
         }
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+
         return view('stock_transfer.show')
-                ->with(compact('sell_transfer', 'location_details', 'lot_n_exp_enabled', 'statuses', 'activities'));
+                ->with(compact('sell_transfer', 'location_details', 'lot_n_exp_enabled', 'statuses', 'activities', 've_custo'));
     }
 
     /**
@@ -1025,7 +1031,8 @@ class StockTransferController extends Controller
             }
 
             $output = ['success' => 1, 'receipt' => [], 'print_title' => $sell_transfer->ref_no];
-            $output['receipt']['html_content'] = view('stock_transfer.print', compact('sell_transfer', 'location_details', 'lot_n_exp_enabled'))->render();
+            $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
+            $output['receipt']['html_content'] = view('stock_transfer.print', compact('sell_transfer', 'location_details', 'lot_n_exp_enabled', 've_custo'))->render();
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
@@ -1069,10 +1076,14 @@ class StockTransferController extends Controller
                 ->where('type', 'purchase_transfer')
                 ->first();
 
+        $ve_custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id);
         $products = [];
         foreach ($sell_transfer->sell_lines as $sell_line) {
             $product = $this->productUtil->getDetailsFromVariation($sell_line->variation_id, $business_id, $sell_transfer->location_id, false);
             $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available);
+            if (! $ve_custo) {
+                $product->setAttribute('last_purchased_price', 0); // quem não vê não recebe; ao salvar, o servidor preenche
+            }
             $product->sub_unit_id = $sell_line->sub_unit_id;
             $product->quantity_ordered = $sell_line->quantity;
             $product->transaction_sell_lines_id = $sell_line->id;
@@ -1100,7 +1111,7 @@ class StockTransferController extends Controller
         }
 
         return view('stock_transfer.edit')
-                ->with(compact('sell_transfer', 'purchase_transfer', 'business_locations', 'statuses', 'products'));
+                ->with(compact('sell_transfer', 'purchase_transfer', 'business_locations', 'statuses', 'products', 've_custo'));
     }
 
     /**
@@ -1177,6 +1188,7 @@ class StockTransferController extends Controller
         $porta = app(PortaDoMovimento::class);
         $this->exigirFilialDaTransferencia($porta, $negocio, (int) $id);
         $this->conferirItensESituacao($porta, $negocio, $request);
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->completar($request, $negocio, (int) Transaction::where('business_id', $negocio)->whereKey($id)->value('location_id'));
 
         try {
             $business_id = $request->session()->get('user.business_id');

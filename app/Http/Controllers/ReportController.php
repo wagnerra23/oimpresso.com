@@ -334,6 +334,7 @@ class ReportController extends Controller
         //Return the details in ajax call
         if ($request->ajax()) {
             $contacts = $this->consultaContatos($business_id, $request->only(self::FILTROS_CONTATOS));
+            $soNoFinanceiro = $this->comOFinanceiro($business_id, $request->only(self::FILTROS_CONTATOS));
 
             return Datatables::of($contacts)
                 ->editColumn('name', function ($row) {
@@ -363,8 +364,8 @@ class ReportController extends Controller
                     '<span class="total_invoice" data-orig-value="{{$total_invoice}}">@format_currency($total_invoice)</span>'
                 )
 
-                ->addColumn('due', function ($row) {
-                    $due = $this->devidoDoContato($row);
+                ->addColumn('due', function ($row) use ($soNoFinanceiro) {
+                    $due = $this->devidoDoContato($soNoFinanceiro($row));
 
                     $due_formatted = $this->transactionUtil->num_f($due, true);
 
@@ -469,6 +470,38 @@ class ReportController extends Controller
     }
 
     /**
+     * Soma ao recebido e ao pago da linha o que só o Financeiro tem (UC-SH-21), nas mesmas vendas e compras do relatório.
+     *
+     * @param  array<string, mixed>  $filtros  FILTROS_CONTATOS
+     * @return \Closure(object): object
+     */
+    private function comOFinanceiro(int $business_id, array $filtros): \Closure
+    {
+        $permitidas = auth()->user()->permitted_locations();
+        $por = function (string $tipo) use ($business_id, $filtros, $permitidas): array {
+            return app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato($business_id,
+                \App\Transaction::where('transactions.business_id', $business_id)->where('transactions.type', $tipo)
+                    ->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final'))
+                    ->when($permitidas != 'all', fn ($q) => $q->whereIn('transactions.location_id', $permitidas))
+                    ->when(! empty($filtros['location_id'] ?? null), fn ($q) => $q->where('transactions.location_id', $filtros['location_id']))
+                    ->when(! empty($filtros['contact_id'] ?? null), fn ($q) => $q->where('transactions.contact_id', $filtros['contact_id']))
+                    ->when(! empty($filtros['start_date'] ?? null) && ! empty($filtros['end_date'] ?? null), fn ($q) => $q
+                        ->where('transactions.transaction_date', '>=', $filtros['start_date'])
+                        ->where('transactions.transaction_date', '<=', $this->fimDoPeriodo((string) $filtros['end_date']))));
+        };
+        $vendas = $por('sell');
+        $compras = $por('purchase');
+
+        return function (object $linha) use ($vendas, $compras): object {
+            $linha = clone $linha;
+            $linha->invoice_received = (float) $linha->invoice_received + ($vendas[(int) $linha->id] ?? 0.0);
+            $linha->purchase_paid = (float) $linha->purchase_paid + ($compras[(int) $linha->id] ?? 0.0);
+
+            return $linha;
+        };
+    }
+
+    /**
      * Devido de um contato — a conta da coluna "Total devido" do relatório, usada pela Blade e pela tela nova.
      *
      * O desconto de razão de VENDA (total_ledger_discount_sell) abate o devido, como o de compra. Até 2026-10-08 ele
@@ -505,6 +538,7 @@ class ReportController extends Controller
             ->orderBy('contacts.name', 'asc')->orderBy('contacts.id', 'asc')
             ->toBase()->paginate(25)->withQueryString();
 
+        $soNoFinanceiro = $this->comOFinanceiro($business_id, $filtros);
         $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
             'id' => (int) $r->id,
             'nome' => (string) $r->name.(! empty($r->supplier_business_name) ? ', '.$r->supplier_business_name : ''),
@@ -513,7 +547,7 @@ class ReportController extends Controller
             'vendas' => (float) $r->total_invoice,
             'devolucoes_venda' => (float) $r->total_sell_return,
             'saldo_inicial_devido' => (float) ($r->opening_balance - $r->opening_balance_paid),
-            'devido' => $this->devidoDoContato($r),
+            'devido' => $this->devidoDoContato($soNoFinanceiro($r)),
         ])->values();
 
         $colunas = ['compras', 'devolucoes_compra', 'vendas', 'devolucoes_venda', 'saldo_inicial_devido', 'devido'];

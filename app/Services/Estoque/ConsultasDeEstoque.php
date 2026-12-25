@@ -25,7 +25,10 @@ final class ConsultasDeEstoque
     /** Saldo para mais dias do que isto é excesso. */
     public const EXCESSO = 180;
 
-    public function __construct(private readonly MovimentosDoEstoque $movimentos) {}
+    /** O custo médio dos lotes que restam (k); sem lote, o da última entrada (c); sem entrada, o do cadastro. */
+    private const CUSTO = 'COALESCE(k.valor / NULLIF(k.qtd, 0), c.custo, v.dpp_inc_tax, 0)';
+
+    public function __construct(private readonly MovimentosDoEstoque $movimentos, private readonly CompromissosDoEstoque $compromissos) {}
 
     /**
      * @param  list<int>|null  $filiais
@@ -39,9 +42,10 @@ final class ConsultasDeEstoque
         return $this->base($businessId, $filiais, $busca)
             ->leftJoinSub($depois, 'd', fn ($j) => $j->on('d.variation_id', '=', 's.variation_id')->on('d.location_id', '=', 's.location_id'))
             ->leftJoinSub($this->custoAte($businessId, $dia), 'c', fn ($j) => $j->on('c.variation_id', '=', 's.variation_id')->where('c.ordem', 1))
+            ->leftJoinSub($this->lotes($businessId, $filiais, $dia), 'k', fn ($j) => $j->on('k.variation_id', '=', 's.variation_id')->on('k.location_id', '=', 's.location_id'))
             ->whereRaw('s.saldo - COALESCE(d.qtd, 0) <> 0')
-            ->selectRaw($this->colunas().', CAST(s.saldo - COALESCE(d.qtd, 0) AS DECIMAL(22,4)) as saldo, COALESCE(c.custo, v.dpp_inc_tax, 0) as custo,
-                ROUND((s.saldo - COALESCE(d.qtd, 0)) * COALESCE(c.custo, v.dpp_inc_tax, 0), 2) as valor')
+            ->selectRaw($this->colunas().', CAST(s.saldo - COALESCE(d.qtd, 0) AS DECIMAL(22,4)) as saldo, '.self::CUSTO.' as custo,
+                ROUND((s.saldo - COALESCE(d.qtd, 0)) * '.self::CUSTO.', 2) as valor')
             ->orderBy('produto')->orderBy('s.location_id')->get();
     }
 
@@ -61,11 +65,13 @@ final class ConsultasDeEstoque
         $porLocal = fn (string $a) => fn ($j) => $j->on("$a.variation_id", '=', 's.variation_id')->on("$a.location_id", '=', 's.location_id');
 
         return $this->base($businessId, $filiais, $busca)
-            ->leftJoinSub($giro, 'g', $porLocal('g'))->leftJoinSub($this->aChegar($businessId), 'a', $porLocal('a'))->leftJoinSub($this->prometido($businessId), 'r', $porLocal('r'))
+            ->leftJoinSub($giro, 'g', $porLocal('g'))->leftJoinSub($this->compromissos->aChegar($businessId, $filiais), 'a', $porLocal('a'))
+            ->leftJoinSub($this->compromissos->prometido($businessId, $filiais), 'r', $porLocal('r'))->leftJoinSub($this->lotes($businessId, $filiais, $hoje->toDateString()), 'k', $porLocal('k'))
+            ->leftJoinSub($this->custoAte($businessId, $hoje->toDateString()), 'c', fn ($j) => $j->on('c.variation_id', '=', 's.variation_id')->where('c.ordem', 1))
             ->whereRaw('(s.saldo <> 0 OR COALESCE(a.qtd, 0) > 0 OR COALESCE(r.qtd, 0) > 0 OR COALESCE(g.saiu, 0) > 0)')
             ->selectRaw($this->colunas().', s.saldo, COALESCE(r.qtd, 0) as prometido, COALESCE(a.qtd, 0) as a_chegar,
                 CAST(s.saldo + COALESCE(a.qtd, 0) - COALESCE(r.qtd, 0) AS DECIMAL(22,4)) as previsto, COALESCE(g.saiu, 0) as saiu, g.ultima_saida, g.primeira_entrada,
-                COALESCE(v.dpp_inc_tax, 0) as custo, ROUND(GREATEST(s.saldo, 0) * COALESCE(v.dpp_inc_tax, 0), 2) as valor')
+                '.self::CUSTO.' as custo, ROUND(GREATEST(s.saldo, 0) * '.self::CUSTO.', 2) as valor')
             ->orderBy('produto')->orderBy('s.location_id')->get()
             ->map(function (\stdClass $l) use ($hoje, $desde): \stdClass {
                 $l->cobertura = $l->saldo > 0 && $l->saiu > 0 ? (int) floor((float) $l->saldo / ((float) $l->saiu / self::JANELA)) : null;
@@ -221,18 +227,31 @@ final class ConsultasDeEstoque
                 ROW_NUMBER() OVER (PARTITION BY l.variation_id ORDER BY t.transaction_date DESC, l.id DESC) as ordem');
     }
 
-    private function aChegar(int $businessId): Builder
+    /**
+     * O que restava de cada lote no fim do dia, somado por produto e filial: quantidade e quanto custou. O valor do estoque é o
+     * dos lotes que ainda estão lá, não o da última entrada: 100 a 10 e 1 a 30 valem 1.030, não 3.030.
+     *
+     * @param  list<int>|null  $filiais
+     */
+    private function lotes(int $businessId, ?array $filiais, string $dia): Builder
     {
-        return DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $businessId)
-            ->where(fn ($q) => $q->where(fn ($w) => $w->where('t.type', 'purchase')->whereIn('t.status', ['ordered', 'pending']))
-                ->orWhere(fn ($w) => $w->where('t.type', 'purchase_order')->whereIn('t.status', ['ordered', 'partial'])))
-            ->groupBy('l.variation_id', 't.location_id')
-            ->selectRaw("l.variation_id, t.location_id, SUM(IF(t.type = 'purchase', l.quantity - l.quantity_returned, GREATEST(l.quantity - l.po_quantity_purchased, 0))) as qtd");
-    }
+        $voltou = DB::table('transactions as r')->where('r.business_id', $businessId)->where('r.type', 'sell_return')->whereNotNull('r.return_parent_id')
+            ->groupBy('r.return_parent_id')->selectRaw('r.return_parent_id, DATE(MIN(r.transaction_date)) as dia');
+        $usado = DB::table('transaction_sell_lines_purchase_lines as m')->join('purchase_lines as pl', 'pl.id', '=', 'm.purchase_line_id')
+            ->join('transactions as pt', fn ($j) => $j->on('pt.id', '=', 'pl.transaction_id')->where('pt.business_id', $businessId))
+            ->leftJoin('transaction_sell_lines as sl', 'sl.id', '=', 'm.sell_line_id')->leftJoin('stock_adjustment_lines as al', 'al.id', '=', 'm.stock_adjustment_line_id')
+            ->join('transactions as t', 't.id', '=', DB::raw('COALESCE(sl.transaction_id, al.transaction_id)'))->whereDate('t.transaction_date', '<=', $dia)
+            // O que o cliente devolveu depois do dia ainda estava com ele. A venda cancelada nunca contou como saída.
+            ->leftJoinSub($voltou, 'v', 'v.return_parent_id', '=', 't.id')
+            ->groupBy('m.purchase_line_id')->selectRaw("m.purchase_line_id, SUM(m.quantity - IF(v.dia > ? AND t.status <> 'cancelled', 0, m.qty_returned)) as qtd", [$dia]);
+        $devolvido = DB::table('transactions as r')->where('r.business_id', $businessId)->where('r.type', 'purchase_return')->whereNotNull('r.return_parent_id')->whereDate('r.transaction_date', '<=', $dia)
+            ->groupBy('r.return_parent_id')->selectRaw('r.return_parent_id');
+        $resta = 'GREATEST(l.quantity - COALESCE(u.qtd, 0) - IF(d.return_parent_id IS NULL, 0, l.quantity_returned), 0)';
 
-    private function prometido(int $businessId): Builder
-    {
-        return DB::table('stock_reservations')->where('business_id', $businessId)->where('status', 'active')->groupBy('variation_id', 'location_id')
-            ->selectRaw('variation_id, location_id, SUM(qty_reserved) as qtd');
+        return DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $businessId)
+            ->leftJoinSub($usado, 'u', 'u.purchase_line_id', '=', 'l.id')->leftJoinSub($devolvido, 'd', 'd.return_parent_id', '=', 't.id')
+            ->where(fn ($q) => $q->where('t.type', 'opening_stock')->orWhere(fn ($w) => $w->whereIn('t.type', ['purchase', 'production_purchase', 'purchase_transfer'])->where('t.status', 'received')))
+            ->when($filiais !== null, fn ($q) => $q->whereIn('t.location_id', $filiais))->whereDate('t.transaction_date', '<=', $dia)
+            ->groupBy('l.variation_id', 't.location_id')->selectRaw("l.variation_id, t.location_id, SUM({$resta}) as qtd, SUM({$resta} * (l.purchase_price + COALESCE(l.item_tax, 0))) as valor");
     }
 }

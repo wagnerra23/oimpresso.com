@@ -832,7 +832,11 @@ export default function SaleSheet({
                       )}
 
                       {data.payments.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">Nenhum pagamento registrado.</p>
+                        <p className="text-xs text-muted-foreground">
+                          {data.total_paid > 0
+                            ? 'Recebida pelo Financeiro. A forma e a data estão na baixa do título.'
+                            : 'Nenhum pagamento registrado.'}
+                        </p>
                       ) : (
                         <ul className="space-y-2">
                           {data.payments.map((p) => (
