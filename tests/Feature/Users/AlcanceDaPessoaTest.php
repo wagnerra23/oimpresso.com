@@ -39,7 +39,7 @@ beforeEach(function () {
         return $u;
     };
     [$this->lider, $this->membro, $this->outro] = [($this->nova)($this->papel), ($this->nova)($this->papel), ($this->nova)($this->papel)];
-    $this->loja = (int) DB::table('business_locations')->where('business_id', 98)->value('id');
+    $this->loja = \Tests\Support\EstoqueFixture::locationId(98, '-ALC');
     $this->cliente = Contact::create(['business_id' => 98, 'type' => 'customer', 'name' => 'Cliente Alcance', 'mobile' => '48900000000', 'contact_id' => 'AL'.uniqid(), 'created_by' => $this->lider->id])->id;
     $this->venda = fn (User $de) => DB::table('transactions')->insertGetId(['business_id' => 98, 'location_id' => $this->loja, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'contact_id' => $this->cliente,
         'invoice_no' => 'AL'.uniqid(), 'final_total' => 10, 'transaction_date' => now(), 'created_by' => $de->id]);

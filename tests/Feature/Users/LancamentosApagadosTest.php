@@ -24,6 +24,7 @@ beforeEach(function () {
     $this->biz = (int) $empresa->id;
     $this->vizinha = (int) $this->seededSupportClientTenant()->id;
     DB::table('business')->where('id', $this->biz)->update(['common_settings' => null]);
+    DB::table('acesso_apagados')->where('business_id', $this->biz)->delete(); // sobra de teste que não desfaz o que gravou
     $this->loja = EstoqueFixture::locationId($this->biz, '-APAG');
     $this->admin = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'sell.delete', 'direct_sell.delete', 'purchase.delete', 'expense.delete'], $empresa);
     $this->admin->assignRole(Role::firstOrCreate(['name' => 'Admin#'.$this->biz, 'guard_name' => 'web'], ['business_id' => $this->biz]));
