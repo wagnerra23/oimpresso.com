@@ -19,7 +19,6 @@ contains:
   - "Api/Crm/FollowUpController"
   - "Api/EntradasNaLojaController"
   - "Api/ExpenseController"
-  - "Api/FieldForce/FieldForceController"
   - "Api/LicencaComputadorController"
   - "Api/MensalidadeController"
   - "Api/OImpressoRegistroController"
