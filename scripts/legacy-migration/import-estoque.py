@@ -277,6 +277,7 @@ def main() -> int:
 
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+        lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         cols_existentes = get_existing_cols(fb_con, "PRODUTO_ESTOQUE")
         cols_ausentes = [c for c in PRODUTO_ESTOQUE_COLS if c not in cols_existentes]
         print(f"[Adapter] PRODUTO_ESTOQUE cols presentes: {len(cols_existentes)} · ausentes: {len(cols_ausentes)}")
@@ -299,8 +300,10 @@ def main() -> int:
         if args.filter_principal_s and "PRINCIPAL" in cols_existentes:
             where_parts.append("P.PRINCIPAL = 'S'")
         if delta_active and delta_since is not None:
-            where_parts.append("P.DT_ALTERACAO > ?")
-            params.append(sc.format_firebird_timestamp(delta_since))
+            # O saldo é a soma das linhas do produto: mudou uma, vêm todas dele. Só a que mudou
+            # gravaria o saldo dela no lugar do total.
+            where_parts.append("P.CODPRODUTO IN (SELECT M.CODPRODUTO FROM PRODUTO_ESTOQUE M WHERE M.DT_ALTERACAO > ?)")
+            params.append(sc.ler_mudancas_desde(delta_since))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
         select_clause = build_adapted_select(cols_existentes, PRODUTO_ESTOQUE_COLS)
@@ -343,6 +346,9 @@ def main() -> int:
                 print(f"  ... lidos {stats['lidos']}")
 
         cur.close()
+        if args.limit and stats["lidos"] >= args.limit and estoque_agregado:
+            # O corte pode cair no meio de um produto: o último sai, em vez de entrar com parte do saldo.
+            estoque_agregado.pop(cod_produto, None)
         print(f"[Agregação] {len(estoque_agregado)} CODPRODUTO únicos com estoque")
 
         # MySQL writer pra UPDATE
@@ -481,6 +487,8 @@ def main() -> int:
                         args.target_business,
                         args.sync_type,
                         rows_processed=stats["produtos_atualizados"],
+                        lido_ate=lido_ate,
+                        completa=not args.limit and not stats["skipped_produto_nao_encontrado"],
                     )
                     con.commit()
                 except Exception as e:

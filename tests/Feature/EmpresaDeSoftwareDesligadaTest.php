@@ -5,19 +5,16 @@ declare(strict_types=1);
 use App\Services\Gestao\FuncoesDaGestao;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Modules\Crm\Services\Vendas\RecursosDeVendas;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\NadaMuda;
 
-uses(DatabaseTransactions::class);
+uses(DatabaseTransactions::class, NadaMuda::class);
 
 /**
  * As funções da empresa de software (vendas, atendimento, desenvolvimento e gestão) nascem desligadas,
@@ -26,11 +23,7 @@ uses(DatabaseTransactions::class);
  * Empresas fictícias 98 e 99 (ADR 0358).
  */
 beforeEach(function () {
-    if (DB::connection()->getDriverName() === 'sqlite' || ! EstoqueFixture::schemaReady()) {
-        $this->markTestSkipped('Precisa do MySQL.');
-    }
-    $this->seededSupportClientTenant();
-    DB::table('business')->whereIn('id', [98, 99])->update(['common_settings' => null]);
+    $this->semAjustes();
     DB::table('crm_recursos')->whereIn('business_id', [98, 99])->delete();
     DB::table('system')->whereIn('key', ['desenvolvimento_recursos', 'desenvolvimento_ajustes'])->delete();
 });
@@ -51,23 +44,7 @@ it('com tudo desligado, as rotinas da agenda não mandam mensagem nem mudam dado
     DB::table('crm_deals')->insert($carimbo + ['contact_id' => $contato, 'titulo' => 'Parado', 'stage' => 'proposta', 'valor_estimado' => 100, 'owner_user_id' => $dono]);
     DB::table('crm_implantacoes')->insert($carimbo + ['contact_id' => $contato, 'titulo' => 'Atrasada', 'ramo' => 'geral', 'responsavel_id' => $dono, 'situacao' => 'andamento', 'inicio' => $velho->toDateString(), 'prazo' => $velho->toDateString()]);
 
-    [Http::fake(), Mail::fake(), Notification::fake(), Queue::fake(), Bus::fake()];
-    $foto = function (): array {
-        $nomes = array_map(fn ($t) => '`'.$t->n.'`', DB::select("select table_name as n from information_schema.tables where table_schema = database() and table_type = 'BASE TABLE' and engine = 'InnoDB'"));
-
-        return array_column(DB::select('checksum table '.implode(',', $nomes)), 'Checksum', 'Table');
-    };
-    $antes = $foto();
-    foreach (['ponto:apurar-dias', 'gestao:diario', 'desenvolvimento:cuidar', 'whatsapp:atendimento-rotina', 'crm:cuidar-dos-clientes'] as $comando) {
-        $this->artisan($comando)->assertSuccessful();
-    }
-
-    expect(array_keys(array_diff_assoc($foto(), $antes)))->toBe([]);
-    Http::assertNothingSent();
-    Mail::assertNothingOutgoing();
-    Notification::assertNothingSent();
-    Queue::assertNothingPushed();
-    Bus::assertNothingDispatched();
+    $this->rodarSemMudarNada(['ponto:apurar-dias', 'gestao:diario', 'desenvolvimento:cuidar', 'whatsapp:atendimento-rotina', 'crm:cuidar-dos-clientes']);
 });
 
 it('controle: a mesma conversa é marcada como fora do prazo quando a empresa liga a função, então o teste de cima enxerga mudança', function () {
