@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Services;
 
+use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DomainException;
@@ -97,10 +98,26 @@ final class AssembleiasDaAssociacao
         ];
     }
 
-    /** @param array{tipo: string, data: string, local: string, pauta: string, edital_publicado_em?: ?string, avisar_whatsapp?: bool, mostrar_no_portal?: bool} $dados */
+    /** @param array{tipo: string, data: string, local: string, pauta: string, edital_publicado_em?: ?string, avisar_whatsapp?: bool, mostrar_no_portal?: bool, online?: bool} $dados */
     public function convocar(Associacao $associacao, array $dados, int $autor): Assembleia
     {
+        $f = app(FuncoesDaEmpresa::class);
+        $biz = (int) $associacao->business_id;
+        $segunda = null;
+        if ($f->ligada($biz, 'associacoes', 'convocacao')) {
+            // Prazo e segunda convocação são do estatuto de cada associação (Código Civil, art. 54, V e art. 60).
+            $data = \Illuminate\Support\Carbon::parse($dados['data']);
+            $dias = (int) $f->ajuste($biz, 'associacoes', 'convocacao', 'dias');
+            if (now()->startOfDay()->diffInDays($data->copy()->startOfDay(), false) < $dias) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['data' => "O estatuto pede {$dias} dias de antecedência. A primeira data possível é ".now()->addDays($dias)->format('d/m/Y').'.']);
+            }
+            $min = (int) $f->ajuste($biz, 'associacoes', 'convocacao', 'segunda_minutos');
+            $segunda = $min > 0 ? $data->copy()->addMinutes($min) : null;
+        }
+
         return Assembleia::query()->create([
+            'segunda_em' => $segunda,
+            'online' => (bool) ($dados['online'] ?? false),
             'business_id' => (int) $associacao->business_id,
             'associacao_id' => (int) $associacao->id,
             'tipo' => $dados['tipo'],
@@ -126,6 +143,9 @@ final class AssembleiasDaAssociacao
         if ($assembleia->situacao === 'cancelada') {
             throw new DomainException('Assembleia cancelada não recebe presença.');
         }
+        if ($assembleia->situacao === 'realizada') {
+            throw new DomainException('A assembleia já foi registrada como realizada: a lista de presença está fechada.');
+        }
         $validos = $this->ativas($assembleia)->pluck('contact_id')->map('intval')
             ->intersect(array_map('intval', $contactIds))->unique()->values()->all();
 
@@ -147,21 +167,71 @@ final class AssembleiasDaAssociacao
     /** @return array{presentes: int, ativas: int, percentual: ?int} */
     public function quorum(Assembleia $assembleia): array
     {
-        $ativas = $this->ativas($assembleia)->count();
+        // Realizada: vale o número de associados do dia, mesmo que alguém entre, saia ou seja apagado depois.
+        $ativas = $assembleia->aptos_congelados ?? $this->ativas($assembleia)->count();
         $presentes = PresencaAssembleia::query()->where('business_id', (int) $assembleia->business_id)
             ->where('assembleia_id', (int) $assembleia->id)->count();
 
         return ['presentes' => $presentes, 'ativas' => $ativas, 'percentual' => $ativas > 0 ? (int) floor($presentes * 100 / $ativas) : null];
     }
 
+    /** Votos de um item não passam de quem estava presente (só confere com a lista já registrada). */
+    private function conferirVotos(Assembleia $assembleia, array $itens): void
+    {
+        $presentes = $this->quorum($assembleia)['presentes'];
+        if ($presentes === 0) {
+            return;
+        }
+        foreach ($itens as $i) {
+            $votos = (int) ($i['favor'] ?? 0) + (int) ($i['contra'] ?? 0) + (int) ($i['abstencao'] ?? 0);
+            if ($votos > $presentes) {
+                throw new DomainException("\"{$i['item']}\" soma {$votos} votos, e a lista tem {$presentes} ".($presentes === 1 ? 'presente' : 'presentes').'. Confira os votos ou a lista de presença.');
+            }
+        }
+    }
+
     /** Convocada → realizada. Repetir não muda nada; cancelada não volta. */
+    /**
+     * Abre a assembleia: na primeira convocação com o quórum do estatuto, ou na segunda com o mínimo dela.
+     *
+     * @return array{convocacao: int, presentes: int, ativas: int, percentual: ?int}
+     */
+    public function instalar(Assembleia $assembleia, ?\Carbon\CarbonInterface $agora = null): array
+    {
+        if ($assembleia->situacao !== 'convocada' || $assembleia->convocacao !== null) {
+            throw new DomainException('Esta assembleia já foi instalada, realizada ou cancelada.');
+        }
+        $agora = \Illuminate\Support\Carbon::parse($agora ?? now());
+        if ($agora->lt($assembleia->data)) {
+            throw new DomainException('A assembleia começa em '.$assembleia->data->format('d/m/Y').' às '.$assembleia->data->format('H:i').'.');
+        }
+        $f = app(FuncoesDaEmpresa::class);
+        $biz = (int) $assembleia->business_id;
+        $q = $this->quorum($assembleia);
+        $primeira = (int) ceil($q['ativas'] * (int) $f->ajuste($biz, 'associacoes', 'convocacao', 'quorum') / 100);
+        $segundaMin = (int) $f->ajuste($biz, 'associacoes', 'convocacao', 'segunda_quorum');
+        $segunda = $assembleia->segunda_em !== null && $agora->gte($assembleia->segunda_em);
+        if ($q['presentes'] >= max(1, $primeira)) {
+            $n = $segunda ? 2 : 1;
+        } elseif ($segunda && $q['presentes'] >= max(1, $segundaMin)) {
+            $n = 2;
+        } else {
+            throw new DomainException("Faltam presentes: há {$q['presentes']}, e ".($segunda ? "a segunda convocação pede {$segundaMin}" : "a primeira convocação pede {$primeira} de {$q['ativas']}")
+                .(! $segunda && $assembleia->segunda_em !== null ? '. A segunda é às '.\Illuminate\Support\Carbon::parse($assembleia->segunda_em)->format('H:i') : '').'.');
+        }
+        $assembleia->forceFill(['instalada_em' => $agora, 'convocacao' => $n, 'aptos_congelados' => $q['ativas']])->save();
+
+        return ['convocacao' => $n] + $q;
+    }
+
     public function realizar(Assembleia $assembleia): void
     {
         if ($assembleia->situacao === 'cancelada') {
             throw new DomainException('Assembleia cancelada não pode ser registrada como realizada.');
         }
         if ($assembleia->situacao !== 'realizada') {
-            $assembleia->forceFill(['situacao' => 'realizada'])->save();
+            $this->conferirVotos($assembleia, (array) $assembleia->deliberacoes);
+            $assembleia->forceFill(['situacao' => 'realizada', 'aptos_congelados' => $assembleia->aptos_congelados ?? $this->ativas($assembleia)->count()])->save();
         }
     }
 
@@ -183,6 +253,7 @@ final class AssembleiasDaAssociacao
             'abstencao' => max(0, (int) ($i['abstencao'] ?? 0)),
             'resultado' => in_array($i['resultado'] ?? 'pendente', Assembleia::RESULTADOS, true) ? (string) ($i['resultado'] ?? 'pendente') : 'pendente',
         ], array_filter($itens, static fn ($i) => trim($i['item']) !== '')));
+        $this->conferirVotos($assembleia, $limpo);
         $assembleia->forceFill(['deliberacoes' => $limpo])->save();
     }
 
@@ -302,12 +373,26 @@ final class AssembleiasDaAssociacao
     }
 
 
-    /** @return \Illuminate\Database\Eloquent\Collection<int, Associada> */
+    /**
+     * Quem conta no quórum. Antes de realizada, as ativas de hoje; depois, quem era associada no dia
+     * da assembleia, para o quórum da ata não mudar quando alguém entra ou sai mais tarde.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Associada>
+     */
     private function ativas(Assembleia $assembleia)
     {
+        $dia = $assembleia->data->toDateString();
+
         return Associada::query()->where('business_id', (int) $assembleia->business_id)
             ->where('associacao_id', (int) $assembleia->associacao_id)
-            ->where('situacao', 'ativa')
+            ->when(
+                $assembleia->situacao === 'realizada',
+                fn ($q) => $q->where(fn ($w) => $w->whereNull('entrou_em')->orWhereDate('entrou_em', '<=', $dia)
+                    ->orWhereIn('contact_id', PresencaAssembleia::query()->where('business_id', (int) $assembleia->business_id)
+                        ->where('assembleia_id', (int) $assembleia->id)->select('contact_id')))
+                    ->where(fn ($w) => $w->where('situacao', 'ativa')->orWhereDate('desligada_em', '>', $dia)),
+                fn ($q) => $q->where('situacao', 'ativa'),
+            )
             ->get(['id', 'contact_id', 'associacao_id', 'business_id']);
     }
 }

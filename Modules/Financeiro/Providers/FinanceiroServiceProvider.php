@@ -171,6 +171,8 @@ class FinanceiroServiceProvider extends ServiceProvider
             \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
         );
         // Situação da cobrança na folha da OS (oficina e reparo). Só leitura.
+        $this->app->bind(\Modules\Financeiro\Contracts\CancelaTituloDaOrigem::class, \Modules\Financeiro\Services\CancelamentoDaOrigem::class);
+        $this->app->bind(\Modules\Financeiro\Contracts\RecebeTituloDaOrigem::class, \Modules\Financeiro\Services\RecebimentoDaOrigem::class);
         $this->app->bind(\App\Contracts\Financeiro\CobrancaDasVendas::class, \Modules\Financeiro\Services\CobrancaDasVendas::class);
         // Dinheiro que vira receita sem venda: o sinal retido da reserva (UC-VLOJ-543).
         $this->app->bind(\App\Contracts\Financeiro\ReceitaAvulsa::class, \Modules\Financeiro\Services\ReceitaAvulsa::class);
