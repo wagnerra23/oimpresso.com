@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Files\Document;
 use Laravel\Ai\Files\File;
 use Laravel\Ai\Files\Image;
+use Modules\ComunicacaoVisual\Services\Ia\FalhaDaIa;
 use Modules\ComunicacaoVisual\Ai\LeitorDePedidoAgent;
 use Modules\ComunicacaoVisual\Ai\RevisorDeArteAgent;
 use Modules\ComunicacaoVisual\Entities\Os;
@@ -93,8 +94,7 @@ final class LeituraComIa
         } catch (LimiteDeIaAtingido $e) {
             throw new \DomainException($e->getMessage(), 0, $e);
         } catch (\Throwable $e) {
-            report($e);
-            throw new \DomainException('A IA não respondeu agora. Tente de novo daqui a pouco.', 0, $e);
+            throw FalhaDaIa::explicar($e, $funcao);
         }
     }
 

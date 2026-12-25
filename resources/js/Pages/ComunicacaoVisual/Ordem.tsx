@@ -460,6 +460,7 @@ export default function Ordem({
           podeApontar={podeApontar && !encerrada}
           motivosDeRefugo={mudancas?.motivos_de_refugo ?? []}
           segura={mudancas?.segura_impressao ?? null}
+          avancaSozinha={!!mudancas?.ligado.comecar_avanca}
           maquinas={maquinas}
           baixaNaHora={!!mudancas?.consumo}
           ocupado={ocupado}
@@ -637,6 +638,7 @@ export function Producao({
   podeApontar,
   motivosDeRefugo = [],
   segura = null,
+  avancaSozinha = false,
   maquinas = [],
   baixaNaHora = false,
   ocupado,
@@ -651,6 +653,8 @@ export function Producao({
   motivosDeRefugo?: string[];
   /** US-COMVIS-082: por que a máquina não pode começar agora; nulo = pode. */
   segura?: string | null;
+  /** "Começar o trabalho muda a etapa" ligada: sem ela a OS continua em Arte. */
+  avancaSozinha?: boolean;
   maquinas?: { id: number; nome: string }[];
   /** O material sai do estoque ao terminar (US-COMVIS-083). */
   baixaNaHora?: boolean;
@@ -837,7 +841,7 @@ export function Producao({
                   </Stack>
                 </Grid>
                 <p className="text-xs text-muted-foreground">
-                  Marca o tempo de cada impressão, corte ou montagem{os.etapa === 'arte' ? ' e leva a OS para a etapa Produção' : ''}.
+                  Marca o tempo de cada impressão, corte ou montagem{os.etapa === 'arte' && avancaSozinha ? ' e leva a OS para a etapa Produção' : ''}.
                   {estoqueSoNaEntrega && ' Com a OS inteira e mais de um material, o estoque só baixa na entrega: para baixar ao terminar, escolha a peça.'}
                 </p>
                 <div>
