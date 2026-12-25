@@ -25,6 +25,7 @@ use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\AcordoDeDivida;
 use Modules\RecurringBilling\Services\BloqueioPorAtraso;
 use Modules\RecurringBilling\Services\ContratoDaMensalidade;
+use Modules\RecurringBilling\Services\ContratosParados;
 use Modules\RecurringBilling\Services\CrescimentoDaCarteira;
 use Modules\RecurringBilling\Services\FaturaEmAberto;
 use Modules\RecurringBilling\Services\FaturaEncerrada;
@@ -153,6 +154,7 @@ class ContratosController extends Controller
         'cancelar_no_fim' => ['churn_reason' => 'required|in:preço,loja fechou,inadimplência,trocou fornecedor,serviço insatisfatório,outro', 'multa' => 'nullable|in:cobrar,dispensar'],
         'desistir_do_cancelamento' => [],
         'reabrir' => ['proxima' => 'required|date_format:Y-m-d'],
+        'voltar_a_cobrar' => [],
         'oferta' => ['oferta' => 'required|string|max:150', 'aceita' => 'required|boolean', 'percentual' => 'nullable|numeric|min:0.01|max:100', 'vezes' => 'nullable|integer|min:1|max:36'],
     ];
 
@@ -189,6 +191,7 @@ class ContratosController extends Controller
                 'cancelar_no_fim' => 'Cancela em '.Carbon::parse($this->contratos->cancelarNoFim($biz, $id, $d['churn_reason'], $eu, $d['multa'] ?? null))->format('d/m/Y').', no fim do período já cobrado.',
                 'desistir_do_cancelamento' => $this->feito(fn () => $this->contratos->desistirDoCancelamento($biz, $id, $eu), 'Cancelamento desfeito: o contrato segue.'),
                 'reabrir' => 'Contrato reaberto. Próxima cobrança em '.Carbon::parse($this->contratos->reabrir($biz, $id, $d['proxima'], $eu)->next_due_date)->format('d/m/Y').'.',
+                'voltar_a_cobrar' => app(ContratosParados::class)->voltar($biz, $id, $eu),
                 'oferta' => $this->feito(fn () => $this->contratos->ofertaParaFicar($biz, $id, $d['oferta'], (bool) $d['aceita'], isset($d['percentual']) ? (float) $d['percentual'] : null, $d['vezes'] ?? null, $eu), 'Oferta registrada.'),
             };
 

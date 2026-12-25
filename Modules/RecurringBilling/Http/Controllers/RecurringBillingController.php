@@ -221,29 +221,14 @@ class RecurringBillingController extends Controller
         if ($sub->status === 'canceled') {
             return $this->respondError($request, 'Assinatura já está cancelada.', 422);
         }
-        $decisao = $request->validated('multa');
         try {
-            $multa = $contratos->multaDecidida((int) $sub->business_id, (int) $sub->id, $decisao);
+            $r = $contratos->encerrarAgora($sub, $request->string('churn_reason')->toString(), $request->validated('multa'),
+                $request->input('faturas_a_vencer') === 'cancelar', $cobrancas, (int) $request->user()?->getAuthIdentifier());
         } catch (\DomainException $e) {
             return $this->respondError($request, $e->getMessage(), 422);
         }
 
-        $sub->update([
-            'status'       => 'canceled',
-            'canceled_at'  => now(),
-            'churn_reason' => $request->string('churn_reason')->toString(),
-        ]);
-
-        // UC-RBSUB-24: a fatura que já saiu continuava cobrando sem ninguém saber.
-        $faturas = $cobrancas->faturasDoContratoCancelado(
-            (int) $sub->business_id, (int) $sub->id, $request->input('faturas_a_vencer') === 'cancelar',
-        );
-        if ($multa > 0 && $decisao === 'cobrar') {
-            $contratos->cobrarMulta((int) $sub->business_id, $sub, $multa);
-        }
-        $msg = sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason).AssinaturaCobrancaService::resumoDasFaturas($faturas).ContratoDaMensalidade::fraseDaMulta($multa, $decisao);
-
-        return $this->respondOk($request, $msg, ['subscription' => $sub->fresh(), 'faturas_abertas' => $faturas]);
+        return $this->respondOk($request, sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason).$r['texto'], ['subscription' => $sub->fresh(), 'faturas_abertas' => $r['faturas']]);
     }
 
     /**

@@ -14,10 +14,19 @@ use Illuminate\Support\Facades\Schema;
  */
 final class DocumentoDoCliente
 {
+    /** Um CPF tem 11 números. Menos que isso no campo é anotação, como "ISENTO", e não documento. */
+    private const MINIMO = 11;
+
     /** A expressão SQL do documento, para a tabela (ou apelido) de contatos informada. */
     public static function sql(string $tabela = 'contacts'): string
     {
-        return count(self::colunas()) === 2 ? "COALESCE(NULLIF({$tabela}.tax_number, ''), {$tabela}.cpf_cnpj)" : "{$tabela}.tax_number";
+        if (count(self::colunas()) !== 2) {
+            return "{$tabela}.tax_number";
+        }
+        [$um, $outro] = ["{$tabela}.tax_number", "{$tabela}.cpf_cnpj"];
+        $serve = fn (string $c) => 'LENGTH('.self::soDigitos($c).') >= '.self::MINIMO;
+
+        return "CASE WHEN {$serve($um)} THEN {$um} WHEN {$serve($outro)} THEN {$outro} ELSE COALESCE(NULLIF({$um}, ''), {$outro}) END";
     }
 
     /** @return list<string> as colunas de documento que esta base tem, para carregar ou procurar. */
@@ -33,7 +42,23 @@ final class DocumentoDoCliente
     /** O documento de um cliente já carregado, do jeito que está no cadastro. */
     public static function de(?Model $cliente): ?string
     {
-        return $cliente === null ? null : ((string) $cliente->getAttribute('tax_number') ?: ((string) $cliente->getAttribute('cpf_cnpj') ?: null));
+        if ($cliente === null) {
+            return null;
+        }
+        $campos = array_map(fn (string $c) => (string) $cliente->getAttribute($c), ['tax_number', 'cpf_cnpj']);
+        foreach ($campos as $c) {
+            if (self::serve($c)) {
+                return $c;
+            }
+        }
+
+        return $campos[0] ?: ($campos[1] ?: null);
+    }
+
+    /** Tem tamanho de CPF ou CNPJ? */
+    public static function serve(?string $documento): bool
+    {
+        return strlen(str_replace(['.', '/', '-', ' '], '', (string) $documento)) >= self::MINIMO;
     }
 
     /** O documento só com números, em SQL. */

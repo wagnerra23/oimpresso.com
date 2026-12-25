@@ -211,6 +211,20 @@ describe('UC-RBCTR-35 — a tela Contratos', () => {
     expect(screen.getByText(/Nada foi enviado/)).toBeTruthy();
   });
 
+  it('UC-RBCTR-77 contrato parado: mostra o que venceu e só volta depois de confirmar', async () => {
+    const f = servidor({ '7/contrato/voltar_a_cobrar': [200, { msg: 'Voltou a cobrar.' }] });
+    const c = { contrato_parado: [{ id: 7, cliente: 'Cliente Ficticio', atrasados: ['2030-11-20', '2030-12-20'], volta_em: '2031-01-20' }], contrato_sem_fatura: [], fatura_sem_conta: [], paga_sem_nota: [] };
+    const { rerender } = render(<Contratos aba="conferencia" podeLigar podeMexer={false} podeReajustar eu={1} funcoes={funcoes} conferencia={c} />);
+    expect(screen.getByText('2 vencimentos parados: 20/11/2030, 20/12/2030')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Voltar a cobrar' })).toBeNull();
+    rerender(<Contratos aba="conferencia" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} conferencia={c} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar a cobrar' }));
+    expect(screen.getByText(/vence em 20\/01\/2031\. O que venceu parado não é cobrado/)).toBeTruthy();
+    expect(f).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Voltar a cobrar' }));
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+  });
+
   it('listas vazias dizem que está vazio, em vez de tela em branco', () => {
     const { rerender } = render(<Contratos aba="agenda" podeLigar podeMexer podeReajustar eu={1} funcoes={funcoes} agenda={{ reajustes: [], terminando: [], testes: [], cancelamentos: [], licencas: [], risco: [], lotes: [] }} />);
     expect(screen.getByText('Nada vencendo por agora')).toBeTruthy();

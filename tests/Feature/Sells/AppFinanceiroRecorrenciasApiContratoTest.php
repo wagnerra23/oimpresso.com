@@ -217,6 +217,32 @@ it('interromper contrato: cancela a assinatura, não toca nas faturas já criada
     expect(DB::table('rb_subscriptions')->where('id', $alheio)->value('status'))->toBe('active');
 });
 
+it('UC-RBCTR-79 · interromper contrato com fidelidade: pergunta da multa, registra na história, avisa e cancela a fatura a vencer se pedirem', function () {
+    if (! \Modules\RecurringBilling\Services\FuncoesDaMensalidade::esquemaPronto()) {
+        $this->markTestSkipped('Schema do contrato da mensalidade ausente.');
+    }
+    $biz = (int) $this->tenant->id;
+    app(\Modules\RecurringBilling\Services\FuncoesDaMensalidade::class)->definir($biz, ['vigencia' => true]);
+    $eu = appRecUsuario($biz, ['financeiro.access', 'recurringbilling.access', 'recurringbilling.subscriptions.cancel']);
+    Passport::actingAs($eu, [], 'api');
+    $novo = function () use ($biz, $eu): int {
+        $sub = appRecContrato($biz, appRecContato($biz, $eu->id, 'Cliente APP Fidelidade'), 'Contrato APP Fidelidade', 100.0, 'monthly', 'active', now()->addDays(5)->toDateString(), now()->addMonth()->toDateString(), 1);
+        DB::table('rb_subscriptions')->where('id', $sub)->update(['fidelidade_ate' => now()->addMonths(6)->toDateString(), 'multa_fidelidade_percentual' => 20]);
+
+        return $sub;
+    };
+    $sub = $novo();
+    $this->postJson("/api/app/financeiro/recorrencias/{$sub}/interromper")->assertStatus(422)->assertJsonPath('erro', 'recusado')->assertJsonPath('mensagem', fn ($m) => str_contains($m, 'fidelidade'));
+    expect(DB::table('rb_subscriptions')->where('id', $sub)->value('status'))->toBe('active');
+    $this->postJson("/api/app/financeiro/recorrencias/{$sub}/interromper", ['multa' => 'cobrar', 'faturas_a_vencer' => 'cancelar'])->assertOk()
+        ->assertJsonPath('status', 'interrompida')->assertJsonPath('aviso', fn ($m) => str_contains($m, 'foi cancelada') && str_contains($m, 'Multa de fidelidade cobrada'));
+    expect(DB::table('rb_invoices')->where('subscription_id', $sub)->orderBy('id')->pluck('status')->all())->toBe(['canceled', 'open'])
+        ->and(DB::table('rb_invoices')->where('subscription_id', $sub)->where('numero_documento', 'like', 'MF-%')->count())->toBe(1)
+        ->and((string) DB::table('rb_subscription_events')->where('subscription_id', $sub)->orderByDesc('id')->value('body'))->toContain('Cancelada pelo aplicativo');
+    $outro = $novo();
+    $this->postJson("/api/app/financeiro/recorrencias/{$outro}/interromper", ['multa' => 'dispensar'])->assertOk()->assertJsonPath('aviso', fn ($m) => str_contains($m, 'ainda vai vencer') && str_contains($m, 'dispensada'));
+});
+
 it('interromper conta fixa: marca recur_stopped_on, não toca na despesa nem nas filhas; exige expense.edit; alheia 404', function () {
     $biz = (int) $this->tenant->id;
     $eu = appRecUsuario($biz, ['financeiro.access', 'expense.edit']);

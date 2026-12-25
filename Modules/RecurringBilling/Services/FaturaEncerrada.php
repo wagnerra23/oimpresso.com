@@ -38,6 +38,9 @@ final class FaturaEncerrada
             if (isset($f->metadata['no_acordo'])) {
                 throw new DomainException('Esta fatura já virou acordo: a dívida está nas parcelas.');
             }
+            if (($f->metadata['perda']['em'] ?? null) === now()->toDateString()) {
+                throw new DomainException('A perda desta fatura já está sendo registrada.');
+            }
             $centavos = FaturaEmAberto::devido($f);
             $f->update(['metadata' => ['perda' => ['em' => now()->toDateString(), 'motivo' => $motivo, 'por' => $usuario, 'centavos' => $centavos]] + (array) $f->metadata]);
 
@@ -90,7 +93,7 @@ final class FaturaEncerrada
             $feita = ['em' => now()->toDateString(), 'centavos' => $centavos, 'modo' => $modo, 'motivo' => $motivo, 'por' => $usuario, 'envio' => $envio, 'espera' => $espera];
             if ($modo === 'credito') {
                 $contrato = Subscription::query()->where('business_id', $businessId)->find($f->subscription_id);
-                if ($contrato === null || $contrato->status === 'canceled') {
+                if ($contrato === null || $contrato->status === 'canceled' || $contrato->cancelar_em !== null) {
                     throw new DomainException('O contrato não tem próxima fatura para receber o crédito. Devolva em dinheiro.');
                 }
                 $feita['lancamento'] = (int) Lancamento::create(['business_id' => $businessId, 'subscription_id' => $f->subscription_id, 'tipo' => 'credito', 'descricao' => "Devolução da fatura {$f->numero_documento}",

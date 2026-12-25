@@ -177,8 +177,8 @@ final class NumerosDosContratos
                     $dia = DiaDoVencimento::de($s) ?? $s->next_due_date->day;
                     $emDias = CicloDaAssinatura::dias($s);
                     $passo = CicloDaAssinatura::meses(CicloDaAssinatura::de($s));
-                    for ($n = 0, $v = $s->next_due_date->copy(); $v->lt($limite) && ($fim === null || $v->lt($fim)); $n++) {
-                        $valor = self::comLancamentos($mensalidade, $dele, $v, $n);
+                    for ($n = 0, $usos = [], $v = $s->next_due_date->copy(); $v->lt($limite) && ($fim === null || $v->lt($fim)); $n++) {
+                        $valor = self::comLancamentos($mensalidade, $dele, $v, $usos);
                         if (isset($meses[$v->format('Y-m')])) {
                             $meses[$v->format('Y-m')][$s->status !== 'trialing' && $s->vigencia_fim !== null && $v->lt($s->vigencia_fim) ? 'contratado' : 'suposto'] += $valor;
                         }
@@ -190,10 +190,18 @@ final class NumerosDosContratos
         return $meses;
     }
 
-    /** A mensalidade com os itens e descontos que ainda valem na enésima fatura a partir de agora. */
-    private static function comLancamentos(int $mensalidade, Collection $lancados, Carbon $vencimento, int $n): int
+    /**
+     * A mensalidade com os itens e descontos que valem neste vencimento. `$usos` conta as faturas em que cada um já entrou na
+     * previsão: desconto por 3 vezes que começa em abril vale abril, maio e junho.
+     *
+     * @param  array<int, int>  $usos
+     */
+    private static function comLancamentos(int $mensalidade, Collection $lancados, Carbon $vencimento, array &$usos): int
     {
-        $valem = $lancados->filter(fn (Lancamento $l) => ($l->vezes === null || $l->usadas + $n < $l->vezes) && ($l->a_partir_de === null || $l->a_partir_de->lte($vencimento)));
+        $valem = $lancados->filter(fn (Lancamento $l) => ($l->vezes === null || $l->usadas + ($usos[$l->id] ?? 0) < $l->vezes) && ($l->a_partir_de === null || $l->a_partir_de->lte($vencimento)));
+        $valem->each(function (Lancamento $l) use (&$usos): void {
+            $usos[$l->id] = ($usos[$l->id] ?? 0) + 1;
+        });
 
         return Lancamento::comPermanentes($mensalidade, $valem);
     }
@@ -246,6 +254,9 @@ final class NumerosDosContratos
     {
         $parados = Subscription::query()->where('business_id', $businessId)->where('status', 'active')->where(fn ($q) => $q->whereNull('next_due_date')
             ->orWhereDate('next_due_date', '<', $hoje->toDateString()))->orderBy('id')->limit(200)->get();
+        // Contrato de antes que parou por fatura cancelada tem lista própria: só volta quando alguém manda.
+        $voltaveis = app(ContratosParados::class)->lista($businessId, $hoje);
+        $parados = $parados->whereNotIn('id', array_column($voltaveis, 'id'))->values();
         $semTitulo = collect();
         if (app(TituloDaFatura::class)->habilitado($businessId) && Schema::hasTable('fin_titulos')) {
             $semTitulo = Invoice::query()->where('business_id', $businessId)->whereIn('status', ['open', 'overdue'])->whereNotNull('subscription_id')
@@ -258,9 +269,10 @@ final class NumerosDosContratos
         // Fatura que entrou num acordo e o banco não cancelou, ou que o cliente pagou depois: o valor está também nas parcelas.
         $noAcordo = Invoice::query()->where('business_id', $businessId)->whereNotNull('metadata->no_acordo')->whereIn('status', ['open', 'overdue', 'paid'])
             ->whereIn('metadata->no_acordo', DB::table('rb_acordos')->where('business_id', $businessId)->where('status', '!=', 'cancelado')->select('id'))->orderBy('id')->limit(200)->get();
-        $nomes = $this->nomes($businessId, $parados->pluck('contact_id')->merge($noAcordo->pluck('contact_id'))->merge($semTitulo->pluck('contact_id'))->merge(array_column($semNota, 'contact_id'))->all());
+        $nomes = $this->nomes($businessId, $parados->pluck('contact_id')->merge(array_column($voltaveis, 'contact_id'))->merge($noAcordo->pluck('contact_id'))->merge($semTitulo->pluck('contact_id'))->merge(array_column($semNota, 'contact_id'))->all());
 
         return [
+            'contrato_parado' => array_map(fn (array $l) => ['id' => $l['id'], 'cliente' => $nomes[$l['contact_id']] ?? 'cliente sem cadastro', 'atrasados' => $l['atrasados'], 'volta_em' => $l['volta_em']], $voltaveis),
             'contrato_sem_fatura' => $parados->map(fn ($s) => ['id' => (int) $s->id, 'cliente' => $nomes[$s->contact_id] ?? 'cliente sem cadastro', 'desde' => $s->next_due_date?->toDateString()])->all(),
             'fatura_sem_conta' => $semTitulo->map(fn ($f) => ['id' => (int) $f->id, 'cliente' => $nomes[$f->contact_id] ?? 'cliente sem cadastro', 'numero' => $f->numero_documento])->values()->all(),
             'fatura_do_acordo_viva' => $noAcordo->map(fn ($f) => ['id' => (int) $f->id, 'cliente' => $nomes[$f->contact_id] ?? 'cliente sem cadastro', 'numero' => $f->numero_documento, 'paga' => $f->status === 'paid'])->values()->all(),
@@ -326,10 +338,10 @@ final class NumerosDosContratos
 
         return array_map(function (array $c) use ($cad): array {
             $k = $cad[$c['contato']] ?? null;
-            $falta = array_keys(array_filter(['CPF ou CNPJ' => empty($k->documento), 'endereço' => empty($k->address_line_1), 'cidade' => empty($k->city),
+            $falta = array_keys(array_filter(['CPF ou CNPJ' => ! DocumentoDoCliente::serve($k->documento ?? null), 'endereço' => empty($k->address_line_1), 'cidade' => empty($k->city),
                 'estado' => empty($k->state), 'CEP' => empty($k->zip_code)]));
 
-            return ['contato' => $c['contato'], 'cliente' => $c['cliente'], 'documento' => (string) ($k->documento ?? ''), 'desde' => $c['desde'], 'dias' => $c['dias'],
+            return ['contato' => $c['contato'], 'cliente' => $c['cliente'], 'documento' => DocumentoDoCliente::serve($k->documento ?? null) ? (string) $k->documento : '', 'desde' => $c['desde'], 'dias' => $c['dias'],
                 'centavos' => $c['centavos'], 'faturas' => array_column($c['faturas'], 'numero'), 'falta' => $falta];
         }, $lista);
     }

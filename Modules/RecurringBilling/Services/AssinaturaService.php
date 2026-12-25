@@ -253,6 +253,7 @@ class AssinaturaService
                 'paused_at'     => null,
                 'paused_until'  => null,
                 'next_due_date' => $novoVencimento,
+                'metadata'      => ContratosParados::liberar((array) $sub->metadata),
             ]);
 
             Log::info('rb.assinatura.retomada', [

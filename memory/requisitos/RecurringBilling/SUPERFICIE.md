@@ -68,6 +68,7 @@ module: RecurringBilling
 - [CobradorPixAutomatico.php](../../../Modules/RecurringBilling/Services/CobradorPixAutomatico.php)
 - [CobrancaNoGateway.php](../../../Modules/RecurringBilling/Services/CobrancaNoGateway.php)
 - [ContratoDaMensalidade.php](../../../Modules/RecurringBilling/Services/ContratoDaMensalidade.php)
+- [ContratosParados.php](../../../Modules/RecurringBilling/Services/ContratosParados.php)
 - [CrescimentoDaCarteira.php](../../../Modules/RecurringBilling/Services/CrescimentoDaCarteira.php)
 - [EmpresaDeCobranca.php](../../../Modules/RecurringBilling/Services/EmpresaDeCobranca.php)
 - [FaturaEmAberto.php](../../../Modules/RecurringBilling/Services/FaturaEmAberto.php)

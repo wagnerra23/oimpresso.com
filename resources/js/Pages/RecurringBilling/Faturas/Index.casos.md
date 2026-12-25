@@ -504,7 +504,7 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Status: 🧪**
 
 ## UC-RBFAT-38 · Fatura cancelada não trava o mês · `must` `[V0]`
-- **Aceite:** Quando a fatura do ciclo foi cancelada e o contrato volta àquele vencimento, Então sai outra, com número próprio.
+- **Aceite:** Dado um contrato novo, Quando a fatura do ciclo foi cancelada e o contrato volta àquele vencimento, Então sai outra, com número próprio. O contrato de antes segue o UC-RBCTR-77.
 - **Teste:** [`CarteiraDeContratosContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBFAT-38`.
 - **Regressão que defende:** mês sem cobrança depois de um cancelamento.
 - **Status: 🧪**

@@ -236,6 +236,13 @@ class InvoiceGeneratorService
             return $stats;
         }
 
+        // Contrato de antes que parou porque a fatura deste mês foi cancelada ou apagada: segue parado até alguém mandar voltar.
+        if (app(ContratosParados::class)->parado($sub, $vencimento)) {
+            $stats['skipped']++;
+
+            return $stats;
+        }
+
         if ($dryRun) {
             $stats['generated']++;
 

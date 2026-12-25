@@ -54,7 +54,9 @@ interface Numeros {
   comissoes: Record<'vendedores' | 'revendas', Array<{ id: number; nome: string; faturas: number; base: number; centavos: number; contratos?: number; por_mes?: number; lista?: ClienteDaRevenda[] }>>;
 }
 interface ClienteDaRevenda { id: number; cliente: string; situacao: string; por_mes: number; repasse: number | null }
+interface ContratoParado { id: number; cliente: string; atrasados: string[]; volta_em: string }
 interface Conferencia {
+  contrato_parado?: ContratoParado[];
   contrato_sem_fatura: Array<{ id: number; cliente: string; desde: string | null }>;
   fatura_sem_conta: Array<{ id: number; cliente: string; numero: string }>;
   paga_sem_nota: Array<{ id: number; cliente: string; numero: string }>;
@@ -512,7 +514,26 @@ function AbaNumeros({ n }: { n: Numeros }) {
   );
 }
 
-function AbaConferencia({ c }: { c: Conferencia }) {
+/** Contrato de antes que parou de cobrar: mostra o que venceu e só volta com alguém confirmando (UC-RBCTR-77). */
+function Parados({ linhas, podeMexer }: { linhas: ContratoParado[]; podeMexer: boolean }) {
+  const [volta, setVolta] = useState<ContratoParado | null>(null);
+  const venceu = (l: ContratoParado) => (l.atrasados.length === 0 ? 'Nada venceu ainda.' : `${l.atrasados.length} ${l.atrasados.length === 1 ? 'vencimento parado' : 'vencimentos parados'}: ${l.atrasados.slice(0, 6).map(dia).join(', ')}${l.atrasados.length > 6 ? ' e outros' : ''}`);
+  return (
+    <Bloco titulo={`Contrato parado: ${linhas.length}`}>
+      <p className="mb-2 text-sm text-muted-foreground">A fatura foi cancelada ou apagada e o contrato deixou de cobrar. Ele segue parado até alguém mandar voltar.</p>
+      <Tabela colunas={['Cliente', 'O que venceu', '']} linhas={linhas.map((l) => ({ chave: l.id, celulas: [<Contrato key="c" id={l.id}>{l.cliente}</Contrato>, venceu(l),
+        podeMexer ? <Button key="b" size="sm" variant="outline" onClick={() => setVolta(l)}>Voltar a cobrar</Button> : ''] }))} />
+      {volta && (
+        <AcaoDoContratoDialog url={`${volta.id}/contrato/voltar_a_cobrar`} onClose={() => setVolta(null)} onFeito={() => router.reload({ only: ['conferencia'] })}
+          acao={{ chave: 'voltar', titulo: `Voltar a cobrar ${volta.cliente}`, campos: [], confirmar: 'Voltar a cobrar',
+            texto: `A próxima fatura vence em ${dia(volta.volta_em)}.${volta.atrasados.length > 0 ? ' O que venceu parado não é cobrado.' : ''}` }} />
+      )}
+    </Bloco>
+  );
+}
+
+function AbaConferencia({ c, podeMexer }: { c: Conferencia; podeMexer: boolean }) {
+  const parados = c.contrato_parado ?? [];
   const blocos: Array<[string, string, Array<{ id: number; cliente: string; detalhe: string }>]> = [
     ['Contrato que devia ter gerado fatura', 'A data já passou e a fatura não saiu.', c.contrato_sem_fatura.map((l) => ({ ...l, detalhe: l.desde ? `desde ${dia(l.desde)}` : 'sem data de cobrança' }))],
     ['Fatura sem conta a receber', 'A fatura existe, mas não está no financeiro.', c.fatura_sem_conta.map((l) => ({ ...l, detalhe: l.numero }))],
@@ -520,9 +541,10 @@ function AbaConferencia({ c }: { c: Conferencia }) {
       (c.fatura_do_acordo_viva ?? []).map((l) => ({ ...l, detalhe: `${l.numero}, ${l.paga ? 'paga' : 'o banco ainda não cancelou'}` }))],
     ['Fatura paga sem nota', 'O contrato emite NFS-e e a nota não saiu, nos últimos 60 dias.', c.paga_sem_nota.map((l) => ({ ...l, detalhe: l.numero }))],
   ];
-  if (blocos.every(([, , l]) => l.length === 0)) return <EmptyState title="Tudo confere" description="Contrato, fatura, conta a receber e nota batem." variant="success" />;
+  if (parados.length === 0 && blocos.every(([, , l]) => l.length === 0)) return <EmptyState title="Tudo confere" description="Contrato, fatura, conta a receber e nota batem." variant="success" />;
   return (
     <Stack gap={4}>
+      {parados.length > 0 && <Parados linhas={parados} podeMexer={podeMexer} />}
       {blocos.filter(([, , l]) => l.length > 0).map(([titulo, texto, linhas]) => (
         <Bloco key={titulo} titulo={`${titulo}: ${linhas.length}`}>
           <p className="mb-2 text-sm text-muted-foreground">{texto}</p>
@@ -690,7 +712,7 @@ export default function ContratosIndex(props: Props) {
         {aba === 'agenda' && <DeferredComErro data="agenda" fallback={<Carregando />}>{props.agenda && <AbaAgenda a={props.agenda} reajustar={props.podeReajustar && !!ligadas.reajuste} eu={props.eu} ia={props.podeMexer && !!ligadas.ia} />}</DeferredComErro>}
         {aba === 'atrasados' && <DeferredComErro data="atrasados" fallback={<Carregando />}>{props.atrasados && <AbaAtrasados a={props.atrasados} ligadas={ligadas} podeMexer={props.podeMexer} />}</DeferredComErro>}
         {aba === 'numeros' && <DeferredComErro data="numeros" fallback={<Carregando />}>{props.numeros && <AbaNumeros n={props.numeros} />}</DeferredComErro>}
-        {aba === 'conferencia' && <DeferredComErro data="conferencia" fallback={<Carregando />}>{props.conferencia && <AbaConferencia c={props.conferencia} />}</DeferredComErro>}
+        {aba === 'conferencia' && <DeferredComErro data="conferencia" fallback={<Carregando />}>{props.conferencia && <AbaConferencia c={props.conferencia} podeMexer={props.podeMexer} />}</DeferredComErro>}
         {aba === 'funcoes' && <AbaFuncoes f={props.funcoes} podeLigar={props.podeLigar} />}
       </div>
       {cupom && <AcaoDoContratoDialog acao={CUPOM} url="contratos/cupons" onClose={() => setCupom(false)} onFeito={() => undefined} />}

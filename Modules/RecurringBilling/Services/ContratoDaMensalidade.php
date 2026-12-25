@@ -61,6 +61,9 @@ final class ContratoDaMensalidade
             if ($ja !== null) {
                 return $ja;
             }
+            if (in_array($dados['tipo'], ['unico', 'credito'], true)) {
+                self::semSaidaMarcada($sub);
+            }
             $espera = in_array($dados['tipo'], ['desconto', 'credito'], true) && $this->passaDoLimite($businessId, $sub, $centavos, $percentual);
             $l = Lancamento::create([
                 'business_id' => $businessId, 'subscription_id' => $sub->id, 'tipo' => $dados['tipo'], 'descricao' => trim($dados['descricao']),
@@ -169,13 +172,37 @@ final class ContratoDaMensalidade
         $inicio = $dias !== null ? $fim->copy()->subDays($dias) : CicloDaAssinatura::avancar($fim, -CicloDaAssinatura::meses(CicloDaAssinatura::de($sub)), DiaDoVencimento::de($sub));
         $total = (int) $inicio->diffInDays($fim);
         // Só o ciclo que já foi faturado tem acerto: contrato que ainda não teve fatura troca sem conta nenhuma.
-        $faturado = DB::table('rb_invoices')->where('business_id', $businessId)->where('subscription_id', $subId)
-            ->whereIn('status', ['open', 'paid', 'overdue'])->whereNull('deleted_at')->whereDate('vencimento', '>=', $inicio->toDateString())->exists();
-        $restantes = $faturado && $sub->status === 'active' ? max(0, min($total, (int) $hoje->diffInDays($fim, false))) : 0;
-        $acerto = $total > 0 && $this->funcoes->ligada($businessId, 'proporcional') ? (int) round(($depois - $antes) * $restantes / $total) : 0;
+        $faturada = $this->ultimaFatura($sub, $inicio);
+        $restantes = $faturada !== null && $sub->status === 'active' ? max(0, min($total, (int) $hoje->diffInDays($fim, false))) : 0;
+        // A diferença é do que o cliente paga, com o desconto que estava na fatura do ciclo, e não do preço cheio.
+        $diferenca = $faturada === null ? 0 : self::comODesconto($depois, $faturada) - self::comODesconto($antes, $faturada);
+        $acerto = $total > 0 && $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($diferenca * $restantes / $total) : 0;
 
         return ['antes' => $antes, 'depois' => $depois, 'dias_restantes' => $restantes, 'dias_do_ciclo' => $total, 'acerto' => $acerto,
             'proxima_fatura' => $fim->toDateString()];
+    }
+
+    /** A mensalidade mais recente que ainda vale do início do ciclo em diante. Parcela de acordo, multa e avulsa não são o ciclo. */
+    private function ultimaFatura(Subscription $sub, Carbon $inicio): ?Invoice
+    {
+        return Invoice::query()->where('business_id', $sub->business_id)->where('subscription_id', $sub->id)->whereIn('status', ['open', 'paid', 'overdue'])
+            ->whereDate('vencimento', '>=', $inicio->toDateString())->where(fn ($q) => $q->whereNull('metadata->tipo')->orWhereNotIn('metadata->tipo', ['acordo', 'multa', 'avulsa']))
+            ->orderByDesc('vencimento')->orderByDesc('id')->first();
+    }
+
+    /** Quanto a mensalidade custaria nesta fatura: os itens e os descontos são os que saíram nela; o de % acompanha a mensalidade. */
+    private static function comODesconto(int $mensalidade, Invoice $fatura): int
+    {
+        $linhas = collect((array) ($fatura->metadata['linhas'] ?? []))->filter(fn ($l) => (int) ($l['contrato'] ?? $fatura->subscription_id) === (int) $fatura->subscription_id);
+        $percentuais = Lancamento::query()->where('business_id', $fatura->business_id)->whereIn('id', $linhas->where('tipo', 'desconto')->pluck('id')->filter()->all())
+            ->whereNotNull('percentual')->pluck('percentual', 'id');
+        $total = $mensalidade + (int) $linhas->whereIn('tipo', ['item', 'unico'])->sum('centavos');
+        foreach ($linhas->where('tipo', 'desconto')->sortBy(fn ($l) => isset($percentuais[$l['id'] ?? 0]) ? 0 : 1) as $l) {
+            $p = $percentuais[$l['id'] ?? 0] ?? null;
+            $total -= min($total, $p !== null ? (int) round($mensalidade * (float) $p / 100) : abs((int) $l['centavos']));
+        }
+
+        return $total;
     }
 
     /** @param  array{plan_id?: int|null, valor_centavos?: int|null, licencas?: int|null}  $novo */
@@ -232,10 +259,23 @@ final class ContratoDaMensalidade
             $novo = CicloDaAssinatura::avancar($novo, 1, $dia);
         }
         $dias = (int) $atual->diffInDays($novo, false);
-        $porDia = $this->mensalidade($sub) / (30 * CicloDaAssinatura::meses(CicloDaAssinatura::de($sub)));
+        $meses = CicloDaAssinatura::meses(CicloDaAssinatura::de($sub));
+        $cheia = $this->mensalidade($sub);
+        $faturada = $this->ultimaFatura($sub, CicloDaAssinatura::avancar($atual, -$meses, DiaDoVencimento::de($sub)));
+        // Com desconto na fatura, o dia custa o que o cliente paga por ele. Item e desconto em reais não são por dia.
+        $porDia = ($faturada === null ? $cheia : $this->soComPercentual($cheia, $faturada)) / (30 * $meses);
 
         return ['de' => $atual->toDateString(), 'para' => $novo->toDateString(), 'dias' => $dias,
             'acerto' => $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($porDia * $dias) : 0];
+    }
+
+    private function soComPercentual(int $mensalidade, Invoice $fatura): int
+    {
+        $ids = collect((array) ($fatura->metadata['linhas'] ?? []))->where('tipo', 'desconto')->pluck('id')->filter()->all();
+        $abate = Lancamento::query()->where('business_id', $fatura->business_id)->where('subscription_id', $fatura->subscription_id)->whereIn('id', $ids)->whereNotNull('percentual')
+            ->get()->sum(fn (Lancamento $l) => (int) round($mensalidade * (float) $l->percentual / 100));
+
+        return max(0, $mensalidade - (int) $abate);
     }
 
     /** @return array{de: string, para: string, dias: int, acerto: int} */
@@ -251,7 +291,7 @@ final class ContratoDaMensalidade
             while ($ancora->daysInMonth < $dia) {
                 $ancora->subMonthNoOverflow();
             }
-            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString(), 'metadata' => ['dia_do_vencimento' => $dia] + (array) $sub->metadata]);
+            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString(), 'metadata' => ['dia_do_vencimento' => $dia] + ContratosParados::liberar((array) $sub->metadata)]);
             if ($r['acerto'] !== 0) {
                 Lancamento::create(['business_id' => $businessId, 'subscription_id' => $subId, 'tipo' => $r['acerto'] > 0 ? 'unico' : 'credito',
                     'descricao' => sprintf('Mudança do vencimento para o dia %d: %d dias a %s', $dia, abs($r['dias']), $r['dias'] > 0 ? 'mais' : 'menos'),
@@ -392,7 +432,7 @@ final class ContratoDaMensalidade
                 throw new DomainException('Só contrato cancelado pode ser reaberto.');
             }
             $sub->update(['status' => 'active', 'canceled_at' => null, 'churn_reason' => null, 'cancelar_em' => null, 'vigencia_fim' => null,
-                'next_due_date' => $proximaCobranca, 'billing_anchor_date' => $proximaCobranca]);
+                'next_due_date' => $proximaCobranca, 'billing_anchor_date' => $proximaCobranca, 'metadata' => ContratosParados::liberar((array) $sub->metadata)]);
             $this->registrar($sub, 'Contrato reaberto. Próxima cobrança em '.Carbon::parse($proximaCobranca)->format('d/m/Y').'.', SubscriptionEvent::KIND_STATUS, $usuario);
 
             return $sub;
@@ -432,6 +472,32 @@ final class ContratoDaMensalidade
 
         return Invoice::query()->where('business_id', $businessId)->where('numero_documento', $numero)->first()
             ?? $this->faturas->avulsa($businessId, $sub, $numero, $centavos, $saida->copy()->addDays(10)->toDateString(), 'multa', 'Multa por sair antes da fidelidade');
+    }
+
+    /**
+     * Encerra o contrato agora, com a decisão sobre a multa e sobre as faturas a vencer. É o mesmo caminho para a tela e para o
+     * aplicativo: quem cancela por um não escapa da pergunta que o outro faz.
+     *
+     * @return array{multa: int, faturas: list<array<string, mixed>>, texto: string}
+     */
+    public function encerrarAgora(Subscription $sub, string $motivo, ?string $multa, bool $cancelarAVencer, AssinaturaCobrancaService $cobrancas, ?int $usuario = null, string $por = ''): array
+    {
+        $biz = (int) $sub->business_id;
+        $valor = $this->multaDecidida($biz, (int) $sub->id, $multa);
+        DB::transaction(function () use ($sub, $motivo, $valor, $multa, $usuario, $por, $biz): void {
+            if ($this->travar($biz, (int) $sub->id)->status === 'canceled') {
+                throw new DomainException('Assinatura já está cancelada.');
+            }
+            $sub->update(['status' => 'canceled', 'canceled_at' => now(), 'churn_reason' => $motivo]);
+            $this->registrar($sub, "Cancelada{$por}: {$motivo}.".self::fraseDaMulta($valor, $multa), SubscriptionEvent::KIND_STATUS, $usuario);
+        });
+        // UC-RBSUB-24: a fatura que já saiu continuava cobrando sem ninguém saber. Fora da transação: fala com o banco.
+        $faturas = $cobrancas->faturasDoContratoCancelado($biz, (int) $sub->id, $cancelarAVencer);
+        if ($valor > 0 && $multa === 'cobrar') {
+            $this->cobrarMulta($biz, $sub, $valor); // depois da lista: a multa não é uma das faturas a vencer
+        }
+
+        return ['multa' => $valor, 'faturas' => $faturas, 'texto' => AssinaturaCobrancaService::resumoDasFaturas($faturas).self::fraseDaMulta($valor, $multa)];
     }
 
     public static function fraseDaMulta(int $centavos, ?string $decisao): string
@@ -535,10 +601,19 @@ final class ContratoDaMensalidade
     /**
      * Baixar o valor do contrato além do limite também é desconto. Aqui não há quem aprove no meio da troca, então recusa e
      * aponta o caminho que tem aprovação. Guarda o valor cheio, para baixar aos poucos contar do mesmo ponto.
+     *
+     * @param  float  $vezes  quando o prazo muda junto, quantos ciclos antigos cabem no novo: de mensal para anual, 12
      */
-    public function conferirBaixa(Subscription $sub, int $antes, int $depois): void
+    public function conferirBaixa(Subscription $sub, int $antes, int $depois, float $vezes = 1): void
     {
-        if ($depois >= $antes || ! $this->funcoes->ligada((int) $sub->business_id, 'segunda_aprovacao')) {
+        if (! $this->funcoes->ligada((int) $sub->business_id, 'segunda_aprovacao')) {
+            return;
+        }
+        $antes = (int) round($antes * $vezes);
+        if ($vezes !== 1.0 && isset($sub->metadata['valor_cheio'])) {
+            $sub->metadata = ['valor_cheio' => (int) round((int) $sub->metadata['valor_cheio'] * $vezes)] + (array) $sub->metadata;
+        }
+        if ($depois >= $antes) {
             return;
         }
         $cheia = max($antes, (int) ($sub->metadata['valor_cheio'] ?? 0));

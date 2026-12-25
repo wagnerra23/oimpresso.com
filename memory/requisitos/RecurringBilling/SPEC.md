@@ -1590,9 +1590,9 @@ Decisão de [W] em 24/12/2026.
 
 > owner: — · priority: p0 · estimate: 12h · type: bug
 
-**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `RotinaDosContratos.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `ReajusteDosContratos.php`, `NumerosDosContratos.php`, `FuncoesDaMensalidade.php` · `Modules/RecurringBilling/Support/CicloDaAssinatura.php`, `DocumentoDoCliente.php` · `Modules/Connector/Http/Controllers/Api/MensalidadeController.php` · `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` · `Modules/RecurringBilling/Services/FaturaEncerrada.php` · `Modules/Financeiro/Services/TituloDaMensalidade.php` (UC-RBCTR-52 a 76, UC-RBFAT-40, UC-RBFAT-41, UC-RBPOR-05, UC-SAASS-22)
+**Implementado em:** `Modules/RecurringBilling/Services/ContratoDaMensalidade.php`, `RotinaDosContratos.php`, `AcordoDeDivida.php`, `BloqueioPorAtraso.php`, `ReajusteDosContratos.php`, `NumerosDosContratos.php`, `FuncoesDaMensalidade.php` · `Modules/RecurringBilling/Support/CicloDaAssinatura.php`, `DocumentoDoCliente.php` · `Modules/Connector/Http/Controllers/Api/MensalidadeController.php` · `Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php` · `Modules/RecurringBilling/Services/FaturaEncerrada.php` · `Modules/Financeiro/Services/TituloDaMensalidade.php` · `Modules/RecurringBilling/Services/ContratosParados.php` · `app/Http/Controllers/Api/App/FinanceiroRecorrenciasController.php` (UC-RBCTR-52 a 81, UC-RBFAT-40, UC-RBFAT-41, UC-RBPOR-05, UC-SAASS-22)
 
-**Testado em:** `Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php` · `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php` · `tests/Feature/Sells/AppFinanceiroRecorrenciasApiContratoTest.php` · `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`
 
 **Como** empresa que vive de mensalidade
 **Quero** que ligar uma função, reenviar um pedido ou perder o banco por um dia não cobre a mais nem bloqueie quem está em dia
@@ -1608,6 +1608,8 @@ Decisão de [W] em 24/12/2026.
 - [x] Nota, Pix Automático e volta da pausa ligam por empresa; índices entram por botão e rotina; outro sistema lê contratos e faturas pela API.
 - [x] Fatura vencida pode sair como perda sem contar como recebida, e fatura paga pode ser devolvida em crédito ou por conta a pagar (`perda`, `devolucao`, desligadas).
 - [x] Função não desliga enquanto deixaria contrato sem cobrança ou cliente bloqueado.
+- [x] Contrato de antes que parou por fatura cancelada ou apagada segue parado, entra na lista e só volta por ação de uma pessoa, do próximo vencimento em diante.
+- [x] A troca no meio do mês conta o desconto da fatura; mudar o prazo passa pelo limite de aprovação; cancelar pelo aplicativo pergunta da multa.
 
 ### Demais casos de cobrança recorrente — onde já estão
 

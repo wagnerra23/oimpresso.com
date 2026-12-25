@@ -100,7 +100,8 @@ it('UC-RBFAT-37 · mensal, trimestral, semestral, anual e a cada 45 dias saem na
 });
 
 it('UC-RBFAT-38 · fatura cancelada não trava o mês: sai outra, com número próprio', function () {
-    $s = $this->contrato();
+    // Contrato novo. O de antes segue parado até alguém mandar voltar (UC-RBCTR-77).
+    $s = $this->contrato(['preco_proprio' => 1]);
     $this->gerar('2031-01-20');
     DB::table('rb_invoices')->where('subscription_id', $s->id)->update(['status' => 'canceled']);
     $s->fresh()->update(['next_due_date' => '2031-01-20']);

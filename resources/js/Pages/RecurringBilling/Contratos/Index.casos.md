@@ -491,6 +491,41 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Regressão que defende:** perder uma cobrança.
 - **Status: 🧪**
 
+## UC-RBCTR-77 · Contrato parado só volta com alguém mandando · `must` `[T0]` `[V0]`
+- **Aceite:** Dado um contrato de antes que parou porque a fatura do mês foi cancelada ou apagada, Quando a rotina roda, Então nada é cobrado e ele aparece em Conferência e em `rb:regras-novas` com os vencimentos parados. Quando confirmo Voltar a cobrar, Então a próxima fatura sai do próximo vencimento em diante, e o que venceu parado não é gerado.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-77`, e `tests/js/recurring-contratos.test.tsx`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** a publicação cobrar sozinha meses passados.
+- **Status: 🧪**
+
+## UC-RBCTR-78 · Troca no meio do mês com desconto · `must` `[V0]`
+- **Aceite:** Dado um contrato com desconto em %, Quando troco de plano ou de dia, Então o acerto é a diferença do que o cliente paga, com o desconto da fatura do ciclo.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-78`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** crédito maior do que o cliente pagou.
+- **Status: 🧪**
+
+## UC-RBCTR-79 · Cancelar pelo aplicativo pergunta o mesmo que a tela · `must` `[V0]`
+- **Aceite:** Dado um contrato com fidelidade, Quando interrompo pelo aplicativo, Então a multa precisa ser cobrada ou dispensada, a história registra quem cancelou, e o aviso diz o que acontece com a fatura a vencer.
+- **Teste:** [`AppFinanceiroRecorrenciasApiContratoTest`](../../../../../tests/Feature/Sells/AppFinanceiroRecorrenciasApiContratoTest.php) — `UC-RBCTR-79`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** sair pelo aplicativo sem multa e sem registro.
+- **Status: 🧪**
+
+## UC-RBCTR-80 · Mudar o prazo também é mudar o preço · `must` `[V0]`
+- **Aceite:** Dado o limite de desconto sem aprovação, Quando passo de mensal para anual pelo mesmo valor, Então a edição é recusada e aponta o lançamento de desconto; pelo valor proporcional, passa.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-80`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** doze meses pelo preço de um, sem ninguém aprovar.
+- **Status: 🧪**
+
+## UC-RBCTR-81 · Crédito, previsão e documento sem surpresa · `should`
+- **Aceite:** Dado um contrato com saída marcada, Quando devolvo em crédito, Então recusa e aponta o dinheiro. A previsão conta o desconto a partir da data dele. "ISENTO" no campo do CPF não vale como documento.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-81`.
+- **Contrato:** US-RB-079.
+- **Regressão que defende:** crédito que o cliente nunca usa, previsão a mais e protesto sem documento.
+- **Status: 🧪**
+
 ---
 
 ## Refs

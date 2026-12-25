@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\BloqueioPorAtraso;
+use Modules\RecurringBilling\Services\ContratosParados;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
@@ -69,7 +70,7 @@ final class RegrasNovasCommand extends Command
         ];
     }
 
-    /** @return list<array{string, string, list<int>}> */
+    /** @return list<array{string, string, list<int|string>}> */
     private function contratos(int $biz, Carbon $hoje, FuncoesDaMensalidade $funcoes, BloqueioPorAtraso $bloqueio): array
     {
         // SUPERADMIN: CLI sem sessão; a empresa pedida filtra a busca.
@@ -92,7 +93,11 @@ final class RegrasNovasCommand extends Command
         $cancelados = DB::table('rb_invoices as i')->join('rb_subscriptions as s', 's.id', '=', 'i.subscription_id')->where('i.business_id', $biz)->where('s.business_id', $biz)
             ->where('s.status', 'canceled')->where('i.status', 'open')->whereDate('i.vencimento', '>=', $hoje)->whereNull('i.deleted_at')->orderBy('i.id')->pluck('i.id')->map(fn ($v) => (int) $v)->all();
 
+        $parados = array_map(fn (array $l) => $l['id'].' ('.($l['atrasados'] === [] ? 'desde hoje' : count($l['atrasados']).' desde '.Carbon::parse($l['desde'])->format('d/m/Y')).')',
+            app(ContratosParados::class)->lista($biz, $hoje));
+
         return [
+            ['Contrato parado porque a fatura foi cancelada ou apagada: segue parado, e só volta pela tela Contratos', (string) $biz, $parados],
             ['Cada contrato com o próprio preço: a próxima fatura mudaria', (string) $biz, $ids($preco)],
             ['Plano "a cada tantos dias": hoje cobra por mês e passaria a cobrar em dias (ciclo_em_dias)', (string) $biz, $ids($emDias)],
             ['Teste grátis que já acabou: ligar teste_gratis passa a cobrar a partir do dia', (string) $biz, $ids($testes)],

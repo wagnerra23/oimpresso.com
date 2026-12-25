@@ -493,3 +493,104 @@ it('UC-RBFAT-41 · devolver o valor de uma fatura paga: crédito na próxima ou 
     ($this->entrar)([]);
     $this->postJson("/recurring-billing/contratos/faturas/{$g}/devolver", ['valor_centavos' => 500, 'modo' => 'credito', 'motivo' => 'x'])->assertForbidden();
 });
+
+it('UC-RBCTR-77 · contrato de antes que parou por fatura cancelada segue parado ao publicar, entra na lista e só volta quando alguém manda', function () {
+    // Como o main deixa: a fatura de setembro foi cancelada, a de outubro de outro foi apagada, e a data não andou.
+    $setembro = $this->contrato(['next_due_date' => '2030-09-20']);
+    $this->fatura($setembro, '2030-09-20', ['numero_documento' => "RB-{$setembro->id}-2030-09", 'status' => 'canceled']);
+    $outubro = $this->contrato(['next_due_date' => '2030-10-31', 'billing_anchor_date' => '2030-10-31']);
+    $this->fatura($outubro, '2030-10-31', ['numero_documento' => "RB-{$outubro->id}-2030-10", 'deleted_at' => now()]);
+    $emDia = $this->contrato(['next_due_date' => '2031-01-10']);
+    $dela = $this->contrato(['next_due_date' => '2030-09-20'], $this->vizinho);
+    $this->fatura($dela, '2030-09-20', ['numero_documento' => "RB-{$dela->id}-2030-09", 'status' => 'canceled']);
+    $foto = fn () => DB::table('rb_subscriptions')->whereIn('id', [$setembro->id, $outubro->id])->orderBy('id')->get(['next_due_date', 'status', 'metadata'])->toArray();
+    $antes = $foto();
+    foreach (range(0, 6) as $n) { $this->gerar(now()->addDays($n)->toDateString()); }
+    $apagada = [['2030-10-31', '100.00']]; // só ela, a que já existia
+    expect($this->faturas($setembro))->toBe([])->and($this->faturas($outubro))->toBe($apagada)->and($foto())->toEqual($antes)->and($this->faturas($emDia))->toBe([['2031-01-10', '100.00']]);
+
+    // A lista, no comando e na tela, mostra o que venceu e não muda nada.
+    $this->artisan('rb:regras-novas', ['--business' => $this->biz])->expectsOutputToContain("{$setembro->id} (4 desde 20/09/2030)")->assertSuccessful();
+    $lista = app(NumerosDosContratos::class)->conferencia($this->biz, Carbon::today());
+    expect(array_column($lista['contrato_parado'], 'id'))->toBe([$setembro->id, $outubro->id])->and($lista['contrato_sem_fatura'])->toBe([])
+        ->and($lista['contrato_parado'][0])->toMatchArray(['atrasados' => ['2030-09-20', '2030-10-20', '2030-11-20', '2030-12-20'], 'volta_em' => '2031-01-20'])
+        ->and($lista['contrato_parado'][1])->toMatchArray(['atrasados' => ['2030-10-31', '2030-11-30', '2030-12-31'], 'volta_em' => '2031-01-31'])->and($foto())->toEqual($antes);
+
+    $voltar = fn (int $id) => $this->postJson("/recurring-billing/{$id}/contrato/voltar_a_cobrar");
+    ($this->entrar)([]);
+    $voltar($setembro->id)->assertForbidden();
+    ($this->entrar)($this->tudo);
+    $voltar($dela->id)->assertNotFound();
+    $voltar($emDia->id)->assertStatus(422);
+    $voltar($setembro->id)->assertOk()->assertJsonPath('msg', fn ($m) => str_contains($m, '20/01/2031') && str_contains($m, 'não foi cobrado: 20/09/2030'));
+    $voltar($setembro->id)->assertStatus(422);
+    foreach (['2031-01-20', '2031-01-21', '2031-02-20'] as $d) { $this->gerar($d); }
+    expect($this->faturas($setembro))->toBe([['2031-01-20', '100.00'], ['2031-02-20', '100.00']])->and($this->faturas($outubro))->toBe($apagada)
+        ->and(DB::table('rb_subscription_events')->where('subscription_id', $setembro->id)->where('body', 'like', 'Voltou a cobrar%')->count())->toBe(1);
+});
+
+it('UC-RBCTR-77 · quem escolhe a próxima cobrança libera o contrato: reativar da pausa num mês de fatura cancelada volta a cobrar', function () {
+    $s = $this->contrato(['status' => 'paused', 'paused_at' => now()]);
+    $this->fatura($s, '2031-01-20', ['numero_documento' => "RB-{$s->id}-2031-01", 'status' => 'canceled']);
+    app(AssinaturaService::class)->retomar($this->biz, (int) $s->id);
+    $this->gerar('2031-01-20');
+    expect($this->faturas($s))->toBe([['2031-01-20', '100.00']])->and(DB::table('rb_invoices')->where('subscription_id', $s->id)->where('status', 'open')->value('numero_documento'))->toBe("RB-{$s->id}-2031-01-2");
+});
+
+it('UC-RBCTR-78 · troca no meio do mês com desconto: o acerto é do que o cliente paga, e não do preço cheio', function () {
+    $this->ligar(['proporcional', 'itens', 'valor_do_contrato']);
+    $monta = function (string $valor, float $percentual, string $novo): array {
+        $s = $this->contrato(['plan_id' => $this->plano(['valor' => $valor]), 'next_due_date' => '2031-01-10']);
+        $this->contratos()->lancar($this->biz, (int) $s->id, ['tipo' => 'desconto', 'descricao' => 'Combinado', 'percentual' => $percentual], $this->usuario);
+        $this->gerar('2031-01-10');
+
+        return [$s, $this->contratos()->trocar($this->biz, (int) $s->id, ['plan_id' => $this->plano(['valor' => $novo])], $this->usuario)['acerto']];
+    };
+    // Primeiro dia do ciclo: de 50,00 para 100,00, e de 30,00 para 10,00.
+    [$sobe, $a] = $monta('100.00', 50, '200.00');
+    [$desce, $b] = $monta('300.00', 90, '100.00');
+    expect([$a, $b])->toBe([5000, -2000]);
+    // A parcela de um acordo não é a mensalidade do ciclo: sem fatura do ciclo, não há acerto.
+    $semFatura = $this->contrato(['next_due_date' => '2031-02-10']);
+    $this->fatura($semFatura, '2031-01-15', ['metadata' => json_encode(['tipo' => 'acordo'])]);
+    expect($this->contratos()->simularTroca($this->biz, (int) $semFatura->id, ['plan_id' => $this->plano(['valor' => '200.00'])])['acerto'])->toBe(0);
+    // Trocar o dia, 10 dias a mais, com 50% de desconto: 100,00 por mês cheio, 50,00 pagos, 10 de 30 dias.
+    $s = $this->contrato(['next_due_date' => '2031-01-10']);
+    $this->contratos()->lancar($this->biz, (int) $s->id, ['tipo' => 'desconto', 'descricao' => 'Combinado', 'percentual' => 50.0], $this->usuario);
+    $this->gerar('2031-01-10');
+    expect($this->contratos()->simularDia($this->biz, (int) $s->id, 20)['acerto'])->toBe(1667);
+});
+
+it('UC-RBCTR-80 · mensal para anual pelo mesmo valor é desconto: passa do limite e pede aprovação; doze vezes o valor não é', function () {
+    $this->ligar(['valor_do_contrato', 'segunda_aprovacao'], ['desconto_sem_aprovacao' => 10]);
+    ($this->entrar)($this->tudo);
+    $s = $this->contrato(['metadata' => json_encode(['valor' => '100.00', 'ciclo' => 'mensal'])]);
+    $edita = fn (array $d) => app(AssinaturaCobrancaService::class)->atualizarCobrancaAssinatura($this->biz, (int) $s->id, $d);
+    $r = $edita(['ciclo' => 'anual']);
+    expect($r['ok'])->toBeFalse()->and($r['http_status'])->toBe(422)->and($r['error'])->toContain('1.200,00')->and($s->fresh()->metadata['ciclo'])->toBe('mensal');
+    expect($edita(['ciclo' => 'anual', 'valor' => 1100])['ok'])->toBeTrue()->and($s->fresh()->metadata)->toMatchArray(['ciclo' => 'anual', 'valor' => 1100, 'valor_cheio' => 120000]);
+    // Voltar para mensal pelo mesmo tanto por mês passa; baixar mais um pouco conta do valor cheio, agora por mês.
+    expect($edita(['ciclo' => 'mensal', 'valor' => 91.67])['ok'])->toBeTrue()->and($s->fresh()->metadata['valor_cheio'])->toBe(10000)->and($edita(['valor' => 85])['ok'])->toBeFalse();
+});
+
+it('UC-RBCTR-81 · saída marcada não promete crédito; previsão conta o desconto que começa depois; ISENTO não é documento', function () {
+    $this->ligar(['devolucao', 'itens', 'vigencia']);
+    $s = $this->contrato(['cancelar_em' => '2031-01-20']);
+    $f = $this->fatura($s, '2030-12-20', ['status' => 'paid', 'pago_em' => '2030-12-20']);
+    $devolve = fn (string $modo) => app(\Modules\RecurringBilling\Services\FaturaEncerrada::class)->devolver($this->biz, $f, 5000, $modo, 'x', $this->usuario);
+    expect(fn () => $devolve('credito'))->toThrow(DomainException::class, 'Devolva em dinheiro')->and($devolve('dinheiro')['centavos'])->toBe(5000)
+        ->and(fn () => $this->contratos()->lancar($this->biz, (int) $s->id, ['tipo' => 'unico', 'descricao' => 'Visita', 'valor_centavos' => 100]))->toThrow(DomainException::class, 'cancelamento marcado');
+
+    $previsto = fn () => array_map(fn ($m) => $m['contratado'] + $m['suposto'], app(NumerosDosContratos::class)->previsaoSeparada($this->biz, Carbon::today()));
+    $c = $this->contrato();
+    $antes = $previsto();
+    $this->contratos()->lancar($this->biz, (int) $c->id, ['tipo' => 'desconto', 'descricao' => 'Três meses', 'valor_centavos' => 1000, 'vezes' => 3, 'a_partir_de' => '2031-04-01'], $this->usuario);
+    $depois = $previsto();
+    expect(array_filter(array_map(fn ($a, $b) => $a - $b, $antes, $depois)))->toBe([3 => 1000, 4 => 1000, 5 => 1000]);
+
+    $comCnpj = $this->cliente(['tax_number' => 'ISENTO', 'cpf_cnpj' => $this->cnpj]);
+    $sem = $this->cliente(['tax_number' => 'ISENTA', 'cpf_cnpj' => null]);
+    foreach ([$comCnpj, $sem] as $x) { $this->fatura($this->contrato(['contact_id' => $x]), '2030-10-01'); }
+    $lista = collect(app(NumerosDosContratos::class)->paraProtesto($this->biz, Carbon::today()))->keyBy('contato');
+    expect($lista[$comCnpj]['documento'])->toBe($this->cnpj)->and($lista[$sem]['documento'])->toBe('')->and($lista[$sem]['falta'])->toContain('CPF ou CNPJ');
+});
