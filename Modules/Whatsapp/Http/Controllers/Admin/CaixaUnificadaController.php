@@ -9,7 +9,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Whatsapp\Entities\Channel;
@@ -19,8 +18,10 @@ use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Entities\Tag;
 use Modules\Whatsapp\Entities\WhatsappQueue;
 use Modules\Whatsapp\Entities\WhatsappTemplate;
+use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoTokenIssuer;
 use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
@@ -146,17 +147,17 @@ class CaixaUnificadaController extends Controller
             }
         }
 
-        // Centrifugo real-time (Tier 0 segregado por business_id)
-        $centrifugoChannel = "omnichannel:business:{$businessId}";
-        $token = $tokenIssuer->issue(
+        // Centrifugo real-time: o token lista só os canais que o usuário enxerga (US-WA-069), e o
+        // servidor inscreve a conexão neles. Sem canal liberado não há token; o polling segue.
+        $canaisTempoReal = $this->canaisDeTempoReal($businessId, $userId);
+        $token = $canaisTempoReal === [] ? null : $tokenIssuer->issue(
             $userId,
-            [$centrifugoChannel],
+            $canaisTempoReal,
             (int) config('whatsapp.centrifugo.token_ttl_seconds', 3600)
         );
         $centrifugoConfig = $token !== null ? [
             'wsUrl' => config('whatsapp.centrifugo.ws_url'),
             'token' => $token,
-            'channel' => $centrifugoChannel,
         ] : null;
 
         return Inertia::render('Atendimento/CaixaUnificada/Index', [
@@ -1026,8 +1027,7 @@ class CaixaUnificadaController extends Controller
      * Solução: rotear via Controller que:
      *   1. Valida path traversal (..)
      *   2. Tier 0 — só serve arquivos do business_id do user atual
-     *   3. Storage::disk('public')->response($path) — Laravel serve com correct
-     *      Content-Type + Cache-Control + ETag
+     *   3. MidiaDaConversa::responder($path) — disco privado, com Content-Type correto
      *
      * Performance: pra mídias <16MB OK. Pra arquivos maiores usar download()
      * + range support (não implementado nesta fase).
@@ -1049,12 +1049,7 @@ class CaixaUnificadaController extends Controller
             abort(403, "Cross-tenant access denied (expected prefix: {$expectedPrefix})");
         }
 
-        if (! Storage::disk('public')->exists($path)) {
-            abort(404, 'Media not found');
-        }
-
-        // Storage::response gera proper headers + suporta inline (não force download)
-        return Storage::disk('public')->response($path);
+        return MidiaDaConversa::responder($path);
     }
 
     // ===========================================================================
@@ -1136,6 +1131,20 @@ class CaixaUnificadaController extends Controller
             return;
         }
         $query->whereIn('channel_id', $this->allowedChannelIdsSubquery($businessId, $userId));
+    }
+
+    /** @return list<string> um canal de tempo real por canal de atendimento liberado */
+    protected function canaisDeTempoReal(int $businessId, int $userId): array
+    {
+        $canais = Channel::query()->where('business_id', $businessId)->orderBy('id');
+        if (! $this->canSeeAllChannels()) {
+            $canais->whereIn('id', $this->allowedChannelIdsSubquery($businessId, $userId));
+        }
+
+        return $canais->pluck('id')
+            ->map(fn ($id) => CanalDeTempoReal::nome($businessId, (int) $id))
+            ->values()
+            ->all();
     }
 
     protected function allowedChannelIdsSubquery(int $businessId, int $userId)

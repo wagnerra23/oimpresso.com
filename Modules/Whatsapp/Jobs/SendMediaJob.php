@@ -11,20 +11,20 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use App\Util\OtelHelper;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 
 /**
  * US-WA-072 — Envio outbound de mídia via daemon Baileys.
  *
  * Acionado pelo `InboxController::sendMedia()` após persistir Message
  * com `status='queued'` + `media_url` apontando pro arquivo já no disco
- * public. Aqui só re-publica via daemon POST /instances/{id}/media,
- * passando a URL absoluta (daemon faz fetch internamente).
+ * privado. Aqui só re-publica via daemon POST /instances/{id}/media,
+ * passando um link assinado que expira (daemon faz fetch internamente).
  *
  * Suporta `whatsapp_baileys` nesta fase. Z-API/Meta vão em PR futuro
  * (drivers ainda não aceitam Channel polimórfico).
@@ -47,7 +47,11 @@ class SendMediaJob implements ShouldQueue
     public function __construct(
         public int $businessId,
         public int $messageId,
-    ) {}
+    ) {
+        // Sem isto caía em `default`, sem worker em produção (só com o gate de backlog ligado).
+        // O envio leva até 30s de HTTP e cabe no limite de 60s do worker desta fila.
+        $this->onQueue(config('whatsapp.queue', 'whatsapp'));
+    }
 
     public function handle(): void
     {
@@ -109,7 +113,7 @@ class SendMediaJob implements ShouldQueue
         }
 
         $toPhone = preg_replace('/^\+/', '', $conversation->customer_external_id);
-        $mediaPublicUrl = Storage::disk('public')->url($message->media_url);
+        $linkDaMidia = MidiaDaConversa::linkParaProvedor((int) $message->id);
         $isWhatsmeow = $channel->type === Channel::TYPE_WHATSAPP_WHATSMEOW;
 
         if ($isWhatsmeow) {
@@ -145,10 +149,11 @@ class SendMediaJob implements ShouldQueue
             };
             $payload = array_filter([
                 'Phone' => $toPhone,
-                $bodyField => $mediaPublicUrl,
+                $bodyField => $linkDaMidia,
                 'Caption' => $message->body ?? null,
                 'FileName' => $message->media_filename ?? null,
-                'Id' => strtoupper(str_replace('-', '', (string) \Illuminate\Support\Str::uuid())),
+                // Derivado da mensagem: o retry leva o mesmo Id e o cliente não recebe duas vezes.
+                'Id' => strtoupper(substr(hash('sha256', "send-media|{$this->businessId}|{$message->id}"), 0, 32)),
             ], fn ($v) => $v !== null && $v !== '');
             $authHeaders = ['Token' => $userToken, 'Content-Type' => 'application/json'];
         } else {
@@ -158,7 +163,7 @@ class SendMediaJob implements ShouldQueue
             $endpoint = "/instances/{$instanceId}/media";
             $payload = [
                 'to' => $toPhone,
-                'media_url' => $mediaPublicUrl,
+                'media_url' => $linkDaMidia,
                 'mimetype' => $message->media_mime,
                 'filename' => $message->media_filename,
                 'caption' => $message->body,

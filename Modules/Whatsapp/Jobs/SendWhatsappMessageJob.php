@@ -19,6 +19,7 @@ use Modules\Whatsapp\Events\WhatsappMessageFailed;
 use Modules\Whatsapp\Events\WhatsappMessageQueued;
 use Modules\Whatsapp\Events\WhatsappMessageSent;
 use Modules\Whatsapp\Services\Drivers\DriverFactory;
+use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
 
 /**
  * Envia mensagem Whatsapp (template ou freeform) de forma assíncrona.
@@ -55,6 +56,12 @@ class SendWhatsappMessageJob implements ShouldQueue
      */
     public int $tries = 5;
 
+    /**
+     * Id da mensagem no WhatsApp, o mesmo em todas as tentativas (vai serializado com o job).
+     * Null só em job que já estava na fila antes deste campo existir.
+     */
+    public ?string $idDeEnvio = null;
+
     public function backoff(): array
     {
         return [60, 300, 900, 3600, 86400];
@@ -74,6 +81,7 @@ class SendWhatsappMessageJob implements ShouldQueue
         public readonly string $kind,
         public readonly array $payload,
     ) {
+        $this->idDeEnvio = WhatsmeowDriver::novoIdDeEnvio();
         $this->onQueue(config('whatsapp.queue', 'whatsapp'));
     }
 
@@ -105,6 +113,30 @@ class SendWhatsappMessageJob implements ShouldQueue
             ->firstOrFail();
 
         $driver = DriverFactory::make($phone);
+
+        if ($driver instanceof WhatsmeowDriver) {
+            // Job antigo, sem o campo: o uuid do job na fila também é o mesmo entre as tentativas.
+            $uuidDoJob = $this->job?->uuid();
+            $id = $this->idDeEnvio
+                ?? ($uuidDoJob ? strtoupper(str_replace('-', '', $uuidDoJob)) : WhatsmeowDriver::novoIdDeEnvio());
+
+            // SUPERADMIN: job sem session — filtro explícito por business_id do constructor
+            $jaSaiu = WhatsappMessage::query()
+                ->withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $this->businessId)
+                ->where('provider_message_id', $id)
+                ->exists();
+            if ($jaSaiu) {
+                Log::info('whatsapp.message.send.already_sent', [
+                    'business_id' => $this->businessId,
+                    'phone_id' => $this->whatsappBusinessPhoneId,
+                    'provider_message_id' => $id,
+                ]);
+
+                return;
+            }
+            $driver = $driver->comIdDeEnvio($id);
+        }
 
         // Cria WhatsappMessage em status=queued (append-only)
         $conversation = $this->resolveConversation($this->businessId, $this->whatsappBusinessPhoneId, $this->to);

@@ -52,6 +52,7 @@ import ConversationListV4 from './_components/ConversationListV4';
 import ConversationThreadV4 from './_components/ConversationThreadV4';
 import ContextSidebarV4 from './_components/ContextSidebarV4';
 import { criarGuardaDeTroca } from './_components/trocaDeConversa';
+import { pedidoDeNovaConversaNaUrl, tirarPedidoDeNovaConversaDaUrl } from './_components/novaConversaNaUrl';
 import type {
   AccountItem,
   AssigneeItem,
@@ -133,8 +134,8 @@ export default function CaixaUnificadaIndex({
   const [filasOpen, setFilasOpen] = useState(false);
   // US-WA-304 — drawer Canais e contas (Sheet in-place, charter §5)
   const [canaisOpen, setCanaisOpen] = useState(false);
-  // US-WA-307 — dialog + Nova conversa
-  const [novaConvOpen, setNovaConvOpen] = useState(false);
+  // US-WA-307 — dialog + Nova conversa. `?new=1` (botão "Nova conversa" do menu) já abre (UC-CXU-30).
+  const [novaConvOpen, setNovaConvOpen] = useState(pedidoDeNovaConversaNaUrl);
   // US-WA-306 — broadcast fase 1 (pre-flight + draft; disparo é fase 2 ADR 0268)
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   // Polish V2 §3 — cheat-sheet "?" de atalhos
@@ -159,9 +160,10 @@ export default function CaixaUnificadaIndex({
     if (!centrifugoConfig) return;
 
     const c = new Centrifuge(centrifugoConfig.wsUrl, { token: centrifugoConfig.token });
-    const sub = c.newSubscription(centrifugoConfig.channel);
 
-    sub.on('publication', (ctx: { data: Record<string, unknown> }) => {
+    // US-WA-069 — o servidor inscreve a conexão nos canais que o token lista (só os liberados
+    // para este usuário). A tela não escolhe canal: escuta o que chegar na conexão.
+    c.on('publication', (ctx: { data: Record<string, unknown> }) => {
       // UC-CXU-24 — troca de conversa em curso: a recarga voltaria com a URL antiga.
       if (!guardaTroca.podeRecarregar()) return;
       // US-WA-308 realtime — saúde de canal: o webhook publica `whatsmeow.*` em
@@ -201,14 +203,12 @@ export default function CaixaUnificadaIndex({
       }
     });
 
-    sub.subscribe();
     c.connect();
 
     return () => {
-      try { sub.unsubscribe(); } catch { /* ignore */ }
       c.disconnect();
     };
-  }, [centrifugoConfig?.token, centrifugoConfig?.channel, centrifugoConfig?.wsUrl, thread?.id]);
+  }, [centrifugoConfig?.token, centrifugoConfig?.wsUrl, thread?.id]);
 
   // Polling fallback 5s — defense in depth (US-WA-066)
   // SEMPRE roda em paralelo ao WSS; cliente real cancelou contrato por msg perdida.
@@ -605,7 +605,11 @@ export default function CaixaUnificadaIndex({
         {/* US-WA-307 — + Nova conversa (find-or-create + abre thread) */}
         <NewConversationDialog
           open={novaConvOpen}
-          onOpenChange={setNovaConvOpen}
+          onOpenChange={(aberto) => {
+            setNovaConvOpen(aberto);
+            // Fechou: recarregar a página não deve reabrir o diálogo.
+            if (!aberto) tirarPedidoDeNovaConversaDaUrl();
+          }}
           accounts={availableAccounts ?? []}
         />
 

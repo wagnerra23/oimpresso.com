@@ -51,6 +51,14 @@ return [
             'throw' => false,
         ],
 
+        // Mídia das conversas do Whatsapp — fora do webroot (US-WA-072). Só sai por rota: a da
+        // Caixa, com login, e a do provedor, com link assinado que expira.
+        'whatsapp_midia' => [
+            'driver' => 'local',
+            'root' => storage_path('app/whatsapp-midia'),
+            'throw' => false,
+        ],
+
         /*
          * Modules/Arquivos backbone — ADR 0123.
          *

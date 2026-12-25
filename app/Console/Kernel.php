@@ -1624,6 +1624,25 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Worker da fila `whatsapp-audio` (auditoria Whatsapp, lote 3): drena o TranscribeAudioJob,
+        // que ia para `default` e só andava com `queue.backlog_worker_enabled` ligado.
+        //
+        // Fila própria porque a transcrição espera até 60s do Whisper: na `whatsapp` ela bateria no
+        // corte de 60s do worker e seguraria as mensagens entrantes. --timeout=75 casa com o $timeout
+        // do job e fica abaixo do retry_after=90; withoutOverlapping(3) cobre 55s + 75s de um job em
+        // curso. --stop-when-empty: áudio é esporádico e até 1min de espera serve, então o processo
+        // não fica vivo à toa no Hostinger.
+        $schedule->command('queue:work database --queue=whatsapp-audio --stop-when-empty --max-time=55 --timeout=75 --tries=2')
+            ->everyMinute()
+            ->withoutOverlapping(3)
+            ->environments(['live'])
+            ->runInBackground()
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule queue:work whatsapp-audio FALHOU — transcrição de áudio pode ficar parada na jobs table'
+                );
+            });
+
         // Worker das demais filas database (audit 2026-07-02): nfe (fiscal,
         // prioridade), default (syncs operacionais), customer-memory /
         // employee-performance / jana-index / copiloto-memoria (rebuilds

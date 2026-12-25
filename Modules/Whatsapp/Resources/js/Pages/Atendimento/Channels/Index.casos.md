@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta de entrada do atendimento — sem canal pareado a caixa fica vazia; e é tela de gestão, então mutar canal de outro business é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-22"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 15/12 (saída padrão do canal, #12455). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
 # Casos de Uso & Aceite — Canais (lista)
 
@@ -24,7 +26,7 @@ last_run: "2026-12-14"
 ## UC-CNL-01 · Vejo só os canais da minha empresa
 - **Persona:** gestor do atendimento — abre `/atendimento/canais` pra conferir os números da empresa.
 - **Aceite:** Dado canais no meu business e no de outro business · Quando abro a lista · Então vejo só os meus, e a lista vem sob demanda (não bloqueia a abertura da tela).
-- **Teste:** `UC-CNL-01 · lista só os canais do business da sessão (Tier 0) e carrega a lista sob demanda`.
+- **Teste:** `UC-CNL-01 · lista só os canais do business da sessão (Tier 0) e carrega a lista sob demanda`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** charter Goal *"Listar todos os canais do `business_id` atual"* + Anti-hook *"mutar canal alheio"*. Uma query sem o filtro não dá erro — mostra o canal do vizinho, com o número dele.
 - **Status: 🧪** — passou na lane sqlite do PR #8327 (run 36801547031, `PHP / Pest (Unit)`, 2026-10-01); ✅ quando `casos:results` regravar o manifesto.
 
@@ -33,7 +35,7 @@ last_run: "2026-12-14"
 ## UC-CNL-02 · Canais em pré-visualização aparecem, mas não podem ser escolhidos
 - **Persona:** gestor cadastrando um canal novo.
 - **Aceite:** Dado o formulário de canal novo · Quando abro a lista de tipos · Então Instagram, Messenger e Email aparecem desabilitados, e o WhatsApp oficial (Meta) aparece habilitado.
-- **Teste:** `UC-CNL-02 · canais em pré-visualização aparecem no cadastro mas não podem ser escolhidos`.
+- **Teste:** `UC-CNL-02 · canais em pré-visualização aparecem no cadastro mas não podem ser escolhidos`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** charter Mission *"IG/FB/Email preview-only"*. Habilitar um tipo sem driver cria canal que nunca recebe mensagem.
 - **Status: 🧪** — passou na lane sqlite do PR #8327 (run 36801547031); ✅ com o manifesto regravado.
 

@@ -12,10 +12,10 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 
 /**
  * Guardião 6 camadas — Camada 3 (DownloadMediaJob refatorado).
@@ -179,7 +179,7 @@ class DownloadMediaJob implements ShouldQueue
             $ext,
         );
 
-        Storage::disk('public')->put($relativePath, $content);
+        MidiaDaConversa::gravar($relativePath, $content);
 
         // Thumbnail só pra imagem (256x256 jpeg). GD nativo PHP.
         $thumbnailPath = null;
@@ -673,7 +673,7 @@ class DownloadMediaJob implements ShouldQueue
 
     /**
      * Gera thumbnail 256x256 JPEG mantendo aspect ratio (centro-crop).
-     * Retorna path relativo no disco public ou null se falhar.
+     * Retorna path relativo no disco privado ou null se falhar.
      *
      * Usa GD nativo PHP — sem Intervention\Image (lib externa). 256x256
      * é suficiente pra preview na bubble do inbox; clicar abre original.
@@ -716,7 +716,7 @@ class DownloadMediaJob implements ShouldQueue
             imagedestroy($thumb);
 
             if ($thumbBytes !== false) {
-                Storage::disk('public')->put($thumbRel, (string) $thumbBytes);
+                MidiaDaConversa::gravar($thumbRel, (string) $thumbBytes);
                 return $thumbRel;
             }
         } catch (\Throwable $e) {

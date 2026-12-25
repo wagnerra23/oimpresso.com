@@ -1206,6 +1206,16 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Fisio/DemaisTelasBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Atendimento: Caixa e Canais (NASCE ADVISORY) ──
+      # Auditoria Whatsapp, lote 4. Conversa e canal da 98 na tela, os da 99 fora do HTML; tipos
+      # sem driver desabilitados no cadastro; axe CRITICAL nas duas. Tenant 98 contra 99 (ADR 0358);
+      # sem pixel (ADR 0445). Promover = 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de comportamento + axe · Atendimento (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-whatsapp-atendimento
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php
+
       # ── E2E DE COMPORTAMENTO + AXE — Crm, telas do dia a dia (NASCE ADVISORY) ──────
       # Auditoria do Crm 2026-12-22, T-06/T-12: Painel, Funil, Leads, Acompanhamentos e
       # Chamadas não tinham teste de navegador nem axe. Cada tela mostra o dado do 98, não o do
@@ -1274,6 +1284,7 @@ jobs:
           A_KB_INDEX: ${{ steps.e2e-kb-index.outcome }}
           A_PG_INDEX: ${{ steps.e2e-paymentgateway-index.outcome }}
           A_PG_CNAB: ${{ steps.e2e-paymentgateway-cnab.outcome }}
+          A_ATENDIMENTO: ${{ steps.e2e-whatsapp-atendimento.outcome }}
           A_CRM_GESTAO: ${{ steps.e2e-crm-gestao.outcome }}
           A_FISIO_DEMAIS: ${{ steps.e2e-fisio-demais.outcome }}
           A_FISIO_CLINICA: ${{ steps.e2e-fisio-clinica.outcome }}
@@ -1337,6 +1348,7 @@ jobs:
           registrar "E2E de render + axe · KB/Index" "$A_KB_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/Index" "$A_PG_INDEX"
           registrar "E2E de comportamento + axe · PaymentGateway/CnabRetorno" "$A_PG_CNAB"
+          registrar "E2E de comportamento + axe · Atendimento (Caixa e Canais)" "$A_ATENDIMENTO"
           registrar "E2E de comportamento + axe · Crm, telas de gestão" "$A_CRM_GESTAO"
           registrar "E2E de comportamento + axe · Fisio/Demais telas" "$A_FISIO_DEMAIS"
           registrar "E2E de comportamento + axe · Fisio/Clínica" "$A_FISIO_CLINICA"

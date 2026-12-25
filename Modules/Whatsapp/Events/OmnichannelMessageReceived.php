@@ -14,7 +14,7 @@ use Modules\Whatsapp\Entities\Message;
  * que ainda existe pro schema legacy (`whatsapp_messages`).
  *
  * Coexiste com `WhatsappMessageReceived` durante migração — channel
- * Centrifugo diferente (`omnichannel:business:{id}` vs `whatsapp:business:{id}`).
+ * Centrifugo diferente (`omnichannel:business:{id}:channel:{canal}` vs `whatsapp:business:{id}`).
  *
  * Listener canônico: `PublishOmnichannelToCentrifugo` (US-WA-059).
  *
