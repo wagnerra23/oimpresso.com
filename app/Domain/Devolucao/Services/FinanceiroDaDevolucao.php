@@ -183,7 +183,7 @@ final class FinanceiroDaDevolucao
      * Confere a escolha contra a venda e o valor da ocorrência e a guarda nela. Aplicada no
      * recebimento (`aplicar`). `$escolha` null: ocorrência sem escolha (Financeiro como sempre).
      *
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null}|null  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, presente_contact_id?:int|null}|null  $escolha
      */
     public function guardarEscolha(int $businessId, DevolucaoOcorrencia $ocorrencia, ?array $escolha): void
     {
@@ -202,7 +202,7 @@ final class FinanceiroDaDevolucao
     }
 
     /**
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, agrupar_sozinho?:bool}  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, agrupar_sozinho?:bool, presente_contact_id?:int|null}  $escolha
      * @return array<string, mixed>
      */
     private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha, bool $nova = false): array
@@ -223,11 +223,16 @@ final class FinanceiroDaDevolucao
                 default => 'Escolha o que fazer com o valor da devolução.',
             });
         }
-        if ($disponivel['bloqueio'] !== null) {
+        // UC-VLOJ-216 (troca de presente): o vale vai para quem trouxe a peça, então não importa se a venda foi no Cliente padrão.
+        $presente = $opcao === DevolucaoOcorrencia::FIN_VALE ? (int) ($escolha['presente_contact_id'] ?? 0) : 0;
+        if ($presente > 0 && ! $this->clienteAceitaCredito($businessId, $presente)) {
+            throw new SellReturnExceedsSold('Escolha ou cadastre a cliente que trouxe o presente: o vale fica no nome dela.');
+        }
+        if ($disponivel['bloqueio'] !== null && $presente === 0) {
             throw new SellReturnExceedsSold($disponivel['bloqueio']);
         }
 
-        $dados = ['valor' => $valor];
+        $dados = ['valor' => $valor] + ($presente > 0 ? ['presente_contact_id' => $presente] : []);
         if ($opcao === DevolucaoOcorrencia::FIN_PARCELA) {
             $forma = (string) ($escolha['forma'] ?? '');
             if (! array_key_exists($forma, self::FORMAS_PARCELA)) {
@@ -317,7 +322,7 @@ final class FinanceiroDaDevolucao
                     break;
 
                 case DevolucaoOcorrencia::FIN_VALE:
-                    $pagamentoId = $this->creditar($businessId, $ocorrencia, $acumulador, $valor, $userId, false);
+                    $pagamentoId = $this->creditar($businessId, $ocorrencia, $acumulador, $valor, $userId, false, isset($dados['presente_contact_id']) ? (int) $dados['presente_contact_id'] : null);
                     break;
 
                 case DevolucaoOcorrencia::FIN_PARCELA:
@@ -702,7 +707,7 @@ final class FinanceiroDaDevolucao
     }
 
     /** Crédito (com validade) ou vale-troca (sem) de `$valor` no saldo do cliente. Devolve o pagamento. */
-    private function creditar(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $acumulador, float $valor, int $userId, bool $comValidade): int
+    private function creditar(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $acumulador, float $valor, int $userId, bool $comValidade, ?int $paraContato = null): int
     {
         $numero = (string) $ocorrencia->numero;
         $venceEm = $this->creditos->venceEm($businessId);
@@ -715,7 +720,8 @@ final class FinanceiroDaDevolucao
                 ($comValidade ? 'CR-' : 'VT-') . $numero,
                 $comValidade
                     ? "Crédito da devolução {$numero}, válido até " . $venceEm->format('d/m/Y')
-                    : "Vale-troca da devolução {$numero}",
+                    : ($paraContato === null ? 'Vale-troca' : 'Troca de presente: vale')." da devolução {$numero}",
+                $paraContato,
             );
         } catch (ValeTrocaException $e) {
             throw new SellReturnExceedsSold($e->getMessage());

@@ -14,9 +14,7 @@ module: TerapiaOcupacional
 >
 > **O que isto é:** o inventário completo das raízes `Modules/TerapiaOcupacional/**` + `resources/js/Pages/TerapiaOcupacional/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 54 arquivos em 14 papéis.
-
-## Controllers — 5
+## Controllers
 
 - [DataController.php](../../../Modules/TerapiaOcupacional/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/TerapiaOcupacional/Http/Controllers/InstallController.php)
@@ -24,11 +22,11 @@ module: TerapiaOcupacional
 - [ProntuarioController.php](../../../Modules/TerapiaOcupacional/Http/Controllers/ProntuarioController.php)
 - [TelessaudePacingController.php](../../../Modules/TerapiaOcupacional/Http/Controllers/TelessaudePacingController.php)
 
-## Middleware — 1
+## Middleware
 
 - [TerapiaOcupacionalLiberado.php](../../../Modules/TerapiaOcupacional/Http/Middleware/TerapiaOcupacionalLiberado.php)
 
-## Services — 12
+## Services
 
 - [CatalogoFuncional.php](../../../Modules/TerapiaOcupacional/Services/Instrumentos/CatalogoFuncional.php)
 - [PontuacaoFuncional.php](../../../Modules/TerapiaOcupacional/Services/Instrumentos/PontuacaoFuncional.php)
@@ -43,7 +41,7 @@ module: TerapiaOcupacional
 - [TermosDeTelessaude.php](../../../Modules/TerapiaOcupacional/Services/Telessaude/TermosDeTelessaude.php)
 - [TerapiaOcupacionalAcesso.php](../../../Modules/TerapiaOcupacional/Services/TerapiaOcupacionalAcesso.php)
 
-## Models / Entities — 7
+## Models / Entities
 
 - [Aplicacao.php](../../../Modules/TerapiaOcupacional/Entities/Aplicacao.php)
 - [PacingAlerta.php](../../../Modules/TerapiaOcupacional/Entities/PacingAlerta.php)
@@ -53,52 +51,52 @@ module: TerapiaOcupacional
 - [Termo.php](../../../Modules/TerapiaOcupacional/Entities/Termo.php)
 - [TermoEvento.php](../../../Modules/TerapiaOcupacional/Entities/TermoEvento.php)
 
-## Providers — 2
+## Providers
 
 - [RouteServiceProvider.php](../../../Modules/TerapiaOcupacional/Providers/RouteServiceProvider.php)
 - [TerapiaOcupacionalServiceProvider.php](../../../Modules/TerapiaOcupacional/Providers/TerapiaOcupacionalServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/TerapiaOcupacional/Routes/web.php)
 
-## Migrations (schema) — 2
+## Migrations (schema)
 
 - [2026_12_01_000001_create_terapiaocupacional_tables.php](../../../Modules/TerapiaOcupacional/Database/Migrations/2026_12_01_000001_create_terapiaocupacional_tables.php)
 - [2026_12_02_000001_create_terapiaocupacional_telessaude_pacing.php](../../../Modules/TerapiaOcupacional/Database/Migrations/2026_12_02_000001_create_terapiaocupacional_telessaude_pacing.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/TerapiaOcupacional/Config/config.php)
 
-## Telas (Inertia/React) — 3
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/TerapiaOcupacional/Index.tsx)
 - [ProntuarioTo.tsx](../../../resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx)
 - [Diario.tsx](../../../resources/js/Pages/TerapiaOcupacional/Public/Diario.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela
 
 - [TelessaudePacing.tsx](../../../resources/js/Pages/TerapiaOcupacional/_components/TelessaudePacing.tsx)
 
-## Charters (lei da tela) — 3
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/TerapiaOcupacional/Index.charter.md)
 - [ProntuarioTo.charter.md](../../../resources/js/Pages/TerapiaOcupacional/ProntuarioTo.charter.md)
 - [Diario.charter.md](../../../resources/js/Pages/TerapiaOcupacional/Public/Diario.charter.md)
 
-## Casos (contrato UC) — 3
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/TerapiaOcupacional/Index.casos.md)
 - [ProntuarioTo.casos.md](../../../resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md)
 - [Diario.casos.md](../../../resources/js/Pages/TerapiaOcupacional/Public/Diario.casos.md)
 
-## Testes (Pest) — 7
+## Testes (Pest)
 
-- 7 em [Modules/TerapiaOcupacional/Tests/Feature/](../../../Modules/TerapiaOcupacional/Tests/Feature)
+- [Modules/TerapiaOcupacional/Tests/Feature/](../../../Modules/TerapiaOcupacional/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 6
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [terapiaocupacional.php](../../../Modules/TerapiaOcupacional/Resources/lang/pt-BR/terapiaocupacional.php)
 - [composer.json](../../../Modules/TerapiaOcupacional/composer.json)
