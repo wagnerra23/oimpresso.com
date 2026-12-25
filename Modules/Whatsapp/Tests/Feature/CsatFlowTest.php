@@ -138,6 +138,10 @@ beforeEach(function () {
         'whatsapp.baileys.api_key' => 'test-key-min16chars',
         'whatsapp.csat.enabled' => true,
     ]);
+    // A empresa 1 ligou a pesquisa (o esquema mínimo deste teste não tem a tabela de empresas).
+    $recursos = new \Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
+    (fn () => $this->lido = [1 => ['ligados' => ['pesquisa']]])->call($recursos);
+    app()->instance(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class, $recursos);
 });
 
 function csatMakeChannelAndConv(int $businessId, string $uuid = 'csat-aaaa-bbbb-cccc-0000'): array
@@ -281,13 +285,8 @@ it('Test 4 — inbound após resolve com "5" → recordResponse popula score', f
     $score = $parser->tryParse('5');
     expect($score)->toBe(5);
 
-    $updated = $parser->recordResponse(
-        businessId: 1,
-        conversationId: $conv->id,
-        score: $score,
-        comment: null,
-        messageId: (int) $inboundMsg->id,
-    );
+    // Quem grava é o recebimento da mensagem (MessageObserver), igual em todo canal.
+    $updated = $pending->fresh();
 
     expect($updated)->not->toBeNull();
     expect($updated->id)->toBe($pending->id);
@@ -392,7 +391,7 @@ it('Test 6 — comment opcional: "5 obrigado" → score=5, comment="obrigado"', 
         'status' => 'received',
     ]);
 
-    $row = $parser->recordResponse(1, $conv->id, 5, 'obrigado', (int) $inMsg->id);
+    $row = CsatResponse::withoutGlobalScope(ScopeByBusiness::class)->where('response_message_id', $inMsg->id)->first();
 
     expect($row)->not->toBeNull();
     expect($row->score)->toBe(5);

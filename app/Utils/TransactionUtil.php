@@ -4241,17 +4241,21 @@ class TransactionUtil extends Util
      * @param  int  $commission_agent
      * @return array
      */
-    public function getTotalSellCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null)
+    public function getTotalSellCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null, ?array $regras = null)
     {
+        // Escolhas da empresa (App\Services\Sells\RegrasDeComissao); `$regras` permite simular outra.
+        $regras ??= app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id);
+        $fator = $regras['sem_desconto'] ? ' * '.\App\Services\Sells\RegrasDeComissao::fatorDoDesconto('t') : '';
+
         //Query to sum total sell without line tax and order tax
         $query = TransactionSellLine::leftjoin('transactions as t', 'transaction_sell_lines.transaction_id', '=', 't.id')
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
                             ->where('t.status', 'final');
-        // UC-VLOJ-425: venda dividida entre vendedoras (chave `venda_dividida`); desligada, o peso é 1.
-        $divisao = \App\Services\Loja\VendaDividida::juntar($query, (int) $business_id);
+        // Quem leva parte da venda, e quanto: comissão dividida (oficina) ou venda dividida (loja, UC-VLOJ-425).
+        $parte = empty($commission_agent) ? '1' : \App\Services\Sells\RegrasDeComissao::soDaPessoa($query, 't', (int) $business_id, (int) $commission_agent, $regras['divide']);
         // Devolução onda 4 (2026-12-09): o abatimento também sai da base da comissão.
-        $query->select(DB::raw('SUM( '.$divisao['peso'].' * ((transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').') ) as final_total'));
+        $query->select(DB::raw('SUM( '.$parte.' * ((transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').')'.$fator.' ) as final_total'));
 
         //Check for permitted locations of a user
         $permitted_locations = \App\Services\Loja\VendaDividida::emTodasAsLojas((int) $business_id, $commission_agent, $location_id) ? 'all' : auth()->user()->permitted_locations();
@@ -4268,10 +4272,6 @@ class TransactionUtil extends Util
             $query->where('t.location_id', $location_id);
         }
 
-        if (! empty($commission_agent)) {
-            $query->whereRaw($divisao['vendedora'].' = ?', [$commission_agent]);
-        }
-
         $sell_details = $query->get();
 
         $output['total_sales_with_commission'] = $sell_details->sum('final_total');
@@ -4279,15 +4279,16 @@ class TransactionUtil extends Util
         return $output;
     }
 
-    public function getTotalPaymentWithCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null)
+    public function getTotalPaymentWithCommission($business_id, $start_date = null, $end_date = null, $location_id = null, $commission_agent = null, ?array $regras = null)
     {
+        $regras ??= app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id);
         $query = TransactionPayment::join('transactions as t',
             'transaction_payments.transaction_id', '=', 't.id')
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
                             ->where('t.status', 'final');
-        $divisao = \App\Services\Loja\VendaDividida::juntar($query, (int) $business_id); // UC-VLOJ-425
-        $query->select(DB::raw('SUM('.$divisao['peso'].' * IF( is_return = 0, amount, amount*-1)) as total_paid'));
+        $parte = empty($commission_agent) ? '1' : \App\Services\Sells\RegrasDeComissao::soDaPessoa($query, 't', (int) $business_id, (int) $commission_agent, $regras['divide']);
+        $query->select(DB::raw('SUM('.$parte.' * IF( is_return = 0, amount, amount*-1)) as total_paid'));
 
         //Check for permitted locations of a user
         $permitted_locations = \App\Services\Loja\VendaDividida::emTodasAsLojas((int) $business_id, $commission_agent, $location_id) ? 'all' : auth()->user()->permitted_locations();
@@ -4304,17 +4305,15 @@ class TransactionUtil extends Util
             $query->where('t.location_id', $location_id);
         }
 
-        if (! empty($commission_agent)) {
-            $query->whereRaw($divisao['vendedora'].' = ?', [$commission_agent]);
-        }
-
         $payment_details = $query->first();
 
+        $aMais = $this->recebidoAMaisParaComissao((int) $business_id, function ($sales) use ($permitted_locations, $location_id) {
+            $sales->when($permitted_locations != 'all', fn ($q) => $q->whereIn('t.location_id', $permitted_locations))
+                ->when(! empty($location_id), fn ($q) => $q->where('t.location_id', $location_id));
+        }, ! empty($start_date) && ! empty($end_date) ? [$start_date, $end_date] : null, $regras['divide']);
+
         $output['total_payment_with_commission'] = (float) $payment_details->total_paid
-            + array_sum($this->recebidoAMaisParaComissao((int) $business_id, function ($sales) use ($permitted_locations, $location_id) {
-                $sales->when($permitted_locations != 'all', fn ($q) => $q->whereIn('t.location_id', $permitted_locations))
-                    ->when(! empty($location_id), fn ($q) => $q->where('t.location_id', $location_id));
-            }, ! empty($start_date) && ! empty($end_date) ? [$start_date, $end_date] : null, empty($commission_agent) ? null : (int) $commission_agent));
+            + (empty($commission_agent) ? array_sum($aMais) : ($aMais[(int) $commission_agent] ?? 0.0));
 
         return $output;
     }
@@ -4322,47 +4321,64 @@ class TransactionUtil extends Util
     /**
      * O que falta aos pagamentos da venda para virar "recebido" na comissão por recebimento, por vendedor (US-FIN-096):
      * mais o que entrou direto no Financeiro, menos o que foi devolvido ao cliente na devolução dessas vendas.
+     * Com a venda ou a comissão dividida (UC-VLOJ-425, UC-COMI-14), cada pessoa leva só a parte dela.
      *
      * @param  callable(\Illuminate\Database\Query\Builder): mixed  $filtro  sobre `transactions as t` (a venda)
      * @param  array{0: string, 1: string}|null  $periodo  data do recebimento ou do reembolso
-     * @param  int|null  $vendedor  só a parte dele; na venda dividida (UC-VLOJ-425) cada um leva a sua
      * @return array<int, float> vendedor => valor (0 = venda sem vendedor)
      */
-    public function recebidoAMaisParaComissao(int $business_id, callable $filtro, ?array $periodo, ?int $vendedor = null): array
+    public function recebidoAMaisParaComissao(int $business_id, callable $filtro, ?array $periodo, bool $divide = false): array
     {
-        $divisao = ['vendedora' => 't.commission_agent', 'peso' => '1'];
-        $vendas = function () use ($business_id, $filtro, $vendedor, &$divisao) {
+        $porVenda = $this->recebidoAMaisPorVenda($business_id, $filtro, $periodo);
+        $total = [];
+        foreach (array_chunk(array_keys($porVenda), 1000) as $ids) {
+            $partes = DB::query()->fromSub(\App\Services\Sells\RegrasDeComissao::partes($business_id, $divide), 'pt')
+                ->whereIn('pt.venda_id', $ids)->get()->groupBy('venda_id');
+            foreach ($ids as $id) {
+                foreach ($partes[$id] ?? [(object) ['pessoa_id' => 0, 'parte' => 1]] as $p) {
+                    $total[(int) $p->pessoa_id] = ($total[(int) $p->pessoa_id] ?? 0.0) + $porVenda[$id] * (float) $p->parte;
+                }
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * O mesmo, por venda.
+     *
+     * @return array<int, float> venda => valor
+     */
+    public function recebidoAMaisPorVenda(int $business_id, callable $filtro, ?array $periodo): array
+    {
+        $vendas = function () use ($business_id, $filtro) {
             $q = DB::table('transactions as t')->where('t.business_id', $business_id)->where('t.type', 'sell')->where('t.status', 'final');
-            $divisao = \App\Services\Loja\VendaDividida::juntar($q, $business_id);
             $filtro($q);
 
-            return $q->when($vendedor !== null, fn ($w) => $w->whereRaw($divisao['vendedora'].' = ?', [$vendedor]));
+            return $q;
         };
         $total = [];
         $entradas = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->entradasForaDaVenda($business_id, $periodo[0] ?? null, $periodo[1] ?? null);
         foreach (array_chunk(array_keys($entradas), 1000) as $ids) {
-            $q = $vendas()->whereIn('t.id', $ids);
-            foreach ($q->selectRaw("t.id, {$divisao['vendedora']} as agente, {$divisao['peso']} as peso")->get() as $v) {
-                $total[(int) $v->agente] = ($total[(int) $v->agente] ?? 0.0) + (float) $v->peso * $entradas[(int) $v->id] / 100;
+            foreach ($vendas()->whereIn('t.id', $ids)->pluck('t.id') as $id) {
+                $total[(int) $id] = $entradas[(int) $id] / 100;
             }
         }
         // UC-VLOJ-13: com a chave, a parcela a pagar da devolução só sai da base no dia em que o Financeiro a paga.
         if (app(\App\Services\Loja\RegrasDaLoja::class)->ligada($business_id, 'comissao_desconta_devolucao')) {
-            $devolvido = app(\App\Services\Loja\ReembolsoNaComissao::class)->porVendedora($business_id, $periodo[0] ?? null, $periodo[1] ?? null, $filtro, $vendedor);
-            foreach ($devolvido as $agente => $valor) {
-                $total[(int) $agente] = ($total[(int) $agente] ?? 0.0) - $valor;
+            foreach (app(\App\Services\Loja\ReembolsoNaComissao::class)->porVenda($business_id, $periodo[0] ?? null, $periodo[1] ?? null, $filtro) as $venda => $valor) {
+                $total[(int) $venda] = ($total[(int) $venda] ?? 0.0) - $valor;
             }
 
             return $total;
         }
-        $q = $vendas();
-        $reembolsos = $q
+        $reembolsos = $vendas()
             ->join('transactions as sr', fn ($j) => $j->on('sr.return_parent_id', '=', 't.id')->where('sr.type', 'sell_return')->where('sr.business_id', $business_id))
             ->join('transaction_payments as tp', 'tp.transaction_id', '=', 'sr.id')
             ->when($periodo !== null, fn ($q) => $q->whereBetween(DB::raw('date(tp.paid_on)'), $periodo))
-            ->groupByRaw($divisao['vendedora'])->selectRaw("{$divisao['vendedora']} as agente, SUM({$divisao['peso']} * IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as soma")->get();
+            ->groupBy('t.id')->selectRaw('t.id, SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)) as soma')->get();
         foreach ($reembolsos as $r) {
-            $total[(int) $r->agente] = ($total[(int) $r->agente] ?? 0.0) - (float) $r->soma;
+            $total[(int) $r->id] = ($total[(int) $r->id] ?? 0.0) - (float) $r->soma;
         }
 
         return $total;
@@ -7090,23 +7106,44 @@ class TransactionUtil extends Util
         }
     }
 
-    public function getUserTotalSales($business_id, $user_id, $start_date, $end_date)
+    /**
+     * Venda da pessoa no período, para a meta. O último dia só entra inteiro na empresa que ligou `meta_ultimo_dia`.
+     */
+    public function getUserTotalSales($business_id, $user_id, $start_date, $end_date, ?array $regras = null)
     {
+        $regras ??= app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id);
+        [$devolvido, $devolvido_sem_imposto] = $regras['meta_sem_devolucao'] ? self::devolvidoDaVenda('transactions') : ['0', '0'];
+
         $totals = Transaction::where('transactions.business_id', $business_id)
                                 ->where('type', 'sell')
                                 ->where('status', 'final')
-                                ->whereBetween(DB::raw('transaction_date'), [$start_date, $end_date]);
-        $divisao = \App\Services\Loja\VendaDividida::juntar($totals, (int) $business_id, 'transactions'); // UC-VLOJ-425
-        $totals = $totals->whereRaw($divisao['vendedora'].' = ?', [$user_id])
-                                ->select(
-                                    DB::raw('SUM('.$divisao['peso'].' * final_total) as total_sales'),
-                                    DB::raw('SUM('.$divisao['peso'].' * (total_before_tax - shipping_charges - (SELECT SUM(item_tax*quantity) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id=transactions.id) )) as total_sales_without_tax')
+                                ->when($regras['meta_ultimo_dia'] ?? false,
+                                    fn ($q) => $q->whereDate('transaction_date', '>=', \Carbon::parse($start_date)->toDateString())
+                                        ->whereDate('transaction_date', '<=', \Carbon::parse($end_date)->toDateString()),
+                                    fn ($q) => $q->whereBetween('transaction_date', [$start_date, $end_date]));
+        $parte = \App\Services\Sells\RegrasDeComissao::soDaPessoa($totals, 'transactions', (int) $business_id, (int) $user_id, false); // UC-VLOJ-425
+        $totals = $totals->select(
+                                    DB::raw("SUM({$parte} * (final_total - {$devolvido})) as total_sales"),
+                                    DB::raw("SUM({$parte} * (total_before_tax - shipping_charges - {$devolvido_sem_imposto} - (SELECT SUM(item_tax*quantity) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id=transactions.id))) as total_sales_without_tax")
                                 )
                                 ->first();
 
         return [
             'total_sales' => $totals->total_sales ?? 0,
             'total_sales_without_tax' => $totals->total_sales_without_tax ?? 0,
+        ];
+    }
+
+    /**
+     * SQL com o que foi devolvido de uma venda: total e valor sem o imposto da linha, como a meta usa.
+     *
+     * @return array{0:string, 1:string}
+     */
+    public static function devolvidoDaVenda(string $venda): array
+    {
+        return [
+            "(SELECT COALESCE(SUM(dev.final_total), 0) FROM transactions AS dev WHERE dev.return_parent_id = {$venda}.id AND dev.business_id = {$venda}.business_id AND dev.type = 'sell_return' AND dev.status = 'final')",
+            "(SELECT COALESCE(SUM(devl.quantity_returned * devl.unit_price), 0) FROM transaction_sell_lines AS devl WHERE devl.transaction_id = {$venda}.id)",
         ];
     }
 

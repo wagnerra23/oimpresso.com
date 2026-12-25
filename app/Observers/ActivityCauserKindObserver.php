@@ -42,6 +42,34 @@ class ActivityCauserKindObserver
     {
         $this->resolverBusinessId($activity);
         $this->resolverCauserKind($activity);
+        $this->anotarQuemOpera($activity);
+    }
+
+    /**
+     * Suporte trabalhando na conta de um usuário do cliente: a linha fica com o usuário em `causer` e com o
+     * nome de quem fez de verdade em `properties.feito_por`. Só na criação: a trilha não muda depois.
+     */
+    private function anotarQuemOpera(Activity $activity): void
+    {
+        if ($activity->exists || ! request()->hasSession()) {
+            return;
+        }
+        $quem = (int) (session('acesso_plataforma_por') ?: session('previous_user_id'));
+        if ($quem <= 0 || $quem === (int) $activity->getAttribute('causer_id')) {
+            return;
+        }
+        $propriedades = collect($activity->getAttribute('properties'));
+        if (! $propriedades->has('feito_por')) {
+            $activity->setAttribute('properties', $propriedades->put('feito_por', ['id' => $quem, 'nome' => (string) (session('previous_username') ?: 'suporte')]));
+        }
+    }
+
+    /** Nome de quem operou a conta, quando não foi o próprio usuário. */
+    public static function feitoPor(Activity $activity): ?string
+    {
+        $f = collect($activity->getAttribute('properties'))->get('feito_por');
+
+        return is_array($f) && ! empty($f['id']) ? (string) ($f['nome'] ?? 'suporte') : null;
     }
 
     /**

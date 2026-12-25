@@ -32,6 +32,8 @@ contratar?"*. Persona: admin do negócio com `superadmin.access_package_subscrip
   emissor, negócio, valor, datas, pago via, transação) e botão Imprimir.
 - Catálogo de pacotes ativos, com limites (`0` = ilimitado), módulos, dias de teste e o link para
   pagar (`/subscription/{id}/pay`) ou o link próprio do pacote.
+- Com um plano em vigor, "Trocar para este plano" mostra a conta (sobra do atual, a pagar, dias a mais), os limites já
+  passados e os módulos que saem, e só então registra o pedido, que espera a confirmação do pagamento.
 
 ## Non-Goals — Features (NÃO faz)
 

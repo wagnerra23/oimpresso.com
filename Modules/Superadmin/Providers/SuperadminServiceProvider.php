@@ -69,6 +69,7 @@ class SuperadminServiceProvider extends ServiceProvider
         $this->commands([
             SuperadminHealthCommand::class,
             SubscriptionExpiryAlert::class,
+            \Modules\Superadmin\Console\AssinaturasEmDobroCommand::class,
         ]);
 
         view::composer('superadmin::layouts.partials.active_subscription', function ($view) {
@@ -218,6 +219,7 @@ class SuperadminServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(\App\Contracts\Acesso\PlanoDaEmpresa::class, \Modules\Superadmin\Services\PlanoDaEmpresa::class);
     }
 
     /**

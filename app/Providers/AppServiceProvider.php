@@ -300,6 +300,9 @@ class AppServiceProvider extends ServiceProvider
         // automaticamente baseado no contexto (web user / agent IA / system / api).
         // Ref: ADR 0127 §princípio 3 (causer dual)
         Activity::observe(ActivityCauserKindObserver::class);
+        foreach (\App\Observers\ExclusaoNaTrilhaObserver::CADASTROS as $cadastro) {
+            $cadastro::observe(\App\Observers\ExclusaoNaTrilhaObserver::class);
+        }
 
         // UC-DRAFT-05: orçamento abaixo da margem mínima da empresa só vira venda com
         // `sell.aprovar_margem_baixa`. Sem margem configurada, não age.
@@ -335,6 +338,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        // Versões dos módulos: uma leitura por pedido, refeita depois de qualquer escrita em `system`.
+        $this->app->scoped(\App\System::VERSOES, fn () => array_change_key_case(\App\System::query()->where('key', 'like', '%\\_version')->pluck('value', 'key')->all()));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\QueryExecuted::class, function ($q): void {
+            if ($this->app->resolved(\App\System::VERSOES) && preg_match('/^\s*(insert|update|delete|replace|truncate)\b.{0,40}`?system`?\b/i', $q->sql) === 1) {
+                $this->app->forgetInstance(\App\System::VERSOES);
+            }
+        });
+
+        // Um por pedido: quem substitui quem é lido uma vez só.
+        $this->app->scoped(\App\Services\Acesso\Substituicao::class);
+
         // Why: Laravel auto-deteta `resources/lang/` se existir, senao `lang/`
         // (Foundation\Application::bindPathsInContainer). Como o servidor mantem
         // `resources/lang/` legado do UltimatePOS pre-Laravel 9 + tambem `lang/`,
@@ -351,11 +365,20 @@ class AppServiceProvider extends ServiceProvider
         // sem sobrescrever a do módulo, qualquer que seja a ordem dos providers.
         $this->app->bindIf(\App\Contracts\Tarefas\TarefasEssentials::class, \App\Contracts\Tarefas\Nulo\SemTarefasEssentials::class);
         $this->app->bindIf(\App\Contracts\Tarefas\JustificativasPonto::class, \App\Contracts\Tarefas\Nulo\SemJustificativasPonto::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\PedidosDoCliente::class, \App\Contracts\Tarefas\Nulo\SemPedidosDoCliente::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\AvisoDoSistema::class, \App\Contracts\Tarefas\Nulo\SemAvisoDoSistema::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\EsqueceQuemPediu::class, \App\Contracts\Tarefas\Nulo\NadaAEsquecer::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\LiberacaoPorEtapas::class, \App\Contracts\Tarefas\Nulo\NadaLiberado::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\FechaCiclo::class, \App\Contracts\Tarefas\Nulo\SemCiclos::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\PapeisDaEquipe::class, \App\Contracts\Tarefas\Nulo\TodosOsPapeis::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\ProgramaInstalado::class, \App\Contracts\Tarefas\Nulo\SemProgramaInstalado::class);
         // Busca de CEP do app das lojas: o Crm registra a implementação real; sem ele, nunca acha.
         $this->app->bindIf(\App\Contracts\Enderecos\BuscaCep::class, \App\Contracts\Enderecos\Nulo\SemBuscaCep::class);
         // Fila do gestor do REP-P (tela 39) e chat com a Jana (tela 25) do app: o Ponto e a Jana
         // registram a implementação real; sem o módulo, nada a ver.
         $this->app->bindIf(\App\Contracts\Ponto\FilaGestorPonto::class, \App\Contracts\Ponto\Nulo\SemFilaGestorPonto::class);
+        $this->app->bindIf(\App\Contracts\Ponto\PessoasNoPonto::class, \App\Contracts\Ponto\Nulo\NinguemNoPonto::class);
+        $this->app->bindIf(\App\Contracts\Rh\LicencasDaEquipe::class, \App\Contracts\Rh\Nulo\SemLicencas::class);
         $this->app->bindIf(\App\Contracts\Chat\ChatAssistente::class, \App\Contracts\Chat\Nulo\SemChatAssistente::class);
         // Cobrança pelo app (tela 15): o PaymentGateway registra a implementação real; sem ele,
         // gerar/consultar/cancelar respondem 503 sem_configuracao.
@@ -392,6 +415,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\ArtefatoDaConversa::class, \App\Contracts\Motor\Nulo\SemArtefatoDaConversa::class);
         // Trabalhos longos do mês para Ajustes › Plano da Jana (UC-JUNICA-49): sem a Forja, nenhum.
         $this->app->bindIf(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \App\Contracts\Motor\Nulo\SemTrabalhosLongosDoMes::class);
+        // Atendimento (US-WA-335): artigos vêm do módulo KB e chamados do VozDoCliente; sem eles, a caixa segue sem.
+        $this->app->bindIf(\App\Contracts\Artigos\ArtigosDaBase::class, \App\Contracts\Artigos\Nulo\SemArtigos::class);
+        $this->app->bindIf(\App\Contracts\Chamados\ChamadoDoAtendimento::class, \App\Contracts\Chamados\Nulo\SemChamados::class);
+        $this->app->bindIf(\App\Contracts\Chamados\PrazoDoChamado::class, \App\Contracts\Chamados\Nulo\SemPrazo::class);
         // Limite de IA da empresa (UC-IALIM-01): a Jana registra a implementação real; sem ela, a IA paga não roda.
         $this->app->bindIf(\App\Contracts\Ia\LimiteDeIa::class, \App\Contracts\Ia\Nulo\SemLimiteDeIa::class);
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
@@ -407,6 +434,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
         // ADR 0501: o cliente, a venda e o produto, que são do núcleo, abrem ao lado da conversa da Jana.
         $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // US-FIN-105 (M43): provisão de férias e décimo terceiro no resultado do mês; vazio com a função desligada.
+        $this->app->tag([\App\Services\Gestao\ProvisaoNoResultado::class], \App\Contracts\Financeiro\LinhasDoResultado::TAG);
         // UC-JUNICA-34/36: a Jana preenche a quantidade de um item da venda; a pessoa salva na edição ao lado.
         $this->app->tag([\App\Services\Jana\ItemDaVendaAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
         // UC-JUNICA-36 (estoque): a compra nova que a Jana preencheu abre ao lado; a pessoa confere e salva na tela de compra.

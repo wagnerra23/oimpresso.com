@@ -14,6 +14,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { CampoFiltro } from '../../Relatorios/_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../../Relatorios/_shared/PeriodoRelatorio';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import { RegrasDaComissao, type Regras } from './_components/RegrasDaComissao';
 
 type Opcao = { id: number; nome: string };
 type Props = {
@@ -22,6 +23,9 @@ type Props = {
   periodo: { inicio: string; fim: string };
   base_comissao: 'invoice_value' | 'payment_received';
   moeda: { simbolo: string; casas: number };
+  /** Ausente = servidor antigo: o bloco de regras não aparece. */
+  regras?: Regras;
+  pode_mudar_regras?: boolean;
 };
 type Venda = { total_sell_exc_tax: number; total_sell_return_exc_tax: number; total_sell: number };
 type Comissao = {
@@ -58,7 +62,7 @@ function Filtro({ rotulo, todos, opcoes, valor, mudar }: { rotulo: string; todos
   );
 }
 
-function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, moeda }: Props) {
+function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, moeda, regras, pode_mudar_regras }: Props) {
   const [vendedor, setVendedor] = useState('');
   const [local, setLocal] = useState('');
   const [inicio, setInicio] = useState(periodo.inicio);
@@ -86,7 +90,7 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
         .then(d => vivo && setComissao(d)).catch(falhou);
     }
     return () => { vivo = false; };
-  }, [vendedor, local, inicio, fim, tentativa]);
+  }, [vendedor, local, inicio, fim, tentativa, regras]);
 
   const carregando = !erro && (venda === null || despesa === null || (vendedor !== '' && comissao === null));
 
@@ -144,6 +148,20 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
           )}
           {cartao('Despesas', despesa, 'sr-total-despesa', null)}
         </Grid>
+
+        {regras && (
+          <RegrasDaComissao
+            regras={regras}
+            podeMudar={!!pode_mudar_regras}
+            comissaoAtual={comissao ? Number(comissao.total_commission) : null}
+            dinheiro={dinheiro}
+            simular={vendedor
+              ? (r) => buscar<Comissao>('/reports/sales-representative-total-commission', {
+                  location_id: local, start_date: inicio, end_date: fim, commission_agent: vendedor, simular: r,
+                }).then(d => Number(d.total_commission))
+              : null}
+          />
+        )}
       </Stack>
     </>
   );

@@ -30,6 +30,8 @@ final class MensagemRecebida
         public readonly ?string $mimeDaMidia = null,
         public readonly ?int $enviadaEm = null,
         public readonly array $payloadBruto = [],
+        /** Anexo de um e-mail já contado: não soma outra não lida. */
+        public readonly bool $eAnexo = false,
     ) {
     }
 }

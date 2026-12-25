@@ -92,6 +92,7 @@ import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
+import { AvisoNoAlto, type Aviso } from '@/Components/shared/NovidadesDoSistema';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
 import RelatarChamado from '@/Components/shared/RelatarChamado';
 import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
@@ -107,6 +108,8 @@ import {
 } from '@/Components/cockpit/Sidebar';
 import { useSidebarShortcut } from '@/Components/cockpit/useSidebarShortcut';
 import { LinkedAppsPanel } from '@/Components/cockpit/LinkedApps';
+import { AvisoDoPlano } from '@/Components/cockpit/AvisoDoPlano';
+import { AvisoDoSistema } from '@/Components/cockpit/AvisoDoSistema';
 import { NfeCertBadge } from '@/Components/cockpit/NfeCertBadge';
 import {
   AUTO_RAIL_MQ,
@@ -262,6 +265,8 @@ export default function AppShellV2({
       /** HandleInertiaRequests::sidebarShortcuts — `ia` = módulo Jana liberado (false no espaço/VivaFibro). */
       /** `lado` = a mesma tela sem o menu, no painel ao lado da conversa (MolduraAoLado, UC-SHELL). */
       moldura?: 'lado' | 'inteira';
+      /** Aviso da empresa de software: problema em aberto ou manutenção perto (US-FORJA-030). */
+      do_sistema?: { aviso: Aviso | null } | null;
       shortcuts?: { ia?: boolean; tarefas?: boolean; atendimento?: boolean } | null;
     };
     auth?: {
@@ -648,6 +653,8 @@ export default function AppShellV2({
                 em estados críticos via shared prop shell.nfe_cert_status. Silencioso
                 quando OK ou business não emite NFe. */}
             <NfeCertBadge />
+            <AvisoDoSistema />
+            <AvisoDoPlano />
             <nav className="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">
               <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
             </nav>
@@ -812,6 +819,7 @@ export default function AppShellV2({
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
           {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
           {!aoLado && <RelatarChamado />}
+          {!aoLado && <AvisoNoAlto aviso={shellProps?.do_sistema?.aviso} />}
 
           <main className="main-body" ref={mainBodyRef}>
             {espaco && (

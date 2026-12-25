@@ -5,7 +5,7 @@ irmaos: Import.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o assistente de importação abrir (não cair no Blade legacy) não muda no refactor.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-24"
 ---
 
 # Casos de Uso & Aceite — Importar clientes em massa
@@ -55,3 +55,23 @@ last_run: "2026-10-27"
 - 2026-08-18 · [CC] `last_run` bumpado por G-6: `Import.tsx` mudou (Onda 2 — `onDrop`/`onDragOver`, teclado no dropzone, recusa de extensão no drop). **Revalidação por ANÁLISE, não por execução** — e a distinção importa: o UC-CIMP-01 afirma que a rota renderiza Inertia `Cliente/Import` com `zip_available`, e a mudança não toca rota, flag, render nem payload, logo o aceite segue verdadeiro. O teste **não foi re-rodado** nesta sessão (roda no CT 100 / lane advisory `cliente-pest`), e por isso o `Status: 🧪` **fica como está** — bumpar `last_run` não promove status. Os 3 comportamentos novos entraram como `[BACKLOG]` sem id: não têm teste que os defenda, e UC com id sem teste quebraria o G-2.
 - 2026-07-27 · [CC] chip S-Cliente do passo 5 (agent `sdd-from-source`). **Nenhum UC reescrito.** Lane `PHP / Pest (Cliente · MySQL)` criada (**advisory**) — antes o teste não rodava em lane de PR nenhuma; + ponteiro pro SDD §6.4. Refs: [SDD Cliente](../../../../memory/requisitos/Cliente/SDD-cadastro-cliente-v1.0.md) · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md).
 - 2026-07-08 · [CC] criado — Fase 2 (lanes Cliente). Teste-âncora `ClienteImportInertiaTest` escrito nesta onda (o Wave1* era quarentena/source-grep). Refs: [ADR 0264](../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md) G-1/G-2.
+
+---
+
+## UC-CIMP-02 · Importar a mesma planilha de clientes de novo não repete · `must`
+
+Importar a mesma planilha de clientes de novo não repete, com ou sem CNPJ, e diz quantos pulou.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-CIMP-02 · importar a mesma planilha de clientes de novo não repete, com ou sem CNPJ, e diz quantos pulou`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CIMP-03 · Linha com erro desfaz tudo e diz a linha · `must`
+
+Linha com erro desfaz tudo e diz a linha, em português.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-CIMP-03 · linha com erro desfaz tudo e diz a linha, em português`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.

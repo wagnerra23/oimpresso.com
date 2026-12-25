@@ -6,6 +6,7 @@ namespace Modules\Forja\Services;
 
 use App\Util\OtelHelper;
 use Illuminate\Support\Collection;
+use Modules\Forja\Services\Desenvolvimento\PessoasDaEquipe;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Forja\Entities\McpActor;
@@ -129,6 +130,7 @@ class TrabalhoService
             'owner'    => null,
             'module'   => null,
             'frente'   => null,   // = project_id; null = TODAS (decisão [W])
+            'equipe'   => null,   // os projetos de uma equipe (US-FORJA-030); null = TODAS
             'epic'     => null,
             'cycle'    => null,
             'sprint'   => null,
@@ -177,6 +179,7 @@ class TrabalhoService
         return $this->cache[$chave] = OtelHelper::span('forja.trabalho.build', [], function () use ($filtros): array {
             $q = McpTask::query()
                 ->when($filtros['frente']   ?? null, fn ($qq, $v) => $qq->where('project_id', $v))
+                ->when($filtros['equipe']   ?? null, fn ($qq, $v) => $qq->whereIn('project_id', PessoasDaEquipe::projetosDe((int) $v) ?? []))
                 ->when($filtros['priority'] ?? null, fn ($qq, $v) => $qq->where('priority', $v))
                 ->when($filtros['owner']    ?? null, fn ($qq, $v) => $qq->where('owner', $v))
                 ->when($filtros['module']   ?? null, fn ($qq, $v) => $qq->where('module', $v))

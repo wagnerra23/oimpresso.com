@@ -24,6 +24,8 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        // Resposta da API sem detalhe técnico (no grupo `web` ele olha também a mensagem da sessão).
+        \App\Http\Middleware\SemDetalheTecnico::class,
     ];
 
     /**
@@ -41,6 +43,7 @@ class Kernel extends HttpKernel
             // "fail loud not silent" — fallbacks WARN/ERROR têm rastreabilidade
             // automática. Posicionado APÓS StartSession (precisa session ativa).
             \App\Http\Middleware\LogContextMiddleware::class,
+            \App\Http\Middleware\SemDetalheTecnico::class,
             \App\Http\Middleware\EncerraOutrosAcessos::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
@@ -62,6 +65,14 @@ class Kernel extends HttpKernel
             // vencida grava só o que é clínico; o resto fica em só leitura (403 com aviso). GET nunca é barrado;
             // empresa sem assinatura VivaFibro não é afetada (1 consulta indexada só em escrita).
             \App\Http\Middleware\SomenteLeituraSemAssinatura::class,
+            // Módulo fora do plano não abre pelo endereço; só com a regra ligada pela plataforma.
+            \App\Http\Middleware\ModuloDoPlano::class,
+            // Lançamento de outra loja não abre pelo endereço; só com a regra ligada pela empresa.
+            \App\Http\Middleware\LojaPermitida::class,
+            // Tela sensível pede a senha de novo; só com a regra ligada pela empresa.
+            \App\Http\Middleware\SenhaDeNovo::class,
+            // Depois da resposta: em que dia a pessoa usou cada área e, com a regra ligada, quem abriu cadastro.
+            \App\Http\Middleware\RastroDeUso::class,
             // Gate L2 (estados isolados do VRT): le a flag `_visreg_state` (gravada pela
             // rota env-guarded /_visreg-state) e forca dark/loading EM MEMORIA. No-op em
             // producao (isProduction guard interno) e barato no caminho sem flag.
@@ -92,6 +103,7 @@ class Kernel extends HttpKernel
         'periodo.fechado' => \App\Http\Middleware\PeriodoFechado::class,
         'um.por.vez' => \App\Http\Middleware\UmPorVez::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
+        'gestao' => \App\Http\Middleware\FuncaoDaGestaoLigada::class,
         'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \App\Http\Middleware\EncerraOutrosAcessos::class,
@@ -106,6 +118,7 @@ class Kernel extends HttpKernel
         'timezone' => \App\Http\Middleware\Timezone::class,
         'SetSessionData' => \App\Http\Middleware\SetSessionData::class,
         'setData' => \App\Http\Middleware\IsInstalled::class,
+        'na_versao' => \App\Http\Middleware\NaVersao::class,
         'authh' => \App\Http\Middleware\IsInstalled::class,
         'EcomApi' => \App\Http\Middleware\EcomApi::class,
         'AdminSidebarMenu' => \App\Http\Middleware\AdminSidebarMenu::class,

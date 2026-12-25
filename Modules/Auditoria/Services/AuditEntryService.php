@@ -2,6 +2,7 @@
 
 namespace Modules\Auditoria\Services;
 
+use App\Observers\ActivityCauserKindObserver;
 use App\User;
 use App\Util\OtelHelper;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -124,9 +125,11 @@ class AuditEntryService
     public function find(int $businessId, int $activityId): Activity
     {
         return OtelHelper::spanBiz('auditoria.entry.find', function () use ($businessId, $activityId) {
-            return $this->baseQuery($businessId)
-                ->where('id', $activityId)
-                ->firstOrFail();
+            /** @var Activity $activity */
+            $activity = $this->baseQuery($businessId)->where('id', $activityId)->firstOrFail();
+            $activity->setAttribute('feito_por', ActivityCauserKindObserver::feitoPor($activity));
+
+            return $activity;
         }, [
             'module'      => 'Auditoria',
             'activity_id' => $activityId,
@@ -204,6 +207,12 @@ class AuditEntryService
         }
 
         $autor = $nome ?: (($activity->causer_type === User::class ? 'Usuário' : class_basename((string) $activity->causer_type)).' #'.$activity->causer_id);
+
+        // Suporte na conta do usuário: aparece quem fez, e na conta de quem.
+        $porQuem = ActivityCauserKindObserver::feitoPor($activity);
+        if ($porQuem !== null) {
+            return "Suporte · {$porQuem}, na conta de {$autor}";
+        }
 
         return $origem === 'agent' ? 'IA · '.$autor : $autor;
     }

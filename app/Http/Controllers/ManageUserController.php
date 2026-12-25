@@ -6,6 +6,7 @@ use App\BusinessLocation;
 use App\Services\Acesso\NomeReservado;
 use App\Services\Acesso\ProtecaoDeConta;
 use App\Services\Acesso\RegistroDeAcesso;
+use App\Services\Acesso\RegrasDaEmpresa;
 use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\ModuleUtil;
@@ -263,6 +264,11 @@ class ManageUserController extends Controller
             return redirect('/users?editar='.(int) $user->id);
         }
 
+        // Com a Ficha das pessoas ligada, quem abre o salário de outra pessoa fica anotado.
+        if ($this->anotaSalario($business_id) && ! $this->escondeSalario($business_id) && $this->rhAtivo($business_id) && (int) $user->id !== (int) auth()->id()) {
+            app(\App\Services\Gestao\Pessoas::class)->anotarLeitura(auth()->user(), (int) $user->id, 'salario');
+        }
+
         return response()->json([
             'usuario' => $this->dadosDoFormulario($business_id, $user),
             'opcoes' => $this->opcoesDoFormulario($business_id, $user),
@@ -289,6 +295,9 @@ class ManageUserController extends Controller
         $negocio = (int) request()->session()->get('user.business_id');
         $editado = User::where('business_id', $negocio)->findOrFail($id);
         $json = $request->wantsJson();
+        if ($this->foraDoFormato($request)) {
+            return $this->recusar($json, 'Os dados vieram fora do formato.');
+        }
         if ($json && ($erro = $this->erroDeValidacao($request, $editado))) {
             return response()->json(['success' => false, 'msg' => $erro], 422);
         }
@@ -423,7 +432,11 @@ class ManageUserController extends Controller
             }
 
             $this->preservarCamposDeModulo($user, $request);
+            $salario = $editado->getAttribute('essentials_salary');
             $this->moduleUtil->getModuleData('afterModelSaved', ['event' => 'user_saved', 'model_instance' => $user]);
+            if ($this->anotaSalario($negocio)) {
+                app(\App\Services\Gestao\Pessoas::class)->salarioMudou(auth()->user(), (int) $user->id, (float) $salario, (float) DB::table('users')->where('business_id', $negocio)->where('id', $user->id)->value('essentials_salary'));
+            }
 
             $this->moduleUtil->activityLog($user, 'edited', null, ['name' => $user->user_full_name]);
             $registro->mudou($user, 'acesso_alterado', $acessoAntes, $registro->daPessoa($user), $negocio);
@@ -461,6 +474,23 @@ class ManageUserController extends Controller
         return app(ProtecaoDeConta::class);
     }
 
+    /** Campo de texto que chega como lista, ou lista de lojas e contatos com lista dentro. */
+    private function foraDoFormato(Request $request): bool
+    {
+        foreach ([...self::CAMPOS_TEXTO, 'username', 'password', 'role', 'dob', 'service_staff_pin', 'cmmsn_percent', 'max_sales_discount_percent', 'is_active', 'allow_login'] as $campo) {
+            if (is_array($request->input($campo))) {
+                return true;
+            }
+        }
+        foreach (['location_permissions', 'selected_contact_ids'] as $lista) {
+            if ($request->filled($lista) && (! is_array($request->input($lista)) || array_filter($request->input($lista), 'is_array') !== [])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function recusar(bool $json, string $motivo)
     {
         return $json
@@ -480,12 +510,17 @@ class ManageUserController extends Controller
 
         $mudou = $request->filled('password') || $request->filled('service_staff_pin')
             || ($request->exists('email') && (string) $request->input('email') !== (string) $editado->email)
-            || ($request->filled('username') && $editado->allow_login && ! str_starts_with((string) $editado->username, (string) $request->input('username')))
+            || ($request->exists('username') && $editado->allow_login && ! $this->mesmoUsuario($editado, $request->input('username')))
             || ($request->exists('is_active') && $this->ligado($request->input('is_active')) !== ($editado->status === 'active'))
             || ($request->exists('allow_login') && $this->ligado($request->input('allow_login')) !== (bool) $editado->allow_login)
             || ($request->exists('role') && (int) $request->input('role') !== (int) optional($editado->roles->first())->id);
         if ($mudou && ($motivo = $protecao->mexerNoAcesso($autor, $editado, $negocio))) {
             return $motivo;
+        }
+
+        if ((int) $autor->id === (int) $editado->id && ! $protecao->administra($autor, $negocio)
+            && app(RegrasDaEmpresa::class)->vale('proprio_limite', $negocio) && $this->aumentaOProprioLimite($request, $editado)) {
+            return 'Peça a um administrador da empresa para aumentar o seu limite de desconto ou a sua comissão.';
         }
 
         if ($request->exists('role') && ($motivo = $protecao->darFuncao($autor, $editado, (int) $request->input('role'), $negocio))) {
@@ -497,6 +532,23 @@ class ManageUserController extends Controller
             : array_map(fn ($l) => is_numeric($l) ? 'location.'.$l : (string) $l, (array) $request->input('location_permissions', []));
 
         return $protecao->ampliarLojas($autor, $editado, $lojas, $negocio);
+    }
+
+    /** O formulário pode mandar o usuário inteiro ou sem o final da empresa. */
+    private function mesmoUsuario(User $editado, mixed $enviado): bool
+    {
+        $enviado = mb_strtolower((string) $enviado);
+
+        return $enviado !== '' && in_array(mb_strtolower((string) $editado->username), [$enviado, $enviado.mb_strtolower((string) $this->moduleUtil->getUsernameExtension())], true);
+    }
+
+    private function aumentaOProprioLimite(Request $request, User $editado): bool
+    {
+        $teto = $editado->getAttribute('max_sales_discount_percent');
+        $novo = $this->paraNumero($request->input('max_sales_discount_percent'));
+
+        return ($request->exists('max_sales_discount_percent') && $teto !== null && ($novo === null || (float) $novo > (float) $teto))
+            || ($request->exists('cmmsn_percent') && (float) ($this->paraNumero($request->input('cmmsn_percent')) ?? 0) > (float) $editado->getAttribute('cmmsn_percent'));
     }
 
     /** Campos de texto que o update grava como vierem. */
@@ -522,7 +574,7 @@ class ManageUserController extends Controller
 
         $faltando = [];
         foreach (self::CAMPOS_RH as $campo) {
-            if (! $request->exists($campo)) {
+            if (! $request->exists($campo) || ($campo === 'essentials_salary' && $this->escondeSalario((int) $user->business_id))) {
                 $faltando[$campo] = $user->getAttribute($campo);
             }
         }
@@ -653,6 +705,7 @@ class ManageUserController extends Controller
                 'cargos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_designation')),
                 'locais' => $paraLista(BusinessLocation::forDropdown($business_id, false, [], true, false)),
                 'componentes' => $paraLista(\Modules\Essentials\Entities\EssentialsAllowanceAndDeduction::forDropdown($business_id)),
+                'salario_oculto' => $this->escondeSalario($business_id),
             ];
         }
 
@@ -673,6 +726,21 @@ class ManageUserController extends Controller
             ],
             'rh' => $rh,
         ];
+    }
+
+    /**
+     * Com a Ficha das pessoas ligada, o salário só aparece e só muda por quem vê a folha. Nas outras
+     * empresas o cadastro continua como está.
+     */
+    private function escondeSalario(int $business_id): bool
+    {
+        return ! auth()->user()->can('essentials.view_all_payroll') && $this->anotaSalario($business_id);
+    }
+
+    /** A empresa ligou a Ficha das pessoas: o salário tem dono, histórico e registro de quem viu. */
+    private function anotaSalario(int $business_id): bool
+    {
+        return Schema::hasColumn('users', 'essentials_salary') && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($business_id, 'pessoas');
     }
 
     private function rhAtivo(int $business_id): bool
@@ -711,7 +779,7 @@ class ManageUserController extends Controller
                 'essentials_department_id' => (string) ($u->getAttribute('essentials_department_id') ?? ''),
                 'essentials_designation_id' => (string) ($u->getAttribute('essentials_designation_id') ?? ''),
                 'location_id' => (string) ($u->getAttribute('location_id') ?? ''),
-                'essentials_salary' => $u->getAttribute('essentials_salary') !== null ? (string) (float) $u->getAttribute('essentials_salary') : '',
+                'essentials_salary' => $u->getAttribute('essentials_salary') !== null && ! $this->escondeSalario($business_id) ? (string) (float) $u->getAttribute('essentials_salary') : '',
                 'essentials_pay_period' => (string) ($u->getAttribute('essentials_pay_period') ?? ''),
                 'pay_components' => \Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::where('user_id', $u->id)
                     ->pluck('allowance_deduction_id')->map(fn ($i) => (int) $i)->all(),

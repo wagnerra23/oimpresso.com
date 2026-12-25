@@ -68,6 +68,8 @@ class SubscriptionLifecycleService
             $startDate = $startDate ?? now();
 
             return DB::transaction(function () use ($subscription, $startDate, $endDate, $extras) {
+                // Troca de plano: começa hoje, um período inteiro, e encerra o plano que foi trocado.
+                [$startDate, $endDate] = app(TrocaDePlano::class)->aplicar($subscription) ?? [$startDate, $endDate];
                 if ($endDate === null) {
                     $packageDetails = (array) ($subscription->package_details ?? []);
                     $intervalType = $packageDetails['interval'] ?? 'months';

@@ -38,7 +38,13 @@
     "Forja>Financeiro",
     "Producao>OficinaAuto",
     "Producao>Repair",
-    "Officeimpresso>RecurringBilling"
+    "Officeimpresso>RecurringBilling",
+    "Crm>VozDoCliente",
+    "Crm>Whatsapp",
+    "Essentials>Ponto",
+    "Superadmin>PaymentGateway",
+    "VozDoCliente>Forja",
+    "Whatsapp>KB"
   ],
   "allowlist_razoes": {
     "NfeBrasil>Officeimpresso": "Só leitura de existência: CadastroDoEmitente (PR 13480) pergunta se a empresa tem licenca_computador, com business_id explícito, para o quadro dos dados da nota ficar só de leitura em quem usa o programa instalado, que é o dono daquele cadastro. Não lê coluna nem grava. Usar o Model Licenca_Computador não cura: vira par novo na catraca de import. Para sair daqui: o Officeimpresso responde por contrato (App/Contracts, business_id por parâmetro).",
@@ -55,6 +61,12 @@
     "Forja>Financeiro": "Uma leitura só: AcaoDeCobranca confere em fin_titulo_lembretes, com business_id explícito, se a régua do Financeiro já lembrou o título nas últimas 48 h (ADR 0497 item 4), para não cobrar duas vezes. A tabela não tem Model no Financeiro. A delegação do link de pagamento está no SCOPE.md da Forja, que não isenta este eixo. Para sair daqui: o Financeiro expõe a consulta de lembrete recente por contrato.",
     "Producao>OficinaAuto": "Só leitura, da lista geral de Ordens de Serviço (/producao/ordens, PR #12855, decisão [W] 2026-12-21: uma lista para todos os ramos, sem migrar dado). OrdensDeServico lê `service_orders`, `vehicles` e `oficina_service_order_items` com business_id explícito em toda consulta e em todo join, atrás do pacote e da permissão do módulo dono. O Model do dono não tira o join: a lista precisa de cliente, responsável, etapa e valor numa consulta por fonte, sem N+1. Para sair daqui: o módulo dono expõe a lista de OS por contrato (App/Contracts, business_id por parâmetro) e a Produção passa a perguntar por ele.",
     "Producao>Repair": "Só leitura, da lista geral de Ordens de Serviço (/producao/ordens, PR #12855, decisão [W] 2026-12-21: uma lista para todos os ramos, sem migrar dado). OrdensDeServico lê `repair_job_sheets`, `repair_statuses` e `repair_device_models` com business_id explícito em toda consulta e em todo join, atrás do pacote e da permissão do módulo dono. O Model do dono não tira o join: a lista precisa de cliente, responsável, etapa e valor numa consulta por fonte, sem N+1. Para sair daqui: o módulo dono expõe a lista de OS por contrato (App/Contracts, business_id por parâmetro) e a Produção passa a perguntar por ele.",
-    "Officeimpresso>RecurringBilling": "Acoplamento DELIBERADO, decisao [W] 2026-12-21 (mensalidade na 247, atendimento na 1): Modules/Officeimpresso/Services/SituacaoPagamento le rb_invoices da empresa das mensalidades (config officeimpresso.mensalidade_business_id) e devolve so a palavra em_dia/em_atraso/sem_vinculo por empresa-cliente, ligada pelo CNPJ do contato; nenhuma coluna de valor sai. Usar o Model Invoice nao cura: o global scope dele le a sessao (a operadora), e vira par novo na catraca de import. Para sair daqui: a RecurringBilling expoe a situacao por contato num contrato (App/Contracts) e o Officeimpresso passa a chama-lo."
+    "Officeimpresso>RecurringBilling": "Acoplamento DELIBERADO, decisao [W] 2026-12-21 (mensalidade na 247, atendimento na 1): Modules/Officeimpresso/Services/SituacaoPagamento le rb_invoices da empresa das mensalidades (config officeimpresso.mensalidade_business_id) e devolve so a palavra em_dia/em_atraso/sem_vinculo por empresa-cliente, ligada pelo CNPJ do contato; nenhuma coluna de valor sai. Usar o Model Invoice nao cura: o global scope dele le a sessao (a operadora), e vira par novo na catraca de import. Para sair daqui: a RecurringBilling expoe a situacao por contato num contrato (App/Contracts) e o Officeimpresso passa a chama-lo.",
+    "Crm>VozDoCliente": "PR #13429, 2026-12-25: SaudeDoCliente conta os chamados abertos da empresa em implantacao (voz_sinais, COUNT com business_id por parametro) para a pessoa do acompanhamento. So leitura. Para sair daqui: a VozDoCliente expoe a contagem por contrato (App/Contracts).",
+    "Crm>Whatsapp": "PR #13429, 2026-12-25: a conversa vira negocio (NegocioController) lendo whatsapp_conversations da propria empresa, com trava de linha para dois cliques nao criarem dois negocios. Nada e gravado na tabela do Whatsapp. Para sair daqui: o Whatsapp expoe a lista e a conversa por contrato.",
+    "Essentials>Ponto": "PR #13429, 2026-12-25: licenca e folha leem admissao e desligamento em ponto_colaborador_config, sempre com business_id por parametro. So leitura. Para sair daqui: somar as duas datas ao contrato App/Contracts/Ponto/PessoasNoPonto.",
+    "Superadmin>PaymentGateway": "PR #13429, 2026-12-25: comando so de leitura que lista empresa com assinatura em dobro e diz se a automatica ja foi cobrada (cobrancas, so origem_id). Conferencia da plataforma, entre empresas por definicao. Sai quando a conferencia terminar.",
+    "VozDoCliente>Forja": "PR #13429, 2026-12-25: 'Meus chamados' mostra o prazo prometido e se a tarefa ligada ao chamado ficou pronta (mcp_tasks, mcp_task_extras, pelos ids ja ligados aos chamados da propria empresa). So leitura, com a chave do cliente ligada. Para sair daqui: somar os dois campos ao contrato App/Contracts/Tarefas/PedidosDoCliente.",
+    "Whatsapp>KB": "PR #13429, 2026-12-25: ao passar a conversa para uma pessoa, o assistente cita o titulo dos artigos que leu (kb_nodes da propria empresa, por id). So leitura. Para sair daqui: somar o titulo ao contrato App/Contracts/Artigos/ArtigosDaBase."
   }
 }

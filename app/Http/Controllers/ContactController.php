@@ -26,6 +26,7 @@ use Yajra\DataTables\Facades\DataTables;
 use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
+use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
 class ContactController extends Controller
@@ -85,7 +86,7 @@ class ContactController extends Controller
 
         // FIX 2026-05-21: `transactions.total_paid` NÃO existe no schema UltimatePOS.
         // Pagamentos vivem em `transaction_payments.amount` (1:N). Subquery scalar inline.
-        $totalPaidExpr = '(SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
+        $totalPaidExpr = '(SELECT COALESCE(SUM(IF(is_return = 1, -amount, amount)), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
         $query = Transaction::where('transactions.business_id', $businessId)
             ->where('contact_id', $contactId)
             ->where('type', 'sell')
@@ -122,6 +123,8 @@ class ContactController extends Controller
 
         $paginator = $query->orderByDesc('transactions.transaction_date')
             ->paginate(20, ['*'], 'customer_sales_page', $page);
+        // O que o Financeiro recebeu também conta como pago, como na lista de vendas (UC-SH-21).
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($businessId, $paginator->getCollection());
 
         return [
             'data' => $paginator->getCollection()->map(fn ($tx) => [
@@ -752,12 +755,14 @@ class ContactController extends Controller
             ->count();
         // FIX 2026-05-21: `transactions.total_paid` NÃO existe no schema UltimatePOS.
         // Pagamentos estão em `transaction_payments.amount` (1:N). Subquery scalar.
-        $totalPaidSub = '(SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
-        $valor_total_aberto = (float) Transaction::where('transactions.business_id', $business_id)
+        $totalPaidSub = '(SELECT COALESCE(SUM(IF(is_return = 1, -amount, amount)), 0) FROM transaction_payments WHERE transaction_payments.transaction_id = transactions.id)';
+        $em_aberto = Transaction::where('transactions.business_id', $business_id)
             ->where('transactions.type', 'sell')
             ->whereRaw(LojasDaPessoa::sql())->whereIn('transactions.payment_status', ['due', 'partial'])
-            ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'))
-            ->sum(DB::raw("final_total - {$totalPaidSub}"));
+            ->where(fn ($w) => Transaction::filtrarSemBonificacao($w, 'transactions.sub_type'));
+        // Menos o que já entrou pelo Financeiro, a mesma conta da lista de vendas (UC-SH-21).
+        $valor_total_aberto = round((float) (clone $em_aberto)->sum(DB::raw("final_total - {$totalPaidSub}"))
+            - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, $em_aberto, true), 2);
 
         // Onda 3 (2026-06-12) — counts reais server-side dos 3 KPIs que vinham
         // estimados client-side sobre a página (50 rows): VIPs · Sem compra 90d · Novos.
@@ -958,6 +963,10 @@ class ContactController extends Controller
         $hasCanalCobranca = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'canal_cobranca');
         if ($hasCanalCobranca) {
             $selectCols[] = 'contacts.canal_cobranca';
+        }
+        $hasConsent = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'email_consent');
+        if ($hasConsent) {
+            array_push($selectCols, 'contacts.whatsapp_consent', 'contacts.email_consent');
         }
         // Wave SEFAZ 2026-05-23 — campos derivados ConsultaCadastro (badge alertas
         // IdentificacaoTab). Graceful pra ambiente pré-Wave.
@@ -1198,7 +1207,7 @@ class ContactController extends Controller
             Transaction::query()->where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contactIds)
                 ->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;
@@ -1330,6 +1339,7 @@ class ContactController extends Controller
             $payload['email_billing'] = $hasEmailsExtras ? ($contact->email_billing ?? null) : null;
             $payload['email_nfe'] = $hasEmailsExtras ? ($contact->email_nfe ?? null) : null;
             $payload['canal_cobranca'] = $hasCanalCobranca ? ($contact->canal_cobranca ?? null) : null;
+            $payload['recebe'] = $hasConsent ? $contact->oQueRecebe() : null;
 
             // ── ComercialTab: limite, prazo, tabela, pgto, obs ───────────────
             // UPOS canon + Wave drawer enums. Aliases PT-BR pro tab que declara
@@ -2638,6 +2648,7 @@ class ContactController extends Controller
         }
 
         return Inertia::render('Cliente/Edit', [
+            'versao' => MesmaVersao::de($contact),
             'contact' => [
                 'id' => (int) $contact->id,
                 'type' => (string) ($contact->type ?? 'customer'),
@@ -2710,6 +2721,10 @@ class ContactController extends Controller
         // Solução: extrair processamento pra helper `processContactUpdate()` + 2 branches
         // explícitos (legacy AJAX retorna JSON UPOS; Inertia redireciona com flash,
         // espelhando o pattern de store() linhas 1291-1301).
+        if ($request->filled('_versao')) {
+            // UC-CEDI-07: outra pessoa pode ter mudado o cadastro com esta tela aberta.
+            MesmaVersao::conferir($request, Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id));
+        }
         if ($this->isLegacyAjax()) {
             return $this->processContactUpdate($request, $id);
         }
@@ -3228,6 +3243,8 @@ class ContactController extends Controller
                 $user_id = $request->session()->get('user.id');
 
                 $formated_data = [];
+                $importados = 0;
+                $pulados = 0;
 
                 $is_valid = true;
                 $error_msg = '';
@@ -3237,7 +3254,7 @@ class ContactController extends Controller
                     //Check if 27 no. of columns exists
                     if (count($value) != 27) {
                         $is_valid = false;
-                        $error_msg = 'Number of columns mismatch';
+                        $error_msg = 'A planilha precisa ter as 27 colunas do modelo. Baixe o modelo e preencha nele.';
                         break;
                     }
 
@@ -3258,12 +3275,12 @@ class ContactController extends Controller
                             $contact_type = $contact_types[$contact_type];
                         } else {
                             $is_valid = false;
-                            $error_msg = "Invalid contact type $contact_type in row no. $row_no";
+                            $error_msg = "Linha $row_no: tipo de contato \"$contact_type\" não existe. Use 1 (cliente), 2 (fornecedor) ou 3 (os dois).";
                             break;
                         }
                     } else {
                         $is_valid = false;
-                        $error_msg = "Contact type is required in row no. $row_no";
+                        $error_msg = "Linha $row_no: falta o tipo de contato.";
                         break;
                     }
 
@@ -3273,7 +3290,7 @@ class ContactController extends Controller
                         $contact_array['first_name'] = $value[2];
                     } else {
                         $is_valid = false;
-                        $error_msg = "First name is required in row no. $row_no";
+                        $error_msg = "Linha $row_no: falta o nome.";
                         break;
                     }
                     $contact_array['middle_name'] = $value[3];
@@ -3292,7 +3309,7 @@ class ContactController extends Controller
                             $contact_array['pay_term_number'] = trim($value[9]);
                         } else {
                             $is_valid = false;
-                            $error_msg = "Pay term is required in row no. $row_no";
+                            $error_msg = "Linha $row_no: falta o prazo de pagamento do fornecedor.";
                             break;
                         }
 
@@ -3302,7 +3319,7 @@ class ContactController extends Controller
                             $contact_array['pay_term_type'] = $pay_term_type;
                         } else {
                             $is_valid = false;
-                            $error_msg = "Pay term period is required in row no. $row_no";
+                            $error_msg = "Linha $row_no: o período do prazo é \"days\" (dias) ou \"months\" (meses).";
                             break;
                         }
                     }
@@ -3317,7 +3334,7 @@ class ContactController extends Controller
                             $contact_array['contact_id'] = $value[6];
                         } else {
                             $is_valid = false;
-                            $error_msg = "Contact ID already exists in row no. $row_no";
+                            $error_msg = "Linha $row_no: o código {$value[6]} já é de outro contato.";
                             break;
                         }
                     }
@@ -3343,7 +3360,7 @@ class ContactController extends Controller
                             $contact_array['email'] = $value[12];
                         } else {
                             $is_valid = false;
-                            $error_msg = "Invalid email id in row no. $row_no";
+                            $error_msg = "Linha $row_no: e-mail inválido.";
                             break;
                         }
                     }
@@ -3353,7 +3370,7 @@ class ContactController extends Controller
                         $contact_array['mobile'] = $value[13];
                     } else {
                         $is_valid = false;
-                        $error_msg = "Mobile number is required in row no. $row_no";
+                        $error_msg = "Linha $row_no: falta o celular.";
                         break;
                     }
 
@@ -3392,7 +3409,16 @@ class ContactController extends Controller
                 }
 
                 if (! empty($formated_data)) {
+                    $repetidos = app(\Modules\Crm\Services\ContatoRepetido::class);
                     foreach ($formated_data as $contact_data) {
+                        // Importar a mesma planilha de novo não repete ninguém: quem já está na empresa,
+                        // pelo documento, e-mail ou telefone com o mesmo nome, é pulado e contado.
+                        if ($repetidos->jaImportado((int) $business_id, $contact_data)) {
+                            $pulados++;
+
+                            continue;
+                        }
+                        $importados++;
                         $ref_count = $this->transactionUtil->setAndGetReferenceCount('contacts');
                         //Set contact id if empty
                         if (empty($contact_data['contact_id'])) {
@@ -3419,7 +3445,7 @@ class ContactController extends Controller
                 }
 
                 $output = ['success' => 1,
-                    'msg' => __('product.file_imported_successfully'),
+                    'msg' => __('product.file_imported_successfully')." Entraram {$importados}".($pulados > 0 ? "; {$pulados} já existiam e foram pulados." : '.'),
                 ];
 
                 DB::commit();
@@ -3428,8 +3454,9 @@ class ContactController extends Controller
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
+            // Erro do banco nunca vai para a tela: traz o comando SQL e os dados da linha.
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $e instanceof \PDOException ? 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.' : $e->getMessage(),
             ];
 
             return redirect()->route('contacts.import')->with('notification', $output);

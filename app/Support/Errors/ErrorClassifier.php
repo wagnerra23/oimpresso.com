@@ -150,6 +150,12 @@ class ErrorClassifier
         };
     }
 
+    /** O erro aconteceu numa rotina, fila ou tela sem empresa. */
+    public function semEmpresa(): bool
+    {
+        return $this->businessId() === 0;
+    }
+
     /**
      * business_id do contexto — mesmo padrão de {@see \App\Util\OtelHelper::spanBiz}.
      * session() não existe em CLI/queue/Unit sem TestCase → try/catch + fallback 0.

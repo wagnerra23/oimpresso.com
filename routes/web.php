@@ -599,6 +599,12 @@ Route::middleware(['setData'])->group(function () {
         Route::get('acesso/convite/{user}', 'ver')->whereNumber('user')->name('acesso.convite');
         Route::post('acesso/convite/{user}', 'salvar')->whereNumber('user');
     });
+    // Situação do sistema: pública. Publicar e encerrar aviso é da equipe da plataforma.
+    Route::middleware('throttle:60,1')->get('situacao', [\App\Http\Controllers\SituacaoController::class, 'ver'])->name('situacao');
+    Route::middleware('auth')->post('situacao/avisos', [\App\Http\Controllers\SituacaoController::class, 'publicar'])->name('situacao.publicar');
+    Route::middleware('auth')->put('situacao/avisos/{id}', [\App\Http\Controllers\SituacaoController::class, 'resolver'])->whereNumber('id')->name('situacao.resolver');
+    Route::middleware('auth')->get('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'ver'])->name('acesso.senha.ver');
+    Route::middleware('auth')->post('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'confirmar'])->name('acesso.senha.confirmar');
     Route::middleware('auth')->prefix('acesso/confirmar')->name('acesso.passo.')->controller(\App\Http\Controllers\Auth\PassoDeAcessoController::class)->group(function () {
         Route::get('/', 'ver')->name('ver');
         Route::post('/codigo', 'codigo')->name('codigo');
@@ -799,6 +805,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/', 'index')->name('index');
         Route::put('/regras', 'salvar')->name('regras');
         Route::post('/previa', 'previa')->name('previa');
+        Route::get('/quem-mudaria', 'quemMudaria')->name('quem-mudaria');
         Route::post('/suporte', 'liberarSuporte')->name('suporte');
         Route::get('/entradas.csv', 'exportar')->name('exportar');
         Route::post('/copias', 'pedirCopia')->middleware('throttle:6,1')->name('copias');
@@ -808,10 +815,27 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::delete('/pessoas/{user}/conexoes', 'encerrarPessoa')->whereNumber('user')->name('encerrar-pessoa');
         Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
     });
+    Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\GovernancaDeAcessoController::class)->group(function () {
+        Route::put('/pessoas/{user}/substituicao', 'substituir')->whereNumber('user')->name('substituir');
+        Route::post('/revisoes', 'abrirRevisao')->name('revisoes.abrir');
+        Route::put('/revisoes/{id}', 'decidir')->whereNumber('id')->name('revisoes.decidir');
+        Route::post('/revisoes/{id}/fechar', 'fecharRevisao')->whereNumber('id')->name('revisoes.fechar');
+        Route::get('/revisoes/{id}.csv', 'planilhaDaRevisao')->whereNumber('id')->name('revisoes.planilha');
+        Route::post('/dono', 'trocarDono')->middleware('throttle:6,1')->name('dono');
+        Route::get('/funcoes.json', 'baixarFuncoes')->name('funcoes.baixar');
+        Route::post('/funcoes', 'importarFuncoes')->name('funcoes.importar');
+        Route::post('/excluidos', 'trazerDeVolta')->name('excluidos.voltar');
+    });
 
     Route::get('/perfil', [UserController::class, 'perfil'])->name('perfil');
     Route::post('/perfil/update', [UserController::class, 'perfilUpdate'])->name('perfil.update');
     Route::post('/perfil/password', [UserController::class, 'perfilPassword'])->name('perfil.password');
+    Route::prefix('minhas-empresas')->name('minhas-empresas.')->controller(\App\Http\Controllers\MinhasEmpresasController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'ligar')->middleware('throttle:10,1')->name('ligar');
+        Route::delete('/{vinculo}', 'desligar')->whereNumber('vinculo')->name('desligar');
+        Route::post('/{empresa}/entrar', 'entrar')->whereNumber('empresa')->name('entrar');
+    });
     Route::prefix('perfil/segundo-fator')->name('perfil.fator.')->controller(\App\Http\Controllers\MeuSegundoFatorController::class)->group(function () {
         Route::post('/preparar', 'preparar')->name('preparar');
         Route::post('/ligar', 'ligar')->name('ligar');
@@ -1240,6 +1264,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/reports/sales-representative-report', [ReportController::class, 'getSalesRepresentativeReport']);
     Route::get('/reports/sales-representative-total-expense', [ReportController::class, 'getSalesRepresentativeTotalExpense']);
     Route::get('/reports/sales-representative-total-sell', [ReportController::class, 'getSalesRepresentativeTotalSell']);
+    Route::post('/reports/sales-representative-regras', [ReportController::class, 'salvarRegrasDeComissao']);
     Route::get('/reports/sales-representative-total-commission', [ReportController::class, 'getSalesRepresentativeTotalCommission']);
     // P-156 — comissão do representante por cliente, liberada por parcela recebida (só cálculo).
     Route::get('/reports/comissao-por-cliente', [\App\Http\Controllers\ComissaoPorClienteController::class, 'index'])
@@ -1265,6 +1290,75 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('business-location/activate-deactivate/{location_id}', [BusinessLocationController::class, 'activateDeactivateLocation']);
 
     //Business Location Settings...
+    // Gestão da empresa: cada função nasce desligada e só existe para a empresa que a ligou (404 sem ela).
+    Route::prefix('gestao')->name('gestao.')->group(function () {
+        Route::get('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'index'])->name('funcoes');
+        Route::post('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'update'])->name('funcoes.update');
+        Route::post('limite', [\App\Http\Controllers\Gestao\FuncoesController::class, 'limite'])->middleware('gestao:pessoas')->name('limite');
+        Route::post('acessos', [\App\Http\Controllers\Gestao\DadosController::class, 'criar'])->middleware('gestao:dados')->name('acessos.criar');
+        Route::delete('acessos/{id}', [\App\Http\Controllers\Gestao\DadosController::class, 'cortar'])->whereNumber('id')->middleware('gestao:dados')->name('acessos.cortar');
+        Route::prefix('comissao')->name('comissao')->middleware('gestao:comissao')->controller(\App\Http\Controllers\Gestao\ComissaoController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv', 'planilha')->name('.csv');
+            Route::post('fechar', 'fechar')->name('.fechar');
+            Route::post('ajustes', 'ajustar')->name('.ajustar');
+            Route::post('contestar', 'contestar')->name('.contestar');
+            Route::post('contestar/{id}', 'responder')->whereNumber('id')->name('.responder');
+            Route::post('regras', 'salvarRegra')->name('.regras');
+            Route::delete('regras/{tipo}/{id}', 'apagarRegra')->where('tipo', 'regra|faixa')->whereNumber('id')->name('.regras.apagar');
+        });
+        Route::prefix('metas')->name('metas')->middleware('gestao:metas')->controller(\App\Http\Controllers\Gestao\MetasController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'salvar')->name('.criar');
+            Route::put('{id}', 'salvar')->whereNumber('id')->name('.salvar');
+            Route::delete('{id}', 'apagar')->whereNumber('id')->name('.apagar');
+            Route::post('{id}/andamento', 'andar')->whereNumber('id')->name('.andar');
+        });
+        Route::prefix('lucro-por-cliente')->name('lucro')->middleware('gestao:lucro_cliente')->controller(\App\Http\Controllers\Gestao\LucroClienteController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv', 'planilha')->name('.csv');
+            Route::post('custos', 'custo')->name('.custos');
+            Route::delete('custos/{id}', 'apagarCusto')->whereNumber('id')->name('.custos.apagar');
+            Route::post('horas', 'horas')->name('.horas');
+            Route::post('encargos', 'encargos')->name('.encargos');
+        });
+        Route::prefix('horas')->name('horas')->middleware('gestao:lucro_cliente')->controller(\App\Http\Controllers\Gestao\LucroClienteController::class)->group(function () {
+            Route::get('/', 'verHoras');
+            Route::delete('{id}', 'apagarHoras')->whereNumber('id')->name('.apagar');
+        });
+        Route::prefix('folha')->name('folha')->middleware('gestao:folha')->controller(\App\Http\Controllers\Gestao\FolhaController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv/{formato}', 'planilha')->where('formato', 'resumo|rubricas')->name('.csv');
+            Route::post('fechar', 'fechar')->name('.fechar');
+            Route::post('rubricas', 'rubricas')->name('.rubricas');
+        });
+        Route::prefix('painel')->name('painel')->middleware('gestao:painel')->controller(\App\Http\Controllers\Gestao\PainelController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('cartoes', 'escolher')->name('.cartoes');
+        });
+        Route::prefix('pessoas')->name('pessoas')->middleware('gestao:pessoas')->controller(\App\Http\Controllers\Gestao\PessoasController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('registros', 'registrar')->name('.registrar');
+            Route::post('registros/{id}/concluir', 'concluir')->whereNumber('id')->name('.concluir');
+            Route::get('registros/{id}/arquivo', 'arquivo')->whereNumber('id')->name('.arquivo');
+            Route::post('pedidos', 'pedir')->name('.pedir');
+            Route::post('pedidos/{id}', 'decidir')->whereNumber('id')->name('.decidir');
+            Route::post('equipe/{tipo}/{id}', 'decidirDaEquipe')->whereIn('tipo', ['licenca', 'ponto'])->name('.equipe');
+            Route::post('listas', 'lista')->name('.lista');
+            Route::post('cargo', 'cargo')->name('.cargo');
+            Route::put('setores/{id}', 'setor')->whereNumber('id')->name('.setor');
+            Route::post('ferias/venda', 'vender')->name('.ferias.venda');
+            Route::post('ferias/coletivas', 'coletivas')->name('.ferias.coletivas');
+            Route::get('{id}/dados', 'copia')->whereNumber('id')->name('.dados');
+            Route::delete('{id}/dados', 'apagarDados')->whereNumber('id')->name('.dados.apagar');
+            Route::post('vagas', 'vaga')->name('.vagas');
+            Route::post('vagas/{id}/candidatos', 'candidato')->whereNumber('id')->name('.candidatos');
+            Route::post('candidatos/{id}', 'etapa')->whereNumber('id')->name('.etapa');
+            Route::post('pesquisas', 'pesquisa')->name('.pesquisas');
+            Route::post('pesquisas/{id}', 'responder')->whereNumber('id')->name('.pesquisas.responder');
+        });
+    });
+
     Route::prefix('business-location/{location_id}')->name('location.')->group(function () {
         Route::get('settings', [LocationSettingsController::class, 'index'])->name('settings');
         Route::post('settings', [LocationSettingsController::class, 'updateSettings'])->name('settings_update');
@@ -2153,3 +2247,6 @@ Route::redirect('/memcofre/chat', '/ia', 301);
 Route::redirect('/memcofre/inbox', '/kb', 301);
 Route::redirect('/memcofre/ingest', '/kb', 301);
 Route::redirect('/memcofre', '/governance', 301);
+
+// Dados da gestão para planilha e BI: sem login, com a chave do acesso (404 sem ela). Só leitura.
+Route::get('gestao/dados/{conjunto}.csv', [\App\Http\Controllers\Gestao\DadosController::class, 'ler'])->whereIn('conjunto', ['vendas', 'lucro_por_cliente', 'metas'])->middleware('throttle:30,1')->name('gestao.dados');

@@ -607,7 +607,7 @@ class EscritorioAcoesController extends Controller
 
     private function advogado(Request $r): Advogado
     {
-        return $this->acesso->advogadoDo($this->pessoa($r)) ?? throw new DomainException('Cadastre o seu registro na OAB antes.');
+        return $this->acesso->advogadoDo($this->pessoa($r)) ?? throw new DomainException('Cadastre antes o seu registro na OAB, em Jurídico, na aba Casos.');
     }
 
     private function cliente(Request $r): \Illuminate\Validation\Rules\Exists

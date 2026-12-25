@@ -71,6 +71,7 @@ module: Connector
 
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
 - [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
+- [RepeticaoSegura.php](../../../Modules/Connector/Http/Middleware/RepeticaoSegura.php)
 
 ## Services
 
@@ -94,11 +95,13 @@ module: Connector
 
 ## Events / Listeners
 
+- [ConversaParaWebhookSaida.php](../../../Modules/Connector/Listeners/ConversaParaWebhookSaida.php)
 - [MensalidadeParaWebhookSaida.php](../../../Modules/Connector/Listeners/MensalidadeParaWebhookSaida.php)
 - [VendaFinalizadaParaWebhookSaida.php](../../../Modules/Connector/Listeners/VendaFinalizadaParaWebhookSaida.php)
 
 ## Console / Commands
 
+- [AuditoriaEnviarCommand.php](../../../Modules/Connector/Console/Commands/AuditoriaEnviarCommand.php)
 - [ConnectorHealthCommand.php](../../../Modules/Connector/Console/Commands/ConnectorHealthCommand.php)
 
 ## Providers

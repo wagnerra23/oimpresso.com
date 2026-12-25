@@ -1899,6 +1899,8 @@ class ReportController extends Controller
                     'fim' => (string) $request->session()->get('financial_year.end', now()->endOfYear()->toDateString()),
                 ],
                 'base_comissao' => ($pos_settings['cmmsn_calculation_type'] ?? '') === 'payment_received' ? 'payment_received' : 'invoice_value',
+                'regras' => app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id),
+                'pode_mudar_regras' => (bool) auth()->user()->can('business_settings.access'),
                 'moeda' => [
                     'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
                     'casas' => (int) $request->session()->get('business.currency_precision', 2),
@@ -1981,6 +1983,21 @@ class ReportController extends Controller
     }
 
     /**
+     * Grava como a empresa conta a comissão (App\Services\Sells\RegrasDeComissao). Vale do próximo
+     * cálculo em diante: folha e comissão já gravadas não mudam.
+     */
+    public function salvarRegrasDeComissao(Request $request)
+    {
+        if (! auth()->user()->can('business_settings.access')) {
+            abort(403, 'Unauthorized action.');
+        }
+        $regras = $request->validate(array_fill_keys(\App\Services\Sells\RegrasDeComissao::CHAVES, ['required', 'boolean']));
+        app(\App\Services\Sells\RegrasDeComissao::class)->salvar((int) $request->session()->get('user.business_id'), $regras);
+
+        return back()->with('success', 'Regras da comissão salvas.');
+    }
+
+    /**
      * Shows sales representative total commission
      *
      * @return json
@@ -2011,8 +2028,19 @@ class ReportController extends Controller
             $commission_percentage = User::where('business_id', $business_id)
                 ->findOrFail($commission_agent)->cmmsn_percent;
 
+            // Simulação: a tela mostra quanto mudaria antes de a empresa ligar uma regra.
+            $regras = null;
+            if ($request->filled('simular')) {
+                $regras = array_fill_keys(\App\Services\Sells\RegrasDeComissao::CHAVES, false);
+                foreach (explode(',', (string) $request->get('simular')) as $chave) {
+                    if (isset($regras[$chave])) {
+                        $regras[$chave] = true;
+                    }
+                }
+            }
+
             if ($commsn_calculation_type == 'payment_received') {
-                $payment_details = $this->transactionUtil->getTotalPaymentWithCommission($business_id, $start_date, $end_date, $location_id, $commission_agent);
+                $payment_details = $this->transactionUtil->getTotalPaymentWithCommission($business_id, $start_date, $end_date, $location_id, $commission_agent, $regras);
 
                 //Get Commision
                 $total_commission = $commission_percentage * $payment_details['total_payment_with_commission'] / 100;
@@ -2023,7 +2051,7 @@ class ReportController extends Controller
                 ];
             }
 
-            $sell_details = $this->transactionUtil->getTotalSellCommission($business_id, $start_date, $end_date, $location_id, $commission_agent);
+            $sell_details = $this->transactionUtil->getTotalSellCommission($business_id, $start_date, $end_date, $location_id, $commission_agent, $regras);
 
             //Get Commision
             $total_commission = $commission_percentage * $sell_details['total_sales_with_commission'] / 100;
@@ -5424,6 +5452,7 @@ class ReportController extends Controller
 
             return Datatables::of($activities)
                             ->editColumn('created_at', '{{@format_datetime($created_at)}}')
+                            ->editColumn('created_by', fn ($row) => ($por = \App\Observers\ActivityCauserKindObserver::feitoPor($row)) !== null ? 'Suporte · '.$por.', na conta de '.trim((string) $row->created_by) : $row->created_by)
                             ->addColumn('subject_type', function ($row) use ($transaction_types) {
                                 $subject_type = '';
                                 if ($row->subject_type == \App\Contact::class) {

@@ -38,6 +38,21 @@ class PrimeirosPassosService
             'sub' => 'Crie o acesso de quem vai usar o sistema com você.', 'feito_sub' => 'Equipe convidada.'],
     ];
 
+    /** Quem implanta liga o card na empresa do cliente, pela ficha da implantação. Vale junto com a chave geral `onboardingPrimeirosPassos`. */
+    public function ligar(int $businessId, bool $sim): void
+    {
+        $business = Business::query()->whereKey($businessId)->firstOrFail();
+        $comum = is_array($business->common_settings) ? $business->common_settings : [];
+        $comum[self::CHAVE] = array_merge((array) ($comum[self::CHAVE] ?? []), ['ligado' => $sim]);
+        $business->common_settings = $comum;
+        $business->save();
+    }
+
+    public function ligado(int $businessId): bool
+    {
+        return $this->escolhas($businessId)['ligado'];
+    }
+
     /**
      * Estado do card. `visivel=false` quando a empresa dispensou ou quando tudo está feito.
      *
@@ -117,7 +132,7 @@ class PrimeirosPassosService
         ];
     }
 
-    /** @return array{pulados: list<string>, dispensado_em: ?string} */
+    /** @return array{pulados: list<string>, dispensado_em: ?string, ligado: bool} */
     private function escolhas(int $businessId): array
     {
         $comum = Business::query()->whereKey($businessId)->value('common_settings');
@@ -126,12 +141,12 @@ class PrimeirosPassosService
         return $this->normalizar($comum[self::CHAVE] ?? []);
     }
 
-    /** @return array{pulados: list<string>, dispensado_em: ?string} */
+    /** @return array{pulados: list<string>, dispensado_em: ?string, ligado: bool} */
     private function normalizar(mixed $bruto): array
     {
         $bruto = is_array($bruto) ? $bruto : [];
         $pulados = array_values(array_intersect((array) ($bruto['pulados'] ?? []), array_keys(self::PASSOS)));
 
-        return ['pulados' => $pulados, 'dispensado_em' => $bruto['dispensado_em'] ?? null];
+        return ['pulados' => $pulados, 'dispensado_em' => $bruto['dispensado_em'] ?? null, 'ligado' => (bool) ($bruto['ligado'] ?? false)];
     }
 }

@@ -64,6 +64,7 @@ npm-debug.log
 scripts/tokens.json
 dxt/
 storage/app/dxt/
+storage/app/cobranca/
 
 **/caddy
 frankenphp

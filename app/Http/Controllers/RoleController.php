@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\SellingPriceGroup;
+use App\Services\Acesso\ConflitosDeFuncao;
 use App\Services\Acesso\ModelosDeFuncao;
 use App\Services\Acesso\ProtecaoDeConta;
 use App\Services\Acesso\RegistroDeAcesso;
@@ -282,7 +283,7 @@ class RoleController extends Controller
                     $role->delete();
                 }
                 $output = ['success' => $motivo === null ? 1 : 0,
-                    'msg' => $motivo ?? __('user.role_added'),
+                    'msg' => $motivo ?? __('user.role_added').app(ConflitosDeFuncao::class)->aviso($role),
                 ];
             } else {
                 $output = ['success' => 0,
@@ -326,7 +327,7 @@ class RoleController extends Controller
         $business_id = request()->session()->get('user.business_id');
         $role = Role::where('business_id', $business_id)
                     ->with(['permissions'])
-                    ->find($id);
+                    ->findOrFail($id);
         $role_permissions = [];
         foreach ($role->permissions as $role_perm) {
             $role_permissions[] = $role_perm->name;
@@ -418,7 +419,7 @@ class RoleController extends Controller
                     }
 
                     $output = ['success' => $motivo === null ? 1 : 0,
-                        'msg' => $motivo ?? __('user.role_updated'),
+                        'msg' => $motivo ?? __('user.role_updated').app(ConflitosDeFuncao::class)->aviso($role),
                     ];
                 } else {
                     $output = ['success' => 0,

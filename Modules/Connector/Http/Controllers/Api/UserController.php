@@ -109,7 +109,7 @@ class UserController extends ApiController
 
     /**
      * Documento, banco, salário e endereço dos colegas só vão para quem vê o cadastro de usuários
-     * (`acesso.conferir_leituras`). Nome, contato e função continuam indo.
+     * (regra `conferir_leituras`). Nome, contato e função continuam indo.
      *
      * @param  \Illuminate\Support\Collection<int, User>  $users
      * @return \Illuminate\Support\Collection<int, User>
@@ -117,7 +117,7 @@ class UserController extends ApiController
     private function semDadosPessoais($users)
     {
         $eu = Auth::user();
-        if (! config('acesso.conferir_leituras') || $eu->can('user.view')) {
+        if (! app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('conferir_leituras', (int) $eu->business_id) || $eu->can('user.view')) {
             return $users;
         }
 

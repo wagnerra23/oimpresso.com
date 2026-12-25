@@ -28,6 +28,12 @@ class GraphController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
+        // Ferramentas, regras e políticas internas: a mesma permissão das outras telas técnicas.
+        $this->middleware(function (Request $request, \Closure $next) {
+            abort_if(\App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('telas_so_equipe') && ! $request->user()?->can('jana.mcp.usage.all'), 403);
+
+            return $next($request);
+        });
     }
 
     public function index(
