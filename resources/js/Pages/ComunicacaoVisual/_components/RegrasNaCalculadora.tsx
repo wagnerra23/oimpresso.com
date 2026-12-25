@@ -12,6 +12,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { medidaDigitada } from '../_lib/campo';
+import { CampoNumerico } from './CampoNumerico';
 
 export interface Regra {
   id: number; tipo: string; nome: string; modo: string; valor: number; a_partir_de: number; fator?: number | null;
@@ -97,8 +99,8 @@ export function RegrasDoOrcamento({ regras, urgencia, setUrgencia, instalacao, s
   const campo = (chave: 'km' | 'pessoas' | 'horas' | 'altura_m' | 'dias_equipamento' | 'diarias' | 'noites', rotulo: string) => (
     <Stack gap={1}>
       <Label htmlFor={`ci-${chave}`} className="text-xs">{rotulo}</Label>
-      <Input id={`ci-${chave}`} type="number" inputMode="decimal" min={0} step="0.1" disabled={!editavel} value={instalacao[chave] || ''} placeholder="0"
-        onChange={(e) => setInstalacao({ ...instalacao, [chave]: Math.max(0, Number(e.target.value) || 0) })} />
+      <CampoNumerico id={`ci-${chave}`} formato={chave === 'dias_equipamento' ? 'inteiro' : 'medida'} disabled={!editavel} value={instalacao[chave] ?? 0}
+        onChange={(n) => setInstalacao({ ...instalacao, [chave]: chave === 'dias_equipamento' ? Math.max(0, Math.round(n)) : Math.max(0, n) })} />
     </Stack>
   );
   return (
@@ -161,7 +163,7 @@ export function MontarModelo({ modelos, montar }: { modelos: Modelo[]; montar: (
   const [a, setA] = useState('');
   const [q, setQ] = useState('1');
   const [indo, setIndo] = useState(false);
-  const n = (v: string) => Number(v.replace(',', '.')) || 0;
+  const n = (v: string) => medidaDigitada(v) || 0;
   if (modelos.length === 0) return null;
   return (
     <Inline asChild wrap align="end" gap={2}>

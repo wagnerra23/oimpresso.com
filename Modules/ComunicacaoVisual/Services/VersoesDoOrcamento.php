@@ -348,6 +348,35 @@ final class VersoesDoOrcamento
         ], fn ($v) => $v !== null), array_values(array_filter($i->acabamentos_json ?? [], fn (array $a) => ! empty($a['acabamento_id']))));
     }
 
+    /**
+     * Os mesmos acabamentos numa medida nova (UC-CVACB-08). O número que era o sugerido da medida gravada acompanha a
+     * peça: a volta (metro linear), um por peça, ou o ilhós a cada 50 cm. Número que alguém digitou fica como está.
+     * É a regra da calculadora (`_components/acabamentoDaPeca.ts`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function acabamentosNaMedida(OrcamentoItem $i, float $largura, float $altura, int $quantidade): array
+    {
+        [$l, $a, $q] = [(float) $i->largura_m, (float) $i->altura_m, (int) $i->quantidade];
+        if ($l === $largura && $a === $altura && $q === $quantidade) {
+            return self::acabamentosEscolhidos($i);
+        }
+        $nomes = array_column($i->acabamentos_json ?? [], 'nome', 'acabamento_id');
+        $ilhoses = fn (float $l, float $a, int $q) => (int) ceil(round(2 * ($l + $a) / 0.5, 6)) * $q;
+
+        return array_map(function (array $e) use ($nomes, $ilhoses, $l, $a, $q, $largura, $altura, $quantidade) {
+            if (isset($e['metros']) && abs($e['metros'] - round(2 * ($l + $a) * $q, 3)) < 0.0005) {
+                unset($e['metros']); // a calculadora usa a volta da peça nova
+            } elseif (isset($e['quantidade'])) {
+                $n = (float) $e['quantidade'];
+                $ehIlhos = preg_match('/ilh[oó]s/iu', (string) ($nomes[$e['acabamento_id']] ?? '')) === 1;
+                $e['quantidade'] = $ehIlhos && $n === (float) $ilhoses($l, $a, $q) ? (float) $ilhoses($largura, $altura, $quantidade) : ($n === (float) $q ? (float) $quantidade : $n);
+            }
+
+            return $e;
+        }, self::acabamentosEscolhidos($i));
+    }
+
     /** Opções de preço marcadas na peça (dificuldade, tipo de impressão). @return list<int> */
     public static function regrasEscolhidas(OrcamentoItem $i): array
     {

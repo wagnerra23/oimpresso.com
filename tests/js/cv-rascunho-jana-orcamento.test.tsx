@@ -48,7 +48,7 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     const aviso = document.querySelector('[data-contract="rascunho-jana"]') as HTMLElement;
     expect(aviso.textContent).toContain('A Jana preencheu este orçamento');
     expect(aviso.textContent).toContain('pediu na conversa');
-    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('60');
+    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('60,00');
     expect(chamadas()).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ }));
@@ -104,7 +104,7 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     await waitFor(() => expect(document.querySelector('[data-contract="rascunho-jana"]')).toBeNull());
     expect(chamadas()).toHaveLength(1);
     expect(chamadas()[0][0]).toBe('/ia/unica/rascunhos/31/descartar');
-    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('0');
+    expect((screen.getByLabelText('Preço por metro quadrado') as HTMLInputElement).value).toBe('0,00');
   });
 
   it('UC-JUNICA-39 · orçamento reaberto vale mais que o rascunho: sem aviso da Jana', () => {

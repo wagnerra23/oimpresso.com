@@ -50,6 +50,8 @@ import { LerPedido, PrecoParecido, type PecaLida } from './_components/Automacao
 import { MedirPelaFoto } from './_components/LeiturasComIa';
 import { SimularNaFoto } from './_components/SimularNaFoto';
 import { MontarModelo, RegrasDoOrcamento, RegrasNaPeca, type Componentes, type Regra, type RegrasDePreco } from './_components/RegrasNaCalculadora';
+import { CampoNumerico } from './_components/CampoNumerico';
+import { aoReabrir, baseDoAcabamento, comNumero, ehIlhos, naoBateMais, paraEnviar, type AcabamentoEscolhido } from './_components/acabamentoDaPeca';
 import { subtotalPorPeca } from './_components/subtotalPorPeca';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
@@ -81,14 +83,6 @@ interface AcabamentoCatalogo {
   nome: string;
   tipo: 'm_linear' | 'unitario' | 'm2' | 'fixo';
   preco: number;
-}
-
-/** Acabamento escolhido numa peça (contrato `itens.*.acabamentos.*` do OrcamentoController).
- *  metros (m_linear) e quantidade (unitario) são opcionais: sem eles vale o perímetro / a qtd de peças. */
-interface AcabamentoEscolhido {
-  acabamento_id: number;
-  metros?: number;
-  quantidade?: number;
 }
 
 /** Orçamento gravado, no formato que a calculadora reabre (OrcamentoController::paraTela). */
@@ -308,9 +302,9 @@ const NUM = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFr
 // Sem crypto.randomUUID: fora de secure context (http:// no IP da rede do balcão)
 // ele é undefined e derrubava o render inicial — tela branca, sem mensagem.
 let seqItem = 0;
-function itemDoOrcamento(i: OrcamentoTela['itens'][number]): ItemUI {
+function itemDoOrcamento(i: OrcamentoTela['itens'][number], catalogo: AcabamentoCatalogo[]): ItemUI {
   // UC-CVACB-03: os acabamentos voltam com a peça; sem isso, reabrir e salvar os apagava.
-  return { ...novoItem(), ...i, descricao: i.descricao ?? '', acabamentos: i.acabamentos ?? [] };
+  return { ...novoItem(), ...i, descricao: i.descricao ?? '', acabamentos: aoReabrir(i, i.acabamentos ?? [], catalogo) };
 }
 
 /** Chamada às APIs do módulo; erro vira Error com a mensagem do servidor em PT-BR.
@@ -367,6 +361,8 @@ function itemOk(i: ItemUI): boolean {
   // A peça cobrada por letra ou por parte de veículo não tem preço por m²: exigir um travava o orçamento da letra caixa.
   return i.largura_m > 0 && i.altura_m > 0 && i.quantidade >= 1 && (i.preco_unitario_m2 > 0 || !!i.regra_peca_id);
 }
+/** Medida que parece centímetro ou milhar digitado, o mesmo limite de RegrasDePreco::aviso. */
+const medidaEstranha = (i: ItemUI) => (i.largura_m >= 10 && i.altura_m >= 10) || Math.max(i.largura_m, i.altura_m) >= 50;
 function areaDe(item: ItemUI): number {
   // Área arredondada a 3 casas e subtotal a 2, POR ITEM — é o que o servidor faz. Somar o
   // float bruto dava diferença de centavo em quantidade alta e jogava a conferência no
@@ -392,25 +388,12 @@ function subtotalDe(item: ItemUI, regras: Regra[] = [], mat?: Material): number 
   return subtotalPorPeca(item, regras) ?? arred(areaCobradaDe(item, mat) * arred(Math.max(0, item.preco_unitario_m2), 2), 2);
 }
 
-/** Prévia do acabamento, espelho do OrcamentoCalculator::acabamentosDoItem (a base depende do tipo):
- *  m_linear = metros ou 2 × (L + A) × qtd · m2 = área da peça · unitario = quantidade ou qtd de peças · fixo = 1.
- *  Chapa inteira, faixa, contrato e urgência só o servidor aplica: aparecem ao conferir. */
-function baseDoAcabamento(item: ItemUI, a: AcabamentoEscolhido, tipo: AcabamentoCatalogo['tipo']): number {
-  const l = Math.max(0, item.largura_m);
-  const h = Math.max(0, item.altura_m);
-  const q = Math.max(0, item.quantidade);
-  const base =
-    tipo === 'm_linear' ? a.metros ?? 2 * (l + h) * q
-    : tipo === 'm2' ? areaDe(item)
-    : tipo === 'unitario' ? a.quantidade ?? q
-    : 1;
-  return arred(base, 3);
-}
+/** Prévia do acabamento (acabamentoDaPeca.ts). Faixa, contrato e urgência só o servidor aplica: aparecem ao conferir. */
 function valorAcabamentosDe(item: ItemUI, catalogo: AcabamentoCatalogo[]): number {
   return arred(
     item.acabamentos.reduce((acc, a) => {
       const acab = catalogo.find((c) => c.id === a.acabamento_id);
-      return acab ? acc + arred(baseDoAcabamento(item, a, acab.tipo) * arred(acab.preco, 2), 2) : acc;
+      return acab ? acc + arred(baseDoAcabamento(item, a, acab) * arred(acab.preco, 2), 2) : acc;
     }, 0),
     2,
   );
@@ -456,11 +439,11 @@ export default function Index({
   const pecasDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? (rascunhoPrazo.itens ?? []) : [];
   const [itens, setItens] = useState<ItemUI[]>(() =>
     orcamento && orcamento.itens.length > 0
-      ? orcamento.itens.map(itemDoOrcamento).map((item, idx) =>
+      ? orcamento.itens.map((i) => itemDoOrcamento(i, acabamentos)).map((item, idx) =>
           pecasDaJana.filter((p) => p.posicao === idx + 1).reduce((i, p) => ({ ...i, [p.campo]: p.para }), item),
         )
       : daJana && daJana.itens.length > 0
-        ? daJana.itens.map(itemDoOrcamento)
+        ? daJana.itens.map((i) => itemDoOrcamento(i, acabamentos))
         : [novoItem()],
   );
   const [extras, setExtras] = useState(orcamento?.extras ?? 0); // outros acréscimos (o que não é peça, acabamento, instalação ou entrega)
@@ -562,12 +545,10 @@ export default function Index({
     mexeu();
   }
 
-  function patchAcabamento(itemId: string, acabamentoId: number, patch: Partial<AcabamentoEscolhido>) {
+  function numeroDoAcabamento(itemId: string, acab: AcabamentoCatalogo, n: number) {
     setItens((prev) =>
       prev.map((i) =>
-        i.id === itemId
-          ? { ...i, acabamentos: i.acabamentos.map((a) => (a.acabamento_id === acabamentoId ? { ...a, ...patch } : a)) }
-          : i,
+        i.id === itemId ? { ...i, acabamentos: i.acabamentos.map((a) => (a.acabamento_id === acab.id ? comNumero(i, a, acab, n) : a)) } : i,
       ),
     );
     mexeu();
@@ -650,11 +631,7 @@ export default function Index({
           ? { preco_automatico: !!i.preco_automatico, material_do_cliente: !!i.material_do_cliente, regras: i.regras ?? [], regra_peca_id: i.regra_peca_id ?? null, ...(i.preco_automatico ? { preco_unitario_m2: undefined } : {}) }
           : {}),
         // UC-CVACB-01: só o id e a base digitada; o preço do acabamento vem do catálogo no servidor.
-        acabamentos: i.acabamentos.map((a) => ({
-          acabamento_id: a.acabamento_id,
-          ...(a.metros != null && a.metros > 0 ? { metros: a.metros } : {}),
-          ...(a.quantidade != null && a.quantidade > 0 ? { quantidade: a.quantidade } : {}),
-        })),
+        acabamentos: i.acabamentos.map((a) => paraEnviar(i, a, acabamentos.find((c) => c.id === a.acabamento_id))),
       })),
     };
   }
@@ -1194,67 +1171,55 @@ export default function Index({
                   {/* Largura */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`larg-${item.id}`} className="text-xs md:hidden!">Largura (m)</Label>
-                    <Input
+                    <CampoNumerico
                       id={`larg-${item.id}`}
                       aria-label="Largura em metros"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
+                      formato="medida"
                       value={item.largura_m}
-                      onChange={(e) => patchItem(item.id, { largura_m: Number(e.target.value) || 0, medida_estimada: false })}
+                      onChange={(n) => patchItem(item.id, { largura_m: Math.max(0, n), medida_estimada: false })}
                     />
                   </div>
 
                   {/* Altura */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`alt-${item.id}`} className="text-xs md:hidden!">Altura (m)</Label>
-                    <Input
+                    <CampoNumerico
                       id={`alt-${item.id}`}
                       aria-label="Altura em metros"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
+                      formato="medida"
                       value={item.altura_m}
-                      onChange={(e) => patchItem(item.id, { altura_m: Number(e.target.value) || 0, medida_estimada: false })}
+                      onChange={(n) => patchItem(item.id, { altura_m: Math.max(0, n), medida_estimada: false })}
                     />
                   </div>
 
                   {/* Quantidade */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`qtd-${item.id}`} className="text-xs md:hidden!">Qtd</Label>
-                    <Input
+                    <CampoNumerico
                       id={`qtd-${item.id}`}
                       aria-label="Quantidade de peças"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step="1"
+                      formato="inteiro"
                       value={item.quantidade}
-                      onChange={(e) =>
-                        patchItem(item.id, { quantidade: Math.max(1, Math.floor(Number(e.target.value) || 1)) })
-                      }
+                      onChange={(n) => patchItem(item.id, { quantidade: Math.max(1, Math.round(n)) })}
                     />
                   </div>
 
                   {/* Preço/m² */}
                   <div className="md:col-span-1">
                     <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden!">Preço por m²</Label>
-                    <Input
-                      id={`preco-${item.id}`}
-                      aria-label="Preço por metro quadrado"
-                      aria-invalid={algumOk && !itemOk(item) ? true : undefined}
-                      disabled={!!item.regra_peca_id}
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
-                      value={item.regra_peca_id ? '' : item.preco_unitario_m2}
-                      onChange={(e) =>
-                        patchItem(item.id, { preco_unitario_m2: Number(e.target.value) || 0, ...(regrasDePreco ? { preco_automatico: false } : {}) })
-                      }
-                    />
+                    {item.regra_peca_id ? (
+                      <Input id={`preco-${item.id}`} aria-label="Preço por metro quadrado" disabled value="" placeholder="por peça" readOnly />
+                    ) : (
+                      <CampoNumerico
+                        id={`preco-${item.id}`}
+                        aria-label="Preço por metro quadrado"
+                        aria-invalid={algumOk && !itemOk(item) ? true : undefined}
+                        value={item.preco_unitario_m2}
+                        onChange={(n) =>
+                          patchItem(item.id, { preco_unitario_m2: Math.max(0, n), ...(regrasDePreco ? { preco_automatico: false } : {}) })
+                        }
+                      />
+                    )}
                   </div>
 
                   {/* m² calculado */}
@@ -1286,6 +1251,11 @@ export default function Index({
                     </Button>
                   </div>
 
+                  {editavel && !conferido?.avisos?.length && medidaEstranha(item) && (
+                    <p role="status" data-contract="medida-estranha" className="col-span-2 text-xs text-warning-fg md:col-span-12">
+                      {NUM.format(item.largura_m)} × {NUM.format(item.altura_m)} metros: confira a medida. Um metro e vinte se escreve 1,20.
+                    </p>
+                  )}
                   {item.medida_estimada && <p className="col-span-2 text-xs text-warning-fg md:col-span-12" data-contract="medida-estimada">Medida estimada pela foto: falta medir no local.</p>}
                   {funcoes?.preco_parecido && editavel && (
                     <div className="col-span-2 md:col-span-12"><PrecoParecido materialId={item.material_id} area={item.largura_m * item.altura_m} /></div>
@@ -1340,47 +1310,22 @@ export default function Index({
                               </Inline>
                             );
                           }
-                          const base = baseDoAcabamento(item, a, acab.tipo);
+                          const base = baseDoAcabamento(item, a, acab);
+                          const agora = editavel ? naoBateMais(item, a, acab) : null;
+                          const medeVolta = acab.tipo === 'm_linear';
                           return (
-                            <Inline asChild key={a.acabamento_id} gap={1}>
+                            <Inline asChild wrap key={a.acabamento_id} gap={1}>
                               <span className="rounded-md border border-border bg-background px-2 py-1 text-xs">
                                 <span className="font-medium text-foreground">{acab.nome}</span>
-                                {acab.tipo === 'm_linear' && (
-                                  <Input
-                                    aria-label={`Metros de ${acab.nome}`}
-                                    type="number"
-                                    inputMode="decimal"
-                                    min={0}
-                                    step="0.01"
+                                {(medeVolta || acab.tipo === 'unitario') && (
+                                  <CampoNumerico
+                                    aria-label={`${medeVolta ? 'Metros' : 'Quantidade'} de ${acab.nome}`}
+                                    formato={medeVolta ? 'medida' : 'inteiro'}
                                     className="h-7 w-20! text-xs"
                                     disabled={!editavel}
-                                    value={a.metros ?? ''}
-                                    placeholder={NUM.format(base)}
-                                    title="Vazio = perímetro da peça × quantidade"
-                                    onChange={(e) =>
-                                      patchAcabamento(item.id, a.acabamento_id, {
-                                        metros: Number(e.target.value) > 0 ? Number(e.target.value) : undefined,
-                                      })
-                                    }
-                                  />
-                                )}
-                                {acab.tipo === 'unitario' && (
-                                  <Input
-                                    aria-label={`Quantidade de ${acab.nome}`}
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={0}
-                                    step="1"
-                                    className="h-7 w-16! text-xs"
-                                    disabled={!editavel}
-                                    value={a.quantidade ?? ''}
-                                    placeholder={NUM.format(base)}
-                                    title="Vazio = uma por peça"
-                                    onChange={(e) =>
-                                      patchAcabamento(item.id, a.acabamento_id, {
-                                        quantidade: Number(e.target.value) > 0 ? Number(e.target.value) : undefined,
-                                      })
-                                    }
+                                    value={base}
+                                    title={medeVolta ? 'Vazio = a volta da peça × quantidade' : ehIlhos(acab) ? 'Vazio = 1 a cada 50 cm na volta da peça' : 'Vazio = uma por peça'}
+                                    onChange={(n) => numeroDoAcabamento(item.id, acab, medeVolta ? n : Math.round(n))}
                                   />
                                 )}
                                 <span className="whitespace-nowrap tabular-nums text-muted-foreground">
@@ -1403,6 +1348,16 @@ export default function Index({
                                   >
                                     <X className="h-3 w-3" />
                                   </Button>
+                                )}
+                                {ehIlhos(acab) && a.quantidade === undefined && <span className="text-muted-foreground">1 a cada 50 cm</span>}
+                                {agora !== null && (
+                                  <Inline asChild wrap gap={1}>
+                                    <span role="status" data-contract="acabamento-nao-bate" className="basis-full text-warning-fg">
+                                      A peça mudou e {NUM.format(base)} {medeVolta ? 'm' : 'un.'} ficou da medida antiga.
+                                      <Button type="button" variant="outline" size="sm" onClick={() => numeroDoAcabamento(item.id, acab, agora)}>Usar {NUM.format(agora)}</Button>
+                                      <Button type="button" variant="ghost" size="sm" onClick={() => numeroDoAcabamento(item.id, acab, base)}>Manter {NUM.format(base)}</Button>
+                                    </span>
+                                  </Inline>
                                 )}
                               </span>
                             </Inline>
@@ -1490,19 +1445,14 @@ export default function Index({
                   <Label htmlFor={id} className="text-xs">
                     {rotulo}
                   </Label>
-                  <Input
+                  <CampoNumerico
                     id={id}
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
                     value={valor}
                     disabled={!editavel || (id === 'cv-instalacao' && porComponente)}
-                    onChange={(e) => {
-                      definir(Number(e.target.value) || 0);
+                    onChange={(n) => {
+                      definir(Math.max(0, n));
                       mexeu();
                     }}
-                    placeholder="0,00"
                   />
                 </div>
               ))}

@@ -12,12 +12,13 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { medidaDigitada } from './_lib/campo';
 
 interface Props { codigo: string; empresa: string; materiais: { id: number; nome: string }[] }
 interface Linha { material: string; l: string; a: string; q: string }
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const n = (v: string) => Number(v.trim().replace(',', '.'));
+const n = medidaDigitada;
 const VAZIA: Linha = { material: '', l: '', a: '', q: '1' };
 const completa = (i: Linha) => i.material !== '' && n(i.l) > 0 && n(i.a) > 0 && Number.isInteger(n(i.q)) && n(i.q) > 0;
 const corpo = (itens: Linha[]) => itens.map((i) => ({ material_id: Number(i.material), largura_m: n(i.l), altura_m: n(i.a), quantidade: n(i.q) }));

@@ -1841,3 +1841,33 @@ Status: 🧪
 Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `ContratoTelaOrcamentoTest`.
 
 Status: 🧪
+
+## Percurso da gráfica: orçamento (2026-12-25)
+
+### UC-CVACB-06 · O acabamento acompanha a peça · `must` `[V0]`
+
+**Dado** duas faixas de 3 × 1 m com 16 m de bainha (a volta) e 16 ilhós digitados **Quando** passo para três faixas, também num orçamento reaberto ou na versão 2 **Então** a bainha vai sozinha para 24 m; o ilhós, que alguém digitou, fica em 16 com o aviso de que não bate mais e os botões "Usar 24" e "Manter 16". Nada gravado muda sem a pessoa mexer na peça. Antes os dois ficavam na conta antiga, sem aviso, e o orçamento saía mais barato.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVACB-07 · Ilhós sem número · `must` `[V0]`
+
+**Dado** o ilhós escolhido sem digitar a quantidade **Então** a tela põe 1 a cada 50 cm na volta da peça, diz isso ao lado e manda esse número ao servidor. Antes valia um ilhós por peça.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVACB-08 · A medida da visita leva o acabamento junto · `must` `[V0]`
+
+**Dado** uma peça com bainha na volta, ilhós a cada 50 cm e cantoneira digitada **Quando** a visita traz outra medida **Então** a bainha e o ilhós vão para a medida nova e a cantoneira fica; a prévia mostra o antes e o depois.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVNUM-02 · Número em português em qualquer navegador · `must` `[V0]`
+
+**Dado** o navegador em inglês **Quando** digito "1,5", "1.5" ou "1.200,50" em medida, quantidade ou dinheiro **Então** vale um e meio, um e meio e mil e duzentos e cinquenta centavos; ao sair, o campo mostra o que valeu. "1.200" é mil e duzentos, e uma medida assim pede para conferir. Passar pelo campo sem mudar não conta como mudança. Antes "1,5" virava 15.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `tests/numberPtBR.test.ts`.
+
+Status: 🧪

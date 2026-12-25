@@ -90,7 +90,7 @@ final class VisitaViraOrcamento
                 $m = $porPeca->get($i->id);
                 $itens[] = ['material_id' => $i->material_id, 'descricao' => (string) $i->descricao, 'preco_unitario_m2' => (float) $i->preco_unitario_m2, 'observacoes' => $i->observacoes,
                     'largura_m' => (float) ($m->largura_m ?? $i->largura_m), 'altura_m' => (float) ($m->altura_m ?? $i->altura_m), 'quantidade' => (int) ($m->quantidade ?? $i->quantidade),
-                    'posto_id' => $i->posto_id, 'horas_maquina' => $i->horas_maquina_previstas, 'acabamentos' => VersoesDoOrcamento::acabamentosEscolhidos($i),
+                    'posto_id' => $i->posto_id, 'horas_maquina' => $i->horas_maquina_previstas, 'acabamentos' => VersoesDoOrcamento::acabamentosNaMedida($i, (float) ($m->largura_m ?? $i->largura_m), (float) ($m->altura_m ?? $i->altura_m), (int) ($m->quantidade ?? $i->quantidade)),
                     'regras' => VersoesDoOrcamento::regrasEscolhidas($i), 'regra_peca_id' => $i->regra_peca_id, 'material_do_cliente' => (bool) $i->material_do_cliente,
                     'medida_estimada' => $i->medida_estimada && $m === null];
             }

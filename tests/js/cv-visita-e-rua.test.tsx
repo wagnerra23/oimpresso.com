@@ -221,5 +221,5 @@ describe('Equipe de rua', () => {
     expect(dias.map((d) => document.querySelector(`[data-celula="1:${d.iso}"] [data-instalacao]`) !== null)).toEqual([true, true, true, false]);
   });
 
-  it('número brasileiro', () => { expect(['4,5', '4.5', '1.120,50', '1.200', '0,75'].map(medidaDigitada)).toEqual([4.5, 4.5, 1120.5, 1200, 0.75]); });
+  it('número brasileiro', () => { expect(['4,5', '4.5', '1.120,50', '1.200', '0,75', '0.125', '1200,50'].map(medidaDigitada)).toEqual([4.5, 4.5, 1120.5, 1200, 0.75, 0.125, 1200.5]); });
 });

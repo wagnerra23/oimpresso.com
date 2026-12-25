@@ -8,8 +8,8 @@ import { router } from '@inertiajs/react';
 export const API = '/comunicacao-visual/api';
 export const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export const ate3Casas = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
-/** "4,50" ou "4.50" digitado no celular. */
-export const medidaDigitada = (v: string) => Number(v.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+/** "4,50" ou "4.50" digitado no celular. "1.200" é mil e duzentos, como na nota; "0.125" é doze centímetros e meio. */
+export const medidaDigitada = (v: string) => Number((/^0?\./.test(v.trim()) ? v.trim() : v.trim().replace(/\.(?=\d{3}(\D|$))/g, '')).replace(',', '.'));
 // Data e hora saem do texto do servidor, sem converter para o fuso do navegador (mesma regra da Agenda).
 export const dataDoIso = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 export const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

@@ -240,6 +240,24 @@ it('UC-CVVIS-19 [V0] desconto do vendedor maior que as medidas novas é recusado
     expect((float) DB::table('comvis_orcamentos')->where('id', $orc->id)->value('total'))->toBe(300.0);
 });
 
+it('UC-CVACB-08 [V0] a medida da visita leva a bainha e o ilhós junto; o número digitado fica', function () {
+    ($this->ligar)($this->biz->id, 'visitas');
+    $acab = fn (string $nome, string $tipo, float $preco) => (int) DB::table('cv_acabamentos')->insertGetId(['business_id' => $this->biz->id, 'nome' => $nome.' '.uniqid(), 'tipo' => $tipo, 'preco' => $preco, 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    [$bainha, $ilhos, $canto] = [$acab('Bainha', 'm_linear', 4), $acab('Ilhós', 'unitario', 1), $acab('Cantoneira', 'unitario', 10)];
+    // 4 × 1 m: volta de 10 m, 20 ilhós (1 a cada 50 cm) e 3 cantoneiras digitadas. 400 + 40 + 20 + 30 = 490,00.
+    $orc = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular(['data_emissao' => '2026-10-20', 'contato_id' => $this->cli, 'itens' => [['material_id' => $this->mat, 'descricao' => 'Fachada',
+        'largura_m' => 4, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 100, 'acabamentos' => [['acabamento_id' => $bainha], ['acabamento_id' => $ilhos, 'quantidade' => 20], ['acabamento_id' => $canto, 'quantidade' => 3]]]]], $this->biz->id), 'rascunho');
+    expect((float) $orc->total)->toBe(490.0);
+    $id = ($this->marcar)(['orcamento_id' => $orc->id])->json('id');
+    ($this->api)('POST', "visitas/{$id}/medidas", ['descricao' => 'Fachada', 'largura_m' => 5, 'altura_m' => 1, 'quantidade' => 2, 'orcamento_item_id' => ($this->item)($orc->id)->id])->assertCreated();
+    ($this->responderTudo)($id);
+    ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
+    // Conta à mão, 2 peças de 5 × 1 m: 1000 + volta 24 m × 4 = 96 + 48 ilhós = 48 + 3 cantoneiras = 30 → 1.174,00.
+    ($this->api)('GET', "visitas/{$id}/orcamento")->assertJson(['antes' => '490.00', 'depois' => '1174.00']);
+    ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk()->assertJsonPath('total', '1174.00');
+    expect(array_column(json_decode((string) ($this->item)($orc->id)->acabamentos_json, true), 'base'))->toEqual([24, 48, 3]);
+});
+
 it('UC-CVVIS-10 foto do local com cotas em cima, sem mudar a foto', function () {
     ($this->ligar)($this->biz->id, 'visitas');
     $id = ($this->marcar)()->json('id');
