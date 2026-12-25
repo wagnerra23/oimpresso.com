@@ -2801,6 +2801,37 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Multi-tenant Tier 0: cobrança, conta e pendência só da empresa do arquivo ou da fatura.
 
 
+### US-FIN-108 · O que a sexta avaliação reprovou — **P0**
+
+> owner: — · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/PaymentGateway/Services/PagamentoDevolvido.php` · `Modules/PaymentGateway/Services/PaymentGatewayService.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · `Modules/Financeiro/Services/CartaoParceladoDoTitulo.php` · `Modules/Financeiro/Services/Rotinas/Negativar.php` · `Modules/Financeiro/Jobs/NegativarNoAsaasJob.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ReprovadosDaSextaAvaliacaoContratoTest.php`
+
+⚠️ **REGRA MESTRE — VALOR**: nada já gravado muda. Tudo só vale na empresa que ligou a função.
+
+| Situação | Antes | Depois |
+|---|---|---|
+| `cartao_parcelado`: 90,00 em 3 vezes, devolvida só a 2ª ou a 3ª parcela | nenhum aviso | pendência de 30,00 |
+| `cartao_parcelado`: devolvida só a 1ª parcela | pendência de 90,00 | pendência de 30,00 |
+| `cartao_parcelado`: outra parcela devolvida depois | nenhum aviso | soma na pendência aberta; se ela já foi decidida, abre outra vez só com a parcela nova |
+| `cartao_parcelado`: o pedido em 2 vezes ficou sem resposta, e a pessoa pede em 3 | duas cobranças vivas de 90,00 | uma, em 3 vezes; se o cliente já aprovou a de 2, é ela que vale |
+| `cartao_parcelado`: duas pessoas pedem ao mesmo tempo, ou uma pede cartão e a outra boleto | duas cobranças vivas | uma |
+| `cartao_parcelado`: sem resposta, e o cliente paga a página | a conta de 90,00 seguia aberta | recebida, uma vez |
+| `por_loja`: pedidos recentes da pessoa, no app | mostrava os das outras lojas | só os das lojas de quem olha |
+| `contratos`: contrato de 1.000,00, medição de 600,00, 500,00 pagos, resto excluído e os 500,00 desfeitos | dava para medir mais 1.000,00 | falta medir 500,00 |
+
+**Aceite:**
+- [x] Pedido de cartão sem resposta: nenhum boleto ou Pix da mesma conta sai sem perguntar ao Asaas se a página existe.
+- [x] O aviso do Asaas com a nossa referência só vale depois de confirmado com o próprio Asaas.
+- [x] Negativação sem resposta conta como "pode estar lá": paga a conta, a retirada sai sozinha, e à mão também dá.
+- [x] A retirada continua saindo depois de desligada a função.
+- [x] Conta prorrogada não é negativada: a aprovada sai da lista de Protesto e a já negativada é retirada.
+- [x] Aprovar em Protesto pede a permissão de aprovar contas, e o prazo só aceita número.
+- [x] O valor de um pedaço de medição não se muda à mão, e o excluído só volta se couber no contrato.
+- [x] Multi-tenant Tier 0: a empresa é sempre a da pessoa ou a do aviso.
+
 ### US-FIN-107 · O que a quinta avaliação reprovou — **P0**
 
 > owner: — · priority: p0 · status: done · type: story

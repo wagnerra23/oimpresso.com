@@ -13,9 +13,11 @@ use Modules\RecurringBilling\Ai\Agents\ConselheiroDaCarteiraAgent;
 use Modules\RecurringBilling\Http\Presenters\SubscriptionIndexPresenter;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
+use Modules\RecurringBilling\Services\ContratoDaMensalidade;
 use Modules\RecurringBilling\Services\CrescimentoDaCarteira;
 use Modules\RecurringBilling\Services\IaDaCarteira;
 use Modules\RecurringBilling\Services\NumerosDosContratos;
+use Modules\RecurringBilling\Services\RotinaDosContratos;
 use Modules\RecurringBilling\Tests\Feature\Concerns\ContratoFicticio;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class, ContratoFicticio::class);
@@ -62,7 +64,58 @@ it('UC-RBCTR-44 · valor médio e tempo médio por cliente; quem entrou em cada 
     $this->contrato(['start_date' => '2030-01-02'], $this->vizinho);
     $m = $this->c->medias($this->biz, Carbon::today());
     expect([$m['clientes'], $m['por_cliente'], $m['meses_de_quem_saiu']])->toBe([2, 12500, 1.9]);
-    expect($this->c->permanencia($this->biz, Carbon::today()))->toBe([['mes' => '2030-10', 'entraram' => 2, 'ficaram' => [2, 2, 1]], ['mes' => '2030-11', 'entraram' => 1, 'ficaram' => [1, 1]], ['mes' => '2031-01', 'entraram' => 1, 'ficaram' => []]]);
+    expect($this->c->permanencia($this->biz, Carbon::today()))->toBe([['mes' => '2030-10', 'entraram' => 2, 'ficaram' => [2, 2, 1]], ['mes' => '2031-01', 'entraram' => 1, 'ficaram' => []]]);
+});
+
+it('UC-RBCTR-83 · quem desiste no teste grátis não é cliente: fora do tempo médio, da permanência, do custo e do valor que saiu', function () {
+    $this->contrato(['start_date' => '2030-12-03']);
+    $this->contrato(['start_date' => '2030-11-20', 'trial_ends_at' => '2030-12-05']); // virou cliente no fim do teste
+    $saiu = $this->contrato(['start_date' => '2030-08-10', 'status' => 'canceled', 'canceled_at' => '2030-12-10 00:00', 'churn_reason' => 'preço']);
+    foreach (range(1, 2) as $_) { $this->contrato(['start_date' => '2030-12-01', 'status' => 'trialing', 'trial_ends_at' => '2031-01-15'])->update(['status' => 'canceled', 'canceled_at' => '2030-12-12 10:00', 'churn_reason' => 'preço']); }
+    [$de, $ate] = [Carbon::parse('2030-12-01'), Carbon::parse('2030-12-31')];
+    $custo = $this->c->custoPorCliente($this->biz, $de, $ate, 90000);
+    expect([$custo['novos'], $custo['custo'], $custo['por_mes']])->toBe([2, 45000, 10000])
+        ->and($this->c->medias($this->biz, Carbon::today())['meses_de_quem_saiu'])->toBe(4.0)
+        ->and($this->c->permanencia($this->biz, Carbon::today()))->toBe([['mes' => '2030-08', 'entraram' => 1, 'ficaram' => [1, 1, 1, 1, 0]], ['mes' => '2030-12', 'entraram' => 2, 'ficaram' => [2]]])
+        ->and($this->n->motivos($this->biz, $de, $ate))->toBe([['motivo' => 'preço', 'quantidade' => 3, 'centavos' => 10000]])
+        ->and(array_column($this->n->porEntrada($this->biz), 'entraram', 'mes'))->toBe(['2030-08' => 1, '2030-12' => 2]);
+});
+
+it('UC-RBCTR-84 · quem sai e volta fica fora nos meses em que esteve fora, e o motivo da saída não some', function () {
+    $this->ligar(['vigencia']);
+    $mesmo = $this->contrato(['start_date' => '2030-08-05', 'status' => 'canceled', 'canceled_at' => '2030-09-10 10:00', 'churn_reason' => 'preço']);
+    $outro = $this->contrato(['start_date' => '2030-08-05', 'status' => 'canceled', 'canceled_at' => '2030-09-10 10:00', 'churn_reason' => 'preço']);
+    $this->contrato(['start_date' => '2030-08-05']);
+    $antes = $this->c->permanencia($this->biz, Carbon::today());
+    $motivos = fn () => $this->n->motivos($this->biz, Carbon::parse('2030-09-01'), Carbon::parse('2030-09-30'));
+    expect($antes)->toBe([['mes' => '2030-08', 'entraram' => 3, 'ficaram' => [3, 1, 1, 1, 1]]])->and($motivos()[0]['quantidade'])->toBe(2);
+    app(ContratoDaMensalidade::class)->reabrir($this->biz, $mesmo->id, '2031-01-20', $this->usuario);
+    $this->contrato(['contact_id' => $outro->contact_id, 'start_date' => '2031-01-10']);
+    expect($this->c->permanencia($this->biz, Carbon::today()))->toBe($antes)->and($motivos()[0])->toBe(['motivo' => 'preço', 'quantidade' => 2, 'centavos' => 20000]);
+    Carbon::setTestNow('2031-02-10 09:00:00');
+    expect($this->c->permanencia($this->biz, Carbon::today())[0]['ficaram'])->toBe([3, 1, 1, 1, 1, 3]);
+    // Saiu de novo: a primeira ausência segue no lugar.
+    $mesmo->fresh()->update(['status' => 'canceled', 'canceled_at' => now()]);
+    Carbon::setTestNow('2031-03-10 09:00:00');
+    expect($this->c->permanencia($this->biz, Carbon::today())[0]['ficaram'])->toBe([3, 1, 1, 1, 1, 3, 2]);
+});
+
+it('UC-RBCTR-85 · a previsão usa o valor combinado para uma data a partir da fatura daquele dia, também por licença', function () {
+    $this->ligar(['vigencia', 'valor_do_contrato', 'licencas']);
+    $s = $this->contrato();
+    $l = $this->contrato(['licencas_contratadas' => 4, 'preco_por_licenca_centavos' => 5000]);
+    $c = app(ContratoDaMensalidade::class);
+    $c->agendarValor($this->biz, $s->id, '2031-03-20', 15000);
+    $c->agendarValor($this->biz, $s->id, '2031-05-01', 18000);
+    $c->agendarValor($this->biz, $l->id, '2031-04-01', 6000);
+    $p = $this->n->previsao($this->biz, Carbon::today());
+    expect([$p['2031-02'], $p['2031-03'], $p['2031-04'], $p['2031-05'], $p['2031-12']])->toBe([30000, 35000, 39000, 42000, 42000]);
+    // A fatura de março sai pelo valor previsto.
+    Carbon::setTestNow('2031-03-20 03:00:00');
+    DB::table('rb_subscriptions')->where('id', $s->id)->update(['next_due_date' => '2031-03-20']);
+    app(RotinaDosContratos::class)->rodar($this->biz, Carbon::today());
+    $this->gerar('2031-03-20');
+    expect($this->faturas($s))->toBe([['2031-03-20', '150.00']]);
 });
 
 it('UC-RBCTR-45 · custo de trazer um cliente e em quantos meses ele se paga; sem gasto, não há número', function () {

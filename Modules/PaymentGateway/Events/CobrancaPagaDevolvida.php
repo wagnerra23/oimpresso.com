@@ -15,6 +15,8 @@ final class CobrancaPagaDevolvida
         public readonly int $businessId,
         public readonly int $valorCentavos,
         public readonly \DateTimeImmutable $devolvidaEm,
+        /** true: o valor é só o que voltou agora, e pode haver outro depois (cartão em várias vezes). */
+        public readonly bool $emPartes = false,
     ) {
     }
 }

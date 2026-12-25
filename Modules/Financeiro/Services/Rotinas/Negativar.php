@@ -84,6 +84,9 @@ final class Negativar extends Rotina
         return count($linhas).' conta(s): '.mb_strtolower(self::ACOES[$acao]).'. A resposta do Asaas fica escrita em cada uma.';
     }
 
+    /** Situações em que o nome do cliente está, ou pode estar, no cadastro de devedores. */
+    private const PODE_ESTAR = ['negativada', 'sem_resposta'];
+
     private static function pedir(int $biz, int $titulo, string $acao, int $userId, ?int $cobranca): void
     {
         DB::table('fin_protestos')->where('business_id', $biz)->where('titulo_id', $titulo)
@@ -91,19 +94,32 @@ final class Negativar extends Rotina
         NegativarNoAsaasJob::dispatch($biz, $titulo, $acao, $userId)->afterCommit();
     }
 
-    /** Paga ou cancelada, a conta não pode seguir negativada: a retirada é pedida na hora, por qualquer tela que a tenha fechado. */
+    /**
+     * Paga, cancelada ou prorrogada, a conta não pode seguir negativada: a retirada é pedida na hora, por qualquer tela que a
+     * tenha mudado. Vale também depois de desligar a função: quem já foi negativado continua precisando sair.
+     */
     public static function vigiar(): void
     {
         Titulo::updated(function (Titulo $t): void {
-            if ($t->tipo !== 'receber' || ! $t->wasChanged('status') || ! in_array($t->status, ['quitado', 'cancelado'], true)
-                || ! app(RecursosDoFinanceiro::class)->ligado((int) $t->business_id, 'negativacao')) {
+            $fechou = $t->wasChanged('status') && in_array($t->status, ['quitado', 'cancelado'], true);
+            $prorrogou = $t->wasChanged('vencimento') && in_array($t->status, ['aberto', 'parcial'], true) && $t->vencimento->gte(now()->startOfDay());
+            if ($t->tipo !== 'receber' || ! ($fechou || $prorrogou) || ! app(RecursosDoFinanceiro::class)->jaLigou((int) $t->business_id, 'negativacao')) {
                 return;
             }
-            $negativada = DB::table('fin_protestos')->where('business_id', $t->business_id)->where('titulo_id', $t->id)->where('situacao', 'negativada')->first();
+            // Com trava: o pedido pode estar sendo respondido agora, e vale o que ele acabou de gravar.
+            $negativada = DB::table('fin_protestos')->where('business_id', $t->business_id)->where('titulo_id', $t->id)->lockForUpdate()->first();
+            if ($prorrogou && in_array($negativada?->situacao, ['separada', 'aprovada'], true)) {
+                DB::table('fin_protestos')->where('id', $negativada->id)->update(['situacao' => 'retirada', 'updated_at' => now()]);
+                DB::table('fin_titulo_comments')->insert(['business_id' => $t->business_id, 'titulo_id' => $t->id, 'user_id' => (int) (auth()->id() ?: $negativada->separada_por),
+                    'body' => 'Protesto: a conta foi prorrogada e saiu da lista. Se atrasar de novo, separe e aprove outra vez.', 'created_at' => now()]);
+
+                return;
+            }
+            $negativada = in_array($negativada?->situacao, self::PODE_ESTAR, true) ? $negativada : null;
             // Dada como perda, a dívida continua sendo dela.
-            $perda = $negativada !== null && DB::table('fin_titulo_baixas')->where('business_id', $t->business_id)->where('titulo_id', $t->id)->orderByDesc('id')->value('meio_pagamento') === \Modules\Financeiro\Models\TituloBaixa::MEIO_PERDA;
+            $perda = $fechou && $negativada !== null && DB::table('fin_titulo_baixas')->where('business_id', $t->business_id)->where('titulo_id', $t->id)->orderByDesc('id')->value('meio_pagamento') === \Modules\Financeiro\Models\TituloBaixa::MEIO_PERDA;
             if ($negativada !== null && ! $perda) {
-                self::pedir((int) $t->business_id, (int) $t->id, 'retirar', (int) ($t->updated_by ?: $negativada->decidida_por), null);
+                self::pedir((int) $t->business_id, (int) $t->id, 'retirar', (int) (auth()->id() ?: $negativada->decidida_por ?: $negativada->separada_por), null);
             }
         });
     }
@@ -126,7 +142,7 @@ final class Negativar extends Rotina
 
     private function paraRetirar(Titulo $t): null
     {
-        return (string) $t->getAttribute('protesto') === 'negativada' ? null : throw new \DomainException("A conta {$t->numero} não está negativada.");
+        return in_array((string) $t->getAttribute('protesto'), self::PODE_ESTAR, true) ? null : throw new \DomainException("A conta {$t->numero} não está negativada.");
     }
 
     /** A cobrança vencida no Asaas que será negativada. Diz o que falta quando não dá. */
@@ -137,6 +153,7 @@ final class Negativar extends Rotina
         $recusa = match (true) {
             ! in_array($t->status, ['aberto', 'parcial'], true) => 'não está mais em aberto.',
             ! in_array($s, ['aprovada', 'sem_resposta'], true) => 'já foi ao Asaas.',
+            $t->vencimento->gte(now()->startOfDay()) => 'foi prorrogada para '.self::dia($t->vencimento).' e não está vencida.',
             $desde === null => 'foi aprovada sem prazo. Tire da lista de Protesto e aprove de novo.',
             $desde > now()->toDateString() => 'ainda está no prazo dado ao cliente, até '.self::dia($desde).'.',
             default => null,
