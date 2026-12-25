@@ -67,7 +67,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
       {envioTravado && (
         <Alert data-testid="painel-envio-travado">
           <Lock />
-          <AlertTitle>O envio automático a clientes está travado</AlertTitle>
+          <AlertTitle className="line-clamp-none">O envio automático a clientes está travado</AlertTitle>
           <AlertDescription>As funções que mandam mensagem podem ser ligadas, mas nada sai até o administrador do sistema liberar.</AlertDescription>
         </Alert>
       )}
@@ -76,7 +76,7 @@ export default function Ajustes({ funcoes, ajustes, equipe, envioTravado = false
           <li key={f.chave} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-2 text-sm first:border-t-0">
             <Switch checked={on(f.chave)} onCheckedChange={v => setLigadas(v ? [...ligadas, f.chave] : ligadas.filter(x => x !== f.chave))} aria-label={f.rotulo} data-testid={`painel-funcao-${f.chave}`} />
             <span className="min-w-0 flex-1 basis-48">{f.rotulo}</span>
-            {f.manda_mensagem && <Badge variant="outline">Manda mensagem ao cliente</Badge>}
+            {f.manda_mensagem && <Badge variant="outline" className="max-sm:ml-11">Manda mensagem ao cliente</Badge>}
           </li>
         ))}
       </ul>

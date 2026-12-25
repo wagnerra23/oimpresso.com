@@ -37,13 +37,13 @@ export default function Contratos({ lista }: { lista: Contrato[] }) {
   return (
     <Stack gap={3}>
       {lista.length > 0 && (
-        <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-sm [&_td]:pr-3 [&_th]:pr-3" data-testid="painel-contratos">
-          <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 font-medium">Cliente</th><th className="font-medium">Contrato</th><th className="font-medium">Usado no mês</th><th className="font-medium">Restam</th><th className="font-medium">À parte</th><th /></tr></thead>
-          <tbody>{lista.map(c => (
-            <tr key={c.id} className="border-t">
-              <td className="py-1.5">{c.cliente}</td><td>{c.nome}{c.prazo_minutos ? ` · responde em ${duracao(c.prazo_minutos * 60)}` : ''}</td><td>{duracao(c.usados * 60)}</td>
-              <td className={c.saldo !== null && c.saldo < 0 ? 'font-semibold text-destructive' : ''}>{c.saldo === null ? 'Sem limite' : c.saldo < 0 ? `Passou ${duracao(-c.saldo * 60)}` : duracao(c.saldo * 60)}</td><td>{c.a_parte ? duracao(c.a_parte * 60) : '—'}</td>
-              <td className="text-right"><Button size="sm" variant="ghost" onClick={() => verMes(c)}>Ver o mês</Button><Button size="sm" variant="ghost" onClick={() => setPedido({ titulo: `Encerrar o contrato de ${c.cliente}?`, descricao: 'As horas já anotadas ficam no histórico. O prazo próprio deixa de valer.', rotuloConfirmar: 'Encerrar contrato', perigo: true, onConfirmar: () => router.delete(route('atendimento.painel.encerrar_contrato', c.id), { preserveScroll: true }) })}>Encerrar</Button></td>
+        <div className="overflow-x-auto"><table className="w-full text-sm max-sm:block sm:min-w-[40rem] [&_td]:pr-3 [&_th]:pr-3" data-testid="painel-contratos">
+          <thead className="max-sm:sr-only"><tr className="text-left text-xs text-muted-foreground"><th className="py-1 font-medium">Cliente</th><th className="font-medium">Contrato</th><th className="font-medium">Usado no mês</th><th className="font-medium">Restam</th><th className="font-medium">À parte</th><th /></tr></thead>
+          <tbody className="max-sm:block">{lista.map(c => (
+            <tr key={c.id} className="border-t max-sm:grid max-sm:grid-cols-2 max-sm:gap-y-1 max-sm:py-2">
+              <td className="max-sm:col-span-2 max-sm:font-medium sm:py-1.5">{c.cliente}</td><td className="max-sm:col-span-2 max-sm:text-muted-foreground">{c.nome}{c.prazo_minutos ? ` · responde em ${duracao(c.prazo_minutos * 60)}` : ''}</td><td className="max-sm:before:content-['Usado:_']">{duracao(c.usados * 60)}</td>
+              <td className={`max-sm:before:content-['Saldo:_'] ${c.saldo !== null && c.saldo < 0 ? 'font-semibold text-destructive' : ''}`}>{c.saldo === null ? 'Sem limite' : c.saldo < 0 ? `Passou ${duracao(-c.saldo * 60)}` : duracao(c.saldo * 60)}</td><td className={c.a_parte ? "max-sm:col-span-2 max-sm:before:content-['À_parte:_']" : 'max-sm:hidden'}>{c.a_parte ? duracao(c.a_parte * 60) : '—'}</td>
+              <td className="max-sm:col-span-2 sm:text-right"><Button size="sm" variant="ghost" className="max-sm:-ml-3" onClick={() => verMes(c)}>Ver o mês</Button><Button size="sm" variant="ghost" onClick={() => setPedido({ titulo: `Encerrar o contrato de ${c.cliente}?`, descricao: 'As horas já anotadas ficam no histórico. O prazo próprio deixa de valer.', rotuloConfirmar: 'Encerrar contrato', perigo: true, onConfirmar: () => router.delete(route('atendimento.painel.encerrar_contrato', c.id), { preserveScroll: true }) })}>Encerrar</Button></td>
             </tr>
           ))}</tbody>
         </table></div>
