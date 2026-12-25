@@ -37,7 +37,7 @@ function semEtapas(int $biz): void
     DB::table('sale_processes')->whereIn('id', $processos)->delete();
 }
 
-it('oficina nova: a primeira OS cria as etapas e já nasce na recepção', function () {
+it('UC-OBD-18 · oficina nova: a primeira OS cria as etapas e já nasce na recepção', function () {
     semEtapas($this->f->biz);
     $os = $this->f->os();
     expect($this->f->etapa($os))->toBe('recepcao')
@@ -47,7 +47,7 @@ it('oficina nova: a primeira OS cria as etapas e já nasce na recepção', funct
     expect($this->f->linha($os)->status)->toBe('entregue');
 });
 
-it('oficina nova: a OS aberta antes das etapas entra no fluxo pelo botão', function () {
+it('UC-OBD-18 · oficina nova: a OS aberta antes das etapas entra no fluxo pelo botão', function () {
     $os = $this->f->os();
     DB::table('service_orders')->where('id', $os)->update(['current_stage_id' => null]);
     semEtapas($this->f->biz);
@@ -55,14 +55,14 @@ it('oficina nova: a OS aberta antes das etapas entra no fluxo pelo botão', func
     expect($this->f->etapa($os))->toBe('recepcao');
 });
 
-it('oficina nova: o Pátio já abre com as etapas', function () {
+it('UC-OBD-18 · oficina nova: o Pátio já abre com as etapas', function () {
     semEtapas($this->f->biz);
     $this->get('/oficina-auto/ordens-servico/board')->assertOk();
     expect(DB::table('sale_process_stages as s')->join('sale_processes as p', 'p.id', '=', 's.process_id')->where('p.business_id', $this->f->biz)
         ->where('p.key', 'oficina_mecanica_os')->count())->toBe(9);
 });
 
-it('quem já tem etapas próprias fica como está, até quando as desligou', function () {
+it('UC-OBD-18 · quem já tem etapas próprias fica como está, até quando as desligou', function () {
     $processo = DB::table('sale_processes')->where('business_id', $this->f->biz)->where('key', 'oficina_mecanica_os')->value('id');
     DB::table('sale_process_stages')->where('process_id', $processo)->where('key', 'recepcao')->update(['name' => 'Portaria']);
     $garantia = DB::table('sale_process_stages')->where('process_id', $processo)->where('key', 'garantia_acionada')->value('id');
@@ -83,7 +83,7 @@ it('quem já tem etapas próprias fica como está, até quando as desligou', fun
     expect(DB::table('sale_processes')->where('business_id', $this->f->biz)->where('key', 'oficina_mecanica_os')->count())->toBe(1);
 });
 
-it('a tela Funções entrega as etapas junto com a função ligada', function () {
+it('UC-OBD-18 · a tela Funções entrega as etapas junto com a função ligada', function () {
     semEtapas($this->f->biz);
     config(['constants.administrator_usernames' => $this->f->gerente->username]);
     $this->putJson("/oficina-auto/funcoes/{$this->f->biz}", ['ligar' => ['pecas']])->assertOk();
