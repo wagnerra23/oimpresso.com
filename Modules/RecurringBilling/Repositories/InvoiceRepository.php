@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Modules\RecurringBilling\Models\Invoice;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Repository — invoices (rb_invoices) — agrupa intent comum.
@@ -94,7 +95,7 @@ class InvoiceRepository
             return $q->with([
                     'subscription:id,business_id,plan_id',
                     'subscription.plan:id,name,ciclo',
-                    'contact:id,business_id,name,tax_number',
+                    'contact:id,business_id,name,'.implode(',', DocumentoDoCliente::colunas()),
                 ])
                 ->orderBy('vencimento', 'asc')
                 ->orderBy('id', 'desc')
@@ -225,6 +226,7 @@ class InvoiceRepository
         return $this->base($businessId)->whereKey($id)->first();
     }
 
+    /** @return Builder<Invoice> */
     private function base(int $businessId): Builder
     {
         return Invoice::query()->where('business_id', $businessId);
@@ -233,12 +235,19 @@ class InvoiceRepository
     /**
      * Filtros canônicos da Page Inertia Faturas (Onda 7).
      *
+     * @param  Builder<Invoice>  $q
      * @param  array<string, mixed>  $filtros
+     * @return Builder<Invoice>
      */
     private function aplicarFiltrosIndex(Builder $q, array $filtros): Builder
     {
         $status = $filtros['status'] ?? 'all';
-        if ($status !== 'all' && in_array($status, ['open', 'paid', 'overdue', 'canceled', 'refunded'], true)) {
+        // A tela mostra "atrasada" pela data (o banco quase nunca grava `overdue`): o filtro segue o que a tela mostra.
+        if ($status === 'overdue') {
+            $q->emAtraso();
+        } elseif ($status === 'open') {
+            $q->where('status', 'open')->whereDate('vencimento', '>=', now()->toDateString());
+        } elseif (in_array($status, ['paid', 'canceled', 'refunded'], true)) {
             $q->where('status', $status);
         }
 
@@ -276,8 +285,10 @@ class InvoiceRepository
             $q->where(function ($sub) use ($like) {
                 $sub->where('numero_documento', 'like', $like)
                     ->orWhereHas('contact', function ($c) use ($like) {
-                        $c->where('name', 'like', $like)
-                            ->orWhere('tax_number', 'like', $like);
+                        $c->where('name', 'like', $like);
+                        foreach (DocumentoDoCliente::colunas() as $coluna) {
+                            $c->orWhere($coluna, 'like', $like);
+                        }
                     });
             });
         }

@@ -19,8 +19,8 @@ contains:
   - "Api/Crm/FollowUpController"
   - "Api/EntradasNaLojaController"
   - "Api/ExpenseController"
-  - "Api/FieldForce/FieldForceController"
   - "Api/LicencaComputadorController"
+  - "Api/MensalidadeController"
   - "Api/OImpressoRegistroController"
   - "Api/ProductController"
   - "Api/ProductSellController"
@@ -45,6 +45,7 @@ contains:
 not_contains:
   - "Middleware log.delphi e tabelas licenca_computador/licenca_log → Modules/Officeimpresso — a API só responde com ele ligado (declarado em Modules/Officeimpresso/module.json)"
   - "Pacotes e assinaturas → Modules/Superadmin — lidos por active-subscription e packages; salvar-cliente cria os do cliente Delphi novo"
+  - "Contrato, fatura e regras da mensalidade → Modules/RecurringBilling — a API só lê e o webhook só avisa"
   - "Regras de follow-up e lead → Modules/Crm — a API só expõe"
   - "Marcação de ponto → Modules/Ponto — get-attendance, clock-in e clock-out respondem 410"
   - "API do app das lojas → routes/api.php (contrato em AppMobile/API-CONTRATO-v1.md)"

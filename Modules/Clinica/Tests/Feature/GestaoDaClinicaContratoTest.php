@@ -401,7 +401,8 @@ it('UC-CLIGES-21 · importar: a prévia não grava, repetir o arquivo não dupli
     expect($n())->toBe(0)->and(session('status.msg'))->toContain('2 pacientes novos');
     $enviar(true);
     $enviar(true);
-    expect($n())->toBe(2)->and(session('status.msg'))->toContain('2 já existiam')->and(DB::table('contacts')->where('name', 'Ana Import Fixture')->value('dob'))->toStartWith('1980-02-01');
+    expect($n())->toBe(2)->and(session('status.msg'))->toContain('2 já existiam')->and(DB::table('contacts')->where('name', 'Ana Import Fixture')->value('dob'))->toStartWith('1980-02-01')
+        ->and(DB::table('contacts')->where('business_id', $this->biz)->where('name', 'like', '%Import Fixture')->pluck('contact_type')->unique()->all())->toBe(['person']);
 });
 
 it('UC-CLIGES-22 · recepção não vê números nem repasse, e outra clínica não mexe em nada desta', function () {

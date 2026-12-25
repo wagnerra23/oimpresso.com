@@ -107,6 +107,12 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::get('product-stock-report', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getProductStock'])->middleware('confere.leitura:estoque');
     Route::get('notifications', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getNotifications']);
 
+    // US-RB-079 — contratos e faturas da mensalidade, só leitura.
+    Route::get('mensalidade/contratos', [Modules\Connector\Http\Controllers\Api\MensalidadeController::class, 'contratos']);
+    Route::get('mensalidade/contratos/{id}', [Modules\Connector\Http\Controllers\Api\MensalidadeController::class, 'contratoUnico'])->whereNumber('id');
+    Route::get('mensalidade/faturas', [Modules\Connector\Http\Controllers\Api\MensalidadeController::class, 'faturas']);
+    Route::get('mensalidade/faturas/{id}', [Modules\Connector\Http\Controllers\Api\MensalidadeController::class, 'faturaUnica'])->whereNumber('id');
+
     Route::get('active-subscription', [Modules\Connector\Http\Controllers\Api\SuperadminController::class, 'getActiveSubscription']);
     Route::get('packages', [Modules\Connector\Http\Controllers\Api\SuperadminController::class, 'getPackages']);
 
@@ -135,11 +141,4 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
     Route::get('leads', [Modules\Connector\Http\Controllers\Api\Crm\FollowUpController::class, 'getLeads']);
 
     Route::post('call-logs', [Modules\Connector\Http\Controllers\Api\Crm\CallLogsController::class, 'saveCallLogs']);
-});
-
-// FieldForce: grupo separado, mesma política de limite
-Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.fieldforce.')->group(function () {
-    Route::get('field-force', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'index']);
-    Route::post('field-force/create', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'store']);
-    Route::post('field-force/update-visit-status/{id}', [Modules\Connector\Http\Controllers\Api\FieldForce\FieldForceController::class, 'updateStatus']);
 });

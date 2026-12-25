@@ -14,6 +14,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 
 export interface Referencia {
   tipo: 'original' | 'brasileira';
@@ -59,7 +60,7 @@ interface FormQuestionario {
 }
 
 const dataHora = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  iso ? relogioDaEmpresa(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 const numeroBr = (n: number | null) => (n === null ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
 const ROTULO_DETALHE: Record<string, string> = {
   dor: 'Dor',

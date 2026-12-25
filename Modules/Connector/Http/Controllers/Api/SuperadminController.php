@@ -70,7 +70,7 @@ class SuperadminController extends ApiController
         $output = [];
 
         if ($this->moduleUtil->isSuperadminInstalled()) {
-            $subscription = \Modules\Superadmin\Entities\Subscription::active_subscription($business_id);
+            $subscription = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($business_id);
 
             if (! empty($subscription)) {
                 $resource_count = $this->moduleUtil->getResourceCount($business_id, $subscription);

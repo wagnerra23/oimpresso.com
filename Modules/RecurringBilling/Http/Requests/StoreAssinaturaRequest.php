@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\RecurringBilling\Http\Requests\Concerns\BarraSemPermissao;
 use Illuminate\Validation\Rule;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
@@ -22,9 +23,11 @@ use Modules\RecurringBilling\Services\NotaDaAssinatura;
  */
 class StoreAssinaturaRequest extends FormRequest
 {
+    use BarraSemPermissao;
+
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->pode('recurringbilling.subscriptions.manage');
     }
 
     public function rules(): array
@@ -50,6 +53,8 @@ class StoreAssinaturaRequest extends FormRequest
             'ativa' => ['nullable', 'boolean'],
             // UC-JUNICA-83: a mensalidade veio preenchida pela Jana; o store só fecha o rascunho desta pessoa.
             'rascunho_id' => ['nullable', 'integer', 'min:1'],
+            // UC-RBSUB-26: uma chave por formulário aberto; repetir o envio não cria outro contrato.
+            'envio_chave' => ['nullable', 'uuid'],
         ] + NotaDaAssinatura::regras();
     }
 
