@@ -174,7 +174,8 @@ class ReguaCobrancaConfig implements AntecedenciaDoLembrete
     }
 
     /**
-     * Só lembra a mensalidade nascida da recorrência (`fin_titulos.origem = recurring`). Desligada por padrão.
+     * Só lembra a mensalidade nascida da recorrência nesta empresa (`fin_titulos.origem = recurring`, sem a marca
+     * `migrado_da_empresa` no metadata). Desligada por padrão.
      * Para a empresa que recebeu títulos antigos de outra (`empresa:migrar`), ainda cobrados por outro sistema.
      * Em chave própria, como as etapas: salvar a tela de configuração não a apaga.
      */

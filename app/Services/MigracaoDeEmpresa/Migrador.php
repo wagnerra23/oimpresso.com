@@ -452,12 +452,17 @@ final class Migrador
         }
     }
 
-    /** Os títulos antigos chegam em aberto: sem isto a régua lembraria cliente que ainda é cobrado pelo Delphi. */
+    /** Os títulos antigos chegam em aberto: sem isto a régua lembraria cliente que é ou foi cobrado pelo Delphi. */
     private function soMensalidadeNaRegua(): void
     {
         $ajustes = (array) json_decode((string) DB::table('business')->where('id', $this->destino)->value('common_settings'), true);
         $ajustes['financeiro_regua_so_mensalidade'] = true;
         $this->valor('business', $this->destino, ['common_settings' => json_encode($ajustes)]);
+
+        // Mensalidade antiga da origem também tem origem `recurring`, e pode já ter sido paga no outro sistema.
+        foreach ($this->da('fin_titulos', $this->origem)->where('origem', 'recurring')->whereIn('status', ['aberto', 'parcial'])->get(['id', 'metadata']) as $t) {
+            $this->valor('fin_titulos', $t->id, ['metadata' => json_encode(['migrado_da_empresa' => $this->origem] + (array) json_decode((string) $t->metadata, true))], ['metadata' => $t->metadata]);
+        }
     }
 
     /** @param array<string, mixed> $campos @param array<string, mixed>|null $antes */

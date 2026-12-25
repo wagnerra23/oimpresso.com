@@ -157,6 +157,8 @@ it('a conta de boleto da origem vai desligada e a régua do destino passa a lemb
     [$antiga, $credencial] = $conta($this->o, 'inter');
     expect(implode("\n", (new Migrador($this->o, $this->d, ['usuarios' => $this->usuarios]))->prever()['impedimentos']))->toContain('não tem conta própria');
     [$nova] = $conta($this->d, 'inter_cnab');
+    $antigo = emTitulo($this->o, emContato($this->o, null), '10.10', ['origem' => 'recurring', 'origem_id' => 1, 'metadata' => '{"numero_documento":"F1"}']);
+    $daCasa = emTitulo($this->d, emContato($this->d, null), '10.10', ['origem' => 'recurring', 'origem_id' => 2]);
 
     emRodar(['--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(0);
 
@@ -164,7 +166,9 @@ it('a conta de boleto da origem vai desligada e a régua do destino passa a lemb
         ->and((int) DB::table('payment_gateway_credentials')->where('id', $credencial)->value('ativo'))->toBe(0)
         ->and(\Modules\Financeiro\Models\ContaBancaria::paraBoleto($this->d)?->id)->toBe($nova)
         ->and(app(ReguaCobrancaConfig::class)->soMensalidade($this->d))->toBeTrue()
-        ->and(app(ReguaCobrancaConfig::class)->soMensalidade($this->t))->toBeFalse();
+        ->and(app(ReguaCobrancaConfig::class)->soMensalidade($this->t))->toBeFalse()
+        ->and(json_decode((string) DB::table('fin_titulos')->where('id', $antigo)->value('metadata'), true))->toEqual(['migrado_da_empresa' => $this->o, 'numero_documento' => 'F1'])
+        ->and(DB::table('fin_titulos')->where('id', $daCasa)->value('metadata'))->toBeNull();
 });
 
 it('troca a chave da carga do Delphi, curta ou longa, para a próxima carga achar a baixa', function () {
