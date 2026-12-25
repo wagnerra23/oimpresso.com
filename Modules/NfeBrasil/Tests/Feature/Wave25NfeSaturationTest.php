@@ -171,23 +171,23 @@ it('NfeEmissao usa SoftDeletes (CONFAZ Art. 14 — nunca hard-delete preserva hi
     expect($hasSoftDeletes)->toBeTrue();
 });
 
-it('NfeEmissao::isCancelavel() respeita prazos CONFAZ (24h NFC-e / 168h NFe)', function () {
+it('NfeEmissao::isCancelavel() respeita o prazo da NFC-e (30 minutos) e da NF-e (24 horas)', function () {
     $emissao = new NfeEmissao();
     $emissao->status = 'autorizada';
     $emissao->modelo = '65'; // NFC-e
-    $emissao->emitido_em = now()->subHours(23); // dentro da janela 24h
+    $emissao->emitido_em = now()->subMinutes(25); // dentro dos 30 minutos
     expect($emissao->isCancelavel())->toBeTrue();
 
     $emissao2 = new NfeEmissao();
     $emissao2->status = 'autorizada';
     $emissao2->modelo = '65';
-    $emissao2->emitido_em = now()->subHours(25); // expirou
+    $emissao2->emitido_em = now()->subMinutes(35); // expirou
     expect($emissao2->isCancelavel())->toBeFalse();
 
     $emissao3 = new NfeEmissao();
     $emissao3->status = 'autorizada';
     $emissao3->modelo = '55'; // NFe
-    $emissao3->emitido_em = now()->subHours(167); // dentro 168h
+    $emissao3->emitido_em = now()->subHours(23); // dentro das 24 horas
     expect($emissao3->isCancelavel())->toBeTrue();
 });
 

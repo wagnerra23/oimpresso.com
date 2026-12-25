@@ -10,6 +10,14 @@ return [
     'ambiente_default' => 'homologacao',
 
     /**
+     * Tabela NCM pública do Siscomex (comunicado Importação 2024/020), para apontar produto com NCM fora dela.
+     * `php artisan fiscal:ncm-atualizar` carrega; depois da primeira vez, atualiza sozinha toda segunda.
+     */
+    'ncm' => [
+        'url' => 'https://portalunico.siscomex.gov.br/classif/api/publico/nomenclatura/download/json',
+    ],
+
+    /**
      * IBS e CBS "pelo padrão do ano", em fração (0,001 = 0,1%); `ibs` é o total e `ibs_mun` a parte do
      * município. LC 214/2025, transição: 2026 é o ano de teste (IBS 0,1%, todo no estado, e CBS 0,9%);
      * em 2027 e 2028 o IBS é 0,05% do estado e 0,05% do município, e a CBS é a de referência menos 0,1
@@ -23,6 +31,32 @@ return [
         2026 => ['ibs' => 0.001, 'ibs_mun' => 0.0, 'cbs' => 0.009, 'base_cheia' => true],
         2027 => ['ibs' => 0.001, 'ibs_mun' => 0.0005, 'cbs' => 0.104],
         2028 => ['ibs' => 0.001, 'ibs_mun' => 0.0005, 'cbs' => null],
+    ],
+
+    /**
+     * Último dia com PIS e Cofins na nota (comunicado conjunto da RFB e do CGIBS de 23/12/2026: a cobrança da
+     * CBS e o fim do PIS e da Cofins ficam para 01/03/2027). Se a decisão mudar, é só esta data: o
+     * "desde" do simulador de preço também sai dela.
+     */
+    'pis_cofins_ate' => '2027-02-28',
+
+    /**
+     * Dia em que a SEFAZ passa a exigir o total com IBS e CBS (`vItem` e `vNFTot`): NT 2025.002 v1.61, regras
+     * VB01-05 e W60-05. Antes dele os dois campos não saem (NfeService::semTotalDaReforma). Antes de chegar, a
+     * venda precisa fechar com esse total: o pagamento menor que ele é recusado (865).
+     */
+    'vnftot_desde' => ['homologacao' => '2027-03-29', 'producao' => '2027-04-26'],
+
+    /**
+     * Prazo para cancelar, em minutos depois da autorização, que é o que a SEFAZ do estado aceita.
+     * NFC-e: 30 minutos (Ajuste SINIEF 19/2016, cláusula 15), e o estado só pode encurtar. NF-e: 24 horas;
+     * PR e RS aceitam até 168 horas e SP até 480, com multa depois das 24. A chave é o código IBGE do
+     * estado, os dois primeiros dígitos da chave da nota.
+     */
+    'prazo_cancelamento' => [
+        '65' => 30,
+        '55' => 24 * 60,
+        '55_por_uf' => ['41' => 168 * 60, '43' => 168 * 60, '35' => 480 * 60],
     ],
 
     /**

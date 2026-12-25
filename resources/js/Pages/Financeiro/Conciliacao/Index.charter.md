@@ -56,8 +56,8 @@ e de **sync API do banco** — e deixar o usuário conciliá-las com títulos ab
 - ❌ Editar valor/data/descrição de uma linha de extrato (vem imutável da fonte)
 - ❌ Migrar/mover linha entre as tabelas de origem (Fase 2 ADR 0236, atrás de flag)
 - ❌ Parser CNAB / Open Banking direto na tela (próxima Onda)
-- ❌ Conciliação N:N (1 linha ↔ N títulos) — hoje é 1:1
-- ❌ Desfazer conciliação já confirmada (append-only; reverter é outra US)
+- ~~❌ Conciliação N:N~~ — **emendado 2026-12-24 (US-FIN-099, [W] "Todos"):** uma linha paga várias contas e várias linhas pagam uma, na empresa que ligar `conciliar_baixando`; desligada, é 1:1
+- ❌ Apagar baixa ao desfazer: reabrir a linha grava um estorno (append-only; US-FIN-099)
 - ❌ Export PDF/Excel da conciliação
 - ❌ Editar regra de match (a fórmula do score é do servidor, não configurável na tela)
 

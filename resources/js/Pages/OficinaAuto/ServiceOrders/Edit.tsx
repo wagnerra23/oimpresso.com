@@ -5,7 +5,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, useForm } from '@inertiajs/react';
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Box } from '@/Components/layout';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { pedir } from '../_components/recursos/api';
@@ -72,7 +72,9 @@ interface Props {
   versao?: string | null;
 }
 
-export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts = [], vehicleTypes, historico, opcoes, versao = null }: Props) {
+export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts: daEmpresa = [], vehicleTypes, historico, opcoes, versao = null }: Props) {
+  const [novos, setNovos] = useState<ClienteOpcao[]>([]); // cadastrados aqui mesmo, sem sair da OS
+  const contacts = [...novos, ...daEmpresa];
   const url = `/oficina-auto/ordens-servico/${order.id}`;
   // OS no fluxo de etapas e ainda não concluída: concluir só pela ação do fluxo, que gera a venda e
   // baixa o estoque (UC-OED-16). O servidor também recusa.
@@ -153,7 +155,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses, contacts 
           />
           {clienteMuda && contacts.length > 0 ? (
             <Box className="col-span-full">
-              <CampoCliente clientes={contacts} valor={data.contact_id} erro={erros.contact_id} onEscolher={(id) => setData('contact_id', id)} />
+              <CampoCliente clientes={contacts} valor={data.contact_id} erro={erros.contact_id} onEscolher={(id) => setData('contact_id', id)} onNovo={(c) => setNovos((l) => [...l, c])} />
             </Box>
           ) : null}
         </Grupo>

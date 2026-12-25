@@ -141,8 +141,10 @@ class EnviarLinkAprovacaoWhatsappJob implements ShouldQueue
 
         $link = URL::to('/aprovar-os/' . $token);
 
-        // Msg 1: link (imediato)
-        SendWhatsappMessageJob::dispatch(
+        // Msg 1: link (imediato). Só quando ele sai de fato a OS passa a dizer "enviado".
+        SendWhatsappMessageJob::withChain($so->approval_requested_at === null ? [] : [
+            new MarcarLinkEnviadoJob($this->businessId, $this->serviceOrderId, $so->approval_requested_at->format('Y-m-d H:i:s')),
+        ])->dispatch(
             $this->businessId,
             $outboundPhone->id,
             $phoneNumber,

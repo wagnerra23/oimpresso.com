@@ -102,6 +102,15 @@ class UpsertRegraTributariaRequest extends FormRequest
                 );
             }
 
+            // Rejeição da SEFAZ: os 3 primeiros dígitos do cClassTrib são o CST do IBS/CBS (tabela da NT 2025.002).
+            $classe = (string) $this->input('c_class_trib');
+            foreach (['cst_ibs', 'cst_cbs'] as $campo) {
+                if (strlen($classe) === 6 && strlen((string) $this->input($campo)) === 3 && ! str_starts_with($classe, (string) $this->input($campo))) {
+                    $v->errors()->add('c_class_trib', "O cClassTrib {$classe} é do CST " . substr($classe, 0, 3) . ", e a regra está com {$this->input($campo)}. A SEFAZ recusa a nota.");
+                    break;
+                }
+            }
+
             if ($v->errors()->isEmpty() && ($existente = $this->regraConcorrente()) !== null) {
                 $destino = $existente->uf_destino ?? 'todas as UFs';
                 $v->errors()->add(

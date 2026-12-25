@@ -12,4 +12,5 @@ return [
     'permissao_cobranca_cancel'         => 'Gateway de Cobrança: Cancelar cobrança',
     'permissao_cobranca_refund'         => 'Gateway de Cobrança: Estornar cobrança (Tier escalado)',
     'permissao_webhook_replay'          => 'Gateway de Cobrança: Reprocessar webhook (debug)',
+    'permissao_arquivos_trocar'         => 'Gateway de Cobrança: Trocar arquivos com o banco (gerar o envio e aplicar o retorno)',
 ];

@@ -50,10 +50,15 @@ class CatalogueService
 
             $this->anexarDescontoDoPdv($products, $business, $businessId, $locationId, $discounts->isNotEmpty());
 
+            $loja = $this->repository->findLocationForBusiness($businessId, $locationId);
+
             return [
                 'products' => $products,
+                // UC-VLOJ-355: pedido pelo WhatsApp da loja, só com a chave da empresa. O cliente é quem envia.
+                'pedido_whatsapp' => app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'pedido_online')
+                    ? self::numeroDoWhatsapp((string) $loja->mobile) : null,
                 'business' => $business,
-                'business_location' => $this->repository->findLocationForBusiness($businessId, $locationId),
+                'business_location' => $loja,
                 'discounts' => $discounts,
                 'categories' => $this->repository->categoriesDropdown($businessId),
                 // A rota é anônima (sem SetSessionData): número sai pela moeda da empresa.
@@ -167,6 +172,14 @@ class CatalogueService
      *
      * @return array{0: array, 1: array} [$groupPriceDetails, $discounts]
      */
+    /** Celular da loja no formato do wa.me; sem DDD, nulo: o catálogo fica como era. */
+    private static function numeroDoWhatsapp(string $celular): ?string
+    {
+        $n = ltrim((string) preg_replace('/\D/', '', $celular), '0');
+
+        return strlen($n) < 10 ? null : (strlen($n) <= 11 ? '55'.$n : $n);
+    }
+
     private function collectVariationPricingAndDiscounts(\App\Product $product, ?int $locationId): array
     {
         $groupPriceDetails = [];

@@ -22,7 +22,10 @@ import { Grid, Inline } from '@/Components/layout';
 import { CampoLocais } from './BlocoLocais';
 import { CampoSubcategoria, CampoSubUnidades } from './BlocoSubcampos';
 import { CadastroAuxiliar } from './CadastroAuxiliar';
+import { CampoColecao } from './CampoColecao';
 import { CampoMidia } from './CampoMidia';
+import { PreencherPelaFoto } from './PreencherPelaFoto';
+import { SelecaoOpcional } from './SelecaoOpcional';
 import type { Folheto } from './envioMidia';
 import type { TipoAuxiliar } from './envioCadastroAuxiliar';
 import { avisoCodigoBarras } from './ean';
@@ -39,9 +42,11 @@ interface Props {
   opcoes: OpcoesProduto;
   /** UC-PEDIT-29: o produto do Editar, com a imagem e o folheto gravados. */
   midia?: { produtoId: number; imagem: string | null; folheto: Folheto | null };
+  /** Editar: o produto tem saldo em algum local. */
+  temSaldo?: boolean;
 }
 
-export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props) {
+export function BlocoDados({ modo, data, definir, errors, opcoes, midia, temSaldo }: Props) {
   const novo = modo === 'novo';
   const avisoEan = avisoCodigoBarras(data.sku, data.barcode_type);
   // UC-PCAD-25/26 · UC-PEDIT-25/26: o servidor manda as listas vazias quando a empresa não usa.
@@ -198,24 +203,21 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
         {temSubUnidades && (
           <CampoSubUnidades data={data} definir={definir} porUnidade={opcoes.subUnidadesPorUnidade ?? {}} />
         )}
+        {/* UC-PCAD-42 · UC-PEDIT-40: a segunda unidade, quando a empresa a usa. */}
+        {opcoes.segundaUnidade && (
+          <SelecaoOpcional
+            id="secondary_unit_id"
+            rotulo="Segunda unidade"
+            vazio="Nenhuma"
+            valor={data.secondary_unit_id}
+            opcoes={opcoesDe(opcoes.units)}
+            mudar={(v) => definir('secondary_unit_id', v)}
+          />
+        )}
         <div>
           <Label htmlFor="brand_id">Marca</Label>
           <Inline gap={2}>
-            <Select
-              value={String(data.brand_id ?? '')}
-              onValueChange={(v) => definir('brand_id', Number(v))}
-            >
-              <SelectTrigger id="brand_id">
-                <SelectValue placeholder="Sem marca" />
-              </SelectTrigger>
-              <SelectContent>
-                {opcoesDe(opcoes.brands).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    {v}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SelecaoOpcional id="brand_id" vazio="Sem marca" valor={data.brand_id} opcoes={opcoesDe(opcoes.brands)} mudar={(v) => definir('brand_id', v)} />
             <Button
               type="button"
               variant="outline"
@@ -229,28 +231,18 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
             </Button>
           </Inline>
         </div>
-        <div>
-          <Label htmlFor="category_id">Categoria</Label>
-          <Select
-            value={String(data.category_id ?? '')}
-            onValueChange={(v) => {
-              definir('category_id', Number(v));
-              // A subcategoria é da categoria: trocar a categoria limpa a subcategoria.
-              if (temSubcategoria && Number(v) !== Number(data.category_id)) definir('sub_category_id', '');
-            }}
-          >
-            <SelectTrigger id="category_id">
-              <SelectValue placeholder="Selecione…" />
-            </SelectTrigger>
-            <SelectContent>
-              {opcoesDe(opcoes.categories).map(([k, v]) => (
-                <SelectItem key={k} value={k}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <SelecaoOpcional
+          id="category_id"
+          rotulo="Categoria"
+          vazio="Sem categoria"
+          valor={data.category_id}
+          opcoes={opcoesDe(opcoes.categories)}
+          mudar={(v) => {
+            definir('category_id', v);
+            // A subcategoria é da categoria: trocar a categoria limpa a subcategoria.
+            if (temSubcategoria && Number(v) !== Number(data.category_id)) definir('sub_category_id', '');
+          }}
+        />
         {/* UC-PEDIT-37: o tipo do item, só no formulário que traz o campo (o Editar). */}
         {data.tipo_item !== undefined && (
           <div>
@@ -277,12 +269,12 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
         {temSubcategoria && (
           <CampoSubcategoria data={data} definir={definir} porCategoria={opcoes.subcategoriasPorCategoria ?? {}} />
         )}
+        {opcoes.colecaoDaPeca && <CampoColecao data={data} definir={definir} errors={errors} opcoes={opcoes.colecaoDaPeca} />}
         {/* UC-PEDIT-34: no Editar também (o update() já sincroniza product_locations). */}
         {opcoes.businessLocations && (
           <CampoLocais data={data} definir={definir} locais={opcoes.businessLocations} />
         )}
-        {/* O formulário do Editar não envia o controle de estoque: a caixa só existe no Novo. */}
-        {novo && (
+        {data.enable_stock !== undefined && (
           <Inline gap={2} className="self-end pb-2">
           <Checkbox
             id="enable_stock"
@@ -291,7 +283,11 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
           />
           <div>
             <Label htmlFor="enable_stock" className="text-[13px] font-normal">Gerenciar estoque</Label>
-            <p className="text-[11px] text-muted-foreground">Serviços ficam sem estoque.</p>
+            <p className="text-[11px] text-muted-foreground">
+              {!temSaldo || data.enable_stock === 1
+                ? 'Serviços ficam sem estoque.'
+                : 'Este produto tem saldo. Desligado, a venda deixa de baixar dele.'}
+            </p>
           </div>
         </Inline>
         )}
@@ -300,31 +296,21 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
           <Input
             id="alert_quantity"
             type="number"
-            step="0.01"
+            step="any"
             value={String(data.alert_quantity ?? '')}
             onChange={(e) => definir('alert_quantity', e.target.value)}
             className="tabular-nums"
           />
         </div>
         {opcoes.warranties && Object.keys(opcoes.warranties).length > 0 && (
-          <div>
-            <Label htmlFor="warranty_id">Garantia</Label>
-            <Select
-              value={String(data.warranty_id ?? '')}
-              onValueChange={(v) => definir('warranty_id', Number(v))}
-            >
-              <SelectTrigger id="warranty_id">
-                <SelectValue placeholder="Sem garantia" />
-              </SelectTrigger>
-              <SelectContent>
-                {opcoesDe(opcoes.warranties).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    {v}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelecaoOpcional
+            id="warranty_id"
+            rotulo="Garantia"
+            vazio="Sem garantia"
+            valor={data.warranty_id}
+            opcoes={opcoesDe(opcoes.warranties)}
+            mudar={(v) => definir('warranty_id', v)}
+          />
         )}
         <div className="col-span-2">
           <Label htmlFor="product_description">Descrição do produto</Label>
@@ -344,6 +330,7 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
           imagemGravada={midia?.imagem}
           folhetoGravado={midia?.folheto}
         />
+        {novo && opcoes.pecaPelaFoto && <PreencherPelaFoto data={data} definir={definir} />}
         </Grid>
         <CadastroAuxiliar tipo={auxiliar} aoFechar={() => setAuxiliar(null)} aoCriar={criado} container={cockpit} />
     </SecaoCadastro>

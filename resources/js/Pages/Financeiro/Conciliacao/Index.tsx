@@ -10,9 +10,12 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, router, Deferred, Link } from '@inertiajs/react';
 import { type ReactNode, type FormEvent, useState } from 'react';
 import { Upload, Check, X, Search, Inbox, RotateCcw } from 'lucide-react';
+import { LinhaDoExtratoSheet, type ContaAberta } from './_components/LinhaDoExtratoSheet';
+import type { PlanoConta } from '@/Pages/Financeiro/Unificado/_components/PlanoContaCombobox';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
+import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -63,8 +66,12 @@ interface Props {
   linhas: Linha[];
   stats: Stats;
   contas: { id: number; nome: string }[];
-  filters: { incluir_resolvidos: boolean };
+  filters: { incluir_resolvidos: boolean; busca?: string; pagina?: number; tem_mais?: boolean };
   resumo?: ResumoExtrato;
+  /** US-FIN-099 — funções ligadas na empresa; as listas só chegam quando a gaveta abre. */
+  recursos?: Record<string, boolean>;
+  abertos?: ContaAberta[];
+  planosConta?: PlanoConta[];
 }
 
 const brl = (v: number) =>
@@ -115,8 +122,10 @@ function KpiFaixa({ itens }: { itens: KpiItem[] }) {
   );
 }
 
-function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props) {
-  const [busca, setBusca] = useState('');
+function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo, recursos, abertos, planosConta }: Props) {
+  const [gaveta, setGaveta] = useState<{ linha: Linha; modo: 'contas' | 'lancar' } | null>(null);
+  const { busca: buscaDoServidor = '', pagina = 1, tem_mais: temMais = false } = filters;
+  const [busca, setBusca] = useState(buscaDoServidor);
 
   const uploadForm = useForm<{ arquivo: File | null; conta_bancaria_id: string }>({
     arquivo: null,
@@ -155,9 +164,15 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
   // Toggle "ver conciliados/ignorados" — recarrega o index com/sem o query param.
   // GET só dos dados de `linhas`+`filters` (preserva scroll/estado de form).
   const toggleResolvidos = () => {
+    ir({ incluir_resolvidos: !filters.incluir_resolvidos, pagina: 1 });
+  };
+
+  // US-FIN-102: a busca e as páginas são do servidor; a digitação ainda filtra na hora o que já está na tela.
+  const ir = (muda: { incluir_resolvidos?: boolean; busca?: string; pagina?: number }) => {
+    const f = { incluir_resolvidos: filters.incluir_resolvidos, busca: buscaDoServidor, pagina, ...muda };
     router.get(
       '/financeiro/conciliacao',
-      filters.incluir_resolvidos ? {} : { incluir_resolvidos: 1 },
+      { ...(f.incluir_resolvidos ? { incluir_resolvidos: 1 } : {}), ...(f.busca ? { busca: f.busca } : {}), ...(f.pagina > 1 ? { pagina: f.pagina } : {}) },
       { preserveScroll: true, preserveState: true, only: ['linhas', 'filters'] },
     );
   };
@@ -282,14 +297,16 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
       </div>
 
       {/* Filtro busca + toggle "ver conciliados/ignorados" */}
-      {linhas.length > 0 && (
+      {(linhas.length > 0 || buscaDoServidor !== '') && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <div className="fin-search-wrap" style={{ maxWidth: 400, flex: 1 }}>
             <Search size={13} aria-hidden="true" />
             <input
               placeholder="Buscar por descrição…"
+              aria-label="Buscar por descrição"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') ir({ busca: busca.trim(), pagina: 1 }); }}
             />
           </div>
           <label htmlFor="conc-incluir-resolvidos" className="flex items-center gap-1.5 text-[length:var(--fs-3)] text-[var(--text-dim)] cursor-pointer select-none">
@@ -300,6 +317,15 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
             />
             Ver conciliados/ignorados
           </label>
+          {(pagina > 1 || temMais) && (
+            <Inline asChild className="ml-auto text-[length:var(--fs-3)] text-[var(--text-dim)]">
+              <nav aria-label="Páginas do extrato">
+                <Button size="sm" variant="outline" disabled={pagina === 1} onClick={() => ir({ pagina: pagina - 1 })}>Mais novas</Button>
+                <span>Página {pagina}</span>
+                <Button size="sm" variant="outline" disabled={!temMais} onClick={() => ir({ pagina: pagina + 1 })}>Mais antigas</Button>
+              </nav>
+            </Inline>
+          )}
         </div>
       )}
 
@@ -412,6 +438,13 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
                       <Check size={11} /> Confirmar
                     </button>
                   )}
+                  {(l.status === 'pendente' || l.status === 'sugerido') && ([['conciliar_baixando', 'contas', 'Escolher contas'], ['lancar_do_extrato', 'lancar', 'Lançar']] as const)
+                    .filter(([funcao]) => recursos?.[funcao])
+                    .map(([funcao, modo, texto]) => (
+                      <Button key={funcao} type="button" variant="ghost" size="xs" onClick={() => setGaveta({ linha: l, modo })}>
+                        {texto}
+                      </Button>
+                    ))}
                   {(l.status === 'pendente' || l.status === 'sugerido') && (
                     <button
                       type="button"
@@ -440,6 +473,8 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
           </tbody>
         </table>
       </div>
+
+      {gaveta && <LinhaDoExtratoSheet linha={gaveta.linha} modo={gaveta.modo} abertos={abertos} planos={planosConta} onClose={() => setGaveta(null)} />}
 
       {/* Footer canon */}
       <div className="fin-footer-tips">

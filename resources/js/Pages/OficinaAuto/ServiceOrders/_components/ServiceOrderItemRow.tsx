@@ -26,6 +26,8 @@ export interface ServiceOrderItemDto {
   /** null = quem está vendo não pode ver valores (função `equipe`). */
   valor_total: number | string | null;
   product_id: number | null;
+  /** Nome da peça no cadastro, quando o item está ligado a ela. */
+  produto_nome?: string | null;
   notes: string | null;
 }
 
