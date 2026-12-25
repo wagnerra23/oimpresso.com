@@ -21,7 +21,7 @@ contains:
   - "OperacoesController — nota sem venda: remessa, retorno, consignação, transferência, complemento e estorno sobre os Services do NfeBrasil (função operacoes, desligada por empresa)"
   - "TransporteController — MDF-e e CT-e: rascunho pela flag useV2FiscalTransporte; transmitir em homologação, encerrar, cancelar, PDF e o CT-e do frete pelas funções mdfe, cte e cte_do_frete da empresa (US-FISCAL-029)"
   - "Services/SpedIcmsIpiGeneratorService — gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS (esse vai na EFD-Contribuições)"
-  - "Api/NotasController — notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
+  - "NotasController — (Http/Controllers/Api) notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
   - "Services/SpedDasNotasService — EFD-ICMS/IPI lida das notas autorizadas, item por item, com compras, ST, DIFAL, IPI e inventário (função sped_das_notas, desligada por empresa)"
   - "Services/SpedContribuicoesService — EFD-Contribuições do Lucro Presumido (função sped_contribuicoes, desligada por empresa)"
   - "Services/GuiaDeOutroEstado — arquivo da GNRE do DIFAL e da ST que a nota destacou (função gnre, desligada por empresa)"

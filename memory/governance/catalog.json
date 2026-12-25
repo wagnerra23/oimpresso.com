@@ -5018,13 +5018,6 @@
       "desc": "thin delegate: cancelar (só a nota, ou a venda junto via FSM — R-NFE-044) · CC-e · inutilizar · retransmitir · devolução (DevolucaoService, R-NFE-039) · manifestar DF-e (4 ações, por linha e em lote)"
     },
     {
-      "id": "component:Fiscal/Api/NotasController",
-      "type": "component",
-      "module": "Fiscal",
-      "name": "Api/NotasController",
-      "desc": "notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
-    },
-    {
       "id": "component:Fiscal/CockpitController",
       "type": "component",
       "module": "Fiscal",
@@ -5128,6 +5121,13 @@
       "module": "Fiscal",
       "name": "NfseCockpitController",
       "desc": "sub-página 3 (NFS-e modelo 56 nacional NT 2024-001)"
+    },
+    {
+      "id": "component:Fiscal/NotasController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "NotasController",
+      "desc": "(Http/Controllers/Api) notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/NotasDeTesteController",
@@ -17113,12 +17113,6 @@
     },
     {
       "from": "module:Fiscal",
-      "to": "component:Fiscal/Api/NotasController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Fiscal",
       "to": "component:Fiscal/CockpitController",
       "type": "hasComponent",
       "source": "contains"
@@ -17204,6 +17198,12 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/NfseCockpitController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/NotasController",
       "type": "hasComponent",
       "source": "contains"
     },
