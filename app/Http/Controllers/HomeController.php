@@ -387,7 +387,7 @@ class HomeController extends Controller
      *
      * @return array{total_sell_discount: float|string|null, total_purchase_discount: float|string|null}
      */
-    private function descontosDaCarteira(int|string $business_id, string $start, string $end): array
+    private function descontosDaCarteira(int|string $business_id, ?string $start, ?string $end): array
     {
         return LojasPermitidas::de() === null ? $this->transactionUtil->getTotalLedgerDiscount($business_id, $start, $end)
             : ['total_sell_discount' => 0, 'total_purchase_discount' => 0];
