@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
+use Modules\NfeBrasil\Models\NfeDfeItem;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Services\Entrada\LeitorNfeEntrada;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
@@ -64,7 +65,7 @@ final class PreencherCompraPelaNota
         }
 
         return NfeDfeRecebido::where('business_id', $businessId)->where('chave_44', $m[1])->whereNull('transaction_id')->whereNotNull('xml_path')
-            ->whereExists(DB::table('nfe_dfe_itens')->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId))
+            ->whereExists(NfeDfeItem::query()->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId))
             ->first();
     }
 
@@ -75,7 +76,7 @@ final class PreencherCompraPelaNota
      */
     public function pendentes(int $businessId): array
     {
-        $itens = fn () => DB::table('nfe_dfe_itens')->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId);
+        $itens = fn () => NfeDfeItem::query()->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId);
 
         return NfeDfeRecebido::where('business_id', $businessId)->whereNotNull('xml_path')->whereExists($itens())
             ->where(fn ($q) => $q->whereNull('transaction_id')->orWhereExists($itens()->whereNull('variation_id')))
@@ -259,7 +260,7 @@ final class PreencherCompraPelaNota
         $ligacoes = DB::table(self::TABELA)->where('business_id', $businessId)->where('cnpj_fornecedor', $cnpj)->where('abre_grade', false)->pluck('variation_id', 'codigo_fornecedor');
         foreach ($this->itensGravados($businessId, $nota) as $n => $gravado) {
             // Sem ligação, o item fica nulo: é o que aparece depois para conferir.
-            DB::table('nfe_dfe_itens')->where('id', $gravado->id)->update(['variation_id' => $ligacoes[(string) ($lida['itens'][$n]['codigo_fornecedor'] ?? '')] ?? null]);
+            NfeDfeItem::query()->where('id', $gravado->id)->update(['variation_id' => $ligacoes[(string) ($lida['itens'][$n]['codigo_fornecedor'] ?? '')] ?? null]);
         }
         $nota->update(['transaction_id' => $compra->id]);
         Transaction::whereKey($compra->id)->update(['chave_entrada' => $nota->getAttribute('chave_44')]);
@@ -292,8 +293,8 @@ final class PreencherCompraPelaNota
     /** Quantos itens da nota desta compra ainda estão sem produto. */
     public function itensPendentesDaCompra(int $businessId, int $compraId): int
     {
-        return DB::table('nfe_dfe_itens as i')->join('nfe_dfe_recebidos as r', 'r.id', '=', 'i.dfe_recebido_id')
-            ->where('r.business_id', $businessId)->where('r.transaction_id', $compraId)->whereNull('i.variation_id')->count();
+        return NfeDfeItem::query()->join('nfe_dfe_recebidos as r', 'r.id', '=', 'nfe_dfe_itens.dfe_recebido_id')
+            ->where('r.business_id', $businessId)->where('r.transaction_id', $compraId)->whereNull('nfe_dfe_itens.variation_id')->count();
     }
 
     // ─── por dentro ─────────────────────────────────────────────────────────
@@ -301,7 +302,7 @@ final class PreencherCompraPelaNota
     /** Os itens gravados, na ordem da nota. @return \Illuminate\Support\Collection<int, \stdClass> */
     private function itensGravados(int $businessId, NfeDfeRecebido $nota, bool $travar = false): \Illuminate\Support\Collection
     {
-        return DB::table('nfe_dfe_itens')->where('business_id', $businessId)->where('dfe_recebido_id', $nota->getKey())->orderBy('id')
+        return NfeDfeItem::query()->toBase()->where('business_id', $businessId)->where('dfe_recebido_id', $nota->getKey())->orderBy('id')
             ->when($travar, fn ($q) => $q->lockForUpdate())->get(['id', 'variation_id']);
     }
 
@@ -337,7 +338,7 @@ final class PreencherCompraPelaNota
             $compra->save();
             $this->transactionUtil->updatePurchaseOrderStatus($pedidos);
         }
-        DB::table('nfe_dfe_itens')->where('id', $this->itensGravados($businessId, $nota)[$item]->id)->update(['variation_id' => $variationId]);
+        NfeDfeItem::query()->where('id', $this->itensGravados($businessId, $nota)[$item]->id)->update(['variation_id' => $variationId]);
         $this->productUtil->adjustStockOverSelling($compra);
         $this->atualizarCadastro($businessId, $compra, $linhas);
     }
