@@ -24,3 +24,7 @@ last_run: "2026-12-25"
 ## UC-SITU-03 · Mudar as regras do sistema inteiro pela tela
 - **Aceite:** Dado a equipe da plataforma · Quando muda uma regra no fim da página · Então ela vale para todas as empresas na hora, fica na auditoria com o antes e o depois, e desligar volta ao que era · E valor fora da faixa é recusado com o motivo · E o que está definido no servidor aparece e não muda ali · E quem não é da plataforma não recebe as regras e leva 403 ao gravar.
 - **Status: 🧪**
+
+## UC-SITU-04 · Uma empresa pesada não atrasa a fila das outras
+- **Aceite:** Dado a regra "Empresas se revezam na fila" ligada e uma empresa com muitos trabalhos esperando · Quando outra pede um · Então o dela é o próximo a rodar, sem esperar os da primeira · E dentro de cada empresa a ordem é a de chegada · E trabalho que volta para a fila continua sendo da mesma empresa · E desligada, ou se a escolha falhar, a fila anda por ordem de chegada. Teste: `FilaEmRodizioTest.php`.
+- **Status: 🧪**

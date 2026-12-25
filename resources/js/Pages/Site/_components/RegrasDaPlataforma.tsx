@@ -14,6 +14,7 @@ const TEXTOS: Record<string, [string, string]> = {
   senha_em_todo_cadastro: ['Senha difícil em todo cadastro', 'Vale também para associação e pessoa de contato, em todas as empresas. Só para senha nova.'],
   pacote_confere_dependencia: ['Pacote confere os módulos', 'O pacote não é salvo com um módulo sem aquele de que ele depende. O que já existe continua podendo ser salvo.'],
   conector_por_minuto_empresa: ['Chamadas da API por minuto, por empresa', '0 não limita. Quem passar recebe o aviso de quanto esperar. O programa de mesa fica de fora.'],
+  fila_em_rodizio: ['Empresas se revezam na fila', 'Trabalho em segundo plano roda um de cada empresa por vez: quem pede muito não atrasa os outros. Dentro da empresa, a ordem é a de chegada.'],
   guardar_auditoria_meses: ['Meses de auditoria no banco', '0 guarda sempre. Depois do prazo (12 meses ou mais), ela vai para arquivo e continua conferida.'],
   app_versao_minima: ['Menor versão do aplicativo que ainda entra', 'Vazio aceita todas. Aplicativo que não informa a versão conta como antigo e para de entrar.'],
 };

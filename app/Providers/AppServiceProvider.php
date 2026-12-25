@@ -39,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
         // ADR 0453 — job com $businessId roda com essa empresa no ContextoEmpresa (fila e síncrono).
         \Illuminate\Support\Facades\Bus::pipeThrough([\App\Tenancy\DefinirContextoEmpresaDoJob::class]);
 
+        // UC-SITU-04 · com a regra da plataforma ligada, as empresas se revezam na fila do banco; desligada, é a fila de sempre.
+        $this->callAfterResolving('queue', fn ($fila) => $fila->addConnector('database', fn () => new \App\Services\Fila\ConectorDaFila($this->app['db'])));
+        \Illuminate\Queue\Queue::createPayloadUsing(fn ($conexao, $fila, array $pacote): array => \App\Services\Fila\FilaEmRodizio::marca($pacote['data']['command'] ?? null));
+
         /*
          * VISREG — congela o relógio do PHP DO PROCESSO QUE SERVE O REQUEST.
          *

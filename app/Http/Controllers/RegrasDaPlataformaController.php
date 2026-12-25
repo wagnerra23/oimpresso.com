@@ -20,6 +20,7 @@ final class RegrasDaPlataformaController extends Controller
             'pagina_de_situacao' => 'required|boolean',
             'conector_por_minuto_empresa' => ['required', 'integer', 'max:6000', $this->zeroOuDe(60)],
             'guardar_auditoria_meses' => ['required', 'integer', 'max:120', $this->zeroOuDe(12)],
+            'fila_em_rodizio' => 'sometimes|required|boolean',
             'app_versao_minima' => ['present', 'nullable', 'string', 'max:20', 'regex:/^\d+(\.\d+){0,3}$/'],
         ], ['app_versao_minima.regex' => 'Escreva a versão com números e pontos, como 2.3.0.']);
 
@@ -30,7 +31,7 @@ final class RegrasDaPlataformaController extends Controller
             'conector_por_minuto_empresa' => (int) $dados['conector_por_minuto_empresa'],
             'guardar_auditoria_meses' => (int) $dados['guardar_auditoria_meses'],
             'app_versao_minima' => (string) ($dados['app_versao_minima'] ?? ''),
-        ]);
+        ] + (isset($dados['fila_em_rodizio']) ? ['fila_em_rodizio' => (bool) $dados['fila_em_rodizio']] : []));
 
         return back();
     }
