@@ -24,12 +24,18 @@ final class DesfazerCobrancaDaOs
         private readonly FichaDaOs $ficha,
     ) {}
 
-    /** @return list<int> vendas canceladas */
-    public function executar(ServiceOrder $os, string $motivo): array
+    /**
+     * @param bool $ficaComplemento reabrir não cancela o complemento que a seguradora já aprovou: ele não é refeito na conclusão
+     * @return list<int> vendas canceladas
+     */
+    public function executar(ServiceOrder $os, string $motivo, bool $ficaComplemento = false): array
     {
-        return DB::transaction(function () use ($os, $motivo): array {
+        return DB::transaction(function () use ($os, $motivo, $ficaComplemento): array {
             $canceladas = [];
             foreach (self::vendasDaOs($os) as $venda) {
+                if ($ficaComplemento && str_starts_with((string) $venda->os_ref, "SO-{$os->id}-C")) {
+                    continue;
+                }
                 $comLinhas = $venda->sell_lines()->exists();
                 try {
                     $this->cancelamento->aplicar((int) $os->business_id, (int) $venda->id, $motivo);

@@ -6,6 +6,7 @@ declare(strict_types=1);
 // @covers-us US-FISCAL-025 — CRT 3 emite o grupo UB sem opt-in; Simples segue byte-idêntico (UC-FNFE-47/48, ADR 0442).
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeFiscalRule;
@@ -13,6 +14,9 @@ use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
+use NFePHP\Common\Certificate;
+use NFePHP\Common\Soap\SoapInterface;
+use NFePHP\NFe\Tools;
 
 uses(Tests\TestCase::class);
 
@@ -393,3 +397,73 @@ it('turning-on sem regra == byte-idêntico ao legacy (o schema sozinho não muda
 
     expect($xmlFullSemRegra)->toBe($xmlLegacy);
 })->group('nfe');
+
+/**
+ * Os testes acima leem o XML; os de emissão trocam a biblioteca inteira por um dublê, e o dublê não confere
+ * leiaute. Daqui para baixo a biblioteca é a de verdade, com certificado feito na hora; só a rede é dublê.
+ */
+
+/** @param array<string,mixed> $det @param array<string,mixed> $nota */
+function leiauteEmitir(int $crt, array $det = [], array $nota = []): NfeEmissao
+{
+    $chave = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+    $csr = openssl_csr_new(['commonName' => 'EMPRESA DE TESTE:11222333000181'], $chave, ['digest_alg' => 'sha256']); // pii-allowlist (CNPJ fictício)
+    openssl_pkcs12_export(openssl_csr_sign($csr, null, $chave, 1, ['digest_alg' => 'sha256']), $pfx, $chave, 'teste');
+    $cert = Mockery::mock(CertificadoService::class);
+    $cert->shouldReceive('carregarParaSefaz')->andReturn(['pfx_binary' => $pfx, 'senha' => 'teste', 'valido_ate' => now()->addDay(), 'source' => 'test']);
+
+    $rede = Mockery::mock(SoapInterface::class)->shouldIgnoreMissing();
+    $rede->shouldReceive('send')->andReturn('<retEnviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><cUF>42</cUF><cStat>104</cStat>'
+        . '<xMotivo>Lote processado</xMotivo><protNFe versao="4.00"><infProt><cStat>100</cStat><xMotivo>Autorizado</xMotivo>'
+        . '<chNFe>' . str_repeat('4', 44) . '</chNFe><nProt>142260000000001</nProt><dhRecbto>2026-12-24T00:00:00-03:00</dhRecbto></infProt></protNFe></retEnviNFe>');
+    $fabrica = function (string $config, array $c) use ($rede): Tools {
+        $t = new Tools($config, Certificate::readPfx($c['pfx_binary'], $c['senha']));
+        $t->model(55);
+        $t->loadSoapClass($rede);
+
+        return $t;
+    };
+
+    Storage::fake('local');
+    Storage::fake('nfe_fiscal');
+    DB::beginTransaction();
+    try {
+        return (new NfeService($cert, $fabrica))->emitir(test()->seededTenant()->id, array_replace([
+            'transaction_id' => null, 'nat_op' => 'VENDA DE MERCADORIA',
+            'emit' => ['cnpj' => '11222333000181', 'razao_social' => 'EMPRESA DE TESTE LTDA', 'ie' => '251040852', 'crt' => $crt, 'uf' => 'SC', 'ambiente' => 2, // pii-allowlist (CNPJ fictício)
+                'logradouro' => 'RUA B', 'numero_end' => '1', 'bairro' => 'CENTRO', 'municipio' => 'TUBARAO', 'cod_municipio' => '4218707', 'cep' => '88701000'],
+            'dest' => ['nome' => 'CLIENTE DE TESTE LTDA', 'cnpj' => '99888777000199', 'ind_ie_dest' => '9', 'logradouro' => 'RUA A', // pii-allowlist (CNPJ fictício)
+                'numero' => '2', 'bairro' => 'CENTRO', 'municipio' => 'TUBARAO', 'cod_municipio' => '4218707', 'uf' => 'SC', 'cep' => '88701000'],
+            'dets' => [array_replace(['cprod' => 'T1', 'xprod' => 'PRODUTO DE TESTE', 'ncm' => '49111090', 'cfop' => '5102', 'ucm' => 'UN', 'qcom' => 1.0,
+                'vuncom' => 100.0, 'vprod' => 100.0, 'utrib' => 'UN', 'qtrib' => 1.0, 'vuntrib' => 100.0, 'ind_tot' => 1,
+                'icms' => $crt === 3 ? ['cst_csosn' => '00', 'orig' => 0, 'modbc' => 3, 'vbc' => 100.0, 'picms' => 17.0, 'vicms' => 17.0] : ['cst_csosn' => '102', 'orig' => 0],
+                'pis' => ['cst' => '07', 'vbc' => 0, 'ppis' => 0, 'vpis' => 0], 'cofins' => ['cst' => '07', 'vbc' => 0, 'pcofins' => 0, 'vcofins' => 0]], $det)],
+            'total' => ['v_prod' => 100.0, 'v_bc_icms' => $crt === 3 ? 100.0 : 0, 'v_icms' => $crt === 3 ? 17.0 : 0, 'v_pis' => 0, 'v_cofins' => 0,
+                'v_nf' => 100.0, 'v_desc' => 0, 'v_frete' => 0],
+            'pag' => [['tpag' => '01', 'vpag' => 100.0]], 'valor_total' => 100.0,
+        ], $nota));
+    } finally {
+        DB::rollBack();
+    }
+}
+
+it('UC-FNFE-126 · a nota do regime normal, com CBS e IBS, passa na conferência da biblioteca e chega à SEFAZ', function () {
+    $n = leiauteEmitir(3, ['ibscbs' => ['cst' => '000', 'c_class_trib' => '000001', 'vbc' => 100.0, 'aliquota_ibs' => 0.001, 'aliquota_cbs' => 0.009, 'valor_ibs' => 0.1, 'valor_cbs' => 0.9]]);
+
+    expect($n->status)->toBe('autorizada')->and($n->cstat)->toBe('100');
+});
+
+it('UC-FNFE-126 · a devolução do Simples com o item da nota de origem também chega', function () {
+    $origem = '42261211222333000181550010000000011000000010';
+    $n = leiauteEmitir(1, ['cfop' => '1202', 'dfe_referenciado' => ['chave' => $origem, 'n_item' => 1]],
+        ['nat_op' => 'DEVOLUCAO DE VENDA', 'fin_nfe' => 4, 'tp_nf' => 0, 'ref_nfe' => $origem, 'pag' => [['tpag' => '90', 'vpag' => 0]]]);
+
+    expect($n->status)->toBe('autorizada');
+});
+
+it('UC-FNFE-126 · a venda comum do Simples segue conferida no leiaute de antes', function () {
+    $m = new ReflectionMethod(NfeService::class, 'leiauteDoXml');
+    expect(leiauteEmitir(1)->status)->toBe('autorizada')
+        ->and($m->invoke(null, '<infNFe><det><prod/><imposto><ICMS/></imposto></det></infNFe>'))->toBe('PL_009_V4')
+        ->and($m->invoke(null, '<ide><tpNFCredito>04</tpNFCredito></ide>'))->toBe('PL_010_V1');
+});

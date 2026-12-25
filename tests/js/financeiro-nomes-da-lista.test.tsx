@@ -1,4 +1,5 @@
 // UC-FUNI-38 · A lista chama a venda pelo número dela, conta no singular e diz quanto falta da parcial.
+// @covers-us US-FIN-102
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
