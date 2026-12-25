@@ -14,7 +14,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import RegrasDaEmpresa, { type EmpresaComRegras } from './_components/RegrasDaEmpresa';
 
-export default function Regras({ busca, empresas }: { busca: string; empresas: EmpresaComRegras[] }) {
+export default function RegrasPorEmpresa({ busca, empresas }: { busca: string; empresas: EmpresaComRegras[] }) {
   const [texto, setTexto] = useState(busca);
   const procurar = (e: FormEvent) => {
     e.preventDefault();

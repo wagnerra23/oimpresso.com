@@ -32,7 +32,7 @@ describe('Ordem em andamento', () => {
   it('UC-EST-63 mostra a versão da receita e quanto o uso passou do previsto', () => {
     render(<OrdemDrawer ordem={ordem(1)} detalhe={detalhe(true)} onClose={() => {}} />);
     expect(screen.getByText('Previsto e usado (receita versão 2)')).toBeTruthy();
-    expect(screen.getByText(/3,000 a mais/).textContent).toContain('(R$ 15,00)');
+    expect(screen.getByText(/3,000 a mais/).textContent).toMatch(/\(R\$ 15,00\)/);
     expect(screen.getByText(/A ordem gastou R\$ 15,00 a mais/)).toBeTruthy();
     expect(screen.getByText('igual')).toBeTruthy();
   });
