@@ -192,12 +192,12 @@ it('UC-CVFIC-04 [V0] entregar com saldo pergunta quanto falta, não barra, e a e
     ($this->pagar)(834.5, [], $os)->assertCreated();
     $entregar = fn (array $x = [], $quem = null) => $this->como($quem ?? $this->user, 'POST', "api/os/{$os}/etapa", $x + ['etapa' => 'concluida']);
     // Conta à mão: 1000 − 834,50 = 165,50.
-    $entregar()->assertStatus(422)->assertJsonPath('confirmar', true)->assertJsonPath('message', 'Faltam R$ 165,50 desta OS. Entregar assim mesmo?');
+    $entregar()->assertStatus(422)->assertJsonPath('confirmar', true)->assertJsonPath('message', 'Faltam R$ '.'165,50 desta OS. Entregar assim mesmo?');
     $entregar([], $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz))->assertStatus(422)->assertJsonPath('message', fn ($m) => ! str_contains($m, '165'));
     expect(DB::table('comvis_os')->where('id', $os)->value('status_etapa'))->toBe('entrega');
     $entregar(['mesmo_assim' => true])->assertOk();
     $linha = fn (bool $ve) => collect(app(MudancasDaFicha::class)->montar($this->biz->id, $os, $ve, false)['historico'])->firstWhere('tipo', 'seguiu_com_aviso');
-    expect($linha(true)['detalhe'])->toBe('faltavam R$ 165,50')->and(json_encode($linha(false)))->not->toContain('165');
+    expect($linha(true)['detalhe'])->toBe('faltavam R$ '.'165,50')->and(json_encode($linha(false)))->not->toContain('165');
 
     $paga = $this->novaOs('entrega', $this->cli);
     ($this->pagar)(1000, [], $paga)->assertCreated();
@@ -209,7 +209,7 @@ it('UC-CVFIC-06 [V0] "Foi engano" deixa rastro; o cartão sugere o sinal e depoi
     $id = ($this->pagar)(300, ['dia' => '2026-10-12'])->json('id');
     $this->api('POST', "recebimentos/{$id}/desfazer")->assertOk();
     $h = fn (bool $ve) => collect(app(MudancasDaFicha::class)->montar($this->biz->id, $this->os, $ve, false)['historico'])->firstWhere('tipo', 'recebimento_desfeito');
-    expect($h(true)['motivo'])->toContain('12/10/2026')->and($h(true)['detalhe'])->toStartWith('R$ 300,00 em ')->and($h(true)['quem'])->toBe($this->user->first_name)->and($h(false)['detalhe'])->toBeNull();
+    expect($h(true)['motivo'])->toContain('12/10/2026')->and($h(true)['detalhe'])->toStartWith('R$ '.'300,00 em ')->and($h(true)['quem'])->toBe($this->user->first_name)->and($h(false)['detalhe'])->toBeNull();
 
     $this->ligar('liberar_producao');
     app(RecursosDaGrafica::class)->ajustar($this->biz->id, 'liberar_producao', ['sinal_pct' => 40]);
@@ -231,11 +231,11 @@ it('UC-CVFIC-07 [V0] entregue com saldo entra na atenção do dia; o valor só p
     ($this->pagar)(924.75, [], $entregue)->assertCreated();
     $da = fn (int $os, bool $ve) => collect(app(AtencaoDoDia::class)->montar($this->biz->id, null, $ve)['avisos'])->firstWhere('link', "/comunicacao-visual/ordens/{$os}");
     // Conta à mão: 1000 − 924,75 = 75,25.
-    expect($da($entregue, true)['titulo'])->toContain('já foi entregue e ainda tem R$ 75,25 a receber')->and($da($entregue, false)['titulo'])->toContain('ainda tem saldo')->not->toContain('75,25')->and($da($antiga, true))->toBeNull();
+    expect($da($entregue, true)['titulo'])->toContain('já foi entregue e ainda tem R$ '.'75,25 a receber')->and($da($entregue, false)['titulo'])->toContain('ainda tem saldo')->not->toContain('75,25')->and($da($antiga, true))->toBeNull();
     ($this->pagar)(500)->assertCreated();
     $this->api('POST', "os/{$this->os}/cancelar", ['motivo' => 'Desistiu', 'responsavel' => 'cliente', 'valor_cobrar' => 120])->assertSuccessful();
     // Conta à mão: 500 − 120 = 380.
-    expect($da($this->os, true)['titulo'])->toContain('há R$ 380,00 do cliente para devolver')->and($da($this->os, false)['titulo'])->not->toContain('380');
+    expect($da($this->os, true)['titulo'])->toContain('há R$ '.'380,00 do cliente para devolver')->and($da($this->os, false)['titulo'])->not->toContain('380');
 });
 
 it('UC-CVFIC-08 a atenção do dia mostra o chamado que vence amanhã, o serviço a mais sem resposta e o dano sem acerto', function () {

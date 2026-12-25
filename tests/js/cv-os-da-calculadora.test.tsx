@@ -41,7 +41,7 @@ describe('para começar a produzir', () => {
     expect(screen.getByText('por Cliente T em 20/10/2026')).toBeTruthy();
     expect(screen.getByText('Pago')).toBeTruthy(); // quem não vê preço sabe que pagou, sem o valor
     expect(screen.queryByText(/R\$/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Aprovar de novo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir nova aprovação' }));
     expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/arte-aprovada', {}, 'DELETE');
     cleanup();
     const { container } = render(<><ParaProduzir {...base} etapa="arte" m={m({ liberacao: null })} /><MaterialDoEstoque m={m({ consumo: null })} /></>);

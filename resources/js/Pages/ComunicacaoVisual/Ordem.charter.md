@@ -35,11 +35,12 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 
 - Cabeçalho: etapa, selo Atrasada, prazo prometido, data da entrega, orçamento de origem (link só para quem vê orçamento) e venda gerada (UC-CVOSF-01, 03, 07)
 - Peças: descrição, material, largura × altura, quantidade, área e os acabamentos com a quantidade, sem preço (UC-CVOSF-02)
-- Arquivos da OS (a arte e a foto do local que vieram do orçamento ao aprovar) (UC-CVOSF-01)
+- Arquivos da OS: os que vieram do orçamento ao aprovar (UC-CVOSF-01) e os que chegam depois, com troca e remoção (UC-CVFIC-01)
 - Avançar a etapa com os mesmos botões da lista, pela mesma API (`POST /comunicacao-visual/api/os/{id}/etapa`)
-- Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
+- Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; começar numa OS na etapa Arte já liberada leva para Produção (UC-CVFIC-10); um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
 - Instalação: as instalações da OS com link para a tela de cada uma, e "Agendar instalação", que abre a Agenda com a OS já escolhida (UC-CVOSF-05)
-- Recusa da API aparece no alerta "Não gravado"
+- Recusa da API aparece no alerta "Não gravado"; pergunta da API (saldo em aberto, pendência) aparece numa janela, e a escolha fica no histórico (UC-CVFIC-04, 05)
+- Função ligada e sem uso na OS vira botão em "Se precisar nesta OS" (UC-CVFIC-15)
 - OS entregue e com venda: "Emitir NFS-e" abre a emissão com a parte de serviço da venda, só para quem tem `nfse.emit` (UC-CVOSF-10)
 - Etapa que a Jana preencheu pela conversa: aviso com de → para, Salvar pela mesma API de avançar (com o id do rascunho) e Descartar; vencido só descarta (UC-CVOSF-09)
 
@@ -51,7 +52,7 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não mostra preço, custo nem margem (isso fica no orçamento)
-- ❌ Não edita peças nem anexa arquivo: a OS nasce do orçamento aprovado e é fiel a ele. Mudar o pedido abre uma versão nova na calculadora, e a OS só muda quando ela é aceita
+- ❌ Não edita peças: a OS nasce do orçamento aprovado e é fiel a ele. Mudar o pedido abre uma versão nova na calculadora, e a OS só muda quando ela é aceita
 - ❌ Não tem botão de faturar nem emite nota: com a função ligada a venda nasce na entrega; ela mora na Venda V3 e a nota na emissão da NFS-e; a ficha só leva até elas
 - ❌ Não substitui o quadro do PCP (Modules/Producao)
 

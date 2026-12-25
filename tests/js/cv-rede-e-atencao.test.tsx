@@ -171,6 +171,8 @@ describe('Dinheiro da obra', () => {
     fireEvent.change(screen.getByLabelText('Quanto pagou (R$)'), { target: { value: '620,35' } });
     expect(registrar).toHaveProperty('disabled', true); // falta dizer como pagou
     fireEvent.click(screen.getByRole('button', { name: 'Foi engano' }));
+    expect(chamadas().some(([u]) => u.includes('desfazer'))).toBe(false); // pergunta antes (UC-CVFIC-06)
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
     await waitFor(() => expect(chamadas().some(([u]) => u === '/comunicacao-visual/api/recebimentos/31/desfazer')).toBe(true));
     cleanup();
     responde({ data: { ...s, faturada: true, recebimentos: [{ ...s.recebimentos[0], na_venda: '500.00' }] } });

@@ -9,6 +9,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { AlertTriangle, History, PackageCheck, Printer, Truck, Wrench } from 'lucide-react';
 
+import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -42,7 +43,7 @@ export interface Mudancas {
   segura_impressao?: string | null;
   venda_nao_nasceu?: boolean;
   /** US-COMVIS-082: o que falta para produzir. Valor do sinal nulo para quem não vê preço. */
-  liberacao?: { arte: { em: string; por: string } | null; sinal: { pct: number; exigido: string | null; pago: string | null } | null; falta: string[] } | null;
+  liberacao?: { arte: { em: string; por: string } | null; /** Serviço de chamado: não tem arte. */ sem_arte?: boolean; sinal: { pct: number; exigido: string | null; pago: string | null } | null; falta: string[] } | null;
   /** US-COMVIS-083: material que saiu do estoque por esta OS. */
   consumo?: { saiu: { material: string; m2: number; sem_compra: number; custo: number | null }[]; sem_estoque: string[] } | null;
   arte?: { feitas: number; limite: number | null; valor: number | null } | null;
@@ -60,12 +61,16 @@ export interface Mudancas {
   cuidados?: string | null;
   garantia?: { descricao: string; vale_ate: string; vencida: boolean }[];
   artes_revisadas?: Record<string, { legivel: boolean; erros: { trecho: string; sugestao: string; motivo: string }[] }> | null;
-  arquivos_conferidos?: Record<string, { situacao: string; avisos: string[] }>;
+  arquivos_conferidos?: Record<string, { situacao: string; avisos: string[]; graves?: string[] }>;
+  /** O que o orçamento deixou por conta do cliente, uma linha por item. */
+  por_conta_cliente?: string[];
+  /** Falso = a venda da OS está desligada, e cobrar por entrega só daria recusa. */
+  cobra_entrega?: boolean;
   /** Gráfica média e grande (US-COMVIS-039..049). */
   urgente?: boolean | null;
   motivos_de_refugo?: string[];
   combinado?: {
-    entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null;
+    entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null; parcelas?: number[];
     padroes: { id: number; nome: string; referencia: string; vale_ate: string | null; situacao: string }[];
     multa: { dias: number; valor: number; teto: boolean } | null;
   } | null;
@@ -259,7 +264,7 @@ export function Terceiros({ osId, m, podeMudar, podeFechar = podeMudar, ocupado,
   );
 }
 
-export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFaturar = false }: Bloco & { podeFaturar?: boolean }) {
+export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFaturar = false, cancelada = false }: Bloco & { podeFaturar?: boolean; cancelada?: boolean }) {
   const [modo, setModo] = useState<'entrega' | 'avaria' | null>(null);
   const [qtd, setQtd] = useState<Record<number, string>>({});
   const [recebeu, setRecebeu] = useState('');
@@ -302,7 +307,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
                 <li className="py-2 text-sm">
                   <span className="text-foreground">{p.descricao}</span>
                   <span className="ml-auto tabular-nums text-muted-foreground">{p.entregue} de {p.quantidade} entregues</span>
-                  {p.falta === 0 ? <Badge variant="success">Completa</Badge> : <Badge variant={p.entregue > 0 ? 'warning' : 'neutral'}>{p.falta === 1 ? 'Falta 1' : `Faltam ${p.falta}`}</Badge>}
+                  {p.falta === 0 ? <Badge variant="success">Completa</Badge> : !cancelada && <Badge variant={p.entregue > 0 ? 'warning' : 'neutral'}>{p.falta === 1 ? 'Falta 1' : `Faltam ${p.falta}`}</Badge>}
                 </li>
               </Inline>
             ))}
@@ -374,7 +379,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
                     {e.tipo === 'entrega' && m.faturado && (() => {
                       const f = m.faturado.find((x) => x.entrega_id === e.id);
                       return f ? <a href={`/sells/${f.venda_id}`} className="text-primary underline-offset-2 hover:underline">Cobrada: {brl(f.valor)}</a>
-                        : podeFaturar && podeMudar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/entregas/${e.id}/faturar`, {}))}>Cobrar esta entrega</Button>;
+                        : podeFaturar && podeMudar && m.cobra_entrega !== false && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/entregas/${e.id}/faturar`, {}))}>Cobrar esta entrega</Button>;
                     })()}
                     {e.tipo === 'entrega' && (
                       <Button type="button" size="sm" variant="ghost" className="ml-auto" asChild>
@@ -478,7 +483,7 @@ export function Historico({ m }: { m: Mudancas }) {
   );
 }
 
-interface Previa { valor_os: string; recebido?: string; m2_vendido: string; m2_impresso: string; gasto: string; gasto_completo: boolean; feito: string; sugestao: string; instalacoes: number }
+interface Previa { valor_os: string; recebido?: string; m2_vendido: string; m2_impresso: string; gasto: string; gasto_completo: boolean; feito: string; sugestao: string; instalacoes: number; rua?: { idas: number; mao_de_obra: string; material: string; danos: string; sem_custo_da_hora: boolean }; avisar?: string[] }
 
 /** "Mudar o pedido" e "Cancelar a OS", na linha de ações do resumo. */
 export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, agir, enviar }: Bloco & { podeMudarPedido: boolean }) {
@@ -488,6 +493,8 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
   const [cobrar, setCobrar] = useState('');
   const sobra = Number(previa?.recebido ?? 0) - (Number(numero(cobrar)) || 0);
   const [mudando, setMudando] = useState(false);
+  const rua = previa?.rua;
+  const linhaDaRua = (rotulo: string, v?: string) => (Number(v ?? 0) > 0 ? [[rotulo, brl(Number(v))]] : []);
   const podeCancelar = podeMudar && podeMudarPedido && m.ligado.cancelar_os;
   if (!podeCancelar && !(podeMudarPedido && m.ligado.mudar_aceito)) return null;
 
@@ -537,7 +544,7 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
           <DialogHeader>
             <DialogTitle>Cancelar a OS</DialogTitle>
             <DialogDescription>
-              {previa && Number(previa.m2_impresso) > 0 ? 'Parte já foi feita. Confira o que cobrar do cliente.' : 'Nada foi impresso ainda.'}
+              {previa && Number(previa.m2_impresso) > 0 ? 'Parte já foi feita. Confira o que cobrar do cliente.' : rua && rua.idas > 0 ? `Nada foi impresso, mas a equipe já foi à obra${rua.idas > 1 ? ` ${rua.idas} vezes` : ''}. Confira o que cobrar do cliente.` : 'Nada foi impresso ainda.'}
               {previa && previa.instalacoes > 0 ? ' A instalação marcada também será cancelada.' : ''}
             </DialogDescription>
           </DialogHeader>
@@ -549,6 +556,9 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
                   ...(Number(previa.recebido) > 0 ? [['O cliente já pagou', brl(Number(previa.recebido))]] : []),
                   ['Impresso', `${Number(previa.m2_impresso).toLocaleString('pt-BR')} de ${Number(previa.m2_vendido).toLocaleString('pt-BR')} m²`],
                   ['Parte feita, pelo preço vendido', brl(Number(previa.feito))],
+                  ...linhaDaRua('Horas da equipe na obra', rua?.mao_de_obra),
+                  ...linhaDaRua('Material gasto na obra', rua?.material),
+                  ...linhaDaRua('Danos por conta da gráfica', rua?.danos),
                   [previa.gasto_completo ? 'Gasto até agora' : 'Gasto até agora, sem o material', brl(Number(previa.gasto))],
                 ].map(([r, v]) => (
                   <Inline key={r} justify="between" gap={4}>
@@ -557,6 +567,11 @@ export function MudarOuCancelar({ osId, m, podeMudar, podeMudarPedido, ocupado, 
                   </Inline>
                 ))}
               </dl>
+              {rua?.sem_custo_da_hora && <p className="text-xs text-muted-foreground">As horas da equipe estão fora da conta: falta o custo da hora em Materiais, Regras de preço.</p>}
+              {Number(rua?.danos ?? 0) > 0 && <p className="text-xs text-muted-foreground">O dano feito pela gráfica entra no gasto, mas não no valor sugerido para cobrar.</p>}
+              {(previa.avisar ?? []).length > 0 && (
+                <Alert data-contract="avisar-terceirizado"><AlertDescription>Avise quem não vai mais: {previa.avisar!.join('; ')}. O sistema não manda mensagem.</AlertDescription></Alert>
+              )}
               <MotivoECausa id="cancelar" motivo={motivo} setMotivo={setMotivo} causa={causa} setCausa={setCausa} opcoes={['cliente', 'grafica']} rotuloMotivo="Por que foi cancelada" />
               <Stack gap={1}>
                 <Label htmlFor="cancelar-valor">Cobrar do cliente (R$)</Label>

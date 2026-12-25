@@ -47,7 +47,7 @@ export async function chamar<T = Record<string, unknown>>(metodo: string, url: s
   }
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 || r.status === 419) throw new Recusado('Sua sessão venceu. Entre de novo.', r.status);
-  if (r.status < 200 || r.status > 299) throw new Recusado(typeof d?.message === 'string' && d.message ? d.message : `Não deu certo (erro ${r.status}).`, r.status);
+  if (r.status < 200 || r.status > 299) throw new Recusado((Object.values(d?.errors ?? {})[0] as string[] | undefined)?.[0] ?? (typeof d?.message === 'string' && d.message ? d.message : `Não deu certo (erro ${r.status}).`), r.status);
   return d as T;
 }
 
