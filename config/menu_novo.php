@@ -18,6 +18,8 @@
 |   busca  palavras que a pessoa digita e não estão no nome, da mais própria para a menos
 |   abas_na_tela  a tela já desenha as abas de `dentro`: elas só entram na busca
 |   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo
+|   ou     endereço de hoje com o mesmo papel: vale quando o primeiro não existe na empresa e, quando existe,
+|          não ganha outra aba (a busca acha o nome dele aqui)
 |   pede   permissão a mais, para tela sem `prova` e para a que o menu de hoje mostra a quem a rota barra.
 |          Lista em E; `a|b` = uma das duas permissões; `funcao:area.chave` = função ligada na empresa;
 |          `chave:nome` = feature flag ligada para a empresa; `administrador` = administrador da empresa
@@ -70,7 +72,7 @@ return [
                 ['Dados da empresa', '/business/settings'],
                 ['Usuários e permissões', '/users', 'pede' => ['user.view|user.create']],
                 ['Segurança', '/seguranca'],
-                ['Chamados', '/voz-do-cliente'],
+                ['Chamados', '/voz-do-cliente', 'busca' => ['suporte', 'ajuda', 'reclamação']],
             ],
         ],
         'associacao' => [
@@ -82,16 +84,18 @@ return [
                 ['Dados da empresa', '/business/settings'],
                 ['Usuários e permissões', '/users', 'pede' => ['user.view|user.create']],
                 ['Segurança', '/seguranca'],
-                ['Chamados', '/voz-do-cliente'],
+                ['Chamados', '/voz-do-cliente', 'busca' => ['suporte', 'ajuda', 'reclamação']],
             ],
         ],
     ],
 
-    // Item do menu de hoje sem lugar aqui: primeiro trecho do endereço => grupo. Sem linha, vale o grupo do item.
+    // Item do menu de hoje sem lugar aqui: primeiro trecho do endereço => grupo. Sem linha, vale o grupo do item; sem
+    // grupo, Sistema.
     'sobras' => [
         'repair' => 'producao', 'modules' => 'restaurante', 'bookings' => 'restaurante',
         'pacientes' => 'saude', 'medicina' => 'saude', 'psicologia' => 'saude', 'nutricao' => 'saude',
         'educacao-fisica' => 'saude', 'servico-social' => 'saude', 'terapia-ocupacional' => 'saude', 'linha-cuidado' => 'saude',
+        'expenses' => 'financas', 'expense-categories' => 'financas', 'account' => 'financas',
         'backup' => 'plataforma', 'modulos' => 'plataforma', 'officeimpresso' => 'plataforma', 'governance' => 'plataforma',
         'forja' => 'plataforma', 'superadmin' => 'plataforma', 'cms' => 'plataforma', 'connector' => 'plataforma', 'suporte' => 'plataforma',
     ],
@@ -133,17 +137,16 @@ return [
 
     'lugares' => [
         'jana' => ['nome' => 'Jana', 'icone' => 'sparkles', 'telas' => [
-            ['Conversa', '/ia/unica'],
+            ['Conversa', '/ia/unica', 'ou' => '/ia/conversa', 'busca' => ['conversas anteriores', 'assistente', 'ia']],
             ['Painel', '/ia?classico=1'],
             ['Alertas', '/ia/alertas'],
             ['Ações', '/ia/acoes'],
             ['Aprovações', '/forja/aprovacoes'],
             ['Decisões', '/forja/motor'],
             ['Memória', '/ia/memoria', 'mais' => true],
-            ['Conversas anteriores', '/ia/conversa', 'mais' => true],
             ['Metas', '/ia/metas', 'mais' => true],
             ['Conectar meu Claude', '/ia/conectar-claude', 'mais' => true],
-            ['Jana Pro', '/ia/pro', 'junto' => '/ia/unica', 'mais' => true],
+            ['Jana Pro', '/ia/pro', 'junto' => '/ia/unica', 'pede' => ['jana.access'], 'mais' => true],
         ]],
         'visao_geral' => ['nome' => 'Visão geral', 'icone' => 'home', 'telas' => [
             ['Visão geral', '/home'],
@@ -151,12 +154,12 @@ return [
         ]],
         'atendimento' => ['nome' => 'Atendimento', 'icone' => 'message-circle', 'telas' => [
             ['Caixa', '/atendimento/caixa-unificada'],
-            ['Canais', '/atendimento/canais'],
+            ['Canais', '/atendimento/canais', 'pede' => ['whatsapp.settings.manage']],
             ['Modelos', null, 'dentro' => [
-                ['Da Jana', '/atendimento/canais/jana-templates'],
+                ['Da Jana', '/atendimento/canais/jana-templates', 'pede' => ['whatsapp.settings.manage']],
                 ['Aprovados pelo WhatsApp', '/whatsapp/templates', 'junto' => '/atendimento/caixa-unificada', 'pede' => ['whatsapp.templates.manage']],
             ]],
-            ['Macros', '/atendimento/macros'],
+            ['Macros', '/atendimento/macros', 'pede' => ['whatsapp.settings.manage']],
             ['Métricas', '/atendimento/metricas'],
             ['Satisfação', '/atendimento/csat'],
             ['Assistente virtual', '/comunicacao-visual/robo'],
@@ -166,10 +169,10 @@ return [
         'clientes' => ['nome' => 'Clientes', 'icone' => 'users', 'telas' => [
             ['Clientes', '/cliente', 'prova' => '/contacts?type=all', 'pede' => ['customer.view|customer.view_own']],
             ['Grupos', '/customer-group', 'junto' => '/contacts?type=all', 'pede' => ['customer.view']],
-            ['Mapa', '/contacts/map', 'junto' => '/contacts?type=all', 'pede' => ['customer.view|supplier.view']],
-            ['Importar', '/contacts/import', 'junto' => '/contacts?type=all', 'pede' => ['customer.create|supplier.create'], 'mais' => true],
+            ['Mapa', '/contacts/map', 'junto' => '/contacts?type=all', 'pede' => ['customer.view']],
+            ['Importar', '/contacts/import', 'junto' => '/contacts?type=all', 'pede' => ['customer.create'], 'mais' => true],
         ], 'acoes' => [
-            ['Novo cliente', '/contacts/create', 'junto' => '/contacts?type=all', 'pede' => ['customer.create|supplier.create']],
+            ['Novo cliente', '/contacts/create', 'junto' => '/contacts?type=all', 'pede' => ['customer.create'], 'busca' => ['cadastrar cliente']],
         ]],
         'produtos' => ['nome' => 'Produtos', 'icone' => 'package', 'telas' => [
             ['Produtos', '/products'],
@@ -296,16 +299,16 @@ return [
             ['Pátio', '/oficina-auto/ordens-servico/board'],
         ]],
         'os_da_oficina' => ['nome' => 'Ordens de serviço', 'icone' => 'clipboard-list', 'telas' => [
-            ['Ordens', '/oficina-auto/ordens-servico'],
+            ['Ordens', '/oficina-auto/ordens-servico', 'busca' => ['ordem de serviço']],
             ['Aprovações', '/oficina-auto/aprovacoes'],
         ], 'acoes' => [
-            ['Nova OS', '/oficina-auto/ordens-servico/create'],
+            ['Nova OS', '/oficina-auto/ordens-servico/create', 'pede' => ['oficinaauto.service_order.create'], 'busca' => ['ordem de serviço']],
         ]],
         'agenda_da_oficina' => ['nome' => 'Agenda', 'icone' => 'calendar-days', 'telas' => [
             ['Agenda', '/oficina-auto/agenda'],
         ]],
         'veiculos' => ['nome' => 'Veículos', 'icone' => 'car', 'telas' => [
-            ['Veículos', '/oficina-auto/veiculos'],
+            ['Veículos', '/oficina-auto/veiculos', 'pede' => ['oficinaauto.vehicle.view'], 'busca' => ['placa', 'carro']],
         ], 'acoes' => [
             ['Novo veículo', '/oficina-auto/veiculos/create', 'junto' => '/oficina-auto/veiculos', 'pede' => ['oficinaauto.vehicle.create']],
         ]],
@@ -335,7 +338,7 @@ return [
             ['Funções', '/juridico/escritorio/gestao/funcoes', 'junto' => '/juridico/escritorio/gestao', 'pede' => ['juridico.gestor'], 'mais' => true],
         ]],
         'chamados_do_servico' => ['nome' => 'Chamados', 'icone' => 'life-buoy', 'telas' => [
-            ['Chamados', '/voz-do-cliente'],
+            ['Chamados', '/voz-do-cliente', 'busca' => ['suporte', 'ajuda', 'reclamação']],
         ]],
         'equipe' => ['nome' => 'Equipe', 'icone' => 'kanban', 'telas' => [
             ['Lista', '/forja/trabalho'],
@@ -343,13 +346,13 @@ return [
             ['Planejamento', '/forja/roadmap-gantt'],
             ['Entregas', '/forja/changelog'],
         ]],
-        'orcamento' => ['nome' => 'Orçamento', 'icone' => 'calculator', 'telas' => [
-            ['Orçamento', '/comunicacao-visual'],
+        'orcamento' => ['nome' => 'Orçamento por m²', 'icone' => 'calculator', 'telas' => [
+            ['Orçamento por m²', '/comunicacao-visual', 'busca' => ['calcular preço', 'banner', 'adesivo']],
             ['Materiais e acabamentos', '/comunicacao-visual/materiais'],
         ]],
         'ordens_de_servico' => ['nome' => 'Ordens de serviço', 'icone' => 'clipboard-list', 'telas' => [
             ['Atenção do dia', '/comunicacao-visual/atencao'],
-            ['Ordens', '/comunicacao-visual/ordens'],
+            ['Ordens', '/comunicacao-visual/ordens', 'busca' => ['ordem de serviço']],
             ['Terceirizados', '/comunicacao-visual/terceirizados'],
             ['Painel', '/comunicacao-visual/painel'],
         ]],
@@ -385,17 +388,17 @@ return [
             ['Nova ordem de produção', '/manufacturing/production/create'],
         ]],
         'caixa' => ['nome' => 'Caixa', 'icone' => 'wallet', 'telas' => [
-            ['Caixa', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa']],
+            ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa']],
             ['Caixa do dia', '/vendas/caixa', 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell']],
             ['Fechamento do dia', '/loja/fechamento'],
         ]],
         'financeiro' => ['nome' => 'Financeiro', 'icone' => 'circle-dollar-sign', 'telas' => [
             ['Lançamentos', '/financeiro/unificado', 'busca' => ['contas a pagar', 'contas a receber']],
-            ['Cobrança', '/financeiro/cobranca', 'busca' => ['boleto', 'pix', 'inadimplente']],
+            ['Cobrança', '/financeiro/cobranca', 'busca' => ['boleto', 'pix', 'inadimplente', 'crediário', 'fiado']],
             ['Despesas', '/expenses', 'junto' => '/financeiro/unificado', 'pede' => ['all_expense.access|view_own_expense', 'chave:useV2FinanceiroDespesas']],
             ['Relatórios', null, 'dentro' => [
                 ['Fluxo de caixa', '/financeiro/fluxo'],
-                ['DRE', '/financeiro/dre'],
+                ['DRE', '/financeiro/dre', 'busca' => ['balanço', 'balancete', 'resultado']],
                 ['Resumo do período', '/financeiro/relatorios'],
             ]],
             ['Impostos e obrigações', '/financeiro/impostos'],
@@ -417,40 +420,42 @@ return [
         ]],
         'cobranca_recorrente' => ['nome' => 'Cobrança recorrente', 'icone' => 'repeat', 'telas' => [
             ['Assinaturas', '/recurring-billing'],
-            ['Faturas', '/recurring-billing/faturas', 'busca' => ['mensalidade', 'boleto']],
+            ['Faturas', '/recurring-billing/faturas', 'pede' => ['recurringbilling.invoices.view'], 'busca' => ['mensalidade', 'boleto']],
             ['Contratos', '/recurring-billing/contratos'],
             ['Planos', '/recurring-billing/planos'],
-            ['Configurações', '/recurring-billing/configuracoes'],
+            ['Configurações', '/recurring-billing/configuracoes', 'pede' => ['recurringbilling.configuracoes.manage']],
         ], 'acoes' => [
             ['Nova assinatura', '/recurring-billing?new=1'],
         ]],
         'fiscal' => ['nome' => 'Fiscal', 'icone' => 'file-text', 'telas' => [
             ['Notas fiscais', '/fiscal'],
-            ['NF-e e NFC-e', '/fiscal/nfe', 'busca' => ['nota fiscal', 'cupom']],
-            ['NFS-e', '/fiscal/nfse'],
+            ['NF-e e NFC-e', '/fiscal/nfe', 'busca' => ['emitir nota', 'nota fiscal', 'cupom']],
+            ['NFS-e', '/fiscal/nfse', 'busca' => ['nota de serviço', 'emitir nota']],
             ['MDF-e e CT-e', '/fiscal/transporte'],
             ['A transmitir', '/fiscal/rascunhos'],
-            ['Notas recebidas', '/fiscal/dfe'],
+            ['Notas recebidas', '/fiscal/dfe', 'busca' => ['xml', 'manifestação']],
             ['Tributação', '/nfe-brasil/tributacao'],
             ['Eventos', '/fiscal/eventos', 'mais' => true],
             ['Certificado', '/fiscal/config', 'mais' => true],
             ['SPED e livros', '/fiscal/sped', 'mais' => true],
             ['Apuração do DAS', '/fiscal/das', 'mais' => true],
         ], 'acoes' => [
-            ['Emitir NFS-e', '/nfse/emitir', 'junto' => '/fiscal/nfse', 'pede' => ['nfse.emit']],
+            ['Emitir NFS-e', '/nfse/emitir', 'junto' => '/fiscal/nfse', 'pede' => ['nfse.emit'], 'busca' => ['emitir nota']],
         ]],
         'compras' => ['nome' => 'Compras', 'icone' => 'shopping-bag', 'telas' => [
-            ['Compras', '/compras'],
+            ['Compras', '/compras', 'ou' => '/purchases', 'busca' => ['nota de compra', 'entrada de mercadoria']],
             ['Pedidos', '/purchase-order'],
             ['Requisições', '/purchase-requisition'],
             ['Cotações', '/compras/cotacoes'],
-            ['Devoluções', '/purchase-return'],
-            ['Fornecedores', '/cliente?type=supplier'],
+            ['Devoluções', '/purchase-return', 'pede' => ['purchase.view|purchase.create']],
+            ['Fornecedores', '/cliente?type=supplier', 'junto' => '/contacts?type=all', 'pede' => ['supplier.view|supplier.view_own'], 'busca' => ['fornecedor']],
             ['Entrada pelo XML', '/loja/entrada-xml'],
             ['Qualidade no recebimento', '/loja/qualidade'],
             ['Controles', '/suprimentos/compras'],
+            ['Importar fornecedores', '/contacts/import', 'junto' => '/contacts?type=all', 'pede' => ['supplier.create'], 'mais' => true],
         ], 'acoes' => [
-            ['Nova compra', '/purchases/create'],
+            ['Nova compra', '/purchases/create', 'pede' => ['purchase.create'], 'busca' => ['lançar compra', 'entrada de mercadoria']],
+            ['Novo fornecedor', '/contacts/create?type=supplier', 'junto' => '/contacts?type=all', 'pede' => ['supplier.create'], 'busca' => ['cadastrar fornecedor']],
         ]],
         'colecao' => ['nome' => 'Compra da coleção', 'icone' => 'calendar-range', 'telas' => [
             ['Orçamento', '/loja/orcamento'],
@@ -468,7 +473,7 @@ return [
             ['Repor o salão', '/loja/salao'],
             ['Notas de transferência', '/loja/notas-de-transferencia', 'mais' => true],
             ['Ajustes', '/stock-adjustments'],
-            ['Contagem', '/estoque/contagens'],
+            ['Contagem', '/estoque/contagens', 'busca' => ['inventário', 'balanço de estoque']],
             ['Remanejar', '/loja/colecao?aba=remanejar'],
             ['Mínimo e máximo', '/loja/minimo-maximo'],
         ], 'acoes' => [
@@ -476,7 +481,7 @@ return [
             ['Novo ajuste', '/stock-adjustments/create'],
         ]],
         'controle_do_estoque' => ['nome' => 'Controle do estoque', 'icone' => 'boxes', 'telas' => [
-            ['Consultas', '/estoque/consultas'],
+            ['Consultas', '/estoque/consultas', 'busca' => ['saldo em estoque', 'lote']],
             ['Depósito', '/suprimentos/deposito'],
             ['Planejamento', '/suprimentos/planejamento'],
             ['Custos', '/suprimentos/custos'],
@@ -485,9 +490,9 @@ return [
             ['Painel', '/asset/dashboard'],
             ['Bens', '/asset/assets'],
             ['Alocações', '/asset/allocation'],
-            ['Manutenções', '/asset/asset-maintenance'],
+            ['Manutenções', '/asset/asset-maintenance', 'pede' => ['asset.view_all_maintenance|asset.view_own_maintenance']],
             ['Vida do bem', '/asset/vida'],
-            ['Configurações', '/asset/settings', 'mais' => true],
+            ['Configurações', '/asset/settings', 'pede' => ['administrador'], 'mais' => true],
             ['Auditoria', '/auditoria?subject_type=Modules%5CAssetManagement%5CEntities%5CAsset', 'mais' => true],
         ]],
         'ponto' => ['nome' => 'Ponto', 'icone' => 'clock', 'telas' => [
@@ -541,7 +546,7 @@ return [
                 ['Itens', '/reports/items-report'],
                 ['Compras por produto', '/reports/product-purchase-report'],
                 ['Vendas por produto', '/reports/product-sell-report'],
-                ['Vendedores', '/reports/sales-representative-report'],
+                ['Vendedores', '/reports/sales-representative-report', 'busca' => ['comissão']],
                 ['Mesas', '/reports/table-report'],
                 ['Atendentes', '/reports/service-staff-report'],
             ]],
@@ -562,15 +567,15 @@ return [
         ]],
         'usuarios' => ['nome' => 'Usuários', 'icone' => 'user-cog', 'telas' => [
             ['Usuários', '/users', 'busca' => ['funcionário', 'vendedor', 'senha', 'permissão'], 'pede' => ['user.view|user.create']],
-            ['Funções e permissões', '/roles'],
-            ['Comissionados', '/sales-commission-agents'],
-            ['Segurança', '/seguranca'],
+            ['Funções e permissões', '/roles', 'busca' => ['perfil de acesso', 'cargo']],
+            ['Comissionados', '/sales-commission-agents', 'busca' => ['comissão', 'representante']],
+            ['Segurança', '/seguranca', 'busca' => ['senha', 'dois fatores']],
         ], 'acoes' => [
             ['Novo usuário', '/users/create', 'pede' => ['user.create']],
         ]],
         'configuracoes' => ['nome' => 'Configurações', 'icone' => 'settings', 'telas' => [
             ['Empresa', '/business/settings'],
-            ['Locais', '/business-location'],
+            ['Locais', '/business-location', 'busca' => ['filial', 'loja', 'endereço']],
             ['Regras da loja', '/loja/regras'],
             ['Notas e recibos', '/invoice-schemes'],
             ['Avisos', '/notification-templates'],
@@ -590,7 +595,7 @@ return [
             ['Arquivos', '/arquivos'],
         ]],
         'chamados' => ['nome' => 'Chamados', 'icone' => 'life-buoy', 'telas' => [
-            ['Chamados', '/voz-do-cliente'],
+            ['Chamados', '/voz-do-cliente', 'busca' => ['suporte', 'ajuda', 'reclamação']],
         ]],
         'clinica_hoje' => ['nome' => 'Hoje', 'icone' => 'home', 'telas' => [
             ['Hoje', '/clinica'],

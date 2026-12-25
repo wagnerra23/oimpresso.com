@@ -106,7 +106,7 @@ import {
   SidebarReopenHandle,
 } from '@/Components/cockpit/Sidebar';
 import {
-  AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, ondeEstou, useMenuAnterior, usarMenuAnterior, type AbasNoShell, type MenuNovo,
+  AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, nomeDaTela, ondeEstou, useMenuAnterior, usarMenuAnterior, type AbasNoShell, type MenuNovo,
 } from '@/Components/cockpit/menu-por-ramo/menu';
 import MenuLateral, { TrocarDeMenu } from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
@@ -347,8 +347,8 @@ export default function AppShellV2({
   // Números das abas que a tela aberta informa; trocar de tela limpa.
   const [numerosDasAbas, setNumerosDasAbas] = useState<{ tela: string; numeros: Record<string, number | string> }>({ tela: '', numeros: {} });
   const abasNoShell = useMemo<AbasNoShell>(() => (menuNovo
-    ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
-    : SEM_ABAS_NO_SHELL), [menuNovo, page.component, page.url]);
+    ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, nome: nomeDaTela(onde, page.url), anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
+    : SEM_ABAS_NO_SHELL), [menuNovo, onde, page.component, page.url]);
   const [telasOpen, setTelasOpen] = useState(false);
   const chaveDoMenu = shellProps?.menu_novo_chave ?? null;
   const userMenuItems = [
@@ -530,12 +530,13 @@ export default function AppShellV2({
         else toggleSidebarMode();
       }
     }
-    // Fica por último na fila a cada tecla: a tela que se registrou depois (Vendas) responde antes, e não abrem duas buscas.
+    window.addEventListener('keydown', onKey);
+    if (!menuNovo) return () => window.removeEventListener('keydown', onKey);
+    // Menu por ramo: fica por último na fila a cada tecla. A tela que se registrou depois (Vendas) responde antes, e não abrem duas buscas.
     const porUltimo = () => {
       window.removeEventListener('keydown', onKey);
       window.addEventListener('keydown', onKey);
     };
-    porUltimo();
     window.addEventListener('keydown', porUltimo, true);
     return () => {
       window.removeEventListener('keydown', porUltimo, true);
@@ -707,7 +708,6 @@ export default function AppShellV2({
                   onde={onde}
                   modo={renderSidebarMode === 'rail' ? 'rail' : 'expanded'}
                   umPorVez={isMobile}
-                  atalho={!espaco}
                   numeros={{ jana: shellProps?.sidebar_counts?.jana, atendimento: shellProps?.sidebar_counts?.atendimento }}
                   onBuscar={buscarTela}
                   onAnterior={() => usarMenuAnterior(true)}

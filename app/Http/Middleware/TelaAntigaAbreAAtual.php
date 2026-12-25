@@ -42,6 +42,9 @@ class TelaAntigaAbreAAtual
         $consulta = (string) $request->getQueryString();
         $destino = $atual.($consulta === '' ? '' : (str_contains($atual, '?') ? '&' : '?').$consulta);
 
+        // A tela antiga já gastou o aviso de "salvo" ou de erro, que vale uma leitura só: volta para a fila, e a atual mostra.
+        $request->session()->reflash();
+
         return $visita ? Inertia::location($destino) : redirect($destino, 302);
     }
 }

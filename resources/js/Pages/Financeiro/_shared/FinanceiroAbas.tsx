@@ -33,12 +33,17 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import { cn } from '@/Lib/utils';
 import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
-import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
+import PageHeaderTabs, { type PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
 import {
   FIN_LARGURA_BARRA_1280, LARGURA_CONFIGURAR, abaDaTela, abasDaBarra, configurarDaBarra, ehConfiguracao,
   financeiroAbasQueCabem, telasDoGrupo, type FinMenuEntry,
 } from './financeiroMenu';
+
+/** Menu por ramo: as ações que ficavam no `⋯` das abas, ao lado do botão principal. Fora dele, nada. */
+export function AcoesDaTela({ itens }: { itens: PageHeaderOverflowItem[] }) {
+  return useAbasNoShell() && itens.length > 0 ? <PageHeaderTabs className="shrink-0" extraOverflowItems={itens} rotuloDoMais="Mais ações" /> : null;
+}
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
   const ref = useRef<HTMLDivElement>(null);
@@ -64,8 +69,8 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
   const doGrupo = telasDoGrupo(menu, active);
   const grupo = abas.concat(configurar).find((g) => g.key === abaDaTela(active));
 
-  // Menu por ramo: as telas do Financeiro estão na barra do lugar. Aqui ficam só as ações da tela.
-  if (noShell) return extraOverflowItems?.length ? <PageHeaderTabs extraOverflowItems={extraOverflowItems} rotuloDoMais="Mais ações" /> : null;
+  // Menu por ramo: as telas do Financeiro estão na barra do lugar, e as ações vão para o cabeçalho (`AcoesDaTela`).
+  if (noShell) return null;
   if (abas.length === 0 && configurar.length === 0) return null;
 
   return (

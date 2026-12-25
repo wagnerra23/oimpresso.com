@@ -26,10 +26,15 @@ import {
 import { ConfigurarBoletoSheet } from './components/ConfigurarBoletoSheet';
 import { ContaSheet, type ContaCadastro, type TipoConta } from './components/ContaSheet';
 import { focoAoFechar, nomeBanco } from './_lib/bancos';
-import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import FinanceiroAbas, { AcoesDaTela } from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
 import { naoEmiteBoleto } from './_lib/tipo-conta';
+
+const ACOES_DA_TELA: PageHeaderOverflowItem[] = [
+  { key: 'gateways', label: 'Gateways', icon: <Settings size={13} />, onClick: () => { window.location.href = '/settings/payment-gateways'; }, title: 'Credenciais API gateways de pagamento' },
+];
 
 interface Account extends ContaCadastro {
   account_number: string;
@@ -162,11 +167,10 @@ function Index({ accounts, bancos_suportados, situacao, tipos_conta }: Props) {
               <a href="/settings/payment-gateways" className="underline underline-offset-2">Gateways de pagamento</a>.
             </>
           }
-          below={<FinanceiroAbas active="contas-bancarias" extraOverflowItems={[
-                { key: 'gateways', label: 'Gateways', icon: <Settings size={13} />, onClick: () => { window.location.href = '/settings/payment-gateways'; }, title: 'Credenciais API gateways de pagamento' },
-              ]} />}
+          below={<FinanceiroAbas active="contas-bancarias" extraOverflowItems={ACOES_DA_TELA} />}
         >
-          <Inline id="contas-nova" className="flex-shrink-0 ml-auto">
+          <Inline id="contas-nova" gap={2} className="flex-shrink-0 ml-auto">
+            <AcoesDaTela itens={ACOES_DA_TELA} />
             <PageHeaderPrimary label="Nova conta" onClick={() => abrirCadastro(null, 'contas-nova')} />
           </Inline>
         </PageHeader>

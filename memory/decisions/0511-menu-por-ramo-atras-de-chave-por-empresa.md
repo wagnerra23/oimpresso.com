@@ -46,12 +46,18 @@ diferentes. Muitas telas só abriam por endereço ou por dentro de outra. Em 202
    continua conferindo tudo.
 3. **Nada se perde.** O que um módulo publica e a config não lista entra ao lado dos irmãos. Um teste compara os dois menus.
 4. **Chave por empresa**, `menu_novo.menu_por_ramo` (`FuncoesDaEmpresa`), nasce desligada. Só o superadmin liga, pelo menu
-   da conta. Com ela desligada, nada muda: nem o menu, nem a barra, nem os redirecionamentos.
+   da conta. Com ela desligada, nada muda: nem o menu, nem a barra, nem os redirecionamentos. O shell só recebe duas
+   propriedades nulas e faz uma consulta a mais, e o item antigo dentro do "Mais" das abas passa a recarregar a página,
+   como a aba ao lado dele já fazia (antes abria a janela de erro do Inertia).
 5. **O menu anterior fica a um clique**, por navegador, e a volta também.
 6. **Tela antiga abre a atual**, só com a chave ligada e só para quem tem a atual no menu. Nenhuma tela ou dado é apagado, e
-   `?classico=1` ainda abre a antiga.
+   `?classico=1` ainda abre a antiga nas que têm uma: garantias, variações e grupos de preço não têm mais. O aviso de
+   "salvo" ou de erro que a gravação deixou atravessa o redirecionamento.
 7. **A busca (Ctrl K) acha telas e ações**, pelo nome novo e pelo antigo, e só entre as que a pessoa pode abrir. No celular,
    uma barra fixa troca o botão flutuante.
+8. **A tela que ainda responde Blade abre com o mesmo menu**, montado por `resources/js/menu-na-tela-antiga.tsx` com as peças
+   do shell, isolado em shadow root para o Bootstrap dela e o estilo do menu não se misturarem. Se o arquivo não carregar, o
+   menu de sempre aparece.
 
 ## Consequências
 

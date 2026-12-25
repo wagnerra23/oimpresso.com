@@ -176,6 +176,8 @@ interface Props {
   activeFill?: boolean;
   /** Texto do botão das abas excedentes. Sem ele, só o ícone `⋯`. */
   rotuloDoMais?: string;
+  /** Quem abre a aba no clique simples, na barra e no Mais. Sem ele, o `<Link>` do Inertia. */
+  aoAbrir?: (href: string) => void;
   className?: string;
 }
 
@@ -200,11 +202,12 @@ const TAB_DENSITY: Record<'default' | 'compact', { base: string; inactive: strin
   compact: { base: 'px-[14px] text-[13px]', inactive: 'text-[var(--text-dim)] font-medium' },
 };
 
-/** Destino que ainda responde a tela antiga: abre recarregando, na barra e no Mais. */
-function abrirRecarregando(ghost: PageHeaderGhost, e: { button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; preventDefault: () => void }) {
-  if (!ghost.recarrega || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+/** Destino que ainda responde a tela antiga: abre recarregando, na barra e no Mais. `aoAbrir`, quando existe, decide sozinho. */
+function abrirAba(ghost: PageHeaderGhost, e: { defaultPrevented: boolean; button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; preventDefault: () => void }, aoAbrir?: (href: string) => void) {
+  if (!(aoAbrir || ghost.recarrega) || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  window.location.assign(ghost.href);
+  if (aoAbrir) aoAbrir(ghost.href);
+  else window.location.assign(ghost.href);
 }
 
 /** A seta das abas (`w-9`), em px: a mesma altura da aba, alvo de toque de 36px. */
@@ -223,8 +226,10 @@ export default function PageHeaderTabs({
   tone = 'default',
   activeFill = true,
   rotuloDoMais,
+  aoAbrir,
   className,
 }: Props) {
+  const [maisAberto, setMaisAberto] = React.useState(false);
   // Menu por ramo (ADR 0511): a aba que a barra do lugar já mostra não se repete aqui.
   const ghosts = useAbasQueFaltam(todas);
   const abasNoShell = useAbasNoShell();
@@ -388,7 +393,7 @@ export default function PageHeaderTabs({
                     // O `<Link>` só deixa de interceptar quando o clique já veio com defaultPrevented
                     // (`shouldIntercept` do @inertiajs/core). Clique com Ctrl/Cmd/Shift ou botão do
                     // meio o Inertia já não intercepta: o navegador abre a aba nova sozinho.
-                    abrirRecarregando(ghost, e);
+                    abrirAba(ghost, e, aoAbrir);
                   }}
                   className={cn(
                     // Até 2026-09-23 o `inline-flex` só entrava com `icon`/`badge`, para não mexer
@@ -483,7 +488,7 @@ export default function PageHeaderTabs({
 
           {/* ── Overflow ⋯ Mais (ghosts excedentes + ações extras) — irmão do tablist ── */}
           {(overflowGhosts.length > 0 || extraOverflowItems.length > 0) && (
-            <DropdownMenu>
+            <DropdownMenu open={maisAberto} onOpenChange={setMaisAberto}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
@@ -500,7 +505,7 @@ export default function PageHeaderTabs({
               <DropdownMenuContent align="end" className={cn('min-w-44', rotuloDoMais && LETRA_DO_SISTEMA)}>
                 {overflowGhosts.map((ghost) => (
                   <DropdownMenuItem key={ghost.key} asChild>
-                    <Link href={ghost.href} onClick={(e) => abrirRecarregando(ghost, e)}>
+                    <Link href={ghost.href} onClick={(e) => { abrirAba(ghost, e, aoAbrir); setMaisAberto(false); }}>
                       {ghost.icon && <Icon name={ghost.icon} size={13} className="mr-2 shrink-0" aria-hidden />}
                       {ghost.label}
                     </Link>

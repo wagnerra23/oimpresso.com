@@ -31,7 +31,8 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { BalancoView, type BalancoData } from './_components/BalancoView';
 import { BalanceteView, type BalanceteData } from './_components/BalanceteView';
 import { CusteioView, type CusteioData } from './_components/CusteioView';
-import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import FinanceiroAbas, { AcoesDaTela } from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 
 // ---------- Tipos das linhas (espelha DRE_LINES canon TelaDRE) ----------
@@ -682,6 +683,21 @@ function FinanceiroDre({
   custeio,
 }: Props) {
   const abaAtiva: AbaAtiva = aba ?? 'demonstrativo';
+  const acoesDaTela: PageHeaderOverflowItem[] = [
+    // B6 "botões honestos" (2026-05-31): só permanece a ação que tem
+    // capacidade real AGORA. Reentram quando a capacidade existir.
+    {
+      key: 'exportar-csv',
+      label: 'Exportar CSV',
+      icon: <Download size={13} />,
+      onClick: () => {
+        // Rota real GET /financeiro/dre/export-csv (DreController::exportCsv,
+        // StreamedResponse BOM UTF-8), do mesmo mês que está na tela.
+        window.location.href = urlExport('csv', meta?.anchor_mes);
+      },
+      title: 'Baixar DRE em CSV (Excel BR)',
+    },
+  ];
 
   return (
     <div className="fin-curadoria vendas-aplus">
@@ -705,23 +721,10 @@ function FinanceiroDre({
             <span className="text-[var(--text-dim)]">Carregando o período…</span>
           )
         }
-        below={<FinanceiroAbas active="dre" extraOverflowItems={[
-              // B6 "botões honestos" (2026-05-31): só permanece a ação que tem
-              // capacidade real AGORA. Reentram quando a capacidade existir.
-              {
-                key: 'exportar-csv',
-                label: 'Exportar CSV',
-                icon: <Download size={13} />,
-                onClick: () => {
-                  // Rota real GET /financeiro/dre/export-csv (DreController::exportCsv,
-                  // StreamedResponse BOM UTF-8), do mesmo mês que está na tela.
-                  window.location.href = urlExport('csv', meta?.anchor_mes);
-                },
-                title: 'Baixar DRE em CSV (Excel BR)',
-              },
-            ]} />}
+        below={<FinanceiroAbas active="dre" extraOverflowItems={acoesDaTela} />}
       >
         <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
+          <AcoesDaTela itens={acoesDaTela} />
           {/* FIN-1 (2026-09-23): rótulo "Novo título" = protótipo (TelaDRE / financeiro-page.jsx:224). */}
           <PageHeaderPrimary
             label="Novo título"

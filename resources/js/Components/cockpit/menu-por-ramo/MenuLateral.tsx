@@ -36,14 +36,12 @@ function Linha({ lugar, atual, numero, topo = false, alta = false }: { lugar: Lu
   );
 }
 
-export default function MenuLateral({ menu, onde, modo, umPorVez, atalho = true, numeros = {}, onBuscar, onAnterior }: {
+export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, onBuscar, onAnterior }: {
   menu: MenuNovo;
   onde: OndeEstou | null;
   modo: 'expanded' | 'rail';
   /** No celular fica aberto um grupo por vez. */
   umPorVez: boolean;
-  /** No espaço da empresa o Ctrl K busca pessoas. */
-  atalho?: boolean;
   /** Número ao lado do lugar, por chave (Jana, Atendimento). */
   numeros?: Record<string, number | undefined>;
   onBuscar: () => void;
@@ -74,18 +72,28 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, atalho = true,
       /* sem storage a escolha vale até sair da página */
     }
   };
+  // O item aberto fica à vista: o menu é maior que a tela, e quem chega pela busca ou por um link não o acharia.
+  const raiz = useRef<HTMLDivElement>(null);
+  const lugarAtual = onde?.lugar.chave;
+  useEffect(() => {
+    const item = raiz.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const caixa = item?.closest('nav');
+    if (!item || !caixa) return;
+    const i = item.getBoundingClientRect();
+    const c = caixa.getBoundingClientRect();
+    if (i.top < c.top || i.bottom > c.bottom) caixa.scrollTop += i.top - c.top - c.height / 2;
+  }, [lugarAtual, grupoAtual, aberto, unico]);
   const eAtual = (l: LugarDoMenu) => l.chave === onde?.lugar.chave;
 
   if (modo === 'rail') {
     return <Recolhido {...{ menu, onde, numeros, onBuscar, onAnterior }} />;
   }
   return (
-    <div className="sb-menu-grouped">
+    <div className="sb-menu-grouped" ref={raiz}>
       <Inline asChild className="mb-2 h-9 w-full shrink-0 gap-2.5 rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg-2)] px-2.5 text-left text-[13px] text-[var(--sb-text)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">
         <button type="button" onClick={onBuscar}>
           <Search size={15} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">Buscar tela ou ação</span>
-          {atalho && !umPorVez && <kbd className="shrink-0 font-mono text-[10.5px]">Ctrl K</kbd>}
         </button>
       </Inline>
       <div className="sb-shortcuts">
@@ -103,7 +111,7 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, atalho = true,
               <Icon name={g.icone} size={12} strokeWidth={1.6} className="sb-group-ic" aria-hidden="true" style={{ color: `oklch(0.65 0.14 ${g.cor})` }} />
               <span className="sb-group-l">{g.nome}</span>
               {!abertoAgora && <span className="sb-group-n">{g.lugares.length}</span>}
-              <ChevronDown size={10} className="chev" aria-hidden="true" style={{ transform: abertoAgora ? 'none' : 'rotate(-90deg)' }} />
+              <ChevronDown size={10} className="chev" aria-hidden="true" style={{ opacity: 1, transform: abertoAgora ? 'none' : 'rotate(-90deg)' }} />
             </button>
             {abertoAgora && <div className="sb-group-body">{g.lugares.map((l) => <Linha key={l.chave} lugar={l} atual={eAtual(l)} numero={numeros[l.chave]} alta={umPorVez} />)}</div>}
           </div>
@@ -160,7 +168,7 @@ function Recolhido({ menu, onde, numeros, onBuscar, onAnterior }: {
   };
   return (
     <div className="sb-menu-rail" ref={raiz}>
-      <button type="button" className="sb-rail-btn" onClick={onBuscar} aria-label="Buscar tela ou ação" title="Buscar tela ou ação (Ctrl K)">
+      <button type="button" className="sb-rail-btn" onClick={onBuscar} aria-label="Buscar tela ou ação" title="Buscar tela ou ação">
         <Search size={18} className="ic" aria-hidden="true" />
       </button>
       {menu.topo.map((l) => link(l))}

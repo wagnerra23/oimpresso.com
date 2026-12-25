@@ -17,6 +17,11 @@
     <!-- Sidebar Menu -->
     {!! Menu::render('admin-sidebar-menu', 'adminltecustom') !!}
 
+    @if (($menuPorRamo ?? null) !== null)
+        <button type="button" class="menu-por-ramo-voltar tw-px-4 tw-py-3 tw-text-sm tw-text-left tw-border-t"
+            onclick="try { localStorage.removeItem('oimpresso.menu') } catch (e) {} location.reload()">Usar o menu novo</button>
+    @endif
+
     <!-- /.sidebar-menu -->
     <!-- /.sidebar -->
 </aside>
