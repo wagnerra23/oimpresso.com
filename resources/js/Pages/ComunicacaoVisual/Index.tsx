@@ -326,6 +326,9 @@ async function chamarApi(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: 
   return data;
 }
 
+/** Serviço sem material e sem medida (troca de fonte, visita): 1 × 1 é só a conta, não metro quadrado (UC-CVMAN-19). */
+const semMedida = (i: ItemUI) => i.material_id === null && !i.regra_peca_id && i.descricao.trim() !== '' && i.largura_m === 1 && i.altura_m === 1;
+
 function novoItem(): ItemUI {
   return {
     id: `i${++seqItem}`,
@@ -1241,7 +1244,7 @@ export default function Index({
                   <div className="text-right md:col-span-1">
                     <Label className="text-xs text-muted-foreground md:hidden!">Área</Label>
                     <p className="text-sm font-medium tabular-nums text-foreground md:pb-2">
-                      {item.regra_peca_id ? 'por peça' : `${NUM.format(area)} m²`}
+                      {item.regra_peca_id ? 'por peça' : semMedida(item) ? 'por unidade' : `${NUM.format(area)} m²`}
                     </p>
                   </div>
 
@@ -1271,6 +1274,7 @@ export default function Index({
                       {NUM.format(item.largura_m)} × {NUM.format(item.altura_m)} metros: confira a medida. Um metro e vinte se escreve 1,20.
                     </p>
                   )}
+                  {semMedida(item) && <p className="col-span-2 text-xs text-muted-foreground md:col-span-12" data-contract="sem-medida">Serviço cobrado por unidade: {BRL.format(item.preco_unitario_m2)} cada. Digite largura e altura só se for cobrar por m².</p>}
                   {item.medida_estimada && <p className="col-span-2 text-xs text-warning-fg md:col-span-12" data-contract="medida-estimada">Medida estimada pela foto: falta medir no local.</p>}
                   {funcoes?.preco_parecido && editavel && (
                     <div className="col-span-2 md:col-span-12"><PrecoParecido materialId={item.material_id} area={item.largura_m * item.altura_m} /></div>

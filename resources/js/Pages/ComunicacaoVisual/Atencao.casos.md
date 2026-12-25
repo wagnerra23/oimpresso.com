@@ -229,3 +229,17 @@ Status: 🧪
 Teste: `SaldoDaOsContratoTest`.
 
 Status: 🧪
+
+### UC-CVATE-13 · Instalada em parte · `should`
+
+**Dada** a ida que terminou com "uma parte foi instalada" **Então** o aviso diz o que falta e pede para marcar o dia, em vez de dizer que a instalação não foi concluída.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVSIM-03 · A foto da visita serve para simular · `should`
+
+**Dada** a visita com fotos **Quando** abro a simulação **Então** uso uma delas num toque, sem procurar o arquivo.
+Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪

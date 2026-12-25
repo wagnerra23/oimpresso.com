@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Support\BR\FaixaDoCep;
 use App\Contracts\Arquivos\AnexosDoApp;
 use App\Support\AssinaturaPng;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -85,11 +86,11 @@ class ComprovanteInstalacao
             ->get(['first_name', 'last_name'])->map(fn ($u) => trim($u->first_name.' '.$u->last_name))->values()->all();
         $endereco = implode(' — ', array_filter([
             // O cadastro guarda número e bairro à parte da rua: sem eles o instalador (e o mapa) não acha a porta.
-            implode(', ', array_filter([$linha->address_line_1, $linha->numero, $linha->address_line_2, $linha->neighborhood])),
+            implode(', ', array_filter([$linha->address_line_1, $linha->numero, FaixaDoCep::tirar($linha->address_line_2), $linha->neighborhood])),
             implode('/', array_filter([$linha->city, $linha->state])),
         ]));
         $daLoja = json_decode((string) $linha->endereco_json, true) ?: []; // US-COMVIS-073: loja da campanha tem o endereço dela
-        $endereco = trim((string) ($daLoja['texto'] ?? '')) !== '' ? (string) $daLoja['texto'] : $endereco;
+        $endereco = trim((string) ($daLoja['texto'] ?? '')) !== '' ? EnderecoDoCliente::semFaixa($daLoja['texto']) : $endereco;
         if ($linha->parceiro_id !== null) {
             $nomes = array_filter([DB::table('comvis_parceiros')->where('business_id', $businessId)->where('id', $linha->parceiro_id)->value('nome')]);
         }
@@ -164,7 +165,7 @@ class ComprovanteInstalacao
             $instalacao = $this->instalacao($businessId, $instalacaoId, true);
             $this->exigirAberta($instalacao);
             if ($instalacao->os_id !== null) {
-                app(PendenciasDaOs::class)->exigirParaConcluir($businessId, (int) $instalacao->os_id);
+                app(PendenciasDaOs::class)->exigirParaConcluir($businessId, (int) $instalacao->id);
                 if ($instalacao->parceiro_id !== null && $instalacao->data_agendada !== null && $instalacao->data_agendada->copy()->startOfDay()->gt(Carbon::today())) {
                     throw new \DomainException('Este serviço está marcado para '.$instalacao->data_agendada->format('d/m').'. Só dá para concluir a partir desse dia.');
                 }

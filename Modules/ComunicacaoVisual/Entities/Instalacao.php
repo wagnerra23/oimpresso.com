@@ -45,6 +45,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Illuminate\Support\Carbon|null $saida_em
  * @property int|null    $minutos_no_local
  * @property list<string>|null $exige_json  altura, eletrica ou risco
+ * @property array<int, array{em: string, por: int|null}>|null $conferencia_json  segurança e carga conferidas nesta ida, pelo id da pendência
  * @property string      $ida      instalacao, garantia, manutencao ou retirada
  * @property int|null    $parceiro_id     terceirizado que faz esta instalação
  * @property string|null $parceiro_valor
@@ -103,7 +104,7 @@ class Instalacao extends Model
         'comissao_calculada',
         'status',
         'observacoes',
-        'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'ida', // US-COMVIS-064
+        'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'conferencia_json', 'ida', // US-COMVIS-064
     ];
 
     protected $casts = [
@@ -127,6 +128,7 @@ class Instalacao extends Model
         'responsavel_id'       => 'integer',
         'filial_id'            => 'integer',
         'exige_json'           => 'array',
+        'conferencia_json'     => 'array',
     ];
 
     /** Só a MudancaDaInstalacao grava este status; quem lê usa a constante. */

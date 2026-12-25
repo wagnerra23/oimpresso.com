@@ -1950,3 +1950,10 @@ Status: 🧪
 Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
 
 Status: 🧪
+
+### UC-CVFAC-18 · Serviço sem medida fica por unidade · `should` `[V0]`
+
+**Dado** um serviço vindo do contrato, sem material e sem medida **Então** o orçamento diz "por unidade", e não 1 m²; o valor é o mesmo.
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪

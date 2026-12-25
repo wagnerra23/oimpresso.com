@@ -38,6 +38,15 @@ const linha = (x: Partial<OrcamentoResumo> = {}): OrcamentoResumo => ({ id: 9, n
 const botao = (nome: RegExp | string) => screen.getByRole('button', { name: nome }) as HTMLButtonElement;
 
 describe('aprovar', () => {
+  it('UC-CVFAC-18 · serviço do contrato, sem material e sem medida, sai por unidade; com medida, em m²', () => {
+    const { container, unmount } = render(<Index podeCriar recentes={[]} orcamento={orcamento({ itens: [{ material_id: null, descricao: 'Limpeza', largura_m: 1, altura_m: 1, quantidade: 2, preco_unitario_m2: 60 }] })} />);
+    expect(contrato('sem-medida')?.textContent).toContain('60,00');
+    expect(container.textContent).toContain('por unidade');
+    unmount();
+    render(<Index podeCriar recentes={[]} orcamento={orcamento()} />);
+    expect(contrato('sem-medida')).toBeNull();
+  });
+
   it('UC-CVOS-12 · sem cliente, o botão fica travado e diz por quê; o link para o cliente continua', () => {
     render(<Index podeCriar recentes={[]} orcamento={orcamento({ cliente: null })} />);
     expect(botao('Aprovar e criar OS').disabled).toBe(true);
