@@ -1,4 +1,4 @@
-// Financeiro/Cobranca — usabilidade: nada de tela de mentira nem jargão (UC-COB-16, 17, 18).
+// Financeiro/Cobranca — usabilidade: nada de tela de mentira nem jargão (UC-COB-16, 17, 18, 24).
 //
 // Auditoria de usabilidade de 2026-12-11: a gaveta Remessa/Retorno listava arquivos inventados e
 // tinha botões que não faziam nada; o KPI "Próx. janela remessa · hoje 18:30" era fixo para toda
@@ -9,10 +9,11 @@
 // Mede os componentes REAIS. Os mocks cobrem só a casca (Inertia, toast, Radix Select).
 //
 // Comando local: npx vitest run tests/js/cobranca-usabilidade.test.tsx
-// @see resources/js/Pages/Financeiro/Cobranca/Index.casos.md (UC-COB-16, UC-COB-17, UC-COB-18)
+// @see resources/js/Pages/Financeiro/Cobranca/Index.casos.md (UC-COB-16, UC-COB-17, UC-COB-18, UC-COB-24)
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { router } from '@inertiajs/react';
 
 vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn(), visit: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -26,7 +27,9 @@ vi.mock('@/Components/ui/select', () => ({
 
 import SheetRemessaRetorno from '@/Pages/Financeiro/Cobranca/_components/SheetRemessaRetorno';
 import SheetNovaCobranca from '@/Pages/Financeiro/Cobranca/_components/SheetNovaCobranca';
-import { textoAoConfirmar } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-textos';
+import { contaUnicaDoInter, textoAoConfirmar } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-textos';
+import HojeNoInter from '@/Pages/Financeiro/Cobranca/_components/HojeNoInter';
+import type { ArquivosInter } from '@/Pages/Financeiro/Cobranca/_lib/arquivos-inter-hoje';
 import DrawerCobranca from '@/Pages/Financeiro/Cobranca/_components/DrawerCobranca';
 import { acaoCopiar, type Cobranca } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
@@ -124,5 +127,41 @@ describe('UC-COB-18 · o detalhe dá ao cliente o que serve para pagar', () => {
     // Só o nosso número não basta: ele não serve para pagar.
     expect(acaoCopiar({ tipo: 'boleto', linha_digitavel: null, pix_emv: null })).toBeNull();
     expect(acaoCopiar({ tipo: 'pix_recv', linha_digitavel: null, pix_emv: PIX })).toBeNull();
+  });
+});
+
+describe('UC-COB-24 · o passo de hoje na troca de arquivos com o Inter', () => {
+  const conta = (extra: Partial<ArquivosInter> = {}): ArquivosInter => ({
+    conta_id: 3, passo: 'enviar', enviar: { boletos: 42, baixas: 0, vencidos: 0, total_centavos: 1264000 },
+    confirmar: { boletos: 0, total_centavos: 0 }, pagamentos: { boletos: 0, total_centavos: 0 }, recusados: { total: 0 }, falta_retorno: false, ...extra,
+  });
+  const texto = () => (document.body.textContent ?? '').replace(/\u00a0/g, ' ');
+
+  it('UC-COB-24 · diz o passo, quantos boletos e quanto, e o botão abre a tela guiada da conta', () => {
+    render(<HojeNoInter contas={[conta()]} />);
+    expect(texto()).toContain('Hoje no Inter: enviar os boletos ao banco');
+    expect(texto()).toContain('passo 1 de 3');
+    expect(texto()).toMatch(/42 boletos, \S+ 12\.640,00/);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar ao banco' }));
+    expect(vi.mocked(router.visit)).toHaveBeenCalledWith('/settings/payment-gateways/3/cnab-retorno');
+  });
+
+  it('UC-COB-24 · o retorno que falta vem antes do envio; em dia, a faixa some', () => {
+    const { rerender } = render(<HojeNoInter contas={[conta({ falta_retorno: true, pagamentos: { boletos: 37, total_centavos: 1115000 } })]} />);
+    expect(texto()).toContain('falta o retorno do dia');
+    expect(texto()).not.toContain('enviar os boletos');
+    rerender(<HojeNoInter contas={[conta({ passo: 'em_dia' }), conta({ conta_id: 4, passo: 'vazio' })]} />);
+    expect(texto()).toBe('');
+  });
+
+  it('UC-COB-24 · com o Inter como única conta por arquivo em uso, o atalho é direto; com outra, a gaveta escolhe', () => {
+    const inter = { id: 3, key: 'inter_cnab', nome: 'Inter por arquivo', ativo: true };
+    const bb = { id: 5, key: 'bb_cnab', nome: 'BB cobrança', ativo: true };
+    expect(contaUnicaDoInter([inter, { id: 6, key: 'inter', nome: 'Inter PJ', ativo: true }])).toBe(3);
+    expect(contaUnicaDoInter([inter, { ...bb, ativo: false }])).toBe(3);
+    expect(contaUnicaDoInter([inter, bb])).toBeNull();
+    expect(contaUnicaDoInter([bb])).toBeNull();
+    render(<SheetRemessaRetorno gateways={[inter, bb]} onClose={() => {}} />);
+    expect(screen.getByRole('link', { name: /Arquivos do Inter/ }).getAttribute('href')).toBe('/settings/payment-gateways/3/cnab-retorno');
   });
 });

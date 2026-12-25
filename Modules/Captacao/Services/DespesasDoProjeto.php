@@ -9,6 +9,7 @@ use App\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Arquivos\Entities\Arquivo;
 use Modules\Arquivos\Services\ArquivosService;
 use Modules\Captacao\Entities\Comprovante;
@@ -96,6 +97,13 @@ final class DespesasDoProjeto
         $texto = static fn ($v) => isset($v) && trim((string) $v) !== '' ? trim((string) $v) : null;
 
         return DB::transaction(function () use ($projeto, $dados, $arquivo, $texto) {
+            // Uma despesa por vez no projeto: a mesma nota mandada duas vezes entra uma só.
+            $atual = Projeto::withoutGlobalScopes() // SUPERADMIN: filtro de empresa explícito.
+                ->where('business_id', (int) $projeto->business_id)->whereKey((int) $projeto->id)->lockForUpdate()->firstOrFail();
+            if ($atual->prestacao_entregue_em !== null) {
+                throw ValidationException::withMessages(['pago_em' => 'A prestação de contas já foi entregue: reabra a prestação antes de lançar despesa.']);
+            }
+            $this->recusarNotaRepetida($projeto, $dados);
             $despesa = Comprovante::query()->create([
                 'business_id' => (int) $projeto->business_id,
                 'projeto_id' => (int) $projeto->id,
@@ -115,11 +123,38 @@ final class DespesasDoProjeto
         });
     }
 
+    /**
+     * A mesma nota do mesmo fornecedor só entra uma vez no projeto. Nota paga em partes ou dividida
+     * entre itens do plano é outra coisa: valor ou item diferente passa.
+     *
+     * @param array<string, mixed> $dados
+     */
+    private function recusarNotaRepetida(Projeto $projeto, array $dados): void
+    {
+        $so = static fn ($v) => mb_strtolower((string) preg_replace('/[^\p{L}\p{N}]+/u', '', (string) $v));
+        $cnpj = $so($dados['fornecedor_cnpj'] ?? '');
+        $repetida = Comprovante::withoutGlobalScopes() // SUPERADMIN: filtro de empresa explícito.
+            ->where('business_id', (int) $projeto->business_id)->where('projeto_id', (int) $projeto->id)
+            ->whereNull('removido_em')->where('plano_item_id', (int) $dados['plano_item_id'])
+            ->whereDate('pago_em', substr((string) $dados['pago_em'], 0, 10))->lockForUpdate()
+            ->get(['id', 'numero_nota', 'fornecedor', 'fornecedor_cnpj', 'valor'])
+            ->first(fn (Comprovante $c) => ltrim($so($c->numero_nota), '0') === ltrim($so($dados['numero_nota']), '0')
+                && ($so($c->fornecedor) === $so($dados['fornecedor']) || ($cnpj !== '' && $so($c->fornecedor_cnpj) === $cnpj))
+                && round((float) $c->valor, 2) === round((float) $dados['valor'], 2));
+        if ($repetida !== null) {
+            throw ValidationException::withMessages(['numero_nota' => 'Esta nota deste fornecedor já foi lançada neste projeto, com o mesmo valor e a mesma data.']);
+        }
+    }
+
     /** Tira da lista sem apagar. Já retirada: não muda quem nem quando (devolve false). */
     public function retirar(Comprovante $despesa, User $autor, string $motivo): bool
     {
         if ($despesa->removido_em !== null) {
             return false;
+        }
+        if (Projeto::withoutGlobalScopes()->where('business_id', (int) $despesa->business_id) // SUPERADMIN: filtro de empresa explícito.
+            ->whereKey((int) $despesa->projeto_id)->whereNotNull('prestacao_entregue_em')->exists()) {
+            throw ValidationException::withMessages(['motivo' => 'A prestação de contas já foi entregue: reabra a prestação antes de tirar despesa.']);
         }
         $despesa->forceFill(['removido_em' => now(), 'removido_por' => (int) $autor->id, 'removido_motivo' => $motivo])->save();
 

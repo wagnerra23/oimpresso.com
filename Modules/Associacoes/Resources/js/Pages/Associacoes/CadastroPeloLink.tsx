@@ -10,7 +10,7 @@
 // nada de diálogo "tem certeza?".
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, Copy, Printer, RefreshCw, Smartphone } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Phone, Printer, RefreshCw, Smartphone } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import QRCode from 'react-qr-code';
 import { PageHeader } from '@/Components/PageHeader';
@@ -22,6 +22,8 @@ interface Props {
   associacao: { id: number; nome: string; sigla: string | null; cidade: string };
   url: string;
   pode_receber: boolean;
+  /** Pediram para entrar e ainda não confirmaram pelo WhatsApp. */
+  aguardando?: { id: number; nome: string; celular: string; cidade: string; pediu_em: string; vale_ate: string }[];
 }
 
 const PASSOS = [
@@ -30,7 +32,7 @@ const PASSOS = [
   'Recebe no WhatsApp o link e o PIN para confirmar; só então entra na associação.',
 ];
 
-export default function CadastroPeloLink({ associacao, url, pode_receber }: Props) {
+export default function CadastroPeloLink({ associacao, url, pode_receber, aguardando = [] }: Props) {
   const [copiado, setCopiado] = useState(false);
   const [trocar, setTrocar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -85,6 +87,27 @@ export default function CadastroPeloLink({ associacao, url, pode_receber }: Prop
             <span role="status" aria-live="polite" className="sr-only">{copiado ? 'Link copiado.' : ''}</span>
             <ErroDaAcao mensagem={erro} onFechar={() => setErro(null)} />
             <p className="text-sm text-muted-foreground">Mande o link no grupo do WhatsApp ou cole o cartaz na sede e nos encontros.</p>
+          </section>
+          <section aria-labelledby="cpl-aguardando" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="aguardando">
+            <h2 id="cpl-aguardando" className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Falta confirmar · {aguardando.length}</h2>
+            {aguardando.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Ninguém esperando. Quem pede para entrar aparece aqui até confirmar pelo WhatsApp.</p>
+            ) : (
+              <>
+                <ul className="flex flex-col divide-y divide-border">
+                  {aguardando.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-medium">{p.nome}</span>
+                        <span className="text-muted-foreground">{[p.cidade, `pediu em ${p.pediu_em}`, `vale até ${p.vale_ate}`].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <Button variant="outline" size="sm" asChild><a href={`tel:${p.celular.replace(/[^\d+]/g, '')}`} aria-label={`Ligar para ${p.nome}`}><Phone className="size-4" aria-hidden="true" /> {p.celular}</a></Button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm text-muted-foreground">Não recebeu o WhatsApp? Fale com a pessoa e cadastre em <Link href="/associacoes/associadas" className="text-primary underline-offset-4 hover:underline">Associados</Link>, com o aceite dela.</p>
+              </>
+            )}
           </section>
           <section aria-labelledby="cpl-como" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="como-funciona">
             <h2 id="cpl-como" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground"><Smartphone className="size-4" aria-hidden="true" /> Como funciona</h2>

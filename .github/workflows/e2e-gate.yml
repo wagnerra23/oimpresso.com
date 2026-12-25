@@ -271,6 +271,8 @@ jobs:
           php artisan db:seed --class=Database\\Seeders\\VisregVendasSeeder --force
           # Equipe de desenvolvimento e a empresa fictícia 89, que relata (e2e/desenvolvimento-telas.spec.ts).
           php artisan db:seed --class=Database\\Seeders\\VisregDesenvolvimentoSeeder --force
+          # US-CONN-021: destinos e avisos fictícios da aba Webhooks (e2e/connector-webhooks.spec.ts).
+          php artisan db:seed --class=Database\\Seeders\\VisregConnectorWebhooksSeeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update
           # (coberta pelo Gate::before do Admin#1) destrava as transições FSM via
@@ -388,6 +390,15 @@ jobs:
         with:
           name: desenvolvimento-grade-telas
           path: test-results/desenvolvimento-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload grade de telas dos webhooks (US-CONN-021)
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: connector-webhooks-telas
+          path: test-results/connector-webhooks/
           if-no-files-found: ignore
           retention-days: 14
 

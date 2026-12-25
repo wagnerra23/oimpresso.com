@@ -23,6 +23,7 @@ module: AssetManagement
 - [DataController.php](../../../Modules/AssetManagement/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/AssetManagement/Http/Controllers/InstallController.php)
 - [RevokeAllocatedAssetController.php](../../../Modules/AssetManagement/Http/Controllers/RevokeAllocatedAssetController.php)
+- [VidaDoBemController.php](../../../Modules/AssetManagement/Http/Controllers/VidaDoBemController.php)
 
 ## Requests (validação)
 
@@ -39,6 +40,8 @@ module: AssetManagement
 - [AssetService.php](../../../Modules/AssetManagement/Services/AssetService.php)
 - [AssetWarrantyService.php](../../../Modules/AssetManagement/Services/AssetWarrantyService.php)
 - [DepreciacaoGerencial.php](../../../Modules/AssetManagement/Services/DepreciacaoGerencial.php)
+- [PainelDaVidaDoBem.php](../../../Modules/AssetManagement/Services/PainelDaVidaDoBem.php)
+- [VidaDoBem.php](../../../Modules/AssetManagement/Services/VidaDoBem.php)
 
 ## Models / Entities
 
@@ -71,6 +74,7 @@ module: AssetManagement
 - [2021_10_29_110841_create_asset_warranties_table.php](../../../Modules/AssetManagement/Database/Migrations/2021_10_29_110841_create_asset_warranties_table.php)
 - [2022_03_26_062215_create_asset_maintenances_table.php](../../../Modules/AssetManagement/Database/Migrations/2022_03_26_062215_create_asset_maintenances_table.php)
 - [2022_05_11_070711_add_maintenance_note_column_to_asset_maintenances_table.php](../../../Modules/AssetManagement/Database/Migrations/2022_05_11_070711_add_maintenance_note_column_to_asset_maintenances_table.php)
+- [2026_12_24_235000_create_asset_events_and_plans_tables.php](../../../Modules/AssetManagement/Database/Migrations/2026_12_24_235000_create_asset_events_and_plans_tables.php)
 
 ## Seeders
 
@@ -104,6 +108,7 @@ module: AssetManagement
 - [Configuracoes.tsx](../../../resources/js/Pages/Patrimonio/Configuracoes.tsx)
 - [Index.tsx](../../../resources/js/Pages/Patrimonio/Index.tsx)
 - [Manutencoes.tsx](../../../resources/js/Pages/Patrimonio/Manutencoes.tsx)
+- [Vida.tsx](../../../resources/js/Pages/Patrimonio/Vida.tsx)
 
 ## Componentes / apoio de tela
 
@@ -121,6 +126,7 @@ module: AssetManagement
 - [Configuracoes.charter.md](../../../resources/js/Pages/Patrimonio/Configuracoes.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Patrimonio/Index.charter.md)
 - [Manutencoes.charter.md](../../../resources/js/Pages/Patrimonio/Manutencoes.charter.md)
+- [Vida.charter.md](../../../resources/js/Pages/Patrimonio/Vida.charter.md)
 
 ## Casos (contrato UC)
 
@@ -129,6 +135,7 @@ module: AssetManagement
 - [Configuracoes.casos.md](../../../resources/js/Pages/Patrimonio/Configuracoes.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Patrimonio/Index.casos.md)
 - [Manutencoes.casos.md](../../../resources/js/Pages/Patrimonio/Manutencoes.casos.md)
+- [Vida.casos.md](../../../resources/js/Pages/Patrimonio/Vida.casos.md)
 
 ## Testes (Pest)
 

@@ -24,7 +24,7 @@ class PainelController extends GestaoController
         $d = $request->validate(['de' => ['nullable', 'required_with:ate', 'date'], 'ate' => ['nullable', 'required_with:de', 'date', 'after_or_equal:de']]);
         $periodo = isset($d['de'], $d['ate']) ? [CarbonImmutable::parse($d['de']), CarbonImmutable::parse($d['ate'])] : null;
 
-        return Inertia::render('Gestao/Painel', [
+        return Inertia::render('Gestao/PainelDoDono', [
             'cartoes' => (object) $painel->montar($u, $loja, null, $periodo), 'periodo' => $periodo ? ['de' => $periodo[0]->toDateString(), 'ate' => $periodo[1]->toDateString()] : null, 'ordem' => $painel->escolhidos($u),
             'disponiveis' => array_map(fn ($c) => ['chave' => $c, 'nome' => PainelDoDono::CARTOES[$c][0], 'area' => PainelDoDono::CARTOES[$c][1]], $painel->permitidos($u)),
             'loja' => $loja,

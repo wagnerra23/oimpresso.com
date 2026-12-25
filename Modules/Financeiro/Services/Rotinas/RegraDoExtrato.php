@@ -67,11 +67,26 @@ final class RegraDoExtrato extends Rotina
     {
         $parecido = '%'.addcslashes($texto, '%_\\').'%';
         $arquivo = DB::table('fin_bank_statement_lines')->where('business_id', $biz)->whereNull('deleted_at')->where('status', 'pendente')->whereNotNull('conta_bancaria_id')->where('valor', $lado === 'pagar' ? '<' : '>', 0)
-            ->where('descricao', 'like', $parecido)->orderBy('id')->limit(500)->selectRaw("'ofx' AS origem, id, data_movimento AS dia, descricao, valor")->get();
+            ->where('descricao', 'like', $parecido)->orderBy('id')->limit(500)->selectRaw("'ofx' AS origem, id, conta_bancaria_id AS conta, data_movimento AS dia, descricao, valor")->get();
         $banco = DB::table('fin_extrato_lancamentos')->where('business_id', $biz)->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'pendente'))->where('tipo', $lado === 'pagar' ? '=' : '!=', 'D')
-            ->where('descricao', 'like', $parecido)->orderBy('id')->limit(500)->selectRaw("'api' AS origem, id, data AS dia, descricao, valor")->get();
+            ->where('descricao', 'like', $parecido)->orderBy('id')->limit(500)->selectRaw("'api' AS origem, id, conta_bancaria_id AS conta, data AS dia, descricao, valor")->get();
 
-        return $arquivo->concat($banco)->values();
+        // O mesmo extrato pode chegar pelo arquivo e pelo banco: a linha que já entrou por um lado não é lançada de novo pelo outro.
+        $jaPeloOutro = [];
+        $vistas = [];
+        $sozinha = function (\stdClass $l) use ($biz, $parecido, &$jaPeloOutro, &$vistas): bool {
+            $valor = number_format(abs((float) $l->valor), 2, '.', '');
+            $marca = "{$l->origem}|{$l->conta}|".substr((string) $l->dia, 0, 10)."|{$valor}";
+            $jaPeloOutro[$marca] ??= $l->origem === 'ofx'
+                ? DB::table('fin_extrato_lancamentos')->where('business_id', $biz)->where('conta_bancaria_id', $l->conta)->where('data', $l->dia)->where('status', 'conciliado')->whereRaw('ABS(valor) = ?', [$valor])->where('descricao', 'like', $parecido)->count()
+                : DB::table('fin_bank_statement_lines')->where('business_id', $biz)->where('conta_bancaria_id', $l->conta)->where('data_movimento', $l->dia)->whereNull('deleted_at')->where('status', 'conciliado')->whereRaw('ABS(valor) = ?', [$valor])->where('descricao', 'like', $parecido)->count()
+                    + ($vistas["ofx|{$l->conta}|".substr((string) $l->dia, 0, 10)."|{$valor}"] ?? 0);
+            $vistas[$marca] = ($vistas[$marca] ?? 0) + 1;
+
+            return $vistas[$marca] > $jaPeloOutro[$marca];
+        };
+
+        return $arquivo->concat($banco)->filter($sozinha)->values();
     }
 
     /** @return array{0: string, 1: string, 2: string, 3: int} */

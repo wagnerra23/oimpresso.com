@@ -4196,6 +4196,7 @@
     "memory/requisitos/Cliente/PARIDADE-area-cliente-diagnostico-e-ondas.md",
     "memory/requisitos/Cliente/RUNBOOK-grupos.md",
     "memory/requisitos/Cliente/SUPERFICIE.md",
+    "memory/requisitos/Clinica/RUNBOOK-gestao-painel.md",
     "memory/requisitos/Clinica/SCOPE.md",
     "memory/requisitos/Clinica/SUPERFICIE.md",
     "memory/requisitos/Cms/CHANGELOG.md",
@@ -4945,12 +4946,12 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4939,
+    "total": 4940,
     "resolved": 3309,
-    "unstamped": 1630,
+    "unstamped": 1631,
     "collisions": 0,
     "by_source": {
-      "unstamped": 1630,
+      "unstamped": 1631,
       "stamped": 1323,
       "derived-adr": 514,
       "derived-handoffs": 645,

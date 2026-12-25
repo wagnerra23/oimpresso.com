@@ -147,8 +147,8 @@ abstract class Rotina
         if ($ids === []) {
             throw new \DomainException('Escolha ao menos uma conta.');
         }
-        $titulos = Titulo::query()->where('business_id', $biz)->whereIn('id', $ids)->when($tipo, fn ($q) => $q->where('tipo', $tipo))
-            ->whereIn('status', ['aberto', 'parcial'])->where('valor_aberto', '>=', 0.01)->orderBy('vencimento')->orderBy('id')->lockForUpdate()->get();
+        $titulos = $this->daPessoa($biz)->whereIn('id', $ids)->when($tipo, fn ($q) => $q->where('tipo', $tipo))
+            ->whereIn('status', ['aberto', 'parcial'])->where('valor_aberto', '>=', 0.01)->orderBy('fin_titulos.vencimento')->orderBy('fin_titulos.id')->lockForUpdate()->get()->toBase();
         if ($titulos->count() !== count($ids)) {
             throw new \DomainException('Uma das contas escolhidas não está mais em aberto. Abra a rotina de novo.');
         }
@@ -156,11 +156,26 @@ abstract class Rotina
         return $titulos;
     }
 
+    /**
+     * As contas que a pessoa pode ver: com a função por loja ligada, só as das lojas dela.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Titulo>
+     */
+    private function daPessoa(int $biz): \Illuminate\Database\Eloquent\Builder
+    {
+        $quem = auth()->user();
+
+        return app(\Modules\Financeiro\Services\Recursos\ContasDaLoja::class)->limitar(Titulo::query()->where('fin_titulos.business_id', $biz), $biz, $quem instanceof User ? $quem : null);
+    }
+
+    /** Quantas contas a lista mostra de uma vez. */
+    protected const LISTA = 300;
+
     /** @return list<array{id: int, texto: string}> */
     protected function opcoesDeTitulos(int $biz, string $tipo, ?\Closure $filtro = null): array
     {
-        return Titulo::query()->where('business_id', $biz)->where('tipo', $tipo)->whereIn('status', ['aberto', 'parcial'])->where('valor_aberto', '>=', 0.01)
-            ->when($filtro, $filtro)->orderBy('vencimento')->limit(300)->get()
+        return $this->daPessoa($biz)->where('tipo', $tipo)->whereIn('status', ['aberto', 'parcial'])->where('valor_aberto', '>=', 0.01)
+            ->when($filtro, $filtro)->orderBy('vencimento')->limit(self::LISTA)->get()
             ->map(fn (Titulo $t) => ['id' => (int) $t->id, 'texto' => ($t->cliente_descricao ?: 'Sem nome').' · '.$t->numero.' · vence '.self::dia($t->vencimento).' · '.self::reais(self::centavos($t->valor_aberto))])->all();
     }
 

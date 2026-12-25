@@ -135,6 +135,7 @@ return [
         'requerimento_inss' => ['rotulo' => 'Requerimento ao INSS', 'versao' => '1.0', 'assinantes' => ['advogado']],
         'recurso_crps' => ['rotulo' => 'Recurso ao CRPS', 'versao' => '1.0', 'assinantes' => ['advogado']],
         'peticao_inicial' => ['rotulo' => 'Petição inicial', 'versao' => '1.0', 'assinantes' => ['advogado']],
+        'peticao_geral' => ['rotulo' => 'Petição inicial (outras ações)', 'versao' => '1.0', 'assinantes' => ['advogado']],
     ],
 
     /*
@@ -150,6 +151,9 @@ return [
     'tipos_prazo' => [
         'processual' => ['rotulo' => 'Processual', 'contagem' => 'uteis'],
         'administrativo' => ['rotulo' => 'Administrativo', 'contagem' => 'corridos'],
+        // CPP, arts. 798 e 798-A: dias corridos, com a mesma pausa de 20/12 a 20/01, que não vale para réu preso, Lei Maria da Penha e medida urgente.
+        'criminal' => ['rotulo' => 'Criminal', 'contagem' => 'penais'],
+        'criminal_sem_pausa' => ['rotulo' => 'Criminal: réu preso, Maria da Penha ou urgente', 'contagem' => 'penais_ja'],
     ],
     'feriados_nacionais' => ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'],
     // Prazo que a caixa de casos destaca como próximo.
@@ -178,6 +182,47 @@ return [
     'destinos_exportacao' => [
         'calculo_juridico' => 'Cálculo Jurídico',
         'previdenciarista' => 'Previdenciarista',
+    ],
+
+    /*
+     * Gestão do escritório (US-JURIDICO-030). Área do direito e etapa do caso; `cliente` é o que a pessoa lê no
+     * link dela, sem termo jurídico.
+     */
+    'areas' => ['previdenciario' => 'Previdenciário', 'trabalhista' => 'Trabalhista', 'civel' => 'Cível', 'familia' => 'Família e sucessões', 'consumidor' => 'Consumidor', 'tributario' => 'Tributário', 'empresarial' => 'Empresarial', 'criminal' => 'Criminal', 'administrativo' => 'Administrativo', 'outra' => 'Outra'],
+    'etapas' => [
+        'analise' => ['rotulo' => 'Análise', 'cliente' => 'O escritório está estudando o seu caso.'],
+        'documentos' => ['rotulo' => 'Documentos', 'cliente' => 'Estamos juntando os documentos.'],
+        'inicial' => ['rotulo' => 'Preparando a peça', 'cliente' => 'Estamos escrevendo o pedido.'],
+        'andamento' => ['rotulo' => 'Em andamento', 'cliente' => 'O pedido foi entregue e está sendo analisado.'],
+        'audiencia' => ['rotulo' => 'Audiência ou perícia', 'cliente' => 'Há uma audiência ou perícia marcada ou por marcar.'],
+        'decisao' => ['rotulo' => 'Aguardando decisão', 'cliente' => 'Falta a decisão.'],
+        'recurso' => ['rotulo' => 'Recurso', 'cliente' => 'A decisão está sendo revista por outro órgão.'],
+        'execucao' => ['rotulo' => 'Recebimento', 'cliente' => 'A decisão saiu e estamos cuidando do cumprimento.'],
+    ],
+    'compromissos' => ['audiencia' => 'Audiência', 'pericia' => 'Perícia', 'reuniao' => 'Reunião', 'diligencia' => 'Diligência', 'tarefa' => 'Tarefa'],
+
+    // Diário de Justiça Eletrônico Nacional (consulta pública do CNJ) e DataJud. Só usados com a função ligada.
+    'diario' => ['url' => 'https://comunicaapi.pje.jus.br/api/v1/comunicacao'],
+    'datajud' => ['url' => 'https://api-publica.datajud.cnj.jus.br', 'chave' => null],
+
+    /* Funções que cada escritório liga em Gestão › Funções. Nascem desligadas. */
+    'funcoes' => [
+        'diario' => ['grupo' => 'Processo', 'rotulo' => 'Buscar publicações pela OAB', 'ajuda' => 'Todo dia busca no Diário Eletrônico Nacional. Cada publicação fica na lista até alguém tratar.'],
+        'tribunal' => ['grupo' => 'Processo', 'rotulo' => 'Buscar andamento no tribunal', 'ajuda' => 'Traz os movimentos da base pública do CNJ, sem repetir. Precisa da chave configurada.'],
+        'conflito' => ['grupo' => 'Processo', 'rotulo' => 'Conferir conflito ao abrir o caso', 'ajuda' => 'No "Novo caso" da lista, avisa quando o cliente é parte contrária em outro caso. Só abre depois de alguém marcar que conferiu.'],
+        'proximo_passo' => ['grupo' => 'Processo', 'rotulo' => 'Próximo passo automático', 'ajuda' => 'Ao mudar a etapa, cria as tarefas que você definiu, para quem cuida do caso.'],
+        'dupla_conferencia' => ['grupo' => 'Prazo', 'rotulo' => 'Duas pessoas em cada prazo', 'ajuda' => 'O prazo só pode ser cumprido depois que outra pessoa conferir a data.'],
+        'comprovante' => ['grupo' => 'Prazo', 'rotulo' => 'Exigir comprovante', 'ajuda' => 'Cumprir o prazo pede o número do protocolo ou o arquivo.'],
+        'aviso_advogado' => ['grupo' => 'Prazo', 'rotulo' => 'Avisar o advogado', 'ajuda' => 'Aviso dentro do sistema, todo dia, até alguém marcar como cumprido. Vai para o substituto quando a pessoa está fora.', 'ajustes' => ['dias' => ['rotulo' => 'Dias antes', 'tipo' => 'inteiro', 'padrao' => 5, 'min' => 0, 'max' => 30]]],
+        'honorarios' => ['grupo' => 'Dinheiro', 'rotulo' => 'Honorários no Financeiro', 'ajuda' => 'Contrato fixo, por mês, por êxito ou por hora. Cada parcela vira uma conta a receber, uma vez só.', 'ajustes' => ['mensal_sozinho' => ['rotulo' => 'Lançar o honorário do mês no dia 1º', 'tipo' => 'sim_nao', 'padrao' => false]]],
+        'dinheiro_do_cliente' => ['grupo' => 'Dinheiro', 'rotulo' => 'Dinheiro do cliente separado', 'ajuda' => 'Guarda o que entrou para o cliente fora das contas do escritório. O caso só encerra com o saldo zerado.'],
+        'aprovacao_peca' => ['grupo' => 'Peça', 'rotulo' => 'Aprovação antes de protocolar', 'ajuda' => 'Quem escreveu não aprova a própria peça.'],
+        'ia_peca' => ['grupo' => 'Peça', 'rotulo' => 'Rascunho por inteligência artificial', 'ajuda' => 'Usa só andamentos, provas conferidas e o que você colar, com a fonte de cada fato. Só vale depois que um advogado aceitar. Usa o limite de respostas da empresa.'],
+        'portal_cliente' => ['grupo' => 'Cliente', 'rotulo' => 'Cliente acompanha pelo link', 'ajuda' => 'Mostra a etapa em palavras simples, os próximos compromissos e o que você escreveu para ele. Nunca o andamento cru.'],
+        'pre_cadastro' => ['grupo' => 'Cliente', 'rotulo' => 'Pré-cadastro pelo link', 'ajuda' => 'A pessoa conta o caso e envia documentos. Recusado, os dados e arquivos são apagados.'],
+        'correspondente' => ['grupo' => 'Equipe', 'rotulo' => 'Correspondente', 'ajuda' => 'Quem faz a diligência recebe um link, entrega o relato e presta contas.'],
+        'unidades' => ['grupo' => 'Equipe', 'rotulo' => 'Unidades separadas', 'ajuda' => 'Cada pessoa vê os casos da unidade dela. O gestor vê todas, menos o caso sigiloso.'],
+        'parado' => ['grupo' => 'Equipe', 'rotulo' => 'Aviso de caso parado', 'ajuda' => 'Mostra no painel o caso sem andamento, etapa nova ou compromisso.', 'ajustes' => ['dias' => ['rotulo' => 'Dias parado', 'tipo' => 'inteiro', 'padrao' => 60, 'min' => 5, 'max' => 365]]],
     ],
 
     // Onde fica o PDF do CNIS que o advogado anexa (disco privado).

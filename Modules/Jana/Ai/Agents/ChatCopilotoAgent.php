@@ -15,6 +15,7 @@ use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
 use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
+use Modules\Jana\Ai\Tools\Compra\EstoqueAcabandoTool;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
 use Modules\Jana\Ai\Tools\Gestao\GestaoNaConversaTool;
 use Modules\Jana\Ai\Tools\Loja\PecasDaLojaTool;
@@ -210,6 +211,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $compra;
         }
 
+        $acabando = $this->toolDoEstoqueAcabando($businessId);
+        if ($acabando !== null) {
+            $tools[] = $acabando;
+        }
+
         $caixa = $this->toolDoCaixa($businessId);
         if ($caixa !== null) {
             $tools[] = $caixa;
@@ -317,6 +323,23 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $usuario = User::query()->where('business_id', $businessId)->find($userId);
 
             return $usuario?->can('purchase.create') ? new CompraPelaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** UC-SUPRI-44: "o que está acabando?", na empresa que ligou o plano de compra e para quem vê compras. */
+    protected function toolDoEstoqueAcabando(int $businessId): ?EstoqueAcabandoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        try {
+            if ($userId <= 0 || ! EstoqueAcabandoTool::ligada($businessId)) {
+                return null;
+            }
+
+            return User::query()->where('business_id', $businessId)->find($userId)?->can('purchase.view') ? new EstoqueAcabandoTool($businessId, $userId) : null;
         } catch (\Throwable $e) {
             report($e);
 

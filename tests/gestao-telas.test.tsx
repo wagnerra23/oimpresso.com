@@ -19,7 +19,7 @@ import Funcoes from '@/Pages/Gestao/Funcoes';
 import Horas from '@/Pages/Gestao/Horas';
 import LucroCliente from '@/Pages/Gestao/LucroCliente';
 import Metas from '@/Pages/Gestao/Metas';
-import Painel from '@/Pages/Gestao/Painel';
+import Painel from '@/Pages/Gestao/PainelDoDono';
 import Pessoas from '@/Pages/Gestao/Pessoas';
 
 afterEach(() => { cleanup(); visit.mockReset(); post.mockReset(); });

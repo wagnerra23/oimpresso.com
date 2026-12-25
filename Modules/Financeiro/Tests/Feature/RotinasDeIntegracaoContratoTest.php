@@ -149,7 +149,7 @@ it('US-FIN-102 · dividir com parceiro: vai no pedido ao banco, e a parte dele v
     $core = (int) DB::table('fin_contas_bancarias')->where('id', $this->conta)->value('account_id');
     $cred = Modules\PaymentGateway\Models\PaymentGatewayCredential::query()->create(['business_id' => $this->biz, 'gateway_key' => 'asaas', 'ambiente' => 'sandbox', 'config_json' => ['api_key' => 'x'], 'conta_bancaria_id' => $core, 'ativo' => true]);
     $cob = (int) DB::table('cobrancas')->insertGetId(['business_id' => $this->biz, 'payment_gateway_credential_id' => $cred->id, 'tipo' => 'boleto', 'status' => 'paga', 'valor_centavos' => 20000, 'vencimento' => '2031-04-10',
-        'idempotency_key' => 'ri-'.uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+        'idempotency_key' => 'ri-'.uniqid(), 'payload_gateway' => json_encode(DivisaoDoRecebimento::meta($this->biz)), 'created_at' => now(), 'updated_at' => now()]);
     $aviso = new CobrancaPaga($cob, $this->biz, 20000, new DateTimeImmutable('2031-04-14'), 'boleto', new DateTimeImmutable('2031-04-14'));
     app(Modules\Financeiro\Listeners\LancarParteDoParceiro::class)->handle($aviso);
     app(Modules\Financeiro\Listeners\LancarParteDoParceiro::class)->handle($aviso);
