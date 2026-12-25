@@ -5,7 +5,7 @@ irmaos: Board.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 related_us: [US-OFICINA-004, US-AUTO-005]
 related_cu: [CU-OFI-14, CU-OFI-07]
 ---
@@ -89,7 +89,7 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 - **Como usa:** arrasta o card pra outra coluna (ou usa o botão de ação da etapa); durante o arraste só a coluna que pode receber se destaca, e o gate opina **no drop**: transição não-listada/backward = toast "Transição não permitida" · OS fora do pipeline = toast "OS sem pipeline iniciado" · transição crítica = diálogo de confirmação.
 - **Aceite:** Dado drop num alvo inválido · Então o gate dá veredito visível e o card NÃO avança.
 - **Teste:** `e2e/oficina-uc06-gate-etapa.spec.ts`
-- **Status: ✅**
+- **Status: 🧪** a tela mudou em 25/12; volta a ✅ com o próximo veredito do navegador no manifesto.
 
 ## UC-07 · Cadastrar um carro que chegou
 - **Persona:** Larissa (veículo no balcão).
@@ -112,11 +112,11 @@ related_cu: [CU-OFI-14, CU-OFI-07]
 
 ## UC-11 · OS funcional fim-a-fim (caminho da Larissa)
 - **Persona:** Larissa (balcão, 1280px) — o dia inteiro dela numa OS só.
-- **Como usa:** cadastra o carro que chegou → cria a OS (cliente+veículo) → vistoria com semáforo DVI → foto no laudo → pede aprovação do cliente (WhatsApp) → avança a etapa pelo gate → imprime a folha A4.
-- **Aceite:** Dado veículo+cliente cadastrados · Quando percorre criar OS → DVI (item com severidade) → foto enviada no laudo → "Pedir aprovação" → avançar etapa (checklist ou override de responsável, registrado) → "Imprimir OS" · Então cada passo dá feedback visível (card em Recepção, item na lista, foto no grid, "Aguardando aprovação", "Etapa avançada", iframe de impressão) **sem erro**.
+- **Como usa:** cadastra o carro que chegou → cria a OS (cliente+veículo) → vistoria com semáforo DVI → foto no laudo → lança a mão de obra → pede aprovação do cliente (WhatsApp) → avança a etapa pelo gate → imprime a folha A4.
+- **Aceite:** Dado veículo+cliente cadastrados · Quando percorre criar OS → DVI (item com severidade) → foto enviada no laudo → item de mão de obra → "Pedir aprovação" → avançar etapa (checklist ou override de responsável, registrado) → "Imprimir OS" · Então cada passo dá feedback visível (card em Recepção, item na lista, foto no grid, situação do link de aprovação, "Etapa avançada", iframe de impressão) **sem erro**.
 - **Nota:** a aprovação do cliente em si é fora da tela (link público + PIN — `/aprovar-os/{token}`); o lado Larissa é o coberto aqui.
 - **Teste:** `e2e/oficina-os-funcional-fluxo.spec.ts` (Playwright, harness G-3).
-- **Status: ✅**
+- **Status: 🧪** a tela mudou em 25/12; volta a ✅ com o próximo veredito do navegador no manifesto.
 
 ## UC-OBD-13 · Da agenda ao recebimento, numa OS só
 - **Persona:** atendente, mecânico e caixa, cada um com as permissões do seu papel (nenhum é admin).

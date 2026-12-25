@@ -12,6 +12,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use App\Scopes\ScopeByBusiness;
+use Modules\OficinaAuto\Services\ServiceOrderPipelineStarter;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -175,7 +176,7 @@ class OficinaAutoFsmSeeder extends Seeder
         try {
             DB::transaction(fn () => match ($processo) {
                 'oficina_mecanica_os' => $this->seedMecanicaOsProcess($businessId, $this->ensureRoles($businessId)),
-                'cacamba_manutencao' => $this->seedManutencaoProcess($businessId, $this->ensureRoles($businessId)),
+                ServiceOrderPipelineStarter::ORDER_TYPE_TO_PROCESS['manutencao'] => $this->seedManutencaoProcess($businessId, $this->ensureRoles($businessId)),
                 default => throw new \InvalidArgumentException("Processo desconhecido: {$processo}"),
             });
         } catch (\Illuminate\Database\UniqueConstraintViolationException) {
