@@ -82,7 +82,8 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} rascunhoJana={rascunho} recentes={[]} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ }));
-    await screen.findByText(/Nada foi gravado/);
+    // O aviso do rascunho também diz que nada foi gravado: espera a frase da recusa.
+    await screen.findByText(/O valor mudou desde que a tela mostrou/);
     expect(chamadas()).toHaveLength(2);
     // O rascunho continua aberto e a tela passa a mostrar o total do servidor.
     expect(document.querySelector('[data-contract="rascunho-jana"]')).not.toBeNull();
