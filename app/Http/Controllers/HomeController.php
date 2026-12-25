@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Acesso\LojasPermitidas;
 use App\BusinessLocation;
 use App\Charts\CommonChart;
 use App\Currency;
@@ -103,17 +104,20 @@ class HomeController extends Controller
             // O filtro de loja existia na UI desde a v2 mas o argumento nunca era passado:
             // trocar de loja devolvia os MESMOS 8 numeros. Provado por controle positivo no
             // CT 100 — getSellTotals(...,999999) = 0,00 contra 200,00 sem filtro.
-            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start, $end, $location_id);
-            $purchase_details = $this->transactionUtil->getPurchaseTotals($business_id, $start, $end, $location_id);
+            $lojas = LojasPermitidas::paraSomar();
+            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start, $end, $location_id, null, $lojas);
+            $purchase_details = $this->transactionUtil->getPurchaseTotals($business_id, $start, $end, $location_id, null, $lojas);
 
-            $total_ledger_discount = $this->transactionUtil->getTotalLedgerDiscount($business_id, $start, $end);
+            $total_ledger_discount = $this->descontosDaCarteira($business_id, $start, $end);
 
             $transaction_totals = $this->transactionUtil->getTransactionTotals(
                 $business_id,
                 ['expense', 'sell_return', 'purchase_return'],
                 $start,
                 $end,
-                $location_id
+                $location_id,
+                null,
+                $lojas
             );
 
             $total_sell = (float) ($sell_details['total_sell_inc_tax'] ?? 0);
@@ -318,14 +322,17 @@ class HomeController extends Controller
      */
     private function periodTotals(int $business_id, string $start, string $end, $location_id = null): array
     {
-        $sell = $this->transactionUtil->getSellTotals($business_id, $start, $end, $location_id);
-        $led = $this->transactionUtil->getTotalLedgerDiscount($business_id, $start, $end);
+        $lojas = LojasPermitidas::paraSomar();
+        $sell = $this->transactionUtil->getSellTotals($business_id, $start, $end, $location_id, null, $lojas);
+        $led = $this->descontosDaCarteira($business_id, $start, $end);
         $tt = $this->transactionUtil->getTransactionTotals(
             $business_id,
             ['expense'],
             $start,
             $end,
-            $location_id
+            $location_id,
+            null,
+            $lojas
         );
 
         $totalSell = (float) ($sell['total_sell_inc_tax'] ?? 0);
@@ -376,6 +383,17 @@ class HomeController extends Controller
     }
 
     /**
+     * Desconto dado na conta do contato não tem loja: entra na soma da empresa, não na de quem vê só as suas lojas.
+     *
+     * @return array{total_sell_discount: float|string|null, total_purchase_discount: float|string|null}
+     */
+    private function descontosDaCarteira(int|string $business_id, string $start, string $end): array
+    {
+        return LojasPermitidas::de() === null ? $this->transactionUtil->getTotalLedgerDiscount($business_id, $start, $end)
+            : ['total_sell_discount' => 0, 'total_purchase_discount' => 0];
+    }
+
+    /**
      * Retrieves purchase and sell details for a given time period.
      *
      * @return \Illuminate\Http\Response
@@ -391,11 +409,12 @@ class HomeController extends Controller
             // get user id parameter
             $created_by = request()->user_id;
 
-            $purchase_details = $this->transactionUtil->getPurchaseTotals($business_id, $start, $end, $location_id, $created_by);
+            $lojas = LojasPermitidas::paraSomar();
+            $purchase_details = $this->transactionUtil->getPurchaseTotals($business_id, $start, $end, $location_id, $created_by, $lojas);
 
-            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start, $end, $location_id, $created_by);
+            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start, $end, $location_id, $created_by, $lojas);
 
-            $total_ledger_discount = $this->transactionUtil->getTotalLedgerDiscount($business_id, $start, $end);
+            $total_ledger_discount = $this->descontosDaCarteira($business_id, $start, $end);
 
             $purchase_details['purchase_due'] = $purchase_details['purchase_due'] - $total_ledger_discount['total_purchase_discount'];
 
@@ -409,7 +428,8 @@ class HomeController extends Controller
                 $start,
                 $end,
                 $location_id,
-                $created_by
+                $created_by,
+                $lojas
             );
 
             $total_purchase_inc_tax = ! empty($purchase_details['total_purchase_inc_tax']) ? $purchase_details['total_purchase_inc_tax'] : 0;

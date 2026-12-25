@@ -276,6 +276,9 @@ it('UC-SEGU-27 mudar ou apagar linha da auditoria aparece na conferência', func
     DB::table('activity_log')->where('id', $id)->update(['description' => 'outra']);
     expect($selo->conferir()['ok'])->toBeFalse();
     $this->artisan('auditoria', ['acao' => 'conferir'])->assertFailed();
+    \Illuminate\Support\Facades\Log::spy();
+    $this->artisan('auditoria', ['acao' => 'conferir', '--avisar' => true])->assertFailed();
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('critical')->once();
     DB::table('activity_log')->where('id', $id)->update(['description' => 'dois']);
     expect($selo->conferir()['ok'])->toBeTrue();
     DB::table('activity_log')->where('id', $id)->delete();

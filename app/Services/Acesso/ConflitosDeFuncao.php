@@ -59,6 +59,20 @@ final class ConflitosDeFuncao
         return $novos === [] ? null : 'A empresa não aceita na mesma função: '.mb_strtolower(implode('; ', $novos)).'. Separe em duas funções.';
     }
 
+    /** O mesmo para o substituto: o que ele já pode, somado ao que o titular pode. */
+    public function recusaDoSubstituto(int $businessId, User $substituto, User $titular): ?string
+    {
+        if (! app(RegrasDaEmpresa::class)->vale('separar_tarefas', $businessId)) {
+            return null;
+        }
+        $dele = $substituto->getAllPermissions()->pluck('name')->all();
+        $doTitular = $titular->getAllPermissions()->pluck('name')->all();
+        // O que um dos dois já junta sozinho não é novo.
+        $novos = array_diff($this->em([...$dele, ...$doTitular]), $this->em($dele), $this->em($doTitular));
+
+        return $novos === [] ? null : 'A empresa separa estas tarefas, e as duas pessoas juntas fariam: '.mb_strtolower(implode('; ', $novos)).'. Escolha outra pessoa.';
+    }
+
     /** Aviso para juntar à mensagem de quem acabou de salvar a função; vazio quando não há conflito. */
     public function aviso(\Spatie\Permission\Contracts\Role $funcao): string
     {

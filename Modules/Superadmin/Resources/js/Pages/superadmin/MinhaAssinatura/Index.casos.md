@@ -85,7 +85,7 @@ Status: 🧪
 ## UC-SAMA-12 · Plano vencido só lê, por qualquer caminho · `must`
 
 **Dado** a regra de somente leitura ligada pela plataforma para essa empresa (nasce desligada) e o plano vencido **Quando** ela
-grava pela tela, pela API ou pelo botão antigo de ativar cliente **Então** recebe o aviso do plano e nada muda; ler segue
+grava pela tela, pela API, pelo aplicativo ou pelos endereços antigos de ativar e duplicar **Então** recebe o aviso do plano e nada muda; ler segue
 normal, o programa de mesa também, e ao pagar volta a gravar.
 
 Status: 🧪

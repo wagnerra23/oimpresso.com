@@ -18,7 +18,19 @@ final class LojasPermitidas
         }
         $lojas = $quem->permitted_locations((int) $quem->business_id);
 
-        return $lojas === 'all' ? null : array_values(array_map('intval', (array) $lojas));
+        return $lojas === 'all' ? null : array_map('intval', (array) $lojas);
+    }
+
+    /**
+     * Para as somas que recebem `$permitted_locations`: null = sem limite; sem loja nenhuma, nada soma.
+     *
+     * @return non-empty-list<int>|null
+     */
+    public static function paraSomar(?User $quem = null): ?array
+    {
+        $lojas = self::de($quem);
+
+        return $lojas === [] ? [0] : $lojas;
     }
 
     /**

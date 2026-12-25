@@ -173,7 +173,7 @@ it('UC-BKP-14 a pessoa que volta traz a função e o produto traz a loja; ligaç
 });
 
 it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusado', function () {
-    opeCopia($this, ['contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles']);
+    opeCopia($this, ['contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles', 'fin_cheques', 'fin_extrato_lancamentos', 'fisio_patient_social']);
     $c = DB::connection('ensaio');
     $c->statement('SET FOREIGN_KEY_CHECKS = 0');
     $c->table('contacts')->insert(['business_id' => 98, 'type' => 'customer', 'name' => 'Fulana de Teste', 'mobile' => '(48) 99999-1234', 'email' => 'fulana@real.test.br', 'tax_number' => implode('.', ['111', '222', '333-44']), 'created_by' => 1]);
@@ -183,6 +183,11 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
     $c->table('users')->insert(['business_id' => 98, 'first_name' => 'Fulana', 'username' => 'fulana', 'password' => 'hash', 'email' => 'fulana@real.test.br', 'language' => 'pt']);
     $c->table('products')->insert(['business_id' => 98, 'name' => 'Camiseta', 'type' => 'single', 'tax_type' => 'inclusive', 'sku' => 'S1', 'created_by' => 1]);
     $c->table('activity_log')->insert(['description' => 'x', 'properties' => '{"nome":"Fulana"}']);
+
+    $c->table('users')->update(['id_proof_number' => '5556667', 'gender' => 'female', 'blood_group' => 'O+']);
+    opeLinha($c, 'fin_cheques', ['emitente' => 'Fulana do Cheque']);
+    opeLinha($c, 'fin_extrato_lancamentos', ['raw_payload' => json_encode(['nome' => 'Fulana', 'doc' => '529'.'98224725'])]);
+    opeLinha($c, 'fisio_patient_social', []);
 
     $this->artisan('copia:sem-dado-pessoal')->assertExitCode(2);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => config('database.default')])->assertExitCode(2);
@@ -198,10 +203,35 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
         ->and((array) $c->table('vehicles')->first(['plate', 'chassis', 'renavam']))->not->toContain('REA1L23', '9BWREAL', '123123123')
         ->and((float) $c->table('transaction_payments')->value('amount'))->toBe(5.0);
 
+    expect((array) $c->table('users')->first(['id_proof_number', 'gender', 'blood_group']))->not->toContain('5556667', 'female', 'O+')
+        ->and($c->table('fin_cheques')->value('emitente'))->not->toContain('Fulana')
+        ->and($c->table('fin_extrato_lancamentos')->value('raw_payload'))->toBe('{}')
+        ->and($c->table('fisio_patient_social')->count())->toBe(0);
+
     // Dado pessoal onde a regra não olha é achado e reprova a cópia.
     $c->table('products')->update(['sku' => 'cliente@real.test.br']);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
+    $c->table('products')->update(['sku' => '529'.'98224725']); // documento sem pontuação
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
+    $c->table('products')->update(['sku' => '52998224720']); // onze números que não são documento
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertSuccessful();
 });
+
+/** Uma linha com o que a tabela exige, preenchido com valor neutro. */
+function opeLinha(Illuminate\Database\Connection $c, string $tabela, array $campos): void
+{
+    foreach ($c->select('SHOW COLUMNS FROM `'.$tabela.'`') as $col) {
+        if ($col->Null === 'NO' && $col->Default === null && $col->Extra === '' && ! array_key_exists($col->Field, $campos)) {
+            $campos[$col->Field] = match (true) {
+                str_contains($col->Type, 'date') || str_contains($col->Type, 'timestamp') => '2026-01-01',
+                str_starts_with($col->Type, 'enum') => explode("'", $col->Type)[1],
+                str_contains($col->Type, 'json') => '{}',
+                default => 1,
+            };
+        }
+    }
+    $c->table($tabela)->insert($campos);
+}
 
 it('UC-CEDI-07 quem salva por último é avisado de que outra pessoa mudou o cadastro, e decide', function () {
     $c = \App\Contact::create(['business_id' => 98, 'type' => 'customer', 'name' => 'Cliente', 'mobile' => '1', 'created_by' => 1]);

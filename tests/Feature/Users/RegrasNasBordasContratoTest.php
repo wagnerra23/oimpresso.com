@@ -199,7 +199,7 @@ it('falha interna também sai simples no erro do campo, no aviso da próxima tel
 
 it('todo módulo que o pacote vende é conferido pelo endereço, ou tem a própria porta', function () {
     // Conferem o pacote na própria rota, são da plataforma ou são página pública.
-    $comPorta = ['Arquivos', 'Cms', 'Compras', 'ComunicacaoVisual', 'Connector', 'ConsultaOs', 'Forja', 'Governance', 'NfeBrasil', 'Officeimpresso', 'Vestuario'];
+    $comPorta = ['Arquivos', 'Cms', 'Compras', 'ComunicacaoVisual', 'ConsultaOs', 'Forja', 'NfeBrasil', 'Officeimpresso', 'Vestuario'];
     $vende = [];
     foreach (glob(base_path('Modules/*/Http/Controllers/DataController.php')) as $f) {
         if (preg_match('/function superadmin_package\b.*?\'name\'\s*=>\s*\'(\w+_module)\'/s', (string) file_get_contents($f), $m) === 1) {
@@ -208,4 +208,65 @@ it('todo módulo que o pacote vende é conferido pelo endereço, ou tem a própr
     }
     expect($vende)->not->toBeEmpty()->and(array_diff(array_keys(array_diff_key($vende, ModuloDoPlano::MODULOS)), $comPorta))->toBe([])
         ->and(array_diff_assoc(array_intersect_key(ModuloDoPlano::MODULOS, $vende), $vende))->toBe([]);
+});
+
+it('UC-SAMA-12 plano vencido só lê também pelo aplicativo e pelos endereços antigos', function () {
+    $quem = borPessoa(['product.view', 'product.create', 'product.update', 'sell.create', 'direct_sell.access'], admin: true);
+    borPlano(now()->subDays(3)->toDateString());
+    $token = TokenPassport::emitir($quem);
+    $app = fn (string $m, string $url, array $corpo = []) => TokenPassport::json($this, $token, $m, $url, $corpo)->getStatusCode();
+    expect($app('POST', '/api/app/produtos'))->not->toBe(403);
+
+    $this->regras->salvar(98, ['somente_leitura_vencido' => true]);
+    app()->forgetInstance(App\Contracts\Acesso\PlanoDaEmpresa::class);
+    expect($app('POST', '/api/app/produtos'))->toBe(403)
+        ->and($app('GET', '/api/app/produtos'))->not->toBe(403)
+        ->and($app('POST', '/api/app/notificacoes/lidas'))->not->toBe(403);
+
+    borEntrar($this, $quem);
+    foreach (SomenteLeituraSemAssinatura::GRAVAM_POR_GET as $url) {
+        $this->getJson('/'.str_replace('*', '1', $url))->assertStatus(403)->assertJsonFragment(['message' => SomenteLeituraSemAssinatura::PLANO_VENCIDO]);
+    }
+    expect($app('POST', '/api/app/sair'))->not->toBe(403);
+});
+
+it('UC-SANEG-21 a API do módulo Conector segue o plano, e o programa de mesa não para', function () {
+    $quem = borPessoa(['customer.view'], admin: true);
+    borPlano(now()->addMonth()->toDateString());
+    $token = TokenPassport::emitir($quem);
+    $abre = fn (string $m = 'GET', string $url = '/connector/api/contactapi') => TokenPassport::json($this, $token, $m, $url)->getStatusCode();
+    DB::table('system')->updateOrInsert(['key' => 'connector_version'], ['value' => '1.0']);
+    $this->regras->salvar(98, ['conferir_modulos_do_plano' => true]);
+    expect($abre())->toBe(200);
+
+    DB::table('subscriptions')->where('business_id', 98)->update(['package_details' => json_encode(['name' => 'Plano', 'connector_module' => 0])]);
+    app()->forgetScopedInstances();
+    expect($abre())->toBe(403)->and($abre('POST', '/connector/api/check-update'))->not->toBe(403);
+    config(['connector.delphi_master_user_ids' => [$quem->id]]);
+    expect($abre())->toBe(200);
+});
+
+it('UC-SEGU-36 separar tarefas vale para função trazida em arquivo e para o substituto', function () {
+    $admin = borPessoa([], admin: true);
+    $nome = 'Junta '.uniqid();
+    $arquivo = fn (array $regras = []) => json_encode(['formato' => 'oimpresso-funcoes-1', 'regras' => $regras,
+        'funcoes' => [['nome' => $nome, 'permissoes' => ['user.create', 'roles.create']], ['nome' => $nome.' B', 'permissoes' => ['user.create']]]]);
+    $tem = fn (string $n) => Role::where('name', $n.'#98')->exists();
+    borEntrar($this, $admin);
+
+    $previa = $this->postJson('/seguranca/funcoes', ['conteudo' => $arquivo()])->assertOk()->json('previa.funcoes');
+    expect($previa[0]['situacao'])->toBe('nova')->and($previa[0]['junta'])->toBe(['Cadastra usuário e monta função'])->and($previa[1]['junta'])->toBe([]);
+
+    // A regra que vem no arquivo já vale para as funções dele.
+    $this->postJson('/seguranca/funcoes', ['conteudo' => $arquivo(['separar_tarefas' => true]), 'confirmar' => true, 'com_regras' => true])->assertOk();
+    expect($tem($nome))->toBeFalse()->and($tem($nome.' B'))->toBeTrue();
+    borEntrar($this, $admin);
+    expect($this->postJson('/seguranca/funcoes', ['conteudo' => $arquivo()])->json('previa.funcoes.0.situacao'))->toBe('recusada');
+
+    [$cadastra, $paga, $outro] = [borPessoa(['supplier.create']), borPessoa(['purchase.payments']), borPessoa(['product.view'])];
+    $ate = ['titular_id' => $paga->id, 'ate' => now()->addDays(5)->toDateString()];
+    $this->putJson("/seguranca/pessoas/{$cadastra->id}/substituicao", $ate)->assertStatus(422);
+    $this->putJson("/seguranca/pessoas/{$outro->id}/substituicao", $ate)->assertOk();
+    $this->regras->salvar(98, ['separar_tarefas' => false]);
+    $this->putJson("/seguranca/pessoas/{$cadastra->id}/substituicao", $ate)->assertOk();
 });

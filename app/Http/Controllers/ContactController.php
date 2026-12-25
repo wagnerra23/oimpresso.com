@@ -215,6 +215,7 @@ class ContactController extends Controller
             ->where('transaction_payments.business_id', $business_id)
             ->whereNull('transaction_payments.parent_id')
             ->where('transaction_payments.payment_for', $id)
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
             ->select(
                 'transaction_payments.id',
                 'transaction_payments.amount',
@@ -3919,8 +3920,10 @@ class ContactController extends Controller
             ->leftjoin('transaction_payments as parent_payment', 'transaction_payments.parent_id', '=', 'parent_payment.id')
             ->where('transaction_payments.business_id', $business_id)
             ->whereNull('transaction_payments.parent_id')
-            ->with(['child_payments', 'child_payments.transaction'])
+            ->with(['child_payments' => fn ($q) => \App\Services\Acesso\LojasPermitidas::de() === null ? $q
+                : $q->whereHas('transaction', \App\Services\Acesso\LojasPermitidas::limite()), 'child_payments.transaction'])
             ->where('transaction_payments.payment_for', $contact_id)
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
                 ->select(
                     'transaction_payments.id',
                     'transaction_payments.amount',

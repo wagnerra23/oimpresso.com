@@ -22,7 +22,7 @@ final class FuncoesEmArquivo
         'conferir_funcao_de_terceiros', 'separar_tarefas', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo', 'pedir_senha_de_novo', 'auditar_leitura', 'contar_uso', 'proprio_limite',
         'senha_em_todo_cadastro', 'menu_segue_permissao'];
 
-    public function __construct(private readonly QuemPode $quemPode, private readonly RegrasDaEmpresa $regras) {}
+    public function __construct(private readonly QuemPode $quemPode, private readonly RegrasDaEmpresa $regras, private readonly ConflitosDeFuncao $conflitos) {}
 
     /** @return array<string, mixed> */
     public function exportar(int $businessId): array
@@ -38,7 +38,7 @@ final class FuncoesEmArquivo
      * O que aconteceria: função nova, função que já existe, permissão que este sistema não oferece.
      *
      * @param  array<string, mixed>  $arquivo
-     * @return array{funcoes: array<int, array{nome: string, situacao: string, permissoes: array<int, string>, atendente: bool, fora: int}>, regras: array<string, mixed>}|null null: não é um arquivo de funções
+     * @return array{funcoes: array<int, array{nome: string, situacao: string, permissoes: array<int, string>, atendente: bool, fora: int, junta: array<int, string>}>, regras: array<string, mixed>}|null null: não é um arquivo de funções
      */
     public function previa(int $businessId, array $arquivo): ?array
     {
@@ -55,19 +55,25 @@ final class FuncoesEmArquivo
             }
             $pedidas = array_values(array_unique(array_filter($f['permissoes'], 'is_string')));
             $boas = array_values(array_intersect($pedidas, $oferecidas));
-            $funcoes[] = ['nome' => $nome, 'situacao' => in_array(mb_strtolower($nome), $tem, true) ? 'ja_existe' : 'nova',
-                'permissoes' => $boas, 'atendente' => (bool) ($f['atendente'] ?? false), 'fora' => count($pedidas) - count($boas)];
+            $funcoes[] = ['nome' => $nome, 'situacao' => match (true) {
+                in_array(mb_strtolower($nome), $tem, true) => 'ja_existe',
+                $this->conflitos->recusa($businessId, $boas) !== null => 'recusada',
+                default => 'nova',
+            },
+                'permissoes' => $boas, 'atendente' => (bool) ($f['atendente'] ?? false), 'fora' => count($pedidas) - count($boas), 'junta' => $this->conflitos->em($boas)];
             $tem[] = mb_strtolower($nome);
         }
 
         return ['funcoes' => $funcoes, 'regras' => $this->regrasDo($arquivo)];
     }
 
-    /** @param  array{funcoes: array<int, array{nome: string, situacao: string, permissoes: array<int, string>, atendente: bool, fora: int}>, regras: array<string, mixed>}  $previa */
+    /** @param  array{funcoes: array<int, array{nome: string, situacao: string, permissoes: array<int, string>, atendente: bool, fora: int, junta: array<int, string>}>, regras: array<string, mixed>}  $previa */
     public function importar(int $businessId, array $previa, bool $comRegras): int
     {
         return DB::transaction(function () use ($businessId, $previa, $comRegras): int {
-            $novas = array_filter($previa['funcoes'], fn ($f) => $f['situacao'] === 'nova');
+            // A regra de separar tarefas pode vir no próprio arquivo: vale já para as funções dele.
+            $separa = $comRegras && ($previa['regras']['separar_tarefas'] ?? false);
+            $novas = array_filter($previa['funcoes'], fn ($f) => $f['situacao'] === 'nova' && ! ($separa && $f['junta'] !== []));
             $registro = app(RegistroDeAcesso::class);
             foreach ($novas as $f) {
                 /** @var Role $r */

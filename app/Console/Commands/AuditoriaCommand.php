@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Listeners\AvisaFalhaDaCopia;
 use App\Services\Acesso\ArquivoDaAuditoria;
 use App\Services\Acesso\SeloDaAuditoria;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Cuida do registro de auditoria.
@@ -19,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class AuditoriaCommand extends Command
 {
-    protected $signature = 'auditoria {acao : selar | conferir | trancar | destrancar | arquivar} {--simular : Em arquivar, só conta}';
+    protected $signature = 'auditoria {acao : selar | conferir | trancar | destrancar | arquivar} {--simular : Em arquivar, só conta} {--avisar : Em conferir, avisa a plataforma quando a conta não fecha}';
 
     protected $description = 'Sela, confere, tranca ou arquiva o registro de auditoria';
 
@@ -53,6 +55,10 @@ final class AuditoriaCommand extends Command
         $r = $selo->conferir();
         foreach ($r['problemas'] as $p) {
             $this->error("Trecho de {$p['de']} a {$p['ate']}, selado em {$p['quando']}: tinha {$p['linhas']} linhas, tem {$p['achadas']}, e a conta não fecha.".($p['achadas'] === 0 ? ' Se ele já foi arquivado, o arquivo não está em storage/app/auditoria.' : ''));
+        }
+        if (! $r['ok'] && $this->option('avisar')) {
+            Log::critical('Auditoria: a conta de um trecho selado não fecha', ['trechos' => $r['problemas']]);
+            AvisaFalhaDaCopia::avisar('A conferência da auditoria achou trecho que não fecha. Rode auditoria conferir no servidor.');
         }
         $this->line($r['ok'] ? "Auditoria íntegra em {$r['trechos']} trechos." : 'Auditoria alterada.');
 

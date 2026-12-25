@@ -118,7 +118,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-27 · Auditoria que não se mexe sem aparecer
-- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença · E marcar que algo foi desfeito, que é do sistema, não conta como mudança.
+- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança.
 - **Status: 🧪**
 
 ## UC-SEGU-28 · Auditoria antiga em arquivo
@@ -134,7 +134,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-34 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
-- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E desligada, ou com acesso a todas as lojas, nada muda.
+- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos, os totais do início ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E desligada, ou com acesso a todas as lojas, nada muda.
 - **Status: 🧪**
 
 ## UC-SEGU-35 · Liberar loja para outra pessoa · `[T0]`
@@ -142,7 +142,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-36 · Não juntar na mesma função tarefas que convém separar
-- **Aceite:** Dado a regra ligada · Quando alguém cria ou altera uma função que passaria a cadastrar fornecedor e pagar, vender e apagar a venda ou outro par da lista · Então a função não é gravada e a mensagem diz qual par · E a função que já juntava antes continua podendo ser salva · E desligada, só avisa, como antes.
+- **Aceite:** Dado a regra ligada · Quando alguém cria ou altera uma função que passaria a cadastrar fornecedor e pagar, vender e apagar a venda ou outro par da lista · Então a função não é gravada e a mensagem diz qual par · E a função que já juntava antes continua podendo ser salva · E o mesmo vale para a função trazida em arquivo e para o substituto, que somaria o que o titular pode · E desligada, só avisa, como antes.
 - **Status: 🧪**
 
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`

@@ -103,17 +103,25 @@ class SomenteLeituraSemAssinatura
         'nucleopaciente.recebimentos.*',
     ];
 
+    /** Endereços antigos que gravam por GET: ativar, duplicar, tirar anexo, marcar prato pronto. São gravação do mesmo jeito. */
+    public const GRAVAM_POR_GET = ['contacts/update-status/*', 'products/activate/*', 'delete-media/*', 'sells/duplicate/*', 'toggle-subscription/*',
+        'selling-price-group/activate-deactivate/*', 'discount/activate/*', 'account/activate/*', 'account/delete-account-transaction/*',
+        'business-location/activate-deactivate/*', 'stock-adjustments/remove-expired-stock/*', 'repair/delete-media/*', 'modules/kitchen/mark-as-cooked/*',
+        'modules/orders/mark-as-served/*', 'modules/orders/mark-line-order-as-served/*'];
+
+    /** No aplicativo: sair, aviso lido, agenda do paciente, preferência de menu, conta que não grava e consulta de pagamento. */
+    private const DO_APLICATIVO = ['app.sair', 'app.notificacoes.*', 'app.agendamentos.*', 'app.perfil-menu.update', 'app.orcamentos.calcular', 'app.pagamentos.consultar'];
+
     public function __construct(private readonly SituacaoAssinatura $situacao, private readonly ?PlanoDaEmpresa $plano = null) {}
 
     /** `$so = 'plano'`: na API vale só o plano do ERP; a situação da VivaFibro é das telas dela. */
     public function handle(Request $request, Closure $next, string $so = ''): Response
     {
-        // O botão da lista antiga de clientes ativa e desativa por GET: é gravação do mesmo jeito.
-        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true) && ! $request->is('contacts/update-status/*')) {
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true) && ! $request->is(...self::GRAVAM_POR_GET)) {
             return $next($request);
         }
         $user = $request->user();
-        if ($user === null || $request->routeIs(...self::LIBERADAS) || $request->routeIs(...self::CLINICAS)) {
+        if ($user === null || $request->routeIs(...self::LIBERADAS, ...self::CLINICAS, ...self::DO_APLICATIVO)) {
             return $next($request);
         }
         // O usuário central do programa de mesa atende todas as empresas; o plano da dele não é o de quem ele atende.

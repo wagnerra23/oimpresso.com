@@ -99,6 +99,8 @@ class Kernel extends ConsoleKernel
         // Auditoria: selo das linhas de ontem, arquivo do que passou do prazo (só com prazo definido) e
         // entrega às empresas que mandam a auditoria para um sistema próprio.
         $schedule->command('auditoria selar')->dailyAt('04:10')->withoutOverlapping(60)->environments(['live']);
+        // Domingo, refaz a conta de todos os trechos; o que não fechar vai para o registro de erro e para o sino da plataforma.
+        $schedule->command('auditoria conferir --avisar')->weeklyOn(0, '05:10')->withoutOverlapping(120)->environments(['live']);
         $schedule->command('auditoria arquivar')->monthlyOn(2, '04:40')->withoutOverlapping(120)->environments(['live']);
         $schedule->command('auditoria:enviar')->everyTenMinutes()->withoutOverlapping(10)->environments(['live']);
 

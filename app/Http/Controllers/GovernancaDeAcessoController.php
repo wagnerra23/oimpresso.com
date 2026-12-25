@@ -107,7 +107,7 @@ final class GovernancaDeAcessoController extends Controller
         }
         if (! ($dados['confirmar'] ?? false)) {
             return response()->json(['success' => true, 'msg' => '', 'previa' => [
-                'funcoes' => array_map(fn ($f) => ['nome' => $f['nome'], 'situacao' => $f['situacao'], 'permissoes' => count($f['permissoes']), 'fora' => $f['fora']], $previa['funcoes']),
+                'funcoes' => array_map(fn ($f) => ['nome' => $f['nome'], 'situacao' => $f['situacao'], 'permissoes' => count($f['permissoes']), 'fora' => $f['fora'], 'junta' => $f['junta']], $previa['funcoes']),
                 'regras' => count($previa['regras'])]]);
         }
         $n = $arquivo->importar($biz, $previa, (bool) ($dados['com_regras'] ?? false));
