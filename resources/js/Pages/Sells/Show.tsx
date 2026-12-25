@@ -1076,12 +1076,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                     <div className="text-xs text-muted-foreground italic">{p.note}</div>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-right tabular-nums font-semibold">
+                <Inline gap={2} align="center" className="text-right tabular-nums font-semibold">
                   {formatBRL(p.amount)}
                   {detail.pode_excluir_pagamento && (
                     <ExcluirPagamento id={p.id} valor={formatBRL(p.amount)} forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method} onExcluiu={() => router.reload()} />
                   )}
-                </div>
+                </Inline>
               </div>
             ))}
           </div>
