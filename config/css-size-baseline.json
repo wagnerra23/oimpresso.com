@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "generated_at": "2026-12-23T20:21:27.902Z",
-    "total_lines": 25929,
-    "file_count": 46,
+    "generated_at": "2026-12-25T20:23:14.951Z",
+    "total_lines": 25954,
+    "file_count": 47,
     "note": "Ratchet de tamanho — passo 1 MANUAL-CSS-JS. Cada .css só pode encolher; arquivo novo exige --write (decisão consciente / ADR).",
     "refs": [
       "MANUAL-CSS-JS#1",
@@ -34,6 +34,7 @@
     "resources/css/foundations.css": 20,
     "resources/css/inertia.css": 348,
     "resources/css/kb.css": 263,
+    "resources/css/menu-na-tela-antiga.css": 25,
     "resources/css/screen-grade.css": 16,
     "resources/css/sells-cowork-curadoria.css": 334,
     "resources/css/sells-cowork-distribuicao.css": 439,

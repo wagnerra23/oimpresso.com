@@ -1,0 +1,375 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Services\Menu\MenuPorRamo;
+use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Nwidart\Modules\Facades\Module;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+// O TestCase já vem do tests/Pest.php (->in('Feature')); repetir aqui aborta a lane.
+uses(DatabaseTransactions::class);
+
+/**
+ * Menu por ramo (ADR 0511 · UC-SHELL-18 a UC-SHELL-24).
+ *
+ * O contrato é um só: a chave muda a ARRUMAÇÃO do menu, nunca o que a pessoa alcança. Por isso a prova é
+ * sempre contra o `shell.menu` de verdade, montado pelo AdminSidebarMenu e pelos módulos, e não contra uma
+ * lista escrita aqui. Tenant 98 (ADR 0358).
+ */
+beforeEach(function () {
+    if (DB::connection()->getDriverName() !== 'mysql') {
+        $this->markTestSkipped('Schema real do UltimatePOS (MySQL).');
+    }
+    $this->biz = $this->seededTenant();
+    foreach (array_keys(Module::all()) as $nome) {
+        $chave = strtolower($nome).'_version';
+        if (empty(\App\System::getProperty($chave))) {
+            DB::table('system')->insert(['key' => $chave, 'value' => 'teste']);
+        }
+    }
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+});
+
+/** @param  list<string>|null  $permissoes  nulo = administrador da empresa e da plataforma */
+function ramoEntrar(object $test, ?array $permissoes = null): User
+{
+    $user = User::factory()->create(['business_id' => $test->biz->id]);
+    if ($permissoes === null) {
+        $user->assignRole(Role::firstOrCreate(['name' => 'Admin#'.$test->biz->id, 'business_id' => $test->biz->id, 'guard_name' => 'web'], ['is_default' => 0]));
+        config(['constants.administrator_usernames' => $user->username]);
+    } else {
+        foreach ($permissoes as $p) {
+            Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']);
+        }
+        $user->givePermissionTo($permissoes);
+        config(['constants.administrator_usernames' => 'ninguem-'.uniqid()]);
+    }
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    session(['user.business_id' => $test->biz->id, 'user.id' => $user->id, 'business.id' => $test->biz->id,
+        // A Blade compilada guarda o formato de hora de quem a abriu primeiro: sem ele aqui, outro teste da lane leria "PM".
+        'business' => ['id' => $test->biz->id, 'name' => 'Teste', 'currency_symbol' => 'R$', 'time_format' => 24, 'date_format' => 'd/m/Y']]);
+    test()->actingAs($user);
+
+    return $user;
+}
+
+function ramoLigar(object $test, bool $ligar = true): void
+{
+    app(FuncoesDaEmpresa::class)->definir((int) $test->biz->id, MenuPorRamo::AREA, MenuPorRamo::FUNCAO, $ligar);
+}
+
+/** O shell que o React recebe em /home. @return array<string, mixed> */
+function ramoShell(): array
+{
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+    return (array) test()->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Requested-With' => 'XMLHttpRequest'])
+        ->get('/home')->assertOk()->json('props.shell');
+}
+
+/** @param  array<int, array<string, mixed>>  $menu  @return list<string> */
+function ramoEnderecosDeHoje(array $menu): array
+{
+    $saida = [];
+    $por = function (?string $h) use (&$saida): void {
+        if ($h !== null && $h !== '' && preg_match('~^/?#$~', $h) !== 1) {
+            $saida[$h] = true;
+        }
+    };
+    foreach ($menu as $item) {
+        $por($item['href'] ?? null);
+        $por($item['primary']['href'] ?? null);
+        foreach ([...($item['children'] ?? []), ...($item['ghosts'] ?? [])] as $x) {
+            $por($x['href'] ?? null);
+        }
+    }
+
+    return array_keys($saida);
+}
+
+/** @param  array<string, mixed>  $novo  @return array<string, list<string>> endereço => lugares em que aparece */
+function ramoEnderecosDoNovo(array $novo): array
+{
+    $saida = [];
+    foreach ([...$novo['topo'], ...array_merge(...array_column($novo['grupos'], 'lugares')), ['chave' => 'conta', 'telas' => $novo['conta'], 'acoes' => []]] as $lugar) {
+        foreach ([...$lugar['telas'], ...$lugar['acoes']] as $t) {
+            foreach (array_unique([$t['href'], ...array_column($t['dentro'] ?? [], 'href')]) as $h) {
+                $saida[$h][] = $lugar['chave'];
+            }
+        }
+    }
+
+    return $saida;
+}
+
+it('UC-SHELL-18 · empresa sem a chave não recebe o menu por ramo, e o menu de hoje não muda com ela', function () {
+    ramoEntrar($this);
+    $antes = ramoShell();
+    expect($antes['menu_novo'])->toBeNull()->and($antes['menu'])->not->toBeEmpty();
+
+    ramoLigar($this);
+    $depois = ramoShell();
+    expect($depois['menu_novo'])->not->toBeNull()->and($depois['menu'])->toEqual($antes['menu']);
+});
+
+it('UC-SHELL-19 · nenhum endereço do menu de hoje se perde, e nenhum aparece em dois lugares', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    $shell = ramoShell();
+    $novo = ramoEnderecosDoNovo($shell['menu_novo']);
+    // A lista de clientes de hoje chega por um endereço que redireciona para /cliente, e as conversas anteriores
+    // da Jana abrem a própria conversa.
+    $hoje = array_diff(ramoEnderecosDeHoje($shell['menu']), ['/contacts?type=all', '/ia/conversa']);
+    expect($novo)->toHaveKeys(['/cliente', '/cliente?type=supplier']);
+
+    expect(count($hoje))->toBeGreaterThan(150)
+        ->and(array_values(array_diff($hoje, array_keys($novo))))->toBe([])
+        ->and(array_filter($novo, fn (array $lugares) => count($lugares) > 1))->toBe([]);
+});
+
+/** Menu montado à mão, com o que um módulo publicaria. @param  list<array<string, mixed>>  $hoje */
+function ramoMontar(object $test, User $pessoa, array $hoje): array
+{
+    return app(MenuPorRamo::class)->montar($hoje, $hoje, $pessoa, (int) $test->biz->id);
+}
+
+/** @param  array<string, mixed>  $menu  @return array<string, list<string>> lugar => endereços das abas, na ordem */
+function ramoLugares(array $menu): array
+{
+    $saida = [];
+    foreach ([...$menu['topo'], ...array_merge(...array_column($menu['grupos'], 'lugares'))] as $l) {
+        $saida[$l['chave']] = array_column($l['telas'], 'href');
+    }
+
+    return $saida;
+}
+
+it('UC-SHELL-19 · sem o módulo Compras, o lugar abre a lista de compras que a empresa já tinha', function () {
+    $pessoa = ramoEntrar($this, ['purchase.view', 'purchase.create', 'purchase.update']);
+    $filhos = [['label' => 'Lista de compras', 'href' => '/purchases'], ['label' => 'Adicionar compra', 'href' => '/purchases/create'], ['label' => 'Devoluções', 'href' => '/purchase-return']];
+    $compras = ramoLugares(ramoMontar($this, $pessoa, [['label' => 'Compras', 'href' => '#', 'group' => 'estoque', 'children' => $filhos]]))['compras'];
+    expect($compras)->toBe(['/purchases', '/purchase-return']);
+
+    $filhos[0]['href'] = '/compras';
+    expect(ramoLugares(ramoMontar($this, $pessoa, [['label' => 'Compras', 'href' => '#', 'group' => 'estoque', 'children' => $filhos]]))['compras'][0])->toBe('/compras');
+});
+
+it('UC-SHELL-19 · quem só cuida de fornecedor abre a lista deles, e quem só lança compra tem onde lançar', function () {
+    $contatos = ['label' => 'Contatos', 'href' => '/contacts?type=all', 'group' => 'cadastro'];
+    $menu = ramoLugares(ramoMontar($this, ramoEntrar($this, ['supplier.view']), [$contatos]));
+    expect($menu)->toBe(['compras' => ['/cliente?type=supplier']]);
+
+    $lanca = ['label' => 'Compras', 'href' => '#', 'group' => 'estoque', 'children' => [['label' => 'Adicionar compra', 'href' => '/purchases/create']]];
+    $menu = ramoMontar($this, ramoEntrar($this, ['purchase.create']), [$lanca]);
+    expect(ramoLugares($menu))->toBe(['compras' => ['/purchases/create']])->and($menu['grupos'][0]['lugares'][0]['nome'])->toBe('Nova compra');
+});
+
+it('UC-SHELL-19 · sobra do menu de hoje vai para o grupo do assunto, nunca para a Plataforma de um cliente comum', function () {
+    $pessoa = ramoEntrar($this, ['all_expense.access', 'account.access']);
+    $menu = ramoMontar($this, $pessoa, [
+        ['label' => 'Despesas', 'href' => '/expenses', 'group' => 'fin'], ['label' => 'Contas de pagamento', 'href' => '/account/account'], ['label' => 'Outra', 'href' => '/tela-sem-grupo'],
+    ]);
+    expect(array_map(fn ($g) => [$g['chave'], count($g['lugares'])], $menu['grupos']))->toBe([['financas', 2], ['sistema', 1]]);
+});
+
+it('UC-SHELL-19 · a tela que o módulo não publica também fica num lugar só', function () {
+    $pessoa = ramoEntrar($this, ['access_sell_return', 'business_settings.access']);
+    $loja = array_map(fn (string $h) => ['label' => $h, 'href' => $h, 'group' => 'vender'], ['/sells', '/vendas/devolucoes', '/loja/lista-da-vez', '/loja/atendimento', '/loja/pedidos', '/loja/ajustes']);
+    $menu = ramoMontar($this, $pessoa, $loja);
+    $novo = ramoEnderecosDoNovo($menu);
+    expect($novo['/vendas/devolucoes/por-causa'])->toBe(['trocas'])
+        ->and(array_filter($novo, fn (array $lugares) => count($lugares) > 1))->toBe([]);
+});
+
+it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no novo', function (string $permissao, string $href, string $pede) {
+    $hoje = [['label' => 'X', 'href' => $href, 'group' => 'operar'], ['label' => 'Contatos', 'href' => '/contacts?type=all', 'group' => 'cadastro']];
+    $tem = fn (array $permissoes) => isset(ramoEnderecosDoNovo(ramoMontar($this, ramoEntrar($this, $permissoes), $hoje))[$href]);
+    expect($tem([$permissao]))->toBeFalse()->and($tem([$permissao, $pede]))->toBeTrue();
+})->with([
+    ['whatsapp.access', '/atendimento/canais', 'whatsapp.settings.manage'],
+    ['whatsapp.access', '/atendimento/macros', 'whatsapp.settings.manage'],
+    ['compras.view', '/purchases/create', 'purchase.create'],
+    ['compras.view', '/cliente?type=supplier', 'supplier.view'],
+    ['purchase.update', '/purchase-return', 'purchase.view'],
+    ['recurringbilling.access', '/recurring-billing/faturas', 'recurringbilling.invoices.view'],
+    ['recurringbilling.access', '/recurring-billing/configuracoes', 'recurringbilling.configuracoes.manage'],
+    ['oficinaauto.service_order.view', '/oficina-auto/ordens-servico/create', 'oficinaauto.service_order.create'],
+    ['oficinaauto.service_order.view', '/oficina-auto/veiculos', 'oficinaauto.vehicle.view'],
+    ['asset.view', '/asset/asset-maintenance', 'asset.view_all_maintenance'],
+    ['asset.view_all_maintenance', '/asset/assets', 'asset.view'],
+    ['jana.chat', '/ia/alertas', 'jana.access'],
+    ['oficinaauto.access', '/oficina-auto/ordens-servico/board', 'oficinaauto.service_order.view'],
+    ['job_sheet.view_all', '/pos/create?sub_type=repair', 'repair.create'],
+]);
+
+it('UC-SHELL-20 · tela que o menu de hoje não publica só entra com a permissão da rota dela', function () {
+    $enderecos = fn (array $shell) => array_keys(ramoEnderecosDoNovo($shell['menu_novo']));
+    ramoLigar($this);
+
+    ramoEntrar($this, ['customer.view_own', 'sell.view']);
+    expect($enderecos(ramoShell()))->toContain('/cliente')->not->toContain('/customer-group')->not->toContain('/contacts/import')->not->toContain('/users');
+
+    ramoEntrar($this, ['customer.view', 'customer.create', 'sell.view']);
+    expect($enderecos(ramoShell()))->toContain('/customer-group')->toContain('/contacts/import')->not->toContain('/users');
+});
+
+it('UC-SHELL-20 · a tela de um módulo não entra pela porta de outro que usa o mesmo caminho', function () {
+    $pessoa = ramoEntrar($this);
+    ramoLigar($this);
+    $daAssistencia = '/pos/create?sub_type=repair';
+    $doPatrimonio = '/auditoria?subject_type=Modules%5CAssetManagement%5CEntities%5CAsset';
+    $com = [['label' => 'PDV', 'href' => '/pos/create'], ['label' => 'Auditoria', 'href' => '/auditoria'], ['label' => 'Vendas', 'href' => '/sells', 'primary' => ['label' => 'Nova venda', 'href' => '/sells/create']], ['label' => 'Apoio', 'href' => '/units']];
+    $novo = ramoEnderecosDoNovo(ramoMontar($this, $pessoa, $com));
+    // O PDV e a Auditoria não provam a Assistência nem o Patrimônio; as abas de /units e o novo orçamento são da mesma tela.
+    expect($novo)->toHaveKeys(['/pos/create', '/auditoria', '/units?aba=marcas', '/sells/create?status=quotation'])
+        ->not->toHaveKeys([$daAssistencia])->not->toHaveKeys([$doPatrimonio]);
+
+    $com[] = ['label' => 'Assistência técnica', 'href' => '/repair/dashboard', 'primary' => ['label' => 'Nova OS', 'href' => $daAssistencia]];
+    expect(ramoEnderecosDoNovo(ramoMontar($this, $pessoa, $com)))->toHaveKey($daAssistencia);
+});
+
+it('UC-SHELL-20 · quem só vende abre tudo o que o menu mostra: nenhuma tela responde 403 ou 404', function () {
+    ramoEntrar($this, ['sell.view', 'sell.create', 'direct_sell.view', 'customer.view', 'product.view']);
+    ramoLigar($this);
+    $enderecos = array_keys(ramoEnderecosDoNovo(ramoShell()['menu_novo']));
+    session(['business' => ['time_format' => 24] + \App\Business::findOrFail($this->biz->id)->toArray() + ['currency_symbol' => 'R$'], 'currency' => ['symbol' => 'R$', 'code' => 'BRL', 'thousand_separator' => '.', 'decimal_separator' => ',']]);
+
+    $barradas = [];
+    foreach ($enderecos as $h) {
+        $codigo = $this->flushHeaders()->get($h)->getStatusCode();
+        if (in_array($codigo, [403, 404], true)) {
+            $barradas[] = "{$codigo} {$h}";
+        }
+    }
+    expect(count($enderecos))->toBeGreaterThan(8)->and($barradas)->toBe([]);
+});
+
+it('UC-SHELL-19 · no espaço da associação, o Início do próprio espaço abre o menu', function () {
+    $pessoa = ramoEntrar($this, []);
+    request()->attributes->set('espaco_da_empresa.'.$this->biz->id, 'associacao');
+    app()->forgetInstance(\App\Services\Espaco\EspacoDaEmpresa::class);
+    $hoje = [['label' => 'Início', 'href' => '/associacoes/inicio', 'inertia' => true, 'group' => 'landing']];
+
+    $menu = app(\App\Services\Menu\MenuPorRamo::class)->montar([], $hoje, $pessoa, (int) $this->biz->id);
+
+    expect($menu['topo'][0]['telas'])->toBe([['nome' => 'Início', 'href' => '/associacoes/inicio', 'inertia' => true]])
+        ->and($menu['grupos'])->toBe([]);
+});
+
+it('UC-SHELL-20 · toda permissão que a config pede existe no sistema, e todo endereço leva a uma rota', function () {
+    $telas = [];
+    foreach (config('menu_novo.lugares') as $lugar) {
+        foreach ([...$lugar['telas'], ...($lugar['acoes'] ?? [])] as $t) {
+            array_push($telas, $t, ...($t['dentro'] ?? []));
+        }
+    }
+    $pedidas = collect($telas)->flatMap(fn ($t) => $t['pede'] ?? [])->reject(fn ($p) => str_contains($p, ':') || $p === 'administrador')->flatMap(fn ($p) => explode('|', $p))->unique();
+    $codigo = collect([base_path('app'), base_path('Modules'), base_path('database')]);
+    foreach ($pedidas as $p) {
+        $usa = $codigo->contains(fn ($d) => trim((string) shell_exec('grep -rlF --include=*.php '.escapeshellarg("'".$p."'").' '.escapeshellarg($d).' | grep -v menu_novo | head -1')) !== '');
+        expect($usa)->toBeTrue("permissão {$p} não existe no código");
+    }
+    foreach (collect($telas)->pluck(1)->filter()->merge(config('menu_novo.antigas'))->unique() as $href) {
+        $rota = Route::getRoutes()->match(\Illuminate\Http\Request::create($href, 'GET'));
+        expect($rota->uri())->not->toBe('{fallbackPlaceholder}', $href);
+    }
+});
+
+it('UC-SHELL-21 · tela antiga abre a atual só com a chave ligada, guardando a consulta', function () {
+    ramoEntrar($this);
+    expect($this->get('/warranties')->getStatusCode())->toBe(200);
+
+    ramoLigar($this);
+    $this->get('/warranties?x=1')->assertRedirect('/units?aba=garantias&x=1');
+    // Pedido de dentro de outra tela (modal, tabela) e quem pede a antiga seguem na antiga.
+    expect($this->get('/warranties', ['X-Requested-With' => 'XMLHttpRequest'])->isRedirection())->toBeFalse();
+    $volta = $this->get('/warranties?classico=1');
+    expect((string) $volta->headers->get('Location'))->not->toContain('/units');
+});
+
+it('UC-SHELL-21 · o aviso de "salvo" ou de erro atravessa a tela antiga e aparece na atual', function (array $aviso, string $onde) {
+    ramoEntrar($this);
+    ramoLigar($this);
+    Route::middleware('web')->post('/teste-grava', fn () => redirect('/warranties')->with('status', $aviso));
+
+    $this->post('/teste-grava')->assertRedirect('/warranties');
+    $this->get('/warranties')->assertRedirect('/units?aba=garantias');
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $atual = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Requested-With' => 'XMLHttpRequest'])->get('/units?aba=garantias')->assertOk();
+    expect($atual->json("props.flash.{$onde}"))->toBe($aviso['msg']);
+})->with([
+    'erro' => [['success' => 0, 'msg' => 'Algo deu errado'], 'error'],
+    'salvo' => [['success' => 1, 'msg' => 'Garantia salva'], 'success'],
+]);
+
+it('UC-SHELL-26 · a tela antiga abre com o menu por ramo só com a chave ligada, e o de sempre segue nela', function () {
+    ramoEntrar($this);
+    $html = fn () => (string) $this->flushHeaders()->get('/reports/profit-loss')->assertOk()->getContent();
+    expect($html())->not->toContain('menu-por-ramo');
+
+    ramoLigar($this);
+    $ligada = $html();
+    preg_match('~id="menu-por-ramo-dados">(.*?)</script>~s', $ligada, $dados);
+    $menu = json_decode($dados[1] ?? '', true)['menu'] ?? [];
+    expect($ligada)->toContain('id="menu-por-ramo-barra"')->toContain('side-bar')->toContain('Usar o menu novo')
+        ->and(ramoEnderecosDoNovo($menu))->toHaveKey('/reports/profit-loss')
+        ->and(json_decode($dados[1] ?? '', true)['casa'] ?? [])->toHaveKeys(['businessNome', 'businesses', 'usuarioNome', 'usuarioCargo']);
+});
+
+it('UC-SHELL-26 · build sem o arquivo do menu não derruba a tela antiga: ela abre com o menu de sempre', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    $this->app->instance(\Illuminate\Foundation\Vite::class, new class extends \Illuminate\Foundation\Vite
+    {
+        public function __invoke($entrypoints, $buildDirectory = null)
+        {
+            throw_if(in_array('resources/js/menu-na-tela-antiga.tsx', (array) $entrypoints, true), new \Exception('Unable to locate file in Vite manifest'));
+
+            return new \Illuminate\Support\HtmlString('');
+        }
+    });
+    $html = (string) $this->flushHeaders()->get('/reports/profit-loss')->assertOk()->getContent();
+    expect($html)->toContain('side-bar')->not->toContain('id="menu-por-ramo');
+});
+
+it('UC-SHELL-21 · quem não tem a tela atual no menu fica na antiga', function () {
+    ramoLigar($this);
+    $menu = ['topo' => [], 'grupos' => [], 'conta' => []];
+    expect(MenuPorRamo::atualDe('/warranties', $menu))->toBeNull()
+        ->and(MenuPorRamo::atualDe('/sells', $menu))->toBeNull();
+});
+
+it('UC-SHELL-24 · conta que não é de pessoa da empresa (portal do contador) não recebe o menu nem a chave, e a página abre', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    $contador = new class extends \Illuminate\Foundation\Auth\User {};
+    $contador->id = 1;
+    request()->setLaravelSession(session()->driver());
+    request()->setUserResolver(fn () => $contador);
+
+    expect(\App\Http\Controllers\MenuPorRamoController::podeLigar(request()))->toBeFalse()
+        ->and(app(\App\Services\ShellMenuBuilder::class)->porRamo(request()))->toBeNull();
+});
+
+it('UC-SHELL-24 · só o superadmin liga a chave, e ela vale para a empresa aberta', function () {
+    $ligada = fn (int $biz) => app(MenuPorRamo::class)->ligado($biz);
+    $biz = (int) $this->biz->id;
+
+    ramoEntrar($this, ['business_settings.access']);
+    $this->post('/menu-por-ramo', ['ligar' => true])->assertForbidden();
+    expect(ramoShell()['menu_novo_chave'])->toBeNull()->and($ligada($biz))->toBeFalse();
+
+    ramoEntrar($this);
+    expect(ramoShell()['menu_novo_chave'])->toBeFalse();
+    $this->post('/menu-por-ramo', ['ligar' => true])->assertRedirect();
+    expect($ligada($biz))->toBeTrue()->and($ligada($biz + 1))->toBeFalse();
+    $this->post('/menu-por-ramo', ['ligar' => false])->assertRedirect();
+    expect($ligada($biz))->toBeFalse();
+});

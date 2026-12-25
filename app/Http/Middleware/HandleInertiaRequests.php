@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\MenuPorRamoController;
 use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
@@ -59,6 +60,8 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
 
         $businessId = $session->get('user.business_id');
+
+        $menus = app(ShellMenuBuilder::class);
 
         $businessPayload = null;
         if ($businessId) {
@@ -143,9 +146,16 @@ class HandleInertiaRequests extends Middleware
             ],
             'shell' => [
                 // Menu lazy: só computa quando a página precisa
-                'menu'    => fn () => $user ? app(ShellMenuBuilder::class)->build($request) : [],
+                'menu'    => fn () => $user ? $menus->build($request) : [],
+                // Menu por ramo (ADR 0511): nulo com a chave da empresa desligada. `menu` segue igual, porque
+                // telas leem abas e permissões dele e o menu anterior fica a um clique.
+                'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
+                // Situação da chave, só para quem pode ligar (o superadmin, também dentro da conta que ele abriu).
+                'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
+                    ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
+                    : null,
                 // TopNavs por módulo (ADR arq/0011) — fonte independente da sidebar
-                'topnavs' => fn () => $user ? app(ShellMenuBuilder::class)->buildTopNavs($request) : (object) [],
+                'topnavs' => fn () => $user ? $menus->buildTopNavs($request) : (object) [],
                 // Cockpit shell props (ADR UI-0008): business + user formatados pra
                 // AppShellV2 consumir direto via usePage().shell.cockpit. Lazy:
                 // só computa quando a página tem layout Cockpit, não impacta páginas
@@ -408,9 +418,10 @@ class HandleInertiaRequests extends Middleware
      * Shell props pro AppShellV2 (Cockpit) — single source of truth pra
      * business/user/businesses-disponiveis. Lazy via Inertia closure: só roda
      * quando o cliente solicitar `shell.cockpit` (ou seja, quando a página
-     * usa AppShellV2). Páginas no AppShell legado não pagam custo.
+     * usa AppShellV2). Páginas no AppShell legado não pagam custo. Pública porque o menu por ramo na
+     * tela antiga (`layouts/partials/menu_por_ramo`) mostra a mesma empresa e a mesma pessoa.
      */
-    protected function cockpitShellProps(Request $request, $user, $businessId): array
+    public function cockpitShellProps(Request $request, $user, $businessId): array
     {
         $isSuper = $user && ($user->user_type === 'superadmin' || $user->user_type === 'user_oimpresso');
 

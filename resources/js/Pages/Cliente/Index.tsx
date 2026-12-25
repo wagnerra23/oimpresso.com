@@ -48,6 +48,7 @@ import { toast } from 'sonner';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
 import { PageHeaderPrimary } from '@/Components/PageHeader';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import {
@@ -988,6 +989,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // Barra de abas canônica (PageHeaderTabs) — faixa própria abaixo do header,
   // fiel ao protótipo cadastro (`.cli-moduletopnav`): label completo + ícone +
   // badge de contagem ([W] 2026-07-14: trazer contadores de volta).
+  const { cabecalho, recuo } = useRecuoDoTitulo<HTMLElement>();
   const contactGhosts = SLOT2_TABS.map((t) => ({
     key: t.key,
     label: t.label,
@@ -1017,6 +1019,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           dark-aware (2026-07-15): `var(--border)` (light 0.90 warm → dark 0.34) substitui
           o hardcoded `oklch(0.93 0.004 90)` que ficava claro no tema dark. */}
       <header
+        ref={cabecalho}
         data-contract="header-identidade"
         className="border-b overflow-visible"
         style={{ borderBottomColor: 'var(--border)' }}
@@ -1030,7 +1033,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             vêm logo depois. Até 2026-12-10 só existia a linha de baixo das abas ([F]). */}
         <div
           className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px] border-b"
-          style={{ borderBottomColor: 'var(--border)' }}
+          style={{ borderBottomColor: 'var(--border)', ...recuo }}
         >
           {/* ZONA L · identidade */}
           <div className="flex-1 min-w-0">
@@ -1147,7 +1150,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             protótipo cadastro (`.cli-moduletopnav`): faixa própria (não inline), label
             completo + ícone roxo + badge de contagem. Vale desktop e mobile (scroll-x
             embutido). [W] 2026-07-14: "mesma posição do Clientes/protótipo em todas". */}
-        <div className="px-6" data-contract="perspectivas-fornecedor-funcionario-representante">
+        <div className={recuo ? undefined : 'px-6'} data-contract="perspectivas-fornecedor-funcionario-representante">
           <PageHeaderTabs
             ghosts={contactGhosts}
             activeGhostKey={activeType}

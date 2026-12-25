@@ -9,6 +9,8 @@
 // O CSS (`.os-page-h`, `.hrm-tabs`, `.hrm-scope`) está em cowork-configuracoes-bundle.css, sob `.cfg-page`.
 
 import type { ReactNode } from 'react';
+import { useAbasNoShell, useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import ConfiguracoesSubNav from '@/Pages/Configuracoes/_shared/ConfiguracoesSubNav';
 import '../../../../css/cowork-configuracoes-bundle.css';
 
@@ -23,17 +25,19 @@ interface Props {
 }
 
 export default function ConfiguracoesCabecalho({ tela, rota, resumo, acoes }: Props) {
+  const noMenuPorRamo = useAbasNoShell();
+  const { cabecalho, recuo } = useRecuoDoTitulo<HTMLElement>();
   return (
     <>
-      <header className="os-page-h" data-contract="page-header">
+      <header ref={cabecalho} className="os-page-h" data-contract="page-header" style={recuo}>
         <div className="os-page-h-l">
-          <h1>Configurações</h1>
-          <p>{tela} — o grupo “Configurações” do menu antigo, tela por tela</p>
+          <h1><TituloDoMenu title="Configurações" /></h1>
+          <p>{noMenuPorRamo ? tela : `${tela} — o grupo “Configurações” do menu antigo, tela por tela`}</p>
         </div>
         <div className="os-page-h-r">
           {resumo ? <span className="cfg-resumo" data-contract="resumo">{resumo}</span> : null}
           {acoes}
-          <span className="hrm-scope" data-contract="escopo">{rota}</span>
+          {!noMenuPorRamo && <span className="hrm-scope" data-contract="escopo">{rota}</span>}
         </div>
       </header>
       <ConfiguracoesSubNav emLinha />

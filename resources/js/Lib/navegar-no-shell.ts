@@ -85,17 +85,22 @@ export function navegarNoShell(href: string): void {
   });
 }
 
+/** Endereço do link em que a pessoa deu um clique simples; nulo quando o clique é do navegador. */
+export function linkDoClique(e: React.MouseEvent<HTMLElement>): string | null {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
+  const link = (e.target as Element | null)?.closest?.('a[href]');
+  if (!link || !e.currentTarget.contains(link)) return null;
+  if (link.hasAttribute('download') || (link.getAttribute('target') ?? '_self') !== '_self') return null;
+  return link.getAttribute('href');
+}
+
 /**
  * `onClick` do contêiner (menu lateral, barra de cima): um lugar só para todos os links dentro dele.
  * Ctrl/Cmd/Shift/Alt, botão do meio, `target`, `download` e clique já tratado seguem com o navegador.
  */
 export function aoClicarNoShell(e: React.MouseEvent<HTMLElement>): void {
-  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  const link = (e.target as Element | null)?.closest?.('a[href]');
-  if (!link || !e.currentTarget.contains(link)) return;
-  if (link.hasAttribute('download') || (link.getAttribute('target') ?? '_self') !== '_self') return;
-  const href = link.getAttribute('href') ?? '';
-  if (!destinoNoShell(href)) return;
+  const href = linkDoClique(e);
+  if (!href || !destinoNoShell(href)) return;
   e.preventDefault();
   navegarNoShell(href);
 }

@@ -11,6 +11,7 @@
 // do teste de navegador (`tests/Browser/Manufacturing/RecipesIndexTest.php`).
 
 import { usePage } from '@inertiajs/react';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import PageHeaderTabs, { type PageHeaderGhost } from '@/Components/shared/PageHeaderTabs';
 
 export type AbaFabricacao = 'receitas' | 'insumos' | 'producao' | 'relatorio' | 'config';
@@ -70,6 +71,8 @@ export default function FabricacaoAbas({
       { key: 'config', label: 'Configurações', href: '/manufacturing/settings' },
     );
   }
+
+  if (useTudoNoShell(ghosts)) return null;
 
   return (
     <nav className="mfg-tabs" aria-label="Fabricação">

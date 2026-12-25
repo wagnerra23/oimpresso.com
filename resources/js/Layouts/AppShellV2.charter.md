@@ -7,7 +7,7 @@ module: _Shell
 status: draft
 created: 2026-09-02
 owner: wagner
-related_adrs: [0094-constituicao-v2-7-camadas-8-principios, 0114-prototipo-ui-cowork-loop-formalizado]
+related_adrs: [0094-constituicao-v2-7-camadas-8-principios, 0114-prototipo-ui-cowork-loop-formalizado, 0511-menu-por-ramo-atras-de-chave-por-empresa]
 related_ui_adrs: [0013-constituicao-ui-v2-camadas, 0023-sidebar-dark-fixo-preto-definitivo-supersede-0019, 0029-prototipo-soberano-sobre-adr-ui, 0030-sidebar-auto-rail-responsivo]
 prototypes: [prototipo-ui/cowork/Wagner/app.jsx]
 ---
@@ -81,6 +81,10 @@ Sidebar é **PRETA (dark-fixo)** nos dois temas — [UI-0023](../../../memory/re
   menu, a barra de cima, os painéis e os botões flutuantes. Funções, regras e testes são os da tela.
   Ao lado, cada visita Inertia que termina avisa o pai por `postMessage` na mesma origem (UC-JUNICA-33,
   `Lib/tela-ao-lado.ts`): o shell só avisa, não diz o que mudou; quem relê e compara é o servidor da Jana.
+
+- 🚫 **Não** dar acesso pelo menu por ramo ([ADR 0511](../../../memory/decisions/0511-menu-por-ramo-atras-de-chave-por-empresa.md),
+  UC-SHELL-18 a 25). `config/menu_novo.php` só arruma o que os módulos já publicaram para a pessoa; quem decide é a rota.
+- 🚫 **Não** mudar o shell da empresa sem a chave `menu_por_ramo`: `shell.menu_novo` nulo é o menu de sempre.
 
 ## UX Target
 
