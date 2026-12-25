@@ -3982,7 +3982,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-790 · excluir o recebimento na gaveta e na tela da venda
 - **Persona:** gerente da loja
-- **Aceite:** Dado uma venda com 40,00 recebidos no caixa aberto · Quando quem tem a permissão de apagar pagamento clica em excluir e confirma · Então o recebimento sai, a venda volta a dever e a gaveta fica com 0; quem não tem a permissão não vê o botão e a rota recusa; venda cancelada não oferece
+- **Aceite:** Dado uma venda com 40,00 recebidos no caixa aberto · Quando quem tem a permissão de apagar pagamento clica em excluir e confirma · Então o recebimento sai, a venda volta a dever e a gaveta fica com 0; quem não tem a permissão não vê o botão e a rota recusa; venda cancelada não oferece. Com o caixa em que entrou já fechado, sai do caixa aberto de quem exclui, e a janela diz isso
 - **Teste:** `tests/Feature/Domain/Loja/QuartoPacoteDaLojaTest.php` e `tests/js/loja-quarto-pacote.test.tsx`
 - **Regressão que defende:** "Excluir venda" mandava remover um pagamento que nenhuma tela nova deixava remover
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -4017,7 +4017,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-795 · o que confundia na terceira volta
 - **Persona:** vendedora, gerente e dona
-- **Aceite:** "Pagar o restante" preenche a linha que está em zero; a escolha de tamanho abre dentro da tela; título a prazo antes da data diz "A vencer"; a tela que liga o terminal avisa que quem está no sistema sai dele; lojas sem CNPJ pedem o cadastro, em vez de dizer que o CNPJ é o mesmo; peça já gravada não volta como rascunho
+- **Aceite:** "Pagar o restante" preenche a linha que está em zero; a escolha de tamanho abre dentro da tela; título a prazo antes da data diz "A vencer"; a tela que liga o terminal avisa que quem está no sistema sai dele; lojas sem CNPJ pedem o cadastro, em vez de dizer que o CNPJ é o mesmo; peça já gravada não volta como rascunho, e o que não chegou a gravar (sem internet, erro, sessão expirada) continua guardado
 - **Teste:** `tests/js/loja-quarto-pacote.test.tsx`
 - **Regressão que defende:** telas certas no valor que levavam a pessoa ao erro
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -4027,4 +4027,11 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Aceite:** Dado `devolver_na_hora` ligada e uma venda paga de 100,00 (60,00 em dinheiro e 40,00 do saldo da cliente) · Quando devolve uma peça de 50,00 e escolhe "Devolver o dinheiro agora" · Então a cliente leva 50,00, a gaveta fica com 10,00, a devolução diz 50,00 pagos e não nasce conta a pagar; da outra peça só 10,00 podem voltar em dinheiro. Venda com valor a receber não oferece, quem não tem a permissão de pagamento não conclui, a devolução paga não se cancela e, desligada, a tela segue como era
 - **Teste:** `tests/Feature/Domain/Loja/DevolverNaHoraTest.php` e `tests/js/loja-devolver-na-hora.test.tsx`
 - **Regressão que defende:** venda em dinheiro sem cliente só podia virar "Cobrar normalmente" ou uma conta a pagar para depois
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-797 · o que a lixeira do recebimento não exclui
+- **Persona:** gerente da loja
+- **Aceite:** Dado um recebimento que o banco confirmou, que veio do extrato ou que saiu na folha · Quando abre a venda · Então não há lixeira nele e a rota recusa com a frase do Financeiro. Venda de 80,00 com 100,00 em dinheiro e 20,00 de troco: o troco aparece como troco, sem lixeira, e sai junto com o recebimento, com a gaveta de 80,00 para 0. Duas pessoas excluindo o mesmo crédito de 50,00: a segunda é avisada e a cliente volta a ter 50,00, não 100,00. Mês fechado recusa dizendo o mês; dia já assinado passa a dizer que mudou; quem só vê as próprias vendas não exclui na dos outros
+- **Teste:** `tests/Feature/Domain/Loja/ExclusaoDoRecebimentoTest.php` e `tests/Feature/Domain/Loja/ExcluirRecebimentoAoMesmoTempoTest.php`
+- **Regressão que defende:** cliente que já pagou o boleto voltando a dever, e saldo devolvido em dobro
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

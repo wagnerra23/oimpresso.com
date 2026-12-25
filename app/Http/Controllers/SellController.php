@@ -820,10 +820,16 @@ class SellController extends Controller
         return $nome === '' || $nome === 'DUMMY' ? null : $nome;
     }
 
-    /** UC-VLOJ-790: quem pode apagar o recebimento. A rota confere de novo, com a loja e a trava do turno. */
-    private function podeExcluirPagamento(Transaction $venda): bool
+    /**
+     * UC-VLOJ-790 e 797: os recebimentos que a pessoa pode excluir. O do banco, o do extrato, o da folha e o troco ficam de fora. A
+     * rota confere de novo.
+     *
+     * @return list<int>
+     */
+    private function pagamentosQuePodeExcluir(Transaction $venda): array
     {
-        return (string) $venda->getRawOriginal('status') !== 'cancelled' && (bool) auth()->user()?->can('delete_sell_payment');
+        return (string) $venda->getRawOriginal('status') === 'cancelled' || ! auth()->user()?->can('delete_sell_payment') ? []
+            : app(\App\Services\Sells\ExclusaoDoRecebimento::class)->liberados((int) $venda->business_id, $venda);
     }
 
     private function skuParaMostrar(?string $sku): string
@@ -2154,8 +2160,9 @@ class SellController extends Controller
                 'method' => $p->method,
                 'paid_on' => $p->paid_on,
                 'note' => $p->note,
+                'troco' => (bool) $p->is_return,
             ])->values(),
-            'pode_excluir_pagamento' => $this->podeExcluirPagamento($sale),
+            'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sale),
             'urls' => [
                 'edit' => '/sells/' . $sale->id . '/edit',
                 'print' => '/sells/' . $sale->id . '/print',
@@ -3092,9 +3099,10 @@ class SellController extends Controller
                             'method' => (string) $p->method,
                             'paid_on' => $p->paid_on ? (string) $p->paid_on : null,
                             'note' => $p->note ? (string) $p->note : null,
+                            'troco' => (bool) $p->is_return,
                         ];
                     })->values()->toArray(),
-                    'pode_excluir_pagamento' => $this->podeExcluirPagamento($sell),
+                    'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sell),
                     'taxes' => [
                         'order_taxes' => $order_taxes,
                         'line_taxes' => $line_taxes,

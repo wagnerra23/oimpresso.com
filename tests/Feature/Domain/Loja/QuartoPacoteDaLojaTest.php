@@ -49,11 +49,11 @@ it('UC-VLOJ-790 · a gaveta da venda oferece excluir o recebimento a quem pode, 
     $turno = ($this->abrir)();
     $venda = ($this->vender)(['cash' => 40]);
     $gaveta = $this->getJson("/sells/{$venda}/sheet-data")->assertOk()->json();
-    expect($gaveta['pode_excluir_pagamento'])->toBeTrue()->and($gaveta['payments'])->toHaveCount(1)->and(($this->naGaveta)($turno))->toBe(40.0);
+    expect($gaveta['excluir_pagamentos'])->toBe([$gaveta['payments'][0]['id']])->and($gaveta['payments'])->toHaveCount(1)->and(($this->naGaveta)($turno))->toBe(40.0);
 
     // Quem não pode não vê o botão, e a rota recusa.
     $this->loja->como($this->vendedora);
-    expect($this->getJson("/sells/{$venda}/sheet-data")->assertOk()->json('pode_excluir_pagamento'))->toBeFalse();
+    expect($this->getJson("/sells/{$venda}/sheet-data")->assertOk()->json('excluir_pagamentos'))->toBe([]);
     $this->delete('/payments/'.$gaveta['payments'][0]['id'], [], $this->ajax)->assertForbidden();
 
     $this->loja->como($this->gerente);
@@ -62,7 +62,7 @@ it('UC-VLOJ-790 · a gaveta da venda oferece excluir o recebimento a quem pode, 
     expect($depois['payments'])->toBe([])->and($depois['payment_status'])->toBe('due')->and(($this->naGaveta)($turno))->toBe(0.0);
 
     DB::table('transactions')->where('id', $venda)->update(['status' => 'cancelled']);
-    expect($this->getJson("/sells/{$venda}/sheet-data")->json('pode_excluir_pagamento'))->toBeFalse();
+    expect($this->getJson("/sells/{$venda}/sheet-data")->json('excluir_pagamentos'))->toBe([]);
 });
 
 it('UC-VLOJ-791 · a gaveta da venda diz o tamanho e a cor da peça, e o código daquele tamanho', function () {

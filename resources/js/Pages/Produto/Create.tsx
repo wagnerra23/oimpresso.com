@@ -306,11 +306,19 @@ function ProdutoCreate(props: ProdutoCreatePageProps) {
     enviando.current = true;
     const guardado = lerRascunho(chaveRascunho);
     apagarRascunho(chaveRascunho);
+    // Caiu a internet, a sessão ou o servidor: também não gravou, e o digitado volta a ficar guardado.
+    const naoGravou = () => {
+      enviando.current = false;
+      if (guardado) gravarRascunho(chaveRascunho, guardado);
+      aviso.travar();
+    };
     post('/products', {
-      onError: () => {
-        enviando.current = false;
-        if (guardado) gravarRascunho(chaveRascunho, guardado);
-        aviso.travar();
+      onError: naoGravou,
+      onCancel: naoGravou,
+      onNetworkError: naoGravou,
+      onHttpException: naoGravou,
+      onSuccess: (page) => {
+        if (page?.component?.startsWith('Site/Login')) naoGravou();
       },
     });
   };

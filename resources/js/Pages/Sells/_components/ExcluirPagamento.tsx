@@ -41,7 +41,7 @@ export default function ExcluirPagamento({ id, valor, forma, onExcluiu }: { id: 
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir o recebimento de {valor}?</AlertDialogTitle>
-          <AlertDialogDescription>{forma}. O valor volta a ficar a receber nesta venda e sai do caixa em que entrou, se ele ainda estiver aberto. Não devolve o dinheiro à cliente.</AlertDialogDescription>
+          <AlertDialogDescription>{forma}. O valor volta a ficar a receber nesta venda e sai do caixa em que entrou; se ele já fechou, sai do caixa que você tem aberto. Não devolve o dinheiro à cliente.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={enviando}>Voltar</AlertDialogCancel>

@@ -102,6 +102,7 @@ interface Payment {
   method: string;
   paid_on: string | null;
   note: string | null;
+  troco?: boolean;
 }
 
 interface SaleDetail {
@@ -125,7 +126,8 @@ interface SaleDetail {
   location: { id: number; name: string } | null;
   lines: Line[];
   payments: Payment[];
-  pode_excluir_pagamento?: boolean;
+  /** Os que a pessoa pode excluir: o do banco, o do extrato, o da folha e o troco ficam de fora. */
+  excluir_pagamentos?: number[];
   urls: {
     edit: string;
     print: string;
@@ -854,11 +856,11 @@ export default function SaleSheet({
                                   </span>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                  {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  {p.troco && 'Troco em '}{PAYMENT_METHOD_LABEL[p.method] ?? p.method}
                                   {p.note && ` · ${p.note}`}
                                 </div>
                               </div>
-                              {data.pode_excluir_pagamento && (
+                              {data.excluir_pagamentos?.includes(p.id) && (
                                 <ExcluirPagamento
                                   id={p.id}
                                   valor={formatBRL(p.amount)}
