@@ -12,7 +12,11 @@ use Modules\Fiscal\Http\Controllers\EventosController;
 use Modules\Fiscal\Http\Controllers\InstallController;
 use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\Fiscal\Http\Controllers\NfseCockpitController;
+use Modules\Fiscal\Http\Controllers\CorrecaoDaRecusaController;
+use Modules\Fiscal\Http\Controllers\NotasDeTesteController;
+use Modules\Fiscal\Http\Controllers\OperacoesController;
 use Modules\Fiscal\Http\Controllers\PaletteSearchController;
+use Modules\Fiscal\Http\Controllers\RascunhosController;
 use Modules\Fiscal\Http\Controllers\SpedController;
 use Modules\Fiscal\Http\Middleware\FiscalLiberado;
 
@@ -73,6 +77,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->name('contabilidade.resumo');
         Route::get('/contabilidade/pacote', [ContabilidadeController::class, 'pacote'])
             ->middleware('throttle:6,1')->name('contabilidade.pacote');
+        Route::get('/contabilidade/relatorio', [ContabilidadeController::class, 'relatorio'])
+            ->middleware('throttle:6,1')->name('contabilidade.relatorio');
         Route::post('/contabilidade/enviar', [ContabilidadeController::class, 'enviar'])
             ->middleware('throttle:3,1')->name('contabilidade.enviar');
 
@@ -87,6 +93,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Envio automático do DANFE por empresa (2026-11-19) — mesmo gate da tela.
         Route::post('/config/envio', [ConfigController::class, 'salvarEnvio'])
             ->middleware('throttle:20,1')->name('config.envio');
+        // Funções da nota por empresa (nascem desligadas) — mesmo gate da tela.
+        Route::post('/config/funcoes', [ConfigController::class, 'salvarFuncoes'])
+            ->middleware('throttle:20,1')->name('config.funcoes');
 
         // SPED & Livros (sub-página 7 — PR #3 Wave final, placeholder).
         Route::get('/sped', [SpedController::class, 'index'])->name('sped.index');
@@ -102,6 +111,14 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/transporte/cte', [TransporteController::class, 'storeCte'])
             ->middleware('throttle:20,1')->name('transporte.cte');
 
+        // Notas a transmitir (UC-VLOJ-658, 659 e 666): o que a condicional e a transferência deixaram em rascunho. Só o clique
+        // da pessoa transmite. Sem `nota_da_condicional` nem `transferencia_com_nota` ligada na empresa: 404.
+        Route::get('/rascunhos', [RascunhosController::class, 'index'])->name('rascunhos');
+        Route::get('/rascunhos/{id}', [RascunhosController::class, 'ver'])->whereNumber('id')->name('rascunhos.ver');
+        Route::post('/rascunhos/{id}/credito', [RascunhosController::class, 'credito'])->whereNumber('id')->middleware('throttle:30,1')->name('rascunhos.credito');
+        Route::post('/rascunhos/{id}/descartar', [RascunhosController::class, 'descartar'])->whereNumber('id')->middleware('throttle:30,1')->name('rascunhos.descartar');
+        Route::post('/rascunhos/{id}/transmitir', [RascunhosController::class, 'transmitir'])->whereNumber('id')->middleware('throttle:30,1')->name('rascunhos.transmitir');
+
         // ─── PR #8 Wave: SPED Fiscal EFD-ICMS/IPI ────────────────────────
         // Download TXT layout CONFAZ v3.1.1 (perfil A) por ano+mês.
         // Throttle 3/min (gera arquivo pesado; evita abuso).
@@ -110,6 +127,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('mes')
             ->middleware('throttle:3,1')
             ->name('sped.icms-ipi');
+
+        // Notas do mês contra o SPED, antes de entregar. Só lê; não baixa o arquivo.
+        Route::get('/sped/conferir/{ano}/{mes}', [SpedController::class, 'conferir'])
+            ->whereNumber('ano')->whereNumber('mes')
+            ->middleware('throttle:6,1')->name('sped.conferir');
 
         // ─── Onda 10: o bypass de superadmin deixa de ser silencioso ─────
         // Só ALTERNA o bypass da própria sessão do superadmin, e só ele pode
@@ -177,6 +199,17 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('sellReturn')
             ->middleware('throttle:30,1')
             ->name('acoes.venda_devolucao.nfe');
+
+        // Nota que não é venda (remessa, retorno, consignação, transferência, complemento, estorno).
+        // Função `corrigir_recusa` por empresa; desligada responde 404. GET só mostra, POST corrige o cliente e reenvia.
+        Route::get('/acoes/nfe/{emissao}/correcao', [CorrecaoDaRecusaController::class, 'previa'])->whereNumber('emissao')->middleware('throttle:20,1')->name('acoes.nfe.correcao');
+        Route::post('/acoes/nfe/{emissao}/correcao', [CorrecaoDaRecusaController::class, 'aplicar'])->whereNumber('emissao')->middleware('throttle:10,1')->name('acoes.nfe.correcao.aplicar');
+        // Função `notas_de_teste` por empresa; desligada responde 404. Só vai à homologação (NotaDeTeste).
+        Route::post('/acoes/teste/{passo}', NotasDeTesteController::class)->middleware('throttle:30,1')->name('acoes.teste');
+        // Função `operacoes` por empresa; desligada responde 404.
+        Route::get('/nfe/operacoes', [OperacoesController::class, 'buscar'])->middleware('throttle:60,1')->name('nfe.operacoes');
+        Route::post('/acoes/operacoes/previa', [OperacoesController::class, 'previa'])->middleware('throttle:30,1')->name('acoes.operacoes.previa');
+        Route::post('/acoes/operacoes', [OperacoesController::class, 'emitir'])->middleware('throttle:30,1')->name('acoes.operacoes');
 
         // ─── PR #7 Wave: ⌘K palette cross-fiscal ────────────────────────
         // Busca global em notas + DF-e (throttle 60/min — usuário digita rápido).

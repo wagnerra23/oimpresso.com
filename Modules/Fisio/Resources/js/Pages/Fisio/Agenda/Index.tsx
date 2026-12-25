@@ -25,6 +25,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import SemanaHoras, { type Atendimento, type Bloqueio } from './_components/SemanaHoras';
 import { AtendimentoAcoes, EntrarNaEspera } from './_components/AcoesAgenda';
 
@@ -56,7 +57,7 @@ const somaDias = (iso: string, n: number) => {
 const ddmm = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
 // "qui 10:00" (protótipo: "VAGA LIBERADA · QUI 10:00") — sem o "qui., 10:00" do toLocaleString.
 const quando = (iso: string) => {
-  const d = new Date(iso);
+  const d = relogioDaEmpresa(iso);
   const dia = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
   return `${dia} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 };
@@ -87,6 +88,7 @@ export default function FisioAgenda(p: Props) {
         subtitle={`Semana de ${ddmm(p.semana)} a ${ddmm(somaDias(p.semana, 5))}${nomeProf ? ` · ${nomeProf}` : ''}`}
         actions={p.pode_editar ? (
           <>
+            <Button variant="ghost" asChild><Link href="/fisio/gestao">Pacotes e trocas</Link></Button>
             <Button variant="ghost" asChild><Link href="/fisio/configuracoes/agendamento">Agendamento pelo app</Link></Button>
             <Button variant="outline" onClick={() => setBloquear(true)}>Bloquear horário</Button>
             <Button onClick={() => setNova(true)}>Nova sessão</Button>

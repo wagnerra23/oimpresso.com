@@ -40,6 +40,8 @@ interface Props {
   conferencia?: (LinhaConferida | LinhaEstoque)[] | null;
   modelo: string;
   formato_data?: string;
+  /** UC-VLOJ-162: a empresa usa coleção (chave `colecao`): a planilha aceita mais duas colunas no fim. */
+  colunasDaColecao?: boolean;
 }
 
 const REQ = 'obrigatório', OPC = 'opcional', UM = 'um dos dois é obrigatório';
@@ -84,6 +86,12 @@ const COLUNAS: [string, string, string][] = [
   ['Locais do produto', OPC, 'Nomes separados por vírgula — em branco entra em todos.'],
 ];
 
+// UC-VLOJ-162: não estão no modelo; quem usa acrescenta no fim da planilha.
+const COLUNAS_DA_COLECAO: [string, string, string][] = [
+  ['Coleção', OPC, 'Acrescente no fim da planilha. Ex.: Verão 27.'],
+  ['Estação', OPC, 'Acrescente no fim da planilha: Verão, Inverno, Meia-estação ou Ano todo.'],
+];
+
 // Modo estoque: copy de produto-acoes.jsx (COLS_ESTOQUE), 2 textos corrigidos pelo store() — ver _saida-05.
 const colunasEstoque = (formato?: string): [string, string, string][] => [
   ['SKU', REQ, 'Precisa existir no catálogo — é a chave da linha.'],
@@ -102,11 +110,11 @@ const chave = (f: File | null) => (f ? `${f.name}|${f.size}|${f.lastModified}` :
 const th = TH;
 const td = 'border-b border-[var(--border-2)] px-2.5 py-[5px] align-middle text-[12.5px] leading-[1.45] text-[var(--text)]';
 
-export default function ImportacaoIndex({ modo, zip, aviso, resultado, conferencia, modelo, formato_data }: Props) {
+export default function ImportacaoIndex({ modo, zip, aviso, resultado, conferencia, modelo, formato_data, colunasDaColecao }: Props) {
   const estoque = modo === 'estoque';
   const rota = estoque ? '/import-opening-stock/store' : '/import-products/store';
   const titulo = estoque ? 'Importar estoque inicial' : 'Importar produtos';
-  const colunas = estoque ? colunasEstoque(formato_data) : COLUNAS;
+  const colunas = estoque ? colunasEstoque(formato_data) : colunasDaColecao ? [...COLUNAS, ...COLUNAS_DA_COLECAO] : COLUNAS;
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [conferido, setConferido] = useState('');
   const [enviando, setEnviando] = useState(false);

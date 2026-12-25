@@ -17,6 +17,11 @@ class MarketplacesServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
 
         // US-MKT-003: o access token do ML vale ~6 h — renovação de hora em hora com folga de 1 h.
+        // UC-VLOJ-437: saldo mudou no ERP → agenda o envio para o anúncio (chave `saldo_no_mercado_livre`).
+        \App\VariationLocationDetails::created([\Modules\Marketplaces\Listeners\EstoqueMudouParaMercadoLivre::class, 'aoSalvar']);
+        \App\VariationLocationDetails::updated([\Modules\Marketplaces\Listeners\EstoqueMudouParaMercadoLivre::class, 'aoSalvar']);
+        \Illuminate\Support\Facades\Event::listen(\App\Events\SaldoLivreMudou::class, [\Modules\Marketplaces\Listeners\EstoqueMudouParaMercadoLivre::class, 'aoReservar']);
+
         // Só em `live`: o refresh token do ML é de uso único, e um staging com cópia do banco que
         // renovasse antes gastaria o refresh da produção e derrubaria a conta do vendedor.
         $this->commands([RenovarTokensCommand::class, CifrarPedidosCommand::class]);

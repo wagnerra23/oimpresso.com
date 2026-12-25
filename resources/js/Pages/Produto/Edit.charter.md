@@ -54,6 +54,7 @@ Editar produto existente reusando estrutura Create.tsx 100% — diferença é `u
   - _Exceção datada (2026-10-15, UC-PEDIT-09): o `update()` passou a aceitar `origem_mercadoria` (0–8), gravado só quando o campo vem — o Blade não manda e não zera. Nada mais do método mudou._
   - _Exceção datada (2026-11-25, UC-PEDIT-32): no ramo do produto variável o `update()` passou a ler `variacoes_editadas` (só as linhas mexidas, presas ao produto). O `product_variation_edit` do Blade não mudou._
   - _Exceção datada (2026-11-25, UC-PEDIT-35): com `submit_type=update_n_edit_opening_stock` vindo da tela React (cabeçalho `X-Inertia`), o `update()` devolve `Inertia::location` para o estoque inicial em vez do 302, como o `store()` já faz no Novo (UC-PCAD-21). Pelo Blade, igual._
+  - _Exceção datada (2026-12-25, UC-PEDIT-40/41): `secondary_unit_id` e os campos dos módulos (`product_form_fields`) passam a preservar quando a chave não vem, como as outras; trocar o SKU do simples ou do composto troca também o `sub_sku` da variação._
 - ❌ NÃO recriar SKU server-side no client
 
 ## Pest GUARD
@@ -77,4 +78,6 @@ it('Controller cross-tenant retorna 404')
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-15 | [W2-C] | Charter criado em Wave 2 B4 Produto. |
+| 2026-12-25 | [W+C] | Controle de estoque, não para venda, segunda unidade, preparo, validade, loja virtual e modelo do aparelho entram no Editar; salvar sem mexer não muda nenhuma coluna (UC-PEDIT-40). |
 | 2026-11-25 | [W+C] | Non-Goal de variações estreitado: sub-SKU e preço das variações gravadas entram no Editar (UC-PEDIT-32); acrescentar, tirar e renomear valor seguem fora. |
+| 2026-12-24 | [W+C] | Coleção e estação no Editar, só com a chave de loja `colecao` (UC-VLOJ-160). |

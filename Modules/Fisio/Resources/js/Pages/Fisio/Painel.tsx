@@ -24,6 +24,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 
 type Motivo = 'dor_subiu' | 'dor_alta' | 'sem_registro' | 'sinal_de_alerta';
 
@@ -294,7 +295,7 @@ function FilaDeAtencao({ itens, regras }: { itens: ItemAtencao[]; regras: Regras
   );
 }
 
-const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const horaCurta = (iso: string) => relogioDaEmpresa(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 /** "Agenda de hoje" do protótipo (`Main.dc.html` §agenda): as sessões do profissional logado. */
 function AgendaDeHoje({ itens }: { itens: Atendimento[] }) {
@@ -408,7 +409,7 @@ function Financeiro({ pacote }: { pacote: LinhaPaciente['pacote'] }) {
 
 const DIA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 function proximaCurta(iso: string): string {
-  const d = new Date(iso);
+  const d = relogioDaEmpresa(iso);
   const hoje = new Date();
   const amanha = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
   const mesmoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();

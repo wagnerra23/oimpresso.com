@@ -25,7 +25,7 @@ it('C1-10 superadmin abrindo dado de outra empresa gera registro de acesso visí
 
     $this->actingAs($super);
     session(['user.business_id' => 1, 'user' => ['business_id' => 1, 'id' => $super->id]]);
-    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1')->assertRedirect();
+    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1&motivo=Chamado+de+teste')->assertRedirect();
 
     $log = DB::table('support_access_logs')->orderByDesc('id')->first();
     expect(DB::table('support_access_logs')->count())->toBe($antes + 1)
@@ -89,7 +89,7 @@ it('C1-10 superadmin entrando sem guardar a conta de origem fica registrado e n�
 
     $this->actingAs($super);
     session(['user.business_id' => 1, 'user' => ['business_id' => 1, 'id' => $super->id]]);
-    $this->get('/sign-in-as-user/'.$alvo->id)->assertRedirect(); // sem save_current
+    $this->get('/sign-in-as-user/'.$alvo->id.'?motivo=Chamado+de+teste')->assertRedirect(); // sem save_current
     expect(DB::table('support_access_logs')->count())->toBe($antes + 1)
         ->and(session('acesso_plataforma_por'))->toBe((int) $super->id);
 
@@ -110,7 +110,7 @@ it('C1-10 superadmin com conta de origem guardada entrando em outra empresa tamb
     // a sessão já tem previous_user_id (ex.: entrou em si mesmo com save_current)
     $this->actingAs($super);
     session(['previous_user_id' => $super->id, 'user.business_id' => 1, 'user' => ['business_id' => 1, 'id' => $super->id]]);
-    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1')->assertRedirect();
+    $this->get('/sign-in-as-user/'.$alvo->id.'?save_current=1&motivo=Chamado+de+teste')->assertRedirect();
 
     expect(DB::table('support_access_logs')->count())->toBe($antes + 1)
         ->and(DB::table('support_access_logs')->orderByDesc('id')->value('target_user_id'))->toBe((int) $alvo->id);

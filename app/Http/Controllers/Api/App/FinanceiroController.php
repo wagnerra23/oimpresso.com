@@ -42,6 +42,9 @@ class FinanceiroController extends Controller
         'outro' => 'Outro',
     ];
 
+    /** Aparece na conta já quitada, mas ninguém escolhe ao lançar (US-FIN-104). */
+    private const SO_LEITURA = ['vale' => 'Vale da devolução'];
+
     /** O que a linha mostra em `valor`: o que falta (em aberto) ou o que foi baixado (liquidado). `b` = baixas sem estorno. */
     private const VALOR = "(CASE WHEN t.status = 'quitado' THEN b.pago ELSE t.valor_aberto END)";
 
@@ -485,6 +488,7 @@ class FinanceiroController extends Controller
                 $j->on('p.id', '=', 't.plano_conta_id')->where('p.business_id', '=', $bizId);
             })
             ->where('t.business_id', $bizId)
+            ->when($this->soDaLoja($bizId), fn (Builder $w, string $so) => $w->whereRaw("({$so})"))
             ->select([
                 't.id', 't.tipo', 't.status', 't.numero', 't.vencimento', 't.parcela_numero', 't.parcela_total',
                 't.emissao', 't.competencia_mes', 't.metadata', 't.deleted_at', 't.aprovacao_status',
@@ -502,6 +506,30 @@ class FinanceiroController extends Controller
             'todos' => $q,
             default => $q->whereNull('t.deleted_at')->where('t.status', '!=', 'cancelado'),
         };
+    }
+
+    /** Quem só vê a própria loja (US-FIN-102): a condição que vale na lista, no detalhe e nos totais; null = vê tudo. */
+    public function soDaLoja(int $bizId, string $apelido = 't'): ?string
+    {
+        return app(\App\Contracts\Financeiro\TitulosDaPessoa::class)->restricao($bizId, auth()->user(), $apelido);
+    }
+
+    /**
+     * O que falta receber e pagar, para o Início, o Dashboard e o resumo. Quem só vê a própria loja recebe a soma dela.
+     *
+     * @return array{total_receber: float, total_pagar: float}
+     */
+    public function emAbertoNoTotal(int $bizId, ?CarbonImmutable $hoje = null): array
+    {
+        if (($so = $this->soDaLoja($bizId)) === null) {
+            $k = app(\Modules\Financeiro\Services\UnificadoService::class)->kpis($bizId, $hoje ?? CarbonImmutable::today());
+
+            return ['total_receber' => (float) $k['total_receber'], 'total_pagar' => (float) $k['total_pagar']];
+        }
+        $r = DB::table('fin_titulos as t')->where('t.business_id', $bizId)->whereIn('t.status', ['aberto', 'parcial'])->whereNull('t.deleted_at')
+            ->whereRaw("({$so})")->groupBy('t.tipo')->selectRaw('t.tipo, SUM(t.valor_aberto) as v')->pluck('v', 'tipo');
+
+        return ['total_receber' => (float) ($r['receber'] ?? 0), 'total_pagar' => (float) ($r['pagar'] ?? 0)];
     }
 
     private function item(object $t, string $hojeIso): array
@@ -533,7 +561,7 @@ class FinanceiroController extends Controller
             'emissao' => $t->emissao ? substr((string) $t->emissao, 0, 10) : null,
             'competencia' => $t->competencia_mes ? (string) $t->competencia_mes : null,
             'venda_em' => $t->venda_em ? substr((string) $t->venda_em, 0, 10) : null,
-            'forma_pagamento' => $t->forma_pagamento ? (self::FORMAS[(string) $t->forma_pagamento] ?? null) : null,
+            'forma_pagamento' => $t->forma_pagamento ? ((self::FORMAS + self::SO_LEITURA)[(string) $t->forma_pagamento] ?? null) : null,
             'conta_id' => $t->conta_id !== null ? (int) $t->conta_id : null,
             'nf_numero' => $nf !== null && $nf !== '' ? (string) $nf : null,
             'nosso_numero' => $t->nosso_numero ? (string) $t->nosso_numero : null,
@@ -579,7 +607,8 @@ class FinanceiroController extends Controller
     /** @return array{mes: string, recebido: float, pago: float, saldo: float, a_receber: float, vencido: float, a_pagar: float} */
     private function resumo(int $bizId, CarbonImmutable $hoje, string $ini, string $fim): array
     {
-        $k = app(\Modules\Financeiro\Services\UnificadoService::class)->kpis($bizId, $hoje);
+        $k = $this->emAbertoNoTotal($bizId, $hoje);
+        $so = $this->soDaLoja($bizId);
 
         $vencido = $this->vencidoReceber($bizId, $hoje);
 
@@ -592,15 +621,16 @@ class FinanceiroController extends Controller
             ->whereNull('b.estorno_de_id')
             ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
             // A perda quita sem dinheiro: não é recebido/pago (a compensação segue como antes).
-            ->where(fn ($q) => \Modules\Financeiro\Models\TituloBaixa::semPerda($q, 'b.meio_pagamento'))
+            ->where(fn ($q) => \Modules\Financeiro\Services\Recursos\SoDinheiro::recebidas($q, $bizId, 'b.meio_pagamento'))
             ->whereNull('t.deleted_at')
+            ->when($so, fn ($q, string $so) => $q->whereRaw("({$so})"))
             ->groupBy('t.tipo')
             ->selectRaw('t.tipo as tipo, SUM(b.valor_baixa) as total')
             ->get()
             ->mapWithKeys(fn ($l) => [$l->tipo => $l->total]);
 
         $recebido = round((float) ($mov['receber'] ?? 0), 2);
-        $pago = round((float) ($mov['pagar'] ?? 0), 2);
+        $pago = round((float) ($mov['pagar'] ?? 0) + \Modules\Financeiro\Services\Recursos\SoDinheiro::despesasPagas($bizId, $ini, $fim)['valor'], 2);
 
         return [
             'mes' => $hoje->format('Y-m'),
@@ -627,6 +657,7 @@ class FinanceiroController extends Controller
             ->whereIn('status', ['aberto', 'parcial'])
             ->where('vencimento', '<', $hoje->toDateString())
             ->whereNull('deleted_at')
+            ->when($this->soDaLoja($bizId, 'fin_titulos'), fn ($q, string $so) => $q->whereRaw("({$so})"))
             ->sum('valor_aberto'), 2);
     }
 
@@ -638,6 +669,7 @@ class FinanceiroController extends Controller
                 $j->on('a.id', '=', 'f.account_id')->where('a.business_id', '=', $bizId);
             })
             ->where('f.business_id', $bizId)
+            ->whereNotIn('f.account_id', app(\App\Contracts\Financeiro\ContasDaPessoa::class)->bloqueadas($bizId, auth()->user()))
             ->whereNull('f.deleted_at')
             ->orderBy('f.id')
             ->get(['f.id', 'f.banco_codigo', 'f.agencia', 'f.saldo_cached', 'a.name'])

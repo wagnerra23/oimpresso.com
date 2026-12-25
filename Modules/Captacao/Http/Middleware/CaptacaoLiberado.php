@@ -22,6 +22,10 @@ class CaptacaoLiberado
 
         abort_unless($liberado, 403, __('captacao::captacao.sem_acesso'));
 
+        // Na associação com perfis ligados, projetos são do perfil Projetos.
+        abort_if(class_exists(\Modules\Associacoes\Services\PerfisDaAssociacao::class)
+            && app(\Modules\Associacoes\Services\PerfisDaAssociacao::class)->barra($request->user(), $request), 403, 'O seu perfil não abre esta parte.');
+
         return $next($request);
     }
 }

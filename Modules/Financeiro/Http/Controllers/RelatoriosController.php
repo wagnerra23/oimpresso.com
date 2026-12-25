@@ -10,6 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\SoDinheiro;
 
 /**
  * Relatórios gerenciais do Financeiro (US-FIN-014b).
@@ -185,7 +186,7 @@ class RelatoriosController extends Controller
             ->where('fin_titulo_baixas.business_id', $businessId)
             ->whereBetween('fin_titulo_baixas.data_baixa', [$de, $ate])
             // A perda quita sem dinheiro: não é realizado (a compensação segue como antes).
-            ->where(fn ($q) => TituloBaixa::semPerda($q, 'fin_titulo_baixas.meio_pagamento'))
+            ->where(fn ($q) => SoDinheiro::recebidas($q, $businessId, 'fin_titulo_baixas.meio_pagamento'))
             ->select(
                 'fin_titulos.tipo as tipo',
                 'fin_titulo_baixas.data_baixa as data_baixa',
@@ -201,6 +202,13 @@ class RelatoriosController extends Controller
             }
             $field = $b->tipo === 'receber' ? 'realizado_receber' : 'realizado_pagar';
             $semanas[$weekKey][$field] += (float) $b->valor_baixa;
+        }
+
+        foreach (SoDinheiro::despesasPorDia($businessId, $de, $ate) as $dia => $valor) { // US-FIN-104
+            $weekKey = Carbon::parse($dia)->startOfWeek()->toDateString();
+            if (isset($semanas[$weekKey])) {
+                $semanas[$weekKey]['realizado_pagar'] += $valor;
+            }
         }
 
         $linhas = array_values($semanas);
@@ -243,15 +251,15 @@ class RelatoriosController extends Controller
         $vencidosReceber = (clone $receber)->where('vencimento', '<', $hoje);
         $vencidosPagar = (clone $pagar)->where('vencimento', '<', $hoje);
 
-        $recebidoPeriodo = TituloBaixa::semPerda(TituloBaixa::semEstornadas(TituloBaixa::query())
+        $recebidoPeriodo = SoDinheiro::recebidas(TituloBaixa::semEstornadas(TituloBaixa::query())
             ->where('business_id', $businessId)
             ->whereBetween('data_baixa', [$de, $ate])
-            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber')));
+            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber')), $businessId);
 
-        $pagoPeriodo = TituloBaixa::semPerda(TituloBaixa::semEstornadas(TituloBaixa::query())
+        $pagoPeriodo = SoDinheiro::recebidas(TituloBaixa::semEstornadas(TituloBaixa::query())
             ->where('business_id', $businessId)
             ->whereBetween('data_baixa', [$de, $ate])
-            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar')));
+            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar')), $businessId);
 
         $totReceberAberto = (float) (clone $receber)->sum('valor_aberto');
         $totPagarAberto = (float) (clone $pagar)->sum('valor_aberto');
@@ -263,6 +271,8 @@ class RelatoriosController extends Controller
         $totPagoPeriodo = (float) (clone $pagoPeriodo)
             ->selectRaw('COALESCE(SUM(valor_baixa + juros + multa - desconto), 0) as total')
             ->value('total');
+        $emDespesas = SoDinheiro::despesasPagas($businessId, $de, $ate); // US-FIN-104
+        $totPagoPeriodo += $emDespesas['valor'];
 
         return [
             'periodo' => [
@@ -287,7 +297,7 @@ class RelatoriosController extends Controller
             ],
             'pago_periodo' => [
                 'valor' => $totPagoPeriodo,
-                'qtd'   => (clone $pagoPeriodo)->count(),
+                'qtd'   => (clone $pagoPeriodo)->count() + $emDespesas['qtd'],
             ],
             'saldo_aberto'    => $totReceberAberto - $totPagarAberto,
             'saldo_periodo'   => $totRecebidoPeriodo - $totPagoPeriodo,

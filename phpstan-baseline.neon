@@ -14739,18 +14739,6 @@ parameters:
 			path: app/Http/Controllers/BusinessLocationController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:getCloseRegister\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1

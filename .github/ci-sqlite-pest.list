@@ -778,6 +778,10 @@ tests/Feature/ConsultaOs/ConsultaOsIndexContratoTest.php
 # Atendimento/02 (playbook) — contrato de /atendimento/canais (Index + Show): UC-CNL-01..04 + UC-CNLD-01..05. Schema sintetico + skip fora de sqlite.
 tests/Feature/Whatsapp/AtendimentoChannelsContratoTest.php
 tests/Feature/Testing/GuardableColumnsCacheResetTest.php
+tests/Feature/Testing/LimiteDeMemoriaResetTest.php
+# Trava do envio automático a cliente: arquivo novo que manda mensagem precisa estar classificado, em todo PR (sem banco).
+tests/Unit/Envio/PontosDeEnvioTest.php
+tests/Unit/Envio/TravaDeEnvioAoClienteTest.php
 # /manage-modules — ações de módulo por POST+CSRF quando o router registra POST (DB-less: router + reflexão + partial).
 tests/Feature/Install/ManageModulesPostTest.php
 tests/Feature/Install/InstalacaoSoPorPostTest.php

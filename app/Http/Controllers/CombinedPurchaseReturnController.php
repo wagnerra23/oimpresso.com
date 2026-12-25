@@ -127,6 +127,7 @@ class CombinedPurchaseReturnController extends Controller
             $request->input('tax_id'),
             $products
         ) ?? $this->linhaInvalida($products);
+        $fora ??= app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'devolução de compra', $request->input('location_id'));
         if ($fora !== null) {
             return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $fora]);
         }

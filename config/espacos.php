@@ -104,6 +104,7 @@ return [
             ['rotulo' => 'Pacientes', 'href' => '/clinica/pacientes', 'icone' => 'Users', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.pacientes.ver']],
             ['rotulo' => 'Agenda', 'href' => '/clinica/consultas', 'icone' => 'CalendarDays', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.agenda']],
             ['rotulo' => 'Equipe', 'href' => '/clinica/equipe', 'icone' => 'UsersRound', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.equipe']],
+            ['rotulo' => 'Gestão', 'href' => '/clinica/gestao', 'icone' => 'ChartColumn', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.gestao', 'clinica.equipe']],
         ],
         'abas_de' => [],
         'fora' => $foraDoErp,

@@ -215,6 +215,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', FiscalLiberado::class])
             ->whereNumber('tx')
             ->middleware(PermissaoNfe::class.':'.PermissaoNfe::CONSULTA)
             ->name('transactions.emissoes');
+        // UC-VSHOW-41: o XML real e os avisos (nota repetida, preço fora do comum) antes de transmitir.
+        Route::get('transactions/{tx}/previa', [\Modules\NfeBrasil\Http\Controllers\NfeEmissaoController::class, 'previa'])
+            ->whereNumber('tx')
+            ->middleware([PermissaoNfe::class.':'.PermissaoNfe::CONSULTA, 'throttle:30,1'])
+            ->name('transactions.previa');
         // US-NFE-069 · UC-FLX-27: as duas partes (NF-e + NFS-e) antes de confirmar a emissão.
         Route::get('transactions/{tx}/separacao', [\Modules\NfeBrasil\Http\Controllers\NfeEmissaoController::class, 'separacao'])
             ->whereNumber('tx')

@@ -11,6 +11,7 @@ use App\Domain\Devolucao\Models\ConsignacaoRemessaItem;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Loja\Condicional;
 use App\Services\Sells\SituacaoPagamentoVenda;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,13 @@ use Illuminate\Support\Facades\DB;
  *   - sobra em poder → a remessa continua aberta; tudo acertado → encerrada.
  * Cancelar o acerto desfaz tudo na ordem inversa e reabre a remessa.
  *
+ * A CONDICIONAL da loja (UC-VLOJ-100 a 115) é o `tipo` condicional da mesma remessa: mesma baixa, mesmo acerto e mesma
+ * venda. O que muda (prazo, crédito, preço, vendedora) está em `App\Services\Loja\Condicional`; as mensagens leem o tipo.
+ *
+ * A RESERVA (UC-VLOJ-350 a 357) é outro `tipo`: a peça fica guardada na loja, fora do saldo de venda. Tem o prazo e a
+ * alçada de preço da condicional, sem a porta de crédito (nada saiu com o cliente). Sinal, entrega e etapas estão em
+ * `App\Services\Loja\PedidosDaLoja`.
+ *
  * REGRA MESTRE: só este serviço escreve nas quantidades da remessa. Tier 0 (ADR 0093): `business_id`
  * explícito em toda consulta; contato, local e produto conferidos contra a empresa.
  */
@@ -47,6 +55,7 @@ final class ConsignacaoDaVenda
         private readonly EstoqueDaRemessa $estoque,
         private readonly VendaDoAcerto $venda,
         private readonly TransferenciaDaExpedicao $transferencia,
+        private readonly Condicional $condicional,
     ) {
     }
 
@@ -65,44 +74,67 @@ final class ConsignacaoDaVenda
 
     /**
      * @param  array{contact_id:int, location_id:int, rota?:?string, com_nota?:bool, observacao?:?string,
+     *               tipo?:string, devolver_ate?:?string, vendedora_id?:?int, chave?:?string, sem_cadastro?:bool,
      *               itens: list<array{variation_id:int, quantidade:float, preco_unitario:float}>}  $dados
      */
     public function criarRemessa(int $businessId, array $dados, int $userId): ConsignacaoRemessa
     {
-        $this->conferirRevendedor($businessId, (int) $dados['contact_id']);
+        $tipo = (string) ($dados['tipo'] ?? ConsignacaoRemessa::TIPO_CONSIGNACAO);
+        $condicional = in_array($tipo, [ConsignacaoRemessa::TIPO_CONDICIONAL, ConsignacaoRemessa::TIPO_RESERVA], true);
+        $p = ConsignacaoRemessa::palavras($tipo);
+        $this->conferirQuemLeva($businessId, (int) $dados['contact_id'], $tipo, ! empty($dados['sem_cadastro']));
         $this->conferirLocal($businessId, (int) $dados['location_id']);
-        $itens = $this->conferirItens($businessId, (int) $dados['location_id'], $dados['itens']);
+        $itens = $this->conferirItens($businessId, (int) $dados['location_id'], $dados['itens'], $p['documento']);
+        $chave = self::texto($dados['chave'] ?? null, 64);
+        $prazo = $condicional ? $this->condicional->prazo($dados['devolver_ate'] ?? null, $p['documento']) : null;
+        $vendedora = $condicional ? $this->condicional->conferirVendedora($businessId, $dados['vendedora_id'] ?? null) : null;
 
-        return DB::transaction(function () use ($businessId, $dados, $itens, $userId) {
+        return DB::transaction(function () use ($businessId, $dados, $itens, $userId, $tipo, $condicional, $p, $chave, $prazo, $vendedora) {
             $sequencial = 1 + (int) ConsignacaoRemessa::withoutGlobalScope(ScopeByBusiness::class)
                 ->where('business_id', $businessId)
                 ->lockForUpdate()
                 ->max('sequencial');
-            $numero = ConsignacaoRemessa::formatarNumero($sequencial);
+            // O mesmo envio de novo (clique duplo, rede que caiu): devolve a saída que já existe.
+            $repetida = $chave === null ? null : ConsignacaoRemessa::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)->where('chave_envio', $chave)->first();
+            if ($repetida !== null) {
+                return $this->saidaRepetida($repetida, (int) $dados['contact_id'], $itens);
+            }
+            if ($condicional) {
+                $this->condicional->conferirSaida($businessId, (int) $dados['contact_id'], (int) $dados['location_id'], $itens,
+                    $tipo === ConsignacaoRemessa::TIPO_CONDICIONAL);
+            }
+            $numero = ConsignacaoRemessa::formatarNumero($sequencial, $tipo);
             $revendedor = (string) DB::table('contacts')->where('business_id', $businessId)->where('id', $dados['contact_id'])->value('name');
 
             $ajuste = $this->estoque->criar(
                 $businessId,
                 (int) $dados['location_id'],
                 $numero,
-                'Remessa em consignação '.$numero.' · '.$revendedor,
+                $p['saida'].' '.$numero.' · '.$revendedor,
                 array_map(fn ($i) => ['product_id' => $i['product_id'], 'variation_id' => $i['variation_id'], 'quantidade' => $i['quantidade']], $itens),
-                $userId
+                $userId,
+                $condicional,
+                $p['documento']
             );
 
             $remessa = ConsignacaoRemessa::withoutGlobalScope(ScopeByBusiness::class)->create([
                 'business_id' => $businessId,
+                'tipo' => $tipo,
                 'sequencial' => $sequencial,
                 'numero' => $numero,
                 'contact_id' => (int) $dados['contact_id'],
+                'vendedora_id' => $vendedora,
                 'location_id' => (int) $dados['location_id'],
                 'rota' => self::texto($dados['rota'] ?? null, 120),
                 'com_nota' => (bool) ($dados['com_nota'] ?? false),
                 'estado' => ConsignacaoRemessa::ESTADO_ABERTA,
                 'saida_em' => Carbon::today()->toDateString(),
+                'devolver_ate' => $prazo?->toDateString(),
                 'observacao' => self::texto($dados['observacao'] ?? null, 1000),
                 'stock_adjustment_id' => $ajuste['ajuste'],
                 'created_by' => $userId,
+                'chave_envio' => $chave,
             ]);
             foreach ($itens as $n => $i) {
                 ConsignacaoRemessaItem::withoutGlobalScope(ScopeByBusiness::class)->create([
@@ -120,16 +152,39 @@ final class ConsignacaoDaVenda
         });
     }
 
+    /**
+     * Mesma chave e mesmo conteúdo é o mesmo envio; se a pessoa mudou algo depois, a tela está velha.
+     *
+     * @param  list<array{product_id:int, variation_id:int, quantidade:float, preco_unitario:float}>  $itens
+     */
+    private function saidaRepetida(ConsignacaoRemessa $feita, int $contatoId, array $itens): ConsignacaoRemessa
+    {
+        $linha = fn ($variacao, $qtd, $preco) => sprintf('%d|%.4f|%.4f', $variacao, $qtd, $preco);
+        $pedido = array_map(fn ($i) => $linha($i['variation_id'], $i['quantidade'], $i['preco_unitario']), $itens);
+        $gravado = ConsignacaoRemessaItem::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $feita->business_id)->where('remessa_id', $feita->id)->get()
+            ->map(fn ($i) => $linha($i->variation_id, (float) $i->quantidade, (float) $i->preco_unitario))->all();
+        sort($pedido);
+        sort($gravado);
+        if ((int) $feita->contact_id !== $contatoId || $pedido !== $gravado) {
+            $documento = ConsignacaoRemessa::palavras($feita->tipo)['documento'];
+            throw new ConsignacaoRecusada("Esta {$documento} já foi registrada ({$feita->numero}). Recarregue a tela para fazer outra.");
+        }
+
+        return $feita;
+    }
+
     /** Cancela a remessa sem acerto valendo: a mercadoria volta inteira à loja. */
     public function cancelarRemessa(int $businessId, int $remessaId): ConsignacaoRemessa
     {
         return DB::transaction(function () use ($businessId, $remessaId) {
             $remessa = $this->remessa($businessId, $remessaId, true);
+            $documento = ConsignacaoRemessa::palavras($remessa->tipo)['documento'];
             if ($remessa->estado === ConsignacaoRemessa::ESTADO_CANCELADA) {
-                throw new ConsignacaoRecusada('A remessa já está cancelada.');
+                throw new ConsignacaoRecusada("A {$documento} já está cancelada.");
             }
             if ($this->acertosValendo($businessId, $remessa->id) > 0) {
-                throw new ConsignacaoRecusada('A remessa tem acerto. Cancele os acertos antes de cancelar a remessa.');
+                throw new ConsignacaoRecusada("A {$documento} tem acerto. Cancele os acertos antes de cancelar a {$documento}.");
             }
             if ($remessa->stock_adjustment_id !== null) {
                 $this->estoque->excluir($businessId, $remessa->stock_adjustment_id);
@@ -148,14 +203,21 @@ final class ConsignacaoDaVenda
      * Fecha o acerto da remessa.
      *
      * @param  array{itens: list<array{item_id:int, vendeu:float, volta:float}>, deposito_location_id?:?int,
-     *               observacao?:?string, forma?:?string, vencimento?:?string, emitir_nfe?:bool}  $dados
+     *               observacao?:?string, forma?:?string, vencimento?:?string, emitir_nfe?:bool, chave?:?string,
+     *               venda?:array{abater?:float, frete?:float, endereco?:?string, envio?:?string, sem_caixa?:bool}}  $dados
      */
     public function fecharAcerto(int $businessId, int $remessaId, array $dados, int $userId): DevolucaoOcorrencia
     {
         return DB::transaction(function () use ($businessId, $remessaId, $dados, $userId) {
             $remessa = $this->remessa($businessId, $remessaId, true);
+            $p = ConsignacaoRemessa::palavras($remessa->tipo);
+            $chave = self::texto($dados['chave'] ?? null, 64);
+            $repetido = $chave === null ? null : $this->acertoRepetido($businessId, $remessa, $chave, $dados);
+            if ($repetido !== null) {
+                return $repetido;
+            }
             if ($remessa->estado !== ConsignacaoRemessa::ESTADO_ABERTA) {
-                throw new ConsignacaoRecusada('Só remessa aberta recebe acerto.');
+                throw new ConsignacaoRecusada("Só {$p['documento']} aberta recebe acerto.");
             }
             $deposito = (int) ($dados['deposito_location_id'] ?? 0) ?: $remessa->location_id;
             $this->conferirLocal($businessId, $deposito);
@@ -168,7 +230,7 @@ final class ConsignacaoDaVenda
             foreach ($dados['itens'] as $linha) {
                 $item = $itens->get((int) $linha['item_id']);
                 if ($item === null) {
-                    throw new ConsignacaoRecusada('Item fora desta remessa.');
+                    throw new ConsignacaoRecusada("Item fora desta {$p['documento']}.");
                 }
                 $vendeu = round((float) $linha['vendeu'], 4);
                 $volta = round((float) $linha['volta'], 4);
@@ -176,7 +238,7 @@ final class ConsignacaoDaVenda
                     throw new ConsignacaoRecusada('Quantidade negativa no acerto.');
                 }
                 if ($vendeu + $volta > $item->emPoder() + self::EPS) {
-                    throw new ConsignacaoRecusada(sprintf('Quantidade acima do que está em poder do revendedor (%s).', self::qtd($item->emPoder())));
+                    throw new ConsignacaoRecusada(sprintf('Quantidade acima do que está em poder do %s (%s).', $p['quem'], self::qtd($item->emPoder())));
                 }
                 if ($vendeu + $volta <= self::EPS) {
                     continue;
@@ -185,6 +247,11 @@ final class ConsignacaoDaVenda
             }
             if ($acerto === []) {
                 throw new ConsignacaoRecusada('Nada informado. Informe quanto foi vendido e quanto volta.');
+            }
+
+            if (in_array($remessa->tipo, [ConsignacaoRemessa::TIPO_CONDICIONAL, ConsignacaoRemessa::TIPO_RESERVA], true)) {
+                $this->conferirCreditoDoAcerto($businessId, $remessa, $acerto, (string) ($dados['forma'] ?? ''),
+                    (float) ($dados['venda']['frete'] ?? 0) - (float) ($dados['venda']['abater'] ?? 0));
             }
 
             // 1. O vendido e o que volta saem do ajuste da remessa: voltam ao local da remessa.
@@ -198,7 +265,7 @@ final class ConsignacaoDaVenda
                 ->where('business_id', $businessId)->where('area', DevolucaoOcorrencia::AREA_CONSIGNACAO)
                 ->lockForUpdate()->max('sequencial');
             $numero = DevolucaoOcorrencia::formatarNumero(DevolucaoOcorrencia::AREA_CONSIGNACAO, $sequencial);
-            $nota = 'Acerto '.$numero.' · consignação '.$remessa->numero;
+            $nota = 'Acerto '.$numero.' · '.$p['nome'].' '.$remessa->numero;
 
             // 2. O vendido vira venda em nome do revendedor (sai de novo do local da remessa).
             $vendidos = array_values(array_filter($acerto, fn ($a) => $a['vendeu'] > self::EPS));
@@ -218,7 +285,10 @@ final class ConsignacaoDaVenda
                     $forma,
                     isset($dados['vencimento']) ? (string) $dados['vencimento'] : null,
                     $nota,
-                    $userId
+                    $userId,
+                    $p['quem'],
+                    $remessa->vendedora_id,
+                    $dados['venda'] ?? []
                 );
             }
 
@@ -273,6 +343,7 @@ final class ConsignacaoDaVenda
                 ],
                 'financeiro_aplicado_em' => $venda === null ? null : Carbon::now(),
                 'created_by' => $userId,
+                'chave_envio' => $chave,
             ]);
 
             foreach ($acerto as $a) {
@@ -353,7 +424,7 @@ final class ConsignacaoDaVenda
                 $vendeu = (float) $ia->quantidade_vendida;
                 $volta = (float) $ia->quantidade;
                 if ($item->stock_adjustment_line_id !== null) {
-                    $this->estoque->repor($businessId, $item->stock_adjustment_line_id, $vendeu + $volta);
+                    $this->estoque->repor($businessId, $item->stock_adjustment_line_id, $vendeu + $volta, ConsignacaoRemessa::palavras($remessa->tipo)['documento']);
                 }
                 $item->quantidade_vendida = (string) round(max(0.0, (float) $item->quantidade_vendida - $vendeu), 4);
                 $item->quantidade_devolvida = (string) round(max(0.0, (float) $item->quantidade_devolvida - $volta), 4);
@@ -412,17 +483,77 @@ final class ConsignacaoDaVenda
             ->count();
     }
 
+    /**
+     * O mesmo envio do acerto chegou de novo (clique duplo, rede que caiu): devolve o acerto que já existe, sem outra
+     * venda e sem mexer no estoque. Se o conteúdo mudou, ou se o acerto foi cancelado, a tela está velha: recusa.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function acertoRepetido(int $businessId, ConsignacaoRemessa $remessa, string $chave, array $dados): ?DevolucaoOcorrencia
+    {
+        $feito = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)->where('chave_envio', $chave)->first();
+        if ($feito === null) {
+            return null;
+        }
+        $pedido = [];
+        foreach ($dados['itens'] as $i) {
+            if ((float) $i['vendeu'] > self::EPS || (float) $i['volta'] > self::EPS) {
+                $pedido[(int) $i['item_id']] = [round((float) $i['vendeu'], 4), round((float) $i['volta'], 4)];
+            }
+        }
+        $gravado = DevolucaoOcorrenciaItem::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)->where('ocorrencia_id', $feito->id)->get()
+            ->mapWithKeys(fn ($i) => [(int) $i->consignacao_item_id => [round((float) $i->quantidade_vendida, 4), round((float) $i->quantidade, 4)]])->all();
+        ksort($pedido);
+        ksort($gravado);
+        if ((int) $feito->consignacao_remessa_id !== (int) $remessa->id || $pedido !== $gravado
+            || $feito->estado === DevolucaoOcorrencia::ESTADO_CANCELADA) {
+            throw new ConsignacaoRecusada("Este acerto já foi enviado ({$feito->numero}). Recarregue a tela para fazer outro.");
+        }
+
+        return $feito;
+    }
+
+    /**
+     * Venda a prazo do que ficou: a mesma porta de crédito da saída. À vista passa sempre.
+     *
+     * @param  list<array{item: ConsignacaoRemessaItem, vendeu: float, volta: float}>  $acerto
+     */
+    private function conferirCreditoDoAcerto(int $businessId, ConsignacaoRemessa $remessa, array $acerto, string $forma, float $ajuste = 0.0): void
+    {
+        $vendido = $ajuste; // frete da entrega menos o sinal já pago
+        $acertado = 0.0;
+        foreach ($acerto as $a) {
+            $vendido += $a['vendeu'] * (float) $a['item']->preco_unitario;
+            $acertado += ($a['vendeu'] + $a['volta']) * (float) $a['item']->preco_unitario;
+        }
+        $aReceber = match ($forma) {
+            'prazo' => round($vendido, 2),
+            'credito' => round($vendido - $this->venda->creditoDisponivel($businessId, (int) $remessa->contact_id), 2),
+            default => 0.0,
+        };
+        // A peça reservada está na loja, não com o cliente: não abate do que ele tem em condicional.
+        $this->condicional->conferirAcerto($businessId, (int) $remessa->contact_id, $aReceber,
+            $remessa->tipo === ConsignacaoRemessa::TIPO_CONDICIONAL ? round($acertado, 2) : 0.0);
+    }
+
     // ── Conferências ─────────────────────────────────────────────────────────────────────────
 
-    private function conferirRevendedor(int $businessId, int $contatoId): void
+    private function conferirQuemLeva(int $businessId, int $contatoId, string $tipo, bool $semCadastro = false): void
     {
         $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)
             ->whereIn('type', ['customer', 'both'])->whereNull('deleted_at')->first(['is_default']);
         if ($c === null) {
-            throw new ConsignacaoRecusada('Revendedor não encontrado.');
+            throw new ConsignacaoRecusada(ucfirst(ConsignacaoRemessa::palavras($tipo)['quem']).' não encontrado.');
         }
-        if ((int) $c->is_default === 1) {
-            throw new ConsignacaoRecusada('Consumidor final não recebe remessa em consignação. Escolha o revendedor.');
+        // Pedido do terminal de autoatendimento: a peça está com o cliente dentro da loja, por minutos, e ele pode não se identificar.
+        if ((int) $c->is_default === 1 && ! $semCadastro) {
+            throw new ConsignacaoRecusada(match ($tipo) {
+                ConsignacaoRemessa::TIPO_CONDICIONAL => 'Consumidor final não leva condicional. Escolha o cliente cadastrado.',
+                ConsignacaoRemessa::TIPO_RESERVA => 'Consumidor final não reserva peça. Escolha ou cadastre o cliente.',
+                default => 'Consumidor final não recebe remessa em consignação. Escolha o revendedor.',
+            });
         }
     }
 
@@ -442,10 +573,10 @@ final class ConsignacaoDaVenda
      * @param  list<array{variation_id:int, quantidade:float, preco_unitario:float}>  $itens
      * @return list<array{product_id:int, variation_id:int, quantidade:float, preco_unitario:float}>
      */
-    private function conferirItens(int $businessId, int $localId, array $itens): array
+    private function conferirItens(int $businessId, int $localId, array $itens, string $documento = 'remessa'): array
     {
         if ($itens === []) {
-            throw new ConsignacaoRecusada('Inclua ao menos um item na remessa.');
+            throw new ConsignacaoRecusada("Inclua ao menos um item na {$documento}.");
         }
         $vistos = [];
         $saida = [];

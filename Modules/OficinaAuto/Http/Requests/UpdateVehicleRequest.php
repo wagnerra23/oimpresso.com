@@ -51,6 +51,8 @@ class UpdateVehicleRequest extends FormRequest
                     )
                 ),
             ],
+            'brand'             => ['nullable', 'string', 'max:60'],
+            'model'             => ['nullable', 'string', 'max:80'],
             'manufacture_year'  => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'model_year'        => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'renavam'           => ['nullable', 'string', 'max:11'],
@@ -92,8 +94,11 @@ class UpdateVehicleRequest extends FormRequest
             }
             $bizId = (int) $veiculo->business_id;
             foreach (['plate', 'secondary_plate'] as $campo) {
+                if ($v->errors()->has($campo)) {
+                    continue; // placa em número ou lista já foi recusada pela regra
+                }
                 $nova = PlacaVeiculo::normalizar($this->input($campo));
-                if ($v->errors()->has($campo) || $nova === '' || $nova === PlacaVeiculo::normalizar($veiculo->{$campo})) {
+                if ($nova === '' || $nova === PlacaVeiculo::normalizar($veiculo->{$campo})) {
                     continue;
                 }
                 if (PlacaVeiculo::veiculoAtivoCom($bizId, $nova, (int) $veiculo->id) !== null) {

@@ -64,6 +64,19 @@ last_run: "2026-10-13"
   controles. Sem `roles.create`, 403. Função padrão (fora `Cashier`) não abre no editor: 403.
 - **Status: 🧪**
 
+## UC-FUNC-09 · Copiar uma função · `[T0]`
+- **Aceite:** Dado `roles.create` · Quando escolho "Copiar função" · Então abre uma função nova com as mesmas caixas
+  marcadas e nada é gravado até salvar. Função de outro negócio dá 404; a de administrador e quem não tem
+  `roles.create` recebem 403.
+- **Status: 🧪**
+
+## UC-FUNC-10 · Começar de um modelo pronto
+- **Aceite:** Dado "Nova função" · Quando escolho Vendedor, Operador de caixa, Financeiro, Compras e estoque, Gerente ou
+  Contador · Então as caixas do cargo ficam marcadas e eu ajusto antes de salvar. O contador não altera nada, o
+  vendedor não vê custo e o gerente não exclui nem mexe em usuários.
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-10-08 · [CL] criado com a F3-1 da thread `sistema/playbook/02`.
 - 2026-10-13 · [CL] UC-FUNC-05..08 com a F3-2 (drawer de cadastrar/editar).
+- 2026-12-24 · [CL] UC-FUNC-09..10 (copiar função e modelos prontos).

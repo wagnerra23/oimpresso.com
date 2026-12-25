@@ -193,6 +193,8 @@ class MotorTributarioService
                 $produto, $businessId, $ufOrigem, $ufDestino, $destino, $operacaoId, $dataEmissao,
             );
 
+            $tributo = $this->comCreditoDoSimples($tributo, $businessId);
+
             // R-NFE-020c — só age em CFOP com "?"; os de hoje (sem "?") voltam iguais.
             $cfop = NfeOperacaoFiscal::resolverCfop($tributo->cfop, $ufOrigem, $ufDestino);
 
@@ -200,6 +202,21 @@ class MotorTributarioService
                 ? $tributo
                 : new TributoCalculado(...array_merge(get_object_vars($tributo), ['cfop' => $cfop]));
         });
+    }
+
+    /**
+     * CSOSN 101 e 201 levam na nota o percentual de ICMS que a empresa pagou no Simples no mês anterior
+     * (LC 123/2006, art. 23, §§ 1º e 2º). Muda com a receita, por isso é cadastro da empresa, e a
+     * natureza pode trazer o dela.
+     */
+    private function comCreditoDoSimples(TributoCalculado $t, int $businessId): TributoCalculado
+    {
+        if ($t->credito_simples !== null || ! in_array((string) $t->csosn, ['101', '201'], true)) {
+            return $t;
+        }
+        $pct = (float) ($this->buscarConfig($businessId)?->tributacao_default['credito_simples'] ?? 0);
+
+        return $pct > 0 ? new TributoCalculado(...array_merge(get_object_vars($t), ['credito_simples' => $pct])) : $t;
     }
 
     /**
@@ -287,7 +304,11 @@ class MotorTributarioService
         // Padrão sem regra geral própria = o tributacao_default da empresa (R-NFE-020).
         $config = $this->buscarConfig($businessId);
         if ($config && ! empty($config->tributacao_default)) {
-            return $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino, $data);
+            $padrao = $this->aplicarDefaults($config->tributacao_default, $produto, $operacao?->cfop, $businessId, $destino, $data);
+
+            return (string) $operacao?->cfop === ''
+                ? new TributoCalculado(...array_merge(get_object_vars($padrao), ['cfop_do_padrao' => true]))
+                : $padrao;
         }
 
         throw new TributacaoNaoConfiguradaException(
@@ -417,12 +438,14 @@ class MotorTributarioService
             ? $this->fmt($baseIcms * (float) $regra->aliquota_icms)
             : $this->fmt($produto->valor * (float) $regra->aliquota_icms);
         $cBenef    = trim((string) ($regra->c_benef ?? ''));
-        $valorPis    = $this->fmt($produto->valor * (float) $regra->aliquota_pis);
-        $valorCofins = $this->fmt($produto->valor * (float) $regra->aliquota_cofins);
+        [$cstPis, $aliqPis] = $this->pisCofinsNaData($data, $regra->cst_pis ?? null, (float) $regra->aliquota_pis);
+        [$cstCofins, $aliqCofins] = $this->pisCofinsNaData($data, $regra->cst_cofins ?? null, (float) $regra->aliquota_cofins);
+        $valorPis    = $this->fmt($produto->valor * $aliqPis);
+        $valorCofins = $this->fmt($produto->valor * $aliqCofins);
         $ibsCbs = $this->ibsCbsDigitado(
             $regra->cst_ibs, (float) $regra->aliquota_ibs, (float) $regra->aliquota_cbs, $data,
             $this->baseIbsCbs($produto->valor, (int) $regra->business_id, $regra->csosn, $regra->cst, $valorIcms,
-                $regra->cst_pis ?? null, $valorPis, $regra->cst_cofins ?? null, $valorCofins, $extra, $destino, $data),
+                $cstPis, $valorPis, $cstCofins, $valorCofins, $extra, $destino, $data),
         );
 
         return new TributoCalculado(
@@ -430,8 +453,8 @@ class MotorTributarioService
             csosn:           $regra->csosn,
             cst:             $regra->cst,
             aliquota_icms:   (float) $regra->aliquota_icms,
-            aliquota_pis:    (float) $regra->aliquota_pis,
-            aliquota_cofins: (float) $regra->aliquota_cofins,
+            aliquota_pis:    $aliqPis,
+            aliquota_cofins: $aliqCofins,
             aliquota_ipi:    (float) $regra->aliquota_ipi,
             valor_icms:      $valorIcms,
             valor_pis:       $valorPis,
@@ -459,8 +482,8 @@ class MotorTributarioService
             reducao_base:    $reducao > 0 ? $reducao : 0.0,
             base_icms:       $baseIcms,
             c_benef:         $cBenef !== '' ? $cBenef : null,
-            cst_pis:         $this->cstPisCofins($regra->cst_pis ?? null),
-            cst_cofins:      $this->cstPisCofins($regra->cst_cofins ?? null),
+            cst_pis:         $this->cstPisCofins($cstPis),
+            cst_cofins:      $this->cstPisCofins($cstCofins),
         );
     }
 
@@ -495,7 +518,7 @@ class MotorTributarioService
      * "ao remetente, quando o destinatário não for contribuinte do imposto".
      *   valor_difal = valor × (interna_destino − alíquota ICMS da regra)
      *   só quando destinatário NÃO contribuinte e UF destino ≠ UF origem.
-     * O DIFAL do Simples por UF (ADI 5.464) é a thread 29 — aqui ainda não há esse corte.
+     * O corte do Simples por UF (ADI 5.464) está no fim deste método; o grupo do XML, em `simplesSemDifal`.
      *
      * Sem alíquota interna do destino o motor devolve ST e DIFAL = 0 (comportamento de antes):
      * nunca inventa a interna. O erro explicável "interna não cadastrada" é R-NFE-021 (thread 09).
@@ -694,6 +717,7 @@ class MotorTributarioService
                 'origem' => throw $recusa(strtoupper($k) . ' "da nota de origem" só existe na devolução, que tem fluxo próprio.'),
                 default  => self::PIS_COFINS_DO_REGIME[$regime][$k] ?? 0.0,
             };
+            [$cst, $aliq] = $this->pisCofinsNaData($data, $cst, $aliq);
             // "Tirar o ICMS da base" (Tema 69 do STF): base = valor − ICMS próprio destacado. Só o
             // ICMS próprio sai; o ICMS-ST não entra nesta conta.
             $base = (bool) ($x['exclICMS'] ?? false) && $tributado && $valorIcms > 0
@@ -750,6 +774,7 @@ class MotorTributarioService
             c_enq_ipi:       $ipiLigado ? ((string) ($ipi['cEnq'] ?? '') !== '' ? (string) $ipi['cEnq'] : '999') : null,
             base_pis:        $pc['pis']['base'],
             base_cofins:     $pc['cofins']['base'],
+            credito_simples: $simples && (float) ($icms['pCredSN'] ?? 0) > 0 ? (float) $icms['pCredSN'] : null,
         );
     }
 
@@ -850,10 +875,38 @@ class MotorTributarioService
             ?? throw $recusa('alíquota interestadual ' . strtoupper($ufOrigem) . '→' . strtoupper($ufDestino) . ' não cadastrada.');
     }
 
+    /** Interestadual da operação: 4% para importado (Resolução SF 13/2012); senão a da Resolução SF 22/1989, da tabela por UF. */
+    public function interestadualDoSenado(ProdutoFiscalContext $produto, int $businessId, string $ufOrigem, string $ufDestino): float
+    {
+        return $this->icmsPelaUf($businessId, $ufOrigem, $ufDestino, false, false, $produto, now()->toDateString(),
+            fn (string $falta) => new TributacaoNaoConfiguradaException('DIFAL para ' . strtoupper($ufDestino) . ': ' . $falta));
+    }
+
     /** Optante do Simples (ou MEI) pelo regime cadastrado em `nfe_business_configs`. */
     private function ehSimples(int $businessId): bool
     {
         return in_array((string) ($this->buscarConfig($businessId)?->regime ?? ''), ['simples', 'mei'], true);
+    }
+
+    /**
+     * R-NFE-048 · a venda a não contribuinte de outra UF sai sem o grupo ICMSUFDest.
+     *
+     * Optante do Simples não recolhe esse DIFAL (STF, ADI 5.464 e ADI 5.469), e a SEFAZ dispensa o grupo do
+     * emitente com CRT 1 ou 4 (NT 2025.002, regra NA01-20, exceção 12). Sem isso o grupo levava a alíquota da
+     * regra do Simples, 0,00, que o leiaute recusa (só aceita 4, 7 e 12).
+     *
+     * Fica como antes: a UF que o contador marcou (`cobra_difal_simples`) e a empresa cujo cadastro não diz que é
+     * do Simples e cuja regra traz alíquota, porque ali a nota já sai com o DIFAL calculado.
+     */
+    public function simplesSemDifal(int $businessId, ?int $crtDaNota, string $ufOrigem, string $ufDestino, float $aliquotaIcms, bool $regimeDoLocal = false): bool
+    {
+        if (! in_array($crtDaNota, [1, 4], true) || $this->ufCobraDifalSimples($businessId, $ufOrigem, $ufDestino)) {
+            return false;
+        }
+        // Filial com CRT próprio: vale o dela, e não o regime da empresa (P-155).
+        $regime = $regimeDoLocal ? 'simples' : (string) ($this->buscarConfig($businessId)?->regime ?? '');
+
+        return in_array($regime, ['simples', 'mei'], true) || ($regime === '' && $aliquotaIcms <= 0);
     }
 
     /** A UF de destino foi marcada pelo contador como cobradora do DIFAL do Simples. */
@@ -891,8 +944,8 @@ class MotorTributarioService
         $csosn         = isset($defaults['csosn']) ? (string) $defaults['csosn'] : null;
         $cst           = isset($defaults['cst']) ? (string) $defaults['cst'] : null;
         $aliqIcms      = (float) ($defaults['aliquota_icms'] ?? 0);
-        $aliqPis       = (float) ($defaults['aliquota_pis'] ?? 0);
-        $aliqCofins    = (float) ($defaults['aliquota_cofins'] ?? 0);
+        [$cstPis, $aliqPis]       = $this->pisCofinsNaData($data, $defaults['cst_pis'] ?? null, (float) ($defaults['aliquota_pis'] ?? 0));
+        [$cstCofins, $aliqCofins] = $this->pisCofinsNaData($data, $defaults['cst_cofins'] ?? null, (float) ($defaults['aliquota_cofins'] ?? 0));
         $aliqIpi       = (float) ($defaults['aliquota_ipi'] ?? 0);
         // IBS/CBS defaults do business (US-FISCAL-021) — ausentes hoje (Simples) → null/0.
         $cClassTrib    = isset($defaults['c_class_trib']) ? (string) $defaults['c_class_trib'] : null;
@@ -918,7 +971,7 @@ class MotorTributarioService
         $valorCofins = $this->fmt($produto->valor * $aliqCofins);
         $ibsCbs = $this->ibsCbsDigitado($cstIbs, $aliqIbs, $aliqCbs, $data, $this->baseIbsCbs(
             $produto->valor, $businessId, $csosn, $cst, $valorIcms,
-            $defaults['cst_pis'] ?? null, $valorPis, $defaults['cst_cofins'] ?? null, $valorCofins, $extra, $destino, $data,
+            $cstPis, $valorPis, $cstCofins, $valorCofins, $extra, $destino, $data,
         ));
 
         return new TributoCalculado(
@@ -950,9 +1003,25 @@ class MotorTributarioService
             valor_fcp:       $extra['valor_fcp'],
             valor_difal:     $extra['valor_difal'],
             aviso:           $extra['aviso'],
-            cst_pis:         $this->cstPisCofins($defaults['cst_pis'] ?? null),
-            cst_cofins:      $this->cstPisCofins($defaults['cst_cofins'] ?? null),
+            cst_pis:         $this->cstPisCofins($cstPis),
+            cst_cofins:      $this->cstPisCofins($cstCofins),
         );
+    }
+
+    /**
+     * PIS e Cofins acabam em `nfebrasil.pis_cofins_ate`. Depois dele, o que era tributado sai como operação
+     * sem incidência (CST 08), sem valor, mesmo que a regra gravada ainda traga a alíquota.
+     *
+     * @return array{0:?string,1:float} CST e alíquota
+     */
+    private function pisCofinsNaData(?string $data, mixed $cst, float $aliquota): array
+    {
+        $cst = $cst === null ? null : (string) $cst;
+        if ($aliquota <= 0 || substr($data ?? now()->toDateString(), 0, 10) <= (string) config('nfebrasil.pis_cofins_ate', '9999-12-31')) {
+            return [$cst, $aliquota];
+        }
+
+        return ['08', 0.0];
     }
 
     /** R-NFE-025b: '1' vira '01'; vazio vira null (a emissão cai no 07 de antes). */

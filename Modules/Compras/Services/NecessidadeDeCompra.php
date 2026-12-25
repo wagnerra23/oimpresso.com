@@ -30,6 +30,9 @@ use Illuminate\Support\Facades\Schema;
  */
 final class NecessidadeDeCompra
 {
+    /** @var array<string, \stdClass> limites por filial (US-ESTOQUE-012), só na empresa que ligou */
+    private array $limites = [];
+
     public function __construct(private readonly RequisicaoEstoqueMinimoService $requisicao) {}
 
     /**
@@ -38,6 +41,8 @@ final class NecessidadeDeCompra
     public function listar(int $businessId, ?Carbon $hoje = null): array
     {
         $hoje = ($hoje ?? Carbon::today())->copy()->startOfDay();
+        $this->limites = app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'limites_por_filial')
+            ? DB::table('estoque_limites')->where('business_id', $businessId)->get()->keyBy(fn ($x) => $x->location_id.':'.$x->variation_id)->all() : [];
 
         $comprometido = $this->porChave(DB::table('stock_reservations')
             ->where('business_id', $businessId)->where('status', 'active')
@@ -67,23 +72,24 @@ final class NecessidadeDeCompra
         }
 
         // O universo: toda variação com saldo, reserva, mínimo ou algo a caminho na empresa.
-        $chaves = array_keys($comprometido + $compras + $pedidos);
+        $chaves = array_keys($comprometido + $compras + $pedidos + $this->limites);
         $saldos = DB::table('variation_location_details as vld')
             ->join('products as p', 'p.id', '=', 'vld.product_id')
             ->join('business_locations as l', 'l.id', '=', 'vld.location_id')
+            ->leftJoin('variations as v', 'v.id', '=', 'vld.variation_id')
             ->where('p.business_id', $businessId)->where('l.business_id', $businessId)
             ->where('p.enable_stock', 1)
             ->where(fn ($q) => $q->where('p.alert_quantity', '>', 0)->orWhereIn(
                 DB::raw("CONCAT(vld.location_id, ':', vld.variation_id)"), $chaves ?: ['-']
             ))
-            ->get(['vld.location_id', 'vld.variation_id', 'vld.product_id', 'vld.qty_available', 'p.alert_quantity', 'p.name']);
+            ->get(['vld.location_id', 'vld.variation_id', 'vld.product_id', 'vld.qty_available', 'p.alert_quantity', 'p.name', 'p.type', 'v.name as variacao']);
 
         $linhas = [];
         $vistos = [];
         foreach ($saldos as $s) {
             $k = $s->location_id.':'.$s->variation_id;
             $vistos[$k] = true;
-            $linhas[] = $this->linha($businessId, $k, (int) $s->product_id, (string) $s->name, $this->dm((string) $s->qty_available),
+            $linhas[] = $this->linha($businessId, $k, (int) $s->product_id, $this->nome($s), $this->dm((string) $s->qty_available),
                 $this->dm((string) ($s->alert_quantity ?? '0')), $comprometido, $compras, $pedidos, $prazoOs, $hoje);
         }
         // Reserva ou compra de variação sem linha de saldo no local (nunca entrou estoque ali).
@@ -91,11 +97,11 @@ final class NecessidadeDeCompra
             [$loc, $vid] = array_map('intval', explode(':', (string) $k));
             $p = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
                 ->where('v.id', $vid)->where('p.business_id', $businessId)->where('p.enable_stock', 1)
-                ->first(['p.id', 'p.name', 'p.alert_quantity']);
+                ->first(['p.id', 'p.name', 'p.alert_quantity', 'p.type', 'v.name as variacao']);
             if ($p === null || ! DB::table('business_locations')->where('id', $loc)->where('business_id', $businessId)->exists()) {
                 continue;
             }
-            $linhas[] = $this->linha($businessId, (string) $k, (int) $p->id, (string) $p->name, 0,
+            $linhas[] = $this->linha($businessId, (string) $k, (int) $p->id, $this->nome($p), 0,
                 $this->dm((string) ($p->alert_quantity ?? '0')), $comprometido, $compras, $pedidos, $prazoOs, $hoje);
         }
 
@@ -103,6 +109,12 @@ final class NecessidadeDeCompra
         usort($linhas, fn ($a, $b) => [$a['pedir_ate'], $a['location_id'], $a['variation_id']] <=> [$b['pedir_ate'], $b['location_id'], $b['variation_id']]);
 
         return $linhas;
+    }
+
+    /** Produto com grade diz o tamanho (UC-VLOJ-35): "Camiseta · P"; sem ele a compra não sabia o que pedir. */
+    private function nome(object $linha): string
+    {
+        return $linha->type === 'variable' && (string) $linha->variacao !== '' ? $linha->name.' · '.$linha->variacao : (string) $linha->name;
     }
 
     /** Necessidade de uma variação num local, já com a regra positiva. */
@@ -116,7 +128,13 @@ final class NecessidadeDeCompra
         [$loc, $vid] = array_map('intval', explode(':', $k));
         $res = $comprometido[$k] ?? 0;
         $caminho = ($compras[$k] ?? 0) + ($pedidos[$k] ?? 0);
+        // Com limite da filial: pede ao chegar no ponto e repõe até o máximo.
+        $limite = $this->limites[$k] ?? null;
+        $minimo = $limite === null ? $minimo : $this->dm((string) max($limite->minimo, $limite->ponto));
         $falta = self::necessidade($res, $minimo, $saldo, $caminho);
+        if ($limite !== null && ($falta > 0 || ($saldo + $caminho - $res) === $minimo)) {
+            $falta = self::necessidade($res, max($minimo, $this->dm((string) $limite->maximo)), $saldo, $caminho);
+        }
         if ($falta <= 0) {
             return null;
         }

@@ -98,11 +98,15 @@ class CaixaController extends Controller
                 ->get()
                 ->keyBy('origem_id');
 
+            // US-FIN-099: sobra e falta gravadas no fechamento, na empresa que ligou a função.
+            $conferencia = app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->ligado($businessId, 'caixa_conferencia');
+            $conferidos = $conferencia ? app(\Modules\Financeiro\Services\Recursos\MovimentoDoCaixa::class)->conferencias($businessId, $caixaIds->all(), $request->user()) : [];
+
             $caixas = $query
                 ->orderByDesc('cr.created_at')
                 ->limit($limit)
                 ->get()
-                ->map(function ($row) use ($titulosByCaixa) {
+                ->map(function ($row) use ($titulosByCaixa, $conferidos) {
                     // Soma transações por método (consulta agregada — N+1 OK pra ≤200 rows).
                     //
                     // Fix Wagner 2026-05-21 (PR após #1373): `cash_register_transactions`
@@ -138,6 +142,7 @@ class CaixaController extends Controller
                         'closing_note' => $row->closing_note,
                         'user_id' => (int) ($row->user_id ?? 0),
                         'user_name' => trim((string) ($row->user_name ?? '')) ?: '—',
+                        'conferencia' => $conferidos[(int) $row->id] ?? null,
                         // location_id/location_name omitidos — coluna não existe
                         // em cash_registers core (migration 2018). Front cobre
                         // com fallback '—' via default opcional no .tsx.
@@ -178,6 +183,7 @@ class CaixaController extends Controller
             return Inertia::render('Financeiro/Caixa/Index', [
                 'caixas' => $caixas->values(),
                 'stats' => $stats,
+                'conferencia' => $conferencia,
                 'filters' => [
                     'status' => $statusFilter,
                     'limit' => $limit,

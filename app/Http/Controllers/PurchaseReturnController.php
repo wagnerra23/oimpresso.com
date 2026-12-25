@@ -439,6 +439,11 @@ class PurchaseReturnController extends Controller
         if ($purchase->status !== 'received') {
             return redirect()->back()->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
         }
+        // Consignado do fornecedor: a devolução daqui geraria crédito do que não foi pago.
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($purchase);
+        if ($trava !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $trava]);
+        }
 
         // Onda 5: com a tela nova ligada, a devolução nasce nela (várias parciais por compra, até o
         // saldo). `?legacy=1` mantém o formulário antigo alcançável, como na lista.
@@ -474,6 +479,10 @@ class PurchaseReturnController extends Controller
         if (! auth()->user()->can('purchase.update')) {
             abort(403, 'Unauthorized action.');
         }
+        // UC-VLOJ-22: a peça sai da loja da compra, que tem de ser do usuário (chave `conferir_loja_ao_gravar`).
+        $empresa = (int) $request->session()->get('user.business_id');
+        app(\App\Services\Loja\LojaDoUsuario::class)->exigir($empresa, 'devolução de compra',
+            Transaction::where('business_id', $empresa)->whereKey($request->input('transaction_id'))->value('location_id'));
 
         try {
             $business_id = request()->session()->get('user.business_id');
@@ -492,11 +501,20 @@ class PurchaseReturnController extends Controller
             if ($purchase->status !== 'received') {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
             }
+            $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($purchase);
+            if ($trava !== null) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $trava]);
+            }
             // Onda 5: a compra que já tem devolução pela tela nova (DC-xxxx) não pode ser regravada
             // aqui — esta tela REESCREVE a quantidade devolvida e apagaria as ocorrências.
             $dc = $this->ocorrenciasDaCompra((int) $business_id, (int) $purchase->id);
             if ($dc !== null) {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $dc]);
+            }
+            try { // US-ESTOQUE-012: com frete somado no custo, o crédito do fornecedor sairia maior.
+                app(\App\Services\Suprimentos\DespesaNoCusto::class)->exigirSemDespesa((int) $business_id, (int) $purchase->id);
+            } catch (\DomainException $e) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
             }
             $erro_quantidade = $this->quantidadeForaDoSaldo($purchase, (array) $return_quantities);
             if ($erro_quantidade !== null) {

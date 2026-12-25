@@ -45,7 +45,8 @@ class GestaoOficinaController extends RecursoController
     public function opcoes(Request $r, OpcoesDaOficina $opcoes, RecursosDaOficina $recursos): JsonResponse
     {
         $this->exigir('service_order.view');
-        abort_if($recursos->ligados($this->empresa()) === [], 404);
+        // A peça do cadastro é escolhida em qualquer OS; as outras buscas são das funções ligadas por empresa.
+        abort_if($r->query('tipo') !== 'peca' && $recursos->ligados($this->empresa()) === [], 404);
         $d = $r->validate(['tipo' => ['required', 'in:'.implode(',', OpcoesDaOficina::TIPOS)], 'q' => ['nullable', 'string', 'max:80']]);
 
         return response()->json(['opcoes' => $opcoes->buscar($this->empresa(), $d['tipo'], $d['q'] ?? '')]);
@@ -88,7 +89,7 @@ class GestaoOficinaController extends RecursoController
         $dados = $r->validate(['nome' => ['required', 'string', 'max:150'], 'minutos' => ['nullable', 'integer', 'min:1', 'max:60000'],
             'garantia_dias' => ['nullable', 'integer', 'min:0', 'max:3650'], 'garantia_km' => ['nullable', 'integer', 'min:0'], 'ativo' => ['boolean'],
             'itens' => ['required', 'array', 'min:1'], 'itens.*.tipo' => ['required', 'in:peca,mao_obra,servico_terceiro'], 'itens.*.descricao' => ['required', 'string', 'max:255'],
-            'itens.*.quantidade' => ['nullable', 'numeric', 'min:0.001'], 'itens.*.valor_unitario' => ['nullable', 'numeric', 'min:0'], 'itens.*.product_id' => ['nullable', 'integer']]);
+            'itens.*.quantidade' => ['nullable', 'numeric', 'min:0.001', 'max:9999999'], 'itens.*.valor_unitario' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'itens.*.product_id' => ['nullable', 'integer']]);
 
         return $this->ok('Serviço salvo.', ['id' => $orcamento->salvarServico($this->empresa(), $dados, $servico)]);
     }
@@ -118,7 +119,7 @@ class GestaoOficinaController extends RecursoController
     {
         $this->verValores();
 
-        return response()->json(['preco' => $pecas->precoPelaFaixa($this->empresa(), (float) $r->validate(['custo' => ['required', 'numeric', 'min:0']])['custo'])]);
+        return response()->json(['preco' => $pecas->precoPelaFaixa($this->empresa(), (float) $r->validate(['custo' => ['required', 'numeric', 'min:0', 'max:9999999']])['custo'])]);
     }
 
     public function parados(EntregaDaOs $entrega): JsonResponse
@@ -133,7 +134,7 @@ class GestaoOficinaController extends RecursoController
         $this->exigir('service_order.update');
 
         return $this->ok('Descarte registrado.', ['id' => $entrega->residuo($this->empresa(), $r->validate(['residuo' => ['required', 'in:oleo,filtro,estopa,bateria,pneu,outro'],
-            'quantidade' => ['required', 'numeric', 'min:0.01'], 'unidade' => ['required', 'in:litro,quilo,unidade'], 'coletor' => ['required', 'string', 'max:120'], 'comprovante' => ['nullable', 'string', 'max:60']]))]);
+            'quantidade' => ['required', 'numeric', 'min:0.01', 'max:9999999'], 'unidade' => ['required', 'in:litro,quilo,unidade'], 'coletor' => ['required', 'string', 'max:120'], 'comprovante' => ['nullable', 'string', 'max:60']]))]);
     }
 
     public function residuos(): JsonResponse
@@ -216,7 +217,7 @@ class GestaoOficinaController extends RecursoController
     public function contrato(Request $r, int $contato, FrotaDaOficina $frota): JsonResponse
     {
         $this->exigirGerente();
-        $frota->salvarContrato($this->empresa(), $contato, $r->validate(['gestor_id' => ['nullable', 'integer'], 'limite_aprovacao' => ['nullable', 'numeric', 'min:0'],
+        $frota->salvarContrato($this->empresa(), $contato, $r->validate(['gestor_id' => ['nullable', 'integer'], 'limite_aprovacao' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'desconto_peca_pct' => ['sometimes', 'numeric', 'between:0,100'], 'desconto_mao_obra_pct' => ['sometimes', 'numeric', 'between:0,100'], 'prazo_dias' => ['nullable', 'integer', 'min:0', 'max:365'],
             'prazo_parado_horas' => ['nullable', 'integer', 'min:0', 'max:8760'], 'exige_pedido' => ['sometimes', 'boolean'], 'ativo' => ['sometimes', 'boolean']]));
 
@@ -268,7 +269,7 @@ class GestaoOficinaController extends RecursoController
 
         return $this->ok('Plano salvo.', ['id' => $planos->salvar($this->empresa(), $veiculo, $r->validate(['descricao' => ['required', 'string', 'max:150'], 'a_cada_km' => ['nullable', 'integer', 'min:1'],
             'a_cada_dias' => ['nullable', 'integer', 'min:1', 'max:3650'], 'a_cada_horas' => ['nullable', 'integer', 'min:1'], 'ultimo_km' => ['nullable', 'integer', 'min:0'],
-            'ultima_data' => ['nullable', 'date_format:Y-m-d'], 'ultimas_horas' => ['nullable', 'numeric', 'min:0']]))]);
+            'ultima_data' => ['nullable', 'date_format:Y-m-d'], 'ultimas_horas' => ['nullable', 'numeric', 'min:0', 'max:9999999']]))]);
     }
 
     public function vencidos(PlanosDeManutencao $planos): JsonResponse
@@ -276,6 +277,21 @@ class GestaoOficinaController extends RecursoController
         $this->exigir('vehicle.view');
 
         return response()->json(['vencidos' => $planos->vencidos($this->empresa())]);
+    }
+
+    public function planos(PlanosDeManutencao $planos): JsonResponse
+    {
+        $this->exigir('vehicle.view');
+
+        return response()->json(['planos' => $planos->todos($this->empresa())]);
+    }
+
+    public function pararPlano(int $plano, PlanosDeManutencao $planos): JsonResponse
+    {
+        $this->exigir('vehicle.update');
+        $planos->parar($this->empresa(), $plano);
+
+        return $this->ok('Plano tirado da lista.');
     }
 
     public function relatos(): JsonResponse
@@ -323,9 +339,9 @@ class GestaoOficinaController extends RecursoController
         $this->exigirGerente();
         $pct = ['sometimes', 'numeric', 'between:0,100'];
         $recursos->ajustar($this->empresa(), $r->validate(['desconto_max_pct' => $pct, 'consumo_pct' => $pct, 'comissao_pct' => $pct, 'taxa_cartao_pct' => $pct, 'tolerancia_tempo_pct' => $pct,
-            'consumo_teto' => ['sometimes', 'numeric', 'min:0'], 'custo_hora' => ['sometimes', 'numeric', 'min:0'], 'garantia_dias' => ['sometimes', 'integer', 'min:0', 'max:3650'], 'dias_parado' => ['sometimes', 'integer', 'min:0', 'max:365'],
+            'consumo_teto' => ['sometimes', 'numeric', 'min:0', 'max:9999999'], 'custo_hora' => ['sometimes', 'numeric', 'min:0', 'max:9999999'], 'garantia_dias' => ['sometimes', 'integer', 'min:0', 'max:3650'], 'dias_parado' => ['sometimes', 'integer', 'min:0', 'max:365'],
             'exige_pagamento' => ['sometimes', 'boolean'], 'exige_qualidade' => ['sometimes', 'boolean'], 'pesquisa' => ['sometimes', 'boolean'], 'boxes' => ['sometimes', 'array', 'max:60'], 'boxes.*' => ['string', 'max:50', 'distinct'],
-            'margens' => ['sometimes', 'array', 'min:1'], 'margens.*.ate' => ['present', 'nullable', 'numeric', 'min:0'], 'margens.*.pct' => ['required', 'numeric', 'min:0', 'max:1000']]));
+            'margens' => ['sometimes', 'array', 'min:1'], 'margens.*.ate' => ['present', 'nullable', 'numeric', 'min:0', 'max:9999999'], 'margens.*.pct' => ['required', 'numeric', 'min:0', 'max:1000']]));
 
         return $this->ok('Ajustes salvos.');
     }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\BusinessLocation;
 use App\PurchaseLine;
 use App\Services\Estoque\PortaDoMovimento;
+use App\Services\Loja\EstoqueEmTransito;
+use App\Services\Loja\LojaDoUsuario;
 use App\Transaction;
 use App\TransactionSellLinesPurchaseLines;
 use App\Utils\ModuleUtil;
@@ -524,7 +526,6 @@ class StockTransferController extends Controller
         if (! auth()->user()->can('purchase.create')) {
             abort(403, 'Unauthorized action.');
         }
-
         // US-ESTOQUE-006: origem e destino desta empresa, origem do usuário, itens válidos, antes de gravar.
         $negocio = (int) $request->session()->get('user.business_id');
         $porta = app(PortaDoMovimento::class);
@@ -652,6 +653,7 @@ class StockTransferController extends Controller
             //Decrease product stock from sell location
             //And increase product stock at purchase location
             if ($status == 'completed') {
+                $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($products), [$sell_transfer->location_id, $purchase_transfer->location_id]); // UC-VLOJ-25
                 foreach ($products as $product) {
                     if ($product['enable_stock']) {
                         $decrease_qty = $this->productUtil
@@ -688,6 +690,9 @@ class StockTransferController extends Controller
                     'location_id' => $sell_transfer->location_id,
                 ];
                 $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
+            } elseif (app(EstoqueEmTransito::class)->deveSair($sell_transfer, $status)) {
+                // UC-VLOJ-26: a peça está no caminhão, não na loja (chave `transito_fora_do_saldo`).
+                app(EstoqueEmTransito::class)->sair($sell_transfer, $request->session()->get('business.accounting_method'));
             }
 
             $this->transactionUtil->activityLog($sell_transfer, 'added');
@@ -706,6 +711,11 @@ class StockTransferController extends Controller
             $output = ['success' => 0,
                 'msg' => $e->getMessage(),
             ];
+        }
+        // UC-VLOJ-166: a tela de remanejamento grava várias, uma por par de lojas, e precisa saber de cada uma.
+        if ($request->expectsJson()) {
+            // @phpstan-ignore return.type (o docblock legado diz Response; as duas saídas são respostas HTTP)
+            return response()->json($output + (isset($sell_transfer) ? ['ref_no' => $sell_transfer->ref_no] : []), $output['success'] ? 200 : 422);
         }
 
         return redirect('stock-transfers')->with('status', $output);
@@ -845,8 +855,13 @@ class StockTransferController extends Controller
             abort(404);
         }
 
+        // UC-VLOJ-23: só exclui transferência que sai de loja do usuário (chave `conferir_loja_ao_gravar`).
+        app(LojaDoUsuario::class)->exigir((int) $business_id, 'excluir transferência', Transaction::where('business_id', $business_id)->whereKey($id)->value('location_id'));
+
         // Consignação (onda 8): a transferência do acerto só sai cancelando o acerto.
-        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daTransferencia((int) $business_id, (int) $id);
+        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daTransferencia((int) $business_id, (int) $id)
+            ?? \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id) // UC-VLOJ-402
+            ?? app(\App\Services\Loja\NotaDaTransferencia::class)->trava((int) $business_id, (int) $id); // UC-VLOJ-663
         if ($trava !== null) {
             return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
@@ -886,6 +901,11 @@ class StockTransferController extends Controller
                 event( new StockTransferCreatedOrModified($sell_transfer, 'deleted'));
 
                 DB::beginTransaction();
+                // UC-VLOJ-28: em trânsito com a origem já baixada, só a origem recebe de volta; o destino nunca somou.
+                // Depois disto a linha não tem mais lote ligado, e o bloco abaixo (da concluída) não mexe em nada.
+                if (app(EstoqueEmTransito::class)->saiu($sell_transfer)) {
+                    app(EstoqueEmTransito::class)->voltar($sell_transfer);
+                }
                 //Get purchase lines from transaction_sell_lines_purchase_lines and decrease quantity_sold
                 $sell_lines = $sell_transfer->sell_lines;
                 $deleted_sell_purchase_ids = [];
@@ -1186,6 +1206,18 @@ class StockTransferController extends Controller
                 ]);
             }
 
+            $trava = \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id) // UC-VLOJ-402
+                ?? app(\App\Services\Loja\NotaDaTransferencia::class)->trava((int) $business_id, (int) $id); // UC-VLOJ-663
+            if ($trava !== null) {
+                return redirect('stock-transfers')->with('status', ['success' => 0, 'msg' => $trava]); // @phpstan-ignore return.type (como as outras recusas)
+            }
+
+            // UC-VLOJ-23: a edição não troca as lojas; quem manda é a origem (chave `conferir_loja_ao_gravar`).
+            $lojaAlheia = app(LojaDoUsuario::class)->recusa((int) $business_id, 'editar transferência', $sell_transfer->location_id);
+            if ($lojaAlheia !== null) {
+                return redirect('stock-transfers')->with('status', ['success' => 0, 'msg' => $lojaAlheia]); // @phpstan-ignore return.type (como as outras recusas)
+            }
+
             $sell_transfer_before = $sell_transfer->replicate();
 
             $purchase_transfer = Transaction::where('business_id',
@@ -1198,6 +1230,14 @@ class StockTransferController extends Controller
             $status = $request->input('status');
 
             DB::beginTransaction();
+
+            // UC-VLOJ-27: a edição pode mudar item e quantidade. O que já saiu volta à origem e sai de novo, no fim,
+            // pelo que ficou gravado; assim nada baixa duas vezes.
+            $emTransito = app(EstoqueEmTransito::class);
+            $jaTinhaSaido = $emTransito->saiu($sell_transfer);
+            if ($jaTinhaSaido) {
+                $emTransito->voltar($sell_transfer);
+            }
 
             $input_data = $request->only(['transaction_date', 'additional_notes', 'shipping_charges', 'final_total']);
             $status = $request->input('status');
@@ -1317,6 +1357,7 @@ class StockTransferController extends Controller
             //Decrease product stock from sell location
             //And increase product stock at purchase location
             if ($status == 'completed') {
+                $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($products), [$sell_transfer->location_id, $purchase_transfer->location_id]); // UC-VLOJ-25
                 foreach ($products as $product) {
                     if ($product['enable_stock']) {
                         $decrease_qty = $this->productUtil
@@ -1353,6 +1394,8 @@ class StockTransferController extends Controller
                     'location_id' => $sell_transfer->location_id,
                 ];
                 $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
+            } elseif ($emTransito->deveSair($sell_transfer, $status) || ($jaTinhaSaido && $status === 'in_transit')) {
+                $emTransito->sair($sell_transfer, $request->session()->get('business.accounting_method'));
             }
 
             $this->transactionUtil->activityLog($sell_transfer, 'edited', $sell_transfer_before);
@@ -1434,17 +1477,54 @@ class StockTransferController extends Controller
                 ];
             }
 
+            $trava = \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id); // UC-VLOJ-402
+            if ($trava !== null) {
+                DB::rollBack($nivel);
+
+                return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            }
+
+            // UC-VLOJ-663: com a nota transmitida, a mercadoria não volta a "pendente" como se não tivesse saído.
+            $travaDaNota = $status === 'pending' ? app(\App\Services\Loja\NotaDaTransferencia::class)->trava((int) $business_id, (int) $id) : null;
+            if ($travaDaNota !== null) {
+                DB::rollBack($nivel);
+
+                return ['success' => 0, 'msg' => $travaDaNota]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            }
+
+            // UC-VLOJ-23: manda quem tem a loja de origem. Receber o que já está no caminho, também quem tem a de destino.
+            $recebendo = $status == 'completed' && $sell_transfer->getAttribute('status') === 'in_transit';
+            $lojaAlheia = app(LojaDoUsuario::class)->recusa((int) $business_id, 'situação da transferência',
+                $sell_transfer->location_id, ...($recebendo ? [$purchase_transfer->location_id] : []));
+            if ($lojaAlheia !== null) {
+                DB::rollBack($nivel);
+
+                return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            }
+
+            // UC-VLOJ-26/27: se a origem já baixou na saída do caminhão, concluir só soma no destino, e voltar a
+            // pendente devolve à origem.
+            $emTransito = app(EstoqueEmTransito::class);
+            $origemJaBaixou = $emTransito->saiu($sell_transfer);
+            if ($emTransito->deveSair($sell_transfer, $status)) {
+                $emTransito->sair($sell_transfer, $request->session()->get('business.accounting_method'));
+            } elseif ($origemJaBaixou && $status !== 'completed' && $status !== 'in_transit') {
+                $emTransito->voltar($sell_transfer);
+            }
             // O `&& status != completed` que existia aqui era o guard quebrado; a recusa
             // acima já garante que uma transferência terminal nunca chega neste ponto.
             if ($status == 'completed') {
+                $this->productUtil->travarSaldos($sell_transfer->getRelation('sell_lines')->pluck('variation_id')->all(), [$sell_transfer->location_id, $purchase_transfer->location_id]); // UC-VLOJ-25
                 foreach ($sell_transfer->sell_lines as $sell_line) {
                     if ($sell_line->product->enable_stock) {
-                        $this->productUtil->decreaseProductQuantity(
-                            $sell_line->product_id,
-                            $sell_line->variation_id,
-                            $sell_transfer->location_id,
-                            $sell_line->quantity
-                        );
+                        if (! $origemJaBaixou) {
+                            $this->productUtil->decreaseProductQuantity(
+                                $sell_line->product_id,
+                                $sell_line->variation_id,
+                                $sell_transfer->location_id,
+                                $sell_line->quantity
+                            );
+                        }
 
                         $this->productUtil->updateProductQuantity(
                             $purchase_transfer->location_id,
@@ -1458,6 +1538,13 @@ class StockTransferController extends Controller
                     }
                 }
 
+                // O núcleo só cobre a venda sem lote do destino com compra já "recebida" (UC-EST-43). Muda o custo da
+                // venda já gravada, por isso só na empresa que ligou; desligada, a venda segue sem lote.
+                if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'transferencia_cobre_venda_sem_lote')) {
+                    $purchase_transfer->status = 'received';
+                    $purchase_transfer->save();
+                }
+
                 //Adjust stock over selling if found
                 $this->productUtil->adjustStockOverSelling($purchase_transfer);
 
@@ -1466,7 +1553,9 @@ class StockTransferController extends Controller
                     'accounting_method' => $request->session()->get('business.accounting_method'),
                     'location_id' => $sell_transfer->location_id,
                 ];
-                $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
+                if (! $origemJaBaixou) {
+                    $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
+                }
             }
             $purchase_transfer->status = $status == 'completed' ? 'received' : $status;
             $purchase_transfer->save();
@@ -1474,6 +1563,7 @@ class StockTransferController extends Controller
             $sell_transfer->save();
 
             DB::commit();
+            app(\App\Services\Loja\NotaDaTransferencia::class)->acompanhar((int) $business_id, (int) $id, (int) auth()->id()); // UC-VLOJ-660
 
             $output = ['success' => 1,
                 'msg' => __('lang_v1.updated_succesfully'),

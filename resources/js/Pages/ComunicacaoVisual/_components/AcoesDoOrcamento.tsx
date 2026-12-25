@@ -10,11 +10,15 @@ import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
+import { quemAprovou, type Aprovacao } from './orcamentoSalvo';
 
-export interface FuncoesDoOrcamento { repetir: boolean; opcoes?: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number }[]; preco_parecido?: boolean; ler_pedido?: boolean }
+export interface FuncoesDoOrcamento { repetir: boolean; opcoes?: boolean; perder: Record<string, string> | null; combinado?: boolean; aprovar?: string[]; empenhos?: { id: number; numero: string; contato_id: number; vale_ate?: string; saldo?: number }[]; preco_parecido?: boolean; ler_pedido?: boolean }
 export interface CombinadoDoOrcamento { entregar_a: string | null; entregar_endereco: string | null; pedido_cliente: string | null; parcelas_dias?: string | null }
 interface Repetido { id: number; numero: string; antes: string; depois: string }
 
+/** "Empenho 2026NE001, saldo 5 m², até 31/03/2027": o que recusaria a aprovação aparece antes. */
+const rotuloDoEmpenho = (e: NonNullable<FuncoesDoOrcamento['empenhos']>[number]) =>
+  [`Empenho ${e.numero}`, e.saldo === undefined ? '' : `saldo ${e.saldo.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} m²`, e.vale_ate ? `até ${e.vale_ate.split('-').reverse().join('/')}` : ''].filter(Boolean).join(', ');
 const brl = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 async function enviar(url: string, corpo: unknown, metodo = 'POST'): Promise<unknown> {
@@ -29,8 +33,8 @@ async function enviar(url: string, corpo: unknown, metodo = 'POST'): Promise<unk
   return data;
 }
 
-export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [], clienteId = null, empenho = null, naTela = false }: {
-  id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento; combinado?: CombinadoDoOrcamento | null; faltam?: string[]; clienteId?: number | null; empenho?: number | null;
+export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null, faltam = [], aprovaram = [], clienteId = null, empenho = null, naTela = false }: {
+  id: number; numero: string; aberto: boolean; funcoes: FuncoesDoOrcamento; combinado?: CombinadoDoOrcamento | null; faltam?: string[]; aprovaram?: Aprovacao[]; clienteId?: number | null; empenho?: number | null;
   /** É o orçamento aberto na calculadora: depois de perder, a tela reabre com o que ficou gravado. */
   naTela?: boolean;
 }) {
@@ -42,6 +46,7 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
   const [opcao, setOpcao] = useState<string | null>(null);
   const [pedido, setPedido] = useState<{ entregar_a: string; entregar_endereco: string; pedido_cliente: string; parcelas_dias: string } | null>(null);
 
+  const jaAprovei = aprovaram.some((a) => a.eu);
   const doCliente = (funcoes.empenhos ?? []).filter((e) => e.contato_id === clienteId);
 
   async function agir(fn: () => Promise<void>) {
@@ -63,24 +68,31 @@ export function AcoesDoOrcamento({ id, numero, aberto, funcoes, combinado = null
       {opcao !== null && (
         <Inline asChild wrap gap={2} className="basis-full">
           <form data-contract="nova-opcao" onSubmit={(e) => { e.preventDefault(); void agir(async () => { const r = (await enviar(`/comunicacao-visual/api/orcamentos/${id}/opcoes`, { nome: opcao })) as { id: number }; router.visit(`/comunicacao-visual?orcamento=${r.id}`); }); }}>
-            <Input aria-label="Nome da opção" placeholder="Ex.: com iluminação" maxLength={60} className="w-56" value={opcao} onChange={(e) => setOpcao(e.target.value)} />
+            <Input aria-label="Nome da opção" placeholder="Ex.: com iluminação" maxLength={60} className="w-56!" value={opcao} onChange={(e) => setOpcao(e.target.value)} />
             <Button type="submit" size="sm" disabled={ocupado || opcao.trim() === ''}>Criar opção</Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpcao(null)}>Voltar</Button>
+            <span className="basis-full text-xs text-muted-foreground">Copia as peças com o preço de hoje. O valor da visita já paga vem descontado; outro desconto, não.</span>
           </form>
         </Inline>
       )}
-      {faltam.length > 0 && <Badge variant="warning">Falta aprovar: {faltam.join(' e ')}</Badge>}
-      {faltam.filter((p) => funcoes.aprovar?.includes(p)).map((papel) => (
-        <Button key={papel} type="button" variant="outline" size="sm" disabled={ocupado}
-          onClick={() => agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/aprovacoes`, { papel }); router.reload({ only: ['recentes'] }); })}>
-          Aprovar pelo {papel}
-        </Button>
-      ))}
-      {doCliente.length > 0 && (
-        <Select value={empenho === null ? 'nenhum' : String(empenho)} disabled={!aberto || ocupado}
+      {faltam.length > 0 && (
+        <Inline wrap gap={2} data-contract="aprovacoes" className="basis-full rounded-md bg-muted/40 px-3 py-1">
+          <Badge variant="warning">Falta aprovar: {faltam.join(' e ')}</Badge>
+          {aprovaram.length > 0 && <span className="text-xs text-muted-foreground">{quemAprovou(aprovaram)}</span>}
+          {faltam.filter((p) => funcoes.aprovar?.includes(p)).map((papel) => (
+            <Button key={papel} type="button" variant="outline" size="sm" disabled={ocupado || jaAprovei}
+              onClick={() => agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/aprovacoes`, { papel }); router.reload({ only: ['recentes'] }); })}>
+              Aprovar pelo {papel}
+            </Button>
+          ))}
+          {jaAprovei && <span className="text-xs text-muted-foreground">A segunda aprovação é de outra pessoa.</span>}
+        </Inline>
+      )}
+      {aberto && doCliente.length > 0 && (
+        <Select value={empenho === null ? 'nenhum' : String(empenho)} disabled={ocupado}
           onValueChange={(v) => void agir(async () => { await enviar(`/comunicacao-visual/api/orcamentos/${id}/empenho`, { empenho_id: v === 'nenhum' ? null : Number(v) }, 'PUT'); router.reload({ only: ['recentes'] }); })}>
-          <SelectTrigger aria-label={`Empenho do ${numero}`} className="h-8 w-44"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="nenhum">Sem empenho</SelectItem>{doCliente.map((e) => <SelectItem key={e.id} value={String(e.id)}>Empenho {e.numero}</SelectItem>)}</SelectContent>
+          <SelectTrigger aria-label={`Empenho do ${numero}`} className="w-auto! max-w-full"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="nenhum">Sem empenho</SelectItem>{doCliente.map((e) => <SelectItem key={e.id} value={String(e.id)}>{rotuloDoEmpenho(e)}</SelectItem>)}</SelectContent>
         </Select>
       )}
       {funcoes.combinado && combinado && (

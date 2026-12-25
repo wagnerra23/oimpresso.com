@@ -55,6 +55,10 @@ export interface DetalheOs {
   urls?: { edit?: string | null; show?: string | null };
 }
 
+/** Já cobrada, entregue ou cancelada: o servidor recusa mudar os itens, e a tela não oferece. */
+export const itensFechados = (os: DetalheOs): boolean =>
+  Boolean(os.venda_derivada) || os.current_stage?.final === true || ['concluida', 'entregue', 'cancelada'].includes(os.status);
+
 /** Rótulo curto dos passos; o nome inteiro fica no title. */
 export const PASSO_CURTO: Record<string, string> = {
   recepcao: 'Recepção',

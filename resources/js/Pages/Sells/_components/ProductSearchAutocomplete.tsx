@@ -36,6 +36,8 @@ import {
   PopoverContent,
 } from '@/Components/ui/popover';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { emEstoque } from './emEstoque';
+import { buscarNoNavegador } from './semInternet';
 
 // Backend devolve estes campos por row (ProductUtil@filterProduct:1715-1734).
 // AP-12 F3 audit (memory/sessions/2026-05-27-audit-sells-create-vs-blade-larissa.md):
@@ -46,11 +48,16 @@ export interface ProductSearchResult {
   name: string;
   type?: 'variable' | 'single' | 'modifier' | 'combo';
   enable_stock?: 0 | 1;
+  enable_sr_no?: 0 | 1;
   variation?: string; // variations.name (ex "P", "M", "G")
   sub_sku?: string;
   sku: string;
   selling_price?: number;
   variation_group_price?: number; // quando price_group filtra
+  // Regra `promocao_no_caixa`: os dois preços acima já vêm com o desconto da promoção.
+  preco_sem_promocao?: number;
+  promocao_id?: number;
+  promocao_nome?: string;
   qty_available?: number;
   unit?: string;
   // Quando search_fields inclui 'lot':
@@ -63,6 +70,8 @@ interface Props {
   // Grupo de preço da venda. Com ele, `/products/list` devolve `variation_group_price`
   // e o produto entra pelo preço do grupo (paridade pos.js). Sem ele, preço base.
   priceGroupId?: number | null;
+  // Cliente da venda: há promoção que não vale para cliente com grupo (regra `promocao_no_caixa`).
+  contactId?: number | null;
   onSelect: (product: ProductSearchResult) => void;
   placeholder?: string;
   disabled?: boolean;
@@ -165,6 +174,7 @@ function formatBRL(value: number) {
 export default function ProductSearchAutocomplete({
   locationId,
   priceGroupId = null,
+  contactId = null,
   onSelect,
   placeholder = 'Buscar por nome, SKU, código de barras ou lote…',
   disabled = false,
@@ -221,13 +231,22 @@ export default function ProductSearchAutocomplete({
     const params = new URLSearchParams({ term });
     params.set('location_id', String(locationId));
     if (priceGroupId) params.set('price_group', String(priceGroupId));
+    if (contactId) params.set('contact_id', String(contactId));
     // R10 — searchFields configurável via popover, persistido em localStorage
     searchFields.forEach((f) => params.append('search_fields[]', f));
-    const res = await fetch(`/products/list?${params.toString()}`, {
-      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      credentials: 'same-origin',
-      signal,
-    });
+    let res: Response;
+    try {
+      res = await fetch(`/products/list?${params.toString()}`, {
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+        signal,
+      });
+    } catch (e) {
+      // UC-VLOJ-369 — sem internet, procura nas peças guardadas (null com a chave da empresa desligada).
+      const guardadas = signal?.aborted ? null : buscarNoNavegador<ProductSearchResult>(locationId, priceGroupId, term);
+      if (guardadas) return guardadas;
+      throw e;
+    }
     if (!res.ok) return [];
     const data = (await res.json()) as ProductSearchResult[];
     return Array.isArray(data) ? data : [];
@@ -265,7 +284,7 @@ export default function ProductSearchAutocomplete({
   //  - enabled gate evita disparar com termo curto ou sem local
   const productQuery = useQuery({
     // priceGroupId na key: trocar o grupo não pode servir o resultado em cache do grupo anterior.
-    queryKey: ['products', debouncedQuery, locationId, searchFields, priceGroupId],
+    queryKey: ['products', debouncedQuery, locationId, searchFields, priceGroupId, contactId],
     queryFn: ({ signal }) => fetchProducts(debouncedQuery, signal),
     enabled: debouncedQuery.length >= MIN_QUERY_LENGTH && !!locationId,
   });
@@ -710,7 +729,7 @@ export default function ProductSearchAutocomplete({
                       SKU {skuLabel}
                       {firstVar.lot_number && <> · lote {firstVar.lot_number}</>}
                       {firstVar.qty_available !== undefined && (
-                        <> · est. {firstVar.qty_available}{firstVar.unit ? firstVar.unit : ''}</>
+                        <> · {emEstoque(firstVar.qty_available, firstVar.unit)}</>
                       )}
                     </span>
                   </div>
@@ -754,7 +773,7 @@ export default function ProductSearchAutocomplete({
                         <span className="text-xs text-muted-foreground">
                           {group.variations.length} tamanhos
                           {group.total_qty_available > 0 && (
-                            <> · est. total {group.total_qty_available}</>
+                            <> · {emEstoque(group.total_qty_available)}</>
                           )}
                         </span>
                       </div>
@@ -811,7 +830,7 @@ export default function ProductSearchAutocomplete({
                               SKU {v.sub_sku ?? v.sku}
                               {v.lot_number && <> · lote {v.lot_number}</>}
                               {v.qty_available !== undefined && (
-                                <> · est. {v.qty_available}{v.unit ?? ''}</>
+                                <> · {emEstoque(v.qty_available, v.unit)}</>
                               )}
                             </span>
                           </div>

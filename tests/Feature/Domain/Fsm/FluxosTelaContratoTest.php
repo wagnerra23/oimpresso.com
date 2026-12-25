@@ -454,9 +454,10 @@ it('UC-FLXT-18 · aba Processos mostra quanto o ERP executa de cada processo e d
     // Refazer e Cancelar item viraram parcial em CatalogoProcessos — era [0, 5, 4, 0].
     // Aguardando material (US-PCP-032, 2026-10-28) somou Aguardar material, Conferir material e o Cancelar
     // item a partir dele, todos parcial — era [1, 8, 0, 0].
+    // Renegociar (US-FIN-100, 2026-12-24, sim do [W]) virou parcial em cobranca — era [0, 5, 3, 0].
     $prototipo = [
         'venda' => [0, 6, 0, 0], 'producao' => [1, 11, 0, 0], 'nfe' => [2, 7, 0, 0], 'nfse' => [1, 4, 2, 0],
-        'cobranca' => [0, 5, 3, 0], 'pagar' => [0, 2, 2, 0], 'compra' => [0, 6, 1, 0], 'requisicao' => [0, 0, 3, 0],
+        'cobranca' => [0, 6, 2, 0], 'pagar' => [0, 2, 2, 0], 'compra' => [0, 6, 1, 0], 'requisicao' => [0, 0, 3, 0],
         'inventario' => [0, 1, 2, 0], 'entrega' => [0, 6, 0, 0], 'devolucao' => [1, 2, 6, 0], 'devolucao-compra' => [2, 0, 0, 1],
         'os-reparo' => [21, 0, 2, 0], 'oficina-os' => [14, 0, 0, 0], 'os-cv' => [0, 32, 2, 0], 'atendimento' => [0, 2, 2, 0],
         'contrato' => [1, 3, 2, 0], 'ponto' => [2, 3, 0, 0],
@@ -795,5 +796,12 @@ it('UC-FLXT-26 · a aba Casos de uso traz os casos dos ramos com ramo, onde liga
         // Os do protótipo ganham o ramo pelos modelos que os usam.
         ->and($casos['UC-FLX-22']['atividades'])->toContain('oficina', 'instal')->not->toContain('roupa')
         ->and($r->json('props.casos_total'))->toBe($casos->count())
-        ->and(collect($r->json('props.atividades'))->pluck('value'))->toContain('roupa');
+        ->and(collect($r->json('props.atividades'))->pluck('value'))->toContain('roupa')->not->toContain('saude', 'associacao', 'juridico')
+        // Clínica, associação e advocacia: têm casos e filtro, e não entram no perfil nem em modelo.
+        ->and(collect($r->json('props.ramos'))->pluck('value'))->toContain('roupa', 'saude', 'associacao', 'juridico')
+        ->and(collect($r->json('props.dominios'))->pluck('value'))->toContain('venda', 'atendimento');
+    foreach (['saude', 'associacao', 'juridico'] as $ramo) {
+        $doRamo = $casos->filter(fn ($c) => in_array($ramo, $c['atividades'], true));
+        expect($doRamo->count())->toBeGreaterThan(60)->and($doRamo->pluck('modelos')->flatten()->all())->toBe([]);
+    }
 });

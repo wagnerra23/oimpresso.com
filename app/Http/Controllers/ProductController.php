@@ -34,7 +34,7 @@ class ProductController extends Controller
      * Chave por empresa (GrowthBook, default OFF): com ela ligada, /products/create abre o cadastro
      * React em toda entrada, inclusive o "Novo produto" da /products. [F] 2026-10-16.
      */
-    private const FLAG_CADASTRO_REACT = 'useV2ProdutoCadastro';
+    public const FLAG_CADASTRO_REACT = 'useV2ProdutoCadastro';
 
     /**
      * Novo e Editar abrem a tela React? Visita Inertia: sempre (ela não aceita HTML de volta). GET de
@@ -102,7 +102,7 @@ class ProductController extends Controller
         }
         $business_id = request()->session()->get('user.business_id');
         $selling_price_group_count = SellingPriceGroup::countSellingPriceGroups($business_id);
-        $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
+        $is_woocommerce = $this->lojaVirtualLigada((int) $business_id);
 
         // O menu abre a Page React; `?classico=1` mantém o Blade (molde `UnitController@index`).
         // Histórico: em 2026-10-07 o cutover pelo menu · thread 01 (#9094, D1 [W]) ligou a Page de
@@ -375,6 +375,13 @@ class ProductController extends Controller
             ));
     }
 
+    /** UC-PIDX-62: o módulo instalado não basta; sem o endereço da loja, ícone, coluna, filtro e ações da loja virtual não têm o que dizer. */
+    private function lojaVirtualLigada(int $business_id): bool
+    {
+        return $this->moduleUtil->isModuleInstalled('Woocommerce')
+            && trim((string) (json_decode((string) DB::table('business')->where('id', $business_id)->value('woocommerce_api_settings'), true)['woocommerce_app_url'] ?? '')) !== '';
+    }
+
     /**
      * Consulta base da lista de produtos (`/products`) — a MESMA para o DataTable da lista
      * Blade e para a Page React `Produto/Index`. Extraída do ramo AJAX de `index()` sem mudar
@@ -517,7 +524,19 @@ class ProductController extends Controller
         // linha (`abaixo_do_alerta` em `buildProdutoListaPaginada`): estoque gerenciado, alerta definido
         // e estoque somado nos locais permitidos ≤ alerta. HAVING porque o estoque é o SUM do grupo.
         // Só a lista React manda; o DataTable do Blade não.
-        if (! empty($f['abaixo_do_alerta'])) {
+        // UC-VLOJ-34: com a chave `alerta_por_tamanho`, basta um tamanho no alerta (a soma escondia o P zerado).
+        if (! empty($f['abaixo_do_alerta']) && $this->alertaPorTamanho($business_id)) {
+            $products->where('products.enable_stock', 1)->whereNotNull('products.alert_quantity')
+                ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('variations as va')
+                    ->leftJoin('variation_location_details as vl', function ($join) use ($permitted_locations) {
+                        $join->on('vl.variation_id', '=', 'va.id');
+                        if ($permitted_locations != 'all') {
+                            $join->whereIn('vl.location_id', $permitted_locations);
+                        }
+                    })
+                    ->whereColumn('va.product_id', 'products.id')->whereNull('va.deleted_at')
+                    ->groupBy('va.id')->havingRaw('COALESCE(SUM(vl.qty_available), 0) <= products.alert_quantity'));
+        } elseif (! empty($f['abaixo_do_alerta'])) {
             $products->havingRaw('products.enable_stock = 1 AND products.alert_quantity IS NOT NULL AND COALESCE(SUM(vld.qty_available), 0) <= products.alert_quantity');
         }
 
@@ -1488,6 +1507,28 @@ class ProductController extends Controller
         ];
     }
 
+    /**
+     * UC-PCAD-42 · UC-PEDIT-40: os campos do cadastro que dependem da empresa ou de um módulo, nas mesmas
+     * condições do Blade: segunda unidade, imagem obrigatória, "não sincronizar com a loja" (WooCommerce no
+     * pacote) e modelo do aparelho (Reparos no pacote).
+     *
+     * @param  array<string, mixed>|null  $ajustes
+     * @param  array<string, mixed>  $partes  de `product_form_part`
+     * @param  array<string, mixed>  $topo  de `get_product_screen_top_view`
+     * @return array{segundaUnidade: bool, imagemObrigatoria: bool, lojaVirtual: bool, modelosDeAparelho: array<int, string>|object|null}
+     */
+    private function camposOpcionaisDaTela(?array $ajustes, array $partes, array $topo): array
+    {
+        $modelos = $topo['Repair']['view_data']['device_models'] ?? null;
+
+        return [
+            'segundaUnidade' => ! empty($ajustes['enable_secondary_unit']),
+            'imagemObrigatoria' => ! empty($ajustes['is_product_image_required']),
+            'lojaVirtual' => ! empty($partes['Woocommerce']),
+            'modelosDeAparelho' => $modelos !== null ? (object) collect($modelos)->all() : null,
+        ];
+    }
+
     private function moduloFiscalNoPacote(int $business_id): bool
     {
         return auth()->user()?->can('superadmin')
@@ -1611,6 +1652,12 @@ class ProductController extends Controller
         });
     }
 
+    /** O aviso de estoque baixo olha cada variação, e não a soma do produto (chave `alerta_por_tamanho`, UC-VLOJ-34). */
+    private function alertaPorTamanho(int $business_id): bool
+    {
+        return app(\App\Services\Loja\RegrasDaLoja::class)->ligada($business_id, 'alerta_por_tamanho');
+    }
+
     /**
      * Indicadores do topo da lista (protótipo `produto-blade.jsx`, vista `lista`, `kpi`) sobre o
      * catálogo INTEIRO — como no protótipo, não seguem os filtros da tela.
@@ -1632,6 +1679,11 @@ class ProductController extends Controller
             ->selectRaw('SUM(l.enable_stock = 1 AND l.alert_quantity IS NOT NULL AND COALESCE(l.current_stock, 0) <= l.alert_quantity) as abaixo_do_alerta')
             ->first();
 
+        // UC-VLOJ-34: por tamanho, o número é o das linhas que o filtro devolve (a mesma consulta).
+        $abaixo = $this->alertaPorTamanho($business_id)
+            ? DB::query()->fromSub($this->consultaListaProdutos($business_id, ['abaixo_do_alerta' => true], $is_woocommerce)->toBase(), 'a')->count()
+            : (int) ($contagem->abaixo_do_alerta ?? 0);
+
         $podeVerValor = auth()->user()->can('stock_report.view') && auth()->user()->can('view_product_stock_value');
         $valor = $podeVerValor ? $this->valorDoEstoquePeloCusto($business_id, $recalcular) : null;
 
@@ -1639,7 +1691,7 @@ class ProductController extends Controller
             'total' => (int) ($contagem->total ?? 0),
             'variaveis' => (int) ($contagem->variaveis ?? 0),
             'composicoes' => (int) ($contagem->composicoes ?? 0),
-            'abaixo_do_alerta' => (int) ($contagem->abaixo_do_alerta ?? 0),
+            'abaixo_do_alerta' => $abaixo,
             'inativos' => (int) ($contagem->inativos ?? 0),
             'valor_custo' => $valor === null ? null : $valor['valor'],
             'valor_calculado_em' => $valor === null ? null : $valor['em'],
@@ -1798,7 +1850,11 @@ class ProductController extends Controller
         $porPagina = $f['per_page'] === -1
             ? max(1, (clone $query)->toBase()->getCountForPagination())
             : $f['per_page'];
-        $pagina = $query->paginate($porPagina, ['*'], 'page', $f['page'])->withQueryString();
+        // Conta só os produtos: sem os preços e o saldo de cada um, a contagem de 50 mil itens cai de 1,4 s para 0,4 s.
+        // O filtro que compara o saldo (HAVING) precisa das somas, e aí a contagem é a inteira.
+        $contagem = (clone $query)->toBase();
+        $total = (empty($contagem->havings) ? $contagem->select('products.id') : $contagem)->getCountForPagination();
+        $pagina = $query->paginate($porPagina, ['*'], 'page', $f['page'], $total)->withQueryString();
 
         // UC-PIDX-28 (UC-FLX-17): preços propostos pela compra recebida, aguardando aprovação, numa
         // consulta só para a página. Só para quem vê o preço de venda; sem o módulo Compras, nada.
@@ -1838,7 +1894,8 @@ class ProductController extends Controller
         // UC-PIDX-39 (CV2): a unidade maior em que o material também é contado (ex.: Rolo = 80 m²).
         $embalagens = $this->embalagensDosProdutos($business_id, $pagina->getCollection());
 
-        $pagina->through(function ($row) use ($podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens, $aConferir) {
+        $porTamanho = $this->alertaPorTamanho($business_id); // UC-VLOJ-34
+        $pagina->through(function ($row) use ($porTamanho, $podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens, $aConferir) {
             $controla = (bool) $row->enable_stock;
             $estoque = $controla ? (float) ($row->current_stock ?? 0) : null;
             $alerta = $row->alert_quantity === null ? null : (float) $row->alert_quantity;
@@ -1882,6 +1939,10 @@ class ProductController extends Controller
             }
             if (isset($saldosDasVariacoes[(int) $row->id])) {
                 $linha['saldo_variacoes'] = $saldosDasVariacoes[(int) $row->id];
+                if ($porTamanho && $alerta !== null) {
+                    $linha['tamanhos_no_alerta'] = array_values(array_filter($linha['saldo_variacoes'], fn (array $v): bool => $v['saldo'] <= $alerta));
+                    $linha['abaixo_do_alerta'] = $linha['tamanhos_no_alerta'] !== [];
+                }
             }
             if ($estoque !== null && isset($embalagens[(int) $row->id])) {
                 $linha['embalagem'] = $embalagens[(int) $row->id];
@@ -2148,6 +2209,12 @@ class ProductController extends Controller
             } catch (\Illuminate\Validation\ValidationException $e) {
                 return $produto->name . ': ' . $e->validator->errors()->first();
             }
+            foreach ((array) ($dados['variations'] ?? []) as $precos) {
+                // Só a margem veio: abaixo de -100% a venda calculada por ela seria negativa.
+                if (is_array($precos) && isset($precos['profit_percent']) && ! isset($precos['default_sell_price']) && $this->productUtil->num_uf($precos['profit_percent']) < -100) {
+                    return $produto->name . ': O preço de venda não pode ser negativo.';
+                }
+            }
             // O imposto entra na conta do preço: aqui nem o antigo de outra empresa passa.
             $imposto = (int) $linha->input('tax');
             if ($imposto > 0 && $this->temIdDeOutraEmpresa('tax_rates', [$imposto], $business_id)) {
@@ -2171,33 +2238,77 @@ class ProductController extends Controller
     }
 
     /**
-     * UC-PBULK-09 [V0]: os preços da edição em massa React. Só vem no envio o que a pessoa mexeu (compra sem
-     * imposto, venda com imposto); o que não veio fica como está. Trocar só o imposto mantém os preços sem
-     * imposto e refaz os com imposto, como no Blade e no Editar.
+     * UC-PBULK-09 · UC-PBULK-13 [V0]: os preços da edição em massa React. Só vem no envio o que a pessoa mexeu; o que
+     * não veio fica como está. Da compra vem um dos dois (sem ou com imposto); da venda vem um dos três (% de lucro,
+     * sem ou com imposto) e os outros são refeitos a partir dele. Mudar só a compra mantém a venda e refaz a margem.
+     * Trocar só o imposto mantém os preços sem imposto e refaz os com imposto, como no Blade e no Editar.
      */
     private function aplicarPrecosMexidos(Variation $variation, array $mexidos, mixed $imposto, bool $imposto_mudou, int $business_id): void
     {
-        $compra_mudou = isset($mexidos['default_purchase_price']);
-        $venda_mudou = isset($mexidos['sell_price_inc_tax']);
+        $veio = fn (string $campo): ?float => isset($mexidos[$campo]) && $mexidos[$campo] !== '' ? (float) $this->productUtil->num_uf($mexidos[$campo]) : null;
         $aliquota = empty($imposto) ? 0 : (float) (TaxRate::where('business_id', $business_id)->find($imposto)->amount ?? 0);
+        $comImposto = fn (float $valor): float => (float) $this->productUtil->calc_percentage($valor, $aliquota, $valor);
+        $semImposto = fn (float $valor): float => round((float) $this->productUtil->calc_percentage_base($valor, $aliquota), 4);
 
-        if ($compra_mudou) {
-            $variation->default_purchase_price = $this->productUtil->num_uf($mexidos['default_purchase_price']);
-        }
-        if ($compra_mudou || $imposto_mudou) {
-            $compra = (float) $variation->default_purchase_price;
-            $variation->dpp_inc_tax = $this->productUtil->calc_percentage($compra, $aliquota, $compra);
-        }
-        if ($venda_mudou) {
-            $variation->sell_price_inc_tax = $this->productUtil->num_uf($mexidos['sell_price_inc_tax']);
-            $variation->default_sell_price = round($this->productUtil->calc_percentage_base($variation->sell_price_inc_tax, $aliquota), 4);
+        [$compra, $compra_com] = [$veio('default_purchase_price'), $veio('dpp_inc_tax')];
+        if ($compra_com !== null) {
+            $variation->dpp_inc_tax = $compra_com;
+            $variation->default_purchase_price = $semImposto($compra_com);
+        } elseif ($compra !== null) {
+            $variation->default_purchase_price = $compra;
+            $variation->dpp_inc_tax = $comImposto($compra);
         } elseif ($imposto_mudou) {
-            $venda = (float) $variation->default_sell_price;
-            $variation->sell_price_inc_tax = $this->productUtil->calc_percentage($venda, $aliquota, $venda);
+            $variation->dpp_inc_tax = $comImposto((float) $variation->default_purchase_price);
         }
-        if ($compra_mudou || $venda_mudou) {
+
+        [$margem, $venda, $venda_com] = [$veio('profit_percent'), $veio('default_sell_price'), $veio('sell_price_inc_tax')];
+        if ($venda_com !== null) {
+            $variation->sell_price_inc_tax = $venda_com;
+            $variation->default_sell_price = $semImposto($venda_com);
+        } elseif ($venda !== null || $margem !== null) {
+            $custo = (float) $variation->default_purchase_price;
+            $variation->default_sell_price = $venda ?? round((float) $this->productUtil->calc_percentage($custo, $margem, $custo), 4);
+            $variation->sell_price_inc_tax = $comImposto((float) $variation->default_sell_price);
+        } elseif ($imposto_mudou) {
+            $variation->sell_price_inc_tax = $comImposto((float) $variation->default_sell_price);
+        }
+
+        if ($margem !== null && $venda === null && $venda_com === null) {
+            $variation->profit_percent = $margem;
+        } elseif (array_filter([$compra, $compra_com, $venda, $venda_com], fn ($v) => $v !== null) !== []) {
             $variation->profit_percent = $this->productUtil->get_percent((float) $variation->default_purchase_price, (float) $variation->default_sell_price);
         }
+    }
+
+    /**
+     * UC-PBULK-12: o que a edição em massa React mostra de um produto. Os preços vão como estão gravados; quem arredonda
+     * é a tela, que só devolve o que a pessoa mexeu.
+     */
+    private function produtoDoLote(Product $p): array
+    {
+        return [
+            'id' => (int) $p->id,
+            'name' => (string) $p->name,
+            'sku' => (string) ($p->sku ?? ''),
+            'type' => (string) $p->type,
+            'categoryId' => $p->category_id,
+            'subCategoryId' => $p->sub_category_id,
+            'brandId' => $p->brand_id,
+            'tax' => $p->tax,
+            'productLocations' => $p->product_locations->pluck('id')->all(),
+            'variations' => $p->variations->map(fn ($v) => [
+                'id' => (int) $v->id,
+                'name' => $p->type === 'variable' ? trim(($v->product_variation->name ?? '').' - '.$v->name, ' -') : (string) $v->name,
+                'subSku' => (string) ($v->sub_sku ?? ''),
+                'defaultPurchasePrice' => (float) ($v->default_purchase_price ?? 0),
+                'purchasePriceIncTax' => (float) ($v->dpp_inc_tax ?? 0),
+                'profitPercent' => (float) ($v->profit_percent ?? 0),
+                'defaultSellPrice' => (float) ($v->sell_price_inc_tax ?? 0),
+                'sellPriceExcTax' => (float) ($v->default_sell_price ?? 0),
+                // Tabela sem preço não vem: na tela o campo fica vazio, e não 0.
+                'groupPrices' => (object) $v->group_prices->mapWithKeys(fn ($g) => [(int) $g->price_group_id => ['valor' => (float) $g->price_inc_tax, 'tipo' => (string) ($g->price_type ?? 'fixed')]])->all(),
+            ])->values()->all(),
+        ];
     }
 
     /**
@@ -2293,7 +2404,8 @@ class ProductController extends Controller
         $temValor = false;
         foreach ($linhas as $linha) {
             $modelo = is_array($linha) ? (int) ($linha['variation_template_id'] ?? 0) : 0;
-            if ($modelo <= 0) {
+            // UC-VLOJ-170: a grade gerada pode vir só com o nome do modelo "Tamanho e cor".
+            if ($modelo <= 0 && ! app(\App\Services\Loja\GradeCruzada::class)->aceitaSemModelo($business_id, $linha)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => 'Escolha o modelo da variação.']);
             }
             $valores = is_array($linha['variations'] ?? null) ? $linha['variations'] : [];
@@ -2542,6 +2654,9 @@ class ProductController extends Controller
                 // UC-PCAD-25 · UC-PCAD-26: subcategorias e sub-unidades, só se a empresa as usa.
                 'subcategoriasPorCategoria' => $this->subcategoriasPorCategoria((int) $business_id),
                 'subUnidadesPorUnidade' => $this->subUnidadesPorUnidade((int) $business_id),
+                ...$this->camposOpcionaisDaTela($common_settings, $module_form_parts, $pos_module_data),
+                // UC-PCAD-42: a unidade que a empresa escolheu como padrão, como o Blade.
+                'unidadePadrao' => (int) session('business.default_unit') ?: null,
                 // UC-PCAD-32: os modelos de variação da empresa (Cadastros → Variações), com os valores.
                 'modelosVariacao' => $this->modelosDeVariacao((int) $business_id),
                 'categories' => $categories,
@@ -2580,6 +2695,15 @@ class ProductController extends Controller
                     // UC-PCAD-26 · UC-PCAD-27: duplicar leva as sub-unidades e o IMEI, como o Blade.
                     'sub_unit_ids' => array_map('intval', (array) ($duplicate_product->sub_unit_ids ?? [])),
                     'enable_sr_no' => (int) $duplicate_product->enable_sr_no,
+                    // UC-PCAD-42: o resto do que a cópia do Blade leva.
+                    'enable_stock' => (int) $duplicate_product->enable_stock,
+                    'not_for_selling' => (int) $duplicate_product->not_for_selling,
+                    'secondary_unit_id' => $duplicate_product->secondary_unit_id,
+                    'preparation_time_in_minutes' => $duplicate_product->preparation_time_in_minutes,
+                    'woocommerce_disable_sync' => (int) $duplicate_product->getAttribute('woocommerce_disable_sync'),
+                    'expiry_period' => $duplicate_product->expiry_period !== null ? (float) $duplicate_product->expiry_period : null,
+                    'expiry_period_type' => $duplicate_product->expiry_period_type,
+                    'campos_personalizados' => $this->valoresCamposPersonalizados($duplicate_product),
                     // UC-PCAD-40: duplicar o variável leva a grade, como o Blade.
                     'grade' => $this->gradeParaDuplicar($duplicate_product),
                 ] : null,
@@ -2601,6 +2725,12 @@ class ProductController extends Controller
                 'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
                 // O botão "Salvar e adicionar estoque inicial" do rodapé, como o @can do create.blade.php.
                 'podeEstoqueInicial' => (bool) auth()->user()?->can('product.opening_stock'),
+                // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $duplicate_product),
+                // UC-VLOJ-170: gerador de grade cor × tamanho (chave `grade_cruzada`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\GradeCruzada::class)->paraOCadastro((int) $business_id),
+                // UC-VLOJ-457: a IA sugere pela foto (chave `peca_pela_foto`; desligada, a prop não vai).
+                ...(app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'peca_pela_foto') ? ['pecaPelaFoto' => true] : []),
             ]);
         }
 
@@ -3170,6 +3300,7 @@ class ProductController extends Controller
         $this->validarPoliticaDePreco($request);
         $this->recusarNumeroMalFormado($request);
         $this->validarSkuDigitado($request, $business_id);
+        app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, $business_id); // UC-VLOJ-160
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -3218,6 +3349,8 @@ class ProductController extends Controller
             if ($request->filled('politica_preco')) {
                 $product_details = array_merge($product_details, $this->politicaDePrecoDoEnvio($request));
             }
+            // UC-VLOJ-160: coleção e estação, só com a chave ligada e só o que veio.
+            $product_details = array_merge($product_details, app(\App\Services\Loja\ColecaoDaPeca::class)->doPedido($request, (int) $business_id));
 
             if (! empty($request->input('sub_category_id'))) {
                 $product_details['sub_category_id'] = $request->input('sub_category_id');
@@ -3669,7 +3802,14 @@ class ProductController extends Controller
                     // updated_at é gravado no fuso da empresa (middleware Timezone) e lido no mesmo fuso,
                     // então sai como está, sem o +3h do format_date. Formato pt-BR fixo.
                     'ultimaAlteracao' => $product->updated_at ? $product->updated_at->format('d/m/Y H:i') : null,
-                    'alertQuantity' => $alert_quantity,
+                    // Número, e não o texto formatado: a caixa é numérica e "10,00" abria vazia (UC-PEDIT-40).
+                    'alertQuantity' => $product->getAttribute('alert_quantity') !== null ? (float) $product->getAttribute('alert_quantity') : null,
+                    // UC-PEDIT-40: campos do Blade que só vão no envio quando a pessoa mexe.
+                    'notForSelling' => (bool) $product->not_for_selling,
+                    'secondaryUnitId' => $product->secondary_unit_id,
+                    'preparationTime' => $product->preparation_time_in_minutes,
+                    'woocommerceDisableSync' => (bool) $product->getAttribute('woocommerce_disable_sync'),
+                    'repairModelId' => $product->getAttribute('repair_model_id'),
                     'weight' => $product->weight,
                     'productDescription' => $product->product_description,
                     'productLocations' => $product->product_locations->pluck('id')->all(),
@@ -3694,6 +3834,10 @@ class ProductController extends Controller
                 // UC-PEDIT-28: o "+" de unidade e de marca, com a permissão de cada cadastro (como o Blade).
                 'podeCriarUnidade' => auth()->user()->can('unit.create'),
                 'podeCriarMarca' => auth()->user()->can('brand.create'),
+                ...$this->camposOpcionaisDaTela($common_settings, $module_form_parts, $pos_module_data),
+                // UC-PEDIT-40: a validade, nas mesmas condições do Blade (escondida com a validade lançada na compra).
+                'enableExpiry' => session('business.enable_product_expiry') == 1,
+                'expiryType' => (string) session('business.expiry_type'),
                 // UC-PEDIT-25 · UC-PEDIT-26: subcategorias e sub-unidades, só se a empresa as usa.
                 'subcategoriasPorCategoria' => $this->subcategoriasPorCategoria((int) $business_id),
                 'subUnidadesPorUnidade' => $this->subUnidadesPorUnidade((int) $business_id),
@@ -3723,6 +3867,8 @@ class ProductController extends Controller
                 'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
                 // CU-PROD-22 (opção A): card "Produção", só leitura. Lê o banco, então vem depois.
                 'producao' => Inertia::defer(fn () => $this->producaoDoProduto((int) $business_id, $product, $naturezaFiscal)),
+                // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
+                ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $product),
             ]);
         }
 
@@ -3778,6 +3924,7 @@ class ProductController extends Controller
         if (trim((string) $request->input('sku')) !== trim((string) $alvo->sku)) {
             $this->validarSkuDigitado($request, (int) $business_id, (int) $id);
         }
+        app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, (int) $business_id); // UC-VLOJ-160
         // CU-PROD-20 (#10765): o retrato dos locais antes da edição, para o histórico.
         $armazenagemAntes = $this->armazenagemAtual((int) $business_id, (int) $id);
 
@@ -3793,8 +3940,12 @@ class ProductController extends Controller
 
             $module_form_fields = $this->moduleUtil->getModuleFormField('product_form_fields');
             if (! empty($module_form_fields)) {
+                // UC-PEDIT-40: ausência preserva, como nas outras chaves. A caixa do Blade declara o desligamento
+                // com o hidden 0; a tela React só manda quando a pessoa mexe.
                 foreach ($module_form_fields as $column) {
-                    $product->$column = $request->input($column);
+                    if ($request->has($column)) {
+                        $product->$column = $request->input($column);
+                    }
                 }
             }
 
@@ -3805,7 +3956,9 @@ class ProductController extends Controller
             $product->tax = $product_details['tax'];
             $product->barcode_type = $product_details['barcode_type'];
             $product->sku = $product_details['sku'];
-            $product->alert_quantity = ! empty($product_details['alert_quantity']) ? $this->productUtil->num_uf($product_details['alert_quantity']) : $product_details['alert_quantity'];
+            if ($request->has('alert_quantity')) { // UC-PEDIT-42: ausência preserva; vazio tira o mínimo
+                $product->alert_quantity = ! empty($product_details['alert_quantity']) ? $this->productUtil->num_uf($product_details['alert_quantity']) : $product_details['alert_quantity'];
+            }
             $product->tax_type = $product_details['tax_type'];
             $product->weight = $product_details['weight'];
             // Origem da mercadoria: só muda quando o formulário manda (o Blade não manda e não
@@ -3845,6 +3998,10 @@ class ProductController extends Controller
                     $product->setAttribute($coluna, $valor);
                 }
             }
+            // UC-VLOJ-160: coleção e estação só mudam quando vêm (e com a chave ligada).
+            foreach (app(\App\Services\Loja\ColecaoDaPeca::class)->doPedido($request, (int) $business_id) as $coluna => $valor) {
+                $product->setAttribute($coluna, $valor);
+            }
             $product->product_custom_field1 = $product_details['product_custom_field1'] ?? '';
             $product->product_custom_field2 = $product_details['product_custom_field2'] ?? '';
             $product->product_custom_field3 = $product_details['product_custom_field3'] ?? '';
@@ -3877,7 +4034,10 @@ class ProductController extends Controller
                 $product->preparation_time_in_minutes = $product_details['preparation_time_in_minutes'];
             }
             $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
-            $product->secondary_unit_id = ! empty($request->input('secondary_unit_id')) ? $request->input('secondary_unit_id') : null;
+            // UC-PEDIT-40: ausência preserva. O Blade também não manda o campo quando a empresa não usa a segunda unidade.
+            if ($request->has('secondary_unit_id')) {
+                $product->secondary_unit_id = ! empty($request->input('secondary_unit_id')) ? $request->input('secondary_unit_id') : null;
+            }
 
             // UC-PEDIT-05 `[V0]` — AR-PROD-051/056 + REGRA MESTRE (memory/proibicoes.md, eixo
             // ESTOQUE): editar a ficha do produto NÃO é o gesto que liga/desliga o controle de
@@ -4037,6 +4197,12 @@ class ProductController extends Controller
                 $variation->sell_price_inc_tax = $this->productUtil->num_uf($request->input('selling_price_inc_tax'));
                 $variation->combo_variations = $combo_variations;
                 $variation->save();
+            }
+
+            // UC-PEDIT-41: o SKU do simples e do kit mora também na variação, que é onde a venda procura. A tela
+            // React só manda a variação quando o preço muda; trocar só o SKU deixava a venda achando o antigo.
+            if (in_array($product->type, ['single', 'combo'], true) && $product->sku !== $alvo->sku) {
+                Variation::where('product_id', $product->id)->update(['sub_sku' => $product->sku]);
             }
 
             // Endereço por local, locais novos e locais tirados (CU-PROD-20), já validados.
@@ -4367,6 +4533,10 @@ class ProductController extends Controller
             }
 
             $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
+
+            // Promoção de Descontos no preço do caixa (regra da loja `promocao_no_caixa`; desligada, nada muda).
+            app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca(
+                (int) $business_id, $result, (int) $location_id, (int) $price_group_id, (int) request()->input('contact_id'));
 
             return json_encode($result);
         }
@@ -5281,90 +5451,78 @@ class ProductController extends Controller
      * Shows form to edit multiple products at once.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\RedirectResponse
      */
-    public function bulkEdit(Request $request)
+    public function bulkEdit(Request $request, ?string $recusa = null)
     {
         if (! auth()->user()->can('product.update')) {
             abort(403, 'Unauthorized action.');
         }
 
         $selected_products_string = $request->input('selected_products');
-        if (! empty($selected_products_string)) {
-            $selected_products = explode(',', $selected_products_string);
-            $business_id = $request->session()->get('user.business_id');
+        if (empty($selected_products_string)) {
+            return redirect('products'); // recarregar a página perde a seleção: volta para a lista, e não para um 404
+        }
 
-            $products = Product::where('business_id', $business_id)
-                                ->whereIn('id', $selected_products)
-                                ->whereNull('deleted_at') // UC-PIDX-45: excluído fica fora do lote até ser restaurado
-                                ->with(['variations', 'variations.product_variation', 'variations.group_prices', 'product_locations'])
-                                ->get();
+        $selected_products = explode(',', $selected_products_string);
+        $business_id = (int) $request->session()->get('user.business_id');
 
-            $all_categories = Category::catAndSubCategories($business_id);
+        $products = Product::where('business_id', $business_id)
+                            ->whereIn('id', $selected_products)
+                            ->whereNull('deleted_at') // UC-PIDX-45: excluído fica fora do lote até ser restaurado
+                            ->with(['variations', 'variations.product_variation', 'variations.group_prices', 'product_locations'])
+                            ->get();
 
-            $categories = [];
-            $sub_categories = [];
-            foreach ($all_categories as $category) {
-                $categories[$category['id']] = $category['name'];
+        $all_categories = Category::catAndSubCategories($business_id);
 
-                if (! empty($category['sub_categories'])) {
-                    foreach ($category['sub_categories'] as $sub_category) {
-                        $sub_categories[$category['id']][$sub_category['id']] = $sub_category['name'];
-                    }
+        $categories = [];
+        $sub_categories = [];
+        foreach ($all_categories as $category) {
+            $categories[$category['id']] = $category['name'];
+
+            if (! empty($category['sub_categories'])) {
+                foreach ($category['sub_categories'] as $sub_category) {
+                    $sub_categories[$category['id']][$sub_category['id']] = $sub_category['name'];
                 }
             }
-
-            $brands = Brands::forDropdown($business_id);
-
-            $tax_dropdown = TaxRate::forBusinessDropdown($business_id, true, true);
-            $taxes = $tax_dropdown['tax_rates'];
-            $tax_attributes = $tax_dropdown['attributes'];
-
-            $price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->pluck('name', 'id');
-            $business_locations = BusinessLocation::forDropdown($business_id);
-
-            // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104)
-            if ($request->header('X-Inertia')) {
-                return Inertia::render('Produto/BulkEdit', [
-                    'products' => $products->map(fn ($p) => [
-                        'id' => (int) $p->id,
-                        'name' => (string) $p->name,
-                        'sku' => (string) ($p->sku ?? ''),
-                        'categoryId' => $p->category_id,
-                        'subCategoryId' => $p->sub_category_id,
-                        'brandId' => $p->brand_id,
-                        'tax' => $p->tax,
-                        'productLocations' => $p->product_locations->pluck('id')->all(),
-                        'variations' => $p->variations->map(fn ($v) => [
-                            'id' => (int) $v->id,
-                            'name' => (string) $v->name,
-                            'subSku' => (string) ($v->sub_sku ?? ''),
-                            'defaultPurchasePrice' => (float) ($v->default_purchase_price ?? 0),
-                            'defaultSellPrice' => (float) ($v->sell_price_inc_tax ?? 0),
-                            'sellPriceExcTax' => (float) ($v->default_sell_price ?? 0),
-                        ])->all(),
-                    ])->all(),
-                    'categories' => $categories,
-                    'subCategories' => $sub_categories,
-                    'brands' => $brands,
-                    'taxes' => $taxes,
-                    'taxAttributes' => $tax_attributes,
-                    'priceGroups' => $price_groups,
-                    'businessLocations' => $business_locations,
-                ]);
-            }
-
-            return view('product.bulk-edit')->with(compact(
-                'products',
-                'categories',
-                'brands',
-                'taxes',
-                'tax_attributes',
-                'sub_categories',
-                'price_groups',
-                'business_locations'
-            ));
         }
+
+        $brands = Brands::forDropdown($business_id);
+
+        $tax_dropdown = TaxRate::forBusinessDropdown($business_id, true, true);
+        $taxes = $tax_dropdown['tax_rates'];
+        $tax_attributes = $tax_dropdown['attributes'];
+
+        $price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->pluck('name', 'id');
+        $business_locations = BusinessLocation::forDropdown($business_id);
+
+        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104). Com a chave do cadastro
+        // ligada na empresa, a página inteira também abre o React; `?classico=1` volta à antiga (UC-PBULK-14).
+        if ($this->abreCadastroReact($business_id)) {
+            return Inertia::render('Produto/BulkEdit', [
+                'products' => $products->map(fn ($p) => $this->produtoDoLote($p))->values()->all(),
+                'categories' => $categories,
+                'subCategories' => $sub_categories,
+                'brands' => $brands,
+                'taxes' => $taxes,
+                'taxAttributes' => $tax_attributes,
+                'priceGroups' => $price_groups,
+                'businessLocations' => $business_locations,
+                // A recusa do lote volta para a própria tela, com o que a pessoa digitou (UC-PBULK-15).
+                'recusa' => $recusa,
+            ]);
+        }
+
+        return view('product.bulk-edit')->with(compact(
+            'products',
+            'categories',
+            'brands',
+            'taxes',
+            'tax_attributes',
+            'sub_categories',
+            'price_groups',
+            'business_locations'
+        ));
     }
 
     /**
@@ -5382,7 +5540,7 @@ class ProductController extends Controller
         // A tela do lote só abre por POST, então a recusa volta para a lista, como os outros erros do lote.
         $recusa = $this->recusaDoLote($request->input('products'), (int) $request->session()->get('user.business_id'));
         if ($recusa !== null) {
-            return redirect('products')->with('status', ['success' => 0, 'msg' => $recusa . ' Nada foi gravado.']);
+            return $this->devolverOLote($request, $recusa . ' Nada foi gravado.');
         }
 
         try {
@@ -5398,6 +5556,9 @@ class ProductController extends Controller
             $allowedPriceGroupIds = SellingPriceGroup::where('business_id', $business_id)
                 ->pluck('id')
                 ->all();
+
+            $locais_da_tela = collect(BusinessLocation::forDropdown($business_id))->keys();
+            $so_mexidos = $request->boolean('so_mexidos'); // a tela React de hoje; a Blade manda sempre os cinco preços
 
             DB::beginTransaction();
             foreach ($products as $id => $product_data) {
@@ -5421,16 +5582,18 @@ class ProductController extends Controller
                 //Add product locations
                 $product_locations = ! empty($product_data['product_locations']) ?
                                     $product_data['product_locations'] : [];
-                $product->product_locations()->sync($product_locations);
+                // UC-PBULK-16: a tela só lista os locais ativos que a pessoa vê. O que ela não mostrou fica no produto.
+                $fora_da_tela = $product->product_locations()->pluck('business_locations.id')->diff($locais_da_tela);
+                $product->product_locations()->sync($fora_da_tela->merge($product_locations)->map(fn ($id) => (int) $id)->unique()->values()->all());
 
                 $variations_data = [];
 
                 //Format variations data
-                foreach ($product_data['variations'] as $key => $value) {
+                foreach ($product_data['variations'] ?? [] as $key => $value) {
                     $variation = Variation::where('product_id', $product->id)->findOrFail($key);
 
                     // UC-PBULK-09: a tela React manda só o preço mexido; a Blade manda sempre os cinco.
-                    if (! array_key_exists('default_sell_price', $value)) {
+                    if ($so_mexidos || ! array_key_exists('default_sell_price', $value)) {
                         $this->aplicarPrecosMexidos($variation, $value, $product_data['tax'], $imposto_mudou, (int) $business_id);
                     } else {
                         // UC-PBULK-05 — a Blade manda os 5 campos (o JS do browser ja derivou).
@@ -5507,19 +5670,32 @@ class ProductController extends Controller
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
-            ];
+            return $this->devolverOLote($request, __('messages.something_went_wrong'));
         }
 
         return redirect('products')->with('status', $output);
     }
 
     /**
+     * UC-PBULK-15: o lote que não gravou. Na tela React a pessoa continua nela, com o que digitou e o motivo; na Blade,
+     * que só abre por POST da lista, a recusa volta para a lista, como sempre.
+     */
+    private function devolverOLote(Request $request, string $motivo): mixed
+    {
+        if ($request->header('X-Inertia') && $request->boolean('so_mexidos')) {
+            $request->merge(['selected_products' => implode(',', array_keys((array) $request->input('products')))]);
+
+            return $this->bulkEdit($request, $motivo);
+        }
+
+        return redirect('products')->with('status', ['success' => 0, 'msg' => $motivo]);
+    }
+
+    /**
      * Adds product row to edit in bulk edit product form
      *
      * @param  int  $product_id
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\JsonResponse
      */
     public function getProductToEdit($product_id)
     {
@@ -5531,6 +5707,11 @@ class ProductController extends Controller
         $product = Product::where('business_id', $business_id)
                             ->with(['variations', 'variations.product_variation', 'variations.group_prices'])
                             ->findOrFail($product_id);
+        if (request()->wantsJson()) { // UC-PBULK-17: a tela React acrescenta o produto à lista aberta
+            abort_if($product->estaExcluido(), 404);
+
+            return response()->json($this->produtoDoLote($product));
+        }
         $all_categories = Category::catAndSubCategories($business_id);
 
         $categories = [];

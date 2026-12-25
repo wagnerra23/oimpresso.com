@@ -34,6 +34,8 @@ Mandar mercadoria em consignação ao revendedor e saber, a qualquer hora, o que
 - G2 Remessa sem nota por padrão; "com NF-e de remessa (5.917)" só fica guardado (a nota sai na etapa seguinte, depois do contador).
 - G3 Lista com abas por estado (aberta, encerrada, cancelada, todas), KPIs (remessas abertas, em poder, valor em poder, acertado no mês) e gaveta com itens (saiu, já acertado, em poder) e acertos.
 - G4 "Fazer acerto" (tela do acerto), "Cancelar acerto" com motivo e "Cancelar remessa" sem acerto (o estoque volta).
+- G5 Condicional da loja (`/vendas/condicionais`, chave `condicional` da empresa, `tipo=condicional`): a mesma tela com textos de cliente, prazo, vendedora, aba e contador de vencidas, leitor na saída, comprovante para assinar (80 mm e A4) e lembrete para copiar ou abrir no WhatsApp. Liga sem a consignação e não abre a consignação.
+- G6 Nota da condicional (chave `nota_da_condicional`, só na condicional): a gaveta mostra a nota da saída e a de cada acerto, em rascunho, o que falta e "Preparar nota"; a lista avisa a peça fora perto dos 60 dias do ICMS suspenso. Quem transmite é a pessoa, em Fiscal › Notas a transmitir.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
@@ -42,6 +44,7 @@ Mandar mercadoria em consignação ao revendedor e saber, a qualquer hora, o que
 - ❌ Não cria local de estoque por revendedor (decisão do Luiz: lista à parte).
 - ❌ Não mexe em remessas de outra empresa nem de local não permitido (404).
 - ❌ O ajuste de estoque da remessa não é excluído em Ajuste de estoque (`TravaDaConsignacao`): o caminho é cancelar a remessa.
+- ❌ O lembrete da condicional não é enviado pelo sistema.
 - ❌ A remessa não entra na FSM: o estado dela sai do que está em poder do revendedor.
 
 ## UX Targets
@@ -51,4 +54,4 @@ Mandar mercadoria em consignação ao revendedor e saber, a qualquer hora, o que
 ## Refs
 
 - Decisões do Luiz (2026-12-14): handoff `HANDOFF-devolucao-v32-2026-12-02.md`, seção 24.
-- Testes: `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php`.
+- Testes: `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php` · condicional: `tests/Feature/Domain/Loja/CondicionalTest.php` e `tests/js/condicional-da-loja.test.tsx`.

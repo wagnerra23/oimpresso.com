@@ -2,7 +2,7 @@
  * Agenda de instalação da CV — o bloqueio sem janela fica visível (UC-CVAG-04 · US-COMVIS-007 · UC-FLX-21).
  *
  * Âncora: SPEC US-COMVIS-007 DoD "Bloqueia sem janela … 422 dizendo com quem e quando" + charter da Agenda
- * ("o alerta 'Sem janela — não agendado' mostra com quem e quando"). A mensagem abaixo é a forma que
+ * ("o alerta 'Horário ocupado: não agendado' mostra com quem e quando"). A mensagem abaixo é a forma que
  * AgendaInstalacao::agendar devolve (InstalacaoAgendaContratoTest UC-CVINST-02), escrita à mão.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,7 @@ import { folga, ocupaNoDia } from '@/Pages/ComunicacaoVisual/_lib/semana';
 
 const EQUIPE = [{ id: 7, nome: 'Instalador Alfa' }];
 const OS = [{ id: 41, numero: 'OS-41', etapa: 'instalacao' }];
-const MSG = 'Sem janela: Instalador Alfa já está na instalação #12 (OS OS-40), de 21/10/2026 09:00 a 11:00.';
+const MSG = 'Horário ocupado: Instalador Alfa já está na instalação #12 (OS-40), de 21/10/2026 09:00 a 11:00.';
 
 function responde(status: number, corpo: unknown) {
   globalThis.fetch = vi.fn().mockResolvedValue({ status, json: () => Promise.resolve(corpo) }) as unknown as typeof fetch;
@@ -40,11 +40,11 @@ afterEach(() => {
 });
 
 describe('Agenda CV · bloqueio sem janela', () => {
-  it('UC-CVAG-04 · 422 "Sem janela" vira o alerta com quem e quando, e a agenda não recarrega', async () => {
+  it('UC-CVAG-04 · 422 "Horário ocupado" vira o alerta com quem e quando, e a agenda não recarrega', async () => {
     responde(422, { message: MSG });
     preencherEEnviar();
 
-    const alerta = await screen.findByText(/Sem janela — não agendado/);
+    const alerta = await screen.findByText(/Horário ocupado: não agendado/);
     const caixa = alerta.closest('[data-contract="bloqueio"]');
     expect(caixa).not.toBeNull();
     expect(caixa?.textContent).toContain('Instalador Alfa');

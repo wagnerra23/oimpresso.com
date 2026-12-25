@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\PaymentGateway\Jobs;
 
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Eduardokum\LaravelBoleto\Contracts\Cnab\Retorno\Detalhe as DetalheContract;
 use Eduardokum\LaravelBoleto\Cnab\Retorno\Factory as RetornoFactory;
 use Illuminate\Bus\Queueable;
@@ -246,8 +247,9 @@ class CnabRetornoProcessor implements ShouldQueue
             case DetalheContract::OCORRENCIA_ENTRADA:
                 // Auditoria PG 2.2: o arquivo pode trazer a ENTRADA depois da
                 // liquidação (retorno reprocessado, ou arquivos fora de ordem).
-                // Cobrança paga não volta para 'emitida' nem vira "vencida".
-                if ($this->jaPaga($cobranca)) {
+                // Cobrança paga não volta para 'emitida' nem vira "vencida". A cancelada
+                // também não: a confirmação atrasada não a põe de novo na régua (US-FIN-103).
+                if ($this->jaPaga($cobranca) || $cobranca->status === 'cancelada') {
                     $contadores['ignorada']++;
                     break;
                 }
@@ -339,7 +341,10 @@ class CnabRetornoProcessor implements ShouldQueue
             $pagaEm = new \DateTimeImmutable();
         }
 
-        DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm, $pagouEm): void {
+        $financeiro = app(PagamentoDaVendaPeloFinanceiro::class);
+        $venda = $financeiro->vendaDaCobranca((int) $cred->business_id, $cobranca->getAttribute('origem_type'), $cobranca->getAttribute('origem_id'));
+
+        DB::transaction(function () use ($cobranca, $cred, $valorCentavos, $pagaEm, $pagouEm, $financeiro, $venda): void {
             // SUPERADMIN: job worker sem session(); relê a cobrança travada filtrando pelo business_id da credencial do arquivo.
             $travada = Cobranca::query()
                 ->withoutGlobalScopes()
@@ -350,6 +355,12 @@ class CnabRetornoProcessor implements ShouldQueue
 
             if ($travada === null || $this->jaPaga($travada)) {
                 return;
+            }
+
+            // US-FIN-103: a venda trava antes de qualquer leitura comum. Quem está recebendo em dinheiro termina primeiro, e o
+            // "quanto falta" já conta com ele; sem isso a venda de 100 ficava com 200.
+            if ($venda !== null) {
+                $financeiro->travar((int) $cred->business_id, $venda);
             }
 
             $estavaCancelada = $travada->getAttribute('status') === 'cancelada';

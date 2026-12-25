@@ -116,6 +116,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   'transferências de estoque': ArrowRightLeft,
   'transferências de ações': ArrowRightLeft,
   'ajuste de estoque': PackageCheck,
+  'contagem de estoque': PackageCheck,
   'gestão de ativos': Box,
   'gerenciamento de usuários': Users,
   hrm: UserCog,
@@ -416,8 +417,8 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // SAEM do ESTOQUE → vão pro grupo PRODUÇÃO novo.
     // "Transferências de ações" era tradução errada de stock transfers; fica pelo cache antigo.
     items: ['Compras', 'Compra', 'Transferências de estoque', 'Transferências de ações', 'Transferência',
-            'Ajuste de estoque', 'Gestão de ativos', 'Patrimônio', 'Estoque', 'Inventário'],
-    ordem: ['Compras', 'Transferências de estoque', 'Transferências de ações', 'Ajuste de estoque', 'Patrimônio'],
+            'Ajuste de estoque', 'Contagem de estoque', 'Gestão de ativos', 'Patrimônio', 'Estoque', 'Inventário'],
+    ordem: ['Compras', 'Transferências de estoque', 'Transferências de ações', 'Ajuste de estoque', 'Contagem de estoque', 'Patrimônio'],
   },
   {
     key: 'pessoas',
@@ -2282,7 +2283,7 @@ export function SidebarFooter({
             {/* Com a Jana, o plano vai na linha de baixo no lugar do cargo (UC-SB-24). Estilo inline:
                 as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. Cor --sb-text,
                 como no protótipo: o --sb-text-dim dava 3,64:1 e o axe do E2E da tela única reprovava a 1440 px. */}
-            <b style={plano ? { display: 'block' } : undefined}>{nome}</b>
+            <b title={nome} style={plano ? { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>{nome}</b>
             {plano ? (
               <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
                 {plano.pro ? 'Jana Pro' : 'Jana'}

@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela que emite e corta o acesso dos apps externos (WR Comercial em campo). Segredo vazado na lista ou credencial de outro negócio visível é incidente; credencial instalada que para de autenticar quebra cliente que não pode ser atualizado.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-25"
+revalidacao_2026_12_25: "Aba Webhooks na tela: UC-CONN-36 a 38 novos. As outras abas não mudam."
 revalidacao_2026_12_23: "Aba Webhooks: UC-CONN-30 a 35 novos. Os casos das outras abas não mudam."
 revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
 ---
@@ -160,6 +161,22 @@ rodou (thread 08).
 
 Status: 🧪
 
+## UC-CONN-28 · Limitar o que uma credencial pode · `T0`
+
+**Dado** uma credencial **Quando** marco só ler, escolho áreas, redes, ritmo ou validade **Então** a chamada fora disso
+recebe a recusa com o motivo (403, 401 ou 429 com `Retry-After`), a mudança fica na auditoria sem o segredo, e credencial
+sem regra segue como antes. Credencial de outro negócio responde 404. A do programa instalado nos clientes não recebe
+regra nem prazo (422).
+
+Status: 🧪
+
+## UC-CONN-29 · Trocar a credencial sem parar a integração · `should`
+
+**Dado** uma credencial em uso **Quando** escolho "Trocar sem parar" **Então** nasce outra com as mesmas regras e o segredo
+aparece uma vez, a antiga segue valendo pelos dias pedidos e depois disso é recusada.
+
+Status: 🧪
+
 ## UC-CONN-30 · Cada destino diz de qual empresa é · `must` `[T0]`
 
 **Dado** destinos de duas empresas **Quando** o superadmin abre a aba Webhooks **Então** vê só os
@@ -201,6 +218,29 @@ Status: 🧪
 
 **Dado** um destino **Quando** o desativo **Então** ele fica inativo e os avisos continuam na lista,
 com o resultado em palavras (sem texto técnico de erro). Destino de outra empresa não muda.
+
+Status: 🧪
+
+## UC-CONN-36 · Cada destino recebe só o que foi escolhido · `must`
+
+**Dado** o formulário de cadastro **Quando** marco os avisos **Então** o destino guarda só os marcados, a
+lista diz quais são e o histórico escreve cada aviso em palavras. Sem nenhum marcado, ou com um que esta
+versão não emite, a recusa vem em português e nada é gravado.
+
+Status: 🧪
+
+## UC-CONN-37 · O segredo fica na tela até eu fechar, e não volta · `must` `[T0]`
+
+**Dado** um destino recém-cadastrado **Quando** troco de aba ou desativo outro destino **Então** o segredo
+continua à vista; depois de fechado, nem trocar de aba nem voltar pelo histórico do navegador o mostra de
+novo. Se a cópia falhar, a tela diz. Teste: `tests/js/connector-webhooks.test.tsx`.
+
+Status: 🧪
+
+## UC-CONN-38 · A aba Webhooks cabe no celular · `should`
+
+**Dado** destinos com endereço comprido **Quando** abro a aba em 390 ou 1280 de largura **Então** a página
+não rola para o lado e dá para cadastrar e desativar. Teste: `e2e/connector-webhooks.spec.ts`.
 
 Status: 🧪
 

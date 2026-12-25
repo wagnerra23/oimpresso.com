@@ -120,6 +120,7 @@ class SellReturnController extends Controller
         $query = \Illuminate\Support\Facades\DB::table('consignacao_remessas as r')
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'r.contact_id')->where('c.business_id', '=', $business_id))
             ->where('r.business_id', $business_id)
+            ->where('r.tipo', 'consignacao') // a condicional da loja tem tela própria
             ->where('r.estado', 'aberta');
         $permitidos = auth()->user()->permitted_locations($business_id);
         if ($permitidos !== 'all') {
@@ -267,6 +268,10 @@ class SellReturnController extends Controller
         if (! auth()->user()->can('access_sell_return') && ! auth()->user()->can('access_own_sell_return')) {
             abort(403, 'Unauthorized action.');
         }
+        // UC-VLOJ-22: a devolução entra na loja da venda, que tem de ser do usuário (chave `conferir_loja_ao_gravar`).
+        $empresa = (int) $request->session()->get('user.business_id');
+        app(\App\Services\Loja\LojaDoUsuario::class)->exigir($empresa, 'devolução de venda',
+            Transaction::where('business_id', $empresa)->whereKey($request->input('transaction_id'))->value('location_id'));
 
         try {
             $input = $request->except('_token');
@@ -397,7 +402,7 @@ class SellReturnController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|void
      */
     public function destroy($id)
     {
@@ -408,6 +413,10 @@ class SellReturnController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir devolução de venda', $id); // UC-VLOJ-641
+                if ($lojaAlheia !== null) {
+                    return ['success' => 0, 'msg' => $lojaAlheia];
+                }
                 //Begin transaction
                 DB::beginTransaction();
 

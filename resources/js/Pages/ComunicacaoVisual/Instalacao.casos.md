@@ -5,7 +5,7 @@ irmaos: Instalacao.charter.md (lei) · Instalacao.tsx (código)
 tecnica: Caso de uso = narrativa do instalador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o instalador só deixa o comprovante se a tela abrir a instalação certa e se a foto recusada não parecer enviada; instalação ou cliente de outra empresa na tela é vazamento.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — a tela ganhou as abas do módulo no topo (Vitest tests/js/cv-instalacao.test.tsx, 7 casos, verde local). ---- 2026-12-24 — aviso no lugar do erro 500; veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — funções da equipe de rua, desligadas por empresa (UC-CVRUA-02..04, 07..09, 14 e 15); os outros UCs seguem como estavam. ---- 2026-12-14 — onda E parte 1: a tela ganhou o link 'Ver a OS' para a ficha da OS (Ordem.casos.md UC-CVOSF-06, OsFichaContratoTest na lane verticais-pest). Os outros UCs não foram rodados nesta data. ---- 2026-11-21 — UC-CVCEL-01..03 e 07..09 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json); GH run 44573304458 (verticais-pest, PR #11256) também os passou. UC-CVCEL-04..06 e 10 (vitest, tests/js/cv-instalacao.test.tsx) passam no CI mas ainda não estão no manifesto, então seguem 🧪. ---- 2026-11-18 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -57,7 +57,7 @@ Status: ✅ — verde no manifesto publicado (`scripts/casos-test-results.json`,
 
 **Quando** o instalador escolhe a foto antes **Então** ela vai para `POST …/instalacoes/{id}/fotos` com o tipo
 `foto_antes`; com 201 a tela recarrega só o comprovante. Com 422 "A instalação está concluída e não recebe mais
-comprovante." aparece o alerta "Não enviado" com essa mensagem e nada recarrega.
+comprovante." aparece o alerta "Não gravado" com essa mensagem e nada recarrega.
 
 Status: 🧪
 
@@ -220,5 +220,28 @@ Status: 🧪
 
 **Quando** a chamada manda uma lista onde vai uma data ou uma busca **Então** volta um aviso (422), não erro 500.
 Teste: `ManutencaoContratoTest`.
+
+Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVRUA-25 · Quem está no local confere e libera a chegada · `must`
+
+**Dado** a OS com item de segurança ou carga sem conferir **Quando** o instalador abre a instalação **Então** ele vê a lista, marca ali mesmo e a chegada libera; ficam o nome e a hora de quem conferiu. Documento e material continuam sendo conferidos na ficha da OS, e quem não está na equipe daquela instalação não marca.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRUA-27 · O link do serviço a mais não se perde · `must` `[V0]`
+
+**Dado** o serviço a mais que espera o sim **Quando** o link se perdeu ou venceu **Então** a pessoa gera outro, que se copia ou se abre no WhatsApp, e o antigo deixa de abrir; pedido cancelado não é cobrado e a página do cliente diz que foi cancelado. Pedido já respondido não muda.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRUA-28 · Material não achado e dano acertado na tela · `should`
+
+**Quando** procuro um material que não existe **Então** a tela diz que não achou. **Dado** um dano registrado **Quando** quem coordena marca como acertado e escreve o combinado **Então** ele sai do aberto, mesmo com a obra já concluída; quem é só da rua não vê o botão.
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪

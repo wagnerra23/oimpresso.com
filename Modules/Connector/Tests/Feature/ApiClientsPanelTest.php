@@ -18,6 +18,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Passport;
 use Modules\Connector\Entities\WebhookDestino;
 use Modules\Connector\Entities\WebhookEntrega;
+use Modules\Connector\Services\WebhookSaida\DisparadorWebhookSaida;
 use Modules\Connector\Services\WebhookSaida\ResolvedorDns;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -570,6 +571,12 @@ it('UC-CONN-32 · cadastro grava na empresa da sessao e o segredo aparece uma ve
     $cru = (string) DB::table('connector_webhook_destinos')->where('id', $destino->id)->value('segredo');
     $this->assertStringNotContainsString($segredo, $cru);
 
+    // Outro pedido no meio (a resposta aos cookies recarrega só `consent`) não gasta o segredo.
+    $versao = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $parcial = $this->get('/connector/client?aba=webhooks', ['X-Inertia' => 'true', 'X-Inertia-Version' => $versao,
+        'X-Inertia-Partial-Component' => 'Api/Index', 'X-Inertia-Partial-Data' => 'consent'])->assertOk();
+    $this->assertStringNotContainsString($segredo, (string) $parcial->getContent());
+
     $primeira = $this->get('/connector/client?aba=webhooks');
     $this->assertSame($segredo, $primeira->viewData('page')['props']['webhook_segredo']['segredo']);
     $this->assertStringNotContainsString($segredo, (string) $this->get('/connector/client?aba=webhooks')->getContent());
@@ -657,3 +664,45 @@ it('UC-CONN-35 · lista os 20 avisos mais recentes com o resultado em palavras',
     $this->assertSame('Sem resposta do endereço', $avisos->firstWhere('id', $falhou->id)['detalhe']);
     $this->assertSame('HTTP 503 · tenta de novo sozinho', $avisos->firstWhere('id', $espera->id)['detalhe']);
 });
+
+it('UC-CONN-36 · cada destino recebe so o que foi escolhido, e a tela so oferece o que esta versao emite', function () {
+    whkDns('93.184.216.34');
+    $this->actingAs($this->superadmin);
+    $cadastra = fn (string $url, array $mais) => $this->post('/connector/webhooks', ['empresa_id' => $this->business->id, 'url' => $url] + $mais);
+    $antes = whkTotal();
+
+    $cadastra('https://nada.example/aviso', ['eventos' => []])->assertSessionHasErrors(['eventos' => 'Escolha pelo menos um aviso.']);
+    $cadastra('https://inventado.example/aviso', ['eventos' => ['estoque.zerado']])->assertSessionHasErrors(['eventos.0' => 'Esse aviso não existe nesta versão. Recarregue a página.']);
+    $this->assertSame($antes, whkTotal());
+
+    foreach (DisparadorWebhookSaida::EVENTOS as $i => $evento) {
+        $cadastra("https://so{$i}.example/aviso", ['eventos' => [$evento, $evento]])->assertSessionHasNoErrors();
+        $this->assertSame([$evento], WebhookDestino::withoutGlobalScopes()->where('url', "https://so{$i}.example/aviso")->sole()->eventos);
+    }
+
+    $props = $this->get('/connector/client?aba=webhooks')->viewData('page')['props'];
+    $this->assertSame(DisparadorWebhookSaida::EVENTOS, array_column($props['webhook_eventos'], 'chave'));
+    foreach ($props['webhook_eventos'] as $e) {
+        $this->assertNotSame($e['chave'], $e['nome'], 'evento sem nome para a tela');
+        $this->assertNotSame('', $e['vai']);
+    }
+    $this->assertSame(['Venda finalizada'], collect($props['webhooks']['destinos'])->firstWhere('url', 'https://so0.example/aviso')['avisa']);
+});
+
+it('UC-CONN-36 · aviso de conversa aparece em palavras, sem virar venda', function (string $oQue, string $texto) {
+    $d = whkDestino($this->business, 'https://meu.example/aviso');
+    whkAviso($d, ['evento' => 'conversa.situacao', 'recurso_id' => 41, 'payload' => ['dados' => ['conversa_id' => 41, 'o_que' => $oQue]]]);
+
+    $avisos = $this->actingAs($this->superadmin)->get('/connector/client?aba=webhooks')->viewData('page')['props']['webhooks']['avisos'];
+
+    $this->assertSame($texto, $avisos[0]['aviso']);
+})->with([['nova', 'Conversa 41 começou'], ['cliente_voltou', 'Conversa 41 reaberta pelo cliente'], ['responsavel', 'Conversa 41 mudou de responsável'], ['situacao', 'Conversa 41 mudou de situação']]);
+
+it('UC-CONN-36 · aviso de contrato e de fatura aparece em palavras, sem virar venda', function (string $evento, ?string $numero, string $texto) {
+    $d = whkDestino($this->business, 'https://meu.example/aviso');
+    whkAviso($d, ['evento' => $evento, 'recurso_id' => 12, 'payload' => ['dados' => ['numero' => $numero]]]);
+
+    $avisos = $this->actingAs($this->superadmin)->get('/connector/client?aba=webhooks')->viewData('page')['props']['webhooks']['avisos'];
+
+    $this->assertSame($texto, $avisos[0]['aviso']);
+})->with([['contrato.criado', null, 'Contrato 12 criado'], ['contrato.cancelado', null, 'Contrato 12 cancelado'], ['fatura.gerada', 'RB-7', 'Fatura RB-7 gerada'], ['fatura.paga', null, 'Fatura 12 paga']]);

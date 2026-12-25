@@ -111,6 +111,7 @@ export function SecaoLocais({ locais }: { locais: Local[] }) {
 
 export function SecaoUsuarios({ usuarios }: { usuarios: Usuarios }) {
   const [alvo, setAlvo] = useState<UsuarioDoNegocio | null>(null);
+  const [entrar, setEntrar] = useState<UsuarioDoNegocio | null>(null);
 
   return (
     <Secao titulo={`Usuários (${usuarios.lista.length})`}>
@@ -132,8 +133,8 @@ export function SecaoUsuarios({ usuarios }: { usuarios: Usuarios }) {
                     Definir senha
                   </Button>
                   {u.username && (
-                    <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
-                      <a href={`/sign-in-as-user/${u.id}?save_current=true`}>Entrar como</a>
+                    <Button variant="ghost" size="sm" className="h-7 text-[11px]" onClick={() => setEntrar(u)}>
+                      Entrar como
                     </Button>
                   )}
                 </div>
@@ -143,7 +144,33 @@ export function SecaoUsuarios({ usuarios }: { usuarios: Usuarios }) {
         </ul>
       )}
       <DefinirSenha usuario={alvo} onFechar={() => setAlvo(null)} />
+      <EntrarComo usuario={entrar} onFechar={() => setEntrar(null)} />
     </Secao>
+  );
+}
+
+/** Troca de conta: navegação inteira (formulário GET), com o motivo que o cliente vê no histórico dele. */
+function EntrarComo({ usuario, onFechar }: { usuario: UsuarioDoNegocio | null; onFechar: () => void }) {
+  return (
+    <Dialog open={usuario !== null} onOpenChange={(aberto) => !aberto && onFechar()}>
+      <DialogContent className="sm:max-w-sm" data-contract="superadmin.negocios.entrar-como">
+        <form method="get" action={`/sign-in-as-user/${usuario?.id ?? ''}`} className="flex flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>Entrar como {usuario?.nome ?? usuario?.username}</DialogTitle>
+            <DialogDescription>O cliente vê a entrada e o motivo no histórico dele.</DialogDescription>
+          </DialogHeader>
+          <input type="hidden" name="save_current" value="true" />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="motivo-entrada">Motivo</Label>
+            <Input id="motivo-entrada" name="motivo" required minLength={3} maxLength={200} autoFocus placeholder="Chamado 123: total da venda não fecha" />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onFechar}>Cancelar</Button>
+            <Button type="submit">Entrar</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -18,14 +18,14 @@ import {
   useCallback, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  Search, Plus, Upload, Copy, Settings, FilterX,
+  Search, Plus, Upload, Copy, Settings, FilterX, ArrowLeftRight,
 } from 'lucide-react';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './_components/atoms';
 import { Button } from '@/Components/ui/button';
 import { Segmented } from '@/Components/ui/segmented';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import {
@@ -35,7 +35,9 @@ import FunnelStrip from './_components/FunnelStrip';
 import DrawerCobranca from './_components/DrawerCobranca';
 import SheetNovaCobranca from './_components/SheetNovaCobranca';
 import SheetRemessaRetorno from './_components/SheetRemessaRetorno';
-import type { CredencialGateway } from './_lib/cobranca-textos';
+import { contaUnicaDoInter, type CredencialGateway } from './_lib/cobranca-textos';
+import HojeNoInter from './_components/HojeNoInter';
+import { oQueFaltaHoje, type ArquivosInter } from './_lib/arquivos-inter-hoje';
 import CheatSheet from './_components/CheatSheet';
 import AiResumoMes from './_components/AiResumoMes';
 import PagamentosSemDestino, { type PagamentosSemDestinoProps } from './_components/PagamentosSemDestino';
@@ -56,6 +58,9 @@ interface Props {
   isSaasBusiness: boolean;
   today: string;
   pagamentosSemDestino?: PagamentosSemDestinoProps;
+  /** Quem pode trocar arquivos com o banco: a faixa do dia e o atalho direto da tela guiada. */
+  podeTrocarArquivos?: boolean;
+  arquivosInter?: ArquivosInter[];
 }
 
 const KPI_FALLBACK: CobrancaKpis = {
@@ -89,7 +94,7 @@ function mesAnoDe(iso: string): string {
   return nome ? `${nome.charAt(0).toUpperCase()}${nome.slice(1)} ${ano}` : iso;
 }
 
-function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino }: Props) {
+function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino, podeTrocarArquivos = false, arquivosInter }: Props) {
   // Hotfix Inertia::defer first paint: kpis/funil podem ser undefined até resolver.
   kpis = kpis ?? KPI_FALLBACK;
   funil = funil ?? FUNIL_FALLBACK;
@@ -219,6 +224,9 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
     return parts.join(' · ');
   }, [gatewayFilter, tipoFilter, mesAno, businessName]);
 
+  // Só uma conta por arquivo, e é do Inter: o botão abre direto a tela guiada, sem a gaveta no meio.
+  const contaInter = podeTrocarArquivos ? contaUnicaDoInter(gateways as unknown as CredencialGateway[]) : null;
+
   // KPI #4 contextual
   const kpiContextual = useMemo(() => {
     if (tipoFilter === 'pix_recv') {
@@ -256,14 +264,30 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
               <Settings />
               <span>Gateways</span>
             </Button>
-            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
-              <Upload />
-              <span>Remessa/Retorno</span>
-            </Button>
+            {contaInter ? (
+              <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => router.visit(`/settings/payment-gateways/${contaInter}/cnab-retorno`)}>
+                <ArrowLeftRight />
+                <span>Arquivos do Inter</span>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
+                <Upload />
+                <span>Remessa/Retorno</span>
+              </Button>
+            )}
             <PageHeaderPrimary label="Nova cobrança" onClick={() => setNovaOpen(true)} />
           </Inline>
         </PageHeader>
       </div>
+
+      {/* UC-COB-24: o passo de hoje na troca de arquivos com o Inter — só aparece quando há o que fazer */}
+      {podeTrocarArquivos && (
+        <Deferred data="arquivosInter" fallback={null}>
+          {arquivosInter?.some(c => oQueFaltaHoje(c)) ? (
+            <Stack gap={3} className="px-4 md:px-6 pt-5"><HojeNoInter contas={arquivosInter} /></Stack>
+          ) : null}
+        </Deferred>
+      )}
 
       {/* FUNIL */}
       <div className="px-4 md:px-6 pt-5" data-contract="cob-funil">

@@ -63,9 +63,9 @@ class EnvelopamentoController extends Controller
     public function devolver(Request $request, int $id): JsonResponse
     {
         $biz = $this->entrar('envelopamento', self::MUDA);
-        $d = $request->validate(['devolvida_a' => ['required', 'string', 'max:120'], 'conferido' => ['present', 'array'], 'conferido.*' => ['string'], 'cuidados' => ['nullable', 'string', 'max:1000']], ['devolvida_a.required' => 'Diga quem levou o veículo.']);
+        $d = $request->validate(['devolvida_a' => ['required', 'string', 'max:120'], 'conferido' => ['present', 'array'], 'conferido.*' => ['string'], 'cuidados' => ['nullable', 'string', 'max:1000'], 'sem_vistoria' => ['nullable', 'boolean']], ['devolvida_a.required' => 'Diga quem levou o veículo.']);
 
-        return $this->tentar(fn () => ['id' => (int) $this->veiculos->devolver($biz, $id, $d['devolvida_a'], $d['conferido'], $d['cuidados'] ?? null)->id]);
+        return $this->tentar(fn () => ['id' => (int) $this->veiculos->devolver($biz, $id, $d['devolvida_a'], $d['conferido'], $d['cuidados'] ?? null, (bool) ($d['sem_vistoria'] ?? false))->id]);
     }
 
     public function paineis(Request $request): JsonResponse

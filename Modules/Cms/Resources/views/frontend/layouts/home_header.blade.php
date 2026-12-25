@@ -12,7 +12,7 @@
                 {{$page->title}}
             </h1>
             <div class="hero__paragraph mx-0 mb-4">
-                {!!$page->content!!}
+                {!! \App\Util\HtmlSanitizer::clean($page->content) !!}
             </div>
             @endif
             <div class="hero__btns-container">

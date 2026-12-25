@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Services\Loja\AcrescimoPorAtraso;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -48,7 +49,7 @@ final class RecebimentoDaVenda
         $titulos = DB::table('fin_titulos')->where('business_id', $businessId)
             ->where('origem', 'venda')->where('origem_id', $transactionId)->where('tipo', 'receber')
             ->whereNull('deleted_at')->where('status', '!=', 'cancelado')
-            ->get(['id', 'status', 'valor_aberto', 'vencimento']);
+            ->get(['id', 'status', 'valor_aberto', 'vencimento', 'metadata']);
         if ($titulos->isEmpty()) {
             return $venda->payment_status === 'paid'
                 ? ['situacao' => 'recebido', 'texto' => 'Recebido no caixa.', 'valor_recebido' => self::reais($total), 'valor_aberto' => 0.0] + $base
@@ -76,6 +77,10 @@ final class RecebimentoDaVenda
             'titulo_id' => $abertos->isEmpty() ? null : (int) $abertos->first()->id,
         ]);
 
+        if ($abertos->isNotEmpty()) {
+            $dados += $this->aCobrar($businessId, $abertos->first(), $aberto);
+        }
+
         if ($aberto === 0) {
             return ['situacao' => 'recebido', 'texto' => 'Recebido.'] + $dados;
         }
@@ -85,6 +90,28 @@ final class RecebimentoDaVenda
             'situacao' => $vencido ? 'vencido' : 'a_receber',
             'texto' => ($vencido ? 'Vencido' : 'A receber').($recebido > 0 ? ' (recebido em parte)' : '').'.',
         ] + $dados;
+    }
+
+    /**
+     * O que propor no campo Valor quando não é o aberto inteiro da venda: na venda em parcelas o botão recebe a
+     * primeira em aberto (chave `crediario`), e a vencida leva a multa e os juros da loja (chave `juros_no_crediario`).
+     *
+     * @return array{valor_a_cobrar?: float}
+     */
+    private function aCobrar(int $businessId, object $titulo, int $abertoDaVenda): array
+    {
+        $principal = (int) round((float) $titulo->valor_aberto * 100);
+        $acrescimo = 0;
+        $taxas = app(AcrescimoPorAtraso::class)->taxas($businessId);
+        if ($taxas !== null) {
+            $meta = (array) json_decode((string) $titulo->metadata, true);
+            $d = AcrescimoPorAtraso::calcular($principal, substr((string) $titulo->vencimento, 0, 10), now()->toDateString(), $taxas, $meta[AcrescimoPorAtraso::PAGO_ATE] ?? null);
+            $acrescimo = $d['multa'] + $d['juros'];
+        } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, 'crediario')) {
+            return [];
+        }
+
+        return $principal + $acrescimo === $abertoDaVenda ? [] : ['valor_a_cobrar' => self::reais($principal + $acrescimo)];
     }
 
     /** Alguma emissão automática do NfeBrasil ligada (as duas nascem desligadas e assim ficam). */

@@ -1,6 +1,6 @@
 // Funções da gráfica que nascem desligadas (US-COMVIS-024): quem cuida do cadastro liga uma a uma.
 // A lista vem com a página (CatalogoController::index); ligar é PUT /comunicacao-visual/api/recursos/{recurso}.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ToggleRight } from 'lucide-react';
 
 import { Badge } from '@/Components/ui/badge';
@@ -12,7 +12,7 @@ import { Switch } from '@/Components/ui/switch';
 import { Inline, Stack } from '@/Components/layout';
 import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
-export interface Funcao { recurso: string; nome: string; efeito: string; ligado: boolean; so_administrador?: boolean; ajuste?: { campo: string; rotulo: string; valor: number | null } | null }
+export interface Funcao { recurso: string; nome: string; efeito: string; ligado: boolean; so_administrador?: boolean; aviso?: string | null; ajuste?: { campo: string; rotulo: string; valor: number | null } | null }
 
 async function mandar(caminho: string, corpo: Record<string, unknown>) {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
@@ -38,7 +38,7 @@ function Ajuste({ recurso, ajuste, onErro }: { recurso: string; ajuste: NonNulla
     <form className="pt-1" onSubmit={(e) => { e.preventDefault(); void salvar(); }}>
       <Label htmlFor={`a-${recurso}`} className="text-xs text-muted-foreground">{ajuste.rotulo}</Label>
       <Inline gap={2}>
-        <Input id={`a-${recurso}`} inputMode="decimal" className="h-8 w-28" value={valor} onChange={(e) => { setValor(e.target.value); setSalvo(false); }} />
+        <Input id={`a-${recurso}`} inputMode="decimal" className="h-8 w-28!" value={valor} onChange={(e) => { setValor(e.target.value); setSalvo(false); }} />
         <Button type="submit" size="sm" variant="outline" disabled={valor.trim() === '' || salvo}>{salvo ? 'Salvo' : 'Salvar'}</Button>
       </Inline>
     </form>
@@ -47,6 +47,7 @@ function Ajuste({ recurso, ajuste, onErro }: { recurso: string; ajuste: NonNulla
 
 export function FuncoesDaGraficaCard({ iniciais, aoMudar }: { iniciais: Funcao[]; aoMudar?: () => void }) {
   const [funcoes, setFuncoes] = useState<Funcao[]>(iniciais);
+  useEffect(() => setFuncoes(iniciais), [iniciais]); // o aviso muda quando o material passa a controlar estoque
   const [mudando, setMudando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -83,6 +84,7 @@ export function FuncoesDaGraficaCard({ iniciais, aoMudar }: { iniciais: Funcao[]
                   <Stack gap={1} className="min-w-0 flex-1">
                     <Inline wrap gap={2}><Label htmlFor={`f-${f.recurso}`} className="text-sm font-medium text-foreground">{f.nome}</Label>{f.so_administrador && <Badge variant="outline">Só o administrador liga</Badge>}</Inline>
                     <span className="text-sm text-muted-foreground">{f.efeito}</span>
+                    {f.aviso && <span className="text-sm text-warning-fg" data-contract="aviso-da-funcao">{f.aviso}</span>}
                     {f.ajuste && <Ajuste recurso={f.recurso} ajuste={f.ajuste} onErro={setErro} />}
                   </Stack>
                   <Switch id={`f-${f.recurso}`} checked={f.ligado} disabled={mudando !== null} onCheckedChange={(v) => mudar(f, v)} />

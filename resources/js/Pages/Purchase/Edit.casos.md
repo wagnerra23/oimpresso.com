@@ -5,9 +5,11 @@ irmaos: Edit.charter.md (lei) · Edit.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: os três gates de escrita (tenant, janela temporal, devolução existente) são duráveis — não mudam quando o formulário ganhar campo novo.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 1 com defesa de COMPORTAMENTO (UpdateCrossTenantIdorTest - o IDOR de escrita cross-tenant em dinheiro; nao esta em quarantine.list nenhuma, e o markTestSkipped que sobrou so protege sqlite) e 6 ESTRUTURAL (Wave2Edit*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos: 🔴 NENHUM teste de tests/Feature/Purchase/ roda em lane alguma — 8 arquivos órfãos de CI; o do IDOR soma quarentena por cima. Ver §Dívida de prova."
 ---
+
+> ℹ️ **2026-12-24 (G-6): compra em parcelas.** Com a chave `parcelas_na_compra`, a edição refaz o plano enquanto nada foi pago e o trava depois do primeiro pagamento (UC-VLOJ-147 e 148). Desligada, a tela é a de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
 # Casos de Uso & Aceite — Editar Compra (`/purchases/{id}/edit`)
 
@@ -102,6 +104,11 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 | UC-PUREDT-08 | Salvar a edição atualiza a linha existente e o estoque pela diferença | must `[T0]` `[V0]` | reclamação ROTA LIVRE 2026-10-16 · charter R-PUR-001 | `PurchaseGradeMatrixTest` | 🧪 comportamento · na lane |
 | UC-PUREDT-09 | Salvar preserva as despesas adicionais e o total as inclui | must `[V0]` | decisão 2 de 2026-12-17 · `PurchaseController@update` | `PurchaseGradeMatrixTest` · `purchase-despesas-adicionais.test.ts` | 🧪 comportamento · na lane |
 | UC-PUREDT-10 | Quantidade, custo e total com três casas chegam ao servidor iguais à tela | must `[V0]` | US-ESTOQUE-006 | `purchase-numeros-da-compra.test.ts` · `PortaDoMovimentoTest` | 🧪 comportamento · na lane |
+| UC-PUREDT-11 | Abrir e salvar sem mexer não muda item, estoque, custo nem total | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` · `purchase-editar-sem-perda.test.tsx` | 🧪 comportamento · na lane |
+| UC-PUREDT-12 | A quantidade é da unidade do item: mais uma caixa soma 12 | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` · `purchase-editar-sem-perda.test.tsx` | 🧪 comportamento · na lane |
+| UC-PUREDT-13 | A tela que já estava aberta antes da publicação salva certo | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
+| UC-PUREDT-14 | Campo ausente mantém o gravado; campo vazio limpa | must `[V0]` | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
+| UC-PUREDT-15 | O comando só de leitura lista as compras com sinal do defeito | should | US-COM-037 | `EditarCompraSemPerdaTest` | 🧪 comportamento · na lane |
 
 ---
 
@@ -247,9 +254,9 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 ## UC-PUREDT-09 · Salvar preserva as despesas adicionais e o total as inclui · `must` `[V0]`
 
 - **Persona:** quem corrige uma compra que tem despesa adicional (por exemplo, as "outras despesas" de uma nota trazida do Delphi).
-- **Aceite:** Dada uma compra com 2 unidades a 22,50, imposto 10,00 e "Outras despesas" 30,00 (total 85,00) · Quando abro a edição · Então a tela recebe as 4 posições de despesa adicional, a primeira com "Outras despesas" 30,00, e as mostra nos totais. Quando salvo com 3 unidades · Então a despesa segue "Outras despesas" 30,00 e o total gravado é 107,50 (67,50 + 10,00 + 30,00). Como controle, o mesmo salvar sem os campos de despesa (o pedido de antes do conserto) zera a despesa.
-- **Teste:** [`PurchaseGradeMatrixTest`](../../../../tests/Feature/Purchase/PurchaseGradeMatrixTest.php) (bloco MySQL, transação revertida) e [`purchase-despesas-adicionais.test.ts`](../../../../tests/purchase-despesas-adicionais.test.ts) (a tela devolve as 4 posições, arredondadas a 2 casas, e as soma).
-- **Contrato:** decisão 2 de [`2026-12-16-compra-importada-impostos-no-total-decisao-w.md`](../../../../memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md) · `PurchaseController@update` grava zero em toda despesa adicional que não vem no pedido · o total da compra no sistema base soma as despesas (`public/js/purchase.js`).
+- **Aceite:** Dada uma compra com 2 unidades a 22,50, imposto 10,00 e "Outras despesas" 30,00 (total 85,00) · Quando abro a edição · Então a tela recebe as 4 posições de despesa adicional, a primeira com "Outras despesas" 30,00, e as mostra nos totais. Quando salvo com 3 unidades · Então a despesa segue "Outras despesas" 30,00 e o total gravado é 107,50 (67,50 + 10,00 + 30,00). Sem os campos, a despesa fica (US-COM-037); mandada vazia, zera, e o total acompanha.
+- **Teste:** [`PurchaseGradeMatrixTest`](../../../../tests/Feature/Purchase/PurchaseGradeMatrixTest.php) (bloco MySQL, transação revertida) e [`purchase-despesas-adicionais.test.ts`](../../../../tests/purchase-despesas-adicionais.test.ts) (a tela devolve as 4 posições, sem arredondar, e as soma).
+- **Contrato:** decisão 2 de [`2026-12-16-compra-importada-impostos-no-total-decisao-w.md`](../../../../memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md) · o total da compra no sistema base soma as despesas (`public/js/purchase.js`).
 - **Status: 🧪 comportamento · na lane**
 
 ---
@@ -265,6 +272,54 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
   (o saldo e o lote gravados).
 - **Contrato:** US-ESTOQUE-006.
 - **Status: 🧪 comportamento**
+
+---
+
+## UC-PUREDT-11 · Abrir e salvar sem mexer não muda item, estoque, custo nem total · `must` `[V0]`
+
+- **Persona:** quem abre a compra só para conferir ou corrigir a observação, e salva.
+- **Aceite:** Dada uma compra recebida de 10 caixas de 12, em outra moeda, com lote, validade, vínculo com o pedido, desconto,
+  frete, despesa e campos próprios · Quando abro e salvo sem mexer, uma ou duas vezes · Então a compra, os itens, o saldo da
+  filial, o recebido do pedido e o custo do cadastro ficam iguais, com todas as casas. A data abre preenchida. Se o total gravado
+  não fecha com os itens, a tela avisa antes que vai valer a soma.
+- **Regressão que defende:** a tela não mandava a unidade e mostrava os valores já convertidos pelo câmbio: 10 caixas viravam 10
+  unidades e o total era multiplicado de novo a cada salvar.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php) ·
+  [`purchase-editar-sem-perda.test.tsx`](../../../../tests/js/purchase-editar-sem-perda.test.tsx)
+- **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-12 · A quantidade é da unidade do item: mais uma caixa soma 12 · `must` `[V0]`
+
+- **Persona:** quem recebeu uma caixa a mais.
+- **Aceite:** Dada a mesma compra · Quando troco 10 por 11 na coluna que diz CX · Então o item passa a 132 unidades, o custo por
+  unidade não muda, o saldo e o recebido do pedido sobem 12 e o total acompanha.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php) ·
+  [`purchase-editar-sem-perda.test.tsx`](../../../../tests/js/purchase-editar-sem-perda.test.tsx)
+- **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-13 · A tela que já estava aberta antes da publicação salva certo · `must` `[V0]`
+
+- **Persona:** quem deixou a compra aberta no navegador e salva depois da publicação.
+- **Aceite:** Dado o pedido que a tela antiga manda (o nome da unidade, sem dizer qual é, e os valores na moeda da empresa) ·
+  Quando salva · Então nada muda, com e sem câmbio.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
+- **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-14 · Campo ausente mantém o gravado; campo vazio limpa · `must` `[V0]`
+
+- **Persona:** quem salva pelo formulário antigo com um campo escondido, ou chama por fora com poucos campos.
+- **Aceite:** Dado um pedido só com o item · Então tudo fica como estava. Dado lote, validade, campo próprio ou despesa mandados
+  vazios · Então são apagados. Unidade vazia é a unidade base. Linha de outra compra segue recusada com 422.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
+- **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-15 · O comando só de leitura lista as compras com sinal do defeito · `should`
+
+- **Persona:** quem cuida da plataforma, no servidor.
+- **Aceite:** `php artisan compras:conferir-edicoes` mostra, por empresa, as compras editadas desde 17/10/2026 com sinal de unidade,
+  câmbio, pedido ou data trocados, sem nome nem dinheiro, e não altera nada. Compra editada sem sinal não aparece.
+- **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
+- **Status: 🧪 comportamento · na lane**
 
 ---
 

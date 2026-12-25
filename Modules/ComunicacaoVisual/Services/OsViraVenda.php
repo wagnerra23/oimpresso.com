@@ -75,6 +75,25 @@ final class OsViraVenda
     }
 
     /**
+     * Esta OS pode virar venda? A da loja de uma campanha em rede (G14) pede também a chave "faturar_por_loja", que espera a
+     * regra do contador: cada loja tem CNPJ e cobrança dela, e ligar a venda da OS não pode cobrar por loja sozinha.
+     */
+    public static function ligadoNaOs(int $businessId, int $osId): bool
+    {
+        return self::ligado($businessId) && (app(RecursosDaGrafica::class)->ligado($businessId, 'faturar_por_loja') || ! self::deCampanha($businessId, $osId));
+    }
+
+    private static function deCampanha(int $businessId, int $osId): bool
+    {
+        return DB::table('comvis_campanha_lojas')->where('business_id', $businessId)->where('os_id', $osId)->exists();
+    }
+
+    private static function exigirPorLoja(int $businessId, int $osId): void
+    {
+        self::ligadoNaOs($businessId, $osId) || throw new \DomainException('A cobrança por loja da campanha está desligada nesta empresa.');
+    }
+
+    /**
      * @return array{0: int, 1: bool} id da venda e se ela foi criada agora
      *
      * @throws \DomainException motivo de não faturar (flag desligada, OS não concluída, cadastro faltando, total não bate)
@@ -90,11 +109,12 @@ final class OsViraVenda
             if ($os->transaction_id !== null) {
                 return [(int) $os->transaction_id, false];
             }
+            self::exigirPorLoja($businessId, $osId);
             if (! in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-                throw new \DomainException("OS {$os->numero} ainda não está concluída.");
+                throw new \DomainException(NumeroDaOs::com($os->numero)." ainda não está concluída.");
             }
             if ($os->orcamento_id === null) {
-                throw new \DomainException("OS {$os->numero} não tem orçamento aceito: não há valor para faturar.");
+                throw new \DomainException(NumeroDaOs::com($os->numero)." não tem orçamento aceito: não há valor para faturar.");
             }
 
             $orc = Orcamento::query()->where('business_id', $businessId)->whereKey($os->orcamento_id)->firstOrFail();
@@ -102,7 +122,7 @@ final class OsViraVenda
                 throw new \DomainException("Orçamento {$orc->numero} não está aprovado.");
             }
             if ($os->status_etapa === 'cancelada') { // só o que se combinou cobrar pelo que já estava feito (US-COMVIS-026)
-                $venda = $this->gravarVenda($businessId, $os, $orc, $this->cancelamento($businessId, $os), $userId, "OS {$os->numero} cancelada · orçamento {$orc->numero}");
+                $venda = $this->gravarVenda($businessId, $os, $orc, $this->cancelamento($businessId, $os), $userId, NumeroDaOs::com($os->numero)." cancelada · orçamento {$orc->numero}");
                 $os->forceFill(['transaction_id' => (int) $venda->id])->save();
 
                 return [(int) $venda->id, true];
@@ -131,7 +151,7 @@ final class OsViraVenda
                 $this->visitasACobrar($businessId, (int) $os->id),
             );
 
-            $venda = $this->gravarVenda($businessId, $os, $orc, $plano, $userId, "OS {$os->numero} · orçamento {$orc->numero}".($cobrado === [] ? '' : ' · parte final'));
+            $venda = $this->gravarVenda($businessId, $os, $orc, $plano, $userId, NumeroDaOs::com($os->numero)." · orçamento {$orc->numero}".($cobrado === [] ? '' : ' · parte final'));
 
             $os->forceFill(['transaction_id' => (int) $venda->id])->save();
 
@@ -160,8 +180,9 @@ final class OsViraVenda
             if ($ja !== null) {
                 return [(int) $ja->transaction_id, (float) $ja->valor, false];
             }
+            self::exigirPorLoja($businessId, (int) $os->id);
             if ($os->transaction_id !== null || $os->orcamento_id === null || $os->status_etapa === 'cancelada') {
-                throw new \DomainException("A OS {$os->numero} já foi faturada, foi cancelada ou não tem orçamento.");
+                throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já foi faturada, foi cancelada ou não tem orçamento.");
             }
             $orc = Orcamento::query()->where('business_id', $businessId)->whereKey($os->orcamento_id)->firstOrFail();
             $itens = DB::table('comvis_os_itens as i')->join('comvis_orcamento_itens as q', fn ($j) => $j->on('q.id', '=', 'i.orcamento_item_id')->on('q.business_id', '=', 'i.business_id'))
@@ -184,12 +205,26 @@ final class OsViraVenda
             }
             $valor = array_sum($agora) / 100;
             $plano = ['linhas' => [['natureza' => 'mercadoria', 'valor' => $valor, 'nota' => implode(' · ', $linhas)]], 'soma_linhas' => $valor, 'frete' => 0.0, 'desconto' => 0.0, 'final_total' => $valor];
-            $venda = $this->gravarVenda($businessId, $os, $orc, $plano, $userId, "OS {$os->numero} · orçamento {$orc->numero} · entrega {$entregaId}");
+            $venda = $this->gravarVenda($businessId, $os, $orc, $plano, $userId, NumeroDaOs::com($os->numero)." · orçamento {$orc->numero} · entrega {$entregaId}");
             DB::table('comvis_faturas_parciais')->insert(['business_id' => $businessId, 'os_id' => $os->id, 'entrega_id' => $entregaId, 'transaction_id' => $venda->id,
                 'itens_json' => json_encode($agora), 'valor' => $valor, 'created_at' => now(), 'updated_at' => now()]);
 
             return [(int) $venda->id, $valor, true];
         });
+    }
+
+    /**
+     * A OS foi entregue com a função já ligada e a venda não nasceu (cadastro faltando, total que não bate). A ficha avisa
+     * e deixa tentar de novo. A entregue antes de ligar não entra: a venda dela pode ter sido lançada à mão.
+     */
+    public function faltouNascer(int $businessId, Os $os): bool
+    {
+        if ($os->status_etapa !== 'concluida' || $os->transaction_id !== null || $os->orcamento_id === null || $os->data_conclusao === null || ! self::ligadoNaOs($businessId, (int) $os->id)) {
+            return false;
+        }
+        $desde = DB::table('comvis_recursos')->where('business_id', $businessId)->where('recurso', 'faturar_os')->where('ligado', true)->value('updated_at');
+
+        return $desde !== null && \Illuminate\Support\Carbon::parse($os->data_conclusao)->gte(\Illuminate\Support\Carbon::parse($desde)->startOfDay());
     }
 
     /**
@@ -203,7 +238,7 @@ final class OsViraVenda
         $combinado = self::centavos((string) DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('os_id', $os->id)->where('tipo', 'os_cancelada')->sum('valor_cobrar'));
 
         return [
-            ...($combinado > 0 ? [['cent' => $combinado, 'nota' => "Serviço já feito na OS {$os->numero}, cancelada"]] : []),
+            ...($combinado > 0 ? [['cent' => $combinado, 'nota' => "Serviço já feito na ".NumeroDaOs::com($os->numero).", cancelada"]] : []),
             ...array_map(fn (array $v) => ['cent' => self::centavos($v['valor']), 'nota' => $v['nota']], $this->visitasACobrar($businessId, (int) $os->id, ['extra_no_local'])),
         ];
     }
@@ -213,7 +248,7 @@ final class OsViraVenda
     {
         $partes = $this->doCancelamento($businessId, $os);
         if ($partes === []) {
-            throw new \DomainException("A OS {$os->numero} foi cancelada sem valor a cobrar.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." foi cancelada sem valor a cobrar.");
         }
         $valor = array_sum(array_column($partes, 'cent')) / 100;
         $nota = count($partes) === 1 ? $partes[0]['nota'] : implode("\n", array_map(fn (array $p) => $p['nota'].' = '.self::num($p['cent'] / 100, 2), $partes));

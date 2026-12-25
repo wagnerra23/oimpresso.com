@@ -14,6 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Modules\Superadmin\Entities\Package;
@@ -187,6 +188,7 @@ class BusinessController extends BaseController
                 'business.is_active',
                 'business.is_officeimpresso',
                 'business.officeimpresso_bloqueado',
+                'business.demonstracao',
                 'up.ultimo AS uso_programa',
                 'uv.ultimo AS uso_venda',
                 'u.email AS dono_email',
@@ -256,6 +258,7 @@ class BusinessController extends BaseController
                 'assinatura' => $this->rotuloDeAssinatura($b->sub_status, $b->sub_fim),
                 'sistema' => $b->is_officeimpresso ? 'office' : 'online',
                 'bloqueado' => (bool) $b->officeimpresso_bloqueado,
+                'demonstracao' => (bool) $b->demonstracao,
                 'uso' => $clientes->uso((bool) $b->is_officeimpresso, $b->uso_programa, $b->uso_venda),
                 'maquinas' => $maquinas[(int) $b->id] ?? ['total' => 0, 'versao' => null],
             ])->all(),
@@ -520,6 +523,11 @@ class BusinessController extends BaseController
             // essas chaves direto: sem elas o cadastro inteiro falhava com "algo deu errado".
             $owner_details += ['surname' => null, 'last_name' => null];
             $owner_details['language'] = env('APP_LOCALE');
+            // Demonstração: ninguém entra com este usuário. A senha é sorteada, guardada só como hash e não aparece em lugar nenhum.
+            $demonstracao = $request->boolean('demonstracao');
+            if ($demonstracao) {
+                $owner_details = ['password' => Str::random(64), 'email' => null] + $owner_details;
+            }
 
             $user = User::create_user($owner_details);
 
@@ -530,6 +538,10 @@ class BusinessController extends BaseController
 
             //Create the business
             $business_details['owner_id'] = $user->id;
+            if ($demonstracao) {
+                $business_details['demonstracao'] = true;
+                $business_details['name'] = Str::contains(Str::lower(Str::ascii($business_details['name'])), 'demonstracao') ? $business_details['name'] : $business_details['name'].' (demonstração)';
+            }
             if (! empty($business_details['start_date'])) {
                 $business_details['start_date'] = $this->businessUtil->uf_date($business_details['start_date']);
             }
@@ -564,10 +576,16 @@ class BusinessController extends BaseController
             Permission::create(['name' => 'location.'.$new_location->id]);
 
             $subscription_details = $request->only(['package_id', 'paid_via', 'payment_transaction_id']);
+            if ($demonstracao) {
+                $subscription_details = ['package_id' => $request->input('package_id'), 'paid_via' => 'offline', 'payment_transaction_id' => null];
+            }
 
             //Add subscription if present
             if (! empty($subscription_details['package_id']) && ! empty($subscription_details['paid_via'])) {
                 $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'], $request->session()->get('user.id'), true);
+                if ($demonstracao) { // o pacote só libera os módulos: preço zero e sem vencer
+                    $subscription->update(['package_price' => 0, 'end_date' => now()->addYears(10)->toDateString()]);
+                }
             }
 
             DB::commit();
@@ -756,7 +774,7 @@ class BusinessController extends BaseController
                         <a href="#" class="btn btn-xs btn-primary update_user_password" data-user_id="{{$id}}" data-user_name="{{$full_name}}"><i class="glyphicon glyphicon-edit"></i> @lang("superadmin::lang.update_password")</a>
                         &nbsp;
                         @if(!empty($username))
-                        <a href="{{route("sign-in-as-user", $id)}}?save_current=true" class="btn btn-xs btn-success"><i class="fas fa-sign-in-alt"></i> @lang("lang_v1.login_as_username", ["username" => $username])</a>
+                        <a href="{{route("sign-in-as-user", $id)}}?save_current=true" onclick="var m = prompt(\'Motivo do acesso (aparece no histórico do cliente):\'); if (!m) { return false; } this.href = this.href.split(\'&motivo=\')[0] + \'&motivo=\' + encodeURIComponent(m);" class="btn btn-xs btn-success"><i class="fas fa-sign-in-alt"></i> @lang("lang_v1.login_as_username", ["username" => $username])</a>
                         @endif
                     @endcan'
                 )
@@ -772,7 +790,7 @@ class BusinessController extends BaseController
     /**
      * Updates user password from superadmin
      *
-     * @return Response
+     * @return Response|array<string, int|string>
      */
     public function updatePassword(UpdateBusinessPasswordRequest $request)
     {
@@ -789,12 +807,19 @@ class BusinessController extends BaseController
             }
 
             $user = User::findOrFail($request->input('user_id'));
+            if ((int) $user->business_id !== (int) auth()->user()->business_id && app(\App\Services\Acesso\LiberacaoDoSuporte::class)->fechada((int) $user->business_id)) {
+                return ['success' => 0, 'msg' => 'Esta empresa autoriza cada entrada do suporte. Peça ao administrador dela que libere em Segurança, na aba Suporte.'];
+            }
+            if ($motivo = app(\App\Services\Acesso\TrocaDeSenha::class)->recusaPara($user, $request->input('password'))) {
+                return ['success' => 0, 'msg' => $motivo];
+            }
             // PR C1: troca de senha de usuário de outra empresa fica no painel de acessos (antes do save).
             app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
                 auth()->user(), (int) $user->business_id, \App\Services\Support\SupportAuditService::ACTION_TROCOU_SENHA, (int) $user->id,
             );
             $user->password = Hash::make($request->input('password'));
             $user->save();
+            app(\App\Services\Acesso\TrocaDeSenha::class)->depois($user);
 
             //Send password update notification
             if ($this->moduleUtil->IsMailConfigured()) {

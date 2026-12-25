@@ -376,14 +376,48 @@ class ProductUtil extends Util
                 $variation_location_d->product_id = $product_id;
                 $variation_location_d->location_id = $location_id;
                 $variation_location_d->product_variation_id = $variation->product_variation_id;
-                $variation_location_d->qty_available = 0;
+                $variation_location_d->qty_available = $qty_difference;
+                $variation_location_d->save();
+            } else {
+                // UC-VLOJ-25: soma no banco, como a baixa. Somar o valor lido e gravar apagava a venda feita no meio.
+                $variation_location_d->increment('qty_available', $qty_difference);
             }
-
-            $variation_location_d->qty_available += $qty_difference;
-            $variation_location_d->save();
         }
 
         return true;
+    }
+
+    /**
+     * Segura as linhas de saldo que a operação vai mexer, sempre na mesma ordem (a do id): quem chega depois espera
+     * em vez de os dois se travarem (UC-VLOJ-25). Chamar dentro da transação de banco, antes da primeira baixa.
+     *
+     * @param  array<int, int|string>  $variacoes
+     * @param  array<int, int|string|null>  $lojas
+     */
+    public function travarSaldos(array $variacoes, array $lojas): void
+    {
+        // Primeiro os ids, depois a trava pela chave primária: travar pelo índice da variação seguraria também as
+        // linhas das outras lojas.
+        $ids = VariationLocationDetails::whereIn('variation_id', array_unique($variacoes))->whereIn('location_id', array_filter($lojas))
+            ->pluck('id')->sort()->values()->all();
+        if ($ids !== []) {
+            VariationLocationDetails::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('id');
+        }
+    }
+
+    /**
+     * As variações de um pedido de venda ou transferência, com as peças dos kits.
+     *
+     * @param  mixed  $produtos  linhas do pedido
+     * @return list<int>
+     */
+    public function variacoesDoPedido(mixed $produtos): array
+    {
+        $linhas = collect(is_array($produtos) ? $produtos : [])->filter(fn ($l) => is_array($l));
+
+        return $linhas->pluck('variation_id')
+            ->merge($linhas->flatMap(fn (array $l) => is_array($l['combo'] ?? null) ? array_column($l['combo'], 'variation_id') : []))
+            ->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
     }
 
     /**
@@ -1286,7 +1320,8 @@ class ProductUtil extends Util
             $updated_purchase_lines[] = $purchase_line;
 
             //Edit product price
-            if ($enable_product_editing == 1 && $transaction->type == 'purchase') {
+            // Bonificação da nota do fornecedor entra com custo zero, mas não zera o custo do cadastro (US-COM-003).
+            if ($enable_product_editing == 1 && $transaction->type == 'purchase' && empty($data['bonificacao'])) {
                 if (isset($data['default_sell_price'])) {
                     $variation_data['sell_price_inc_tax'] = ($this->num_uf($data['default_sell_price'], $currency_details)) / $multiplier;
                 }
@@ -1494,7 +1529,7 @@ class ProductUtil extends Util
      * Adjusts stock over selling with purchases, opening stocks andstock transfers
      * Also maps with respective sells
      *
-     * @param  obj  $transaction
+     * @param  mixed  $transaction  a compra (App\Transaction)
      * @return void
      */
     public function adjustStockOverSelling($transaction)
@@ -1754,6 +1789,7 @@ class ProductUtil extends Util
                 'products.name',
                 'products.type',
                 'products.enable_stock',
+                'products.enable_sr_no',
                 'variations.id as variation_id',
                 'variations.name as variation',
                 'VLD.qty_available',
@@ -1867,7 +1903,7 @@ class ProductUtil extends Util
                   AND TSL.variation_id=variations.id) as total_sold"),
             DB::raw("(SELECT SUM(IF(transactions.type='sell_transfer', TSL.quantity, 0) ) FROM transactions 
                   JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                  WHERE transactions.status='final' AND transactions.type='sell_transfer' AND transactions.location_id=vld.location_id AND (TSL.variation_id=variations.id)) as total_transfered"),
+                  WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=vld.location_id AND (TSL.variation_id=variations.id)) as total_transfered"),
             DB::raw("(SELECT SUM(IF(transactions.type='stock_adjustment', SAL.quantity, 0) ) FROM transactions 
                   JOIN stock_adjustment_lines AS SAL ON transactions.id=SAL.transaction_id
                   WHERE transactions.type='stock_adjustment' AND transactions.location_id=vld.location_id 
@@ -1985,7 +2021,8 @@ class ProductUtil extends Util
                     ->leftjoin('transaction_sell_lines as sl', 'sl.variation_id', '=', 'variations.id')
                     ->join('transactions as t', 'sl.transaction_id', '=', 't.id')
                     ->where('t.location_id', $location_id)
-                    ->where('t.status', 'final')
+                    ->where(fn ($q) => $q->where('t.status', 'final')->orWhere(fn ($q) => $q
+                        ->where('t.type', 'sell_transfer')->where('t.sub_status', \App\Services\Loja\EstoqueEmTransito::MARCA)))
                     ->where('p.business_id', $business_id)
                     ->where('variations.id', $variation_id)
                     ->select(
@@ -2060,6 +2097,7 @@ class ProductUtil extends Util
                                     'transactions.return_parent_id',
                                     'transactions.transaction_date',
                                     'transactions.status',
+                                    'transactions.sub_status',
                                     'transactions.invoice_no',
                                     'transactions.ref_no',
                                     'transactions.additional_notes',
@@ -2140,7 +2178,8 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'sell_transfer') {
-                if ($stock_line->status != 'final') {
+                // UC-VLOJ-26: em trânsito com a origem já baixada também é saída.
+                if ($stock_line->status != 'final' && $stock_line->sub_status !== \App\Services\Loja\EstoqueEmTransito::MARCA) {
                     continue;
                 }
                 $quantity_change = -1 * $stock_line->sell_line_quantity;
@@ -2253,7 +2292,7 @@ class ProductUtil extends Util
                     AND TSL.variation_id=variations.id) as total_sell_return"),
             DB::raw("(SELECT SUM(COALESCE(TSL.quantity,0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='sell_transfer' AND transactions.location_id=$location_id 
+                    WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=$location_id 
                     AND TSL.variation_id=variations.id) as total_sell_transfered"),
             DB::raw("(SELECT SUM(COALESCE(PL.quantity,0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id

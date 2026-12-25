@@ -14,7 +14,8 @@ import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
-import { formVazio, montarCorpoAvaliacao, ROTULO_QUALIFICADOR, sinaisMarcados, SINAIS_ALERTA, type CategoriaCif, type FormAvaliacao } from './avaliacao';
+import QuemAssina from './QuemAssina';
+import { formVazio, montarCorpoAvaliacao, ROTULO_QUALIFICADOR, sinaisMarcados, SINAIS_ALERTA, type CategoriaCif, type FichaDoPaciente, type FormAvaliacao } from './avaliacao';
 
 const NAO_AVALIADO = 'nao_avaliado';
 
@@ -32,9 +33,8 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-export default function AvaliacaoEstruturada({ pacienteId, cif = [], onPronto, onEvolucao }: { pacienteId: number; cif?: CategoriaCif[]; onPronto: () => void; onEvolucao: () => void }) {
-  const [f, setF] = useState<FormAvaliacao>(formVazio);
-  const [crefito, setCrefito] = useState('');
+export default function AvaliacaoEstruturada({ pacienteId, ficha, crefito, cif = [], sessaoAberta, onPronto, onEvolucao }: { pacienteId: number; ficha?: FichaDoPaciente; crefito: string | null; cif?: CategoriaCif[]; sessaoAberta?: string | null; onPronto: () => void; onEvolucao: () => void }) {
+  const [f, setF] = useState<FormAvaliacao>(() => formVazio(ficha));
   const [erros, setErros] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
   const set = <K extends keyof FormAvaliacao>(k: K, v: FormAvaliacao[K]) => setF((a) => ({ ...a, [k]: v }));
@@ -52,7 +52,7 @@ export default function AvaliacaoEstruturada({ pacienteId, cif = [], onPronto, o
 
   const assinar = (e: FormEvent) => {
     e.preventDefault();
-    router.post(`/fisio/pacientes/${pacienteId}/registros`, { kind: 'avaliacao', crefito, body: montarCorpoAvaliacao(f) }, {
+    router.post(`/fisio/pacientes/${pacienteId}/registros`, { kind: 'avaliacao', body: montarCorpoAvaliacao(f) }, {
       preserveScroll: true,
       onStart: () => setEnviando(true),
       onFinish: () => setEnviando(false),
@@ -149,12 +149,8 @@ export default function AvaliacaoEstruturada({ pacienteId, cif = [], onPronto, o
         </Secao>
       )}
       {faltando.length > 0 && <p className="text-sm text-destructive">Falta para assinar (Res. COFFITO 414/2012): {faltando.join(', ')}.</p>}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="av-crefito">CREFITO de quem assina</Label>
-        <Input id="av-crefito" className="max-w-xs" placeholder="CREFITO-10/000000-F" value={crefito} onChange={(e) => setCrefito(e.target.value)} />
-        {erros.crefito && <p className="text-xs text-destructive">{erros.crefito}</p>}
-      </div>
-      <p className="text-xs text-muted-foreground">Depois de assinada, a avaliação não muda. Correção só por adendo, que fica no histórico (Res. COFFITO 414/2012).</p>
+      <QuemAssina crefito={crefito} erro={erros.crefito} />
+      <p className="text-xs text-muted-foreground">Depois de assinada, a avaliação não muda. Correção só por adendo, que fica no histórico (Res. COFFITO 414/2012).{sessaoAberta ? ` A sessão das ${sessaoAberta} é concluída junto.` : ''}</p>
       <div><Button type="submit" disabled={enviando}>Assinar avaliação</Button></div>
     </form>
   );
