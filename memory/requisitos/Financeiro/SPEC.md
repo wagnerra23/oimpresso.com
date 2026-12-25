@@ -2805,7 +2805,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p0 · status: done · type: story
 
-**Implementado em:** `app/Services/Pessoas/LojasDaPessoa.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Loja/RecebimentoDaDivida.php` · `Modules/Financeiro/Http/Controllers/UnificadoController.php` · `Modules/Financeiro/Http/Controllers/Api/FinanceiroLancamentoAcoesController.php` · `Modules/Financeiro/Services/TituloAutoService.php` · `Modules/Financeiro/Services/CartaoParceladoDoTitulo.php` · `Modules/Financeiro/Services/Rotinas/CobrarNoCartao.php` · `Modules/Financeiro/Jobs/CobrarNoCartaoJob.php` · `Modules/Financeiro/Services/Rotinas/Negativar.php` · `Modules/Financeiro/Jobs/NegativarNoAsaasJob.php` · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php`
+**Implementado em:** `app/Services/Pessoas/LojasDaPessoa.php` · `Modules/Financeiro/Services/Recursos/Trilha.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Rotinas/Medicao.php` · `app/Services/Sells/TurnoDoCaixa.php` · `app/Services/Loja/RecebimentoDaDivida.php` · `Modules/Financeiro/Http/Controllers/UnificadoController.php` · `Modules/Financeiro/Http/Controllers/Api/FinanceiroLancamentoAcoesController.php` · `Modules/Financeiro/Services/TituloAutoService.php` · `Modules/Financeiro/Services/CartaoParceladoDoTitulo.php` · `Modules/Financeiro/Services/Rotinas/CobrarNoCartao.php` · `Modules/Financeiro/Jobs/CobrarNoCartaoJob.php` · `Modules/Financeiro/Services/Rotinas/Negativar.php` · `Modules/Financeiro/Services/Rotinas/CentrosDeCusto.php` · `Modules/Financeiro/Jobs/NegativarNoAsaasJob.php` · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php`
 
 **Testado em:** `Modules/Financeiro/Tests/Feature/ReprovadosDaQuintaAvaliacaoContratoTest.php`
 
@@ -2839,6 +2839,7 @@ Nada desta história muda para quem não ligou função, da loja ou do Financeir
 - [x] O gráfico de saldo não aparece para quem só vê a própria loja.
 - [x] Trilha: o registro entra no fim da transação; o que foi desfeito não vira registro.
 - [x] Cartão: as três parcelas avisam, e a conta de 100,00 é recebida uma vez, por 100,00.
+- [x] Centros de custo: criar, mudar o nome e tirar de uso pela tela; antes não havia onde cadastrar, e dividir uma conta entre centros ficava sem opção.
 - [x] Negativação: ainda no prazo, sem aprovação, com cadastro incompleto ou já paga, não sai.
 - [x] Multi-tenant Tier 0: a empresa é sempre a da pessoa.
 

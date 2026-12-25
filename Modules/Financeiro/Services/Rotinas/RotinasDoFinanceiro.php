@@ -14,7 +14,7 @@ final class RotinasDoFinanceiro
 {
     /** @var list<class-string<Rotina>> na ordem da tela */
     public const TODAS = [
-        Renegociar::class, ImportarPlanilha::class, ReterImposto::class, Reembolso::class, DividirEntreCentros::class,
+        Renegociar::class, ImportarPlanilha::class, ReterImposto::class, Reembolso::class, DividirEntreCentros::class, CentrosDeCusto::class,
         ChequeRecebido::class, ChequeDestino::class, Promessa::class, Reajuste::class, ComissaoDoMes::class,
         Orcamento::class, FecharMes::class, ReabrirMes::class, Emprestimo::class, Aplicacao::class, Antecipacao::class,
         DefinirCobrador::class, Alcada::class, DadosBancarios::class, ConfirmarDadosBancarios::class, LoteDePagamentos::class,

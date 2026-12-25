@@ -445,3 +445,25 @@ it('US-FIN-107 · M28 · recusada volta a aprovada com o motivo; paga enquanto e
 
     rfPrevia($this, 'negativar', ['acao' => 'pedir', 'titulos' => [$novo('aprovada', (int) $this->seededSupportClientTenant()->id)]], $outra)->assertStatus(422);
 });
+
+it('US-FIN-107 · centros de custo: cria pela tela, divide a conta, e o fora de uso some da divisão sem mexer no que já foi dividido', function () {
+    $this->como()->postJson('/financeiro/rotinas/centros-de-custo/previa', ['dados' => ['acao' => 'criar', 'nome' => 'X']])->assertNotFound(); // desligada
+    rfLigar($this, 'centros_de_custo');
+    $quem = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'business_settings.access'], $this->seededTenant());
+    rfPrevia($this, 'centros-de-custo', ['acao' => 'criar', 'nome' => 'X'])->assertNotFound(); // sem permissão de configurar
+    $this->como($quem)->get('/financeiro/rotinas?r=centros-de-custo')->assertOk();
+    $novo = function (string $nome) use ($quem): int {
+        rfFazer($this, 'centros-de-custo', ['acao' => 'criar', 'nome' => $nome], $quem)->assertSessionHas('success');
+
+        return (int) DB::table('fin_centros_custo')->where('business_id', $this->biz)->where('nome', $nome)->value('id');
+    };
+    [$a, $b] = [$novo('Produção RQ'), $novo('Vendas RQ')];
+    rfPrevia($this, 'centros-de-custo', ['acao' => 'criar', 'nome' => ' produção rq '], $quem)->assertStatus(422);
+    $t = rfTitulo($this, 'pagar', 100);
+    rfFazer($this, 'dividir-entre-centros', ['titulo' => $t, 'centros' => [$a => 30, $b => 70]])->assertSessionHas('success');
+    rfFazer($this, 'centros-de-custo', ['acao' => 'inativar', 'centro' => $b], $quem)->assertSessionHas('success');
+    expect(DB::table('fin_titulo_rateios')->where('titulo_id', $t)->orderBy('centro_custo_id')->pluck('valor')->map(fn ($v) => (float) $v)->all())->toBe([30.0, 70.0]);
+    rfPrevia($this, 'dividir-entre-centros', ['titulo' => $t, 'centros' => [$a => 30, $b => 70]])->assertStatus(422);
+    $viz = (int) DB::table('fin_centros_custo')->insertGetId(['business_id' => (int) $this->seededSupportClientTenant()->id, 'nome' => 'Da vizinha', 'ativo' => true, 'created_at' => now(), 'updated_at' => now()]);
+    rfPrevia($this, 'centros-de-custo', ['acao' => 'renomear', 'centro' => $viz, 'nome' => 'Meu'], $quem)->assertStatus(422);
+});
