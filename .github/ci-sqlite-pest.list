@@ -780,6 +780,9 @@ tests/Feature/ConsultaOs/ConsultaOsIndexContratoTest.php
 tests/Feature/Whatsapp/AtendimentoChannelsContratoTest.php
 tests/Feature/Testing/GuardableColumnsCacheResetTest.php
 tests/Feature/Testing/LimiteDeMemoriaResetTest.php
+# Feriado nacional calculado e mensagens de validação em português (sem banco).
+tests/Unit/FeriadosNacionaisTest.php
+tests/Unit/ValidacaoEmPortuguesTest.php
 # Trava do envio automático a cliente: arquivo novo que manda mensagem precisa estar classificado, em todo PR (sem banco).
 tests/Unit/Envio/PontosDeEnvioTest.php
 tests/Unit/Envio/TravaDeEnvioAoClienteTest.php

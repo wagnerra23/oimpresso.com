@@ -157,3 +157,10 @@ Status: 🧪
 Teste: `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪
+
+### UC-CVRED-22 · Medida pronta não é loja parada · `should`
+
+**Dada** a loja com itens e medidas **Então** ela diz "Falta liberar", e não que falta medida. A OS que nasce dela aparece na lista de OS com o nome da loja. Trocar a arte só anda com o arquivo da versão nova.
+Teste: `RedeDeLojasContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

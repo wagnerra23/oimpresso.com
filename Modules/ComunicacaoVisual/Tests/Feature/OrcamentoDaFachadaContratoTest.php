@@ -198,3 +198,15 @@ it('UC-CVFAC-09 com as regras desligadas nada disso muda a conta', function () {
     $id = ($this->idDe)(($this->orcar)([['material_id' => $this->mat, 'regras' => [$e], 'regra_peca_id' => 999999]], ['instalacao' => ['diarias' => 5, 'pessoas' => 2]]));
     expect(($this->total)($id))->toBe(200.0);
 });
+
+it('UC-CVFIC-18 o que ficou por conta do cliente vira linha em "Antes de instalar", só na empresa que ligou', function () {
+    $aprovar = function () {
+        $id = ($this->idDe)(($this->orcar)([['material_id' => $this->mat, 'preco_automatico' => true]], ['por_conta_cliente' => "Ponto de energia; licença da prefeitura.\n\n"]));
+        [$os] = app(\Modules\ComunicacaoVisual\Services\OrcamentoViraOs::class)->aprovar($this->biz->id, $id, null);
+
+        return DB::table('comvis_os_pendencias')->where('os_id', $os->id)->orderBy('id')->get(['tipo', 'descricao', 'resolvida_em'])->map(fn ($p) => array_values((array) $p))->all();
+    };
+    expect($aprovar())->toBe([]);
+    ($this->ligar)('pendencias');
+    expect($aprovar())->toBe([['local', 'Por conta do cliente: Ponto de energia', null], ['local', 'Por conta do cliente: licença da prefeitura', null]]);
+});

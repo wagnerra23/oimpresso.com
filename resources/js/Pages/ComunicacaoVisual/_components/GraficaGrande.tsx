@@ -170,6 +170,35 @@ export function Empenhos({ d, ocupado, agir }: Bloco & { d: DadosDoEmpenho }) {
   // Órgão ou material que saiu do cadastro continua escolhido na correção.
   const clientes = [...d.clientes, ...d.lista.filter((e) => e.id === f?.id && !d.clientes.some((c) => c.id === e.contato_id)).map((e) => ({ id: e.contato_id ?? 0, nome: e.orgao }))];
   const materiais = [...d.materiais, ...d.lista.filter((e) => e.id === f?.id).flatMap((e) => e.itens).filter((i) => !d.materiais.some((m) => m.id === i.material_id)).map((i) => ({ id: i.material_id, nome: i.material }))];
+  const formulario = f && (
+    <Stack asChild gap={3}>
+      <form className="rounded-lg border bg-muted/30 p-4" aria-label={f.id ? 'Corrigir empenho' : 'Novo empenho'} onSubmit={(e) => {
+        e.preventDefault();
+        const corpo = { contato_id: Number(f.cliente), numero: f.numero, vale_ate: f.vale, itens: f.itens.map((i) => ({ material_id: Number(i.material), m2: valor(i.m2), preco_m2: valor(i.preco) })), ...(f.id ? { motivo: f.motivo } : {}) };
+        agir(async () => { await chamar(f.id ? 'PUT' : 'POST', f.id ? `empenhos/${f.id}` : 'empenhos', corpo); setF(null); }, ['empenhos']);
+      }}>
+        <Grid fit="sm" gap={3}>
+          <Escolha id="em-cli" rotulo="Órgão" v={f.cliente} aoMudar={(cliente) => setF({ ...f, cliente })} opcoes={clientes} />
+          <Stack gap={1}><Label htmlFor="em-num">Número do empenho</Label><Input id="em-num" maxLength={60} value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} required /></Stack>
+          <Stack gap={1}><Label htmlFor="em-ate">Vale até</Label><Input id="em-ate" type="date" value={f.vale} onChange={(e) => setF({ ...f, vale: e.target.value })} required /></Stack>
+        </Grid>
+        {f.itens.map((i, k) => (
+          <Grid key={k} fit="sm" gap={3} className="items-end">
+            <Escolha id={`em-m${k}`} rotulo="Material" v={i.material} aoMudar={(material) => mudar(k, { material })} opcoes={materiais} />
+            <Stack gap={1}><Label htmlFor={`em-q${k}`}>m² empenhados</Label><Input id={`em-q${k}`} inputMode="decimal" value={i.m2} onChange={(e) => mudar(k, { m2: e.target.value })} required /></Stack>
+            <Stack gap={1}><Label htmlFor={`em-p${k}`}>Preço por m² (R$)</Label><Input id={`em-p${k}`} inputMode="decimal" value={i.preco} onChange={(e) => mudar(k, { preco: e.target.value })} required /></Stack>
+            {f.itens.length > 1 && <Button type="button" variant="ghost" aria-label={`Tirar o material ${k + 1}`} onClick={() => setF({ ...f, itens: f.itens.filter((_, x) => x !== k) })}>Tirar</Button>}
+          </Grid>
+        ))}
+        {f.id && <Stack gap={1}><Label htmlFor="em-mot">Motivo da correção</Label><Input id="em-mot" maxLength={200} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} required /></Stack>}
+        <Inline wrap gap={2}>
+          <Button type="submit" size="sm" disabled={ocupado || f.cliente === '' || f.itens.some((i) => i.material === '')}>Salvar</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => setF({ ...f, itens: [...f.itens, linha] })}>Outro material</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setF(null)}>Voltar</Button>
+        </Inline>
+      </form>
+    </Stack>
+  );
   return (
     <Cartao contrato="empenhos" icone={<Landmark className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Empenhos"
       acao={<Button type="button" size="sm" variant="outline" onClick={() => { setMov(null); setF({ id: null, cliente: '', numero: '', vale: '', motivo: '', itens: [linha] }); }}><Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Empenho</Button>}>
@@ -187,6 +216,7 @@ export function Empenhos({ d, ocupado, agir }: Bloco & { d: DadosDoEmpenho }) {
                 <Button type="button" variant="ghost" disabled={ocupado} aria-label={`Reforçar o empenho ${e.numero}`} onClick={() => movimentar(e.id, 'reforco')}>Reforçar</Button>
                 <Button type="button" variant="ghost" disabled={ocupado || e.itens.every((i) => i.saldo <= 0)} aria-label={`Anular o empenho ${e.numero}`} onClick={() => movimentar(e.id, 'anulacao')}>Anular</Button>
               </Inline>
+              {f?.id === e.id && formulario}
               {mov?.id === e.id && <MovimentoDeEmpenho key={mov.tipo} e={e} tipo={mov.tipo} ocupado={ocupado} agir={agir} fechar={() => setMov(null)} />}
               {!!e.historico?.length && (
                 <details>
@@ -202,35 +232,7 @@ export function Empenhos({ d, ocupado, agir }: Bloco & { d: DadosDoEmpenho }) {
           </li>
         ))}
       </ul>
-      {f && (
-        <Stack asChild gap={3}>
-          <form className="rounded-lg border bg-muted/30 p-4" aria-label={f.id ? 'Corrigir empenho' : 'Novo empenho'} onSubmit={(e) => {
-            e.preventDefault();
-            const corpo = { contato_id: Number(f.cliente), numero: f.numero, vale_ate: f.vale, itens: f.itens.map((i) => ({ material_id: Number(i.material), m2: valor(i.m2), preco_m2: valor(i.preco) })), ...(f.id ? { motivo: f.motivo } : {}) };
-            agir(async () => { await chamar(f.id ? 'PUT' : 'POST', f.id ? `empenhos/${f.id}` : 'empenhos', corpo); setF(null); }, ['empenhos']);
-          }}>
-            <Grid fit="sm" gap={3}>
-              <Escolha id="em-cli" rotulo="Órgão" v={f.cliente} aoMudar={(cliente) => setF({ ...f, cliente })} opcoes={clientes} />
-              <Stack gap={1}><Label htmlFor="em-num">Número do empenho</Label><Input id="em-num" maxLength={60} value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} required /></Stack>
-              <Stack gap={1}><Label htmlFor="em-ate">Vale até</Label><Input id="em-ate" type="date" value={f.vale} onChange={(e) => setF({ ...f, vale: e.target.value })} required /></Stack>
-            </Grid>
-            {f.itens.map((i, k) => (
-              <Grid key={k} fit="sm" gap={3} className="items-end">
-                <Escolha id={`em-m${k}`} rotulo="Material" v={i.material} aoMudar={(material) => mudar(k, { material })} opcoes={materiais} />
-                <Stack gap={1}><Label htmlFor={`em-q${k}`}>m² empenhados</Label><Input id={`em-q${k}`} inputMode="decimal" value={i.m2} onChange={(e) => mudar(k, { m2: e.target.value })} required /></Stack>
-                <Stack gap={1}><Label htmlFor={`em-p${k}`}>Preço por m² (R$)</Label><Input id={`em-p${k}`} inputMode="decimal" value={i.preco} onChange={(e) => mudar(k, { preco: e.target.value })} required /></Stack>
-                {f.itens.length > 1 && <Button type="button" variant="ghost" aria-label={`Tirar o material ${k + 1}`} onClick={() => setF({ ...f, itens: f.itens.filter((_, x) => x !== k) })}>Tirar</Button>}
-              </Grid>
-            ))}
-            {f.id && <Stack gap={1}><Label htmlFor="em-mot">Motivo da correção</Label><Input id="em-mot" maxLength={200} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} required /></Stack>}
-            <Inline wrap gap={2}>
-              <Button type="submit" size="sm" disabled={ocupado || f.cliente === '' || f.itens.some((i) => i.material === '')}>Salvar</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setF({ ...f, itens: [...f.itens, linha] })}>Outro material</Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setF(null)}>Voltar</Button>
-            </Inline>
-          </form>
-        </Stack>
-      )}
+      {f && f.id === null && formulario}
     </Cartao>
   );
 }

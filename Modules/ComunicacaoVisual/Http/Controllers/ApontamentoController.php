@@ -148,7 +148,7 @@ class ApontamentoController extends Controller
             'refugo_motivo.required' => 'Diga por que se perdeu material.',
             'm2_produzido.required' => 'Informe os m² produzidos.',
             'm2_produzido.gte'      => 'Os m² produzidos não podem ser negativos.',
-        ]);
+        ], ['m2_produzido' => 'm² produzidos', 'm2_refugo' => 'm² perdidos', 'refugo_motivo' => 'motivo da perda', 'observacoes' => 'observações']);
 
         try {
             $result = $this->tracker->finalizar(

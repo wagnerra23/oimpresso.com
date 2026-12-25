@@ -46,7 +46,7 @@ export default function Terceirizados({ terceirizados, os, podeLancar = false, u
 }
 
 export function UmTerceirizado({ t, os, podeLancar = false, unidades = [] }: { t: Terceirizado; os: Props['os']; podeLancar?: boolean; unidades?: Opcao[] }) {
-  const { ocupado, erro, agir } = useAcao(['terceirizados', 'os']);
+  const { ocupado, erro, agir, setErro } = useAcao(['terceirizados', 'os']);
   const [aba, setAba] = useState<'editar' | 'escalar' | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [mexer, setMexer] = useState<{ id: number; o_que: 'dia' | 'desmarcar'; motivo: string; j: Janela } | null>(null);
@@ -71,7 +71,7 @@ export function UmTerceirizado({ t, os, podeLancar = false, unidades = [] }: { t
             {s.status === 'agendada' && mexer?.id !== s.id && <><Button type="button" size="sm" variant="ghost" onClick={() => setMexer({ id: s.id, o_que: 'dia', motivo: '', j: { dia: s.dia.slice(0, 10), de: hora(s.dia), ate: hora(s.fim ?? null) || '12:00' } })}>Mudar o dia</Button><Button type="button" size="sm" variant="ghost" onClick={() => setMexer({ id: s.id, o_que: 'desmarcar', motivo: '', j: { dia: '', de: '', ate: '' } })}>Desmarcar</Button></>}</Inline>
             {mexer?.id === s.id && (
               <div className="mt-2"><Painelzinho nome={mexer.o_que === 'dia' ? 'Mudar o dia' : 'Desmarcar o serviço'} enviar={mexer.o_que === 'dia' ? 'Salvar o novo dia' : 'Desmarcar'} ocupado={ocupado} pronto={mexer.motivo.trim() !== '' && (mexer.o_que === 'desmarcar' || mexer.j.dia !== '')} onVoltar={() => setMexer(null)}
-                onEnviar={() => void agir(() => (mexer.o_que === 'dia' ? chamar('POST', `${API}/terceirizados/servicos/${s.id}/remarcar`, { inicio: `${mexer.j.dia} ${mexer.j.de}`, fim: `${mexer.j.dia} ${mexer.j.ate}`, motivo: mexer.motivo }) : chamar('POST', `${API}/terceirizados/servicos/${s.id}/desmarcar`, { motivo: mexer.motivo }))).then((ok) => { if (ok) setMexer(null); })}>
+                onEnviar={() => void agir(() => (mexer.o_que === 'dia' ? chamar('POST', `${API}/terceirizados/servicos/${s.id}/remarcar`, { inicio: `${mexer.j.dia} ${mexer.j.de}`, fim: `${mexer.j.dia} ${mexer.j.ate}`, motivo: mexer.motivo }) : chamar('POST', `${API}/terceirizados/servicos/${s.id}/desmarcar`, { motivo: mexer.motivo }))).then((ok) => { if (!ok) return; setMexer(null); if (mexer.o_que === 'desmarcar') setLink(null); })}>
                 {mexer.o_que === 'dia' && <EscolherJanela id={`md-${s.id}`} valor={mexer.j} onMudar={(j) => setMexer({ ...mexer, j })} />}
                 <Texto id={`mm-${s.id}`} rotulo="Motivo" valor={mexer.motivo} onMudar={(motivo) => setMexer({ ...mexer, motivo })} maxLength={500} />
                 <p className="text-xs text-muted-foreground">{mexer.o_que === 'dia' ? 'O link que ele já tem mostra o dia novo.' : 'O serviço sai da agenda e o link dele para de abrir.'} O sistema não avisa: fale com {t.nome}.</p>
@@ -82,7 +82,7 @@ export function UmTerceirizado({ t, os, podeLancar = false, unidades = [] }: { t
         <Recusa erro={erro} />
         {link && <LinkPronto link={link} para={t.nome} whatsapp={{ telefone: t.telefone, texto: `Olá, ${t.nome}! Este é o serviço, com endereço e peças:` }} />}
         {aba === null && <Inline gap={2}>{t.ativo && <Button type="button" size="sm" onClick={() => setAba('escalar')}>Escalar</Button>}<Button type="button" size="sm" variant="outline" onClick={() => setAba('editar')}>Editar</Button></Inline>}
-        {aba === 'editar' && <FormTerceirizado t={t} fechar={() => setAba(null)} />}
+        {aba === 'editar' && <FormTerceirizado t={t} fechar={() => { setAba(null); setErro(null); }} />}
         {aba === 'escalar' && (
           <Painelzinho nome={`Escalar ${t.nome}`} enviar="Escalar e gerar o link" ocupado={ocupado} pronto={f.os !== '' && j.dia !== ''} onVoltar={() => setAba(null)} onEnviar={() => void agir(async () => { const r = await chamar<{ link: string }>('POST', `${API}/terceirizados/${t.id}/escalar`, { os_id: Number(f.os), inicio: `${j.dia} ${j.de}`, fim: `${j.dia} ${j.ate}`, valor: f.valor.trim() ? medidaDigitada(f.valor) : null }); setLink(r.link); setAba(null); })}>
             <EscolherUm id={`es-os-${t.id}`} rotulo="OS" valor={f.os} onMudar={(v) => setF({ ...f, os: v })} opcoes={os.map((o) => ({ id: o.id, nome: [o.numero, o.cliente, o.prazo && `prazo ${ddmm(o.prazo)}`].filter(Boolean).join(' · ') }))} />

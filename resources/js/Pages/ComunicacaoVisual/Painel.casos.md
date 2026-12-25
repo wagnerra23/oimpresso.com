@@ -37,6 +37,8 @@ last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na
 | UC-CVPNL-20 | Apontamento de segundos não vira m² por hora | must `[V0]` | `PainelDaGraficaContratoTest` · `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
 | UC-CVPNL-21 | Empenho se corrige, reforça e anula, com histórico | must `[V0]` `[T0]` | `GraficaGrandeContratoTest` · `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
 | UC-CVPNL-22 | O lucro do mês se lê sem confusão | should | `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
+| UC-CVPNL-23 | Quem espera o cliente não tem data na fila | must | `PainelDaGraficaContratoTest` | 🧪 |
+| UC-CVPNL-24 | O empenho se escolhe onde se aprova, e a correção abre no lugar | should | `tests/js/cv-aprovar-e-lista.test.tsx` · `tests/js/cv-grafica-grande.test.tsx` | 🧪 |
 | UC-CVAUT-01 | Ritmo que a máquina mostra | must `[V0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-02 | O que pede atenção | must | `AutomacaoDaGraficaContratoTest` | 🧪 |
 | UC-CVAUT-03 | Aviso no sino | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
@@ -165,14 +167,14 @@ Status: 🧪
 
 ## UC-CVPNL-18 · Previsão pula o feriado · `should`
 
-**Dado** um feriado cadastrado no RH **Então** a previsão da fila não conta aquele dia; feriado de outra empresa não vale.
+**Dado** um feriado nacional, ou um da cidade cadastrado no RH **Então** a previsão da fila não conta aquele dia; feriado de outra empresa não vale.
 Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 
 ## UC-CVPNL-19 · A previsão não conta o resto de um dia que já acabou, e avisa se falta feriado · `should`
 
-**Dado** que o expediente do RH acabou (18h quando a empresa não cadastrou) **Quando** olho a fila **Então** a conta começa no dia seguinte. Sem nenhum feriado cadastrado para os próximos doze meses, a fila diz que conta feriado como dia de trabalho e leva ao cadastro do RH.
+**Dado** que o expediente do RH acabou (18h quando a empresa não cadastrou) **Quando** olho a fila **Então** a conta começa no dia seguinte. Sem nenhum feriado cadastrado para os próximos doze meses, a fila diz que pula só os nacionais e, para quem tem o RH no pacote e pode cadastrar, leva ao cadastro dos da cidade.
 Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-grafica-grande.test.tsx`.
 
 Status: 🧪
@@ -195,6 +197,20 @@ Status: 🧪
 
 **Dado** 450,00 vendidos e 121,38 de custo **Quando** leio o cartão **Então** ele diz "Lucro de 73%", e os 73% não ficam ao lado do custo. Na tela estreita as colunas de valor têm espaço entre elas.
 Teste: `tests/js/cv-grafica-grande.test.tsx`.
+
+Status: 🧪
+
+## UC-CVPNL-23 · Quem espera o cliente não tem data na fila · `must`
+
+**Dada** "Só produzir com arte e sinal" ligada **Quando** olho a fila **Então** a OS a que falta arte ou sinal aparece esperando o cliente, sem data, também a que nasceu antes de ligar; a que já está em produção segue com data.
+Teste: `PainelDaGraficaContratoTest`.
+
+Status: 🧪
+
+## UC-CVPNL-24 · O empenho se escolhe onde se aprova, e a correção abre no lugar · `should`
+
+**Dado** um cliente com empenho **Quando** vou aprovar sem ter escolhido **Então** a tela avisa ali mesmo e deixa escolher; quem não tem empenho não vê nada. **Quando** corrijo um empenho no painel **Então** o formulário abre embaixo dele, não no fim da lista.
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx` · `tests/js/cv-grafica-grande.test.tsx`.
 
 Status: 🧪
 
