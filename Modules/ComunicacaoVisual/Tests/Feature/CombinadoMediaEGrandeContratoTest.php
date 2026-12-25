@@ -145,6 +145,18 @@ it('UC-CVMGR-05 [V0] orçamento grande espera duas aprovações de pessoas difer
     expect(($this->os)($orc)->id)->toBeGreaterThan(0);
 });
 
+it('UC-CVMAT-08 a função de duas aprovações avisa, antes de ligar, quando só uma pessoa pode aprovar', function () {
+    $aviso = fn () => collect(app(RecursosDaGrafica::class)->paraTela($this->biz->id))->firstWhere('recurso', 'aprovacao_dupla')['aviso'];
+    DB::table('users')->where('business_id', $this->biz->id)->update(['status' => 'inactive']);
+    $dono = $this->usuarioComPermissoes(['financeiro.access', 'comvis.material.manage'], $this->biz);
+    $this->usuarioComPermissoes(['financeiro.access'], $this->outra); // de outra empresa não conta
+    expect($aviso())->toContain('só uma pessoa da empresa pode aprovar');
+    $segunda = $this->usuarioComPermissoes(['financeiro.access'], $this->biz);
+    expect($aviso())->toBeNull();
+    DB::table('users')->where('id', $segunda->id)->update(['allow_login' => 0]);
+    expect($aviso())->not->toBeNull();
+});
+
 it('UC-CVMGR-06 dado variável: acha vazio e repetido, e devolve só os que falharam', function () {
     expect(DadoVariavel::conferir("Ana\r\nBia\n\nana\nCaio\n"))->toBe(['linhas' => 5, 'vazias' => [3], 'repetidos' => [['valor' => 'Ana', 'linhas' => [1, 4]]]]);
     ($this->ligar)('dado_variavel');

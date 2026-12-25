@@ -62,6 +62,10 @@ interface Props {
   grade?: { valor: Grade; mudar: (g: Grade) => void; aliquota: number; margemPadrao: number; erro?: string };
   /** UC-PEDIT-32: Editar, produto variável — as variações gravadas, no card "Impostos e preços". */
   gradeGravada?: { gravada: GradeGravada; linhas: LinhaGradeEditada[]; mudar: (l: LinhaGradeEditada[]) => void; aliquota: number };
+  /** Editar: o produto tem saldo em algum local, o que muda o aviso de "Gerenciar estoque". */
+  temSaldo?: boolean;
+  /** Editar, composto: os itens e o preço ficam no formulário antigo. */
+  composto?: boolean;
 }
 
 export function ProdutoFormulario({
@@ -82,6 +86,8 @@ export function ProdutoFormulario({
   midia,
   grade,
   gradeGravada,
+  temSaldo,
+  composto,
 }: Props) {
   // UC-PCAD-35 · UC-PEDIT-38: recusa do servidor sem campo próprio na tela (imposto, local, marca…).
   // O erro da grade só tem lugar no Novo, na própria grade.
@@ -108,13 +114,14 @@ export function ProdutoFormulario({
           </AlertDescription>
         </Alert>
       )}
-      <BlocoDados modo={modo} data={data} definir={definir} errors={errors} opcoes={opcoes} midia={midia} />
+      <BlocoDados modo={modo} data={data} definir={definir} errors={errors} opcoes={opcoes} midia={midia} temSaldo={temSaldo} />
       <BlocoConfiguracoes
         modo={modo}
         data={data}
         definir={definir}
         errors={errors}
         mostrarValidade={mostrarValidade}
+        opcoes={opcoes}
         campos={opcoes.camposDaEmpresa}
         armazenagem={
           armazenagem && opcoes.businessLocations ? (
@@ -138,6 +145,7 @@ export function ProdutoFormulario({
         preco={preco}
         grade={grade}
         gradeGravada={gradeGravada}
+        composto={composto}
         metodoCusto={metodoCusto}
         politica={
           politica

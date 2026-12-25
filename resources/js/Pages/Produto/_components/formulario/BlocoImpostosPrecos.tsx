@@ -40,6 +40,8 @@ interface Props {
   grade?: { valor: Grade; mudar: (g: Grade) => void; aliquota: number; margemPadrao: number; erro?: string };
   /** UC-PEDIT-32: a grade do produto variável no Editar (as variações gravadas). */
   gradeGravada?: { gravada: GradeGravada; linhas: LinhaGradeEditada[]; mudar: (l: LinhaGradeEditada[]) => void; aliquota: number };
+  /** Editar, composto: os itens e o preço seguem no formulário antigo. */
+  composto?: boolean;
   /** Método de custo (US-COM-024): só quando o módulo Compras está no pacote da empresa. */
   metodoCusto?: { dados: MetodoCustoDoFormulario; valor: string; mudar: (v: string) => void };
   /** Política de preço (CU-PROD-21) e os erros do servidor para os dois campos. */
@@ -65,7 +67,7 @@ function exemploDoImposto(tipo: 'inclusive' | 'exclusive', aliquota: number, sig
   return `Exemplo: venda de R$ 100,00 → o cliente paga R$ 100,00, com R$ ${reais(100 - 100 / (1 + aliquota / 100))} de ${sigla} dentro.`;
 }
 
-export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, preco, grade, gradeGravada, metodoCusto, politica }: Props) {
+export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, preco, grade, gradeGravada, composto, metodoCusto, politica }: Props) {
   const novo = modo === 'novo';
   const semImposto = data.tax === '' || data.tax == null;
   const nomeImposto = semImposto ? '' : (opcoes.taxes?.[data.tax as number] ?? '');
@@ -150,6 +152,15 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
               <p className="mt-1 text-[11px] text-muted-foreground">
                 Tipo não pode ser alterado após criação.
               </p>
+              {composto && (
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  Salvar aqui não muda os itens nem o preço da composição. Para mudar os dois, use o{' '}
+                  <a href="?classico=1" className="underline">
+                    formulário antigo
+                  </a>
+                  .
+                </p>
+              )}
             </>
           )}
           {novo && tipoSemEditor(data.type) && (

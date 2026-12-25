@@ -118,6 +118,10 @@ class RegraDePrecoController extends Controller
         if ($d['tipo'] === 'estrutura' && $d['modo'] === 'barra' && (float) ($d['a_partir_de'] ?? 0) <= 0) {
             $erros['a_partir_de'] = 'Informe o comprimento da barra.';
         }
+        // Garantia em meses e prazo em horas não são dinheiro: a tela pede e mostra o número inteiro.
+        if (in_array($d['tipo'], ['garantia_parte', 'prazo_chamado'], true) && ((float) $d['valor'] < 1 || floor((float) $d['valor']) !== (float) $d['valor'])) {
+            $erros['valor'] = $d['tipo'] === 'garantia_parte' ? 'Informe a garantia em meses inteiros, como 12.' : 'Informe o prazo em horas inteiras, como 24.';
+        }
         if ($erros !== []) {
             throw ValidationException::withMessages($erros);
         }
