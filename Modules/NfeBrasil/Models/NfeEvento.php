@@ -46,6 +46,12 @@ class NfeEvento extends Model
         'payload_json' => 'array',
     ];
 
+    /** Evento de nota do roteiro de teste (`NotaDeTeste`) não aparece em tela nem relatório. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('sem_teste', fn ($q) => $q->whereNull($q->qualifyColumn('payload_json') . '->teste'));
+    }
+
     public function emissao(): BelongsTo
     {
         return $this->belongsTo(NfeEmissao::class, 'emissao_id');

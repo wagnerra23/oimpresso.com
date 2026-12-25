@@ -16,6 +16,11 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Em produção, `Request::capture()` liga a leitura do `_method` do formulário antes de tudo. No teste não há
+        // capture: quem liga é o Kernel, e com o OpenTelemetry instalado o método já foi lido. O primeiro request do
+        // processo com `_method` virava POST e dava 405, conforme a ordem sorteada (Estoque, run 51679718649).
+        \Illuminate\Http\Request::enableHttpMethodParameterOverride();
+
         $this->resetEloquentGuardableColumnsCache();
 
         // (US-GOV-018 A.2 FULLSUITE_FK_OFF removido — REVERTIDO em US-GOV-020 por net-harmful;
