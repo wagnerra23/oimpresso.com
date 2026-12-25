@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela em que o cliente vê quanto paga. Valor diferente do que a Blade mostrava confunde a cobrança; histórico sem filtro de negócio mostra a assinatura de outro cliente.
 owner: wagner
-last_run: "2026-10-05"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Superadmin · Minha assinatura (`/subscription`)
@@ -81,3 +81,5 @@ Status: 🧪
 passou e cada módulo que deixa de ter.
 
 Status: 🧪
+
+> 2026-12-25 · [CC] revalidado (bump `last_run`): entraram os UC-SAMA-07, 09 e 10; `SuperadminMinhaAssinaturaContratoTest`, `TrocaDePlanoTest` e `RegrasPorEmpresaTest` verdes. Os testes de navegador rodam só na lane deles.
