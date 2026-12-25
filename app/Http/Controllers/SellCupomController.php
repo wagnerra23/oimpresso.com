@@ -10,22 +10,14 @@ use Illuminate\Http\Request;
 
 /**
  * POST /sells/cupom — US-SELL-076. O caixa manda o código e o carrinho; recebe o desconto do
- * cupom pela regra de acúmulo, sem gravar nada. Desligado (`SELLS_CUPOM`) → 404.
+ * cupom pela regra de acúmulo, sem gravar nada. Desligado (`SELLS_CUPOM` e a chave `cupom` da empresa) → 404.
  * Cupom de outra empresa = inválido (lido pelo business da sessão). Permissão: `sell.create`.
  */
 class SellCupomController extends Controller
 {
-    private const MENSAGEM = [
-        'invalido' => 'Cupom não encontrado.',
-        'fora_da_validade' => 'Este cupom está fora da validade.',
-        'esgotado' => 'Este cupom já foi usado o número máximo de vezes.',
-        'abaixo_do_minimo' => 'A compra não chegou ao valor mínimo deste cupom.',
-        'promocao_maior' => 'A promoção do carrinho já dá mais desconto que este cupom, e ele não acumula.',
-    ];
-
     public function avaliar(Request $request, CupomDaVenda $cupom): JsonResponse
     {
-        abort_unless(CupomDaVenda::ligado(), 404);
+        abort_unless(CupomDaVenda::ligado((int) session('user.business_id')), 404);
         abort_unless(auth()->user()?->can('sell.create'), 403);
 
         $dados = $request->validate([
@@ -40,7 +32,7 @@ class SellCupomController extends Controller
         // JSON_PRESERVE_ZERO_FRACTION: o desconto é dinheiro (float); sem a flag, 30.0 sai como
         // `30` e o cliente recebe um inteiro — o contrato (UC-VCUP-05) pede o valor monetário.
         return response()->json(
-            $r + ['mensagem' => $r['motivo'] ? self::MENSAGEM[$r['motivo']] : null],
+            $r + ['mensagem' => $r['motivo'] ? CupomDaVenda::MENSAGEM[$r['motivo']] : null],
             200, [], JSON_PRESERVE_ZERO_FRACTION
         );
     }

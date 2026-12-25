@@ -696,6 +696,9 @@ class DevolucaoCompraController extends Controller
     {
         $compra = Transaction::where('business_id', $businessId)->where('type', 'purchase')->findOrFail($compraId);
         $this->exigirLocal($businessId, (int) $compra->location_id);
+        // Consignado do fornecedor volta pela tela dele: aqui viraria crédito do que não foi pago.
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($compra);
+        abort_if($trava !== null, 422, (string) $trava);
 
         return $compra;
     }

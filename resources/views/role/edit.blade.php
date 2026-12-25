@@ -495,6 +495,34 @@
         </div>
         </div>
         <hr>
+        {{-- Contagem de estoque (UC-VLOJ-116): só aparece na empresa que ligou a chave `contagem_de_estoque`. --}}
+        @if(app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) session('user.business_id'), 'contagem_de_estoque'))
+        <div class="row check_group">
+          <div class="col-md-1">
+            <h4>Contagem de estoque</h4>
+          </div>
+          <div class="col-md-2"></div>
+          <div class="col-md-9">
+              <div class="col-md-12">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', 'estoque.contar', in_array('estoque.contar', $role_permissions), ['class' => 'input-icheck']); !!}
+                    {{ 'Contar o estoque' }}
+                  </label>
+                </div>
+              </div>
+              <div class="col-md-12">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', 'estoque.aprovar_contagem', in_array('estoque.aprovar_contagem', $role_permissions), ['class' => 'input-icheck']); !!}
+                    {{ 'Ver as diferenças da contagem e aprovar o ajuste' }}
+                  </label>
+                </div>
+              </div>
+          </div>
+        </div>
+        <hr>
+        @endif
         @if(in_array('purchases', $enabled_modules) || in_array('stock_adjustment', $enabled_modules) )
         <div class="row check_group">
         <div class="col-md-1">

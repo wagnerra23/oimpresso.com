@@ -1289,6 +1289,14 @@ class SellController extends ApiController
             ];
             $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount);
 
+            // UC-VLOJ-597: venda com carnê não muda de total sem refazer as parcelas (`refazer_parcelas`), como na tela.
+            $refazer = app(\App\Services\Sells\RefazerParcelasDaVenda::class);
+            $plano_antes = $refazer->vigente($transaction_before);
+            $motivo = $refazer->recusa($transaction_before, (float) $input['final_total'], ['status' => $input['status']] + $sell_data);
+            if ($motivo !== null) {
+                return ['success' => false, 'msg' => $motivo];
+            }
+
             //Begin transaction
             DB::beginTransaction();
 
@@ -1314,6 +1322,7 @@ class SellController extends ApiController
 
             //Update payment status
             $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+            $refazer->aplicar($transaction, $plano_antes, $sell_data);
 
             //Update product stock
             $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input, false);

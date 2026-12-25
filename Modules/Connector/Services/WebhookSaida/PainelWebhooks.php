@@ -19,6 +19,10 @@ class PainelWebhooks
     private const ROTULOS = [
         DisparadorWebhookSaida::VENDA_FINALIZADA => ['Venda finalizada', 'Número, data, total e situação do pagamento'],
         'conversa.situacao' => ['Conversa do atendimento mudou', 'O que mudou, a situação e o código da conversa'],
+        'contrato.criado' => ['Contrato de mensalidade criado', 'O código do contrato e do plano'],
+        'contrato.cancelado' => ['Contrato de mensalidade cancelado', 'O código do contrato e do plano'],
+        'fatura.gerada' => ['Fatura da mensalidade gerada', 'Número, vencimento, total e situação'],
+        'fatura.paga' => ['Fatura da mensalidade paga', 'Número, vencimento, total e situação'],
     ];
 
     private const NA_CONVERSA = ['nova' => 'começou', 'cliente_voltou' => 'reaberta pelo cliente', 'responsavel' => 'mudou de responsável'];
@@ -74,9 +78,17 @@ class PainelWebhooks
 
     private function oQueFoi(WebhookEntrega $e): string
     {
-        return $e->evento === 'conversa.situacao'
-            ? 'Conversa '.$e->recurso_id.' '.(self::NA_CONVERSA[$e->payload['dados']['o_que'] ?? ''] ?? 'mudou de situação')
-            : 'Venda '.($e->payload['dados']['numero'] ?? $e->recurso_id).' finalizada';
+        $dados = $e->payload['dados'] ?? [];
+        $numero = $dados['numero'] ?? $e->recurso_id;
+
+        return match ($e->evento) {
+            'conversa.situacao' => 'Conversa '.$e->recurso_id.' '.(self::NA_CONVERSA[$dados['o_que'] ?? ''] ?? 'mudou de situação'),
+            'contrato.criado' => 'Contrato '.$e->recurso_id.' criado',
+            'contrato.cancelado' => 'Contrato '.$e->recurso_id.' cancelado',
+            'fatura.gerada' => 'Fatura '.$numero.' gerada',
+            'fatura.paga' => 'Fatura '.$numero.' paga',
+            default => 'Venda '.$numero.' finalizada',
+        };
     }
 
     /** Resultado em palavras. O texto técnico de `ultimo_erro` (classe da exceção, SQL) não vai à tela. */

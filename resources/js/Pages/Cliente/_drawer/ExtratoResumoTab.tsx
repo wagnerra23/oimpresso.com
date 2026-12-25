@@ -15,8 +15,10 @@
 // business_id e 404 cross-tenant (ContactController::salesJson).
 
 import { useEffect, useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { Button } from '@/Components/ui/button';
+import ReceberDividaDialog from '../_show/ReceberDividaDialog';
 import { FrescorPill, SaldoCell } from '../_components/Pills';
 
 export interface ExtratoResumo {
@@ -60,10 +62,12 @@ const SITUACAO: Record<string, string> = {
   overdue: 'vencida',
 };
 
-type Estado = { fase: 'carregando' } | { fase: 'erro' } | { fase: 'ok'; linhas: LancamentoVenda[]; total: number };
+type Estado = { fase: 'carregando' } | { fase: 'erro' } | { fase: 'ok'; linhas: LancamentoVenda[]; total: number; receber: boolean };
 
 export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTabProps) {
   const [estado, setEstado] = useState<Estado>({ fase: 'carregando' });
+  const [recebendo, setRecebendo] = useState(false);
+  const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
     let vivo = true;
@@ -73,10 +77,10 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((json: { data?: LancamentoVenda[]; total?: number }) => {
+      .then((json: { data?: LancamentoVenda[]; total?: number; pode_receber?: boolean }) => {
         if (!vivo) return;
         const linhas = Array.isArray(json?.data) ? json.data : [];
-        setEstado({ fase: 'ok', linhas, total: typeof json?.total === 'number' ? json.total : linhas.length });
+        setEstado({ fase: 'ok', linhas, total: typeof json?.total === 'number' ? json.total : linhas.length, receber: json?.pode_receber === true });
       })
       .catch(() => {
         if (vivo) setEstado({ fase: 'erro' });
@@ -84,7 +88,7 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
     return () => {
       vivo = false;
     };
-  }, [contactId]);
+  }, [contactId, recarga]);
 
   const kpis: Array<{ valor: string; rotulo: string; perigo?: boolean }> = [
     { valor: String(resumo.totalOs), rotulo: 'OS no total' },
@@ -122,6 +126,10 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
         >
           Abrir extrato completo
         </Link>
+        {/* Crediário da loja: o servidor só manda `pode_receber` com a chave ligada (UC-VLOJ-590). */}
+        {estado.fase === 'ok' && estado.receber && resumo.saldoDevedor > 0 && (
+          <Button type="button" size="sm" onClick={() => setRecebendo(true)}>Receber pagamento</Button>
+        )}
         <span className="text-[11px] text-muted-foreground">período, formato e envio por e-mail ficam na página cheia</span>
       </Inline>
 
@@ -151,6 +159,19 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
           <Linha id="crédito" texto="Saldo a favor herdado do Financeiro" data="—" valor={resumo.creditoAFavor} positivo />
           <Linha id="total" texto="Crédito a favor do cliente" valor={resumo.creditoAFavor} positivo total />
         </Stack>
+      )}
+
+      {recebendo && (
+        <ReceberDividaDialog
+          contactId={contactId}
+          contactName="Dívida desta cliente"
+          onClose={() => setRecebendo(false)}
+          onSuccess={() => {
+            setRecebendo(false);
+            setRecarga((n) => n + 1);
+            router.reload();
+          }}
+        />
       )}
 
       <Stack gap={2} data-testid="extrato-lista">
