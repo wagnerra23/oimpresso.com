@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a etiqueta é a única saída do catálogo que vira papel. Prévia com preço diferente do impresso, ou produto e modelo de outro negócio na folha, viram etiqueta errada no balcão.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o trio nasce na thread Produto/04. O veredito por UC entra no manifesto quando a lane estoque-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -101,3 +101,5 @@ Status: ⬜ nasce neste PR — verde esperado.
 
 - [BACKLOG] Paginar a prévia por folha real e o botão dizer quantas folhas (UC-ETQ-01/07/09 do F1) — comportamento só do navegador.
 - [BACKLOG] Desligar uma informação desabilita o corpo dela e a tira da prévia (UC-ETQ-05 do F1).
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-711**: empresa sem modelo de etiqueta vê por que não imprime e cria três prontos no clique (com `barcode_settings.access`). Com modelo, a tela é a de antes.

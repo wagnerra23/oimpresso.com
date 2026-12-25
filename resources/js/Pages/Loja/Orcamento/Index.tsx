@@ -46,7 +46,7 @@ function Linha({ l }: { l: LinhaDoOrcamento }) {
         </Stack>
         <Stack gap={1} align="stretch">
           <Inline gap={2}>
-            <NumericInputPtBR aria-label={`Verba de ${l.colecao}, em reais`} className="w-36" precision={2} value={verba} onChange={setVerba} />
+            <NumericInputPtBR aria-label={`Verba de ${l.colecao}, em reais`} className="w-36!" precision={2} value={verba} onChange={setVerba} />
             <Button size="sm" variant="outline" disabled={verba === (l.verba ?? 0)} onClick={() => void gravar(l.colecao, verba).then(setErro)}>Salvar verba</Button>
           </Inline>
           {erro && <p role="alert" className="text-xs text-destructive">{erro}</p>}
@@ -70,8 +70,8 @@ export default function Orcamento({ linhas, colecoes, comColecao, sugerida = '' 
           <CardHeader><CardTitle className="text-base">Nova verba</CardTitle></CardHeader>
           <CardContent>
             <Inline gap={3} align="end" wrap>
-              <Stack gap={1} align="start"><Label htmlFor="orc-colecao">Coleção</Label><Input id="orc-colecao" list="orc-colecoes" maxLength={60} className="w-56" value={nome} onChange={(e) => setNome(e.target.value)} /><datalist id="orc-colecoes">{colecoes.map((c) => <option key={c} value={c} />)}</datalist></Stack>
-              <Stack gap={1} align="start"><Label htmlFor="orc-verba">Verba (R$)</Label><NumericInputPtBR id="orc-verba" className="w-36" precision={2} value={verba} onChange={setVerba} /></Stack>
+              <Stack gap={1} align="start"><Label htmlFor="orc-colecao">Coleção</Label><Input id="orc-colecao" list="orc-colecoes" maxLength={60} className="w-56!" value={nome} onChange={(e) => setNome(e.target.value)} /><datalist id="orc-colecoes">{colecoes.map((c) => <option key={c} value={c} />)}</datalist></Stack>
+              <Stack gap={1} align="start"><Label htmlFor="orc-verba">Verba (R$)</Label><NumericInputPtBR id="orc-verba" className="w-36!" precision={2} value={verba} onChange={setVerba} /></Stack>
               <Button disabled={nome.trim() === '' || verba <= 0} onClick={() => void gravar(nome.trim(), verba).then((e) => { setErro(e); if (!e) { setNome(''); setVerba(0); } })}>Definir verba</Button>
             </Inline>
             {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}

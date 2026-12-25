@@ -35,7 +35,7 @@ Editar atributos comuns (Category/Sub/Brand/Tax/Locations + preços variations) 
 - Botão "Atualizar {N} produtos" sticky topo (primary destructive)
 - Multi-tenant: `business_id` scope nas queries
 - Um cartão por produto: categoria, subcategoria, marca, imposto, locais e, por variação, os cinco preços e um por tabela de preço. Cabe em 500 px
-- Só o que a pessoa mexeu vai no envio (UC-PBULK-09, 12 e 13); o que a tela não lista fica no produto (UC-PBULK-16)
+- Só o que a pessoa mexeu vai no envio (UC-PBULK-09, 12, 13 e 18); o que a tela não lista fica no produto (UC-PBULK-16)
 - Acrescentar produto pela busca, sem perder o digitado (UC-PBULK-17); lote recusado continua na tela com o motivo (UC-PBULK-15)
 - Abre pela chave `useV2ProdutoCadastro` da empresa; `?classico=1` abre a Blade (UC-PBULK-14)
 - Submit POST `/products/bulk-update` (writer real — `ProductController@bulkUpdate`, `routes/web.php:443 (verificado@d4afe95)`)

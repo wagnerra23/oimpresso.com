@@ -8,6 +8,8 @@ last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): só a largura dos campos estreitos (`w-NN!`), que o campo padrão alargava por cima do nome. Nenhum UC muda (UC-VLOJ-759). -->
+
 # Casos de Uso & Aceite — Tendências pelas fotos
 
 > A regra de verdade está no servidor: UC-VLOJ-698 a 706 (`tests/Feature/Domain/Loja/TendenciasPelasFotosTest.php`). Aqui, o que é da tela.

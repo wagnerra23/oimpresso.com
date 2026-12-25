@@ -17,6 +17,7 @@ module: Fiscal
 ## Controllers
 
 - [AcoesController.php](../../../Modules/Fiscal/Http/Controllers/AcoesController.php)
+- [NotasController.php](../../../Modules/Fiscal/Http/Controllers/Api/NotasController.php)
 - [CockpitController.php](../../../Modules/Fiscal/Http/Controllers/CockpitController.php)
 - [ConfigController.php](../../../Modules/Fiscal/Http/Controllers/ConfigController.php)
 - [ContabilidadeController.php](../../../Modules/Fiscal/Http/Controllers/ContabilidadeController.php)
@@ -41,14 +42,22 @@ module: Fiscal
 
 ## Services
 
+- [AvisoDeNota.php](../../../Modules/Fiscal/Services/AvisoDeNota.php)
 - [ConferenciaDoMesService.php](../../../Modules/Fiscal/Services/ConferenciaDoMesService.php)
 - [ConferenciaSpedService.php](../../../Modules/Fiscal/Services/ConferenciaSpedService.php)
+- [DifalDaCompra.php](../../../Modules/Fiscal/Services/DifalDaCompra.php)
 - [FiscalPacote.php](../../../Modules/Fiscal/Services/FiscalPacote.php)
+- [GuiaDeOutroEstado.php](../../../Modules/Fiscal/Services/GuiaDeOutroEstado.php)
+- [NotaContraPedido.php](../../../Modules/Fiscal/Services/NotaContraPedido.php)
 - [NotaDetalheService.php](../../../Modules/Fiscal/Services/NotaDetalheService.php)
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)
 - [RoteiroDeTeste.php](../../../Modules/Fiscal/Services/RoteiroDeTeste.php)
 - [SefazCstatService.php](../../../Modules/Fiscal/Services/SefazCstatService.php)
 - [EfdIcmsIpiLeiaute.php](../../../Modules/Fiscal/Services/Sped/EfdIcmsIpiLeiaute.php)
+- [InventarioDoAno.php](../../../Modules/Fiscal/Services/Sped/InventarioDoAno.php)
+- [NotaNoSped.php](../../../Modules/Fiscal/Services/Sped/NotaNoSped.php)
+- [SpedContribuicoesService.php](../../../Modules/Fiscal/Services/SpedContribuicoesService.php)
+- [SpedDasNotasService.php](../../../Modules/Fiscal/Services/SpedDasNotasService.php)
 - [SpedIcmsIpiGeneratorService.php](../../../Modules/Fiscal/Services/SpedIcmsIpiGeneratorService.php)
 - [SpedReferenciaArquivoService.php](../../../Modules/Fiscal/Services/SpedReferenciaArquivoService.php)
 
@@ -95,6 +104,7 @@ module: Fiscal
 - [DebitosConhecidos.tsx](../../../resources/js/Pages/Fiscal/_components/DebitosConhecidos.tsx)
 - [DecisaoPendente.tsx](../../../resources/js/Pages/Fiscal/_components/DecisaoPendente.tsx)
 - [DensidadeToggle.tsx](../../../resources/js/Pages/Fiscal/_components/DensidadeToggle.tsx)
+- [DifalDaCompra.tsx](../../../resources/js/Pages/Fiscal/_components/DifalDaCompra.tsx)
 - [EventosDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/EventosDrawer.tsx)
 - [FuncoesDaNota.tsx](../../../resources/js/Pages/Fiscal/_components/FuncoesDaNota.tsx)
 - [FxShell.tsx](../../../resources/js/Pages/Fiscal/_components/FxShell.tsx)
@@ -102,6 +112,7 @@ module: Fiscal
 - [JanaSugere.tsx](../../../resources/js/Pages/Fiscal/_components/JanaSugere.tsx)
 - [LoteSaidaModal.tsx](../../../resources/js/Pages/Fiscal/_components/LoteSaidaModal.tsx)
 - [NFSeDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NFSeDrawer.tsx)
+- [NotaContraPedido.tsx](../../../resources/js/Pages/Fiscal/_components/NotaContraPedido.tsx)
 - [NotaDeOperacaoModal.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDeOperacaoModal.tsx)
 - [NotaDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawer.tsx)
 - [NotaDrawerDetalhe.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawerDetalhe.tsx)
@@ -111,6 +122,8 @@ module: Fiscal
 - [SavedViewsChips.tsx](../../../resources/js/Pages/Fiscal/_components/SavedViewsChips.tsx)
 - [SeloProcedencia.tsx](../../../resources/js/Pages/Fiscal/_components/SeloProcedencia.tsx)
 - [SendToContabilDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/SendToContabilDrawer.tsx)
+- [SpedContribuicoes.tsx](../../../resources/js/Pages/Fiscal/_components/SpedContribuicoes.tsx)
+- [TransporteAcoes.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteAcoes.tsx)
 - [TransporteDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteDrawer.tsx)
 - [DrawerBase.tsx](../../../resources/js/Pages/Fiscal/_components/_shared/DrawerBase.tsx)
 - [linkify.tsx](../../../resources/js/Pages/Fiscal/_lib/linkify.tsx)

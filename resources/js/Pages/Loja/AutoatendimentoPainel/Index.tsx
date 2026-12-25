@@ -53,7 +53,7 @@ export default function AutoatendimentoPainel({ lojas, codigo, terminais, agora,
           <Card><CardHeader><CardTitle className="text-base">Agora</CardTitle></CardHeader><CardContent>
             <Stack gap={4} align="stretch">
               <form onSubmit={(e) => { e.preventDefault(); if (busca.trim()) abrir(busca.trim()); setBusca(''); }}>
-                <Stack gap={1} align="stretch"><Label htmlFor="auto-busca">Código do pedido</Label><Inline gap={2}><Input id="auto-busca" className="w-56" autoFocus autoComplete="off" placeholder="Leia o QR ou digite" value={busca} onChange={(e) => setBusca(e.target.value)} /><Button type="submit" variant="outline" disabled={busca.trim() === ''}>Abrir</Button></Inline></Stack>
+                <Stack gap={1} align="stretch"><Label htmlFor="auto-busca">Código do pedido</Label><Inline gap={2}><Input id="auto-busca" className="w-56!" autoFocus autoComplete="off" placeholder="Leia o QR ou digite" value={busca} onChange={(e) => setBusca(e.target.value)} /><Button type="submit" variant="outline" disabled={busca.trim() === ''}>Abrir</Button></Inline></Stack>
               </form>
               {codigo !== '' && !aberto && <p role="alert" className="text-sm">Não achei o pedido {codigo} nas suas lojas.</p>}
               {nada ? <EmptyState icon="scan-line" title="Ninguém esperando" description="Quando um cliente chamar, pedir para tirar uma peça ou fechar a compra, aparece aqui." /> : (

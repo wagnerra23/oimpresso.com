@@ -1,4 +1,4 @@
-// Edição em massa de produtos (POST /products/bulk-edit). Charter e casos ao lado (UC-PBULK-01..17).
+// Edição em massa de produtos (POST /products/bulk-edit). Charter e casos ao lado (UC-PBULK-01..18).
 // Abre pela lista quando a empresa tem a chave `useV2ProdutoCadastro`; `?classico=1` abre a Blade.
 // A tela manda só o que a pessoa mexeu; a conta dos preços mora em _components/lista/precosDoLote.ts.
 
@@ -21,7 +21,9 @@ import { aliquotaDoImposto, arredondar } from './_components/formulario/precos';
 import { opcoesDe } from './_components/formulario/tipos';
 import { AcrescentarProduto } from './_components/lista/AcrescentarProduto';
 import { enviarFormulario } from './_components/lista/navegacao';
-import { mexerNaTabela, mexerNoPreco, precosDaLinha, quantosPrecos } from './_components/lista/precosDoLote';
+import { mudancasDe, soOQueMexeu } from './_components/lista/mexidosDoLote';
+import type { LinhaDoLote } from './_components/lista/mexidosDoLote';
+import { mexerNaTabela, mexerNoPreco, precosDaLinha } from './_components/lista/precosDoLote';
 import type { CampoDePreco, PrecosMexidos, VariacaoDoLote } from './_components/lista/precosDoLote';
 
 interface ProdutoBulkRow {
@@ -54,15 +56,6 @@ export interface ProdutoBulkEditPageProps {
   recusa?: string | null;
 }
 
-type LinhaDoLote = {
-  category_id: number | null;
-  sub_category_id: number | null;
-  brand_id: number | null;
-  tax: number | null;
-  product_locations: number[];
-  variations: Record<number, PrecosMexidos>;
-};
-
 const PRECOS: Array<[CampoDePreco, string, string]> = [
   ['default_purchase_price', 'Compra sem imposto', 'Preço de compra sem imposto'],
   ['dpp_inc_tax', 'Compra com imposto', 'Preço de compra com imposto'],
@@ -84,13 +77,6 @@ const linhaDe = (p: ProdutoBulkRow): LinhaDoLote => ({
 function comOAtual(mapa: OptionMap, atual: number | null): Array<[string, string]> {
   const opcoes = opcoesDe(mapa);
   return atual && !opcoes.some(([id]) => id === String(atual)) ? [[String(atual), 'Cadastro atual, fora da lista'], ...opcoes] : opcoes;
-}
-
-function mudancasDe(p: ProdutoBulkRow, linha: LinhaDoLote): number {
-  const mesmosLocais = [...linha.product_locations].sort().join() === [...p.productLocations].sort().join();
-  return [
-    linha.category_id !== p.categoryId, linha.sub_category_id !== p.subCategoryId, linha.brand_id !== p.brandId, linha.tax !== p.tax, !mesmosLocais,
-  ].filter(Boolean).length + Object.values(linha.variations).reduce((n, m) => n + quantosPrecos(m), 0);
 }
 
 /** Preço numa tabela de preço: vazio quando a variação não tem, e vazio não vai no envio. */
@@ -121,7 +107,7 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
   const [produtos, setProdutos] = useState(props.products);
   const aviso = useRef<HTMLDivElement>(null);
 
-  const { data, setData, post, processing } = useForm<{ so_mexidos: boolean; products: Record<number, LinhaDoLote> }>({
+  const { data, setData, transform, post, processing } = useForm<{ so_mexidos: boolean; products: Record<number, LinhaDoLote> }>({
     so_mexidos: true,
     products: Object.fromEntries(props.products.map((p) => [p.id, linhaDe(p)])),
   });
@@ -156,6 +142,8 @@ function ProdutoBulkEdit(props: ProdutoBulkEditPageProps) {
       setShowConfirm(true);
       return;
     }
+    // UC-PBULK-18: só o que mudou vai no envio; `lote` diz ao servidor quais produtos estavam abertos.
+    transform((d) => ({ so_mexidos: true, lote: produtos.map((p) => p.id).join(','), products: soOQueMexeu(produtos, d.products) }));
     // Estado preservado: se o servidor recusar o lote, a tela volta com o motivo e com o que foi digitado.
     post('/products/bulk-update', { preserveState: true, preserveScroll: true });
   };

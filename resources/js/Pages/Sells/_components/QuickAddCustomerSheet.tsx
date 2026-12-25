@@ -29,6 +29,7 @@ import { UserPlus, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
+import { ATUALIZANDO } from '@/Lib/enviarJson';
 import type { CustomerSearchResult } from './CustomerSearchAutocomplete';
 
 interface Props {
@@ -36,6 +37,8 @@ interface Props {
   onClose: () => void;
   /** Nome pré-preenchido (vem da query do autocomplete — "Cadastrar 'X' como novo cliente"). */
   prefillName?: string;
+  /** O que se cadastra: cliente (na venda) ou fornecedor (na compra, UC-VLOJ-757). */
+  papel?: 'cliente' | 'fornecedor';
   /** Telefone que quem chama já tem (o pedido pela internet da gráfica traz o de quem pediu). */
   prefillMobile?: string;
   /** Callback quando o cliente é criado com sucesso — o pai seta `forcedValue` no autocomplete. */
@@ -61,7 +64,8 @@ function getCsrfToken(): string {
   return meta?.content ?? '';
 }
 
-export default function QuickAddCustomerSheet({ open, onClose, prefillName = '', prefillMobile = '', onCreated }: Props) {
+export default function QuickAddCustomerSheet({ open, onClose, prefillName = '', prefillMobile = '', papel = 'cliente', onCreated }: Props) {
+  const fornecedor = papel === 'fornecedor';
   const [firstName, setFirstName] = useState(prefillName);
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
@@ -84,6 +88,7 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation(); // o painel é um portal, mas o evento sobe pela árvore do React até o formulário da tela
     if (saving) return;
 
     // Validação client-side mínima — name é obrigatório no banco (NOT NULL).
@@ -114,8 +119,8 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
         },
         credentials: 'same-origin',
         body: JSON.stringify({
-          type: 'customer',
-          contact_type_radio: 'customer',
+          type: fornecedor ? 'supplier' : 'customer',
+          contact_type_radio: fornecedor ? 'business' : 'customer',
           first_name: firstName.trim(),
           mobile: mobile.trim() || null,
           email: email.trim() || null,
@@ -143,6 +148,12 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
           flat.msg = data?.message ?? 'Falha na validação. Confira os campos.';
         }
         setErrors(flat);
+        setSaving(false);
+        return;
+      }
+
+      if (res.status === 503) {
+        setErrors({ msg: ATUALIZANDO });
         setSaving(false);
         return;
       }
@@ -192,12 +203,12 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
           <SheetTitle asChild>
             <h2 className="m-0 flex items-center gap-2 text-base font-semibold">
               <UserPlus size={18} className="text-primary" />
-              Cadastrar cliente
+              {fornecedor ? 'Cadastrar fornecedor' : 'Cadastrar cliente'}
             </h2>
           </SheetTitle>
           <SheetDescription asChild>
             <p className="mt-1 text-xs text-muted-foreground">
-              Cadastro rápido. Endereço, IE e regime ficam no cadastro do cliente.
+              Cadastro rápido. Endereço, IE e regime ficam no cadastro do {papel}.
             </p>
           </SheetDescription>
         </header>
@@ -218,7 +229,7 @@ export default function QuickAddCustomerSheet({ open, onClose, prefillName = '',
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Ex: Maria Silva"
+              placeholder={fornecedor ? 'Ex: Confecções Silva' : 'Ex: Maria Silva'}
               autoFocus
               required
               maxLength={120}

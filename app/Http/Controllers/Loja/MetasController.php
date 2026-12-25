@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Loja;
 use App\Http\Controllers\Controller;
 use App\Services\Loja\LojaDoUsuario;
 use App\Services\Loja\MetasDaLoja;
+use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -35,8 +36,16 @@ class MetasController extends Controller
             'painel' => $this->metas->doMes($biz, $mes, $this->lojas->lojas($biz), $gere ? null : (int) $request->user()?->id,
                 ! empty($config['calculate_sales_target_commission_without_tax'])),
             'gere' => $gere,
-            'faixasUrl' => $gere && $request->user()?->can('essentials.access_sales_target') ? '/hrm/sales-target' : null,
+            // UC-VLOJ-754: a tela das faixas também exige o módulo no plano; sem ele o botão levava a um 403.
+            'faixasUrl' => $gere && $request->user()?->can('essentials.access_sales_target') && $this->temFaixas($biz) ? '/hrm/sales-target' : null,
+            'semFaixas' => $gere && ! $this->temFaixas($biz) ? ['usuariosUrl' => $request->user()?->can('user.update') && $request->user()->can('user.view') ? '/users' : null] : null,
         ]);
+    }
+
+    /** As faixas por meta são do módulo de pessoal (Essentials): o plano da empresa tem? */
+    private function temFaixas(int $biz): bool
+    {
+        return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription($biz, 'essentials_module');
     }
 
     /** Meta de uma loja no mês. Zero apaga. */

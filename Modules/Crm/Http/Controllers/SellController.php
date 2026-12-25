@@ -69,7 +69,7 @@ class SellController extends Controller
 
             $sells->groupBy('transactions.id');
 
-            return Datatables::of($sells)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $sells))
                     ->addColumn(
                         'action',
                         function ($row) {

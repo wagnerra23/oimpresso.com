@@ -116,7 +116,7 @@ final class LiberacaoDaGerente
         if (! $gerente->canAny(['sell.create', 'direct_sell.access']) || ($lojas !== 'all' && ! in_array((int) ($venda['location_id'] ?? 0), array_map('intval', (array) $lojas), true))) {
             return $nao('Esta pessoa não vende nesta loja, então não pode liberar.');
         }
-        $recusa = $this->alcada->recusa($gerente, $businessId, $venda);
+        $recusa = $this->alcada->recusa($gerente, $businessId, $venda, libera: true);
         if ($recusa !== null) {
             return $nao(AlcadaDaVenda::ehLimiteDeDesconto($recusa) ? 'O desconto passa também do limite de quem está liberando.' : $recusa);
         }

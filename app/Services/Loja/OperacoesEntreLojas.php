@@ -14,12 +14,16 @@ use Illuminate\Support\Facades\DB;
  *  - PARCELA: recebida no caixa da B, de venda da A → B deve à A. Vale o turno em que o dinheiro entrou, já com multa e juros.
  *  - TROCA: devolução paga no caixa da B, de venda da A → A deve à B. Virou crédito da cliente na B: A deve à B do mesmo jeito, porque a B
  *    assumiu o crédito e a A ficou com o dinheiro da venda.
- *  - CRÉDITO usado: a cliente gasta na C o crédito que a B deu → B deve à C. Os créditos são gastos do mais antigo para o mais novo, como
- *    numa fila. É isto que zera a conta quando ela troca na B e volta a comprar na A.
+ *  - PARCELA DE ACORDO: recebida na B → B deve a cada loja cuja venda entrou no acordo, na proporção de cada uma ({@see OrigemDoAcordo}).
+ *  - CRÉDITO e ADIANTAMENTO: a cliente gasta na C o que ganhou ou deixou na B → B deve à C ({@see CreditoEntreLojas}). O sinal de reserva é
+ *    um adiantamento. É isto que zera a conta quando ela troca na B e volta a comprar na A.
  *  - VALE-PRESENTE: vendido na A e usado na B → A deve à B; vendido ou devolvido em outro caixa que não o da loja do vale, também conta.
+ *  - CONTA: despesa ou compra da A paga com o dinheiro do caixa da B → A deve à B (só com a gaveta completa, que põe a conta no turno).
+ *  - ESTORNO: adiantamento ou parcela de acordo que entrou no caixa da B e foi devolvido pelo da C → B deve à C.
  *
- * O que NÃO entra: recebimento fora do caixa (Financeiro, boleto, link), que não é de loja nenhuma; e o custo da peça que mudou de loja,
- * que é da transferência.
+ * O que NÃO entra: recebimento fora do caixa (Financeiro, boleto, link, sem turno aberto), que não é de loja nenhuma; o custo da peça que
+ * mudou de loja (peça de outra loja, pedido do site retirado em outra, consignação, franquia), que é da transferência; e crédito que venceu
+ * sem uso, que ninguém gastou.
  *
  * Tier 0: a empresa é sempre explícita.
  *
@@ -27,7 +31,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class OperacoesEntreLojas
 {
-    public const TIPOS = ['parcela' => 'Recebimento de venda da outra loja', 'troca' => 'Troca ou devolução', 'credito' => 'Crédito de troca usado', 'vale' => 'Vale-presente'];
+    public function __construct(private readonly OrigemDoAcordo $acordos, private readonly CreditoEntreLojas $creditos) {}
+
+    public const TIPOS = ['parcela' => 'Recebimento de venda da outra loja', 'troca' => 'Troca ou devolução', 'credito' => 'Crédito de troca usado', 'vale' => 'Vale-presente',
+        'adiantamento' => 'Adiantamento usado', 'conta' => 'Conta da outra loja paga neste caixa', 'estorno' => 'Recebimento devolvido por outro caixa'];
 
     /** @return array<string, array{chave: string, tipo: string, dia: string, deve: int, recebe: int, valor: int, documento: string}> por chave, valor em centavos */
     public function desde(int $biz, string $de): array
@@ -46,24 +53,41 @@ final class OperacoesEntreLojas
             $saida[$chave] = ['chave' => $chave, 'tipo' => $tipo, 'dia' => $dia, 'deve' => $deve, 'recebe' => $recebe, 'valor' => $centavos, 'documento' => mb_substr($documento, 0, 120)];
         };
         $this->peloCaixa($biz, $de, $por);
+        $this->acordos($biz, $de, $por);
+        $this->desfeitos($biz, $de, $por);
         $this->vales($biz, $de, $por);
-        $this->creditos($biz, $de, $por);
+        $this->creditos->passar($biz, $por);
 
         return $saida;
     }
 
-    /** O dinheiro que passou por um turno, de venda ou devolução de outra loja. */
+    /** O dinheiro que passou por um turno, de venda, devolução ou conta de outra loja. */
     private function peloCaixa(int $biz, string $de, callable $por): void
     {
         $linhas = DB::table('cash_register_transactions as m')->join('cash_registers as c', 'c.id', '=', 'm.cash_register_id')->join('transactions as t', 't.id', '=', 'm.transaction_id')
             ->leftJoin('transactions as v', 'v.id', '=', 't.return_parent_id')->where('c.business_id', $biz)->where('t.business_id', $biz)
-            ->whereIn('t.type', ['sell', 'opening_balance', 'sell_return'])->whereIn('m.transaction_type', ['sell', 'refund'])->where('m.pay_method', '<>', 'advance')
+            ->whereIn('t.type', ['sell', 'opening_balance', 'sell_return', 'purchase', 'expense'])->whereIn('m.transaction_type', ['sell', 'refund', 'expense'])->where('m.pay_method', '<>', 'advance')
             ->where('m.created_at', '>=', $de.' 00:00:00')->whereRaw('c.location_id <> COALESCE(v.location_id, t.location_id)')->orderBy('m.id')
-            ->get(['m.id', 'm.amount', 'm.type', 'm.created_at', 'c.location_id as caixa', 't.type as documento', 't.invoice_no', 'v.invoice_no as da_venda', DB::raw('COALESCE(v.location_id, t.location_id) as dona')]);
+            ->get(['m.id', 'm.amount', 'm.type', 'm.created_at', 'c.location_id as caixa', 't.type as documento', 't.invoice_no', 't.ref_no', 'v.invoice_no as da_venda', DB::raw('COALESCE(v.location_id, t.location_id) as dona')]);
         foreach ($linhas as $l) {
-            $troca = $l->documento === 'sell_return';
-            $por("caixa-{$l->id}", $troca ? 'troca' : 'parcela', substr((string) $l->created_at, 0, 10), (int) $l->caixa, (int) $l->dona, ($l->type === 'credit' ? 1 : -1) * (float) $l->amount,
-                $troca ? "Devolução da venda {$l->da_venda}" : ($l->documento === 'opening_balance' ? 'Saldo anterior da cliente' : "Venda {$l->invoice_no}"));
+            [$tipo, $documento] = match ($l->documento) {
+                'sell_return' => ['troca', "Devolução da venda {$l->da_venda}"],
+                'opening_balance' => ['parcela', 'Saldo anterior da cliente'],
+                'purchase' => ['conta', "Compra {$l->ref_no}"],
+                'expense' => ['conta', "Despesa {$l->ref_no}"],
+                default => ['parcela', "Venda {$l->invoice_no}"],
+            };
+            $por("caixa-{$l->id}", $tipo, substr((string) $l->created_at, 0, 10), (int) $l->caixa, (int) $l->dona, ($l->type === 'credit' ? 1 : -1) * (float) $l->amount, $documento);
+        }
+    }
+
+    /** A parcela de acordo entra no turno sem venda (RecebimentoDaDivida::pagarAcordo): a loja vem das vendas que o acordo juntou. */
+    private function acordos(int $biz, string $de, callable $por): void
+    {
+        foreach ($this->acordos->recebidos($biz, $de) as $r) {
+            foreach ($r['partes'] as $venda => $p) {
+                $por("acordo-{$r['id']}-{$venda}", 'parcela', $r['dia'], $r['caixa'], $p['loja'], $p['centavos'] / 100, "Acordo da venda {$p['numero']}");
+            }
         }
     }
 
@@ -83,55 +107,14 @@ final class OperacoesEntreLojas
         }
     }
 
-    /** O crédito que a cliente ganhou numa loja e gastou em outra, do mais antigo para o mais novo. */
-    private function creditos(int $biz, string $de, callable $por): void
+    /** O dinheiro que entrou por um caixa e foi devolvido por outro, quando o recebimento foi apagado: quem ficou com ele deve a quem devolveu. */
+    private function desfeitos(int $biz, string $de, callable $por): void
     {
-        $dados = DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')->join('transactions as v', 'v.id', '=', 't.return_parent_id')
-            ->leftJoin('devolucao_ocorrencias as o', fn ($j) => $j->on('o.financeiro_pagamento_id', '=', 'p.id')->where('o.business_id', $biz))
-            ->where('p.business_id', $biz)->where('t.business_id', $biz)->where('t.type', 'sell_return')->where('p.method', 'advance')->whereNotNull('p.payment_for')
-            ->get(['p.id', 'p.payment_for', 'p.amount', 'p.created_at', 't.location_id as da_devolucao', 'v.location_id as dona', 'v.invoice_no',
-                DB::raw('(SELECT MIN(i.destino_location_id) FROM devolucao_ocorrencia_itens i WHERE i.ocorrencia_id = o.id AND i.business_id = o.business_id AND i.quantidade > 0) as recebeu')]);
-        $porCliente = [];
-        foreach ($dados as $c) {
-            $loja = (int) ($c->recebeu ?? $c->da_devolucao);
-            $por("troca-{$c->id}", 'troca', substr((string) $c->created_at, 0, 10), (int) $c->dona, $loja, (float) $c->amount, "Crédito pela troca da venda {$c->invoice_no}");
-            $porCliente[(int) $c->payment_for][] = ['id' => (int) $c->id, 'loja' => $loja, 'resta' => (int) round((float) $c->amount * 100), 'quando' => (string) $c->created_at];
-        }
-        if ($porCliente === []) {
-            return;
-        }
-        // Dinheiro que a cliente deixou adiantado também está na fila: gasto antes, não é crédito de troca. Sem turno, a loja é desconhecida.
-        $adiantado = DB::table('transaction_payments as p')->leftJoin('cash_register_transactions as x', 'x.id', '=', 'p.turno_linha_id')->leftJoin('cash_registers as c', fn ($j) => $j->on('c.id', '=', 'x.cash_register_id')->where('c.business_id', $biz))
-            ->where('p.business_id', $biz)->whereIn('p.payment_for', array_keys($porCliente))->whereNull('p.transaction_id')->whereNull('p.parent_id')->where('p.method', '<>', 'advance')->where('p.is_return', 0)
-            ->where(fn ($q) => $q->whereNull('p.payment_type')->orWhere('p.payment_type', 'credit'))->where(fn ($q) => $q->whereNull('p.transaction_no')->orWhere('p.transaction_no', 'not like', 'VPV-%'))
-            ->get(['p.id', 'p.payment_for', 'p.created_at', 'c.location_id as loja',
-                DB::raw('p.amount - COALESCE((SELECT SUM(f.amount + COALESCE(f.acrescimo_multa, 0) + COALESCE(f.acrescimo_juros, 0)) FROM transaction_payments f WHERE f.parent_id = p.id), 0) as sobra')]);
-        foreach ($adiantado as $a) {
-            if ((float) $a->sobra > 0.004) {
-                $porCliente[(int) $a->payment_for][] = ['id' => (int) $a->id, 'loja' => (int) $a->loja, 'resta' => (int) round((float) $a->sobra * 100), 'quando' => (string) $a->created_at];
-            }
-        }
-        foreach ($porCliente as &$fila) {
-            usort($fila, fn (array $a, array $b) => [$a['quando'], $a['id']] <=> [$b['quando'], $b['id']]);
-        }
-        unset($fila);
-        $usos = DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')->where('p.business_id', $biz)->where('t.business_id', $biz)->where('t.type', 'sell')
-            ->where('p.method', 'advance')->where('p.is_return', 0)->where(fn ($q) => $q->whereNull('p.transaction_no')->orWhere('p.transaction_no', 'not like', 'VP-%'))->whereIn('t.contact_id', array_keys($porCliente))
-            ->orderBy('p.created_at')->orderBy('p.id')->get(['p.id', 'p.amount', 'p.created_at', 't.contact_id', 't.location_id', 't.invoice_no']);
-        foreach ($usos as $u) {
-            $falta = (int) round((float) $u->amount * 100);
-            foreach ($porCliente[(int) $u->contact_id] as &$c) {
-                if ($falta <= 0 || $c['quando'] > $u->created_at) {
-                    break;
-                }
-                $parte = min($falta, $c['resta']);
-                if ($parte > 0) {
-                    $por("credito-{$u->id}-{$c['id']}", 'credito', substr((string) $u->created_at, 0, 10), $c['loja'], (int) $u->location_id, $parte / 100, "Crédito usado na venda {$u->invoice_no}");
-                    $c['resta'] -= $parte;
-                    $falta -= $parte;
-                }
-            }
-            unset($c);
+        $linhas = DB::table('cash_register_transactions as m')->join('cash_registers as c', 'c.id', '=', 'm.cash_register_id')->join('cash_register_transactions as e', 'e.id', '=', 'm.desfaz_linha_id')
+            ->join('cash_registers as o', 'o.id', '=', 'e.cash_register_id')->where('c.business_id', $biz)->where('o.business_id', $biz)->where('m.created_at', '>=', $de.' 00:00:00')->whereColumn('c.location_id', '<>', 'o.location_id')
+            ->orderBy('m.id')->get(['m.id', 'm.amount', 'm.created_at', 'c.location_id as devolveu', 'o.location_id as recebeu']);
+        foreach ($linhas as $l) {
+            $por("desfaz-{$l->id}", 'estorno', substr((string) $l->created_at, 0, 10), (int) $l->recebeu, (int) $l->devolveu, (float) $l->amount, 'Recebimento sem venda, apagado');
         }
     }
 }

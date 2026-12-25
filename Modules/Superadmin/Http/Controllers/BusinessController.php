@@ -523,7 +523,8 @@ class BusinessController extends BaseController
             // O drawer não manda tratamento, ponto de referência, site nem telefone alternativo, e o core lê
             // essas chaves direto: sem elas o cadastro inteiro falhava com "algo deu errado".
             $owner_details += ['surname' => null, 'last_name' => null];
-            $owner_details['language'] = env('APP_LOCALE');
+            // O produto é em português: `env()` vem vazio com a configuração em cache e a empresa nascia em inglês.
+            $owner_details['language'] = config('app.locale') === 'en' ? 'pt' : config('app.locale');
             // Demonstração: ninguém entra com este usuário. A senha é sorteada, guardada só como hash e não aparece em lugar nenhum.
             $demonstracao = $request->boolean('demonstracao');
             if ($demonstracao) {
@@ -552,6 +553,9 @@ class BusinessController extends BaseController
             if (! empty($logo_name)) {
                 $business_details['logo'] = $logo_name;
             }
+
+            // Sem isto vale o padrão da coluna, mês/dia/ano.
+            $business_details['date_format'] = 'd/m/Y';
 
             //default enabled modules
             $business_details['enabled_modules'] = ['purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses'];

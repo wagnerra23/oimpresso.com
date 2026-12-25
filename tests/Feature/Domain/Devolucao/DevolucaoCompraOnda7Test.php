@@ -592,6 +592,14 @@ it('UC-DCREG-13 · [V0] abater: parcela a receber de 200,00 para agrupar com a d
         ->and(dc7Financeiro($this))->toBe(800.0)
         ->and(dc7Gaveta($this, $idB)['financeiro']['agrupamento']['numero'])->toBe($grupo['numero']);
 
+    // A devolução tem linha própria no extrato: a parte da compra que ela cobriu não desconta de novo (UC-SH-21). Na
+    // linha da compra, que não mostra a devolução, os 200,00 contam.
+    $pago = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+    $compra = fn () => \App\Transaction::where('transactions.type', 'purchase')->where('transactions.contact_id', $this->c['fornecedor']);
+    expect($pago->recebidoSoNoFinanceiro($this->bizId, $compra()))->toBe(0.0)
+        ->and($pago->recebidoSoNoFinanceiro($this->bizId, $compra(), true))->toBe(200.0)
+        ->and((float) app(TransactionUtil::class)->getContactDue($this->c['fornecedor'], $this->bizId))->toBe(800.0);
+
     // Agrupada, a devolução não cancela: o Financeiro desfaz o agrupamento antes. Nada muda.
     $antes = [dc7Retrato($this), dc7Extrato($this), dc7Financeiro($this)];
     expect(dc7Cancelar($this, $idB)->assertStatus(422)->json('mensagem'))->toContain('desfaça o agrupamento no Financeiro antes');

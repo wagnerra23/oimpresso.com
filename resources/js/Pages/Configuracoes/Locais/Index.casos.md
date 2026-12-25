@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: cada local carrega CNPJ e fatura próprios; local de outro negócio, ou que o usuário não pode acessar, não pode aparecer.
 owner: wagner
-last_run: "2026-11-04"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Locais comerciais
+
+> 2026-12-25: o CEP da loja aceita 88700-000 ou 8 números, e o aviso do campo diz isso (UC-VLOJ-737).
 
 > Thread `sistema/playbook/04`, tela 3 de 3. Derivados do `BusinessLocationController` e da Blade `business_location/*`
 > (RUNBOOK-locais, `locais-parity.md`) — não do `Index.tsx`.

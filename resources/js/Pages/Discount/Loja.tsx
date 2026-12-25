@@ -181,7 +181,7 @@ export default function DescontosDaLoja({ campanhas, cupons, opcoes, podeEditar 
                             </span>
                             <span className="text-xs text-muted-foreground">
                               {c.valido_de || c.valido_ate ? `${dia(c.valido_de)} a ${dia(c.valido_ate)}` : 'Sem prazo'} · usado {c.usos}
-                              {c.limite_usos ? ` de ${c.limite_usos}` : ''} {c.usos === 1 ? 'vez' : 'vezes'}, {brl(c.desconto)} de desconto
+                              {c.limite_usos ? ` de ${c.limite_usos}` : ''} {(c.limite_usos || c.usos) === 1 ? 'vez' : 'vezes'}, {brl(c.desconto)} de desconto
                             </span>
                           </Stack>
                           <Acoes nome={c.codigo} ligado={c.ativo} trava={trava} onEditar={() => abrirCupom(c)}

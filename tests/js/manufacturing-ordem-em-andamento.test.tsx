@@ -13,7 +13,7 @@ const ordem = (final: number): OrdemResumo => ({
 const detalhe = (finalizada: boolean): OrdemDetalhe => ({
   id: 7, ref_no: 'MFG7', finalizada, quantidade: 10, unidade: 'un',
   linhas: [{ id: 91, nome: 'Vinil', sku: 'V1', grupo: null, quantidade: 23, unidade: 'm', custo_unitario: 1, subtotal: 23 }],
-  previsto: { versao: 2, insumos: [{ variation_id: 5, nome: 'Vinil', previsto: 20, realizado: 23 }, { variation_id: 6, nome: 'Tinta', previsto: 1, realizado: 1 }] },
+  previsto: { versao: 2, insumos: [{ variation_id: 5, nome: 'Vinil', previsto: 20, realizado: 23, diferenca_custo: 15 }, { variation_id: 6, nome: 'Tinta', previsto: 1, realizado: 1 }] },
   custo: { ingredientes: 23, extra: 0, total_hoje: 23, gravado: 23, por_unidade: 2.3 },
 });
 const responder = (corpo: unknown) => {
@@ -32,7 +32,8 @@ describe('Ordem em andamento', () => {
   it('UC-EST-63 mostra a versão da receita e quanto o uso passou do previsto', () => {
     render(<OrdemDrawer ordem={ordem(1)} detalhe={detalhe(true)} onClose={() => {}} />);
     expect(screen.getByText('Previsto e usado (receita versão 2)')).toBeTruthy();
-    expect(screen.getByText('3,000 a mais')).toBeTruthy();
+    expect(screen.getByText(/3,000 a mais/).textContent).toMatch(/\(R\$ 15,00\)/);
+    expect(screen.getByText(/A ordem gastou R\$ 15,00 a mais/)).toBeTruthy();
     expect(screen.getByText('igual')).toBeTruthy();
   });
 

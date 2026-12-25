@@ -38,6 +38,8 @@ final class MovimentosDoEstoque
                         $w->orWhere(fn ($x) => $x->where('t.type', $tipo)->when($situacao !== null, fn ($y) => $y->where('t.status', $situacao)));
                     }
                 })
+                // Cancelada, a venda sai da conta inteira: a devolução que ela teve antes também.
+                ->when(array_key_exists('sell_return', $tipos), fn ($w) => $w->whereNotExists(fn ($v) => $v->from('transactions as v')->whereColumn('v.id', 't.return_parent_id')->where('v.status', 'cancelled')))
                 ->when($filiais !== null, fn ($w) => $w->whereIn('t.location_id', $filiais))
                 ->selectRaw("l.variation_id, t.location_id, DATE(t.transaction_date) as dia, t.type as tipo, $conta as qtd");
             $uniao = $uniao === null ? $q : $uniao->unionAll($q);

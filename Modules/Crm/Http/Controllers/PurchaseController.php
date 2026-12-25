@@ -81,7 +81,7 @@ class PurchaseController extends Controller
             //get purchase of logged in supplier/customer
             $purchases->where('contacts.id', auth()->user()->crm_contact_id);
 
-            return Datatables::of($purchases)
+            return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $purchases, 'amount_paid'))
                 ->addColumn('action', function ($row) {
                     $html = '<div class="btn-group">
                             <button type="button" class="btn btn-info dropdown-toggle btn-xs" 
