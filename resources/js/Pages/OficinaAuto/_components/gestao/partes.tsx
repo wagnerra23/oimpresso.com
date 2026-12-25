@@ -12,7 +12,7 @@ import { pedir } from '../recursos/api';
 import type { Acao, Campo, Valores } from '../recursos/campos';
 import type { Opcao } from '../recursos/EscolhaRemota';
 import { dia, duracao, reais, type Recurso } from '../recursos/tipos';
-import Lista, { Carregando, Parte, Tabela } from './Lista';
+import Lista, { ParteCarregando, Parte, Tabela } from './Lista';
 import { mesesAte } from './meses';
 import RelatorioDaFrota from '../automacao/RelatorioDaFrota';
 import { useLeitura } from './useLeitura';
@@ -39,7 +39,7 @@ function FilaDaRecepcao({ c }: { c: Contexto }) {
   const linhas = Object.entries(Array.isArray(dados?.fila) ? {} : (dados?.fila ?? {})).flatMap(([consultor, os]) => os.map((o) => ({ ...o, consultor })));
   return (
     <Parte titulo="Esperando na recepção" nota="Na ordem de chegada.">
-      {dados === null || erro ? <Carregando erro={erro} reler={reler} /> : (
+      {dados === null || erro ? <ParteCarregando erro={erro} reler={reler} /> : (
         <Tabela rotulo="Esperando na recepção" linhas={linhas.sort((a, b) => b.espera_min - a.espera_min)} chave={(l) => l.os} vazio="Ninguém esperando."
           colunas={[{ titulo: 'OS', valor: (l) => <LinkDaOs os={l.os} /> }, { titulo: 'Placa', valor: (l) => l.placa }, { titulo: 'Cliente', valor: (l) => l.cliente }, { titulo: 'Consultor', valor: (l) => l.consultor }, { titulo: 'Espera', numero: true, valor: (l) => (l.espera_min >= 1440 ? `${Math.floor(l.espera_min / 1440)} dias` : duracao(l.espera_min)) }]} />
       )}
@@ -51,7 +51,7 @@ function ServicosAcimaDoTempo({ c }: { c: Contexto }) {
   const { dados, erro, reler } = useLeitura<{ tempos: Array<{ item: number; os: number; placa: string | null; descricao: string; previsto: number; feito: number; estourou: boolean; rodando: boolean }> }>(`tempos?v=${c.vez}`);
   return (
     <Parte titulo="Serviços acima do tempo">
-      {dados === null || erro ? <Carregando erro={erro} reler={reler} /> : (
+      {dados === null || erro ? <ParteCarregando erro={erro} reler={reler} /> : (
         <Tabela rotulo="Serviços acima do tempo" linhas={dados.tempos.filter((t) => t.estourou)} chave={(l) => l.item} vazio="Todos dentro do previsto."
           colunas={[{ titulo: 'Serviço', valor: (l) => l.descricao }, { titulo: 'OS', valor: (l) => <LinkDaOs os={l.os} /> }, { titulo: 'Placa', valor: (l) => l.placa }, { titulo: 'Previsto', numero: true, valor: (l) => duracao(l.previsto) }, { titulo: 'Feito', numero: true, valor: (l) => <span className="font-medium text-warning-fg">{duracao(l.feito)}</span> }]} />
       )}
@@ -86,6 +86,16 @@ export function Hoje({ c }: { c: Contexto }) {
     </>
   );
 }
+
+interface Plano { plano: number; vehicle_id: number; placa: string | null; descricao: string; intervalo: string; vencido: string | null }
+
+/** Todos os planos da frota, os vencidos primeiro: quem cria um plano precisa vê-lo antes de vencer. */
+const Planos = ({ c }: { c: Contexto }) => (
+  <Lista<Plano> titulo="Planos de manutenção" url={`planos?v=${c.vez}`} chaveDados="planos" chave={(l) => l.plano} vazio="Nenhum plano. Crie o primeiro abaixo."
+    colunas={[{ titulo: 'Placa', valor: (l) => <Link href={`/oficina-auto/veiculos/${l.vehicle_id}`} className="font-medium underline-offset-2 hover:underline">{l.placa}</Link> }, { titulo: 'O que fazer', valor: (l) => l.descricao }, { titulo: 'A cada', valor: (l) => l.intervalo },
+      { titulo: 'Situação', valor: (l) => (l.vencido ? <span className="text-destructive-fg">Vencido: {l.vencido}</span> : 'Em dia') }]}
+    acoes={(l) => <Button size="sm" variant="ghost" onClick={() => c.abrir({ titulo: 'Tirar o plano da lista?', descricao: `"${l.descricao}" do veículo ${l.placa ?? ''} para de avisar. O que já foi feito continua na ficha.`, confirmar: 'Tirar plano', url: `planos/${l.plano}/parar`, campos: [] })}>Tirar</Button>} />
+);
 
 const PlanosVencidos = ({ c }: { c: Contexto }) => (
   <Lista<{ plano: number; vehicle_id: number; placa: string | null; descricao: string; motivo: string }> titulo="Manutenção vencida" url={`planos-vencidos?v=${c.vez}`} chaveDados="vencidos" chave={(l) => l.plano} vazio="Nenhum plano vencido."
@@ -202,7 +212,7 @@ export function Equipe({ c }: { c: Contexto }) {
   return (
     <>
       <Parte titulo="Lotação" nota="Pelo que está marcado na agenda." acao={<Stack gap={1}><Label htmlFor="gestao-dia" className="sr-only">Dia</Label><Input id="gestao-dia" type="date" value={quando} onChange={(e) => e.target.value && setQuando(e.target.value)} className="w-40" /></Stack>}>
-        {lotacao.dados === null || lotacao.erro ? <Carregando erro={lotacao.erro} reler={lotacao.reler} /> : (
+        {lotacao.dados === null || lotacao.erro ? <ParteCarregando erro={lotacao.erro} reler={lotacao.reler} /> : (
           <Grid fit="md" gap={8} className="rounded-lg border border-border bg-card p-4">
             <Ocupacao titulo="Boxes" linhas={lotacao.dados.boxes} />
             <Ocupacao titulo="Mecânicos" linhas={lotacao.dados.mecanicos} />
@@ -273,10 +283,10 @@ export function Frota({ c }: { c: Contexto }) {
     <>
       {c.veValores ? (
         <Parte titulo="Contratos" acao={c.gerente ? <Button type="button" size="sm" variant="outline" onClick={() => c.abrir({ ...novo, urlDe: (v) => `frotas/${(v.cliente as Opcao).id}` })}>Novo contrato</Button> : undefined}>
-          {frotas.dados === null || frotas.erro ? <Carregando erro={frotas.erro} reler={frotas.reler} /> : (
+          {frotas.dados === null || frotas.erro ? <ParteCarregando erro={frotas.erro} reler={frotas.reler} /> : (
             <Tabela rotulo="Contratos" linhas={frotas.dados.frotas} chave={(l) => l.contact_id} vazio="Nenhum contrato de frota."
               colunas={[{ titulo: 'Cliente', valor: (l) => <><span className="font-medium">{l.cliente}</span>{Number(l.ativo) ? null : <span className="text-muted-foreground"> (parado)</span>}</> }, { titulo: 'Carros', numero: true, valor: (l) => l.carros },
-                { titulo: 'Aprova sozinho até', numero: true, valor: (l) => (l.limite_aprovacao === null ? 'Sem limite' : reais(l.limite_aprovacao)) }, { titulo: 'Gestor', valor: (l) => l.gestor ?? <span className="text-muted-foreground">Sem gestor</span> }, { titulo: 'Prazo', numero: true, valor: (l) => (l.prazo_dias ? `${l.prazo_dias} dias` : 'À vista') }]}
+                { titulo: 'Aprova sozinho até', numero: true, valor: (l) => (l.limite_aprovacao === null ? 'Sempre pede aprovação' : reais(l.limite_aprovacao)) }, { titulo: 'Gestor', valor: (l) => l.gestor ?? <span className="text-muted-foreground">Sem gestor</span> }, { titulo: 'Prazo', numero: true, valor: (l) => (l.prazo_dias ? `${l.prazo_dias} dias` : 'À vista') }]}
               acoes={(l) => (
                 <>
                   <Button size="sm" variant="ghost" aria-pressed={aberto?.contact_id === l.contact_id} onClick={() => setAberto(aberto?.contact_id === l.contact_id ? null : l)}>Gastos</Button>
@@ -291,7 +301,7 @@ export function Frota({ c }: { c: Contexto }) {
         </Parte>
       ) : null}
       {aberto ? <CustoPorCarro c={c} f={aberto} de={de} ate={c.hoje} /> : null}
-      <PlanosVencidos c={c} />
+      <Planos c={c} />
       <Inline wrap gap={2} className="-mt-5 mb-9">
         <Button type="button" size="sm" variant="outline" onClick={() => c.abrir({ ...plano, urlDe: (v) => `veiculos/${(v.veiculo as Opcao).id}/planos` })}>Novo plano de manutenção</Button>
         <Button type="button" size="sm" variant="outline" onClick={() => c.abrir(KM_DA_FROTA)}>Trazer km da frota</Button>
@@ -327,7 +337,7 @@ export function Numeros({ c }: { c: Contexto }) {
         <>
           {c.on('orcamento') && c.veValores ? (
             <Parte titulo="Orçamentos">
-              {ind.dados === null || ind.erro ? <Carregando erro={ind.erro} reler={ind.reler} /> : (
+              {ind.dados === null || ind.erro ? <ParteCarregando erro={ind.erro} reler={ind.reler} /> : (
                 <Grid asChild fit="sm" gap={6} className="rounded-lg border border-border bg-card p-4"><dl>
                   <Numero rotulo="Aprovados" valor={ind.dados.taxa === null ? 'Nenhum ainda' : pct(ind.dados.taxa)} nota={`${ind.dados.aprovadas} de ${ind.dados.decididas} ${ind.dados.decididas === 1 ? 'respondido' : 'respondidos'}`} />
                   <Numero rotulo="Valor médio por OS" valor={ind.dados.valor_medio === null ? 'Sem OS cobrada' : reais(ind.dados.valor_medio)} nota={ind.dados.os_cobradas === 1 ? '1 OS cobrada' : `${ind.dados.os_cobradas} OS cobradas`} />
@@ -338,13 +348,13 @@ export function Numeros({ c }: { c: Contexto }) {
           {c.on('equipe') && c.veValores ? (
             <>
               <Parte titulo="Produtividade" nota="Eficiência é o tempo previsto dividido pelo feito: acima de 100% foi mais rápido que o previsto.">
-                {prod.dados === null || prod.erro ? <Carregando erro={prod.erro} reler={prod.reler} /> : (
+                {prod.dados === null || prod.erro ? <ParteCarregando erro={prod.erro} reler={prod.reler} /> : (
                   <Tabela rotulo="Produtividade" linhas={prod.dados.mecanicos} chave={(l) => l.user_id} vazio="Nenhum tempo marcado no período."
                     colunas={[{ titulo: 'Mecânico', valor: (l) => l.nome }, { titulo: 'Horas', numero: true, valor: (l) => l.horas.toLocaleString('pt-BR') }, { titulo: 'Horas de turno', numero: true, valor: (l) => l.horas_escala.toLocaleString('pt-BR') }, { titulo: 'Ocupação', numero: true, valor: (l) => pct(l.ocupacao) }, { titulo: 'Eficiência', numero: true, valor: (l) => pct(l.eficiencia) }]} />
                 )}
               </Parte>
               <Parte titulo="Comissão" nota="Conta para conferência: o pagamento continua sendo feito por vocês.">
-                {prod.dados === null || prod.erro ? <Carregando erro={prod.erro} reler={prod.reler} /> : (
+                {prod.dados === null || prod.erro ? <ParteCarregando erro={prod.erro} reler={prod.reler} /> : (
                   <Tabela rotulo="Comissão" linhas={prod.dados.comissoes} chave={(l) => l.user_id} vazio="Nenhuma comissão no período."
                     colunas={[{ titulo: 'Mecânico', valor: (l) => l.nome }, { titulo: 'Mão de obra', numero: true, valor: (l) => reais(l.base) }, { titulo: 'Comissão', numero: true, valor: (l) => <b className="font-semibold">{reais(l.valor)}</b> }, { titulo: 'Estornado', numero: true, valor: (l) => (l.estornado > 0 ? reais(l.estornado) : '') }]} />
                 )}
@@ -376,7 +386,7 @@ const simOuNao = (v: boolean) => (v ? 'Sim' : 'Não');
 
 export function AjustesDaOficina({ c }: { c: Contexto }) {
   const { dados, erro, reler } = useLeitura<{ recursos: Record<string, string>; ligados: Recurso[]; ajustes: Ajustes }>(`recursos?v=${c.vez}`);
-  if (dados === null || erro) return <Carregando erro={erro} reler={reler} />;
+  if (dados === null || erro) return <ParteCarregando erro={erro} reler={reler} />;
   const a = dados.ajustes;
   const salvar = { confirmar: 'Salvar', url: 'recursos/ajustes', metodo: 'PUT' as const };
   const faixas = a.margens;

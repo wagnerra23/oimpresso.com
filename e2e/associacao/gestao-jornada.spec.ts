@@ -108,6 +108,8 @@ test('UC-ASSOCM-01 · UC-ASSOCM-02 · a diretoria gera o mês e dá baixa, e a a
   // Baixa no Financeiro só dela: a próxima em aberto some do celular.
   await page.getByRole('checkbox', { name: `Selecionar ${mensalidade.nome}` }).click();
   await page.getByRole('button', { name: 'Marcar como pago' }).click();
+  // A tela diz o que vai ser baixado: o que venceu e este mês ou, se nada disso falta, a próxima, adiantada (UC-ASSOCV-07).
+  await page.getByRole('dialog').getByRole('button', { name: /^(Registrar recebimento|Receber adiantado)$/ }).click();
   const recebido = test.info().retry === 0
     ? /^Recebimento registrado no Financeiro: 1 título/
     : /^(Recebimento registrado no Financeiro: 1 título|Nenhuma mensalidade em aberto)/;

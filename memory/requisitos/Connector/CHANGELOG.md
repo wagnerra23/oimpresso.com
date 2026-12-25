@@ -2,6 +2,10 @@
 
 > As entradas de agosto a dezembro de 2026 foram escritas em 2026-12-22, a partir dos PRs mergeados. As entradas "Wave" abaixo registram o que se escreveu na época; parte do que elas citam (rota de handshake, rota de sync) nunca virou endpoint.
 
+## 2026-12-25 — Aba Webhooks na tela
+
+- O painel ganha a aba Webhooks: destinos da empresa ativa, cadastro com a escolha do que cada um recebe, desativar e os últimos 20 avisos. O segredo aparece uma vez e fica até fechar (US-CONN-021).
+
 ## 2026-12-24 — A API exige as permissões da tela
 
 - Venda, devolução, entrega, despesa, caixa, contato e usuário pela API passam a exigir a mesma permissão da tela; sem ela, 403. **Quem integra precisa de um usuário com essas permissões.**
@@ -11,6 +15,10 @@
 ## 2026-12-23 — Follow-up do CRM só com ids da empresa
 
 - Criar e editar follow-up pela API recusa (422) contato, responsável ou categoria de outra empresa. Com ids próprios nada muda.
+
+## 2026-12-23 — Cadastro de destino de webhook (servidor)
+
+- `POST /connector/webhooks` cadastra e `DELETE /connector/webhooks/{id}` desativa o destino, só para superadmin e só na empresa da sessão. O painel passa a receber os destinos e os últimos 20 avisos; a aba que os mostra vem no PR seguinte (US-CONN-021).
 
 ## 2026-12-23 — Testes com token de verdade
 

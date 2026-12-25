@@ -308,6 +308,13 @@ class AppServiceProvider extends ServiceProvider
         // Decisão [W] 2026-11-26: a saída efetivada (ou o cancelamento) tira a quantidade do saldo
         // reservado da venda, sem baixar de novo. Ver ReservaDaVendaObserver.
         \App\Transaction::observe(\App\Observers\ReservaDaVendaObserver::class);
+        // UC-VLOJ-427: trocar a vendedora na edição da venda desfaz a divisão entre vendedoras.
+        \App\Transaction::updated(static fn (\App\Transaction $t) => \App\Services\Loja\VendaDividida::aoTrocarVendedora($t));
+
+        // UC-VLOJ-212: venda cancelada ou excluída devolve o uso do cupom. Ver BeneficiosDaVendaObserver.
+        \App\Transaction::observe(\App\Observers\BeneficiosDaVendaObserver::class);
+        // US-ESTOQUE-012: trilha dos documentos de compra, só na empresa que ligou.
+        \App\Transaction::observe(\App\Observers\TrilhaDeComprasObserver::class);
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes
@@ -355,12 +362,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Situação da cobrança na folha da OS: quem responde é o Financeiro.
         $this->app->bindIf(\App\Contracts\Financeiro\CobrancaDasVendas::class, \App\Contracts\Financeiro\Nulo\SemCobrancaDasVendas::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \App\Contracts\Financeiro\Nulo\SemRecebidoAntesDaVenda::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\ReceitaAvulsa::class, \App\Contracts\Financeiro\Nulo\SemReceitaAvulsa::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\ContaAReceberDaOrigem::class, \App\Contracts\Financeiro\Nulo\SemContaAReceber::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\RecebeParcelaDoAcordo::class, \App\Contracts\Financeiro\Nulo\SemParcelaDeAcordo::class);
         // Anexos da OS pelo app (P2, tela 03): o módulo Arquivos registra a implementação real;
         // sem ele, o envio responde 503 sem_configuracao e o conteúdo, 404.
         $this->app->bindIf(\App\Contracts\Arquivos\AnexosDoApp::class, \App\Contracts\Arquivos\Nulo\SemAnexosDoApp::class);
         // Área `atendimento` do Início do app (tela 41): o Whatsapp registra a implementação real;
         // sem ele, a área não aparece.
         $this->app->bindIf(\App\Contracts\Atendimento\AtendimentoDoApp::class, \App\Contracts\Atendimento\Nulo\SemAtendimentoDoApp::class);
+        // Nota em rascunho da condicional e da transferência (UC-VLOJ-650 a 669): o NfeBrasil registra a implementação
+        // real; sem ele, a tela diz o que falta e nada é preparado.
+        $this->app->bindIf(\App\Contracts\Fiscal\RascunhosDeNota::class, \App\Contracts\Fiscal\Nulo\SemRascunhosDeNota::class);
         // Etapa do laudo (E1 · ADR 0478): o Associacoes registra a implementação real; sem ele,
         // nada avança. Quem chama (Fisio, ServicoSocial) resolve sempre, sem `bound()`.
         $this->app->bindIf(\App\Contracts\Saude\EtapaDoLaudo::class, \App\Contracts\Saude\Nulo\SemEtapaDoLaudo::class);
@@ -379,6 +393,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
         // Orçamento pela conversa (RUNBOOK-tela-unica, etapa 7): a Forja monta o cartão; sem ela, ninguém pede.
         $this->app->bindIf(\App\Contracts\Motor\OrcamentoNaConversa::class, \App\Contracts\Motor\Nulo\SemOrcamentoNaConversa::class);
+        // Instalações, visitas e pedidos na conversa (US-COMVIS-079): a Comunicação Visual responde; sem ela, ninguém pergunta.
+        $this->app->bindIf(\App\Contracts\Motor\AtendenteDoCliente::class, \App\Contracts\Motor\Nulo\SemAtendenteDoCliente::class); // US-WA-333
+        $this->app->bindIf(\App\Contracts\Motor\RuaNaConversa::class, \App\Contracts\Motor\Nulo\SemRuaNaConversa::class);
         // Memória única do dono (UC-MEM-11): a conversa da Jana lê o que ele disse e guarda como
         // palpite o que deduzir. Sem implementação, a Jana segue só com a memória dela.
         $this->app->bindIf(\App\Contracts\Motor\MemoriaDoDono::class, \App\Contracts\Motor\Nulo\SemMemoriaDoDono::class);

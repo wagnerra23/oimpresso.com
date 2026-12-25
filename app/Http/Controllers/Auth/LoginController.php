@@ -4,10 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
+use App\Services\Acesso\EnderecoDeRede;
+use App\Services\Acesso\HistoricoDeEntradas;
+use App\Services\Acesso\RegrasDaEmpresa;
+use App\Services\Acesso\SituacaoDoAcesso;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use App\Rules\ReCaptcha;
 
@@ -114,6 +120,9 @@ class LoginController extends Controller
     {
         $this->businessUtil->activityLog($user, 'login', null, [], false, $user->business_id);
 
+        $motivo = app(SituacaoDoAcesso::class)->motivoDoBloqueio($user, $request) ?? app(RegrasDaEmpresa::class)->contaParada($user);
+        app(HistoricoDeEntradas::class)->anotar($user, $motivo === null && $user->business->is_active ? 'entrou' : 'recusado', $request);
+
         if (! $user->business->is_active) {
             \Auth::logout();
 
@@ -138,6 +147,11 @@ class LoginController extends Controller
                     'status',
                     ['success' => 0, 'msg' => __('lang_v1.login_not_allowed')]
                 );
+        } elseif ($motivo !== null) {
+            // Prazo do acesso, horário ou rede que a empresa definiu.
+            \Auth::logout();
+
+            return redirect('/login')->with('status', ['success' => 0, 'msg' => $motivo]);
         } elseif (($user->user_type == 'user_customer') && ! $this->moduleUtil->hasThePermissionInSubscription($user->business_id, 'crm_module')) {
             \Auth::logout();
 
@@ -194,6 +208,54 @@ class LoginController extends Controller
         return $request->header('X-Inertia')
             ? Inertia::location($url)
             : redirect()->to($url);
+    }
+
+    /** Tentativas por conta, de qualquer endereço, antes de esperar. */
+    private const POR_CONTA = 30;
+
+    protected function throttleKey(Request $request)
+    {
+        return Str::transliterate($this->digitado($request).'|'.EnderecoDeRede::de($request));
+    }
+
+    private function digitado(Request $request): string
+    {
+        return Str::lower(trim((string) $request->input('username')));
+    }
+
+    private function chaveDaConta(Request $request): string
+    {
+        return 'login.conta.'.hash('sha256', Str::transliterate($this->digitado($request)));
+    }
+
+    protected function hasTooManyLoginAttempts(Request $request)
+    {
+        return $this->limiter()->tooManyAttempts($this->throttleKey($request), $this->maxAttempts())
+            || $this->limiter()->tooManyAttempts($this->chaveDaConta($request), self::POR_CONTA);
+    }
+
+    protected function incrementLoginAttempts(Request $request)
+    {
+        $this->limiter()->hit($this->throttleKey($request), $this->decayMinutes() * 60);
+        $this->limiter()->hit($this->chaveDaConta($request), 900);
+    }
+
+    protected function clearLoginAttempts(Request $request)
+    {
+        $this->limiter()->clear($this->throttleKey($request));
+        $this->limiter()->clear($this->chaveDaConta($request));
+    }
+
+    protected function sendLockoutResponse(Request $request)
+    {
+        $segundos = max(
+            $this->limiter()->tooManyAttempts($this->throttleKey($request), $this->maxAttempts()) ? $this->limiter()->availableIn($this->throttleKey($request)) : 0,
+            $this->limiter()->tooManyAttempts($this->chaveDaConta($request), self::POR_CONTA) ? $this->limiter()->availableIn($this->chaveDaConta($request)) : 0,
+        );
+
+        throw ValidationException::withMessages([
+            'username' => [trans('auth.throttle', ['seconds' => $segundos, 'minutes' => (int) ceil($segundos / 60)])],
+        ])->status(429);
     }
 
     public function validateLogin(Request $request)

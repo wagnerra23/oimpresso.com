@@ -91,12 +91,25 @@ class TransactionPayment extends Model
         return $document_name;
     }
 
+    /** O que entrou de fato: `amount` (o que abate a dívida) mais a multa e os juros do atraso (UC-VLOJ-590). */
+    public function valorRecebido(): float
+    {
+        $a = $this->getAttributes();
+
+        return (float) ($a['amount'] ?? 0) + (float) ($a['acrescimo_multa'] ?? 0) + (float) ($a['acrescimo_juros'] ?? 0);
+    }
+
     public static function deletePayment($payment)
     {
         //Update parent payment if exists
         if (! empty($payment->parent_id)) {
             $parent_payment = TransactionPayment::find($payment->parent_id);
             $parent_payment->amount -= $payment->amount;
+            foreach (['acrescimo_multa', 'acrescimo_juros'] as $acrescimo) {
+                if ((float) ($payment->getAttributes()[$acrescimo] ?? 0) !== 0.0) {
+                    $parent_payment->$acrescimo -= $payment->$acrescimo;
+                }
+            }
 
             if ($parent_payment->amount <= 0) {
                 $parent_payment->delete();
@@ -109,6 +122,7 @@ class TransactionPayment extends Model
         }
 
         $payment->delete();
+        \App\Services\Loja\CobrancaDoAtraso::desmarcar($payment); // UC-VLOJ-594
 
         // UC-SCAIXA-20: pagamento removido sai do turno do caixa em que entrou.
         app(\App\Services\Sells\TurnoDoCaixa::class)->pagamentoRemovido($payment, (int) auth()->id());

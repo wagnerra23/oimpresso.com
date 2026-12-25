@@ -69,7 +69,7 @@ function nfstEmissao(int $businessId, int $tx, array $overrides = []): NfeEmissa
     return NfeEmissao::create(array_merge([
         'business_id'    => $businessId,
         'transaction_id' => $tx,
-        'modelo'         => 65,
+        'modelo'         => '65',
         'serie'          => '1',
         'numero'         => 1,
         'status'         => 'autorizada',
@@ -215,10 +215,10 @@ it('UC-NFST-04 · com retentativa, a consulta devolve a emissão mais recente', 
     $tx = nfstTx(20);
 
     nfstEmissao(nfstBiz(), $tx, ['status' => 'rejeitada', 'cstat' => '215', 'numero' => 500]);
-    $segunda = nfstEmissao(nfstBiz(), $tx, ['status' => 'autorizada', 'cstat' => '100', 'numero' => 501]);
-
-    // Pré-condição: há de fato DUAS. Com uma só, "devolveu a mais recente" é trivialmente verdade.
-    expect(DB::table('nfe_emissoes')->where('transaction_id', $tx)->count())->toBe(2);
+    // O banco aceita uma emissão por venda (nfe_emissoes_biz_tx_unique): a nova tentativa reusa a linha.
+    expect($this->getJson(nfstUrl($tx))->assertOk()->json('numero'))->toBe(500);
+    $segunda = NfeEmissao::where('transaction_id', $tx)->firstOrFail();
+    $segunda->forceFill(['status' => 'autorizada', 'cstat' => '100', 'numero' => 501])->save();
 
     $corpo = $this->getJson(nfstUrl($tx))->assertOk()->json();
 

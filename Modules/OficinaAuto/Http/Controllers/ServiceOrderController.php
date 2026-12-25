@@ -18,8 +18,10 @@ use Modules\OficinaAuto\Http\Requests\StoreServiceOrderRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderRequest;
 use Modules\OficinaAuto\Services\AgendaDaOficina;
 use Modules\OficinaAuto\Services\EtapasDaOs;
+use Modules\OficinaAuto\Services\FormularioDaOs;
 use Modules\OficinaAuto\Services\ListaDeOrdens;
 use Modules\OficinaAuto\Services\SituacaoNoPatio;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * ServiceOrderController — CRUD de Ordens de Serviço (Modules/OficinaAuto V0).
@@ -43,6 +45,8 @@ use Modules\OficinaAuto\Services\SituacaoNoPatio;
  */
 class ServiceOrderController extends Controller
 {
+    use Concerns\LeTexto;
+
     /**
      * Aba Ordens de serviço: todas as OS da empresa, inclusive as entregues, em lista paginada.
      * O trabalho em andamento fica no Pátio ({@see board()}).
@@ -60,9 +64,9 @@ class ServiceOrderController extends Controller
         );
 
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $q = $request->string('q')->trim()->toString();
+        $q = $this->texto($request, 'q');
         $mecanico = $request->integer('mecanico') ?: null;
-        $situacao = $request->string('situacao')->toString();
+        $situacao = $this->texto($request, 'situacao');
         if (! in_array($situacao, ListaDeOrdens::SITUACOES, true)) {
             $situacao = 'abertas';
         }
@@ -110,12 +114,15 @@ class ServiceOrderController extends Controller
         );
 
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $q = $request->string('q')->toString();
+        $q = $this->texto($request, 'q');
         // Filtros do quadro (mesmo eixo Box/Mecânico que o RichSheet mostra).
         // box_label/assigned_user_id chegaram na Wave 2.1 (US-OFICINA-027) — guard de schema.
         $hasResourceSchema = Schema::hasColumn('service_orders', 'box_label');
         $mecanico = $request->integer('mecanico') ?: null;
-        $box      = $request->string('box')->toString();
+        $box      = $this->texto($request, 'box');
+
+        // Módulo recém-ligado: o Pátio já abre com as etapas. Quem tem as suas não muda.
+        app(\Modules\OficinaAuto\Services\ServiceOrderPipelineStarter::class)->garantirEtapas($businessId);
 
         // Stages do processo real do carro, ordenados (multi-tenant via business_id).
         $stages = \App\Domain\Fsm\Models\SaleProcessStage::query()
@@ -476,7 +483,7 @@ class ServiceOrderController extends Controller
     }
 
 
-    public function create(Request $request, AgendaDaOficina $agenda): Response
+    public function create(Request $request, AgendaDaOficina $agenda, FormularioDaOs $formulario): Response
     {
         abort_unless(
             auth()->user()->can('superadmin')
@@ -484,35 +491,15 @@ class ServiceOrderController extends Controller
             403
         );
 
-        $vehicles = Vehicle::query()
-            ->orderBy('plate')
-            ->limit(500)
-            ->get(['id', 'plate', 'secondary_plate', 'vehicle_type']);
-
-        // Clientes (donos dos caminhões de terceiros) pro combobox do Create — charter
-        // exige (sem cliente o gate de aprovação WhatsApp não tem destinatário). Sweep
-        // ADR 0265: Create.tsx renderiza o campo só quando a prop `contacts` chega.
-        // Multi-tenant Tier 0 (ADR 0093): business_id EXPLÍCITO + scopes Contact canon
-        // (onlyCustomers/active). Contact não tem global scope (pattern UltimatePOS).
+        // Multi-tenant Tier 0 (ADR 0093): FormularioDaOs filtra tudo pela empresa recebida.
         $businessId = (int) (session('user.business_id') ?? session('business.id') ?? 0);
-        $contacts = $this->clientes($businessId);
 
         // "Chegou, abrir OS" da Agenda: o formulário nasce com o veículo, o cliente e o motivo.
         $entrada = $request->integer('agendamento') > 0
             ? $agenda->aberto($businessId, $request->integer('agendamento')) : null;
-        if ($entrada !== null) {
-            // As listas param em 500: o veículo e o cliente marcados entram mesmo fora delas.
-            if (! $vehicles->contains('id', $entrada->vehicle_id)) {
-                $marcado = Vehicle::query()->where('business_id', $businessId)
-                    ->find($entrada->vehicle_id, ['id', 'plate', 'secondary_plate', 'vehicle_type']);
-                $marcado === null ?: $vehicles->push($marcado);
-            }
-            if ($entrada->contact_id !== null && ! $contacts->contains('id', $entrada->contact_id)) {
-                $dono = \App\Contact::where('contacts.business_id', $businessId)
-                    ->find($entrada->contact_id, ['contacts.id', 'contacts.name']);
-                $dono === null ?: $contacts->push($dono);
-            }
-        }
+        // As listas param em 500: o veículo e o cliente já marcados entram mesmo fora delas.
+        $veiculo = $entrada === null ? $request->integer('vehicle') : (int) $entrada->vehicle_id;
+        $cliente = $entrada?->contact_id === null ? null : (int) $entrada->contact_id;
 
         return Inertia::render('OficinaAuto/ServiceOrders/Create', [
             // Avisos antes de abrir (dívida, garantia, recusado, km): só na empresa que ligou alguma função.
@@ -524,24 +511,15 @@ class ServiceOrderController extends Controller
                 'contact_id' => $entrada->contact_id,
                 'motivo'     => $entrada->observacao,
             ],
-            'vehicles' => $vehicles,
+            'vehicles' => $formulario->veiculos($businessId, $veiculo > 0 ? $veiculo : null),
             'statuses' => self::statuses(),
-            'contacts' => $contacts,
-            // Cadastro rápido de veículo dentro do drawer da OS (QuickAddVehicleSheet, mesmo
+            'contacts' => $formulario->clientes($businessId, $cliente),
+            'historico' => Inertia::defer(fn () => $formulario->historico($businessId)),
+            'opcoes' => Inertia::defer(fn () => $formulario->quemEOnde($businessId)),
+            // Cadastro rápido de veículo dentro da Nova OS (QuickAddVehicleSheet, mesmo
             // endpoint JSON do quick-add da venda — ADR 0251). Lista estática, sem consulta.
             'vehicleTypes' => VehicleController::vehicleTypes(),
         ]);
-    }
-
-    /** Clientes ativos da empresa para o combobox da Nova OS e da edição (business_id explícito). */
-    private function clientes(int $businessId): \Illuminate\Support\Collection
-    {
-        return \App\Contact::where('contacts.business_id', $businessId)
-            ->onlyCustomers()
-            ->active()
-            ->orderBy('contacts.name')
-            ->limit(500)
-            ->get(['contacts.id', 'contacts.name']);
     }
 
     public function store(StoreServiceOrderRequest $request, AgendaDaOficina $agenda): RedirectResponse
@@ -629,7 +607,7 @@ class ServiceOrderController extends Controller
             'contact:id,name,mobile',
             'transaction:id,business_id,invoice_no,final_total,transaction_date',
             // Wave 2.3 US-OFICINA-027 — drawer ServiceOrderRichSheet seção PEÇAS & MÃO DE OBRA
-            'items',
+            'items.product:id,name',
             // Wave 2.1 US-OFICINA-027 — drawer KV grid modo manutenção (Mecânico)
             'assignedUser:id,first_name,last_name,surname',
             // US-OFICINA-040 — itens DVI pra seção "Vistoria → orçamento" no Show
@@ -726,6 +704,7 @@ class ServiceOrderController extends Controller
                 'valor_unitario' => (float) $item->valor_unitario,
                 'valor_total'    => (float) $item->valor_total,
                 'product_id'     => $item->product_id,
+                'produto_nome'   => $item->getRelationValue('product')?->getAttribute('name'),
                 'notes'          => $item->notes,
             ])->values()->all(),
             'items_total' => (float) $order->total_items,
@@ -737,6 +716,9 @@ class ServiceOrderController extends Controller
                 'state'        => $order->approval_state,
                 'total'        => (float) $order->dvi_breakdown['total_recomendado'],
                 'requested_at' => $order->approval_requested_at?->toIso8601String(),
+                'link_enviado_em' => $order->approval_link_sent_at?->toIso8601String(),
+                'link_nao_saiu' => $order->approval_state === 'pending' && $order->approval_link_sent_at === null
+                    ? \Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::diagnosticar((int) $order->business_id, $order)['motivo'] : null,
                 'decided_at'   => $order->approval_decided_at?->toIso8601String(),
                 'decision'     => $order->approval_decision,
                 // UC-OBD-17: o cliente já tinha aprovado e o orçamento ganhou item ou preço.
@@ -810,20 +792,17 @@ class ServiceOrderController extends Controller
         ];
     }
 
-    public function edit(ServiceOrder $order): Response
+    public function edit(ServiceOrder $order, FormularioDaOs $formulario): Response
     {
         // D8 Security Wave 15: Policy sameTenant guard.
         $this->authorize('update', $order);
 
-        $vehicles = Vehicle::query()
-            ->orderBy('plate')
-            ->limit(500)
-            ->get(['id', 'plate', 'secondary_plate', 'vehicle_type']);
+        $businessId = (int) $order->business_id;
 
         // Wave 5 US-OFICINA-005-bis — Edit.tsx tem seção inline "Itens da OS" idêntica
         // ao Show.tsx. Eager-load items + serializa shape consumido pelo componente
         // compartilhado ServiceOrderItemRow.
-        $order->load('items');
+        $order->load('items.product:id,name');
         $itemsPayload = $order->items->map(fn ($item) => [
             'id'             => $item->id,
             'tipo'           => $item->tipo,
@@ -832,6 +811,7 @@ class ServiceOrderController extends Controller
             'valor_unitario' => (float) $item->valor_unitario,
             'valor_total'    => (float) $item->valor_total,
             'product_id'     => $item->product_id,
+            'produto_nome'   => $item->getRelationValue('product')?->getAttribute('name'),
             'notes'          => $item->notes,
         ])->values()->all();
 
@@ -839,9 +819,12 @@ class ServiceOrderController extends Controller
             'order'    => app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class)->filtrar(array_merge($order->toArray(), [
                 'items' => $itemsPayload,
             ])),
-            'vehicles' => $vehicles,
+            'vehicles' => $formulario->veiculos($businessId, (int) $order->vehicle_id, true),
             'statuses' => self::statuses(),
-            'contacts' => $this->clientes((int) (session('user.business_id') ?? session('business.id') ?? 0)),
+            'contacts' => $formulario->clientes($businessId, $order->contact_id === null ? null : (int) $order->contact_id),
+            'historico' => Inertia::defer(fn () => $formulario->historico($businessId, (int) $order->id)),
+            'opcoes' => Inertia::defer(fn () => $formulario->quemEOnde($businessId, $order->assigned_user_id === null ? null : (int) $order->assigned_user_id)),
+            'vehicleTypes' => VehicleController::vehicleTypes(),
             // Função `controle`: quem salva manda a versão que abriu, para não apagar o que outro fez.
             'versao'   => app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')
                 ? app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->versao($order) : null,
@@ -853,10 +836,13 @@ class ServiceOrderController extends Controller
         // D8 Security Wave 15: Policy multi-tenant + FormRequest validation.
         $this->authorize('update', $order);
 
-        if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
-            app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
-        }
-        $order->update($request->validated());
+        DB::transaction(function () use ($request, $order): void {
+            UmaPorVez::conferir($order); // outra pessoa pode ter concluído ou cancelado entre abrir esta requisição e gravar
+            if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+                app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+            }
+            $order->update($request->validated());
+        });
 
         return redirect('/oficina-auto/ordens-servico/' . $order->id)
             ->with('status', ['success' => 1, 'msg' => 'OS atualizada.']);
@@ -875,16 +861,22 @@ class ServiceOrderController extends Controller
      *
      * Defesa em profundidade: Policy update(ServiceOrder) (sameTenant ADR 0093).
      */
-    public function enviarAprovacao(ServiceOrder $order): RedirectResponse
+    public function enviarAprovacao(Request $request, ServiceOrder $order): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $this->authorize('update', $order);
+        // A tela pede em JSON: o link para mandar na mão não pode depender do aviso da sessão, que outra leitura ao mesmo tempo apaga.
+        $responder = fn (bool $ok, string $msg, ?array $emMaos = null) => $request->wantsJson() && ! $request->header('X-Inertia')
+            ? response()->json(['ok' => $ok, 'msg' => $msg, 'em_maos' => $emMaos])
+            : back()->with('status', ['success' => (int) $ok, 'msg' => $msg]);
 
         // Estados terminais/já-aprovados não reenviam aprovação.
         if (in_array($order->status, ['aprovada', 'concluida', 'entregue', 'cancelada'], true)) {
-            return back()->with('status', [
-                'success' => 0,
-                'msg'     => 'OS já está aprovada ou finalizada.',
-            ]);
+            return $responder(false, 'OS já está aprovada ou finalizada.');
+        }
+
+        // O cliente vê as peças e a mão de obra da OS (não a vistoria): sem elas, abriria um orçamento vazio.
+        if (! $order->items()->exists()) {
+            return $responder(false, 'Lance ao menos uma peça ou mão de obra antes de pedir a aprovação.');
         }
 
         // F3 OS-V2-3 — distingue 1º envio de RE-envio ("Cobrar" / "Revisar e reenviar").
@@ -895,12 +887,16 @@ class ServiceOrderController extends Controller
 
         // Carimba o gate: pending (requested_at) + zera decisão anterior (caso reenvio
         // pós-declined → volta pra pending). status → orcamento (Observer envia WhatsApp).
-        $order->forceFill([
-            'status'                => 'orcamento',
-            'approval_requested_at' => now(),
-            'approval_decided_at'   => null,
-            'approval_decision'     => null,
-        ])->save();
+        DB::transaction(function () use ($order): void {
+            UmaPorVez::conferir($order);
+            $order->forceFill([
+                'status'                => 'orcamento',
+                'approval_requested_at' => now(),
+                'approval_link_sent_at' => null,
+                'approval_decided_at'   => null,
+                'approval_decision'     => null,
+            ])->save();
+        });
 
         if ($jaEmOrcamento) {
             \Illuminate\Support\Facades\Cache::forget("oficina:approval_dispatched:{$order->id}");
@@ -915,17 +911,19 @@ class ServiceOrderController extends Controller
         // mensagem saía mesmo quando o Job ia pular em silêncio (auditoria 2026-11-05, M1).
         // A entrega em si é assíncrona e segue com o módulo WhatsApp.
         $diag = \Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::diagnosticar((int) $order->business_id, $order);
+        $cliente = $diag['motivo'] === null || ! $request->wantsJson() ? null : \App\Contact::query()->where('business_id', $order->business_id)->whereKey($order->contact_id)->first(['id', 'name', 'mobile']);
+        if ($cliente !== null) {
+            // O sistema não manda, mas a pessoa pode: o link e o código saem uma vez para a tela (UC-OSH-39).
+            $aprovacao = app(\Modules\OficinaAuto\Services\AprovacaoOsService::class)->gerarTokenAprovacao($order);
+
+            return $responder(true, 'Orçamento pronto. Mande o link ao cliente.', ['os' => (int) $order->id, 'link' => url('/aprovar-os/'.$aprovacao['token']),
+                'codigo' => $aprovacao['pin'], 'motivo' => $diag['motivo'], 'celular' => $cliente->mobile]);
+        }
         if ($diag['motivo'] !== null) {
-            return back()->with('status', [
-                'success' => 0,
-                'msg'     => "OS #{$order->id} em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.",
-            ]);
+            return $responder(false, "OS #{$order->id} em orçamento, mas o link de aprovação NÃO foi enviado: {$diag['motivo']}. Avise o cliente por outro meio.");
         }
 
-        return back()->with('status', [
-            'success' => 1,
-            'msg'     => "OS #{$order->id}: link de aprovação e PIN na fila de envio do WhatsApp para o cliente.",
-        ]);
+        return $responder(true, "OS #{$order->id}: link de aprovação e PIN na fila de envio do WhatsApp para o cliente.");
     }
 
     public function destroy(ServiceOrder $order): RedirectResponse

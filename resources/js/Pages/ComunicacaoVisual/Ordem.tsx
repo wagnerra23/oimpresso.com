@@ -15,9 +15,9 @@
  * @see resources/js/Pages/ComunicacaoVisual/Ordem.casos.md
  * @see Modules/ComunicacaoVisual/Services/FichaDaOs.php
  */
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, CalendarDays, ClipboardList, FileText, Paperclip, Play, Square, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ClipboardList, FileText, LoaderCircle, Play, Square, X } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -28,10 +28,20 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Recusa } from './_components/campo';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { ConferenciaDaArte, EsperaDoCliente, Garantia, PecasDoCliente, Retalhos } from './_components/DiaADiaDaOs';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { perguntaDeSeguir, ROTULO_ETAPA, rotuloAcao } from './_lib/etapa';
+import { ArquivosDaOs } from './_components/ArquivosDaOs';
+import { comPrefixo } from './_components/rotulos';
+import { SePrecisar, type Bloco } from './_components/SePrecisar';
+import { EsperaDoCliente, Garantia, MaterialDoEstoque, ParaProduzir, PecasDoCliente, Retalhos, VendaNaoNasceu } from './_components/DiaADiaDaOs';
+import { ConferirArte } from './_components/LeiturasComIa';
+import { GarantiaPorParte, ObraDaOs, PedirPortfolio, QuemMudou, SaldoDaOs, SugerirAgenda } from './_components/NaOrdem';
+import { CombinadoDaOs, DadosVariaveis, Laudos, LinkDeAndamento, OndeProduzir } from './_components/MediaEGrandeDaOs';
 import { Entregas, Historico, MudarInstalacao, MudarOuCancelar, Pendencias, Terceiros, type Mudancas } from './_components/MudancasDaOs';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 export interface FichaOs {
   id: number;
@@ -43,6 +53,9 @@ export interface FichaOs {
   concluida_em: string | null;
   observacoes: string | null;
   cliente: string | null;
+  cliente_id?: number | null;
+  /** O orçamento cobrou instalação: pronta, a OS vai instalar, e não sair no balcão. */
+  vai_instalar?: boolean;
 }
 export interface PecaOs {
   id: number;
@@ -55,9 +68,10 @@ export interface PecaOs {
   area_m2: number | null;
   observacoes: string | null;
   acabamentos: string[];
+  de_bobina?: boolean;
 }
 export interface ArquivoOs { id: number; nome: string; url: string }
-export interface InstalacaoOs { id: number; inicio: string | null; fim: string | null; veiculo: string | null; status: string }
+export interface InstalacaoOs { id: number; inicio: string | null; fim: string | null; veiculo: string | null; status: string; /** Equipe ou terceirizado. */ quem?: string | null; /** Só na que espera nova data. */ faltou?: string | null }
 export interface ApontamentoOs {
   id: number;
   operador: string | null;
@@ -67,6 +81,10 @@ export interface ApontamentoOs {
   duracao_segundos: number | null;
   m2_produzido: number | null;
   m2_orcado: number | null;
+  m2_refugo?: number;
+  refugo_motivo?: string | null;
+  lote?: string | null;
+  peca?: string | null;
   situacao: 'em_andamento' | 'finalizado' | 'cancelado';
   observacoes: string | null;
 }
@@ -77,7 +95,7 @@ export interface RascunhoJana {
   motivo: string | null;
   vencido: boolean;
 }
-export interface MeuApontamento { id: number; os_id: number; os_numero: string | null; maquina: string | null; iniciado_em: string | null }
+export interface MeuApontamento { id: number; os_id: number; os_numero: string | null; maquina: string | null; iniciado_em: string | null; /** m² que ainda falta produzir, para sugerir. */ m2_falta?: number | null }
 
 interface Props {
   os: FichaOs;
@@ -98,17 +116,15 @@ interface Props {
   /** US-COMVIS-024..030: funções que a empresa ligou para quando o combinado muda, e o histórico. */
   mudancas?: Mudancas;
   podeMudarPedido?: boolean;
+  /** Etapa que seria recusada agora => motivo. */
+  travas?: Record<string, string> | [];
+  podeAnexar?: boolean;
+  /** Máquinas do cadastro da produção; vazio = a pessoa escreve o nome. */
+  maquinas?: { id: number; nome: string }[];
+  /** A OS entregue vira venda sozinha nesta instalação (config do faturamento). Opcional: servidor antigo não manda. */
+  viraVenda?: boolean;
 }
 
-const ROTULO_ETAPA: Record<string, string> = {
-  arte: 'Arte',
-  producao: 'Produção',
-  finalizando: 'Acabamento',
-  entrega: 'Pronta para entrega',
-  instalacao: 'Instalação',
-  concluida: 'Entregue',
-  cancelada: 'Cancelada',
-};
 const ESTADO_INSTALACAO: Record<string, [string, 'info' | 'warning' | 'success' | 'neutral']> = {
   agendada: ['Agendada', 'info'],
   em_execucao: ['Em execução', 'warning'],
@@ -117,11 +133,12 @@ const ESTADO_INSTALACAO: Record<string, [string, 'info' | 'warning' | 'success' 
   cancelada: ['Cancelada', 'neutral'],
 };
 
+/** Valor do item "todas" e "outra" nas listas: o Select da casa não aceita vazio. */
+const TODAS = 'todas';
 const dataBr = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
 // Data e hora saem do texto ISO do servidor, sem conversão para o fuso do navegador (mesma regra da Agenda).
 const quando = (iso: string | null) => (iso ? `${dataBr(iso.slice(0, 10))} ${iso.slice(11, 16)}` : '—');
 const metros = (n: number | null) => (n == null ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }));
-const rotuloAcao = (para: string) => (para === 'concluida' ? 'Marcar entregue' : `Mandar para ${ROTULO_ETAPA[para] ?? para}`);
 
 function duracao(seg: number | null): string {
   if (seg == null) return '—';
@@ -130,17 +147,19 @@ function duracao(seg: number | null): string {
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
-/** Erro da resposta do servidor, com o status: 409 é "o registro mudou" (UC-JUNICA-37). */
+/** Erro da resposta do servidor. 409 é "o registro mudou" (UC-JUNICA-37); `confirmar` é uma pergunta, não uma recusa (UC-CVFIC-04). */
 class ErroDoServidor extends Error {
   readonly status: number;
+  readonly confirmar: boolean;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, confirmar = false) {
     super(message);
     this.status = status;
+    this.confirmar = confirmar;
   }
 }
 
-async function enviar(url: string, corpo: Record<string, unknown>, metodo = 'POST'): Promise<unknown> {
+async function pedirAoServidor(url: string, corpo: Record<string, unknown>, metodo = 'POST'): Promise<unknown> {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
   const res = await fetch(url, {
     method: metodo,
@@ -155,7 +174,7 @@ async function enviar(url: string, corpo: Record<string, unknown>, metodo = 'POS
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const primeiroErro = data?.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;
-    throw new ErroDoServidor(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`, res.status);
+    throw new ErroDoServidor(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`, res.status, data?.confirmar === true);
   }
   return data;
 }
@@ -178,35 +197,102 @@ export default function Ordem({
   rascunho = null,
   mudancas,
   podeMudarPedido = false,
+  viraVenda = true,
+  travas = {},
+  podeAnexar = false,
+  maquinas = [],
 }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const encerrada = os.etapa === 'concluida' || os.etapa === 'cancelada';
   const atrasada = !!hoje && !!os.prazo && os.prazo < hoje && !encerrada;
 
+  const [gravando, setGravando] = useState(false);
+  const { pedir, dialogo } = useConfirmarAcao();
+  /** Muda a cada gravação: os cartões que buscam sozinhos (saldo, garantia, obra) leem de novo. */
+  const [versao, setVersao] = useState(0);
+  const emDia = useRef(true);
+
+  const recarregar = () =>
+    new Promise<void>((pronto) => {
+      emDia.current = true;
+      setVersao((n) => n + 1);
+      router.reload({ onFinish: () => pronto() });
+    });
+
+  /** Grava e só devolve com a ficha nova na tela: o formulário não fecha mostrando os números de antes. */
+  async function enviar(url: string, corpo: Record<string, unknown>, metodo = 'POST'): Promise<unknown> {
+    if (metodo === 'GET') setGravando(false); // só leitura: não promete que gravou
+    const r = await pedirAoServidor(url, corpo, metodo);
+    if (metodo === 'GET') emDia.current = true;
+    else await recarregar();
+    return r;
+  }
+
   async function agir(fn: () => Promise<unknown>) {
     setOcupado(true);
+    setGravando(true);
     setErro(null);
+    emDia.current = false;
     try {
       await fn();
-      router.reload();
+      if (!emDia.current) await recarregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu certo agora.');
       // Um colega mudou a OS (UC-JUNICA-37): recarrega para a ficha mostrar a OS de agora e o rascunho vencido.
       if (e instanceof ErroDoServidor && e.status === 409) router.reload();
     } finally {
       setOcupado(false);
+      setGravando(false);
     }
   }
 
+  const mudarEtapa = (etapa: string, extra: Record<string, unknown> = {}) =>
+    void agir(async () => {
+      try {
+        await enviar(`/comunicacao-visual/api/os/${os.id}/etapa`, { etapa, ...extra });
+      } catch (e) {
+        if (!(e instanceof ErroDoServidor) || !e.confirmar) throw e;
+        emDia.current = true;
+        pedir(perguntaDeSeguir(etapa, e.message, () => mudarEtapa(etapa, { ...extra, mesmo_assim: true })));
+      }
+    });
+
+  const motivoDaTrava = (para: string) => (travas as Record<string, string>)[para];
+  const aberta = (s: string) => !['concluida', 'cancelada'].includes(s);
+  const instalar = instalacoes.some((i) => aberta(i.status)) || (!!os.vai_instalar && !instalacoes.some((i) => i.status === 'concluida'));
+  const destaque = os.proximas.includes('instalacao') && instalar ? 'instalacao' : 'concluida';
+  const avisosDaArte = arquivos.flatMap((a) => (mudancas?.arquivos_conferidos?.[a.id]?.graves ?? []).map((g) => `${a.nome}: ${g}`));
+  const ligado = mudancas?.ligado ?? {};
+  const mexe = podeAvancar && !encerrada;
+  const bloco = { osId: os.id, ocupado, agir, enviar };
+
+  // Cada função ligada tem o seu cartão. Com registro, ou quando a OS pede, ele fica na ficha; sem uso, vira um botão no fim.
+  const blocos: Bloco[] = !mudancas ? [] : [
+    ...(mudancas.parada || mudancas.arte || (mexe && Object.keys(mudancas.motivos_de_parada ?? {}).length > 0)
+      ? [{ id: 'espera', nome: mudancas.arte ? 'Parar a OS ou alterar a arte' : 'Parar a OS', vazio: !mudancas.parada && !mudancas.arte?.feitas && !(os.etapa === 'arte' && mudancas.arte), no: <EsperaDoCliente {...bloco} m={mudancas} podeMudar={mexe} /> }] : []),
+    ...(ligado.pecas_do_cliente ? [{ id: 'pecas-do-cliente', nome: 'Peça ou veículo do cliente', vazio: (mudancas.pecas_do_cliente ?? []).length === 0, no: <PecasDoCliente {...bloco} pecas={itens} m={mudancas} podeMudar={mexe} podeFechar={podeAvancar} /> }] : []),
+    ...(ligado.retalhos && (!encerrada || (os.etapa === 'cancelada' && (mudancas.retalhos_usados ?? []).length > 0))
+      ? [{ id: 'retalhos', nome: 'Guardar a sobra', vazio: (mudancas.retalhos ?? []).length === 0 && (mudancas.retalhos_usados ?? []).length === 0, no: <Retalhos {...bloco} m={mudancas} podeMudar={mexe} podeFechar={podeAvancar && os.etapa !== 'concluida'} /> }] : []),
+    ...((mudancas.dados_variaveis ?? []).length > 0
+      ? [{ id: 'dados-variaveis', nome: 'Nomes, números e códigos', vazio: (mudancas.dados_variaveis ?? []).every((p) => p.total === 0), no: <DadosVariaveis {...bloco} m={mudancas} podeMudar={mexe} podeFechar={podeAvancar && os.etapa !== 'cancelada'} /> }] : []),
+    ...(mudancas.laudos ? [{ id: 'laudos', nome: 'Laudo de qualidade', vazio: mudancas.laudos.feitos.length === 0, no: <Laudos {...bloco} m={mudancas} podeMudar={podeAvancar && os.etapa !== 'arte' && os.etapa !== 'cancelada'} /> }] : []),
+    ...(ligado.ia_da_rua && mexe ? [{ id: 'conferir-arte', nome: 'Conferir a arte com IA', vazio: true, no: <ConferirArte osId={os.id} /> }] : []),
+    ...(ligado.terceiros ? [{ id: 'terceiros', nome: 'Terceiros e aluguel', vazio: mudancas.terceiros.length === 0, no: <Terceiros {...bloco} m={mudancas} podeMudar={mexe} podeFechar={podeAvancar} /> }] : []),
+    ...(ligado.pendencias ? [{ id: 'pendencias', nome: 'Antes de instalar', vazio: mudancas.pendencias.length === 0 && (encerrada || !instalar), no: <Pendencias {...bloco} m={mudancas} podeMudar={mexe} /> }] : []),
+  ];
+  // Vazio e sem o que fazer nele (OS encerrada, ou quem só vê): não ocupa a tela.
+  const semUso = blocos.filter((b) => b.vazio && mexe);
+  const usado = (id: string) => blocos.find((b) => b.id === id && !b.vazio)?.no;
+
   return (
     <>
-      <Head title={`OS ${os.numero} — Comunicação Visual`} />
+      <Head title={`${comPrefixo(os.numero)} — Comunicação Visual`} />
 
       <div data-contract="cabecalho">
         <PageHeader
           leading={<ClipboardList className="h-5 w-5 text-primary" aria-hidden="true" />}
-          title={`OS ${os.numero}`}
+          title={comPrefixo(os.numero)}
           subtitle={os.cliente ?? 'Cliente não informado'}
           below={<ModuleTabs modulo="Comunicação Visual" active="ordens" />}
         />
@@ -219,11 +305,12 @@ export default function Ordem({
           </Link>
         </Button>
 
-        {erro && (
-          <Alert variant="destructive" data-contract="erro">
-            <AlertTitle>Não enviado</AlertTitle>
-            <AlertDescription>{erro}</AlertDescription>
-          </Alert>
+        <Recusa erro={erro} contrato="erro" />
+        {dialogo}
+        {gravando && (
+          <Inline gap={2} role="status" data-contract="gravando" className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full border border-border bg-background px-4 py-2 text-sm shadow-md">
+            <LoaderCircle className="h-4 w-4 animate-spin text-primary" aria-hidden="true" /> Gravando
+          </Inline>
         )}
 
         {rascunho && (
@@ -232,20 +319,22 @@ export default function Ordem({
             etapaAgora={ROTULO_ETAPA[os.etapa] ?? os.etapa}
             ocupado={ocupado}
             onSalvar={(etapa) =>
-              agir(() => enviar(`/comunicacao-visual/api/os/${os.id}/etapa`, { etapa, rascunho: rascunho.id }))
+              mudarEtapa(etapa, { rascunho: rascunho.id })
             }
-            onDescartar={() => agir(() => enviar(`/ia/unica/rascunhos/${rascunho.id}/descartar`, {}))}
+            onDescartar={() => void agir(() => enviar(`/ia/unica/rascunhos/${rascunho.id}/descartar`, {}))}
           />
         )}
 
         <Card data-contract="resumo">
-          <CardContent className="pt-6">
+          <CardContent>
             <Stack gap={4}>
               <Inline wrap gap={2}>
                 <Badge variant={os.etapa === 'concluida' ? 'success' : os.etapa === 'cancelada' ? 'neutral' : 'info'}>
                   {ROTULO_ETAPA[os.etapa] ?? os.etapa}
                 </Badge>
+                {mudancas?.parada && <Badge variant="warning" data-contract="parada">Parada: {mudancas.parada.motivo.toLowerCase()}</Badge>}
                 {atrasada && <Badge variant="danger">Atrasada</Badge>}
+                {mudancas?.urgente && <Badge variant="warning">Urgente</Badge>}
               </Inline>
               <Grid fit="xs" gap={4}>
                 <Fato rotulo="Prazo prometido" valor={dataBr(os.prazo)} />
@@ -274,31 +363,30 @@ export default function Ordem({
                         {venda.numero}
                       </a>
                     ) : (
-                      'Ainda não faturada'
+                      viraVenda || !encerrada ? 'Ainda não faturada' : os.etapa === 'cancelada' ? 'Sem venda' : <LancarAVenda cliente={os.cliente_id ?? null} />
                     )
                   }
                 />
               </Grid>
               {os.observacoes && <p className="whitespace-pre-line text-sm text-muted-foreground">{os.observacoes}</p>}
-              {podeAvancar && os.proximas.length > 0 && (
-                <Inline wrap gap={2} data-contract="avancar">
-                  {os.proximas.map((para) => (
-                    <Button
-                      key={para}
-                      type="button"
-                      size="sm"
-                      variant={para === 'concluida' ? 'default' : 'outline'}
-                      disabled={ocupado}
-                      onClick={() => agir(() => enviar(`/comunicacao-visual/api/os/${os.id}/etapa`, { etapa: para }))}
-                    >
-                      {rotuloAcao(para)}
-                    </Button>
-                  ))}
-                </Inline>
+              {podeAvancar && os.proximas.length > 0 && !(mudancas?.parada && mudancas.ligado.espera_cliente) && (
+                <Stack gap={2} data-contract="avancar">
+                  <Inline wrap gap={2}>
+                    {os.proximas.map((para) => (
+                      <Button key={para} type="button" size="sm" variant={para === destaque ? 'default' : 'outline'} disabled={ocupado || !!motivoDaTrava(para)} aria-describedby={motivoDaTrava(para) ? `trava-${para}` : undefined} onClick={() => mudarEtapa(para)}>
+                        {rotuloAcao(para)}
+                      </Button>
+                    ))}
+                  </Inline>
+                  {os.proximas.filter((para) => motivoDaTrava(para)).map((para) => <p key={para} id={`trava-${para}`} className="text-sm text-muted-foreground">{motivoDaTrava(para)}</p>)}
+                </Stack>
               )}
               {mudancas && !encerrada && (
                 <MudarOuCancelar osId={os.id} m={mudancas} podeMudar={podeAvancar} podeMudarPedido={podeMudarPedido} ocupado={ocupado} agir={agir} enviar={enviar} />
               )}
+              {mudancas && <OndeProduzir osId={os.id} m={mudancas} podeMudar={podeAvancar && (os.etapa === 'arte' || os.etapa === 'producao')} ocupado={ocupado} agir={agir} enviar={enviar} />}
+              {mudancas?.ligado.andamento_link && podeAvancar && os.etapa !== 'cancelada' && <LinkDeAndamento osId={os.id} ocupado={ocupado} agir={agir} enviar={enviar} />}
+              {!venda && mudancas && <VendaNaoNasceu osId={os.id} m={mudancas} podeMudar={podeMudarPedido} ocupado={ocupado} agir={agir} enviar={enviar} />}
               {/* UC-CVOSF-10: a nota de serviço sai da venda da OS, só com a parte de serviço (`separada=1`). */}
               {podeEmitirNfse && os.etapa === 'concluida' && (
                 <div data-contract="nfse">
@@ -307,13 +395,18 @@ export default function Ordem({
                       <Link href={`/nfse/emitir?transaction_id=${venda.id}&separada=1`}>Emitir NFS-e</Link>
                     </Button>
                   ) : (
-                    <p className="text-sm text-muted-foreground">A NFS-e sai depois que a OS virar venda.</p>
+                    <p className="text-sm text-muted-foreground">{viraVenda ? 'A NFS-e sai depois que a OS virar venda.' : 'Para emitir a NFS-e, lance a venda deste pedido.'}</p>
                   )}
                 </div>
               )}
             </Stack>
           </CardContent>
         </Card>
+
+        {mudancas && !encerrada && <ParaProduzir {...bloco} etapa={os.etapa} m={mudancas} podeMudar={podeAvancar} semArquivo={arquivos.length === 0} avisos={avisosDaArte} pedir={pedir} />}
+        {mudancas?.ligado.saldo_da_os && podeMudarPedido && <SaldoDaOs osId={os.id} versao={versao} />}
+        {usado('espera')}
+        {mudancas && <CombinadoDaOs m={mudancas} />}
 
         <Card data-contract="pecas">
           <CardHeader>
@@ -357,35 +450,7 @@ export default function Ordem({
           </CardContent>
         </Card>
 
-        <Card data-contract="arquivos">
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">
-              <Inline asChild gap={2}>
-                <span>
-                  <Paperclip className="h-4 w-4 text-primary" aria-hidden="true" /> Arquivos
-                </span>
-              </Inline>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {arquivos.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum arquivo. A arte anexada ao orçamento vem para cá quando ele é aprovado.</p>
-            ) : (
-              <Stack asChild gap={1}>
-                <ul>
-                  {arquivos.map((a) => (
-                    <li key={a.id} className="text-sm">
-                      <a href={a.url} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
-                        {a.nome}
-                      </a>
-                      {mudancas?.arquivos_conferidos?.[a.id] && <ConferenciaDaArte c={mudancas.arquivos_conferidos[a.id]!} />}
-                    </li>
-                  ))}
-                </ul>
-              </Stack>
-            )}
-          </CardContent>
-        </Card>
+        <ArquivosDaOs osId={os.id} arquivos={arquivos} m={mudancas} aprovada={['arte', 'producao'].includes(os.etapa) && !!mudancas?.liberacao?.arte} podeAnexar={podeAnexar && !encerrada} podeRevisar={podeAvancar} ocupado={ocupado} agir={agir} pedir={pedir} />
 
         <Producao
           os={os}
@@ -393,20 +458,21 @@ export default function Ordem({
           apontamentos={apontamentos}
           meu={meuApontamento}
           podeApontar={podeApontar && !encerrada}
+          motivosDeRefugo={mudancas?.motivos_de_refugo ?? []}
+          segura={mudancas?.segura_impressao ?? null}
+          maquinas={maquinas}
+          baixaNaHora={!!mudancas?.consumo}
           ocupado={ocupado}
           agir={agir}
         />
 
-        {mudancas && <EsperaDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
-        {mudancas?.ligado.pecas_do_cliente && <PecasDoCliente osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
-        {mudancas?.ligado.retalhos && !encerrada && <Retalhos osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />}
-        {mudancas && <Garantia m={mudancas} />}
-        {mudancas?.ligado.terceiros && (
-          <Terceiros osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
-        )}
-        {mudancas?.ligado.pendencias && (
-          <Pendencias osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
-        )}
+        {mudancas && <MaterialDoEstoque m={mudancas} />}
+        {usado('pecas-do-cliente')}
+        {usado('retalhos')}
+        {usado('dados-variaveis')}
+        {usado('laudos')}
+        {usado('terceiros')}
+        {usado('pendencias')}
 
         <Card data-contract="instalacoes">
           <CardHeader>
@@ -434,10 +500,12 @@ export default function Ordem({
                             {inst.fim ? ` até ${inst.fim.slice(11, 16)}` : ''}
                           </span>
                           {inst.veiculo && <span className="text-muted-foreground">· {inst.veiculo}</span>}
+                          {inst.quem && <span className="text-muted-foreground">· {inst.quem}</span>}
                           <Badge variant={tom}>{rotulo}</Badge>
                           <Button type="button" variant="ghost" size="sm" className="ml-auto" asChild>
                             <Link href={`/comunicacao-visual/instalacoes/${inst.id}`}>Abrir</Link>
                           </Button>
+                          {inst.faltou && <p className="basis-full text-muted-foreground">{inst.faltou}</p>}
                           {mudancas?.ligado.mudar_instalacao && podeAgendar && !encerrada && !['concluida', 'cancelada'].includes(inst.status) && (
                             <MudarInstalacao inst={inst} veValor={podeVerOrcamento} ocupado={ocupado} agir={agir} enviar={enviar} />
                           )}
@@ -454,14 +522,21 @@ export default function Ordem({
                   </Button>
                 </div>
               )}
+              {mudancas?.ligado.atencao_do_dia && podeAgendar && !encerrada && <SugerirAgenda osId={os.id} />}
             </Stack>
           </CardContent>
         </Card>
+        {mudancas?.ligado.equipe_de_rua && instalacoes.length > 1 && <ObraDaOs osId={os.id} podeMudar={podeAgendar && !encerrada} versao={versao} />}
 
-        {mudancas?.ligado.entregas && itens.length > 0 && (
-          <Entregas osId={os.id} m={mudancas} podeMudar={podeAvancar && !encerrada} ocupado={ocupado} agir={agir} enviar={enviar} />
+        {mudancas?.ligado.entregas && itens.length > 0 && (os.etapa !== 'cancelada' || mudancas.entregas.length > 0) && (
+          <Entregas {...bloco} m={mudancas} podeFaturar={podeMudarPedido} podeMudar={mexe} cancelada={os.etapa === 'cancelada'} />
         )}
+        {mudancas && <Garantia m={mudancas} />}
+        {mudancas?.ligado.manutencao && os.etapa === 'concluida' && <GarantiaPorParte osId={os.id} versao={versao} />}
+        {mudancas?.ligado.portfolio && podeAvancar && instalacoes.some((i) => i.status === 'concluida') && <PedirPortfolio osId={os.id} sugestao={itens[0]?.descricao ?? ''} />}
+        <SePrecisar blocos={semUso} />
         {mudancas && <Historico m={mudancas} />}
+        {mudancas && podeAvancar && <QuemMudou osId={os.id} />}
       </div>
     </>
   );
@@ -531,6 +606,16 @@ function RascunhoDaJana({
   );
 }
 
+/** A venda à mão abre com o cliente; peças e valor a pessoa digita, e a ficha não promete outra coisa. */
+function LancarAVenda({ cliente }: { cliente: number | null }) {
+  return (
+    <Stack gap={0}>
+      <a href={cliente ? `/sells/create?contact_id=${cliente}` : '/sells/create'} className="text-primary underline-offset-2 hover:underline">Lançar a venda</a>
+      <span className="text-xs font-normal text-muted-foreground">{cliente ? 'Abre com o cliente. ' : ''}Digite as peças, o valor e o que já foi pago.</span>
+    </Stack>
+  );
+}
+
 function Fato({ rotulo, valor }: { rotulo: string; valor: ReactNode }) {
   return (
     <Stack gap={0}>
@@ -550,6 +635,10 @@ export function Producao({
   apontamentos,
   meu,
   podeApontar,
+  motivosDeRefugo = [],
+  segura = null,
+  maquinas = [],
+  baixaNaHora = false,
   ocupado,
   agir,
 }: {
@@ -558,6 +647,13 @@ export function Producao({
   apontamentos: ApontamentoOs[];
   meu: MeuApontamento | null;
   podeApontar: boolean;
+  /** US-COMVIS-040: vazio = função desligada, e a tela não pergunta perda nem lote. */
+  motivosDeRefugo?: string[];
+  /** US-COMVIS-082: por que a máquina não pode começar agora; nulo = pode. */
+  segura?: string | null;
+  maquinas?: { id: number; nome: string }[];
+  /** O material sai do estoque ao terminar (US-COMVIS-083). */
+  baixaNaHora?: boolean;
   ocupado: boolean;
   agir: (fn: () => Promise<unknown>) => void;
 }) {
@@ -565,16 +661,26 @@ export function Producao({
   const [maquina, setMaquina] = useState('');
   const [m2, setM2] = useState('');
   const [obs, setObs] = useState('');
+  const [perda, setPerda] = useState({ m2: '', motivo: '', lote: '' });
+  const perdeu = parseDecimalPtBR(perda.m2) > 0;
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const pecasApontaveis = itens.filter((p) => p.orcamento_item_id !== null);
   const aquiAberto = meu !== null && meu.os_id === os.id;
   const abertoNoutra = meu !== null && meu.os_id !== os.id;
+  const doCadastro = maquinas.some((x) => x.nome === maquina);
+  const [outraMaquina, setOutraMaquina] = useState(false);
+  // Sem dizer a peça e com mais de um material, não dá para saber o que saiu: o estoque só baixa na entrega.
+  const estoqueSoNaEntrega = baixaNaHora && peca === '' && new Set(itens.map((p) => p.material).filter(Boolean)).size > 1;
 
   function iniciar(e: FormEvent) {
     e.preventDefault();
+    // Cada impressão começa em branco: a perda da peça anterior não pode sair do estoque de novo.
+    setM2('');
+    setObs('');
+    setPerda({ m2: '', motivo: '', lote: '' });
     agir(() =>
-      enviar('/comunicacao-visual/api/apontamentos/iniciar', {
+      pedirAoServidor('/comunicacao-visual/api/apontamentos/iniciar', {
         os_id: os.id,
         orcamento_item_id: peca ? Number(peca) : null,
         maquina: maquina.trim() || null,
@@ -586,9 +692,10 @@ export function Producao({
     e.preventDefault();
     if (!meu) return;
     agir(() =>
-      enviar(`/comunicacao-visual/api/apontamentos/${meu.id}/finalizar`, {
-        m2_produzido: m2.replace(',', '.'),
+      pedirAoServidor(`/comunicacao-visual/api/apontamentos/${meu.id}/finalizar`, {
+        m2_produzido: m2.trim() === '' ? '' : String(parseDecimalPtBR(m2)),
         observacoes: obs.trim() || null,
+        ...(motivosDeRefugo.length > 0 ? { m2_refugo: perdeu ? String(parseDecimalPtBR(perda.m2)) : null, refugo_motivo: perdeu ? perda.motivo : null, lote: perda.lote.trim() || null } : {}),
       }),
     );
   }
@@ -596,7 +703,7 @@ export function Producao({
   function cancelar(e: FormEvent) {
     e.preventDefault();
     if (!meu) return;
-    agir(() => enviar(`/comunicacao-visual/api/apontamentos/${meu.id}/cancelar`, { motivo: motivo.trim() }));
+    agir(() => pedirAoServidor(`/comunicacao-visual/api/apontamentos/${meu.id}/cancelar`, { motivo: motivo.trim() }));
   }
 
   return (
@@ -611,7 +718,7 @@ export function Producao({
               <AlertDescription>
                 Você está produzindo a{' '}
                 <Link href={`/comunicacao-visual/ordens/${meu.os_id}`} className="font-medium text-primary underline-offset-2 hover:underline">
-                  OS {meu.os_numero ?? `#${meu.os_id}`}
+                  {comPrefixo(meu.os_numero ?? `#${meu.os_id}`)}
                 </Link>
                 . Finalize ou cancele lá antes de começar esta.
               </AlertDescription>
@@ -631,18 +738,40 @@ export function Producao({
                       <Stack gap={1}>
                         <Label htmlFor="ap-m2">m² produzidos</Label>
                         <Input id="ap-m2" inputMode="decimal" value={m2} onChange={(e) => setM2(e.target.value)} required />
+                        {!!meu.m2_falta && m2.trim() === '' && <div><Button type="button" size="sm" variant="ghost" onClick={() => setM2(metros(meu.m2_falta ?? 0))}>Usar os {metros(meu.m2_falta)} m² que faltam</Button></div>}
                       </Stack>
                       <Stack gap={1}>
                         <Label htmlFor="ap-obs">Observação (opcional)</Label>
                         <Input id="ap-obs" value={obs} maxLength={500} onChange={(e) => setObs(e.target.value)} />
                       </Stack>
+                      {motivosDeRefugo.length > 0 && (
+                        <>
+                          <Stack gap={1}>
+                            <Label htmlFor="ap-refugo">m² perdidos (opcional)</Label>
+                            <Input id="ap-refugo" inputMode="decimal" value={perda.m2} onChange={(e) => setPerda({ ...perda, m2: e.target.value })} />
+                          </Stack>
+                          {perdeu && (
+                            <Stack gap={1}>
+                              <Label htmlFor="ap-refugo-motivo">Por que se perdeu</Label>
+                              <Select value={perda.motivo} onValueChange={(motivo) => setPerda({ ...perda, motivo })}>
+                                <SelectTrigger id="ap-refugo-motivo"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                                <SelectContent>{motivosDeRefugo.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+                              </Select>
+                            </Stack>
+                          )}
+                          <Stack gap={1}>
+                            <Label htmlFor="ap-lote">Lote da bobina (opcional)</Label>
+                            <Input id="ap-lote" value={perda.lote} maxLength={60} onChange={(e) => setPerda({ ...perda, lote: e.target.value })} />
+                          </Stack>
+                        </>
+                      )}
                     </Grid>
                     <Inline wrap gap={2}>
-                      <Button type="submit" size="sm" disabled={ocupado || m2.trim() === ''}>
-                        <Square className="mr-1 h-4 w-4" aria-hidden="true" /> Finalizar produção
+                      <Button type="submit" size="sm" disabled={ocupado || m2.trim() === '' || (perdeu && motivosDeRefugo.length > 0 && perda.motivo === '')}>
+                        <Square className="mr-1 h-4 w-4" aria-hidden="true" /> Terminar o trabalho
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setCancelando(true)}>
-                        Cancelar apontamento
+                        Comecei por engano
                       </Button>
                     </Inline>
                   </form>
@@ -656,7 +785,7 @@ export function Producao({
                     </Stack>
                     <Inline wrap gap={2}>
                       <Button type="submit" size="sm" variant="destructive" disabled={ocupado || motivo.trim().length < 5}>
-                        <X className="mr-1 h-4 w-4" aria-hidden="true" /> Cancelar apontamento
+                        <X className="mr-1 h-4 w-4" aria-hidden="true" /> Cancelar o registro
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setCancelando(false)}>
                         Voltar
@@ -668,18 +797,20 @@ export function Producao({
             </Stack>
           )}
 
-          {podeApontar && meu === null && (
+          {podeApontar && meu === null && segura && <p className="text-sm text-muted-foreground" data-contract="impressao-segura">{segura}</p>}
+          {podeApontar && meu === null && !segura && (
             <Stack asChild gap={2}>
               <form onSubmit={iniciar} data-contract="iniciar">
                 <Grid fit="sm" gap={2}>
                   {pecasApontaveis.length > 0 && (
                     <Stack gap={1}>
                       <Label htmlFor="ap-peca">Peça (opcional)</Label>
-                      <Select value={peca} onValueChange={setPeca}>
+                      <Select value={peca || TODAS} onValueChange={(v) => setPeca(v === TODAS ? '' : v)}>
                         <SelectTrigger id="ap-peca" className="w-full">
                           <SelectValue placeholder="A OS inteira" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value={TODAS}>A OS inteira</SelectItem>
                           {pecasApontaveis.map((p, i) => (
                             <SelectItem key={p.id} value={String(p.orcamento_item_id)}>
                               {i + 1}. {p.descricao}
@@ -691,18 +822,27 @@ export function Producao({
                   )}
                   <Stack gap={1}>
                     <Label htmlFor="ap-maquina">Máquina (opcional)</Label>
-                    <Input
-                      id="ap-maquina"
-                      value={maquina}
-                      maxLength={80}
-                      placeholder="Ex.: plotter 1"
-                      onChange={(e) => setMaquina(e.target.value)}
-                    />
+                    {maquinas.length > 0 && (
+                      <Select value={outraMaquina ? TODAS : doCadastro ? maquina : ''} onValueChange={(v) => { setOutraMaquina(v === TODAS); setMaquina(v === TODAS ? '' : v); }}>
+                        <SelectTrigger id="ap-maquina" className="w-full"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                        <SelectContent>
+                          {maquinas.map((x) => <SelectItem key={x.id} value={x.nome}>{x.nome}</SelectItem>)}
+                          <SelectItem value={TODAS}>Outra</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                    {(maquinas.length === 0 || outraMaquina) && (
+                      <Input id={outraMaquina ? 'ap-maquina-outra' : 'ap-maquina'} aria-label={outraMaquina ? 'Qual máquina' : undefined} value={maquina} maxLength={80} placeholder={outraMaquina ? 'Qual máquina' : 'Ex.: plotter 1'} onChange={(e) => setMaquina(e.target.value)} />
+                    )}
                   </Stack>
                 </Grid>
+                <p className="text-xs text-muted-foreground">
+                  Marca o tempo de cada impressão, corte ou montagem{os.etapa === 'arte' ? ' e leva a OS para a etapa Produção' : ''}.
+                  {estoqueSoNaEntrega && ' Com a OS inteira e mais de um material, o estoque só baixa na entrega: para baixar ao terminar, escolha a peça.'}
+                </p>
                 <div>
                   <Button type="submit" size="sm" disabled={ocupado}>
-                    <Play className="mr-1 h-4 w-4" aria-hidden="true" /> Iniciar produção
+                    <Play className="mr-1 h-4 w-4" aria-hidden="true" /> Começar o trabalho
                   </Button>
                 </div>
               </form>
@@ -710,7 +850,7 @@ export function Producao({
           )}
 
           {apontamentos.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum apontamento ainda. Registre o início e o fim de cada impressão para saber o tempo gasto.</p>
+            <p className="text-sm text-muted-foreground">Nada registrado ainda. Marque quando começou e quando terminou para saber o tempo gasto.</p>
           ) : (
             <ul className="divide-y divide-border" data-contract="apontamentos">
               {apontamentos.map((a) => (
@@ -718,16 +858,19 @@ export function Producao({
                   <li className="py-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     <span className="tabular-nums">{quando(a.iniciado_em)}</span>
+                    <span>{a.peca ?? 'A OS inteira'}</span>
                     <span className="text-muted-foreground">
                       {a.operador ?? 'Operador'}
                       {a.maquina ? ` · ${a.maquina}` : ''}
                     </span>
                     {a.situacao === 'em_andamento' && <Badge variant="warning">Em andamento</Badge>}
                     {a.situacao === 'cancelado' && <Badge variant="neutral">Cancelado</Badge>}
+                    {a.lote && <Badge variant="outline">Lote {a.lote}</Badge>}
                     {a.situacao === 'finalizado' && (
                       <span className="ml-auto tabular-nums">
                         {duracao(a.duracao_segundos)} · {metros(a.m2_produzido)} m²
                         {a.m2_orcado != null ? ` de ${metros(a.m2_orcado)} m² orçados` : ''}
+                        {a.m2_refugo ? `, mais ${metros(a.m2_refugo)} m² perdidos${a.refugo_motivo ? ` (${a.refugo_motivo.toLowerCase()})` : ''}` : ''}
                       </span>
                     )}
                   </li>

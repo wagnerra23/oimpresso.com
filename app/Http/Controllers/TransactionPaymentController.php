@@ -6,6 +6,12 @@ use App\Contact;
 use App\Events\TransactionPaymentAdded;
 use App\Events\TransactionPaymentUpdated;
 use App\Exceptions\AdvanceBalanceNotAvailable;
+use App\Exceptions\PagamentoNaoAceito;
+use App\Services\Loja\CobrancaDoAtraso;
+use App\Services\Loja\LojaException;
+use App\Services\Loja\RecebimentoDaDivida;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\Support\EnvioUnico;
 use App\Transaction;
 use App\TransactionPayment;
 use App\Utils\ModuleUtil;
@@ -61,90 +67,127 @@ class TransactionPaymentController extends Controller
      */
     public function store(Request $request)
     {
+        $business_id = (int) $request->session()->get('user.business_id');
+        $transaction_id = $request->input('transaction_id');
+        $chave = $request->input('idempotency_key');
+        // Fora do try de propósito: o 403 não vira "algo deu errado".
+        $conta = Transaction::where('business_id', $business_id)->find($transaction_id);
+        $this->exigirPermissao('receber', $conta);
+        $dispensar = CobrancaDoAtraso::dispensa($request, $business_id); // sem a permissão, 403
+        $output = EnvioUnico::ocupar('pagamento', $business_id, $chave)
+            ? $this->gravarPagamento($request, $business_id, $transaction_id, $conta, $dispensar)
+            : ['success' => true, 'msg' => 'Este pagamento já foi enviado. Confira a lista de pagamentos.'];
+
+        return redirect()->back()->with(['status' => $output]);
+    }
+
+    /** @return array{success: bool, msg: string} */
+    private function gravarPagamento(Request $request, int $business_id, mixed $transaction_id, ?Transaction $conta, bool $dispensar = false): array
+    {
+        // Lidas antes de abrir a transação: a primeira leitura dentro dela fixa a foto do banco (UC-VLOJ-623).
+        PagamentoDaVendaPeloFinanceiro::temTitulos();
+        $travaCliente = $request->input('method') == 'advance' || app(CobrancaDoAtraso::class)->ligada($business_id);
+        if ($request->input('method') == 'advance' && $conta !== null) {
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->vencerDoCliente($business_id, (int) $conta->contact_id);
+        }
         try {
-            $business_id = $request->session()->get('user.business_id');
-            $transaction_id = $request->input('transaction_id');
+            DB::beginTransaction();
+
+            // US-FIN-096: trava o contato (se é adiantamento), a conta e os títulos dela, nesta ordem, antes de ler
+            // quanto falta. Dois pedidos ao mesmo tempo entram em fila, e o segundo vê o que o primeiro gravou.
+            // Com multa e juros a fila também começa pelo contato, como no recebimento pela ficha.
+            if ($conta !== null) {
+                CobrancaDoAtraso::entrarNaFila($conta, $travaCliente);
+            }
+            $financeiro = app(PagamentoDaVendaPeloFinanceiro::class);
             $transaction = Transaction::where('business_id', $business_id)->with(['contact'])->findOrFail($transaction_id);
 
             $transaction_before = $transaction->replicate();
 
-            if (! (auth()->user()->can('purchase.payments') || auth()->user()->can('sell.payments') || auth()->user()->can('all_expense.access') || auth()->user()->can('view_own_expense'))) {
-                abort(403, 'Unauthorized action.');
+            if ($transaction->payment_status == 'paid') {
+                throw new PagamentoNaoAceito(__('purchase.amount_already_paid'));
             }
 
-            if ($transaction->payment_status != 'paid') {
-                $inputs = $request->only(['amount', 'method', 'note', 'card_number', 'card_holder_name',
-                    'card_transaction_number', 'card_type', 'card_month', 'card_year', 'card_security',
-                    'cheque_number', 'bank_account_number', ]);
-                $inputs['paid_on'] = $this->transactionUtil->uf_date($request->input('paid_on'), true);
-                $inputs['transaction_id'] = $transaction->id;
-                $inputs['amount'] = $this->transactionUtil->num_uf($inputs['amount']);
-                $inputs['created_by'] = auth()->user()->id;
-                $inputs['payment_for'] = $transaction->contact_id;
+            $inputs = $request->only(['amount', 'method', 'note', 'card_number', 'card_holder_name',
+                'card_transaction_number', 'card_type', 'card_month', 'card_year', 'card_security',
+                'cheque_number', 'bank_account_number', ]);
+            $inputs['paid_on'] = $this->transactionUtil->uf_date($request->input('paid_on'), true);
+            $inputs['transaction_id'] = $transaction->id;
+            $inputs['amount'] = $this->transactionUtil->num_uf($inputs['amount']);
+            $inputs['created_by'] = auth()->user()->id;
+            $inputs['payment_for'] = $transaction->contact_id;
 
-                if ($inputs['method'] == 'custom_pay_1') {
-                    $inputs['transaction_no'] = $request->input('transaction_no_1');
-                } elseif ($inputs['method'] == 'custom_pay_2') {
-                    $inputs['transaction_no'] = $request->input('transaction_no_2');
-                } elseif ($inputs['method'] == 'custom_pay_3') {
-                    $inputs['transaction_no'] = $request->input('transaction_no_3');
-                }
-
-                if (! empty($request->input('account_id')) && $inputs['method'] != 'advance') {
-                    $inputs['account_id'] = $request->input('account_id');
-                }
-
-                $prefix_type = 'purchase_payment';
-                if (in_array($transaction->type, ['sell', 'sell_return'])) {
-                    $prefix_type = 'sell_payment';
-                } elseif (in_array($transaction->type, ['expense', 'expense_refund'])) {
-                    $prefix_type = 'expense_payment';
-                }
-
-                DB::beginTransaction();
-
-                $ref_count = $this->transactionUtil->setAndGetReferenceCount($prefix_type);
-                //Generate reference number
-                $inputs['payment_ref_no'] = $this->transactionUtil->generateReferenceNumber($prefix_type, $ref_count);
-
-                $inputs['business_id'] = $request->session()->get('business.id');
-                $inputs['document'] = $this->transactionUtil->uploadFile($request, 'document', 'documents');
-
-                //Pay from advance balance
-                $payment_amount = $inputs['amount'];
-                $contact_balance = ! empty($transaction->contact) ? $transaction->contact->balance : 0;
-                if ($inputs['method'] == 'advance' && $inputs['amount'] > $contact_balance) {
-                    throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
-                }
-
-                if (! empty($inputs['amount'])) {
-                    $tp = TransactionPayment::create($inputs);
-
-                    if (! empty($request->input('denominations'))) {
-                        $this->transactionUtil->addCashDenominations($tp, $request->input('denominations'));
-                    }
-
-                    $inputs['transaction_type'] = $transaction->type;
-                    event(new TransactionPaymentAdded($tp, $inputs));
-                }
-
-                //update payment status
-                $payment_status = $this->transactionUtil->updatePaymentStatus($transaction_id, $transaction->final_total);
-                $transaction->payment_status = $payment_status;
-
-                $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
-
-                DB::commit();
+            if ($inputs['method'] == 'custom_pay_1') {
+                $inputs['transaction_no'] = $request->input('transaction_no_1');
+            } elseif ($inputs['method'] == 'custom_pay_2') {
+                $inputs['transaction_no'] = $request->input('transaction_no_2');
+            } elseif ($inputs['method'] == 'custom_pay_3') {
+                $inputs['transaction_no'] = $request->input('transaction_no_3');
             }
+
+            if (! empty($request->input('account_id')) && $inputs['method'] != 'advance') {
+                $inputs['account_id'] = $request->input('account_id');
+            }
+
+            // Quem recebe a mais de propósito usa a ficha do cliente: lá o excedente vira saldo dele.
+            // UC-VLOJ-592: na parcela vencida, o que entrou paga primeiro a multa e os juros da loja; o limite é do principal.
+            $acrescimo = app(CobrancaDoAtraso::class)
+                ->doPagamento($transaction, (float) $inputs['amount'], substr((string) $inputs['paid_on'], 0, 10), $dispensar, $inputs['note'] ?? null);
+            $this->conferirValor($acrescimo['amount'] ?? $inputs['amount'], $financeiro->falta($business_id, (int) $transaction->id, $transaction->final_total), $transaction);
+
+            $prefix_type = 'purchase_payment';
+            if (in_array($transaction->type, ['sell', 'sell_return'])) {
+                $prefix_type = 'sell_payment';
+            } elseif (in_array($transaction->type, ['expense', 'expense_refund'])) {
+                $prefix_type = 'expense_payment';
+            }
+
+            \App\Account::exigirDaEmpresa($inputs['account_id'] ?? null, $transaction->business_id);
+
+            $ref_count = $this->transactionUtil->setAndGetReferenceCount($prefix_type);
+            //Generate reference number
+            $inputs['payment_ref_no'] = $this->transactionUtil->generateReferenceNumber($prefix_type, $ref_count);
+
+            $inputs['business_id'] = $request->session()->get('business.id');
+            $inputs['document'] = $this->transactionUtil->uploadFile($request, 'document', 'documents');
+
+            //Pay from advance balance
+            $contact_balance = ! empty($transaction->contact) ? $transaction->contact->balance : 0;
+            if ($inputs['method'] == 'advance' && $inputs['amount'] > $contact_balance) {
+                throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+            }
+
+            $tp = TransactionPayment::create(($acrescimo ?? []) + $inputs);
+            if ($acrescimo !== null) {
+                CobrancaDoAtraso::marcar($tp);
+            }
+            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($tp, $transaction); // UC-VLOJ-596
+
+            if (! empty($request->input('denominations'))) {
+                $this->transactionUtil->addCashDenominations($tp, $request->input('denominations'));
+            }
+
+            $inputs['transaction_type'] = $transaction->type;
+            event(new TransactionPaymentAdded($tp, $inputs));
+
+            //update payment status
+            $payment_status = $this->transactionUtil->updatePaymentStatus($transaction_id, $transaction->final_total);
+            $transaction->payment_status = $payment_status;
+
+            $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
+            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarPagamento($tp, (int) auth()->id()); // US-FIN-104
+
+            DB::commit();
 
             $output = ['success' => true,
                 'msg' => __('purchase.payment_added_success'),
             ];
         } catch (\Exception $e) {
             DB::rollBack();
+            EnvioUnico::devolver('pagamento', $business_id, $request->input('idempotency_key'));
             $msg = __('messages.something_went_wrong');
 
-            if (get_class($e) == \App\Exceptions\AdvanceBalanceNotAvailable::class) {
+            if ($e instanceof AdvanceBalanceNotAvailable || $e instanceof PagamentoNaoAceito || $e instanceof LojaException) {
                 $msg = $e->getMessage();
             } else {
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -155,7 +198,69 @@ class TransactionPaymentController extends Controller
             ];
         }
 
-        return redirect()->back()->with(['status' => $output]);
+        return $output;
+    }
+
+    /**
+     * US-FIN-096: a permissão é a do tipo da conta. Antes bastava uma das quatro, e quem só via as próprias despesas
+     * recebia venda e pagava compra. "Ver as próprias despesas" vale para as que a lista de Despesas mostra à pessoa (as
+     * que ela lançou e as que são para ela). A folha segue como antes; adiantamento e saldo de abertura pedem a de venda ou compra.
+     *
+     * @param  'receber'|'editar'|'apagar'  $acao
+     */
+    private function exigirPermissao(string $acao, ?Transaction $transaction): void
+    {
+        $user = auth()->user();
+        $venda = ['receber' => 'sell.payments', 'editar' => 'edit_sell_payment', 'apagar' => 'delete_sell_payment'][$acao];
+        $compra = ['receber' => 'purchase.payments', 'editar' => 'edit_purchase_payment', 'apagar' => 'delete_purchase_payment'][$acao];
+
+        $pode = match ((string) $transaction?->getAttribute('type')) {
+            'sell', 'sell_return' => $user->can($venda),
+            'purchase', 'purchase_return' => $user->can($compra),
+            'expense', 'expense_refund' => $user->can('all_expense.access')
+                || ($user->can('view_own_expense') && in_array((int) $user->id, [(int) $transaction->created_by, (int) $transaction->expense_for], true)),
+            'payroll' => $user->can($venda) || $user->can($compra) || $user->can('all_expense.access') || $user->can('view_own_expense'),
+            default => $user->can($venda) || $user->can($compra),
+        };
+        abort_unless($pode, 403, 'Unauthorized action.');
+        $this->exigirLoja($acao, $transaction);
+    }
+
+    /**
+     * UC-VLOJ-640: com a chave `conferir_loja_ao_gravar`, quem só tem a loja A não recebe, edita nem apaga pagamento de conta da
+     * loja B. Saldo de abertura fica de fora: a dívida antiga é da cliente com a empresa, não de uma loja.
+     */
+    private function exigirLoja(string $acao, ?Transaction $transaction): void
+    {
+        if ($transaction === null || empty($transaction->location_id) || $transaction->getAttribute('type') === 'opening_balance') {
+            return;
+        }
+        app(\App\Services\Loja\LojaDoUsuario::class)->exigir((int) $transaction->business_id, $acao.' pagamento', $transaction->location_id);
+    }
+
+    /**
+     * US-FIN-096: o limite que só existia no navegador. Em centavos.
+     *
+     * @throws PagamentoNaoAceito
+     */
+    private function conferirValor(mixed $valor, int $falta, Transaction $transaction): void
+    {
+        $centavos = (int) round(((float) $valor) * 100);
+        if ($centavos <= 0) {
+            throw new PagamentoNaoAceito('Informe um valor maior que zero.');
+        }
+        if ($centavos <= $falta) {
+            return;
+        }
+        throw new PagamentoNaoAceito($falta > 0
+            ? 'O valor passa do que falta nesta conta: '.$this->transactionUtil->num_f($falta / 100, true).'.'
+            : ($this->avisoDeAgrupamento($transaction) ?? 'Esta conta não tem valor em aberto.'));
+    }
+
+    /** A conta agrupada se recebe na parcela do agrupamento, senão o cliente pagaria aqui e seguiria devendo lá. */
+    private function avisoDeAgrupamento(Transaction $transaction): ?string
+    {
+        return app(PagamentoDaVendaPeloFinanceiro::class)->ondeReceber((int) $transaction->business_id, (int) $transaction->id);
     }
 
     /**
@@ -213,6 +318,8 @@ class TransactionPaymentController extends Controller
                                         ->where('business_id', $business_id)
                                         ->with(['contact', 'location'])
                                         ->first();
+            abort_if($transaction === null, 404); // pagamento de outra empresa, ou sem conta
+            $this->exigirLoja('editar', $transaction);
 
             $payment_types = $this->transactionUtil->payment_types($transaction->location);
 
@@ -250,7 +357,9 @@ class TransactionPaymentController extends Controller
         if (empty($transaction)) {
             abort(404);
         }
+        $this->exigirPermissao('editar', $transaction);
 
+        $travaCliente = app(CobrancaDoAtraso::class)->ligada((int) $business_id);
         try {
             $inputs = $request->only(['amount', 'method', 'note', 'card_number', 'card_holder_name',
                 'card_transaction_number', 'card_type', 'card_month', 'card_year', 'card_security',
@@ -279,7 +388,27 @@ class TransactionPaymentController extends Controller
                 $inputs['document'] = $document_name;
             }
 
+            PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
             DB::beginTransaction();
+
+            // US-FIN-096: mesma fila e mesmo limite de receber. O valor antigo deste pagamento volta para a conta antes
+            // de comparar, e um pagamento antigo que já passava do total ainda pode ser corrigido para menos.
+            $financeiro = app(PagamentoDaVendaPeloFinanceiro::class);
+            CobrancaDoAtraso::entrarNaFila($transaction, $travaCliente);
+            $payment->refresh();
+            if ($inputs['method'] === 'advance') { // UC-VLOJ-645: a tela não oferece, e aqui o saldo não sairia
+                throw new PagamentoNaoAceito('Para usar o crédito do cliente, apague este pagamento e receba de novo pelo saldo.');
+            }
+            $recusa = app(CobrancaDoAtraso::class)->recusaAoMudar($transaction, $payment, (float) $inputs['amount'], substr((string) $inputs['paid_on'], 0, 10));
+            if ($recusa !== null) {
+                throw new PagamentoNaoAceito($recusa);
+            }
+            $antigo = (int) round(((float) $payment->amount) * 100);
+            $this->conferirValor($inputs['amount'], $payment->is_return
+                ? PHP_INT_MAX
+                : max($antigo, $antigo + $financeiro->falta((int) $business_id, (int) $transaction->id, $transaction->final_total)), $transaction);
+
+            \App\Account::exigirDaEmpresa($inputs['account_id'] ?? null, $business_id);
 
             if (! empty($request->input('denominations'))) {
                 $this->transactionUtil->updateCashDenominations($payment, $request->input('denominations'));
@@ -323,10 +452,12 @@ class TransactionPaymentController extends Controller
             ];
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+            if (! $e instanceof PagamentoNaoAceito) {
+                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+            }
 
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $e instanceof PagamentoNaoAceito ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
 
@@ -354,17 +485,25 @@ class TransactionPaymentController extends Controller
             // Fora do try de propósito: o 404 não pode ser engolido como "something went wrong".
             $business_id = request()->session()->get('user.business_id');
             $payment = TransactionPayment::findOrFail($id);
+            $transaction = empty($payment->transaction_id) ? null
+                : Transaction::where('business_id', $business_id)->find($payment->transaction_id);
             $pertence = ! empty($payment->transaction_id)
-                ? Transaction::where('business_id', $business_id)->where('id', $payment->transaction_id)->exists()
+                ? $transaction !== null
                 : (int) $payment->business_id === (int) $business_id;
             if (! $pertence) {
                 abort(404);
+            }
+            $this->exigirPermissao('apagar', $transaction);
+            // O recebimento da ficha apaga junto as partes dele: todas têm de ser de loja da pessoa.
+            foreach (Transaction::where('business_id', $business_id)->whereIn('id', TransactionPayment::where('parent_id', $payment->id)->select('transaction_id'))->get() as $conta) {
+                $this->exigirLoja('apagar', $conta);
             }
 
             try {
                 DB::beginTransaction();
 
-                if (! empty($payment->transaction_id)) {
+                // Com `parent_id` e sem conta é a parcela de um acordo (UC-VLOJ-632): não mexe no saldo da cliente.
+                if (! empty($payment->transaction_id) || ! empty($payment->parent_id)) {
                     TransactionPayment::deletePayment($payment);
                 } else { //advance payment
                     $adjusted_payments = TransactionPayment::where('parent_id',
@@ -427,17 +566,31 @@ class TransactionPaymentController extends Controller
             $transaction = Transaction::where('business_id', $business_id)
                                         ->with(['contact', 'location'])
                                         ->findOrFail($transaction_id);
+            $this->exigirPermissao('receber', $transaction);
             if ((string) $transaction->getAttribute('type') === 'sell_return') {
                 return $this->devolucaoDeVendaMudouDeLugar();
             }
-            if ($transaction->payment_status != 'paid') {
+            // US-FIN-096: o que falta já desconta o que o Financeiro recebeu, compensou ou agrupou.
+            $falta = app(PagamentoDaVendaPeloFinanceiro::class)->falta((int) $business_id, (int) $transaction->id, $transaction->final_total);
+            $agrupada = $transaction->payment_status != 'paid' && $falta <= 0 ? $this->avisoDeAgrupamento($transaction) : null;
+            if ($agrupada !== null) {
+                $output = ['status' => 'paid',
+                    'view' => '',
+                    'msg' => $agrupada, ];
+            } elseif ($transaction->payment_status != 'paid') {
                 $show_advance = in_array($transaction->type, ['sell', 'purchase']) ? true : false;
                 $payment_types = $this->transactionUtil->payment_types($transaction->location, $show_advance);
 
-                $paid_amount = $this->transactionUtil->getTotalPaid($transaction_id);
-                $amount = $transaction->final_total - $paid_amount;
-                if ($amount < 0) {
-                    $amount = 0;
+                $amount = max(0, $falta) / 100;
+
+                // UC-VLOJ-592: na venda vencida, o valor proposto leva a multa e os juros da loja.
+                $atraso = null;
+                if ($transaction->type === 'sell' && ! empty($transaction->contact_id) && app(CobrancaDoAtraso::class)->ligada((int) $business_id)) {
+                    $devido = CobrancaDoAtraso::resumo(app(CobrancaDoAtraso::class)->parcelas((int) $business_id, (int) $transaction->contact_id, now()->toDateString(), (int) $transaction->id));
+                    if ($devido['multa'] + $devido['juros'] > 0) {
+                        $atraso = $devido;
+                        $amount = $devido['total'];
+                    }
                 }
 
                 $amount_formated = $this->transactionUtil->num_f($amount);
@@ -451,7 +604,7 @@ class TransactionPaymentController extends Controller
                 $accounts = $this->moduleUtil->accountsDropdown($business_id, true, false, true);
 
                 $view = view('transaction_payment.payment_row')
-                ->with(compact('transaction', 'payment_types', 'payment_line', 'amount_formated', 'accounts'))->render();
+                ->with(compact('transaction', 'payment_types', 'payment_line', 'amount_formated', 'accounts', 'atraso'))->render();
 
                 $output = ['status' => 'due',
                     'view' => $view, ];
@@ -486,7 +639,7 @@ class TransactionPaymentController extends Controller
      * Shows contact's payment due modal
      *
      * @param  int  $contact_id
-     * @return \Illuminate\Http\Response
+     * @return mixed
      */
     public function getPayContactDue($contact_id)
     {
@@ -494,10 +647,24 @@ class TransactionPaymentController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Ficha da cliente (React): só os números, e a tela monta a janela. O modal Blade segue abaixo.
+        if (request()->wantsJson()) {
+            abort_unless(auth()->user()->can('sell.payments'), 403);
+            $business_id = (int) request()->session()->get('user.business_id');
+            $contato = Contact::where('business_id', $business_id)->findOrFail($contact_id);
+            $em = request()->validate(['em' => ['nullable', 'date_format:Y-m-d']])['em'] ?? now()->toDateString();
+
+            return response()->json(app(RecebimentoDaDivida::class)->resumo($business_id, (int) $contato->id, $em) + [
+                'formas' => $this->transactionUtil->payment_types(null, false, $business_id),
+                'pode_dispensar' => app(CobrancaDoAtraso::class)->ligada($business_id) && auth()->user()->can(CobrancaDoAtraso::PERMISSAO_DISPENSAR),
+            ]);
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
             $due_payment_type = request()->input('type');
+            $this->exigirPermissao('receber', new Transaction(['type' => $due_payment_type]));
             if ($due_payment_type == 'sell_return') {
                 return $this->devolucaoDeVendaMudouDeLugar();
             }
@@ -545,6 +712,11 @@ class TransactionPaymentController extends Controller
             );
             $contact_details = $query->first();
 
+            if (in_array($due_payment_type, ['sell', 'purchase'], true)) {
+                $contact_details->setAttribute('total_paid', (float) $contact_details->getAttribute('total_paid')
+                    + $this->recebidoAMaisNoFinanceiro((int) $business_id, (int) $contact_id, $due_payment_type));
+            }
+
             $payment_line = new TransactionPayment();
             if ($due_payment_type == 'purchase') {
                 $contact_details->total_purchase = empty($contact_details->total_purchase) ? 0 : $contact_details->total_purchase;
@@ -571,6 +743,13 @@ class TransactionPaymentController extends Controller
                 $payment_line->amount += $ob_due;
             }
 
+            // UC-VLOJ-590: com a cobrança de atraso ligada, o valor proposto é o devido hoje, com multa e juros.
+            $atraso = null;
+            if ($due_payment_type == 'sell' && app(CobrancaDoAtraso::class)->ligada((int) $business_id)) {
+                $atraso = app(RecebimentoDaDivida::class)->resumo((int) $business_id, (int) $contact_id, now()->toDateString());
+                $payment_line->amount = $atraso['total'];
+            }
+
             $amount_formated = $this->transactionUtil->num_f($payment_line->amount);
 
             $contact_details->total_paid = empty($contact_details->total_paid) ? 0 : $contact_details->total_paid;
@@ -584,20 +763,58 @@ class TransactionPaymentController extends Controller
             $accounts = $this->moduleUtil->accountsDropdown($business_id, true);
 
             return view('transaction_payment.pay_supplier_due_modal')
-                        ->with(compact('contact_details', 'payment_types', 'payment_line', 'due_payment_type', 'ob_due', 'amount_formated', 'accounts'));
+                        ->with(compact('contact_details', 'payment_types', 'payment_line', 'due_payment_type', 'ob_due', 'amount_formated', 'accounts', 'atraso'));
         }
+    }
+
+    /**
+     * US-FIN-096: quanto as vendas (ou compras) do contato têm recebido no Financeiro além do que está nos pagamentos
+     * delas. Sem isto a janela pedia de novo o que o contato já pagou por lá.
+     */
+    private function recebidoAMaisNoFinanceiro(int $business_id, int $contact_id, string $tipo): float
+    {
+        $contas = DB::table('transactions as t')->where('t.business_id', $business_id)->where('t.contact_id', $contact_id)
+            ->where('t.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('t.status', 'final'))
+            ->selectRaw('t.id, t.final_total, COALESCE((SELECT SUM(IF(is_return = 1, -amount, amount)) FROM transaction_payments WHERE transaction_id = t.id), 0) AS pago')
+            ->get();
+        $centavos = fn ($v): int => (int) round(((float) $v) * 100);
+        $saldos = $contas->mapWithKeys(fn ($c) => [(int) $c->id => $centavos($c->final_total) - $centavos($c->pago)])->all();
+        $faltam = app(PagamentoDaVendaPeloFinanceiro::class)->saldos($business_id, $saldos,
+            $contas->mapWithKeys(fn ($c) => [(int) $c->id => $centavos($c->final_total)])->all());
+
+        return (array_sum($saldos) - array_sum($faltam)) / 100;
     }
 
     /**
      * Adds Payments for Contact due
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
      */
     public function postPayContactDue(Request $request)
     {
         if (! (auth()->user()->can('sell.payments') || auth()->user()->can('purchase.payments'))) {
             abort(403, 'Unauthorized action.');
+        }
+        $this->exigirPermissao('receber', new Transaction(['type' => $request->input('due_payment_type')]));
+        $empresa = (int) $request->session()->get('user.business_id');
+        $chave = $request->input('idempotency_key');
+        if (! $request->attributes->getBoolean('envio_unico')) {
+            // Sem a permissão, 403. Antes da transação do envio único: ler a chave dentro dela fixaria a foto do banco antes da fila.
+            CobrancaDoAtraso::dispensa($request, $empresa);
+            PagamentoDaVendaPeloFinanceiro::temTitulos(); // idem: a resposta fica guardada para a pergunta lá embaixo
+        }
+
+        // A janela da ficha manda uma chave por tentativa: clique duplo ou reenvio recebe uma vez só (UC-VLOJ-605).
+        if ($request->wantsJson() && ! $request->attributes->getBoolean('envio_unico')) {
+            $request->attributes->set('envio_unico', true);
+
+            return app(\App\Services\Loja\EnvioUnico::class)->rodar($request, 'divida.receber', function () use ($request): \Illuminate\Http\JsonResponse {
+                $resposta = $this->postPayContactDue($request);
+                assert($resposta instanceof \Illuminate\Http\JsonResponse); // quem pede JSON recebe JSON
+
+                return $resposta;
+            });
         }
 
         if ($request->input('due_payment_type') == 'sell_return') {
@@ -605,12 +822,16 @@ class TransactionPaymentController extends Controller
             $output = ['success' => false,
                 'msg' => 'O reembolso da devolução de venda agora é feito em Vendas › Devoluções, na gaveta da devolução.',
             ];
+        } elseif (! EnvioUnico::ocupar('pagamento_do_contato', $empresa, $chave)) {
+            $output = ['success' => true, 'msg' => 'Este pagamento já foi enviado. Confira a lista de pagamentos.'];
         } else {
+            PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
             try {
                 DB::beginTransaction();
 
                 $business_id = request()->session()->get('business.id');
                 $tp = $this->transactionUtil->payContact($request);
+                app(\App\Services\Sells\TurnoDoCaixa::class)->registrarPagamento($tp, (int) auth()->id()); // US-FIN-104
 
                 $pos_settings = ! empty(session()->get('business.pos_settings')) ? json_decode(session()->get('business.pos_settings'), true) : [];
                 $enable_cash_denomination_for_payment_methods = ! empty($pos_settings['enable_cash_denomination_for_payment_methods']) ? $pos_settings['enable_cash_denomination_for_payment_methods'] : [];
@@ -639,12 +860,20 @@ class TransactionPaymentController extends Controller
                 ];
             } catch (\Exception $e) {
                 DB::rollBack();
-                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+                EnvioUnico::devolver('pagamento_do_contato', $empresa, $chave);
+                $recusado = $e instanceof PagamentoNaoAceito || $e instanceof LojaException;
+                if (! $recusado) {
+                    \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+                }
 
                 $output = ['success' => false,
-                    'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                    'msg' => $recusado ? $e->getMessage() : 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
                 ];
             }
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json($output, $output['success'] ? 200 : 422);
         }
 
         return redirect()->back()->with(['status' => $output]);
@@ -945,6 +1174,7 @@ class TransactionPaymentController extends Controller
             // Multi-tenant cross-tenant: pagamento existe mas Transaction não pertence a este business
             abort(404);
         }
+        $this->exigirLoja('editar', $transaction);
 
         $paymentTypes = $this->transactionUtil->payment_types($transaction->location);
         $accounts     = $this->moduleUtil->accountsDropdown($businessId, true, false, true);

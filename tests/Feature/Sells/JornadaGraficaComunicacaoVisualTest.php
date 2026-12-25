@@ -283,7 +283,7 @@ it('UC-CVJOR-01 · da calculadora à OS: valor conferido, PDF, link que o client
         ->and($ficha['itens'])->toHaveCount(1)
         ->and([(float) $ficha['itens'][0]['largura_m'], (float) $ficha['itens'][0]['altura_m'], $ficha['itens'][0]['quantidade']])->toBe([5.0, 3.0, 1])
         ->and($ficha['itens'][0]['material'])->toBe('Lona JGC')
-        ->and($ficha['itens'][0]['acabamentos'])->toContain('Bainha JGC')->toContain('Ilhós JGC')
+        ->and($ficha['itens'][0]['acabamentos'])->toContain('Bainha JGC: 16 m')->toContain('Ilhós JGC: 32 un.')
         ->and($ficha['podeVerOrcamento'])->toBeFalse(); // a produção não vê o valor
 
     // Aceitar de novo não cria outra OS.
@@ -314,7 +314,7 @@ it('UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem hor�
     $eu = [(int) $this->instalador->id];
     jgcAgendar($this, $vespera->os, "{$dia} 09:00", "{$dia} 11:00", $eu, 'Van JGC')->assertCreated();
     $recusa = jgcAgendar($this, $lona->os, "{$dia} 10:00", "{$dia} 12:00", $eu)->assertStatus(422)->json('message');
-    expect($recusa)->toStartWith('Sem janela: ')->toContain($vespera->numero)
+    expect($recusa)->toStartWith('Horário ocupado: ')->toContain($vespera->numero)
         ->and(DB::table('cv_instalacoes')->where('os_id', $lona->os)->count())->toBe(0);
     // Horário encostado passa.
     $inst = (int) jgcAgendar($this, $lona->os, "{$dia} 11:00", "{$dia} 13:00", $eu, 'Van JGC')->assertCreated()->json('id');
@@ -339,7 +339,7 @@ it('UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem hor�
         ->and($this->saidas)->toBe([]);
 });
 
-it('UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozinha, a lançada vira título e a baixa pede conta com boleto', function () {
+it('UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozinha, a lançada vira título e a baixa pede uma conta cadastrada', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->delete();
     expect((bool) config('comunicacao-visual.faturamento.ligado'))->toBeFalse(); // como vem de fábrica
     $saldos = fn () => (float) DB::table('variation_location_details')->join('products as p', 'p.id', '=', 'variation_location_details.product_id')
@@ -365,18 +365,17 @@ it('UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozin
     expect(DB::table('comvis_os')->where('id', $lona->os)->value('transaction_id'))->toBeNull()
         ->and($saldos())->toBe($estoque);
 
-    // Sem conta, a baixa é recusada; conta só cadastrada, sem os dados de boleto, também.
+    // Sem conta, a baixa é recusada.
     $baixar = fn (User $u) => jgcComo($this, $u)->post("/financeiro/unificado/{$titulo[0]->id}/baixar", ['valor_baixa' => '880.00', 'meio_pagamento' => 'pix']);
     $aberto = fn () => jgcCent(DB::table('fin_titulos')->where('id', $titulo[0]->id)->value('valor_aberto'));
     $baixar($this->caixa)->assertSessionHas('error', 'Sem conta bancária cadastrada. Cadastre em /financeiro/contas-bancarias.');
     $conta = jgcContaCadastro($this);
-    $baixar($this->caixa)->assertSessionHas('error', 'Sem conta bancária cadastrada. Cadastre em /financeiro/contas-bancarias.');
     expect($aberto())->toBe('880.00');
     // Vendedor e vizinho não recebem.
     $baixar($this->vendedor)->assertForbidden();
     $baixar($this->vizinho)->assertNotFound();
 
-    jgcContaBoleto($this, $conta);
+    // Conta criada só com o nome, sem dados de boleto, já recebe.
     $baixar($this->caixa)->assertSessionHas('success', 'Recebimento confirmado');
     expect($aberto())->toBe('0.00')
         ->and(DB::table('fin_titulos')->where('id', $titulo[0]->id)->value('status'))->toBe('quitado')
@@ -385,6 +384,9 @@ it('UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozin
     // Repetir não recebe duas vezes.
     $baixar($this->caixa)->assertSessionHas('error');
     expect(DB::table('fin_titulo_baixas')->where('titulo_id', $titulo[0]->id)->count())->toBe(1);
+
+    // Com os dados de boleto salvos na mesma conta, o próximo recebimento continua passando.
+    jgcContaBoleto($this, $conta);
 
     // Título vencido em mês anterior: a lista abre no mês corrente e não o mostra; em "Só atrasados" ele aparece e recebe a baixa.
     jgcComo($this, $this->caixa)->post('/financeiro/unificado', ['tipo' => 'receber', 'valor_total' => 150, 'cliente_descricao' => 'Título vencido JGC',

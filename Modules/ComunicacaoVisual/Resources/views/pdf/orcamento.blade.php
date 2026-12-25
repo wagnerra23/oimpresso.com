@@ -8,8 +8,7 @@
     $medida = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, ',', '.'), '0'), ',');
     $data = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('d/m/Y') : null;
     $linhas = array_filter([
-        'Subtotal das peças' => $subtotal,
-        'Acabamentos' => $acabamentos,
+        'Peças com acabamento' => $subtotal + $acabamentos, // a soma da coluna Valor
         'Instalação' => $custo_instalacao,
         'Entrega' => $custo_entrega,
         'Outros acréscimos' => $extras,
@@ -42,7 +41,7 @@
 </head>
 <body>
     <h1>Orçamento {{ $numero }}</h1>
-    <p class="sub">{{ $empresa }}</p>
+    <p class="sub">{{ $empresa }}{{ ! empty($opcao) ? ' · '.$opcao : '' }}</p>
 
     <table class="dados">
         <tr><th>Cliente</th><td>{{ $cliente ?? 'não informado' }}</td></tr>
@@ -50,6 +49,18 @@
         <tr><th>Válido até</th><td>{{ $data($data_validade) ?? '—' }}</td></tr>
         @if ($data_prazo)
             <tr><th>Prazo de entrega</th><td>{{ $data($data_prazo) }}</td></tr>
+        @endif
+        @if (($sinal_pct ?? 0) > 0 || ! empty($parcelas_dias))
+            <tr><th>Pagamento</th><td>{{ implode('. ', array_filter([
+                ($sinal_pct ?? 0) > 0 ? 'Sinal de '.$medida($sinal_pct).'% para começar: '.$brl($sinal_valor) : null,
+                empty($parcelas_dias) ? null : 'O que faltar, em '.implode(', ', $parcelas_dias).' dias depois da entrega',
+            ])) }}</td></tr>
+        @endif
+        @if (! empty($pedido_cliente))
+            <tr><th>Seu pedido de compra</th><td>{{ $pedido_cliente }}</td></tr>
+        @endif
+        @if (! empty($entregar_a) || ! empty($entregar_endereco))
+            <tr><th>Entregar a</th><td>{{ implode(', ', array_filter([$entregar_a ?? null, $entregar_endereco ?? null])) }}</td></tr>
         @endif
     </table>
 
@@ -71,7 +82,7 @@
                             <br><span class="acab">+ {{ $acab['nome'] }}: {{ $brl($acab['valor']) }}</span>
                         @endforeach
                     </td>
-                    <td class="num">{{ $medida($item['largura_m']) }} × {{ $medida($item['altura_m']) }}</td>
+                    <td class="num">@if ($item['por_peca'] ?? false) por peça @else {{ $medida($item['largura_m']) }} × {{ $medida($item['altura_m']) }} @endif</td>
                     <td class="num">{{ $item['quantidade'] }}</td>
                     <td class="num">{{ $brl($item['subtotal'] + $item['valor_acabamentos']) }}</td>
                 </tr>
@@ -85,6 +96,10 @@
         @endforeach
         <tr class="total"><td>Total</td><td class="num">{{ $brl($total) }}</td></tr>
     </table>
+
+    @if (! empty($por_conta_cliente))
+        <p><strong>Fica por conta do cliente</strong><br>{!! nl2br(e($por_conta_cliente)) !!}</p>
+    @endif
 
     <p class="rodape">Gerado em {{ $gerado_em }} pelo oimpresso.</p>
 </body>

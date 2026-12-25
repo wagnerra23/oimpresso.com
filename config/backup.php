@@ -339,7 +339,7 @@ return [
      */
     'exportacao_empresa' => [
         'enabled' => (bool) env('BACKUP_EXPORTACAO_EMPRESA', false),
-        'disco' => env('BACKUP_EXPORTACAO_EMPRESA_DISCO', 'local'),
+        'disco' => env('BACKUP_EXPORTACAO_EMPRESA_DISCO', 'copias_da_empresa'),
         'horas_validade' => (int) env('BACKUP_EXPORTACAO_EMPRESA_HORAS', 24),
     ],
 

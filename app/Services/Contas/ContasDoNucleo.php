@@ -5,6 +5,7 @@ namespace App\Services\Contas;
 use App\Account;
 use App\AccountTransaction;
 use App\BusinessLocation;
+use App\Contracts\Financeiro\ContasDaPessoa;
 use App\User;
 use App\Utils\ModuleUtil;
 use App\Utils\Util;
@@ -72,6 +73,11 @@ class ContasDoNucleo
         if (! $this->moduleUtil->is_admin($user, $businessId) && $permitted_locations != 'all') { // @phpstan-ignore argument.type (docblock do Util diz "obj"; recebe o User, como no AccountController)
             $accounts->whereIn('accounts.id', $account_ids);
         }
+        // US-FIN-105: conta reservada a outras pessoas. Função desligada: lista vazia, consulta igual.
+        $reservadas = app()->bound(ContasDaPessoa::class) ? app(ContasDaPessoa::class)->bloqueadas($businessId, $user) : [];
+        if ($reservadas !== []) {
+            $accounts->whereNotIn('accounts.id', $reservadas);
+        }
 
         return $accounts;
     }
@@ -124,6 +130,12 @@ class ContasDoNucleo
 
     private function soCampos(array $campos): array
     {
-        return array_intersect_key($campos, array_flip(['name', 'account_number', 'note', 'account_type_id', 'account_details']));
+        $campos = array_intersect_key($campos, array_flip(['name', 'account_number', 'note', 'account_type_id', 'account_details']));
+        // `accounts.account_number` é NOT NULL, e campo vazio chega nulo (ConvertEmptyStringsToNull): conta sem número grava vazio.
+        if (array_key_exists('account_number', $campos)) {
+            $campos['account_number'] = (string) $campos['account_number'];
+        }
+
+        return $campos;
     }
 }

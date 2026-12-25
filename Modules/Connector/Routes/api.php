@@ -12,7 +12,9 @@ use Modules\Connector\Http\Middleware\LimitaChamadaSemLogin;
 //  - `throttle:connector` conta por usuário + IP, com teto por usuário (ConnectorServiceProvider);
 //  - LimitaChamadaSemLogin conta por IP as chamadas recusadas sem login;
 //  - o `throttle:api` do grupo (60/min por usuário) sai: o desktop usa UM usuário para todas
-//    as empresas, e elas dividiriam os 60.
+//    as empresas, e elas dividiriam os 60;
+//  - `auth:api` aplica também as regras da credencial (leitura, área, rede, ritmo, validade); credencial
+//    sem regra, como a do desktop, segue igual.
 $pilha = [LimitaChamadaSemLogin::class, 'throttle:connector', 'log.delphi', 'auth:api', 'timezone'];
 
 Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/api')->name('connector.')->group(function () {
@@ -48,6 +50,9 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::resource('business-location', Modules\Connector\Http\Controllers\Api\BusinessLocationController::class)->only('index', 'show');
 
+    // Contador de pessoas da loja (UC-VLOJ-571, chave `entradas_na_loja`; desligada: 404).
+    Route::post('entradas-na-loja', [Modules\Connector\Http\Controllers\Api\EntradasNaLojaController::class, 'store'])->name('entradas-na-loja');
+
     Route::resource('contactapi', Modules\Connector\Http\Controllers\Api\ContactController::class)->only('index', 'show', 'store', 'update');
 
     Route::post('contactapi-payment', [Modules\Connector\Http\Controllers\Api\ContactController::class, 'contactPay']);
@@ -58,11 +63,11 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::resource('brand', Modules\Connector\Http\Controllers\Api\BrandController::class)->only('index', 'show');
 
-    Route::resource('product', Modules\Connector\Http\Controllers\Api\ProductController::class)->only('index', 'show');
+    Route::resource('product', Modules\Connector\Http\Controllers\Api\ProductController::class)->only('index', 'show')->middleware('confere.leitura:produtos');
 
     Route::get('selling-price-group', [Modules\Connector\Http\Controllers\Api\ProductController::class, 'getSellingPriceGroup']);
 
-    Route::get('variation/{id?}', [Modules\Connector\Http\Controllers\Api\ProductController::class, 'listVariations']);
+    Route::get('variation/{id?}', [Modules\Connector\Http\Controllers\Api\ProductController::class, 'listVariations'])->middleware('confere.leitura:produtos');
 
     Route::resource('tax', 'Modules\Connector\Http\Controllers\Api\TaxController')->only('index', 'show');
 
@@ -74,11 +79,11 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::resource('types-of-service', Modules\Connector\Http\Controllers\Api\TypesOfServiceController::class)->only('index', 'show');
 
-    Route::get('payment-accounts', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getPaymentAccounts']);
+    Route::get('payment-accounts', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getPaymentAccounts'])->middleware('confere.leitura:contas');
 
     Route::get('payment-methods', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getPaymentMethods']);
 
-    Route::resource('sell', Modules\Connector\Http\Controllers\Api\SellController::class)->only('index', 'store', 'show', 'update', 'destroy');
+    Route::resource('sell', Modules\Connector\Http\Controllers\Api\SellController::class)->only('index', 'store', 'show', 'update', 'destroy')->middlewareFor(['update', 'destroy'], 'um.por.vez');
 
     Route::post('sell-return', [Modules\Connector\Http\Controllers\Api\SellController::class, 'addSellReturn']);
 
@@ -86,18 +91,20 @@ Route::middleware($pilha)->withoutMiddleware('throttle:api')->prefix('connector/
 
     Route::post('update-shipping-status', [Modules\Connector\Http\Controllers\Api\SellController::class, 'updateSellShippingStatus']);
 
-    Route::resource('expense', Modules\Connector\Http\Controllers\Api\ExpenseController::class)->only('index', 'store', 'show', 'update');
-    Route::get('expense-refund', [Modules\Connector\Http\Controllers\Api\ExpenseController::class, 'listExpenseRefund']);
+    Route::resource('expense', Modules\Connector\Http\Controllers\Api\ExpenseController::class)->only('index', 'show')->middleware('confere.leitura:despesas');
+    Route::resource('expense', Modules\Connector\Http\Controllers\Api\ExpenseController::class)->only('store', 'update');
+    Route::get('expense-refund', [Modules\Connector\Http\Controllers\Api\ExpenseController::class, 'listExpenseRefund'])->middleware('confere.leitura:despesas');
 
     Route::get('expense-categories', [Modules\Connector\Http\Controllers\Api\ExpenseController::class, 'listExpenseCategories']);
 
-    Route::resource('cash-register', Modules\Connector\Http\Controllers\Api\CashRegisterController::class)->only('index', 'store', 'show', 'update');
+    Route::resource('cash-register', Modules\Connector\Http\Controllers\Api\CashRegisterController::class)->only('index', 'show')->middleware('confere.leitura:caixa');
+    Route::resource('cash-register', Modules\Connector\Http\Controllers\Api\CashRegisterController::class)->only('store', 'update');
 
     Route::get('business-details', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getBusinessDetails']);
 
-    Route::get('profit-loss-report', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getProfitLoss']);
+    Route::get('profit-loss-report', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getProfitLoss'])->middleware('confere.leitura:lucro');
 
-    Route::get('product-stock-report', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getProductStock']);
+    Route::get('product-stock-report', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getProductStock'])->middleware('confere.leitura:estoque');
     Route::get('notifications', [Modules\Connector\Http\Controllers\Api\CommonResourceController::class, 'getNotifications']);
 
     Route::get('active-subscription', [Modules\Connector\Http\Controllers\Api\SuperadminController::class, 'getActiveSubscription']);

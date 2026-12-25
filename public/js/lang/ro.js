@@ -86,7 +86,7 @@ LANG = {
 'contact_id_already_exists': 'ID de contact există deja',
 'register': 'Inregistreaza-te',
 'specify_business_name': 'Vă rugăm să specificați numele companiei dvs.',
-'password_min_length': 'Parola trebuie să aibă minimum 4 caractere',
+'password_min_length': 'Parola trebuie să aibă minimum 8 caractere',
 'password_mismatch': 'Parola nepotrivită',
 'invalid_username': 'Nume de utilizator nevalid sau utilizatorul există deja',
 'details': 'Detalii',

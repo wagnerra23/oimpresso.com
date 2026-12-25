@@ -1,0 +1,49 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Forja/Motor/Tarefas
+path: Modules/Forja/Resources/js/Pages/Forja/Motor/Tarefas.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 71
+nivel: "Advanced"
+baseline_anterior: 71   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Tarefas do motor em seções com contador e vazio que ensina. Não busca, não guarda filtro nem tarefa aberta na URL."
+dimensoes: { density: 72, discoverability: 68, speed_to_task: 62, error_recovery: 66, cognitive_load: 76, aesthetic_usability: 72, affordance: 70, brand_confidence: 64, mobile_fit: 74, a11y_wcag: 76, i18n_ptbr: 84, performance_perceived: 58, information_hierarchy: 74, microcopy: 80, internal_consistency: 68, preflight_conformance: 64 }
+evidencias:
+  density: "seções compactas"
+  discoverability: "contador por seção; sem busca"
+  speed_to_task: "pedir tarefa nova exige voltar à conversa"
+  error_recovery: "Tarefas.tsx:161 role=alert"
+  cognitive_load: "seções por situação"
+  aesthetic_usability: "PageHeader e Badge do DS"
+  affordance: "linha abre no lugar (details nativo)"
+  brand_confidence: "Tarefas.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Tarefas.tsx:159 coluna única"
+  a11y_wcag: "foco visível e details nativo"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "sem Deferred"
+  information_hierarchy: "o que espera por mim vem antes"
+  microcopy: "vazio ensina a pedir"
+  internal_consistency: "details nativo onde o DS tem Collapsible"
+  preflight_conformance: "charter sem related_prototype; casos citados por teste"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Linear: criar tarefa de qualquer tela"
+    fix: "Campo \"pedir uma tarefa\" nesta página"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "GitHub: filtro na URL"
+    fix: "Guardar filtro e tarefa aberta na URL"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "esqueleto da lista"
+    fix: "Deferred com Skeleton nas tarefas concluídas"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

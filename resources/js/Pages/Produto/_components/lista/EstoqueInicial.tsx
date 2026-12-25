@@ -32,7 +32,7 @@ import {
 } from './estoque-inicial-dominio';
 
 interface Props {
-  /** null = fechada. */
+  /** null = fechada. Sem nome (aberta pelo endereço), o título usa o que o servidor manda. */
   produto: { id: number; nome: string } | null;
   aoFechar: () => void;
   /** Chamado depois de lançar, com a mensagem do servidor. */
@@ -95,7 +95,7 @@ export default function EstoqueInicialProduto({ produto, aoFechar, aoSalvar, bus
     <Dialog open={produto !== null} onOpenChange={(o) => !o && !salvando && aoFechar()}>
       <DialogContent className={`${MOLDURA_JANELA} sm:max-w-[1180px]`} container={container}>
         <DialogHeader>
-          <DialogTitle className={TITULO_JANELA}>Estoque inicial · {produto?.nome ?? ''}</DialogTitle>
+          <DialogTitle className={TITULO_JANELA}>Estoque inicial{produto?.nome || dados?.produto.nome ? ` · ${produto?.nome || dados?.produto.nome}` : ''}</DialogTitle>
           <DialogDescription>
             Uma linha por local do negócio: quantidade, custo unitário sem imposto, validade e lote. O saldo do produto muda ao salvar.
           </DialogDescription>

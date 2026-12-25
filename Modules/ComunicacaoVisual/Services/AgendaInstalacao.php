@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Entities\Instalacao;
+use Modules\ComunicacaoVisual\Entities\MudancaDaOs;
 use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
 
 /**
@@ -22,6 +23,9 @@ use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
  *
  * Depois de gravar, dispara `InstalacaoAgendada`; o aviso ao cliente é do módulo Whatsapp
  * (`NotifyInstalacaoCvCustomer`, com opt-in LGPD).
+ *
+ * O endereço é o informado ao agendar; em branco, o da visita técnica do mesmo orçamento, o de entrega combinado e, por
+ * fim, o do cadastro do cliente (que não é copiado: segue o cadastro).
  *
  * Remarcar, cancelar e "não deu para instalar" moram em `MudancaDaInstalacao` (US-COMVIS-025), que usa a
  * mesma regra de janela (`exigirJanela`). Pendência aberta do local ou de documento trava o agendamento quando a
@@ -37,6 +41,9 @@ final class AgendaInstalacao
 
     /**
      * @param  list<int>  $equipe  ids de users da empresa
+     * @param  list<string>  $exige  altura, eletrica ou risco (US-COMVIS-064)
+     * @param  string  $ida  instalacao, garantia ou manutencao
+     * @param  string|null  $endereco  obra em outro lugar que não o cadastro do cliente
      *
      * @throws \Illuminate\Database\Eloquent\ModelNotFoundException OS de outra empresa ou inexistente
      * @throws \DomainException horário inválido, equipe de fora ou conflito (mensagem em PT-BR)
@@ -49,8 +56,11 @@ final class AgendaInstalacao
         array $equipe,
         ?string $veiculo = null,
         ?string $observacoes = null,
+        array $exige = [],
+        string $ida = 'instalacao',
+        ?string $endereco = null,
     ): Instalacao {
-        $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->whereNull('deleted_at')->first(['id', 'numero']);
+        $os = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->whereNull('deleted_at')->first(['id', 'numero', 'orcamento_id']);
         if ($os === null) {
             throw (new \Illuminate\Database\Eloquent\ModelNotFoundException())->setModel(\Modules\ComunicacaoVisual\Entities\Os::class, [$osId]);
         }
@@ -70,12 +80,14 @@ final class AgendaInstalacao
             throw new \DomainException('A equipe só pode ter pessoas desta empresa.');
         }
         $veiculo = $veiculo !== null && trim($veiculo) !== '' ? trim($veiculo) : null;
-        app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio);
+        $endereco = self::texto($endereco) ?? $this->enderecoDaObra($businessId, $os->orcamento_id === null ? null : (int) $os->orcamento_id);
+        app(PendenciasDaOs::class)->exigirParaAgendar($businessId, $osId, $inicio, $fim);
+        app(TreinamentosDaEquipe::class)->exigir($businessId, $equipe, $exige, $fim);
 
-        $instalacao = DB::transaction(function () use ($businessId, $os, $inicio, $fim, $equipe, $veiculo, $observacoes) {
+        $instalacao = DB::transaction(function () use ($businessId, $os, $inicio, $fim, $equipe, $veiculo, $observacoes, $exige, $ida, $endereco) {
             $this->exigirJanela($businessId, $inicio, $fim, $equipe, $veiculo);
 
-            return Instalacao::create([ // business_id explícito: o creating hook só preenche quando null
+            $i = Instalacao::create([ // business_id explícito: o creating hook só preenche quando null
                 'business_id' => $businessId,
                 'os_id' => (int) $os->id,
                 'equipe_user_ids_json' => $equipe,
@@ -84,13 +96,23 @@ final class AgendaInstalacao
                 'data_fim' => $fim,
                 'status' => 'agendada',
                 'observacoes' => $observacoes,
-            ]);
+            ] + ($exige === [] ? [] : ['exige_json' => $exige]) + ($ida === 'instalacao' ? [] : ['ida' => $ida]) + ($endereco === null ? [] : ['endereco_json' => ['texto' => $endereco]]));
+            self::anotarMarcada($i);
+
+            return $i;
         });
 
         // Depois do commit: ouvinte de fora (aviso ao cliente) nunca vê instalação que não foi gravada.
         InstalacaoAgendada::dispatch($businessId, (int) $instalacao->id);
 
         return $instalacao;
+    }
+
+    /** Marcar também entra em "O que mudou", como remarcar e cancelar (UC-CVFIC-13). Também para o terceirizado. */
+    public static function anotarMarcada(Instalacao $i, ?string $quemVai = null): void
+    {
+        MudancaDaOs::create(['business_id' => (int) $i->business_id, 'os_id' => (int) $i->os_id, 'instalacao_id' => (int) $i->id, 'tipo' => 'instalacao_marcada', 'responsavel' => 'grafica', 'valor_cobrar' => 0, 'user_id' => auth()->id(),
+            'motivo' => 'Para '.$i->data_agendada->format('d/m/Y').', das '.$i->data_agendada->format('H:i').' às '.$i->data_fim->format('H:i').($quemVai === null ? '' : ', com '.$quemVai)]);
     }
 
     /**
@@ -101,7 +123,7 @@ final class AgendaInstalacao
      *
      * @throws \DomainException
      */
-    public function exigirJanela(int $businessId, CarbonInterface $inicio, CarbonInterface $fim, array $equipe, ?string $veiculo, ?int $ignorar = null): void
+    public function exigirJanela(int $businessId, CarbonInterface $inicio, CarbonInterface $fim, array $equipe, ?string $veiculo, ?int $ignorar = null, ?int $ignorarVisita = null): void
     {
         $sobrepostas = DB::table('cv_instalacoes')
             ->where('business_id', $businessId)
@@ -113,15 +135,16 @@ final class AgendaInstalacao
             ->lockForUpdate()
             ->get(['id', 'os_id', 'equipe_user_ids_json', 'veiculo', 'data_agendada', 'data_fim']);
 
+        VisitaTecnica::exigirForaDeVisita($businessId, $equipe, $inicio, $fim, $ignorarVisita);
         foreach ($sobrepostas as $outra) {
             $motivo = $this->motivoDoConflito($outra, $equipe, $veiculo);
             if ($motivo !== null) {
                 $numero = $outra->os_id ? DB::table('comvis_os')->where('id', $outra->os_id)->value('numero') : null;
                 throw new \DomainException(sprintf(
-                    'Sem janela: %s na instalação #%d%s, de %s a %s.',
+                    'Horário ocupado: %s na instalação #%d%s, de %s a %s.',
                     $motivo,
                     $outra->id,
-                    $numero ? " (OS {$numero})" : '',
+                    $numero ? " (".NumeroDaOs::com($numero).")" : '',
                     Carbon::parse($outra->data_agendada)->format('d/m/Y H:i'),
                     Carbon::parse($outra->data_fim)->format('H:i'),
                 ));
@@ -134,6 +157,8 @@ final class AgendaInstalacao
     {
         $linhas = DB::table('cv_instalacoes as i')
             ->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->where('o.business_id', $businessId))
+            ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('i.business_id', $businessId)
             ->whereNull('i.deleted_at')
             ->where('i.status', '!=', 'cancelada')
@@ -141,7 +166,7 @@ final class AgendaInstalacao
             ->where('i.data_agendada', '<', $ate)
             ->where('i.data_fim', '>', $de)
             ->orderBy('i.data_agendada')
-            ->get(['i.id', 'i.os_id', 'o.numero as os_numero', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status']);
+            ->get(['i.id', 'i.os_id', 'o.numero as os_numero', 'c.name as cliente', 'i.data_agendada', 'i.data_fim', 'i.equipe_user_ids_json', 'i.veiculo', 'i.status']);
 
         $ids = $linhas->flatMap(fn ($l) => json_decode((string) $l->equipe_user_ids_json, true) ?: [])->unique()->all();
         $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $ids)
@@ -155,6 +180,7 @@ final class AgendaInstalacao
                 'id' => (int) $l->id,
                 'os_id' => $l->os_id !== null ? (int) $l->os_id : null,
                 'os_numero' => $l->os_numero,
+                'cliente' => $l->cliente,
                 'inicio' => Carbon::parse($l->data_agendada)->toIso8601String(),
                 'fim' => Carbon::parse($l->data_fim)->toIso8601String(),
                 'equipe' => array_map(fn ($id) => ['id' => $id, 'nome' => $nomes[$id] ?? null], $equipe),
@@ -162,6 +188,30 @@ final class AgendaInstalacao
                 'status' => $l->status,
             ];
         })->values();
+    }
+
+    /** Onde a obra é, quando alguém já disse: a visita técnica mais nova do orçamento ou o endereço de entrega combinado. */
+    private function enderecoDaObra(int $businessId, ?int $orcamentoId): ?string
+    {
+        if ($orcamentoId === null) {
+            return null;
+        }
+        // Mudar o pedido aceito cria outra versão do orçamento; a visita continua presa à versão em que foi feita.
+        for ($ids = [], $id = $orcamentoId; $id !== null && ! in_array($id, $ids, true);) {
+            $ids[] = $id;
+            $anterior = DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $id)->where('origem_tipo', 'mudanca')->value('origem_id');
+            $id = $anterior === null ? null : (int) $anterior;
+        }
+        $daVisita = DB::table('comvis_visitas')->where('business_id', $businessId)->whereIn('orcamento_id', $ids)->where('status', '!=', 'cancelada')->orderByDesc('id')->value('endereco');
+
+        return self::texto($daVisita) ?? self::texto(DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $orcamentoId)->value('entregar_endereco'));
+    }
+
+    public static function texto(?string $v): ?string
+    {
+        $v = trim((string) $v);
+
+        return $v === '' ? null : mb_substr($v, 0, 255);
     }
 
     private function motivoDoConflito(object $outra, array $equipe, ?string $veiculo): ?string

@@ -3,14 +3,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps, ReactNode } from 'react';
 
-type Visita = { only?: string[]; onSuccess?: (p: unknown) => void; onFinish?: () => void };
 const { post, reload, ok, erro } = vi.hoisted(() => ({ post: vi.fn(), reload: vi.fn(), ok: vi.fn(), erro: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
-  router: { post, reload, visit: vi.fn(), on: () => () => undefined },
+  router: { reload, visit: vi.fn(), on: () => () => undefined },
   usePage: () => ({ url: '/oficina-auto/aprovacoes', props: {} }),
 }));
+vi.mock('@/Pages/OficinaAuto/_components/recursos/api', () => ({ pedir: post }));
 vi.mock('sonner', () => ({ toast: { success: ok, error: erro, warning: vi.fn() } }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Components/shared/ModuleTabs', () => ({ default: () => null }));
@@ -27,14 +27,13 @@ type Os = Lista['esperando'][number];
 const haDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
 const os = (x: Partial<Os> = {}): Os => ({
   id: 201, placa: 'TST1A23', veiculo: 'Volvo FMX 460', servico: 'Freio traseiro', cliente: 'Cliente Teste', etapa: 'aguardando_aprovacao',
-  resposta: 'pending', enviado_em: haDias(0), link_vencido: false, sem_telefone: false, falta: [], total: 100, ...x,
+  resposta: 'pending', pedido_em: haDias(0), enviado_em: haDias(0), link_vencido: false, sem_telefone: false, falta: [], total: 100, ...x,
 });
 const tela = (l: Partial<Lista> = {}, pode_agir = true) => render(<Aprovacoes pode_agir={pode_agir} aprovacoes={{ esperando: [], a_enviar: [], parado: 0, ...l }} />);
 const linha = (id: number) => within(screen.getByTestId(`aprovacao-${id}`));
-const servidorResponde = (flash: Record<string, string | null>) =>
-  post.mockImplementation((_u: string, _d: unknown, v: Visita) => { v.onSuccess?.({ props: { flash } }); v.onFinish?.(); });
+const servidorResponde = (r: Record<string, unknown>) => post.mockResolvedValue({ ok: true, msg: 'na fila', em_maos: null, ...r });
 
-beforeEach(() => { vi.clearAllMocks(); servidorResponde({ success: 'na fila', error: null }); });
+beforeEach(() => { vi.clearAllMocks(); servidorResponde({}); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Aprovações', () => {
@@ -45,6 +44,19 @@ describe('Aprovações', () => {
     ] });
     const textos = ['Enviado hoje', 'Esperando há 1 dia', 'Esperando há 5 dias', 'Aprovado', 'Recusado', 'Link ainda não enviado'];
     textos.forEach((t, i) => expect(linha(i + 1).getByText(t)).toBeTruthy());
+  });
+
+  it('UC-OAS-01 · pedido feito não é link enviado', () => {
+    tela({ esperando: [os({ id: 1, enviado_em: null }), os({ id: 2, enviado_em: null, sem_telefone: true })] });
+    expect(linha(1).getByText('Envio do link não confirmado')).toBeTruthy();
+    expect(linha(2).getByText('Link ainda não enviado')).toBeTruthy();
+    expect(linha(2).getByText('Cliente sem telefone')).toBeTruthy();
+  });
+
+  it('UC-OAS-01 · carro com placa e sem modelo não aparece como "Sem veículo"', () => {
+    tela({ esperando: [os({ veiculo: null }), os({ id: 202, veiculo: null, placa: null })] });
+    expect(linha(201).getByText('Veículo')).toBeTruthy();
+    expect(linha(202).getByText('Sem veículo')).toBeTruthy();
   });
 
   it('UC-OAS-02 · mostra a soma que veio do servidor; sem ninguém esperando, diz isso', () => {
@@ -62,13 +74,13 @@ describe('Aprovações', () => {
     expect(linha(202).getByText('Cliente sem telefone')).toBeTruthy();
     fireEvent.click(linha(201).getByRole('button', { name: 'Reenviar link' }));
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0]?.[0]).toBe('/oficina-auto/ordens-servico/201/enviar-aprovacao');
-    expect((post.mock.calls[0]?.[2] as Visita).only).toEqual(['aprovacoes', 'flash', 'errors']);
+    expect(post.mock.calls[0]?.[0]).toBe('ordens-servico/201/enviar-aprovacao');
+    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['aprovacoes'] }));
     await waitFor(() => expect((linha(201).getByRole('button', { name: 'Pedido enviado' }) as HTMLButtonElement).disabled).toBe(true));
   });
 
   it('UC-OAS-04 · se o servidor diz que o link não saiu, a tela não diz que saiu', async () => {
-    servidorResponde({ success: null, error: 'o cliente não tem celular cadastrado' });
+    servidorResponde({ ok: false, msg: 'o cliente não tem celular cadastrado' });
     tela({ esperando: [os()] });
     await act(async () => { fireEvent.click(linha(201).getByRole('button', { name: 'Reenviar link' })); });
     expect((linha(201).getByRole('button', { name: 'Reenviar link' }) as HTMLButtonElement).disabled).toBe(false);
@@ -94,6 +106,17 @@ describe('Aprovações', () => {
 
     fireEvent.click(linha(1).getByRole('button', { name: 'Completar diagnóstico' }));
     expect(screen.getByRole('dialog').textContent).toContain('OS aberta 1');
+  });
+
+  it('UC-OSH-39 · sem WhatsApp, a tela mostra o link e o código para a pessoa mandar', async () => {
+    servidorResponde({ em_maos: { os: 201, link: 'https://exemplo.test/aprovar-os/abc', codigo: '0427', motivo: 'a empresa não tem número de WhatsApp', celular: '48 90000-0002' } });
+    tela({ esperando: [os()] });
+    await act(async () => { fireEvent.click(linha(201).getByRole('button', { name: 'Reenviar link' })); });
+    const caixa = await screen.findByTestId('aprovacao-em-maos');
+    expect(caixa.textContent).toContain('0427');
+    const conversa = within(caixa).getByRole('link', { name: 'Abrir no WhatsApp' }).getAttribute('href') ?? '';
+    expect(decodeURIComponent(conversa)).toContain('https://exemplo.test/aprovar-os/abc');
+    expect(decodeURIComponent(conversa)).not.toContain('0427'); // o código vai em outra mensagem
   });
 
   it('UC-OAS-03 · etapa recusada pelo servidor não envia o link', async () => {

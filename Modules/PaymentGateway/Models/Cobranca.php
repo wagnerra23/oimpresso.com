@@ -46,6 +46,7 @@ class Cobranca extends Model
         'status',
         'valor_centavos',
         'valor_pago_centavos',
+        'acrescimo_centavos',
         'vencimento',
         'paga_em',
         'contact_id',
@@ -69,11 +70,19 @@ class Cobranca extends Model
     protected $casts = [
         'valor_centavos'      => 'integer',
         'valor_pago_centavos' => 'integer',
+        'acrescimo_centavos'  => 'integer',
         'vencimento'          => 'date',
         'paga_em'             => 'datetime',
         'payload_gateway'     => 'array',
     ];
 
+    /** O que esta cobrança cobra da dívida, sem a multa e os juros que a segunda via levou (US-FIN-099). */
+    public function principalCentavos(): int
+    {
+        return (int) $this->getAttribute('valor_centavos') - (int) $this->getAttribute('acrescimo_centavos');
+    }
+
+    /** @return BelongsTo<PaymentGatewayCredential, $this> */
     public function credential(): BelongsTo
     {
         return $this->belongsTo(PaymentGatewayCredential::class, 'payment_gateway_credential_id');

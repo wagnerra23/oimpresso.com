@@ -141,7 +141,7 @@ it('UC-ASSOCI-01 · cadastra com contato novo e grava os aceites marcados na ver
     ])->assertSessionHasNoErrors()->assertRedirect();
 
     $contato = DB::table('contacts')->where('business_id', $this->b98)->where('mobile', $celular)->first();
-    expect($contato)->not->toBeNull()->and($contato->type)->toBe('customer');
+    expect($contato)->not->toBeNull()->and($contato->type)->toBe('customer')->and($contato->contact_type)->toBe('person');
     $associada = Associada::query()->where('contact_id', $contato->id)->firstOrFail();
     expect((int) $associada->associacao_id)->toBe((int) $this->a->id)->and($associada->situacao)->toBe('ativa');
 

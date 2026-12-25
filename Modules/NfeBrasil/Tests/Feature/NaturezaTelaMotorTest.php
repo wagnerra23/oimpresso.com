@@ -172,7 +172,7 @@ it('UC-NFTR-57 · faltou a fonte do número: o motor recusa com o motivo, nunca 
 
     // IBS/CBS pelo padrão do ano num ano sem padrão.
     $fixa = ntmNatureza(ntmTela(['icms' => ['origem' => 'fixa', 'p' => 17]]));
-    expect(fn () => ntmCalc($fixa, 'SC', null, '2027-01-10'))->toThrow(TributacaoNaoConfiguradaException::class, '2027');
+    expect(fn () => ntmCalc($fixa, 'SC', null, '2028-01-10'))->toThrow(TributacaoNaoConfiguradaException::class, '2028');
 
     // ICMS "da nota de origem" fora da devolução.
     $origem = ntmNatureza(ntmTela(['icms' => ['origem' => 'origem']]));
@@ -201,30 +201,29 @@ it('UC-NFTR-59 · calcularNaOperacao não troca a natureza da tela pela venda (n
         ->toThrow(TributacaoNaoConfiguradaException::class);
 });
 
-it('UC-NFTR-65 · IBS/CBS por ano vêm da configuração: 2027 recusa até a CBS ter alíquota, e calcula quando ela é cadastrada', function () {
+it('UC-NFTR-65 · IBS/CBS por ano vêm da configuração: 2027 calcula com a CBS do Senado e 2028 recusa até ter alíquota', function () {
     $natureza = ntmNatureza(ntmTela(['icms' => ['origem' => 'fixa', 'p' => 17]]));
 
-    // Como vem no main: 2027 tem o IBS de 0,1% e a CBS null (aguarda a resolução do Senado).
-    expect(config('nfebrasil.ibs_cbs_por_ano.2027.ibs'))->toBe(0.001)
-        ->and(config('nfebrasil.ibs_cbs_por_ano.2027.cbs'))->toBeNull();
-    expect(fn () => ntmCalc($natureza, 'SC', null, '2027-01-10'))
+    // 2027: IBS 0,05% do estado + 0,05% do município e CBS 10,5% − 0,1 ponto (Resolução do Senado 61/2026).
+    expect(config('nfebrasil.ibs_cbs_por_ano.2027'))->toBe(['ibs' => 0.001, 'ibs_mun' => 0.0005, 'cbs' => 0.104]);
+    $t = ntmCalc($natureza, 'SC', null, '2027-01-10');
+    // À mão: base 1.000 − 170 − 6,50 − 30 = 793,50 · IBS 0,40 + 0,40 · CBS 793,50 × 10,4% = 82,52
+    expect($t->ibs_cbs['base'])->toBe(793.5)
+        ->and($t->valor_ibs)->toBe(0.8)
+        ->and($t->valor_cbs)->toBe(82.52);
+
+    // 2028: a CBS ainda não tem alíquota; o motor recusa com o motivo, nunca calcula com zero.
+    expect(config('nfebrasil.ibs_cbs_por_ano.2028.cbs'))->toBeNull();
+    expect(fn () => ntmCalc($natureza, 'SC', null, '2028-01-10'))
         ->toThrow(TributacaoNaoConfiguradaException::class, 'resolução do Senado');
 
     // Ano fora da tabela: o motivo diz que o ano não tem padrão.
     expect(fn () => ntmCalc($natureza, 'SC', null, '2029-01-10'))
         ->toThrow(TributacaoNaoConfiguradaException::class, '2029 não tem padrão cadastrado');
 
-    // Cadastrada a CBS (valor de TESTE, não a alíquota real), 2027 calcula pela tabela.
-    config(['nfebrasil.ibs_cbs_por_ano.2027.cbs' => 0.05]);
-    $t = ntmCalc($natureza, 'SC', null, '2027-01-10');
-    // À mão: IBS 1.000 × 0,1% = 1,00 · CBS 1.000 × 5% = 50,00
-    expect($t->valor_ibs)->toBe(1.0)
-        ->and($t->valor_cbs)->toBe(50.0);
-
-    // 2026 segue igual ao UC-NFTR-53.
-    $t26 = ntmCalc($natureza, 'SC');
-    expect($t26->valor_ibs)->toBe(1.0)
-        ->and($t26->valor_cbs)->toBe(9.0);
+    // Fixa com os números de 2026: em 2027 acompanha o ano, porque a SEFAZ rejeita a alíquota antiga.
+    $fixa = ntmNatureza(ntmTela(['icms' => ['origem' => 'fixa', 'p' => 17], 'ibs' => ['origem' => 'fixa', 'pUF' => 0.1, 'pCBS' => 0.9]]));
+    expect(ntmCalc($fixa, 'SC', null, '2027-01-10')->valor_cbs)->toBe(82.52);
 });
 
 it('UC-NFTR-66 · IPI da natureza: CST tributado calcula e leva cEnq; CST isento não calcula; desligado não manda grupo', function () {

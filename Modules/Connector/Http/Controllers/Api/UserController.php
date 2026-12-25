@@ -2,12 +2,15 @@
 
 namespace Modules\Connector\Http\Controllers\Api;
 
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\Util;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Modules\Connector\Http\Requests\RegisterUserRequest;
 use Modules\Connector\Notifications\NewPassword;
 use Modules\Connector\Transformers\CommonResource;
@@ -20,6 +23,10 @@ use Modules\Connector\Transformers\CommonResource;
  */
 class UserController extends ApiController
 {
+    private const DADOS_PESSOAIS = ['bank_details', 'id_proof_name', 'id_proof_number', 'permanent_address',
+        'current_address', 'dob', 'marital_status', 'blood_group', 'family_number', 'guardian_name', 'service_staff_pin',
+        'essentials_salary', 'essentials_pay_period', 'essentials_pay_cycle', 'cmmsn_percent'];
+
     /**
      * All Utils instance.
      */
@@ -97,7 +104,24 @@ class UserController extends ApiController
                         ->get();
         }
 
-        return CommonResource::collection($users);
+        return CommonResource::collection($this->semDadosPessoais($users));
+    }
+
+    /**
+     * Documento, banco, salário e endereço dos colegas só vão para quem vê o cadastro de usuários
+     * (`acesso.conferir_leituras`). Nome, contato e função continuam indo.
+     *
+     * @param  \Illuminate\Support\Collection<int, User>  $users
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    private function semDadosPessoais($users)
+    {
+        $eu = Auth::user();
+        if (! config('acesso.conferir_leituras') || $eu->can('user.view')) {
+            return $users;
+        }
+
+        return $users->each(fn (User $u) => (int) $u->id === (int) $eu->id ? $u : $u->makeHidden(self::DADOS_PESSOAIS));
     }
 
     /**
@@ -164,7 +188,7 @@ class UserController extends ApiController
                     ->whereIn('id', $user_ids)
                     ->get();
 
-        return CommonResource::collection($users);
+        return CommonResource::collection($this->semDadosPessoais($users));
     }
 
     /**
@@ -248,9 +272,12 @@ class UserController extends ApiController
             $user = Auth::user();
 
             if (! empty($request->input('current_password')) && ! empty($request->input('new_password'))) {
-                if (Hash::check($request->input('current_password'), $user->password)) {
+                if ($recusa = app(TrocaDeSenha::class)->recusaPara($user, $request->input('new_password'))) {
+                    $output = ['success' => 0, 'msg' => $recusa];
+                } elseif (Hash::check($request->input('current_password'), $user->password)) {
                     $user->password = Hash::make($request->input('new_password'));
                     $user->save();
+                    app(TrocaDeSenha::class)->depois($user);
                     $output = ['success' => 1,
                         'msg' => __('lang_v1.password_updated_successfully'),
                     ];
@@ -373,8 +400,20 @@ class UserController extends ApiController
     public function registerUser(RegisterUserRequest $request)
     {
         // D8.c Wave 10 — validation movida pra RegisterUserRequest.
+        $autor = Auth::user();
+        $motivo = $request->input('user_type') === 'user'
+            ? app(ProtecaoDeConta::class)->darFuncao($autor, null, (int) $request->input('role'), (int) $autor->business_id)
+            : null;
+        if ($motivo !== null) {
+            return $this->otherExceptions($motivo);
+        }
+
         try {
             $user = $this->commonUtil->createUser($request);
+            if (! $user instanceof User) {
+                // Sem vaga no plano (ou assinatura vencida) o cadastro devolve o aviso, não a pessoa.
+                return $this->otherExceptions('O plano da empresa não permite mais usuários.');
+            }
 
             $output = [
                 'success' => 1,
@@ -397,18 +436,6 @@ class UserController extends ApiController
         }
     }
 
-    public function generateRandomString($length = 6)
-    {
-        $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ#@_$&%*(){}[]!^?><=';
-        $charactersLength = strlen($characters);
-        $randomString = '';
-        for ($i = 0; $i < $length; $i++) {
-            $randomString .= $characters[rand(0, $charactersLength - 1)];
-        }
-
-        return $randomString;
-    }
-
     /**
      * Recover forgotten password.
      *
@@ -425,13 +452,20 @@ class UserController extends ApiController
             $user = Auth::user();
 
             if (! empty($request->input('email'))) {
+                // A própria senha, ou a de quem a pessoa pode editar na tela de usuários.
                 $forgotten_user = User::where('business_id', $user->business_id)
                                     ->where('email', $request->input('email'))
+                                    ->when(! $user->can('user.update'), fn ($q) => $q->where('id', $user->id))
                                     ->first();
+                if (! empty($forgotten_user)
+                    && app(ProtecaoDeConta::class)->mexerNoAcesso($user, $forgotten_user, (int) $user->business_id) !== null) {
+                    $forgotten_user = null;
+                }
                 if (! empty($forgotten_user)) {
-                    $new_password = $this->generateRandomString();
+                    $new_password = Str::password(14, symbols: false);
                     $forgotten_user->password = Hash::make($new_password);
                     $forgotten_user->save();
+                    app(TrocaDeSenha::class)->depois($forgotten_user);
 
                     $forgotten_user->notify(new NewPassword($new_password));
                     $output = ['success' => 1,
@@ -451,7 +485,7 @@ class UserController extends ApiController
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 

@@ -130,6 +130,7 @@ class FiscalController extends Controller
                 })
                 ->where('e.business_id', $bizId)
                 ->whereNull('e.deleted_at')
+                ->whereNull('e.metadata->teste')
                 ->whereIn('e.modelo', ['55', '65'])
                 ->select([
                     'e.id',

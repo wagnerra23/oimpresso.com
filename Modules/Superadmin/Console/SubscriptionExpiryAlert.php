@@ -54,6 +54,9 @@ class SubscriptionExpiryAlert extends Command
 
         $next_alert_days = $min_alert_days + 1;
         foreach ($expiring_subscriptions as $subscription) {
+            if ($subscription->business->demonstracao ?? false) {
+                continue;
+            }
 
             //Check if next subscription available
             $next_sub_start_date = \Carbon::today()->addDays($next_alert_days)->toDateString();

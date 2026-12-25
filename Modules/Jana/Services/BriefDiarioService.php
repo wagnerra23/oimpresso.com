@@ -92,8 +92,8 @@ class BriefDiarioService
                 now()->endOfDay()
             );
             $mesAnt = $this->somaVendas(
-                now()->subMonth()->startOfMonth(),
-                now()->subMonth()->endOfMonth()
+                now()->subMonthNoOverflow()->startOfMonth(),
+                now()->subMonthNoOverflow()->endOfMonth()
             );
 
             $deltaSem = $semanaAnt['total'] > 0
@@ -182,28 +182,12 @@ class BriefDiarioService
                 'mais_90' => ['days_min' => 91, 'days_max' => null, 'count' => 0, 'total' => 0.0],
             ];
 
-            // Itera transactions devendo (payment_status due/partial) por contact
-            $rows = DB::table('transactions')
-                ->where('business_id', $this->businessId)
-                ->where('type', 'sell')
-                ->whereIn('payment_status', ['due', 'partial'])
-                ->whereNotNull('due_date')
-                ->select('id', 'contact_id', 'final_total', 'due_date')
-                ->get();
-
             $totalDevido = 0.0;
             $clientesIds = [];
 
-            foreach ($rows as $row) {
-                $pago = (float) (DB::table('transaction_payments')
-                    ->where('transaction_id', $row->id)
-                    ->sum('amount') ?? 0);
-                $aberto = max(0, ((float) $row->final_total) - $pago);
-                if ($aberto <= 0.01) {
-                    continue;
-                }
-
-                $diasAtraso = (int) max(0, now()->diffInDays(\Carbon\Carbon::parse($row->due_date), false) * -1);
+            foreach ($this->contasAReceberEmAberto() as $row) {
+                $aberto = $row->aberto;
+                $diasAtraso = (int) max(0, now()->diffInDays(\Carbon\Carbon::parse($row->vencimento), false) * -1);
 
                 $key = match (true) {
                     $diasAtraso <= 0 => 'em_dia',
@@ -214,11 +198,12 @@ class BriefDiarioService
                 };
                 $buckets[$key]['count']++;
                 $buckets[$key]['total'] += $aberto;
-                if ($row->contact_id) {
-                    $clientesIds[$row->contact_id] = ($clientesIds[$row->contact_id] ?? 0) + $aberto;
-                }
+                // Inadimplente é quem tem conta VENCIDA: quem só tem a vencer fica no balde em_dia.
                 if ($diasAtraso > 0) {
                     $totalDevido += $aberto;
+                    if ($row->contact_id) {
+                        $clientesIds[$row->contact_id] = ($clientesIds[$row->contact_id] ?? 0) + $aberto;
+                    }
                 }
             }
 
@@ -254,6 +239,51 @@ class BriefDiarioService
         } catch (Throwable $e) {
             return $this->errorSource($e);
         }
+    }
+
+    /**
+     * O que os clientes devem: os títulos a receber do Financeiro (lançamento manual, mensalidade, parcela
+     * de venda) e, só para a venda que não tem título, a própria venda. Ler apenas as vendas dizia "sem
+     * atraso" com título vencido; somar as duas contaria a mesma venda duas vezes.
+     *
+     * @return list<object{contact_id: ?int, aberto: float, vencimento: string}>
+     */
+    private function contasAReceberEmAberto(): array
+    {
+        $contas = [];
+        $vendas = DB::table('transactions')
+            ->where('business_id', $this->businessId)
+            ->where('type', 'sell')
+            ->whereIn('payment_status', ['due', 'partial'])
+            ->whereNotNull('due_date');
+
+        if (Schema::hasTable('fin_titulos')) {
+            $titulos = fn () => DB::table('fin_titulos')
+                ->where('business_id', $this->businessId)
+                ->where('tipo', 'receber')
+                ->whereNull('deleted_at');
+
+            $abertos = $titulos()->whereIn('status', ['aberto', 'parcial'])->where('valor_aberto', '>', 0.01)
+                ->get(['cliente_id', 'valor_aberto', 'vencimento']);
+            foreach ($abertos as $t) {
+                $contas[] = (object) ['contact_id' => $t->cliente_id !== null ? (int) $t->cliente_id : null,
+                    'aberto' => (float) $t->valor_aberto, 'vencimento' => (string) $t->vencimento];
+            }
+
+            $vendas->whereNotIn('id', $titulos()->where('origem', 'venda')->whereNotNull('origem_id')
+                ->where('status', '!=', 'cancelado')->select('origem_id'));
+        }
+
+        foreach ($vendas->get(['id', 'contact_id', 'final_total', 'due_date']) as $v) {
+            $pago = (float) DB::table('transaction_payments')->where('transaction_id', $v->id)->sum('amount');
+            $aberto = (float) $v->final_total - $pago;
+            if ($aberto > 0.01) {
+                $contas[] = (object) ['contact_id' => $v->contact_id !== null ? (int) $v->contact_id : null,
+                    'aberto' => $aberto, 'vencimento' => (string) $v->due_date];
+            }
+        }
+
+        return $contas;
     }
 
     /**
@@ -347,8 +377,10 @@ class BriefDiarioService
                 return $this->emptySource('module_not_installed', ['module' => 'NfeBrasil']);
             }
 
+            $comTeste = Schema::hasColumn('nfe_emissoes', 'metadata');
             $base = DB::table('nfe_emissoes')
                 ->where('business_id', $this->businessId)
+                ->when($comTeste, fn ($q) => $q->whereNull('metadata->teste')) // nota do roteiro de teste não conta
                 ->where('created_at', '>=', now()->subDays(30));
 
             $totalEmitidas = (clone $base)->where('cstat', 100)->count();
@@ -357,6 +389,7 @@ class BriefDiarioService
 
             $rejeicoesPorCstat = DB::table('nfe_emissoes')
                 ->where('business_id', $this->businessId)
+                ->when($comTeste, fn ($q) => $q->whereNull('metadata->teste')) // nota do roteiro de teste não conta
                 ->where('created_at', '>=', now()->subDays(30))
                 ->where('cstat', '!=', 100)
                 ->whereNotNull('cstat')

@@ -31,6 +31,9 @@ final class AprovacaoDePagamentoDoTitulo implements AprovacaoDePagamento
 
     public const USUARIO_DE_FORA = 'O usuário que aprovou não é desta empresa.';
 
+    /** Só com a alçada ligada na empresa (US-FIN-101). */
+    public const PROPRIA_CONTA = 'Quem lançou a conta, ou mudou o valor ou o favorecido dela, não aprova. Peça a outra pessoa.';
+
     private const COLUNAS = ['id', 'numero', 'cliente_id', 'cliente_descricao', 'valor_aberto', 'vencimento', 'status', 'aprovacao_status'];
 
     public function pendentes(int $businessId, int $limite): array
@@ -110,6 +113,10 @@ final class AprovacaoDePagamentoDoTitulo implements AprovacaoDePagamento
             }
             if ($titulo->aprovacao_status !== 'pendente') {
                 return ['aprovado' => false, 'motivo' => self::NAO_PENDENTE, 'encontrado' => true];
+            }
+
+            if (! app(\Modules\Financeiro\Services\Recursos\AlcadaDePagamento::class)->podeAprovar($titulo, (int) $user->id)) {
+                return ['aprovado' => false, 'motivo' => self::PROPRIA_CONTA, 'encontrado' => true];
             }
 
             // forceFill: as colunas de aprovação não estão no $fillable do Titulo (de propósito —

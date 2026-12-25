@@ -122,6 +122,9 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'sales-commission-agents']
                             );
                         }
+                        if (app(\App\Services\Acesso\ProtecaoDeConta::class)->administra(auth()->user(), (int) auth()->user()->business_id)) {
+                            $sub->url(route('seguranca.index'), 'Segurança', ['icon' => '', 'active' => request()->segment(1) == 'seguranca']);
+                        }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
@@ -465,6 +468,15 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'vendas' && request()->segment(2) == 'consignacoes']
                             );
                         }
+                        // Condicional da loja (UC-VLOJ-100): só com a chave `condicional` da empresa.
+                        if (auth()->user()->can('sell.view')
+                            && app(\App\Services\Loja\Condicional::class)->ligada((int) request()->session()->get('user.business_id'))) {
+                            $sub->url(
+                                route('vendas.condicionais.index'),
+                                'Condicionais',
+                                ['icon' => '', 'active' => request()->segment(1) == 'vendas' && request()->segment(2) == 'condicionais']
+                            );
+                        }
 
                         if ($is_admin || auth()->user()->hasAnyPermission(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping'])) {
                             $sub->url(
@@ -481,6 +493,10 @@ class AdminSidebarMenu
                                 __('lang_v1.discounts'),
                                 ['icon' => '', 'active' => request()->segment(1) == 'discount']
                             );
+                        }
+                        // UC-VLOJ-200 a 239 — telas da loja: só com a chave da empresa ligada e a permissão da tela.
+                        foreach (app(\App\Services\Loja\MenuDaLoja::class)->itens(auth()->user()) as $item) {
+                            $sub->url($item['url'], $item['nome'], ['icon' => '', 'active' => request()->is(ltrim($item['url'], '/').'*')]);
                         }
                         if (in_array('subscription', $enabled_modules) && auth()->user()->can('direct_sell.access')) {
                             $sub->url(
@@ -550,6 +566,17 @@ class AdminSidebarMenu
                                 __('lang_v1.add_stock_transfer'),
                                 ['icon' => '', 'active' => request()->segment(1) == 'stock-transfers' && request()->segment(2) == 'create']
                             );
+                            // UC-VLOJ-169 e 178: só com as chaves `remanejamento` e `minimo_maximo` da empresa.
+                            $regras_da_loja = app(\App\Services\Loja\RegrasDaLoja::class);
+                            $empresa_da_loja = (int) request()->session()->get('user.business_id');
+                            if ($regras_da_loja->ligada($empresa_da_loja, 'remanejamento')) {
+                                $sub->url('/loja/colecao?aba=remanejar', 'Remanejar entre lojas',
+                                    ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'colecao']);
+                            }
+                            if ($regras_da_loja->ligada($empresa_da_loja, 'minimo_maximo')) {
+                                $sub->url('/loja/minimo-maximo', 'Mínimo e máximo por loja',
+                                    ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'minimo-maximo']);
+                            }
                         }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -582,6 +609,10 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'stock-adjustments' && request()->segment(2) == 'create']
                             );
                         }
+                        // US-ESTOQUE-012: cada grupo aparece com o primeiro controle que a empresa liga.
+                        foreach (app(\App\Services\Suprimentos\Painel\Catalogo::class)->menu((int) session('user.business_id'), auth()->user(), 'estoque') as $grupo => $titulo) {
+                            $sub->url('/suprimentos/'.$grupo, $titulo, ['icon' => '', 'active' => request()->segment(1) == 'suprimentos' && request()->segment(2) == $grupo]);
+                        }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
@@ -591,6 +622,22 @@ class AdminSidebarMenu
                     <path d="M4 12v6a8 3 0 0 0 16 0v-6"></path>
                   </svg>']
                 )->order(40);
+            }
+
+            // Contagem de estoque (UC-VLOJ-116): só com a chave da empresa e para quem conta ou aprova.
+            if (auth()->user()->canAny(['estoque.contar', 'estoque.aprovar_contagem'])
+                && app(\App\Services\Estoque\ContagemDaLoja::class)->ligada((int) request()->session()->get('user.business_id'))) {
+                $menu->url(
+                    route('estoque.contagens.index'),
+                    'Contagem de estoque',
+                    ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7v-1a2 2 0 0 1 2 -2h2"></path>
+                    <path d="M4 17v1a2 2 0 0 0 2 2h2"></path>
+                    <path d="M16 4h2a2 2 0 0 1 2 2v1"></path>
+                    <path d="M16 20h2a2 2 0 0 0 2 -2v-1"></path>
+                    <path d="M7 8v8"></path><path d="M12 8v8"></path><path d="M17 8v8"></path>
+                  </svg>', 'active' => request()->segment(1) == 'estoque' && request()->segment(2) == 'contagens']
+                )->order(41);
             }
 
             //Expense dropdown
@@ -685,6 +732,12 @@ class AdminSidebarMenu
                 $menu->dropdown(
                     __('report.reports'),
                     function ($sub) use ($enabled_modules, $is_admin) {
+                        // UC-VLOJ-163: só com a chave `colecao` da empresa.
+                        if (auth()->user()->can('stock_report.view')
+                            && app(\App\Services\Loja\ColecaoDaPeca::class)->ligada((int) request()->session()->get('user.business_id'))) {
+                            $sub->url('/loja/colecao', 'Desempenho da coleção',
+                                ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'colecao']);
+                        }
                         if (auth()->user()->can('profit_loss_report.view')) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getProfitLoss']),
@@ -734,6 +787,10 @@ class AdminSidebarMenu
                             );
                         }
                         if (auth()->user()->can('stock_report.view')) {
+                            // US-ESTOQUE-011: só na empresa que ligou as consultas.
+                            if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'consultas_de_estoque')) {
+                                $sub->url('/estoque/consultas', 'Consultas de estoque', ['icon' => '', 'active' => request()->segment(1) == 'estoque' && request()->segment(2) == 'consultas']);
+                            }
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getStockReport']),
                                 __('report.stock_report'),

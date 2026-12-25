@@ -15,7 +15,9 @@ use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
 use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
+use Modules\Jana\Ai\Tools\Compra\EstoqueAcabandoTool;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
+use Modules\Jana\Ai\Tools\Loja\PecasDaLojaTool;
 use Modules\Jana\Ai\Tools\Mensalidades\MensalidadesNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
@@ -25,6 +27,7 @@ use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
 use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
 use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
+use Modules\Jana\Ai\Tools\Rua\RuaNaConversaTool;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
@@ -207,6 +210,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $compra;
         }
 
+        $acabando = $this->toolDoEstoqueAcabando($businessId);
+        if ($acabando !== null) {
+            $tools[] = $acabando;
+        }
+
         $caixa = $this->toolDoCaixa($businessId);
         if ($caixa !== null) {
             $tools[] = $caixa;
@@ -215,6 +223,16 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $mensalidades = $this->toolDasMensalidades($businessId);
         if ($mensalidades !== null) {
             $tools[] = $mensalidades;
+        }
+
+        $pecas = $this->toolDasPecas($businessId);
+        if ($pecas !== null) {
+            $tools[] = $pecas;
+        }
+
+        $rua = $this->toolDaRua($businessId);
+        if ($rua !== null) {
+            $tools[] = $rua;
         }
 
         return $tools;
@@ -306,6 +324,23 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
     }
 
+    /** UC-SUPRI-44: "o que está acabando?", na empresa que ligou o plano de compra e para quem vê compras. */
+    protected function toolDoEstoqueAcabando(int $businessId): ?EstoqueAcabandoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        try {
+            if ($userId <= 0 || ! EstoqueAcabandoTool::ligada($businessId)) {
+                return null;
+            }
+
+            return User::query()->where('business_id', $businessId)->find($userId)?->can('purchase.view') ? new EstoqueAcabandoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     /**
      * UC-JUNICA-73 — "como está o caixa?" respondido na conversa, com os números da ficha do caixa do
      * módulo dono (a conta de `/financeiro/fluxo`). Com as telas ao lado ligadas, usuário na conversa e
@@ -339,6 +374,41 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
         try {
             return MensalidadesNaConversaTool::disponivel($businessId) ? new MensalidadesNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** US-COMVIS-079: o que tem para instalar, o que atrasou e onde está o pedido. Só com a função ligada e para quem vê a OS. */
+    protected function toolDaRua(int $businessId): ?RuaNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return app(\App\Contracts\Motor\RuaNaConversa::class)->disponivelPara($businessId, $userId) ? new RuaNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-VLOJ-577 — "o que mais vendeu no fim de semana, por tamanho?" com a conta da tela Mais vendidas. Com a chave da
+     * tela ligada na empresa e usuário na conversa; a permissão e as lojas da pessoa são conferidas a cada pergunta.
+     */
+    protected function toolDasPecas(int $businessId): ?PecasDaLojaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return PecasDaLojaTool::disponivel($businessId) ? new PecasDaLojaTool($businessId, $userId) : null;
         } catch (\Throwable $e) {
             report($e);
 
@@ -418,6 +488,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temCaixa = false;
         $temCompra = false;
         $temMensalidades = false;
+        $temPecas = false;
+        $temRua = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -433,6 +505,10 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temCompra = true;
             } elseif ($tool instanceof MensalidadesNaConversaTool) {
                 $temMensalidades = true;
+            } elseif ($tool instanceof PecasDaLojaTool) {
+                $temPecas = true;
+            } elseif ($tool instanceof RuaNaConversaTool) {
+                $temRua = true;
             } else {
                 $temConsulta = true;
             }
@@ -509,6 +585,15 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             PROMPT;
         }
 
+        // US-COMVIS-079 — só quando a tool da rua foi de fato declarada (função ligada e permissão de ver a OS).
+        if ($temRua) {
+            $partes[] = <<<PROMPT
+            INSTALAÇÕES, VISITAS E PEDIDOS DA COMUNICAÇÃO VISUAL (responda na conversa, só leitura):
+            Quando a pessoa perguntar o que tem para instalar ou visitar, o que atrasou ou onde está um pedido, use a
+            ferramenta da rua. Responda só com o que ela devolver. Você não marca, não remarca e não manda nada ao cliente.
+            PROMPT;
+        }
+
         // UC-JUNICA-81 — só quando a tool das mensalidades foi de fato declarada (usuário + RecurringBilling).
         if ($temMensalidades) {
             $partes[] = <<<PROMPT
@@ -517,6 +602,16 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             (ex.: "como estão as mensalidades?", "quais mensalidades pagas estão sem nota?"), use a ferramenta das
             mensalidades e responda aqui com os números que ela devolver. Ela não emite nota, não cobra e não muda
             nada. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-VLOJ-577 — só quando a tool das peças foi de fato declarada (chave da loja + usuário).
+        if ($temPecas) {
+            $partes[] = <<<PROMPT
+            VENDAS E ESTOQUE POR PEÇA (responda na conversa, só leitura):
+            Quando a pessoa perguntar o que mais vendeu, que tamanho, cor ou coleção vende, ou se tem uma peça em estoque
+            (ex.: "o que mais vendeu no fim de semana, por tamanho?"), use a ferramenta das peças e responda aqui com os
+            números que ela devolver, dizendo o período. Se ela disser que não consegue ver, repasse isso, sem supor o motivo.
             PROMPT;
         }
 

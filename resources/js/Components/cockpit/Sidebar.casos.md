@@ -4,7 +4,7 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/87; Pest no CI"
 ---
 
@@ -264,3 +264,11 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Origem:** pedido [W] 2026-12-22, "o Restaurante deve criar um grupo para essa vertical".
 - **Teste:** `tests/js/sidebar-restaurante.test.tsx` (lane `cockpit-sidebar-jsdom-gate`) e
   `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php`.
+
+### UC-SB-27 · A oficina fica marcada no menu em todas as abas 🧪
+- **Aceite:** Dado qualquer tela da oficina (Pátio, uma OS, Aprovações, Agenda, Veículos) · Então "Oficina Auto"
+  fica ativo, com as sub-telas abertas, e só a aba atual leva a marca de página. O módulo declara `rotas`
+  no `DataController` e o `LegacyMenuAdapter` repassa.
+- **Origem:** produção, 2026-12-23: o item aponta para o Pátio e se apagava nas outras abas.
+- **Teste:** `tests/Feature/Sidebar/OficinaMenuAtivoTest.php` (lane sqlite) e
+  `tests/js/sidebar-item-ativo.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).

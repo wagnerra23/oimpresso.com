@@ -36,6 +36,13 @@ return [
             'throw' => false,
         ],
 
+        // Cópias dos dados pedidas pela empresa — fora do webroot: o disco `local` tem raiz public/uploads.
+        'copias_da_empresa' => [
+            'driver' => 'local',
+            'root' => storage_path('app/copias-da-empresa'),
+            'throw' => false,
+        ],
+
         // Certificados A1 NFe/NFSe — fora do webroot (US-NFE-041 security)
         'nfe_certs' => [
             'driver' => 'local',

@@ -5,7 +5,7 @@ irmaos: Paciente.charter.md (lei) · Paciente.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado de saúde da associada aparecendo para a associação sem o aceite dela; documento ou direito errado no dossiê.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — veredito quando a lane Pest (Unit) publicar o manifesto."
 related_us: [US-ASSOC-024, US-ASSOC-028, US-ASSOC-037, US-ASSOC-012, US-ASSOC-013]
 ---
@@ -99,5 +99,6 @@ related_us: [US-ASSOC-024, US-ASSOC-028, US-ASSOC-037, US-ASSOC-012, US-ASSOC-01
 
 ## Histórico
 
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": pedido de direito e conferência do laudo mostram a recusa e travam o botão no envio; bloco que não carrega mostra aviso com "Tentar de novo". Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda C: os 2 bullets (US-ASSOC-012 e 013) viraram UC-PACPR-01 e UC-PACLD-01, com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. Prefixos novos de propósito: `UC-PAC-08` já existe em outro módulo. UCs anteriores revalidados: nenhum muda.

@@ -14,9 +14,7 @@ module: Medicina
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Medicina/**` + `resources/js/Pages/Medicina/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 58 arquivos em 14 papéis.
-
-## Controllers — 11
+## Controllers
 
 - [AlergiasMedicamentosController.php](../../../Modules/Medicina/Http/Controllers/AlergiasMedicamentosController.php)
 - [DataController.php](../../../Modules/Medicina/Http/Controllers/DataController.php)
@@ -30,11 +28,11 @@ module: Medicina
 - [ReceitaController.php](../../../Modules/Medicina/Http/Controllers/ReceitaController.php)
 - [VerificacaoController.php](../../../Modules/Medicina/Http/Controllers/VerificacaoController.php)
 
-## Middleware — 1
+## Middleware
 
 - [MedicinaLiberado.php](../../../Modules/Medicina/Http/Middleware/MedicinaLiberado.php)
 
-## Services — 9
+## Services
 
 - [AvaliacaoAcrAssinada.php](../../../Modules/Medicina/Services/AvaliacaoAcrAssinada.php)
 - [DocumentoAssinavel.php](../../../Modules/Medicina/Services/DocumentoAssinavel.php)
@@ -46,7 +44,7 @@ module: Medicina
 - [RegistroDeAcessoMedico.php](../../../Modules/Medicina/Services/RegistroDeAcessoMedico.php)
 - [SecaoMedicaDoLaudo.php](../../../Modules/Medicina/Services/SecaoMedicaDoLaudo.php)
 
-## Models / Entities — 8
+## Models / Entities
 
 - [Acesso.php](../../../Modules/Medicina/Entities/Acesso.php)
 - [Alergia.php](../../../Modules/Medicina/Entities/Alergia.php)
@@ -57,53 +55,54 @@ module: Medicina
 - [Registro.php](../../../Modules/Medicina/Entities/Registro.php)
 - [SoInclusao.php](../../../Modules/Medicina/Entities/SoInclusao.php)
 
-## Providers — 2
+## Providers
 
 - [MedicinaServiceProvider.php](../../../Modules/Medicina/Providers/MedicinaServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Medicina/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Medicina/Routes/web.php)
 
-## Migrations (schema) — 2
+## Migrations (schema)
 
 - [2026_12_01_200001_create_medicina_tables.php](../../../Modules/Medicina/Database/Migrations/2026_12_01_200001_create_medicina_tables.php)
 - [2026_12_08_200001_create_med_documentos_table.php](../../../Modules/Medicina/Database/Migrations/2026_12_08_200001_create_med_documentos_table.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Medicina/Config/config.php)
 
-## Telas (Inertia/React) — 2
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Medicina/Index.tsx)
 - [Prontuario.tsx](../../../resources/js/Pages/Medicina/Prontuario.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela
 
 - [DocumentosMedicos.tsx](../../../resources/js/Pages/Medicina/_components/DocumentosMedicos.tsx)
 - [PublicarNaEquipe.tsx](../../../resources/js/Pages/Medicina/_components/PublicarNaEquipe.tsx)
 
-## Charters (lei da tela) — 2
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Medicina/Index.charter.md)
 - [Prontuario.charter.md](../../../resources/js/Pages/Medicina/Prontuario.charter.md)
 
-## Casos (contrato UC) — 2
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Medicina/Index.casos.md)
 - [Prontuario.casos.md](../../../resources/js/Pages/Medicina/Prontuario.casos.md)
 
-## Testes (Pest) — 9
+## Testes (Pest)
 
-- 8 em [Modules/Medicina/Tests/Feature/](../../../Modules/Medicina/Tests/Feature)
-- 1 em [Modules/Medicina/Tests/Unit/](../../../Modules/Medicina/Tests/Unit)
+- [Modules/Medicina/Tests/Feature/](../../../Modules/Medicina/Tests/Feature)
+- [Modules/Medicina/Tests/Unit/](../../../Modules/Medicina/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 6
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [PrescricaoEletronica.php](../../../Modules/Medicina/Contracts/PrescricaoEletronica.php)
+- [medicina.php](../../../Modules/Medicina/Resources/lang/en/medicina.php)
 - [medicina.php](../../../Modules/Medicina/Resources/lang/pt-BR/medicina.php)
 - [composer.json](../../../Modules/Medicina/composer.json)
 - [module.json](../../../Modules/Medicina/module.json)

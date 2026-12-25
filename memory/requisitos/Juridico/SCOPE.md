@@ -22,6 +22,9 @@ contains:
   - "EscritorioDossieController — prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
   - "EscritorioGestaoController — plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
   - "EscritorioEncerramentoController — encerrar o caso com resultado e exportar o caso inteiro em .zip, sem apagar nada; EncerramentoDoCaso (US-JURIDICO-021)"
+  - "EscritorioPainelController — gestão do escritório em /juridico/escritorio/gestao: as telas de processo, publicações, prazos, honorários, peças, equipe e unidades — US-JURIDICO-030"
+  - "EscritorioAcoesController — as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-JURIDICO-030"
+  - "PortasDoEscritorioController — páginas por link em /j: acompanhamento do cliente, pré-cadastro e diligência do correspondente — US-JURIDICO-030"
 not_contains:
   - "Revisões e cálculo de atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
   - "Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)"

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: questionário validado só vale com o texto da versão brasileira sem alteração; um enunciado inventado ou incompleto chegando ao paciente invalida o número e expõe a clínica.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o veredito entra quando a lane Verticais rodar FisioQuestionarioPedidoTest."
 related_us: [US-FISIO-011]
 ---
@@ -25,6 +25,7 @@ related_us: [US-FISIO-011]
 | UC-FQC-03 | abre com `fisio.access`; escolher e colar texto exigem `fisio.editar` | must | `FisioQuestionarioPedidoTest` |
 | UC-FQC-04 | o profissional cola o texto da versão BR e confirma; fica quem e quando; incompleto não grava | must | `FisioQuestionarioPedidoTest` |
 | UC-FQC-05 | a clínica escolhe quais questionários usa; desligado some da ficha e não vai pelo link | must | `FisioQuestionarioPedidoTest`, `QuestionariosReferenciaTest` |
+| UC-FQC-06 | tirar o texto confirma; recusa do servidor e falta de conexão aparecem e não fecham o editor | should | `fisio-usabilidade-onda3.test.tsx` |
 
 ---
 
@@ -56,7 +57,14 @@ related_us: [US-FISIO-011]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php` · `Modules/Fisio/Tests/Unit/QuestionariosReferenciaTest.php`
 - **Status: 🧪**
 
+## UC-FQC-06 · O editor do texto diz o que aconteceu · `should`
+- **Aceite:** "Tirar o texto" pede confirmação. Se o servidor recusa ou a conexão cai, ao tirar ou ao salvar, o editor fica aberto com o motivo, o que foi digitado continua lá e o botão volta a funcionar.
+- **Regressão que defende:** o editor fechar como se o texto tivesse saído quando o servidor recusou; o botão ficar travado para sempre depois de uma queda de conexão.
+- **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
+- **Status: 🧪**
+
 ## Histórico
 
+- 2026-12-24 · usabilidade, onda 3 — confirmação ao tirar o texto, erro e queda de conexão visíveis, e "Cancelar" no editor (UC-FQC-06). UC-FQC-01..05 inalterados.
 - 2026-12-01 · Onda 1, lote B — nasce a tela (protótipo `Questionarios.dc.html`), UC-FQC-01..03.
 - 2026-12-01 · A pedido do Wagner, o profissional escolhe os questionários e cola o texto da versão BR na própria clínica (UC-FQC-04..05); sai a config central `fisio.questionarios_textos`.

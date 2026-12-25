@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a fórmula do m² e o isolamento por business são o que não pode mudar — a tela vai ganhar OS, materiais e apontamento por cima disso, e nenhum deles pode afrouxar o cálculo nem o escopo.
 owner: wagner
-last_run: "2026-12-21"
-last_run_ci: "2026-12-21 — só o caminho do import de linkWhatsApp e numeroWhatsApp mudou (foi para Lib/whatsapp, #12803); nenhum UC mudou. Vitest local dos 12 arquivos tests/js/cv-*, 63 de 65 na 1ª rodada; os outros 2 (UC-CVACE-04 e UC-JUNICA-36) estouraram a espera na máquina lenta e passaram com espera maior; o cv-aceite-link está verde no CI (run 50794541044). ---- 2026-12-18 — o Salvar com rascunho da Jana, quando um colega salvou o orçamento antes (409), reabre o orçamento gravado com o rascunho vencido (UC-JUNICA-37, em Jana/TelaUnica.casos.md); vitest local tests/js/cv-rascunho-jana-prazo.test.tsx 14 passed; o OrcamentoPrazoDaJanaTest roda na lane verticais-pest deste PR. Nenhum UC desta tela mudou. ---- 2026-12-16 — a faixa do rascunho da Jana no orçamento reaberto passou a trazer também as peças mudadas (quantidade, largura, altura) e o total antes → depois (UC-JUNICA-34/36, em Jana/TelaUnica.casos.md); vitest local tests/js/cv-rascunho-jana-prazo.test.tsx 12 passed e cv-rascunho-jana-orcamento 4 passed; o OrcamentoPecasDaJanaTest roda na lane verticais-pest deste PR. Nenhum UC desta tela mudou. ---- 2026-12-16 — a faixa do rascunho da Jana no orçamento reaberto passou a trazer também o desconto e o total antes → depois (UC-JUNICA-34/36, em Jana/TelaUnica.casos.md); vitest local tests/js/cv-rascunho-jana-prazo.test.tsx 9 passed e cv-rascunho-jana-orcamento 4 passed; o OrcamentoDescontoDaJanaTest roda na lane verticais-pest deste PR. Nenhum UC desta tela mudou. ---- 2026-12-14 — onda E parte 1: a tela ganhou as abas do módulo no topo (as mesmas do menu) e o cartão Apontamentos deixou de dizer em breve: leva às OS, onde a ficha registra o início e o fim (Ordem.casos.md UC-CVOSF-04). Nenhum UC desta tela mudou de comportamento; vitest não rodado localmente (sem node_modules). ---- 2026-12-14 — a tela ganhou o cartão do gerente no orçamento reaberto (UC-CVGER-01, onda D do gerente); o caso roda no CartaoQueDecideNoTrabalhoTest (lista sqlite do CI, UC-MOTOR-308) deste PR; nenhum outro UC tocado nem rodado nesta data. ---- 2026-12-11 — a tela ganhou os acabamentos por peça, os campos de instalação e entrega e o botão do PDF (UC-CVACB-01..05, UC-CVPDF-01); vitest local tests/js/cv-acabamentos-orcamento.test.tsx 7 passed e os outros 7 arquivos cv-* 28 passed (35 no total). Os casos de servidor (UC-CVACB-01/04, UC-CVPDF-01/02, UC-CVNUM-01) rodam na lane verticais-pest deste PR, sem MySQL local. Nenhum outro UC rodado nesta data. ---- 2026-12-07 — a tela ganhou o campo de prazo prometido (UC-CVPRZ-01); os casos novos (UC-CVPRZ-01/02, UC-CVFATP-01..03) rodam na lane verticais-pest e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — a tela ganhou o campo de cliente (UC-CVCLI-02/03); vitest local tests/js/cv-cliente-orcamento.test.tsx 4 passed e tests/js/cv-aceite-link.test.tsx 3 passed (o combobox de cliente entra como dublê); UC-CVCLI-01 roda na lane verticais-pest deste PR. Nenhum outro UC tocado. ---- 2026-11-21 — UC-CVINST-15..16 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json). UC-CVINST-17..19 passaram no GH run 44573304458 (verticais-pest, PR #11256) mas ainda não estão no manifesto, então seguem 🧪; nenhum outro UC tocado. ---- 2026-11-11 — revalidação depois do merge do main no PR #10737: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVHIG-01..03) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main no PR #10717: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVEMP-01..04) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main: a tela tem a mudança deste PR (limpa o link ao salvar, UC-CVACE-04) e a do #10685 (formatos aceitos no anexo, UC-CVARQ-07). GH run 42825757558 (verticais-pest, PR #10706, antes do merge) passou UC-CVACE-04 e UC-CVACEP-05/06; o #10685 traz o run 42825793065 da lane inteira; vitest local tests/js/cv-aceite-link.test.tsx 3 passed. Os outros UCs não foram rodados nesta data. ---- 2026-11-10 — a tela só passou a limpar o link ao salvar (UC-CVACE-04); vitest local tests/js/cv-aceite-link.test.tsx 3 passed; nenhum outro UC tocado nem rodado nesta data. ---- 2026-11-10 — GH run 42825793065 (verticais-pest, MySQL, PR #10685, commit 936431ad): a lane inteira 1287 passed / 12 skipped (9584 assertions), incluindo OrcamentoArquivosContratoTest UC-CVARQ-01..07; a mudança do Index.tsx foi só tirar .svg do seletor de arquivo (UC-CVARQ-07). ---- 2026-10-27 — GH run 40495854452 (verticais-pest, MySQL, PR #9994): OsPosCalculoContratoTest 5 passed (UC-CVPOS-01..05); os outros UCs da tela não foram rodados nesta data; a mudança do Index.tsx pelo #9860 (link de aceite, 2026-10-27) não foi revalidada aqui. ---- 2026-10-26 — a tela ganhou o cartão Roteiro da produção (UC-CVOS-11, #9900), depois composto com Stack; vitest local tests/js/cv-roteiro-padrao.test.tsx 2 passed; nenhum outro UC tocado. ---- 2026-10-21 — CT 100 MySQL, cópia isolada do branch a8ada7ef4: OrcamentoSalvarReabrirContratoTest 6 passed (39 assertions) + ViraOs/CustoPrevisto/CustoMaquina 16 passed; sem run id de CI. ---- 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-09-25. 2026-09-25 — GH run 36124963011 (verticais-pest, workflow_dispatch, MySQL, main 2e3f8adb4): MigrationsTest, Tier0GuardTest e MultiTenantTest PASS (lane vermelha só por Cms). CT 100 MySQL (worktree isolado em origin/main 1743f005a, sem run id): 10 arquivos, 58 passed / 10 failed (200 assertions) — ver §Revalidação 2026-09-25. Nenhum UC no manifesto G-7, logo nenhum ✅."
+last_run: "2026-12-25"
+last_run_ci: "2026-12-24 — piso do total e dado torto (UC-CVPRC-05, UC-CVHIG-04); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — orçamento da fachada (UC-CVFAC-01..11); os outros UCs seguem como estavam. ---- 2026-12-21 — só o caminho do import de linkWhatsApp e numeroWhatsApp mudou (foi para Lib/whatsapp, #12803); nenhum UC mudou. Vitest local dos 12 arquivos tests/js/cv-*, 63 de 65 na 1ª rodada; os outros 2 (UC-CVACE-04 e UC-JUNICA-36) estouraram a espera na máquina lenta e passaram com espera maior; o cv-aceite-link está verde no CI (run 50794541044). ---- 2026-12-18 — o Salvar com rascunho da Jana, quando um colega salvou o orçamento antes (409), reabre o orçamento gravado com o rascunho vencido (UC-JUNICA-37, em Jana/TelaUnica.casos.md); vitest local tests/js/cv-rascunho-jana-prazo.test.tsx 14 passed; o OrcamentoPrazoDaJanaTest roda na lane verticais-pest deste PR. Nenhum UC desta tela mudou. ---- 2026-12-16 — a faixa do rascunho da Jana no orçamento reaberto passou a trazer também as peças mudadas (quantidade, largura, altura) e o total antes → depois (UC-JUNICA-34/36, em Jana/TelaUnica.casos.md); vitest local tests/js/cv-rascunho-jana-prazo.test.tsx 12 passed e cv-rascunho-jana-orcamento 4 passed; o OrcamentoPecasDaJanaTest roda na lane verticais-pest deste PR. Nenhum UC desta tela mudou. ---- 2026-12-16 — a faixa do rascunho da Jana no orçamento reaberto passou a trazer também o desconto e o total antes → depois (UC-JUNICA-34/36, em Jana/TelaUnica.casos.md); vitest local tests/js/cv-rascunho-jana-prazo.test.tsx 9 passed e cv-rascunho-jana-orcamento 4 passed; o OrcamentoDescontoDaJanaTest roda na lane verticais-pest deste PR. Nenhum UC desta tela mudou. ---- 2026-12-14 — onda E parte 1: a tela ganhou as abas do módulo no topo (as mesmas do menu) e o cartão Apontamentos deixou de dizer em breve: leva às OS, onde a ficha registra o início e o fim (Ordem.casos.md UC-CVOSF-04). Nenhum UC desta tela mudou de comportamento; vitest não rodado localmente (sem node_modules). ---- 2026-12-14 — a tela ganhou o cartão do gerente no orçamento reaberto (UC-CVGER-01, onda D do gerente); o caso roda no CartaoQueDecideNoTrabalhoTest (lista sqlite do CI, UC-MOTOR-308) deste PR; nenhum outro UC tocado nem rodado nesta data. ---- 2026-12-11 — a tela ganhou os acabamentos por peça, os campos de instalação e entrega e o botão do PDF (UC-CVACB-01..05, UC-CVPDF-01); vitest local tests/js/cv-acabamentos-orcamento.test.tsx 7 passed e os outros 7 arquivos cv-* 28 passed (35 no total). Os casos de servidor (UC-CVACB-01/04, UC-CVPDF-01/02, UC-CVNUM-01) rodam na lane verticais-pest deste PR, sem MySQL local. Nenhum outro UC rodado nesta data. ---- 2026-12-07 — a tela ganhou o campo de prazo prometido (UC-CVPRZ-01); os casos novos (UC-CVPRZ-01/02, UC-CVFATP-01..03) rodam na lane verticais-pest e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — a tela ganhou o campo de cliente (UC-CVCLI-02/03); vitest local tests/js/cv-cliente-orcamento.test.tsx 4 passed e tests/js/cv-aceite-link.test.tsx 3 passed (o combobox de cliente entra como dublê); UC-CVCLI-01 roda na lane verticais-pest deste PR. Nenhum outro UC tocado. ---- 2026-11-21 — UC-CVINST-15..16 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json). UC-CVINST-17..19 passaram no GH run 44573304458 (verticais-pest, PR #11256) mas ainda não estão no manifesto, então seguem 🧪; nenhum outro UC tocado. ---- 2026-11-11 — revalidação depois do merge do main no PR #10737: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVHIG-01..03) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main no PR #10717: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVEMP-01..04) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main: a tela tem a mudança deste PR (limpa o link ao salvar, UC-CVACE-04) e a do #10685 (formatos aceitos no anexo, UC-CVARQ-07). GH run 42825757558 (verticais-pest, PR #10706, antes do merge) passou UC-CVACE-04 e UC-CVACEP-05/06; o #10685 traz o run 42825793065 da lane inteira; vitest local tests/js/cv-aceite-link.test.tsx 3 passed. Os outros UCs não foram rodados nesta data. ---- 2026-11-10 — a tela só passou a limpar o link ao salvar (UC-CVACE-04); vitest local tests/js/cv-aceite-link.test.tsx 3 passed; nenhum outro UC tocado nem rodado nesta data. ---- 2026-11-10 — GH run 42825793065 (verticais-pest, MySQL, PR #10685, commit 936431ad): a lane inteira 1287 passed / 12 skipped (9584 assertions), incluindo OrcamentoArquivosContratoTest UC-CVARQ-01..07; a mudança do Index.tsx foi só tirar .svg do seletor de arquivo (UC-CVARQ-07). ---- 2026-10-27 — GH run 40495854452 (verticais-pest, MySQL, PR #9994): OsPosCalculoContratoTest 5 passed (UC-CVPOS-01..05); os outros UCs da tela não foram rodados nesta data; a mudança do Index.tsx pelo #9860 (link de aceite, 2026-10-27) não foi revalidada aqui. ---- 2026-10-26 — a tela ganhou o cartão Roteiro da produção (UC-CVOS-11, #9900), depois composto com Stack; vitest local tests/js/cv-roteiro-padrao.test.tsx 2 passed; nenhum outro UC tocado. ---- 2026-10-21 — CT 100 MySQL, cópia isolada do branch a8ada7ef4: OrcamentoSalvarReabrirContratoTest 6 passed (39 assertions) + ViraOs/CustoPrevisto/CustoMaquina 16 passed; sem run id de CI. ---- 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-09-25. 2026-09-25 — GH run 36124963011 (verticais-pest, workflow_dispatch, MySQL, main 2e3f8adb4): MigrationsTest, Tier0GuardTest e MultiTenantTest PASS (lane vermelha só por Cms). CT 100 MySQL (worktree isolado em origin/main 1743f005a, sem run id): 10 arquivos, 58 passed / 10 failed (200 assertions) — ver §Revalidação 2026-09-25. Nenhum UC no manifesto G-7, logo nenhum ✅."
 ---
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
@@ -75,10 +75,12 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVHIG-01 | Sem sessão e sem business_id, criar falha em vez de gravar empresa 0 | must `[T0]` | ADR 0093 · auditoria 2026-11-05 I-14 | `ComvisHigieneContratoTest` | 🧪 |
 | UC-CVHIG-02 | A demo não roda em produção | must | ADR 0093 · auditoria 2026-11-05 I-12 | `ComvisHigieneContratoTest` | 🧪 |
 | UC-CVHIG-03 | O health-check diário está agendado só em produção | must | ADR 0093 · auditoria 2026-11-05 I-11 | `ComvisHigieneContratoTest` | 🧪 |
+| UC-CVHIG-04 | Dado torto vira aviso em toda rota, nunca erro 500 | must | Avaliação independente 2026-12-24 | `DadoTortoContratoTest` | 🧪 |
 | UC-CVPRC-01 | Peça menor que o mínimo do material é cobrada pelo mínimo | must `[V0]` | `CU-CV-02` · DoD US-COMVIS-001 (mínimo) | `OrcamentoMinimoAcabamentoContratoTest` | 🧪 |
 | UC-CVPRC-02 | Acabamento do catálogo entra no total pela base do tipo dele | must `[V0]` `[T0]` | `CU-CV-02` · DoD US-COMVIS-001 (acabamentos) · SPEC §12.1 | `OrcamentoMinimoAcabamentoContratoTest` | 🧪 |
 | UC-CVPRC-03 | Perda % do material soma na área cobrada | must `[V0]` | Decisão [W] 2026-10-26 · US-COMVIS-001 | `OrcamentoPerdaEmendaContratoTest` | 🧪 |
 | UC-CVPRC-04 | Peça maior que a bobina leva emenda cobrada por metro de solda | must `[V0]` `[T0]` | Decisão [W] 2026-10-26 · US-COMVIS-001 | `OrcamentoPerdaEmendaContratoTest` | 🧪 |
+| UC-CVPRC-05 | Desconto maior que o pedido é recusado em todo caminho | must `[V0]` | Avaliação independente 2026-12-24 (P33) | `OsDaCalculadoraContratoTest` | 🧪 |
 | UC-CVINST-01 | Agenda equipe e veículo na OS e a agenda da janela lista a instalação | must | US-COMVIS-007 · UC-FLX-21 | `InstalacaoAgendaContratoTest` | 🧪 |
 | UC-CVINST-02 | Alguém da equipe ocupado na janela bloqueia, dizendo com quem e quando | must | US-COMVIS-007 · UC-FLX-21 | `InstalacaoAgendaContratoTest` | 🧪 |
 | UC-CVINST-03 | O mesmo veículo na janela bloqueia, mesmo escrito de outro jeito | must | US-COMVIS-007 · UC-FLX-21 | `InstalacaoAgendaContratoTest` | 🧪 |
@@ -141,6 +143,7 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVMRG-04 | Custo de material de outra empresa nunca entra | must `[T0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVMRG-05 | Só quem gerencia materiais vê custo e margem | must | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVMRG-06 | O custo mostrado é o que o orçamento grava | must `[V0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
+| UC-CVMRG-07 | O custo soma a perda do material, com a função ligada | must `[V0]` | US-COMVIS-022 · UC-FLX-03 | `OrcamentoMargemContratoTest` | 🧪 |
 | UC-CVACE-04 | Editar fecha o link aberto; o cliente não aceita a versão antiga | must `[V0]` `[T0]` | US-COMVIS-023 · auditoria 2026-11-05 S7 | `OrcamentoAceiteRetratoContratoTest` · `tests/js/cv-aceite-link.test.tsx` | 🧪 |
 | UC-CVARQ-01 | Anexar grava o arquivo no orçamento e aprovar o leva para a OS | must | US-COMVIS-020 · UC-FLX-01 | `OrcamentoArquivosContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
 | UC-CVARQ-02 | Formato que a gráfica não usa é recusado | must | US-COMVIS-020 · UC-FLX-01 | `OrcamentoArquivosContratoTest` | 🧪 verde no CT 100 (2026-10-21) |
@@ -196,6 +199,7 @@ UC-CV-02 (422) e UC-CV-03 (origem do preço) vivem no servidor e não foram toca
 | UC-CV-07 · 10 | `ContratoTelaOrcamentoTest` (CT 100) | **não medido**: 500 por `ViteManifestNotFoundException` no worktree de teste (sem build do front); vale o verde datado de 2026-09-23 |
 | UC-CV-08 | `AuditTrailIntegrityTest` · `LgpdComplianceTest` (CT 100) | 8/8 · 8/8 passed |
 | UC-CV-09 | `ContratoTelaOrcamentoTest` (CT 100) | passed |
+| UC-CVAUT-08 | A IA lê o pedido do cliente | 🧪 |
 
 Por isso os status seguem 🧪: nenhum UC tem entrada no manifesto `scripts/casos-test-results.json`,
 e marcar ✅ sem ela é `status:unverified` (G-7).
@@ -210,6 +214,7 @@ e marcar ✅ sem ela é `status:unverified` (G-7).
   (`area = round(l × a × qtd, 3)` · `subtotal = round(area × preço, 2)` ·
   `total = round(subtotal − desconto + extras + instalação + entrega, 2)`, tudo `HALF_UP`),
   e qualquer `area_m2`/`subtotal`/`total` vindo do cliente é **descartado**.
+- **Na tela:** desde 2026-12-25 o botão se chama "Conferir". A regra é a mesma; a palavra no Aceite espera a autorização do [W].
 - **Dupla-confirmação `[V0]`:** o cenário canônico (banner 3 m × 1,5 m, 1 peça) fecha em `area = 4,5`
   e o total confere por **dois caminhos independentes** — recomputo à mão da fórmula **e** soma das
   linhas devolvida pelo Service.
@@ -490,6 +495,20 @@ uma execução à outra.
 
 Status: 🧪
 
+## UC-CVHIG-04 · Dado torto vira aviso em toda rota, nunca erro 500 · `must`
+
+**Quando** uma lista chega no lugar de uma data ou de um texto **Então** a API da gráfica responde com aviso. O teste percorre as rotas registradas, então rota nova entra sozinha.
+Teste: `DadoTortoContratoTest`.
+
+Status: 🧪
+
+## UC-CVHIG-05 · Recusa em português e à vista · `must`
+
+**Dado** o sistema sendo publicado **Quando** gravo qualquer coisa **Então** leio "O sistema está sendo atualizado. Espere um minuto e tente de novo", e o digitado continua na tela. Toda recusa acompanha a rolagem: quem clicou no fim de uma tela comprida vê o motivo sem subir.
+Teste: `DadoTortoContratoTest` · `tests/js/cv-instalacao.test.tsx`.
+
+Status: 🧪
+
 ## UC-CVPRC-01 · Peça menor que o mínimo do material é cobrada pelo mínimo · `must` `[V0]`
 
 - **Persona:** vendedor de gráfica orçando plaquinha de 30 × 40 cm — a gráfica não corta, imprime e
@@ -544,6 +563,13 @@ Status: 🧪
 - **Teste:** [`OrcamentoPerdaEmendaContratoTest`](../../../../Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPerdaEmendaContratoTest.php)
 - **Contrato:** decisão [W] 2026-10-26 no DoD da US-COMVIS-001.
 - **Status: 🧪** — verde no CT 100 em 2026-10-26 (cópia isolada do branch); veredito da lane pendente.
+
+## UC-CVPRC-05 · Desconto maior que o pedido é recusado em todo caminho · `must` `[V0]`
+
+**Dado** um pedido de 400 **Quando** calculo ou salvo com desconto de 400,01, ou com ajuste negativo maior **Então** é recusado com o quanto passou; 400 redondo ainda vale. Orçamento antigo que já ficou negativo não vira OS.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
 
 ---
 
@@ -1085,6 +1111,13 @@ item gravado é o custo mostrado na tela.
 
 Status: 🧪
 
+## UC-CVMRG-07 · O custo soma a perda do material, com a função ligada · `must` `[V0]`
+
+**Dado** a função "Custo com a perda do material" ligada e 5% de perda no cadastro **Quando** calculo 2 faixas de 3 × 1 m a 12,00 de custo **Então** o custo previsto é 6,3 m² × 12,00 = 75,60, e não 72,00; o preço e o total não mudam. Desligada, a conta é a de antes. Chapa inteira já traz a sobra, e material do cliente não gasta nada.
+Teste: `OrcamentoMargemContratoTest`.
+
+Status: 🧪
+
 ## Apontamentos de produção (US-COMVIS-004)
 
 > Âncora: SPEC US-COMVIS-004 e SDD §6 `CU-CV-04`. A API `/comunicacao-visual/api/apontamentos` não
@@ -1436,7 +1469,7 @@ Status: 🧪
 ## UC-CVACB-04 · O cliente vê os acabamentos de cada peça e as linhas fecham o total · `must` `[V0]` `[T0]`
 
 **Dado** um orçamento com acabamentos **Quando** o cliente abre o link (ou o PDF) **Então** cada peça mostra os
-acabamentos com o valor, e Subtotal das peças + Acabamentos + Instalação + Entrega + Outros − Desconto = Total
+acabamentos com o valor e o valor da peça já com eles, e Peças com acabamento + Instalação + Entrega + Outros − Desconto = Total
 gravado. Antes, a página do cliente não tinha a linha de acabamentos e a conta não fechava. Nada de custo,
 margem ou observação interna; orçamento de outra empresa não monta.
 
@@ -1448,7 +1481,7 @@ Status: 🧪
 
 **Dado** uma peça abaixo do mínimo, com perda, ou maior que a bobina **Quando** o vendedor confere no servidor
 **Então** a peça mostra a área cobrada e os acabamentos que o servidor acrescentou (a emenda), para o vendedor
-entender por que o "vale este" difere da prévia.
+saber explicar o valor.
 
 Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`
 
@@ -1521,6 +1554,13 @@ Status: ⬜ — medição na primeira rodada do CI.
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando salvo o orçamento · Então a conferência e a gravação levam a data de emissão 20/12.
 - **Teste:** `tests/js/cv-hoje-no-fuso-do-brasil.test.tsx` — `UC-CVSAL-09` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CVSAL-10 · O reaberto mostra o que está gravado · `must` `[V0]`
+
+**Dado** um orçamento de 591,00 com pedido mínimo de 1.000,00 já salvo **Quando** reabro sem mexer **Então** a tela mostra 1.000,00, o mesmo do PDF, da lista e da OS, e não a prévia sem as regras. Aprovado ou perdido não oferece "Conferir", e o perdido mostra o motivo na lista.
+Teste: `tests/js/cv-salvar-confere.test.tsx` · `RegrasDePrecoContratoTest` (UC-CVREG-16) · `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
 
 ## Orçamento que nasce de outro (US-COMVIS-030, 2026-12-24)
 
@@ -1654,6 +1694,13 @@ Teste: `RegrasDePrecoContratoTest`.
 
 Status: 🧪
 
+### UC-CVREG-16 · Quem produz não vê a linha que é só preço · `must` `[V0]`
+
+**Dado** uma peça de 50,00 com impressão de 20,00 e pedido mínimo de 400,00 **Quando** salvo e reabro **Então** o total volta 400,00 com 50,00 de peças e 350,00 de acabamentos e regras; na OS, "O que produzir" lista a impressão, e não o mínimo, a urgência nem o preparo.
+Teste: `RegrasDePrecoContratoTest`.
+
+Status: 🧪
+
 ### UC-CVREG-15 · Serviço próprio no orçamento · `should` `[V0]`
 
 **Dado** retirada de adesivo por m² e descarte fixo no cadastro de acabamentos **Quando** escolho os dois na peça **Então** entram no total e na OS, sem função nenhuma ligada.
@@ -1685,3 +1732,214 @@ Status: 🧪
   `.tsx` até criar. SDD §9 D-5.
 - `[BACKLOG]` **Dicionário de domínio do vertical.** Sem `memory/dominio/comunicacao-visual.md` o
   módulo fica fora do `dominio-gate` (G-4, required) — os enums do schema não têm fonte única. SDD §9 D-6.
+
+## Orçamento da fachada, letra caixa e luminoso (US-COMVIS-066 e 067)
+
+### UC-CVFAC-01 · Letra caixa por letra · `must` `[V0]`
+
+**Dado** preços a partir de 10, 40 e 80 cm **Quando** orço 8 letras de 45 cm **Então** vale a faixa de 40 e a proposta não mostra m².
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-02 · Painel e estrutura juntos · `must` `[V0]`
+
+**Quando** a peça leva estrutura por metro **Então** o painel cobra por m² e a estrutura por metro, no mesmo orçamento.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-03 · Barras inteiras · `must` `[V0]`
+
+**Dado** barra de 6 m **Quando** a estrutura pede 13 m **Então** cobra 3 barras e diz a sobra.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-04 · Luminoso com módulos e fonte · `must` `[V0]`
+
+**Quando** informo a área **Então** calcula os módulos e escolhe a fonte mais barata que aguenta com folga.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-05 · Envelopamento por veículo e parte · `must` `[V0]`
+
+**Quando** escolho o tipo do veículo e a parte **Então** o preço vem do cadastro.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-06 · Munck, noite e outra cidade · `must` `[V0]`
+
+**Quando** informo dias de equipamento, horário, diárias e noites **Então** cada um entra na instalação, com o adicional só sobre a mão de obra.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-07 · O que fica por conta do cliente · `must`
+
+**Quando** escrevo ponto de energia ou licença **Então** aparece na página do cliente e no PDF.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-08 · Três opções no mesmo link · `must`
+
+**Dado** três opções **Quando** o cliente aceita uma **Então** as outras se encerram e só uma vira OS.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-09 · Desligada, a conta não muda · `must` `[V0]`
+
+**Dado** as funções desligadas **Quando** calculo **Então** o resultado é o de antes.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-10 · A peça oferece letra, veículo e estrutura · `should`
+
+**Dado** regras cadastradas **Quando** abro a peça **Então** escolho como ela é cobrada, uma linha por família de letra.
+Teste: `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFAC-11 · Noite e diária só com regra · `should`
+
+**Dado** a empresa sem regra de viagem **Então** os campos não aparecem.
+Teste: `tests/js/cv-fachada-e-veiculo.test.tsx`.
+
+Status: 🧪
+
+## UC-CVAUT-08 · A IA lê o pedido do cliente · `should` `[T0]`
+
+**Dado** a mensagem, a foto ou o PDF do cliente **Quando** peço para ler **Então** as peças entram na calculadora para conferir; medida que não estava escrita fica em branco, material só da minha empresa, e nada é gravado.
+Teste: `AutomacaoDaGraficaContratoTest` · `tests/js/cv-automacao.test.tsx`.
+
+Status: 🧪
+
+## Envelopamento no roteiro padrão (24/12)
+
+### UC-CVENV-09 · As etapas do veículo · `must`
+
+**Dado** o roteiro de envelopamento definido **Quando** o veículo chega **Então** a OS passa a ter limpar, desmontar, aplicar, montar e conferir.
+Teste: `OsRoteiroPadraoContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-10 · Criar o roteiro num toque · `must`
+
+**Dado** o envelopamento ligado **Quando** toco em criar **Então** o roteiro do veículo nasce e já fica escolhido; desligado, nada aparece.
+Teste: `tests/js/cv-roteiro-padrao.test.tsx`.
+
+Status: 🧪
+
+## Letra caixa na calculadora (24/12)
+
+### UC-CVFAC-13 · Letra caixa sem preço por m² · `must` `[V0]`
+
+**Dado** uma peça cobrada por letra, sem preço por m² **Quando** informo altura e quantidade **Então** a tela soma pela faixa da altura, mostra "por peça" no lugar da área e deixa conferir e salvar. Antes o botão ficava preso, e o valor aparecia em cima da área.
+Teste: `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFAC-14 · A prévia cobra o que o servidor cobra · `must` `[V0]`
+
+**Dado** uma lona de 5 × 3 m maior que a bobina e 50 adesivos abaixo do mínimo por peça **Quando** monto o orçamento **Então** a tela já soma a emenda, o mínimo e a perda do material enquanto digito, e conferir não muda o total. Conferido, todas as linhas mostram a conta do servidor. Antes a tela dizia um total e o servidor outro, quase o dobro, na frente do cliente.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `ContratoTelaOrcamentoTest`.
+
+Status: 🧪
+
+## Percurso da gráfica: orçamento (2026-12-25)
+
+### UC-CVACB-06 · O acabamento acompanha a peça · `must` `[V0]`
+
+**Dado** duas faixas de 3 × 1 m com 16 m de bainha (a volta) e 16 ilhós digitados **Quando** passo para três faixas, também num orçamento reaberto ou na versão 2 **Então** a bainha vai sozinha para 24 m; o ilhós, que alguém digitou, fica em 16 com o aviso de que não bate mais e os botões "Usar 24" e "Manter 16". Nada gravado muda sem a pessoa mexer na peça. Antes os dois ficavam na conta antiga, sem aviso, e o orçamento saía mais barato.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVACB-07 · Ilhós sem número · `must` `[V0]`
+
+**Dada** a função "Ilhós a cada 50 cm" ligada e o ilhós escolhido sem digitar a quantidade **Então** a tela põe 1 a cada 50 cm na volta da peça, diz isso ao lado e manda esse número ao servidor. **Dada** a função desligada, que é como toda empresa começa **Então** segue um ilhós por peça.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVACB-08 · A medida da visita leva o acabamento junto · `must` `[V0]`
+
+**Dado** uma peça com bainha na volta, ilhós a cada 50 cm (na empresa que ligou) e cantoneira digitada **Quando** a visita traz outra medida **Então** a bainha e o ilhós vão para a medida nova e a cantoneira fica; a prévia mostra o antes e o depois.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVNUM-02 · Número em português em qualquer navegador · `must` `[V0]`
+
+**Dado** o navegador em inglês **Quando** digito "1,5", "1.5" ou "1.200,50" em medida, quantidade ou dinheiro **Então** vale um e meio, um e meio e mil e duzentos e cinquenta centavos; ao sair, o campo mostra o que valeu. "1.200" é mil e duzentos, e uma medida assim pede para conferir. Passar pelo campo sem mudar não conta como mudança. Antes "1,5" virava 15.
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx` · `tests/numberPtBR.test.ts`.
+
+Status: 🧪
+
+### UC-CVFAC-15 · Mais uma opção leva a visita já paga · `must` `[V0]`
+
+**Dado** um orçamento de 400,00 com 80,00 da visita paga e mais 20,00 dados pelo vendedor **Quando** crio mais uma opção, da primeira ou da segunda **Então** ela nasce com o desconto de 80,00, e só ele; "Repetir", que é pedido novo, não leva desconto. Quem tirou a taxa do desconto à mão não a vê voltar. Antes o cliente pagaria a visita duas vezes se escolhesse a outra opção.
+Teste: `VisitaTecnicaContratoTest`.
+
+Status: 🧪
+
+### UC-CVREG-17 · Trocar o cliente refaz a conta · `must` `[V0]`
+
+**Dado** as regras de preço ligadas e a conta já conferida **Quando** escolho outro cliente **Então** a tela confere de novo, porque ele pode ter preço de contrato.
+Teste: `tests/js/cv-cliente-orcamento.test.tsx`.
+
+Status: 🧪
+
+### UC-CVOS-12 · Aprovar travado diz o que falta · `must`
+
+**Dado** um orçamento sem cliente, ou que ainda espera a aprovação do comercial ou do financeiro **Quando** abro **Então** "Aprovar e criar OS" fica travado e a tela diz o motivo e quem já aprovou, antes do clique. Quando a outra pessoa aprova, o botão libera sem recarregar a página. Sem cliente o link ainda pode ser gerado; faltando aprovação, não.
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx` · `CombinadoMediaEGrandeContratoTest`.
+
+Status: 🧪
+
+### UC-CVOS-13 · A OS criada abre daqui, e a versão nova diz que muda a OS · `must`
+
+**Dado** um orçamento aprovado **Quando** a OS nasce **Então** aparece "Abrir a OS" com o número, e a lista ao lado muda para aprovado. **Dado** a versão 2 de um pedido que já tem OS **Então** o botão é "Aprovar e mudar a OS" e o aviso diz "atualizada com a versão 2", não "criada".
+Teste: `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪
+
+### UC-CVVER-06 · A versão nova já nasce com os arquivos da OS · `must`
+
+**Dado** uma OS com arte anexada **Quando** abro uma versão nova **Então** a arte já está nela, inclusive a que foi anexada direto na OS. Aprovar não repete o arquivo na OS, e tirar da versão não apaga o arquivo que a OS usa.
+Teste: `VersoesDoOrcamentoContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-16 · O cliente não vê a receita da estrutura · `must`
+
+**Dado** uma fachada com quantas barras comprar e a sobra **Quando** o cliente abre o link ou o PDF **Então** ele vê o nome da estrutura e o valor, sem barras nem sobra; a gráfica continua vendo tudo.
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVFAC-17 · A letra caixa tem custo e a margem aparece · `must` `[V0]`
+
+**Dada** a regra de letra caixa, ou de parte de veículo, com o custo de cada uma **Quando** monto o orçamento **Então** o custo é a quantidade vezes o custo da faixa que vale, a margem do orçamento aparece, a margem mínima confere, e o lucro da OS conta a letra pelo custo previsto. Sem o custo, a margem segue escondida e a tela diz onde informar. Quem não cuida do custo não o recebe.
+Teste: `OrcamentoDaFachadaContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
+
+Status: 🧪
+
+### UC-CVSAL-11 · A lista mostra o cliente e acha qualquer orçamento · `must`
+
+**Dado** muitos orçamentos salvos **Quando** abro a lista **Então** cada cartão mostra cliente, número, opção, versão, situação, valor e o link da OS, e cabe em tela estreita. **Quando** busco por cliente ou número **Então** o servidor procura em todos os da empresa, não só nos últimos, e nunca nos de outra. O perdido diz o motivo em português.
+Teste: `OrcamentoSalvarReabrirContratoTest` · `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪
+
+### UC-CVARQ-08 · Arte grande entra até 50 MB · `must`
+
+**Dado** uma arte de 49 MB **Quando** anexo **Então** ela entra; acima de 50 MB a tela e o servidor recusam dizendo o limite. Vários arquivos vão um por vez, para um grande não derrubar os outros.
+Teste: `OrcamentoArquivosContratoTest` · `tests/js/cv-aprovar-e-lista.test.tsx`.
+
+Status: 🧪

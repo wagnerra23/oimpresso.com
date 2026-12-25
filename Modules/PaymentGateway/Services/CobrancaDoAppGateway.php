@@ -61,8 +61,9 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
             vencimento: new \DateTimeImmutable($dados['vencimento']),
             descricao: (string) $dados['descricao'],
             idempotencyKey: $chave,
-            origemType: 'sale',
-            origemId: (int) $dados['origem_id'],
+            // UC-VLOJ-372: o Pix do caixa nasce antes da venda (`avulsa`, sem origem).
+            origemType: $dados['origem_type'] ?? 'sale',
+            origemId: isset($dados['origem_id']) ? (int) $dados['origem_id'] : null,
             meta: [
                 'payer_name' => $dados['pagador']['nome'] ?? null,
                 'payer_cpf_cnpj' => $dados['pagador']['documento'] ?? null,
@@ -73,7 +74,7 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
 
         try {
             $gw = $this->gateway->for($account);
-            $res = $dados['metodo'] === 'pix' ? $gw->emitirPix($input, 'cobv') : $gw->emitirBoleto($input);
+            $res = $dados['metodo'] === 'pix' ? $gw->emitirPix($input, ! empty($dados['imediato']) ? 'cob' : 'cobv') : $gw->emitirBoleto($input);
         } catch (CredentialMisconfiguredException | DriverNotSupportedException $e) {
             $this->marcarErro($businessId, $chave);
             throw new FalhaCobranca('sem_configuracao', 'O gateway de cobrança não está configurado para isso.', $e);
@@ -103,10 +104,18 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         return (int) $res->cobrancaId;
     }
 
-    public function consultar(int $businessId, int $cobrancaId): void
+    /**
+     * $incluirCancelada: o aviso do banco pergunta também pela cobrança cancelada, porque ela pode
+     * ter sido paga (vira pendência no Financeiro). A consulta do app não muda.
+     */
+    public function consultar(int $businessId, int $cobrancaId, bool $incluirCancelada = false): void
     {
         $cobranca = $this->cobranca($businessId, $cobrancaId);
-        if (! in_array($cobranca->getAttribute('status'), ['pending', 'emitida', 'vencida'], true)) {
+        $consultaveis = ['pending', 'emitida', 'vencida'];
+        if ($incluirCancelada) {
+            $consultaveis[] = 'cancelada';
+        }
+        if (! in_array($cobranca->getAttribute('status'), $consultaveis, true)) {
             return;
         }
         try {

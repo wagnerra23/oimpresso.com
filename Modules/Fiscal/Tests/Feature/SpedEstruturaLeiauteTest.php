@@ -47,14 +47,25 @@ function camposSped(string $txt): array
     return array_map(fn ($l) => explode('|', substr($l, 1, -1)), $linhas);
 }
 
-it('UC-FSPED-11 · COD_VER do 0000 segue a tabela 3.1.1 da NT 2025.001 pelo ano do período', function () {
+it('UC-FSPED-11 · COD_VER do 0000 segue a tabela 3.1.1 do leiaute pelo ano do período', function () {
     expect(camposSped(spedSemBanco()->gerar(98, 2025, 1))[0])->toMatchArray([0 => '0000', 1 => '019'])
         ->and(camposSped(spedSemBanco()->gerar(98, 2026, 1))[0])->toMatchArray([0 => '0000', 1 => '020']);
+
+    $this->travelTo('2027-02-10'); // o de janeiro de 2027 só é aceito depois da virada
+    expect(camposSped(spedSemBanco()->gerar(98, 2027, 1))[0])->toMatchArray([0 => '0000', 1 => '021']);
 });
 
 it('UC-FSPED-11 · ano sem leiaute mapeado é recusado, não gerado com a versão de outro ano', function () {
-    expect(fn () => EfdIcmsIpiLeiaute::codVer(2027))
+    expect(fn () => EfdIcmsIpiLeiaute::codVer(2028))
         ->toThrow(InvalidArgumentException::class, 'não implementado');
+});
+
+it('UC-FSPED-11 · o arquivo de 2027 não leva registro que ganhou campo no leiaute 021', function () {
+    $fonte = (string) file_get_contents((new ReflectionClass(\Modules\Fiscal\Services\SpedIcmsIpiGeneratorService::class))->getFileName());
+    preg_match_all("/linha\\('([0-9A-Z]{4})'/", $fonte, $m);
+
+    expect($m[1])->toContain('0000', 'C100', 'C190', 'E110')
+        ->and(array_values(array_intersect($m[1], EfdIcmsIpiLeiaute::REGISTROS_MUDADOS_NO_021)))->toBe([]);
 });
 
 it('UC-FSPED-12 · os 10 blocos obrigatórios aparecem, na ordem do Guia Prático', function () {

@@ -2,7 +2,7 @@
  * Agenda de instalação da CV — o bloqueio sem janela fica visível (UC-CVAG-04 · US-COMVIS-007 · UC-FLX-21).
  *
  * Âncora: SPEC US-COMVIS-007 DoD "Bloqueia sem janela … 422 dizendo com quem e quando" + charter da Agenda
- * ("o alerta 'Sem janela — não agendado' mostra com quem e quando"). A mensagem abaixo é a forma que
+ * ("o alerta 'Horário ocupado: não agendado' mostra com quem e quando"). A mensagem abaixo é a forma que
  * AgendaInstalacao::agendar devolve (InstalacaoAgendaContratoTest UC-CVINST-02), escrita à mão.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,11 +17,12 @@ vi.mock('@inertiajs/react', () => ({
   Link: ({ href, children, ...resto }: { href: string; children: unknown }) => <a href={href} {...resto}>{children as never}</a>,
 }));
 
-import Agenda, { BlocoInstalacao, FormAgendar } from '@/Pages/ComunicacaoVisual/Agenda';
+import Agenda, { BlocoInstalacao, FormAgendar, GradeSemana, type InstalacaoAgenda } from '@/Pages/ComunicacaoVisual/Agenda';
+import { folga, ocupaNoDia } from '@/Pages/ComunicacaoVisual/_lib/semana';
 
 const EQUIPE = [{ id: 7, nome: 'Instalador Alfa' }];
 const OS = [{ id: 41, numero: 'OS-41', etapa: 'instalacao' }];
-const MSG = 'Sem janela: Instalador Alfa já está na instalação #12 (OS OS-40), de 21/10/2026 09:00 a 11:00.';
+const MSG = 'Horário ocupado: Instalador Alfa já está na instalação #12 (OS-40), de 21/10/2026 09:00 a 11:00.';
 
 function responde(status: number, corpo: unknown) {
   globalThis.fetch = vi.fn().mockResolvedValue({ status, json: () => Promise.resolve(corpo) }) as unknown as typeof fetch;
@@ -39,11 +40,11 @@ afterEach(() => {
 });
 
 describe('Agenda CV · bloqueio sem janela', () => {
-  it('UC-CVAG-04 · 422 "Sem janela" vira o alerta com quem e quando, e a agenda não recarrega', async () => {
+  it('UC-CVAG-04 · 422 "Horário ocupado" vira o alerta com quem e quando, e a agenda não recarrega', async () => {
     responde(422, { message: MSG });
     preencherEEnviar();
 
-    const alerta = await screen.findByText(/Sem janela — não agendado/);
+    const alerta = await screen.findByText(/Horário ocupado: não agendado/);
     const caixa = alerta.closest('[data-contract="bloqueio"]');
     expect(caixa).not.toBeNull();
     expect(caixa?.textContent).toContain('Instalador Alfa');
@@ -69,7 +70,7 @@ describe('Agenda CV · bloqueio sem janela', () => {
 
     await screen.findByText('Instalação agendada.');
     expect(document.querySelector('[data-contract="bloqueio"]')).toBeNull();
-    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['instalacoes'] }));
+    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['instalacoes', 'visitas'] }));
   });
 
   it.each([
@@ -88,8 +89,35 @@ describe('Agenda CV · bloqueio sem janela', () => {
     }
   });
 
+  it('UC-CVAG-09 · a semana mostra, por pessoa e dia, quem está cheio, quem está livre e por quantas horas', () => {
+    const i = (id: number, inicio: string, fim: string, quem: number[], status = 'agendada'): InstalacaoAgenda => ({ id, os_id: id, os_numero: `OS-${id}`, inicio: `${inicio}:00-03:00`, fim: `${fim}:00-03:00`, equipe: quem.map((p) => ({ id: p, nome: null })), veiculo: null, status });
+    const dias = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22'].map((iso) => ({ rotulo: iso.slice(8), iso }));
+    render(<GradeSemana dias={dias} hoje="2026-10-19" equipe={[{ id: 7, nome: 'Alfa' }, { id: 8, nome: 'Beta' }]}
+      visitas={[{ id: 3, inicio: '2026-10-21T14:00:00-03:00', fim: '2026-10-21T15:30:00-03:00', pessoa: 8 }]}
+      instalacoes={[i(1, '2026-10-19T08:00', '2026-10-19T12:00', [7, 8]), i(2, '2026-10-19T13:00', '2026-10-19T17:00', [7]), i(4, '2026-10-20T14:00', '2026-10-22T10:00', [7]), i(5, '2026-10-22T08:00', '2026-10-22T18:00', [8], 'aguardando_reagendamento')]} />);
+    const celula = (p: number, dia: string) => document.querySelector(`[data-celula="${p}:${dia}"]`)!;
+    const estado = (p: number) => dias.map((d) => celula(p, d.iso).querySelector('[data-folga]')?.getAttribute('data-folga'));
+    // Alfa: 4 h + 4 h; das 14h às 18h; o dia inteiro; das 8h às 10h. Beta: 4 h; nada; visita de 1h30; a que espera data não segura.
+    expect(estado(7)).toEqual(['Cheio', 'Livre por 4h', 'Cheio', 'Livre por 6h']);
+    expect(estado(8)).toEqual(['Livre por 4h', 'Livre', 'Livre por 6h30', 'Livre']);
+    expect(celula(8, '2026-10-21').querySelector('a')?.getAttribute('href')).toBe('/comunicacao-visual/visitas/3');
+    expect(celula(7, '2026-10-19').querySelectorAll('a')).toHaveLength(2);
+    expect([ocupaNoDia({ inicio: '2026-10-19T08:00', fim: '2026-10-19T09:00' }, '2026-10-20'), folga(600)[0]]).toEqual([0, 'Cheio']);
+  });
+
+  it('UC-CVAG-08 · o endereço da obra vai no agendamento só quando é outro', async () => {
+    responde(201, { id: 99 });
+    render(<FormAgendar equipe={EQUIPE} os={OS} diaPadrao="2026-10-21" osInicial="41" />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.change(screen.getByLabelText('Endereço da obra'), { target: { value: ' Shopping T, loja 22 ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar' }));
+    await screen.findByText('Instalação agendada.');
+    const corpo = JSON.parse((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![1].body);
+    expect(corpo.endereco).toBe('Shopping T, loja 22');
+  });
+
   it('UC-CVAG-05 · cada instalação da grade abre a tela da instalação', () => {
     render(<BlocoInstalacao instalacao={{ id: 12, os_id: 40, os_numero: 'OS-40', inicio: '2026-10-21T09:00:00-03:00', fim: '2026-10-21T11:00:00-03:00', equipe: [], veiculo: null, status: 'agendada' }} />);
-    expect(screen.getByRole('link', { name: /OS OS-40/ }).getAttribute('href')).toBe('/comunicacao-visual/instalacoes/12');
+    expect(screen.getByRole('link', { name: /OS-40/ }).getAttribute('href')).toBe('/comunicacao-visual/instalacoes/12');
   });
 });

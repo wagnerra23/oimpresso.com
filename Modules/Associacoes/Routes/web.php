@@ -401,3 +401,66 @@ Route::middleware(['web', 'signed', 'throttle:30,1'])
     ->get('associacoes/parceria/{empresa}/{projeto}', [\Modules\Associacoes\Http\Controllers\PainelDaParceriaController::class, 'show'])
     ->whereNumber('empresa')->whereNumber('projeto')
     ->name('associacoes.parceria.painel');
+
+/*
+ * ── gestão da associação (US-ASSOC-060): associados, contas, assembleia, eventos, doações, voluntários e histórico ──
+ * Mesmo portão das telas; cada função nasce desligada e desligada responde 404. Tela: Gestao/Painel.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes/gestao')
+    ->name('associacoes.gestao.')
+    ->group(function () {
+        $ler = \Modules\Associacoes\Http\Controllers\GestaoAssociativaController::class;
+        $faz = \Modules\Associacoes\Http\Controllers\GestaoAssociativaAcoesController::class;
+        Route::get('/', [$ler, 'painel'])->name('painel');
+        Route::get('associados', [$ler, 'associadosTela'])->name('associados');
+        Route::get('associados.csv', [$ler, 'associadosCsv'])->name('associados.csv');
+        Route::get('contas', [$ler, 'contas'])->name('contas');
+        Route::get('assembleias', [$ler, 'assembleias'])->name('assembleias');
+        Route::get('assembleias/{id}/aptos.csv', [$ler, 'aptosCsv'])->whereNumber('id')->name('aptos.csv');
+        Route::get('eventos', [$ler, 'eventos'])->name('eventos');
+        Route::get('doacoes', [$ler, 'doacoes'])->name('doacoes');
+        Route::get('voluntarios', [$ler, 'voluntarios'])->name('voluntarios');
+        Route::get('historico', [$ler, 'historico'])->name('historico');
+        Route::get('funcoes', [$ler, 'funcoes'])->name('funcoes');
+        Route::get('contatos.json', [$ler, 'contatosJson'])->name('contatos');
+        Route::post('funcoes/{funcao}', [$faz, 'funcao'])->where('funcao', '[a-z_]+')->name('funcoes.definir');
+        Route::post('perfis', [$faz, 'perfis'])->name('perfis');
+        Route::post('mandato', [$faz, 'mandato'])->name('mandato');
+        Route::post('associados/{id}/{acao}', [$faz, 'associado'])->whereNumber('id')->whereIn('acao', ['aprovar', 'recusar', 'categoria', 'interesses', 'dependente', 'acordo', 'exclusao', 'transferir', 'voltar', 'parar_mensalidade'])->name('associado');
+        Route::post('cargos/{id}', [$faz, 'cargo'])->whereNumber('id')->name('cargo');
+        Route::post('parcerias/{id}', [$faz, 'parceria'])->whereNumber('id')->name('parceria');
+        Route::post('dependentes/{id}/encerrar', [$faz, 'dependente'])->whereNumber('id')->name('dependente');
+        Route::post('exclusoes/{id}/{etapa}', [$faz, 'exclusao'])->whereNumber('id')->whereIn('etapa', ['defesa', 'decidir', 'recurso', 'concluir'])->name('exclusao');
+        Route::post('categorias/{id?}', [$faz, 'categoria'])->whereNumber('id')->name('categoria');
+        Route::post('atrasados/mensagens', [$faz, 'mensagens'])->name('mensagens');
+        Route::post('acordos/{id}/desfazer', [$faz, 'desfazerAcordo'])->whereNumber('id')->name('acordo.desfazer');
+        Route::post('pareceres', [$faz, 'parecer'])->name('parecer');
+        Route::post('pareceres/{id}/concordar', [$faz, 'parecer'])->whereNumber('id')->name('parecer.concordar');
+        Route::post('contribuicoes', [$faz, 'contribuicao'])->name('contribuicao');
+        Route::post('transparencia', [$faz, 'transparencia'])->name('transparencia');
+        Route::post('assembleias/{id}/instalar', [$faz, 'instalar'])->whereNumber('id')->name('instalar');
+        Route::post('votacoes', [$faz, 'votacao'])->name('votacao');
+        Route::post('votacoes/{id}/{acao}', [$faz, 'votacao'])->whereNumber('id')->whereIn('acao', ['links', 'apurar', 'recibos'])->name('votacao.acao');
+        Route::post('eventos', [$faz, 'evento'])->name('evento');
+        Route::post('eventos/{id}/cancelar', [$faz, 'evento'])->whereNumber('id')->name('evento.cancelar');
+        Route::post('inscricoes/{id}/{acao}', [$faz, 'inscricao'])->whereNumber('id')->whereIn('acao', ['presenca', 'cancelar'])->name('inscricao');
+        Route::post('doadores', [$faz, 'doador'])->name('doador');
+        Route::post('doadores/{id}/{acao}', [$faz, 'doador'])->whereNumber('id')->whereIn('acao', ['parar', 'recibo'])->name('doador.acao');
+        Route::post('doacoes/{id}/receber', [$faz, 'doacao'])->whereNumber('id')->name('doacao');
+        Route::post('voluntarios', [$faz, 'voluntario'])->name('voluntario');
+        Route::post('voluntarios/{id}/{acao}', [$faz, 'voluntario'])->whereNumber('id')->whereIn('acao', ['horas', 'certificado'])->name('voluntario.acao');
+    });
+
+/* Páginas por link, sem login (US-ASSOC-060): votar, inscrição, termo, certificado e transparência. */
+Route::middleware(['web', 'throttle:30,1'])->prefix('a')->name('associacoes.')->group(function () {
+    $p = \Modules\Associacoes\Http\Controllers\PortasDaAssociacaoController::class;
+    Route::get('voto/{token}', [$p, 'votar'])->where('token', '[A-Za-z0-9]{40}')->name('votar');
+    Route::post('voto/{token}', [$p, 'enviarVoto'])->where('token', '[A-Za-z0-9]{40}')->name('votar.enviar');
+    Route::get('evento/{codigo}', [$p, 'evento'])->where('codigo', '[a-z0-9]{12}')->name('evento');
+    Route::post('evento/{codigo}', [$p, 'inscrever'])->where('codigo', '[a-z0-9]{12}')->name('evento.enviar');
+    Route::get('termo/{token}', [$p, 'termo'])->where('token', '[A-Za-z0-9]{40}')->name('termo');
+    Route::post('termo/{token}', [$p, 'aceitarTermo'])->where('token', '[A-Za-z0-9]{40}')->name('termo.enviar');
+    Route::get('certificado/{codigo}', [$p, 'certificado'])->where('codigo', '[A-Za-z0-9]{12}')->name('certificado');
+    Route::get('transparencia/{codigo}', [$p, 'transparencia'])->where('codigo', '[a-z0-9]{12}')->name('transparencia');
+});

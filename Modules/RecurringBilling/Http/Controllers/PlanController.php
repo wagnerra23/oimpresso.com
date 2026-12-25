@@ -180,6 +180,14 @@ class PlanController extends Controller
             $data['fiscal_servico'] = null;
         }
 
+        // UC-RBPNE-04: o preço do plano é o da próxima fatura de quem já é cliente. Muda só com o "sim" de quem edita.
+        $afetados = $this->contratosQueMudariam($businessId, $plan, $data);
+        if ($afetados > 0 && ! $request->boolean('confirmar_contratos')) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['confirmar_contratos' => sprintf(
+                $afetados === 1 ? '%d contrato deste plano passa a ser cobrado pelo valor e ciclo novos na próxima fatura.'
+                    : '%d contratos deste plano passam a ser cobrados pelo valor e ciclo novos na próxima fatura.', $afetados)]);
+        }
+
         $plan->update($data);
 
         return redirect()
@@ -222,6 +230,20 @@ class PlanController extends Controller
         return redirect()
             ->route('recurring-billing.planos.index')
             ->with('success', "Plano \"{$name}\" excluído.");
+    }
+
+    /** Contratos vivos que faturam pelo plano e sentiriam a troca de valor ou ciclo. @param array<string, mixed> $novo */
+    private function contratosQueMudariam(int $businessId, Plan $plan, array $novo): int
+    {
+        $mudou = (isset($novo['valor']) && abs((float) $novo['valor'] - (float) $plan->valor) > 0.001)
+            || (isset($novo['ciclo']) && $novo['ciclo'] !== $plan->ciclo);
+        // Com a chave ligada a fatura já sai pelo valor do contrato: o plano novo não alcança ninguém.
+        if (! $mudou || (bool) config('fiscal.fatura_usa_valor_da_assinatura', false)) {
+            return 0;
+        }
+
+        return Subscription::query()->where('business_id', $businessId)->where('plan_id', $plan->id)
+            ->whereIn('status', ['active', 'trialing', 'past_due', 'paused'])->count();
     }
 
     // ── helpers ──────────────────────────────────────────────────────────

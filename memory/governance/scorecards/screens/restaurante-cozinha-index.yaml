@@ -1,0 +1,59 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Restaurante/Cozinha/Index
+path: Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 66
+nivel: "Developing"
+baseline_anterior: 66   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Fila da cozinha clara, com o pedido mais antigo primeiro. Reprova no essencial do ofício: a fila não se atualiza sozinha, o relógio de espera fica parado, a queda de rede não avisa e só dá para marcar o pedido inteiro."
+dimensoes: { density: 74, discoverability: 72, speed_to_task: 46, error_recovery: 42, cognitive_load: 74, aesthetic_usability: 74, affordance: 62, brand_confidence: 64, mobile_fit: 66, a11y_wcag: 68, i18n_ptbr: 80, performance_perceived: 58, information_hierarchy: 68, microcopy: 72, internal_consistency: 68, preflight_conformance: 72 }
+evidencias:
+  density: "Index.tsx:140-165 cartões por pedido com os itens"
+  discoverability: "Index.tsx:109 botão Atualizar; abas do módulo"
+  speed_to_task: "Index.tsx:87 fila só muda ao clicar em Atualizar; Index.tsx:163 toda marcação pede confirmação"
+  error_recovery: "Index.tsx:93-100 falha de rede não é tratada e a pessoa não vê erro"
+  cognitive_load: "Index.tsx:115-117 três números e a fila"
+  aesthetic_usability: "PageHeader e KpiCard do DS"
+  affordance: "Index.tsx:163 só o pedido inteiro; não marca item a item"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:140-165 cartões se empilham; botão ocupa a largura do cartão"
+  a11y_wcag: "Index.tsx:132 role=alert no erro; atraso não é anunciado"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Index.tsx:113 Deferred com texto, não esqueleto; Index.tsx:75 \"há X min\" congela"
+  information_hierarchy: "Index.tsx:121-130 aviso fixo toma o topo acima da fila"
+  microcopy: "Index.tsx:171 vazio explica quando a fila volta a encher"
+  internal_consistency: "abas do módulo copiadas em 4 telas; troca de aba recarrega a página"
+  preflight_conformance: "charter com protótipo próprio (restaurante-operacao.jsx) e casos citados por teste"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Toast KDS: pedido novo entra sozinho e apita"
+    fix: "Recarregar a fila a cada 15 a 30 s, com aviso sonoro opcional (linha 87)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Slack: faixa \"sem conexão\" e tentar de novo"
+    fix: "Tratar a falha do fetch e dizer que o pedido não foi marcado (linhas 93-100)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Square KDS: toca no item para riscar"
+    fix: "Marcar item a item e trocar a confirmação por Desfazer (linha 163)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "Uber Eats: o tempo de espera corre na tela"
+    fix: "Atualizar \"há X min\" a cada minuto (linha 75)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "boa prática HTTP: leitura não muda dado"
+    fix: "Trocar a marcação de GET para POST, com permissão no servidor (linha 94; KitchenController::markAsCooked está com o gate comentado)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

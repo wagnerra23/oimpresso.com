@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Connector\Http\Controllers;
+
+use App\Utils\Util;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Modules\Connector\Entities\WebhookDestino;
+use Modules\Connector\Http\Requests\StoreWebhookDestinoRequest;
+use Throwable;
+
+/**
+ * Cadastro de destino de webhook, na aba Webhooks do painel /connector/client (US-CONN-021).
+ * A lista sai no ClientController::index. Não há edição nem rotação de segredo: quem perdeu o
+ * segredo desativa o destino e cadastra outro.
+ */
+class WebhookDestinoController extends Controller
+{
+    public function store(StoreWebhookDestinoRequest $request): RedirectResponse
+    {
+        $segredo = Str::random(40);
+        $destino = WebhookDestino::create([
+            'business_id' => $request->empresaDaSessao(),
+            'url' => $request->validated('url'),
+            'segredo' => $segredo,
+            'eventos' => $request->eventos(),
+            'ativo' => true,
+            'created_by' => $request->user()->id,
+        ]);
+        $this->auditar($destino, 'connector_webhook_created');
+
+        // Única vez que o segredo sai: o painel tira da sessão ao mostrar. Nunca no log nem na auditoria.
+        session()->put('connector_webhook_segredo', ['empresa' => (string) $destino->empresa?->name, 'url' => $destino->url, 'segredo' => $segredo]);
+
+        return redirect()->back()
+            ->with('status', ['success' => true, 'msg' => 'Destino cadastrado.']);
+    }
+
+    /** Desativa, não apaga: o histórico de avisos fica. */
+    public function destroy(int $id): RedirectResponse
+    {
+        abort_unless(config('app.env') !== 'demo' && auth()->user()->can('superadmin'), 403, 'Unauthorized action.');
+
+        // Tier 0: só encontra destino da empresa da sessão.
+        $destino = WebhookDestino::query()
+            ->where('business_id', (int) request()->session()->get('user.business_id'))->find($id);
+        if ($destino === null) {
+            return redirect()->back()->with('status', ['success' => false, 'msg' => 'Destino não encontrado nesta empresa.']);
+        }
+        if ($destino->ativo) {
+            $destino->update(['ativo' => false]);
+            $this->auditar($destino, 'connector_webhook_disabled');
+        }
+
+        return redirect()->back()->with('status', ['success' => true, 'msg' => 'Destino desativado.']);
+    }
+
+    /** Só o domínio: o caminho e a query do endereço podem carregar token do outro sistema. */
+    private function auditar(WebhookDestino $destino, string $acao): void
+    {
+        try {
+            app(Util::class)->activityLog($destino, $acao, null, [
+                'destino_id' => $destino->id, 'dominio' => parse_url($destino->url, PHP_URL_HOST),
+            ], false, $destino->business_id);
+        } catch (Throwable $e) {
+            Log::warning('Connector: auditoria do destino '.$destino->id.' falhou: '.class_basename($e));
+        }
+    }
+}

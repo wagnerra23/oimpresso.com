@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Listeners;
 
 use Modules\Whatsapp\Events\OmnichannelMessageReceived;
+use Modules\Whatsapp\Services\BotMenu\AssistenteVirtual;
 use Modules\Whatsapp\Services\BotMenu\MenuDeAtendimento;
 
 /**
@@ -15,6 +16,9 @@ class ResponderMenuDeAtendimento
 {
     public function handle(OmnichannelMessageReceived $event): void
     {
+        if (app(AssistenteVirtual::class)->assume($event->message)) {
+            return; // US-WA-333: o canal é do assistente virtual
+        }
         app(MenuDeAtendimento::class)->processar($event->message);
     }
 }

@@ -5,6 +5,7 @@ namespace Modules\Crm\Http\Controllers;
 use App\BusinessLocation;
 use App\Http\Controllers\Controller;
 use App\Services\FeatureFlagService;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\ModuleUtil;
 use DB;
@@ -145,7 +146,7 @@ class ContactLoginController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\Response|array<string, string|bool>
      */
     public function store(Request $request)
     {
@@ -156,6 +157,10 @@ class ContactLoginController extends Controller
 
         // O login nasce preso a um contato DESTE negócio (thread Crm/16 · Tier 0).
         $this->contatoDoNegocio((int) $business_id, $request->input('crm_contact_id'));
+        $novo = (new User)->forceFill(['business_id' => $business_id, 'username' => $request->input('username'), 'email' => $request->input('email')]);
+        if ($request->filled('password') && $motivo = app(TrocaDeSenha::class)->recusaPara($novo, $request->input('password'))) {
+            return ['success' => false, 'msg' => $motivo];
+        }
 
         try {
             $input = $request->only('crm_contact_id', 'surname', 'first_name', 'last_name', 'email', 'username', 'password', 'contact_no', 'alt_number', 'family_number', 'crm_department', 'crm_designation', 'cmmsn_percent');
@@ -231,7 +236,7 @@ class ContactLoginController extends Controller
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\Response|array<string, string|bool>
      */
     public function update(Request $request, $id)
     {
@@ -243,7 +248,10 @@ class ContactLoginController extends Controller
         // Só login de contato (usuário com crm_contact_id) é editável aqui, e só para contato deste
         // negócio. Sem isto, o id de um usuário da equipe trocava e-mail e senha dele (thread Crm/16 · Tier 0).
         $this->contatoDoNegocio((int) $business_id, $request->get('crm_contact_id'));
-        User::where('business_id', $business_id)->whereNotNull('crm_contact_id')->findOrFail($id);
+        $alvo = User::where('business_id', $business_id)->whereNotNull('crm_contact_id')->findOrFail($id);
+        if ($request->filled('password') && $motivo = app(TrocaDeSenha::class)->recusaPara($alvo, $request->input('password'))) {
+            return ['success' => false, 'msg' => $motivo];
+        }
 
         try {
             $input = $request->only('surname', 'first_name', 'last_name', 'email', 'username', 'contact_no', 'alt_number', 'family_number', 'crm_department', 'crm_designation', 'cmmsn_percent');
@@ -368,7 +376,11 @@ class ContactLoginController extends Controller
             'crm_department' => ['nullable', 'string', 'max:191'],
             'crm_designation' => ['nullable', 'string', 'max:191'],
             'ativo' => ['required', 'boolean'],
-            'password' => ['nullable', 'string', 'min:6', 'max:191', 'confirmed'],
+            'password' => ['nullable', 'string', 'max:191', 'confirmed', function (string $campo, mixed $senha, \Closure $recusar) use ($u): void {
+                if ($motivo = app(TrocaDeSenha::class)->recusaPara($u, $senha)) {
+                    $recusar($motivo);
+                }
+            }],
         ], [], [
             'first_name' => 'nome', 'username' => 'nome de usuário', 'email' => 'e-mail', 'password' => 'senha',
         ]);

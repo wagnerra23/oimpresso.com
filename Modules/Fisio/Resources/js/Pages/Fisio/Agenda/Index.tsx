@@ -12,16 +12,20 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import EscolhaPaciente from '../_components/EscolhaPaciente';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { FieldError } from '@/Components/ui/field-state';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import SemanaHoras, { type Atendimento, type Bloqueio } from './_components/SemanaHoras';
 import { AtendimentoAcoes, EntrarNaEspera } from './_components/AcoesAgenda';
 
@@ -53,7 +57,7 @@ const somaDias = (iso: string, n: number) => {
 const ddmm = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
 // "qui 10:00" (protótipo: "VAGA LIBERADA · QUI 10:00") — sem o "qui., 10:00" do toLocaleString.
 const quando = (iso: string) => {
-  const d = new Date(iso);
+  const d = relogioDaEmpresa(iso);
   const dia = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
   return `${dia} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 };
@@ -84,6 +88,7 @@ export default function FisioAgenda(p: Props) {
         subtitle={`Semana de ${ddmm(p.semana)} a ${ddmm(somaDias(p.semana, 5))}${nomeProf ? ` · ${nomeProf}` : ''}`}
         actions={p.pode_editar ? (
           <>
+            <Button variant="ghost" asChild><Link href="/fisio/gestao">Pacotes e trocas</Link></Button>
             <Button variant="ghost" asChild><Link href="/fisio/configuracoes/agendamento">Agendamento pelo app</Link></Button>
             <Button variant="outline" onClick={() => setBloquear(true)}>Bloquear horário</Button>
             <Button onClick={() => setNova(true)}>Nova sessão</Button>
@@ -111,12 +116,12 @@ export default function FisioAgenda(p: Props) {
               <Button variant="outline" size="icon" aria-label="Próxima semana" onClick={() => ir({ semana: somaDias(p.semana, 7) })}><ChevronRight className="size-4" /></Button>
             </div>
           </div>
-          <Deferred data={['atendimentos', 'bloqueios']} fallback={<Skeleton className="h-[620px] w-full rounded-lg" />}>
+          <DeferredComErro data={['atendimentos', 'bloqueios']} titulo="Não foi possível carregar a semana." fallback={<Skeleton className="h-[620px] w-full rounded-lg" />}>
             <SemanaHoras segunda={p.semana} hoje={hojeIso()} atendimentos={p.atendimentos ?? []} bloqueios={p.bloqueios ?? []} abrir={p.pode_editar ? setAberto : undefined} />
-          </Deferred>
+          </DeferredComErro>
         </main>
         <aside aria-label="Lista de espera" className="flex max-w-xs flex-[1_1_280px] flex-col border-l border-border bg-card">
-          <Deferred data="resumo" fallback={<Skeleton className="m-4 h-16" />}>
+          <DeferredComErro data="resumo" titulo="Não foi possível carregar o resumo de hoje." fallback={<Skeleton className="m-4 h-16" />}>
             <section className="flex flex-col gap-2 border-b border-border px-4 py-3.5">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Hoje</h2>
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -125,7 +130,7 @@ export default function FisioAgenda(p: Props) {
                 <Numero v={p.resumo?.faltas_mes ?? 0} r="faltas no mês" />
               </div>
             </section>
-          </Deferred>
+          </DeferredComErro>
           <Deferred data="vaga" fallback={null}>
             {p.vaga ? (
               <section className="flex flex-col gap-2 border-b border-border bg-primary/10 px-4 py-3.5" data-vaga={p.vaga.appointment_id}>
@@ -135,7 +140,7 @@ export default function FisioAgenda(p: Props) {
               </section>
             ) : <></>}
           </Deferred>
-          <Deferred data="espera" fallback={<Skeleton className="m-4 h-24" />}>
+          <DeferredComErro data="espera" titulo="Não foi possível carregar a lista de espera." fallback={<Skeleton className="m-4 h-24" />}>
             <section className="flex flex-col gap-2.5 px-4 py-3.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Lista de espera · {p.espera?.length ?? 0}</h2>
@@ -155,13 +160,13 @@ export default function FisioAgenda(p: Props) {
                 </div>
               ))}
             </section>
-          </Deferred>
+          </DeferredComErro>
         </aside>
       </div>
       {nova && <NovaSessao p={p} pacienteInicial={pacienteDaUrl ?? ''} fechar={() => setNova(false)} />}
       {bloquear && <BloquearHorario p={p} fechar={() => setBloquear(false)} />}
       {aberto && <AtendimentoAcoes a={aberto} fechar={() => setAberto(null)} />}
-      {espera && <EntrarNaEspera pacientes={p.pacientes ?? []} fechar={() => setEspera(false)} />}
+      {espera && <EntrarNaEspera pacientes={p.pacientes} fechar={() => setEspera(false)} />}
       {dialogo}
     </>
   );
@@ -183,10 +188,7 @@ function NovaSessao({ p, fechar, pacienteInicial = '' }: { p: Props; fechar: () 
         <DialogHeader><DialogTitle>Nova sessão</DialogTitle></DialogHeader>
         <form id="nova-sessao" onSubmit={enviar} className="flex flex-col gap-3">
           <Campo id="ns-pac" rotulo="Paciente" erro={f.errors.patient_id}>
-            <Select value={f.data.patient_id} onValueChange={(v) => f.setData('patient_id', v)}>
-              <SelectTrigger id="ns-pac"><SelectValue placeholder="Escolha o paciente" /></SelectTrigger>
-              <SelectContent>{(p.pacientes ?? []).map((x) => <SelectItem key={x.id} value={String(x.id)}>{x.nome}</SelectItem>)}</SelectContent>
-            </Select>
+            <EscolhaPaciente id="ns-pac" pacientes={p.pacientes} valor={f.data.patient_id} onEscolher={(v) => f.setData('patient_id', v)} erroId={f.errors.patient_id ? 'ns-pac-erro' : undefined} />
           </Campo>
           <Campo id="ns-tipo" rotulo="Tipo" erro={f.errors.type_id}>
             <Select value={f.data.type_id} onValueChange={(v) => f.setData('type_id', v)}>
@@ -195,7 +197,8 @@ function NovaSessao({ p, fechar, pacienteInicial = '' }: { p: Props; fechar: () 
             </Select>
           </Campo>
           <Campo id="ns-hora" rotulo="Dia e hora" erro={f.errors.starts_at}>
-            <Input id="ns-hora" type="datetime-local" value={f.data.starts_at} onChange={(e) => f.setData('starts_at', e.target.value)} />
+            <Input id="ns-hora" type="datetime-local" value={f.data.starts_at} onChange={(e) => f.setData('starts_at', e.target.value)}
+              aria-invalid={f.errors.starts_at ? true : undefined} aria-describedby={f.errors.starts_at ? 'ns-hora-erro' : undefined} />
           </Campo>
           {conflito && (
             <div className="flex items-center gap-2 text-sm">
@@ -206,7 +209,7 @@ function NovaSessao({ p, fechar, pacienteInicial = '' }: { p: Props; fechar: () 
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={fechar}>Cancelar</Button>
-          <Button type="submit" form="nova-sessao" disabled={f.processing}>Marcar</Button>
+          <Button type="submit" form="nova-sessao" disabled={f.processing}>{f.processing ? 'Marcando…' : 'Marcar'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -240,7 +243,7 @@ function Campo({ id, rotulo, erro, children }: { id: string; rotulo: string; err
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{rotulo}</Label>
       {children}
-      {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
+      <FieldError id={`${id}-erro`}>{erro}</FieldError>
     </div>
   );
 }

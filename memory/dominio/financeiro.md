@@ -34,6 +34,9 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0175-conta-bancaria-
   caixa (`MEIOS_FORA_DO_CAIXA`), do recebido/pago (`MEIOS_NAO_RECEBIDOS`, via `semPerda`), do DAS e da
   exportação contábil. Vai para a DRE como dedução "Descontos concedidos" no mês da baixa. Não confundir
   com a coluna `fin_titulo_baixas.desconto`, que só a importação do legado preenche.
+- **Vale da troca** (`meio_pagamento=vale`) = o crédito da devolução usado para pagar outra venda. Quita o
+  título, mas o dinheiro já entrou na primeira venda: fica fora do caixa, do recebido e do DAS. Nasce do
+  pagamento com vale na venda; ninguém escolhe essa forma ao criar um lançamento.
 - **Classe de custo** = `fin_planos_conta.classe_custo` (`fixa` | `variavel` | nula = fora) — usada
   só no custeio RKW e no ponto de equilíbrio (US-FIN-070); não confundir com `natureza`
   (débito/crédito) nem com `dre_linha` (agrupamento da DRE).
@@ -52,10 +55,12 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0175-conta-bancaria-
   "code_paths": ["Modules/Financeiro/Http", "Modules/Financeiro/Services", "Modules/Financeiro/Models", "Modules/Financeiro/Observers", "Modules/Financeiro/Jobs"],
   "vocab": {
     "fin_cobrancas.tipo": ["boleto", "pix_cob", "pix_cobv", "pix_recv", "card"],
-    "transactions.type": ["sell", "purchase", "expense", "sell_return"],
+    "transactions.type": ["sell", "purchase", "expense", "sell_return", "opening_balance"],
     "transactions.status": ["received", "pending", "ordered", "draft", "final"],
     "transactions.sub_type": ["repair", "bonificacao"],
-    "cobrancas.status": ["pending", "emitida", "paga", "vencida", "cancelada", "erro"]
+    "cobrancas.status": ["pending", "emitida", "paga", "vencida", "cancelada", "erro"],
+    "cash_registers.status": ["open", "close"],
+    "rb_subscriptions.status": ["trialing", "active", "past_due", "paused"]
   },
   "enums": {
     "fin_titulos.tipo": ["receber", "pagar"],
@@ -63,7 +68,7 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0175-conta-bancaria-
     "fin_titulos.origem": ["manual", "venda", "compra", "despesa", "recurring", "folha", "caixa"],
     "fin_titulos.forma_pagamento": ["dinheiro", "pix", "boleto", "cartao_credito", "cartao_debito", "transferencia", "cheque", "compensacao", "outro"],
     "fin_titulos.aprovacao_status": ["pendente", "aprovado", "rejeitado"],
-    "fin_titulo_baixas.meio_pagamento": ["dinheiro", "pix", "boleto", "cartao_credito", "cartao_debito", "transferencia", "cheque", "compensacao", "outro", "retencao", "perda", "desconto"],
+    "fin_titulo_baixas.meio_pagamento": ["dinheiro", "pix", "boleto", "cartao_credito", "cartao_debito", "transferencia", "cheque", "compensacao", "outro", "retencao", "perda", "desconto", "vale"],
     "fin_caixa_movimentos.tipo": ["entrada", "saida", "ajuste", "transferencia"],
     "fin_categorias.tipo": ["receita", "despesa", "ambos"],
     "fin_planos_conta.tipo": ["ativo", "passivo", "patrimonio", "receita", "despesa", "custo"],
@@ -89,3 +94,4 @@ o Financeiro deriva o estado do TÍTULO a partir dele via Observer — drift ent
 
 `transactions.status`, `transactions.sub_type` e `cobrancas.status` são de VENDAS e do PaymentGateway;
 estão no `vocab` porque a conferência do dinheiro (`ConferenciaDoDinheiro`) lê essas colunas, sem gravar.
+`cash_registers.status` é da gaveta de Vendas e `rb_subscriptions.status` é de Assinaturas: as funções do Financeiro só leem.

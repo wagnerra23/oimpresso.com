@@ -64,6 +64,8 @@ class PecasDoCaso
                 'provas' => $documentos,
                 'pedidos' => "a) a concessão do benefício de {$beneficio}, desde a data do requerimento administrativo; b) o pagamento das parcelas vencidas, com correção e juros; c) a produção de prova pericial; d) os benefícios da justiça gratuita.",
             ],
+            // Só o que é igual em qualquer ação; o resto é do advogado.
+            'peticao_geral' => ['autor_nome' => $nome],
         ];
     }
 

@@ -216,7 +216,7 @@ test('T26 · Gráfica · financeiro · da OS entregue até a prévia da NFS-e, s
     await expect(linha).toBeVisible({ timeout: 20_000 });
     await m.lembrar('cliente', linha.getByText(CLIENTE_T26));
     await m.clicar(linha.getByRole('link', { name: antes.numero }));
-    await expect(page.getByRole('heading', { name: `OS ${antes.numero}` })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: antes.numero })).toBeVisible({ timeout: 20_000 });
     await m.conferirContexto('o cliente da OS', page.getByText(CLIENTE_T26));
   });
 
@@ -267,7 +267,7 @@ test('QA T26 · erro · venda sem parte de serviço diz por quê, não sugere va
 test('QA T26 · permissão · quem não emite nota vê a OS sem o botão, e o servidor recusa', async ({ page }) => {
   const a = osDaNota();
   await entrar(page, `/comunicacao-visual/ordens/${a.os}`, USER_SO_CONSULTA_98);
-  await expect(page.getByRole('heading', { name: `OS ${a.numero}` }), 'controle positivo: a OS abre').toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: a.numero }), 'controle positivo: a OS abre').toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('link', { name: 'Emitir NFS-e' })).toHaveCount(0);
   expect((await postar(page, `/nfse/transactions/${a.venda}/emitir`, { separada: true })).status).toBe(403);
   const tela = await page.goto(`/nfse/emitir?transaction_id=${a.venda}&separada=1`);

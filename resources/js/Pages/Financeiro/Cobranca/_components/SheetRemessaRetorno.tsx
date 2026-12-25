@@ -11,7 +11,7 @@ import { useEffect } from 'react';
 import { X, Upload, Settings, ArrowRight } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { DRIVERS } from '../_lib/cobranca-shared';
-import { ehPorArquivo, type CredencialGateway } from '../_lib/cobranca-textos';
+import { ehInterPorArquivo, ehPorArquivo, type CredencialGateway } from '../_lib/cobranca-textos';
 
 
 interface Props {
@@ -54,7 +54,7 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
             <p>
               O arquivo de remessa de cada boleto é gerado quando o boleto é emitido. Envie esse arquivo no
               site do banco para o boleto ficar registrado. No Inter por arquivo, um arquivo só leva todos os
-              boletos: gere na página da conta, no botão abaixo.
+              boletos: a página da conta mostra o passo de hoje, no botão abaixo.
             </p>
           </div>
 
@@ -73,7 +73,7 @@ export default function SheetRemessaRetorno({ gateways = [], onClose }: Props) {
                       <Button size="sm" variant="outline" className="w-full justify-start" asChild>
                         <a href={`/settings/payment-gateways/${g.id}/cnab-retorno`}>
                           <Upload className="h-3 w-3" />
-                          <span className="flex-1 text-left">Enviar retorno · {g.nome}{banco && banco !== g.nome ? ` (${banco})` : ''}</span>
+                          <span className="flex-1 text-left">{ehInterPorArquivo(g) ? 'Arquivos do Inter' : 'Enviar retorno'} · {g.nome}{banco && banco !== g.nome ? ` (${banco})` : ''}</span>
                           {!g.ativo && <span className="text-[11px] text-muted-foreground">desativada</span>}
                           <ArrowRight className="h-3 w-3" />
                         </a>

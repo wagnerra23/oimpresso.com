@@ -1,0 +1,51 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/Painel/Index
+path: Modules/Producao/Resources/js/Pages/Producao/Painel/Index.tsx
+archetype: dashboard
+persona: nao-resolvida
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Painel que leva do número ao quadro filtrado e mostra alertas com ação. Seguram a nota: \"Ver no quadro\" da arte não abre a OS certa, \"Acontecendo agora\" não diz quando foi atualizado e os links recarregam a página."
+dimensoes: { performance_perceived: 82, error_recovery: 84, a11y_wcag: 80, mobile_fit: 78, i18n_ptbr: 85, microcopy: 84, information_hierarchy: 84, internal_consistency: 74, brand_confidence: 70, preflight_conformance: 78 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "PainelController.php:38 defer; Index.tsx:59 <Deferred>; falta: :67,99,124 <a> comum recarrega"
+  error_recovery: "Index.tsx:49-55 falha com nova tentativa; :92-104 alertas com ação"
+  a11y_wcag: "Index.tsx:67 cartões com aria-label; :167-170 capacidade só no aria"
+  mobile_fit: "Index.tsx:75-85 cartões em grade"
+  i18n_ptbr: "Index.tsx:87 \"ocorrência(s)\""
+  microcopy: "Index.tsx:92-104 alerta diz o problema e o passo"
+  information_hierarchy: "Index.tsx:75-104 números, depois alertas, depois agora"
+  internal_consistency: "Index.tsx:67 classes pcv-* do protótipo ao lado do DS"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo producao-cv-page.jsx + casos.md; tests/Browser/Producao/ProducaoTelasBrowserTest.php"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Linear: o item do painel abre o próprio item"
+    fix: "\"Ver no quadro\" de cada arte (Index.tsx:124) deve abrir a OS dela, não a lista genérica"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Datadog: painel diz a hora da última leitura"
+    fix: "Mostrar a hora da leitura e atualizar sozinho \"Acontecendo agora\" (Index.tsx:135)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Stripe Dashboard: todo número clicável do mesmo jeito"
+    fix: "Ligar o cartão de refugo a uma lista (Index.tsx:85) e a carga vazia aos Postos (:174)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: troca de aba sem recarregar a página"
+    fix: "_components/ProducaoAbas.tsx:20 usa window.location.assign entre abas; trocar por router.visit do Inertia"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
