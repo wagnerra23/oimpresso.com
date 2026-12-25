@@ -3234,6 +3234,7 @@
     "requisitos-user-briefing": "memory/requisitos/User/BRIEFING.md",
     "requisitos-user-funcoes-parity": "memory/requisitos/User/funcoes-parity.md",
     "requisitos-user-perfil-parity": "memory/requisitos/User/perfil-parity.md",
+    "requisitos-user-spec": "memory/requisitos/User/SPEC.md",
     "requisitos-vestuario-briefing": "memory/requisitos/Vestuario/BRIEFING.md",
     "requisitos-vestuario-capterra-ficha": "memory/requisitos/Vestuario/CAPTERRA-FICHA.md",
     "requisitos-vestuario-changelog": "memory/requisitos/Vestuario/CHANGELOG.md",
@@ -4946,13 +4947,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4940,
-    "resolved": 3309,
+    "total": 4941,
+    "resolved": 3310,
     "unstamped": 1631,
     "collisions": 0,
     "by_source": {
       "unstamped": 1631,
-      "stamped": 1323,
+      "stamped": 1324,
       "derived-adr": 514,
       "derived-handoffs": 645,
       "derived-sessions": 827
