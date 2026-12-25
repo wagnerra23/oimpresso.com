@@ -1,0 +1,28 @@
+name: Fotos das telas de software (temporário)
+# Copia para este ramo as fotos que o E2E do PR 13429 já tirou. Só dado fictício (seeders Visreg*).
+on:
+  push:
+    branches: [claude/software-fotos-telas]
+    paths: ['.github/workflows/fotos.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  fotos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixa e grava as fotos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for area in vendas gestao atendimento desenvolvimento; do
+            rm -rf "fotos/$area"
+            gh run download 51711674369 -n "$area-grade-telas" -D "fotos/$area"
+          done
+          find fotos -type f ! -name '*.png' -delete
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add fotos
+          git commit -m 'fotos das telas (dados fictícios)' && git push
