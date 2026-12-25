@@ -58,4 +58,13 @@ describe('Comparar lojas', () => {
     expect(screen.queryByText('Margem')).toBeNull();
     expect(screen.queryByText('Meta')).toBeNull();
   });
+
+  it('UC-COMPL-01 · rede sem ano passado vê as lojas lado a lado, sem um total zerado em cima', () => {
+    const n = { vendas: 2, vendido: 600, ticket: 300, pecas_por_venda: 2, margem_pct: null };
+    const nova = (id: number, nome: string): LojaComparada => ({ id, nome, agora: n, antes: { ...n, vendas: 0, vendido: 0 }, cresceu: null, fora: 'Ainda não vendia no começo do período do ano passado.', meta: null, meta_pct: null });
+    render(<Comparar filtros={{ de: '2026-12-01', ate: '2026-12-24' }} verMargem={false} dados={{ antes: { de: '2025-12-01', ate: '2025-12-24' }, total: { agora: 0, antes: 0, lojas: 0, cresceu: null }, lojas: [nova(1, 'Centro'), nova(2, 'Praia')] }} />);
+    expect(screen.getByText('As lojas lado a lado, só neste período')).toBeTruthy();
+    expect(screen.queryByText('No ano passado')).toBeNull();
+    expect([screen.getAllByText('300,00', { exact: false }).length, screen.getAllByText('600,00', { exact: false }).length]).toEqual([2, 2]);
+  });
 });
