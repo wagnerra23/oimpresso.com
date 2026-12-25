@@ -119,7 +119,11 @@ class ImportacaoController extends Controller
             ]);
         }
 
-        $path = $arquivo->store("ponto/importacoes/{$businessId}", 'local');
+        // Disco PRIVADO (LGPD Art. 46) — o `local` deste app é public/uploads (UC-IMPCRE-04).
+        $path = $arquivo->store("ponto/importacoes/{$businessId}", Importacao::discoPrivado());
+        if ($path === false) {
+            return back()->withErrors(['arquivo' => 'Não foi possível guardar o arquivo. Tente de novo.']);
+        }
 
         $importacao = Importacao::create([
             'business_id'    => $businessId,
@@ -134,11 +138,34 @@ class ImportacaoController extends Controller
         // Dispara processamento assíncrono.
         // Multi-tenant Tier 0 (ADR 0093): job exige $businessId no constructor
         // pra resolver tenant sem session no queue worker.
-        \Modules\Ponto\Jobs\ProcessarImportacaoAfdJob::dispatch($businessId, $importacao->id);
+        // Com a fila sync o job roda aqui mesmo e, se falhar, a SyncQueue chama
+        // failed() (marca FALHOU) e relança. O usuário vai para a tela da
+        // importação com a mensagem do estado real, não para uma página de erro.
+        try {
+            \Modules\Ponto\Jobs\ProcessarImportacaoAfdJob::dispatch($businessId, $importacao->id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('ponto.afd.store.processamento_falhou', [
+                'business_id'   => $businessId,
+                'importacao_id' => $importacao->id,
+                'erro'          => $e->getMessage(),
+            ]);
+
+            // Se a falha veio antes do failed() do job, o estado ficaria PENDENTE e a
+            // tela diria "em segundo plano" para algo que já morreu.
+            $importacao->refresh();
+            if (in_array($importacao->estado, [Importacao::ESTADO_PENDENTE, Importacao::ESTADO_PROCESSANDO], true)) {
+                $importacao->update([
+                    'estado' => Importacao::ESTADO_FALHOU,
+                    'log'    => substr('Falha ao processar: ' . $e->getMessage(), 0, 65000),
+                ]);
+            }
+        }
+
+        [$chave, $mensagem] = $importacao->fresh()->mensagemDoResultado();
 
         return redirect()
             ->route('ponto.importacoes.show', $importacao->id)
-            ->with('success', 'Arquivo enfileirado para processamento.');
+            ->with($chave, $mensagem);
     }
 
     public function show(int $id): Response
@@ -190,9 +217,21 @@ class ImportacaoController extends Controller
         ]);
     }
 
-    public function baixarOriginal(int $id)
+    /**
+     * Baixa o AFD original — só quem importa AFD (`ponto.importacoes.manage`), UC-IMPCRE-04.
+     * Filtro explícito por empresa além do global scope (ADR 0093): de outra empresa → 404.
+     */
+    public function baixarOriginal(Request $request, int $id)
     {
-        $importacao = Importacao::findOrFail($id);
-        return Storage::download($importacao->arquivo_path, $importacao->nome_arquivo);
+        $businessId = session('business.id') ?: $request->user()->business_id;
+        $importacao = Importacao::where('business_id', $businessId)->findOrFail($id);
+
+        $user = $request->user();
+        abort_unless($user->can('superadmin') || $user->can('ponto.importacoes.manage'), 403, 'Só quem importa AFD pode baixar o arquivo original.');
+
+        $disco = $importacao->discoDoArquivo();
+        abort_unless(Storage::disk($disco)->exists($importacao->arquivo_path), 404);
+
+        return Storage::disk($disco)->download($importacao->arquivo_path, $importacao->nome_arquivo);
     }
 }

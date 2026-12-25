@@ -62,6 +62,8 @@ table.pt-tbl tbody tr:hover{background:color-mix(in oklch,var(--accent) 5%,trans
 table.pt-tbl tr.diverg td{background:color-mix(in oklch,var(--warn) 7%,transparent)}
 table.pt-tbl tr.folga td{color:var(--text-dim)}
 table.pt-tbl tr.hit{cursor:pointer}
+table.pt-tbl tr.hit:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ptm-aviso{margin:0;font-size:10.5px;line-height:1.5;color:var(--text-dim)}
 table.pt-tbl td.num,table.pt-tbl th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
 table.pt-tbl td.mono,table.pt-tbl th.mono{font-family:var(--mono);font-size:11.5px}
 table.pt-tbl td small{display:block;font-size:10.5px;color:var(--text-dim)}
@@ -276,6 +278,10 @@ table.pt-tbl tr.marcada td{background:color-mix(in oklch,var(--accent) 9%,transp
   .pt-folha .cab td{padding:2px 4px;vertical-align:top}
   .pt-folha .cab .lbl{font-weight:700;color:#555;width:92px}
   .pt-folha .chip{display:inline-block;padding:0 3px;border:1px solid #888;border-radius:3px;font-size:7.5px;margin-right:2px;background:#f5f5f5}
+  .pt-folha .chip.anul{text-decoration:line-through;color:#777;border-style:dashed}
+  .pt-folha .chip.reg{border-style:dashed;color:#555}
+  .pt-folha .chip.trat{font-weight:700}
+  .pt-folha .legenda{font-size:8px;color:#555;margin:-4px 0 8px}
   .pt-folha .totais td{padding:4px 6px;border-bottom:1px solid #ddd}
   .pt-folha .totais td:first-child{font-weight:700;width:38%}
   .pt-folha .assin td{width:50%;text-align:center;padding-top:38px;border-top:1px solid #333;font-size:9px}

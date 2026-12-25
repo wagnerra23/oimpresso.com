@@ -121,7 +121,9 @@ export const REGIME_TRIBUTARIO_OPTIONS: Array<{ value: string; label: string }> 
  *   redigirDigitos("12")                  → "••"   (nunca revela mais do que tem)
  */
 export function redigirDigitos(value: string | null | undefined, visiveis = 3): string {
-  const d = unmaskDigits(value);
+  // `•` conta como dígito escondido: o servidor já pode mandar o valor redigido (UC-COLIDX-03),
+  // e redigir de novo não pode encurtar nem revelar nada. Para valor cru, o resultado é o mesmo.
+  const d = value ? value.replace(/[^\d•]/g, '') : '';
   if (!d) return '—';
   // Valor mais curto que a janela visível seria revelado INTEIRO se a subtração ficasse negativa —
   // e `slice(-3)` de "12" devolve "12". Então quando não dá pra esconder, esconde tudo.

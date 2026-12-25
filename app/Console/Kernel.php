@@ -78,6 +78,21 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Ponto — saúde do módulo (triggers de imutabilidade da Portaria 671, cadeia de hash,
+        // NSR, lag de apuração, última marcação). Só leitura. Com --alert sai 1 (WARN) ou
+        // 2 (FAIL); o onFailure grava o alerta no canal single. 06:35 BRT, depois do
+        // jana:health-check (06:00) e do fiscal:cert-health-check (06:30).
+        $schedule->command('ponto:health --alert')
+            ->dailyAt('06:35')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping(30)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:health --alert com WARN/FAIL — rodar `php artisan ponto:health --detail`'
+                );
+            });
+
         // OficinaAuto — lembrete de revisão do veículo por km estimado ou data (US-AUTO-014, decisão [W]
         // 2026-10-26). Só cliente com opt-in; o envio é do Modules/Whatsapp pelo contrato AvisaClienteWhatsapp.
         // Desligado até OFICINA_LEMBRETE_REVISAO_ENABLED=true (manda WhatsApp a clientes reais).

@@ -273,3 +273,48 @@ it('UC-REPP-09: o menu mostra "Bater ponto" (→ /ponto/mobile) a quem tem cadas
     expect($rotulosSem)->toContain(__('pontowr2::ponto.module_label')); // sem isto o `not` abaixo passaria no vazio
     expect($rotulosSem)->not->toContain('Bater ponto');
 });
+
+it('UC-REPP-26: duplo toque ou retry do mesmo tipo em segundos devolve a marcação já gravada, sem gravar outra', function () {
+    $u = rpmUsuario();
+    $this->actingAs($u);
+
+    $primeira = $this->postJson('/ponto/mobile/marcar', rpmPayload())->assertStatus(201);
+    expect($primeira->json('marcacao.repetida'))->toBeFalse();
+
+    // Retry de rede: mesmo tipo, segundos depois. Append-only (Portaria MTP 671/2021): uma
+    // segunda gravação seria registro legal duplicado, que só sai por anulação.
+    $retry = $this->postJson('/ponto/mobile/marcar', rpmPayload())->assertStatus(201);
+    expect($retry->json('marcacao.id'))->toBe($primeira->json('marcacao.id'));
+    expect((int) $retry->json('marcacao.nsr'))->toBe((int) $primeira->json('marcacao.nsr'));
+    expect($retry->json('marcacao.repetida'))->toBeTrue();
+    expect(rpmMarcacoesDo($u))->toBe(1);
+
+    // Controle: tipo diferente dentro da janela grava — a janela não é um bloqueio geral.
+    $this->postJson('/ponto/mobile/marcar', rpmPayload(['tipo' => Marcacao::TIPO_ALMOCO_INICIO]))
+        ->assertStatus(201)->assertJsonPath('marcacao.repetida', false);
+    expect(rpmMarcacoesDo($u))->toBe(2);
+
+    // Controle: passada a janela, o mesmo tipo grava de novo.
+    $this->travel(\Modules\Ponto\Services\MobileMarcacaoService::IDEMPOTENCIA_JANELA_SEG + 5)->seconds();
+    $this->postJson('/ponto/mobile/marcar', rpmPayload())
+        ->assertStatus(201)->assertJsonPath('marcacao.repetida', false);
+    expect(rpmMarcacoesDo($u))->toBe(3);
+});
+
+it('UC-REPP-25: as rotas do celular e da API do app têm limite de taxa', function () {
+    $u = rpmUsuario();
+    $this->actingAs($u);
+
+    // 60 por minuto passam; a 61ª é recusada com 429.
+    for ($i = 0; $i < 60; $i++) {
+        $this->getJson('/ponto/mobile/marcacoes/hoje')->assertStatus(200);
+    }
+    $this->getJson('/ponto/mobile/marcacoes/hoje')->assertStatus(429);
+
+    // A API do app (auth:api) usa o mesmo limite. Sem token Passport nesta lane, confiro a
+    // pilha de middleware das rotas pelo nome.
+    foreach (['ponto.api.marcar', 'ponto.api.marcacoes.hoje', 'ponto.mobile.marcar'] as $nome) {
+        $mw = \Illuminate\Support\Facades\Route::getRoutes()->getByName($nome)->gatherMiddleware();
+        expect($mw)->toContain('throttle:60,1');
+    }
+});

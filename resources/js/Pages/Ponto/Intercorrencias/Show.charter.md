@@ -36,7 +36,7 @@ Ficha detalhada de uma intercorrência: dados da ocorrência (colaborador, tipo,
 
 ## Non-Goals — Features (NÃO faz)
 - ❌ Não aprova/rejeita aqui — isso é do RH em Aprovações (esta tela é do solicitante).
-- ❌ Não edita os campos inline — "Editar" leva a uma rota separada (`edit`, hoje Blade).
+- ❌ Não edita os campos inline — "Editar" leva a uma rota separada (`edit`, React desde 2026-08-28 — `Ponto/Intercorrencias/Edit`).
 - ❌ Não aplica a intercorrência na apuração/banco de horas — isso ocorre no fluxo pós-aprovação.
 - ❌ Não valida acesso cross-tenant explicitamente no `findOrFail` — depende do global scope do model. *(inferência/risco pendente de Wagner)*
 

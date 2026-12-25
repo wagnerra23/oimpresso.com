@@ -68,8 +68,11 @@ class ColaboradorController extends Controller
         $paginated->getCollection()->transform(fn ($c) => [
             'id'              => $c->id,
             'matricula'       => $c->matricula,
-            'cpf'             => $c->cpf,
-            'pis'             => $c->pis,
+            // Lista é tela de varredura: CPF e PIS saem REDIGIDOS do servidor (UC-COLIDX-03,
+            // LGPD Art. 46). A máscara só no front deixava o documento inteiro no payload
+            // Inertia, legível no DevTools. Inteiros só no form de edição (`edit`).
+            'cpf'             => self::redigirDigitos($c->cpf),
+            'pis'             => self::redigirDigitos($c->pis),
             'nome'            => trim(optional($c->user)->first_name . ' ' . optional($c->user)->last_name) ?: '—',
             'email'           => optional($c->user)->email,
             'escala'          => optional($c->escalaAtual)->nome,
@@ -85,6 +88,25 @@ class ColaboradorController extends Controller
             'situacao'      => $situacao,
             'ordem'         => $ordem,
         ]);
+    }
+
+    /**
+     * Mesmo formato do `redigirDigitos` do front (`Lib/format-br.ts`): só os 3 últimos dígitos
+     * visíveis, o resto vira `•`. Valor mais curto que a janela é escondido inteiro. Sem dígito
+     * devolve null — a tela lê null como "PIS não cadastrado".
+     */
+    public static function redigirDigitos(?string $valor, int $visiveis = 3): ?string
+    {
+        $d = preg_replace('/\D/', '', (string) $valor);
+        if ($d === '' || $d === null) {
+            return null;
+        }
+        $n = strlen($d);
+        if ($n <= $visiveis) {
+            return str_repeat('•', $n);
+        }
+
+        return str_repeat('•', $n - $visiveis) . substr($d, -$visiveis);
     }
 
     /** Ordens aceitas na lista (whitelist). `admissao` = mais recentes primeiro. */

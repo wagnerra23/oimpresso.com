@@ -9,6 +9,8 @@ last_run: "2026-12-14"
 
 # Casos de Uso & Aceite — Ponto/Conformidade
 
+> **Cobre:** US-PONTO-016 (UC-CONF-01..09) · US-PONTO-018 (UC-CONF-10).
+
 > Os UC-CONF-01..03 vêm do casos.md do protótipo (`prototipo-ui/cowork/Wagner/resources/js/Pages/Ponto/Conformidade.casos.md`);
 > os demais, das Leis da thread 05 + ADR 0413 D0 + Tier 0 — **nunca do .tsx** (§5 2026-06-05).
 > Teste: `Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php` (lane `ponto-pest.yml`).

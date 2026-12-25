@@ -145,7 +145,9 @@ class AprovacaoController extends Controller
 
     public function rejeitar(Request $request, $id): RedirectResponse
     {
-        $request->validate(['motivo' => 'required|string|max:500']);
+        // Mínimo de 5 caracteres também no servidor: o front recusa antes, mas um POST direto
+        // gravava rejeição com motivo "x" — e o motivo é o que o colaborador lê (auditoria 2026-12-22).
+        $request->validate(['motivo' => 'required|string|min:5|max:500']);
 
         $intercorrencia = Intercorrencia::findOrFail($id);
 

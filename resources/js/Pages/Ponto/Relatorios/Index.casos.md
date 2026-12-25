@@ -11,6 +11,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 
 # Casos de Uso & Aceite — Catálogo de relatórios
 
+> **Cobre:** US-PONTO-009 (UC-RELIDX-10..12) · US-PONTO-019 (UC-RELIDX-13..16).
+
 > **Âncora:** `CU-PONTO-14` (§6.5) e o fluxo **F8** (§5.3) do
 > [SDD](../../../../memory/requisitos/Ponto/SDD-espelho-e-jornada-v1.0.md) + US-PONTO-006/009
 > (ambas `_pendente_` no SPEC). Fonte 4 (Delphi) **ausente** — SDD §0.1.

@@ -1,6 +1,8 @@
 ---
 sessao: "12"
-titulo: Relatórios legais AFD / AFDT / AEJ — BLOQUEADA (W7)
+titulo: Relatórios legais AFD / AEJ — ENTREGUE (era bloqueada por W7; AFDT saiu do catálogo)
+estado: entregue
+recibo: _saida-12.md
 dono: "[W]"
 base: e86130722de1
 prefixo: nenhum até W7. Depois: Services/ReportService.php · Tests/Feature/RelatorioLegalContratoTest.php · RelatorioController@gerar (só trocar o 501 pela chamada)
@@ -8,6 +10,9 @@ nao_toca: RelatorioController@index · Pages/Ponto/Relatorios/Index.tsx (a tela 
 depende: W7 (ordem de implementação)
 ---
 # 12 · Relatórios legais — bloqueada
+
+> **Estado (2026-12-22): ENTREGUE.** W7 respondida: o AFD saiu no #8224, com o AFDT fora do catálogo de exportação (fica só na importação), e o AEJ saiu na 12b, lendo a apuração (ADR 0420). Recibo: [`_saida-12.md`](_saida-12.md). O nome do arquivo ainda diz `bloqueada` porque o índice e o recibo apontam para ele; o estado vale pelo recibo, não pelo nome. O texto abaixo é o pedido original, mantido como histórico.
+
 
 ## Estado (lido no `main`)
 `RelatorioController.php:90-102`: *"Só o `espelho` tem destino hoje. Os outros 7 seguem `abort(501)`"* — `abort(501, "Implementar geração de '{$chave}' em ReportService.")`. A tela `Relatorios/Index.tsx` (🔵, `RelatorioCatalogoContratoTest`) lista o catálogo e marca o que não existe — **501 nunca é sucesso**, e o protótipo (thread 09) tem de mostrar o mesmo.
