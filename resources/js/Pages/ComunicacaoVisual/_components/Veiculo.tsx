@@ -14,6 +14,7 @@ import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, CampoRotulado, Recusa } from './campo';
 import { API, chamar, ddmm, dataDoIso, hora, medidaDigitada, ate3Casas } from '../_lib/campo';
+import { comPrefixo } from './rotulos';
 
 export interface VeiculoNaOs {
   id: number; placa: string | null; devolvida_em: string | null;
@@ -49,7 +50,7 @@ export function Veiculo({ v, conferir, cuidados, pode, ocupado, agir }: Props) {
       </Inline>
       {antes && (
         <ul className="divide-y divide-border text-sm" aria-label={`Histórico de ${v.placa}`}>
-          {antes.map((a) => <li key={a.os_id} className="py-1"><a className="font-medium hover:underline" href={`/comunicacao-visual/ordens/${a.os_id}`}>OS {a.os}</a> <span className="text-muted-foreground">{[dataDoIso(a.entrou), a.km != null && `${a.km.toLocaleString('pt-BR')} km`, a.feito.join(', '), a.dano && `dano: ${a.dano}`].filter(Boolean).join(' · ')}</span></li>)}
+          {antes.map((a) => <li key={a.os_id} className="py-1"><a className="font-medium hover:underline" href={`/comunicacao-visual/ordens/${a.os_id}`}>{comPrefixo(a.os)}</a> <span className="text-muted-foreground">{[dataDoIso(a.entrou), a.km != null && `${a.km.toLocaleString('pt-BR')} km`, a.feito.join(', '), a.dano && `dano: ${a.dano}`].filter(Boolean).join(' · ')}</span></li>)}
         </ul>
       )}
       {aba === 'vistoria' && (
@@ -111,8 +112,8 @@ export function MapaDePaineis({ pecas }: { pecas: { id: number; descricao: strin
   return (
     <Stack gap={2} data-contract="paineis">
       <Inline wrap align="end" gap={2}>
-        <CampoRotulado id="pn-b" rotulo="Bobina (m)"><Input id="pn-b" inputMode="decimal" className="w-24" value={bobina} onChange={(e) => setBobina(e.target.value)} /></CampoRotulado>
-        <CampoRotulado id="pn-s" rotulo="Sobreposição (m)"><Input id="pn-s" inputMode="decimal" className="w-24" value={sobra} onChange={(e) => setSobra(e.target.value)} /></CampoRotulado>
+        <CampoRotulado id="pn-b" rotulo="Bobina (m)"><Input id="pn-b" inputMode="decimal" className="w-24!" value={bobina} onChange={(e) => setBobina(e.target.value)} /></CampoRotulado>
+        <CampoRotulado id="pn-s" rotulo="Sobreposição (m)"><Input id="pn-s" inputMode="decimal" className="w-24!" value={sobra} onChange={(e) => setSobra(e.target.value)} /></CampoRotulado>
         {com.map((p) => <Button key={p.id} type="button" size="sm" variant="outline" onClick={() => void ver(p)}>Painéis de {p.descricao}</Button>)}
       </Inline>
       <Recusa erro={erro} />

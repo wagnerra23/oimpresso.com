@@ -1021,6 +1021,20 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VAPI-02`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-SIDX-22 · Trinta dias são trinta dias `[V0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda em 30 dias feita às 19h04 · Quando abro a lista na mesma hora · Então a pílula diz "vence em 30d", de manhã ou à noite.
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-22`.
+- **Regressão que defende:** a hora da venda somando um dia ao prazo (31d) depois do meio-dia.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-23 · Pagamento em duas formas não parece compra em duas vezes `[V0]` `[must]`
+- **Fonte:** avaliação da demonstração da loja de roupa, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma venda paga parte em dinheiro e parte no cartão · Quando abro a lista · Então leio "Cartão e mais 1" e "2 pagamentos", nunca "Cartão 2×".
+- **Teste:** `PrazoDaVendaNaListaTest` — `UC-SIDX-23`.
+- **Regressão que defende:** a lista contava pagamentos e mostrava como parcelas do cartão.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-VAPI-03 · Pela API, o que o pedido não traz fica como está `[V0]` `[must]`
 - **Fonte:** o mesmo defeito do UC-SEDIT-24, procurado na API a pedido da coordenação em 25/12/2026.
 - **Aceite:** Dado uma venda com itens, despesa extra e entrega · Quando a API manda só uma observação · Então itens, campos, total e estoque ficam iguais · E o item vendido em caixa não multiplica a quantidade que o pedido não trouxe.

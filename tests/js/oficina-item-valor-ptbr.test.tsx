@@ -1,7 +1,7 @@
 /**
  * OficinaAuto — item da OS: valor e quantidade em pt-BR chegam ao servidor idênticos.
  *
- * @covers-us UC-OED-13
+ * @covers-us UC-OED-13 UC-OED-28
  *
  * REGRA MESTRE de valor (proibicoes.md): o número enviado tem de ser o digitado, arredondado a
  * 2 casas (valor) / 3 casas (quantidade), sem float locale-ambíguo. Dois caminhos de prova:
@@ -75,5 +75,24 @@ describe('Item da OS · valor pt-BR', () => {
     await enviar()
     expect(corpo!.quantidade).toBe(1.5)
     expect(corpo!.valor_unitario).toBe(10)
+  })
+
+  it('UC-OED-28 · escolher a peça do estoque preenche nome e preço e manda o produto; mão de obra não leva produto', async () => {
+    const busca = { opcoes: [{ id: 41, nome: 'Pastilha dianteira', preco: 150, saldo: 10 }] }
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) =>
+      url.includes('pecas-do-estoque') ? { ok: true, status: 200, json: async () => busca } : fetchSpy(url, init)))
+    render(<ServiceOrderItemFormSheet serviceOrderId={7} item={null} open onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    fireEvent.click(document.getElementById('item-peca') as HTMLButtonElement)
+    const opcao = await screen.findByRole('option', { name: /Pastilha dianteira/ })
+    expect(opcao.textContent).toContain('10 em estoque')
+    fireEvent.click(opcao)
+    digitar('item-quantidade', '2')
+    await enviar()
+    expect(corpo).toMatchObject({ tipo: 'peca', product_id: 41, descricao: 'Pastilha dianteira', valor_unitario: 150, quantidade: 2 })
+
+    fetchSpy.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /Mão de obra/ }))
+    await enviar()
+    expect(corpo).toMatchObject({ tipo: 'mao_obra', product_id: null })
   })
 })

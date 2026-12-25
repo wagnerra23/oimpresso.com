@@ -216,8 +216,9 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
         )}
       />
 
+      <div className="px-6 pb-8">
       {/* Filtros sticky */}
-      <Card className="mt-4 sticky top-14 z-10">
+      <Card className="mt-4 py-2 sticky top-14 z-10">
         <CardContent className="p-3 flex flex-wrap items-center gap-2">
           <Select value={filters.location_id || '__none__'}
                   onValueChange={(v) => aplicar({ location_id: v === '__none__' ? '' : v })}>
@@ -270,7 +271,8 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             type="date"
             value={filters.start_date}
             onChange={(e) => aplicar({ start_date: e.target.value })}
-            className="h-8 w-[140px] text-[12.5px]"
+            className="h-8 text-[12.5px]"
+            style={{ width: 140 }}
             aria-label="Data inicial"
             title="Data inicial"
           />
@@ -278,7 +280,8 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             type="date"
             value={filters.end_date}
             onChange={(e) => aplicar({ end_date: e.target.value })}
-            className="h-8 w-[140px] text-[12.5px]"
+            className="h-8 text-[12.5px]"
+            style={{ width: 140 }}
             aria-label="Data final"
             title="Data final"
           />
@@ -301,7 +304,7 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
               className="h-8 w-[220px] text-[12.5px]"
               // padding em style: `.cw-input` declara padding fora de @layer e venceria `pr-7`
               // (§5 2026-10-14, mesmo mecanismo do bundle × utilitário).
-              style={{ paddingRight: 28 }}
+              style={{ paddingRight: 28, width: 220 }}
             />
             <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1 text-[10px] text-muted-foreground" aria-hidden="true">/</kbd>
           </div>
@@ -309,7 +312,7 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
       </Card>
 
       {/* Tabela */}
-      <Card className="mt-3">
+      <Card className="mt-3 py-0 overflow-hidden">
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full min-w-[1000px] border-collapse">
             <caption className="sr-only">Compras</caption>
@@ -407,6 +410,7 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
           </table>
         </CardContent>
       </Card>
+      </div>
 
       <AlertDialog open={alvoExclusao !== null} onOpenChange={(aberto) => !aberto && setAlvoExclusao(null)}>
         <AlertDialogContent>

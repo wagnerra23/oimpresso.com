@@ -51,7 +51,7 @@ describe('CV · Ordens de serviço', () => {
 
   it('UC-CVOSL-04 · recusa do servidor aparece na tela e a lista não recarrega', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
-      resposta(false, 422, { message: 'A OS OS-2026-00003 está em Arte: o próximo passo é Produção.' }),
+      resposta(false, 422, { message: 'A OS-2026-00003 está em Arte: o próximo passo é Produção.' }),
     ) as unknown as typeof fetch;
     render(<Ordens podeAvancar ordens={[os('arte', ['producao'])]} />);
 

@@ -52,8 +52,8 @@ beforeEach(function () {
             WHERE p.db = DATABASE() AND (t.trx_state = 'LOCK WAIT' OR p.state LIKE 'User lock%')")->fetchColumn();
         $processos = [];
         foreach ($pedidos as $i => [$metodo, $uri, $corpo]) {
-            $processos[$i] = new Process([PHP_BINARY, base_path('tests/Support/pedido_em_outro_processo.php'), json_encode(['user' => (int) $this->pessoa->id, 'uri' => $uri,
-                'body' => $corpo + ['_method' => $metodo], 'server' => ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest', 'HTTP_ACCEPT' => 'application/json']], JSON_THROW_ON_ERROR)], base_path(), null, null, 60);
+            $processos[$i] = new Process([PHP_BINARY, base_path('tests/Support/pedido_em_outro_processo.php'), json_encode(['user' => (int) $this->pessoa->id, 'metodo' => $metodo, 'uri' => $uri,
+                'body' => $corpo, 'server' => ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest', 'HTTP_ACCEPT' => 'application/json']], JSON_THROW_ON_ERROR)], base_path(), null, null, 60);
             $processos[$i]->start();
         }
         for ($t = 0; $t < 200 && $parados() < count($pedidos) && array_filter($processos, fn (Process $p) => $p->isRunning()) !== []; $t++) {
