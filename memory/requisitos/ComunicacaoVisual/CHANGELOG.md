@@ -12,14 +12,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 - **Só produzir com arte e sinal**: a OS espera sozinha e volta sozinha, com o prazo. US-COMVIS-082 · UC-CVLIB-01..05.
 - **Material sai do estoque** pelo custo do lote, com a perda. US-COMVIS-083 · UC-CVBXA-01..03.
-- **Venda da OS por empresa** com comissão, parcelas e valor do cancelamento. US-COMVIS-084 · UC-CVFEC-01..05.
+- **Venda da OS por empresa** com comissão, parcelas e valor do cancelamento. US-COMVIS-084 · UC-CVFEC-01..06.
 
 ### Fixed
 
+- Duas regras novas nascem desligadas por empresa: ilhós a cada 50 cm (`ilhos_automatico`) e começar o trabalho muda a etapa (`comecar_avanca`). UC-CVACB-07 e UC-CVFIC-10.
+- O sinal da OS e a taxa da visita aparecem no Financeiro no dia em que entraram, uma vez só. UC-CVSDO-14 e 15, UC-CVVIS-26.
+- Letra caixa e parte de veículo têm custo por peça: a margem e o lucro da OS contam com ele. UC-CVFAC-17.
 - Desconto maior que o pedido não deixa mais o total negativo. UC-CVPRC-05.
 - O lucro do mês usa o que foi gasto, não só o previsto; a previsão pula feriado do RH. UC-CVPNL-17 e 18.
 - Data ou texto em formato errado vira aviso nas 167 rotas, sem erro 500. UC-CVHIG-04.
 - Dois aceites na mesma hora não disputam o mesmo número de OS.
+- Cobrar por loja da campanha tem chave própria (`faturar_por_loja`, só o administrador): ligar a venda da OS não cobra por loja. UC-CVRED-12.
+- A ficha avisa quando a venda da OS entregue não nasce e deixa tentar de novo. UC-CVFEC-06.
 
 ## [Unreleased] - 2026-12-24 — assistente virtual no WhatsApp (desligado)
 
@@ -31,7 +36,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver]
 
 ### Added
 
-- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..10.
+- **Sinal e saldo da OS**, que entra na venda uma vez só. US-COMVIS-081 · UC-CVSDO-01..11.
 - **Endereço da obra** no agendamento e **quem está livre** na semana. UC-CVAG-08 e 09.
 - **Retirada da campanha** por onda, e aviso da OS instalada que ficou aberta. UC-CVRED-17, UC-CVATE-12.
 - **Roteiro do envelopamento** num toque; mensalidade no contrato; conta a pagar do terceirizado. UC-CVENV-09 e 10, UC-CVMAN-14, UC-CVTER-09.

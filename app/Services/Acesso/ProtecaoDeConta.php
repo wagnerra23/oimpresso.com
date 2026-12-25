@@ -103,13 +103,16 @@ final class ProtecaoDeConta
 
     /**
      * A conta é o último administrador que consegue entrar? Chame dentro da transação da mudança:
-     * a linha da empresa fica travada para dois pedidos simultâneos não tirarem os dois últimos.
+     * a linha da empresa fica travada, e a contagem relê o que o pedido anterior gravou, para dois
+     * pedidos simultâneos não tirarem os dois últimos.
      */
     public function ultimoAdministrador(User $alvo, int $businessId): ?string
     {
         DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
 
-        $ativos = $this->administradoresAtivos($businessId);
+        // Quem tem data para sair não garante a empresa; só conta quando não há outro.
+        $ativos = $this->administradoresAtivos($businessId, semPrazo: true, travando: true)
+            ?: $this->administradoresAtivos($businessId, travando: true);
         if ($ativos !== [(int) $alvo->id]) {
             return null;
         }
@@ -117,10 +120,15 @@ final class ProtecaoDeConta
         return 'Esta é a única conta de administrador que entra no sistema. Defina outro administrador antes.';
     }
 
-    /** @return array<int, int> */
-    public function administradoresAtivos(int $businessId): array
+    /**
+     * Administradores que conseguem entrar hoje. `$semPrazo` deixa de fora também quem tem data para
+     * sair; `$travando` lê o gravado agora, não a foto do começo da transação.
+     *
+     * @return array<int, int>
+     */
+    public function administradoresAtivos(int $businessId, bool $semPrazo = false, bool $travando = false): array
     {
-        return DB::table('users')
+        $ids = DB::table('users')
             ->join('model_has_roles as m', function ($j) {
                 $j->on('m.model_id', '=', 'users.id')->where('m.model_type', User::class);
             })
@@ -130,10 +138,21 @@ final class ProtecaoDeConta
             ->where('users.status', 'active')
             ->where('users.allow_login', 1)
             ->whereNull('users.deleted_at')
-            ->distinct()
+            ->when($travando, fn ($q) => $q->lockForUpdate())
             ->pluck('users.id')
             ->map(fn ($id) => (int) $id)
-            ->all();
+            ->unique()->sort()->values()->all();
+
+        try {
+            $fora = DB::table('acesso_contas')->whereIn('user_id', $ids)->whereNotNull('valido_ate')
+                ->when(! $semPrazo, fn ($q) => $q->where('valido_ate', '<', now()->toDateString()))
+                ->when($travando, fn ($q) => $q->lockForUpdate())
+                ->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        } catch (\Illuminate\Database\QueryException) {
+            $fora = []; // tabela ainda não migrada: ninguém tem prazo
+        }
+
+        return array_values(array_diff($ids, $fora));
     }
 
     /**

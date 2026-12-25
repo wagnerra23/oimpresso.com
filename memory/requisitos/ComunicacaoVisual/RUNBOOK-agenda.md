@@ -36,7 +36,7 @@ owner: W
 | `semana` | navegação semana anterior / hoje / próxima |
 | `agenda` | `<Card>` da grade semana × equipe |
 | `agendar` | `<Card>` do formulário (ou do aviso de permissão) |
-| `bloqueio` | alerta "Sem janela — não agendado" com a mensagem da API |
+| `bloqueio` | alerta "Horário ocupado: não agendado" com a mensagem da API |
 
 ## 3. Âncora de design
 
@@ -48,4 +48,4 @@ coluna = dia), porque o pedido da US é "agenda calendário (semanal)".
 
 - Pest: `Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php` (tenant 98 × 99, MySQL; no CT 100).
 - Smoke: abrir `/comunicacao-visual/agenda`, agendar duas instalações com a mesma pessoa no mesmo horário e ver
-  o alerta "Sem janela" com o nome e o horário.
+  o alerta "Horário ocupado" com o nome e o horário.

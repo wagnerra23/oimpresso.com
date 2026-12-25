@@ -24,10 +24,10 @@ lente: [construir]
 |---|---|---|
 | Arquivos | [BRIEFING](../requisitos/Arquivos/BRIEFING.md) | 2026-11-16 |
 | AssetManagement | [BRIEFING](../requisitos/AssetManagement/BRIEFING.md) | 2026-10-26 |
-| Associacoes | [BRIEFING](../requisitos/Associacoes/BRIEFING.md) | 2026-12-24 |
+| Associacoes | [BRIEFING](../requisitos/Associacoes/BRIEFING.md) | 2026-12-25 |
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-11-16 |
-| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-24 |
-| Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-24 |
+| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-25 |
+| Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-25 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-24 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-22 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-24 |
@@ -40,11 +40,11 @@ lente: [construir]
 | Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-23 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-24 |
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-24 |
-| Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-24 |
+| Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-25 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-12-23 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-23 |
 | Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-12-23 |
-| Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-24 |
+| Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-25 |
 | KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-12-18 |
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-08 |
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-10-26 |
@@ -53,7 +53,7 @@ lente: [construir]
 | NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-12-24 |
 | NFSe | [BRIEFING](../requisitos/NFSe/BRIEFING.md) | 2026-12-22 |
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-08 |
-| Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-24 |
+| Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-25 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-12-22 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-12-24 |
 | PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-12-25 |

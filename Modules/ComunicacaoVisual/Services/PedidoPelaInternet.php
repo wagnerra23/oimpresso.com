@@ -70,11 +70,42 @@ final class PedidoPelaInternet
         if (DB::table('comvis_orcamentos')->where('business_id', $biz)->where('pela_internet', true)->where('created_at', '>=', now()->startOfDay())->count() >= self::ABERTOS_NO_DIA) {
             throw new \DomainException('Recebemos muitos pedidos hoje. Fale direto com a gráfica.');
         }
-        $calc = $this->calcular($loja, $itens, 'Pedido pela internet de '.trim($nome).', telefone '.trim($telefone).'.'.(trim((string) $recado) === '' ? '' : ' '.trim((string) $recado)));
+        $calc = $this->calcular($loja, $itens, self::anotar($nome, $telefone, $recado));
         $orc = $this->gravador->gravar($biz, $calc);
         $orc->forceFill(['pela_internet' => true])->save();
 
         return (string) $orc->numero;
+    }
+
+    private static function anotar(string $nome, string $telefone, ?string $recado): string
+    {
+        return trim('Pedido pela internet de '.trim($nome).', telefone '.trim($telefone).'. '.trim((string) $recado));
+    }
+
+    /** Lê o que `anotar` guardou na observação do orçamento. @return array{nome: string, telefone: string, recado: string|null}|null */
+    public static function lerAnotado(?string $observacoes): ?array
+    {
+        return preg_match('/^Pedido pela internet de (.+?), telefone ([0-9+()\-\s]+)\.(.*)$/su', (string) $observacoes, $m) !== 1 ? null
+            : ['nome' => $m[1], 'telefone' => trim($m[2]), 'recado' => trim($m[3]) ?: null];
+    }
+
+    /**
+     * Quem pediu, e o cliente que já tem esse telefone.
+     *
+     * @return array{nome: string, telefone: string, recado: string|null, ja_cliente: array{id: int, nome: string, celular: string|null}|null}|null
+     */
+    public static function quemPediu(int $businessId, ?string $observacoes): ?array
+    {
+        $quem = self::lerAnotado($observacoes);
+        if ($quem === null) {
+            return null;
+        }
+        $digitos = fn (?string $t) => substr((string) preg_replace('/\D/', '', (string) $t), -8);
+        $fim = $digitos($quem['telefone']);
+        $cliente = strlen($fim) < 8 ? null : DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['customer', 'both'])
+            ->where('mobile', 'like', '%'.substr($fim, -4))->limit(200)->get(['id', 'name', 'mobile'])->first(fn ($c) => $digitos($c->mobile) === $fim);
+
+        return $quem + ['ja_cliente' => $cliente === null ? null : ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile]];
     }
 
     /** @param array<string, mixed> $loja @param list<array<string, mixed>> $itens @return array<string, mixed> */

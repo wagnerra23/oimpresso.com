@@ -594,6 +594,18 @@ Route::middleware(['setData'])->group(function () {
 
     Auth::routes();
 
+    // Entre a senha e o sistema: código do aplicativo, primeira configuração ou senha vencida.
+    Route::middleware('throttle:20,1')->controller(\App\Http\Controllers\Auth\ConviteController::class)->group(function () {
+        Route::get('acesso/convite/{user}', 'ver')->whereNumber('user')->name('acesso.convite');
+        Route::post('acesso/convite/{user}', 'salvar')->whereNumber('user');
+    });
+    Route::middleware('auth')->prefix('acesso/confirmar')->name('acesso.passo.')->controller(\App\Http\Controllers\Auth\PassoDeAcessoController::class)->group(function () {
+        Route::get('/', 'ver')->name('ver');
+        Route::post('/codigo', 'codigo')->name('codigo');
+        Route::post('/configurar', 'configurar')->name('configurar');
+        Route::post('/senha', 'senha')->name('senha');
+    });
+
     // Entrada com a marca VivaFibro (US-ASSOC-017 · [W] 2026-12-02): mesma autenticação, pele da
     // associação. O "Entrar" do vivafibro.com.br aponta para cá.
     Route::get('/entrar/vivafibro', [\App\Http\Controllers\Auth\LoginController::class, 'showLoginVivaFibro'])
@@ -770,9 +782,30 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/user/update-password', [UserController::class, 'updatePassword'])->name('user.updatePassword');
 
     // Meu perfil — tela Inertia nova (redesign ComVis). Legado /user/profile (Blade) intacto.
+    // Segurança da empresa: regras de acesso, conexões, histórico de entradas e nota. Só administrador.
+    Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\SegurancaController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::put('/regras', 'salvar')->name('regras');
+        Route::post('/previa', 'previa')->name('previa');
+        Route::post('/suporte', 'liberarSuporte')->name('suporte');
+        Route::get('/entradas.csv', 'exportar')->name('exportar');
+        Route::post('/copias', 'pedirCopia')->middleware('throttle:6,1')->name('copias');
+        Route::get('/copias/{id}', 'baixarCopia')->whereUuid('id')->name('copias.baixar');
+        Route::get('/permissoes.csv', 'exportarPermissoes')->name('exportar-permissoes');
+        Route::delete('/conexoes/{id}', 'encerrar')->where('id', '(web|app)-[A-Za-z0-9]+')->name('encerrar');
+        Route::delete('/pessoas/{user}/conexoes', 'encerrarPessoa')->whereNumber('user')->name('encerrar-pessoa');
+        Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
+    });
+
     Route::get('/perfil', [UserController::class, 'perfil'])->name('perfil');
     Route::post('/perfil/update', [UserController::class, 'perfilUpdate'])->name('perfil.update');
     Route::post('/perfil/password', [UserController::class, 'perfilPassword'])->name('perfil.password');
+    Route::prefix('perfil/segundo-fator')->name('perfil.fator.')->controller(\App\Http\Controllers\MeuSegundoFatorController::class)->group(function () {
+        Route::post('/preparar', 'preparar')->name('preparar');
+        Route::post('/ligar', 'ligar')->name('ligar');
+        Route::post('/codigos', 'novosCodigos')->name('codigos');
+        Route::post('/desligar', 'desligar')->name('desligar');
+    });
 
     Route::resource('brands', BrandController::class);
 
@@ -936,6 +969,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/products/list', [ProductController::class, 'getProducts']);
     Route::get('/products/list-no-variation', [ProductController::class, 'getProductsWithoutVariations']);
     Route::post('/products/bulk-edit', [ProductController::class, 'bulkEdit']);
+    // Recarregar a tela do lote (que abre por POST) volta para a lista, e não para "produto bulk-edit".
+    Route::get('/products/bulk-edit', [ProductController::class, 'bulkEdit']);
+    Route::get('/products/bulk-update', [ProductController::class, 'bulkEdit']);
     Route::post('/products/bulk-update', [ProductController::class, 'bulkUpdate']);
     Route::post('/products/bulk-update-location', [ProductController::class, 'updateProductLocation']);
     // UC-PIDX-43: o mesmo NCM em vários produtos selecionados na consulta de produto.
@@ -982,6 +1018,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/draft-dt', [SellController::class, 'getDraftDatables']);
     // US-SELL-008 — Sells/Index.tsx Inertia endpoints (lista JSON + drawer detail).
     Route::get('/sells-list-json', [SellController::class, 'inertiaList']);
+    Route::get('/sells/pos-clientes', [SellController::class, 'posClientes']); // busca do filtro Cliente em /pos
     Route::get('/sells/{id}/sheet-data', [SellController::class, 'sheetData']);
     // Onda 6 (ADR 0192 A1 KB-9.75) — Caixa do dia Inertia em rota nova.
     // COEXISTE com /cash-register/* Blade legacy (decisão Wagner 2026-05-25 ~15h).
@@ -1149,6 +1186,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     Route::resource('roles', RoleController::class);
 
+    Route::post('users/planilha', [\App\Http\Controllers\PessoasPorPlanilhaController::class, 'importar'])->middleware('throttle:20,1')->name('users.planilha');
+    Route::post('users/{user}/convite', [\App\Http\Controllers\PessoasPorPlanilhaController::class, 'convite'])->whereNumber('user')->name('users.convite');
     Route::resource('users', ManageUserController::class);
 
     Route::resource('group-taxes', GroupTaxController::class);

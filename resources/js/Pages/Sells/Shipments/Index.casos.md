@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a fila de entrega reflete o que está gravado na venda — isso não muda quando a tela troca de Blade pra React.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -79,6 +79,39 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Regressão que defende:** a lista inteira voltando para o Select (em produção, 2026-12-18: 12.880 clientes e 19,7 s de thread presa ao abrir a aba) e a busca vazando cliente de outra empresa.
 - **Status: 🧪**
 
+## UC-REM-09 · Mudar só a situação não apaga nada `[V0]` `[must]`
+- **Persona:** quem dá baixa na entrega com pressa.
+- **Aceite:** Dado uma remessa com endereço, entregador, observações, campos próprios e anexo · Quando mudo só a situação e salvo · Então só a situação muda e o anexo continua · E o campo próprio que a empresa marcou como obrigatório é obrigatório aqui também · E o entregador que saiu da empresa aparece como está, em vez de parecer vazio.
+- **Teste:** `SellsShipmentsContratoTest` (compara todas as colunas da venda antes e depois) e `tests/js/sells-remessas-editar.test.tsx` (a gaveta manda só o que mudou).
+- **Regressão que defende:** a gaveta regravando todos os campos com o que leu ao abrir, por cima do que outra pessoa salvou nesse meio tempo.
+- **Status: 🧪**
+
+## UC-REM-10 · A linha abre a venda certa e mostra a hora gravada `[must]`
+- **Aceite:** Dado uma venda feita às 21:40 · Quando abro Remessas · Então a linha mostra 21:40 · E "Editar remessa", "Ver venda" e as impressões abrem aquela venda.
+- **Teste:** `SellsShipmentsContratoTest` (o id e a hora vão na linha) e `tests/js/sells-remessas-editar.test.tsx`.
+- **Regressão que defende:** o servidor tira o id do JSON da lista, e a tela pedia a venda "NaN"; a hora vinha somada de 3 horas.
+- **Status: 🧪**
+
+## UC-REM-11 · Anexos e histórico na gaveta
+- **Aceite:** Dado uma remessa com comprovante e mudanças anteriores · Quando abro a gaveta · Então vejo os anexos, com quem enviou, e o histórico com quem mudou, quando, de qual para qual situação e a observação, só desta venda.
+- **Teste:** `SellsShipmentsContratoTest` e `tests/js/sells-remessas-editar.test.tsx`.
+- **Status: 🧪**
+
+## UC-REM-12 · Anexar comprovante, só na própria empresa `[T0]`
+- **Aceite:** Dado uma remessa minha · Quando anexo um arquivo · Então ele aparece na lista · Dado a remessa de outra empresa · Então nada é gravado · E arquivo recusado ou acima de 5 MB é avisado, em vez de sumir.
+- **Teste:** `SellsShipmentsContratoTest` e `tests/js/sells-remessas-editar.test.tsx`.
+- **Status: 🧪**
+
+## UC-REM-13 · Período, atendente e parcial vencido
+- **Aceite:** Dado período pronto, duas datas ou uma só, então a lista filtra pelo dia da empresa · Dado o módulo de atendentes ligado, então há filtro e coluna de atendente · E a venda parcial com prazo passado aparece como "Parcial vencido".
+- **Teste:** `SellsShipmentsContratoTest` e `tests/js/sells-remessas-editar.test.tsx`.
+- **Status: 🧪**
+
+## UC-REM-14 · A tela nova liga por empresa, e nasce desligada `[must]`
+- **Aceite:** Dado nenhuma regra na flag `useV2VendasRemessas`, então nada muda: a empresa 1 segue na tela nova e as outras na antiga · Dado a flag ligada numa empresa, então só ela abre a nova, e a Lista do POS não vai junto · `?classico=1` abre a antiga.
+- **Teste:** `tests/Feature/Mwart/MwartPortaGrowthbookTest.php`; o que cada endereço abre, em `tests/Feature/Sells/VendasMwartCutoverTest.php`.
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-10-01 · [CL] trio nasce na thread 02 do playbook venda-menu (charter + casos + teste juntos). Refs: ADR 0104 · ADR 0264 G-1/G-2.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
@@ -86,3 +119,4 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - 2026-12-11 · [L+C] revalidação G-6: o botão ⋮ das ações da linha passou a ser o `BotaoAcoesLinha` (`_components/BotaoAcoesLinha.tsx`), com a anatomia do de Todas as vendas: 22px, com borda, ícone ⋮. Antes era um ghost de 36px sem borda e com o ⋯ deitado. O menu e o que ele faz não mudam; nenhum UC muda. Prova: `tests/js/sells-botao-acoes-linha.test.tsx`.
 - 2026-12-11 · [L+C] revalidação G-6: o cabeçalho da tabela ganhou a faixa `--bg-2` do protótipo (`prototipo-ui/cowork/Wagner/styles.css`, `.vd-aplus-table thead th`), a mesma nas 9 telas de Vendas; antes era da cor das linhas. Só cor de fundo; nenhum UC muda.
 - 2026-12-18 · [L+C] revalidação G-6: o filtro Cliente deixou de ser um Select com a lista inteira de clientes (travava a tela ao abrir a aba) e passou a buscar no servidor (`_components/FiltroCliente.tsx` + `GET /shipments/clientes`). Nasce o UC-REM-08; o aceite do UC-REM-07 passa a citar a rota de busca. Os demais UCs não mudam.
+- 2026-12-25 · [W+C] a tela ganhou anexos, histórico, atendente, períodos prontos, recibo e nota de entrega, e a gaveta passou a gravar só o que mudou (UC-REM-09..13); a flag por empresa é o UC-REM-14. No celular, cada entrega vira um cartão. No UC-REM-04 mudou só a forma do código que o teste lê. Os demais UCs não mudam.

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Support\BR\FaixaDoCep;
+
 /**
  * O endereço do cadastro numa linha só, para a visita, a rota e a instalação (UC-CVVIS-20).
  *
@@ -35,6 +37,6 @@ final class EnderecoDoCliente
             $numero = '';
         }
 
-        return implode(', ', array_filter([$rua, $numero, $v('address_line_2'), $v('neighborhood'), $v('city'), $v('state')], fn (string $x) => $x !== '')) ?: null;
+        return implode(', ', array_filter([$rua, $numero, FaixaDoCep::tirar($v('address_line_2')), $v('neighborhood'), $v('city'), $v('state')], fn (string $x) => $x !== '')) ?: null;
     }
 }

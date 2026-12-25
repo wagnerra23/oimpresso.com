@@ -2,6 +2,7 @@
 // Toda OS que nasce do orçamento recebe as etapas deste roteiro e entra no quadro do PCP.
 // Fala com GET/PUT /comunicacao-visual/api/roteiro-padrao (só quem cuida do catálogo).
 import { useEffect, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { Route } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -111,7 +112,8 @@ export function RoteiroPadraoCard() {
           <p className="text-sm text-muted-foreground">Carregando roteiros…</p>
         ) : roteiros.length === 0 && !msg ? (
           <p className="text-sm text-muted-foreground">
-            Nenhum roteiro ativo. Cadastre um na tela de Roteiros da produção.
+            Nenhum roteiro ativo.{' '}
+            <Link href="/producao/roteiros" className="text-primary underline-offset-2 hover:underline">Cadastre um em Roteiros da produção</Link>.
           </p>
         ) : (
           <Stack gap={2} className="sm:flex-row sm:items-end">

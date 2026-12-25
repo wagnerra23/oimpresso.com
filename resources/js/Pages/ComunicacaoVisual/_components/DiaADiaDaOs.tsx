@@ -13,6 +13,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import type { PedidoConfirmacao } from '@/Hooks/useConfirmarAcao';
+import { paradaHa } from '../_lib/etapa';
 import type { Agir, Enviar, Mudancas } from './MudancasDaOs';
 import { MapaDePaineis, Veiculo } from './Veiculo';
 
@@ -33,38 +35,51 @@ function Cartao({ contrato, icone, titulo, children }: { contrato: string; icone
   );
 }
 
-/** Arte aprovada e sinal pago antes de produzir (US-COMVIS-082). */
-export function ParaProduzir({ osId, m, etapa, podeMudar, ocupado, agir, enviar }: Bloco & { etapa: string }) {
+/**
+ * Arte aprovada e sinal pago antes de produzir (US-COMVIS-082). Sem arquivo na OS, a pessoa escreve como a arte foi aprovada; com
+ * aviso de proporção ou de qualidade, confirma lendo os avisos (UC-CVFIC-02).
+ */
+export function ParaProduzir({ osId, m, etapa, podeMudar, ocupado, agir, enviar, semArquivo = false, avisos = [], pedir }: Bloco & { etapa: string; semArquivo?: boolean; avisos?: string[]; pedir?: (p: PedidoConfirmacao) => void }) {
   const [quem, setQuem] = useState('');
+  const [fora, setFora] = useState('');
   const l = m.liberacao;
-  if (!l || (etapa !== 'arte' && !l.arte)) return null;
+  if (!l || (etapa !== 'arte' && !l.arte && !l.de_novo) || (l.sem_arte && !l.sinal && !l.arte)) return null;
+  const aprovar = (x: Record<string, unknown> = {}) => agir(async () => { await enviar(url, { quem, ...(semArquivo ? { fora } : {}), ...x }); setQuem(''); setFora(''); });
   const naArte = etapa === 'arte';
+  const podeReabrir = naArte || etapa === 'producao';
   const url = `${API}/os/${osId}/arte-aprovada`;
   return (
-    <Cartao contrato="para-produzir" icone={<CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo="Para começar a produzir">
+    <Cartao contrato="para-produzir" icone={<CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo={naArte && l.falta.length === 0 ? 'Liberada para produzir' : l.de_novo ? 'A arte mudou: aprovar de novo' : 'Para começar a produzir'}>
       <ul className="divide-y divide-border text-sm">
-        <li className="py-2">
+        {!(l.sem_arte && !l.arte) && <li className="py-2">
           <Inline wrap gap={2}>
             <span className="font-medium">Arte</span>
             <Badge variant={l.arte ? 'success' : 'warning'}>{l.arte ? 'Aprovada' : 'Falta o cliente aprovar'}</Badge>
             {l.arte && <span className="text-muted-foreground">por {l.arte.por} em {dia(l.arte.em)}</span>}
-            {l.arte && naArte && podeMudar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(url, {}, 'DELETE'))}>Aprovar de novo</Button>}
+            {l.arte && podeReabrir && podeMudar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => agir(() => enviar(url, {}, 'DELETE'))}>Pedir nova aprovação</Button>}
           </Inline>
           {!l.arte && podeMudar && (
             <Inline asChild wrap gap={2} className="mt-2">
-              <form onSubmit={(e) => { e.preventDefault(); agir(async () => { await enviar(url, { quem }); setQuem(''); }); }}>
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                if (avisos.length === 0 || !pedir) { aprovar(); return; }
+                pedir({ titulo: avisos.length === 1 ? 'A arte tem 1 aviso. Aprovar assim mesmo?' : `A arte tem ${avisos.length} avisos. Aprovar assim mesmo?`, descricao: `${avisos.join(' ')} Fica anotado que foi aprovada com aviso.`, rotuloConfirmar: 'Aprovar assim mesmo', onConfirmar: () => aprovar({ ciente: true }) });
+              }}>
                 <Input aria-label="Quem do cliente aprovou a arte" placeholder="Quem do cliente aprovou" className="min-w-48 flex-1 w-auto!" maxLength={120} value={quem} onChange={(e) => setQuem(e.target.value)} />
-                <Button type="submit" size="sm" disabled={ocupado || quem.trim() === ''}>Registrar aprovação</Button>
+                {semArquivo && <Input aria-label="Como a arte foi aprovada fora do sistema" placeholder="Sem arquivo na OS: como foi aprovada?" className="min-w-48 flex-1 w-auto!" maxLength={200} value={fora} onChange={(e) => setFora(e.target.value)} />}
+                <Button type="submit" size="sm" disabled={ocupado || quem.trim() === '' || (semArquivo && fora.trim() === '')}>Registrar aprovação</Button>
               </form>
             </Inline>
           )}
-        </li>
+          {!l.arte && podeMudar && semArquivo && <p className="mt-1 text-xs text-muted-foreground">Anexe a arte em Arquivos. Se ela foi aprovada fora do sistema, escreva como: impressa na loja, no WhatsApp.</p>}
+        </li>}
         {l.sinal && naArte && (
           <li className="py-2">
             <Inline wrap gap={2}>
               <span className="font-medium">Sinal de {num(l.sinal.pct)}%</span>
               <Badge variant={l.falta.includes('sinal') ? 'warning' : 'success'}>{l.falta.includes('sinal') ? 'Falta receber' : 'Pago'}</Badge>
-              {l.sinal.exigido !== null && <span className="tabular-nums text-muted-foreground">{brl(Number(l.sinal.pago))} de {brl(Number(l.sinal.exigido))}. Registre em Sinal e saldo.</span>}
+              {l.sinal.exigido !== null && <span className="tabular-nums text-muted-foreground">{brl(Number(l.sinal.pago))} de {brl(Number(l.sinal.exigido))}</span>}
+              {l.sinal.exigido !== null && l.falta.includes('sinal') && <a href="#sinal-e-saldo" className="text-primary underline-offset-2 hover:underline">Registrar o pagamento</a>}
             </Inline>
           </li>
         )}
@@ -113,7 +128,7 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
           <AlertDescription>
             <Inline wrap gap={3}>
               <span className="flex-1">
-                {m.parada.motivo}. Parada desde {dia(m.parada.desde)} ({m.parada.dias === 1 ? '1 dia' : `${m.parada.dias} dias`}).
+                {m.parada.motivo}. Parada {paradaHa(m.parada.dias)}{m.parada.dias > 0 && `, desde ${dia(m.parada.desde)}`}.
                 {m.parada.passou_do_limite && ' Passou de 30 dias: vale rever o preço antes de seguir.'}
               </span>
               {podeMudar && espera && !m.liberacao?.falta.length && <Button type="button" size="sm" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/os/${osId}/retomar`, {}))}>Voltar a produzir</Button>}
@@ -150,6 +165,17 @@ export function EsperaDoCliente({ osId, m, podeMudar, ocupado, agir, enviar }: B
         </Stack>
       )}
     </Cartao>
+  );
+}
+
+/** UC-CVFEC-06: a venda da OS entregue não foi criada. Tentar de novo mostra o motivo no aviso da ficha. */
+export function VendaNaoNasceu({ osId, m, podeMudar, ocupado, agir, enviar }: Bloco) {
+  if (!m.venda_nao_nasceu) return null;
+  return (
+    <Inline wrap gap={2} data-contract="venda-nao-nasceu">
+      <p className="text-sm text-warning-fg">A OS foi entregue, mas a venda dela não foi criada.</p>
+      {podeMudar && <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => agir(() => enviar(`${API}/os/${osId}/venda`, {}))}>Criar a venda</Button>}
+    </Inline>
   );
 }
 
@@ -223,7 +249,7 @@ export function Retalhos({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, 
   );
 }
 
-export function PecasDoCliente({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar, pecas: daOs = [] }: Bloco & { podeFechar?: boolean; pecas?: { id: number; descricao: string; largura_m: number | null; altura_m: number | null }[] }) {
+export function PecasDoCliente({ osId, m, podeMudar, podeFechar = podeMudar, ocupado, agir, enviar, pecas: daOs = [] }: Bloco & { podeFechar?: boolean; pecas?: { id: number; descricao: string; largura_m: number | null; altura_m: number | null; de_bobina?: boolean }[] }) {
   const vazio = { descricao: '', placa: '', estado: '', conferido_com: '' };
   const [f, setF] = useState<typeof vazio | null>(null);
   const [acao, setAcao] = useState<{ id: number; qual: 'dano' | 'devolver'; texto: string } | null>(null);
@@ -263,7 +289,7 @@ export function PecasDoCliente({ osId, m, podeMudar, podeFechar = podeMudar, ocu
           ))}
         </ul>
       )}
-      {m.ligado.envelopamento && pecas.some((p) => p.placa) && <MapaDePaineis pecas={daOs} />}
+      {podeMudar && m.ligado.envelopamento && pecas.some((p) => p.placa) && <MapaDePaineis pecas={daOs.filter((p) => p.de_bobina !== false)} />}
       {podeMudar && !f && <div><Button type="button" size="sm" variant="outline" onClick={() => setF(vazio)}>Receber peça ou veículo</Button></div>}
       {f && (
         <Stack asChild gap={3}>

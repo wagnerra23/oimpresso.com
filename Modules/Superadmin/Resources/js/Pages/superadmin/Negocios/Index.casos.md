@@ -151,7 +151,7 @@ Status: 🧪
 os usuários — **sem** o superadmin logado e **sem** agente de comissão, como a lista da show — e,
 em cada assinatura, pago via, transação, fim do teste e quem lançou.
 
-**E** "Definir senha" e "Entrar como" só aparecem para quem tem `user.update`, como na show.
+**E** "Definir senha" e "Entrar como" só aparecem para quem tem `user.update`, como na show. "Entrar como" pede o motivo antes de trocar de conta, e o motivo segue junto.
 Decisão [W] 2026-10-05: nada que a show mostrava some.
 
 Status: 🧪

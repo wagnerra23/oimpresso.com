@@ -75,6 +75,7 @@ class OrcamentoController extends Controller
         if (self::podeVerCusto()) {
             $resultado = app(MargemDoOrcamento::class)->aplicar($this->businessId(), $resultado);
         }
+        $resultado['itens'] = array_map(fn (array $i) => array_diff_key($i, ['custo_da_peca' => 1]), $resultado['itens']);
 
         return response()->json($resultado, 200);
     }
@@ -168,47 +169,58 @@ class OrcamentoController extends Controller
     // Os 20 mais recentes da empresa, pra reabrir na calculadora.
     // ------------------------------------------------------------------
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->exigirVer();
+        $busca = trim((string) ($request->validate(['busca' => ['nullable', 'string', 'max:100']])['busca'] ?? ''));
 
-        return response()->json(self::recentes($this->businessId()), 200);
+        return response()->json(self::recentes($this->businessId(), 20, $busca), 200);
     }
 
-    /** Lista curta pra tela (a rota do hub usa o mesmo formato). `business_id` explícito (Tier 0). */
-    public static function recentes(int $businessId, int $limite = 20): array
+    /**
+     * Lista curta pra tela (a rota do hub usa o mesmo formato). `business_id` explícito (Tier 0). `$busca` acha em todos os
+     * orçamentos da empresa: número, cliente, nome da opção ou quem pediu pela internet (UC-CVSAL-11).
+     */
+    public static function recentes(int $businessId, int $limite = 20, string $busca = ''): array
     {
+        $como = '%'.addcslashes($busca, '%_\\').'%';
         $lista = Orcamento::query()
             ->where('comvis_orcamentos.business_id', $businessId)
+            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('numero', 'like', $como)->orWhere('opcao_nome', 'like', $como)
+                ->orWhere(fn ($i) => $i->where('pela_internet', true)->where('observacoes', 'like', 'Pedido pela internet de '.$como))
+                ->orWhereIn('contato_id', DB::table('contacts')->where('business_id', $businessId)->where('name', 'like', $como)->select('id'))))
             ->withCount('itens')
             ->orderByDesc('id')
             ->limit($limite)
-            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'parcelas_dias', 'pela_internet', 'empenho_id', 'contato_id', 'motivo_perda']);
+            ->get(['id', 'numero', 'status', 'total', 'data_emissao', 'entregar_a', 'entregar_endereco', 'pedido_cliente', 'parcelas_dias', 'pela_internet', 'empenho_id', 'contato_id', 'motivo_perda', 'opcao_grupo', 'opcao_nome', 'observacoes']);
+        $clientes = DB::table('contacts')->where('business_id', $businessId)->whereIn('id', $lista->pluck('contato_id')->filter()->unique()->all())->pluck('name', 'id');
         $duas = app(\Modules\ComunicacaoVisual\Services\DuasAprovacoes::class);
         $combina = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'combinado_cliente');
 
         // UC-FLX-01: número da OS de cada orçamento aprovado, numa consulta só.
-        /** @var array<int, string> $osPorOrcamento */
-        $osPorOrcamento = Os::query()->where('business_id', $businessId)
-            ->whereIn('orcamento_id', $lista->pluck('id')->all())
-            ->pluck('numero', 'orcamento_id')->all();
+        $osPorOrcamento = DB::table('comvis_os')->where('business_id', $businessId)->whereNull('deleted_at')
+            ->whereIn('orcamento_id', $lista->pluck('id')->all())->get(['id', 'numero', 'orcamento_id'])->keyBy('orcamento_id');
 
         return $lista
             ->map(fn (Orcamento $o) => [
                 'id'           => $o->id,
-                'os'           => $osPorOrcamento[$o->id] ?? null,
+                'os'           => $osPorOrcamento[$o->id]->numero ?? null,
+                'os_id'        => isset($osPorOrcamento[$o->id]) ? (int) $osPorOrcamento[$o->id]->id : null,
+                'cliente'      => $clientes[$o->contato_id] ?? ($o->getAttribute('pela_internet') ? \Modules\ComunicacaoVisual\Services\PedidoPelaInternet::lerAnotado($o->observacoes)['nome'] ?? null : null),
+                'opcao'        => $o->opcao_grupo === null ? null : (string) $o->opcao_nome,
                 'numero'       => $o->numero,
                 'status'       => $o->status,
                 'total'        => (float) $o->total,
                 // cast 'date' (Carbon), mas o @property da entity diz string: normaliza pelos dois.
                 'data_emissao' => $o->data_emissao ? Carbon::parse($o->data_emissao)->toDateString() : null,
                 'itens'        => (int) $o->getAttribute('itens_count'),
-                'motivo_perda' => $o->motivo_perda === null ? null : (\Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::MOTIVOS_DE_PERDA[$o->motivo_perda] ?? $o->motivo_perda),
+                'motivo_perda' => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::motivoDaPerda($o->motivo_perda),
                 'pela_internet' => (bool) $o->getAttribute('pela_internet'),
                 'empenho_id'   => $o->getAttribute('empenho_id') === null ? null : (int) $o->getAttribute('empenho_id'),
                 'contato_id'   => $o->contato_id,
                 // US-COMVIS-044: aprovações que faltam (vazio com a função desligada ou abaixo do valor).
-                'faltam_aprovar' => $duas->situacao($businessId, $o)['faltam'],
+                'faltam_aprovar' => ($aprovacoes = $duas->paraTela($businessId, $o, auth()->id() === null ? null : (int) auth()->id()))['faltam'],
+                'aprovaram'    => $aprovacoes['feitas'],
                 'combinado'    => $combina ? ['entregar_a' => $o->getAttribute('entregar_a'), 'entregar_endereco' => $o->getAttribute('entregar_endereco'), 'pedido_cliente' => $o->getAttribute('pedido_cliente'),
                     'parcelas_dias' => $o->getAttribute('parcelas_dias')] : null,
             ])
@@ -252,6 +264,12 @@ class OrcamentoController extends Controller
             'altera_os'        => $o->os_alterada_id !== null && $os === null
                 ? ['numero' => (string) Os::query()->where('comvis_os.business_id', $businessId)->whereKey($o->os_alterada_id)->value('numero'), 'versao' => (int) $o->versao] : null,
             'os'               => $os ? ['id' => $os->id, 'numero' => $os->numero] : null,
+            'versao'           => (int) $o->versao,
+            // US-COMVIS-044 e UC-CVACEP-12: o que falta aprovar, e quem aceitou pelo link.
+            'aprovacoes'       => app(\Modules\ComunicacaoVisual\Services\DuasAprovacoes::class)->paraTela($businessId, $o, auth()->id() === null ? null : (int) auth()->id()),
+            'aceite'           => self::aceite($businessId, $id),
+            // US-COMVIS-053: nome, telefone e recado de quem pediu pela internet.
+            'quem_pediu'       => $o->getAttribute('pela_internet') ? \Modules\ComunicacaoVisual\Services\PedidoPelaInternet::quemPediu($businessId, $o->observacoes) : null,
             'cliente'          => $cliente ? ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile] : null,
             // US-COMVIS-032: urgência e componentes da instalação escolhidos.
             'regra_urgencia_id' => $o->regra_urgencia_id,
@@ -277,6 +295,14 @@ class OrcamentoController extends Controller
                 'acabamentos'       => \Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::acabamentosEscolhidos($i),
             ])->values()->all(),
         ];
+    }
+
+    /** @return array{por: string|null, em: string}|null o aceite pelo link */
+    private static function aceite(int $businessId, int $id): ?array
+    {
+        $a = DB::table('comvis_orcamento_aceites')->where('business_id', $businessId)->where('orcamento_id', $id)->where('decisao', 'aceito')->orderByDesc('id')->first(['decidido_em', 'retrato_json']);
+
+        return $a === null ? null : ['por' => json_decode((string) $a->retrato_json, true)['aprovado_por'] ?? null, 'em' => Carbon::parse($a->decidido_em)->toDateString()];
     }
 
     // ------------------------------------------------------------------
@@ -325,6 +351,7 @@ class OrcamentoController extends Controller
             // UC-JUNICA-38: o que havia antes, para saber se só o prazo mudou (aí o Salvar tem volta).
             $antes = self::retrato($orcamento);
             $calculado['vendedor_id'] ??= $orcamento->vendedor_id;
+            $calculado['observacoes'] ??= $orcamento->observacoes; // a calculadora não manda: quem pediu pela internet não some ao salvar
             $gravado = $this->gravador->regravar($businessId, $orcamento, $calculado);
             // UC-CVACE-04: o link aberto mostra a versão antiga; o cliente não pode aceitá-la.
             $linksFechados = app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);
@@ -541,7 +568,7 @@ class OrcamentoController extends Controller
      */
     private function validarPayload(Request $request): array
     {
-        return $request->validate([
+        $validado = $request->validate([
             // Cabeçalho
             'data_emissao'   => ['required', 'date'],
             'data_validade'  => ['nullable', 'date', DepoisDe::regra($request, 'data_emissao')],
@@ -620,6 +647,9 @@ class OrcamentoController extends Controller
             'itens.*.posto_id.exists'  => 'O posto informado não existe nesta empresa.',
             'itens.*.horas_maquina.min' => 'As horas de máquina não podem ser negativas.',
         ]);
+        ksort($validado['itens']); // a validação junta as peças pela primeira regra que cada uma traz; a ordem é a da tela
+
+        return $validado;
     }
 
     /** Cliente do orçamento: contato ativo da empresa da sessão (Tier 0, ADR 0093), o mesmo critério do app. */
