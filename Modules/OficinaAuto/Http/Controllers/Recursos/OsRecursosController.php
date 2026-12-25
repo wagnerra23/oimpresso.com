@@ -89,8 +89,9 @@ class OsRecursosController extends RecursoController
             throw new RegraDaOficina('Esta OS já foi cobrada: seguradora, franquia e pedido não mudam mais.');
         }
         $dados === [] ?: $ficha->salvarOs($order, $dados);
+        $passa = (float) ($dados['franquia'] ?? 0) > (float) $order->total_items;
 
-        return $this->ok('Dados salvos.');
+        return $this->ok($passa ? 'Dados salvos. A franquia está maior que o total desta OS: assim ela não conclui.' : 'Dados salvos.');
     }
 
     // ---- controle ----

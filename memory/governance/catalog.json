@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1523,
-    "edges": 2057,
+    "nodes": 1524,
+    "edges": 2058,
     "by_node_type": {
       "module": 64,
       "table": 185,
       "adr": 185,
-      "component": 953,
+      "component": 954,
       "api": 136
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 140,
       "charteredByAdr": 30,
       "governedByAdr": 105,
-      "hasComponent": 962,
+      "hasComponent": 963,
       "dependsOn": 260,
       "delegatesTo": 206,
       "migratesTo": 1,
@@ -7389,6 +7389,13 @@
       "module": "OficinaAuto",
       "name": "Public/AprovacaoOsController",
       "desc": "endpoint público SEM auth pra cliente aprovar/rejeitar OS via link WhatsApp + PIN (US-OFICINA-014). Token HMAC carrega business_id assinado. Throttle:30,1 + lockout 5 tentativas PIN."
+    },
+    {
+      "id": "component:OficinaAuto/Recursos/FuncoesPorEmpresaController",
+      "type": "component",
+      "module": "OficinaAuto",
+      "name": "Recursos/FuncoesPorEmpresaController",
+      "desc": "tela da plataforma `/oficina-auto/funcoes` (só superadmin): liga e desliga as funções por empresa e recusa a que travaria OS em andamento (AntesDeLigar)."
     },
     {
       "id": "component:OficinaAuto/Recursos/GestaoOficinaController",
@@ -21866,6 +21873,12 @@
     {
       "from": "module:OficinaAuto",
       "to": "component:OficinaAuto/Public/AprovacaoOsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:OficinaAuto",
+      "to": "component:OficinaAuto/Recursos/FuncoesPorEmpresaController",
       "type": "hasComponent",
       "source": "contains"
     },
