@@ -90,6 +90,7 @@ class Kernel extends HttpKernel
         'envio.unico' => \App\Http\Middleware\EnvioUnico::class,
         'filtro.simples' => \App\Http\Middleware\FiltroSimples::class,
         'periodo.fechado' => \App\Http\Middleware\PeriodoFechado::class,
+        'um.por.vez' => \App\Http\Middleware\UmPorVez::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'confere.leitura' => \App\Http\Middleware\ConfereLeitura::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,

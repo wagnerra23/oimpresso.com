@@ -337,3 +337,29 @@ Cada controle é um `Assunto` com regra própria, desligada por empresa: `php ar
 - [x] Toda conta acima tem prova por dois caminhos no teste.
 - [x] Nenhuma tela faz uma consulta por produto.
 
+### US-ESTOQUE-013 · Duas pessoas no mesmo documento não mexem no estoque duas vezes
+
+> owner: wagner · priority: p0 · status: done · type: story · origin: revisao-de-qualidade-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Http/Middleware/UmPorVez.php` · `routes/web.php` · `Modules/Manufacturing/Routes/web.php` · `Modules/Connector/Routes/api.php` · `app/Console/Commands/Estoque/ConferirDobroCommand.php`
+
+**Testado em:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`
+
+Excluir, devolver, finalizar ou mudar a situação lê o documento e depois mexe no saldo. Com o documento aberto em duas telas, os dois pedidos liam antes de qualquer um gravar, e o saldo andava duas vezes. Agora o segundo pedido espera o primeiro terminar, por documento, e só então lê. A espera mora no banco (`GET_LOCK`), some sozinha se a conexão cair e não segura quem está em outro documento.
+
+**Vale para todas as empresas, sem chave, porque é conserto.** Nenhuma conta muda para quem trabalha sozinho no documento, e nada já gravado é corrigido: `php artisan estoque:conferir-dobro` só conta onde pode ter acontecido.
+
+| Duas pessoas juntas | Antes | Depois |
+|---|---|---|
+| Excluir a mesma compra de 10, com 20 de outra | saldo 10 | saldo 20 |
+| Excluir o mesmo ajuste de 4, saldo certo 10 | saldo 14 | saldo 10 |
+| Excluir a mesma venda de 6, saldo certo 10 | saldo 16 | saldo 10 |
+| Devolver 8 de uma compra de 10 | saldo -6 | saldo 2 |
+| Finalizar a mesma ordem de 10 que usa 20 | produz 20, gasta 40 | produz 10, gasta 20 |
+| Receber 4 e 6 do mesmo pedido de 10 | pedido parcial com 4 | pedido completo com 10 |
+
+**Aceite:**
+- [x] Os mesmos dois pedidos, um de cada vez ou juntos, dão o mesmo saldo e o mesmo lote.
+- [x] Quem espera demais recebe um aviso claro, e nada é gravado pela metade.
+- [x] O comando de conferência não grava nada.

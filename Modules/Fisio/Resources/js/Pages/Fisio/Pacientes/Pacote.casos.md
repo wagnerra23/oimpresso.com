@@ -5,7 +5,7 @@ irmaos: Pacote.charter.md (lei) · Pacote.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o pacote vendido é dinheiro já recebido pela clínica; sessão debitada duas vezes ou título duplicado em outro módulo vira cobrança errada ao paciente.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioPacoteTelaTest."
 related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 ---
@@ -104,4 +104,10 @@ related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 - **Aceite:** Dado pacote da 98 · Quando chega venda finalizada da 99, ou da 98 para outro cliente, com `origem=fisio_pacote:<id deste pacote>` · Então o pacote não liga venda, o saldo não muda e nenhum lançamento nasce · E a 99 abrindo a aba do paciente da 98 recebe 404.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteRenovarTest.php`
 - **Status: 🧪**
+
+## UC-CLIJOR-01 · Do primeiro contato ao dinheiro recebido na clínica · `must`
+- **Aceite:** Dado uma clínica fictícia (98, vizinha 99) · Quando a recepção cadastra e marca, o fisioterapeuta avalia, assina a evolução e vende um pacote de 10 sessões por 899,90, e o caixa recebe no Pix · Então a sessão fica "Realizado", o pacote com 9 de saldo, o título em 0,00, a venda paga, o recibo com nome e valor, o dia fecha em 899,90 com 1 baixa e a fila fiscal lista o recebimento · E clique duplo não repete nada · E a vizinha recebe 404.
+- **Teste:** `Modules/Fisio/Tests/Feature/JornadaClinicaTest.php`
+- **Status: 🧪**
+
 - 2026-12-24 · [CC] a chave por clique evita gastar duas sessões e o pacote se encerra pela gestão (UC-FGES-01 e 05). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

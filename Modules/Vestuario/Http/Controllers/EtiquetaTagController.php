@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Vestuario\Http\Controllers;
 
+use App\BusinessLocation;
 use App\Http\Controllers\Controller;
+use App\SellingPriceGroup;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,7 +53,31 @@ class EtiquetaTagController extends Controller
 
         return Inertia::render('Vestuario/Etiquetas/Index', [
             'config' => $this->safePublicConfig() + ['max_etiquetas' => self::MAX_ETIQUETAS_POR_PEDIDO],
+            'lojas' => $this->lojasComTabela(),
         ]);
+    }
+
+    /**
+     * Lojas que a pessoa usa, cada uma com a sua tabela de preço (UC-VET-26). É a mesma conta com que a venda abre:
+     * loja e tabela só da empresa e que a pessoa pode usar. Nenhuma tabela = lista vazia, e a tela não pergunta a loja.
+     *
+     * @return list<array{id: int, nome: string, tabela: int|null}>
+     */
+    private function lojasComTabela(): array
+    {
+        $empresa = (int) $this->businessIdFromSession();
+        if ($empresa === 0) {
+            return [];
+        }
+        $tabelas = SellingPriceGroup::forDropdown($empresa);
+        $daLoja = BusinessLocation::query()->where('business_id', $empresa)->pluck('selling_price_group_id', 'id');
+        $lista = [];
+        foreach (BusinessLocation::forDropdown($empresa) as $id => $nome) {
+            $tabela = (int) ($daLoja[$id] ?? 0);
+            $lista[] = ['id' => (int) $id, 'nome' => (string) $nome, 'tabela' => $tabela !== 0 && isset($tabelas[$tabela]) ? $tabela : null];
+        }
+
+        return array_filter(array_column($lista, 'tabela')) === [] ? [] : $lista;
     }
 
     /**

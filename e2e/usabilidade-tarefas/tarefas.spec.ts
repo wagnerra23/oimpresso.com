@@ -239,8 +239,11 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       await m.clicar(iniciar);
       await expect(avancar).toBeVisible({ timeout: 30_000 });
     }
+    await expect(async () => {
+      expect((await avancar.isEnabled()) || (await override.isVisible())).toBe(true); // a tela terminou de reler
+    }).toPass({ timeout: 30_000 });
     await m.clicar((await avancar.isEnabled()) ? avancar : override);
-    await expect(page.getByText(/Etapa avançada/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/A OS mudou de etapa/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await finalizar(m);
@@ -775,7 +778,7 @@ test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Comp
   });
 
   await m.passo('item: vinil em rolo, 5 unidades', async () => {
-    await m.teclar(page.getByPlaceholder(/Buscar produto pra abrir a grade/i), 'busca de produto', 'Vinil adesivo');
+    await m.teclar(page.getByPlaceholder(/Buscar produto pelo nome ou código/i), 'busca de produto', 'Vinil adesivo');
     await m.clicar(page.getByRole('option', { name: /Vinil adesivo branco/i }).first());
     const linha = page.locator('[data-contract="purchase-itens"] tbody tr').first();
     await expect(linha).toBeVisible({ timeout: 20_000 });

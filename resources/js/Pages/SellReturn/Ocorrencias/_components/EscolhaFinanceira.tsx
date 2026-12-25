@@ -82,7 +82,7 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
     case 'credito':
       return [`Crédito de ${fmtBRL(valor)} para o cliente.`, `Aparece no caixa na próxima venda. Vence em ${fmtData(s.credito.vence_em)} (${s.credito.meses} meses).`];
     case 'vale':
-      return [`Vale-troca de ${fmtBRL(valor)} no saldo do cliente.`, 'Aparece no caixa como Adiantamento e não vence.'];
+      return [`Vale-troca de ${fmtBRL(valor)} no saldo do cliente.`, 'No pagamento da próxima venda, escolha Adiantamento. Não vence.'];
     case 'estorno':
       return [`Estorno de ${fmtBRL(valor)} na adquirente.`, `Pago no cartão nesta venda e ainda não estornado: ${fmtBRL(s.cartao_estornavel)}. Faça o estorno na maquininha ou no portal antes de concluir.`];
     case 'parcela':

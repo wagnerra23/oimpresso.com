@@ -57,7 +57,7 @@ final class LiberacaoDaOs
     {
         $falta = array_map(fn (string $f) => mb_strtolower(EsperaDoCliente::MOTIVOS[$f]), $this->falta($businessId, $os));
 
-        return $falta === [] ? null : "A OS {$os->numero} ainda não pode ir para a produção: ".implode(' e ', $falta).'.';
+        return $falta === [] ? null : "A ".NumeroDaOs::com($os->numero)." ainda não pode ir para a produção: ".implode(' e ', $falta).'.';
     }
 
     /**
@@ -74,7 +74,7 @@ final class LiberacaoDaOs
             return null;
         }
 
-        return "A OS {$os->numero} está parada: ".mb_strtolower(EsperaDoCliente::MOTIVOS[$os->parada_motivo]).'. Toque em "Voltar a produzir" antes de imprimir.';
+        return "A ".NumeroDaOs::com($os->numero)." está parada: ".mb_strtolower(EsperaDoCliente::MOTIVOS[$os->parada_motivo]).'. Toque em "Voltar a produzir" antes de imprimir.';
     }
 
     public function aprovarArte(int $businessId, int $osId, string $quem, ?int $userId): Os
@@ -154,7 +154,7 @@ final class LiberacaoDaOs
     {
         $os = $this->os($businessId, $osId, true);
         if ($os->status_etapa !== 'arte') {
-            throw new \DomainException("A OS {$os->numero} já saiu da etapa Arte.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." já saiu da etapa Arte.");
         }
 
         return $os;
