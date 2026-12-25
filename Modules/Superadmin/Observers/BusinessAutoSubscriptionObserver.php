@@ -66,7 +66,8 @@ final class BusinessAutoSubscriptionObserver
             return;
         }
 
-        if (config('app.env') === 'demo') {
+        // Demonstração não tem mensalidade: o cadastro dela já nasce com o pacote de preço zero.
+        if (config('app.env') === 'demo' || $business->getAttribute('demonstracao')) {
             return;
         }
 

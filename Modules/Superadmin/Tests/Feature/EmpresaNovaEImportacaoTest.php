@@ -52,7 +52,7 @@ function enPacote(int $diasDeTeste = 7): int
     return $p;
 }
 
-it('UC-SANEG-20 · empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela', function () {
+it('UC-SANEG-25 · empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela', function () {
     $p = enPacote();
     $b = enEmpresa('vdcomplano', ['package_id' => $p, 'paid_via' => 'offline', 'payment_transaction_id' => null]);
     expect(DB::table('subscriptions')->where('business_id', $b)->pluck('status')->all())->toBe(['approved']);
