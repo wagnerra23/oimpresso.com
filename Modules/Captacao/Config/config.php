@@ -30,6 +30,9 @@ return [
         'ia_projeto' => ['grupo' => 'Inteligência artificial', 'rotulo' => 'Rascunho do projeto', 'ajuda' => 'Escreve o rascunho de uma parte com o que está no cadastro. Nada é gravado: a diretoria revisa e copia. Usa o limite de respostas da empresa.'],
     ],
 
+    // Só estes recebem o que a associação escreve (não usam o conteúdo para treino). Mesma lista da Clínica e do Jurídico.
+    'ia' => ['provedores_sem_treino' => ['anthropic', 'openai']],
+
     'robo_editais' => [
         'ligado' => true,
         'provider' => null,

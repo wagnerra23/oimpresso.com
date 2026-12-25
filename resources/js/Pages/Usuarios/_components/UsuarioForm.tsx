@@ -28,7 +28,7 @@ interface Opcoes {
   lojas: Opcao[];
   sufixo_usuario: string;
   rotulos: Record<string, string>;
-  rh: null | { departamentos: Opcao[]; cargos: Opcao[]; locais: Opcao[]; componentes: Opcao[] };
+  rh: null | { departamentos: Opcao[]; cargos: Opcao[]; locais: Opcao[]; componentes: Opcao[]; salario_oculto?: boolean };
 }
 interface RH {
   essentials_department_id: string; essentials_designation_id: string; location_id: string;
@@ -359,10 +359,10 @@ export default function UsuarioForm({ id, onFechar, onSalvo }: { id?: number; on
                   {escolha('essentials_department_id', 'Departamento', opcoes.rh.departamentos.map((o) => [String(o.id), o.nome]), rh.essentials_department_id, (v) => setRh((s) => ({ ...s, essentials_department_id: v })))}
                   {escolha('essentials_designation_id', 'Cargo', opcoes.rh.cargos.map((o) => [String(o.id), o.nome]), rh.essentials_designation_id, (v) => setRh((s) => ({ ...s, essentials_designation_id: v })))}
                   {escolha('location_id', 'Local de trabalho', opcoes.rh.locais.map((o) => [String(o.id), o.nome]), rh.location_id, (v) => setRh((s) => ({ ...s, location_id: v })))}
-                  <Campo id="usr-salario" rotulo="Salário">
+                  {!opcoes.rh.salario_oculto && <Campo id="usr-salario" rotulo="Salário">
                     <Input id="usr-salario" inputMode="decimal" value={rh.essentials_salary} disabled={estaEscondido(rh.essentials_salary)}
                       onChange={(e) => setRh((s) => ({ ...s, essentials_salary: e.target.value.replace(/[^0-9.,]/g, '') }))} />
-                  </Campo>
+                  </Campo>}
                   {escolha('essentials_pay_period', 'Salário por', [['month', 'Mês'], ['week', 'Semana'], ['day', 'Dia']], rh.essentials_pay_period, (v) => setRh((s) => ({ ...s, essentials_pay_period: v })))}
                   {opcoes.rh.componentes.length > 0 && (
                     <Stack gap={2} className="full-row">

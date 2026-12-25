@@ -310,6 +310,46 @@ Status: 🧪
 
 ---
 
+## UC-SANEG-25 · Empresa criada com plano escolhido tem uma assinatura só · `must`
+
+Empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-25 · empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-26 · O comando que conta assinaturas em dobro acha a empresa e não muda nada · `must`
+
+O comando que conta assinaturas em dobro acha a empresa e não muda nada.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-26 · o comando que conta assinaturas em dobro acha a empresa e não muda nada`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-23 · O mesmo CNPJ em duas empresas · `must`
+
+O mesmo CNPJ em outra empresa avisa e deixa criar; com a recusa ligada não cria, escrito de qualquer jeito, e a senha digitada não volta para a tela.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-23 · o mesmo CNPJ em outra empresa avisa e deixa criar; com a recusa ligada não cria, escrito de qualquer jeito, e a senha digitada não volta para a tela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-24 · O documento de quem veio do programa instalado · `must`
+
+O documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-SANEG-24 · o documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
 ## UC-SANEG-21 · Regra de acesso ligada por cliente, com o efeito à vista · `must` `[T0]`
 
 **Dado** o drawer de um cliente

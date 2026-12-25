@@ -190,7 +190,7 @@ it('UC-VLOJ-665 · recebida sem contar, a conferência diz que ninguém contou',
 
 it('UC-VLOJ-666 · outro estado: 6.152; no regime normal a pessoa escolhe levar o crédito, até a alíquota interestadual', function () {
     Fiscal::empresa($this->biz, Fiscal::cnpj('11222333', '0001'), 3);
-    DB::table('business_locations')->where('id', $this->b)->update(['state' => 'PR']);
+    DB::table('business_locations')->where('id', $this->b)->update(['state' => 'PR', 'city' => 'Curitiba']);
     $id = ($this->enviar)();
     $r = ($this->rascunho)($id)[0];
     $antes = ($this->ver)($id);

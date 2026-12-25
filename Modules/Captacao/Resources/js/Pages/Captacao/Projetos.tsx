@@ -629,7 +629,7 @@ export default function Projetos({ filtros, fontes, pode_editar, situacoes, tipo
             <Label htmlFor="capt-proj-busca">Buscar</Label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="capt-proj-busca" className="pl-8" placeholder="Título ou proponente" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <Input id="capt-proj-busca" className="cw-input-icon-left" placeholder="Título ou proponente" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
           </div>
           <div className="flex w-56 flex-col gap-1.5">

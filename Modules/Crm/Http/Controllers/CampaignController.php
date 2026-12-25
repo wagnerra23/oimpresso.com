@@ -530,6 +530,7 @@ class CampaignController extends Controller
             // Envio só para contato do próprio negócio (achado A1, thread Crm/11 — ADR 0093).
             $notifiable_users = CrmContact::where('business_id', $business_id)
                 ->whereIn('id', (array) $contact_ids)
+                ->aceitaMensagem($campaign->campaign_type) // quem pediu para não receber fica de fora (LGPD)
                 ->get();
 
             if (! app(TravaDeEnvioAoCliente::class)->permiteTodos($notifiable_users->pluck($campaign->campaign_type == 'sms' ? 'mobile' : 'email'), 'crm.campanha', (int) $business_id)) {

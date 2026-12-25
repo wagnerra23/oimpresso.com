@@ -11,6 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Forja\Services\ForjaAprovacoesService;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
 /**
@@ -98,6 +99,10 @@ class AprovacoesController extends Controller
             return response()->json([
                 'error' => "Este item não está mais esperando decisão (está em '{$task->status}'). Recarregue a fila.",
             ], 409);
+        }
+
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
         }
 
         $destino = trim((string) $request->input('destino', ''));

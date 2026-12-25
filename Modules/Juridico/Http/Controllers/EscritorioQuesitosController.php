@@ -41,7 +41,7 @@ class EscritorioQuesitosController extends Controller
     public function index(CatalogoDeQuesitos $catalogo): Response
     {
         return Inertia::render('Juridico/EscritorioQuesitos', [
-            'aviso' => (string) config('juridico.aviso_oab'),
+            'aviso' => (string) config('juridico.aviso_escritorio'),
             'modelos' => $catalogo->montar(),
         ]);
     }

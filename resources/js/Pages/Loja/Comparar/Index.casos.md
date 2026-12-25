@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa da operadora + critério de aceite verificável (Dado/Quando/Então)
 por_que: abrir loja não é vender mais.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 
@@ -15,7 +15,7 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 
 ## UC-COMPL-01 · A loja nova fica à parte
 - **Persona:** dona da rede
-- **Aceite:** Dado uma loja aberta este ano · Quando compara · Então ela aparece separada, com o porquê, e margem e meta só quando existem
+- **Aceite:** Dado uma loja aberta este ano · Quando compara · Então ela aparece separada, com o porquê, e margem e meta só quando existem; em rede sem ano passado, as lojas ficam lado a lado neste período, sem total zerado em cima
 - **Teste:** `tests/js/loja-grupos.test.tsx`
 - **Regressão que defende:** crescimento inflado
 - **Status: ⬜** (contrato nasce neste PR)

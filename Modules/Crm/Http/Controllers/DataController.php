@@ -243,11 +243,18 @@ class DataController extends Controller
             : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
 
         $chamadas = (bool) config('constants.enable_crm_call_log');
+        $recursos = app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->daEmpresa($business_id);
+        $liga = fn (string $r): bool => $recursos[$r] ?? false;
 
         return array_values(array_filter([
             $aba('dashboard', 'Painel', '/crm/dashboard'),
             // US-CRM-092 · ADR 0441 — o funil só aparece para quem pode vê-lo.
             $user?->can('crm.funil.ver') ? $aba('funil', 'Funil', '/crm/funil') : null,
+            // US-CRM-099 a US-CRM-112 — só com a função ligada na empresa e a permissão da rota.
+            ($liga('negocio_completo') && $user?->can('crm.funil.ver')) ? $aba('vendas', 'Meu dia', '/crm/vendas') : null,
+            ($liga('implantacao') && $user?->can('crm.implantacao.ver')) ? $aba('implantacoes', 'Implantações', '/crm/implantacoes') : null,
+            ($liga('fila_de_migracao') && $user?->can('crm.implantacao.editar')) ? $aba('migracao', 'Migração', '/crm/migracao') : null,
+            $user?->can('crm.vendas.gerir') ? $aba('vendas-ajustes', 'Ajustes de venda', '/crm/vendas/ajustes') : null,
             // LeadController::index
             $pode('crm.access_all_leads', 'crm.access_own_leads') ? $aba('leads', 'Leads', '/crm/leads') : null,
             // ScheduleController::index
@@ -488,6 +495,10 @@ class DataController extends Controller
         // US-CRM-092 · ADR 0441 — funil de vendas em kanban. Ninguém tem por padrão.
         $permissions[] = ['value' => 'crm.funil.ver', 'label' => 'Funil de vendas: ver', 'default' => false];
         $permissions[] = ['value' => 'crm.funil.editar', 'label' => 'Funil de vendas: criar e mover negócios', 'default' => false];
+        // US-CRM-099 — quem gerencia vendas liga funções, aprova desconto, vê todos os negócios e cria a mensalidade.
+        $permissions[] = ['value' => 'crm.vendas.gerir', 'label' => 'Vendas: gerenciar (funções, metas, descontos e mensalidade)', 'default' => false];
+        $permissions[] = ['value' => 'crm.implantacao.ver', 'label' => 'Implantação: ver', 'default' => false];
+        $permissions[] = ['value' => 'crm.implantacao.editar', 'label' => 'Implantação: conduzir', 'default' => false];
 
         return $permissions;
     }

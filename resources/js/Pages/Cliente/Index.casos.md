@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 > ℹ️ **2026-12-24 (G-6): quem pode comprar.** Com a chave `crediario`, a ficha guarda quem pode comprar em nome da cliente: nome, parentesco e os 4 últimos dígitos do documento (UC-VLOJ-136 a 138). Desligada, a ficha é a de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
@@ -693,7 +693,16 @@ last_run: "2026-12-24"
 - **Regressão que defende:** recusa sem explicação
 - **Status: ⬜** (contrato nasce neste PR)
 
+## UC-CIDX-56 · Marcar o que o cliente aceita receber `[must]`
+
+"Campanhas e avisos", na aba Contato, mostra e grava se o cliente aceita WhatsApp, SMS e e-mail. Sem valor, vale tudo. A campanha deixa de fora quem disse não.
+
+- **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` — `UC-CIDX-56 · "Campanhas e avisos" mostra o que o cliente aceita receber`; gravação em `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-CRMCAM-13`.
+
+Status: 🧪 — verde em 2026-12-24.
+
 ## Trilha do tempo
+- 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; **UC-CIDX-56** fica com o que o cliente aceita receber. `Index.tsx` igual ao do main. Testes de tela da lista do CI verdes (1.353). `last_run` 2026-12-24 → 2026-12-25.
 - 2026-12-24 · [CC] +UC-JUROF-01 e 02: receber a dívida numa janela da ficha, com multa e juros quando a chave está ligada.
 - 2026-12-24 · [W+C] **UC-DPESL-02**: a ficha avisa o que o pedido de apagar não alcança quando falta o CPF.
 - 2026-12-24 · [W+C] **UC-DPESL-01**: consentimento e pedido de apagar os dados na aba Auditoria da gaveta (`_show/DadosPessoaisDoCliente`), só com a chave `dados_do_cliente`. `Index.tsx` não muda.

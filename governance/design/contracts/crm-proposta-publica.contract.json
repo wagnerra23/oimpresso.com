@@ -1,0 +1,45 @@
+{
+  "_nota": "Contrato de tela (US-CRM-105). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/PropostaPublica/Index",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "proposta-publica",
+      "copy": []
+    },
+    {
+      "id": "feito",
+      "copy": []
+    },
+    {
+      "id": "indisponivel",
+      "copy": []
+    },
+    {
+      "id": "valores",
+      "copy": []
+    },
+    {
+      "id": "comparativo",
+      "copy": []
+    },
+    {
+      "id": "aceitar",
+      "copy": []
+    },
+    {
+      "id": "recusar",
+      "copy": []
+    },
+    {
+      "id": "baixar-pdf",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}
