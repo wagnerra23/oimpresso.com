@@ -148,7 +148,9 @@ Route::group(
 // ===========================================================================
 Route::group(
     [
-        'middleware' => ['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'],
+        // throttle: 60 requisições por minuto por usuário (auditoria 2026-12-22). A tela faz
+        // poucas chamadas; o limite segura script e loop de retry, não o uso normal.
+        'middleware' => ['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'throttle:60,1'],
         'prefix'     => 'ponto',
     ],
     function () {
@@ -190,7 +192,8 @@ Route::get('/.well-known/apple-app-site-association', [\Modules\Ponto\Http\Contr
 // Usa Passport (auth:api) para casar com o padrão UltimatePOS (ver Jana).
 Route::group(
     [
-        'middleware' => ['auth:api', 'timezone'],
+        // throttle: mesmo limite das rotas /ponto/mobile (auditoria 2026-12-22).
+        'middleware' => ['auth:api', 'timezone', 'throttle:60,1'],
         'prefix'     => 'ponto/api',
         'namespace'  => 'Modules\Ponto\Http\Controllers\Api',
     ],
