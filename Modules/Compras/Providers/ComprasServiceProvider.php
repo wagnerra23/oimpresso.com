@@ -37,6 +37,8 @@ class ComprasServiceProvider extends ServiceProvider
         \App\TransactionSellLine::observe(\Modules\Compras\Observers\TransactionSellLineCustoObserver::class);
         // US-PROD-024: compra recebida recalcula o custo médio móvel (flag compras.custo_medio_movel).
         \App\Transaction::observe(\Modules\Compras\Observers\CompraRecebidaCustoMedioObserver::class);
+        // US-COM-032: a alçada do pedido vale para a compra, só na empresa que ligar a regra.
+        \App\Transaction::saving(static fn (\App\Transaction $t) => app(\Modules\Compras\Services\CompraDentroDaAlcada::class)->conferir($t));
 
         $this->registerCommands();
         $this->registerCommandSchedules();

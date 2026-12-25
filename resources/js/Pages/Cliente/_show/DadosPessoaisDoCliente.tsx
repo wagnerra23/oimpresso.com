@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 interface Dados {
   ligado: boolean;
   pode_alterar: boolean;
+  /** Quem não vê o documento não baixa a cópia, que sai com ele inteiro. */
+  pode_copiar?: boolean;
   pode_apagar: boolean;
   whatsapp: boolean | null;
   email: boolean | null;
@@ -126,7 +128,7 @@ export default function DadosPessoaisDoCliente({ contactId }: { contactId: numbe
         {dados.pode_alterar && (
           <Button type="button" size="sm" disabled={enviando} onClick={() => void enviar('consentimento', { ...aceita, pedido_por: porOnde }, 'Resposta registrada.')}>Registrar resposta</Button>
         )}
-        {dados.pode_alterar && (
+        {dados.pode_copiar !== false && dados.pode_alterar && (
           <Button asChild size="sm" variant="outline"><a href={`/cliente/${contactId}/dados-pessoais/copia?pedido_por=${porOnde}`} download>Baixar dados a pedido</a></Button>
         )}
         {dados.pode_apagar && !apagando && (

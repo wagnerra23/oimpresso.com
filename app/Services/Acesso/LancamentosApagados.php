@@ -11,6 +11,7 @@ use App\Transaction;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Venda, pedido, compra e despesa apagados por engano (UC-SEGU-37). Ao apagar, guarda o que era; ao trazer de volta, cria um
@@ -79,6 +80,15 @@ final class LancamentosApagados
     /** Mensagem quando não dá; null quando voltou. */
     public function trazerDeVolta(int $businessId, int $id, int $quem): ?string
     {
+        try {
+            return $this->trazer($businessId, $id, $quem);
+        } catch (ValidationException $recusa) { // mês ou período fechado, compra acima do limite de quem pede
+            return (string) collect($recusa->errors())->flatten()->first();
+        }
+    }
+
+    private function trazer(int $businessId, int $id, int $quem): ?string
+    {
         return DB::transaction(function () use ($businessId, $id, $quem): ?string {
             $a = DB::table('acesso_apagados')->where('business_id', $businessId)->where('id', $id)->lockForUpdate()->first();
             abort_if($a === null, 404);
@@ -133,9 +143,16 @@ final class LancamentosApagados
         }
         $campo = $venda || $a->tipo === 'sales_order' ? 'staff_note' : 'additional_notes';
         $dados[$campo] = trim((string) ($dados[$campo] ?? '')."\n".$this->aviso($a, $d['pagamentos']));
-        $id = DB::table('transactions')->insertGetId(array_intersect_key($dados, array_flip(Schema::getColumnListing('transactions'))));
+        $dados = array_intersect_key($dados, array_flip(Schema::getColumnListing('transactions')));
+        if (in_array($a->tipo, ['purchase', 'expense'], true)) {
+            // Compra e despesa voltam devendo: gravadas como as telas gravam, o Financeiro faz a conta a pagar e o mês fechado recusa.
+            $novo = (new Transaction)->setRawAttributes($dados);
+            $novo->save();
 
-        return Transaction::where('business_id', $businessId)->findOrFail($id);
+            return $novo->refresh();
+        }
+
+        return Transaction::where('business_id', $businessId)->findOrFail(DB::table('transactions')->insertGetId($dados));
     }
 
     /** @param list<array<string, mixed>> $pagamentos */

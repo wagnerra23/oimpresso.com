@@ -20,6 +20,7 @@ final class RegrasDeSuprimentos
     public const REGRAS = [
         'compra_paga_nao_exclui' => 'Compra com pagamento lançado só pode ser excluída depois de excluir o pagamento.',
         'receber_ate_o_pedido' => 'A compra feita de um pedido não recebe mais que o pedido (número = tolerância em %).',
+        'compra_dentro_da_alcada' => 'Compra acima do limite de quem lança só entra de pedido aprovado, e até o valor aprovado (depende da alçada de compras ligada).',
         'pedido_recebido_nao_exclui' => 'Pedido que já recebeu mercadoria não pode ser excluído.',
         'compra_pela_nota' => 'A nova compra pode ser preenchida pelo XML da nota do fornecedor.',
         'cotacao_de_compra' => 'A tela de cotação entre fornecedores fica disponível.',

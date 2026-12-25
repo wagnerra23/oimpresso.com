@@ -278,3 +278,44 @@ it('UC-SUPRI-08 · desligado não existe, sem permissão é recusado, e dado de 
     S::entrar($this, CC_PERMISSOES, [$outraFilial]);
     Painel::gravar($this, 'compras/entregas', $entrega)->assertStatus(422);
 });
+
+it('UC-SUPRI-04 · com a alçada valendo para a compra, a direta acima do limite e a que passa do pedido aprovado não entram', function () {
+    app(AlcadaDoPedido::class)->definir(S::BIZ, true, '100', '5000');
+    $gerente = S::entrar($this, [...CC_PERMISSOES, 'compras.alcada.gerente']);
+    $semSuper = array_values(array_diff(CC_PERMISSOES, ['superadmin']));
+    $comprador = S::entrar($this, $semSuper);
+    $local = S::local();
+    $f = S::fornecedor();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $comprar = function (string $qtd, string $total, array $extra = []) use ($local, $f, $p) {
+        $corpo = S::compra($local, $f, [S::item($p, $qtd)], $total, $extra);
+        $this->post('/purchases', $corpo);
+
+        return S::compraGravada($corpo['ref_no']);
+    };
+    expect($comprar('20', '200'))->not->toBeNull('com a regra desligada, nada muda');
+
+    Painel::ligar('compra_dentro_da_alcada');
+    expect($comprar('10', '100'))->not->toBeNull()
+        ->and($comprar('20', '200'))->toBeNull()
+        ->and(session('status')['msg'])->toBe('Esta compra passa do seu limite. Faça o pedido de compra e receba depois de aprovado.');
+
+    // Pedido livre de aprovação só cobre o valor dele, e uma vez.
+    $livre = ccPedido($this, $local, $f, [S::item($p, '9')], 90);
+    $doPedido = ['purchase_order_ids' => [(string) $livre->id]];
+    expect($comprar('50', '500', $doPedido))->toBeNull();
+
+    $pedido = ccPedido($this, $local, $f, [S::item($p, '50')], 500);
+    $doPedido = ['purchase_order_ids' => [(string) $pedido->id]];
+    app(AlcadaDoPedido::class)->decidir(S::BIZ, (int) $pedido->id, $gerente->fresh(), true);
+    $primeira = $comprar('30', '300', $doPedido);
+    expect($primeira)->not->toBeNull()
+        ->and($comprar('30', '300', $doPedido))->toBeNull('já entraram 300 dos 500')
+        ->and($comprar('20', '200', $doPedido))->not->toBeNull();
+
+    // Aumentar depois também não passa; quem aprova o valor lança direto.
+    expect(fn () => Transaction::findOrFail($primeira->id)->update(['final_total' => 900]))->toThrow(Illuminate\Validation\ValidationException::class);
+    Transaction::findOrFail($primeira->id)->update(['additional_notes' => 'só o recado']);
+    $this->actingAs($gerente->fresh());
+    expect($comprar('200', '2000'))->not->toBeNull();
+});

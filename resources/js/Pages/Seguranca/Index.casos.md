@@ -118,7 +118,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-27 · Auditoria que não se mexe sem aparecer
-- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança · E apagar os dados de uma pessoa a pedido tira o conteúdo da linha, deixa quem mexeu e quando, e a conferência segue fechando; trecho que já não fechava continua acusando.
+- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança · E apagar os dados de uma pessoa a pedido tira o conteúdo da linha, deixa quem mexeu e quando, e a conferência segue fechando; trecho que já não fechava continua acusando, e trecho que falta no meio também.
 - **Status: 🧪**
 
 ## UC-SEGU-28 · Auditoria antiga em arquivo
@@ -150,6 +150,7 @@ last_run: "2026-12-25"
 **Dado** uma venda, um pedido, uma compra ou uma despesa apagada há até 90 dias **Quando** o administrador toca em "Trazer de volta"
 **Então** a venda volta como rascunho, a compra como pendente e a despesa a pagar, com os mesmos itens e valores, e nada muda em estoque, caixa
 ou nota; a observação diz qual era e quanto tinha de pagamento. Volta uma vez só. Pessoa, loja ou produto que não existe mais impede, com o motivo.
+Compra e despesa voltam com a conta a pagar no Financeiro, e com data em mês fechado não voltam: a mensagem diz qual mês.
 Outra empresa não alcança. O que foi importado por planilha não entra, e o cliente que pediu para apagar os dados sai daqui também.
 
 Status: 🧪
@@ -159,7 +160,8 @@ Status: 🧪
 **Dado** que marquei uma função em Regras › Campos escondidos **Quando** alguém só com essa função abre o cadastro, a lista, a planilha ou a API
 **Então** o CPF, o CNPJ, o RG, o limite ou o salário não vem no lugar nenhum da resposta, e a tela diz que está escondido. Ao salvar o cadastro, o valor
 gravado fica como estava; campo ainda vazio aceita o que a pessoa digitar. O documento da própria empresa, a nota e o recibo seguem completos.
-Administrador e quem tem outra função que vê o campo veem normalmente. Função de outra empresa é recusada. Sem marcar nada, nada muda.
+Administrador e quem tem outra função que vê o campo veem normalmente. A cópia dos dados do cliente, que sai com o documento inteiro, só baixa quem vê o
+documento. O salário é o do cadastro; a folha de pagamento segue a permissão de folha. Função de outra empresa é recusada. Sem marcar nada, nada muda.
 
 Status: 🧪
 

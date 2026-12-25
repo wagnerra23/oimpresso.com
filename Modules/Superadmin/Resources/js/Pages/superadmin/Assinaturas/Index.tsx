@@ -285,7 +285,7 @@ export function Encerradas({ lista }: { lista: Encerrada[] }) {
   return (
     <section className="px-6 pt-6" data-contract="superadmin.assinaturas.encerradas">
       <h2 className="text-sm font-semibold">Contratos encerrados</h2>
-      <p className="pb-2 text-xs text-muted-foreground">Nada se apaga sozinho. Marcada, a empresa tem sete dias para voltar atrás; depois saem clientes, usuários e acessos. Vendas, notas e valores ficam, sem nome.</p>
+      <p className="pb-2 text-xs text-muted-foreground">Nada se apaga sozinho. Marcada, a empresa tem sete dias para voltar atrás; depois saem clientes, usuários, acessos, conversas e anexos. Vendas, notas e valores ficam, sem nome, e o prontuário de saúde fica pelo prazo da lei.</p>
       <Card>
         <CardContent className="divide-y p-0">
           {lista.map((x) => (

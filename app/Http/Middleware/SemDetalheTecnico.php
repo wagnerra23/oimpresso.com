@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\MotivoDaRecusa;
 use Closure;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,9 @@ final class SemDetalheTecnico
         if ($request->hasSession()) {
             $this->limparSessao($request->session());
         }
+        if (MotivoDaRecusa::houve()) {
+            $this->dizerOMotivo($request, $resposta);
+        }
         if ($resposta instanceof JsonResponse && ! $request->header('X-Inertia') && ($resposta->getStatusCode() >= 400 || ! $request->isMethod('GET'))
             && strlen((string) $resposta->getContent()) <= self::TAMANHO && preg_match(self::TECNICO, stripslashes((string) $resposta->getContent())) === 1) {
             $corpo = $resposta->getData(true);
@@ -41,6 +45,19 @@ final class SemDetalheTecnico
         }
 
         return $resposta;
+    }
+
+    /** A trava recusou lá dentro e a tela trocou o motivo por "algo deu errado": a pessoa lê o motivo. */
+    private function dizerOMotivo(Request $request, Response $resposta): void
+    {
+        $status = $request->hasSession() ? $request->session()->get('status') : null;
+        if (is_array($status) && ($motivo = MotivoDaRecusa::noLugarDe($status['msg'] ?? null)) !== null) {
+            $request->session()->flash('status', ['msg' => $motivo] + $status);
+        }
+        $corpo = $resposta instanceof JsonResponse && strlen((string) $resposta->getContent()) <= self::TAMANHO ? $resposta->getData(true) : null;
+        if (is_array($corpo) && ($motivo = MotivoDaRecusa::noLugarDe($corpo['msg'] ?? null)) !== null) {
+            $resposta->setData(['msg' => $motivo] + $corpo);
+        }
     }
 
     /** O que a próxima tela vai mostrar: o aviso do topo e os erros de cada campo. */
