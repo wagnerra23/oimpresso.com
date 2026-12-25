@@ -11,6 +11,9 @@ const FIXTURE = 'storage/app/e2e/usabilidade-u2.json';
 const plataforma: number | null = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')).plataforma.user_id : null;
 const TAMANHOS = [{ nome: 'celular', width: 390, height: 844 }, { nome: 'computador', width: 1280, height: 800 }];
 
+// Sessão própria: entrar como a plataforma na sessão compartilhada trocaria o login dos testes seguintes.
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test.beforeEach(({}, info) => { // eslint-disable-line no-empty-pattern
   test.skip(plataforma === null, `sem ${FIXTURE}: ${info.title}`);
   mkdirSync(PASTA, { recursive: true });
