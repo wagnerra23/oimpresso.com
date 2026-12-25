@@ -53,7 +53,8 @@ function ramoEntrar(object $test, ?array $permissoes = null): User
     }
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     session(['user.business_id' => $test->biz->id, 'user.id' => $user->id, 'business.id' => $test->biz->id,
-        'business' => ['id' => $test->biz->id, 'name' => 'Teste', 'currency_symbol' => 'R$']]);
+        // A Blade compilada guarda o formato de hora de quem a abriu primeiro: sem ele aqui, outro teste da lane leria "PM".
+        'business' => ['id' => $test->biz->id, 'name' => 'Teste', 'currency_symbol' => 'R$', 'time_format' => 24, 'date_format' => 'd/m/Y']]);
     test()->actingAs($user);
 
     return $user;
@@ -146,7 +147,7 @@ it('UC-SHELL-20 · quem só vende abre tudo o que o menu mostra: nenhuma tela re
     ramoEntrar($this, ['sell.view', 'sell.create', 'direct_sell.view', 'customer.view', 'product.view']);
     ramoLigar($this);
     $enderecos = array_keys(ramoEnderecosDoNovo(ramoShell()['menu_novo']));
-    session(['business' => \App\Business::findOrFail($this->biz->id)->toArray() + ['currency_symbol' => 'R$'], 'currency' => ['symbol' => 'R$', 'code' => 'BRL', 'thousand_separator' => '.', 'decimal_separator' => ',']]);
+    session(['business' => ['time_format' => 24] + \App\Business::findOrFail($this->biz->id)->toArray() + ['currency_symbol' => 'R$'], 'currency' => ['symbol' => 'R$', 'code' => 'BRL', 'thousand_separator' => '.', 'decimal_separator' => ',']]);
 
     $barradas = [];
     foreach ($enderecos as $h) {
@@ -206,6 +207,18 @@ it('UC-SHELL-21 · quem não tem a tela atual no menu fica na antiga', function 
     $menu = ['topo' => [], 'grupos' => [], 'conta' => []];
     expect(MenuPorRamo::atualDe('/warranties', $menu))->toBeNull()
         ->and(MenuPorRamo::atualDe('/sells', $menu))->toBeNull();
+});
+
+it('UC-SHELL-24 · conta que não é de pessoa da empresa (portal do contador) não recebe o menu nem a chave, e a página abre', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    $contador = new class extends \Illuminate\Foundation\Auth\User {};
+    $contador->id = 1;
+    request()->setLaravelSession(session()->driver());
+    request()->setUserResolver(fn () => $contador);
+
+    expect(\App\Http\Controllers\MenuPorRamoController::podeLigar(request()))->toBeFalse()
+        ->and(app(\App\Services\ShellMenuBuilder::class)->porRamo(request()))->toBeNull();
 });
 
 it('UC-SHELL-24 · só o superadmin liga a chave, e ela vale para a empresa aberta', function () {

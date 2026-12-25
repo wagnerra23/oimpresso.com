@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-25"
-module: _Shell
+module: core
 quarter: 2026-Q4
 tags: [navegacao, menu, shell, busca, celular, permissao]
 supersedes: []

@@ -37,6 +37,9 @@ class MenuPorRamoController extends Controller
     {
         $origem = (int) ($request->session()->get('acesso_plataforma_por') ?? $request->session()->get('previous_user_id'));
 
-        return $origem > 0 ? User::find($origem) : $request->user();
+        // O portal do contador entra com outro tipo de conta, que não liga nada aqui.
+        $pessoa = $origem > 0 ? User::find($origem) : $request->user();
+
+        return $pessoa instanceof User ? $pessoa : null;
     }
 }
