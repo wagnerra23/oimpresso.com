@@ -84,5 +84,7 @@ final readonly class TributoCalculado
         // Crédito de ICMS que o cliente toma do Simples (CSOSN 101 e 201), em percentual (2.56 = 2,56%):
         // o da natureza, senão o da empresa. Null = nenhum informado.
         public ?float  $credito_simples = null,
+        // R-NFE-048: o CFOP veio da Configuração padrão da empresa, que guarda um só, e não de regra ou operação.
+        public bool    $cfop_do_padrao = false,
     ) {}
 }

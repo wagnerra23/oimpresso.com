@@ -208,6 +208,7 @@ final class RoteiroDeTeste
             motor: $this->motor, businessId: $biz, ufOrigem: $emitente['uf'], ufDestino: $uf,
             internaDestino: $fora ? $this->nfe->internaDoDestino($biz, $emitente['uf'], $uf) : null,
             destinatarioContribuinte: false, crtEmitente: $emitente['crt'],
+            crtDaNota: $this->nfe->crtDaNota($business, $emitente['emit']),
         );
 
         return [

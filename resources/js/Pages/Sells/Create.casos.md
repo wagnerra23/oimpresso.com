@@ -1224,6 +1224,19 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Regressão que defende:** aviso falso no balcão
 - **Status: ⬜** (contrato nasce neste PR)
 
+## UC-VNUM-01 · Dois caixas fecham no mesmo instante e cada venda tem o seu número
+- **Persona:** operador de caixa
+- **Aceite:** Dado vários caixas da mesma empresa · Quando fecham vendas no mesmo instante · Então cada venda sai com um número só dela, em sequência · E a venda que não fecha devolve o número, sem deixar buraco · E nada do que já está gravado é renumerado
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
+- **Regressão que defende:** o contador lido antes da trava: seis caixas juntos gravavam 391 vendas com 191 números
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VNUM-02 · Saber quantas vendas antigas ficaram com número repetido
+- **Persona:** dono da plataforma
+- **Aceite:** Dado vendas já gravadas · Quando roda `php artisan sells:numeros-repetidos` · Então vê, por empresa, quantos números e quantas vendas se repetem, quantas nasceram com até um minuto uma da outra, a última e alguns exemplos · E não aparece nome de cliente nem valor, e nada é gravado
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
 ## UC-SALDO-03 · Na Venda V3
 - **Persona:** vendedora
 - **Aceite:** Dado a janela de lançar o item · Quando a quantidade passa do saldo · Então diz se vai gerar saldo negativo ou se a venda não grava

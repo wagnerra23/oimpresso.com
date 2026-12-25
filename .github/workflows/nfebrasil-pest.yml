@@ -451,6 +451,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeServiceEmitirParaTransactionTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceIdempotenciaRetryTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceRetransmitirTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeStDentroDoEstadoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeStatusContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseCertificadoPayloadTest.php \
