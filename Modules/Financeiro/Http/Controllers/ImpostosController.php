@@ -12,6 +12,7 @@ use Inertia\Response;
 use Modules\Financeiro\Events\TituloCriado;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\SoDinheiro;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 
 /**
@@ -238,7 +239,8 @@ class ImpostosController extends Controller
      */
     private function receitaRecebidaMes(int $businessId, Carbon $start, Carbon $end): float
     {
-        return (float) TituloBaixa::semPerda(TituloBaixa::semEstornadas(TituloBaixa::where('business_id', $businessId)))
+        return SoDinheiro::trocado($businessId, $start->toDateString(), $end->toDateString()) // US-FIN-104
+            + (float) SoDinheiro::recebidas(TituloBaixa::semEstornadas(TituloBaixa::where('business_id', $businessId)), $businessId)
             ->whereBetween('data_baixa', [$start->toDateString(), $end->toDateString()])
             ->whereHas('titulo', fn ($t) => $t->where('tipo', 'receber')->where('status', '!=', 'cancelado'))
             ->selectRaw('COALESCE(SUM(valor_baixa + juros + multa - desconto), 0) as total')
