@@ -8,6 +8,36 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
+
+- **Prazo de cancelar do estado e do modelo** (`nfebrasil.prazo_cancelamento`): 30 minutos na NFC-e, 24 horas na NF-e, com o prazo
+  próprio de PR, RS e SP. Antes a tela mostrava 24 horas e 168 horas para todos.
+- **O PDF da NFC-e sai** no cupom de 80 mm: o serviço usava o DANFE da NF-e, que recusa o modelo 65.
+- **A consulta da venda acha a NFC-e:** o modelo era comparado como número com uma coluna `enum`, e a tela dizia "não emitida".
+- **Crédito do Simples** (CSOSN 101 e 201): percentual na Configuração padrão; com 101 e sem percentual, a nota é recusada com o caminho.
+- **MEI sai com CRT 4** (NT 2024.001). **cClassTrib** de outro CST é recusado na regra e na natureza; a saúde fiscal aponta a regra
+  do regime normal sem o código da reforma.
+- **Selo da SEFAZ no cockpit** com a situação medida do estado. **NFS-e:** cidade do serviço e alíquota do ISS retido do Simples.
+- **NFS-e do Simples** leva a classificação do IBS e da CBS pela competência (`nfse.ibscbs_simples`): 01/2027, e 03/2027 em quatro
+  subitens. A saúde fiscal avisa quem ainda não tem a classificação.
+- **Venda de OS separada em NF-e + NFS-e:** mão de obra e terceiro saem na NFS-e (iam inteiros para a mercadoria) e a peça sem cadastro fica na NF-e.
+- **Emitir NF-e em lote** na lista de vendas emite de verdade, uma por vez, com o motivo de cada recusa (a janela sorteava o resultado e não emitia nada).
+- **Nota de fornecedor:** a nota completa que chega depois do resumo grava os itens (era descartada) e o cancelamento do fornecedor aparece na linha.
+- **Prévia da NF-e na venda** mostra o XML real, montado pela emissão sem gastar número (antes a tela inventava um), e avisa nota repetida e
+  preço fora do comum. **Pacote do contador** acha os números pulados e baixa o relatório do mês com o imposto de cada nota.
+- **Nota sem venda** (`NotaDeOperacao`, função `operacoes`, desligada): remessa e retorno de conserto, demonstração, feira, industrialização e
+  consignação, entrega futura, transferência entre filiais, complemento de preço e de ICMS, e estorno fora do prazo. Só a nota, sem estoque nem financeiro.
+- **Notas de teste na SEFAZ** (função `notas_de_teste`, desligada): 16 passos na homologação, com o comando `fiscal:notas-de-teste` e o card na
+  Configuração. Série 889, ambiente fixo e conferido na conexão e no XML antes de enviar; não aparecem em lista, total nem SPED.
+- **Total com CBS e IBS** (UC-NFTR-100): a biblioteca somava os dois em `vNFTot` e `vItem` desde 01/01/2027, e a SEFAZ recusaria a NFC-e (865). Os campos só saem quando a NT 2025.002 v1.61 exige: 29/03/2027 na homologação, 26/04/2027 na produção (`nfebrasil.vnftot_desde`). Antes disso a venda precisa fechar com esse total.
+- **PIS e Cofins até 28/02/2027** (`nfebrasil.pis_cofins_ate`): de 01/03/2027 em diante o que era tributado sai com CST 08, sem valor.
+- **Preço de 2027 no simulador**, **notas contra o SPED**, **NCM fora da tabela oficial** (`fiscal:ncm-atualizar`) e **SPED de 2027** (leiaute 021).
+- **Correção da recusa pela inscrição do cliente** (`corrigir_recusa`) e **troca de NFS-e** (`substituir_nfse`), as duas desligadas por empresa.
+- **Erro de montagem com texto:** a mensagem "Erro ao montar NF-e" saía sempre vazia; agora diz o campo que faltou.
+- **Funções da nota**, desligadas por empresa (`FuncoesDoFiscal`, card em `/fiscal/config` e `fiscal:funcoes`): parcelas, observação,
+  tributos aproximados, pedido do cliente, autorizados a baixar o XML e aviso da carta de correção.
+- Prova: `FuncoesDaNotaTest`, `SimplesEReformaNaRegraTest`, `DanfeNfceEContingenciaTest`, `NfeStatusContratoTest`, `SituacaoDaSefazTest`, `NfseCidadeERetencaoTest`.
+
 ### Fiscal pronto para janeiro de 2027 — 2026-12-24
 
 - **IBS e CBS de 2027:** CBS 10,4% (Resolução do Senado 61/2026 menos 0,1 ponto) e IBS 0,05% do estado + 0,05% do município,

@@ -14,9 +14,7 @@ module: Clinica
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Clinica/**` + `resources/js/Pages/Clinica/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 71 arquivos em 14 papéis.
-
-## Controllers — 9
+## Controllers
 
 - [CadastroProfissionalController.php](../../../Modules/Clinica/Http/Controllers/CadastroProfissionalController.php)
 - [ClinicaController.php](../../../Modules/Clinica/Http/Controllers/ClinicaController.php)
@@ -28,11 +26,11 @@ module: Clinica
 - [PlanosController.php](../../../Modules/Clinica/Http/Controllers/PlanosController.php)
 - [PlataformaController.php](../../../Modules/Clinica/Http/Controllers/PlataformaController.php)
 
-## Middleware — 1
+## Middleware
 
 - [ClinicaLiberada.php](../../../Modules/Clinica/Http/Middleware/ClinicaLiberada.php)
 
-## Services — 11
+## Services
 
 - [AgendaDaClinica.php](../../../Modules/Clinica/Services/AgendaDaClinica.php)
 - [AgendaDaClinicaNoApp.php](../../../Modules/Clinica/Services/AgendaDaClinicaNoApp.php)
@@ -46,7 +44,7 @@ module: Clinica
 - [RascunhosDeAtendimento.php](../../../Modules/Clinica/Services/RascunhosDeAtendimento.php)
 - [RegistroPeloConselho.php](../../../Modules/Clinica/Services/RegistroPeloConselho.php)
 
-## Models / Entities — 6
+## Models / Entities
 
 - [Atendimento.php](../../../Modules/Clinica/Entities/Atendimento.php)
 - [Clinica.php](../../../Modules/Clinica/Entities/Clinica.php)
@@ -55,25 +53,25 @@ module: Clinica
 - [Membro.php](../../../Modules/Clinica/Entities/Membro.php)
 - [Rascunho.php](../../../Modules/Clinica/Entities/Rascunho.php)
 
-## Providers — 2
+## Providers
 
 - [ClinicaServiceProvider.php](../../../Modules/Clinica/Providers/ClinicaServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Clinica/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Clinica/Routes/web.php)
 
-## Migrations (schema) — 2
+## Migrations (schema)
 
 - [2026_12_03_600001_create_clinica_tables.php](../../../Modules/Clinica/Database/Migrations/2026_12_03_600001_create_clinica_tables.php)
 - [2026_12_04_100001_create_clinica_consultas_e_rascunhos.php](../../../Modules/Clinica/Database/Migrations/2026_12_04_100001_create_clinica_consultas_e_rascunhos.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Clinica/Config/config.php)
 
-## Telas (Inertia/React) — 8
+## Telas (Inertia/React)
 
 - [Consultas.tsx](../../../Modules/Clinica/Resources/js/Pages/Clinica/Consultas.tsx)
 - [EmBreve.tsx](../../../Modules/Clinica/Resources/js/Pages/Clinica/EmBreve.tsx)
@@ -84,11 +82,11 @@ module: Clinica
 - [Indicacoes.tsx](../../../Modules/Clinica/Resources/js/Pages/Clinica/Plataforma/Indicacoes.tsx)
 - [SouProfissional.tsx](../../../Modules/Clinica/Resources/js/Pages/Clinica/Public/SouProfissional.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela
 
 - [Escolha.tsx](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/Escolha.tsx)
 
-## Charters (lei da tela) — 8
+## Charters (lei da tela)
 
 - [Consultas.charter.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/Consultas.charter.md)
 - [EmBreve.charter.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/EmBreve.charter.md)
@@ -99,7 +97,7 @@ module: Clinica
 - [Indicacoes.charter.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/Plataforma/Indicacoes.charter.md)
 - [SouProfissional.charter.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/Public/SouProfissional.charter.md)
 
-## Casos (contrato UC) — 8
+## Casos (contrato UC)
 
 - [Consultas.casos.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/Consultas.casos.md)
 - [EmBreve.casos.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/EmBreve.casos.md)
@@ -110,13 +108,13 @@ module: Clinica
 - [Indicacoes.casos.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/Plataforma/Indicacoes.casos.md)
 - [SouProfissional.casos.md](../../../Modules/Clinica/Resources/js/Pages/Clinica/Public/SouProfissional.casos.md)
 
-## Testes (Pest) — 7
+## Testes (Pest)
 
-- 6 em [Modules/Clinica/Tests/Feature/](../../../Modules/Clinica/Tests/Feature)
-- 1 em [Modules/Clinica/Tests/Support/](../../../Modules/Clinica/Tests/Support)
+- [Modules/Clinica/Tests/Feature/](../../../Modules/Clinica/Tests/Feature)
+- [Modules/Clinica/Tests/Support/](../../../Modules/Clinica/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 6
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [RegistroProfissional.php](../../../Modules/Clinica/Contracts/RegistroProfissional.php)
 - [api.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/api.ts)

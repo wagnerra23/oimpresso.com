@@ -1507,6 +1507,14 @@ class Util
                     'read_at' => $notification->read_at,
                     'created_at' => $notification->created_at->diffForHumans(),
                 ];
+            } elseif ($notification->type === \App\Notifications\AvisoDaLojaNotification::class) {
+                $notifications_data[] = [
+                    'msg' => e($data['mensagem'] ?? ''),
+                    'icon_class' => 'fas fa-store bg-blue',
+                    'link' => url($data['url'] ?? '/home'),
+                    'read_at' => $notification->read_at,
+                    'created_at' => $notification->created_at->diffForHumans(),
+                ];
             } else {
                 $moduleUtil = new \App\Utils\ModuleUtil;
                 $module_notification_data = $moduleUtil->getModuleData('parse_notification', $notification);

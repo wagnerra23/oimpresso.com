@@ -87,7 +87,7 @@ final class CobrancaAbertaDoTitulo
             default => $this->emAberto($businessId, $tituloId),
         };
 
-        return $aberto === null || $aberto === (int) $cobranca->getAttribute('valor_centavos');
+        return $aberto === null || $aberto === $cobranca->principalCentavos();
     }
 
     /** A cobrança aberta que cobra outro valor. Impede gerar outra até ser cancelada. */

@@ -249,7 +249,7 @@ class AsaasDriver implements PaymentDriverContract
                 'description'        => $input->descricao,
                 'externalReference'  => $input->idempotencyKey,
                 'postalService'      => false,
-            ]));
+            ] + (empty($input->meta['split']) ? [] : ['split' => $input->meta['split']])));
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(

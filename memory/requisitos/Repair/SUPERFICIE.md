@@ -14,9 +14,7 @@ module: Repair
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Repair/**` + `resources/js/Pages/Repair/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 238 arquivos em 18 papéis.
-
-## Controllers — 11
+## Controllers
 
 - [CustomerRepairStatusController.php](../../../Modules/Repair/Http/Controllers/CustomerRepairStatusController.php)
 - [DashboardController.php](../../../Modules/Repair/Http/Controllers/DashboardController.php)
@@ -30,7 +28,7 @@ module: Repair
 - [RepairSettingsController.php](../../../Modules/Repair/Http/Controllers/RepairSettingsController.php)
 - [RepairStatusController.php](../../../Modules/Repair/Http/Controllers/RepairStatusController.php)
 
-## Requests (validação) — 6
+## Requests (validação)
 
 - [CancelJobSheetRequest.php](../../../Modules/Repair/Http/Requests/CancelJobSheetRequest.php)
 - [ExecuteRepairFsmActionRequest.php](../../../Modules/Repair/Http/Requests/ExecuteRepairFsmActionRequest.php)
@@ -39,38 +37,38 @@ module: Repair
 - [StoreJobSheetRequest.php](../../../Modules/Repair/Http/Requests/StoreJobSheetRequest.php)
 - [UpdateJobSheetRequest.php](../../../Modules/Repair/Http/Requests/UpdateJobSheetRequest.php)
 
-## Services — 4
+## Services
 
 - [IndicadoresOsService.php](../../../Modules/Repair/Services/IndicadoresOsService.php)
 - [KanbanProductionService.php](../../../Modules/Repair/Services/KanbanProductionService.php)
 - [OsDeGarantiaDaDevolucao.php](../../../Modules/Repair/Services/OsDeGarantiaDaDevolucao.php)
 - [VendaDaOs.php](../../../Modules/Repair/Services/VendaDaOs.php)
 
-## Models / Entities — 3
+## Models / Entities
 
 - [DeviceModel.php](../../../Modules/Repair/Entities/DeviceModel.php)
 - [JobSheet.php](../../../Modules/Repair/Entities/JobSheet.php)
 - [RepairStatus.php](../../../Modules/Repair/Entities/RepairStatus.php)
 
-## Observers — 1
+## Observers
 
 - [JobSheetObserver.php](../../../Modules/Repair/Observers/JobSheetObserver.php)
 
-## Events / Listeners — 1
+## Events / Listeners
 
 - [RepairStatusChanged.php](../../../Modules/Repair/Events/RepairStatusChanged.php)
 
-## Providers — 2
+## Providers
 
 - [RepairServiceProvider.php](../../../Modules/Repair/Providers/RepairServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Repair/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Repair/Routes/api.php)
 - [web.php](../../../Modules/Repair/Routes/web.php)
 
-## Migrations (schema) — 20
+## Migrations (schema)
 
 - [2019_03_07_155813_make_repair_statuses_table.php](../../../Modules/Repair/Database/Migrations/2019_03_07_155813_make_repair_statuses_table.php)
 - [2019_03_08_120634_add_repair_columns_to_transactions_table.php](../../../Modules/Repair/Database/Migrations/2019_03_08_120634_add_repair_columns_to_transactions_table.php)
@@ -93,16 +91,16 @@ module: Repair
 - [2026_10_21_150000_add_whatsapp_template_aviso_to_repair_statuses.php](../../../Modules/Repair/Database/Migrations/2026_10_21_150000_add_whatsapp_template_aviso_to_repair_statuses.php)
 - [2026_12_09_120000_add_retrabalho_da_devolucao_to_repair_job_sheets.php](../../../Modules/Repair/Database/Migrations/2026_12_09_120000_add_retrabalho_da_devolucao_to_repair_job_sheets.php)
 
-## Seeders — 1
+## Seeders
 
 - [RepairDatabaseSeeder.php](../../../Modules/Repair/Database/Seeders/RepairDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Repair/Config/config.php)
 - [retention.php](../../../Modules/Repair/Config/retention.php)
 
-## Views (Blade) — 46
+## Views (Blade)
 
 - [index.blade.php](../../../Modules/Repair/Resources/views/dashboard/index.blade.php)
 - [create.blade.php](../../../Modules/Repair/Resources/views/device_model/create.blade.php)
@@ -151,7 +149,7 @@ module: Repair
 - [edit.blade.php](../../../Modules/Repair/Resources/views/status/edit.blade.php)
 - [index.blade.php](../../../Modules/Repair/Resources/views/status/index.blade.php)
 
-## Telas (Inertia/React) — 15
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Repair/Dashboard/Index.tsx)
 - [Create.tsx](../../../resources/js/Pages/Repair/DeviceModels/Create.tsx)
@@ -166,15 +164,14 @@ module: Repair
 - [Index.tsx](../../../resources/js/Pages/Repair/ProducaoOficina/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Repair/Settings/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/Repair/Show.tsx)
-- [Form.tsx](../../../resources/js/Pages/Repair/Status/Form.tsx)
 - [Index.tsx](../../../resources/js/Pages/Repair/Status/Index.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela
 
 - [CobrancaDaOs.tsx](../../../resources/js/Pages/Repair/_components/CobrancaDaOs.tsx)
 - [TimelineAtividades.tsx](../../../resources/js/Pages/Repair/_components/TimelineAtividades.tsx)
 
-## Charters (lei da tela) — 15
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Repair/Dashboard/Index.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/Repair/DeviceModels/Create.charter.md)
@@ -189,10 +186,9 @@ module: Repair
 - [Index.charter.md](../../../resources/js/Pages/Repair/ProducaoOficina/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Repair/Settings/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/Repair/Show.charter.md)
-- [Form.charter.md](../../../resources/js/Pages/Repair/Status/Form.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Repair/Status/Index.charter.md)
 
-## Casos (contrato UC) — 15
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Repair/Dashboard/Index.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/Repair/DeviceModels/Create.casos.md)
@@ -207,16 +203,15 @@ module: Repair
 - [Index.casos.md](../../../resources/js/Pages/Repair/ProducaoOficina/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Repair/Settings/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Repair/Show.casos.md)
-- [Form.casos.md](../../../resources/js/Pages/Repair/Status/Form.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Repair/Status/Index.casos.md)
 
-## Testes (Pest) — 51
+## Testes (Pest)
 
-- 50 em [Modules/Repair/Tests/Feature/](../../../Modules/Repair/Tests/Feature)
-- 1 em [Modules/Repair/Tests/Support/](../../../Modules/Repair/Tests/Support)
+- [Modules/Repair/Tests/Feature/](../../../Modules/Repair/Tests/Feature)
+- [Modules/Repair/Tests/Support/](../../../Modules/Repair/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 41
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [LogsWithPiiRedactor.php](../../../Modules/Repair/Concerns/LogsWithPiiRedactor.php)
 - [TelaReactPorEmpresa.php](../../../Modules/Repair/Concerns/TelaReactPorEmpresa.php)

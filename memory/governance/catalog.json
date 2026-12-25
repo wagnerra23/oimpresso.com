@@ -24,34 +24,6 @@
     "supersedesPartially",
     "supersededBy"
   ],
-  "stats": {
-    "modules": 53,
-    "nodes": 1522,
-    "edges": 2061,
-    "by_node_type": {
-      "module": 64,
-      "table": 185,
-      "adr": 186,
-      "component": 951,
-      "api": 136
-    },
-    "by_edge_type": {
-      "ownsTable": 156,
-      "ownsLegacyView": 13,
-      "consumesTable": 30,
-      "providesApi": 140,
-      "charteredByAdr": 30,
-      "governedByAdr": 107,
-      "hasComponent": 960,
-      "dependsOn": 262,
-      "delegatesTo": 208,
-      "migratesTo": 1,
-      "supersedes": 27,
-      "supersedesPartially": 96,
-      "supersededBy": 31
-    },
-    "dangling": 0
-  },
   "nodes": [
     {
       "id": "adr:0002",
@@ -626,13 +598,6 @@
       "type": "adr",
       "num": "0190",
       "slug": "0190-primary-button-roxo-universal-295",
-      "exists": true
-    },
-    {
-      "id": "adr:0192",
-      "type": "adr",
-      "num": "0192",
-      "slug": "0192-auto-faturar-os-venda-jobsheet-observer",
       "exists": true
     },
     {
@@ -3779,6 +3744,13 @@
       "desc": "GET/PUT /comunicacao-visual/api/roteiro-padrao, US-COMVIS-003 · UC-CVOS-09..11)"
     },
     {
+      "id": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "SaldoController + Services/SaldoDaOs",
+      "desc": ""
+    },
+    {
       "id": "component:ComunicacaoVisual/Services/AgendaInstalacao",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -4689,6 +4661,13 @@
       "desc": "Onda 31 US-FIN-037 grant/revoke acesso contador parceiro (biz-side, consent LGPD)"
     },
     {
+      "id": "component:Financeiro/Api/CobrancaPorIntegracaoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "Api/CobrancaPorIntegracaoController",
+      "desc": "criar e consultar conta a receber por outro sistema, com a chave da empresa (US-FIN-102, função chave_de_integracao, desligada por empresa)"
+    },
+    {
       "id": "component:Financeiro/Api/FinanceiroAnexosController",
       "type": "component",
       "module": "Financeiro",
@@ -4836,6 +4815,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/MovimentoDoCaixaController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "MovimentoDoCaixaController",
+      "desc": "entrada, sangria e retirada na gaveta aberta e aprovação do fechamento (US-FIN-099, funções caixa_movimentos e caixa_conferencia, desligadas por empresa)"
+    },
+    {
       "id": "component:Financeiro/PagamentoSemDestinoController",
       "type": "component",
       "module": "Financeiro",
@@ -4883,6 +4869,13 @@
       "module": "Financeiro",
       "name": "ResyncFromCoreCommand",
       "desc": "financeiro:resync-from-core re-espelha valor_total inflado (num_uf) com --apply; modo --aberto só leitura lista títulos parciais com aberto divergente das baixas (US-FIN-073)"
+    },
+    {
+      "id": "component:Financeiro/RotinasController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "RotinasController",
+      "desc": "/financeiro/rotinas: lista, prévia e gravação das rotinas e consultas (US-FIN-100 a 105), cada uma desligada por empresa"
     },
     {
       "id": "component:Financeiro/TituloAutoService",
@@ -4939,6 +4932,13 @@
       "module": "Fiscal",
       "name": "ContabilidadeController",
       "desc": "pacote mensal de XML ao contador (UC-FNFE-94): resumo da gaveta, ZIP e envio por e-mail sobre o PacoteXmlContadorService do NfeBrasil (US-NFE-073)"
+    },
+    {
+      "id": "component:Fiscal/CorrecaoDaRecusaController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "CorrecaoDaRecusaController",
+      "desc": "prévia e correção da inscrição do cliente na NF-e recusada, com reenvio (função corrigir_recusa, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/DasController",
@@ -5002,6 +5002,20 @@
       "module": "Fiscal",
       "name": "NfseCockpitController",
       "desc": "sub-página 3 (NFS-e modelo 56 nacional NT 2024-001)"
+    },
+    {
+      "id": "component:Fiscal/NotasDeTesteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "NotasDeTesteController",
+      "desc": "roteiro de notas de teste, só na homologação (função notas_de_teste, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/OperacoesController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "OperacoesController",
+      "desc": "nota sem venda: remessa, retorno, consignação, transferência, complemento e estorno sobre os Services do NfeBrasil (função operacoes, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/PaletteSearchController",
@@ -8277,7 +8291,7 @@
       "type": "component",
       "module": "Repair",
       "name": "CustomerRepairStatusController",
-      "desc": "só redireciona /repair-status ao /consulta-os"
+      "desc": ""
     },
     {
       "id": "component:Repair/DashboardController",
@@ -8301,13 +8315,6 @@
       "desc": ""
     },
     {
-      "id": "component:Repair/IndicadoresOsService",
-      "type": "component",
-      "module": "Repair",
-      "name": "IndicadoresOsService",
-      "desc": "indicadores da OS lidos do sale_stage_history"
-    },
-    {
       "id": "component:Repair/InstallController",
       "type": "component",
       "module": "Repair",
@@ -8320,27 +8327,6 @@
       "module": "Repair",
       "name": "JobSheetController",
       "desc": ""
-    },
-    {
-      "id": "component:Repair/JobSheetObserver",
-      "type": "component",
-      "module": "Repair",
-      "name": "JobSheetObserver",
-      "desc": "dispara VendaDaOs quando o status legado vira concluído"
-    },
-    {
-      "id": "component:Repair/KanbanProductionService",
-      "type": "component",
-      "module": "Repair",
-      "name": "KanbanProductionService",
-      "desc": "status da empresa → 5 colunas do Kanban"
-    },
-    {
-      "id": "component:Repair/OsDeGarantiaDaDevolucao",
-      "type": "component",
-      "module": "Repair",
-      "name": "OsDeGarantiaDaDevolucao",
-      "desc": "OS de garantia pedida pela devolução de venda"
     },
     {
       "id": "component:Repair/ProducaoOficinaController",
@@ -8371,25 +8357,11 @@
       "desc": ""
     },
     {
-      "id": "component:Repair/RepairStatusChanged",
-      "type": "component",
-      "module": "Repair",
-      "name": "RepairStatusChanged",
-      "desc": "evento da troca de status, ouvido pelo Whatsapp"
-    },
-    {
       "id": "component:Repair/RepairStatusController",
       "type": "component",
       "module": "Repair",
       "name": "RepairStatusController",
       "desc": ""
-    },
-    {
-      "id": "component:Repair/VendaDaOs",
-      "type": "component",
-      "module": "Repair",
-      "name": "VendaDaOs",
-      "desc": "venda da OS concluída (serviço + peças, baixa de estoque) e estorno ao reabrir"
     },
     {
       "id": "component:Restaurante/BookingController",
@@ -9772,7 +9744,7 @@
       "id": "module:Repair",
       "type": "module",
       "module": "Repair",
-      "purpose": "Ordem de serviço de assistência técnica (aparelho, número de série, defeito, técnico, prazo) em repair_job_sheets, com status legado, etapas FSM, Kanban de produção e a venda de reparo (transactions.sub_type=repair) que a OS gera ao concluir.",
+      "purpose": "Ciclo de vida da ordem de serviço (recepção, diagnóstico, execução, entrega) sobre transactions.sub_type=repair e job_sheets, com FSM, Kanban de produção e faturamento derivado. Infraestrutura de OS compartilhada entre verticais.",
       "trust": "L3",
       "owner": "wagner",
       "permission_prefix": "repair.*",
@@ -15072,6 +15044,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/Services/AgendaInstalacao",
       "type": "hasComponent",
       "source": "contains"
@@ -16468,6 +16446,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/Api/CobrancaPorIntegracaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/Api/FinanceiroAnexosController",
       "type": "hasComponent",
       "source": "contains"
@@ -16594,6 +16578,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/MovimentoDoCaixaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/PagamentoSemDestinoController",
       "type": "hasComponent",
       "source": "contains"
@@ -16631,6 +16621,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/ResyncFromCoreCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/RotinasController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16828,6 +16824,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/CorrecaoDaRecusaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/DasController",
       "type": "hasComponent",
       "source": "contains"
@@ -16877,6 +16879,18 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/NfseCockpitController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/NotasDeTesteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/OperacoesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20553,6 +20567,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -20606,6 +20627,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Parcelas em aberto da venda para a duplicata da NF-e (ParcelasEmAbertoDaVenda, usado por ComplementosDaNota)"
     },
     {
       "from": "module:NfeBrasil",
@@ -23200,73 +23228,45 @@
     },
     {
       "from": "module:Repair",
-      "to": "module:ConsultaOs",
+      "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "Portal público de consulta de OS"
+      "note": "MCP server admin"
     },
     {
       "from": "module:Repair",
-      "to": "module:Financeiro",
+      "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "Título a receber e baixa"
+      "note": "Tasks Jira-style"
     },
     {
       "from": "module:Repair",
-      "to": "module:OficinaAuto",
+      "to": "module:KB",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "OS de oficina de veículo (placa, veículo, DVI, aprovação por PIN)"
+      "note": "Conhecimento canônico (ADRs, sessions)"
     },
     {
       "from": "module:Repair",
-      "to": "module:Producao",
-      "type": "delegatesTo",
-      "source": "not_contains",
-      "note": "OS por item do pedido de venda"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:Whatsapp",
-      "type": "delegatesTo",
-      "source": "not_contains",
-      "note": "Mensagem ao cliente no WhatsApp"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:ConsultaOs",
+      "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "Portal público de consulta de OS"
+      "note": "MCP server admin"
     },
     {
       "from": "module:Repair",
-      "to": "module:Financeiro",
+      "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "Título a receber e baixa"
+      "note": "Tasks Jira-style"
     },
     {
       "from": "module:Repair",
-      "to": "module:OficinaAuto",
+      "to": "module:KB",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "OS de oficina de veículo (placa, veículo, DVI, aprovação por PIN)"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:Producao",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "OS por item do pedido de venda"
-    },
-    {
-      "from": "module:Repair",
-      "to": "module:Whatsapp",
-      "type": "dependsOn",
-      "source": "delegatesTo",
-      "note": "Mensagem ao cliente no WhatsApp"
+      "note": "Conhecimento canônico (ADRs, sessions)"
     },
     {
       "from": "module:Repair",
@@ -23277,18 +23277,6 @@
     {
       "from": "module:Repair",
       "to": "adr:0080",
-      "type": "governedByAdr",
-      "source": "related_adrs"
-    },
-    {
-      "from": "module:Repair",
-      "to": "adr:0143",
-      "type": "governedByAdr",
-      "source": "related_adrs"
-    },
-    {
-      "from": "module:Repair",
-      "to": "adr:0192",
       "type": "governedByAdr",
       "source": "related_adrs"
     },
@@ -23318,12 +23306,6 @@
     },
     {
       "from": "module:Repair",
-      "to": "component:Repair/IndicadoresOsService",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
       "to": "component:Repair/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -23331,24 +23313,6 @@
     {
       "from": "module:Repair",
       "to": "component:Repair/JobSheetController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/JobSheetObserver",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/KanbanProductionService",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/OsDeGarantiaDaDevolucao",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23378,19 +23342,7 @@
     },
     {
       "from": "module:Repair",
-      "to": "component:Repair/RepairStatusChanged",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
       "to": "component:Repair/RepairStatusController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Repair",
-      "to": "component:Repair/VendaDaOs",
       "type": "hasComponent",
       "source": "contains"
     },

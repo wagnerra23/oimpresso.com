@@ -5,8 +5,8 @@ irmaos: RegraForm.charter.md (lei) · SDD-emissao-fiscal-v1.0.md (§5.3 F7 · §
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: esta regra decide a alíquota que sai na nota — errar aqui é multa fiscal, não bug de tela.
 owner: wagner
-last_run: "2026-12-06"
-last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo e aria nos campos; dica MVA/FCP; envio e payload iguais; nfe-tributacao-regra-regime.test.tsx verde. Anterior: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (NfeBrasil · MySQL)"
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24: o cClassTrib tem de ser do CST escolhido (UC-NFRF-14); a tela não mudou. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo e aria nos campos; dica MVA/FCP; envio e payload iguais; nfe-tributacao-regra-regime.test.tsx verde. Anterior: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (NfeBrasil · MySQL)"
 ---
 
 > ℹ️ **`last_run` 2026-11-13 → 2026-11-23 (G-6).** O `RegraForm.tsx` mudou em 2026-11-15 (#10879,
@@ -61,6 +61,7 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com 
 | UC-NFRF-10 | Duas regras com a mesma chave não convivem | must `[fiscal]` | charter §Pendências · ADR arq/0006 · `MotorTributarioService::buscarRegra` | `RegraTributariaUnicidadeTest` | 🧪 |
 | UC-NFRF-11 | Abrir a tela de regra (nova ou edição) exige a permissão fiscal | must `[T0]` | charter §Backend · US-NFE-010 · decisão do dono 2026-11-24 | `TributacaoAbrirTelaPermissaoTest` | 🧪 |
 | UC-NFRF-13 | Criar, editar e apagar regra gravam quem fez | must `[fiscal]` | US-NFE-062 · charter §Backend (activity) | `TributacaoAuditLogContratoTest` | 🧪 |
+| UC-NFRF-14 | cClassTrib de outro CST é recusado com o motivo | must `[fiscal]` | NT 2025.002 | `RegraTributariaIbsCbsValidacaoTest` | 🧪 |
 | UC-NFRF-12 | Trocar o regime tira do envio o código do outro regime | must `[fiscal]` | charter §Goals (CSOSN Simples · CST Normal) · `UpsertRegraTributariaRequest` (os dois juntos são recusados) | vitest `nfe-tributacao-regra-regime` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé. O UC-NFRF-04 nasceu `❌` (o achado de 2026-07-28)
@@ -339,6 +340,13 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com 
 - ~~`[BACKLOG]` AuditLog~~ — virou **UC-NFRF-13** (2026-11-26).
 
 ---
+
+## UC-NFRF-14 · O cClassTrib tem de ser do CST escolhido · `must` `[fiscal]`
+
+- **Aceite:** **Dado** CST 000 e cClassTrib 200032 **Quando** salvo a regra **Então** volta o erro no campo e nada é gravado.
+- **Teste:** [`RegraTributariaIbsCbsValidacaoTest`](../../../../../Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php) — `UC-NFRF-14 …`.
+- **Contrato:** NT 2025.002: os três primeiros dígitos do cClassTrib são o CST.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ## Recibo de execução
 

@@ -45,6 +45,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Illuminate\Support\Carbon|null $completed_at
  * @property \Illuminate\Support\Carbon|null $delivered_at
  * @property \Illuminate\Support\Carbon|null $approval_requested_at  F3 OS-V2-3 — gate enviado (pending)
+ * @property \Illuminate\Support\Carbon|null $approval_link_sent_at  o link saiu de fato pelo WhatsApp
  * @property \Illuminate\Support\Carbon|null $approval_decided_at    F3 OS-V2-3 — decisão do cliente
  * @property string|null  $approval_decision  F3 OS-V2-3 — approved | declined | null
  * @property array<int, array{product_id: int|null, total: float}>|null $approval_items  UC-OBD-17 — itens e valores que o cliente aprovou
@@ -128,6 +129,7 @@ class ServiceOrder extends Model
         'delivered_at'          => 'datetime',
         'approval_requested_at' => 'datetime', // F3 OS-V2-3
         'approval_decided_at'   => 'datetime', // F3 OS-V2-3
+        'approval_link_sent_at' => 'datetime', // hora em que o link saiu de fato pelo WhatsApp
         'approval_items'        => 'array',    // UC-OBD-17
         'garantia_de_id'          => 'integer', // Devolução V3.2 onda 4
         'devolucao_ocorrencia_id' => 'integer', // Devolução V3.2 onda 4

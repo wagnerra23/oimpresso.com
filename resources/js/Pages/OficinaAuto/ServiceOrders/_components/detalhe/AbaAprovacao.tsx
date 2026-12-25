@@ -17,7 +17,7 @@ export default function AbaAprovacao({ os, enviando, onEnviar }: Props) {
       <ApprovalGateCard
         approval={os.approval ?? null}
         cliente={os.contact?.name ?? null}
-        temVistoria={(os.dvi_items ?? []).length > 0}
+        temItens={(os.items ?? []).length > 0}
         encerrada={os.current_stage?.final === true || os.status === 'cancelada'}
         enviando={enviando}
         onEnviar={onEnviar}

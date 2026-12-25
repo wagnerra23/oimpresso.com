@@ -42,6 +42,7 @@ const ICONS: Record<MeioPagamento, LucideIcon> = {
 
 export function formaPagamentoLabel(v: string | null | undefined): string {
   if (!v) return '—';
+  if (v === 'vale') return 'Vale da devolução'; // baixa pelo crédito da troca: ninguém escolhe, só aparece
   return LABELS[v as MeioPagamento] ?? v;
 }
 

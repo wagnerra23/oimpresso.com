@@ -14,9 +14,7 @@ module: Governance
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Governance/**` + `resources/js/Pages/governance/**` (namespace Inertia `governance`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `Governance` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 166 arquivos em 15 papéis.
-
-## Controllers — 9
+## Controllers
 
 - [AuditController.php](../../../Modules/Governance/Http/Controllers/AuditController.php)
 - [CustosController.php](../../../Modules/Governance/Http/Controllers/CustosController.php)
@@ -28,18 +26,18 @@ module: Governance
 - [PoliciesController.php](../../../Modules/Governance/Http/Controllers/PoliciesController.php)
 - [QualidadeIaController.php](../../../Modules/Governance/Http/Controllers/QualidadeIaController.php)
 
-## Requests (validação) — 4
+## Requests (validação)
 
 - [FilterAuditRequest.php](../../../Modules/Governance/Http/Requests/FilterAuditRequest.php)
 - [GenerateReportRequest.php](../../../Modules/Governance/Http/Requests/GenerateReportRequest.php)
 - [TogglePolicyRequest.php](../../../Modules/Governance/Http/Requests/TogglePolicyRequest.php)
 - [UpdateActorRequest.php](../../../Modules/Governance/Http/Requests/UpdateActorRequest.php)
 
-## Middleware — 1
+## Middleware
 
 - [ActionGate.php](../../../Modules/Governance/Http/Middleware/ActionGate.php)
 
-## Services — 37
+## Services
 
 - [AdrPendenteBriefLineService.php](../../../Modules/Governance/Services/AdrPendenteBriefLineService.php)
 - [AdrReviewBriefLineService.php](../../../Modules/Governance/Services/AdrReviewBriefLineService.php)
@@ -79,11 +77,11 @@ module: Governance
 - [SddBriefLineService.php](../../../Modules/Governance/Services/SddBriefLineService.php)
 - [ShippedLogBriefLineService.php](../../../Modules/Governance/Services/ShippedLogBriefLineService.php)
 
-## Models / Entities — 1
+## Models / Entities
 
 - [Initiative.php](../../../Modules/Governance/Entities/Initiative.php)
 
-## Console / Commands — 18
+## Console / Commands
 
 - [AdrReviewFlushCommand.php](../../../Modules/Governance/Console/Commands/AdrReviewFlushCommand.php)
 - [BladeMigrationSentinelCommand.php](../../../Modules/Governance/Console/Commands/BladeMigrationSentinelCommand.php)
@@ -104,11 +102,11 @@ module: Governance
 - [SddScorecardSnapshotCommand.php](../../../Modules/Governance/Console/Commands/SddScorecardSnapshotCommand.php)
 - [UiCatalogGenerateCommand.php](../../../Modules/Governance/Console/Commands/UiCatalogGenerateCommand.php)
 
-## Providers — 1
+## Providers
 
 - [GovernanceServiceProvider.php](../../../Modules/Governance/Providers/GovernanceServiceProvider.php)
 
-## Migrations (schema) — 6
+## Migrations (schema)
 
 - [2026_05_16_120000_create_mcp_module_grades_history_table.php](../../../Modules/Governance/Database/Migrations/2026_05_16_120000_create_mcp_module_grades_history_table.php)
 - [2026_05_17_000001_create_mcp_scorecard_runs_table.php](../../../Modules/Governance/Database/Migrations/2026_05_17_000001_create_mcp_scorecard_runs_table.php)
@@ -117,12 +115,12 @@ module: Governance
 - [2026_06_12_100000_create_mcp_sdd_scorecard_history_table.php](../../../Modules/Governance/Database/Migrations/2026_06_12_100000_create_mcp_sdd_scorecard_history_table.php)
 - [2026_09_15_160000_drop_mcp_module_grades_history_table.php](../../../Modules/Governance/Database/Migrations/2026_09_15_160000_drop_mcp_module_grades_history_table.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Governance/Config/config.php)
 - [retention.php](../../../Modules/Governance/Config/retention.php)
 
-## Telas (Inertia/React) — 7
+## Telas (Inertia/React)
 
 - [Audit.tsx](../../../resources/js/Pages/governance/Audit.tsx)
 - [Custos.tsx](../../../resources/js/Pages/governance/Custos.tsx)
@@ -132,11 +130,11 @@ module: Governance
 - [Policies.tsx](../../../resources/js/Pages/governance/Policies.tsx)
 - [QualidadeIa.tsx](../../../resources/js/Pages/governance/QualidadeIa.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela
 
 - [GovernancaSubNav.tsx](../../../resources/js/Pages/governance/_shared/GovernancaSubNav.tsx)
 
-## Charters (lei da tela) — 7
+## Charters (lei da tela)
 
 - [Audit.charter.md](../../../resources/js/Pages/governance/Audit.charter.md)
 - [Custos.charter.md](../../../resources/js/Pages/governance/Custos.charter.md)
@@ -146,7 +144,7 @@ module: Governance
 - [Policies.charter.md](../../../resources/js/Pages/governance/Policies.charter.md)
 - [QualidadeIa.charter.md](../../../resources/js/Pages/governance/QualidadeIa.charter.md)
 
-## Casos (contrato UC) — 7
+## Casos (contrato UC)
 
 - [Audit.casos.md](../../../resources/js/Pages/governance/Audit.casos.md)
 - [Custos.casos.md](../../../resources/js/Pages/governance/Custos.casos.md)
@@ -156,14 +154,14 @@ module: Governance
 - [Policies.casos.md](../../../resources/js/Pages/governance/Policies.casos.md)
 - [QualidadeIa.casos.md](../../../resources/js/Pages/governance/QualidadeIa.casos.md)
 
-## Testes (Pest) — 55
+## Testes (Pest)
 
-- 1 em [Modules/Governance/Tests/](../../../Modules/Governance/Tests)
-- 52 em [Modules/Governance/Tests/Feature/](../../../Modules/Governance/Tests/Feature)
-- 2 em [Modules/Governance/Tests/Unit/](../../../Modules/Governance/Tests/Unit)
+- [Modules/Governance/Tests/](../../../Modules/Governance/Tests)
+- [Modules/Governance/Tests/Feature/](../../../Modules/Governance/Tests/Feature)
+- [Modules/Governance/Tests/Unit/](../../../Modules/Governance/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 10
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [DriftChecker.php](../../../Modules/Governance/Contracts/DriftChecker.php)
 - [routes.php](../../../Modules/Governance/Http/routes.php)

@@ -145,6 +145,7 @@ class NfseEmissaoService
                 ($data['ibscbs_cindop'] ?? null) ?: ($padrao ? $config?->ibscbs_cindop : null),
                 (bool) ($data['atendimento_domiciliar'] ?? false),
             ),
+            municipioPrestacao: ($data['municipio_prestacao'] ?? null) ?: null,
             // Da empresa, não da nota: o percentual do Simples é o da faixa dela.
             aliquotaSimplesNacional: $config?->aliquota_simples_nacional !== null
                 ? number_format((float) $config->aliquota_simples_nacional, 2, '.', '')
@@ -234,7 +235,7 @@ class NfseEmissaoService
 
         if ($existente === null) {
             $this->liberarChaveDaCancelada($payload);
-            $emissao = NfseEmissao::create($dados + [
+            $emissao = NfseEmissao::create($dados + ($payload->substituiId === null ? [] : ['substitui_id' => $payload->substituiId]) + [
                 'business_id'     => $payload->businessId,
                 'rps_numero'      => $payload->rpsNumero,
                 'status'          => 'processando',
@@ -275,7 +276,7 @@ class NfseEmissaoService
     /** Linha da mesma venda gravada antes de a chave levar a venda (ver `idempotencyKeyAnterior`). */
     private function gravadaComChaveAnterior(NfseEmissaoPayload $payload): ?NfseEmissao
     {
-        if ($payload->transactionId === null) {
+        if ($payload->transactionId === null || $payload->substituiId !== null) {
             return null;
         }
 
@@ -347,6 +348,7 @@ class NfseEmissaoService
             try {
                 $resultado = $this->provider->emitir($payload);
 
+                $this->cancelarSubstituida($emissao);
                 $emissao->update([
                     'status'                    => 'emitida',
                     'numero'                    => $resultado->numero,
@@ -411,6 +413,7 @@ class NfseEmissaoService
         if ($chave !== '') {
             $consulta = $this->provider->consultar($chave);
             if ($consulta->sucesso && ! empty($consulta->numero)) {
+                $this->cancelarSubstituida($emissao);
                 $emissao->update([
                     'status'        => 'emitida',
                     'numero'        => $consulta->numero,
@@ -432,6 +435,19 @@ class NfseEmissaoService
         ]);
 
         return $emissao->fresh();
+    }
+
+    /**
+     * A Sefin cancela a substituída ao autorizar a nova. Antes de a nova virar `emitida`, para o
+     * Financeiro estornar a retenção da antiga e só depois lançar a da nova.
+     */
+    private function cancelarSubstituida(NfseEmissao $nova): void
+    {
+        if (($nova->substitui_id ?? null) !== null) {
+            // SUPERADMIN: job sem sessão; empresa da própria nota.
+            NfseEmissao::withoutGlobalScopes()->where('business_id', $nova->business_id)
+                ->where('id', $nova->substitui_id)->where('status', 'emitida')->first()?->update(['status' => 'cancelada']);
+        }
     }
 
     public function cancelar(NfseEmissao $emissao, string $motivo): void

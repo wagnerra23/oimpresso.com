@@ -64,15 +64,15 @@ export default function EventosDrawer({ open, eventos, onClose }: EventosDrawerP
           <small>Eventos fiscais</small>
           <h2>CC-e · cancelamento · inutilização</h2>
           <small style={{ color: 'var(--fx-text-mute)' }}>
-            {total} eventos esta semana
-            {crit > 0 && ` · ${crit} cancelamento${crit > 1 ? 's' : ''}`} · janelas legais validadas automaticamente
+            {total} {total === 1 ? 'evento' : 'eventos'} nos últimos 7 dias
+            {crit > 0 && ` · ${crit} cancelamento${crit > 1 ? 's' : ''}`}
           </small>
         </div>
       }
       footer={
         <>
           <small style={{ color: 'var(--fx-text-mute)' }}>
-            Janelas legais: CC-e 30d · cancelamento 24h NFC-e / 168h NF-e · inutilização faixas
+            Janelas legais: CC-e 30d · cancelamento 30 min NFC-e / 24h NF-e (PR e RS 7 dias) · inutilização faixas
           </small>
           <div className="fx-drawer-f-r">
             <Button
