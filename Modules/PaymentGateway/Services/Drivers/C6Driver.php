@@ -7,7 +7,6 @@ namespace Modules\PaymentGateway\Services\Drivers;
 use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
@@ -20,6 +19,7 @@ use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HttpClientFactory;
+use Modules\PaymentGateway\Support\PastaDoCertificado;
 
 /**
  * Driver C6 Bank — API "Boleto com Liquidação via Barra ou Pix" (Bolepix, v2).
@@ -549,7 +549,6 @@ class C6Driver implements PaymentDriverContract
     private function mtlsOptions(PaymentGatewayCredential $cred): array
     {
         $config = $cred->config_json ?? [];
-        $dir = $this->certDir($cred);
         $opts = [];
 
         foreach (['certificado_crt' => 'cert', 'certificado_key' => 'ssl_key'] as $campo => $opcao) {
@@ -557,8 +556,8 @@ class C6Driver implements PaymentDriverContract
             if ($path === '' || ! is_file($path)) {
                 continue;
             }
-            $real = realpath($path);
-            if ($real === false || $dir === null || ! str_starts_with($real, $dir . DIRECTORY_SEPARATOR)) {
+            $real = PastaDoCertificado::daCredencial($cred, $path);
+            if ($real === null) {
                 throw new CredentialMisconfiguredException(
                     'Certificado do C6 fora da pasta desta credencial. Envie o certificado de novo pela tela de gateways.'
                 );
@@ -567,19 +566,6 @@ class C6Driver implements PaymentDriverContract
         }
 
         return $opts;
-    }
-
-    private function certDir(PaymentGatewayCredential $cred): ?string
-    {
-        if (empty($cred->business_id) || empty($cred->id)) {
-            return null;
-        }
-
-        $dir = realpath(Storage::disk('local')->path(
-            'payment-gateway/' . (int) $cred->business_id . '/' . (int) $cred->id
-        ));
-
-        return ($dir !== false && is_dir($dir)) ? $dir : null;
     }
 
     private function texto(mixed $v): ?string

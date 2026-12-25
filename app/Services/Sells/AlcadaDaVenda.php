@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\Log;
  *  - Teto de desconto: `users.max_sales_discount_percent`, o mesmo que a tela mostra. Mede o desconto do total; com a
  *    regra da loja `desconto_do_item_no_limite`, mede item + total sobre o valor cheio (UC-VLOJ-50 a 54), e o preço
  *    digitado abaixo do preço da peça conta como desconto (UC-VLOJ-634 a 639).
- *  - Com a mesma regra da loja, quem não tem permissão de mudar preço não vende abaixo do preço da peça.
+ *  - Com a mesma regra da loja, quem não tem permissão de mudar preço não vende abaixo do preço da peça, e ninguém usa tabela de
+ *    preço que não tem (UC-VLOJ-779). A venda pela integração passa pela mesma conferência (UC-VLOJ-780).
  *  - Preço e desconto do item sem a permissão de editar: SÓ com `sells.alcada_preco_no_servidor` ligada
  *    (padrão desligada). A tela da venda direta deixa mudar o preço sem a permissão, então recusar aqui
  *    mudaria o dia a dia de quem vende. Desligada (e sem a regra da loja), registra no log quantas vendas seriam recusadas.
@@ -33,6 +34,8 @@ final class AlcadaDaVenda
     private const LIMITE = 'Desconto acima do seu limite de ';
 
     private const ABAIXO = 'Seu perfil não pode vender abaixo do preço de tabela.';
+
+    private const TABELA = 'Seu perfil não pode usar esta tabela de preço. Escolha outra ou peça o acesso ao responsável.';
 
     private const EDITA_PRECO = ['edit_product_price_from_sale_screen', 'edit_product_price_from_pos_screen'];
 
@@ -61,8 +64,9 @@ final class AlcadaDaVenda
      * Mensagem de recusa, ou null se pode gravar.
      *
      * @param  array<string, mixed>  $input  o pedido da tela, com `products`
+     * @param  bool  $libera  é a gerente liberando a venda de outra pessoa: a tabela já foi conferida em quem vende
      */
-    public function recusa(User $usuario, int $businessId, array $input, ?Transaction $antes = null): ?string
+    public function recusa(User $usuario, int $businessId, array $input, ?Transaction $antes = null, bool $libera = false): ?string
     {
         $itens = array_values(array_filter((array) ($input['products'] ?? []), 'is_array'));
         $subtotal = 0.0;
@@ -86,6 +90,9 @@ final class AlcadaDaVenda
             && abs((float) $antes->discount_amount - $valor) < 0.005;
         $promocoes = $this->promocao->naVenda($businessId, $input);
         $regraDaLoja = $this->regras->ligada($businessId, 'desconto_do_item_no_limite');
+        if ($regraDaLoja && ! $libera && $this->tabelaQueNaoTem($usuario, $businessId, $input, $antes)) {
+            return self::TABELA;
+        }
         $precos = $regraDaLoja ? $this->precos->precos($businessId, $itens, $input, $promocoes, $antes, $this->n(...)) : [];
         if ($regraDaLoja && ! $usuario->canAny(self::EDITA_PRECO) && $this->abaixoDoPreco($businessId, $itens, $precos, $antes)) {
             return self::ABAIXO;
@@ -105,6 +112,47 @@ final class AlcadaDaVenda
         Log::info('venda.alcada.seria_recusada', ['business_id' => $businessId, 'user_id' => $usuario->id, 'itens' => count($itens)]);
 
         return null;
+    }
+
+    /**
+     * A venda feita pela integração, com os campos dela (UC-VLOJ-780). Sem a regra da loja nada é conferido: a integração nunca
+     * conferiu, e o total quem calcula é o servidor.
+     *
+     * @param  array<string, mixed>  $input  de `Connector\SellController::__formatSellData`
+     */
+    public function recusaNaIntegracao(User $usuario, int $businessId, array $input, ?Transaction $antes = null): ?string
+    {
+        if (! $this->regras->ligada($businessId, 'desconto_do_item_no_limite')) {
+            return null;
+        }
+        // Lá o número vem com ponto decimal ("437.500"): como texto, `num_uf` o leria como milhar.
+        $numero = fn (mixed $v): mixed => is_string($v) && is_numeric($v) ? (float) $v : $v;
+        $input['products'] = array_map(fn (array $i) => array_map($numero, array_diff_key($i, ['combo' => 1])), array_values((array) ($input['products'] ?? [])));
+        unset($input['final_total']);
+        foreach (['discount_amount', 'rp_redeemed_amount'] as $campo) {
+            $input[$campo] = $numero($input[$campo] ?? 0);
+        }
+
+        return $this->recusa($usuario, $businessId, ['price_group' => $input['selling_price_group_id'] ?? null, 'origem_tela' => 'integracao'] + $input, $antes);
+    }
+
+    /**
+     * O pedido usa uma tabela de preço que a pessoa não tem? A tela não a oferece, mas o pedido aceitava. Vale a que a venda já
+     * tinha e a que a loja escolheu para a cliente (grupo) ou para o tipo de atendimento.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function tabelaQueNaoTem(User $usuario, int $businessId, array $input, ?Transaction $antes): bool
+    {
+        $tabela = (int) ($input['price_group'] ?? 0) ?: (int) ($input['default_price_group'] ?? 0);
+        if ($tabela <= 0 || $tabela === (int) $antes?->selling_price_group_id || $usuario->can('selling_price_group.'.$tabela)) {
+            return false;
+        }
+        $daCliente = DB::table('contacts as c')->join('customer_groups as g', 'g.id', '=', 'c.customer_group_id')->where('c.business_id', $businessId)->where('g.business_id', $businessId)
+            ->where('c.id', (int) (($input['contact_id'] ?? 0) ?: ($antes?->contact_id ?? 0)))->value('g.selling_price_group_id');
+        $doAtendimento = empty($input['types_of_service_id']) ? null : DB::table('types_of_services')->where('business_id', $businessId)->where('id', (int) $input['types_of_service_id'])->value('location_price_group');
+
+        return $tabela !== (int) $daCliente && ! in_array($tabela, array_map('intval', (array) json_decode((string) $doAtendimento, true)), true);
     }
 
     /**

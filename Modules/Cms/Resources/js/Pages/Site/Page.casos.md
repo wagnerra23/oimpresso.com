@@ -29,7 +29,7 @@ last_run: "2026-10-14"
 
 ## UC-SPAGE-03 · Conteúdo sanitizado · `must`
 - **Fonte:** charter Mission + Anti-hook ("não renderiza HTML não-sanitizado — anti-XSS").
-- **Aceite:** Dado uma página cujo conteúdo traz um `<script>` junto do texto · Quando o visitante abre a página · Então o texto chega e o `<script>` não.
+- **Aceite:** Dado uma página cujo conteúdo traz um `<script>` junto do texto · Quando o visitante abre a página, na versão atual ou na `/old` · Então o texto chega com a formatação e o `<script>` não. Vale também para o início e o post em `/old`.
 - **Status:** 🧪
 
 ## UC-SPAGE-04 · Só página publicada abre · `must`

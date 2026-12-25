@@ -5,7 +5,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o painel decide quem o fisioterapeuta chama hoje. Número errado de adesão esconde quem vai abandonar; fila de atenção que perde dor alta ou sinal de alerta é risco clínico; paciente de outra clínica no painel é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — US-FISIO-010 (2026-10-18) liga FisioPainelTest, FisioMultiTenantTest e FisioModuloVisibilidadeTest na lane Verticais · MySQL; o veredito é da lane. UC-FPN-05 depende do portal (F::portalPronto → PortalTokenService, US-FISIO-007) e UC-FPN-07 do job de WhatsApp (US-FISIO-009)."
 related_us: [US-FISIO-009, US-FISIO-072]
 ---
@@ -152,6 +152,7 @@ related_us: [US-FISIO-009, US-FISIO-072]
 - `[BACKLOG]` Painel responde em ≤ 800 ms p50 com 300 pacientes — sem medição no CI.
 
 ## Trilha do tempo
+- 2026-12-25 · volta na clínica de demonstração — a hora da sessão passa a ser a da clínica (UC-FAG-10 da Agenda). Casos revalidados com a suíte da Fisio verde: nenhum UC muda.
 - 2026-12-24 · usabilidade, onda 3 — cartões na tela estreita (UC-FPN-15), foco de teclado de verdade em J/K (UC-FPN-13) e aviso com "Tentar de novo" quando uma parte do Painel não carrega. Os demais UCs inalterados: os números continuam vindo do servidor.
 - 2026-12-01 · US-FISIO-072 — padrão premium do protótipo: variação e linha nos KPIs (UC-FPN-14), filtros e colunas Questionário · Financeiro · Próxima (UC-FPN-12), fila por teclado (UC-FPN-13). UC-FPN-05 revalidado: nível e sequência seguem na linha do paciente. UC-FPN-01..11 inalterados.
 - 2026-11-30 · US-FISIO-071 / US-FISIO-025 — Painel no padrão do protótipo com "Prescrever" (UC-FPN-10/11), plano grátis (UC-FPI-22) e NFS-e de fisioterapia (UC-FFI-07). UCs antigos inalterados.

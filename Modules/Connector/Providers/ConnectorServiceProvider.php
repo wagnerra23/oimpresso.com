@@ -46,6 +46,17 @@ class ConnectorServiceProvider extends ServiceProvider
             \App\Events\SellCreatedOrModified::class,
             [\Modules\Connector\Listeners\VendaFinalizadaParaWebhookSaida::class, 'handle'],
         );
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\ConversaMudouDeSituacao::class,
+            [\Modules\Connector\Listeners\ConversaParaWebhookSaida::class, 'handle'],
+        );
+
+        // US-RB-076: contrato e fatura da mensalidade avisam os mesmos destinos, só para quem assinou o evento.
+        \Illuminate\Support\Facades\Event::listen(
+            ['eloquent.created: '.\Modules\RecurringBilling\Models\Subscription::class, 'eloquent.updated: '.\Modules\RecurringBilling\Models\Subscription::class,
+                'eloquent.created: '.\Modules\RecurringBilling\Models\Invoice::class, 'eloquent.updated: '.\Modules\RecurringBilling\Models\Invoice::class, \Modules\RecurringBilling\Events\InvoicePaid::class],
+            [\Modules\Connector\Listeners\MensalidadeParaWebhookSaida::class, 'handle'],
+        );
 
         $this->registerMiddleware($this->app['router']);
         $this->registrarLimiteDeRequisicoes();
@@ -56,6 +67,7 @@ class ConnectorServiceProvider extends ServiceProvider
             ClientCommand::class,
             KeysCommand::class,
             ConnectorHealthCommand::class,
+            \Modules\Connector\Console\Commands\AuditoriaEnviarCommand::class,
         ]);
 
         // D9.c — schedule daily 06:15 BRT (após jana:health-check 06:00).
@@ -87,10 +99,20 @@ class ConnectorServiceProvider extends ServiceProvider
                 return Limit::perMinute(120)->by('ip:'.$request->ip());
             }
 
-            return [
+            $limites = [
                 Limit::perMinute(120)->by("usuario:{$usuario}|ip:{$request->ip()}"),
                 Limit::perMinute(600)->by("usuario:{$usuario}"),
             ];
+            // Com `acesso.conector_por_minuto_empresa`, uma empresa com muitas integrações não toma a vez das outras. O usuário central do programa
+            // de mesa atende todas e fica só com os limites acima.
+            $porEmpresa = (int) config('acesso.conector_por_minuto_empresa', 0);
+            if ($porEmpresa > 0 && ! in_array((int) $usuario, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
+                $limites[] = Limit::perMinute(max(60, $porEmpresa))
+                    ->by('empresa:'.(int) $request->user()->getAttribute('business_id'))
+                    ->response(fn ($r, array $cabecalhos) => response()->json(['message' => 'A empresa passou do limite de chamadas por minuto. Espere '.($cabecalhos['Retry-After'] ?? 60).' segundos e tente de novo.'], 429, $cabecalhos));
+            }
+
+            return $limites;
         });
     }
 

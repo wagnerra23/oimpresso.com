@@ -46,6 +46,33 @@ class PontoServiceProvider extends ServiceProvider
 
         $this->registerMiddleware($this->app['router']);
         $this->registerBladeDirectives();
+        $this->refazerDiasQuandoLicencaOuFeriadoMuda();
+    }
+
+    /**
+     * Licença aprovada (ou cancelada) e feriado cadastrado depois mudam a conta de dias já
+     * calculados. O HRM não conhece o Ponto: é o Ponto que escuta.
+     */
+    private function refazerDiasQuandoLicencaOuFeriadoMuda(): void
+    {
+        $dias = function ($m, ?int $userId): void {
+            $datas = array_filter([$m->start_date, $m->end_date, $m->getOriginal('start_date'), $m->getOriginal('end_date')]);
+            if (! $m->business_id || $datas === []) {
+                return;
+            }
+            $datas = array_map(fn ($d) => \Carbon\Carbon::parse($d)->toDateString(), $datas);
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\Modules\Ponto\Services\ApuracaoAutomatica::class)
+                ->refazer((int) $m->business_id, $userId, min($datas), max($datas)));
+        };
+
+        \Modules\Essentials\Entities\EssentialsLeave::saved(function ($l) use ($dias) {
+            if ($l->status === 'approved' || $l->getOriginal('status') === 'approved') {
+                $dias($l, (int) $l->user_id);
+            }
+        });
+        \Modules\Essentials\Entities\EssentialsLeave::deleted(fn ($l) => $l->status === 'approved' ? $dias($l, (int) $l->user_id) : null);
+        \Modules\Essentials\Entities\EssentialsHoliday::saved(fn ($f) => $dias($f, null));
+        \Modules\Essentials\Entities\EssentialsHoliday::deleted(fn ($f) => $dias($f, null));
     }
 
     /**
@@ -57,6 +84,8 @@ class PontoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Tarefas\JustificativasPonto::class, \Modules\Ponto\Services\JustificativasDoApp::class);
         // Fila do gestor do REP-P do app das lojas (tela 39).
         $this->app->bind(\App\Contracts\Ponto\FilaGestorPonto::class, \Modules\Ponto\Services\FilaGestorDoApp::class);
+        // Férias e marcações para o painel do dono e o plano de férias.
+        $this->app->bind(\App\Contracts\Ponto\PessoasNoPonto::class, \Modules\Ponto\Services\PessoasNoPontoService::class);
 
         $this->app->singleton(\Modules\Ponto\Services\ApuracaoService::class);
         // Parâmetros por empresa: `scoped` para o cache não sobreviver entre requests/jobs.
@@ -84,6 +113,8 @@ class PontoServiceProvider extends ServiceProvider
                 \Modules\Ponto\Console\Commands\AfdInspecionarCommand::class,
                 \Modules\Ponto\Console\Commands\PontoHealthCommand::class,
                 \Modules\Ponto\Console\Commands\AnuladasImpactoCommand::class,
+                \Modules\Ponto\Console\Commands\ApurarDiasCommand::class,
+                \Modules\Ponto\Console\Commands\VencerBancoHorasCommand::class,
                 \Modules\Ponto\Console\Commands\LembretesPushCommand::class,
                 \Modules\Ponto\Console\Commands\DemoRevisorCommand::class,
                 \Modules\Ponto\Console\Commands\DemoDadosCommand::class,

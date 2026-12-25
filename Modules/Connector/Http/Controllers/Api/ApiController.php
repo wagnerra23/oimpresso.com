@@ -51,6 +51,19 @@ class ApiController extends Controller
         abort_unless((bool) auth()->user()?->canAny($permissoes), 403, 'Seu usuário não tem permissão para esta ação.');
     }
 
+    /**
+     * UC-VLOJ-776: com a chave `conferir_loja_ao_gravar`, a integração só grava em loja que o usuário do token tem.
+     *
+     * @throws \Exception com o motivo, que chega a quem chamou (`otherExceptions`)
+     */
+    protected function exigirLoja(int $business_id, string $operacao, mixed $loja): void
+    {
+        $recusa = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($business_id, $operacao, $loja);
+        if ($recusa !== null) {
+            throw new \Exception($recusa);
+        }
+    }
+
     public function respond($data)
     {
         return response()->json($data);

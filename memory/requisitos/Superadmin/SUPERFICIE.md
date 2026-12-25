@@ -25,10 +25,12 @@ module: Superadmin
 - [PageController.php](../../../Modules/Superadmin/Http/Controllers/PageController.php)
 - [PesaPalController.php](../../../Modules/Superadmin/Http/Controllers/PesaPalController.php)
 - [PricingController.php](../../../Modules/Superadmin/Http/Controllers/PricingController.php)
+- [RegrasDaEmpresaController.php](../../../Modules/Superadmin/Http/Controllers/RegrasDaEmpresaController.php)
 - [SubscriptionController.php](../../../Modules/Superadmin/Http/Controllers/SubscriptionController.php)
 - [SuperadminController.php](../../../Modules/Superadmin/Http/Controllers/SuperadminController.php)
 - [SuperadminSettingsController.php](../../../Modules/Superadmin/Http/Controllers/SuperadminSettingsController.php)
 - [SuperadminSubscriptionsController.php](../../../Modules/Superadmin/Http/Controllers/SuperadminSubscriptionsController.php)
+- [TrocaDePlanoController.php](../../../Modules/Superadmin/Http/Controllers/TrocaDePlanoController.php)
 - [Usuario360Controller.php](../../../Modules/Superadmin/Http/Controllers/Usuario360Controller.php)
 
 ## Requests (validação)
@@ -43,9 +45,12 @@ module: Superadmin
 ## Services
 
 - [BusinessAuditService.php](../../../Modules/Superadmin/Services/BusinessAuditService.php)
+- [LicencaDaEmpresa.php](../../../Modules/Superadmin/Services/LicencaDaEmpresa.php)
 - [PackageManagerService.php](../../../Modules/Superadmin/Services/PackageManagerService.php)
+- [PlanoDaEmpresa.php](../../../Modules/Superadmin/Services/PlanoDaEmpresa.php)
 - [SubscriptionLifecycleService.php](../../../Modules/Superadmin/Services/SubscriptionLifecycleService.php)
 - [SuperadminDashboardService.php](../../../Modules/Superadmin/Services/SuperadminDashboardService.php)
+- [TrocaDePlano.php](../../../Modules/Superadmin/Services/TrocaDePlano.php)
 
 ## Models / Entities
 
@@ -65,6 +70,7 @@ module: Superadmin
 
 ## Console / Commands
 
+- [AssinaturasEmDobroCommand.php](../../../Modules/Superadmin/Console/AssinaturasEmDobroCommand.php)
 - [SubscriptionExpiryAlert.php](../../../Modules/Superadmin/Console/SubscriptionExpiryAlert.php)
 - [SuperadminHealthCommand.php](../../../Modules/Superadmin/Console/SuperadminHealthCommand.php)
 
@@ -94,6 +100,7 @@ module: Superadmin
 - [2019_08_16_115300_create_superadmin_frontend_pages_table.php](../../../Modules/Superadmin/Database/Migrations/2019_08_16_115300_create_superadmin_frontend_pages_table.php)
 - [2026_08_19_000001_widen_subscriptions_status_enum.php](../../../Modules/Superadmin/Database/Migrations/2026_08_19_000001_widen_subscriptions_status_enum.php)
 - [2026_08_19_000002_add_cancel_reason_to_subscriptions.php](../../../Modules/Superadmin/Database/Migrations/2026_08_19_000002_add_cancel_reason_to_subscriptions.php)
+- [2026_12_24_190000_regras_novas_da_licenca.php](../../../Modules/Superadmin/Database/Migrations/2026_12_24_190000_regras_novas_da_licenca.php)
 
 ## Seeders
 
@@ -142,9 +149,11 @@ module: Superadmin
 ## Componentes / apoio de tela
 
 - [NumerosDaPlataforma.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Dashboard/_components/NumerosDaPlataforma.tsx)
+- [TrocaDePlano.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/MinhaAssinatura/_components/TrocaDePlano.tsx)
 - [AdicionarAssinatura.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/AdicionarAssinatura.tsx)
 - [Gaveta.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/Gaveta.tsx)
 - [NovoNegocio.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/NovoNegocio.tsx)
+- [RegrasDaPlataforma.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/RegrasDaPlataforma.tsx)
 - [SecoesDoDetalhe.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/SecoesDoDetalhe.tsx)
 - [SistemaDoCliente.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/SistemaDoCliente.tsx)
 - [PacoteForm.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Pacotes/_components/PacoteForm.tsx)
@@ -233,6 +242,7 @@ module: Superadmin
 - [lang.php](../../../Modules/Superadmin/Resources/lang/vi/lang.php)
 - [topnav.php](../../../Modules/Superadmin/Resources/menus/topnav.php)
 - [.gitkeep](../../../Modules/Superadmin/Resources/views/.gitkeep)
+- [CnpjSemEmpresa.php](../../../Modules/Superadmin/Rules/CnpjSemEmpresa.php)
 - [RedactsPiiInLogs.php](../../../Modules/Superadmin/Support/RedactsPiiInLogs.php)
 - [RotuloAssinatura.php](../../../Modules/Superadmin/Support/RotuloAssinatura.php)
 - [.gitkeep](../../../Modules/Superadmin/Tests/.gitkeep)

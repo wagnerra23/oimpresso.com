@@ -138,7 +138,7 @@ final class ImportacaoDePacientes
     /** @param  array<string, string>  $p */
     private function cadastrar(int $businessId, int $autorId, array $p, string $cpf, ?string $nasc): int
     {
-        return (int) Contact::create(['business_id' => $businessId, 'type' => 'customer', 'name' => mb_substr($p['nome'], 0, 191), 'mobile' => mb_substr($p['celular'], 0, 30), 'dob' => $nasc,
+        return (int) Contact::create(['business_id' => $businessId, 'type' => 'customer', 'contact_type' => 'person', 'name' => mb_substr($p['nome'], 0, 191), 'mobile' => mb_substr($p['celular'], 0, 30), 'dob' => $nasc,
                         'cpf_cnpj' => $cpf ?: null, 'tax_number' => $cpf ?: null, 'contact_status' => 'active', 'email' => filter_var($p['email'], FILTER_VALIDATE_EMAIL) ?: null, 'created_by' => $autorId])->id;
     }
 

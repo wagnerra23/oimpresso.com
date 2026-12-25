@@ -74,6 +74,13 @@ class ConferirCobrancaDoAvisoJob implements ShouldQueue
             return;
         }
 
+        // O pedido do cartão tinha ficado sem resposta: o banco confirma, pela nossa referência, que esta é a cobrança.
+        $gateway = app(\Modules\PaymentGateway\Services\PaymentGatewayService::class);
+        if ($cobranca->tipo === 'card' && ! $cobranca->gateway_external_id) {
+            $gateway->conferirCartaoSemResposta($cobranca);
+            $cobranca->refresh();
+        }
+
         $antes = (string) $cobranca->status;
         // Já paga: o aviso pode ser do estorno ou da contestação. Banco fora do ar sobe, e a fila tenta de novo.
         if ($antes === 'paga' && app(PagamentoDevolvido::class)->conferir($this->businessId, $cobranca)) {
@@ -91,6 +98,9 @@ class ConferirCobrancaDoAvisoJob implements ShouldQueue
         $banco->consultar($this->businessId, (int) $cobranca->id, incluirCancelada: true);
 
         $depois = (string) $cobranca->fresh()->status;
+        if ($depois === 'paga' && ! empty($cobranca->payload_gateway['parcelas'])) { // aprovada e já devolvida em parte
+            app(PagamentoDevolvido::class)->conferir($this->businessId, $cobranca);
+        }
         $aviso->update([
             'processed_at'  => now(),
             'error_message' => $depois === 'paga' ? null : 'banco_diz_' . substr($depois, 0, 30),

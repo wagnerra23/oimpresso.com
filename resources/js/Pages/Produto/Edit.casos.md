@@ -346,6 +346,12 @@ Nenhuma das vias altera linha existente: o efeito é só sobre edições futuras
 
 ---
 
+## UC-PEDIT-43 · Duas pessoas no mesmo produto · `must` `[T0]`
+- **Persona:** quem cadastra e quem cuida do preço, com o mesmo produto aberto.
+- **Aceite:** Dado que o preço mudou depois que abri o produto · Quando salvo · Então vejo que outra pessoa mudou e decido se gravo por cima, sem perder o que digitei · E a tela antiga, a API e a importação seguem como sempre.
+- **Teste:** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+- **Status: 🧪**
+
 ## Âncoras propostas pro SPEC (o agent PROPÕE; [W]/humano aplica)
 
 > **Não aplicadas ao `SPEC.md` neste piloto** — tocar o SPEC legado do Produto acorda o `anchor-lint`

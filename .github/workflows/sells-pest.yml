@@ -649,6 +649,8 @@ jobs:
         # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
         # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
         # no caixa não conta duas vezes. NASCE SEM RUN: vermelho aqui é este arquivo.
+        # 2026-12-25 — + PagoNoFinanceiroEmTodasAsTelasContratoTest (UC-SH-21): seis contas de venda, compra e despesa dão a
+        # mesma falta em saldo, extrato, ficha, relatórios, listas antigas, compras e painel. NASCE SEM RUN.
         # 2026-12-13 — num_uf: número nativo passa como veio (UC-V423); o passo 2b da GraficaVirtualJornadaTest vira
         # obrigatório e confere 1,125 m², 12,345 e 3,333% gravados como digitados.
         # 2026-12-14 — + CasasDecimaisPorEmpresaTest (UC-V425): casas da quantidade e do unitário por empresa na V3 e na
@@ -695,6 +697,9 @@ jobs:
             tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
+            tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php \
+            tests/Feature/Sells/PagamentoPeloLinkContratoTest.php \
+            tests/Feature/Sells/LinkDePagamentoJuntoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
             tests/Feature/Sells/QaVendasCasosTest.php \
             tests/Feature/Sells/TurnoDoCaixaTest.php \

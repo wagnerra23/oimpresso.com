@@ -228,6 +228,7 @@ final class CotacaoDeCompra
                 ]);
                 DB::table('purchase_lines')->insert(array_map(fn ($l) => $l + ['transaction_id' => $pedidoId], $linhas));
                 DB::table('compras_cotacao_itens')->whereIn('id', array_column($itens, 'item_id'))->update(['vencedor_contact_id' => $contactId]);
+                app(\App\Services\Suprimentos\TrilhaDeCompras::class)->anotar($businessId, (int) $pedidoId, 'criou', ['cotacao' => (string) $cotacao->ref_no, 'total' => self::txt($itensDm + $freteDm)], $userId);
                 // O pedido da cotação passa pelos mesmos controles do pedido digitado (alçada inclusive, US-COM-032).
                 app(\App\Services\Suprimentos\ControleDoPedido::class)->conferir($businessId, (int) $pedidoId, $userId);
                 $pedidos[] = $pedidoId;

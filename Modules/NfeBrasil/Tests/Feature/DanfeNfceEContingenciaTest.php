@@ -5,11 +5,28 @@ declare(strict_types=1);
 // @covers-us US-NFE-044 — o impresso sai do XML real, com a biblioteca de verdade (sem dublê).
 // Contrato: resources/js/Pages/Fiscal/Nfe.casos.md — UC-FNFE-103 e UC-FNFE-104
 
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\DanfeService;
 
 uses(Tests\TestCase::class);
+
+// O serviço procura antes o arquivo guardado. Na lane sem banco semeado, a tabela vazia diz que não há; o XML vem do disco.
+beforeEach(function () {
+    if (! Schema::hasTable('arquivos')) {
+        Schema::create('arquivos', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('business_id')->nullable();
+            $t->nullableMorphs('arquivable');
+            $t->string('sub_destination')->nullable();
+            $t->string('bucket')->nullable();
+            $t->timestamps();
+            $t->softDeletes();
+        });
+    }
+});
 
 /** XML mínimo de nota autorizada, com dados fictícios. */
 function dncXml(string $modelo, string $tpEmis, bool $protocolo = true): string
@@ -35,7 +52,7 @@ function dncTexto(string $xml): string
     Storage::fake('nfe_fiscal');
     Storage::disk('local')->put('teste/nota.xml', $xml);
     $emissao = new NfeEmissao();
-    $emissao->forceFill(['business_id' => test()->seededTenant()->id, 'status' => 'autorizada', 'xml_path' => 'teste/nota.xml']);
+    $emissao->forceFill(['business_id' => Tests\TestCase::SEEDED_TENANT_ID, 'status' => 'autorizada', 'xml_path' => 'teste/nota.xml']);
     $pdf = (new DanfeService())->renderizar($emissao);
     expect(substr($pdf, 0, 4))->toBe('%PDF');
     preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $m);

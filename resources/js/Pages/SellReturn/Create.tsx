@@ -339,7 +339,7 @@ export default function SellReturnCreate({ vendas, remessas, filtros, consignaca
             <p className="text-xs text-muted-foreground">
               {ehConsignacao
                 ? 'Consignação: no acerto, o que o revendedor vendeu vira venda em nome dele e o que sobrou volta ao estoque.'
-                : 'Com NF-e, a devolução pode gerar a nota de devolução com os tributos da nota original. Sem nota, como nas vendas da Rota Livre, o retorno só ajusta a venda, o estoque e o financeiro.'}
+                : 'Com NF-e, a devolução pode gerar a nota de devolução com os tributos da nota original. Sem nota, o retorno só ajusta a venda, o estoque e o financeiro.'}
             </p>
             {desvios && <BlocoDesvio onEscolher={setDesvio} />}
             </Stack>

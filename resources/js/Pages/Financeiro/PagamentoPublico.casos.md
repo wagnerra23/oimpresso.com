@@ -72,4 +72,5 @@ related_us: [US-FIN-081]
 - **Teste:** `Modules/Financeiro/Tests/Feature/LinkPagamentoTituloContratoTest.php` — `UC-FINPAG-05`.
 - **Regressão que defende:** US-FIN-081 (baixa pelo webhook) e o comportamento anterior do listener fora da empresa dona do SaaS.
 - **Status: ⬜** — não verificado: o teste nasce neste PR e o veredito sai da lane `PHP / Pest (Financeiro · MySQL)`.
+- 2026-12-25 · [CC] revalidado (bump `last_run`) — US-FIN-107: a conta cobrada no cartão mostra "Pagar no cartão" no lugar de "Abrir o boleto em PDF". Valor, POST e situações iguais.
 - 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: copiar com retorno anunciado e saída para navegador sem área de transferência; botão mostra qual meio está sendo gerado. Só visual: valor, POST e situações iguais.

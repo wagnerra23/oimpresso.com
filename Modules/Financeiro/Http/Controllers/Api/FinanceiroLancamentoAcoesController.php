@@ -297,7 +297,7 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
 
         $trava = app(PagamentoDaVendaPeloFinanceiro::class);
-        $origens = $nome === 'estornar' ? $trava->origensDoTitulo($bizId, $id) : [];
+        $origens = in_array($nome, ['baixar', 'estornar'], true) ? $trava->origensDoTitulo($bizId, $id) : [];
         PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
         DB::beginTransaction();
         try {
@@ -312,7 +312,7 @@ class FinanceiroLancamentoAcoesController extends Controller
                 return $this->erro('em_andamento', 'Esta ação ainda está sendo registrada. Tente de novo.', 409);
             }
             // A venda e as contas dela primeiro, na ordem de quem recebe na venda: um espera o outro, sem impasse.
-            array_map(fn (int $venda) => $trava->travar($bizId, $venda), $origens);
+            array_map(fn (int $venda) => $nome === 'baixar' ? $trava->travarConta($bizId, $venda) : $trava->travar($bizId, $venda), $origens);
             $t = Titulo::withTrashed()->where('business_id', $bizId)->whereKey($id)
                 ->when($this->financeiro->soDaLoja($bizId, 'fin_titulos'), fn ($q, string $so) => $q->whereRaw("({$so})"))->lockForUpdate()->first();
             if ($t === null) {
@@ -428,6 +428,10 @@ class FinanceiroLancamentoAcoesController extends Controller
             if ($forma === null) {
                 $campos['forma_pagamento'] = 'Forma de pagamento não aceita.';
             }
+        }
+        $prazo = app(RecebimentoComAcrescimo::class)->recusaDeNovoPrazo([$t], $d['vencimento'], $user, 'Mudar o vencimento'); // UC-VLOJ-782
+        if ($prazo !== null) {
+            $campos['vencimento'] ??= $prazo;
         }
         if ($campos !== []) {
             return $this->invalido($campos);

@@ -21,7 +21,10 @@ import { formDoRascunho, type RascunhoAssinatura } from './_components/rascunhoA
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
 import { ticketMedio, precisamDeAcao } from './_components/kpis';
+import ContratoBloco from './_components/ContratoBloco';
+import AcaoDoContratoDialog from './_components/AcaoDoContratoDialog';
 import CancelarAssinaturaDialog from './_components/CancelarAssinaturaDialog';
+import type { Acao } from './_components/contrato';
 import HistoricoPagamentos from './_components/HistoricoPagamentos';
 import type { HistoricoMes } from './_components/historico';
 import { Segmented } from '@/Components/ui/segmented';
@@ -67,7 +70,7 @@ import { hojeLocal } from '@/Lib/datetime-br';
 // TIPOS — espelham SubscriptionIndexPresenter (PHP)
 // ────────────────────────────────────────────────────────────────
 
-type VisualStatus = 'em_dia' | 'retentando' | 'falhou' | 'pausada' | 'cancelada';
+type VisualStatus = 'em_dia' | 'atrasada' | 'retentando' | 'falhou' | 'pausada' | 'cancelada';
 type PaymentMethod = 'pix' | 'boleto' | 'card';
 type FiscalType = 'nfe' | 'nfse' | 'none';
 type Tab = 'assinaturas' | 'planos' | 'faturas' | 'configuracoes';
@@ -94,6 +97,8 @@ interface Kpis {
   failed_count: number;
   retrying_count: number;
   active_count: number;
+  /** Pagam alguma coisa: fora teste grátis e cortesia. Divide o ticket médio. */
+  paying_count: number;
   paused_count: number;
   total_ltv: number;
   /** Contagem por status visual pros chips do filtro (carteira inteira). */
@@ -114,6 +119,10 @@ interface SubRow {
   retry_max: number;
   next_at: string | null;
   next_value: number;
+  /** O que o contrato cobra a cada período, com licenças, itens e descontos. `next_value` é o valor combinado, que se edita. */
+  cobra: number;
+  /** Quanto entra na receita do mês, com itens e descontos: anual vale 1/12; pausado, cancelado e teste, zero. */
+  por_mes: number;
   os: string | null;
   is_pinned: boolean;
   paid: number;
@@ -233,6 +242,11 @@ const STATUS_STYLES: Record<VisualStatus, { label: string; classes: string; dot:
     label: 'em dia',
     classes: 'bg-success-soft text-success-fg ring-success/30',
     dot: 'bg-success',
+  },
+  atrasada: {
+    label: 'em atraso',
+    classes: 'bg-destructive-soft text-destructive-fg ring-destructive/30',
+    dot: 'bg-destructive',
   },
   retentando: {
     label: 'retentando',
@@ -465,9 +479,7 @@ export default function RecurringBillingIndex(props: PageProps) {
     return filtered.find((s) => s.id === activeId) ?? filtered[0] ?? null;
   }, [filtered, activeId]);
 
-  const filteredMrr = filtered
-    .filter((s) => s.status !== 'cancelada')
-    .reduce((acc, s) => acc + (s.next_value || 0), 0);
+  const filteredMrr = filtered.reduce((acc, s) => acc + (s.por_mes || 0), 0);
 
   // Onda 18 v9,75 — atalhos teclado completos (depois de filtered+active calculados).
   useEffect(() => {
@@ -534,6 +546,7 @@ export default function RecurringBillingIndex(props: PageProps) {
   // Chips multi-select (nenhum marcado = todas). Tom = cor semântica do status.
   const STATUS_FILTERS: Array<{ key: VisualStatus; label: string; tom: ChipTom }> = [
     { key: 'em_dia', label: 'Em dia', tom: 'success' },
+    { key: 'atrasada', label: 'Em atraso', tom: 'destructive' },
     { key: 'retentando', label: 'Retentando', tom: 'warning' },
     { key: 'falhou', label: 'Falharam', tom: 'destructive' },
     { key: 'pausada', label: 'Pausadas', tom: 'muted' },
@@ -607,7 +620,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               <KpiCard
                 label="MRR · receita recorrente"
                 value={BRL(kpis.mrr)}
-                delta={`${kpis.active_count} ${kpis.active_count === 1 ? 'assinatura ativa' : 'assinaturas ativas'} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.active_count))}`}
+                delta={`${kpis.active_count} ${kpis.active_count === 1 ? 'assinatura ativa' : 'assinaturas ativas'} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.paying_count))}`}
                 hero
               />
               <KpiCard
@@ -841,7 +854,7 @@ export default function RecurringBillingIndex(props: PageProps) {
                             {s.status !== 'cancelada' && s.status !== 'pausada' && (
                               <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-foreground">
                                 <MethodIcon method={s.method} size={11} />
-                                {BRL(s.next_value)}
+                                {BRL(s.cobra)}
                               </span>
                             )}
                           </div>
@@ -962,6 +975,12 @@ function postAction(url: string, payload: Record<string, unknown> = {}, confirmM
   });
 }
 
+/** UC-RBCTR-57 — pausar dizendo até quando. */
+const PAUSAR: Acao = {
+  chave: 'pausar', titulo: 'Pausar a assinatura', confirmar: 'Pausar', texto: 'Enquanto estiver pausada, nenhuma fatura nova sai. Os meses parados não são cobrados depois.',
+  campos: [{ nome: 'paused_until', rotulo: 'Volta em', tipo: 'data', dica: 'Vazio, fica pausada até alguém reativar.' }],
+};
+
 type TroubleId = 'boleto-recusado' | 'cartao-expirado' | 'cliente-sumiu' | 'suspensao';
 function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t: TroubleId | null) => void; onEdit?: (sub: SubRow) => void }) {
   const fiscalLabels: Record<FiscalType, { label: string; long: string }> = {
@@ -983,6 +1002,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
 
   // UC-RBSUB-24: o diálogo pergunta também o que fazer com a fatura que já saiu.
   const [cancelando, setCancelando] = useState<{ motivo: string; origem: HTMLElement | null } | null>(null);
+  const [pausando, setPausando] = useState(false);
   const abrirCancelamento = (motivo: string) => setCancelando({ motivo, origem: document.activeElement as HTMLElement | null });
 
   return (
@@ -995,6 +1015,9 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           origem={cancelando.origem}
           onClose={() => setCancelando(null)}
         />
+      )}
+      {pausando && (
+        <AcaoDoContratoDialog acao={PAUSAR} url={`${sub.id}/pausar`} onClose={() => setPausando(false)} onFeito={() => router.reload({ only: ['subscriptions', 'kpis'] })} />
       )}
       {/* Header — Onda 13 v9,75 add botão PDF (print extrato) */}
       <div className="flex items-start gap-3 border-b border-border pb-3">
@@ -1035,7 +1058,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
             </div>
             <div className="text-right">
               <div className="font-mono text-base font-semibold tabular-nums text-foreground">
-                {BRL(sub.next_value)}
+                {BRL(sub.cobra)}
               </div>
               <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-foreground">
                 <MethodIcon method={sub.method} size={10} />
@@ -1087,6 +1110,9 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           <p className="mt-1 text-xs text-foreground">{sub.note.body}</p>
         </div>
       )}
+
+      {/* US-RB-072 — só aparece na empresa com alguma função do contrato ligada. */}
+      <ContratoBloco subId={sub.id} onMudou={() => router.reload({ only: ['subscriptions', 'kpis'] })} />
 
       {/* Bloco Fiscal */}
       <div className="rounded-lg border border-border p-3">
@@ -1147,18 +1173,18 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
               onClick={() => onEdit(sub)}
             />
           )}
-          {sub.status === 'em_dia' && (
+          {(sub.status === 'em_dia' || sub.status === 'atrasada') && (
             <>
               <ActionBtn
                 icon={Pause}
                 label="Pausar"
                 hint="P"
-                onClick={() => postAction(`/recurring-billing/${sub.id}/pausar`, {}, 'Pausar esta assinatura?')}
+                onClick={() => setPausando(true)}
               />
               <ActionBtn
                 icon={XCircle}
                 label="Cancelar"
-                onClick={() => abrirCancelamento('outro')}
+                onClick={() => abrirCancelamento(sub.status === 'atrasada' ? 'inadimplência' : 'outro')}
               />
             </>
           )}
@@ -1168,7 +1194,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
                 icon={Pause}
                 label="Pausar"
                 hint="P"
-                onClick={() => postAction(`/recurring-billing/${sub.id}/pausar`, {}, 'Pausar enquanto resolve inadimplência?')}
+                onClick={() => setPausando(true)}
               />
               {suggestedTrouble && onTrouble && (
                 <ActionBtn
@@ -1483,6 +1509,8 @@ function NewSubscriptionDrawer({
 
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // UC-RBSUB-26: uma chave por formulário aberto. Repetir o envio (clique duplo, conexão lenta) não cria outro contrato.
+  const [envioChave] = useState(() => crypto.randomUUID());
 
   // Debounce da busca de cliente.
   useEffect(() => {
@@ -1553,6 +1581,7 @@ function NewSubscriptionDrawer({
       nota: notaParaPayload(nota),
       // Fecha o rascunho da Jana ao salvar (o store só fecha o rascunho aberto desta pessoa).
       rascunho_id: rascunho?.id ?? null,
+      envio_chave: envioChave,
     };
     router.post(
       '/recurring-billing',

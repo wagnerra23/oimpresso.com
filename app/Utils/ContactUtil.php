@@ -72,7 +72,7 @@ class ContactUtil extends Util
     {
         $contact = Contact::where('contacts.id', $contact_id)
                     ->where('contacts.business_id', $business_id)
-                    ->leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id')
+                    ->leftjoin('transactions AS t', fn ($j) => $j->on('contacts.id', '=', 't.contact_id')->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t')))
                     ->with(['business'])
                     ->select(
                         DB::raw("SUM(IF(t.type = 'purchase', final_total, 0)) as total_purchase"),
@@ -93,7 +93,29 @@ class ContactUtil extends Util
             return null;
         }
 
+        $this->completarComOFinanceiro((int) $business_id, collect([$contact]));
+
         return $contact;
+    }
+
+    /**
+     * Soma ao recebido e ao pago de cada contato o que só o Financeiro tem (UC-SH-21), no mesmo lugar para a ficha, as
+     * listas e a API: `invoice_received` e `purchase_paid`, quando a consulta os trouxe. Numa vez para todos.
+     *
+     * @param  \Illuminate\Support\Collection<int, Contact>  $contatos
+     */
+    public function completarComOFinanceiro(int $business_id, \Illuminate\Support\Collection $contatos): void
+    {
+        foreach (['invoice_received' => 'sell', 'purchase_paid' => 'purchase'] as $campo => $tipo) {
+            $porContato = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato($business_id,
+                Transaction::where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contatos->pluck('id')->all())
+                    ->where('transactions.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final')));
+            foreach ($contatos as $contato) {
+                if (! empty($porContato[(int) $contato->id])) {
+                    $contato->setAttribute($campo, (float) $contato->getAttribute($campo) + $porContato[(int) $contato->id]);
+                }
+            }
+        }
     }
 
     public function createNewContact($input)

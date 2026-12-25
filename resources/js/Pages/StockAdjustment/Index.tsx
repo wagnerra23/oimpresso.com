@@ -40,7 +40,7 @@ interface AdjustmentRow {
   transaction_date: string;
   location_name: string;
   adjustment_type: AdjustmentType;
-  final_total: number;
+  final_total: number | null; // nulo: a empresa esconde o custo de quem não vê preço de compra
   total_amount_recovered: number;
   additional_notes: string | null;
   motivo?: string | null;
@@ -252,7 +252,7 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                     <StatusBadge kind="ajuste_estoque" value={r.adjustment_type} />
                   </td>
                   <td className="px-2 text-right tabular-nums font-medium">
-                    {permissions.view_purchase_price ? brl(r.final_total) : '—'}
+                    {permissions.view_purchase_price && r.final_total !== null ? brl(r.final_total) : '—'}
                   </td>
                   <td className="px-2 text-right tabular-nums">
                     <span className={r.total_amount_recovered > 0 ? 'text-success-fg' : 'text-muted-foreground'}>

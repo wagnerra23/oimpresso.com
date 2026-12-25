@@ -67,7 +67,14 @@
                         </tr>
                     </table>
 
-                    @if($transaction->payment_status != 'paid')
+                    @if($em_outra_cobranca)
+                        <table class="table no-border">
+                            <tr>
+                                <td><h4>@lang('sale.total_payable'): <span>{{$em_outra_cobranca}}</span></h4>
+                                O que falta desta venda foi juntado a outra cobrança. Fale com a loja para pagar.</td>
+                            </tr>
+                        </table>
+                    @elseif($transaction->payment_status != 'paid' && $total_payable > 0)
                     <table class="table no-border">
                         <tr>
                             <td><h4>@lang('sale.total_payable'): <span>{{$total_payable_formatted}}</span></h4></td>
@@ -76,13 +83,13 @@
                     <div class="spacer"></div>
                     <div class="spacer"></div>
                     <div class="width-50 text-center f-left">
-                        <form action="{{route('confirm_payment', ['id' => $transaction->id])}}" method="POST">
+                        <form action="{{route('confirm_payment', ['token' => $transaction->invoice_token])}}" method="POST">
                             <input type="hidden" name="gateway" value="razorpay">
                                 <!-- Note that the amount is in paise -->
                             <script
                                 src="https://checkout.razorpay.com/v1/checkout.js"
                                 data-key="{{$pos_settings['razor_pay_key_id']}}"
-                                data-amount="{{$total_payable*100}}"
+                                data-amount="{{(int) round($total_payable*100)}}"
                                 data-buttontext="Pay with Razorpay"
                                 data-name="{{$transaction->business->name}}"
                                 data-theme.color="#3c8dbc"
@@ -96,13 +103,13 @@
                             @endphp
 
                             <div class="width-50 text-center f-left">
-                                <form action="{{route('confirm_payment', ['id' => $transaction->id])}}" method="POST">
+                                <form action="{{route('confirm_payment', ['token' => $transaction->invoice_token])}}" method="POST">
                                     {{ csrf_field() }}
                                     <input type="hidden" name="gateway" value="stripe">
                                     <script
                                             src="https://checkout.stripe.com/checkout.js" class="stripe-button"
                                             data-key="{{$pos_settings['stripe_public_key']}}"
-                                            data-amount="@if(in_array($code, ['bif','clp','djf','gnf','jpy','kmf','krw','mga','pyg','rwf','ugx','vnd','vuv','xaf','xof','xpf'])) {{$total_payable}} @else {{$total_payable*100}} @endif"
+                                            data-amount="@if(in_array($code, \App\Http\Controllers\SellPosController::MOEDAS_SEM_CENTAVOS)) {{(int) round($total_payable)}} @else {{(int) round($total_payable*100)}} @endif"
                                             data-name="{{$transaction->business->name}}"
                                             data-description="Pay with stripe"
                                             data-image="https://stripe.com/img/documentation/checkout/marketplace.png"

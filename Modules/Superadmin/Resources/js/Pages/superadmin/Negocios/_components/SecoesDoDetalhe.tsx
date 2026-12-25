@@ -162,7 +162,7 @@ function EntrarComo({ usuario, onFechar }: { usuario: UsuarioDoNegocio | null; o
           <input type="hidden" name="save_current" value="true" />
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="motivo-entrada">Motivo</Label>
-            <Input id="motivo-entrada" name="motivo" required minLength={3} maxLength={200} autoFocus placeholder="Chamado 123: total da venda não fecha" />
+            <Input id="motivo-entrada" name="motivo" required minLength={3} maxLength={200} pattern=".*\S.*\S.*\S.*" title="Escreva o motivo do acesso." autoFocus placeholder="Chamado 123: total da venda não fecha" />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onFechar}>Cancelar</Button>

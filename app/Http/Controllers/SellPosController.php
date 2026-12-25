@@ -525,8 +525,13 @@ class SellPosController extends Controller
             if ($offlineUuid && ($jaGravada = VendaOffline::jaRecebida($offlineBiz, $offlineUuid))) {
                 return response()->json(VendaOffline::resposta(true, $jaGravada, trans('sale.pos_sale_added'), true));
             }
+            // UC-VLOJ-714: servidor lento gravou e não respondeu, e a pessoa salvou de novo a mesma venda.
+            $envioUuid = VendaOffline::chaveDoEnvio($request, $offlineBiz);
+            if ($envioUuid && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+                return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
+            }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'envio_uuid');
+            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid');
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -734,6 +739,8 @@ class SellPosController extends Controller
                     }
                     $input['transaction_date'] = $parsedDate;
                 }
+                // UC-VLOJ-713: a venda guardada sem internet entra na hora em que foi feita, pelo relógio do servidor.
+                $input['transaction_date'] = ($offlineUuid ? VendaOffline::feitaEm($request) : null) ?? $input['transaction_date'];
                 if ($is_direct_sale) {
                     $input['is_direct_sale'] = 1;
                 }
@@ -848,7 +855,7 @@ class SellPosController extends Controller
                 $pixNoCaixa->usar($transaction, $offlineUuid ? [] : $input);
                 if ($offlineUuid) {
                     VendaOffline::registrar($business_id, $offlineUuid, (int) $transaction->id, $request->input('offline_vendida_em'));
-                } elseif ($envioUuid = VendaOffline::chaveDoEnvio($request, (int) $business_id)) {
+                } elseif ($envioUuid) {
                     VendaOffline::registrar((int) $business_id, $envioUuid, (int) $transaction->id, null);
                 }
 
@@ -1087,6 +1094,11 @@ class SellPosController extends Controller
             if ($itemVariationId !== null) {
                 $output['item_variation_id'] = $itemVariationId;
             }
+        }
+
+        // UC-VLOJ-714: as duas chegaram juntas; a chave única barrou esta, e a outra gravou a venda.
+        if (! empty($envioUuid) && $output['success'] === 0 && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
         }
 
         if ($offlineUuid) {
@@ -2037,8 +2049,11 @@ class SellPosController extends Controller
                 //Begin transaction
                 DB::beginTransaction();
 
+                $atrasoDaVenda = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
+                $prazoAntes = $atrasoDaVenda->antesDaEdicao($transaction_before);
                 $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id,
                     recebidas: $manterAusentes ? array_map('strval', array_keys($request->all())) : null);
+                $atrasoDaVenda->conferirPrazo($prazoAntes, $transaction, $input);
                 if ($viraVenda) {
                     $pixNoCaixa->usar($transaction, $input);
                 }
@@ -2131,6 +2146,7 @@ class SellPosController extends Controller
                     if (!$is_direct_sale || auth()->user()->can('sell.payments')) {
                         $turno = app(\App\Services\Sells\TurnoDoCaixa::class);
                         $pago_antes = $turno->pagoPorForma($transaction);
+                        $pagamentos_antes = $turno->pagamentosDe($transaction);
                         if ($status_before != 'final' && $transaction->status == 'final') {
                             $input['payment'] = \App\Services\Sells\TurnoDoCaixa::semTroco($input['payment'], (float) $transaction->final_total, fn ($v) => $this->transactionUtil->num_uf($v));
                         }
@@ -2147,7 +2163,7 @@ class SellPosController extends Controller
                             $turno->registrarVenda($transaction, (int) $user_id);
                         } elseif ($transaction->status == 'final') {
                             // UC-SCAIXA-20: a venda que está no turno e mudou de pagamento acerta o turno.
-                            $turno->acertar($transaction, $pago_antes, (int) $user_id);
+                            $turno->acertar($transaction, $pago_antes, (int) $user_id, $pagamentos_antes);
                         }
                     }
                 }
@@ -2933,23 +2949,27 @@ class SellPosController extends Controller
      */
     public function invoicePayment($token)
     {
-        $transaction = Transaction::where('invoice_token', $token)->with(['business', 'contact', 'location'])->first();
+        $transaction = Transaction::where('invoice_token', $token)->with(['business', 'contact', 'location'])->firstOrFail();
         $business = $transaction->business;
         $business_details = $this->businessUtil->getDetails($business->id);
         $pos_settings = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business->pos_settings, true);
 
-        if (!empty($transaction) && $transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
+        if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
             $title = $transaction->business->name . ' | ' . $transaction->invoice_no;
-            $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
-            $total_payable = $transaction->final_total - $paid_amount;
+            $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+            $paid_amount = $financeiro->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, (float) $this->transactionUtil->getTotalPaid($transaction->id), (float) $transaction->final_total);
+            $total_payable = $financeiro->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
 
             $total_payable_formatted = $this->transactionUtil->num_f($total_payable, true, $business_details);
             $date_formatted = $this->transactionUtil->format_date($transaction->transaction_date, true, $business_details);
             $total_amount = $this->transactionUtil->num_f($transaction->final_total, true, $business_details);
             $total_paid = $this->transactionUtil->num_f($paid_amount, true, $business_details);
+            // Nada a pagar por aqui, mas ainda devida: o que falta foi para uma cobrança que junta várias contas.
+            $em_outra_cobranca = $total_payable > 0 ? 0 : $financeiro->divida((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
+            $em_outra_cobranca = $em_outra_cobranca > 0 ? $this->transactionUtil->num_f($em_outra_cobranca, true, $business_details) : null;
 
             return view('sale_pos.partials.guest_payment_form')
-                ->with(compact('transaction', 'title', 'pos_settings', 'total_payable', 'total_payable_formatted', 'date_formatted', 'total_amount', 'total_paid', 'business_details'));
+                ->with(compact('em_outra_cobranca', 'transaction', 'title', 'pos_settings', 'total_payable', 'total_payable_formatted', 'date_formatted', 'total_amount', 'total_paid', 'business_details'));
         } else {
             exit(__('messages.something_went_wrong'));
         }
@@ -2959,9 +2979,10 @@ class SellPosController extends Controller
     {
         $pos_settings = empty($transaction->business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($transaction->business->pos_settings, true);
 
-        $razorpay_payment_id = $request->razorpay_payment_id;
+        $razorpay_payment_id = $this->codigoDaPagina($request->input('razorpay_payment_id'));
+        \App\Support\Pagamento\RazorpayComPrazo::ligar();
         $razorpay_api = new Api($pos_settings['razor_pay_key_id'], $pos_settings['razor_pay_key_secret']);
-        $payment = $razorpay_api->payment->fetch($razorpay_payment_id)->capture(['amount' => $total_payable * 100]); // Captures a payment
+        $payment = $razorpay_api->payment->fetch($razorpay_payment_id)->capture(['amount' => (int) round($total_payable * 100)]); // Captures a payment
 
         if (empty($payment->error_code)) {
             return $payment->id;
@@ -2973,85 +2994,155 @@ class SellPosController extends Controller
         }
     }
 
+    /** O código que a página da operadora devolve: letras, números e sublinhado. */
+    private function codigoDaPagina(mixed $codigo): string
+    {
+        return is_string($codigo) && preg_match('/\A[A-Za-z0-9_]{1,255}\z/', $codigo) === 1 ? $codigo
+            : throw new \InvalidArgumentException('Link de pagamento: código da operadora fora do formato.');
+    }
+
+    /** Moedas que a Stripe recebe inteiras, sem multiplicar por cem. A página do link usa a mesma lista. */
+    public const MOEDAS_SEM_CENTAVOS = ['bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf'];
+
     public function pay_stripe($transaction, $total_payable, $request)
     {
         $pos_settings = empty($transaction->business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($transaction->business->pos_settings, true);
 
+        $cartao = $this->codigoDaPagina($request->input('stripeToken'));
         Stripe::setApiKey($pos_settings['stripe_secret_key']);
+        // A venda fica travada durante a cobrança: a operadora responde logo ou desiste, antes de a fila do banco estourar.
+        \Stripe\HttpClient\CurlClient::instance()->setTimeout(20)->setConnectTimeout(10);
+        Stripe::setMaxNetworkRetries(1);
 
         $metadata = ['stripe_email' => $request->stripeEmail];
 
         $business_details = $this->businessUtil->getDetails($transaction->business->id);
 
+        $moeda = strtolower($business_details->currency_code);
+
+        // A chave de repetição é da venda com aquele cartão: o mesmo envio repetido devolve a mesma cobrança, e outro
+        // cartão, depois de uma recusa, cobra de novo.
         $charge = Charge::create([
-            'amount' => $total_payable * 100,
-            'currency' => strtolower($business_details->currency_code),
-            'source' => $request->stripeToken,
+            'amount' => (int) round($total_payable * (in_array($moeda, self::MOEDAS_SEM_CENTAVOS, true) ? 1 : 100)),
+            'currency' => $moeda,
+            'source' => $cartao,
             'metadata' => $metadata,
-        ]);
+        ], ['idempotency_key' => 'venda-' . $transaction->id . '-' . hash('sha256', $cartao)]);
 
         return $charge->id;
     }
 
-    public function confirmPayment($id, Request $request)
+    /**
+     * Recebe o pagamento feito na página `/pay/{token}`. A venda vem do mesmo link da página.
+     */
+    public function confirmPayment(string $token, Request $request)
     {
+        $transaction = Transaction::where('invoice_token', $token)->where('type', 'sell')->where('status', 'final')
+            ->with(['business'])->firstOrFail();
+        $pos_settings = json_decode((string) \App\Business::whereKey($transaction->business_id)->value('pos_settings'), true);
+        abort_if(empty($pos_settings['enable_payment_link']) || ! in_array($request->input('gateway'), ['razorpay', 'stripe'], true), 404);
+        $payment_link = route('invoice_payment', ['token' => $token]);
+
+        $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        $financeiro::temTitulos(); // antes da transação: é leitura comum
+        $payment_id = null;
+
+        // Um envio por venda de cada vez, até o fim: o segundo (duas abas, dois toques) espera o primeiro, encontra a venda
+        // paga e não cobra o cartão de novo, mesmo que a gravação do primeiro precise ser repetida.
+        $vez = DB::connection()->getDriverName() === 'mysql' ? 'link-' . sha1(DB::getDatabaseName() . $transaction->id) : null;
+        if ($vez !== null && (int) DB::selectOne('SELECT GET_LOCK(?, 45) AS ok', [$vez], false)->ok !== 1) {
+            return redirect($payment_link)->with('status', ['success' => 0, 'msg' => 'Outro pagamento desta venda está em andamento. Espere um minuto e abra o link de novo. Nada foi cobrado agora.']);
+        }
+
+        $gravar = function (float $valor) use ($financeiro, $transaction, $request, &$payment_id): void {
+            $financeiro->travar((int) $transaction->business_id, (int) $transaction->id); // agora os títulos, que o pagamento vai baixar
+            if (TransactionPayment::where('transaction_id', $transaction->id)->where('note', $payment_id)->exists()) {
+                return; // a primeira tentativa entrou, e só a resposta do banco se perdeu
+            }
+            $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment', $transaction->business_id);
+
+            TransactionPayment::create([
+                'paid_on' => \Carbon::now()->toDateTimeString(),
+                'transaction_id' => $transaction->id,
+                'amount' => $valor,
+                'payment_for' => $transaction->contact_id,
+                'method' => 'cash',
+                'note' => $payment_id,
+                'paid_through_link' => 1,
+                'gateway' => $request->gateway,
+                'business_id' => $transaction->business_id,
+                'payment_ref_no' => $this->transactionUtil->generateReferenceNumber('sell_payment', $ref_count, $transaction->business_id),
+            ]);
+
+            $antes = $transaction->replicate();
+            $transaction->payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+            $this->transactionUtil->activityLog($transaction, 'payment_edited', $antes);
+        };
+
         try {
-            $transaction = Transaction::with(['business'])->find($id);
+            // A linha da venda fica travada do "quanto falta" até o pagamento gravado: quem recebe no caixa ou no
+            // Financeiro espera. Os títulos não: ver `travarConta()`.
+            DB::beginTransaction();
+            $financeiro->travarConta((int) $transaction->business_id, (int) $transaction->id);
+            $transaction->refresh();
 
-            $transaction_before = $transaction->replicate();
+            // O que ainda falta, contando o que o Financeiro já recebeu: a venda recebida lá não é cobrada de novo no cartão.
+            $total_payable = $financeiro->falta((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) / 100;
+            if ($transaction->status !== 'final' || $total_payable <= 0) {
+                $devida = $financeiro->divida((int) $transaction->business_id, (int) $transaction->id, $transaction->final_total) > 0;
+                DB::rollBack();
 
-            $payment_link = $this->transactionUtil->getInvoicePaymentLink($transaction->id, $transaction->business_id);
-
-            $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
-            $total_payable = $transaction->final_total - $paid_amount;
+                return redirect($payment_link)->with('status', ['success' => 0, 'msg' => match (true) {
+                    $transaction->status !== 'final' => 'Esta venda mudou e não pode ser paga por aqui. Fale com a loja. Nada foi cobrado.',
+                    $devida => 'O que falta desta venda foi juntado a outra cobrança. Fale com a loja para pagar. Nada foi cobrado.',
+                    default => 'Esta venda já está paga. Nada foi cobrado.',
+                }]);
+            }
 
             $pay_function = 'pay_' . $request->gateway;
 
             $payment_id = $this->$pay_function($transaction, $total_payable, $request);
 
             if (!empty($payment_id)) {
-                DB::beginTransaction();
-                $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment', $transaction->business_id);
-                $payment_ref_no = $this->transactionUtil->generateReferenceNumber('sell_payment', $ref_count, $transaction->business_id);
-
-                $data = [
-                    'paid_on' => \Carbon::now()->toDateTimeString(),
-                    'transaction_id' => $transaction->id,
-                    'amount' => $total_payable,
-                    'payment_for' => $transaction->contact_id,
-                    'method' => 'cash',
-                    'note' => $payment_id,
-                    'paid_through_link' => 1,
-                    'gateway' => $request->gateway,
-                    'business_id' => $transaction->business_id,
-                    'payment_ref_no' => $payment_ref_no,
-                ];
-
-                $tp = TransactionPayment::create($data);
-
-                $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
-                $transaction->payment_status = $payment_status;
-
-                $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
-                DB::commit();
+                try {
+                    $gravar($total_payable);
+                    DB::commit();
+                } catch (\Throwable $e) {
+                    // O cartão já foi cobrado: um impasse ou uma espera no banco não pode deixar o pagamento de fora.
+                    DB::rollBack();
+                    \Log::warning('Link de pagamento: gravando de novo o que o cartão já pagou', ['transaction_id' => (int) $transaction->id, 'motivo' => $e->getMessage()]);
+                    DB::transaction(fn () => $gravar($total_payable), 3);
+                }
 
                 $output = [
                     'success' => 1,
                     'msg' => __('purchase.payment_added_success'),
                 ];
             } else {
+                DB::rollBack();
                 $output = [
                     'success' => 0,
                     'msg' => __('messages.something_went_wrong'),
                 ];
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = [
                 'success' => 0,
                 'msg' => __('messages.something_went_wrong'),
             ];
+            if (!empty($payment_id)) {
+                // O cartão foi cobrado e o pagamento não entrou na venda: quem paga não pode tentar de novo.
+                \Log::critical('Link de pagamento: cobrança feita e não lançada na venda', ['business_id' => (int) $transaction->business_id, 'transaction_id' => (int) $transaction->id, 'gateway' => $request->gateway, 'cobranca' => $payment_id]);
+                $output['msg'] = 'O cartão foi cobrado, mas o pagamento ainda não entrou na venda. Não pague de novo: fale com a loja e informe o código ' . $payment_id . '.';
+            } elseif ($e instanceof \Stripe\Exception\ApiConnectionException || $e instanceof \WpOrg\Requests\Exception) {
+                $output['msg'] = 'A operadora do cartão não respondeu. Antes de tentar de novo, veja no aplicativo do cartão se a cobrança apareceu.';
+            }
+        } finally {
+            if ($vez !== null) {
+                DB::selectOne('SELECT RELEASE_LOCK(?) AS ok', [$vez], false);
+            }
         }
 
         return redirect($payment_link)->with('status', $output);
@@ -3272,6 +3363,11 @@ class SellPosController extends Controller
     {
         if (!auth()->user()->can('sell.create')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'parar assinatura', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
         }
 
         try {
@@ -3593,6 +3689,11 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'orçamento vira venda', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 0, 'msg' => $lojaAlheia]);
+        }
+
         // UC-QUO-04 (Q3 venda-menu): a 2ª conversão da mesma cotação responde 409 em vez
         // de 404 — a venda existe no business, só não é mais rascunho. Fica FORA do try
         // de propósito: dentro dele o abort viraria "algo deu errado" quando o catch
@@ -3778,6 +3879,11 @@ class SellPosController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'orçamento vira proforma', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia];
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
 
@@ -3812,6 +3918,11 @@ class SellPosController extends Controller
     {
         if (!auth()->user()->can('quotation.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'copiar orçamento', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => 0, 'msg' => $lojaAlheia];
         }
 
         try {

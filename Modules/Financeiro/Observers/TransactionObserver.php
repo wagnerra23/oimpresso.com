@@ -68,6 +68,7 @@ class TransactionObserver
         // bonificação (P-154): a venda que vira bonificação perde o título. `status` entra para a venda que
         // volta a orçamento ou rascunho e para a que deixa de ser um (UC-FUNI-30); o cancelamento cuida do título dele.
         if (! $tx->wasChanged(['payment_status', 'final_total', 'pay_term_number', 'pay_term_type', 'due_date', 'sub_type'])
+            && ! ($tx->wasChanged('contact_id') && app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->ligado((int) $tx->business_id, 'pessoa_da_origem'))
             && ! ($tx->type === 'sell' && $tx->wasChanged('status') && in_array($tx->status, ['draft', 'final'], true))) {
             return;
         }

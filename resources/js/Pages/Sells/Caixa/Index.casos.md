@@ -11,6 +11,8 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 
 # Casos de Uso & Aceite — Caixa do dia
 
+> 2026-12-25: a venda de outra loja não entra no turno e aparece ao lado dele (UC-VLOJ-730); dia só com venda a prazo mostra "A receber" (UC-VLOJ-736).
+
 > **Fonte:** derivados do CÓDIGO atual — `SellController@inertiaCaixa` + `Sells/Caixa/Index.tsx`.
 > Decisão [W] 2026-09-23, textual: *"o caixa segue o código atual, escreve os UC da thread 04"*.
 > O charter divergia em 4 pontos (KPIs, link da OS, botão Fechar/Abrir, Imprimir Z) e foi
@@ -191,8 +193,8 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 
 ## UC-SCAIXA-24 · A soma do dia fecha com o fiado `[V0]` `[T0]` `[must]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
-- **Aceite:** Dado 150,00 recebidos e uma venda de 120,00 com 20,00 de entrada no Pix · Quando abro o dia · Então "A receber (venda a prazo)" mostra 100,00, as formas mais o a receber dão o faturado, e o Pix aparece com o nome que a empresa deu. Sem fiado, a linha não aparece.
-- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-24`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Aceite:** Dado 150,00 recebidos e uma venda de 120,00 com 20,00 de entrada no Pix · Quando abro o dia · Então "A receber (venda a prazo)" mostra 100,00, as formas mais o a receber dão o faturado, e o Pix aparece com o nome que a empresa deu. Sem fiado, a linha não aparece. · E, com venda recebida em parte no Financeiro e devolução abatida no dia, aparecem "Recebido no Financeiro" e "Abatido por devolução" e a soma continua fechando.
+- **Teste:** `SellsCaixaContratoTest` e `PagoNoFinanceiroEmTodasAsTelasContratoTest` — `UC-SCAIXA-24`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
 - **Regressão que defende:** formas somando 296,00 em cima de um total de 416,00, sem explicação; "Custom pay 1" no lugar de Pix.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
@@ -211,3 +213,5 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.
 - 2026-12-11 · [L+C] revalidação G-6: o grid ficou no padrão das listas de Vendas — títulos em caixa alta (10,5px/600, `--text-dim` sobre `--bg-2`), valores à direita (o `text-align:left` da célula ganhava do `.vc-num`) e um título "Lançamentos do turno" separando os lançamentos dos totais por forma (antes as duas tabelas coladas pareciam uma só). Só forma: os números de UC-SCAIXA-05/10 não mudam. Prova: `tests/js/sells-caixa-grid.test.tsx`.
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-716**: vale-presente, sinal e crédito saem do "Total do turno" e aparecem numa linha própria, só quando existem.

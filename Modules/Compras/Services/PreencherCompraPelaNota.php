@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
+use Modules\NfeBrasil\Models\NfeDfeEvento;
+use Modules\NfeBrasil\Models\NfeDfeItem;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Services\Entrada\LeitorNfeEntrada;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
@@ -64,7 +66,7 @@ final class PreencherCompraPelaNota
         }
 
         return NfeDfeRecebido::where('business_id', $businessId)->where('chave_44', $m[1])->whereNull('transaction_id')->whereNotNull('xml_path')
-            ->whereExists(DB::table('nfe_dfe_itens')->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId))
+            ->whereExists(NfeDfeItem::query()->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId))
             ->first();
     }
 
@@ -75,10 +77,11 @@ final class PreencherCompraPelaNota
      */
     public function pendentes(int $businessId): array
     {
-        $itens = fn () => DB::table('nfe_dfe_itens')->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId);
+        $itens = fn () => NfeDfeItem::query()->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId);
 
         return NfeDfeRecebido::where('business_id', $businessId)->whereNotNull('xml_path')->whereExists($itens())
-            ->where(fn ($q) => $q->whereNull('transaction_id')->orWhereExists($itens()->whereNull('variation_id')))
+            ->where(fn ($q) => $q->whereNull('transaction_id')->orWhere(fn ($w) => $w->whereExists($itens()->whereNull('variation_id'))->whereExists($itens()->whereNotNull('variation_id'))))
+            ->whereNotExists(NfeDfeEvento::query()->whereColumn('dfe_recebido_id', 'nfe_dfe_recebidos.id')->where('business_id', $businessId)->where('tipo', NfeDfeEvento::TIPO_CANCELADA_PELO_FORNECEDOR))
             ->orderByDesc('data_emissao')->limit(20)->get()
             ->map(fn (NfeDfeRecebido $n) => [
                 'id' => (int) $n->getKey(), 'fornecedor' => (string) $n->getAttribute('nome_emitente'),
@@ -98,7 +101,11 @@ final class PreencherCompraPelaNota
         $ligacoes = DB::table(self::TABELA)->where('business_id', $businessId)->where('cnpj_fornecedor', $cnpj)->where('abre_grade', false)->get()->keyBy('codigo_fornecedor');
 
         $compraId = $nota->getAttribute('transaction_id');
+        if ($compraId === null && $nota->canceladaPeloFornecedor()) {
+            throw new InvalidArgumentException(NfeDfeRecebido::AVISO_CANCELADA);
+        }
         $jaEntrou = $compraId === null ? [] : $this->itensGravados($businessId, $nota)->pluck('variation_id')->all();
+        $digitada = $compraId !== null && $this->digitadaAMao($jaEntrou);
         $aLigar = [];
         $linhas = [];
         $bonificado = 0.0;
@@ -109,7 +116,7 @@ final class PreencherCompraPelaNota
             if ($brinde) {
                 $bonificado += $pago;
             }
-            if (($jaEntrou[$n] ?? null) !== null) {
+            if ($digitada || ($jaEntrou[$n] ?? null) !== null) {
                 continue;
             }
             $ligacao = $compraId === null ? ($ligacoes[(string) $item['codigo_fornecedor']] ?? null) : null;
@@ -151,9 +158,14 @@ final class PreencherCompraPelaNota
     public function ligar(int $businessId, NfeDfeRecebido $nota, int $item, int $variationId, float $fator, int $userId): void
     {
         DB::transaction(function () use ($businessId, $nota, $item, $variationId, $fator, $userId): void {
-            $gravado = $this->itensGravados($businessId, $nota, true)->get($item);
-            if ($nota->getAttribute('transaction_id') !== null && $gravado?->variation_id !== null) {
-                throw new InvalidArgumentException('Este item já entrou na compra.');
+            $gravados = $this->itensGravados($businessId, $nota, true);
+            if ($nota->getAttribute('transaction_id') !== null) {
+                if ($gravados->get($item)?->variation_id !== null) {
+                    throw new InvalidArgumentException('Este item já entrou na compra.');
+                }
+                if ($this->digitadaAMao($gravados->pluck('variation_id')->all())) {
+                    throw new InvalidArgumentException('A compra desta nota foi lançada à mão, com os itens dela. Corrija o item na própria compra.');
+                }
             }
             $this->lembrar($businessId, $nota, $item, $variationId, $fator, $userId);
             if ($nota->getAttribute('transaction_id') !== null) {
@@ -169,7 +181,7 @@ final class PreencherCompraPelaNota
         if ($codigo === null) {
             throw new InvalidArgumentException('Item não encontrado nesta nota.');
         }
-        if ($fator <= 0) {
+        if ($fator <= 0 || $fator > 1000000) {
             throw new InvalidArgumentException('Informe quantas unidades do estoque cabem em uma unidade da nota.');
         }
         if ($this->produtos($businessId, [$variationId]) === []) {
@@ -250,16 +262,19 @@ final class PreencherCompraPelaNota
         if ($nota->getAttribute('transaction_id') !== null) {
             throw new InvalidArgumentException('Esta nota já deu entrada em outra compra.');
         }
+        if ($nota->canceladaPeloFornecedor()) {
+            throw new InvalidArgumentException(NfeDfeRecebido::AVISO_CANCELADA);
+        }
         $lida = $this->ler($nota);
         $cnpj = $this->digitos($lida['cnpj_emitente']);
         $doFornecedor = $this->digitos((string) DB::table('contacts')->where('business_id', $businessId)->where('id', $compra->contact_id)->value('tax_number'));
-        if (strlen($doFornecedor) === 14 && $doFornecedor !== $cnpj) {
+        if (in_array(strlen($doFornecedor), [11, 14], true) && $doFornecedor !== $cnpj) {
             throw new InvalidArgumentException('O fornecedor escolhido não é o que emitiu a nota.');
         }
         $ligacoes = DB::table(self::TABELA)->where('business_id', $businessId)->where('cnpj_fornecedor', $cnpj)->where('abre_grade', false)->pluck('variation_id', 'codigo_fornecedor');
         foreach ($this->itensGravados($businessId, $nota) as $n => $gravado) {
             // Sem ligação, o item fica nulo: é o que aparece depois para conferir.
-            DB::table('nfe_dfe_itens')->where('id', $gravado->id)->update(['variation_id' => $ligacoes[(string) ($lida['itens'][$n]['codigo_fornecedor'] ?? '')] ?? null]);
+            NfeDfeItem::query()->where('id', $gravado->id)->update(['variation_id' => $ligacoes[(string) ($lida['itens'][$n]['codigo_fornecedor'] ?? '')] ?? null]);
         }
         $nota->update(['transaction_id' => $compra->id]);
         Transaction::whereKey($compra->id)->update(['chave_entrada' => $nota->getAttribute('chave_44')]);
@@ -292,16 +307,29 @@ final class PreencherCompraPelaNota
     /** Quantos itens da nota desta compra ainda estão sem produto. */
     public function itensPendentesDaCompra(int $businessId, int $compraId): int
     {
-        return DB::table('nfe_dfe_itens as i')->join('nfe_dfe_recebidos as r', 'r.id', '=', 'i.dfe_recebido_id')
-            ->where('r.business_id', $businessId)->where('r.transaction_id', $compraId)->whereNull('i.variation_id')->count();
+        $itens = NfeDfeItem::query()->join('nfe_dfe_recebidos as r', 'r.id', '=', 'nfe_dfe_itens.dfe_recebido_id')
+            ->where('r.business_id', $businessId)->where('r.transaction_id', $compraId)->pluck('nfe_dfe_itens.variation_id')->all();
+
+        return $this->digitadaAMao($itens) ? 0 : count(array_filter($itens, fn ($v) => $v === null));
     }
 
     // ─── por dentro ─────────────────────────────────────────────────────────
 
+    /**
+     * Nota ligada depois a uma compra já lançada (pela tela de devolução ou pela entrada da loja): nenhum item dela foi
+     * ligado aqui, e a mercadoria toda já está na compra. Ligar um item somaria de novo (UC-EST-80).
+     *
+     * @param  array<int, mixed>  $itens  a variação de cada item gravado
+     */
+    private function digitadaAMao(array $itens): bool
+    {
+        return array_filter($itens, fn ($v) => $v !== null) === [];
+    }
+
     /** Os itens gravados, na ordem da nota. @return \Illuminate\Support\Collection<int, \stdClass> */
     private function itensGravados(int $businessId, NfeDfeRecebido $nota, bool $travar = false): \Illuminate\Support\Collection
     {
-        return DB::table('nfe_dfe_itens')->where('business_id', $businessId)->where('dfe_recebido_id', $nota->getKey())->orderBy('id')
+        return NfeDfeItem::query()->toBase()->where('business_id', $businessId)->where('dfe_recebido_id', $nota->getKey())->orderBy('id')
             ->when($travar, fn ($q) => $q->lockForUpdate())->get(['id', 'variation_id']);
     }
 
@@ -337,7 +365,7 @@ final class PreencherCompraPelaNota
             $compra->save();
             $this->transactionUtil->updatePurchaseOrderStatus($pedidos);
         }
-        DB::table('nfe_dfe_itens')->where('id', $this->itensGravados($businessId, $nota)[$item]->id)->update(['variation_id' => $variationId]);
+        NfeDfeItem::query()->where('id', $this->itensGravados($businessId, $nota)[$item]->id)->update(['variation_id' => $variationId]);
         $this->productUtil->adjustStockOverSelling($compra);
         $this->atualizarCadastro($businessId, $compra, $linhas);
     }
@@ -532,7 +560,7 @@ final class PreencherCompraPelaNota
     /** @return array{id: int, nome: string}|null */
     private function fornecedorDoCnpj(int $businessId, string $cnpj): ?array
     {
-        $c = strlen($cnpj) !== 14 ? null : DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')
+        $c = ! in_array(strlen($cnpj), [11, 14], true) ? null : DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')
             ->whereRaw("REPLACE(REPLACE(REPLACE(REPLACE(tax_number, '.', ''), '/', ''), '-', ''), ' ', '') = ?", [$cnpj])->orderBy('id')->first(['id', 'name', 'supplier_business_name']);
 
         return $c === null ? null : ['id' => (int) $c->id, 'nome' => (string) ($c->supplier_business_name ?: $c->name)];

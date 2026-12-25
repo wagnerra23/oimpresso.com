@@ -334,6 +334,7 @@ class ReportController extends Controller
         //Return the details in ajax call
         if ($request->ajax()) {
             $contacts = $this->consultaContatos($business_id, $request->only(self::FILTROS_CONTATOS));
+            $soNoFinanceiro = $this->comOFinanceiro($business_id, $request->only(self::FILTROS_CONTATOS));
 
             return Datatables::of($contacts)
                 ->editColumn('name', function ($row) {
@@ -363,8 +364,8 @@ class ReportController extends Controller
                     '<span class="total_invoice" data-orig-value="{{$total_invoice}}">@format_currency($total_invoice)</span>'
                 )
 
-                ->addColumn('due', function ($row) {
-                    $due = $this->devidoDoContato($row);
+                ->addColumn('due', function ($row) use ($soNoFinanceiro) {
+                    $due = $this->devidoDoContato($soNoFinanceiro($row));
 
                     $due_formatted = $this->transactionUtil->num_f($due, true);
 
@@ -469,6 +470,38 @@ class ReportController extends Controller
     }
 
     /**
+     * Soma ao recebido e ao pago da linha o que só o Financeiro tem (UC-SH-21), nas mesmas vendas e compras do relatório.
+     *
+     * @param  array<string, mixed>  $filtros  FILTROS_CONTATOS
+     * @return \Closure(object): object
+     */
+    private function comOFinanceiro(int $business_id, array $filtros): \Closure
+    {
+        $permitidas = auth()->user()->permitted_locations();
+        $por = function (string $tipo) use ($business_id, $filtros, $permitidas): array {
+            return app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato($business_id,
+                \App\Transaction::where('transactions.business_id', $business_id)->where('transactions.type', $tipo)
+                    ->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final'))
+                    ->when($permitidas != 'all', fn ($q) => $q->whereIn('transactions.location_id', $permitidas))
+                    ->when(! empty($filtros['location_id'] ?? null), fn ($q) => $q->where('transactions.location_id', $filtros['location_id']))
+                    ->when(! empty($filtros['contact_id'] ?? null), fn ($q) => $q->where('transactions.contact_id', $filtros['contact_id']))
+                    ->when(! empty($filtros['start_date'] ?? null) && ! empty($filtros['end_date'] ?? null), fn ($q) => $q
+                        ->where('transactions.transaction_date', '>=', $filtros['start_date'])
+                        ->where('transactions.transaction_date', '<=', $this->fimDoPeriodo((string) $filtros['end_date']))));
+        };
+        $vendas = $por('sell');
+        $compras = $por('purchase');
+
+        return function (object $linha) use ($vendas, $compras): object {
+            $linha = clone $linha;
+            $linha->invoice_received = (float) $linha->invoice_received + ($vendas[(int) $linha->id] ?? 0.0);
+            $linha->purchase_paid = (float) $linha->purchase_paid + ($compras[(int) $linha->id] ?? 0.0);
+
+            return $linha;
+        };
+    }
+
+    /**
      * Devido de um contato — a conta da coluna "Total devido" do relatório, usada pela Blade e pela tela nova.
      *
      * O desconto de razão de VENDA (total_ledger_discount_sell) abate o devido, como o de compra. Até 2026-10-08 ele
@@ -505,6 +538,7 @@ class ReportController extends Controller
             ->orderBy('contacts.name', 'asc')->orderBy('contacts.id', 'asc')
             ->toBase()->paginate(25)->withQueryString();
 
+        $soNoFinanceiro = $this->comOFinanceiro($business_id, $filtros);
         $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
             'id' => (int) $r->id,
             'nome' => (string) $r->name.(! empty($r->supplier_business_name) ? ', '.$r->supplier_business_name : ''),
@@ -513,7 +547,7 @@ class ReportController extends Controller
             'vendas' => (float) $r->total_invoice,
             'devolucoes_venda' => (float) $r->total_sell_return,
             'saldo_inicial_devido' => (float) ($r->opening_balance - $r->opening_balance_paid),
-            'devido' => $this->devidoDoContato($r),
+            'devido' => $this->devidoDoContato($soNoFinanceiro($r)),
         ])->values();
 
         $colunas = ['compras', 'devolucoes_compra', 'vendas', 'devolucoes_venda', 'saldo_inicial_devido', 'devido'];
@@ -1865,6 +1899,8 @@ class ReportController extends Controller
                     'fim' => (string) $request->session()->get('financial_year.end', now()->endOfYear()->toDateString()),
                 ],
                 'base_comissao' => ($pos_settings['cmmsn_calculation_type'] ?? '') === 'payment_received' ? 'payment_received' : 'invoice_value',
+                'regras' => app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id),
+                'pode_mudar_regras' => (bool) auth()->user()->can('business_settings.access'),
                 'moeda' => [
                     'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
                     'casas' => (int) $request->session()->get('business.currency_precision', 2),
@@ -1947,6 +1983,21 @@ class ReportController extends Controller
     }
 
     /**
+     * Grava como a empresa conta a comissão (App\Services\Sells\RegrasDeComissao). Vale do próximo
+     * cálculo em diante: folha e comissão já gravadas não mudam.
+     */
+    public function salvarRegrasDeComissao(Request $request)
+    {
+        if (! auth()->user()->can('business_settings.access')) {
+            abort(403, 'Unauthorized action.');
+        }
+        $regras = $request->validate(array_fill_keys(\App\Services\Sells\RegrasDeComissao::CHAVES, ['required', 'boolean']));
+        app(\App\Services\Sells\RegrasDeComissao::class)->salvar((int) $request->session()->get('user.business_id'), $regras);
+
+        return back()->with('success', 'Regras da comissão salvas.');
+    }
+
+    /**
      * Shows sales representative total commission
      *
      * @return json
@@ -1977,8 +2028,19 @@ class ReportController extends Controller
             $commission_percentage = User::where('business_id', $business_id)
                 ->findOrFail($commission_agent)->cmmsn_percent;
 
+            // Simulação: a tela mostra quanto mudaria antes de a empresa ligar uma regra.
+            $regras = null;
+            if ($request->filled('simular')) {
+                $regras = array_fill_keys(\App\Services\Sells\RegrasDeComissao::CHAVES, false);
+                foreach (explode(',', (string) $request->get('simular')) as $chave) {
+                    if (isset($regras[$chave])) {
+                        $regras[$chave] = true;
+                    }
+                }
+            }
+
             if ($commsn_calculation_type == 'payment_received') {
-                $payment_details = $this->transactionUtil->getTotalPaymentWithCommission($business_id, $start_date, $end_date, $location_id, $commission_agent);
+                $payment_details = $this->transactionUtil->getTotalPaymentWithCommission($business_id, $start_date, $end_date, $location_id, $commission_agent, $regras);
 
                 //Get Commision
                 $total_commission = $commission_percentage * $payment_details['total_payment_with_commission'] / 100;
@@ -1989,7 +2051,7 @@ class ReportController extends Controller
                 ];
             }
 
-            $sell_details = $this->transactionUtil->getTotalSellCommission($business_id, $start_date, $end_date, $location_id, $commission_agent);
+            $sell_details = $this->transactionUtil->getTotalSellCommission($business_id, $start_date, $end_date, $location_id, $commission_agent, $regras);
 
             //Get Commision
             $total_commission = $commission_percentage * $sell_details['total_sales_with_commission'] / 100;
@@ -2338,6 +2400,10 @@ class ReportController extends Controller
 
             //Return the details in ajax call
             if ($request->ajax()) {
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'validade do lote', PurchaseLine::whereKey($request->input('purchase_line_id'))->value('transaction_id')); // UC-VLOJ-776
+                if ($lojaAlheia !== null) {
+                    return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+                }
                 DB::beginTransaction();
 
                 $input = $request->only(['purchase_line_id', 'exp_date']);
@@ -5386,6 +5452,7 @@ class ReportController extends Controller
 
             return Datatables::of($activities)
                             ->editColumn('created_at', '{{@format_datetime($created_at)}}')
+                            ->editColumn('created_by', fn ($row) => ($por = \App\Observers\ActivityCauserKindObserver::feitoPor($row)) !== null ? 'Suporte · '.$por.', na conta de '.trim((string) $row->created_by) : $row->created_by)
                             ->addColumn('subject_type', function ($row) use ($transaction_types) {
                                 $subject_type = '';
                                 if ($row->subject_type == \App\Contact::class) {

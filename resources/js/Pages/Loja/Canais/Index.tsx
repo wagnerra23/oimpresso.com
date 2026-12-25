@@ -43,7 +43,7 @@ function CartaoDoCanal({ c }: { c: Canal }) {
           <p className="text-sm text-muted-foreground">{c.local ? `Vende o estoque de ${c.local}.` : 'Ainda sem conexão ou sem local de venda escolhido. O que salvar aqui vale quando conectar.'}</p>
           <Inline gap={2} wrap>
             <Label htmlFor={`guardar-${c.canal}`}>Guardar de cada tamanho</Label>
-            <NumericInputPtBR id={`guardar-${c.canal}`} className="w-20" precision={0} value={guardar} onChange={setGuardar} />
+            <NumericInputPtBR id={`guardar-${c.canal}`} className="w-20!" precision={0} value={guardar} onChange={setGuardar} />
             <span className="text-sm">peças</span>
           </Inline>
           <p className="text-xs text-muted-foreground">Com 5 na loja, o canal vê {Math.max(0, 5 - guardar)}. As reservadas para clientes também saem da conta.</p>

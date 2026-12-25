@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+// @covers-us US-RB-077
+
+use App\Contracts\Ia\LimiteDeIa;
+use App\Exceptions\LimiteDeIaAtingido;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\RecurringBilling\Ai\Agents\ConselheiroDaCarteiraAgent;
+use Modules\RecurringBilling\Http\Presenters\SubscriptionIndexPresenter;
+use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Repositories\SubscriptionRepository;
+use Modules\RecurringBilling\Services\ContratoDaMensalidade;
+use Modules\RecurringBilling\Services\CrescimentoDaCarteira;
+use Modules\RecurringBilling\Services\IaDaCarteira;
+use Modules\RecurringBilling\Services\NumerosDosContratos;
+use Modules\RecurringBilling\Services\RotinaDosContratos;
+use Modules\RecurringBilling\Tests\Feature\Concerns\ContratoFicticio;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class, ContratoFicticio::class);
+
+/** UC-RBCTR-42..48 — quem saiu, quem voltou, quanto vale um cliente, quanto custa trazer outro, e a ajuda da IA. */
+beforeEach(function () {
+    $this->prepararCarteira();
+    $this->n = app(NumerosDosContratos::class);
+    $this->c = app(CrescimentoDaCarteira::class);
+    $this->foto = fn (string $mes, array $linhas) => DB::table('rb_carteira_mensal')->insert(array_map(fn ($l) => ['business_id' => $this->biz, 'mes' => $mes, 'subscription_id' => $l[0]->id, 'contact_id' => $l[0]->contact_id,
+        'situacao' => $l[1] > 0 ? 'active' : 'canceled', 'mensal_centavos' => $l[1]], $linhas));
+});
+afterEach(fn () => Carbon::setTestNow());
+
+it('UC-RBCTR-42 · no painel da plataforma e na tela, anual entra por mês, e teste, cortesia e pausado não somam', function () {
+    $this->contrato();
+    $this->contrato(['plan_id' => $this->plano(['valor' => '1200.00', 'ciclo' => 'yearly'])]);
+    $this->contrato(['plan_id' => null, 'metadata' => json_encode(['valor' => '600.00', 'ciclo' => 'semestral'])]);
+    $this->contrato(['status' => 'trialing']);
+    $this->contrato(['status' => 'paused']);
+    $this->contrato(['plan_id' => null, 'metadata' => json_encode(['valor' => '0.00', 'ciclo' => 'mensal'])]);
+    $tela = SubscriptionIndexPresenter::computeKpis(Subscription::query()->where('business_id', $this->biz)->with('plan')->get())['mrr'];
+    expect(app(SubscriptionRepository::class)->mrrBaselineCached($this->biz))->toBe(300.0)->and($tela)->toBe(300.0);
+});
+
+it('UC-RBCTR-43 · começo mais entrada, volta, aumento, redução e saída dá o fim; perda em clientes e em receita', function () {
+    [$fica, $volta, $sai, $sobe, $novo, $extra] = [$this->contrato(), $this->contrato(), $this->contrato(), $this->contrato(), $this->contrato(), null];
+    $extra = $this->contrato(['contact_id' => $fica->contact_id]);
+    ($this->foto)('2030-09', [[$fica, 10000], [$volta, 9000], [$sai, 10000]]);
+    ($this->foto)('2030-10', [[$fica, 10000], [$volta, 0], [$sai, 20000], [$sobe, 10000]]);
+    ($this->foto)('2030-11', [[$fica, 10000], [$volta, 9000], [$sai, 0], [$sobe, 15000], [$novo, 5000], [$extra, 1000]]);
+    $m = $this->n->movimento($this->biz, '2030-11');
+    expect($m)->toBe(['inicio' => 40000, 'nova' => 6000, 'volta' => 9000, 'ampliada' => 5000, 'reduzida' => 0, 'perdida' => 20000, 'fim' => 40000, 'clientes_inicio' => 3, 'clientes_sairam' => 1, 'perda_clientes' => 33.3, 'perda_receita' => 50.0])
+        ->and($m['inicio'] + $m['nova'] + $m['volta'] + $m['ampliada'] - $m['reduzida'] - $m['perdida'])->toBe($m['fim']);
+});
+
+it('UC-RBCTR-44 · valor médio e tempo médio por cliente; quem entrou em cada mês e quantos ficaram', function () {
+    $dois = $this->cliente();
+    $this->contrato(['contact_id' => $dois, 'start_date' => '2030-10-05']);
+    $this->contrato(['contact_id' => $dois, 'start_date' => '2030-12-05', 'plan_id' => $this->plano(['valor' => '50.00'])]);
+    $this->contrato(['start_date' => '2030-10-20', 'status' => 'canceled', 'canceled_at' => '2030-12-15 10:00']);
+    $this->contrato(['start_date' => '2030-11-20', 'status' => 'trialing']);
+    $this->contrato(['start_date' => '2031-01-02']);
+    $this->contrato(['start_date' => '2030-01-02'], $this->vizinho);
+    $m = $this->c->medias($this->biz, Carbon::today());
+    expect([$m['clientes'], $m['por_cliente'], $m['meses_de_quem_saiu']])->toBe([2, 12500, 1.9]);
+    expect($this->c->permanencia($this->biz, Carbon::today()))->toBe([['mes' => '2030-10', 'entraram' => 2, 'ficaram' => [2, 2, 1]], ['mes' => '2031-01', 'entraram' => 1, 'ficaram' => []]]);
+});
+
+it('UC-RBCTR-83 · quem desiste no teste grátis não é cliente: fora do tempo médio, da permanência, do custo e do valor que saiu', function () {
+    $this->contrato(['start_date' => '2030-12-03']);
+    $this->contrato(['start_date' => '2030-11-20', 'trial_ends_at' => '2030-12-05']); // virou cliente no fim do teste
+    $saiu = $this->contrato(['start_date' => '2030-08-10', 'status' => 'canceled', 'canceled_at' => '2030-12-10 00:00', 'churn_reason' => 'preço']);
+    foreach (range(1, 2) as $_) { $this->contrato(['start_date' => '2030-12-01', 'status' => 'trialing', 'trial_ends_at' => '2031-01-15'])->update(['status' => 'canceled', 'canceled_at' => '2030-12-12 10:00', 'churn_reason' => 'preço']); }
+    [$de, $ate] = [Carbon::parse('2030-12-01'), Carbon::parse('2030-12-31')];
+    $custo = $this->c->custoPorCliente($this->biz, $de, $ate, 90000);
+    expect([$custo['novos'], $custo['custo'], $custo['por_mes']])->toBe([2, 45000, 10000])
+        ->and($this->c->medias($this->biz, Carbon::today())['meses_de_quem_saiu'])->toBe(4.0)
+        ->and($this->c->permanencia($this->biz, Carbon::today()))->toBe([['mes' => '2030-08', 'entraram' => 1, 'ficaram' => [1, 1, 1, 1, 0]], ['mes' => '2030-12', 'entraram' => 2, 'ficaram' => [2]]])
+        ->and($this->n->motivos($this->biz, $de, $ate))->toBe([['motivo' => 'preço', 'quantidade' => 3, 'centavos' => 10000]])
+        ->and(array_column($this->n->porEntrada($this->biz), 'entraram', 'mes'))->toBe(['2030-08' => 1, '2030-12' => 2]);
+});
+
+it('UC-RBCTR-84 · quem sai e volta fica fora nos meses em que esteve fora, e o motivo da saída não some', function () {
+    $this->ligar(['vigencia']);
+    $mesmo = $this->contrato(['start_date' => '2030-08-05', 'status' => 'canceled', 'canceled_at' => '2030-09-10 10:00', 'churn_reason' => 'preço']);
+    $outro = $this->contrato(['start_date' => '2030-08-05', 'status' => 'canceled', 'canceled_at' => '2030-09-10 10:00', 'churn_reason' => 'preço']);
+    $this->contrato(['start_date' => '2030-08-05']);
+    $antes = $this->c->permanencia($this->biz, Carbon::today());
+    $motivos = fn () => $this->n->motivos($this->biz, Carbon::parse('2030-09-01'), Carbon::parse('2030-09-30'));
+    expect($antes)->toBe([['mes' => '2030-08', 'entraram' => 3, 'ficaram' => [3, 1, 1, 1, 1]]])->and($motivos()[0]['quantidade'])->toBe(2);
+    app(ContratoDaMensalidade::class)->reabrir($this->biz, $mesmo->id, '2031-01-20', $this->usuario);
+    $this->contrato(['contact_id' => $outro->contact_id, 'start_date' => '2031-01-10']);
+    expect($this->c->permanencia($this->biz, Carbon::today()))->toBe($antes)->and($motivos()[0])->toBe(['motivo' => 'preço', 'quantidade' => 2, 'centavos' => 20000]);
+    Carbon::setTestNow('2031-02-10 09:00:00');
+    expect($this->c->permanencia($this->biz, Carbon::today())[0]['ficaram'])->toBe([3, 1, 1, 1, 1, 3]);
+    // Saiu de novo: a primeira ausência segue no lugar.
+    $mesmo->fresh()->update(['status' => 'canceled', 'canceled_at' => now()]);
+    Carbon::setTestNow('2031-03-10 09:00:00');
+    expect($this->c->permanencia($this->biz, Carbon::today())[0]['ficaram'])->toBe([3, 1, 1, 1, 1, 3, 2]);
+});
+
+it('UC-RBCTR-85 · a previsão usa o valor combinado para uma data a partir da fatura daquele dia, também por licença', function () {
+    $this->ligar(['vigencia', 'valor_do_contrato', 'licencas']);
+    $s = $this->contrato();
+    $l = $this->contrato(['licencas_contratadas' => 4, 'preco_por_licenca_centavos' => 5000]);
+    $c = app(ContratoDaMensalidade::class);
+    $c->agendarValor($this->biz, $s->id, '2031-03-20', 15000);
+    $c->agendarValor($this->biz, $s->id, '2031-05-01', 18000);
+    $c->agendarValor($this->biz, $l->id, '2031-04-01', 6000);
+    $p = $this->n->previsao($this->biz, Carbon::today());
+    expect([$p['2031-02'], $p['2031-03'], $p['2031-04'], $p['2031-05'], $p['2031-12']])->toBe([30000, 35000, 39000, 42000, 42000]);
+    // A fatura de março sai pelo valor previsto.
+    Carbon::setTestNow('2031-03-20 03:00:00');
+    DB::table('rb_subscriptions')->where('id', $s->id)->update(['next_due_date' => '2031-03-20']);
+    app(RotinaDosContratos::class)->rodar($this->biz, Carbon::today());
+    $this->gerar('2031-03-20');
+    expect($this->faturas($s))->toBe([['2031-03-20', '150.00']]);
+});
+
+it('UC-RBCTR-45 · custo de trazer um cliente e em quantos meses ele se paga; sem gasto, não há número', function () {
+    foreach (['2030-12-03', '2030-12-20'] as $d) { $this->contrato(['start_date' => $d]); }
+    $this->contrato(['start_date' => '2030-12-21', 'status' => 'trialing']);
+    [$de, $ate] = [Carbon::parse('2030-12-01'), Carbon::parse('2030-12-31')];
+    expect($this->c->custoPorCliente($this->biz, $de, $ate, 60000))->toBe(['novos' => 2, 'gasto' => 60000, 'custo' => 30000, 'por_mes' => 10000, 'meses_para_pagar' => 3.0])
+        ->and($this->c->custoPorCliente($this->biz, $de, $ate)['custo'])->toBeNull();
+    $conta = fn (int $biz) => (int) DB::table('fin_planos_conta')->insertGetId(['business_id' => $biz, 'codigo' => '9.9.'.random_int(100, 999), 'nome' => 'Anuncio ficticio', 'tipo' => 'despesa', 'nivel' => 3, 'natureza' => 'debito', 'aceita_lancamento' => 1, 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $minha = $conta($this->biz);
+    foreach ([['aberto', '400.00', '2030-12'], ['quitado', '100.00', '2030-12'], ['cancelado', '999.00', '2030-12'], ['aberto', '999.00', '2030-11']] as $k => [$st, $v, $mes]) {
+        DB::table('fin_titulos')->insert(['business_id' => $this->biz, 'numero' => 'CC'.$k, 'tipo' => 'pagar', 'status' => $st, 'valor_total' => $v, 'valor_aberto' => $v, 'emissao' => '2030-12-01', 'vencimento' => '2030-12-10', 'competencia_mes' => $mes,
+            'origem' => 'manual', 'plano_conta_id' => $minha, 'created_by' => $this->usuario, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    expect($this->c->custoPorCliente($this->biz, $de, $ate, null, $minha)['custo'])->toBe(25000)
+        ->and(fn () => $this->c->custoPorCliente($this->biz, $de, $ate, null, $conta($this->vizinho)))->toThrow(DomainException::class, 'nesta empresa');
+});
+
+it('UC-RBCTR-46 · a previsão separa o assinado do que só se supõe, e a soma é a mesma', function () {
+    $this->contrato(['vigencia_fim' => '2031-03-20', 'renovacao' => 'automatica']);
+    $this->contrato(['vigencia_fim' => '2031-03-20', 'renovacao' => 'encerra']);
+    $this->contrato();
+    $this->contrato(['status' => 'trialing', 'vigencia_fim' => '2032-12-31']);
+    $p = $this->n->previsaoSeparada($this->biz, Carbon::today());
+    expect([$p['2031-01'], $p['2031-02'], $p['2031-03']])->toBe([['contratado' => 20000, 'suposto' => 20000], ['contratado' => 20000, 'suposto' => 20000], ['contratado' => 0, 'suposto' => 30000]])
+        ->and($this->n->previsao($this->biz, Carbon::today())['2031-02'])->toBe(40000);
+});
+
+it('UC-RBCTR-47 · sinal de queda de uso e de atendimento sem resposta entram no risco de sair', function () {
+    config(['officeimpresso.mensalidade_business_id' => $this->biz]);
+    DB::table('business')->where('id', $this->vizinho)->update(['cnpj' => '11222333000181']);
+    $parado = $this->contrato(['contact_id' => $this->cliente(['tax_number' => '11.222.333/0001-81'])]); // pii-allowlist — fictício
+    DB::table('licenca_computador')->where('business_id', $this->vizinho)->delete();
+    DB::table('licenca_computador')->insert(['business_id' => $this->vizinho, 'hd' => 'HD-1', 'bloqueado' => 0, 'dt_ultimo_acesso' => '2030-12-01 10:00:00']);
+    $espera = $this->contrato();
+    $canal = (int) DB::table('channels')->insertGetId(['business_id' => $this->biz] + ['label' => 'Ficticio', 'type' => 'whatsapp_baileys', 'channel_uuid' => (string) Illuminate\Support\Str::uuid(), 'created_at' => now(), 'updated_at' => now()]);
+    $conversa = ['business_id' => $this->biz, 'channel_id' => $canal, 'contact_id' => $espera->contact_id, 'customer_external_id' => uniqid(), 'created_at' => now(), 'updated_at' => now()];
+    DB::table('conversations')->insert($conversa + ['status' => 'open', 'last_inbound_at' => '2031-01-07 10:00', 'last_outbound_at' => '2031-01-06 10:00']);
+    $r = collect($this->n->risco($this->biz, Carbon::today()))->pluck('motivos', 'id')->all();
+    expect($r)->toBe([$parado->id => ['não abre o sistema há 40 dias'], $espera->id => ['atendimento aberto sem resposta há 3 dias']]);
+    DB::table('conversations')->update(['last_outbound_at' => '2031-01-08 10:00']);
+    expect(array_column($this->n->risco($this->biz, Carbon::today()), 'id'))->toBe([$parado->id]);
+});
+
+it('UC-RBCTR-48 · a IA só fala de quem os sinais apontam, sem nome fora do sistema, sem número inventado e dentro do limite', function () {
+    $s = $this->contrato(['contact_id' => $this->cliente(['name' => 'Zulmira Ficticia'])]);
+    $this->fatura($s, '2030-11-01');
+    $this->fatura($s, '2030-12-01');
+    $ia = fn () => app(IaDaCarteira::class);
+    expect(fn () => $ia()->risco($this->biz, Carbon::today()))->toThrow(DomainException::class, 'desligada');
+    $this->ligar(['ia']);
+    $limite = new class implements LimiteDeIa
+    {
+        public array $usos = [];
+        public bool $acabou = false;
+
+        public function estado(int $businessId): array
+        {
+            return ['respostas' => 0, 'franquia' => 1, 'parada' => $this->acabou, 'conversa_parada' => false, 'volta_em' => '2031-02-01'];
+        }
+
+        public function usar(int $businessId, string $funcao, callable $chamada, ?int $userId = null): mixed
+        {
+            if ($this->acabou) {
+                throw new LimiteDeIaAtingido($this->estado($businessId));
+            }
+            $this->usos[] = [$businessId, $funcao];
+
+            return $chamada();
+        }
+    };
+    app()->instance(LimiteDeIa::class, $limite);
+
+    ConselheiroDaCarteiraAgent::fake([['clientes' => [['numero' => 1, 'por_que' => 'Tem 2 faturas vencidas.', 'fazer' => 'Ligue hoje.'], ['numero' => 7, 'por_que' => 'Não existe.', 'fazer' => 'x']]]]);
+    $r = $ia()->risco($this->biz, Carbon::today());
+    expect($r)->toHaveCount(1)->and([$r[0]['cliente'], $r[0]['por_que'], $r[0]['fazer']])->toBe(['Zulmira Ficticia', 'Tem 2 faturas vencidas.', 'Ligue hoje.']);
+    ConselheiroDaCarteiraAgent::assertPrompted(fn ($p) => ! str_contains($p->prompt, 'Zulmira') && str_contains($p->prompt, '2 faturas vencidas'));
+
+    ConselheiroDaCarteiraAgent::fake([['clientes' => [['numero' => 1, 'por_que' => 'Deve há 90 dias.', 'fazer' => 'Dê 30% de desconto.']]]]);
+    $r = $ia()->risco($this->biz, Carbon::today());
+    expect([$r[0]['por_que'], $r[0]['fazer']])->toBe(['2 faturas vencidas', '']);
+
+    $pronta = app(\Modules\RecurringBilling\Services\MensagensDoContrato::class)->preparar($this->biz, $s, 'cobranca');
+    ConselheiroDaCarteiraAgent::fake([['texto' => str_replace(['Zulmira', 'Oi, '], ['[cliente]', 'Olá, '], $pronta)]]);
+    expect($ia()->reescrever($this->biz, $s, 'cobranca'))->toStartWith('Olá, Zulmira!')->toContain('200,00');
+    ConselheiroDaCarteiraAgent::assertPrompted(fn ($p) => ! str_contains($p->prompt, 'Zulmira') && str_contains($p->prompt, '[cliente]'));
+    ConselheiroDaCarteiraAgent::fake([['texto' => 'Olá, [cliente]! Pague 150,00 até amanhã.']]);
+    expect(fn () => $ia()->reescrever($this->biz, $s, 'cobranca'))->toThrow(DomainException::class, 'mudou um valor');
+    expect($limite->usos)->toBe([[$this->biz, 'mensalidade.risco'], [$this->biz, 'mensalidade.risco'], [$this->biz, 'mensalidade.mensagem'], [$this->biz, 'mensalidade.mensagem']]);
+    $limite->acabou = true;
+    expect(fn () => $ia()->risco($this->biz, Carbon::today()))->toThrow(LimiteDeIaAtingido::class);
+});

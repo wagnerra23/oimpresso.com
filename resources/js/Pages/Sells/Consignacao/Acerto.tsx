@@ -51,6 +51,8 @@ interface Linha {
 const dicasDe = (quem: string): Record<string, string> => ({
   dinheiro: 'Recebido agora; entra no caixa de hoje.',
   pix: 'Recebido agora; entra no caixa de hoje.',
+  cartao_credito: 'Recebido agora na maquininha; entra no turno como cartão.',
+  cartao_debito: 'Recebido agora na maquininha; entra no turno como cartão.',
   prazo: 'Gera conta a receber com vencimento.',
   credito: `Baixa do saldo de crédito do ${quem}.`,
 });

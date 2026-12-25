@@ -63,6 +63,24 @@ class Kernel extends ConsoleKernel
 
         }
 
+        // Ponto — calcula os dois dias anteriores das empresas que ligaram a apuração automática (nasce
+        // desligada, por empresa). É aqui que a falta aparece: quem não veio não bate ponto.
+        $schedule->command('ponto:apurar-dias')
+            ->dailyAt('03:20')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:apurar-dias FALHOU — faltas e horas de ontem podem não ter sido calculadas'
+                );
+            });
+
+        // Ponto — crédito do banco de horas que passou do prazo vai para a folha. Só empresas que ligaram.
+        $schedule->command('ponto:vencer-banco-horas')->dailyAt('03:50')->withoutOverlapping()->environments(['live']);
+
+        // Gestão — cargo que começa hoje, metas do mês terminado e resumos. Só empresas que ligaram a função.
+        $schedule->command('gestao:diario')->dailyAt('05:10')->withoutOverlapping()->environments(['live']);
+
         // Ponto — lembrete de bater ponto por push (ADR 0423). Avisa o colaborador alguns minutos
         // antes de cada horário da escala de hoje, se a marcação ainda não foi feita. Com a fila
         // `sync` o Job roda no mesmo tick (sem worker no Hostinger). Desligado até
@@ -94,6 +112,13 @@ class Kernel extends ConsoleKernel
 
         // Histórico de entradas (/seguranca): sai pelo prazo de config/acesso.php.
         $schedule->command('acesso:limpar-historico')->dailyAt('03:40')->withoutOverlapping(30)->environments(['live']);
+        // Batimento da página pública /situacao: um por minuto em que o agendador rodou.
+        $schedule->call(fn () => app(\App\Services\SituacaoDoSistema::class)->bater())->everyMinute()->name('situacao-bater')->withoutOverlapping(1)->environments(['live']);
+        // Auditoria: selo das linhas de ontem, arquivo do que passou do prazo (só com prazo definido) e
+        // entrega às empresas que mandam a auditoria para um sistema próprio.
+        $schedule->command('auditoria selar')->dailyAt('04:10')->withoutOverlapping(60)->environments(['live']);
+        $schedule->command('auditoria arquivar')->monthlyOn(2, '04:40')->withoutOverlapping(120)->environments(['live']);
+        $schedule->command('auditoria:enviar')->everyTenMinutes()->withoutOverlapping(10)->environments(['live']);
 
         // Devolução V3.2, onda 3 — crédito do cliente com validade: o que sobrou do crédito vencido
         // sai do saldo do cliente. Só créditos com validade (vale-troca não vence).
@@ -315,6 +340,18 @@ class Kernel extends ConsoleKernel
                 \Illuminate\Support\Facades\Log::channel('single')->error(
                     'Schedule forja:motor:resumo FALHOU — o dono fica sem o resumo da manhã (investigar "forja.motor.resumo" no laravel.log)'
                 );
+            });
+
+        // Empresa de software (US-FORJA-030): defeito que voltou, prazo estourado, versão que subiu e
+        // resumo da semana. Tudo nasce desligado; sem chave ligada, o comando não faz nada.
+        $schedule->command('desenvolvimento:cuidar')
+            ->everyTenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('desenvolvimento-cuidar')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error('Schedule desenvolvimento:cuidar FALHOU — defeito que volta e prazo estourado ficam sem aviso');
             });
 
         // Motor de decisão (ADR 0496) — ciclo de eventos: só as ações de prazo curto
@@ -1184,6 +1221,14 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // A cópia da madrugada de domingo passa pela conferência de restauração; falha avisa no sino.
+        $schedule->command('backup:ensaiar')
+            ->weeklyOn(0, '02:30')
+            ->timezone('America/Sao_Paulo')
+            ->name('backup-ensaiar-semanal')
+            ->withoutOverlapping()
+            ->environments(['live']);
+
         // ENFORCEMENT.md §2 #5 (Constituição Art. 7) — Drift detection cron.
         // Compara memory/requisitos/<X>/SCOPE.md.contains[] × filesystem real de
         // Modules/<X>/Http/Controllers/*. Persiste alertas idempotentes em
@@ -1461,15 +1506,25 @@ class Kernel extends ConsoleKernel
                 );
             });
 
-        // US-WA-076 (ADR 0142 §5) — ProcessRemindersJob hourly.
+        // US-WA-335 — prazo de resposta, mensagem agendada e conversa parada. Só mexe em empresa que
+        // ligou cada função; sem nenhuma, é uma consulta e acabou.
+        $schedule->command('whatsapp:atendimento-rotina')
+            ->everyMinute()
+            ->withoutOverlapping(5)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::error('Schedule whatsapp:atendimento-rotina FALHOU — prazo e mensagem agendada podem atrasar');
+            });
+
+        // US-WA-076 (ADR 0142 §5) — ProcessRemindersJob a cada minuto.
         // Varre `whatsapp_reminders` com status='pending' + due_at<=now() +
         // notified_at IS NULL, publica Centrifugo em `user:{atendente_id}` e
         // marca notified_at. Cross-tenant (job genérico, sem session) —
         // canal Centrifugo per-user impede leak. withoutOverlapping(30) cobre
         // ~2 ciclos consecutivos pra job lento.
         $schedule->job(new \Modules\Whatsapp\Jobs\ProcessRemindersJob())
-            ->hourly()
-            ->withoutOverlapping(30)
+            ->everyMinute() // era de hora em hora: o lembrete das 14h05 saía às 15h (UC-CXU-44)
+            ->withoutOverlapping(5)
             ->environments(['live'])
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::channel('single')->error(

@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\Log;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\SlaPolicy;
+use Modules\Whatsapp\Services\Atendimento\Avisos;
+use Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
+use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 
 /**
  * Observabilidade D9.a (ADR 0155): scanAndAlert envolto em `OtelHelper::span(`
@@ -281,6 +284,11 @@ class SlaEnforcer
     private function doNotify(SlaPolicy $policy, Conversation $conv, int $minutesOverdue): void
     {
         $channel = sprintf('omnichannel:business:%d:sla_alerts', (int) $policy->business_id);
+        if (CicloDoAtendimento::pronto()) {
+            $supervisor = app(RecursosDoAtendimento::class)->ajuste((int) $policy->business_id, 'supervisor_id');
+            app(Avisos::class)->avisar((int) $policy->business_id, [$conv->assigned_user_id ?? $supervisor], Avisos::PRAZO_ESTOURADO,
+                "{$policy->label}: ".($conv->contact_name ?: 'cliente')." espera há {$minutesOverdue} min", (int) $conv->id);
+        }
 
         $this->publisher->publish($channel, [
             'type' => 'sla_alert',
@@ -302,6 +310,11 @@ class SlaEnforcer
                 'policy_id' => (int) $policy->id,
                 'conversation_id' => (int) $conv->id,
             ]);
+            return;
+        }
+
+        // Escala uma vez por espera: quem assumiu depois não perde a conversa a cada rodada.
+        if (! Cache::add(sprintf('sla:escalado:%d:%d:%s', (int) $policy->id, (int) $conv->id, (string) $conv->last_inbound_at), 1, now()->addDays(7))) {
             return;
         }
 

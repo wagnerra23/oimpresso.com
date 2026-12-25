@@ -77,9 +77,9 @@ it('UC-SUPRI-11 · o que está bloqueado ou em inspeção não sai na venda; a p
     $linha = [(object) ['variation_id' => $p->variationId()]];
 
     DB::table('variation_location_details')->where('variation_id', $p->variationId())->where('location_id', $this->local)->update(['qty_available' => 4]); // vendeu 6
-    $enderecos->exigirLivre(S::BIZ, $this->local, $linha);
+    app(App\Services\Suprimentos\MercadoriaPresa::class)->exigirLivre(S::BIZ, $this->local, $linha);
     DB::table('variation_location_details')->where('variation_id', $p->variationId())->where('location_id', $this->local)->update(['qty_available' => 3]); // venderia 7
-    expect(fn () => $enderecos->exigirLivre(S::BIZ, $this->local, $linha))->toThrow(App\Exceptions\PurchaseSellMismatch::class, 'bloqueada ou em inspeção');
+    expect(fn () => app(App\Services\Suprimentos\MercadoriaPresa::class)->exigirLivre(S::BIZ, $this->local, $linha))->toThrow(App\Exceptions\PurchaseSellMismatch::class, 'bloqueado ou em inspeção');
     Painel::linhas($this, 'deposito/guardar');
     $fica = DB::table('estoque_por_endereco')->where('business_id', S::BIZ)->pluck('quantidade', 'endereco_id')->map(fn ($q) => (float) $q)->all();
     expect($fica)->toBe([(int) $livre => 0.0, (int) $preso => 3.0]);

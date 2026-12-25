@@ -93,6 +93,15 @@ export interface QueueConfig {
  * (QueuesSheet CRUD). `dist`/`members` persistidos; roteamento automático é
  * US futura.
  */
+/** Regras opcionais da fila (US-WA-335). */
+export interface RegrasDaFila {
+  limite?: number | null;
+  supervisor_id?: number | null;
+  plantao?: boolean;
+  horario?: Record<string, [string, string][]>;
+  conhecimento?: Record<string, string[]>;
+}
+
 export interface QueueAdminItem {
   id: number;
   slug: string;
@@ -104,6 +113,8 @@ export interface QueueAdminItem {
   trigger_tags: string[];
   sort_order: number;
   is_default: boolean;
+  members?: number[];
+  regras?: RegrasDaFila | [];
 }
 
 export interface ConvTag {
@@ -202,6 +213,8 @@ export interface CaixaUnifMessage {
   media_mime?: string | null;
   media_size_bytes?: number | null;
   media_filename?: string | null;
+  /** Assunto do e-mail. */
+  subject?: string | null;
   media_transcription?: string | null;
   media_download_status?: 'pending' | 'downloading' | 'success' | 'failed_permanent' | null;
 }
@@ -452,4 +465,11 @@ export function cuLsSet(key: string, value: string | null): void {
   if (typeof window === 'undefined') return;
   if (value === null || value === '') localStorage.removeItem(key);
   else localStorage.setItem(key, value);
+}
+
+/** Telefone que a pessoa reconhece. O código interno do WhatsApp (…@lid) não é telefone: vazio, nunca na tela nem na mensagem. */
+export function telefoneDe(c: { phone_e164?: string | null; customer_external_id?: string | null }): string {
+  if (c.phone_e164) return c.phone_e164;
+  const id = c.customer_external_id ?? '';
+  return id.endsWith('@lid') ? '' : id.replace(/@.*$/, '');
 }

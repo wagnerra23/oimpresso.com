@@ -174,6 +174,30 @@ describe('No local da instalação', () => {
   });
 });
 
+describe('Material gasto no local', () => {
+  const campo: CampoProps = { equipe_de_rua: true, extras_no_local: false, ida: 'instalacao', chegada_em: null, saida_em: null, minutos_no_local: 0, pede_risco: false, ocorrencias: [], extras: [] };
+  const achado = (x = {}) => ({ data: [{ id: 30, nome: 'Lona', unidade: 'm²', local: 2, locais: [{ id: 2, nome: 'Fábrica', saldo: 90 }, { id: 1, nome: 'Loja', saldo: 0 }], ...x }] });
+  const procurar = async () => { clicar('Material gasto'); clicar('Procurar'); await screen.findByLabelText('Material'); await escolher('Material', 'Lona'); };
+
+  it('UC-CVRUA-31 · com mais de uma unidade a tela pergunta de onde saiu, já com a sugerida, e diz a medida', async () => {
+    responde(achado());
+    render(<NoLocal id={5} campo={campo} pode />);
+    await procurar();
+    expect(chamadas()[0]![1]).toBe(`${API}/equipe-de-rua/materiais?q=&instalacao=5`);
+    expect(screen.getByLabelText('De onde saiu').textContent).toContain('Fábrica: 90 m²');
+    escrever('Quanto gastou (m²)', '0,5');
+    clicar('Dar baixa');
+    await waitFor(() => expect(chamadas().at(-1)).toEqual(['POST', `${API}/instalacoes/5/material`, { variation_id: 30, quantidade: 0.5, location_id: 2 }]));
+  });
+
+  it('UC-CVRUA-31 · com uma unidade só, não pergunta', async () => {
+    responde(achado({ local: 1, locais: [{ id: 1, nome: 'Loja', saldo: 4 }] }));
+    render(<NoLocal id={5} campo={campo} pode />);
+    await procurar();
+    expect(screen.queryByLabelText('De onde saiu')).toBeNull();
+  });
+});
+
 describe('Antes de instalar, na OS', () => {
   it('UC-CVRUA-26 · licença vencida aparece como vencida, renova na linha e pode sair, com o aviso do que fica', async () => {
     emHoje(new Date(2026, 11, 24, 9, 0));
@@ -187,6 +211,7 @@ describe('Antes de instalar, na OS', () => {
     escrever('Vale até', '2027-12-20');
     clicar('Salvar o documento');
     await waitFor(() => expect(enviar).toHaveBeenCalledWith(`${API}/pendencias/1`, { resolvida: true, validade: '2027-12-20', numero: 'L-1', responsavel: '', hora_de: '', hora_ate: '' }, 'PUT'));
+    await screen.findByRole('button', { name: 'Tirar Licença' }); // a linha só fecha a edição depois que a resposta chega
     clicar('Tirar Licença');
     expect(screen.getByText(/ficam em "O que mudou"/)).toBeTruthy();
     clicar('Tirar da lista');
@@ -218,6 +243,30 @@ describe('Agenda', () => {
     fireEvent.click(screen.getByLabelText('Alfa'));
     clicar('Agendar');
     expect((await screen.findByRole('link', { name: 'Abrir o cadastro de treinamentos' })).getAttribute('href')).toBe('/comunicacao-visual/dia#treinamentos');
+  });
+
+  it('UC-CVAG-12 · a recusa e o "agendada" aparecem logo acima do botão, não no alto do cartão', async () => {
+    const antesDoBotao = () => screen.getByRole('button', { name: 'Agendar' }).previousElementSibling?.textContent;
+    responde({ message: 'Horário ocupado: Alfa já está na instalação #2.' }, 422);
+    form('2027-01-04');
+    fireEvent.click(screen.getByLabelText('Alfa'));
+    clicar('Agendar');
+    await waitFor(() => expect(antesDoBotao()).toContain('Alfa já está na instalação #2.'));
+    responde({ id: 9 }, 201);
+    clicar('Agendar');
+    await waitFor(() => expect(antesDoBotao()).toBe('Instalação agendada.'));
+  });
+
+  it('UC-CVRUA-33 · marcar altura marca a análise de risco, e ela não se desmarca', async () => {
+    responde({ id: 9 }, 201);
+    render(<FormAgendar equipe={[{ id: 7, nome: 'Alfa' }]} os={[{ id: 41, numero: 'OS-41', etapa: 'instalacao', cliente: null }]} diaPadrao="2027-01-04" osInicial="41" comExigencias />);
+    const risco = () => screen.getByLabelText('Análise de risco no dia');
+    expect(risco().getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getByLabelText('Treinamento de altura'));
+    expect([risco().getAttribute('aria-checked'), (risco() as HTMLButtonElement).disabled]).toEqual(['true', true]);
+    fireEvent.click(screen.getByLabelText('Alfa'));
+    clicar('Agendar');
+    await waitFor(() => expect(chamadas().at(-1)![2]).toMatchObject({ exige: ['altura', 'risco'] }));
   });
 });
 
@@ -312,6 +361,7 @@ describe('Rede de lojas', () => {
     abrir();
     clicar('Trocar a arte (versão 1)');
     expect(chamadas()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Trocar para a versão 2' })).toHaveProperty('disabled', true); // sem arquivo não troca
     expect(screen.getByText(/Nenhuma loja espera impressão agora\. Não dá para desfazer/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Arquivo da arte nova (PDF ou imagem)'), { target: { files: [new File(['x'], 'arte.pdf', { type: 'application/pdf' })] } });
     clicar('Trocar para a versão 2');
@@ -382,5 +432,23 @@ describe('Terceirizados', () => {
     escrever('Motivo', 'Vai a nossa equipe');
     fireEvent.click(within(form).getByRole('button', { name: 'Desmarcar' }));
     await waitFor(() => expect(chamadas()[1]).toEqual(['POST', `${API}/terceirizados/servicos/88/desmarcar`, { motivo: 'Vai a nossa equipe' }]));
+  });
+
+  it('UC-CVTER-12 · desmarcado, o link que não abre mais sai da tela; renovado o documento, a recusa antiga também', async () => {
+    responde({ link: 'https://x.test/l/1' });
+    render(<UmTerceirizado t={T} os={[{ id: 1, numero: 'OS-1', cliente: null, prazo: null }]} />);
+    clicar('Novo link');
+    await screen.findByRole('button', { name: /Copiar/ });
+    clicar('Desmarcar');
+    escrever('Motivo', 'Chuva');
+    fireEvent.click(within(screen.getByRole('form', { name: 'Desmarcar o serviço' })).getByRole('button', { name: 'Desmarcar' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Copiar/ })).toBeNull());
+    responde({ message: 'O documento "NR-35" venceu em 20/12/2026: renove antes de escalar.' }, 422);
+    clicar('Novo link');
+    await screen.findByText(/renove antes de escalar/);
+    responde({});
+    clicar('Editar');
+    clicar('Salvar');
+    await waitFor(() => expect(screen.queryByText(/renove antes de escalar/)).toBeNull());
   });
 });

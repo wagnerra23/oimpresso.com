@@ -3499,6 +3499,13 @@
       "desc": "congela o custo previsto da linha de orçamento no dia (UC-FLX-33 · US-SELL-067)"
     },
     {
+      "id": "component:ComunicacaoVisual/\"SaldoController\"  # Saldo de material da gráfica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "\"SaldoController\"  # Saldo de material da gráfica",
+      "desc": ""
+    },
+    {
       "id": "component:ComunicacaoVisual/AgendaController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -4038,17 +4045,17 @@
       "desc": ""
     },
     {
-      "id": "component:Connector/Api/FieldForce/FieldForceController",
-      "type": "component",
-      "module": "Connector",
-      "name": "Api/FieldForce/FieldForceController",
-      "desc": ""
-    },
-    {
       "id": "component:Connector/Api/LicencaComputadorController",
       "type": "component",
       "module": "Connector",
       "name": "Api/LicencaComputadorController",
+      "desc": ""
+    },
+    {
+      "id": "component:Connector/Api/MensalidadeController",
+      "type": "component",
+      "module": "Connector",
+      "name": "Api/MensalidadeController",
       "desc": ""
     },
     {
@@ -4248,6 +4255,13 @@
       "desc": ""
     },
     {
+      "id": "component:Crm/\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "desc": ""
+    },
+    {
       "id": "component:Crm/\"CapturaLeadController\"       # Captura pública de lead com origem/UTM no funil",
       "type": "component",
       "module": "Crm",
@@ -4297,11 +4311,81 @@
       "desc": "múltiplos endereços do cliente (PR1, drift do check-scope)"
     },
     {
+      "id": "component:Crm/\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "desc": ""
+    },
+    {
       "id": "component:Crm/\"FunilController\"            # Funil de vendas em kanban /crm/funil",
       "type": "component",
       "module": "Crm",
       "name": "\"FunilController\"            # Funil de vendas em kanban /crm/funil",
       "desc": "sai da depreciação pela ADR 0441"
+    },
+    {
+      "id": "component:Crm/\"ImplantacaoController\"  # Implantação por fases",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ImplantacaoController\"  # Implantação por fases",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"MigracaoController\"  # Fila de migração",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"MigracaoController\"  # Fila de migração",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"NegocioController\"  # Página do negócio",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"NegocioController\"  # Página do negócio",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"OfertaController\"  # Proposta com itens",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"OfertaController\"  # Proposta com itens",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"OfertaPublicaController\"  # Aceite pelo link",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"OfertaPublicaController\"  # Aceite pelo link",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"VendasApiController\"  # Vendas por integração",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"VendasApiController\"  # Vendas por integração",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"VendasController\"  # Base dos controllers de venda",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"VendasController\"  # Base dos controllers de venda",
+      "desc": ""
     },
     {
       "id": "component:Crm/CallLogController",
@@ -5088,6 +5172,13 @@
       "desc": "sub-página 4 (Manifesto DF-e + prazo 90d)"
     },
     {
+      "id": "component:Fiscal/EmitenteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "EmitenteController",
+      "desc": "dados da empresa que saem na nota (função cadastro_emitente, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/EventosController",
       "type": "component",
       "module": "Fiscal",
@@ -5130,6 +5221,13 @@
       "desc": "sub-página 3 (NFS-e modelo 56 nacional NT 2024-001)"
     },
     {
+      "id": "component:Fiscal/NotasController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "NotasController",
+      "desc": "(Http/Controllers/Api) notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/NotasDeTesteController",
       "type": "component",
       "module": "Fiscal",
@@ -5158,11 +5256,32 @@
       "desc": "nota em rascunho da condicional e da transferência da loja, transmitida só pelo clique de quem tem fiscal.nfe.acoes (chaves nota_da_condicional e transferencia_com_nota, desligadas por empresa)"
     },
     {
+      "id": "component:Fiscal/Services/AvisoDeNota",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/AvisoDeNota",
+      "desc": "aviso a outro sistema quando a nota muda, pelo webhook do Connector (função aviso_nota, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/FiscalPacote",
       "type": "component",
       "module": "Fiscal",
       "name": "Services/FiscalPacote",
       "desc": "leitura do pacote fiscal_module usada pelo FiscalLiberado"
+    },
+    {
+      "id": "component:Fiscal/Services/GuiaDeOutroEstado",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/GuiaDeOutroEstado",
+      "desc": "arquivo da GNRE do DIFAL e da ST que a nota destacou (função gnre, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/Services/NotaContraPedido",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/NotaContraPedido",
+      "desc": "nota do fornecedor contra o pedido de compra, só leitura (função nota_com_pedido, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/Services/NotasUnifiedService",
@@ -5186,11 +5305,25 @@
       "desc": "ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
     },
     {
+      "id": "component:Fiscal/Services/SpedContribuicoesService",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/SpedContribuicoesService",
+      "desc": "EFD-Contribuições do Lucro Presumido (função sped_contribuicoes, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/Services/SpedDasNotasService",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/SpedDasNotasService",
+      "desc": "EFD-ICMS/IPI lida das notas autorizadas, item por item, com compras, ST, DIFAL, IPI e inventário (função sped_das_notas, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/SpedIcmsIpiGeneratorService",
       "type": "component",
       "module": "Fiscal",
       "name": "Services/SpedIcmsIpiGeneratorService",
-      "desc": "gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS"
+      "desc": "gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS (esse vai na EFD-Contribuições)"
     },
     {
       "id": "component:Fiscal/Services/SpedReferenciaArquivoService",
@@ -5211,7 +5344,7 @@
       "type": "component",
       "module": "Fiscal",
       "name": "TransporteController",
-      "desc": "MDF-e e CT-e em rascunho, sem transmitir: lista e cria sobre o TransporteRascunhoService do NfeBrasil (US-FISCAL-029), flag useV2FiscalTransporte"
+      "desc": "MDF-e e CT-e: rascunho pela flag useV2FiscalTransporte; transmitir em homologação, encerrar, cancelar, PDF e o CT-e do frete pelas funções mdfe, cte e cte_do_frete da empresa (US-FISCAL-029)"
     },
     {
       "id": "component:Fisio/Agenda: tipos de atendimento, atendimentos, bloqueios, lista de espera e regras do agendamento pelo app",
@@ -5716,6 +5849,27 @@
       "module": "Fisio",
       "name": "VendaDoPacoteObserver",
       "desc": "liga a venda do núcleo ao pacote pelo id; venda cancelada tira a sobra do saldo, sem tocar no Financeiro (US-FISIO-022)"
+    },
+    {
+      "id": "component:Forja/\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "desc": ""
+    },
+    {
+      "id": "component:Forja/\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "desc": ""
+    },
+    {
+      "id": "component:Forja/\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "desc": ""
     },
     {
       "id": "component:Forja/⚠️ MOVIDO, NÃO FUNDIDO: as abas triagem/backlog/quadro/changelog sobrepõem Triage/Backlog/Board/Activity deste módulo. Fundir = deletar uma implementação = decisão [W], separada desta deprecação",
@@ -8399,6 +8553,13 @@
       "desc": ""
     },
     {
+      "id": "component:RecurringBilling/ContratosController",
+      "type": "component",
+      "module": "RecurringBilling",
+      "name": "ContratosController",
+      "desc": ""
+    },
+    {
       "id": "component:RecurringBilling/DataController",
       "type": "component",
       "module": "RecurringBilling",
@@ -8431,6 +8592,13 @@
       "type": "component",
       "module": "RecurringBilling",
       "name": "PlanController",
+      "desc": ""
+    },
+    {
+      "id": "component:RecurringBilling/Publico/PortalDaMensalidadeController",
+      "type": "component",
+      "module": "RecurringBilling",
+      "name": "Publico/PortalDaMensalidadeController",
       "desc": ""
     },
     {
@@ -8756,6 +8924,13 @@
       "desc": ""
     },
     {
+      "id": "component:Superadmin/RegrasDaEmpresaController",
+      "type": "component",
+      "module": "Superadmin",
+      "name": "RegrasDaEmpresaController",
+      "desc": ""
+    },
+    {
       "id": "component:Superadmin/SubscriptionController",
       "type": "component",
       "module": "Superadmin",
@@ -8782,6 +8957,13 @@
       "module": "Superadmin",
       "name": "SuperadminSubscriptionsController",
       "desc": ""
+    },
+    {
+      "id": "component:Superadmin/TrocaDePlanoController",
+      "type": "component",
+      "module": "Superadmin",
+      "name": "TrocaDePlanoController",
+      "desc": "conta e pedido de troca de plano em Minha assinatura (regra troca_de_plano, desligada)"
     },
     {
       "id": "component:Superadmin/Usuario360Controller",
@@ -8985,6 +9167,41 @@
       "module": "VozDoCliente",
       "name": "SinalController",
       "desc": "grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
+    },
+    {
+      "id": "component:Whatsapp/\"AjudaController\"  # Artigos de ajuda públicos",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"AjudaController\"  # Artigos de ajuda públicos",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"PainelAtendimentoController\"  # Painel do atendimento",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"PainelAtendimentoController\"  # Painel do atendimento",
+      "desc": ""
     },
     {
       "id": "component:Whatsapp/Admin/BotMenuController",
@@ -14394,6 +14611,13 @@
     },
     {
       "from": "module:Clinica",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Título da consulta, da guia e do repasse"
+    },
+    {
+      "from": "module:Clinica",
       "to": "module:LinhaCuidado",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14412,6 +14636,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Tela \\\"Meus profissionais\\\" do paciente"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título da consulta, da guia e do repasse"
     },
     {
       "from": "module:Clinica",
@@ -15023,6 +15254,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/\"SaldoController\"  # Saldo de material da gráfica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/AgendaController",
       "type": "hasComponent",
       "source": "contains"
@@ -15462,6 +15699,13 @@
     },
     {
       "from": "module:Connector",
+      "to": "module:RecurringBilling",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Contrato, fatura e regras da mensalidade"
+    },
+    {
+      "from": "module:Connector",
       "to": "module:Superadmin",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -15527,6 +15771,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Marcação de ponto"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:RecurringBilling",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Contrato, fatura e regras da mensalidade"
     },
     {
       "from": "module:Connector",
@@ -15651,19 +15902,25 @@
     },
     {
       "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
       "to": "component:Connector/Api/ExpenseController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Connector",
-      "to": "component:Connector/Api/FieldForce/FieldForceController",
+      "to": "component:Connector/Api/LicencaComputadorController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Connector",
-      "to": "component:Connector/Api/LicencaComputadorController",
+      "to": "component:Connector/Api/MensalidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16021,6 +16278,12 @@
     },
     {
       "from": "module:Crm",
+      "to": "component:Crm/\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
       "to": "component:Crm/\"CapturaLeadController\"       # Captura pública de lead com origem/UTM no funil",
       "type": "hasComponent",
       "source": "contains"
@@ -16063,7 +16326,67 @@
     },
     {
       "from": "module:Crm",
+      "to": "component:Crm/\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
       "to": "component:Crm/\"FunilController\"            # Funil de vendas em kanban /crm/funil",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"ImplantacaoController\"  # Implantação por fases",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"MigracaoController\"  # Fila de migração",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"NegocioController\"  # Página do negócio",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"OfertaController\"  # Proposta com itens",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"OfertaPublicaController\"  # Aceite pelo link",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"VendasApiController\"  # Vendas por integração",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"VendasController\"  # Base dos controllers de venda",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16983,6 +17306,13 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -17022,6 +17352,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "NFSe federal LC 214/2025"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
     },
     {
       "from": "module:Fiscal",
@@ -17163,6 +17500,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/EmitenteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/EventosController",
       "type": "hasComponent",
       "source": "contains"
@@ -17199,6 +17542,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/NotasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/NotasDeTesteController",
       "type": "hasComponent",
       "source": "contains"
@@ -17223,7 +17572,25 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/AvisoDeNota",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/Services/FiscalPacote",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/GuiaDeOutroEstado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/NotaContraPedido",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17242,6 +17609,18 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/Services/Sped/EfdIcmsIpiLeiaute",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/SpedContribuicoesService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/SpedDasNotasService",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18062,6 +18441,24 @@
       "to": "adr:0080",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Forja",
@@ -19674,6 +20071,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Título dos honorários do caso"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:Jana",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -19698,6 +20102,13 @@
       "to": "module:Direitos",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título dos honorários do caso"
     },
     {
       "from": "module:Juridico",
@@ -23367,6 +23778,13 @@
     },
     {
       "from": "module:RecurringBilling",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Gasto por conta do plano de contas (Titulo e PlanoConta, só lidos para o custo de trazer um cliente)"
+    },
+    {
+      "from": "module:RecurringBilling",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -23416,6 +23834,20 @@
     },
     {
       "from": "module:RecurringBilling",
+      "to": "module:Whatsapp",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Conversas do atendimento (Conversation, só lida para o sinal de cliente sem resposta)"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Gasto por conta do plano de contas (Titulo e PlanoConta, só lidos para o custo de trazer um cliente)"
+    },
+    {
+      "from": "module:RecurringBilling",
       "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -23462,6 +23894,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Pacote e assinatura que liberam os módulos da empresa de cobrança (Package, lido e criado por EmpresaDeCobranca)"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Conversas do atendimento (Conversation, só lida para o sinal de cliente sem resposta)"
     },
     {
       "from": "module:RecurringBilling",
@@ -23484,6 +23923,12 @@
     {
       "from": "module:RecurringBilling",
       "to": "component:RecurringBilling/ConfiguracoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "component:RecurringBilling/ContratosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23514,6 +23959,12 @@
     {
       "from": "module:RecurringBilling",
       "to": "component:RecurringBilling/PlanController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "component:RecurringBilling/Publico/PortalDaMensalidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -24211,6 +24662,12 @@
     },
     {
       "from": "module:Superadmin",
+      "to": "component:Superadmin/RegrasDaEmpresaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Superadmin",
       "to": "component:Superadmin/SubscriptionController",
       "type": "hasComponent",
       "source": "contains"
@@ -24230,6 +24687,12 @@
     {
       "from": "module:Superadmin",
       "to": "component:Superadmin/SuperadminSubscriptionsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Superadmin",
+      "to": "component:Superadmin/TrocaDePlanoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -24746,6 +25209,36 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "OS / Kanban de reparo"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"AjudaController\"  # Artigos de ajuda públicos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"PainelAtendimentoController\"  # Painel do atendimento",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Whatsapp",

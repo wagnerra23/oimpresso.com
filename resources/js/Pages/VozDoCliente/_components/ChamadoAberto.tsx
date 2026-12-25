@@ -25,6 +25,9 @@ export function Selos({ c }: { c: Chamado }) {
         : c.vez === 'equipe' ? <Badge variant="info" dot>Quem relatou respondeu</Badge>
         : c.status === 'triaged' ? <Badge variant={c.espera_decisao ? 'warning' : 'info'} dot>{andamento(c)}</Badge>
         : null}
+      {c.responder_ate && (new Date(c.responder_ate).getTime() < Date.now()
+        ? <Badge variant="danger" dot>Era para responder até {fmtQuando(c.responder_ate)}</Badge>
+        : <Badge variant="neutral">Responder até {fmtQuando(c.responder_ate)}</Badge>)}
       {c.status === 'pending' && (c.severidade ?? 0) >= URGENTE && <Badge variant="danger" dot>Não consegue trabalhar</Badge>}
     </>
   );

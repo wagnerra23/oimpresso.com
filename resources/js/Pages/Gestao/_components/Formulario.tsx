@@ -8,7 +8,7 @@ import { Label } from '@/Components/ui/label';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
-import { Escolha } from './Escolha';
+import { EscolhaDaGestao as Escolha } from './Escolha';
 import { montarUrl } from './formato';
 import type { Acao, Campo, LinhaComAcoes, Opcao } from './tipos';
 

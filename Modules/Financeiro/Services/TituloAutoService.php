@@ -88,6 +88,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             'sell' => 'receber',
             'purchase' => 'pagar',
             'expense' => 'pagar',
+            'payroll' => $this->folhaViraConta($tx) ? 'pagar' : null,
             default => null,
         };
 
@@ -131,7 +132,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
         //    "pagou no caixa, não cria conta a receber/pagar pendente")
         //  - expense com payment_status='paid' → cria fin_titulo com status='quitado'
         //    pra Eliana ver DRE histórica (mesma regra do BridgeExpenseToTitulosCommand F5)
-        if ($tx->type !== 'expense' && ! in_array($tx->payment_status, ['due', 'partial'], true)
+        if (! in_array($tx->type, ['expense', 'payroll'], true) && ! in_array($tx->payment_status, ['due', 'partial'], true)
             && ! $this->pagaQueFicaQuitada($tx)) {
             return $this->cancelarSeExistir($tx, motivo: 'transação quitada no caixa');
         }
@@ -140,6 +141,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             'sell' => 'venda',
             'purchase' => 'compra',
             'expense' => 'despesa',
+            'payroll' => 'folha',
         };
 
         $valorTotal = (float) $tx->final_total;
@@ -167,7 +169,10 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             //    ganhava, e cada re-sincronização (o core faz save() do payment_status depois de
             //    cada pagamento) devolvia o aberto ao bruto, apagando os pagamentos já baixados.
             //    As baixas são escritas pelo TransactionPaymentObserver; ler delas não duplica nada.
-            if ($tx->type === 'expense') {
+            if ($tx->type === 'payroll') {
+                // Folha: em aberto é o líquido menos o que já foi pago dela, inteira ou em partes.
+                $valorAberto = max(0.0, round($valorTotal - (float) TransactionPayment::where('transaction_id', $tx->id)->sum('amount'), 2));
+            } elseif ($tx->type === 'expense') {
                 $baixado = $existing ? $valorTotal - $this->abertoPorBaixas((int) $existing->id, $valorTotal) : 0.0;
                 $pagoEmDespesas = $this->pagoNaDespesa((int) $tx->id);
                 $valorAberto = $tx->payment_status === 'paid' && $baixado + $pagoEmDespesas < 0.005
@@ -192,10 +197,14 @@ class TituloAutoService implements RecebeParcelaDoAcordo
                 'sell' => 'V',
                 'purchase' => 'PC',
                 'expense' => 'E',
+                'payroll' => 'F',
             };
             $crossLink = sprintf('#%s-%d', $crossLinkPrefix, $tx->id);
             $descricaoSugerida = $contactName ? "{$contactName} · {$crossLink}" : $crossLink;
-            $clienteDescricaoFinal = ($existing && ! empty($existing->cliente_descricao))
+            // Trocou o fornecedor (ou o cliente): o nome que o sistema escreveu acompanha, e quem aprova lê o certo. O escrito à mão fica.
+            $nomeDoSistema = $existing && (int) $existing->cliente_id !== (int) $tx->contact_id && str_ends_with((string) $existing->cliente_descricao, $crossLink)
+                && app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->ligado((int) $tx->business_id, 'pessoa_da_origem');
+            $clienteDescricaoFinal = ($existing && ! empty($existing->cliente_descricao) && ! $nomeDoSistema)
                 ? $existing->cliente_descricao
                 : $descricaoSugerida;
 
@@ -281,6 +290,16 @@ class TituloAutoService implements RecebeParcelaDoAcordo
         return $titulo;
     }
 
+    /**
+     * Folha final vira conta a pagar (origem `folha`) só na empresa que ligou o Resumo para o contador:
+     * nas outras, nada muda no Financeiro. Folha em rascunho ainda não é dívida.
+     */
+    private function folhaViraConta(Transaction $tx): bool
+    {
+        return $tx->getAttribute('type') === 'payroll' && $tx->status === 'final'
+            && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada((int) $tx->business_id, 'folha');
+    }
+
     /** A compra tem plano de parcelas gravado, ou parcelas que sobraram de um plano apagado. */
     private function temParcelasDaCompra(Transaction $tx): bool
     {
@@ -333,6 +352,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             'sell' => 'venda',
             'purchase' => 'compra',
             'expense' => 'despesa',
+            'payroll' => 'folha',
             default => null,
         };
 

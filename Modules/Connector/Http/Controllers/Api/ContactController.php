@@ -380,6 +380,7 @@ class ContactController extends ApiController
      * @bodyParam email string
      * @bodyParam shipping_address string
      * @bodyParam position string
+     * @bodyParam nao_repetir boolean devolve o contato que já existe com o mesmo telefone, e-mail ou documento, em vez de criar outro
      * @bodyParam opening_balance float Example: 0.0000
      * @bodyParam source_id integer Id of the source. Applicable only if the type is lead
      * @bodyParam life_stage_id integer Id of the Life stage. Applicable only if the type is lead
@@ -426,6 +427,17 @@ class ContactController extends ApiController
             $input['name'] = implode(' ', $name_array);
 
             DB::beginTransaction();
+
+            // Quem repete a chamada (queda de rede, clique duplo) manda `nao_repetir` e recebe o contato que já existe.
+            if ($request->boolean('nao_repetir')) {
+                DB::table('business')->where('id', $input['business_id'])->lockForUpdate()->value('id');
+                $ja = (new \Modules\Crm\Services\ContatoRepetido)->achar((int) $input['business_id'], $input['mobile'] ?? null, $input['email'] ?? null, $input['tax_number'] ?? null, $input['type'] === 'supplier' ? ['supplier', 'both'] : ['customer', 'both', 'lead']);
+                if ($ja !== null) {
+                    DB::commit();
+
+                    return new CommonResource($ja);
+                }
+            }
 
             if ($input['type'] == 'lead') {
                 $input['crm_source'] = $request->input('source_id') ?? null;
@@ -536,9 +548,10 @@ class ContactController extends ApiController
 
         $query = $this->contactUtil->getContactQuery($business_id, 'both', $contact_ids);
         $contacts = $query->get();
+        $this->contactUtil->completarComOFinanceiro((int) $business_id, $contacts);
 
         foreach ($contacts as $key => $value) {
-            $contacts[$key]->purchase_due = $value->total_purchase - $value->total_purchase_paid;
+            $contacts[$key]->purchase_due = $value->total_purchase - $value->purchase_paid;
             $contacts[$key]->sell_due = $value->total_invoice - $value->invoice_received;
             $contacts[$key]->purchase_return_due = $value->total_purchase_return - $value->purchase_return_paid;
             $contacts[$key]->sell_return_due = $value->total_sell_return - $value->sell_return_paid;

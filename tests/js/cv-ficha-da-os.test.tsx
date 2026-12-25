@@ -125,6 +125,26 @@ describe('seguir com pendência', () => {
     expect([entregar.disabled, entregar.dataset.variant, screen.getByRole('button', { name: 'Mandar para Instalação' }).dataset.variant]).toEqual([true, 'outline', 'default']);
     expect(screen.getByText('A OS-7 tem instalação em aberto.')).toBeTruthy();
   });
+
+  it('UC-CVFIC-17 na etapa Instalação sem ninguém marcado o destaque é agendar; com ida marcada, some', () => {
+    const naRua = { ...os, etapa: 'instalacao', proximas: ['concluida'], vai_instalar: true };
+    const variante = (n: string) => screen.getByRole('button', { name: n }).dataset.variant;
+    const { unmount } = abrir(m(), { os: naRua });
+    const agendar = screen.getAllByRole('link', { name: 'Agendar instalação' })[0]!;
+    expect([agendar.dataset.variant ?? 'default', agendar.getAttribute('href'), variante('Marcar entregue')]).toEqual(['default', '/comunicacao-visual/agenda?os=7', 'outline']);
+    unmount();
+    abrir(m(), { os: naRua, instalacoes: [{ id: 1, inicio: '2026-12-28T09:00:00-03:00', fim: null, status: 'agendada', veiculo: null, quem: null, faltou: null }] as never });
+    expect([screen.getAllByRole('link', { name: 'Agendar instalação' }).length, variante('Marcar entregue')]).toEqual([1, 'default']);
+  });
+
+  it('UC-CVENV-11 começar o trabalho avisa que o veículo ainda espera a vistoria; assinada, não', () => {
+    const v = (x: object) => m({ pecas_do_cliente: [{ id: 1, descricao: 'Fiorino', placa: 'ABC1D23', estado: 'ok', conferido_com: 'Ana', dano: null, devolvida_em: null, devolvida_a: null, recebida_em: '2026-12-25', vistoria_em: null, fotos: [], ...x }] as never }, { envelopamento: true, pecas_do_cliente: true });
+    const { unmount } = abrir(v({}));
+    expect(contrato('sem-vistoria')!.textContent).toContain('ABC1D23');
+    unmount();
+    abrir(v({ vistoria_em: '2026-12-25T09:00:00-03:00' }));
+    expect(contrato('sem-vistoria')).toBeNull();
+  });
 });
 
 describe('sinal e saldo', () => {

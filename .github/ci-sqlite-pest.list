@@ -779,6 +779,9 @@ tests/Feature/ConsultaOs/ConsultaOsIndexContratoTest.php
 tests/Feature/Whatsapp/AtendimentoChannelsContratoTest.php
 tests/Feature/Testing/GuardableColumnsCacheResetTest.php
 tests/Feature/Testing/LimiteDeMemoriaResetTest.php
+# Feriado nacional calculado e mensagens de validação em português (sem banco).
+tests/Unit/FeriadosNacionaisTest.php
+tests/Unit/ValidacaoEmPortuguesTest.php
 # Trava do envio automático a cliente: arquivo novo que manda mensagem precisa estar classificado, em todo PR (sem banco).
 tests/Unit/Envio/PontosDeEnvioTest.php
 tests/Unit/Envio/TravaDeEnvioAoClienteTest.php
@@ -986,6 +989,9 @@ tests/Unit/Associacoes/PedidoDeCarteirinhaTest.php
 # real sobre uma `business` mínima criada no próprio teste. Sqlite-safe.
 tests/Feature/Usabilidade/UsabilidadeUsoRealTest.php
 tests/Unit/TransactionPrazoTextoTest.php
+# ENTRA 2026-12-24 — todo ponto que manda mensagem tem de estar classificado (trava do envio a cliente);
+# estava fora de toda lane. Só lê arquivo, sem banco.
+tests/Unit/Envio/PontosDeEnvioTest.php
 # US-COPI-152 — tools de negócio do MCP (dono lê o motor): isolamento por empresa + nenhuma escreve.
 # Tabelas do motor pelas migrations do motor + financeiro sintético (sqlite :memory:).
 Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php

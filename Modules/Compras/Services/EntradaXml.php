@@ -27,11 +27,11 @@ final class EntradaXml
     /** @return list<array<string, mixed>> as que esperam primeiro; depois as últimas que já viraram compra */
     public function notas(int $businessId): array
     {
-        $base = fn () => DB::table('nfe_dfe_recebidos as n')->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'n.transaction_id')->where('t.business_id', $businessId))
-            ->where('n.business_id', $businessId)->orderByDesc('n.data_emissao')->orderByDesc('n.id')
-            ->select('n.id', 'n.chave_44', 'n.nome_emitente', 'n.valor_total', 'n.data_emissao', 'n.origem', 'n.transaction_id', 't.ref_no');
+        $base = fn () => NfeDfeRecebido::query()->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'nfe_dfe_recebidos.transaction_id')->where('t.business_id', $businessId))
+            ->where('nfe_dfe_recebidos.business_id', $businessId)->orderByDesc('nfe_dfe_recebidos.data_emissao')->orderByDesc('nfe_dfe_recebidos.id')
+            ->select('nfe_dfe_recebidos.id', 'nfe_dfe_recebidos.chave_44', 'nfe_dfe_recebidos.nome_emitente', 'nfe_dfe_recebidos.valor_total', 'nfe_dfe_recebidos.data_emissao', 'nfe_dfe_recebidos.origem', 'nfe_dfe_recebidos.transaction_id', 't.ref_no')->toBase();
 
-        return $base()->whereNull('n.transaction_id')->limit(100)->get()->concat($base()->whereNotNull('n.transaction_id')->limit(20)->get())
+        return $base()->whereNull('nfe_dfe_recebidos.transaction_id')->limit(100)->get()->concat($base()->whereNotNull('nfe_dfe_recebidos.transaction_id')->limit(20)->get())
             ->map(fn (object $n) => [
                 'id' => (int) $n->id, 'fornecedor' => (string) $n->nome_emitente, 'numero' => self::numero((string) $n->chave_44),
                 'emissao' => substr((string) $n->data_emissao, 0, 10), 'origem' => (string) $n->origem, 'valor' => round((float) $n->valor_total, 2),
@@ -68,7 +68,7 @@ final class EntradaXml
     public function fornecedor(int $businessId, string $cnpj): ?array
     {
         $so = fn (string $coluna) => "REPLACE(REPLACE(REPLACE(REPLACE({$coluna}, '.', ''), '/', ''), '-', ''), ' ', '') = ?";
-        $c = strlen($cnpj) !== 14 ? null : DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['supplier', 'both'])
+        $c = ! in_array(strlen($cnpj), [11, 14], true) ? null : DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['supplier', 'both'])
             ->where(fn ($q) => $q->whereRaw($so('tax_number'), [$cnpj])->orWhereRaw($so('cpf_cnpj'), [$cnpj]))->orderBy('id')->first(['id', 'name', 'supplier_business_name']);
 
         return $c === null ? null : ['id' => (int) $c->id, 'nome' => (string) ($c->supplier_business_name ?: $c->name)];
@@ -84,6 +84,9 @@ final class EntradaXml
     {
         $xml = ArquivoFiscal::ler($nota->xml_path);
         $vazia = ['produtos' => 0.0, 'desconto' => 0.0, 'frete' => 0.0, 'outras' => 0.0, 'parcelas' => []];
+        if ($nota->canceladaPeloFornecedor()) {
+            return $vazia + ['erro' => NfeDfeRecebido::AVISO_CANCELADA];
+        }
         if ($xml === null) {
             return $vazia + ['erro' => 'O arquivo desta nota não foi encontrado. Envie o XML de novo ou lance a compra à mão.'];
         }

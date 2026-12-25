@@ -23,11 +23,15 @@ import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
 import SubNav from '@/Components/shared/SubNav';
 import { Inline, Stack } from '@/Components/layout';
+import { Cadastros } from './_components/Cadastros';
 import { CopiasDosDados } from './_components/CopiasDosDados';
+import { DonoEFuncoes } from './_components/DonoEFuncoes';
 import { QuemPodeOQue } from './_components/QuemPodeOQue';
 import { RegrasForm } from './_components/RegrasForm';
+import { Revisao } from './_components/Revisao';
+import { Substitutos } from './_components/Substitutos';
 import { SuporteDaEmpresa } from './_components/SuporteDaEmpresa';
-import { enviar, type Alerta, type Conexao, type Conferencia, type Copia, type Entrada, type Funcao, type Permissao, type Pessoa, type PessoaPode, type QuemPode, type Regras, type Resposta, type Suporte } from './_components/tipos';
+import { enviar, type Alerta, type Conexao, type Conferencia, type Copia, type Entrada, type Excluido, type Funcao, type Governanca, type Leitura, type Permissao, type Pessoa, type PessoaPode, type QuemPode, type Regras, type Resposta, type Substituto, type Suporte } from './_components/tipos';
 
 interface Props {
   regras: Regras;
@@ -46,9 +50,15 @@ interface Props {
   permissoes?: Permissao[];
   pode?: PessoaPode;
   quem?: QuemPode[];
+  governanca?: Governanca;
+  substitutos?: Substituto[];
+  dono: { id: number; nome: string } | null;
+  sou_dono: boolean;
+  excluidos?: Excluido[];
+  leituras?: Leitura[];
 }
 
-const ABAS = [['regras', 'Regras'], ['pessoas', 'Pessoas'], ['permissoes', 'Quem pode o quê'], ['conexoes', 'Conectados'], ['entradas', 'Entradas'], ['suporte', 'Suporte'], ['dados', 'Meus dados'], ['nota', 'Nota']] as const;
+const ABAS = [['regras', 'Regras'], ['pessoas', 'Pessoas'], ['permissoes', 'Quem pode o quê'], ['revisao', 'Revisão'], ['conexoes', 'Conectados'], ['entradas', 'Entradas'], ['cadastros', 'Cadastros'], ['suporte', 'Suporte'], ['dados', 'Meus dados'], ['nota', 'Nota']] as const;
 type Aba = (typeof ABAS)[number][0];
 function Escolha({ rotulo, todos, valor, opcoes, aoMudar }: { rotulo: string; todos: string; valor: string | null; opcoes: [string, string][]; aoMudar: (v: string | null) => void }) {
   return (
@@ -63,7 +73,10 @@ function Escolha({ rotulo, todos, valor, opcoes, aoMudar }: { rotulo: string; to
 }
 
 export default function SegurancaIndex(p: Props) {
-  const [aba, setAba] = useState<Aba>(() => (Object.values(p.filtros).some(Boolean) ? 'entradas' : 'regras'));
+  const [aba, setAba] = useState<Aba>(() => {
+    const pedida = new URLSearchParams(window.location.search).get('aba');
+    return ABAS.find(([v]) => v === pedida)?.[0] ?? (Object.values(p.filtros).some(Boolean) ? 'entradas' : 'regras');
+  });
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [f, setF] = useState(p.filtros);
 
@@ -115,17 +128,30 @@ export default function SegurancaIndex(p: Props) {
     <Stack gap={4}>
       <PageHeader title="Segurança" subtitle="Quem entra, de onde e com que regra" />
 
-      <SubNav items={ABAS.filter(([v]) => v !== 'dados' || p.copia_ligada).map(([value, label]) => ({ value, label }))} value={aba} onChange={(v) => { setAba(v as Aba); setAviso(null); }} ariaLabel="Segurança da empresa" />
+      <SubNav items={ABAS.map(([value, label]) => ({ value, label }))} value={aba} onChange={(v) => { setAba(v as Aba); setAviso(null); }} ariaLabel="Segurança da empresa" />
       {aviso ? <p role="status" className={aviso.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive'}>{aviso.texto}</p> : null}
 
       <Card data-contract="seguranca"><CardContent className="p-5">
         {aba === 'regras' ? <RegrasForm regras={p.regras} funcoes={p.funcoes} meuIp={p.meu_ip} /> : null}
 
         {aba === 'pessoas' ? (
-          <DataTable columns={colunasPessoas} data={p.pessoas} caption="Pessoas da empresa" rowKey={(x) => x.id} showSearch={false} />
+          <Stack gap={5}>
+            <DataTable columns={colunasPessoas} data={p.pessoas} caption="Pessoas da empresa" rowKey={(x) => x.id} showSearch={false} />
+            <Deferred data="substitutos" fallback={<Skeleton className="h-20 w-full" />}><Substitutos pessoas={p.pessoas} substitutos={p.substitutos ?? []} agir={agir} /></Deferred>
+          </Stack>
         ) : null}
 
         {aba === 'permissoes' ? <QuemPodeOQue pessoas={p.pessoas} permissoes={p.permissoes} pode={p.pode} quem={p.quem} /> : null}
+
+        {aba === 'revisao' ? (
+          <Deferred data="governanca" fallback={<Skeleton className="h-40 w-full" />}>{p.governanca ? <Revisao dados={p.governanca} agir={agir} /> : null}</Deferred>
+        ) : null}
+
+        {aba === 'cadastros' ? (
+          <Deferred data={['excluidos', 'leituras']} fallback={<Skeleton className="h-40 w-full" />}>
+            <Cadastros excluidos={p.excluidos ?? []} leituras={p.leituras ?? []} auditando={p.regras.auditar_leitura} agir={agir} />
+          </Deferred>
+        ) : null}
 
         {aba === 'conexoes' ? (
           <Deferred data="aparelhos" fallback={<Skeleton className="h-40 w-full" />}>
@@ -166,9 +192,10 @@ export default function SegurancaIndex(p: Props) {
 
         {aba === 'dados' ? (
           <Deferred data="copias" fallback={<Skeleton className="h-40 w-full" />}>
-            <CopiasDosDados copias={p.copias ?? []} agir={agir} />
+            <CopiasDosDados ligada={p.copia_ligada} copias={p.copias ?? []} agir={agir} />
           </Deferred>
         ) : null}
+        {aba === 'dados' ? <DonoEFuncoes dono={p.dono} souDono={p.sou_dono} pessoas={p.pessoas} /> : null}
 
         {aba === 'nota' ? (
           <Deferred data="conferencia" fallback={<Skeleton className="h-40 w-full" />}>

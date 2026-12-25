@@ -8,6 +8,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Dezembro 2026 — contrato da mensalidade
+
+- Cancelar decide a fatura que já saiu; mudar o preço do plano diz quantos contratos muda (US-RB-070). Pagou, desbloqueou (US-RB-071).
+- Contrato da mensalidade: itens, troca com acerto, licença por faixa, vigência, cancelamento no fim, volta, cupom, bloqueio por atraso, encargos, acordo, fatura única, números e conferência. Tudo desligado, por empresa (US-RB-072).
+- Reajuste pelo índice do contrato, com teto, segunda aprovação e desfazer (US-RB-072). Teste grátis com os módulos e renovação da licença pelo pagamento, por chave (US-RB-075). Aviso de contrato e fatura para outro sistema (US-RB-076).
+- As seis regras da mensalidade para contrato e licença novos: preço próprio, IPCA, teste com módulos e renovação pelo pagamento. O que já existia não muda, e `rb:regras-novas` conta quem mudaria (US-RB-078).
+- Crescimento da carteira: movimento com volta, valor e tempo médio, permanência, custo por cliente, previsão com o assinado e o suposto, sinais de saída e ajuda da IA com limite (US-RB-077).
+- Consertos da avaliação independente: plano por dias e teste grátis não surpreendem quem já é cliente, acordo resiste ao banco fora do ar, reenvio não repete cobrança, desconto somado pede aprovação, multa de fidelidade decidida ao cancelar, funções por empresa no lugar de variável do servidor e leitura pela API (US-RB-079).
+- Fatura vencida dada como perda e fatura paga devolvida, em crédito ou conta a pagar, por função desligada (US-RB-079).
+- Contrato de antes que parou por fatura cancelada segue parado, com lista em Conferência e em `rb:regras-novas`, e só volta quando alguém manda (US-RB-079).
+- Reajuste do Financeiro e reajuste do contrato não se somam no mesmo ano, e a prévia do Financeiro diz quando a fatura de hoje sai pelo preço do plano (US-RB-079).
+- Associação que muda o valor da mensalidade alcança também os contratos novos, que guardam o próprio preço (US-RB-079).
+- Receita do mês numa conta só, para a tela Assinaturas e o painel da plataforma: licença, itens, descontos e cortesia. Teste grátis abandonado não é cliente nem cancelamento, quem volta não muda o passado, e a previsão usa o valor já combinado (US-RB-077).
+- Limite de tentativas no Pix Automático (US-RB-073) e página do cliente por link assinado (US-RB-074).
+- Defeitos: fatura vencida contava como em dia; clique duplo criava dois contratos; valor combinado grudava em plano desativado; receita mensal somava teste; cancelamento do mês dividia pela história toda; criado no dia 31 pulava fevereiro; acerto da troca ignorava o desconto; cancelar pelo aplicativo não perguntava da multa; filtro Atrasada vinha vazio; semestral e customizado saíam todo mês; fatura cancelada travava o mês.
+
 ### Novembro 2026 — auditoria do módulo (lotes L0 a L5)
 
 Auditoria de 2026-11-19. Decisões b1–b8 registradas pelo coordenador em 2026-11-23 a pedido do [W].

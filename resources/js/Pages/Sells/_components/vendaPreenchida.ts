@@ -41,6 +41,8 @@ export interface VendaPreenchidaProps {
   cliente: ClientePreenchido | null;
   itens: ItemPreenchido[];
   origem: string | null;
+  /** Já vem escrito nas notas; a pessoa pode mudar. */
+  nota?: string | null;
   avisos: string[];
 }
 

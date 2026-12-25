@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\FiltroDeUmValorSo;
 use Illuminate\Support\Facades\Route;
 use Modules\NFSe\Http\Controllers\InstallController;
 use Modules\NFSe\Http\Controllers\NfseController;
@@ -24,7 +25,7 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
     });
 
 // Rotas operacionais
-Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', FiltroDeUmValorSo::class])
     ->prefix('nfse')
     ->name('nfse.')
     ->group(function () {

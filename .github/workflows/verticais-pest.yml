@@ -119,6 +119,21 @@ on:
       - 'Modules/Crm/Console/Commands/RfmCalcularCommand.php'
       - 'app/Contracts/Crm/SegmentacaoRfm.php'
       - 'Modules/Crm/Tests/Feature/CrmRfm*'
+      # Venda e implantação por empresa (US-CRM-099 a 113).
+      - 'Modules/Crm/Http/Controllers/Vendas/**'
+      - 'Modules/Crm/Services/Vendas/**'
+      - 'Modules/Crm/Jobs/**'
+      - 'Modules/Crm/Ai/**'
+      - 'Modules/Crm/Resources/views/vendas/**'
+      - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
+      - 'Modules/Crm/Tests/Feature/Vendas/**'
+      - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+      - 'Modules/Whatsapp/Services/Atendimento/**'
+      - 'app/Services/Gestao/**'
+      - 'app/Support/Desenvolvimento/**'
+      - 'tests/js/apoio/crm-vendas.json'
+      - 'Modules/Superadmin/Console/AssinaturasEmDobroCommand.php'
+      - 'Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php'
       # Thread Crm/11 F2 — baseline da Blade de Campanhas antes da tela React.
       - 'Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php'
       # Thread Crm/06 — o form de lead é o Cliente/Create parametrizado.
@@ -378,6 +393,21 @@ jobs:
               - 'Modules/Crm/Console/Commands/RfmCalcularCommand.php'
               - 'app/Contracts/Crm/SegmentacaoRfm.php'
               - 'Modules/Crm/Tests/Feature/CrmRfm*'
+              # Venda e implantação por empresa (US-CRM-099 a 113).
+              - 'Modules/Crm/Http/Controllers/Vendas/**'
+              - 'Modules/Crm/Services/Vendas/**'
+              - 'Modules/Crm/Jobs/**'
+              - 'Modules/Crm/Ai/**'
+              - 'Modules/Crm/Resources/views/vendas/**'
+              - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
+              - 'Modules/Crm/Tests/Feature/Vendas/**'
+              - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+              - 'Modules/Whatsapp/Services/Atendimento/**'
+              - 'app/Services/Gestao/**'
+              - 'app/Support/Desenvolvimento/**'
+              - 'tests/js/apoio/crm-vendas.json'
+              - 'Modules/Superadmin/Console/AssinaturasEmDobroCommand.php'
+              - 'Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php'
               # Thread Crm/11 F2 — baseline da Blade de Campanhas antes da tela React.
               - 'Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php'
               # Thread Crm/06 — o form de lead é o Cliente/Create parametrizado.
@@ -1299,6 +1329,17 @@ jobs:
             Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
             Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
             Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
+            tests/Feature/EmpresaDeSoftwareDesligadaTest.php \
+            Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php \
+            Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php \
+            Modules/Crm/Tests/Feature/Vendas/PropostaTest.php \
+            Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php \
+            Modules/Crm/Tests/Feature/Vendas/TelasTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php \
@@ -1640,9 +1681,12 @@ jobs:
             Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php \
             Modules/Superadmin/Tests/Feature/AssinaturaAtivaDeterministaTest.php \
             Modules/Superadmin/Tests/Feature/CrossTenantSuperadminTest.php \
+            Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php \
+            Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaPagaUpdateSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaVencidaBloqueaSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/PackageManagerServiceTest.php \
+            Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php \
             Modules/Superadmin/Tests/Feature/SecurityHardeningTest.php \
             Modules/Superadmin/Tests/Feature/SitePricingContratoTest.php \
             Modules/Superadmin/Tests/Feature/SubscriptionConfirmContratoTest.php \

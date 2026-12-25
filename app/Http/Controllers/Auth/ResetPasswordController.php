@@ -38,8 +38,7 @@ class ResetPasswordController extends Controller
 
     public function __construct()
     {
-        // O terceiro número separa esta conta das outras rotas com limite (todas usam a mesma chave por IP).
-        $this->middleware('throttle:10,10,senha-redefinir')->only('reset');
+        $this->middleware('throttle:senha-redefinir')->only('reset');
     }
 
     /** Mensagem de quem redefiniu a senha com o acesso desligado; null entra direto. */

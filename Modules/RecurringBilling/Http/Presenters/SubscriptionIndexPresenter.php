@@ -7,9 +7,12 @@ namespace Modules\RecurringBilling\Http\Presenters;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Models\ChargeAttempt;
+use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Services\CobradorPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\ReceitaMensal;
 
 /**
  * Presenter — Subscription → DTO consumido por Pages/RecurringBilling/Index.tsx.
@@ -44,7 +47,7 @@ class SubscriptionIndexPresenter
         return [
             'id'         => $sub->id,
             'client'     => $sub->contact?->name ?? '—',
-            'cnpj'       => $sub->contact?->tax_number ?? null,
+            'cnpj'       => $sub->contact?->tax_number ?: ($sub->contact?->getAttribute('cpf_cnpj') ?: null),
             'plan_id'    => $sub->plan_id,
             'plan_name'  => $sub->plan?->name ?? '—',
             'plan_cycle' => self::translateCycle(CicloDaAssinatura::de($sub) ?? 'monthly'),
@@ -99,7 +102,7 @@ class SubscriptionIndexPresenter
         // US-RB-020: mandato do Pix Automático (BCB). null = recurso desligado (a seção some);
         // status null = sem mandato ainda. O QR só vai enquanto aguarda o cliente (CRIADA).
         $mandato = (array) (($sub->metadata ?? [])['pix_automatico'] ?? []);
-        $row['pix_automatico'] = config('recurringbilling.cobrar_pix_automatico', false) ? [
+        $row['pix_automatico'] = CobradorPixAutomatico::ligado((int) $sub->business_id) ? [
             'status'         => $mandato['status'] ?? null,
             'pix_copia_cola' => ($mandato['status'] ?? null) === 'CRIADA' ? ($mandato['pix_copia_cola'] ?? null) : null,
         ] : null;
@@ -190,11 +193,16 @@ class SubscriptionIndexPresenter
         $start = $now->copy()->startOfMonth();
 
         $active = $subs->filter(fn ($s) => in_array($s->status, ['active', 'trialing', 'past_due'], true));
-        $mrr = $active->sum(fn ($s) => self::monthlyEquivalent($s));
+        // Quem está em teste grátis ainda não paga: não é receita. Cortesia (vale zero) também não.
+        $porMes = ReceitaMensal::porMes($active->reject(fn ($s) => $s->status === 'trialing'));
+        $mrr = $porMes->sum();
 
-        $churnMonth = $subs->filter(fn ($s) => $s->status === 'canceled' && $s->canceled_at?->gte($start))->count();
-        $totalEverActive = $subs->whereNotIn('status', ['trialing'])->count();
-        $churnRate = $totalEverActive > 0 ? round(($churnMonth / $totalEverActive) * 100, 1) : 0.0;
+        // Quem desiste no teste grátis nunca foi cliente: não é cancelamento.
+        $saiu = fn ($s) => $s->status === 'canceled' && ! $s->desistiuNoTeste() && $s->canceled_at?->gte($start);
+        // A taxa é sobre quem podia sair: os que já eram clientes no dia 1º e não estavam cancelados.
+        $noInicioDoMes = $subs->filter(fn ($s) => $s->status !== 'trialing' && ($s->status !== 'canceled' || $saiu($s)) && ! self::entrouDepois($s, $start));
+        $churnMonth = $subs->filter($saiu)->count();
+        $churnRate = $noInicioDoMes->isNotEmpty() ? round(($noInicioDoMes->filter($saiu)->count() / $noInicioDoMes->count()) * 100, 1) : 0.0;
 
         $tomorrow = $now->copy()->addDay()->toDateString();
         $nextCharges = $active->filter(fn ($s) => optional($s->next_due_date)->toDateString() === $tomorrow);
@@ -210,11 +218,12 @@ class SubscriptionIndexPresenter
             'churn_count'       => $churnMonth,
             'churn_rate'        => $churnRate,
             'next_charge_when'  => $nextCharges->isNotEmpty() ? 'amanhã' : 'sem cobrança próxima',
-            'next_charge_value' => round($nextCharges->sum(fn ($s) => self::nextValueCents($s)), 2),
+            'next_charge_value' => round(ReceitaMensal::porPeriodo($nextCharges)->sum() / 100, 2),
             'next_charge_count' => $nextCharges->count(),
             'failed_count'      => $failed,
             'retrying_count'    => $retrying,
             'active_count'      => $active->count(),
+            'paying_count'      => $porMes->filter(fn ($v) => $v > 0)->count(),
             'paused_count'      => $subs->where('status', 'paused')->count(),
             'total_ltv'         => round($subs->sum('total_revenue_cached'), 2),
             // Filtro em linha (2026-12-10 [W]): contagem por status visual pros chips —
@@ -225,11 +234,11 @@ class SubscriptionIndexPresenter
 
     /**
      * @param  Collection<int, Subscription>  $subs
-     * @return array{em_dia:int, retentando:int, falhou:int, pausada:int, cancelada:int}
+     * @return array{em_dia:int, atrasada:int, retentando:int, falhou:int, pausada:int, cancelada:int}
      */
     public static function statusCounts(Collection $subs): array
     {
-        $counts = ['em_dia' => 0, 'retentando' => 0, 'falhou' => 0, 'pausada' => 0, 'cancelada' => 0];
+        $counts = ['em_dia' => 0, 'atrasada' => 0, 'retentando' => 0, 'falhou' => 0, 'pausada' => 0, 'cancelada' => 0];
         foreach ($subs as $s) {
             $counts[self::deriveVisualStatus($s)]++;
         }
@@ -249,7 +258,23 @@ class SubscriptionIndexPresenter
             return self::lastAttemptCount($sub) >= 3 ? 'falhou' : 'retentando';
         }
 
-        return 'em_dia';
+        return self::faturasVencidas($sub) > 0 ? 'atrasada' : 'em_dia';
+    }
+
+    /**
+     * US-RB-070 — faturas em aberto com o vencimento passado. A consulta da lista já traz a conta
+     * (`faturas_vencidas_count`); fora dela, conta aqui.
+     */
+    private static function faturasVencidas(Subscription $sub): int
+    {
+        $contadas = $sub->getAttribute('faturas_vencidas_count');
+
+        if ($contadas === null && ! $sub->exists) {
+            return 0; // contrato ainda não gravado não tem fatura
+        }
+
+        return $contadas !== null ? (int) $contadas
+            : Invoice::query()->where('subscription_id', $sub->getKey())->where('business_id', $sub->getAttribute('business_id'))->emAtraso()->count();
     }
 
     private static function lastAttemptCount(Subscription $sub): int
@@ -268,18 +293,10 @@ class SubscriptionIndexPresenter
         return (float) ($meta['valor'] ?? $sub->plan?->valor ?? 0);
     }
 
-    private static function monthlyEquivalent(Subscription $sub): float
+    /** Virou cliente depois desta data: começou depois, ou ainda estava no teste grátis. */
+    private static function entrouDepois(Subscription $sub, Carbon $data): bool
     {
-        $value = self::nextValueCents($sub);
-        $cycle = CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub)) ?? 'monthly';
-
-        return match ($cycle) {
-            'monthly'    => $value,
-            'quarterly'  => $value / 3,
-            'semiannual' => $value / 6,
-            'yearly'     => $value / 12,
-            default      => $value,
-        };
+        return $sub->start_date?->gt($data) || $sub->trial_ends_at?->gt($data);
     }
 
     private static function translateCycle(string $cycle): string

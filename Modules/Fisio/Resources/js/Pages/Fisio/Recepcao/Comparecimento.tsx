@@ -21,6 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import { enviar as requisitar, errosDe } from '../Public/_components/portal';
 import type { DocumentoClinica, SessaoRealizada } from '../_components/DocumentosDaClinica';
 import CamposDoModelo, { type CampoModelo } from '../_components/CamposDoModelo';
@@ -36,7 +37,7 @@ interface Props {
   declaracoes?: DocumentoClinica[];
 }
 
-const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+const quando = (iso: string | null) => (iso ? relogioDaEmpresa(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 function Emitir({ paciente, sessoes, periodo, campos }: { paciente: { id: number; nome: string }; sessoes: SessaoRealizada[]; periodo: Props['periodo']; campos: CampoModelo[] }) {
   const [valores, setValores] = useState<string[]>([]);

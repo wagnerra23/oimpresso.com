@@ -47,6 +47,7 @@
                                             $paid += $payment_line->amount;
                                         }
                                     }
+                                    $paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoNaTela((int) $schedule_invoice->business_id, (int) $schedule_invoice->id, (float) $paid, (float) $schedule_invoice->final_total);
                                 @endphp
                                 @format_currency($paid)
                             </td>

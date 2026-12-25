@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Modules\Superadmin\Observers\BusinessAutoSubscriptionObserver;
 use Modules\Superadmin\Entities\Package;
 use Modules\Superadmin\Http\Requests\StoreBusinessRequest;
 use Modules\Superadmin\Http\Requests\UpdateBusinessPasswordRequest;
@@ -432,6 +433,7 @@ class BusinessController extends BaseController
             ],
             'locais' => $locais,
             'usuarios' => $this->usuariosDoNegocio($negocioId),
+            'regras' => RegrasDaEmpresaController::da($negocioId),
             'sistema' => $b->is_officeimpresso ? 'office' : 'online',
             'bloqueado' => (bool) $b->officeimpresso_bloqueado,
             'sinal' => $clientes->uso((bool) $b->is_officeimpresso, $ultimoPrograma, $ultimaVenda),
@@ -522,7 +524,8 @@ class BusinessController extends BaseController
             // O drawer não manda tratamento, ponto de referência, site nem telefone alternativo, e o core lê
             // essas chaves direto: sem elas o cadastro inteiro falhava com "algo deu errado".
             $owner_details += ['surname' => null, 'last_name' => null];
-            $owner_details['language'] = env('APP_LOCALE');
+            // O produto é em português: `env()` vem vazio com a configuração em cache e a empresa nascia em inglês.
+            $owner_details['language'] = config('app.locale') === 'en' ? 'pt' : config('app.locale');
             // Demonstração: ninguém entra com este usuário. A senha é sorteada, guardada só como hash e não aparece em lugar nenhum.
             $demonstracao = $request->boolean('demonstracao');
             if ($demonstracao) {
@@ -535,6 +538,8 @@ class BusinessController extends BaseController
 
             $business_location = $request->only(['name', 'country', 'state', 'city', 'zip_code', 'landmark', 'website', 'mobile', 'alternate_number']);
             $business_location += ['landmark' => null, 'website' => null, 'mobile' => null, 'alternate_number' => null];
+
+            $documento_repetido = \Modules\Superadmin\Rules\CnpjSemEmpresa::aviso((string) $request->input('tax_number_1'));
 
             //Create the business
             $business_details['owner_id'] = $user->id;
@@ -552,13 +557,19 @@ class BusinessController extends BaseController
                 $business_details['logo'] = $logo_name;
             }
 
+            // Sem isto vale o padrão da coluna, mês/dia/ano.
+            $business_details['date_format'] = 'd/m/Y';
+
             //default enabled modules
             $business_details['enabled_modules'] = ['purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses'];
 
             //created_by
             $business_details['created_by'] = $request->session()->get('user.id');
 
-            $business = $this->businessUtil->createNewBusiness($business_details);
+            // Com o plano escolhido aqui, a assinatura é a de baixo; sem plano, vale a automática.
+            $criar = fn () => $this->businessUtil->createNewBusiness($business_details);
+            $comPlano = $request->filled('package_id') && ($demonstracao || $request->filled('paid_via'));
+            $business = $comPlano ? BusinessAutoSubscriptionObserver::semAssinaturaAutomatica($criar) : $criar();
 
             //Update user with business id
             $user->business_id = $business->id;
@@ -582,7 +593,7 @@ class BusinessController extends BaseController
 
             //Add subscription if present
             if (! empty($subscription_details['package_id']) && ! empty($subscription_details['paid_via'])) {
-                $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'], $request->session()->get('user.id'), true);
+                $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'] ?? null, $request->session()->get('user.id'), true);
                 if ($demonstracao) { // o pacote só libera os módulos: preço zero e sem vencer
                     $subscription->update(['package_price' => 0, 'end_date' => now()->addYears(10)->toDateString()]);
                 }
@@ -596,7 +607,7 @@ class BusinessController extends BaseController
             }
 
             $output = ['success' => 1,
-                'msg' => __('business.business_created_succesfully'),
+                'msg' => trim(__('business.business_created_succesfully').' '.($documento_repetido !== null ? 'Atenção: '.$documento_repetido : '')),
             ];
 
             return redirect()
@@ -611,7 +622,8 @@ class BusinessController extends BaseController
                 'msg' => __('messages.something_went_wrong'),
             ];
 
-            return back()->with('status', $output)->withInput();
+            // A senha do dono não volta para a tela nem fica guardada na sessão.
+            return back()->with('status', $output)->withInput($request->except('password'));
         }
     }
 
@@ -823,7 +835,7 @@ class BusinessController extends BaseController
 
             //Send password update notification
             if ($this->moduleUtil->IsMailConfigured()) {
-                $user->notify(new PasswordUpdateNotification($request->input('password')));
+                $user->notify(new PasswordUpdateNotification());
             }
 
             $output = ['success' => 1,

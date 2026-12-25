@@ -4,7 +4,6 @@ namespace Modules\VozDoCliente\Console\Commands;
 
 use App\System;
 use Illuminate\Console\Command;
-use Modules\Superadmin\Entities\Subscription;
 
 /**
  * Habilita o módulo Voz do Cliente para UM business, pelos dois portões que a UI
@@ -60,7 +59,7 @@ class HabilitarVozDoClienteCommand extends Command
             return self::FAILURE;
         }
 
-        $assinatura = Subscription::active_subscription($businessId);
+        $assinatura = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($businessId);
 
         if (empty($assinatura)) {
             $this->error("Business {$businessId} não tem assinatura ATIVA (aprovada e dentro da vigência).");

@@ -5,7 +5,7 @@ irmaos: PassoDeAcesso.charter.md (lei) · PassoDeAcesso.tsx (código)
 tecnica: Caso de uso = o que quem entra precisa resolver + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a barreira que faz a senha roubada não bastar.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Confirmar o acesso

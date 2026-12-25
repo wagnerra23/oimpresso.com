@@ -287,6 +287,19 @@ Status: 🧪
 
 ---
 
+## UC-SANEG-21 · Empresa nova nasce em português e com a data no formato do Brasil · `must`
+
+**Dado** o drawer "Novo cliente"
+**Quando** crio a empresa
+**Então** o dono entra com o sistema em português e a empresa grava as datas como dia/mês/ano. Empresa que já existe não muda.
+**Fonte:** ensaio nas telas em 2026-12-25: a empresa nova abria em inglês e com mês/dia/ano.
+
+Prova: `SuperadminNegociosContratoTest`.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos
 
 - DQE: 1 negócio com 2 locais, 1 com 2 assinaturas, 1 sem assinatura, 1 inativo.
@@ -294,3 +307,56 @@ Status: 🧪
   nome de negócio longo.
 - Permissão: admin de negócio barrado; superadmin 200.
 - Plural PT-BR: 1 negócio / 2 negócios.
+
+---
+
+## UC-SANEG-25 · Empresa criada com plano escolhido tem uma assinatura só · `must`
+
+Empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-25 · empresa criada com plano escolhido tem uma assinatura só, e a cobrança do fim do teste não vai atrás dela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-26 · O comando que conta assinaturas em dobro acha a empresa e não muda nada · `must`
+
+O comando que conta assinaturas em dobro acha a empresa e não muda nada.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-26 · o comando que conta assinaturas em dobro acha a empresa e não muda nada`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-23 · O mesmo CNPJ em duas empresas · `must`
+
+O mesmo CNPJ em outra empresa avisa e deixa criar; com a recusa ligada não cria, escrito de qualquer jeito, e a senha digitada não volta para a tela.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-SANEG-23 · o mesmo CNPJ em outra empresa avisa e deixa criar; com a recusa ligada não cria, escrito de qualquer jeito, e a senha digitada não volta para a tela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-24 · O documento de quem veio do programa instalado · `must`
+
+O documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-SANEG-24 · o documento de quem veio do programa instalado também avisa da segunda empresa, e barra com a recusa ligada`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-SANEG-21 · Regra de acesso ligada por cliente, com o efeito à vista · `must` `[T0]`
+
+**Dado** o drawer de um cliente
+**Quando** ligo "Empresa desativada sai na hora", "Módulo fora do plano não abre pelo endereço" ou "Plano vencido fica em somente leitura"
+**Então** a regra vale só para esse cliente, o que muda para ele aparece ao lado antes de ligar, e a mudança fica registrada. Quem não é
+superadmin recebe 403.
+
+Prova: `RegrasPorEmpresaTest` e `tests/js/regras-de-acesso.test.tsx`.
+
+Status: 🧪

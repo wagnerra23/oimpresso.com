@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Rules\SenhaNova;
 use App\Services\VivaFibro\Documentos;
 use App\Services\VivaFibro\Planos;
 use App\Support\BR\Cnpj;
@@ -43,7 +44,7 @@ class CadastroVivaFibroController extends Controller
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:191'],
             'usuario' => ['required', 'string', 'min:4', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/'],
-            'senha' => ['required', 'string', 'min:8', 'max:120'],
+            'senha' => ['bail', 'required', 'string', 'min:8', 'max:120', ...(config('acesso.senha_em_todo_cadastro') ? [new SenhaNova($request->input('usuario'), $request->input('email'))] : [])],
             'plano' => ['required', 'string', 'in:'.implode(',', array_keys((array) config('vivafibro.planos')))],
             'ciclo' => ['required', 'string', 'in:'.implode(',', array_keys((array) config('vivafibro.ciclos')))],
             'aceites' => ['array'],

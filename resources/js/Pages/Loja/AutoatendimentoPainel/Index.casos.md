@@ -8,6 +8,8 @@ last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): só a largura dos campos estreitos (`w-NN!`), que o campo padrão alargava por cima do nome. Nenhum UC muda (UC-VLOJ-759). -->
+
 # Casos de Uso & Aceite — Painel do autoatendimento
 
 > A regra de verdade está no servidor: UC-VLOJ-680 a 687 (`tests/Feature/Domain/Loja/AutoatendimentoTest.php`). Aqui, o que é da tela.

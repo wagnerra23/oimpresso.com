@@ -36,6 +36,7 @@ final class PessoaVendas
             ->where('contact_id', $contactId)
             ->where('type', 'sell')
             ->where('status', 'final')
+            ->whereRaw(LojasDaPessoa::sql())
             ->selectRaw('COUNT(*) AS qtd, COALESCE(SUM(final_total), 0) AS soma, MAX(transaction_date) AS ultima')
             ->first();
 
@@ -58,18 +59,24 @@ final class PessoaVendas
             return [];
         }
 
+        // O que entrou pela tela do Financeiro não tem linha em `transaction_payments` (UC-SH-21).
+        $jaRecebido = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato($bizId,
+            DB::table('transactions')->where('transactions.business_id', $bizId)->whereIn('transactions.contact_id', $contactIds)
+                ->where('transactions.type', 'sell')->where('transactions.status', 'final')->where('transactions.payment_status', 'partial'), true);
+
         return DB::table('transactions as t')
             ->where('t.business_id', $bizId)
             ->whereIn('t.contact_id', $contactIds)
             ->where('t.type', 'sell')
             ->where('t.status', 'final')
             ->whereIn('t.payment_status', ['due', 'partial'])
+            ->whereRaw(LojasDaPessoa::sql('t'))
             ->groupBy('t.contact_id')
             ->get([
                 't.contact_id',
                 DB::raw('SUM(t.final_total - (SELECT COALESCE(SUM(tp.amount), 0) FROM transaction_payments tp WHERE tp.transaction_id = t.id)) AS saldo'),
             ])
-            ->mapWithKeys(fn ($r) => [(int) $r->contact_id => (float) $r->saldo])
+            ->mapWithKeys(fn ($r) => [(int) $r->contact_id => round((float) $r->saldo - ($jaRecebido[(int) $r->contact_id] ?? 0.0), 4)])
             ->all();
     }
 }
