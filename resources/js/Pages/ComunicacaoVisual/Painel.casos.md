@@ -5,7 +5,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (código)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 por_que: com muitas OS abertas, quem coordena precisa saber o que imprimir primeiro, o que comprar e aonde ir sem abrir uma por uma.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — nasce com a tela; Pest (MySQL) e vitest passaram na máquina de desenvolvimento, o veredito vem do CI do PR."
 ---
 
@@ -70,7 +70,7 @@ Status: 🧪
 
 ## UC-CVPNL-05 · Refugo, produtividade e lote · `must`
 
-**Dado** uma impressão com perda **Quando** finalizo dizendo quanto, por quê e o lote **Então** o mês mostra a perda por motivo, os m² por hora de cada máquina e as peças com lotes misturados; por pessoa só com permissão.
+**Dado** uma impressão com perda **Quando** finalizo dizendo quanto, por quê e o lote **Então** o mês mostra a perda por motivo, os m² por hora de cada máquina e as peças com lotes misturados; por pessoa só com permissão. A ficha da OS diz a peça e quanto se perdeu em cada impressão, a próxima começa em branco, e menos de cinco minutos no mês não vira ritmo por hora.
 Teste: `PainelDaGraficaContratoTest` · `tests/js/cv-media-e-grande.test.tsx`.
 
 Status: 🧪

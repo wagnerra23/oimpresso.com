@@ -75,10 +75,9 @@ class DviInspectionController extends Controller
             ], 409);
         }
 
-        $descricao = 'Vistoria: ' . $item->descricao;
-        if (! empty($item->recomendacao)) {
-            $descricao .= ' — ' . $item->recomendacao;
-        }
+        // O cliente lê este texto no orçamento: o que foi visto e o serviço recomendado.
+        $recomendado = trim((string) $item->recomendacao);
+        $descricao = $item->descricao . ($recomendado !== '' ? ': ' . $recomendado : '');
 
         $this->aprovacao->antesDeMudar($order);
         $serviceItem = $this->serviceOrderItems->addItem(

@@ -45,7 +45,7 @@ export function FotoComCotas({ foto, podeMarcar, ocupado, onSalvar }: { foto: Fo
       {marcando && !nova && <Inline gap={2}><span className="text-sm">{inicio ? 'Toque onde a medida termina.' : 'Toque onde a medida começa.'}</span><Button type="button" size="sm" variant="ghost" onClick={fechar}>Desistir</Button></Inline>}
       {nova && (
         <Inline wrap gap={2}>
-          <Input aria-label="Medida ou observação" placeholder="4,50 m" className="w-36" maxLength={60} value={nova.texto} onChange={(e) => setNova({ ...nova, texto: e.target.value })} />
+          <Input aria-label="Medida ou observação" placeholder="4,50 m" className="w-36!" maxLength={60} value={nova.texto} onChange={(e) => setNova({ ...nova, texto: e.target.value })} />
           <Button type="button" size="sm" disabled={ocupado || nova.texto.trim() === ''} onClick={() => { onSalvar([...foto.marcacoes, nova]); fechar(); }}>Salvar cota</Button>
           <Button type="button" size="sm" variant="ghost" onClick={fechar}>Desistir</Button>
         </Inline>

@@ -82,7 +82,7 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 
 ## UC-SCAIXA-08 · Botão Fechar/Abrir caixa `[should]`
 - **Persona:** operador com permissão de fechar caixa.
-- **Aceite:** Dado usuário sem `close_cash_register` · Então `permissions.close` falso e o botão não aparece · Dado com a permissão · Então verdadeiro. No front o botão diz "Fechar caixa" (→ `/cash-register/close-register/{id}`) com caixa aberto e "Abrir caixa" (→ `/cash-register/create`) sem caixa.
+- **Aceite:** Dado usuário sem `close_cash_register` · Então `permissions.close` falso e o botão não aparece · Dado com a permissão · Então verdadeiro. No front o botão diz "Fechar caixa" (leva à Conferência física, com `close`) com caixa aberto e "Abrir caixa" (leva ao campo do troco, com `open`) sem caixa.
 - **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-08 o botão Fechar/Abrir caixa só existe com close_cash_register`. O rótulo e o destino do botão são do front e não têm teste de render.
 - **Regressão que defende:** botão de fechamento visível para quem não pode fechar.
 - **Status: 🧪**
@@ -187,6 +187,20 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Aceite:** Dado a função ligada · Quando fecho informando o contado do cartão · Então a sobra ou falta do cartão e do dinheiro ficam gravadas em separado.
 - **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-SCAIXA-22`.
 - **Regressão que defende:** sobra de uma forma esconder a falta de outra.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-24 · A soma do dia fecha com o fiado `[V0]` `[T0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado 150,00 recebidos e uma venda de 120,00 com 20,00 de entrada no Pix · Quando abro o dia · Então "A receber (venda a prazo)" mostra 100,00, as formas mais o a receber dão o faturado, e o Pix aparece com o nome que a empresa deu. Sem fiado, a linha não aparece.
+- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-24`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Regressão que defende:** formas somando 296,00 em cima de um total de 416,00, sem explicação; "Custom pay 1" no lugar de Pix.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-25 · O turno abre e fecha nesta tela `[T0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado quem pode vender e ainda não abriu o caixa · Quando informa o troco e toca em "Abrir caixa e vender" · Então o turno abre com esse troco, na loja escolhida entre as dela, e a tela de venda aparece. Quem chega por `/cash-register/create` e vê o Caixa do dia cai aqui; o reparo segue na tela antiga. "Fechar caixa" leva à contagem desta tela.
+- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-25`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Regressão que defende:** mandar a vendedora a um endereço do sistema para abrir o caixa; fechar numa página solta, sem a contagem.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.

@@ -32,7 +32,8 @@ final class NumerosDaProducao
             ->where(fn ($q) => $q->whereNull('a.observacoes')->orWhere('a.observacoes', 'not like', '[CANCELADO]%'));
         $agrupar = fn ($q, string $campo) => $q->groupBy('nome')->orderByDesc('m2')->get([DB::raw("{$campo} as nome"), DB::raw('SUM(a.m2_produzido) as m2'), DB::raw('SUM(a.m2_refugo) as refugo'), DB::raw('SUM(a.duracao_segundos) as seg')])
             ->map(fn ($l) => ['nome' => (string) $l->nome, 'm2' => round((float) $l->m2, 3), 'refugo_m2' => round((float) $l->refugo, 3),
-                'm2_por_hora' => (int) $l->seg > 0 ? round((float) $l->m2 / ((int) $l->seg / 3600), 2) : null,
+                'm2_por_hora' => (int) $l->seg >= 300 ? // menos de cinco minutos não mede ritmo: daria milhares de m² por hora
+                    round((float) $l->m2 / ((int) $l->seg / 3600), 2) : null,
                 'refugo_pct' => self::pct((float) $l->refugo, (float) $l->m2 + (float) $l->refugo)])->all();
 
         return [

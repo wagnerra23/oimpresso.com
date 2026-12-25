@@ -1267,6 +1267,13 @@ Prova: `Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php`.
 
 Status: 🧪
 
+## UC-FBT-23 · O recibo leva o nome da empresa e o dia do pagamento `[must]`
+**Dado** um título com pagamento **Quando** a pessoa imprime o recibo **Então** ele sai com o nome da empresa que recebeu, seja
+qual for o ramo, com quem pagou, o valor e o dia do pagamento por extenso. Antes saía "Comunicação Visual" para todas e a data
+vinha trocada. Prova: `tests/js/financeiro-recibo.test.ts`.
+
+Status: 🧪
+
 ---
 
 ## Cancelar título com pagamento (decisão [W] 2026-12-10)
