@@ -25,12 +25,17 @@ import { Inline } from '@/Components/layout';
 import { useConsultaPlaca } from './_components/useConsultaPlaca';
 import { RetornoConsultaPlaca } from './_components/RetornoConsultaPlaca';
 import { ROTULOS_VEICULO } from './_components/rotulosVeiculo';
+import DonoEModelo from './_components/DonoEModelo';
+import type { ClienteOpcao } from '../ServiceOrders/_components/CampoCliente';
 import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
 interface Vehicle {
   id: number;
   plate: string;
   secondary_plate: string | null;
+  contact_id: number | null;
+  brand: string | null;
+  model: string | null;
   chassis: string | null;
   secondary_chassis: string | null;
   vehicle_type: string;
@@ -49,12 +54,16 @@ interface Vehicle {
 interface Props {
   vehicle: Vehicle;
   vehicleTypes: Record<string, string>;
+  clientes: ClienteOpcao[];
 }
 
 // Ordem de foco/scroll quando o servidor retorna erros de validação.
 const FIELD_ORDER = [
   'plate',
   'secondary_plate',
+  'contact_id',
+  'brand',
+  'model',
   'chassis',
   'secondary_chassis',
   'vehicle_type',
@@ -70,10 +79,13 @@ const FIELD_ORDER = [
   'notes',
 ] as const;
 
-export default function VehiclesEdit({ vehicle, vehicleTypes }: Props) {
+export default function VehiclesEdit({ vehicle, vehicleTypes, clientes = [] }: Props) {
   const { data, setData, put, processing, errors } = useForm({
     plate: vehicle.plate,
     secondary_plate: vehicle.secondary_plate ?? '',
+    contact_id: vehicle.contact_id?.toString() ?? '',
+    brand: vehicle.brand ?? '',
+    model: vehicle.model ?? '',
     chassis: vehicle.chassis ?? '',
     secondary_chassis: vehicle.secondary_chassis ?? '',
     vehicle_type: vehicle.vehicle_type,
@@ -114,6 +126,7 @@ export default function VehiclesEdit({ vehicle, vehicleTypes }: Props) {
     <>
       <Head title={`Editar ${vehicle.plate} · Oficina Auto`} />
       <div className="px-4 py-6 max-w-3xl mx-auto">
+        <div className="-mx-6">
         <PageHeader
           title={`Editar ${vehicle.plate}`}
           subtitle="Atualizar dados do veículo"
@@ -126,6 +139,7 @@ export default function VehiclesEdit({ vehicle, vehicleTypes }: Props) {
             </Link>
           }
         />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
           <ResumoDeErros erros={errors} rotulos={ROTULOS_VEICULO} />
@@ -181,6 +195,8 @@ export default function VehiclesEdit({ vehicle, vehicleTypes }: Props) {
               )}
             </div>
           </div>
+
+          <DonoEModelo clientes={clientes} valores={data} erros={errors} onMudar={(campo, valor) => setData(campo, valor)} />
 
           <div className="grid grid-cols-2 gap-4">
             <div>

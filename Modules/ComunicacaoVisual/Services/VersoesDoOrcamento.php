@@ -108,7 +108,7 @@ final class VersoesDoOrcamento
                 return $aberta;
             }
             if ($os->orcamento_id === null) {
-                throw new \DomainException("A OS {$os->numero} não nasceu de um orçamento.");
+                throw new \DomainException("A ".NumeroDaOs::com($os->numero)." não nasceu de um orçamento.");
             }
             $atual = $this->orcamento($businessId, (int) $os->orcamento_id);
             $novo = $this->copiar($businessId, $atual, $this->itens($businessId, (int) $atual->id), [
@@ -310,7 +310,7 @@ final class VersoesDoOrcamento
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true) || $os->transaction_id !== null
             || DB::table('comvis_faturas_parciais')->where('business_id', $os->business_id)->where('os_id', $os->id)->exists()) {
-            throw new \DomainException("A OS {$os->numero} está encerrada: faça um pedido novo.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." está encerrada: faça um pedido novo.");
         }
 
         return $os;

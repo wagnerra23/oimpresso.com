@@ -258,6 +258,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
         </AlertDialogContent>
       </AlertDialog>
 
+      <div className="px-6 pb-8">
       {/* 3 cards: Fornecedor / Empresa / Resumo */}
       <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card>
@@ -457,6 +458,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
           </CardContent>
         </Card>
       )}
+      </div>
     </>
   );
 }
