@@ -239,6 +239,9 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       await m.clicar(iniciar);
       await expect(avancar).toBeVisible({ timeout: 30_000 });
     }
+    await expect(async () => {
+      expect((await avancar.isEnabled()) || (await override.isVisible())).toBe(true); // a tela terminou de reler
+    }).toPass({ timeout: 30_000 });
     await m.clicar((await avancar.isEnabled()) ? avancar : override);
     await expect(page.getByText(/A OS mudou de etapa/i).first()).toBeVisible({ timeout: 20_000 });
   });
