@@ -286,8 +286,8 @@ it('acesso:conferir conta por empresa e não grava nada', function () {
     acdCom($this, ['user.update']);
     $antes = [DB::table('users')->max('updated_at'), DB::table('role_has_permissions')->count()];
 
-    expect(Artisan::call('acesso:conferir', ['--business' => $this->empresa->id]))->toBe(0);
+    expect(Artisan::call('acesso:conferir', ['--business' => $this->empresa->id, '--quem' => true]))->toBe(0);
 
-    expect(Artisan::output())->toContain('conferir_leituras: lucro')->toContain('conferir_funcao_de_terceiros')
+    expect(Artisan::output())->toContain('conferir_leituras: lucro')->toContain('conferir_funcao_de_terceiros')->toContain('função')
         ->and([DB::table('users')->max('updated_at'), DB::table('role_has_permissions')->count()])->toBe($antes);
 });

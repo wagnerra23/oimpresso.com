@@ -594,6 +594,18 @@ Route::middleware(['setData'])->group(function () {
 
     Auth::routes();
 
+    // Entre a senha e o sistema: código do aplicativo, primeira configuração ou senha vencida.
+    Route::middleware('throttle:20,1')->controller(\App\Http\Controllers\Auth\ConviteController::class)->group(function () {
+        Route::get('acesso/convite/{user}', 'ver')->whereNumber('user')->name('acesso.convite');
+        Route::post('acesso/convite/{user}', 'salvar')->whereNumber('user');
+    });
+    Route::middleware('auth')->prefix('acesso/confirmar')->name('acesso.passo.')->controller(\App\Http\Controllers\Auth\PassoDeAcessoController::class)->group(function () {
+        Route::get('/', 'ver')->name('ver');
+        Route::post('/codigo', 'codigo')->name('codigo');
+        Route::post('/configurar', 'configurar')->name('configurar');
+        Route::post('/senha', 'senha')->name('senha');
+    });
+
     // Entrada com a marca VivaFibro (US-ASSOC-017 · [W] 2026-12-02): mesma autenticação, pele da
     // associação. O "Entrar" do vivafibro.com.br aponta para cá.
     Route::get('/entrar/vivafibro', [\App\Http\Controllers\Auth\LoginController::class, 'showLoginVivaFibro'])
@@ -659,6 +671,18 @@ Route::middleware(['setData'])->group(function () {
     Route::post('/api/consent', [\App\Http\Controllers\ConsentController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('consent.store');
+});
+
+// UC-VLOJ-680 a 687 — terminal de autoatendimento da loja (chave `autoatendimento`). Sem login de propósito: o aparelho se
+// identifica pelo cookie que o código da gerente gravou, e só alcança a sacola dele. O limite por aparelho está no controller;
+// aqui é por internet da loja, com nome próprio para os terminais não gastarem o limite do login.
+Route::controller(\App\Http\Controllers\Loja\AutoatendimentoController::class)->prefix('loja/autoatendimento')->group(function () {
+    Route::get('/', 'index')->middleware('throttle:120,1,auto-tela')->name('loja.autoatendimento');
+    Route::post('/ativar', 'ativar')->middleware('throttle:10,1,auto-ativar');
+    Route::get('/estado', 'estado')->middleware('throttle:1200,1,auto-uso');
+    foreach (['ler', 'tirar', 'chamar', 'fechar', 'pix', 'recomecar'] as $acao) {
+        Route::post('/'.$acao, $acao)->middleware('throttle:1200,1,auto-uso');
+    }
 });
 
 //Routes for authenticated users only
@@ -770,9 +794,30 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/user/update-password', [UserController::class, 'updatePassword'])->name('user.updatePassword');
 
     // Meu perfil — tela Inertia nova (redesign ComVis). Legado /user/profile (Blade) intacto.
+    // Segurança da empresa: regras de acesso, conexões, histórico de entradas e nota. Só administrador.
+    Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\SegurancaController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::put('/regras', 'salvar')->name('regras');
+        Route::post('/previa', 'previa')->name('previa');
+        Route::post('/suporte', 'liberarSuporte')->name('suporte');
+        Route::get('/entradas.csv', 'exportar')->name('exportar');
+        Route::post('/copias', 'pedirCopia')->middleware('throttle:6,1')->name('copias');
+        Route::get('/copias/{id}', 'baixarCopia')->whereUuid('id')->name('copias.baixar');
+        Route::get('/permissoes.csv', 'exportarPermissoes')->name('exportar-permissoes');
+        Route::delete('/conexoes/{id}', 'encerrar')->where('id', '(web|app)-[A-Za-z0-9]+')->name('encerrar');
+        Route::delete('/pessoas/{user}/conexoes', 'encerrarPessoa')->whereNumber('user')->name('encerrar-pessoa');
+        Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
+    });
+
     Route::get('/perfil', [UserController::class, 'perfil'])->name('perfil');
     Route::post('/perfil/update', [UserController::class, 'perfilUpdate'])->name('perfil.update');
     Route::post('/perfil/password', [UserController::class, 'perfilPassword'])->name('perfil.password');
+    Route::prefix('perfil/segundo-fator')->name('perfil.fator.')->controller(\App\Http\Controllers\MeuSegundoFatorController::class)->group(function () {
+        Route::post('/preparar', 'preparar')->name('preparar');
+        Route::post('/ligar', 'ligar')->name('ligar');
+        Route::post('/codigos', 'novosCodigos')->name('codigos');
+        Route::post('/desligar', 'desligar')->name('desligar');
+    });
 
     Route::resource('brands', BrandController::class);
 
@@ -1153,6 +1198,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     Route::resource('roles', RoleController::class);
 
+    Route::post('users/planilha', [\App\Http\Controllers\PessoasPorPlanilhaController::class, 'importar'])->middleware('throttle:20,1')->name('users.planilha');
+    Route::post('users/{user}/convite', [\App\Http\Controllers\PessoasPorPlanilhaController::class, 'convite'])->whereNumber('user')->name('users.convite');
     Route::resource('users', ManageUserController::class);
 
     Route::resource('group-taxes', GroupTaxController::class);
@@ -1378,6 +1425,51 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/resposta', 'resposta')->middleware('throttle:20,1');
     });
 
+    // UC-VLOJ-680 a 687 — o lado da loja do autoatendimento: liberar, conferir, receber e ligar terminal (chave `autoatendimento`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\AutoatendimentoPainelController::class)->prefix('loja/autoatendimento/painel')->group(function () {
+        Route::get('/', 'index')->name('loja.autoatendimento.painel');
+        Route::get('/sacolas', 'sacolas');
+        Route::post('/terminais', 'criar');
+        Route::post('/terminais/{terminal}', 'mudar')->whereNumber('terminal');
+        Route::post('/terminais/{terminal}/codigo', 'codigo')->whereNumber('terminal');
+        Route::post('/terminais/{terminal}/revogar', 'revogar')->whereNumber('terminal');
+        Route::post('/terminais/{terminal}/atender', 'atender')->whereNumber('terminal');
+        Route::post('/retiradas/{item}', 'retirada')->whereNumber('item');
+        Route::post('/pedidos/{pedido}/conferir', 'conferir')->whereNumber('pedido');
+        Route::post('/pedidos/{pedido}/receber', 'receber')->whereNumber('pedido');
+        Route::post('/pedidos/{pedido}/pix', 'pix')->whereNumber('pedido')->middleware('throttle:30,1');
+        Route::get('/pedidos/{pedido}/situacao', 'situacao')->whereNumber('pedido');
+        Route::post('/pedidos/{pedido}/cancelar', 'cancelar')->whereNumber('pedido');
+    });
+
+    // UC-VLOJ-688 a 697 — franqueados, pedido de mercadoria e royalties do mês (chave `franquia`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\FranquiasController::class)->prefix('loja/franquias')->group(function () {
+        Route::get('/', 'index')->name('loja.franquias');
+        Route::get('/clientes', 'clientes')->middleware('throttle:60,1');
+        Route::get('/pecas', 'pecas');
+        Route::post('/', 'salvar');
+        Route::post('/{franqueado}', 'salvar')->whereNumber('franqueado');
+        Route::get('/{franqueado}/grade/{produto}', 'grade')->whereNumber('franqueado')->whereNumber('produto');
+        Route::post('/{franqueado}/relatorio', 'relatorio')->whereNumber('franqueado');
+        Route::post('/{franqueado}/fechar', 'fechar')->whereNumber('franqueado');
+        Route::post('/fechamentos/{fechamento}/desfazer', 'desfazer')->whereNumber('fechamento');
+        Route::post('/pedidos', 'pedir');
+        foreach (['aprovar', 'separar', 'concluir', 'encerrar'] as $acao) {
+            Route::post('/pedidos/{pedido}/'.$acao, $acao)->whereNumber('pedido');
+        }
+    });
+
+    // UC-VLOJ-698 a 706 — tendência lida das fotos que a compradora separou (chave `tendencia_por_foto`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\TendenciasController::class)->prefix('loja/tendencias')->group(function () {
+        Route::get('/', 'index')->name('loja.tendencias');
+        Route::post('/', 'criar');
+        Route::post('/{tendencia}/fotos', 'enviar')->whereNumber('tendencia')->middleware('throttle:60,1');
+        Route::post('/{tendencia}/ler', 'ler')->whereNumber('tendencia')->middleware('throttle:40,1');
+        Route::post('/{tendencia}/excluir', 'excluir')->whereNumber('tendencia');
+        Route::get('/fotos/{foto}', 'foto')->whereNumber('foto');
+        Route::post('/fotos/{foto}/tirar', 'tirar')->whereNumber('foto');
+    });
+
     // UC-VLOJ-460 a 465 — resumo do dia, tamanhos acabando, mais vendidas e encalhadas (cada um com a sua chave; desligada: 404).
     Route::get('/loja/resumo', \App\Http\Controllers\Loja\ResumoController::class)->name('loja.resumo');
     Route::get('/loja/mais-vendidas', \App\Http\Controllers\Loja\MaisVendidasController::class)->name('loja.mais-vendidas');
@@ -1416,6 +1508,19 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/{id}/sortimento', 'aplicar')->whereNumber('id');
     });
     Route::get('/loja/comparar', \App\Http\Controllers\Loja\CompararController::class)->name('loja.comparar');
+
+    // UC-VLOJ-660 a 667 — nota de transferência entre CNPJs, em rascunho (chave `transferencia_com_nota`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\NotasDeTransferenciaController::class)->prefix('loja/notas-de-transferencia')->group(function () {
+        Route::get('/', 'index')->name('loja.notas-de-transferencia');
+        Route::post('/{id}', 'preparar')->whereNumber('id');
+    });
+
+    // UC-VLOJ-670 a 679 — quanto uma loja deve à outra e o fechamento do período (chave `acerto_entre_lojas`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\AcertoEntreLojasController::class)->prefix('loja/acerto-entre-lojas')->group(function () {
+        Route::get('/', 'index')->name('loja.acerto-entre-lojas');
+        Route::post('/', 'acertar');
+        Route::post('/{id}/desfazer', 'desfazer')->whereNumber('id');
+    });
 
     // UC-VLOJ-500 a 505 — pedido de atacado pela grade e preço por quantidade (chave `pedido_por_grade`; desligada: 404).
     Route::controller(\App\Http\Controllers\Loja\PedidoPorGradeController::class)->prefix('loja')->group(function () {
@@ -1583,6 +1688,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/clientes', [\App\Http\Controllers\CondicionalController::class, 'revendedores'])->middleware('throttle:60,1')->name('clientes');
         Route::post('/', [\App\Http\Controllers\CondicionalController::class, 'store'])->name('store');
         Route::get('/{remessa}/comprovante', [\App\Http\Controllers\CondicionalController::class, 'comprovante'])->whereNumber('remessa')->name('comprovante');
+        Route::post('/{remessa}/nota', [\App\Http\Controllers\CondicionalController::class, 'nota'])->whereNumber('remessa')->name('nota'); // UC-VLOJ-655 (chave `nota_da_condicional`)
         Route::post('/{remessa}/cancelar', [\App\Http\Controllers\CondicionalController::class, 'cancelarRemessa'])->whereNumber('remessa')->name('cancelar');
         Route::get('/{remessa}/acerto', [\App\Http\Controllers\CondicionalController::class, 'acerto'])->whereNumber('remessa')->name('acerto');
         Route::post('/{remessa}/acerto', [\App\Http\Controllers\CondicionalController::class, 'fecharAcerto'])->whereNumber('remessa')->name('acerto.fechar');

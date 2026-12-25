@@ -89,6 +89,9 @@ module: NfeBrasil
 - [CorrecaoDaRecusa.php](../../../Modules/NfeBrasil/Services/Operacoes/CorrecaoDaRecusa.php)
 - [NotaDeOperacao.php](../../../Modules/NfeBrasil/Services/Operacoes/NotaDeOperacao.php)
 - [PacoteXmlContadorService.php](../../../Modules/NfeBrasil/Services/PacoteXmlContadorService.php)
+- [MontadorDeRascunho.php](../../../Modules/NfeBrasil/Services/Rascunho/MontadorDeRascunho.php)
+- [RascunhosNfeBrasil.php](../../../Modules/NfeBrasil/Services/Rascunho/RascunhosNfeBrasil.php)
+- [TransmissaoDoRascunho.php](../../../Modules/NfeBrasil/Services/Rascunho/TransmissaoDoRascunho.php)
 - [RetencoesNfseService.php](../../../Modules/NfeBrasil/Services/RetencoesNfseService.php)
 - [RetransmissaoNfeBrasil.php](../../../Modules/NfeBrasil/Services/RetransmissaoNfeBrasil.php)
 - [SefazConsultaCadastroService.php](../../../Modules/NfeBrasil/Services/SefazConsultaCadastroService.php)
@@ -139,6 +142,7 @@ module: NfeBrasil
 - [NfeMdfe.php](../../../Modules/NfeBrasil/Models/NfeMdfe.php)
 - [NfeNaturezaProduto.php](../../../Modules/NfeBrasil/Models/NfeNaturezaProduto.php)
 - [NfeOperacaoFiscal.php](../../../Modules/NfeBrasil/Models/NfeOperacaoFiscal.php)
+- [NfeRascunho.php](../../../Modules/NfeBrasil/Models/NfeRascunho.php)
 - [NfeRevisaoContador.php](../../../Modules/NfeBrasil/Models/NfeRevisaoContador.php)
 - [NfeSefazStatus.php](../../../Modules/NfeBrasil/Models/NfeSefazStatus.php)
 - [NfeSugestaoFiscal.php](../../../Modules/NfeBrasil/Models/NfeSugestaoFiscal.php)
@@ -241,6 +245,7 @@ module: NfeBrasil
 - [2026_12_21_000001_create_nfe_transporte_tables.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_21_000001_create_nfe_transporte_tables.php)
 - [2026_12_22_000000_segura_reforma_tributaria_ate_marco.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_22_000000_segura_reforma_tributaria_ate_marco.php)
 - [2026_12_24_180000_create_nfe_ncm_oficial_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_24_180000_create_nfe_ncm_oficial_table.php)
+- [2026_12_25_110101_create_nfe_rascunhos_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_25_110101_create_nfe_rascunhos_table.php)
 
 ## Seeders
 

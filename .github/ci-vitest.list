@@ -20,6 +20,8 @@ tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 tests/js/caixa-unificada-troca-conversa.test.ts
 # Comportamento React — Superadmin, lista de pacotes e contratos (UC-SAPAC-13 a 16)
 tests/js/superadmin-pacotes-lista.test.tsx
+# Contratos, faturas e cancelamento da mensalidade (US-RB-072 · US-RB-079)
+tests/js/recurring-*.test.tsx
 # Comportamento React — Superadmin, Visão geral com tendência em português e cor só no alerta (UC-SADASH-09/10)
 tests/js/superadmin-visao-geral.test.tsx
 # Comportamento React — KB, a tela /kb não diz sucesso sem gravar (UC-KBV2-10 a 12)
@@ -277,3 +279,7 @@ tests/js/repair-show-timeline.test.tsx
 tests/js/repair-device-models-filtro.test.tsx
 # Comportamento React — Jurídico e Direitos, "hoje" é o dia de Brasília também depois das 21h
 tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx
+
+# Venda que nasceu de uma OS — valores à parte e o link da OS (UC-VSHOW-32)
+tests/js/sells-venda-da-oficina.test.tsx
+tests/js/seguranca-tabelas.test.tsx

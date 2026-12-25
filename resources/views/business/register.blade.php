@@ -28,6 +28,7 @@
                             @lang('business.register_and_get_started_in_minutes')
                       </h2>
                 </div>
+            @include('layouts.partials.error')
             {!! Form::open([
                 'url' => route('business.postRegister'),
                 'method' => 'post',

@@ -3,7 +3,7 @@ id: requisitos-auditoria-briefing
 module: Auditoria
 status: parcial
 status_nota: "Trilha por-registro em produção (Index + Detail). Reverter está codificado e desligado da rota; decisão D1 de [W] pendente."
-updated_at: "2026-11-09"
+updated_at: "2026-12-24"
 owner: W
 piloto: N/A (governança transversal — todos businesses sem cliente externo direto)
 parent_adr: 0127-modules-auditoria-undo-activity-log
@@ -26,7 +26,7 @@ Interface humana da trilha por-registro do ERP. Cada módulo grava em `activity_
 
 ## Estado atual
 
-Medido em 2026-11-09, no `main` em `844a13c`. É fato datado; a tabela completa, com o comando de cada linha, está no [SPEC §Estado real](SPEC.md#estado-real-medido-em-2026-11-09).
+Desde 2026-12-24 a lista também filtra por pessoa e período e exporta em planilha (`POST /auditoria/exportar`), e mudança de função, situação e senha de usuário entra na trilha. O resto da tabela foi medido em 2026-11-09, no `main` em `844a13c`. É fato datado; a tabela completa, com o comando de cada linha, está no [SPEC §Estado real](SPEC.md#estado-real-medido-em-2026-11-09).
 
 | Capacidade | Estado |
 |---|---|
@@ -38,7 +38,8 @@ Medido em 2026-11-09, no `main` em `844a13c`. É fato datado; a tabela completa,
 | Reverter | Desligado: `POST /auditoria/{id}/revert` respondia 501 e a tela não tinha botão. `RevertService` existe e não é chamado por HTTP |
 | Bloqueio de irreversíveis | No serviço, com as classes reais desde 2026-11-10 ([#10674](https://github.com/wagnerra23/oimpresso.com/pull/10674)). Em 2026-11-09 só 1 de 5 chaves tinha efeito. Também nega registro de outra empresa, segunda reversão e campo de valor ou estoque (#10675, #10676). A rota respondia 501 nessa data, logo nada disso era alcançável por HTTP |
 | Permissão `auditoria.view` | Só escondia o item de menu |
-| Notas, export e ação em lote | Sem rota |
+| Exportar em planilha | Entregue em 2026-12-24 |
+| Notas e ação em lote | Sem rota |
 | Expurgo por prazo | Nenhum: `activitylog:clean` não roda. Num ERP o dado tem dever de guarda (decisão [W] de 2026-07-27, `proibicoes.md` §5) |
 
 **Decisão pendente de [W] (D1):** a ADR 0127 prevê reverter dentro de `/auditoria`; `E-AUDIT-REVERT` (delegada em 2026-10-05) diz que a Auditoria é só leitura e que reverter acontece na tela de origem.

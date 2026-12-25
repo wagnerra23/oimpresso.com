@@ -736,6 +736,7 @@ class ContactController extends ApiController
         try {
             // Leituras comuns antes da transação: dentro dela fixariam a foto do banco antes das travas (US-FIN-102).
             $this->exigirDaEmpresa((int) Auth::user()->business_id, 'accounts', $request->input('account_id'), 'account_id');
+            // Entre abrir a transação e a fila do payContact nada é lido: dois envios juntos não recebem duas vezes (UC-VLOJ-623).
             \App\Services\Sells\PagamentoDaVendaPeloFinanceiro::temTitulos();
             DB::beginTransaction();
 

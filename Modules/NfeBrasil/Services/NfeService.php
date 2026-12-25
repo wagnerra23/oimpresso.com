@@ -257,7 +257,41 @@ class NfeService
             'metadata'    => ['origem' => 'fatura'],
         ];
 
+        // R-NFE-050: para fora do estado, a fatura segue a mesma conta da venda (CFOP, DIFAL e indicador de IE do
+        // cadastro). Entra só onde a nota de antes era recusada: CFOP da Configuração padrão (rejeição 733) ou empresa
+        // do regime normal, sem o grupo do DIFAL (rejeição 694).
+        $crt = $this->crtDaNota($business, []);
+        $trocaCfop = $tributo->cfop_do_padrao && self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, false, $crt) !== $tributo->cfop;
+        $faltaDifal = $crt === 3 && ! in_array($tributo->cst, ['40', '41'], true);
+        // O Simples acima do sublimite (CRT 2) fica como está: a nota dele tem conta própria.
+        if ($crt !== 2 && $ufDestino !== $ufOrigem && ($trocaCfop || $faltaDifal)) {
+            $dadosNfe = $this->faturaPelaContaDaVenda($contact, (float) $invoice->valor, $ncmDefault, $motor, $businessId, $ufOrigem, $crt, $dadosNfe) + $dadosNfe;
+        }
+
         return $this->emitir($businessId, $dadosNfe);
+    }
+
+    /**
+     * R-NFE-050 · destinatário, item e total da fatura pela conta da venda.
+     *
+     * @param array<string,mixed> $dadosNfe
+     * @return array{dest:array<string,mixed>, dets:list<array<string,mixed>>, total:array<string,float>}
+     */
+    private function faturaPelaContaDaVenda(object $contato, float $valor, string $ncm, MotorTributarioService $motor, int $businessId, string $ufOrigem, int $crt, array $dadosNfe): array
+    {
+        $dest = $this->destinatarioDoContato($contato, $ufOrigem) ?? $dadosNfe['dest'];
+        $contribuinte = $dest['ind_ie_dest'] === '1';
+        $interna = $this->internaDoSt($businessId, $ufOrigem, $dest['uf'], $contribuinte);
+        $this->garantirInternaDoDifal(true, $ufOrigem, $dest['uf'], $contribuinte, $interna,
+            $motor->simplesSemDifal($businessId, $crt, $ufOrigem, $dest['uf'], 1.0));
+        $item = $dadosNfe['dets'][0];
+        $itens = $this->montarItensNfe(
+            linhas: [['cprod' => $item['cprod'], 'xprod' => $item['xprod'], 'ncm' => $ncm, 'unidade' => 'UN', 'quantidade' => 1.0, 'valor_unitario' => $valor]],
+            valorNota: $valor, frete: 0.0, ncmDefault: $ncm, motor: $motor, businessId: $businessId, ufOrigem: $ufOrigem, ufDestino: $dest['uf'],
+            internaDestino: $interna, destinatarioContribuinte: $contribuinte, crtDaNota: $crt,
+        );
+
+        return ['dest' => $dest, 'dets' => $itens['dets'], 'total' => $itens['total']];
     }
 
     /**
@@ -957,14 +991,18 @@ class NfeService
      * R-NFE-048 · a venda a cliente de outra UF leva o CFOP interestadual par do que está na Configuração padrão.
      *
      * A Configuração padrão guarda um CFOP só, em geral 5102, e a nota para fora do estado saía com ele: a SEFAZ
-     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). Os pares são os do Anexo II do Convênio s/nº de 1970;
+     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). O MEI só tem o 6102 (NT 2024.001, regra N12a-90, rejeição 337).
+     * Os pares são os do Anexo II do Convênio s/nº de 1970;
      * não contribuinte tem código próprio (6107 e 6108). CFOP fora da lista (o de ST é do contador), ou
      * escolhido na regra ou na operação, sai como está.
      */
-    public static function cfopDaVendaParaFora(string $cfop, string $ufOrigem, string $ufDestino, ?bool $contribuinte): string
+    public static function cfopDaVendaParaFora(string $cfop, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?int $crt = null): string
     {
         if (strtoupper($ufOrigem) === strtoupper($ufDestino) || strtoupper($ufDestino) === 'EX') {
             return $cfop;
+        }
+        if ($crt === 4) {
+            return $cfop === '5102' ? '6102' : $cfop;
         }
 
         return self::CFOP_DE_VENDA_PARA_FORA[$cfop][$contribuinte === false ? 1 : 0] ?? $cfop;
@@ -1110,8 +1148,15 @@ class NfeService
                 ),
             };
 
+            // P-155: no local do regime normal (CRT 3) vale o CST da regra; sem CRT, como antes.
+            $codigoIcms = $crtEmitente === 3
+                ? ($tributo->cst ?? $tributo->csosn ?? '102')
+                : ($tributo->csosn ?? $tributo->cst ?? '102');
+
             // R-NFE-048: a nota do Simples (CRT 1) e do MEI (CRT 4) sai sem o grupo ICMSUFDest.
-            $comDifal = $temDifal && ! $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, $tributo->aliquota_icms, $crtEmitente !== null);
+            $comDifal = $temDifal && ! $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, $tributo->aliquota_icms, $crtEmitente !== null)
+                // R-NFE-049: item isento ou não tributado sai sem o grupo (NT 2025.002, NA01-20, exceção 10).
+                && ! ($tributo->aliquota_icms <= 0 && in_array($codigoIcms, ['40', '41', '103', '300', '400'], true));
             [$pInter, $vDifal] = [$tributo->aliquota_icms, $tributo->valor_difal];
             if ($comDifal && $pInter <= 0 && in_array($crtDaNota, [1, 4], true)) {
                 // UF que cobra do Simples por lei própria: a regra do Simples não traz alíquota, vale a interestadual do Senado.
@@ -1120,10 +1165,6 @@ class NfeService
             }
 
             $vprod = $it['vprod_cent'] / 100.0;
-            // P-155: no local do regime normal (CRT 3) vale o CST da regra; sem CRT, como antes.
-            $codigoIcms = $crtEmitente === 3
-                ? ($tributo->cst ?? $tributo->csosn ?? '102')
-                : ($tributo->csosn ?? $tributo->cst ?? '102');
             // R-NFE-025b: PIS/COFINS do item com o CST da regra (helper pisCofinsDoItem).
             // Natureza da tela com "tirar o ICMS da base": a base do PIS/COFINS vem do motor.
             $pis    = $this->pisCofinsDoItem($tributo->cst_pis, $tributo->base_pis ?? $base, $tributo->aliquota_pis, $tributo->valor_pis);
@@ -1140,7 +1181,7 @@ class NfeService
                 'product_id'   => $it['product_id'] ?? null,
                 'sell_line_id' => $it['sell_line_id'] ?? null,
                 'cfop'    => $tributo->cfop_do_padrao
-                    ? self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, $destinatarioContribuinte)
+                    ? self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, $destinatarioContribuinte, $crtDaNota)
                     : $tributo->cfop,
                 'ucm'     => substr((string) $it['unidade'], 0, 6),
                 'qcom'    => (float) $it['quantidade'],

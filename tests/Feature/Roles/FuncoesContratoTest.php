@@ -1,7 +1,8 @@
 <?php
+// @covers-us US-USER-002
 
 declare(strict_types=1);
-// Cobre UC-FUNC-01, UC-FUNC-02, UC-FUNC-03, UC-FUNC-04, UC-FUNC-05, UC-FUNC-06, UC-FUNC-07, UC-FUNC-08 (Funcoes/Index.casos.md).
+// Cobre UC-FUNC-01, UC-FUNC-02, UC-FUNC-03, UC-FUNC-04, UC-FUNC-05, UC-FUNC-06, UC-FUNC-07, UC-FUNC-08, UC-FUNC-09, UC-FUNC-10 (Funcoes/Index.casos.md).
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -235,4 +236,46 @@ test('UC-FUNC-08 nova função abre vazia com roles.create; sem ela, 403; funç�
     expect($r->json('props.editor.id'))->toBeNull();
     expect($r->json('props.editor.nome'))->toBe('');
     expect(funcItens($r->json('props.editor'))->where('valor', 'customer.update')->count())->toBe(1);
+});
+
+test('UC-FUNC-09 copiar abre uma função nova com as mesmas caixas, sem gravar nada', function () {
+    $this->actingAs($this->usuarioComPermissoes(['roles.view', 'roles.create'], $this->business));
+    Permission::findOrCreate('product.view', 'web');
+    $origem = funcPapel('Origem'.uniqid(), $this->business->id);
+    $origem->syncPermissions(['product.view']);
+    $antes = Role::count();
+
+    $r = funcEditor($this, 'copia-'.$origem->id)->assertOk();
+    $marcadas = collect($r->json('props.editor.grupos'))->flatMap(fn ($g) => $g['itens'])->where('marcado', true)->pluck('valor')->all();
+
+    expect($r->json('props.editor.id'))->toBeNull()
+        ->and($r->json('props.editor.nome'))->toEndWith('(cópia)')
+        ->and($marcadas)->toBe(['product.view'])
+        ->and(Role::count())->toBe($antes);
+});
+
+test('UC-FUNC-09 não copia função de outro negócio, a de administrador, nem sem roles.create', function () {
+    $alheia = funcPapel('Alheia'.uniqid(), 99);
+    $admin = Role::firstOrCreate(['name' => 'Admin#'.$this->business->id, 'guard_name' => 'web'], ['business_id' => $this->business->id]);
+    funcEditor($this, 'copia-'.$alheia->id)->assertForbidden();
+
+    $this->actingAs($this->usuarioComPermissoes(['roles.view', 'roles.create'], $this->business));
+    funcEditor($this, 'copia-'.$alheia->id)->assertNotFound();
+    funcEditor($this, 'copia-'.$admin->id)->assertForbidden();
+});
+
+test('UC-FUNC-10 os modelos prontos só marcam o que o formulário conhece e respeitam o cargo', function () {
+    $modelos = collect(\App\Services\Acesso\ModelosDeFuncao::todos())->keyBy('chave');
+    foreach ($modelos as $m) {
+        expect(array_diff($m['permissoes'], \App\Utils\PermissionCatalog::CORE))->toBe([], "modelo {$m['chave']}")
+            ->and(array_unique($m['permissoes']))->toHaveCount(count($m['permissoes']));
+    }
+
+    $altera = '/\.(create|update|delete|add|edit)$|^edit_|^delete_/';
+    expect(preg_grep($altera, $modelos['contador']['permissoes']))->toBe([])
+        ->and($modelos['vendedor']['permissoes'])->not->toContain('view_purchase_price')
+        ->and(preg_grep('/delete|^user\.(create|update)|^roles\.|settings/', $modelos['gerente']['permissoes']))->toBe([]);
+
+    $this->actingAs($this->usuarioComPermissoes(['roles.view', 'roles.create'], $this->business));
+    expect(funcEditor($this, 'nova')->assertOk()->json('props.editor.modelos'))->toHaveCount($modelos->count());
 });

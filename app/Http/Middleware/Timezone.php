@@ -36,9 +36,15 @@ class Timezone
             $timezone = Auth::user()->business->time_zone;
         }
 
-        config(['app.timezone' => $timezone]);
-        date_default_timezone_set($timezone);
+        self::usar($timezone);
 
         return $next($request);
+    }
+
+    /** O fuso da requisição. Fora daqui, só quem atende sem sessão (o terminal da loja) chama, com o fuso da empresa dele. */
+    public static function usar(string $fuso): void
+    {
+        config(['app.timezone' => $fuso]);
+        date_default_timezone_set($fuso);
     }
 }

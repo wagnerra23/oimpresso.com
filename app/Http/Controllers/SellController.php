@@ -1214,7 +1214,8 @@ class SellController extends Controller
             'users'                => $users,
             'permissions'          => [
                 'editDiscount' => true,  // SellController não tem flag separado (pos screen é só SellPosController)
-                'editPrice'    => true,
+                // UC-VLOJ-637: com o limite da vendedora ligado, só digita preço quem tem a permissão (o servidor também recusa).
+                'editPrice'    => app(\App\Services\Sells\AlcadaDaVenda::class)->podeDigitarPreco(auth()->user(), (int) $business_id),
                 'maxDiscount'  => auth()->user()->max_sales_discount_percent,
                 // Mesma regra de StoreContactRequest::authorize para cliente: sem ela, a busca não oferece "Cadastrar".
                 'criarCliente' => auth()->user()->can('customer.create') || auth()->user()->can('customer.view_own'),
@@ -2667,6 +2668,10 @@ class SellController extends Controller
         if (! $sale) {
             return response()->json(['success' => false, 'msg' => 'Venda não encontrada.'], 404);
         }
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'receber pagamento', $sale->location_id); // UC-VLOJ-640
+        if ($lojaAlheia !== null) {
+            return response()->json(['success' => false, 'msg' => $lojaAlheia], 403);
+        }
 
         if ($sale->payment_status === 'paid') {
             return response()->json(['success' => false, 'msg' => 'Venda já está totalmente paga.'], 422);
@@ -2684,13 +2689,37 @@ class SellController extends Controller
         ]);
 
         $dispensar = \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id);
+        $comCredito = $data['method'] === 'advance';
+        // Lidas antes de abrir a transação: a primeira leitura dentro dela fixa a foto do banco (UC-VLOJ-623).
+        \App\Services\Sells\PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
+        $travaCliente = $comCredito || app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id);
+        $limitar = app(\App\Services\Loja\RecebimentoDaDivida::class)->ligada((int) $business_id);
+        if ($comCredito) {
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->vencerDoCliente((int) $business_id, (int) $sale->contact_id);
+        }
 
         try {
             \DB::beginTransaction();
 
+            // UC-VLOJ-623 e 624: dois caixas recebendo a mesma venda entram em fila; o segundo relê e vê que já foi paga.
+            \App\Services\Loja\CobrancaDoAtraso::entrarNaFila($sale, $travaCliente);
+            $sale->refresh();
+            $falta = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->falta((int) $business_id, (int) $sale->id, $sale->final_total);
+            if ($sale->payment_status === 'paid' || $falta <= 0) {
+                throw new \App\Services\Loja\LojaException(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->ondeReceber((int) $business_id, (int) $sale->id)
+                    ?? 'Venda já está totalmente paga.');
+            }
+
             // UC-VLOJ-592: na parcela vencida, o que entrou paga primeiro a multa e os juros da loja.
             $acrescimo = app(\App\Services\Loja\CobrancaDoAtraso::class)->doPagamento($sale, (float) $data['amount'],
                 \Carbon\Carbon::parse($data['paid_on'] ?? null)->toDateString(), $dispensar, $data['note'] ?? null);
+            $principal = (int) round((float) ($acrescimo['amount'] ?? $data['amount']) * 100);
+            if ($limitar && $principal > $falta) { // com o crediário ligado, o que passa não vira dívida negativa: é recusado
+                throw new \App\Services\Loja\LojaException('O valor passa do que falta nesta venda: R$ '.number_format($falta / 100, 2, ',', '.').'.');
+            }
+            if ($comCredito && $principal > (int) round((float) \App\Contact::whereKey($sale->contact_id)->value('balance') * 100)) {
+                throw new \App\Services\Loja\LojaException(__('lang_v1.required_advance_balance_not_available')); // UC-VLOJ-621
+            }
             $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment');
 
             $payment = \App\TransactionPayment::create(($acrescimo ?? []) + [
@@ -2988,6 +3017,8 @@ class SellController extends Controller
                     })->values()->toArray(),
                     // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).
                     'itens_texto' => $this->itensSoTextoDaVenda($sell),
+                    // UC-VSHOW-32: mão de obra, serviço de terceiro e outros valores que somam no total sem ser produto.
+                    'valores_a_parte' => \App\Services\Sells\ValoresAParteDaVenda::de($sell),
                     // UC-FLX-34: custo guardado × custo de hoje no orçamento aberto (nulo fora dele).
                     'custo' => $this->custoDoOrcamento($sell),
                     // US-PROD-024: margem da venda finalizada pelo custo médio do momento da venda (nulo sem flag ou sem view_purchase_price).
@@ -4240,7 +4271,7 @@ class SellController extends Controller
      * Update shipping.
      *
      * @param  Request  $request, int  $id
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\Response|array<string, mixed>
      */
     public function updateShipping(Request $request, $id)
     {
@@ -4261,6 +4292,10 @@ class SellController extends Controller
 
             $transaction = Transaction::where('business_id', $business_id)
                                 ->findOrFail($id);
+            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'entrega da venda', $id); // UC-VLOJ-641
+            if ($lojaAlheia !== null) {
+                return ['success' => 0, 'msg' => $lojaAlheia];
+            }
 
             $transaction_before = $transaction->replicate();
 
@@ -4462,6 +4497,10 @@ class SellController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir venda', $id); // UC-VLOJ-641
+                if ($lojaAlheia !== null) {
+                    return ['success' => false, 'msg' => $lojaAlheia];
+                }
 
                 DB::beginTransaction();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\RecurringBilling\Http\Requests\Concerns\BarraSemPermissao;
 use Illuminate\Validation\Rule;
 
 /**
@@ -20,9 +21,11 @@ use Illuminate\Validation\Rule;
  */
 class CancelInvoiceRequest extends FormRequest
 {
+    use BarraSemPermissao;
+
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->pode('recurringbilling.invoices.cancel');
     }
 
     /**
@@ -53,6 +56,6 @@ class CancelInvoiceRequest extends FormRequest
      */
     public function motivo(): string
     {
-        return (string) $this->input('motivo', 'ACERTOS');
+        return is_scalar($this->input('motivo')) ? (string) $this->input('motivo') : 'ACERTOS';
     }
 }

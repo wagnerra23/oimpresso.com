@@ -166,6 +166,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 ## Componentes / apoio de tela
 
 - [MovimentoDoCaixa.tsx](../../../resources/js/Pages/Sells/Caixa/_components/MovimentoDoCaixa.tsx)
+- [NotasDaCondicional.tsx](../../../resources/js/Pages/Sells/Consignacao/_components/NotasDaCondicional.tsx)
 - [RodapeDoPos.tsx](../../../resources/js/Pages/Sells/Pos/_components/RodapeDoPos.tsx)
 - [AnexosDaRemessa.tsx](../../../resources/js/Pages/Sells/Shipments/_components/AnexosDaRemessa.tsx)
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
@@ -299,6 +300,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [dropdownEntries.ts](../../../resources/js/Pages/Sells/_components/dropdownEntries.ts)
 - [edicaoVenda.ts](../../../resources/js/Pages/Sells/_components/edicaoVenda.ts)
 - [emEstoque.ts](../../../resources/js/Pages/Sells/_components/emEstoque.ts)
+- [enderecoDaOs.ts](../../../resources/js/Pages/Sells/_components/enderecoDaOs.ts)
 - [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)

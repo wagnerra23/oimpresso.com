@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Contact;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Http\Request;
@@ -45,25 +46,42 @@ final class CobrancaDoAtraso
     }
 
     /**
-     * O que cada parcela em aberto da cliente deve em `$em`; só as da `$venda`, se informada. Com a chave desligada, multa e
-     * juros são zero.
+     * Fila de quem recebe ou muda pagamento da mesma conta: a cliente (se há crédito ou multa em jogo), a conta e os títulos
+     * dela, sempre nesta ordem. Chamar logo depois de abrir a transação e ANTES de qualquer leitura comum, inclusive a da
+     * chave: é a primeira leitura que fixa a foto do banco, e quem lê antes da fila não vê o que o outro caixa gravou
+     * (UC-VLOJ-623). Por isso `$travaCliente` vem pronto, lido antes da transação.
+     */
+    public static function entrarNaFila(Transaction $conta, bool $travaCliente): void
+    {
+        if ($travaCliente && ! empty($conta->contact_id)) {
+            Contact::query()->whereKey($conta->contact_id)->lockForUpdate()->value('id');
+        }
+        app(PagamentoDaVendaPeloFinanceiro::class)->travar((int) $conta->business_id, (int) $conta->id);
+    }
+
+    /**
+     * O que cada parcela em aberto da cliente deve em `$em`; só as da `$venda`, se informada. Sem ela, entram as dos acordos,
+     * que não têm venda. Com a chave desligada, multa e juros são zero.
      *
-     * @return list<array{venda: Transaction, valor: int, vencimento: string, titulo: int|null, dias: int, multa: int, juros: int}> centavos
+     * @return list<array{venda: Transaction|null, acordo?: string, valor: int, vencimento: string, titulo: int|null, dias: int, multa: int, juros: int}> centavos
      */
     public function parcelas(int $businessId, int $contactId, string $em, ?int $venda = null): array
     {
         $taxas = $this->acrescimo->taxas($businessId);
         $saida = [];
-        foreach ($this->divida->parcelas($businessId, $contactId) as $p) {
-            if ($venda !== null && (int) $p['venda']->id !== $venda) {
+        $todas = [...$this->divida->parcelas($businessId, $contactId), ...($venda === null ? $this->divida->acordos($businessId, $contactId) : [])];
+        usort($todas, fn (array $a, array $b) => $a['vencimento'] <=> $b['vencimento']); // mantém a ordem das vendas no mesmo dia
+        foreach ($todas as $p) {
+            if ($venda !== null && (int) $p['venda']?->id !== $venda) {
                 continue;
             }
             $d = ['dias' => 0, 'multa' => 0, 'juros' => 0];
             if ($taxas !== null) {
-                $pagoAte = $p['titulo'] === null ? $this->pagoAteSemTitulo((int) $p['venda']->id) : $p['pago_ate'];
+                $pagoAte = $p['titulo'] === null ? $this->pagoAteSemTitulo((int) $p['venda']?->id) : $p['pago_ate'];
                 $d = AcrescimoPorAtraso::calcular($p['valor'], $p['vencimento'], $em, $taxas, $pagoAte);
             }
-            $saida[] = ['venda' => $p['venda'], 'valor' => $p['valor'], 'vencimento' => $p['vencimento'], 'titulo' => $p['titulo']] + $d;
+            $saida[] = ['venda' => $p['venda'], 'valor' => $p['valor'], 'vencimento' => $p['vencimento'], 'titulo' => $p['titulo']] + $d
+                + (isset($p['acordo']) ? ['acordo' => $p['acordo']] : []);
         }
 
         return $saida;
@@ -106,7 +124,7 @@ final class CobrancaDoAtraso
      * O pagamento de uma venda: quanto do recebido é principal, multa e juros. null = nada a cobrar nem a dispensar, e o
      * pagamento segue como sempre.
      *
-     * @return array{amount: float, acrescimo_multa: float|null, acrescimo_juros: float|null, acrescimo_detalhe: string, note: string|null}|null
+     * @return array{amount: float, acrescimo_multa: float|null, acrescimo_juros: float|null, acrescimo_detalhe: string|null, note: string|null}|null
      *
      * @throws LojaException quando o valor não cabe no que é devido
      */
@@ -116,19 +134,137 @@ final class CobrancaDoAtraso
         if ($venda->getRawOriginal('type') !== 'sell' || $venda->getRawOriginal('sub_type') === 'bonificacao' || empty($venda->contact_id) || ! $this->ligada($biz)) {
             return null;
         }
-        // Dois envios ao mesmo tempo entram em fila, e o segundo vê o que o primeiro gravou.
-        Contact::query()->where('business_id', $biz)->whereKey($venda->contact_id)->lockForUpdate()->first(['id']);
+        // Dois envios ao mesmo tempo já entraram em fila (`entrarNaFila`, no começo da transação de quem chama).
         $parcelas = $this->parcelas($biz, (int) $venda->contact_id, $em, (int) $venda->id);
         if (array_sum(array_column($parcelas, 'multa')) + array_sum(array_column($parcelas, 'juros')) === 0) {
-            return null;
+            $semData = self::repartir($parcelas, (int) round($recebido * 100), true)['partes'];
+            $daData = $this->pelaData($biz, (int) $venda->contact_id, $semData, $em, (int) $venda->id);
+
+            return $daData === null ? null
+                : ['amount' => $recebido, 'acrescimo_multa' => null, 'acrescimo_juros' => null, 'acrescimo_detalhe' => null, 'note' => self::juntarNota($nota, $daData)];
         }
         $r = self::repartir($parcelas, (int) round($recebido * 100), $dispensar);
+        $nota = self::juntarNota($nota, $this->pelaData($biz, (int) $venda->contact_id, $r['partes'], $em, (int) $venda->id));
         if ($r['sobra'] > 0) {
             [$multa, $juros] = $dispensar ? [0, 0] : [array_sum(array_column($parcelas, 'multa')), array_sum(array_column($parcelas, 'juros'))];
             throw new LojaException('O valor passa do devido: '.self::conta((int) array_sum(array_column($parcelas, 'valor')), (int) $multa, (int) $juros).'.');
         }
 
         return self::campos($r['partes'], $em, $nota);
+    }
+
+    /**
+     * Data de recebimento anterior a hoje deixa a multa e os juros menores do que são hoje: é dispensar em parte, e pede a
+     * mesma permissão (UC-VLOJ-630). Devolve o que escrever na observação, ou nulo se a data não tira nada.
+     *
+     * @param  list<array{parcela: array<string, mixed>, principal: int, multa: int, juros: int, dispensado: int}>  $partes  de `repartir`, com a conta em `$em`
+     *
+     * @throws LojaException quem recebe não pode dispensar
+     */
+    public function pelaData(int $businessId, int $contactId, array $partes, string $em, ?int $venda = null): ?string
+    {
+        if ($em >= now()->toDateString() || ! $this->ligada($businessId)) {
+            return null;
+        }
+        $chave = fn (array $p): string => $p['venda']?->id.'|'.$p['titulo'].'|'.$p['vencimento'];
+        $hoje = [];
+        foreach ($this->parcelas($businessId, $contactId, now()->toDateString(), $venda) as $p) {
+            $hoje[$chave($p)] = $p['multa'] + $p['juros'];
+        }
+        $aMenos = 0;
+        foreach ($partes as $parte) {
+            $p = $parte['parcela'];
+            $tira = max(0, ($hoje[$chave($p)] ?? 0) - $p['multa'] - $p['juros']);
+            $aMenos += (int) round($tira * $parte['principal'] / max(1, $p['valor'])); // do que fica em aberto, cobra-se depois
+        }
+
+        return self::exigirPelaData($aMenos, $em);
+    }
+
+    /** A mesma regra para quem já fez a conta (Financeiro e app). @throws LojaException */
+    public static function exigirPelaData(int $aMenos, string $em): ?string
+    {
+        if ($aMenos <= 0) {
+            return null;
+        }
+        $dia = Carbon::parse($em)->format('d/m/Y');
+        if (! auth()->user()?->can(self::PERMISSAO_DISPENSAR)) {
+            throw new LojaException("Com a data de {$dia}, a multa e os juros ficam ".self::rs($aMenos).' menores do que hoje, e seu usuário não pode dispensar multa e juros. '
+                .'Receba com a data de hoje ou peça a quem pode dispensar.');
+        }
+
+        return "recebido com data de {$dia}: ".self::rs($aMenos).' a menos de multa e juros';
+    }
+
+    public static function juntarNota(?string $nota, ?string $mais): ?string
+    {
+        $nota = trim((string) $nota);
+
+        return $mais === null ? ($nota === '' ? null : $nota) : mb_substr($nota, 0, 120).($nota === '' ? '' : ' · ').$mais;
+    }
+
+    /**
+     * Mudar um pagamento já gravado não é a porta de receber a parcela vencida (UC-VLOJ-628). Recusa quando:
+     *  - o pagamento levou (ou dispensou) multa e juros e o valor ou o dia muda: a conta dele era outra;
+     *  - o valor sobe e a venda deve multa e juros hoje.
+     */
+    public function recusaAoMudar(Transaction $venda, TransactionPayment $pagamento, float $valor, string $em): ?string
+    {
+        $antes = (int) round(((float) $pagamento->amount) * 100);
+        $novo = (int) round($valor * 100);
+        if ($pagamento->is_return || $venda->getRawOriginal('type') !== 'sell') {
+            return null;
+        }
+        if (($novo !== $antes || $em !== substr((string) $pagamento->paid_on, 0, 10)) && ! empty($pagamento->getAttributes()['acrescimo_detalhe'])) {
+            return 'Este pagamento levou multa e juros. Para mudar o valor ou a data, apague e receba de novo.';
+        }
+
+        return $novo > $antes ? $this->recusaDeReceberNaEdicao($venda) : null;
+    }
+
+    /**
+     * Editar a venda também não: ela mostra o total da venda, sem multa e juros (UC-VLOJ-627). `$pagamentos` é a lista que a
+     * tela mandou; o que já existia pode voltar igual, ou trocar de forma, desde que o recebido não suba.
+     *
+     * @param  array<array-key, mixed>  $pagamentos
+     * @param  callable(mixed): float  $numero
+     */
+    public function recusaNaVenda(Transaction $venda, array $pagamentos, callable $numero): ?string
+    {
+        if ($venda->getRawOriginal('type') !== 'sell' || $venda->getRawOriginal('status') !== 'final' || ! $this->ligada((int) $venda->business_id)) {
+            return null;
+        }
+        $gravados = TransactionPayment::query()->where('transaction_id', $venda->id)->where('is_return', 0)->get()->keyBy('id');
+        $centavos = fn (mixed $v): int => (int) round($numero($v) * 100);
+        $soma = 0;
+        $vistos = [];
+        foreach ($pagamentos as $p) {
+            if (! is_array($p) || ! empty($p['is_return'])) {
+                continue;
+            }
+            $soma += $centavos($p['amount'] ?? 0);
+            $vistos[(int) ($p['payment_id'] ?? 0)] = $centavos($p['amount'] ?? 0);
+        }
+        foreach ($gravados as $id => $g) {
+            if (! empty($g->getAttributes()['acrescimo_detalhe']) && ($vistos[(int) $id] ?? null) !== (int) round(((float) $g->amount) * 100)) {
+                return 'Um dos pagamentos desta venda levou multa e juros. Para mudar, apague o pagamento e receba de novo.';
+            }
+        }
+        $antes = (int) round($gravados->sum(fn (TransactionPayment $g) => (float) $g->amount) * 100);
+
+        return $soma > $antes ? $this->recusaDeReceberNaEdicao($venda) : null;
+    }
+
+    private function recusaDeReceberNaEdicao(Transaction $venda): ?string
+    {
+        if (empty($venda->contact_id) || $venda->getRawOriginal('sub_type') === 'bonificacao' || ! $this->ligada((int) $venda->business_id)) {
+            return null;
+        }
+        $p = $this->parcelas((int) $venda->business_id, (int) $venda->contact_id, now()->toDateString(), (int) $venda->id);
+        [$valor, $multa, $juros] = array_map(fn (string $k) => (int) array_sum(array_column($p, $k)), ['valor', 'multa', 'juros']);
+
+        return $multa + $juros === 0 ? null : 'Esta venda tem parcela vencida e deve hoje '.self::conta($valor, $multa, $juros)
+            .'. Receba em um pagamento novo, em Receber na venda ou na ficha do cliente: é lá que a multa e os juros entram.';
     }
 
     /**
@@ -207,7 +343,8 @@ final class CobrancaDoAtraso
                 'multa' => $p['multa'] / 100, 'juros' => $p['juros'] / 100, 'total' => ($p['valor'] + $p['multa'] + $p['juros']) / 100], $parcelas)];
     }
 
-    private static function conta(int $principal, int $multa, int $juros): string
+    /** Principal e acréscimo por extenso, para a mensagem. */
+    public static function conta(int $principal, int $multa, int $juros): string
     {
         return $multa + $juros === 0 ? self::rs($principal)
             : self::rs($principal).' + '.self::rs($multa).' de multa + '.self::rs($juros).' de juros = '.self::rs($principal + $multa + $juros);

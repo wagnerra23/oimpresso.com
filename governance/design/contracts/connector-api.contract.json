@@ -24,7 +24,7 @@
     { "id": "webhook-form", "copy": ["Endereço que recebe o aviso", "Avisa quando", "Vai no aviso", "Nome, telefone e documento do cliente não vão no aviso.", "Escolha pelo menos um aviso."], "estados": ["vazio", "ok", "recusado"] },
     { "id": "webhook-desativar", "copy": ["Desativar este destino?", "O histórico fica."], "estados": ["idle", "aberto"] },
     { "id": "docs-como-entra", "copy": ["Como um app externo entra", "Regras que valem em todo endpoint", "Limite", "Autenticação", "Registro", "Fuso"] },
-    { "id": "docs-catalogo", "copy": ["Método", "Rota", "Controller", "Observação", "Delphi · WR Comercial", "Cadastros e catálogo", "Vendas e caixa", "Financeiro e relatórios", "Pessoas, ponto e conta", "CRM", "Field Force"], "estados": ["completo", "filtrado", "vazio"] },
+    { "id": "docs-catalogo", "copy": ["Método", "Rota", "Controller", "Observação", "Delphi · WR Comercial", "Cadastros e catálogo", "Vendas e caixa", "Financeiro e relatórios", "Pessoas, ponto e conta", "CRM"], "estados": ["completo", "filtrado", "vazio"] },
     { "id": "docs-formatos", "copy": ["Formatos de corpo que o desktop manda", "array_tabelas", "json_flat", "pipe"] },
     { "id": "saude-checks", "copy": ["Tokens ativos em 24 h", "Licenças com acesso em 24 h", "Rotas registradas", "Dentro do limiar", "Abaixo do limiar"], "estados": ["ok", "abaixo", "nao-medido"] },
     { "id": "modulo-estado", "copy": ["Estado", "Módulo", "Versão", "Migrações", "Situação", "Endpoints", "Área", "Instalar", "Atualizar", "Desinstalar", "Instalado", "Não instalado"], "estados": ["instalado", "nao-instalado"] }

@@ -74,3 +74,27 @@ it('UC-SPAGE-04 · as páginas por ramo e a da Jana, criadas por migration, cont
         );
     }
 });
+
+// As versões antigas em Blade imprimiam o HTML como veio do banco; as atuais já filtravam.
+it('UC-SPAGE-03 · as versões antigas tiram código do conteúdo e mantêm a formatação', function () {
+    $texto = '<h2>Título</h2><p class="lead">Texto <strong>forte</strong> e <a href="https://exemplo.test/x">link</a></p><ul><li>item</li></ul>';
+    $ruim = '<script>alert("oi-cms")</script><img src="x" onerror="alert(1)"><a href="javascript:alert(2)">clique</a>';
+    CmsPage::whereIn('type', ['testimonial'])->orWhere('layout', 'home')->delete();
+    $home = paginaDeTeste(['layout' => 'home', 'title' => 'Inicio', 'content' => $texto.$ruim]);
+    foreach (['feature', 'industry'] as $bloco) {
+        $home->pageMeta()->create(['meta_key' => $bloco, 'meta_value' => json_encode(['title' => 'B', 'description' => $texto.$ruim])]);
+    }
+    paginaDeTeste(['type' => 'testimonial', 'title' => 'Depoimento', 'content' => $texto.$ruim]);
+    paginaDeTeste(['content' => $texto.$ruim]);
+    $post = paginaDeTeste(['type' => 'blog', 'title' => 'Post', 'content' => $texto.$ruim]);
+
+    foreach (['/old' => 4, '/c/page/pagpub-contrato/old' => 1, "/c/blog/post-{$post->id}/old" => 1] as $url => $vezes) {
+        $html = $this->get($url)->assertOk()->getContent();
+
+        expect(substr_count($html, '<p class="lead">Texto <strong>forte</strong>'))->toBe($vezes, "formatação perdida em {$url}");
+        expect(substr_count($html, '<li>item</li>'))->toBe($vezes, "lista perdida em {$url}");
+        foreach (['alert("oi-cms")', 'onerror="alert(1)"', 'javascript:alert(2)'] as $codigo) {
+            expect(str_contains($html, $codigo))->toBeFalse("código saiu em {$url}: {$codigo}");
+        }
+    }
+});

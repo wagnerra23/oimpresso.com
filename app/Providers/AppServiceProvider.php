@@ -364,12 +364,17 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Financeiro\CobrancaDasVendas::class, \App\Contracts\Financeiro\Nulo\SemCobrancaDasVendas::class);
         $this->app->bindIf(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \App\Contracts\Financeiro\Nulo\SemRecebidoAntesDaVenda::class);
         $this->app->bindIf(\App\Contracts\Financeiro\ReceitaAvulsa::class, \App\Contracts\Financeiro\Nulo\SemReceitaAvulsa::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\ContaAReceberDaOrigem::class, \App\Contracts\Financeiro\Nulo\SemContaAReceber::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\RecebeParcelaDoAcordo::class, \App\Contracts\Financeiro\Nulo\SemParcelaDeAcordo::class);
         // Anexos da OS pelo app (P2, tela 03): o módulo Arquivos registra a implementação real;
         // sem ele, o envio responde 503 sem_configuracao e o conteúdo, 404.
         $this->app->bindIf(\App\Contracts\Arquivos\AnexosDoApp::class, \App\Contracts\Arquivos\Nulo\SemAnexosDoApp::class);
         // Área `atendimento` do Início do app (tela 41): o Whatsapp registra a implementação real;
         // sem ele, a área não aparece.
         $this->app->bindIf(\App\Contracts\Atendimento\AtendimentoDoApp::class, \App\Contracts\Atendimento\Nulo\SemAtendimentoDoApp::class);
+        // Nota em rascunho da condicional e da transferência (UC-VLOJ-650 a 669): o NfeBrasil registra a implementação
+        // real; sem ele, a tela diz o que falta e nada é preparado.
+        $this->app->bindIf(\App\Contracts\Fiscal\RascunhosDeNota::class, \App\Contracts\Fiscal\Nulo\SemRascunhosDeNota::class);
         // Etapa do laudo (E1 · ADR 0478): o Associacoes registra a implementação real; sem ele,
         // nada avança. Quem chama (Fisio, ServicoSocial) resolve sempre, sem `bound()`.
         $this->app->bindIf(\App\Contracts\Saude\EtapaDoLaudo::class, \App\Contracts\Saude\Nulo\SemEtapaDoLaudo::class);

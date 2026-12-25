@@ -1,6 +1,8 @@
 // Peças comuns das telas de consignação (roteiro Devolução V3.2, onda 8).
 // Tipos com paridade ConsignacaoController (index, acerto) e os rótulos de estado.
 
+import type { Nota } from '@/Pages/Loja/_shared/nota';
+
 export interface RemessaLinha {
   id: number;
   numero: string;
@@ -72,6 +74,8 @@ export interface DetalheRemessa {
   remessa: RemessaCabecalho;
   itens: RemessaItem[];
   acertos: AcertoResumo[];
+  /** Só na condicional, com a chave `nota_da_condicional` (UC-VLOJ-650). */
+  fiscal?: { notas: (Nota & { nome: string })[]; prazo: { ate: string; dias: number; texto: string } | null; abrir?: boolean };
 }
 
 export interface Local {

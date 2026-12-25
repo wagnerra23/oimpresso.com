@@ -125,7 +125,7 @@ export function SecoesDoServico({ os, d, abrir }: Props) {
   const retornos = d.eventos.filter((e) => e.tipo === 'retorno');
   const conversas = d.eventos.filter((e) => e.tipo === 'conversa').length;
   const contrato = on('frota') && d.aprovacao !== undefined && d.aprovacao !== 'sem_contrato';
-  const espera = d.parada ? ([['aprovação', d.parada.aprovacao], ['peça', d.parada.peca], ['box', d.parada.box]] as const).filter(([, h]) => h >= 1) : [];
+  const espera = d.parada ? ([['esperando aprovação', d.parada.aprovacao], ['esperando peça', d.parada.peca], ['na recepção', d.parada.box]] as const).filter(([, h]) => h >= 1) : [];
 
   const copiarLink = async () => {
     try {
@@ -164,7 +164,7 @@ export function SecoesDoServico({ os, d, abrir }: Props) {
           <Fatos fatos={[
             contrato && ['Aprovação', { dispensada: 'Dentro do limite', pendente: 'Falta o gestor aprovar', aprovada: 'Aprovada', sem_limite: 'Sempre pede aprovação', sem_contrato: '' }[d.aprovacao ?? 'sem_contrato'], d.aprovacao === 'pendente'],
             contrato && ['Pedido do cliente', f.pedido_cliente || 'Não informado'],
-            espera.length > 0 && ['Parado por', espera.map(([n, h]) => `${n}: ${h.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} h`).join(', ')],
+            espera.length > 0 && ['Tempo parado', espera.map(([n, h]) => `${n} ${h.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} h`).join(', ')],
             d.contestada === true && ['Contestação', 'Em aberto, fora da fatura', true],
           ]} />
           {(d.planos ?? []).length > 0 ? (
@@ -294,7 +294,7 @@ export function SecoesDaCobranca({ os, d, abrir }: Props) {
         </Secao>
       ) : null}
 
-      {l && l.receita > 0 ? (
+      {l && l.receita > 0 && os.status !== 'cancelada' ? (
         <Secao titulo="Lucro desta OS">
           <Fatos fatos={[
             ['Receita', reais(l.receita)], l.pecas > 0 && ['Peças', reais(-l.pecas)], l.terceiros > 0 && ['Serviço de fora', reais(-l.terceiros)], l.mao_de_obra > 0 && ['Horas da equipe', reais(-l.mao_de_obra)],
