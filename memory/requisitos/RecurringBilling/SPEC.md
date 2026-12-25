@@ -1163,7 +1163,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - **C** `AssinaturaCobrancaService::recalcularProximaCobranca` — igual ao B (PT, Overflow, default NO-OP). O docblock do B diz "helper compartilhado com C", mas são **duplicados**.
   *(C removida em 2026-12-24: trocar o ciclo não mexe mais no próximo vencimento. Reativar passou a usar `Support/CicloDaAssinatura`, NoOverflow e com os dois vocabulários.)*
 
-  *(B alinhada a A na US-RB-079: contrato criado em 31/01/2026 sem data informada vence em 28/02, e não em 03/03. Só alcança contrato novo criado nos dias 29, 30 e 31; nenhuma data gravada muda. Aprovação de [W] antes do merge.)*
+  *(B alinhada a A na US-RB-079: contrato criado em 31/01/2026 sem data informada vence em 28/02, e não em 03/03. Só alcança contrato novo criado nos dias 29, 30 e 31; nenhuma data gravada muda. Aprovado por [W] em 24/12/2026: "Sim, publicar".)*
 
 **Vocabulário SPLIT no storage:** `rb_plans.ciclo` é enum **EN**; `rb_subscriptions.metadata['ciclo']` (path de edição FIN-004) é **PT**.
 

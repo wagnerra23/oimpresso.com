@@ -14,9 +14,7 @@ module: Crm
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Crm/**` + `resources/js/Pages/Crm/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 345 arquivos em 18 papéis.
-
-## Controllers — 29
+## Controllers
 
 - [CallLogController.php](../../../Modules/Crm/Http/Controllers/CallLogController.php)
 - [CampaignController.php](../../../Modules/Crm/Http/Controllers/CampaignController.php)
@@ -48,7 +46,7 @@ module: Crm
 - [ScheduleLogController.php](../../../Modules/Crm/Http/Controllers/ScheduleLogController.php)
 - [SellController.php](../../../Modules/Crm/Http/Controllers/SellController.php)
 
-## Requests (validação) — 16
+## Requests (validação)
 
 - [DeleteProposalRequest.php](../../../Modules/Crm/Http/Requests/DeleteProposalRequest.php)
 - [IndexLeadRequest.php](../../../Modules/Crm/Http/Requests/IndexLeadRequest.php)
@@ -67,12 +65,12 @@ module: Crm
 - [UpdateProposalRequest.php](../../../Modules/Crm/Http/Requests/UpdateProposalRequest.php)
 - [UpdateScheduleRequest.php](../../../Modules/Crm/Http/Requests/UpdateScheduleRequest.php)
 
-## Middleware — 2
+## Middleware
 
 - [CheckContactLogin.php](../../../Modules/Crm/Http/Middleware/CheckContactLogin.php)
 - [ContactSidebarMenu.php](../../../Modules/Crm/Http/Middleware/ContactSidebarMenu.php)
 
-## Services — 16
+## Services
 
 - [AgendaDeTarefasDoCrm.php](../../../Modules/Crm/Services/AgendaDeTarefasDoCrm.php)
 - [BrLookupService.php](../../../Modules/Crm/Services/BrLookupService.php)
@@ -91,7 +89,7 @@ module: Crm
 - [ProposalService.php](../../../Modules/Crm/Services/ProposalService.php)
 - [ScheduleService.php](../../../Modules/Crm/Services/ScheduleService.php)
 
-## Models / Entities — 14
+## Models / Entities
 
 - [Campaign.php](../../../Modules/Crm/Entities/Campaign.php)
 - [CrmCallLog.php](../../../Modules/Crm/Entities/CrmCallLog.php)
@@ -108,7 +106,7 @@ module: Crm
 - [ScheduleUser.php](../../../Modules/Crm/Entities/ScheduleUser.php)
 - [SlaPolitica.php](../../../Modules/Crm/Entities/SlaPolitica.php)
 
-## Console / Commands — 5
+## Console / Commands
 
 - [CriarFormularioCapturaCommand.php](../../../Modules/Crm/Console/Commands/CriarFormularioCapturaCommand.php)
 - [CrmHealthCommand.php](../../../Modules/Crm/Console/Commands/CrmHealthCommand.php)
@@ -116,17 +114,17 @@ module: Crm
 - [CreateRecursiveFollowup.php](../../../Modules/Crm/Console/CreateRecursiveFollowup.php)
 - [SendScheduleNotification.php](../../../Modules/Crm/Console/SendScheduleNotification.php)
 
-## Providers — 2
+## Providers
 
 - [CrmServiceProvider.php](../../../Modules/Crm/Providers/CrmServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Crm/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Crm/Routes/api.php)
 - [web.php](../../../Modules/Crm/Routes/web.php)
 
-## Migrations (schema) — 30
+## Migrations (schema)
 
 - [2020_03_19_130231_add_contact_id_to_users_table.php](../../../Modules/Crm/Database/Migrations/2020_03_19_130231_add_contact_id_to_users_table.php)
 - [2020_03_27_133605_create_schedules_table.php](../../../Modules/Crm/Database/Migrations/2020_03_27_133605_create_schedules_table.php)
@@ -159,16 +157,16 @@ module: Crm
 - [2026_10_27_120000_add_chamado_garantia_sla_to_crm_schedules.php](../../../Modules/Crm/Database/Migrations/2026_10_27_120000_add_chamado_garantia_sla_to_crm_schedules.php)
 - [2026_10_27_120000_add_origem_utm_e_formularios_captura_crm.php](../../../Modules/Crm/Database/Migrations/2026_10_27_120000_add_origem_utm_e_formularios_captura_crm.php)
 
-## Seeders — 1
+## Seeders
 
 - [CrmDatabaseSeeder.php](../../../Modules/Crm/Database/Seeders/CrmDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Crm/Config/config.php)
 - [retention.php](../../../Modules/Crm/Config/retention.php)
 
-## Views (Blade) — 64
+## Views (Blade)
 
 - [create.blade.php](../../../Modules/Crm/Resources/views/booking/create.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/booking/index.blade.php)
@@ -235,7 +233,7 @@ module: Crm
 - [show.blade.php](../../../Modules/Crm/Resources/views/schedule_log/show.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/sell/index.blade.php)
 
-## Telas (Inertia/React) — 15
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.tsx)
@@ -253,7 +251,7 @@ module: Crm
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Propostas/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.tsx)
 
-## Componentes / apoio de tela — 15
+## Componentes / apoio de tela
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -271,7 +269,7 @@ module: Crm
 - [CrmBlocos.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmBlocos.tsx)
 - [CrmCabecalho.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmCabecalho.tsx)
 
-## Charters (lei da tela) — 15
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.charter.md)
@@ -289,7 +287,7 @@ module: Crm
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Propostas/Index.charter.md)
 - [Index.charter.md](../../../Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.charter.md)
 
-## Casos (contrato UC) — 15
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.casos.md)
@@ -307,12 +305,12 @@ module: Crm
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Propostas/Index.casos.md)
 - [Index.casos.md](../../../Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.casos.md)
 
-## Testes (Pest) — 51
+## Testes (Pest)
 
-- 51 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
+- [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 51
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [ClienteProximaAcaoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php)
 - [ClienteResumoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php)

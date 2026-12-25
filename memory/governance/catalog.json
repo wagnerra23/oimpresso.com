@@ -24,34 +24,6 @@
     "supersedesPartially",
     "supersededBy"
   ],
-  "stats": {
-    "modules": 53,
-    "nodes": 1514,
-    "edges": 2048,
-    "by_node_type": {
-      "module": 64,
-      "table": 185,
-      "adr": 185,
-      "component": 944,
-      "api": 136
-    },
-    "by_edge_type": {
-      "ownsTable": 156,
-      "ownsLegacyView": 13,
-      "consumesTable": 30,
-      "providesApi": 140,
-      "charteredByAdr": 30,
-      "governedByAdr": 105,
-      "hasComponent": 953,
-      "dependsOn": 260,
-      "delegatesTo": 206,
-      "migratesTo": 1,
-      "supersedes": 27,
-      "supersedesPartially": 96,
-      "supersededBy": 31
-    },
-    "dangling": 0
-  },
   "nodes": [
     {
       "id": "adr:0002",
@@ -4071,6 +4043,13 @@
       "module": "Connector",
       "name": "VendaFinalizadaParaWebhookSaida",
       "desc": "listener do evento de venda"
+    },
+    {
+      "id": "component:Connector/WebhookDestinoController e PainelWebhooks",
+      "type": "component",
+      "module": "Connector",
+      "name": "WebhookDestinoController e PainelWebhooks",
+      "desc": "cadastro e lista de destinos na aba Webhooks do painel"
     },
     {
       "id": "component:Connector/Webhooks de saída assinados por empresa",
@@ -15423,6 +15402,12 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/VendaFinalizadaParaWebhookSaida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/WebhookDestinoController e PainelWebhooks",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -14,9 +14,7 @@ module: Cms
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Cms/**` + `resources/js/Pages/Cms/**` + `resources/js/Pages/Admin/**` (namespaces Inertia `Cms`, `Admin`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Cms` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 148 arquivos em 17 papéis.
-
-## Controllers — 5
+## Controllers
 
 - [CmsController.php](../../../Modules/Cms/Http/Controllers/CmsController.php)
 - [CmsPageController.php](../../../Modules/Cms/Http/Controllers/CmsPageController.php)
@@ -24,7 +22,7 @@ module: Cms
 - [InstallController.php](../../../Modules/Cms/Http/Controllers/InstallController.php)
 - [SettingsController.php](../../../Modules/Cms/Http/Controllers/SettingsController.php)
 
-## Requests (validação) — 5
+## Requests (validação)
 
 - [DeleteCmsPageRequest.php](../../../Modules/Cms/Http/Requests/DeleteCmsPageRequest.php)
 - [StoreCmsPageRequest.php](../../../Modules/Cms/Http/Requests/StoreCmsPageRequest.php)
@@ -32,34 +30,34 @@ module: Cms
 - [SubmitContactFormRequest.php](../../../Modules/Cms/Http/Requests/SubmitContactFormRequest.php)
 - [UpdateCmsPageRequest.php](../../../Modules/Cms/Http/Requests/UpdateCmsPageRequest.php)
 
-## Services — 3
+## Services
 
 - [CmsLeadService.php](../../../Modules/Cms/Services/CmsLeadService.php)
 - [CmsRenderService.php](../../../Modules/Cms/Services/CmsRenderService.php)
 - [SiteContentService.php](../../../Modules/Cms/Services/SiteContentService.php)
 
-## Models / Entities — 3
+## Models / Entities
 
 - [CmsPage.php](../../../Modules/Cms/Entities/CmsPage.php)
 - [CmsPageMeta.php](../../../Modules/Cms/Entities/CmsPageMeta.php)
 - [CmsSiteDetail.php](../../../Modules/Cms/Entities/CmsSiteDetail.php)
 
-## Console / Commands — 2
+## Console / Commands
 
 - [CmsHealthCommand.php](../../../Modules/Cms/Console/Commands/CmsHealthCommand.php)
 - [ImportWpOfficeImpressoCommand.php](../../../Modules/Cms/Console/ImportWpOfficeImpressoCommand.php)
 
-## Providers — 2
+## Providers
 
 - [CmsServiceProvider.php](../../../Modules/Cms/Providers/CmsServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/Cms/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Cms/Routes/api.php)
 - [web.php](../../../Modules/Cms/Routes/web.php)
 
-## Migrations (schema) — 9
+## Migrations (schema)
 
 - [2022_08_04_143146_create_cms_pages_table.php](../../../Modules/Cms/Database/Migrations/2022_08_04_143146_create_cms_pages_table.php)
 - [2022_09_10_161849_add_layout_column_to_cms_pages_table.php](../../../Modules/Cms/Database/Migrations/2022_09_10_161849_add_layout_column_to_cms_pages_table.php)
@@ -71,15 +69,15 @@ module: Cms
 - [2026_12_22_090000_cms_site_sem_texto_de_exemplo.php](../../../Modules/Cms/Database/Migrations/2026_12_22_090000_cms_site_sem_texto_de_exemplo.php)
 - [2026_12_22_100000_cms_pagina_da_jana.php](../../../Modules/Cms/Database/Migrations/2026_12_22_100000_cms_pagina_da_jana.php)
 
-## Seeders — 1
+## Seeders
 
 - [CmsDatabaseSeeder.php](../../../Modules/Cms/Database/Seeders/CmsDatabaseSeeder.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/Cms/Config/config.php)
 
-## Views (Blade) — 37
+## Views (Blade)
 
 - [chat_widget.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/chat_widget.blade.php)
 - [color-black.blade.php](../../../Modules/Cms/Resources/views/components/chat_widget/css/chat-widget-colors/color-black.blade.php)
@@ -119,7 +117,7 @@ module: Cms
 - [integration.blade.php](../../../Modules/Cms/Resources/views/settings/partials/integration.blade.php)
 - [statistics.blade.php](../../../Modules/Cms/Resources/views/settings/partials/statistics.blade.php)
 
-## Telas (Inertia/React) — 6
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Cms/Resources/js/Pages/Admin/Content/Index.tsx)
 - [Index.tsx](../../../Modules/Cms/Resources/js/Pages/Admin/SiteDetails/Index.tsx)
@@ -128,12 +126,12 @@ module: Cms
 - [Home.tsx](../../../Modules/Cms/Resources/js/Pages/Site/Home.tsx)
 - [Page.tsx](../../../Modules/Cms/Resources/js/Pages/Site/Page.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela
 
 - [Editor.tsx](../../../Modules/Cms/Resources/js/Pages/Admin/Content/_components/Editor.tsx)
 - [CmsAbas.tsx](../../../Modules/Cms/Resources/js/Pages/Admin/_shared/CmsAbas.tsx)
 
-## Charters (lei da tela) — 6
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Cms/Resources/js/Pages/Admin/Content/Index.charter.md)
 - [Index.charter.md](../../../Modules/Cms/Resources/js/Pages/Admin/SiteDetails/Index.charter.md)
@@ -142,7 +140,7 @@ module: Cms
 - [Home.charter.md](../../../Modules/Cms/Resources/js/Pages/Site/Home.charter.md)
 - [Page.charter.md](../../../Modules/Cms/Resources/js/Pages/Site/Page.charter.md)
 
-## Casos (contrato UC) — 6
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Cms/Resources/js/Pages/Admin/Content/Index.casos.md)
 - [Index.casos.md](../../../Modules/Cms/Resources/js/Pages/Admin/SiteDetails/Index.casos.md)
@@ -151,12 +149,12 @@ module: Cms
 - [Home.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Home.casos.md)
 - [Page.casos.md](../../../Modules/Cms/Resources/js/Pages/Site/Page.casos.md)
 
-## Testes (Pest) — 20
+## Testes (Pest)
 
-- 20 em [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
+- [Modules/Cms/Tests/Feature/](../../../Modules/Cms/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 38
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/Cms/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Cms/Console/.gitkeep)

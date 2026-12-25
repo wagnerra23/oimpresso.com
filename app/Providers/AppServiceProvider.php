@@ -308,6 +308,11 @@ class AppServiceProvider extends ServiceProvider
         // Decisão [W] 2026-11-26: a saída efetivada (ou o cancelamento) tira a quantidade do saldo
         // reservado da venda, sem baixar de novo. Ver ReservaDaVendaObserver.
         \App\Transaction::observe(\App\Observers\ReservaDaVendaObserver::class);
+        // UC-VLOJ-427: trocar a vendedora na edição da venda desfaz a divisão entre vendedoras.
+        \App\Transaction::updated(static fn (\App\Transaction $t) => \App\Services\Loja\VendaDividida::aoTrocarVendedora($t));
+
+        // UC-VLOJ-212: venda cancelada ou excluída devolve o uso do cupom. Ver BeneficiosDaVendaObserver.
+        \App\Transaction::observe(\App\Observers\BeneficiosDaVendaObserver::class);
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes
@@ -355,6 +360,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Situação da cobrança na folha da OS: quem responde é o Financeiro.
         $this->app->bindIf(\App\Contracts\Financeiro\CobrancaDasVendas::class, \App\Contracts\Financeiro\Nulo\SemCobrancaDasVendas::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\ReceitaAvulsa::class, \App\Contracts\Financeiro\Nulo\SemReceitaAvulsa::class);
         // Anexos da OS pelo app (P2, tela 03): o módulo Arquivos registra a implementação real;
         // sem ele, o envio responde 503 sem_configuracao e o conteúdo, 404.
         $this->app->bindIf(\App\Contracts\Arquivos\AnexosDoApp::class, \App\Contracts\Arquivos\Nulo\SemAnexosDoApp::class);

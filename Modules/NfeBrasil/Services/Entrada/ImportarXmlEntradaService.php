@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services\Entrada;
 
+use App\Services\Loja\RegrasDaLoja;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\NfeBrasil\Models\NfeDfeItem;
@@ -25,7 +26,8 @@ final class ImportarXmlEntradaService
     /** @throws EntradaXmlRecusadaException com a razão em linguagem de gente */
     public function importar(int $businessId, string $xml): NfeDfeRecebido
     {
-        if (! config('nfebrasil.entrada_xml_enabled')) {
+        // Ligada para a instalação toda, ou só para a loja que ligou a entrada por XML (chave `entrada_xml`).
+        if (! config('nfebrasil.entrada_xml_enabled') && ! app(RegrasDaLoja::class)->ligada($businessId, 'entrada_xml')) {
             throw new EntradaXmlRecusadaException('A entrada por XML está desligada para esta instalação.');
         }
 

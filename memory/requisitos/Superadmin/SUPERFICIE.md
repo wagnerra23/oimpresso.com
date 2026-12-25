@@ -14,9 +14,7 @@ module: Superadmin
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Superadmin/**` + `resources/js/Pages/superadmin/**` (namespace Inertia `superadmin`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `Superadmin` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 201 arquivos em 19 papéis.
-
-## Controllers — 14
+## Controllers
 
 - [BaseController.php](../../../Modules/Superadmin/Http/Controllers/BaseController.php)
 - [BusinessController.php](../../../Modules/Superadmin/Http/Controllers/BusinessController.php)
@@ -33,7 +31,7 @@ module: Superadmin
 - [SuperadminSubscriptionsController.php](../../../Modules/Superadmin/Http/Controllers/SuperadminSubscriptionsController.php)
 - [Usuario360Controller.php](../../../Modules/Superadmin/Http/Controllers/Usuario360Controller.php)
 
-## Requests (validação) — 6
+## Requests (validação)
 
 - [StoreBusinessRequest.php](../../../Modules/Superadmin/Http/Requests/StoreBusinessRequest.php)
 - [StoreFrontendPageRequest.php](../../../Modules/Superadmin/Http/Requests/StoreFrontendPageRequest.php)
@@ -42,45 +40,45 @@ module: Superadmin
 - [UpdateFrontendPageRequest.php](../../../Modules/Superadmin/Http/Requests/UpdateFrontendPageRequest.php)
 - [UpdatePackageRequest.php](../../../Modules/Superadmin/Http/Requests/UpdatePackageRequest.php)
 
-## Services — 4
+## Services
 
 - [BusinessAuditService.php](../../../Modules/Superadmin/Services/BusinessAuditService.php)
 - [PackageManagerService.php](../../../Modules/Superadmin/Services/PackageManagerService.php)
 - [SubscriptionLifecycleService.php](../../../Modules/Superadmin/Services/SubscriptionLifecycleService.php)
 - [SuperadminDashboardService.php](../../../Modules/Superadmin/Services/SuperadminDashboardService.php)
 
-## Models / Entities — 4
+## Models / Entities
 
 - [Package.php](../../../Modules/Superadmin/Entities/Package.php)
 - [Subscription.php](../../../Modules/Superadmin/Entities/Subscription.php)
 - [SuperadminCommunicatorLog.php](../../../Modules/Superadmin/Entities/SuperadminCommunicatorLog.php)
 - [SuperadminFrontendPage.php](../../../Modules/Superadmin/Entities/SuperadminFrontendPage.php)
 
-## Observers — 1
+## Observers
 
 - [BusinessAutoSubscriptionObserver.php](../../../Modules/Superadmin/Observers/BusinessAutoSubscriptionObserver.php)
 
-## Events / Listeners — 2
+## Events / Listeners
 
 - [OnCobrancaPagaUpdateSubscription.php](../../../Modules/Superadmin/Listeners/OnCobrancaPagaUpdateSubscription.php)
 - [OnCobrancaVencidaBloqueaSubscription.php](../../../Modules/Superadmin/Listeners/OnCobrancaVencidaBloqueaSubscription.php)
 
-## Console / Commands — 2
+## Console / Commands
 
 - [SubscriptionExpiryAlert.php](../../../Modules/Superadmin/Console/SubscriptionExpiryAlert.php)
 - [SuperadminHealthCommand.php](../../../Modules/Superadmin/Console/SuperadminHealthCommand.php)
 
-## Providers — 2
+## Providers
 
 - [RouteServiceProvider.php](../../../Modules/Superadmin/Providers/RouteServiceProvider.php)
 - [SuperadminServiceProvider.php](../../../Modules/Superadmin/Providers/SuperadminServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Superadmin/Routes/api.php)
 - [web.php](../../../Modules/Superadmin/Routes/web.php)
 
-## Migrations (schema) — 15
+## Migrations (schema)
 
 - [2018_06_27_185405_create_packages_table.php](../../../Modules/Superadmin/Database/Migrations/2018_06_27_185405_create_packages_table.php)
 - [2018_06_28_182803_create_subscriptions_table.php](../../../Modules/Superadmin/Database/Migrations/2018_06_28_182803_create_subscriptions_table.php)
@@ -98,16 +96,16 @@ module: Superadmin
 - [2026_08_19_000002_add_cancel_reason_to_subscriptions.php](../../../Modules/Superadmin/Database/Migrations/2026_08_19_000002_add_cancel_reason_to_subscriptions.php)
 - [2026_12_24_190000_regras_novas_da_licenca.php](../../../Modules/Superadmin/Database/Migrations/2026_12_24_190000_regras_novas_da_licenca.php)
 
-## Seeders — 1
+## Seeders
 
 - [SuperadminDatabaseSeeder.php](../../../Modules/Superadmin/Database/Seeders/SuperadminDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Superadmin/Config/config.php)
 - [retention.php](../../../Modules/Superadmin/Config/retention.php)
 
-## Views (Blade) — 17
+## Views (Blade)
 
 - [active_subscription.blade.php](../../../Modules/Superadmin/Resources/views/layouts/partials/active_subscription.blade.php)
 - [currency.blade.php](../../../Modules/Superadmin/Resources/views/layouts/partials/currency.blade.php)
@@ -127,7 +125,7 @@ module: Superadmin
 - [show_subscription_modal.blade.php](../../../Modules/Superadmin/Resources/views/subscription/show_subscription_modal.blade.php)
 - [subscription_expired_modal.blade.php](../../../Modules/Superadmin/Resources/views/subscription/subscription_expired_modal.blade.php)
 
-## Telas (Inertia/React) — 12
+## Telas (Inertia/React)
 
 - [Pricing.tsx](../../../Modules/Superadmin/Resources/js/Pages/Site/Pricing.tsx)
 - [Index.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Assinaturas/Index.tsx)
@@ -142,7 +140,7 @@ module: Superadmin
 - [Index.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Index.tsx)
 - [Show.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Show.tsx)
 
-## Componentes / apoio de tela — 10
+## Componentes / apoio de tela
 
 - [NumerosDaPlataforma.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Dashboard/_components/NumerosDaPlataforma.tsx)
 - [AdicionarAssinatura.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/_components/AdicionarAssinatura.tsx)
@@ -155,7 +153,7 @@ module: Superadmin
 - [SuperadminTabs.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/_components/SuperadminTabs.tsx)
 - [assinatura.tsx](../../../Modules/Superadmin/Resources/js/Pages/superadmin/_components/assinatura.tsx)
 
-## Charters (lei da tela) — 12
+## Charters (lei da tela)
 
 - [Pricing.charter.md](../../../Modules/Superadmin/Resources/js/Pages/Site/Pricing.charter.md)
 - [Index.charter.md](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Assinaturas/Index.charter.md)
@@ -170,7 +168,7 @@ module: Superadmin
 - [Index.charter.md](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Index.charter.md)
 - [Show.charter.md](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Show.charter.md)
 
-## Casos (contrato UC) — 12
+## Casos (contrato UC)
 
 - [Pricing.casos.md](../../../Modules/Superadmin/Resources/js/Pages/Site/Pricing.casos.md)
 - [Index.casos.md](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Assinaturas/Index.casos.md)
@@ -185,13 +183,13 @@ module: Superadmin
 - [Index.casos.md](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Index.casos.md)
 - [Show.casos.md](../../../Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Show.casos.md)
 
-## Testes (Pest) — 34
+## Testes (Pest)
 
-- 33 em [Modules/Superadmin/Tests/Feature/](../../../Modules/Superadmin/Tests/Feature)
-- 1 em [Modules/Superadmin/Tests/Feature/Lgpd/](../../../Modules/Superadmin/Tests/Feature/Lgpd)
+- [Modules/Superadmin/Tests/Feature/](../../../Modules/Superadmin/Tests/Feature)
+- [Modules/Superadmin/Tests/Feature/Lgpd/](../../../Modules/Superadmin/Tests/Feature/Lgpd)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 49
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/Superadmin/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Superadmin/Console/.gitkeep)
