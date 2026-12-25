@@ -19,8 +19,6 @@ final class EnderecosDoEstoque
 
     public const SITUACOES = ['disponivel' => 'Disponível', 'bloqueado' => 'Bloqueado', 'inspecao' => 'Em inspeção'];
 
-    public function __construct(private readonly RegrasDeSuprimentos $regras) {}
-
     /**
      * Saldo solto (sem endereço) por filial e produto, depois de acertar o que a saída já levou.
      *

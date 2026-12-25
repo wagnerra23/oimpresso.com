@@ -1019,7 +1019,7 @@ class ProductionController extends Controller
                 }
                 $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'excluir ordem', $ordem->location_id);
                 if ($lojaAlheia !== null) {
-                    return ['success' => false, 'msg' => $lojaAlheia];
+                    return ['success' => false, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
                 }
 
                 DB::beginTransaction();

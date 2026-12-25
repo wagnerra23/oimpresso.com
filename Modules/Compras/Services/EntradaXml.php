@@ -68,7 +68,7 @@ final class EntradaXml
     public function fornecedor(int $businessId, string $cnpj): ?array
     {
         $so = fn (string $coluna) => "REPLACE(REPLACE(REPLACE(REPLACE({$coluna}, '.', ''), '/', ''), '-', ''), ' ', '') = ?";
-        $c = strlen($cnpj) !== 14 ? null : DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['supplier', 'both'])
+        $c = ! in_array(strlen($cnpj), [11, 14], true) ? null : DB::table('contacts')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('type', ['supplier', 'both'])
             ->where(fn ($q) => $q->whereRaw($so('tax_number'), [$cnpj])->orWhereRaw($so('cpf_cnpj'), [$cnpj]))->orderBy('id')->first(['id', 'name', 'supplier_business_name']);
 
         return $c === null ? null : ['id' => (int) $c->id, 'nome' => (string) ($c->supplier_business_name ?: $c->name)];

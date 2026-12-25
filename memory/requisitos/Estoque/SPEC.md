@@ -363,3 +363,31 @@ Excluir, devolver, finalizar ou mudar a situação lê o documento e depois mexe
 - [x] Os mesmos dois pedidos, um de cada vez ou juntos, dão o mesmo saldo e o mesmo lote.
 - [x] Quem espera demais recebe um aviso claro, e nada é gravado pela metade.
 - [x] O comando de conferência não grava nada.
+
+### US-ESTOQUE-014 · O custo, o lote e o mês fechado valem em todas as portas
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-qualidade-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/CustoDaTransferencia.php` · `app/Services/Suprimentos/PeriodoDoEstoque.php` · `app/Services/Suprimentos/MercadoriaPresa.php` · `app/Services/Suprimentos/Assuntos/ComTerceiros.php` · `app/Services/Suprimentos/Assuntos/PrazoDoFornecedor.php` · `app/Services/Suprimentos/Assuntos/CustoMedioDaEmpresa.php` · `Modules/Compras/Services/CustoMedioMovel.php`
+
+**Testado em:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`
+
+O avaliador achou caminhos em que o valor ou a regra se perdiam ao passar de um documento para outro. O que muda conta ou recusa trabalho nasce desligado, por empresa, em `php artisan suprimentos:regras`:
+
+| Regra | Sem ela | Com ela |
+|---|---|---|
+| `transferencia_pelo_custo_do_lote` | 12 unidades que custaram 140 chegam valendo 240 | chegam valendo 140 |
+| `vencido_nao_entra_na_fabricacao` | o lote vencido vira insumo | sai o que vence hoje ou depois |
+| `bloquear_ate_conferir` | a compra é vendida antes da conferência | só depois de conferida, a partir da data escolhida |
+| `material_com_terceiro` | o que está no conserto pode ser vendido | segue no saldo e no valor, mas não sai |
+| `prazo_do_fornecedor` | o prazo só era lido | tem tela, com o que o fornecedor cumpriu |
+| `custo_medio_movel` | só pela configuração da instalação inteira | liga em uma empresa |
+| `periodo_fechado_ate` | já existia, mas venda, devolução avulsa, estoque inicial, sobra e reabertura passavam | nenhuma porta passa |
+
+Valem para todas: quem não vê preço de compra não recebe o custo na transferência, no ajuste e no histórico da cotação; a compra em outra moeda pede o câmbio; e o custo médio, onde está ligado, conta a devolução ao fornecedor e a correção de preço.
+
+**Aceite:**
+- [x] Transferir, devolver e corrigir não criam nem somem valor.
+- [x] Com a regra desligada, saldo, custo e recusa são os de antes.
+- [x] Nenhum dado gravado é corrigido.

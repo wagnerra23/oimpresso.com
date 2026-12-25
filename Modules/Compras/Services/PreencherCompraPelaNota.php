@@ -169,7 +169,7 @@ final class PreencherCompraPelaNota
         if ($codigo === null) {
             throw new InvalidArgumentException('Item não encontrado nesta nota.');
         }
-        if ($fator <= 0) {
+        if ($fator <= 0 || $fator > 1000000) {
             throw new InvalidArgumentException('Informe quantas unidades do estoque cabem em uma unidade da nota.');
         }
         if ($this->produtos($businessId, [$variationId]) === []) {
@@ -253,7 +253,7 @@ final class PreencherCompraPelaNota
         $lida = $this->ler($nota);
         $cnpj = $this->digitos($lida['cnpj_emitente']);
         $doFornecedor = $this->digitos((string) DB::table('contacts')->where('business_id', $businessId)->where('id', $compra->contact_id)->value('tax_number'));
-        if (strlen($doFornecedor) === 14 && $doFornecedor !== $cnpj) {
+        if (in_array(strlen($doFornecedor), [11, 14], true) && $doFornecedor !== $cnpj) {
             throw new InvalidArgumentException('O fornecedor escolhido não é o que emitiu a nota.');
         }
         $ligacoes = DB::table(self::TABELA)->where('business_id', $businessId)->where('cnpj_fornecedor', $cnpj)->where('abre_grade', false)->pluck('variation_id', 'codigo_fornecedor');
@@ -532,7 +532,7 @@ final class PreencherCompraPelaNota
     /** @return array{id: int, nome: string}|null */
     private function fornecedorDoCnpj(int $businessId, string $cnpj): ?array
     {
-        $c = strlen($cnpj) !== 14 ? null : DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')
+        $c = ! in_array(strlen($cnpj), [11, 14], true) ? null : DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')
             ->whereRaw("REPLACE(REPLACE(REPLACE(REPLACE(tax_number, '.', ''), '/', ''), '-', ''), ' ', '') = ?", [$cnpj])->orderBy('id')->first(['id', 'name', 'supplier_business_name']);
 
         return $c === null ? null : ['id' => (int) $c->id, 'nome' => (string) ($c->supplier_business_name ?: $c->name)];

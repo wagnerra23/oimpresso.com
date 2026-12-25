@@ -205,6 +205,13 @@ it('UC-SUPRI-07 · a trilha guarda quem fez o quê, e acusa linha mudada ou apag
         ->and(app(TrilhaDeCompras::class)->conferir(S::BIZ))->toBeNull()
         ->and(Painel::pagina($this, 'compras/trilha')['numeros'][0]['valor'])->toBe('Inteira');
 
+    // Apagar a última linha também aparece: a ponta da corrente fica guardada à parte.
+    $ultima = (array) DB::table('compras_trilha')->where('business_id', S::BIZ)->orderByDesc('id')->first();
+    DB::table('compras_trilha')->where('id', $ultima['id'])->delete();
+    expect(app(TrilhaDeCompras::class)->conferir(S::BIZ))->toBe((int) $ultima['id']);
+    DB::table('compras_trilha')->insert($ultima);
+    expect(app(TrilhaDeCompras::class)->conferir(S::BIZ))->toBeNull();
+
     $segunda = $fez[1];
     DB::table('compras_trilha')->where('id', $segunda->id)->update(['created_by' => $u->id + 1]);
     expect(app(TrilhaDeCompras::class)->conferir(S::BIZ))->toBe((int) $segunda->id);

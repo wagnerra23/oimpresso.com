@@ -4,11 +4,20 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** US-ESTOQUE-014: material nosso que está com cliente ou fornecedor. Continua no saldo e no valor, mas não pode ser vendido. */
+/** US-ESTOQUE-014: material nosso que está com cliente ou fornecedor. Continua no saldo e no valor, mas não pode ser
+ * vendido. E a ponta da trilha de compras, que acusa quando apagam as últimas linhas. */
 return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('compras_trilha_ponta')) {
+            Schema::create('compras_trilha_ponta', function (Blueprint $t) {
+                $t->unsignedInteger('business_id')->primary();
+                $t->unsignedBigInteger('ultima');
+                $t->char('selo', 64);
+                $t->foreign('business_id')->references('id')->on('business')->cascadeOnDelete();
+            });
+        }
         if (Schema::hasTable('estoque_com_terceiros')) {
             return;
         }
@@ -33,5 +42,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('estoque_com_terceiros');
+        Schema::dropIfExists('compras_trilha_ponta');
     }
 };

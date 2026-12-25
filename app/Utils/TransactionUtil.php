@@ -3636,11 +3636,7 @@ class TransactionUtil extends Util
                 TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
             }
         }
-        if ($mapping_type === 'purchase' && $regras->ligada((int) $business['id'], 'transferencia_pelo_custo_do_lote')) {
-            foreach (collect($transaction_lines)->pluck('transaction_id')->unique() as $saida) {
-                app(\App\Services\Estoque\CustoDaTransferencia::class)->peloLote((int) $business['id'], (int) $saida);
-            }
-        }
+        app(\App\Services\Estoque\CustoDaTransferencia::class)->dasLinhas((int) $business['id'], $mapping_type, $transaction_lines);
     }
 
     /**

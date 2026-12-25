@@ -23,12 +23,17 @@ final class CustoDaTransferencia
 {
     public function __construct(private readonly RegrasDeSuprimentos $regras, private readonly ProductUtil $produtos) {}
 
-    /** Depois de casar a saída com os lotes. O que saiu sem lote (venda sem estoque) fica com o preço que já tinha. */
-    public function peloLote(int $empresa, int $saidaId): void
+    /** Chamado ao fim do casamento de lotes, para qualquer saída: só a transferência é tratada. */
+    public function dasLinhas(int $empresa, string $casamento, iterable $linhas): void
     {
-        if (! $this->regras->ligada($empresa, 'transferencia_pelo_custo_do_lote')) {
-            return;
+        if ($casamento === 'purchase' && $this->regras->ligada($empresa, 'transferencia_pelo_custo_do_lote')) {
+            collect($linhas)->pluck('transaction_id')->unique()->each(fn ($saida) => $this->peloLote($empresa, (int) $saida));
         }
+    }
+
+    /** Depois de casar a saída com os lotes. O que saiu sem lote (venda sem estoque) fica com o preço que já tinha. */
+    private function peloLote(int $empresa, int $saidaId): void
+    {
         $saida = DB::table('transactions')->where('business_id', $empresa)->where('type', 'sell_transfer')->where('id', $saidaId)->first(['id', 'final_total']);
         $entrada = $saida === null ? null : DB::table('transactions')->where('business_id', $empresa)->where('type', 'purchase_transfer')->where('transfer_parent_id', $saidaId)->value('id');
         if ($entrada === null) {
@@ -65,7 +70,7 @@ final class CustoDaTransferencia
         return auth()->user()?->can('view_purchase_price') ?? false;
     }
 
-    /** Preço de cada item e total pelo cadastro, como a tela faria, para quem não vê custo. Só mexe no pedido, não grava. */
+    /** O item que chegou sem custo, de quem não vê custo, recebe o do cadastro, e o total é refeito. Só mexe no pedido, não grava. */
     public function completar(Request $request, int $empresa, int $local): void
     {
         $itens = $request->input('products');
@@ -73,13 +78,20 @@ final class CustoDaTransferencia
             return;
         }
         $total = 0.0;
+        $completou = false;
         foreach ($itens as $i => $item) {
-            $produto = $this->produtos->getDetailsFromVariation((int) ($item['variation_id'] ?? 0), $empresa, $local, false);
-            $vezes = max(0.0, (float) ($item['base_unit_multiplier'] ?? 1)) ?: 1.0;
-            $custo = round((float) $produto->getAttribute('last_purchased_price') * $vezes, 4);
-            $itens[$i]['unit_price'] = $custo;
+            $custo = (float) $this->produtos->num_uf($item['unit_price'] ?? 0);
+            if ($custo <= 0) {
+                /** @var \App\Variation $produto */
+                $produto = $this->produtos->getDetailsFromVariation((int) ($item['variation_id'] ?? 0), $empresa, $local, false);
+                $vezes = max(0.0, (float) ($item['base_unit_multiplier'] ?? 1)) ?: 1.0;
+                $itens[$i]['unit_price'] = $custo = round((float) $produto->getAttribute('last_purchased_price') * $vezes, 4);
+                $completou = true;
+            }
             $total += $custo * (float) $this->produtos->num_uf($item['quantity'] ?? 0);
         }
-        $request->merge(['products' => $itens, 'final_total' => round($total + (float) $this->produtos->num_uf($request->input('shipping_charges') ?? 0), 2)]);
+        if ($completou) {
+            $request->merge(['products' => $itens, 'final_total' => round($total + (float) $this->produtos->num_uf($request->input('shipping_charges') ?? 0), 2)]);
+        }
     }
 }

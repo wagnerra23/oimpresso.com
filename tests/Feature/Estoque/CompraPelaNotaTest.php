@@ -278,6 +278,19 @@ it('UC-EST-58 · fornecedor e produto que não existem nascem da nota, já ligad
     expect([$v->name, $v->sku, $v->business_id, $v->ncm, (float) $v->dpp_inc_tax])->toBe(['Ilhos latao 25mm', '7890000000017', S::BIZ, '39219019', 0.25]);
 });
 
+it('UC-EST-58 · nota de produtor rural, que emite com CPF: o fornecedor nasce com o documento e a próxima nota já o reconhece', function () {
+    S::entrar($this, NOTA_PERMISSOES);
+    EstoqueFixture::singleProduct(S::BIZ);
+    $xml = fn () => str_replace('<CNPJ>'.NOTA_FORN.'</CNPJ>', '<CPF>11144477735</CPF>', notaXml([notaItem('M1', 'Milho', '10.0000', '100.00')], '100.00')); # pii-allowlist: CPF fictício
+    $nota = notaEnviar($this, $xml());
+    $id = $this->postJson("/compras/notas/{$nota['id']}/fornecedor")->assertOk()->json('nota.fornecedor.id');
+    expect($this->postJson("/compras/notas/{$nota['id']}/fornecedor")->assertOk()->json('nota.fornecedor.id'))->toBe($id)
+        ->and(DB::table('contacts')->where('id', $id)->value('tax_number'))->toBe('11144477735') # pii-allowlist: CPF fictício
+        ->and(notaEnviar($this, $xml())['fornecedor']['id'])->toBe($id);
+    // Conversão absurda não passa: 1 caixa não tem um milhão de unidades.
+    $this->postJson("/compras/notas/{$nota['id']}/ligar", ['item' => 0, 'variation_id' => EstoqueFixture::singleProduct(S::BIZ)->variationId(), 'fator' => '1e30'])->assertStatus(422);
+});
+
 it('UC-SUPRI-34 · o imposto que a empresa recupera fica fora do custo e continua no valor a pagar', function () {
     S::entrar($this, NOTA_PERMISSOES);
     $local = S::local();

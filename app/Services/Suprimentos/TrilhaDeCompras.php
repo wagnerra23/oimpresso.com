@@ -78,11 +78,14 @@ final class TrilhaDeCompras
                 'documento' => mb_substr($numero ?? (string) DB::table('transactions')->where('id', $documentoId)->value('ref_no'), 0, 40), 'created_by' => $usuario, 'created_at' => now()->format('Y-m-d H:i:s')];
             $linha['anterior'] = (string) (DB::table('compras_trilha')->where('business_id', $empresa)->orderByDesc('id')->value('selo') ?? str_repeat('0', 64));
             $linha['selo'] = $this->selo($linha);
-            DB::table('compras_trilha')->insert($linha);
+            $id = DB::table('compras_trilha')->insertGetId($linha);
+            // A ponta da corrente fica à parte: sem ela, apagar as últimas linhas deixaria o resto inteiro e ninguém veria.
+            $ponta = DB::table('compras_trilha_ponta')->where('business_id', $empresa);
+            $ponta->exists() ? $ponta->update(['ultima' => $id, 'selo' => $linha['selo']]) : DB::table('compras_trilha_ponta')->insert(['business_id' => $empresa, 'ultima' => $id, 'selo' => $linha['selo']]);
         });
     }
 
-    /** A primeira linha que não bate com o selo, ou nulo se a corrente está inteira. */
+    /** A primeira linha que não bate com o selo, a última se foi apagada, ou nulo se a corrente está inteira. */
     public function conferir(int $empresa): ?int
     {
         $anterior = str_repeat('0', 64);
@@ -92,8 +95,9 @@ final class TrilhaDeCompras
             }
             $anterior = $l->selo;
         }
+        $ponta = DB::table('compras_trilha_ponta')->where('business_id', $empresa)->first();
 
-        return null;
+        return $ponta !== null && $ponta->selo !== $anterior ? (int) $ponta->ultima : null;
     }
 
     private function selo(array $l): string

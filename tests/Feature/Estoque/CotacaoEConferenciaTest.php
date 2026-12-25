@@ -197,7 +197,7 @@ it('UC-SUPRI-41 · o PDF do pedido sai para quem pode vê-lo, e não para outra 
     $this->get('/download-purchase-order/'.$pedido(S::VIZINHA, $quem->id, S::local(S::VIZINHA)).'/pdf')->assertNotFound();
 });
 
-it('UC-COTA-07 · sem ver preço de compra, a cotação não conta o que já foi pago; quem só acompanha não vê valor nenhum', function () {
+it('UC-COTA-05 · sem ver preço de compra, a cotação não conta o que já foi pago; quem só acompanha não vê valor nenhum', function () {
     S::entrar($this, [...COTA_PERMISSOES, 'view_purchase_price']);
     $local = S::local();
     $f = S::fornecedor();
