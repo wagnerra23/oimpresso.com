@@ -35,6 +35,15 @@ final class RecebidoPeloFinanceiro
         return $titulos === [] ? 0.0 : round((float) $this->ativas($businessId, $titulos)->sum('b.valor_baixa'), 2);
     }
 
+    /** Dia do último recebimento feito na tela do Financeiro; null quando não há (ou ele está na parcela de um agrupamento). */
+    public function ultimoDia(int $businessId, int $transactionId): ?string
+    {
+        $titulos = $this->titulos($businessId, $transactionId);
+        $dia = $titulos === [] ? null : $this->ativas($businessId, $titulos)->max('b.data_baixa');
+
+        return $dia === null ? null : (string) $dia;
+    }
+
     /** @return list<int> títulos a receber da venda, com as parcelas e o que a baixa em partes separou delas (US-FIN-096) */
     public function titulos(int $businessId, int $transactionId): array
     {

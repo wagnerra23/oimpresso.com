@@ -15,7 +15,7 @@ use Tests\Support\EstoqueFixture;
  * CONTA À MÃO
  *   UC-150  100 recebidos e desfeitos → baixas 100 − 100 = 0; em aberto 100; venda volta a `due`
  *   UC-151  100 vencida com 110 recebidos (2% + 8%): o Recebido do mês sobe 110 e volta ao que era
- *   UC-152  recebe 60 da mesma (50 de principal): desfeito, faltam 50 + 50 = 100, e a multa volta a valer (110)
+ *   UC-152  recebe 60 da mesma (50 de principal): desfeito, faltam 50 + 50 = 100 numa conta só, e a multa volta a valer (110)
  */
 uses(DatabaseTransactions::class);
 
@@ -76,7 +76,7 @@ it('UC-VLOJ-151 · desfazer um recebimento com multa e juros tira os 110 do Rece
     expect(round(($this->recebidoNoMes)() - $antes, 2))->toBe(0.0)->and(($this->liquido)())->toBe(['principal' => 0.0, 'acrescimo' => 0.0]);
 });
 
-it('UC-VLOJ-152 · desfazer uma parte recebida: o pedaço volta para a parcela, que volta a dever tudo com a multa', function () {
+it('UC-VLOJ-152 · desfazer uma parte recebida: o pedaço volta para a conta e a multa da parcela volta a valer', function () {
     foreach (['juros_no_crediario' => true, 'crediario_multa_pct' => 2, 'crediario_juros_mes_pct' => 8] as $regra => $v) {
         app(RegrasDaLoja::class)->definir($this->loja->biz, $regra, $v);
     }

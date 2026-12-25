@@ -86,13 +86,13 @@ export default function ParcelasDaCompra({ total, dataCompra, valor, onChange, t
               </span>
               <Input
                 type="date"
-                className="w-40"
+                className="w-40!"
                 aria-label={`Vencimento da parcela ${i + 1}`}
                 disabled={temPaga}
                 value={p.vencimento}
                 onChange={(e) => mudarUma(i, { vencimento: e.target.value })}
               />
-              <NumericInputPtBR className="w-32" aria-label={`Valor da parcela ${i + 1}`} disabled={temPaga} value={p.valor} onChange={(v) => mudarUma(i, { valor: v })} precision={2} />
+              <NumericInputPtBR className="w-32!" aria-label={`Valor da parcela ${i + 1}`} disabled={temPaga} value={p.valor} onChange={(v) => mudarUma(i, { valor: v })} precision={2} />
               {!temPaga && parcelas.length > 1 && (
                 <Button type="button" variant="ghost" size="icon" aria-label={`Tirar a parcela ${i + 1}`} onClick={() => mudar(parcelas.filter((_, j) => j !== i))}>
                   <Trash2 className="h-4 w-4" aria-hidden />

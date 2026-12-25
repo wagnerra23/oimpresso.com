@@ -60,7 +60,7 @@ final class RemarcacaoProgramada
         }
         $menor = min(array_column($faixas, 'dias'));
         $entradas = DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $biz)->whereIn('t.type', ['purchase', 'opening_stock'])
-            ->where('t.status', 'received')->groupBy('l.product_id')->selectRaw('l.product_id, MAX(DATE(t.transaction_date)) as dia')->havingRaw('dia <= ?', [today()->subDays($menor)->toDateString()]);
+            ->where('t.status', 'received')->groupBy('l.product_id')->selectRaw('l.product_id, MAX('.ChegadaDaPeca::DIA.') as dia')->havingRaw('dia <= ?', [today()->subDays($menor)->toDateString()]);
         $pecas = DB::table('products as p')->joinSub($entradas, 'e', 'e.product_id', '=', 'p.id')
             ->joinSub(DB::table('variation_location_details')->groupBy('product_id')->selectRaw('product_id, SUM(qty_available) as saldo')->havingRaw('saldo > 0'), 's', 's.product_id', '=', 'p.id')
             ->where('p.business_id', $biz)->whereNull('p.deleted_at')->where('p.is_inactive', 0)->where('p.not_for_selling', 0)->whereIn('p.type', ['single', 'variable'])

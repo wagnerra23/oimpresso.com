@@ -49,8 +49,8 @@ export default function ContaDoFranqueado({ conta: c, mes, rede, deFora, onMudou
           <Stack gap={2} align="stretch" className="rounded-md border border-border p-3">
             <span className="text-sm font-medium">Venda da loja de fora em {mesDaFranquia(mes)}</span>
             <Inline gap={2} wrap align="end">
-              <Stack gap={1}><Label htmlFor={`fr-v${c.franqueado_id}`}>Vendas (R$)</Label><NumericInputPtBR id={`fr-v${c.franqueado_id}`} className="w-36" precision={2} value={vendas} onChange={setVendas} /></Stack>
-              <Stack gap={1}><Label htmlFor={`fr-d${c.franqueado_id}`}>Devoluções (R$)</Label><NumericInputPtBR id={`fr-d${c.franqueado_id}`} className="w-36" precision={2} value={devolucoes} onChange={setDevolucoes} /></Stack>
+              <Stack gap={1}><Label htmlFor={`fr-v${c.franqueado_id}`}>Vendas (R$)</Label><NumericInputPtBR id={`fr-v${c.franqueado_id}`} className="w-36!" precision={2} value={vendas} onChange={setVendas} /></Stack>
+              <Stack gap={1}><Label htmlFor={`fr-d${c.franqueado_id}`}>Devoluções (R$)</Label><NumericInputPtBR id={`fr-d${c.franqueado_id}`} className="w-36!" precision={2} value={devolucoes} onChange={setDevolucoes} /></Stack>
               <Button variant="outline" disabled={ocupado} onClick={() => void mandar(`${c.franqueado_id}/relatorio`, { mes, vendas, devolucoes })}>Gravar</Button>
               <Stack gap={1}><Label htmlFor={`fr-a${c.franqueado_id}`}>Ou o arquivo, com Data e Vendas</Label><Input id={`fr-a${c.franqueado_id}`} type="file" accept=".csv,.txt,.xlsx,.xls" disabled={ocupado} onChange={(e) => { const a = e.target.files?.[0]; if (a) importar(a); e.target.value = ''; }} /></Stack>
             </Inline>

@@ -91,8 +91,8 @@ function Sugestoes({ sugestoes, hoje }: { sugestoes?: Sugerida[]; hoje: string }
       <p className="text-xs text-muted-foreground">O desconto é sobre o preço cheio, o de antes da primeira remarcação. Peça com tamanhos de preços diferentes mostra o menor.</p>
       <Inline gap={3} align="end" wrap>
         <Button type="button" variant="outline" size="sm" onClick={() => setMarcadas(marcadas.length === livres.length ? [] : livres.map((s) => s.product_id))}>{marcadas.length === livres.length && livres.length > 0 ? 'Desmarcar todas' : 'Marcar todas'}</Button>
-        <Stack gap={1} align="start"><Label htmlFor="rp-nome">Nome</Label><Input id="rp-nome" className="w-56" maxLength={80} placeholder="Ex.: Liquida verão" value={nome} onChange={(e) => setNome(e.target.value)} /></Stack>
-        <Stack gap={1} align="start"><Label htmlFor="rp-dia">Muda no dia</Label><Input id="rp-dia" type="date" className="w-40" min={hoje} value={dia} onChange={(e) => setDia(e.target.value)} /></Stack>
+        <Stack gap={1} align="start"><Label htmlFor="rp-nome">Nome</Label><Input id="rp-nome" className="w-56!" maxLength={80} placeholder="Ex.: Liquida verão" value={nome} onChange={(e) => setNome(e.target.value)} /></Stack>
+        <Stack gap={1} align="start"><Label htmlFor="rp-dia">Muda no dia</Label><Input id="rp-dia" type="date" className="w-40!" min={hoje} value={dia} onChange={(e) => setDia(e.target.value)} /></Stack>
         <Button disabled={ocupado || escolhidas.length === 0 || nome.trim() === '' || dia < hoje} onClick={() => void aprovar()}>{dia === hoje ? 'Aprovar e mudar agora' : 'Aprovar e agendar'} ({escolhidas.length})</Button>
       </Inline>
       {aviso && <p role={aviso.erro ? 'alert' : 'status'} className={aviso.erro ? 'text-sm text-destructive' : 'text-sm'}>{aviso.texto}</p>}

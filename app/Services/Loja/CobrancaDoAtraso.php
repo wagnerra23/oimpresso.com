@@ -6,6 +6,7 @@ namespace App\Services\Loja;
 
 use App\Contact;
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\Services\Sells\PlanoDeParcelasDaVenda;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Http\Request;
@@ -253,6 +254,61 @@ final class CobrancaDoAtraso
         $antes = (int) round($gravados->sum(fn (TransactionPayment $g) => (float) $g->amount) * 100);
 
         return $soma > $antes ? $this->recusaDeReceberNaEdicao($venda) : null;
+    }
+
+    /**
+     * Como a venda estava antes da edição, para `conferirPrazo` (UC-VLOJ-781). null = nada a proteger: chave desligada, venda sem
+     * multa e juros hoje, ou quem edita pode dispensar.
+     *
+     * @return array{devido: string, desde: string, vence: string, total: int}|null
+     */
+    public function antesDaEdicao(Transaction $venda): ?array
+    {
+        if ($venda->getRawOriginal('type') !== 'sell' || $venda->getRawOriginal('status') !== 'final' || $venda->getRawOriginal('sub_type') === 'bonificacao'
+            || empty($venda->contact_id) || ! $this->ligada((int) $venda->business_id) || auth()->user()?->can(self::PERMISSAO_DISPENSAR)) {
+            return null;
+        }
+        $com = array_values(array_filter($this->parcelas((int) $venda->business_id, (int) $venda->contact_id, now()->toDateString(), (int) $venda->id), fn (array $p) => $p['multa'] + $p['juros'] > 0));
+
+        return $com === [] ? null : ['devido' => self::rs((int) array_sum(array_column($com, 'multa')) + (int) array_sum(array_column($com, 'juros'))),
+            'desde' => $com[0]['vencimento'], 'vence' => $venda->getDueDateAttribute()->toDateString(), 'total' => (int) round(((float) $venda->final_total) * 100)];
+    }
+
+    /**
+     * Depois de gravar a venda, dentro da mesma transação: rascunho, data nova, prazo maior ou carnê refeito não apagam a multa e
+     * os juros que ela já devia. Antecipar o vencimento pode, e mudar o resto da venda também.
+     *
+     * @param  array{devido: string, desde: string, vence: string, total: int}|null  $antes
+     * @param  array<array-key, mixed>  $input
+     *
+     * @throws LojaException
+     */
+    public function conferirPrazo(?array $antes, Transaction $venda, array $input): void
+    {
+        if ($antes === null) {
+            return;
+        }
+        $total = (int) round(((float) $venda->final_total) * 100);
+        $plano = PlanoDeParcelasDaVenda::daVenda((int) $venda->business_id, (int) $venda->id);
+        $noCarne = $plano !== [] && $plano[0]['total'] === $antes['total'];
+        $vence = $venda->getDueDateAttribute()->toDateString();
+        $o_que = match (true) {
+            $venda->status !== 'final' => 'Voltar esta venda a rascunho',
+            $noCarne && (! empty($input['refazer_parcelas']) || (! empty($input['parcelas_plano']) && $total !== $antes['total'])) => 'Refazer as parcelas',
+            // Também com carnê: a 1ª parcela segue a data da venda quando ela muda.
+            $vence !== $antes['vence'] && $vence > $antes['desde'] => 'Mudar a data ou o prazo desta venda',
+            default => null,
+        };
+        if ($o_que !== null) {
+            throw new LojaException(self::textoDoPrazo($o_que, $antes['devido'], $antes['desde']));
+        }
+    }
+
+    /** A mesma explicação na venda e no Financeiro. */
+    public static function textoDoPrazo(string $oQue, string $devido, string $desde): string
+    {
+        return "{$oQue} apagaria a multa e os juros da parcela vencida em ".Carbon::parse($desde)->format('d/m/Y').", hoje {$devido}, e seu usuário não pode dispensar multa e juros. "
+            .'Receba o que venceu antes, ou peça a quem pode dispensar.';
     }
 
     private function recusaDeReceberNaEdicao(Transaction $venda): ?string

@@ -80,11 +80,29 @@ final class VendaOffline
             'business_id'    => $businessId,
             'offline_uuid'   => $uuid,
             'transaction_id' => $transactionId,
-            'vendida_em'     => $vendidaEm ? date('Y-m-d H:i:s', (int) strtotime($vendidaEm)) : null,
+            'vendida_em'     => (self::feitaEm(request()) ?? ($vendidaEm ? \Illuminate\Support\Carbon::createFromTimestamp((int) strtotime($vendidaEm), date_default_timezone_get()) : null))?->format('Y-m-d H:i:s'),
             'created_at'     => now(),
             'updated_at'     => now(),
         ]);
     }
+
+    /**
+     * Quando a venda guardada foi feita, no relógio do SERVIDOR: agora menos o tempo que ela esperou na fila (UC-VLOJ-713).
+     * O tempo de espera é o mesmo em qualquer fuso e com o relógio adiantado. Nulo = a data veio escolhida pela pessoa, ou a
+     * venda já estava na fila antes de o navegador mandar o tempo: segue a data do envio.
+     */
+    public static function feitaEm(Request $request): ?\Illuminate\Support\Carbon
+    {
+        $espera = $request->input('offline_ha_segundos');
+        if (! $request->filled('offline_uuid') || ! is_numeric($espera)) {
+            return null;
+        }
+
+        return now()->subSeconds(max(0, min((int) $espera, self::ESPERA_MAXIMA)));
+    }
+
+    /** 90 dias: mais que isso é relógio do computador trocado, não venda esperando internet. */
+    private const ESPERA_MAXIMA = 90 * 86400;
 
     /** Resposta para o reenvio do caixa: JSON simples, sem redirect. */
     public static function resposta(bool $sucesso, ?int $transactionId, string $msg, bool $duplicada = false): array

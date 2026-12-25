@@ -52,7 +52,7 @@ export default function Sortimento({ grupo, categorias, colecoes }: { grupo: { i
       <Inline gap={3} align="end" wrap>
         {colecoes.length > 0 && <EscolhaDoFiltro rotulo="Coleção" valor={filtro.colecao} opcoes={colecoes.map((c) => ({ id: c, nome: c }))} todas="Todas" mudar={(colecao) => setFiltro({ ...filtro, colecao })} />}
         {Object.keys(categorias).length > 0 && <EscolhaDoFiltro rotulo="Categoria" valor={filtro.categoria} opcoes={categorias} todas="Todas" mudar={(categoria) => setFiltro({ ...filtro, categoria })} />}
-        <Stack gap={1} align="start"><Label htmlFor="sort-busca">Peça</Label><Input id="sort-busca" type="search" className="w-52" placeholder="Nome ou código" value={filtro.busca} onChange={(e) => setFiltro({ ...filtro, busca: e.target.value })} /></Stack>
+        <Stack gap={1} align="start"><Label htmlFor="sort-busca">Peça</Label><Input id="sort-busca" type="search" className="w-52!" placeholder="Nome ou código" value={filtro.busca} onChange={(e) => setFiltro({ ...filtro, busca: e.target.value })} /></Stack>
       </Inline>
       {lista?.cortou && <p className="text-sm">Mostrando as primeiras {lista.pecas.length} peças. Use os filtros para ver as outras.</p>}
       {lista && lista.pecas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma peça com este filtro.</p>}

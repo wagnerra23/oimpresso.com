@@ -211,7 +211,7 @@ describe('Antes de instalar, na OS', () => {
     escrever('Vale até', '2027-12-20');
     clicar('Salvar o documento');
     await waitFor(() => expect(enviar).toHaveBeenCalledWith(`${API}/pendencias/1`, { resolvida: true, validade: '2027-12-20', numero: 'L-1', responsavel: '', hora_de: '', hora_ate: '' }, 'PUT'));
-    await screen.findByRole('button', { name: 'Tirar Licença' }); // o formulário fecha depois que o envio responde
+    await screen.findByRole('button', { name: 'Tirar Licença' }); // a linha só fecha a edição depois que a resposta chega
     clicar('Tirar Licença');
     expect(screen.getByText(/ficam em "O que mudou"/)).toBeTruthy();
     clicar('Tirar da lista');

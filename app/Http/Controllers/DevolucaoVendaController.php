@@ -733,7 +733,7 @@ class DevolucaoVendaController extends Controller
             'local' => $local,
             'location_id' => (int) $venda->location_id,
             // UC-VLOJ-405: venda de loja que não é da pessoa; a peça entra na loja dela. Nulo = como sempre.
-            'local_que_recebe' => app(TrocaDeOutraLoja::class)->lojaQueRecebe($businessId, $venda),
+            'local_que_recebe' => app(TrocaDeOutraLoja::class)->lojaQueRecebe($businessId, $venda, request()->filled('loja') ? (int) request()->query('loja') : null),
             'imposto' => $imposto === null ? null : ['nome' => (string) $imposto->name, 'percentual' => (float) $imposto->amount],
             // US-VEST-021: vale-troca só para cliente cadastrado; o saldo do Cliente padrão seria de todos.
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $venda->contact_id),

@@ -4,6 +4,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -12,12 +13,12 @@ import { Inline, Stack } from '@/Components/layout';
 import { dia, qtd } from '../_shared/texto';
 import NovaOrdem from './_components/NovaOrdem';
 import OrdemAberta from './_components/OrdemAberta';
-import type { OrdemDetalhe } from './_components/ordem';
+import type { Fichas, OrdemDetalhe } from './_components/ordem';
 
 interface Ordem { id: number; peca: string; faccao: string; situacao: string; prazo: string | null; atrasada: boolean; pedidas: number; voltou: number; perdidas: number }
-export interface FaccaoProps { ordens: Ordem[]; aberta: OrdemDetalhe | null; lojas: Record<string, string>; situacoes: Record<string, string>; faccoes: { id: number; nome: string }[] }
+export interface FaccaoProps { ordens: Ordem[]; aberta: OrdemDetalhe | null; lojas: Record<string, string>; situacoes: Record<string, string>; faccoes: { id: number; nome: string }[]; fichas?: Fichas }
 
-export default function Faccao({ ordens, aberta, lojas, situacoes, faccoes }: FaccaoProps) {
+export default function Faccao({ ordens, aberta, lojas, situacoes, faccoes, fichas = { noPlano: true, url: null } }: FaccaoProps) {
   const [nova, setNova] = useState(false);
   const ver = (id?: number) => router.get('/loja/faccao', id ? { ver: id } : {}, { preserveScroll: true, preserveState: true });
   const dela = aberta && ordens.find((o) => o.id === aberta.id);
@@ -27,6 +28,12 @@ export default function Faccao({ ordens, aberta, lojas, situacoes, faccoes }: Fa
       <Head title="Confecção e facção" />
       <PageHeader title="Confecção e facção" subtitle="O que está sendo costurado, com quem, e quanto já voltou." actions={<Button onClick={() => setNova(true)}>Nova ordem</Button>} />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
+        {!fichas.noPlano && (
+          <Alert><AlertDescription>
+            A ficha técnica, que diz quanto tecido vai em cada peça, fica no módulo Fabricação, que não está no plano da empresa. Sem ela, você pede a costura,
+            recebe as peças e paga a mão de obra por aqui, e o tecido não sai do estoque.
+          </AlertDescription></Alert>
+        )}
         <Card><CardContent className="py-2">
           {ordens.length === 0 ? <EmptyState icon="scissors" title="Nenhuma ordem ainda" description="Crie a ordem com todos os tamanhos e mande o tecido para a facção." /> : (
             <ul className="divide-y divide-border">
@@ -47,7 +54,7 @@ export default function Faccao({ ordens, aberta, lojas, situacoes, faccoes }: Fa
           )}
         </CardContent></Card>
       </Stack>
-      {nova && <NovaOrdem lojas={lojas} faccoes={faccoes} onFechar={() => setNova(false)} onFeita={(id) => { setNova(false); ver(id); }} />}
+      {nova && <NovaOrdem lojas={lojas} faccoes={faccoes} fichas={fichas} onFechar={() => setNova(false)} onFeita={(id) => { setNova(false); ver(id); }} />}
       {aberta && <OrdemAberta key={`${aberta.id}-${aberta.situacao}-${aberta.retornos.length}`} ordem={aberta} titulo={dela ? dela.peca : `Ordem ${aberta.id}`} faccao={dela ? dela.faccao : ''} situacoes={situacoes} onFechar={() => ver()} onMudou={() => router.reload()} />}
     </>
   );

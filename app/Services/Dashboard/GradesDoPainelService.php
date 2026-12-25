@@ -333,13 +333,16 @@ class GradesDoPainelService
             ->when($ordem[0] === null, fn ($q) => $q->orderBy('vencimento'))
             ->paginate(self::POR_PAGINA, ['*'], 'page', $pagina);
 
+        $pagos = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagos($businessId, collect($paginator->items())
+            ->mapWithKeys(fn ($r) => [(int) $r->getAttribute('id') => (int) round((float) $r->getAttribute('total_pago') * 100)])->all());
+
         // `getAttribute` e não `->alias` de propósito: `total_pago`, `contato` e `vencimento`
         // são apelidos do SELECT, não colunas declaradas do model — acessá-los como
         // propriedade funciona em runtime mas é indistinguível de erro de digitação pra
         // análise estática, e o PHPStan reprova (com razão).
-        return $paginator->through(function ($row) use ($tipo) {
+        return $paginator->through(function ($row) use ($tipo, $pagos) {
             $vencimento = $row->getAttribute('vencimento');
-            $devido = (float) $row->getAttribute('final_total') - (float) $row->getAttribute('total_pago');
+            $devido = (float) $row->getAttribute('final_total') - $pagos[(int) $row->getAttribute('id')] / 100;
             $contato = $row->getAttribute('supplier_business_name') ?: $row->getAttribute('contato');
 
             return [

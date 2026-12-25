@@ -11,9 +11,9 @@ import { brl, qtd } from '@/Pages/Loja/_shared/texto';
 import { buscarGrade, pctDaFaixa, precoDaFaixa, type Faixa, type GradeDaVenda, type LinhaDaVenda } from './pedidoPorGrade';
 
 export interface NovaLinha { product_id: number; variation_id: number; name: string; variation: string | null; sku: string; quantity: number; unit_price: number; preco_tabela: number; da_grade: { cheio: number; promocao: number | null; pct: number } }
-interface Props { faixas: Faixa[]; loja: number | null; tabela: number | null; cliente: number; linhas: LinhaDaVenda[]; onConfirmar: (produto: number, linhas: NovaLinha[]) => void }
+interface Props { faixas: Faixa[]; loja: number | null; tabela: number | null; cliente: number; linhas: LinhaDaVenda[]; /** Falso no orçamento: não baixa estoque, então a falta só avisa. */ finalizada?: boolean; onConfirmar: (produto: number, linhas: NovaLinha[]) => void }
 
-export default function PedidoPorGrade({ faixas, loja, tabela, cliente, linhas, onConfirmar }: Props) {
+export default function PedidoPorGrade({ faixas, loja, tabela, cliente, linhas, finalizada = true, onConfirmar }: Props) {
   const [aberto, setAberto] = useState(false);
   const [grade, setGrade] = useState<GradeDaVenda | null>(null);
   const [cells, setCells] = useState<GradeCell[]>([]);
@@ -43,7 +43,10 @@ export default function PedidoPorGrade({ faixas, loja, tabela, cliente, linhas, 
   const proxima = faixas.find((f) => f.minimo > pecas);
   const peca = (c: GradeCell) => grade!.pecas[String(c.variationId)]!;
   const total = grade ? cells.reduce((s, c) => s + Math.round(precoDaFaixa(peca(c), pct) * 100) * c.qty, 0) / 100 : 0;
-  const falta = grade ? cells.filter((c) => c.qty > peca(c).saldo) : [];
+  const falta = grade && grade.controla_estoque !== false ? cells.filter((c) => c.qty > peca(c).saldo) : [];
+  const saldos = grade && grade.controla_estoque !== false ? Object.fromEntries(Object.entries(grade.pecas).map(([v, p]) => [v, p.saldo])) : undefined;
+  // O servidor recusaria a venda finalizada: o botão apaga antes (UC-VLOJ-723).
+  const semSaldo = falta.length > 0 && finalizada && grade?.trava_no_saldo === true;
   const confirmar = () => {
     if (!grade) return;
     onConfirmar(grade.product_id, cells.map((c) => {
@@ -67,7 +70,7 @@ export default function PedidoPorGrade({ faixas, loja, tabela, cliente, linhas, 
             {!grade && <BuscaDePeca url="/loja/pedido-por-grade/pecas" rotulo="Peça do pedido" escolhida={null} onEscolher={(p) => { if (p) void escolher(p.product_id); }} />}
             {grade && (
               <>
-                <GradeMatrixInput rows={grade.rows} cols={grade.cols} cellVariationMap={grade.cellVariationMap} initialQty={inicial} onChange={setCells} onCancel={fechar} />
+                <GradeMatrixInput rows={grade.rows} cols={grade.cols} cellVariationMap={grade.cellVariationMap} initialQty={inicial} saldos={saldos} onChange={setCells} onCancel={fechar} />
                 <Stack gap={1} align="stretch" className="text-sm" data-testid="conta-da-grade">
                   <p>{qtd(pecas)} {pecas === 1 ? 'peça' : 'peças'}{pct > 0 ? `, ${qtd(pct)}% a menos` : ''}: <strong className="tabular-nums">{brl(total)}</strong></p>
                   {proxima && pecas > 0 && <p className="text-muted-foreground">Com mais {qtd(proxima.minimo - pecas)}, o modelo sai com {qtd(proxima.pct)}% a menos.</p>}
@@ -79,7 +82,7 @@ export default function PedidoPorGrade({ faixas, loja, tabela, cliente, linhas, 
           </Stack>
           <SheetFooter>
             <Inline gap={2}>
-              {grade && <Button type="button" disabled={pecas === 0} onClick={confirmar}>Pôr {pecas > 0 ? qtd(pecas) : ''} na venda</Button>}
+              {grade && <Button type="button" disabled={pecas === 0 || semSaldo} onClick={confirmar}>Pôr {pecas > 0 ? qtd(pecas) : ''} na venda</Button>}
               <Button type="button" variant="outline" onClick={fechar}>Voltar</Button>
             </Inline>
           </SheetFooter>
