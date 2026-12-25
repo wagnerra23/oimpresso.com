@@ -64,6 +64,20 @@ last_run: "2026-12-14"
 - **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RES-06`.
 - **Status: 🧪**
 
-## Backlog
-- [BACKLOG] Resumo do topo (estoque final pela compra e pela venda, lucro potencial, margem) e filtros de subcategoria e
-  "só fabricação", como a Blade.
+## UC-RES-09 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com estoque · Quando abro `/reports/stock-report` pelo menu, por favorito com
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
+  clássica", recebo a Blade · E as duas dão os mesmos números por loja e para quem só tem uma loja, que não vê a outra ·
+  E sem `stock_report.view` é 403 nas duas.
+- **Só na clássica:** a janela de preços por grupo.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RES-10 · Resumo, histórico, subcategoria, fabricação e campos personalizados · `must` `[valor]` `[estoque]`
+- **Aceite:** Dado produto com subcategoria e campo personalizado · Quando filtro por loja, categoria e subcategoria · Então
+  o resumo do topo (compra, venda, lucro potencial, margem) é o de `/reports/get-stock-value` · E a linha abre o histórico
+  do produto naquela loja · E o campo personalizado aparece quando tem nome ou está preenchido · E sem
+  `view_product_stock_value` não há resumo nem coluna de valor, nem no CSV.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

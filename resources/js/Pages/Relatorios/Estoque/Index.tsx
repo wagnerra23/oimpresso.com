@@ -3,7 +3,7 @@
 // as contas da coluna da Blade), 25 por página no servidor. Preço e valores só vêm com a permissão, como na Blade.
 // Onda F-backend (2026-12-14): busca por nome ou SKU e ordem por SKU/produto, as duas no servidor.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router } from '@inertiajs/react';
+import { Deferred, router } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Input } from '@/Components/ui/input';
 import { PageHeader } from '@/Components/PageHeader';
@@ -14,18 +14,21 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 import { RelatoriosColunaOrdenavel, type DirecaoDaOrdem } from '../_shared/RelatoriosColunaOrdenavel';
 
 type Opcao = { id: number; nome: string };
-type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; q: string; ordem: string; direcao: DirecaoDaOrdem };
-type CampoSelect = 'location_id' | 'category_id' | 'brand_id' | 'unit_id';
+type Filtros = { location_id: string; category_id: string; sub_category_id?: string; brand_id: string; unit_id: string; only_mfg_products?: string; q: string; ordem: string; direcao: DirecaoDaOrdem };
+type CampoSelect = 'location_id' | 'category_id' | 'sub_category_id' | 'brand_id' | 'unit_id';
 type Linha = {
   sku: string; produto: string; variacao: string; categoria: string; local: string; preco: number | null;
   estoque: number | null; unidade: string; valor_compra: number | null; valor_venda: number | null;
   lucro_potencial: number | null; vendido: number; transferido: number; ajustado: number; alerta: boolean;
+  historico_url?: string; personalizados?: string[]; fabricado?: number | null;
 };
+type Resumo = { closing_stock_by_pp: number; closing_stock_by_sp: number; potential_profit: number; profit_margin: number };
 type Rodape = {
   estoque: number; vendido: number; transferido: number; ajustado: number;
   valor_compra: number | null; valor_venda: number | null; lucro_potencial: number | null;
@@ -35,6 +38,11 @@ type Props = {
   rodape: Rodape;
   mostra_preco: boolean;
   mostra_valor: boolean;
+  /** Deferida, só com a permissão de ver o valor do estoque. */
+  resumo?: Resumo | null;
+  mostra_fabricacao?: boolean;
+  personalizados?: { indice: number; rotulo: string }[];
+  subcategorias?: Opcao[];
   paginacao: PaginacaoInfo;
   filtros: Filtros;
   locais: Opcao[];
@@ -46,7 +54,7 @@ type Props = {
 
 const TODOS = 'todos';
 
-function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, filtros, locais, categorias, marcas, unidades, moeda }: Props) {
+function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, mostra_fabricacao = false, personalizados = [], subcategorias = [], paginacao, filtros, locais, categorias, marcas, unidades, moeda }: Props) {
   const consulta = useCarregando();
   const dinheiro = (v: number | null) => (v === null ? '' : `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`);
   const qtd = (v: number, unidade = '') => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
@@ -58,15 +66,19 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
   };
   const ordenar = (ordem: string, direcao: DirecaoDaOrdem) => navegar({ ordem, direcao });
 
-  const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
+  // Página, ordem e busca não mudam o resumo do topo (como na clássica); os outros filtros pedem de novo ao servidor.
+  const navegar = (mudanca: Partial<Filtros> & { page?: number }) => {
+    const soLista = Object.keys(mudanca).every(k => ['page', 'ordem', 'direcao', 'q'].includes(k));
     router.get('/reports/stock-report', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
-      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros'],
+      preserveState: true, preserveScroll: true, replace: true,
+      only: ['linhas', 'rodape', 'paginacao', 'filtros', 'personalizados', ...(soLista ? [] : ['resumo', 'subcategorias'])],
     });
+  };
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
     <CampoFiltro rotulo={rotulo} largura="w-52">
-      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
+      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v, ...(campo === 'category_id' ? { sub_category_id: '' } : {}) })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
           <SafeSelectItem value={TODOS}>{todos}</SafeSelectItem>
@@ -78,7 +90,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
 
   const th = 'px-[10px] py-[7px] font-semibold';
   const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
-  const colunas = 5 + (mostra_preco ? 1 : 0) + 1 + (mostra_valor ? 3 : 0) + 3;
+  const colunas = 5 + (mostra_preco ? 1 : 0) + 1 + (mostra_valor ? 3 : 0) + 3 + personalizados.length + (mostra_fabricacao ? 1 : 0);
   const totais: { rotulo: string; valor: string; testid?: string }[] = [
     { rotulo: 'Estoque', valor: qtd(rodape.estoque) },
     ...(mostra_valor
@@ -93,6 +105,23 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
     { rotulo: 'Ajustado', valor: qtd(rodape.ajustado) },
   ];
 
+  /** O resumo do topo da clássica: vale para os filtros, não só para a página. */
+  const blocoDoResumo = (r: Resumo | null) => (
+    <Inline data-contract="resumo" wrap gap={null} align="start" className="gap-6">
+      {([
+        ['Estoque pela compra', r && dinheiro(r.closing_stock_by_pp)],
+        ['Estoque pela venda', r && dinheiro(r.closing_stock_by_sp)],
+        ['Lucro potencial', r && dinheiro(r.potential_profit)],
+        ['Margem', r && `${formatDecimalPtBR(Number(r.profit_margin), 2)}%`],
+      ] as const).map(([rotulo, valor]) => (
+        <Stack key={rotulo} gap={null}>
+          <span className="text-xs text-muted-foreground">{rotulo}</span>
+          <span className="font-mono text-sm font-semibold tabular-nums whitespace-nowrap">{valor ?? '…'}</span>
+        </Stack>
+      ))}
+    </Inline>
+  );
+
   return (
     <>
       <div data-contract="header">
@@ -103,6 +132,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
+          {subcategorias.length > 0 ? filtro('Subcategoria', 'Todas as subcategorias', subcategorias, 'sub_category_id') : null}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
           <CampoFiltro rotulo="Buscar produto" largura="w-64">
@@ -115,6 +145,22 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
             />
             <span id="estoque-busca-dica" className="text-[11px] text-muted-foreground">Enter para buscar em todas as páginas</span>
           </CampoFiltro>
+          {mostra_fabricacao ? (
+            <CampoFiltro rotulo="Fabricação" largura="w-52">
+              <Select value={filtros.only_mfg_products === '1' ? '1' : TODOS} onValueChange={v => navegar({ only_mfg_products: v === TODOS ? '' : v })}>
+                <SelectTrigger aria-label="Fabricação"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SafeSelectItem value={TODOS}>Todos os produtos</SafeSelectItem>
+                  <SafeSelectItem value="1">Só os fabricados</SafeSelectItem>
+                </SelectContent>
+              </Select>
+            </CampoFiltro>
+          ) : null}
+        </Inline>
+
+        <Inline justify="between" align="start" wrap gap={2}>
+          {mostra_valor ? <Deferred data="resumo" fallback={blocoDoResumo(null)}>{blocoDoResumo(resumo ?? null)}</Deferred> : <span />}
+          <RelatoriosAcoes url="/reports/stock-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -141,6 +187,8 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
                 <th scope="col" className={`${th} text-right`}>Vendido</th>
                 <th scope="col" className={`${th} text-right`}>Transferido</th>
                 <th scope="col" className={`${th} text-right`}>Ajustado</th>
+                {personalizados.map(p => <th key={p.indice} scope="col" className={`${th} text-left`}>{p.rotulo}</th>)}
+                {mostra_fabricacao ? <th scope="col" className={`${th} text-right whitespace-nowrap`}>Fabricado em estoque</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -150,7 +198,9 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
                 <tr key={`${l.sku}-${l.local}-${i}`} className={l.alerta ? 'border-t bg-destructive/10' : 'border-t'}>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
                   <td className="px-[10px] py-[5px]">
-                    {l.produto}
+                    {l.historico_url
+                      ? <a href={l.historico_url} className="text-primary underline-offset-2 hover:underline" title={`Histórico de estoque de ${l.produto}`}>{l.produto}</a>
+                      : l.produto}
                     {/* O fundo vermelho sozinho não diz o porquê (nem para quem não distingue cor): selo com texto. */}
                     {l.alerta ? <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">abaixo do mínimo</Badge> : null}
                   </td>
@@ -169,6 +219,8 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
                   <td className={num}>{qtd(l.vendido, l.unidade)}</td>
                   <td className={num}>{qtd(l.transferido, l.unidade)}</td>
                   <td className={num}>{qtd(l.ajustado, l.unidade)}</td>
+                  {personalizados.map(p => <td key={p.indice} className="px-[10px] py-[5px]">{l.personalizados?.[p.indice] ?? ''}</td>)}
+                  {mostra_fabricacao ? <td className={num}>{qtd(l.fabricado ?? 0, l.unidade)}</td> : null}
                 </tr>
               ))}
             </tbody>

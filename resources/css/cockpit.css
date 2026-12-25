@@ -2644,3 +2644,12 @@
    Mora no shell porque o padrão de índice é do Shell: /contacts, /products/unificado e
    as próximas listagens consomem os mesmos. Racional completo na linha 2026-08-19 do
    `resources/js/Pages/Produto/Unificado/Index.charter.md`. */
+
+/* Impressão de relatório (tela com `RelatoriosAcoes`): sem menu nem barra do alto, e sem o recorte da rolagem. */
+@media print {
+  .cockpit:has([data-contract='acoes-do-relatorio']) .sb,
+  .cockpit:has([data-contract='acoes-do-relatorio']) .topbar { display: none; }
+  .cockpit:has([data-contract='acoes-do-relatorio']),
+  .cockpit:has([data-contract='acoes-do-relatorio']) .main,
+  .cockpit:has([data-contract='acoes-do-relatorio']) .main-body { display: block; height: auto; overflow: visible; }
+}

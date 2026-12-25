@@ -16,18 +16,19 @@ import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 import { RelatoriosColunaOrdenavel, type DirecaoDaOrdem } from '../_shared/RelatoriosColunaOrdenavel';
-import { RelatoriosExportarCsv } from '../_shared/RelatoriosExportarCsv';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { RelatoriosTotalDoPeriodo } from '../_shared/RelatoriosTotalDoPeriodo';
 
 type Opcao = { id: number | string; nome: string };
 type Filtros = {
   supplier_id: string; location_id: string; customer_group_id: string; payment_types: string; start_date: string; end_date: string;
-  ordem: string; direcao: DirecaoDaOrdem;
+  ordem: string; direcao: DirecaoDaOrdem; q?: string;
 };
 type CampoSelect = 'supplier_id' | 'location_id' | 'customer_group_id' | 'payment_types';
 type Linha = {
   id: number; ref: string; pago_em: string; valor: number; cliente: string; grupo: string | null;
-  forma: string; troco: boolean; venda: string | null; venda_id: number | null;
+  forma: string; forma_detalhe?: string; documento_url?: string | null; troco: boolean; venda: string | null; venda_id: number | null;
 };
 type Props = {
   linhas: Linha[];
@@ -91,13 +92,14 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
           {filtro('Forma de pagamento', 'Todas as formas', formas, 'payment_types')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+          <RelatoriosBusca rotulo="Buscar pagamento" dica="Ref., nº da venda ou cliente" valor={filtros.q} buscar={q => navegar({ q })} />
         </Inline>
 
         <Inline justify="between" wrap gap={2}>
           <Deferred data="total_periodo" fallback={<RelatoriosTotalDoPeriodo valor={null} />}>
             <RelatoriosTotalDoPeriodo valor={dinheiro(total_periodo ?? 0)} />
           </Deferred>
-          <RelatoriosExportarCsv url="/reports/sell-payment-report" filtros={filtros} />
+          <RelatoriosAcoes url="/reports/sell-payment-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -126,7 +128,12 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.valor)}</td>
                   <td className="px-[10px] py-[5px]">{l.cliente}</td>
                   <td className="px-[10px] py-[5px]">{l.grupo ?? ''}</td>
-                  <td className="px-[10px] py-[5px]">{l.forma}{l.troco && <span className="text-xs text-muted-foreground"> (troco)</span>}</td>
+                  <td className="px-[10px] py-[5px]">
+                    {l.forma}
+                    {l.forma_detalhe ? <span className="text-xs text-muted-foreground"> {l.forma_detalhe}</span> : null}
+                    {l.documento_url ? <a href={l.documento_url} download className="ml-2 text-xs text-primary underline-offset-2 hover:underline">Baixar documento</a> : null}
+                    {l.troco && <span className="text-xs text-muted-foreground"> (troco)</span>}
+                  </td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">
                     {l.venda_id && l.venda
                       ? <a href={`/sells/${l.venda_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a venda ${l.venda}`}>{l.venda}</a>
