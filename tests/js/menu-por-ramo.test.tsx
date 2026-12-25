@@ -17,6 +17,7 @@ vi.mock('@inertiajs/react', () => ({
 import type React from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
+import SubNav from '@/Components/shared/SubNav';
 import { ondeEstou, procurar, repartir, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 
 const t = (nome: string, href: string, extra: Partial<TelaDoMenu> = {}): TelaDoMenu => ({ nome, href, inertia: true, ...extra });
@@ -165,6 +166,22 @@ describe('barra do lugar', () => {
     const linha = screen.getByRole('list', { name: 'Telas de Cadastros de apoio' });
     expect(within(linha).getAllByRole('link').map((a) => a.textContent)).toEqual(['Todas', 'Marcas', 'Garantias']);
     expect(linha.querySelector('[aria-current="page"]')?.textContent).toBe('Marcas');
+  });
+  it('UC-SHELL-22 · tela que já desenha as próprias abas não ganha a segunda linha, e a busca segue achando cada uma', () => {
+    const novo = structuredClone(MENU);
+    novo.grupos[0]!.lugares[1]!.telas[1]!.abas_na_tela = true;
+    montar('/units?aba=marcas', { novo });
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Cadastros de apoio');
+    expect(screen.queryByRole('list', { name: 'Telas de Cadastros de apoio' })).toBeNull();
+    expect(procurar(novo, 'marcas')[0]?.tela.href).toBe('/units?aba=marcas');
+  });
+  it('UC-SHELL-22 · a barra secundária da tela some quando tudo dela já está no alto, e fica quando sobra algo', () => {
+    const itens = [{ label: 'Lista X', href: '/sells' }, { label: 'Lista Y', href: '/sells/drafts' }];
+    montar('/sells', { filho: <SubNav items={itens} /> });
+    expect(screen.queryByText('Lista X')).toBeNull();
+    cleanup();
+    montar('/sells', { filho: <SubNav items={[...itens, { label: 'Lista Z', href: '/z1' }, { label: 'Lista W', href: '/z2' }]} /> });
+    expect(screen.getByText('Lista X')).toBeTruthy();
   });
   it('UC-SHELL-22 · lugar de uma tela só não ganha barra', () => {
     montar('/stock-transfers');

@@ -12,6 +12,8 @@ export interface TelaDoMenu {
   antes?: string[];
   /** Segunda linha de abas. */
   dentro?: TelaDoMenu[];
+  /** A tela já desenha as abas de `dentro`: elas só entram na busca. */
+  abas_na_tela?: boolean;
 }
 
 export interface LugarDoMenu {

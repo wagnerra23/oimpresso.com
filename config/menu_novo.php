@@ -15,6 +15,7 @@
 | Tela: ['Nome', '/endereco' ou null, ...]
 |   mais   vai no botão Mais              dentro  segunda linha de abas (endereço null = abre a primeira)
 |   antes  outros nomes para a busca (os do menu de hoje entram sozinhos)
+|   abas_na_tela  a tela já desenha as abas de `dentro`: elas só entram na busca
 |   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo
 |   pede   permissão a mais, para tela sem `prova` e para a que o menu de hoje mostra a quem a rota barra.
 |          Lista em E; `a|b` = uma das duas permissões; `funcao:area.chave` = função ligada na empresa;
@@ -176,7 +177,7 @@ return [
             ['Etiquetas de roupa', '/vestuario/etiquetas'],
             ['Fotos das peças', '/loja/foto-da-peca'],
             ['Ajuda da IA', '/loja/ia'],
-            ['Cadastros de apoio', '/units', 'dentro' => [
+            ['Cadastros de apoio', '/units', 'abas_na_tela' => true, 'dentro' => [
                 ['Variações', '/units?aba=variacoes'],
                 ['Grupos de preço', '/units?aba=grupos'],
                 ['Unidades', '/units?aba=unidades'],

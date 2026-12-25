@@ -93,9 +93,9 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, atalho = true,
         {menu.topo.map((l) => <Linha key={l.chave} lugar={l} atual={eAtual(l)} numero={numeros[l.chave]} topo alta={umPorVez} />)}
       </div>
       {menu.grupos.map((g) => {
-        // Grupo de um lugar só não precisa de cabeçalho.
+        // Grupo de um lugar só não precisa de cabeçalho, e fica rente aos títulos: recuado, pareceria parte do grupo de cima.
         if (g.lugares.length === 1) {
-          return <div key={g.chave} className="sb-group" style={corDo(g)}>{g.lugares.map((l) => <Linha key={l.chave} lugar={l} atual={eAtual(l)} numero={numeros[l.chave]} alta={umPorVez} />)}</div>;
+          return <div key={g.chave} className="sb-group" style={corDo(g)}>{g.lugares.map((l) => <Linha key={l.chave} lugar={l} atual={eAtual(l)} numero={numeros[l.chave]} topo alta={umPorVez} />)}</div>;
         }
         const abertoAgora = estaAberto(g.chave);
         return (

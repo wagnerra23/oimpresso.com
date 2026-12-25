@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { cn } from '@/Lib/utils';
 import { Icon } from '@/Components/Icon';
 import { Badge } from '@/Components/ui/badge';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 
 /**
  * SubNav — sub-navegação contextual de baixo contraste.
@@ -74,6 +75,9 @@ export default function SubNav({
   ariaLabel,
   className,
 }: SubNavProps) {
+  // Menu por ramo (ADR 0511): quando todo item é uma tela que a barra do lugar já mostra, não se repete aqui.
+  const enderecos = items.flatMap((i) => (i.href ? [{ href: i.href }] : []));
+  if (useTudoNoShell(enderecos) && enderecos.length === items.length) return null;
   if (variant === 'segmented') {
     return <Segmented items={items} value={value} onChange={onChange} ariaLabel={ariaLabel} className={className} />;
   }

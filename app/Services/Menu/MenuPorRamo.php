@@ -260,6 +260,9 @@ final class MenuPorRamo
         // Uma tela só na segunda linha é a própria aba.
         if (count($dentro) > 1 || ($dentro !== [] && $propria !== null)) {
             $saida['dentro'] = $dentro;
+            if (! empty($def['abas_na_tela'])) {
+                $saida['abas_na_tela'] = true;
+            }
         }
 
         return $saida;
