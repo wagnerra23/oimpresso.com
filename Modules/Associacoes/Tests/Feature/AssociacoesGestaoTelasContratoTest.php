@@ -132,6 +132,30 @@ it('UC-ASSOCM-01 · gerar as mensalidades do mês gera para cada associada ativa
     }
 });
 
+it('UC-ASSOCM-10 · a tela conta só a mensalidade nova e diz o vencimento que ainda está em aberto', function () {
+    if (! assoctFinanceiro()) {
+        $this->markTestSkipped('Exige Cobrança Recorrente e Financeiro.');
+    }
+    $a = assoctAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
+    assoctComo($this, $this->editor98);
+
+    $this->post("/associacoes/associadas/{$a->id}/mensalidade")->assertSessionHasNoErrors();
+    $vence = DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->where('origem_chave', 'like', 'recurring:%')->value('vencimento');
+    $dia = Illuminate\Support\Carbon::parse($vence)->format('d/m/Y');
+    expect(session('success'))->toBe("Mensalidade gerada. Próximo vencimento: {$dia}.");
+    $this->post("/associacoes/associadas/{$a->id}/mensalidade")->assertSessionHasNoErrors();
+    expect(session('success'))->toBe("A mensalidade do período já estava gerada. Próximo vencimento: {$dia}.");
+
+    // Um associado novo entra: só a dele é nova.
+    assoctAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
+    $lote = fn () => (new Modules\Associacoes\Jobs\GerarMensalidadesEmLote($this->b98, Modules\Associacoes\Entities\Associada::query()->where('business_id', $this->b98)->where('associacao_id', $this->a98->id)->pluck('id')->all()))->handle(app(MensalidadesDaAssociada::class));
+    $um = $lote();
+    $dois = $lote();
+    expect([$um['geradas'], $um['ja_tinham']])->toBe([1, 1])->and([$dois['geradas'], $dois['ja_tinham']])->toBe([0, 2]);
+    $this->post('/associacoes/mensalidades/gerar')->assertSessionHasNoErrors();
+    expect(session('success'))->toStartWith('Nenhuma mensalidade nova.')->toContain('já tinham a do período');
+});
+
 it('UC-ASSOCM-02 · marcar como pago registra a baixa no Financeiro e quita o título', function () {
     if (! assoctFinanceiro()) {
         $this->markTestSkipped('Exige Cobrança Recorrente e Financeiro.');
@@ -149,6 +173,13 @@ it('UC-ASSOCM-02 · marcar como pago registra a baixa no Financeiro e quita o t�
     $titulo = DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->where('origem_chave', 'like', 'recurring:%')->first();
     expect($titulo->status)->toBe('quitado')->and((float) $titulo->valor_aberto)->toBe(0.0)
         ->and(DB::table('fin_titulo_baixas')->where('business_id', $this->b98)->where('titulo_id', $titulo->id)->count())->toBe(1);
+
+    // Paga e gerada de novo: não diz que gerou, porque nada novo saiu (UC-ASSOCM-10).
+    $n = DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->count();
+    DB::table('rb_invoices')->where('business_id', $this->b98)->where('contact_id', $a->contact_id)->update(['status' => 'paid']);
+    $this->post("/associacoes/associadas/{$a->id}/mensalidade")->assertSessionHasNoErrors();
+    expect(session('success'))->toStartWith('Nenhuma mensalidade a gerar agora.')
+        ->and(DB::table('fin_titulos')->where('business_id', $this->b98)->where('cliente_id', $a->contact_id)->count())->toBe($n);
 });
 
 it('UC-ASSOCM-03 · suspender pausa a assinatura de mensalidade na Cobrança Recorrente', function () {
@@ -175,7 +206,7 @@ it('UC-ASSOCM-05 · exportar baixa o CSV da lista do mês', function () {
     assoctComo($this, $this->editor98);
     $r = $this->get('/associacoes/mensalidades/exportar?mes='.now()->format('Y-m'));
     $r->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-    expect($r->streamedContent())->toContain('Associada;Situação')->toContain((string) DB::table('contacts')->where('id', $a->contact_id)->value('name'));
+    expect($r->streamedContent())->toContain('Associado;Situação')->toContain((string) DB::table('contacts')->where('id', $a->contact_id)->value('name'));
 });
 
 it('UC-ASSOCM-06 · a 99 não age sobre associada da 98 e quem só tem acesso não age', function () {

@@ -4,11 +4,13 @@ declare(strict_types=1);
 // @covers-us US-FISIO-063
 // Cobre UC-FER-12..UC-FER-16, UC-FER-22, UC-FER-23 e UC-FER-25 (memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md).
 
+use App\Support\Plataforma\IaSemResposta;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Modules\Fisio\Ai\Agents\TranscricaoDocumentoAgent;
 use Modules\Fisio\Entities\DocumentoPaciente;
@@ -75,6 +77,14 @@ it('UC-FER-12 · desligada por padrão: o modelo nem é chamado; só quem edita 
     $this->postJson('/fisio/documentos/transcricao-ia', ['ligado' => true])->assertOk()->assertJson(['ligado' => true]);
     expect(app(TranscricaoDocumentos::class)->ligada($this->b98))->toBeTrue()
         ->and(DB::table('activity_log')->where('description', 'fisio.transcricao_ia.configurada')->where('causer_id', $this->u98->id)->exists())->toBeTrue();
+});
+
+it('UC-FER-13 · quando a IA não responde, a pessoa lê uma frase e nenhuma sugestão é gravada', function () {
+    TranscricaoDocumentoAgent::fake(fn () => throw RateLimitedException::forProvider('anthropic', 429));
+    ftrLigar($this);
+    $doc = ftrDoc($this);
+    $this->postJson("/fisio/documentos/{$doc}/transcricao")->assertUnprocessable()->assertJsonPath('errors.transcricao.0', IaSemResposta::AVISO);
+    expect(TranscricaoDocumento::query()->where('document_id', $doc)->count())->toBe(0);
 });
 
 it('UC-FER-13 · a sugestão nasce pendente, só com os campos do schema, e nada vai ao prontuário antes de conferir', function () use ($receita) {

@@ -122,6 +122,9 @@ class HandleInertiaRequests extends Middleware
                 // bloqueadas sem aviso). Agora a msg do store chega ao frontend.
                 'success' => function () use ($session) {
                     $msg = $session->get('status.msg');
+                    if ($session->get('status.aviso') === true) {
+                        return null; // gravou ou conferiu, mas pede atenção: sai em `warning`, não em verde
+                    }
                     if ($msg !== null && (bool) $session->get('status.success')) {
                         return $msg; // UltimatePOS: ['success'=>1,'msg'=>...]
                     }
@@ -136,6 +139,9 @@ class HandleInertiaRequests extends Middleware
                     return $session->get('status.error') ?? $session->get('error');
                 },
                 'info'    => fn () => $session->get('status.info')    ?? $session->get('info'),
+                'warning' => fn () => $session->get('status.aviso') === true ? $session->get('status.msg') : $session->get('warning'),
+                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes.
+                'id'      => fn () => $session->get('status.id'),
                 // US-WA-074 (ADR 0142): payload de slash command em notas internas.
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.

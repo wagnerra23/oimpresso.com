@@ -8,6 +8,8 @@ use App\Concerns\HasBusinessScope;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Fisio\Casts\TextoClinico;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 use Modules\Fisio\Exceptions\DadoClinicoImutavelException;
 
@@ -32,6 +34,7 @@ use Modules\Fisio\Exceptions\DadoClinicoImutavelException;
  */
 class ProgressionDecision extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
     use SemExclusaoDeDadoClinico;
 
@@ -46,6 +49,7 @@ class ProgressionDecision extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'note' => TextoClinico::class,
         'evidence' => 'array',
         'evidence_until' => 'date:Y-m-d',
         'decided_at' => 'datetime',

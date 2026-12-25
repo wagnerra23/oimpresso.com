@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Http\Controllers;
 
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class TranscricaoDocumentoController extends Controller
         $this->exigirEdicao($request);
         try {
             $t = $this->transcricao->sugerir($doc, $request->user());
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException|DomainException $e) {
             throw ValidationException::withMessages(['transcricao' => $e->getMessage()]);
         }
 

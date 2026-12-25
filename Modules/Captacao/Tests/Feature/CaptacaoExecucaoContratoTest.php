@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Modules\Captacao\Ai\Agents\RascunhoDoProjetoAgent;
 use Modules\Captacao\Entities\PlanoItem;
 use Modules\Captacao\Entities\Projeto;
@@ -217,6 +219,19 @@ it('UC-CAPTX-11 · a IA só devolve rascunho para copiar, sem documento no pedid
     // Só vai a provedor que não usa o conteúdo para treino.
     config(['captacao.robo_editais.provider' => 'outro']);
     ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'Atendemos mulheres do bairro toda semana.'])->assertSessionHasErrors();
+});
+
+it('UC-CAPTX-11 · quando a IA não responde, a pessoa lê uma frase e nada muda no projeto', function () {
+    ($this->ligar)('ia_projeto');
+    config(['captacao.robo_editais.provider' => 'anthropic']);
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->once()->andReturnUsing(fn ($b, $o, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    RascunhoDoProjetoAgent::fake(fn () => throw RateLimitedException::forProvider('anthropic', 429));
+    $p = ($this->projeto)();
+    $antes = $p->fresh()->getAttributes();
+    ($this->acao)("projetos/{$p->id}/rascunho", ['parte' => 'justificativa', 'dados' => 'Atendemos mulheres do bairro toda semana.'])->assertRedirect()->assertSessionHasErrors();
+    expect(session('errors')->all())->toContain(IaSemResposta::AVISO)->and($p->fresh()->getAttributes())->toBe($antes);
 });
 
 it('UC-CAPTX-12 · com a prestação entregue, despesa nova só depois de reabrir', function () {

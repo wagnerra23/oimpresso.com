@@ -74,7 +74,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
     if (acao !== 'suspender') return enviarLote(acao);
     const n = selecionadas.length;
     pedirConfirmacao({
-      titulo: n === 1 ? 'Suspender a mensalidade de 1 associada?' : `Suspender a mensalidade de ${n} associadas?`,
+      titulo: n === 1 ? 'Suspender a mensalidade de 1 associado?' : `Suspender a mensalidade de ${n} associados?`,
       descricao: 'A Cobrança Recorrente para de gerar as próximas mensalidades. Os títulos já gerados continuam no Financeiro.',
       rotulo: 'Suspender mensalidade',
       destrutiva: true,
@@ -111,14 +111,14 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
       <Stack gap={4} className="p-4">
         <ErroDaAcao mensagem={erroAcao} onFechar={() => setErroAcao(null)} />
         <Grid fit="sm" gap={3} data-contract="kpis">
-          <KpiCard {...kpi('')} label={`Previsto em ${rotuloMes(filtros.mes).split(' ')[0]?.toLowerCase()}`} value={moedaBR(kpis.previsto)} description={`${kpis.previsto_qtd} mensalidades`} />
-          <KpiCard {...kpi('em_dia')} label="Recebido" value={moedaBR(kpis.recebido)} description={`${kpis.recebido_qtd} pagas`} tone="success" />
-          <KpiCard {...kpi('inadimplentes')} label="Em aberto" value={moedaBR(kpis.em_aberto)} description={`${kpis.inadimplentes} associadas`} tone="danger" />
+          <KpiCard {...kpi('')} label={`Previsto em ${rotuloMes(filtros.mes).split(' ')[0]?.toLowerCase()}`} value={moedaBR(kpis.previsto)} description={kpis.previsto_qtd === 1 ? '1 mensalidade' : `${kpis.previsto_qtd} mensalidades`} />
+          <KpiCard {...kpi('em_dia')} label="Recebido" value={moedaBR(kpis.recebido)} description={kpis.recebido_qtd === 1 ? '1 paga' : `${kpis.recebido_qtd} pagas`} tone="success" />
+          <KpiCard {...kpi('inadimplentes')} label="Em aberto" value={moedaBR(kpis.em_aberto)} description={kpis.inadimplentes === 1 ? '1 associado' : `${kpis.inadimplentes} associados`} tone="danger" />
           <KpiCard {...kpi('sem_mensalidade')} label="Sem mensalidade" value={String(kpis.sem_mensalidade)} description="gerar cobrança" tone="warning" />
         </Grid>
         <Inline gap={3} wrap align="end" data-contract="filtros">
           <Stack gap={1} className="w-full sm:w-80">
-            <label htmlFor="assoc-mens-busca" className="text-sm font-medium">Buscar associada</label>
+            <label htmlFor="assoc-mens-busca" className="text-sm font-medium">Buscar associado</label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input id="assoc-mens-busca" className="cw-input-icon-left" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && filtrar({ q: busca.trim() })} onBlur={() => busca !== filtros.q && filtrar({ q: busca.trim() })} />
@@ -142,28 +142,28 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
         {linhas.length === 0 ? (
           filtros.situacao || filtros.q ? (
             <VazioSemResultado
-              titulo={filtros.q ? `Nenhuma associada com “${filtros.q}”` : 'Nenhuma associada nesta situação'}
-              descricao={filtros.q ? 'Confira a grafia ou busque por outro nome.' : 'Tire o filtro para ver todas as associadas do mês.'}
+              titulo={filtros.q ? `Nenhum associado com “${filtros.q}”` : 'Nenhum associado nesta situação'}
+              descricao={filtros.q ? 'Confira a grafia ou busque por outro nome.' : 'Tire o filtro para ver todos os associados do mês.'}
               rotulo={filtros.q ? 'Limpar busca' : 'Ver todas'}
               onLimpar={() => { setBusca(''); filtrar({ q: '', situacao: '' }); }}
             />
           ) : (
             <VazioPrimeiraVez
               icone="users"
-              titulo="Nenhuma associada ativa"
-              descricao="A mensalidade é de cada associada. Cadastre as associadas primeiro; depois gere as mensalidades do mês."
-              acao={<Button asChild><Link href="/associacoes/associadas">Ir para Associadas</Link></Button>}
+              titulo="Nenhum associado ativo"
+              descricao="A mensalidade é de cada associado. Cadastre os associados primeiro; depois gere as mensalidades do mês."
+              acao={<Button asChild><Link href="/associacoes/associadas">Ir para Associados</Link></Button>}
             />
           )
         ) : (
           <>
             <Card className="hidden p-0 md:block" data-contract="lista">
               <table className="w-full text-sm">
-                <caption className="sr-only">Mensalidades das associadas</caption>
+                <caption className="sr-only">Mensalidades dos associados</caption>
                 <thead className="border-b border-border text-left text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="w-10 p-3">{pode_editar && <Checkbox aria-label="Selecionar todas" checked={tudo} onCheckedChange={(v) => setSelecionadas(v === true ? todas : [])} />}</th>
-                    <th scope="col" className="p-3">Associada</th>
+                    <th scope="col" className="p-3">Associado</th>
                     <th scope="col" className="p-3">Mensalidade</th>
                     <th scope="col" className="p-3 text-right">Valor em aberto</th>
                     <th scope="col" className="p-3">Canal</th>
@@ -206,7 +206,7 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
         <Text size="sm" tone="muted">Cada linha soma os títulos de mensalidade do Financeiro da associação. Marcar como pago baixa no Financeiro o que venceu e a deste mês; suspender pausa a assinatura na Cobrança Recorrente.</Text>
       </Stack>
       {pode_editar && selecionadas.length > 0 && (
-        <BulkActionBar selectedCount={selecionadas.length} onClear={() => setSelecionadas([])} label="associadas selecionadas">
+        <BulkActionBar selectedCount={selecionadas.length} onClear={() => setSelecionadas([])} label={selecionadas.length === 1 ? 'associado selecionado' : 'associados selecionados'}>
           <Button size="sm" variant="ghost" onClick={() => lote('segunda_via')}>Enviar 2ª via</Button>
           <Button size="sm" variant="ghost" onClick={() => setRecebendo(true)}>Marcar como pago</Button>
           <Button size="sm" variant="ghost" asChild><a href={exportarUrl}>Exportar</a></Button>

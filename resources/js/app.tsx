@@ -38,6 +38,7 @@ import { StrictMode } from 'react';
 import { configureEcho } from '@laravel/echo-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { showFlashToast, type PaginaComFlash } from '@/Lib/flashToast';
 import { motivoDaRecusa } from '@/Lib/recusaDoServidor';
 
 configureEcho({
@@ -54,32 +55,6 @@ const appName = import.meta.env.VITE_APP_NAME || 'OI Impresso';
 // (PurchaseSellMismatch/estoque) falhavam em SILÊNCIO porque a msg do backend não
 // chegava em toast nenhum. Agora todo controller que faz ->with('status', [...])
 // ou ->with('error'/'success', ...) avisa o usuário automaticamente.
-interface FlashBag {
-  success?: unknown;
-  error?: unknown;
-  info?: unknown;
-}
-let lastFlashKey = '';
-function showFlashToast(page?: { url?: string; props?: { flash?: FlashBag } }): void {
-  const flash = page?.props?.flash;
-  if (!flash) return;
-  const error = typeof flash.error === 'string' ? flash.error : null;
-  const success = typeof flash.success === 'string' ? flash.success : null;
-  const info = typeof flash.info === 'string' ? flash.info : null;
-  if (!error && !success && !info) return;
-  // Dedupe: não repete o mesmo alerta pro mesmo estado de página.
-  const key = `${page?.url ?? ''}|${error ?? ''}|${success ?? ''}|${info ?? ''}`;
-  if (key === lastFlashKey) return;
-  lastFlashKey = key;
-  if (error) {
-    toast.error(error, { duration: 8000 });
-  } else if (success) {
-    // id = o próprio texto: a tela que também avisa com esse id não mostra o aviso duas vezes.
-    toast.success(success, { id: success });
-  } else if (info) {
-    toast.info(info);
-  }
-}
 if (typeof window !== 'undefined') {
   router.on('success', (event) => showFlashToast(event.detail.page));
 }
@@ -201,7 +176,7 @@ createInertiaApp({
 
     // Flash presente já no primeiro carregamento (redirect full-page) — o
     // router.on('success') só cobre visitas Inertia subsequentes.
-    showFlashToast((props as { initialPage?: { url?: string; props?: { flash?: FlashBag } } }).initialPage);
+    showFlashToast((props as { initialPage?: PaginaComFlash }).initialPage);
   },
   progress: {
     color: '#4f46e5',

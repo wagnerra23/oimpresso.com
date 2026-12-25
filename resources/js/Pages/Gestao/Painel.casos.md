@@ -113,7 +113,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-CLIGES-20 · Rascunho por IA · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: nome, CPF e telefone não saem, passa pelo limite e não grava no prontuário.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: nome, CPF e telefone não saem, passa pelo limite e não grava no prontuário. **E:** se a IA não responder, a pessoa lê "A IA não respondeu agora" e pode tentar de novo; nada muda e o uso não conta.
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-20`.
 - **Status: 🧪**
 
@@ -173,7 +173,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-CLIGES-32 · A IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante. Endereço, nascimento, conta bancária e o nome de qualquer outra pessoa também saem, mesmo sem estar no cadastro.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante. Endereço, nascimento, conta bancária e o nome de qualquer outra pessoa também saem, mesmo sem estar no cadastro. Num texto todo em maiúsculas sai cada nome, e não só o primeiro; a letra no meio ("Neuza M. Prates"), o nome comum em minúsculas, a rua em minúsculas com número, o CPF com barra e o e-mail com espaço também saem. "Dor Crônica" e "Lúpus Eritematoso" ficam.
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-32`.
 - **Status: 🧪**
 
@@ -195,7 +195,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 # Fisioterapia · `/fisio/gestao/*` · US-FISIO-120
 
 ## UC-CLIGES-36 · O mesmo pedido de série enviado de novo não marca outra leva · `must`
-- **Aceite:** Dado uma série marcada para um paciente, num dia, hora e profissional · Quando o mesmo pedido chega de novo, junto ou depois · Então nada novo é marcado e a tela diz quantas sessões já existem. Série cancelada pode ser marcada de novo; outro horário é outra série.
+- **Aceite:** Dado uma série marcada para um paciente, num dia, hora e profissional · Quando o mesmo pedido chega de novo, junto ou depois · Então nada novo é marcado e a tela diz quantas sessões já existem. Série cancelada pode ser marcada de novo; outro horário é outra série. Vale também quando a primeira sessão foi cancelada ou remarcada: o aviso diz quantas continuam marcadas e quando é a última.
 - **Teste:** `GestaoDaClinicaContratoTest`: `UC-CLIGES-36`.
 - **Status: 🧪**
 
@@ -235,12 +235,12 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-FGES-09 · Com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco. Os objetivos da ficha também.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então com a cifra ligada, pré-anamnese, laudo biopsicossocial e documento emitido também ficam ilegíveis no banco. Os objetivos da ficha também. O medicamento, a comorbidade escrita, as notas do exercício, a instrução de parada, o recado do check-in e o da consulta, a leitura do documento e o histórico do medicamento alterado também.
 - **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-09`.
 - **Status: 🧪**
 
 ## UC-FGES-10 · Baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada. O que a mesma tela carrega depois conta na mesma abertura.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada. O que a mesma tela carrega depois conta na mesma abertura. Outra tela e arquivo baixado têm sempre a própria linha.
 - **Teste:** `GestaoDaFisioterapiaTest`: `UC-FGES-10`.
 - **Status: 🧪**
 
@@ -529,7 +529,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-CAPTX-11 · A IA só devolve rascunho para copiar, sem documento no pedido e dentro do limite da empresa · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA só devolve rascunho para copiar, sem documento no pedido e dentro do limite da empresa. Nome, documento, telefone, endereço e conta não vão no pedido, e só provedor que não treina com o conteúdo recebe.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então a IA só devolve rascunho para copiar, sem documento no pedido e dentro do limite da empresa. Nome, documento, telefone, endereço e conta não vão no pedido, e só provedor que não treina com o conteúdo recebe. **E:** se a IA não responder, a pessoa lê "A IA não respondeu agora" e pode tentar de novo; nada muda e o uso não conta.
 - **Teste:** `CaptacaoExecucaoContratoTest`: `UC-CAPTX-11`.
 - **Status: 🧪**
 
@@ -691,7 +691,7 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 - **Status: 🧪**
 
 ## UC-JURG-31 · Rascunho por IA · `must`
-- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: com fonte, sem o nome da pessoa no pedido, avisa citação de fora e só vale depois de aceito. Nome em maiúsculas ou sem acento, parente, documento, telefone, endereço e conta não vão no pedido. Cada parte tem a sua marca e volta com o nome certo; o que não volta fica como "[completar: …]" e impede a aprovação.
+- **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então rascunho por IA: com fonte, sem o nome da pessoa no pedido, avisa citação de fora e só vale depois de aceito. Nome em maiúsculas ou sem acento, parente, documento, telefone, endereço e conta não vão no pedido. Cada parte tem a sua marca e volta com o nome certo; o que não volta fica como "[completar: …]" e impede a aprovação. **E:** se a IA não responder, a pessoa lê "A IA não respondeu agora" e pode tentar de novo; nada muda e o uso não conta.
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-31`.
 - **Status: 🧪**
 
@@ -783,6 +783,17 @@ related_us: [US-CLIN-010, US-FISIO-120, US-ASSOC-060, US-CAPT-020, US-JURIDICO-0
 ## UC-JURG-49 · No caso do escritório, contrato e petição falam de cliente e da ação certa; o da associação não muda · `must`
 - **Aceite:** Dado a empresa com a função ligada · Quando a pessoa faz o que o caso descreve · Então no caso do escritório, contrato e petição falam de cliente e da ação certa; o da associação não muda.
 - **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-49`.
+- **Status: 🧪**
+
+## UC-JURG-50 · O conflito vê cliente sem caso e quem espera resposta, e o aviso não sai em verde · `must`
+- **Aceite:** Dado um cliente aceito que ainda não tem caso, ou uma pessoa que pediu atendimento · Quando o escritório confere o nome ou o CPF · Então a tela diz quem é e em que situação está, num aviso de atenção que fica na tela, não numa confirmação verde; o mesmo ao incluir a parte contrária e ao aceitar um pré-cadastro. Sem nada encontrado, a mensagem é neutra. O da empresa vizinha nunca aparece. Um pré-cadastro que não abre é pulado e não derruba a conferência.
+- **Regressão que defende:** "Nada encontrado" para quem já é cliente; aviso de possível conflito com sinal de certo.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-50` · `tests/js/gestao-painel.test.tsx` · `tests/js/flash-toast.test.ts`.
+- **Status: 🧪**
+
+## UC-JURG-51 · A peça continua de onde parou e o caso só mostra o que é dele · `must`
+- **Aceite:** Dado um caso com documento gerado e peça gravada · Quando a pessoa pede nova versão · Então o texto anterior já vem escrito, e o de outra empresa não abre; procuração e contrato trazem o nome do cliente; o quadro do CNIS só aparece no caso previdenciário.
+- **Teste:** `GestaoDoEscritorioContratoTest`: `UC-JURG-51` · `tests/js/gestao-painel.test.tsx`.
 - **Status: 🧪**
 
 # Cliques ao mesmo tempo · `todas` · US-CLIN-010

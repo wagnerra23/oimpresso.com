@@ -38,6 +38,7 @@ related_us: [US-CLIN-004]
 
 ## UC-CLINEQ-05 · Quem já entra no sistema vai para a equipe com o mesmo login · `must`
 - **Aceite:** Dado uma pessoa ativa desta empresa que ainda não está na equipe · Quando o responsável a escolhe em "Quem" e dá o nível · Então ela entra na equipe e em "Quem atende", com o mesmo usuário, senha, e-mail e papéis que já tinha.
+- **E:** na clínica que recebeu o módulo pelo pacote, sem o cadastro pelo site, a primeira pessoa entra do mesmo jeito.
 - **E:** pessoa de outra empresa, inativa, sem login ou já na equipe → 422 e nada muda; duas vezes ao mesmo tempo → entra uma vez só; o responsável não troca o próprio nível por aqui.
 - **Status: 🧪**
 

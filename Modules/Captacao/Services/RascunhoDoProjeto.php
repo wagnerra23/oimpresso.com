@@ -6,6 +6,7 @@ namespace Modules\Captacao\Services;
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\Support\Privacy\TextoSemPessoas;
 use App\User;
 use DomainException;
@@ -34,7 +35,7 @@ final class RascunhoDoProjeto
         $itens = PlanoItem::query()->where('business_id', $biz)->where('projeto_id', $p->id)->whereNull('removido_em')->orderBy('numero')->get()->map(fn ($i) => $i->numero.'. '.$i->descricao.($i->meta ? ' (meta: '.$i->meta.')' : ''))->implode("\n");
         $pedido = 'Parte pedida: '.self::PARTES[$parte]."\n<dados>\nTítulo: {$p->titulo}\nObjetivo: {$p->objetivo}\nPlano de trabalho:\n{$itens}\nContado pela associação:\n".trim($dados)."\n</dados>\n\nEscreva o rascunho seguindo as regras.";
         $limpo = $this->limpeza->limpar($pedido, $this->limpeza->doCadastro($biz, $pedido));
-        $r = app(LimiteDeIa::class)->usar($biz, 'captacao.ia_projeto', fn () => $agente->prompt($limpo), (int) $autor->id);
+        $r = app(LimiteDeIa::class)->usar($biz, 'captacao.ia_projeto', fn () => IaSemResposta::avisar(fn () => $agente->prompt($limpo)), (int) $autor->id);
         $t = trim((string) ($r['texto'] ?? ''));
 
         return $t !== '' ? $t : throw new DomainException('Não saiu um rascunho agora. Tente de novo em alguns minutos.');

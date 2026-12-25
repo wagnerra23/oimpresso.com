@@ -92,7 +92,7 @@ class MensalidadesController extends Controller
                 GerarMensalidadesEmLote::dispatch($biz, $lote);
             }
 
-            return back()->with('success', 'Gerando as mensalidades de '.number_format(count($ids), 0, ',', '.').' associadas. A lista vai se atualizando nos próximos minutos.');
+            return back()->with('success', 'Gerando as mensalidades de '.number_format(count($ids), 0, ',', '.').' associados. A lista vai se atualizando nos próximos minutos.');
         }
         $lote = (new GerarMensalidadesEmLote($biz, $ids))->handle($this->mensalidades);
         $gerou = $lote['geradas'];
@@ -102,14 +102,26 @@ class MensalidadesController extends Controller
             throw ValidationException::withMessages(['mensalidade' => (string) array_key_first($falhas)]);
         }
 
-        $resposta = back()->with('success', $gerou === 1 ? 'Mensalidade gerada para 1 associada.' : "Mensalidades geradas para {$gerou} associadas.");
+        $resposta = back()->with('success', self::fraseDoLote($gerou, $lote['ja_tinham']));
 
         return $suspensas > 0
             ? $resposta->with('warning', $suspensas === 1
-                ? '1 associada está com a mensalidade suspensa e ficou de fora. Use Retomar para voltar a cobrar.'
-                : "{$suspensas} associadas estão com a mensalidade suspensa e ficaram de fora. Use Retomar para voltar a cobrar.")
+                ? '1 associado está com a mensalidade suspensa e ficou de fora. Use Retomar para voltar a cobrar.'
+                : "{$suspensas} associados estão com a mensalidade suspensa e ficaram de fora. Use Retomar para voltar a cobrar.")
             : $resposta;
     }
+    /** Conta como gerada só a mensalidade nova; quem já tinha a do período aparece à parte. */
+    private static function fraseDoLote(int $novas, int $jaTinham): string
+    {
+        $antes = $jaTinham === 1 ? '1 associado já tinha a do período.' : "{$jaTinham} associados já tinham a do período.";
+        if ($novas === 0) {
+            return 'Nenhuma mensalidade nova.'.($jaTinham > 0 ? ' '.$antes : '');
+        }
+        $frase = $novas === 1 ? 'Mensalidade gerada para 1 associado.' : "Mensalidades geradas para {$novas} associados.";
+
+        return $jaTinham > 0 ? $frase.' '.$antes : $frase;
+    }
+
     /**
      * Ações em lote da BulkBar: 2ª via, marcar como pago (baixa no Financeiro) e suspender.
      *
@@ -128,7 +140,7 @@ class MensalidadesController extends Controller
             'meio' => ['nullable', Rule::in(Titulo::FORMAS_PAGAMENTO)],
             'adiantar' => ['nullable', 'array', 'max:1000'],
             'adiantar.*' => ['integer'],
-        ], ['associadas.required' => 'Selecione ao menos uma associada.']);
+        ], ['associadas.required' => 'Selecione ao menos um associado.']);
         $alvo = $this->associadasAtivas($request)->whereIn('id', array_map('intval', $dados['associadas']));
         if ($alvo->isEmpty()) {
             abort(404);
@@ -153,10 +165,10 @@ class MensalidadesController extends Controller
             if ($titulos === 0) {
                 return $semDever > 0
                     ? back()->with('warning', 'Nada foi baixado: não há mensalidade vencida nem deste mês. A do mês que vem só entra se você escolher receber adiantado.')
-                    : back()->with('success', 'Nenhuma mensalidade em aberto nas associadas selecionadas.');
+                    : back()->with('success', 'Nenhuma mensalidade em aberto nos associados selecionados.');
             }
 
-            return back()->with('success', sprintf('Recebimento registrado no Financeiro: %d %s, R$ %s.', $titulos, $titulos === 1 ? 'título' : 'títulos', number_format($valor, 2, ',', '.')).($semDever === 0 ? '' : ($semDever === 1 ? ' 1 associada não devia nada e ficou de fora.' : " {$semDever} associadas não deviam nada e ficaram de fora.")));
+            return back()->with('success', sprintf('Recebimento registrado no Financeiro: %d %s, R$ %s.', $titulos, $titulos === 1 ? 'título' : 'títulos', number_format($valor, 2, ',', '.')).($semDever === 0 ? '' : ($semDever === 1 ? ' 1 associado não devia nada e ficou de fora.' : " {$semDever} associados não deviam nada e ficaram de fora.")));
         }
         if ($dados['acao'] === 'suspender') {
             $n = $alvo->sum(fn (Associada $a) => $this->mensalidades->suspender($a));
@@ -193,7 +205,7 @@ class MensalidadesController extends Controller
         return response()->streamDownload(function () use ($linhas) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Associada', 'Situação', 'Meses em aberto', 'Valor em aberto', 'Canal'], ';');
+            fputcsv($out, ['Associado', 'Situação', 'Meses em aberto', 'Valor em aberto', 'Canal'], ';');
             foreach ($linhas as $l) {
                 fputcsv($out, [$l['nome'], $l['situacao'], $l['meses'], number_format($l['valor_aberto'], 2, ',', '.'), $l['canal']], ';');
             }

@@ -85,6 +85,24 @@ export function Formulario({ acao, linha, onPronto, onCancelar }: { acao: Acao; 
   const [chave] = useState(() => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`));
   const caixa = useRef<HTMLFormElement>(null);
   const mudar = (nome: string, v: Dado) => setDados((d) => ({ ...d, [nome]: v }));
+  // Campo que parte do que já existe ("Nova versão"): busca ao abrir. Se falhar, diz, para ninguém escrever por cima sem saber.
+  const [semBase, setSemBase] = useState(false);
+  useEffect(() => {
+    const vem = (acao.campos ?? []).filter((c) => c.carrega);
+    if (vem.length === 0) return;
+    const parar = new AbortController();
+    vem.forEach(async (c) => {
+      try {
+        const r = await fetch(montarUrl(c.carrega ?? '', linha), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, signal: parar.signal });
+        if (!r.ok) throw new Error(String(r.status));
+        const { valor } = (await r.json()) as { valor: string };
+        setDados((d) => (d[c.nome] ? d : { ...d, [c.nome]: valor }));
+      } catch {
+        if (!parar.signal.aborted) setSemBase(true);
+      }
+    });
+    return () => parar.abort();
+  }, [acao, linha]);
   const nomes = new Set(campos.map((c) => c.nome));
   const gerais = Object.entries(erros).filter(([k]) => !nomes.has(k.split('.')[0] ?? k)).map(([, v]) => v);
 
@@ -111,6 +129,7 @@ export function Formulario({ acao, linha, onPronto, onCancelar }: { acao: Acao; 
   return (
     <Stack asChild gap={4}><form ref={caixa} onSubmit={enviar} noValidate>
       {acao.confirmar && <Text size="sm">{acao.confirmar}</Text>}
+      {semBase && <div role="alert" className="rounded-md border border-border p-3 text-sm">O texto anterior não abriu. Feche e abra de novo, ou copie de "Ver o texto".</div>}
       {gerais.length > 0 && <div role="alert" tabIndex={-1} className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{gerais.join(' ')}</div>}
       {campos.map((c) => {
         const id = `${base}-${c.nome}`;

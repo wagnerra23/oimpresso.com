@@ -110,7 +110,7 @@ class EscritorioController extends Controller
             $cli = \Illuminate\Support\Facades\DB::table('contacts')->where('business_id', $biz)->where('id', (int) $dados['contact_id'])->first(['name', 'cpf_cnpj', 'tax_number']);
             $conflitos = app(\Modules\Juridico\Services\Escritorio\ProcessosDoCaso::class)->conflitos($biz, (string) $cli?->name, $cli?->cpf_cnpj ?: $cli?->tax_number);
             if ($conflitos !== [] && ! $request->boolean('ciente')) {
-                return back()->withErrors(['ciente' => 'Possível conflito de interesse: '.implode('; ', array_map(fn ($c) => $c['nome'].' '.$c['onde'], $conflitos)).'. Confira antes de abrir.']);
+                return back()->withErrors(['ciente' => 'Possível conflito de interesse: '.\Modules\Juridico\Services\Escritorio\ProcessosDoCaso::emFrase($conflitos).'. Confira antes de abrir.']);
             }
         }
 
@@ -185,6 +185,8 @@ class EscritorioController extends Controller
                 'cliente' => $nomes[$caso->contact_id] ?? '—',
                 'beneficio' => (string) (config('juridico.beneficios_alvo')[$caso->beneficio_alvo] ?? '—'),
                 'situacao' => (string) (config('juridico.situacoes_caso')[$caso->situacao] ?? $caso->situacao),
+                // CNIS, quesitos e tempo de contribuição são do INSS: num caso cível só atrapalham.
+                'previdenciario' => in_array((string) $caso->area, ['', 'previdenciario'], true),
                 // US-JURIDICO-021: encerrar pede o resultado; exportar vale sempre (nada é apagado).
                 'encerrado' => $caso->situacao === 'encerrado',
             ],

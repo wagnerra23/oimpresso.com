@@ -78,7 +78,8 @@ class EscritorioAcoesController extends Controller
         return $this->fazer(function () use ($r, $s, $d) {
             $l = $s->conflitos($this->empresa($r), $d['cliente'], $d['documento'] ?? null, (string) ($d['contraria'] ?? ''), $d['documento_contraria'] ?? null);
 
-            return $l === [] ? 'Nada encontrado com estes nomes e documentos.' : 'Possível conflito: '.implode('; ', array_map(fn ($c) => $c['nome'].' '.$c['onde'], $l)).'.';
+            return $l === [] ? 'Nada encontrado com estes nomes e documentos.'
+                : $this->atencao($r, 'Possível conflito de interesse', 'Possível conflito: '.ProcessosDoCaso::emFrase($l).'.');
         });
     }
 
@@ -321,20 +322,21 @@ class EscritorioAcoesController extends Controller
         return $this->fazer(fn () => $this->pronto($r, 'Link do pré-cadastro', "Conte o seu caso e envie os documentos por aqui:\n".$s->gerar($this->empresa($r), 'cadastro', null, 15, (int) $this->pessoa($r)->id)));
     }
 
-    public function decidirCadastro(Request $r, int $id, string $acao, LinksDoEscritorio $s): RedirectResponse
+    public function decidirCadastro(Request $r, int $id, string $acao, LinksDoEscritorio $s, ProcessosDoCaso $p): RedirectResponse
     {
         $this->exigirLigada($r, 'pre_cadastro');
 
-        return $this->fazer(function () use ($r, $id, $acao, $s) {
+        return $this->fazer(function () use ($r, $id, $acao, $s, $p) {
             $this->naoEstagiario($r);
             if ($acao === 'recusar') {
                 $s->recusarCadastro($this->empresa($r), $id);
 
                 return 'Recusado. Os dados e os arquivos foram apagados.';
             }
-            $s->aceitarCadastro($this->empresa($r), $id, (int) $this->pessoa($r)->id);
+            $c = DB::table('contacts')->where('id', $s->aceitarCadastro($this->empresa($r), $id, (int) $this->pessoa($r)->id))->first(['name', 'cpf_cnpj', 'tax_number']);
+            $l = $p->conflitos($this->empresa($r), (string) $c?->name, $c?->cpf_cnpj ?: $c?->tax_number);
 
-            return 'Cliente cadastrado. Abra o caso no Painel.';
+            return $l === [] ? 'Cliente cadastrado. Abra o caso no Painel.' : $this->atencao($r, 'Possível conflito de interesse', 'Cliente cadastrado, mas confira antes de abrir o caso: '.ProcessosDoCaso::emFrase($l).'.');
         });
     }
 
@@ -382,7 +384,7 @@ class EscritorioAcoesController extends Controller
             // Quem entra depois também é conferido: o conflito pode aparecer no meio do caso.
             $l = $d['lado'] === 'contraria' ? $s->conflitos($this->empresa($r), '', null, $d['nome'], $d['documento'] ?? null, (int) $c->id) : ($d['lado'] === 'cliente' ? $s->conflitos($this->empresa($r), $d['nome'], $d['documento'] ?? null, '', null, (int) $c->id) : []);
 
-            return 'Parte gravada.'.($l === [] ? '' : ' Atenção, possível conflito: '.implode('; ', array_map(fn ($x) => $x['nome'].' '.$x['onde'], $l)).'.');
+            return $l === [] ? 'Parte gravada.' : $this->atencao($r, 'Possível conflito de interesse', 'Parte gravada, mas confira: '.ProcessosDoCaso::emFrase($l).'.');
         });
     }
 

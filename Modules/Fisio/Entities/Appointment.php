@@ -7,6 +7,8 @@ namespace Modules\Fisio\Entities;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Fisio\Casts\TextoClinico;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 
 /**
@@ -40,6 +42,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  */
 class Appointment extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
     use SemExclusaoDeDadoClinico;
 
@@ -59,6 +62,8 @@ class Appointment extends Model
     protected $attributes = ['status' => 'agendado'];
 
     protected $casts = [
+        'patient_note' => TextoClinico::class,
+        'cancel_reason' => TextoClinico::class,
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'confirmed_at' => 'datetime',

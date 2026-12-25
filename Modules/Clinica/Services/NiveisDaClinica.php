@@ -63,6 +63,10 @@ final class NiveisDaClinica
     public function definir(User $user, string $nivel, int $businessId): void
     {
         $alvo = self::papel($nivel, $businessId);
+        // A clínica que recebeu o módulo pelo pacote, e não pelo cadastro do site, ainda não tem os papéis.
+        if (! Role::query()->where('name', $alvo)->where('guard_name', 'web')->exists()) {
+            $this->garantirPapeis($businessId);
+        }
         foreach (array_keys(self::niveis()) as $n) {
             $papel = self::papel($n, $businessId);
             if ($papel !== $alvo && $user->hasRole($papel)) {

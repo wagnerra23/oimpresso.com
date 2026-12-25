@@ -135,6 +135,50 @@ it('UC-FGES-09 · com a cifra ligada, pré-anamnese, laudo biopsicossocial e doc
     expect($cru())->not->toContain('Fixture')->toContain('_c')->and($this->p->fresh()->goals)->toBe(['Objetivo Fixture']);
 });
 
+it('UC-FGES-09 · com a cifra ligada, medicamento, comorbidade escrita, notas do programa e recados também ficam ilegíveis no banco', function () {
+    $base = ['business_id' => $this->b, 'patient_id' => $this->p->id];
+    $antigo = \Modules\Fisio\Entities\MedicamentoPaciente::query()->create(['name' => 'Remédio antigo', 'source' => 'manual', 'created_by' => $this->u->id] + $base);
+    expect(DB::table('fisio_patient_medications')->where('id', $antigo->id)->value('name'))->toBe('Remédio antigo'); // desligada, grava como sempre
+    ($this->ligar)('cifrar');
+
+    $programa = \Modules\Fisio\Entities\Program::factory()->create($base + ['created_by' => $this->u->id, 'stop_instruction' => 'Pare Fixture', 'crisis_items' => ['Respirar Fixture']]);
+    $exercicio = \Modules\Fisio\Entities\Exercise::factory()->create(['business_id' => $this->b]);
+    // Sem empresa na sessão (portal, fila): quem diz se cifra é o registro.
+    session()->forget('user.business_id');
+    $feitos = [
+        [$programa, ['stop_instruction' => 'Pare Fixture', 'crisis_items' => ['Respirar Fixture']]],
+        [\Modules\Fisio\Entities\ProgramItem::withoutGlobalScopes()->create($i = ['notes' => 'Devagar Fixture', 'contraindication_justification' => 'Liberado Fixture', 'program_id' => $programa->id, 'exercise_id' => $exercicio->id, 'times_per_day' => 1, 'position' => 1]), $i], // SUPERADMIN: fixture na empresa do teste.
+        [\Modules\Fisio\Entities\MedicamentoPaciente::withoutGlobalScopes()->create($i = ['name' => str_repeat('Fixture ', 15), 'dose' => 'Fixture 1', 'frequency' => str_repeat('Fixture ', 15), 'source' => 'manual', 'created_by' => $this->u->id] + $base), $i], // SUPERADMIN: idem.
+        [\Modules\Fisio\Entities\PatientSocial::withoutGlobalScopes()->create($i = ['comorbidades_outras' => 'Fixture', 'comorbidades' => ['fixture']] + $base), $i], // SUPERADMIN: idem.
+        [\Modules\Fisio\Entities\Checkin::withoutGlobalScopes()->create($i = ['note' => 'Dia Fixture', 'date' => now()->toDateString(), 'pain' => 3] + $base), ['note' => 'Dia Fixture']], // SUPERADMIN: idem.
+    ];
+    foreach ($feitos as [$x, $campos]) {
+        $cru = (array) DB::table($x->getTable())->where('id', $x->id)->first();
+        foreach ($campos as $campo => $valor) {
+            if (str_contains(json_encode($valor), 'ixture')) {
+                expect((string) $cru[$campo])->not->toContain('ixture')->and($x::withoutGlobalScopes()->find($x->id)->{$campo})->toBe($valor); // SUPERADMIN: idem.
+            }
+        }
+    }
+    // Salvar sem mudar não acusa mudança; mudar o antigo passa a cifrar só o que mudou.
+    $m = $antigo->fresh();
+    $m->fill(['dose' => '10 mg'])->save();
+    $cru = DB::table('fisio_patient_medications')->where('id', $m->id)->first(['name', 'dose']);
+    expect($cru->name)->toBe('Remédio antigo')->and($cru->dose)->not->toContain('10 mg')->and($m->fresh()->dose)->toBe('10 mg');
+    $m = $m->fresh();
+    $m->dose = '10 mg';
+    expect($m->isDirty())->toBeFalse();
+});
+
+it('UC-FGES-09 · com a cifra ligada, o histórico do medicamento alterado também não guarda o texto aberto', function () {
+    ($this->ligar)('cifrar');
+    $s = app(\Modules\Fisio\Services\MedicamentosDoPaciente::class);
+    $m = $s->incluir($this->p, ['nome' => 'Remédio Fixture', 'dose' => '75 mg'], $this->u);
+    $s->alterar($m, ['dose' => '150 mg'], $this->u);
+    $l = (string) DB::table('activity_log')->where('subject_id', $m->id)->where('description', 'fisio.medicamento.alterado')->value('properties');
+    expect($l)->toContain('"campos":["dose"]')->not->toContain('150 mg')->not->toContain('75 mg')->and($m->fresh()->dose)->toBe('150 mg');
+});
+
 it('UC-FGES-10 · baixar o prontuário, abrir o preparo e gravar na ficha entram no relatório de acessos, uma linha cada', function () {
     $a = ($this->marcar)(2, 9);
     $this->get("/fisio/agenda/atendimentos/{$a->id}/preparo")->assertSuccessful();
@@ -157,6 +201,17 @@ it('UC-FGES-10 · o que a mesma tela carrega depois conta na mesma abertura', fu
     $this->travel(31)->minutes();
     $pedaco();
     expect($n())->toBe(3);
+});
+
+it('UC-FGES-10 · outra tela e arquivo baixado têm sempre a própria linha', function () {
+    $a = ($this->marcar)(2, 9);
+    $l = fn () => DB::table('clinica_acessos')->where('business_id', $this->b)->where('contact_id', $this->p->contact_id)->where('user_id', $this->u->id)->orderBy('id')->pluck('acao')->all();
+    $this->get("/fisio/pacientes/{$this->p->id}")->assertOk();
+    $h = ['X-Inertia-Partial-Data' => 'x'];
+    $this->get("/fisio/agenda/atendimentos/{$a->id}/preparo", $h);
+    $this->get("/fisio/pacientes/{$this->p->id}/prontuario.pdf", $h)->assertOk();
+    $this->get("/fisio/pacientes/{$this->p->id}/prontuario.pdf", $h)->assertOk();
+    expect($l())->toBe(['abriu a ficha', 'abriu o preparo da consulta', 'baixou a ficha (prontuario)', 'baixou a ficha (prontuario)']);
 });
 
 it('UC-FGES-08 · abrir a ficha fica registrado; quem só lê não liga função; a 99 não alcança', function () {
