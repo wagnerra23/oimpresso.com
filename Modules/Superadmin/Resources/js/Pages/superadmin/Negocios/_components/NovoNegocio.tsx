@@ -9,6 +9,7 @@
 import { useState, type ReactNode } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -88,6 +89,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
   const form = useForm({
     // Office ou online: decide a aba e o sinal de uso. Sem escolha pronta, para ninguém nascer no lado errado.
     sistema: '',
+    demonstracao: false,
     name: '',
     currency_id: opcoes.moeda_padrao ? String(opcoes.moeda_padrao) : '',
     time_zone: opcoes.fuso_padrao,
@@ -109,7 +111,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
   const [tocado, setTocado] = useState<Record<string, boolean>>({});
 
   const d = form.data;
-  const set = (k: keyof typeof d) => (v: string) => {
+  const set = (k: Exclude<keyof typeof d, 'demonstracao'>) => (v: string) => {
     form.setData(k, v);
     form.clearErrors(k);
     setTocado((t) => ({ ...t, [k]: true }));
@@ -130,15 +132,13 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
     d.name.trim() !== '' &&
     d.currency_id !== '' &&
     d.first_name.trim() !== '' &&
-    emailOk(d.email) &&
     d.username.trim() !== '' &&
-    d.password.length >= 8 &&
-    confirma === d.password &&
+    (d.demonstracao ? d.package_id !== '' : emailOk(d.email) && d.password.length >= 8 && confirma === d.password) &&
     d.city.trim() !== '' &&
     d.state !== '' &&
     d.zip_code.trim() !== '' &&
     d.country.trim() !== '' &&
-    (!d.package_id || d.paid_via !== '');
+    (!d.package_id || d.demonstracao || d.paid_via !== '');
 
   const salvar = () => {
     if (!podeSalvar || form.processing) return;
@@ -152,7 +152,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
       <header className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="min-w-0">
           <h2 className="text-base font-semibold">Novo cliente</h2>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">O dono entra com o usuário e a senha que você definir aqui.</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">{d.demonstracao ? 'Ninguém entra com senha: use o acesso do suporte.' : 'O dono entra com o usuário e a senha que você definir aqui.'}</p>
         </div>
         <Button variant="outline" size="sm" className="h-8 shrink-0 text-xs" onClick={onFechar} title="Fechar (esc)">
           Fechar
@@ -164,6 +164,13 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
           <Campo id="nn-sistema" rotulo="Sistema do cliente" erro={erro('sistema')} ajuda="Office é o programa instalado no computador; online é este sistema.">
             <Lista id="nn-sistema" valor={d.sistema} onChange={set('sistema')} vazio="Selecione" opcoes={[{ v: 'office', label: 'Office' }, { v: 'online', label: 'Online' }]} />
           </Campo>
+          <div className="flex items-start gap-2">
+            <Checkbox id="nn-demo" checked={d.demonstracao} onCheckedChange={(v) => form.setData((a) => ({ ...a, demonstracao: v === true, email: '', password: '', paid_via: '' }))} />
+            <Label htmlFor="nn-demo" className="flex flex-col gap-0.5 text-xs">
+              Empresa de demonstração
+              <span className="text-[11px] font-normal text-muted-foreground">Só dados fictícios. Nasce sem senha e sem cobrança, e fica fora dos números da plataforma.</span>
+            </Label>
+          </div>
           <Campo id="nn-nome" rotulo="Nome da empresa" erro={erro('name')}>
             <Input id="nn-nome" value={d.name} onChange={(e) => set('name')(e.target.value)} />
           </Campo>
@@ -205,24 +212,24 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
               <Input id="nn-sobrenome" value={d.last_name} onChange={(e) => set('last_name')(e.target.value)} />
             </Campo>
           </div>
-          <Campo id="nn-email" rotulo="E-mail" erro={erro('email')}>
+          {!d.demonstracao && <Campo id="nn-email" rotulo="E-mail" erro={erro('email')}>
             <Input id="nn-email" type="email" value={d.email} onChange={(e) => set('email')(e.target.value)} />
-          </Campo>
+          </Campo>}
           <Campo id="nn-usuario" rotulo="Usuário" erro={erro('username')} ajuda="É com ele que o dono entra no sistema.">
             <Input id="nn-usuario" value={d.username} onChange={(e) => set('username')(e.target.value)} autoComplete="off" />
           </Campo>
-          <div className="grid grid-cols-2 gap-3">
+          {!d.demonstracao && <div className="grid grid-cols-2 gap-3">
             <Campo id="nn-senha" rotulo="Senha" erro={erro('password')}>
               <Input id="nn-senha" type="password" value={d.password} onChange={(e) => set('password')(e.target.value)} autoComplete="new-password" />
             </Campo>
             <Campo id="nn-confirma" rotulo="Confirmar senha" erro={local.confirma}>
               <Input id="nn-confirma" type="password" value={confirma} onChange={(e) => setConfirma(e.target.value)} autoComplete="new-password" />
             </Campo>
-          </div>
+          </div>}
         </Secao>
 
         <Secao titulo="Assinatura inicial">
-          <Campo id="nn-pacote" rotulo="Pacote" erro={erro('package_id')} ajuda="Opcional. Sem pacote, o cliente nasce só com o cadastro.">
+          <Campo id="nn-pacote" rotulo="Pacote" erro={erro('package_id')} ajuda={d.demonstracao ? 'Libera os módulos. Entra com preço zero.' : 'Opcional. Sem pacote, o cliente nasce só com o cadastro.'}>
             <Lista id="nn-pacote" valor={d.package_id} onChange={set('package_id')} vazio="Sem assinatura" opcoes={opcoes.pacotes.map((p) => ({ v: String(p.id), label: p.nome }))} />
           </Campo>
           {pacote && (
@@ -231,7 +238,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
               {pacote.locais === 0 ? 'locais ilimitados' : `${pacote.locais} ${pacote.locais === 1 ? 'local' : 'locais'}`}
             </p>
           )}
-          {d.package_id !== '' && (
+          {d.package_id !== '' && !d.demonstracao && (
             <div className="grid grid-cols-2 gap-3">
               <Campo id="nn-pago" rotulo="Pago via" erro={erro('paid_via')}>
                 <Lista id="nn-pago" valor={d.paid_via} onChange={set('paid_via')} vazio="Selecione" opcoes={opcoes.gateways.map((g) => ({ v: g.id, label: g.nome }))} />

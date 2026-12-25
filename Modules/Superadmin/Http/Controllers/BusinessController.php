@@ -14,6 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Modules\Superadmin\Entities\Package;
@@ -187,6 +188,7 @@ class BusinessController extends BaseController
                 'business.is_active',
                 'business.is_officeimpresso',
                 'business.officeimpresso_bloqueado',
+                'business.demonstracao',
                 'up.ultimo AS uso_programa',
                 'uv.ultimo AS uso_venda',
                 'u.email AS dono_email',
@@ -256,6 +258,7 @@ class BusinessController extends BaseController
                 'assinatura' => $this->rotuloDeAssinatura($b->sub_status, $b->sub_fim),
                 'sistema' => $b->is_officeimpresso ? 'office' : 'online',
                 'bloqueado' => (bool) $b->officeimpresso_bloqueado,
+                'demonstracao' => (bool) $b->demonstracao,
                 'uso' => $clientes->uso((bool) $b->is_officeimpresso, $b->uso_programa, $b->uso_venda),
                 'maquinas' => $maquinas[(int) $b->id] ?? ['total' => 0, 'versao' => null],
             ])->all(),
@@ -520,6 +523,11 @@ class BusinessController extends BaseController
             // essas chaves direto: sem elas o cadastro inteiro falhava com "algo deu errado".
             $owner_details += ['surname' => null, 'last_name' => null];
             $owner_details['language'] = env('APP_LOCALE');
+            // Demonstração: ninguém entra com este usuário. A senha é sorteada, guardada só como hash e não aparece em lugar nenhum.
+            $demonstracao = $request->boolean('demonstracao');
+            if ($demonstracao) {
+                $owner_details = ['password' => Str::random(64), 'email' => null] + $owner_details;
+            }
 
             $user = User::create_user($owner_details);
 
@@ -530,6 +538,10 @@ class BusinessController extends BaseController
 
             //Create the business
             $business_details['owner_id'] = $user->id;
+            if ($demonstracao) {
+                $business_details['demonstracao'] = true;
+                $business_details['name'] = Str::contains(Str::lower(Str::ascii($business_details['name'])), 'demonstracao') ? $business_details['name'] : $business_details['name'].' (demonstração)';
+            }
             if (! empty($business_details['start_date'])) {
                 $business_details['start_date'] = $this->businessUtil->uf_date($business_details['start_date']);
             }
@@ -564,10 +576,16 @@ class BusinessController extends BaseController
             Permission::create(['name' => 'location.'.$new_location->id]);
 
             $subscription_details = $request->only(['package_id', 'paid_via', 'payment_transaction_id']);
+            if ($demonstracao) {
+                $subscription_details = ['package_id' => $request->input('package_id'), 'paid_via' => 'offline', 'payment_transaction_id' => null];
+            }
 
             //Add subscription if present
             if (! empty($subscription_details['package_id']) && ! empty($subscription_details['paid_via'])) {
                 $subscription = $this->_add_subscription($business->id, $subscription_details['package_id'], $subscription_details['paid_via'], $subscription_details['payment_transaction_id'], $request->session()->get('user.id'), true);
+                if ($demonstracao) { // o pacote só libera os módulos: preço zero e sem vencer
+                    $subscription->update(['package_price' => 0, 'end_date' => now()->addYears(10)->toDateString()]);
+                }
             }
 
             DB::commit();
