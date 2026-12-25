@@ -56,7 +56,7 @@ function Busca({ value, onChange, placeholder, inputRef }) {
     </div>
   );
 }
-function Drawer({ title, sub, onClose, children, footer, largo }) {
+function Drawer({ title, sub, onClose, children, footer, largo, erro }) {
   const painel = useRef(null);
   // A11y (onda E8): foco entra no painel, Tab fica preso dentro e volta pra quem abriu.
   useEffect(() => {
@@ -83,7 +83,7 @@ function Drawer({ title, sub, onClose, children, footer, largo }) {
           <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
           <button className="hrm-drawer-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
-        <div className="os-drawer-body hrm-drawer-body">{children}</div>
+        <div className="os-drawer-body hrm-drawer-body"><FalhaSalvar msg={erro}/>{children}</div>
         {footer && <footer className="hrm-drawer-f">{footer}</footer>}
       </aside>
     </>
@@ -150,7 +150,8 @@ function Tabela({ cols, rows, altura = 460, densidade = "comfortable", seleciona
     <div className="os-table-wrap"><table className="os-table">
       <thead><tr>{cols.map((c) => <th key={c.key} scope="col" className={c.align === "right" ? "hrm-num" : ""}>{c.label}</th>)}</tr></thead>
       <tbody>{rows.map((r) => (
-        <tr key={r.id} onClick={onLinha ? () => onLinha(r) : undefined} style={onLinha ? { cursor:"pointer" } : null}>
+        <tr key={r.id} onClick={onLinha ? () => onLinha(r) : undefined} style={onLinha ? { cursor:"pointer" } : null}
+          tabIndex={onLinha ? 0 : undefined} onKeyDown={onLinha ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onLinha(r); } } : undefined}>
           {cols.map((c) => <td key={c.key} className={c.align === "right" ? "hrm-num" : ""}>{cell(r.cells ? r.cells[c.key] : r[c.key])}</td>)}
         </tr>))}</tbody>
     </table></div>
@@ -248,7 +249,7 @@ function usePersist(chave, inicial) {
   }, [chave, v]);
   return [v, setV];
 }
-function limparDados() { ["lic", "pre", "tur", "fer", "lotes", "folha", "metas"].forEach((k) => { delete SESS[k]; }); }
+function limparDados() { ["lic", "fer", "lotes", "folha", "metas"].forEach((k) => { delete SESS[k]; }); }
 
 // ── Ambiente simulado: papel + estado da tela (ondas O9 e O10) ──
 const CtxAmbiente = React.createContext(null);
@@ -257,7 +258,32 @@ function useAmbiente() {
   const a = React.useContext(CtxAmbiente);
   const H = window.HRM;
   if (a) return a;
-  return { papel:"admin", estado:"normal", eu:"e-1", demo:false, primeira:false, pode:() => true, dados:{ lic:H.LIC, pre:H.PRE, tur:H.TUR, fer:H.FER, lotes:H.LOTES, folha:H.FOLHA, tipos:H.TIPOS, metas:H.METAS }, din:(v) => H.brl(v) };
+  return { papel:"admin", estado:"normal", eu:"e-1", demo:false, primeira:false, pode:() => true, dados:{ lic:H.LIC, fer:H.FER, lotes:H.LOTES, folha:H.FOLHA, tipos:H.TIPOS, metas:H.METAS }, din:(v) => H.brl(v) };
+}
+// ── Erro: falha ao carregar (EmptyState variant="error") e falha ao salvar (Alert danger) — estados do DS ──
+function ErroCarga({ oque, onTentar }) {
+  return <Vazio variante="error" titulo={`Não foi possível carregar ${oque}`}
+    desc="O servidor não respondeu. Nada foi alterado — tente de novo em instantes."
+    acao={<button className="os-btn primary" onClick={onTentar}>Tentar de novo</button>}/>;
+}
+function FalhaSalvar({ msg }) { return msg ? <Nota tone="danger" title="Não foi possível salvar">{msg}</Nota> : null; }
+// No estado "Falha ao salvar" o envio falha e o que foi preenchido fica no formulário.
+function useSalvar() {
+  const A = useAmbiente();
+  const [falha, setFalha] = useState(null);
+  const tentar = (fn) => {
+    if (A.estado === "erro_salvar") { setFalha("O servidor recusou a gravação. O que você preencheu continua aqui — tente de novo."); return; }
+    setFalha(null); fn();
+  };
+  return [falha, tentar];
+}
+// Confirmação de ação que avisa ou apaga: gaveta com o efeito escrito (padrão do Essenciais), nunca window.confirm.
+function Confirmar({ titulo, sub, rotulo, children, onConfirmar, onClose }) {
+  return (
+    <Drawer title={titulo} sub={sub} onClose={onClose}
+      footer={<><button className="os-btn ghost" onClick={onClose}>Voltar</button><button className="os-btn danger" onClick={() => { onConfirmar(); onClose(); }}>{rotulo}</button></>}>
+      {children}
+    </Drawer>);
 }
 // Bloqueio de permissão com motivo (nunca tela em branco)
 function SemPermissao({ frase }) {
@@ -271,5 +297,6 @@ window.HrmUI = {
   Campo, Escolha, Texto, Data, Periodo, Grafico,
   Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, Ambiente, useAmbiente, SemPermissao,
   usePagina, useAviso, useAtalhos, useCarga, usePersist, limparDados,
+  ErroCarga, FalhaSalvar, useSalvar, Confirmar,
 };
 })();

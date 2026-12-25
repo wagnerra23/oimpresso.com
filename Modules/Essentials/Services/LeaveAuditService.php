@@ -33,7 +33,6 @@ use App\Support\Privacy\PiiRedactor;
  * @see Modules\Essentials\Entities\EssentialsLeave (LogsActivity Spatie)
  * @see App\Support\Privacy\PiiRedactor
  * @see Modules\Crm\Services\CampaignService (pattern referência D7 Wave 9)
- * @see Modules\Essentials\Config\retention.php
  */
 class LeaveAuditService
 {

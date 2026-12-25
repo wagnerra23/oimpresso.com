@@ -2,12 +2,12 @@
 id: resources-js-pages-essentials-todo-edit-charter
 page: /essentials/todo/{id}/edit
 component: resources/js/Pages/Essentials/Todo/Edit.tsx
-related_prototype: n/a (herda PT-02 Formulário; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#FormTarefa (:354-410) — vista ess-tarefa-editar da tabela ROTAS (:30-43), painel lateral PT-02
 owner: wagner
 status: draft
 last_validated: "2026-07-11"
 parent_module: Essentials
-related_us: [US-ESSE-001]
+related_us: [US-ESS-003]
 related_adrs: [114, 101, 93]
 tier: B
 charter_version: 1

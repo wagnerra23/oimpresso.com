@@ -226,6 +226,10 @@ tests/js/nfe-naturezas-lista.test.tsx
 tests/js/produto-preco-limites.test.ts
 # Comportamento React — Essentials, "hoje" é o dia de Brasília também depois das 21h
 tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Essentials, tamanho do documento, polling de mensagens e onda F (auditoria 2026-12-22, D19)
+tests/js/essentials-documents-tamanho.test.tsx
+tests/js/essentials-messages-polling-visibilidade.test.tsx
+tests/js/essentials-onda-f-usabilidade.test.tsx
 # Comportamento React — Ponto, aprovações, redação de CPF/PIS, escalas, celular, sub-abas e onda F
 tests/js/ponto-aprovacoes-forma.test.tsx
 tests/js/ponto-aprovacoes-lote-dialogo.test.tsx

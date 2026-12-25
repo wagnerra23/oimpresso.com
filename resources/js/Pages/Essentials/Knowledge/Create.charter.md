@@ -2,7 +2,7 @@
 id: resources-js-pages-essentials-knowledge-create-charter
 page: /essentials/knowledge-base/create
 component: resources/js/Pages/Essentials/Knowledge/Create.tsx
-related_prototype: n/a (herda PT-02 Formulário; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#KbForm (:782-821) — vista ess-kb-novo da tabela ROTAS (:30-43), painel lateral PT-02
 owner: wagner
 status: draft
 last_validated: "2026-07-11"
@@ -35,7 +35,7 @@ Permitir criar um novo nó da base de conhecimento do business. O tipo do nó (L
 ---
 
 ## Non-Goals — Features (NÃO faz)
-- ❌ NÃO cria nó em outro business — `business_id` scope Tier 0 aplicado no store; `parent` é resolvido com `where business_id`.
+- ❌ NÃO cria nó em outro business — `business_id` scope Tier 0 aplicado no store. O `parent` é resolvido com `where business_id` no `create` (formulário); no `store`, o `parent_id` passa por `exists:essentials_kb,id`, que **não** filtra business. _Errata 2026-12-22 (auditoria, achado C3): este item dizia que o store resolvia o parent com escopo; não resolve. O conserto é de código (lote de validação); quando entrar, esta frase volta a valer para os dois._
 - ❌ NÃO oferece editor rich-text/WYSIWYG — conteúdo é textarea com HTML cru (sanitizado na exibição via `HtmlSanitizer`).
 - ❌ NÃO define visibilidade granular para seção/artigo (só o livro carrega `share_with`).
 - ❌ NÃO faz upload de anexos ao nó.

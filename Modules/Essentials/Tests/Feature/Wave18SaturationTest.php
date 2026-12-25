@@ -39,7 +39,6 @@ uses(Tests\TestCase::class);
  * 13 Entities × 2 datasets (with vs without scope) = cobertura full multi-tenant.
  *
  * @see Modules/Essentials/Entities/*.php (Wave 18 D1 SATURATION)
- * @see Modules/Essentials/Config/retention.php (Wave 18 D7 SATURATION)
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  */
 
@@ -98,31 +97,8 @@ it('EssentialsMessage usa LogsActivity (D7 LGPD audit Wave 18)', function () {
     expect($traits)->toContain(LogsActivity::class);
 });
 
-it('retention.php expanded Wave 18 cobre 9 entities novas (D7 SATURATION)', function () {
-    $config = require base_path('Modules/Essentials/Config/retention.php');
-
-    $newKeys = [
-        'essentials_allowance_deduction',
-        'essentials_user_allowance_deduction',
-        'payroll_group',
-        'payroll_group_transaction',
-        'essentials_user_sales_target',
-        'essentials_user_shift',
-        'essentials_todo_comment',
-        'shift',
-        'essentials_leave_type',
-    ];
-
-    foreach ($newKeys as $k) {
-        // retention.php Wave 18 deve declarar política pra cada key (D7 LGPD)
-        expect($config['entities'])->toHaveKey($k);
-    }
-
-    // Folha/RH: 5 anos mínimo (CLT Art. 11 prescricional + RFB fiscal)
-    expect($config['entities']['essentials_allowance_deduction'])->toBe(1825);
-    expect($config['entities']['payroll_group'])->toBe(1825);
-    expect($config['entities']['essentials_user_shift'])->toBe(1825);
-});
+// O caso que conferia as 9 entradas do retention.php saiu junto com o arquivo (Essentials lote 8,
+// G4: purge por TTL descartado por [W]). A ausência é provada em HasBusinessScopeAdoptionTest.
 
 it('escape valve withoutGlobalScope continua funcionando nas Entities novas', function (string $fqcn) {
     // withoutGlobalScope deve funcionar (escape valve superadmin)

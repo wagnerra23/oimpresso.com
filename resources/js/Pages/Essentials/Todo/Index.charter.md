@@ -2,13 +2,13 @@
 id: resources-js-pages-essentials-todo-index-charter
 page: /essentials/todo
 component: resources/js/Pages/Essentials/Todo/Index.tsx
-related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#Tarefas (:33-231)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#Tarefas (:60-293)
 bundle_source: essenciais-page.jsx
 owner: wagner
 status: draft
 last_validated: "2026-07-11"
 parent_module: Essentials
-related_us: [US-ESSE-001]
+related_us: [US-ESS-001]
 related_adrs: [114, 101, 93]
 tier: B
 charter_version: 1
@@ -24,7 +24,7 @@ charter_version: 1
 > — a decisão estava **vencida**: o `essenciais-page.jsx` desceu para o espelho e é carregado
 > pelo shell canônico `prototipo-ui/cowork/Wagner/oimpresso.com.html` (medido: `grep -oE '(src|href)="[^"]+"'`
 > lista `essenciais-page.jsx`, `essenciais-page.css`, `essenciais-data.jsx`, `essenciais-extras.jsx`).
-> A tela **tem** fonte visual, e a região dela é `Tarefas` (`:33-231`). O `bundle_source` já
+> A tela **tem** fonte visual, e a região dela é `Tarefas` (`:60-293`, recalculado na cópia Wagner/ em 2026-12-22). O `bundle_source` já
 > apontava para o mesmo arquivo — os dois campos estavam se contradizendo dentro do mesmo
 > frontmatter. Inventário por tela: [`todo-index-gap.md`](../../../../../memory/requisitos/Essentials/todo-index-gap.md).
 

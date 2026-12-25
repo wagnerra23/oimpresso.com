@@ -1,141 +1,139 @@
 <?php
+// @covers-us US-ESS-005
+// @covers-us US-ESS-006
+// @covers-us US-ESS-010
 
 declare(strict_types=1);
 
+use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Modules\Essentials\Entities\EssentialsLeave;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
-uses(Tests\TestCase::class);
+uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Testa isolamento multi-tenant Tier 0 das solicitações de leave (férias/afastamento).
+ * Isolamento multi-tenant Tier 0 das licenças (férias/afastamento) — pelo CAMINHO REAL.
  *
- * EssentialsLeave NÃO usa global scope BusinessScope — Controller filtra por
- * business_id da session. Testes validam que data biz=1 NÃO vaza em queries
- * scoped por business_id=99.
+ * Até 2026-12-22 este arquivo testava o `where('business_id', 99)` que ele mesmo
+ * escrevia (tautologia) e gravava na empresa 1 real sem transação. Agora cada
+ * cenário passa pelo `EssentialsLeaveController` (HTTP) ou pelo `ScopeByBusiness`
+ * do Model, com sessão do tenant 98 e alvo no 99, sempre com controle positivo no
+ * próprio tenant.
  *
- * ADR 0093: multi-tenant Tier 0 IRREVOGÁVEL.
- * ADR 0101: tests sempre biz=1 (Wagner WR2). NUNCA biz=4 (ROTA LIVRE prod).
+ * Fixtures por `DB::table`: o `EssentialsLeave` usa `HasBusinessScope`, e o fixture
+ * não pode depender do escopo que se mede. Admin#98 → Gate::before autoriza as
+ * cláusulas de permissão (crud_all_leave / approve_leave): a pergunta é de TENANT.
  *
- * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
- * @see memory/decisions/0101-tests-business-id-1-nunca-cliente.md
+ * ADR 0093 (Tier 0) · ADR 0358 (tenant 98 × adversário 99). NUNCA biz=4 nem biz=1.
  */
+const MTL_BIZ = 98;
+const MTL_BIZ_ALHEIO = 99;
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
-        $this->markTestSkipped('SQLite-incompatível: schema essentials_leaves requer MySQL UltimatePOS (ADR 0101).');
+        $this->markTestSkipped('SQLite-incompatível: schema UltimatePOS requer MySQL (lane essentials-pest).');
     }
     if (! Schema::hasTable('essentials_leaves')) {
-        $this->markTestSkipped('essentials_leaves table missing — rode migrate do módulo Essentials primeiro.');
+        $this->markTestSkipped('essentials_leaves ausente — rode o migrate do Essentials.');
     }
+    $this->seededTenant();
+    $this->seededSupportClientTenant();
+
+    $user = User::where('business_id', MTL_BIZ)->first();
+    $alheio = User::withoutGlobalScopes()->where('business_id', MTL_BIZ_ALHEIO)->first();
+    if (! $user || ! $alheio) {
+        $this->markTestSkipped('Sem user nos tenants 98/99 — o seed canônico não rodou.');
+    }
+    $role = Role::firstOrCreate(['name' => 'Admin#'.MTL_BIZ, 'guard_name' => 'web'], ['business_id' => MTL_BIZ]);
+    if (! $user->hasRole($role->name)) {
+        $user->assignRole($role->name);
+    }
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Notification::fake();
+    $this->mtlUser = $user;
+    $this->mtlAlheio = $alheio;
+
+    session()->flush();
+    $this->actingAs($user);
 });
 
-const LEAVE_BIZ_WAGNER = 1;
-const LEAVE_BIZ_FICTICIO = 99;
-
-/**
- * Helper — cria leave_request stub minimal pra isolamento.
- */
-function essCreateLeave(int $businessId, string $reason): EssentialsLeave
+function mtlLicenca(int $biz, int $userId, string $status = 'pending'): int
 {
-    return EssentialsLeave::create([
-        'business_id'    => $businessId,
-        'user_id'        => 1, // user_id stub
-        'ref_no'         => 'LV-TEST-' . substr(md5($reason), 0, 8),
-        'start_date'     => now()->toDateString(),
-        'end_date'       => now()->addDay()->toDateString(),
-        'reason'         => $reason,
-        'status'         => 'pending',
+    return (int) DB::table('essentials_leaves')->insertGetId([
+        'business_id' => $biz, 'user_id' => $userId, 'essentials_leave_type_id' => null,
+        'ref_no' => 'MTL-'.substr(md5(uniqid('', true)), 0, 10),
+        'start_date' => '2099-05-01', 'end_date' => '2099-05-02',
+        'reason' => 'fixture do MultiTenantLeaveTest', 'status' => $status,
+        'created_at' => now(), 'updated_at' => now(),
     ]);
 }
 
-// ------------------------------------------------------------------
-// 1. LIST — leave biz=1 não aparece em listagem scoped biz=99
-// ------------------------------------------------------------------
+function mtlStatus(int $id): ?string
+{
+    return DB::table('essentials_leaves')->where('id', $id)->value('status');
+}
 
-it('Leave biz=1 não aparece em listagem scoped biz=99', function () {
-    $leave = essCreateLeave(LEAVE_BIZ_WAGNER, 'Férias Wagner Isolamento');
+it('LIST · a lista do tenant 98 traz a licença do 98 e nunca a do 99', function () {
+    $minha = mtlLicenca(MTL_BIZ, (int) $this->mtlUser->id);
+    $alheia = mtlLicenca(MTL_BIZ_ALHEIO, (int) $this->mtlAlheio->id);
+    $manifest = public_path('build-inertia/manifest.json');
 
-    $resultado = EssentialsLeave::where('business_id', LEAVE_BIZ_FICTICIO)
-        ->where('id', $leave->id)
-        ->get();
+    // `licencas` é Inertia::defer — sem o partial a lista viria vazia (vácuo).
+    $resp = $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+        'X-Inertia-Partial-Data' => 'licencas',
+        'X-Inertia-Partial-Component' => 'Essentials/Licencas/Index',
+    ])->get('/hrm/leave')->assertStatus(200);
 
-    expect($resultado)->toHaveCount(0);
-})->after(function () {
-    EssentialsLeave::where('reason', 'Férias Wagner Isolamento')->delete();
+    $refs = collect($resp->json('props.licencas.data') ?? [])->pluck('ref_no')->all();
+    expect($refs)->toContain(DB::table('essentials_leaves')->where('id', $minha)->value('ref_no'));
+    expect($refs)->not->toContain(DB::table('essentials_leaves')->where('id', $alheia)->value('ref_no'));
 });
 
-// ------------------------------------------------------------------
-// 2. SHOW — leave biz=1 não pode ser carregada via where biz=99
-// ------------------------------------------------------------------
+it('DELETE · excluir a licença do 99 com sessão do 98 não apaga (a do 98 some)', function () {
+    $minha = mtlLicenca(MTL_BIZ, (int) $this->mtlUser->id);
+    $alheia = mtlLicenca(MTL_BIZ_ALHEIO, (int) $this->mtlAlheio->id);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'];
 
-it('Leave biz=1 NÃO pode ser carregada via show scoped biz=99', function () {
-    $leave = essCreateLeave(LEAVE_BIZ_WAGNER, 'Atestado Show Isolamento');
+    $this->withHeaders($ajax)->delete("/hrm/leave/{$minha}")->assertOk()->assertJsonPath('success', true);
+    expect(DB::table('essentials_leaves')->where('id', $minha)->exists())->toBeFalse();
 
-    $achado = EssentialsLeave::where('business_id', LEAVE_BIZ_FICTICIO)
-        ->where('id', $leave->id)
-        ->first();
-
-    expect($achado)->toBeNull();
-})->after(function () {
-    EssentialsLeave::where('reason', 'Atestado Show Isolamento')->delete();
+    $this->withHeaders($ajax)->delete("/hrm/leave/{$alheia}");
+    expect(DB::table('essentials_leaves')->where('id', $alheia)->exists())->toBeTrue();
 });
 
-// ------------------------------------------------------------------
-// 3. EDIT — leave biz=1 não pode ter status mudado via scope biz=99
-// ------------------------------------------------------------------
+it('STATUS · mudar o status da licença do 99 com sessão do 98 não muda nada (a do 98 muda)', function () {
+    $minha = mtlLicenca(MTL_BIZ, (int) $this->mtlUser->id);
+    $alheia = mtlLicenca(MTL_BIZ_ALHEIO, (int) $this->mtlAlheio->id);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'];
 
-it('Leave biz=1 NÃO pode ter status mudado via update scoped biz=99', function () {
-    $leave = essCreateLeave(LEAVE_BIZ_WAGNER, 'Approval Edit Isolamento');
+    // `cancelled` não passa pela checagem de saldo do tipo: a pergunta fica só no tenant.
+    $this->withHeaders($ajax)
+        ->post('/hrm/change-status', ['leave_id' => $minha, 'status' => 'cancelled', 'status_note' => 'MTL'])
+        ->assertOk()->assertJsonPath('success', true);
+    expect(mtlStatus($minha))->toBe('cancelled');
 
-    $affected = EssentialsLeave::where('business_id', LEAVE_BIZ_FICTICIO)
-        ->where('id', $leave->id)
-        ->update(['status' => 'approved']);
-
-    expect($affected)->toBe(0);
-
-    $fresh = EssentialsLeave::find($leave->id);
-    expect($fresh->status)->toBe('pending');
-})->after(function () {
-    EssentialsLeave::where('reason', 'Approval Edit Isolamento')->delete();
+    $resp = $this->withHeaders($ajax)
+        ->post('/hrm/change-status', ['leave_id' => $alheia, 'status' => 'cancelled', 'status_note' => 'MTL']);
+    expect($resp->status() === 200 && $resp->json('success') === true)->toBeFalse();
+    expect(mtlStatus($alheia))->toBe('pending');
 });
 
-// ------------------------------------------------------------------
-// 4. DELETE — leave biz=1 não pode ser deletada via where biz=99
-// ------------------------------------------------------------------
+it('ESCOPO · o Model, com sessão do 98, não acha a licença do 99 por id (e acha a do 98)', function () {
+    $minha = mtlLicenca(MTL_BIZ, (int) $this->mtlUser->id);
+    $alheia = mtlLicenca(MTL_BIZ_ALHEIO, (int) $this->mtlAlheio->id);
 
-it('Leave biz=1 NÃO pode ser deletada via destroy scoped biz=99', function () {
-    $leave = essCreateLeave(LEAVE_BIZ_WAGNER, 'Leave Delete Isolamento');
+    // A rota popula a sessão (SetSessionData) — sem request o escopo ficaria sem empresa.
+    $this->get('/hrm/leave');
+    expect((int) session('user.business_id'))->toBe(MTL_BIZ);
 
-    $deleted = EssentialsLeave::where('business_id', LEAVE_BIZ_FICTICIO)
-        ->where('id', $leave->id)
-        ->delete();
-
-    expect($deleted)->toBe(0);
-
-    $sobreviveu = EssentialsLeave::where('business_id', LEAVE_BIZ_WAGNER)
-        ->where('id', $leave->id)
-        ->first();
-
-    expect($sobreviveu)->not->toBeNull();
-})->after(function () {
-    EssentialsLeave::where('reason', 'Leave Delete Isolamento')->delete();
-});
-
-// ------------------------------------------------------------------
-// 5. (smoke) — biz=1 enxerga apenas o que é dele
-// ------------------------------------------------------------------
-
-it('Leave biz=1 aparece em listagem scoped biz=1', function () {
-    $leave = essCreateLeave(LEAVE_BIZ_WAGNER, 'Leave Visivel');
-
-    $resultado = EssentialsLeave::where('business_id', LEAVE_BIZ_WAGNER)
-        ->where('id', $leave->id)
-        ->get();
-
-    expect($resultado)->toHaveCount(1);
-    expect($resultado->first()->reason)->toBe('Leave Visivel');
-})->after(function () {
-    EssentialsLeave::where('reason', 'Leave Visivel')->delete();
+    // Sem `where` no teste: quem filtra é o ScopeByBusiness (HasBusinessScope).
+    expect(EssentialsLeave::find($minha))->not->toBeNull();
+    expect(EssentialsLeave::find($alheia))->toBeNull();
 });

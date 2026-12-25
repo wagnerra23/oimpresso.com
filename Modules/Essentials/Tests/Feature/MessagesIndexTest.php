@@ -16,6 +16,12 @@ namespace Modules\Essentials\Tests\Feature;
  */
 class MessagesIndexTest extends EssentialsTestCase
 {
+    /** O usuário do tenant 98 nasce sem papel no seed: as duas permissões do mural vão direto nele. */
+    private function entrarComMural(): void
+    {
+        $this->actAsAdmin()->givePermissionTo(['essentials.view_message', 'essentials.create_message']);
+    }
+
     #[\PHPUnit\Framework\Attributes\Test]
     public function index_exige_autenticacao(): void
     {
@@ -25,7 +31,7 @@ class MessagesIndexTest extends EssentialsTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function index_retorna_inertia_com_o_contrato_de_props_da_tela(): void
     {
-        $this->actAsAdmin();
+        $this->entrarComMural();
         $response = $this->inertiaGet('/essentials/messages');
 
         $this->assertInertiaComponent($response, 'Essentials/Messages/Index');
@@ -41,7 +47,7 @@ class MessagesIndexTest extends EssentialsTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function mural_e_localidades_chegam_por_partial_reload_e_o_mural_nao_e_paginado(): void
     {
-        $this->actAsAdmin();
+        $this->entrarComMural();
 
         // `messages` e `locations` são Inertia::defer — sem partial reload a prop
         // nem existe no payload (mesmo padrão do ComprasContratoFiltrosTest).

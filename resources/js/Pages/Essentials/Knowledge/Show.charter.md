@@ -2,7 +2,7 @@
 id: resources-js-pages-essentials-knowledge-show-charter
 page: /essentials/knowledge-base/{id}
 component: resources/js/Pages/Essentials/Knowledge/Show.tsx
-related_prototype: n/a (tela de detalhe bespoke — livro/seção/artigo com sidebar de navegação; não segue um dos 5 Padrões de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#KbVer (:760-781) — vista ess-kb-ver da tabela ROTAS (:30-43), painel lateral
 owner: wagner
 status: draft
 last_validated: "2026-07-11"

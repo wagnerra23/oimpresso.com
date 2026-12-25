@@ -12,9 +12,10 @@ name: Essentials · Pest (MySQL)
 # novo é adicionado na allowlist abaixo (mesma disciplina do jana-pest.yml).
 #
 # Reusa .github/actions/pest-mysql-setup: PHP 8.4 + deps + .env MySQL + migrate
-# (schema baseline) + seed biz=1 (fixture completa) E biz=2 (Tier 0 cross-tenant,
-# a origem do "foreign user" que o teste de SalesTarget usa).
-# Refs: ADR 0093 (multi-tenant Tier 0) · ADR 0101 (biz=1 vs biz=99).
+# (schema baseline) + seed das empresas 1 e 2 (legado) e dos tenants FICTÍCIOS 98
+# (canônico de teste) e 99 (adversário cross-tenant, com dono sup_owner_99). Teste
+# novo usa 98 × 99 dentro de DatabaseTransactions; nunca 4, e nunca grava no 1.
+# Refs: ADR 0093 (multi-tenant Tier 0) · ADR 0358 (tenant 98 × 99, supersede a 0101).
 
 on:
   workflow_dispatch: {}
@@ -122,32 +123,54 @@ jobs:
             --log-junit test-results/pest-essentials-junit.xml \
             Modules/Essentials/Tests/Feature/AtribuicaoSoDaEmpresaTest.php \
             Modules/Essentials/Tests/Feature/AttendanceImportMultiTenantTest.php \
+            Modules/Essentials/Tests/Feature/AutoClockOutMultiTenantTest.php \
+            Modules/Essentials/Tests/Feature/CrossTenantTodoLeaveTest.php \
+            Modules/Essentials/Tests/Feature/EssentialsBladeT1InertiaSmokeTest.php \
+            Modules/Essentials/Tests/Feature/EssentialsRotasCheckUserLoginTest.php \
+            Modules/Essentials/Tests/Feature/EssentialsTenantIsolationTest.php \
             Modules/Essentials/Tests/Feature/FolhaModeloVerbaContratoTest.php \
+            Modules/Essentials/Tests/Feature/HasBusinessScopeAdoptionTest.php \
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/HrmExclusaoGuardaTest.php \
+            Modules/Essentials/Tests/Feature/HrmLicencaHistoricoPermissaoTest.php \
             Modules/Essentials/Tests/Feature/HrmLicencaTest.php \
+            Modules/Essentials/Tests/Feature/HrmMenuRotaTest.php \
             Modules/Essentials/Tests/Feature/HrmMetasTest.php \
             Modules/Essentials/Tests/Feature/HrmPainelTest.php \
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \
             Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/KnowledgeIndexTest.php \
+            Modules/Essentials/Tests/Feature/KnowledgeXssSanitizationTest.php \
+            Modules/Essentials/Tests/Feature/LocalVerbaTipoDaEmpresaTest.php \
+            Modules/Essentials/Tests/Feature/MessagesIndexTest.php \
+            Modules/Essentials/Tests/Feature/MultiTenantLeaveTest.php \
+            Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php \
             Modules/Essentials/Tests/Feature/PayrollEscritaFolhaTest.php \
             Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php \
             Modules/Essentials/Tests/Feature/PayrollSalarioFolhaTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
+            Modules/Essentials/Tests/Feature/ScaffoldEssentialsTest.php \
+            Modules/Essentials/Tests/Feature/SecurityHardeningTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
+            Modules/Essentials/Tests/Feature/SmokeRoutesEssentialsTest.php \
             Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/TodoTest.php \
+            Modules/Essentials/Tests/Feature/Wave18SaturationTest.php \
+            Modules/Essentials/Tests/Feature/Wave27PolishTest.php \
             tests/Feature/Calculo/CalculoValorPayrollTest.php \
             tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php \
             tests/Feature/Essentials/AppTarefaDetalheApiContratoTest.php \
             tests/Feature/Essentials/AppTarefaNovaApiContratoTest.php \
             tests/Feature/Essentials/DocumentShareDonoTest.php \
+            tests/Feature/Essentials/DocumentoTarefaDonoTest.php \
             tests/Feature/Essentials/DocumentsIndexContratoTest.php \
             tests/Feature/Essentials/KnowledgeIndexContratoTest.php \
             tests/Feature/Essentials/MessagesIndexContratoTest.php \
             tests/Feature/Essentials/RemindersIndexContratoTest.php \
             tests/Feature/Essentials/TodoIndexContratoTest.php \
+            tests/Feature/Essentials/UploadPrivadoEssentialsTest.php \
             --colors=always
 
 

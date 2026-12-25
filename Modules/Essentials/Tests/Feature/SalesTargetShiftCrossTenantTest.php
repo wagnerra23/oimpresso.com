@@ -31,14 +31,14 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *   - Shift: Shift::where('business_id',$biz)->findOrFail($shiftId) + abort_unless
  *     cada user_id do body ∈ users do business
  *
- * Admin#1 no acting user → Gate::before (AuthServiceProvider) autoriza todas as
+ * Admin#98 no acting user → Gate::before (AuthServiceProvider) autoriza todas as
  * cláusulas de permissão dos controllers (can/is_admin), isolando o teste no gate
  * de TENANT, não no de permissão.
  *
- * ADR 0093 Tier 0 IRREVOGÁVEL. ADR 0101: biz=1 (Wagner WR2) vs biz=99. NUNCA biz=4.
+ * ADR 0093 Tier 0 IRREVOGÁVEL. ADR 0358: tenant 98 (fictício) vs 99. NUNCA biz=4 nem biz=1.
  */
 
-const STS_BIZ_WAGNER = 1;
+const STS_BIZ_WAGNER = 98; // tenant canônico de teste (ADR 0358)
 const STS_BIZ_FICTICIO = 99;
 
 beforeEach(function () {
@@ -53,15 +53,15 @@ beforeEach(function () {
 
     $business = Business::find(STS_BIZ_WAGNER);
     if (! $business) {
-        $this->markTestSkipped('business_id=1 não encontrado — semear DB.');
+        $this->markTestSkipped('business_id=98 não encontrado — o seed canônico não rodou.');
     }
     $user = User::where('business_id', STS_BIZ_WAGNER)->first();
     if (! $user) {
-        $this->markTestSkipped('Sem user em business_id=1.');
+        $this->markTestSkipped('Sem user em business_id=98.');
     }
     $this->wUser = $user;
 
-    // Admin#1 → Gate::before autoriza as cláusulas de permissão. Idempotente +
+    // Admin#98 → Gate::before autoriza as cláusulas de permissão. Idempotente +
     // rollback via DatabaseTransactions.
     $role = Role::firstOrCreate(
         ['name' => 'Admin#'.STS_BIZ_WAGNER, 'guard_name' => 'web'],
@@ -99,7 +99,7 @@ beforeEach(function () {
 
 function stsForeignUser(): ?User
 {
-    return User::where('business_id', '!=', STS_BIZ_WAGNER)->first();
+    return User::withoutGlobalScopes()->where('business_id', STS_BIZ_FICTICIO)->first();
 }
 
 function stsMakeShift(int $bizId): Shift
@@ -117,7 +117,7 @@ function stsMakeShift(int $bizId): Shift
 it('SalesTarget cross-tenant: save-sales-target com user_id de outro biz → 404 e NÃO cria', function () {
     $foreign = stsForeignUser();
     if (! $foreign) {
-        $this->markTestSkipped('Sem user em business != 1 (seed só tem biz=1).');
+        $this->markTestSkipped('Sem user em business_id=99 — o seed canônico não rodou.');
     }
 
     $antes = EssentialsUserSalesTarget::withoutGlobalScopes()->where('user_id', $foreign->id)->count();
@@ -134,7 +134,7 @@ it('SalesTarget cross-tenant: save-sales-target com user_id de outro biz → 404
     expect($depois)->toBe($antes); // gate barrou o INSERT cross-tenant
 });
 
-it('SalesTarget positivo: save-sales-target no próprio user biz=1 → NÃO é 404 (gate passa)', function () {
+it('SalesTarget positivo: save-sales-target no próprio user biz=98 → NÃO é 404 (gate passa)', function () {
     $resp = $this->post('/hrm/save-sales-target', [
         'user_id' => $this->wUser->id,
         'sales_amount_start' => [],
@@ -148,8 +148,8 @@ it('SalesTarget positivo: save-sales-target no próprio user biz=1 → NÃO é 4
 });
 
 // Desde 2026-09-29 o cadastro de turno do HRM CEDE ao Ponto (D4 [W]; ADR 0014, emenda
-// 2026-09-29): `/hrm/shift/assign-users` é 301 para `/ponto/escalas`. O gate de tenant do
-// ShiftController::postAssignUsers continua no código, mas o HTTP não chega mais nele. O
+// 2026-09-29): `/hrm/shift/assign-users` é 301 para `/ponto/escalas`. O ShiftController saiu
+// do código (Essentials lote 8) — o HTTP já não chegava nele. O
 // contrato que sobra é mais forte: NENHUMA atribuição nasce por esse caminho, de tenant nenhum.
 
 it('Shift cross-tenant (shift): assign-users em shift de outro biz → 301 e NÃO atribui', function () {
