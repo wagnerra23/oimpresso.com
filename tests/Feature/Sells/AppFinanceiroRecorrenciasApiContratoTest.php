@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// @covers-us US-RB-079
+
 use App\User;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
