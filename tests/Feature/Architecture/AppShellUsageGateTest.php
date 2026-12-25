@@ -40,6 +40,7 @@ const APPSHELL_ALLOWLIST_EXACT = [
     'Financeiro/Advisor/Cliente',   // portal do contador, login próprio e fora do sistema: não tem o menu da empresa (US-FIN-102)
     'Loja/Autoatendimento/Index',    // totem da loja, a cliente usa sozinha em tela cheia, sem login (UC-VLOJ-680)
     'Financeiro/PagamentoPublico',  // cliente paga o título por link com token (rota /pagar sem auth; US-FIN-081)
+    'RecurringBilling/Portal/Index', // cliente da mensalidade vê contrato e faturas por link assinado (sem sessão; US-RB-074)
 ];
 
 /**

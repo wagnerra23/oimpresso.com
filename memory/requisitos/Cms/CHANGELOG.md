@@ -9,6 +9,10 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 
 - **FIX** Sem JavaScript, a página de contato mostra se a mensagem foi enviada ou por que não foi, e mantém o que o visitante digitou. Antes voltava em branco, sem dizer nada.
 
+### Auditoria 2026-12-22 (trilha de auditoria)
+
+- **FIX** Criar, editar e excluir página e mudar configuração do site passam a gravar no `activity_log` quem fez, quando e quais campos mudaram. Antes nada era gravado. O texto, o e-mail e o telefone não entram: só o nome do campo.
+
 ### Auditoria 2026-12-22 (páginas antigas)
 
 - **SECURITY** As versões `/old` (início, página e post) filtram o conteúdo do painel com o mesmo `HtmlSanitizer` das telas atuais. Antes imprimiam o HTML como estava no banco. O conteúdo publicado hoje sai igual.

@@ -43,6 +43,7 @@ interface OrdemDaAprovacao {
   sem_telefone: boolean;
   falta: string[];
   total: number;
+  tem_itens?: boolean;
 }
 
 interface Props {
@@ -94,7 +95,7 @@ function Linha({ os, sit, acao, onAbrir }: { os: OrdemDaAprovacao; sit: ReturnTy
           {sit.nota ? <span className="mt-0.5 block text-xs text-destructive-fg">{sit.nota}</span> : null}
         </span>
         <span className="text-right text-sm font-semibold tabular-nums">
-          {os.total > 0 ? brl(os.total) : <span className="font-normal text-muted-foreground">a orçar</span>}
+          {os.total > 0 || os.tem_itens ? brl(os.total) : <span className="font-normal text-muted-foreground">a orçar</span>}
         </span>
       </button>
       </Grid>

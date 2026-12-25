@@ -1,0 +1,36 @@
+name: Telas a pedido
+
+# Põe a etiqueta `testar-telas` no PR e as duas suítes de tela rodam inteiras no envio atual,
+# mesmo em rascunho. Para pedir de novo, tire a etiqueta e ponha outra vez.
+#
+# Por que existe: desde 2026-12-24 o reenvio que não muda tela não repete essas suítes
+# (scripts/governance/telas-no-envio.mjs). Fica fora delas para que outra etiqueta não crie um
+# check pulado com o mesmo nome, que esconderia o resultado de verdade do envio.
+# Não é obrigatório para o merge.
+
+on:
+  pull_request:
+    types: [labeled]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  navegador:
+    name: Telas a pedido · navegador
+    if: ${{ github.event.label.name == 'testar-telas' }}
+    permissions:
+      contents: read
+      pull-requests: write # o comentário de falha do visual-regression.yml
+      actions: read
+    uses: ./.github/workflows/visual-regression.yml
+
+  e2e:
+    name: Telas a pedido · E2E
+    if: ${{ github.event.label.name == 'testar-telas' }}
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    uses: ./.github/workflows/e2e-gate.yml

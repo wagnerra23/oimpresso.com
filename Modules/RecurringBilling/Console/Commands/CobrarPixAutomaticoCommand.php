@@ -16,7 +16,7 @@ use Modules\RecurringBilling\Services\InvoiceGeneratorService;
  *
  * `--dry-run` lista, por business, o que seria cobrado (fatura, vencimento, valor) sem gravar nem
  * chamar o banco — é a tabela antes→depois da regra mestre de valor. Sem `--dry-run`, só roda com
- * `RB_COBRAR_PIX_AUTOMATICO=true` (default desligado).
+ * `RB_COBRAR_PIX_AUTOMATICO=true` ou, por empresa, com a função `pix_automatico` (as duas nascem desligadas).
  */
 class CobrarPixAutomaticoCommand extends Command
 {
@@ -30,8 +30,8 @@ class CobrarPixAutomaticoCommand extends Command
     public function handle(CobradorPixAutomatico $cobrador, InvoiceGeneratorService $gerador): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        if (! $dryRun && ! config('recurringbilling.cobrar_pix_automatico', false)) {
-            $this->info('Cobrança automática por Pix Automático desligada (RB_COBRAR_PIX_AUTOMATICO=false) — nada cobrado. Use --dry-run para ver o que seria cobrado.');
+        if (! $dryRun && ! CobradorPixAutomatico::ligadoEmAlguma()) {
+            $this->info('Cobrança automática por Pix Automático desligada em todas as empresas — nada cobrado. Use --dry-run para ver o que seria cobrado.');
 
             return self::SUCCESS;
         }
@@ -45,7 +45,8 @@ class CobrarPixAutomaticoCommand extends Command
             ->distinct()
             ->orderBy('business_id')
             ->pluck('business_id')
-            ->map('intval');
+            ->map('intval')
+            ->filter(fn (int $biz) => $dryRun || CobradorPixAutomatico::ligado($biz))->values();
 
         if ($businesses->isEmpty()) {
             $this->info('Nenhuma assinatura com recorrência Pix Automático aprovada.');
