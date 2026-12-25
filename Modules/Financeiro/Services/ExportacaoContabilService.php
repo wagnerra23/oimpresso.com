@@ -15,7 +15,12 @@ use Modules\Financeiro\Models\TituloBaixa;
  *
  * Baixa por perda (TituloBaixa::MEIO_PERDA, 2026-12-18) fica fora: não entrou dinheiro no banco,
  * então não há débito em banco a lançar nem conta bancária a pedir (a perda vai para a DRE). O
- * desconto concedido (TituloBaixa::MEIO_DESCONTO, 2026-12-22) fica fora pelo mesmo motivo.
+ * desconto concedido (TituloBaixa::MEIO_DESCONTO, 2026-12-22) fica fora pelo mesmo motivo, e a
+ * compensação (agrupamento, abatimento da devolução) também: quita sem passar pelo banco (2026-12-24).
+ *
+ * Baixa sem conta bancária não tem como ganhar uma depois (a baixa não se altera), então o lado do banco
+ * dela vem de uma origem fixa do de-para: `retencao` (imposto retido pelo cliente) ou `sem_conta`
+ * (recebido ou pago sem dizer em qual conta). O contador informa o código uma vez e o mês sai.
  *
  * Valor sempre em centavos inteiros. Origem sem código no de-para (`fin_contabil_contas`) não é
  * omitida em silêncio: vira pendência e o arquivo não sai.
@@ -35,9 +40,9 @@ class ExportacaoContabilService
             ->where('b.business_id', $businessId)
             ->where('t.business_id', $businessId)
             ->whereBetween('b.data_baixa', [$inicio, $fim])
-            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', TituloBaixa::MEIOS_NAO_RECEBIDOS))
+            ->where(fn ($q) => TituloBaixa::somenteComCaixa($q, 'b.meio_pagamento'))
             ->orderBy('b.data_baixa')->orderBy('b.id')
-            ->get(['b.id', 'b.data_baixa', 'b.conta_bancaria_id', 'b.valor_baixa', 'b.juros', 'b.multa', 'b.desconto',
+            ->get(['b.id', 'b.data_baixa', 'b.conta_bancaria_id', 'b.meio_pagamento', 'b.valor_baixa', 'b.juros', 'b.multa', 'b.desconto',
                 't.tipo', 't.numero', 't.plano_conta_id', 't.cliente_descricao']);
 
         $depara = DB::table('fin_contabil_contas')->where('business_id', $businessId)
@@ -51,10 +56,15 @@ class ExportacaoContabilService
         $pendencias = [];
         foreach ($baixas as $b) {
             $ref = 'baixa #'.$b->id.' (título '.$b->numero.')';
-            $banco = $b->conta_bancaria_id ? $conta('conta_bancaria', (int) $b->conta_bancaria_id) : null;
+            [$origemBanco, $faltaBanco] = match (true) {
+                (bool) $b->conta_bancaria_id => ['conta_bancaria', 'conta bancária sem código contábil'],
+                $b->meio_pagamento === RetencaoNfseTituloService::METODO => ['retencao', 'imposto retido sem código contábil'],
+                default => ['sem_conta', 'recebido ou pago sem conta informada, sem código contábil'],
+            };
+            $banco = $conta($origemBanco, (int) $b->conta_bancaria_id);
             $contrapartida = $b->plano_conta_id ? $conta('plano_conta', (int) $b->plano_conta_id) : null;
             if ($banco === null) {
-                $pendencias[] = $ref.': conta bancária sem código contábil';
+                $pendencias[] = $ref.': '.$faltaBanco;
             }
             if ($contrapartida === null) {
                 $pendencias[] = $ref.': plano de contas sem código contábil';

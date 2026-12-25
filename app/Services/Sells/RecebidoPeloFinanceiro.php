@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\Schema;
  */
 final class RecebidoPeloFinanceiro
 {
+    /** Mesmo limite de `PagamentoDaVendaPeloFinanceiro`. */
+    private const NIVEIS = 12;
+
     public function temBaixa(int $businessId, int $transactionId): bool
     {
         $titulos = $this->titulos($businessId, $transactionId);
@@ -32,17 +35,26 @@ final class RecebidoPeloFinanceiro
         return $titulos === [] ? 0.0 : round((float) $this->ativas($businessId, $titulos)->sum('b.valor_baixa'), 2);
     }
 
-    /** @return list<int> títulos a receber da venda, parcelas incluídas */
+    /** @return list<int> títulos a receber da venda, com as parcelas e o que a baixa em partes separou delas (US-FIN-096) */
     public function titulos(int $businessId, int $transactionId): array
     {
         if (! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
             return [];
         }
 
-        return DB::table('fin_titulos')
+        $todos = [];
+        $fronteira = DB::table('fin_titulos')
             ->where('business_id', $businessId)->where('origem', 'venda')->where('origem_id', $transactionId)
             ->whereNull('deleted_at')
             ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        // A baixa em partes guarda o recebido num título novo: sem ele, a venda parecia não ter dinheiro e podia ser excluída.
+        for ($nivel = 0; $nivel < self::NIVEIS && $fronteira !== []; $nivel++) {
+            $todos = array_merge($todos, $fronteira);
+            $fronteira = array_values(array_diff(DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('titulo_pai_id', $fronteira)
+                ->whereNull('deleted_at')->pluck('id')->map(fn ($id) => (int) $id)->all(), $todos));
+        }
+
+        return $todos;
     }
 
     /** @param list<int> $titulos */

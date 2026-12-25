@@ -151,18 +151,19 @@ it('as réplicas B, C, D e E dão a conta à mão do cenário (o "antes" de cada
         $delta[$k] = ['valor' => round($v['valor'] - $antes[$k]['valor'], 2), 'qtd' => $v['qtd'] - $antes[$k]['qtd']];
     }
 
-    // B: tudo menos a linha do estorno, com deletado e cancelado: 100+200+300+400+500+600+700.
-    // C: tira o deletado (SoftDeletes do whereHas), soma encargos do b2 (+12): 2.100 + 12.
+    // Desde 2026-12-24 (US-FIN-098) nenhuma soma o b4 (400), que foi estornado.
+    // B: com deletado e cancelado: 100+200+300+500+600+700.
+    // C: tira o deletado (SoftDeletes do whereHas), soma encargos do b2 (+12): 1.700 + 12.
     // D venc.: título vencendo em março, sem cancelado/deletado/estornado: b1 b2 b5 = 800 + 12.
     // D pagto: baixa em março, sem cancelado/deletado/estornado: b1 b2 b3 b5 = 1.100 + 12.
-    // E: a mesma, mas ainda com o b4 que foi estornado: 1.500 + 12.
+    // E: a mesma do D por pagamento.
     // Pagar: p1 80 (B, sem encargos) e 80 + 2 (C, D).
     expect($delta)->toBe([
-        'B_receber' => ['valor' => 2800.0, 'qtd' => 7], 'C_receber' => ['valor' => 2112.0, 'qtd' => 6],
+        'B_receber' => ['valor' => 2400.0, 'qtd' => 6], 'C_receber' => ['valor' => 1712.0, 'qtd' => 5],
         'Dv_receber' => ['valor' => 812.0, 'qtd' => 3], 'Dp_receber' => ['valor' => 1112.0, 'qtd' => 4],
         'B_pagar' => ['valor' => 80.0, 'qtd' => 1], 'C_pagar' => ['valor' => 82.0, 'qtd' => 1],
         'Dv_pagar' => ['valor' => 82.0, 'qtd' => 1], 'Dp_pagar' => ['valor' => 82.0, 'qtd' => 1],
-        'E_receber' => ['valor' => 1512.0, 'qtd' => 5],
+        'E_receber' => ['valor' => 1112.0, 'qtd' => 4],
     ]);
 });
 
@@ -178,7 +179,7 @@ it('réplicas B e C = o que /financeiro/relatorios devolve hoje', function () {
         ->and((float) $props['resumo']['pago_periodo']['valor'])->toEqualWithDelta($r['C_pagar']['valor'], 0.005)
         ->and((int) $props['resumo']['pago_periodo']['qtd'])->toBe($r['C_pagar']['qtd'])
         // não-vácuo: a fixture está dentro do que a tela somou
-        ->and((float) $props['fluxo']['totais']['realizado_receber'])->toBeGreaterThanOrEqual(2800.0);
+        ->and((float) $props['fluxo']['totais']['realizado_receber'])->toBeGreaterThanOrEqual(2400.0);
 });
 
 it('réplica D = os cartões da /financeiro/unificado, por vencimento e por data de pagamento', function () {
@@ -202,7 +203,7 @@ it('réplica E = a receita recebida (base do DAS) que /financeiro/impostos devol
     $props = rrfGet($this, '/financeiro/impostos');
 
     expect((float) $props['receita_recebida'])->toEqualWithDelta($r['E_receber']['valor'], 0.005)
-        ->and((float) $props['receita_recebida'])->toBeGreaterThanOrEqual(1512.0);
+        ->and((float) $props['receita_recebida'])->toBeGreaterThanOrEqual(1112.0);
 });
 
 it('as réplicas não somam a empresa 99 na conta da 98', function () {

@@ -172,10 +172,12 @@ class AsaasDriver implements PaymentDriverContract
 
         $data = $response->json() ?? [];
 
+        // `value` é o que o cliente pagou (com juros e multa, se houve). `netValue` é o que sobra depois da
+        // taxa do Asaas: a taxa é despesa da empresa, não dívida do cliente, e não pode ficar em aberto na conta.
         return new CobrancaStatus(
             status: $this->mapStatus((string) ($data['status'] ?? '')),
             pagaEm: ! empty($data['paymentDate']) ? new \DateTimeImmutable($data['paymentDate']) : null,
-            valorPagoCentavos: isset($data['netValue']) ? (int) round((float) $data['netValue'] * 100) : null,
+            valorPagoCentavos: isset($data['value']) ? (int) round((float) $data['value'] * 100) : null,
             formaPagamento: $this->mapBillingType((string) ($data['billingType'] ?? '')),
             payloadGateway: $data,
         );
