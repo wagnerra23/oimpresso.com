@@ -4,7 +4,7 @@ irmaos: Acerto.charter.md (lei) · Acerto.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o acerto mexe em estoque, cria venda, recebe no caixa e usa crédito do cliente; valor e estoque precisam de conta à mão.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
 ---
 
@@ -81,3 +81,10 @@ last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito 
 - **Aceite:** Dado a empresa com o processo de venda ativo · Quando fecha o acerto · Então a venda nasce finalizada e sem etapa, sem histórico de etapa e sem OS, e o vendido sai do estoque uma vez só · A remessa tem estado próprio (aberta, encerrada, cancelada), calculado pelo que está em poder do revendedor.
 - **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-13`.
 - **Status: 🧪**
+
+---
+
+## Condicional da loja (`tipo=condicional`)
+
+Os casos estão em [`regras-da-loja.casos.md`](../../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md): UC-VLOJ-106 a 108, 112, 114 e 115.
+Testes: `tests/Feature/Domain/Loja/CondicionalTest.php` e `tests/js/condicional-da-loja.test.tsx`. Sem o tipo, esta tela segue os casos acima.

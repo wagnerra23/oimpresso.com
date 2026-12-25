@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\BusinessLocation;
 use App\Product;
 use App\PurchaseLine;
+use App\Services\FeatureFlagService;
 use App\Transaction;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -35,8 +36,8 @@ class OpeningStockController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $product_id
+     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse|void
      */
     public function add($product_id)
     {
@@ -58,6 +59,13 @@ class OpeningStockController extends Controller
                             ->first();
         // UC-PIDX-45: o excluído só ganha estoque inicial depois de restaurado.
         abort_if(! empty($product) && $product->estaExcluido(), 409, Product::MSG_EXCLUIDO);
+        // UC-PIDX-61: com o cadastro React ligado na empresa, o estoque inicial é a janela da lista de produtos, que
+        // grava pelo mesmo `save()`. Pedido em janela (ajax) da lista antiga e `?classico=1` seguem na Blade.
+        if (! request()->ajax() && ! request()->boolean('classico')
+            && (auth()->user()->can('product.view') || auth()->user()->can('product.create'))
+            && app(FeatureFlagService::class)->isOn(ProductController::FLAG_CADASTRO_REACT, ['business_id' => (int) $business_id])) {
+            return redirect('/products?estoque_inicial=' . (int) $product_id);
+        }
         if (! empty($product) && $product->enable_stock == 1) {
             //Get Opening Stock Transactions for the product if exists
             $transactions = Transaction::where('business_id', $business_id)

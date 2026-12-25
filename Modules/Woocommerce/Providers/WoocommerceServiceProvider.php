@@ -29,6 +29,8 @@ class WoocommerceServiceProvider extends ServiceProvider
         // venda dispara `updated`, não `saved`). Falha aqui nunca derruba venda/compra/ajuste.
         \App\VariationLocationDetails::created([\Modules\Woocommerce\Listeners\EstoqueMudouParaWoo::class, 'aoSalvar']);
         \App\VariationLocationDetails::updated([\Modules\Woocommerce\Listeners\EstoqueMudouParaWoo::class, 'aoSalvar']);
+        // UC-VLOJ-435: reserva feita ou solta muda o que a loja virtual pode vender.
+        \Illuminate\Support\Facades\Event::listen(\App\Events\SaldoLivreMudou::class, [\Modules\Woocommerce\Listeners\EstoqueMudouParaWoo::class, 'aoReservar']);
 
         //TODO: Need to be removed.
         view::composer('woocommerce::layouts.partials.sidebar', function ($view) {
