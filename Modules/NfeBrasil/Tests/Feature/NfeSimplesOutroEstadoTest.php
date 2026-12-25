@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+// @covers-us US-NFE-002 — a empresa do Simples e do MEI vende por NF-e para pessoa física de outro estado.
+
+use App\Transaction;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Modules\NfeBrasil\Exceptions\AliquotaInternaNaoCadastradaException;
+use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\CertificadoService;
+use Modules\NfeBrasil\Services\NfeService;
+use Tests\Support\EstoqueFixture;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+/**
+ * A venda é gravada na empresa fictícia 98 e passa pela emissão real até o XML, conferido no esquema
+ * oficial. O último passo (assinar e enviar) é trocado por um dublê: nada vai à SEFAZ.
+ */
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('MySQL-only: a venda e a configuração fiscal vêm do schema real.');
+    }
+    $this->biz = (int) $this->seededTenant()->id;
+    $this->loc = (int) DB::table('business_locations')->where('business_id', $this->biz)->value('id');
+    DB::table('business_locations')->where('id', $this->loc)->update(['state' => 'SC']);
+    DB::table('nfe_icms_uf')->where('business_id', $this->biz)->delete();
+});
+
+/** @param array<string,mixed> $tributacao */
+function nsoRegime(object $t, string $regime, array $tributacao): void
+{
+    DB::table('nfe_business_configs')->where('business_id', $t->biz)->delete();
+    DB::table('nfe_business_configs')->insert([
+        'business_id' => $t->biz, 'regime' => $regime, 'created_at' => now(), 'updated_at' => now(),
+        'tributacao_default' => json_encode($tributacao + ['ncm_default' => '49111090', 'cfop' => '5102']),
+    ]);
+    DB::table('business')->where('id', $t->biz)->update(['regime' => $regime === 'lucro_presumido' ? 3 : 1]);
+}
+
+function nsoTabela(object $t, bool $cobraDoSimples = false): void
+{
+    foreach ([['SC', 0.17, false], ['PR', 0.195, $cobraDoSimples]] as [$uf, $interna, $cobra]) {
+        DB::table('nfe_icms_uf')->insert(['business_id' => $t->biz, 'uf_origem' => 'SC', 'uf_destino' => $uf, 'aliquota_interna' => $interna,
+            'aliquota_interestadual' => $uf === 'SC' ? null : 0.12, 'fcp' => 0, 'cobra_difal_simples' => $cobra,
+            'created_at' => now(), 'updated_at' => now()]);
+    }
+}
+
+/** Venda de 1.000,00 a um cliente da UF. Com `ie`, é contribuinte. */
+function nsoVenda(object $t, string $uf, ?string $ie = null, ?string $origem = null): Transaction
+{
+    DB::table('contacts')->where('business_id', $t->biz)->whereIn('tax_number', ['529.982.247-25', '11.222.333/0001-81'])->delete(); // pii-allowlist (documentos fictícios)
+    $cliente = (int) DB::table('contacts')->insertGetId([
+        'business_id' => $t->biz, 'created_by' => EstoqueFixture::userId($t->biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
+        'is_default' => 0, 'tax_number' => $ie === null ? '529.982.247-25' : '11.222.333/0001-81', // pii-allowlist (documentos fictícios)
+        'inscricao_estadual' => $ie, 'state' => $uf, 'city' => $uf === 'SC' ? 'Tubarao' : 'Curitiba',
+        'city_code' => $uf === 'SC' ? '4218707' : '4106902', 'address_line_1' => 'Rua D', 'numero' => '5', 'neighborhood' => 'Centro',
+        'zip_code' => $uf === 'SC' ? '88701000' : '80010000', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $p = EstoqueFixture::singleProduct($t->biz, false);
+    if ($origem !== null) {
+        DB::table('products')->where('id', $p->productId)->update(['origem_mercadoria' => $origem]);
+    }
+    $id = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $t->biz, 'location_id' => $t->loc, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'paid',
+        'contact_id' => $cliente, 'invoice_no' => 'NSO-' . uniqid(), 'transaction_date' => now(), 'total_before_tax' => 1000,
+        'final_total' => 1000, 'created_by' => EstoqueFixture::userId($t->biz), 'essentials_duration' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transaction_sell_lines')->insert([
+        'transaction_id' => $id, 'product_id' => $p->productId, 'variation_id' => $p->variationId(), 'quantity' => 1,
+        'quantity_returned' => 0, 'unit_price' => 1000, 'unit_price_inc_tax' => 1000, 'item_tax' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return Transaction::findOrFail($id);
+}
+
+/** Emite de verdade até o XML e devolve [infNFe, erros do esquema oficial]. */
+function nsoNota(Transaction $venda, int $crt, string $modelo = '55'): array
+{
+    $svc = new class(\Mockery::mock(CertificadoService::class)) extends NfeService
+    {
+        public string $xml = '';
+
+        public int $crt = 1;
+
+        public function emitir(int $businessId, array $dadosNfe): NfeEmissao
+        {
+            $this->xml = $this->previaXml($businessId, ['emit' => [
+                'uf' => 'SC', 'cod_municipio' => '4218707', 'municipio' => 'TUBARAO', 'cnpj' => '11222333000181', 'razao_social' => 'EMPRESA DE TESTE LTDA',
+                'nome_fantasia' => 'TESTE', 'ie' => '251040852', 'crt' => $this->crt, 'logradouro' => 'RUA B', 'numero_end' => '1', 'bairro' => 'CENTRO',
+                'cep' => '88701000', 'ambiente' => 2,
+            ]] + $dadosNfe);
+
+            return new NfeEmissao();
+        }
+    };
+    $svc->crt = $crt;
+    $svc->emitirParaTransaction($venda, $modelo, false);
+    $dom = new DOMDocument();
+    $dom->loadXML($svc->xml);
+    libxml_use_internal_errors(true);
+    $dom->schemaValidate(base_path('vendor/nfephp-org/sped-nfe/schemes/PL_009_V4/nfe_v4.00.xsd'));
+    $erros = array_values(array_filter(array_map(fn ($e) => trim($e->message), libxml_get_errors()),
+        fn ($e) => ! str_contains($e, 'Signature') && ! str_contains($e, 'infNFeSupl')));
+    libxml_clear_errors();
+    libxml_use_internal_errors(false);
+
+    return [simplexml_load_string(str_replace(' xmlns="http://www.portalfiscal.inf.br/nfe"', '', $svc->xml))->infNFe, $erros];
+}
+
+it('UC-FNFE-136 · empresa do Simples e do MEI emite para pessoa física de outro estado, sem DIFAL', function (string $regime, int $crt, bool $comTabela) {
+    nsoRegime($this, $regime, ['csosn' => '102']);
+    if ($comTabela) {
+        nsoTabela($this);
+    }
+
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'PR'), $crt);
+
+    expect($erros)->toBe([])
+        ->and((string) $nota->emit->CRT)->toBe((string) $crt)
+        ->and((string) $nota->ide->idDest)->toBe('2')
+        ->and((string) $nota->dest->indIEDest)->toBe('9')
+        ->and((string) $nota->det->prod->CFOP)->toBe('6108')
+        ->and(isset($nota->det->imposto->ICMSUFDest))->toBeFalse()
+        ->and((float) $nota->total->ICMSTot->vICMSUFDest)->toBe(0.0)
+        ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
+})->with([
+    'Simples, com a tabela do estado' => ['simples', 1, true],
+    'Simples, sem a tabela' => ['simples', 1, false],
+    'MEI, com a tabela' => ['mei', 4, true],
+    'MEI, sem a tabela' => ['mei', 4, false],
+]);
+
+it('UC-FNFE-137 · estado marcado como cobrador do Simples leva o DIFAL com a interestadual do Senado', function (string $origem, string $inter, string $difal) {
+    nsoRegime($this, 'simples', ['csosn' => '102']);
+    nsoTabela($this, cobraDoSimples: true);
+
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'PR', origem: $origem), 1);
+
+    // Conta à mão: 1.000,00 × (19,5% − 12%) = 75,00; importado, 1.000,00 × (19,5% − 4%) = 155,00.
+    expect($erros)->toBe([])
+        ->and((string) $nota->det->imposto->ICMSUFDest->pICMSInter)->toBe($inter)
+        ->and((string) $nota->det->imposto->ICMSUFDest->pICMSUFDest)->toBe('19.5000')
+        ->and((string) $nota->det->imposto->ICMSUFDest->vICMSUFDest)->toBe($difal)
+        ->and((string) $nota->total->ICMSTot->vICMSUFDest)->toBe($difal)
+        ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
+})->with(['nacional' => ['0', '12.00', '75.00'], 'importado' => ['1', '4.00', '155.00']]);
+
+it('UC-FNFE-136 · a venda para outro estado leva o CFOP interestadual par do cadastrado', function () {
+    nsoRegime($this, 'simples', ['csosn' => '102']);
+    [$contribuinte, $erros] = nsoNota(nsoVenda($this, 'PR', ie: '9012345678'), 1);
+    expect($erros)->toBe([])
+        ->and((string) $contribuinte->det->prod->CFOP)->toBe('6102')
+        ->and(isset($contribuinte->det->imposto->ICMSUFDest))->toBeFalse();
+
+    // Dentro do estado e na NFC-e, o CFOP cadastrado sai como está.
+    [$dentro] = nsoNota(nsoVenda($this, 'SC'), 1);
+    [$nfce] = nsoNota(nsoVenda($this, 'PR'), 1, '65');
+    expect((string) $dentro->det->prod->CFOP)->toBe('5102')
+        ->and((string) $dentro->ide->idDest)->toBe('1')
+        ->and((string) $nfce->det->prod->CFOP)->toBe('5102')
+        ->and((string) $nfce->ide->idDest)->toBe('1');
+
+    $fora = fn (string $cfop, ?bool $contribuinte) => NfeService::cfopDaVendaParaFora($cfop, 'SC', 'PR', $contribuinte);
+    expect($fora('5101', false))->toBe('6107')->and($fora('5101', true))->toBe('6101')
+        ->and($fora('5405', false))->toBe('6404')->and($fora('5403', true))->toBe('6403')
+        ->and($fora('6102', false))->toBe('6102')->and($fora('5915', false))->toBe('5915')
+        ->and(NfeService::cfopDaVendaParaFora('5102', 'SC', 'EX', false))->toBe('5102');
+});
+
+it('UC-FNFE-137 · o regime normal segue com o DIFAL e, sem a tabela, a nota é recusada com a saída', function () {
+    nsoRegime($this, 'lucro_presumido', ['cst' => '00', 'aliquota_icms' => 0.12]);
+    expect(fn () => nsoNota(nsoVenda($this, 'PR'), 3))->toThrow(AliquotaInternaNaoCadastradaException::class);
+
+    nsoTabela($this);
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'PR'), 3);
+    expect($erros)->toBe([])
+        ->and((string) $nota->det->imposto->ICMSUFDest->pICMSInter)->toBe('12.00')
+        ->and((string) $nota->total->ICMSTot->vICMSUFDest)->toBe('75.00');
+});
