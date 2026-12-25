@@ -11,7 +11,7 @@ const CARNE: CarneDaVenda = { maxParcelas: 48, parcelas: [
 afterEach(cleanup);
 
 describe('Editar venda com carnê', () => {
-  it('UC-CARNEED-01 · mostra as parcelas e só pede para refazer quando a pessoa marca, começando pelas que faltam', () => {
+  it('UC-CARNED-01 · mostra as parcelas e só pede para refazer quando a pessoa marca, começando pelas que faltam', () => {
     let pedido: PedidoDeRefazer | null = null;
     const Tela = () => {
       const [v, setV] = useState<PedidoDeRefazer | null>(null);
@@ -30,7 +30,7 @@ describe('Editar venda com carnê', () => {
     expect(pedido).toBeNull();
   });
 
-  it('UC-CARNEED-02 · a recusa em JSON vira o motivo; o resto segue como erro', () => {
+  it('UC-CARNED-02 · a recusa em JSON vira o motivo; o resto segue como erro', () => {
     expect(motivoDaRecusa({ status: 422, data: '{"success":0,"msg":"Venda cancelada."}' })).toBe('Venda cancelada.');
     expect(motivoDaRecusa({ status: 200, data: { success: 0, msg: 'Prazo vencido.' } })).toBe('Prazo vencido.');
     expect(motivoDaRecusa({ status: 500, data: '{"success":0,"msg":"x"}' })).toBeNull();
