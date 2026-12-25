@@ -9,7 +9,7 @@ related_us: [US-RB-074]
 related_adrs: [93, 101, 104, 107, 110, 114]
 tier: A
 charter_version: 1
-visual_source: n/a  # sem desenho no protótipo: a tela reusa a família visual da Cobrança Recorrente (Faturas e Planos)
+visual_source: nenhum  # sem desenho no protótipo: a tela reusa a família visual da Cobrança Recorrente (Faturas e Planos)
 ---
 
 # Page Charter — /mensalidade/{empresa}/{cliente}

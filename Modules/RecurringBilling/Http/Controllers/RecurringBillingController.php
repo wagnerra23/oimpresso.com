@@ -30,6 +30,7 @@ use Modules\RecurringBilling\Services\MandatoPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
 use Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana;
 use App\Services\Jana\RascunhosAoLado;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Controller principal — Page Cobrança Recorrente (Inertia React).
@@ -463,16 +464,16 @@ class RecurringBillingController extends Controller
             })
             ->orderBy('contacts.name')
             ->limit(15)
-            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.email', 'contacts.tax_number']);
+            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.email', ...array_map(fn (string $c) => 'contacts.'.$c, DocumentoDoCliente::colunas())]);
 
         return response()->json([
             'contacts' => $contacts->map(fn ($c) => [
                 'id'         => $c->id,
                 // Achado pelo CPF/CNPJ ou pelo e-mail: sem customer.view, só a confirmação de que existe.
-                'name'       => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number], $c->email) ? $c->name : null,
+                'name'       => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [DocumentoDoCliente::de($c)], $c->email) ? $c->name : null,
                 'mobile'     => $veInteiro ? $c->mobile : \App\Support\Busca\FiltroDePessoa::mascarar($c->mobile),
                 'email'      => $veInteiro ? $c->email : null,
-                'tax_number' => $veInteiro ? $c->tax_number : \App\Support\Busca\FiltroDePessoa::mascarar($c->tax_number, 2),
+                'tax_number' => $veInteiro ? DocumentoDoCliente::de($c) : \App\Support\Busca\FiltroDePessoa::mascarar(DocumentoDoCliente::de($c), 2),
             ])->all(),
         ], 200);
     }

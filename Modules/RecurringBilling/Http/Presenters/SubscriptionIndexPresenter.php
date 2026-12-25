@@ -265,6 +265,10 @@ class SubscriptionIndexPresenter
     {
         $contadas = $sub->getAttribute('faturas_vencidas_count');
 
+        if ($contadas === null && ! $sub->exists) {
+            return 0; // contrato ainda não gravado não tem fatura
+        }
+
         return $contadas !== null ? (int) $contadas
             : Invoice::query()->where('subscription_id', $sub->getKey())->where('business_id', $sub->getAttribute('business_id'))->emAtraso()->count();
     }

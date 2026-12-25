@@ -256,3 +256,13 @@ it('UC-RBCTR-40 · o número do pedido do cliente sai na descrição da nota; se
     $descricoes = Bus::dispatched(EmitirNfseJob::class)->map(fn ($job) => $job->payload->descricao)->all();
     expect($descricoes)->toBe(["Assessoria de dezembro de 2026 — fatura {$a} — pedido PC-778", "Assessoria de dezembro de 2026 — fatura {$b}"]);
 });
+
+it('UC-RBCTR-58 · cliente com o documento só no cadastro em página inteira: a nota e o boleto saem com ele', function () {
+    [$numero, $id] = nfrFatura($this->biz, 'nfse');
+    $contato = (int) DB::table('rb_invoices')->where('id', $id)->value('contact_id');
+    DB::table('contacts')->where('id', $contato)->update(['tax_number' => null, 'cpf_cnpj' => $this->cpf]);
+    nfrPagar($this->biz, $numero);
+    expect(Bus::dispatched(EmitirNfseJob::class)->first()->payload->tomadorCpf)->toBe($this->cpf);
+    $boleto = \Modules\PaymentGateway\Services\PagadorDoBoleto::completar(new \Modules\PaymentGateway\Dto\EmitirCobrancaInput(businessId: $this->biz, contactId: $contato, valorCentavos: 100, vencimento: new \DateTimeImmutable('2031-01-10'), descricao: 'x', idempotencyKey: 'x'));
+    expect($boleto->meta['payer_cpf_cnpj'])->toBe($this->cpf);
+});

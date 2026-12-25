@@ -17,6 +17,7 @@ use Modules\RecurringBilling\Repositories\InvoiceRepository;
 use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
 use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Spatie\Activitylog\Facades\Activity;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Controller thin de operações sobre rb_invoices (foundation US-RB-043).
@@ -94,7 +95,7 @@ class InvoiceController extends Controller
                             'id'                 => $inv->id,
                             'numero_documento'   => $inv->numero_documento,
                             'cliente_nome'       => $inv->contact?->name ?? '—',
-                            'cliente_cnpj'       => $inv->contact?->tax_number,
+                            'cliente_cnpj'       => DocumentoDoCliente::de($inv->contact),
                             'subscription_id'    => $inv->subscription_id,
                             'plano_nome'         => $inv->subscription?->plan?->name,
                             'valor'              => (float) $inv->valor,

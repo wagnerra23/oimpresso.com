@@ -130,7 +130,7 @@ class SubscriptionRepository
                 ->withCount(['invoices as faturas_vencidas_count' => self::vencidas()])
                 ->with([
                     'plan',
-                    'contact:id,business_id,name,mobile,landline,email,tax_number',
+                    'contact:id,business_id,name,mobile,landline,email,'.implode(',', DocumentoDoCliente::colunas()),
                     'lastInvoice',
                     'pinnedNote',
                     // US-RB-011 — só bandeira e últimos 4; o token não é selecionado.
@@ -334,8 +334,10 @@ class SubscriptionRepository
         if (! empty($filtros['busca'])) {
             $busca = '%' . trim((string) $filtros['busca']) . '%';
             $q->whereHas('contact', function ($sub) use ($busca) {
-                $sub->where('name', 'like', $busca)
-                    ->orWhere('tax_number', 'like', $busca);
+                $sub->where('name', 'like', $busca);
+                foreach (DocumentoDoCliente::colunas() as $coluna) {
+                    $sub->orWhere($coluna, 'like', $busca);
+                }
             });
         }
 

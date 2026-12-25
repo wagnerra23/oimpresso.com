@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Modules\RecurringBilling\Models\Invoice;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Repository — invoices (rb_invoices) — agrupa intent comum.
@@ -94,7 +95,7 @@ class InvoiceRepository
             return $q->with([
                     'subscription:id,business_id,plan_id',
                     'subscription.plan:id,name,ciclo',
-                    'contact:id,business_id,name,tax_number',
+                    'contact:id,business_id,name,'.implode(',', DocumentoDoCliente::colunas()),
                 ])
                 ->orderBy('vencimento', 'asc')
                 ->orderBy('id', 'desc')
@@ -284,8 +285,10 @@ class InvoiceRepository
             $q->where(function ($sub) use ($like) {
                 $sub->where('numero_documento', 'like', $like)
                     ->orWhereHas('contact', function ($c) use ($like) {
-                        $c->where('name', 'like', $like)
-                            ->orWhere('tax_number', 'like', $like);
+                        $c->where('name', 'like', $like);
+                        foreach (DocumentoDoCliente::colunas() as $coluna) {
+                            $c->orWhere($coluna, 'like', $like);
+                        }
                     });
             });
         }

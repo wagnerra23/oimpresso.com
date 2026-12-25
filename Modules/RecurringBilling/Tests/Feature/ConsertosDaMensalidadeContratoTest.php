@@ -139,6 +139,11 @@ it('UC-RBCTR-58 · CNPJ que está só no cadastro em página inteira vale no blo
     expect(($this->bloqueada)())->toBeTrue();
     $r = app(PlanilhaDeContratos::class)->importar($this->biz, "cliente;valor;ciclo;vencimento\n11222333000181;100,00;mensal;20/02/2031\n", false);
     expect($r['validas'])->toBe(1);
+    // Procurar pelo documento acha o contrato e a fatura.
+    foreach ([\Modules\RecurringBilling\Repositories\SubscriptionRepository::class, \Modules\RecurringBilling\Repositories\InvoiceRepository::class] as $lista) {
+        $achados = app($lista)->paginatedForIndex($this->biz, ['busca' => '11.222.333/0001-81']); // pii-allowlist — CNPJ fictício
+        expect($achados->total())->toBe(1)->and(\Modules\RecurringBilling\Support\DocumentoDoCliente::de($achados->first()->contact))->toBe('11.222.333/0001-81'); // pii-allowlist — CNPJ fictício
+    }
 });
 
 it('UC-RBCTR-59 · dividir o desconto, dar crédito ou baixar o valor não escapa da segunda aprovação', function () {

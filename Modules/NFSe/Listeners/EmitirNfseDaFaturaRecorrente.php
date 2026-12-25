@@ -12,6 +12,7 @@ use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\NfseEmissaoService;
 use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 use Modules\RecurringBilling\Services\NotaDaFatura;
 use Modules\RecurringBilling\Services\RegistrosDaCobrancaRecorrente;
 use Throwable;
@@ -91,8 +92,8 @@ class EmitirNfseDaFaturaRecorrente
             }
 
             $tomador = DB::table('contacts')->where('business_id', $e->businessId)
-                ->where('id', $nota['contact_id'] ?? $fatura->contact_id)->first(['name', 'tax_number', 'email']);
-            $doc = preg_replace('/\D/', '', (string) ($tomador->tax_number ?? ''));
+                ->where('id', $nota['contact_id'] ?? $fatura->contact_id)->first(['name', DB::raw(DocumentoDoCliente::sql().' as documento'), 'email']);
+            $doc = preg_replace('/\D/', '', (string) ($tomador->documento ?? ''));
             $descricao = $nota['descricao'] ?? $this->nota->renderizar('Mensalidade de {mes} de {ano}', $referencia, '');
 
             try {

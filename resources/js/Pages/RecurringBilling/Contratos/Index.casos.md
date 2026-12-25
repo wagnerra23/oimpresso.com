@@ -359,8 +359,8 @@ last_run_ci: "2026-12-24 (PR do contrato da mensalidade) — Pest EXECUTADO em M
 - **Status: 🧪**
 
 ## UC-RBCTR-58 · CNPJ do cadastro em página inteira · `must`
-- **Aceite:** Dado um cliente com o CNPJ só em `cpf_cnpj`, Então bloqueio, licença a mais, protesto e planilha acham esse cliente.
-- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) — `UC-RBCTR-58`.
+- **Aceite:** Dado um cliente com o CNPJ só em `cpf_cnpj`, Então bloqueio, licença a mais, protesto, planilha, nota, boleto, Pix Automático e as buscas acham esse cliente.
+- **Teste:** [`ConsertosDaMensalidadeContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php) · [`NfseDaFaturaRecorrenteContratoTest`](../../../../../Modules/NFSe/Tests/Feature/NfseDaFaturaRecorrenteContratoTest.php) — `UC-RBCTR-58`.
 - **Contrato:** US-RB-079.
 - **Regressão que defende:** devedor de 100 dias sem bloqueio por falta de um número que estava no cadastro.
 - **Status: 🧪**

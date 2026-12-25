@@ -1163,6 +1163,8 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - **C** `AssinaturaCobrancaService::recalcularProximaCobranca` — igual ao B (PT, Overflow, default NO-OP). O docblock do B diz "helper compartilhado com C", mas são **duplicados**.
   *(C removida em 2026-12-24: trocar o ciclo não mexe mais no próximo vencimento. Reativar passou a usar `Support/CicloDaAssinatura`, NoOverflow e com os dois vocabulários.)*
 
+  *(B alinhada a A na US-RB-079: contrato criado em 31/01/2026 sem data informada vence em 28/02, e não em 03/03. Só alcança contrato novo criado nos dias 29, 30 e 31; nenhuma data gravada muda. Aprovação de [W] antes do merge.)*
+
 **Vocabulário SPLIT no storage:** `rb_plans.ciclo` é enum **EN**; `rb_subscriptions.metadata['ciclo']` (path de edição FIN-004) é **PT**.
 
 **Divergências travadas pelo teste (comportamento ATUAL):**
@@ -1176,7 +1178,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 2. Tabela **antes→depois** das assinaturas/datas afetadas (dry-run sobre biz reais com anchor dia-31 / ciclo editado) apresentada ao [W].
 3. Aprovação explícita [W].
 
-**Nota de execução:** o teste #3737 já trava a divergência atual; ao unificar, o golden `divergencia_anchor_31_*` / `divergencia_vocabulario_cruzado_*` vai virar RED **conscientemente** — atualizar as asserções junto, documentando a decisão (é o sinal esperado, não regressão).
+**Nota de execução:** o teste #3737 já trava a divergência atual; ao unificar, o golden `anchor_31_*` / `divergencia_vocabulario_cruzado_*` vai virar RED **conscientemente** — atualizar as asserções junto, documentando a decisão (é o sinal esperado, não regressão).
 
 **Refs:** PR #3737 · Onda 1.4 (`memory/requisitos/_Governanca/programa-ondas/onda-1-sells/1.4-dente-calculo.md`) · ADR 0093 · ADR 0101.
 
