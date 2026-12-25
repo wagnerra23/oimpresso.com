@@ -65,19 +65,27 @@ final class TurnoDoCaixa
             return;
         }
         $partes = empty($pagamento->transaction_id) ? TransactionPayment::where('business_id', $biz)->where('parent_id', $pagamento->id)->get()->all() : [$pagamento];
-        $sobra = empty($pagamento->transaction_id) ? (float) $pagamento->amount : 0.0;
+        // Com a multa e os juros da loja: é o que entrou na gaveta. Com o crediário ligado, a venda recebida e a sobra
+        // já foram lançadas por `registrarRecebimento` e `registrarSobra`.
+        $jaLancado = $this->contaCrediario($biz);
+        $sobra = empty($pagamento->transaction_id) ? $pagamento->valorRecebido() : 0.0;
         $forma = (string) $pagamento->getRawOriginal('method');
         foreach ($partes as $p) {
             $tipo = (string) Transaction::where('business_id', $biz)->whereKey($p->transaction_id)->value('type');
-            $sobra -= $p === $pagamento ? 0.0 : (float) $p->amount;
+            $sobra -= $p === $pagamento ? 0.0 : $p->valorRecebido();
             if (in_array($tipo, ['sell', 'opening_balance'], true)) {
-                $this->lancar($turno, (int) $p->transaction_id, $forma, 'credit', 'sell', (float) $p->amount);
+                if (! $jaLancado) {
+                    $this->lancar($turno, (int) $p->transaction_id, $forma, 'credit', 'sell', $p->valorRecebido());
+                }
             } elseif (in_array($tipo, self::SAI, true)) {
                 $this->lancar($turno, (int) $p->transaction_id, $forma, 'debit', 'expense', (float) $p->amount);
             }
         }
         if ($sobra > self::EPS) {
             $sai = $pagamento->getRawOriginal('payment_type') === 'debit';
+            if ($jaLancado && ! $sai) {
+                return;
+            }
             $this->lancar($turno, null, $forma, $sai ? 'debit' : 'credit', $sai ? 'expense' : 'sell', round($sobra, 2));
         }
     }

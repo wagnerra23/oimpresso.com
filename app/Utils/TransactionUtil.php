@@ -3366,6 +3366,7 @@ class TransactionUtil extends Util
         $due_transactions = Transaction::where('contact_id', $parent_payment->payment_for)
                                 ->whereIn('type', $types)
                                 ->where('payment_status', '!=', 'paid')
+                                ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())
                                 ->orderBy('transaction_date', 'asc')
                                 ->get();
 
@@ -6051,6 +6052,7 @@ class TransactionUtil extends Util
         $query = Transaction::where('transactions.contact_id', $contact_id)
                         ->where('transactions.business_id', $business_id)
                         ->whereNotIn('transactions.status', ['draft', 'cancelled'])
+                        ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())
                         ->whereIn('transactions.type', $transaction_type_keys);
 
         if (! empty($start) && ! empty($end)) {
@@ -6088,7 +6090,8 @@ class TransactionUtil extends Util
         )
             ->leftJoin('business_locations as bl', 't.location_id', '=', 'bl.id')
             ->where('transaction_payments.payment_for', $contact_id)
-            ->whereNot('t.type', 'expense'); // use to not diaplay expense in payment list in ledger
+            ->whereNot('t.type', 'expense') // use to not diaplay expense in payment list in ledger
+            ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t'));
         //->whereNull('transaction_payments.parent_id');
 
         if (! empty($start) && ! empty($end)) {

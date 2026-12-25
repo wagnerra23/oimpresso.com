@@ -6,7 +6,9 @@ namespace Modules\PaymentGateway\Services;
 
 use App\Account;
 use Illuminate\Container\Container;
+use Modules\PaymentGateway\Contracts\CartaoNaPaginaDriver;
 use Modules\PaymentGateway\Contracts\CobrancaRecorrenteDriver;
+use Modules\PaymentGateway\Contracts\NegativacaoDriver;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\CardToken;
@@ -317,6 +319,68 @@ class PaymentGatewayService implements PaymentGatewayContract
         return $this->emitir($input, 'card', fn ($driver, $cred) => $driver->cobrarCartao($input, $cred, $token));
     }
 
+    /**
+     * Cartão pela página do provedor, em até `$parcelas` vezes (US-FIN-107). O cartão é digitado lá. Sem resposta, a cobrança fica
+     * em `erro` e pode ser pedida de novo: o driver procura pela mesma referência antes de criar outra.
+     */
+    public function cobrarCartaoNaPagina(EmitirCobrancaInput $input, int $parcelas): CobrancaEmitidaResult
+    {
+        $input = PagadorDoBoleto::completar($input);
+        try {
+            return $this->emitir($input, 'card', function ($driver, $cred) use ($input, $parcelas) {
+                if (! $driver instanceof CartaoNaPaginaDriver) {
+                    throw new DriverNotSupportedException("Gateway '{$cred->gateway_key}' não tem página de cartão");
+                }
+
+                return self::ouvir(fn () => $driver->cobrarCartaoNaPagina($input, $cred, $parcelas));
+            }, null, true);
+        } catch (EmissaoSemRespostaException $e) {
+            throw $e;
+        } catch (GatewayUnavailableException $e) {
+            Cobranca::query()->where('business_id', $input->businessId)->where('idempotency_key', $input->idempotencyKey)
+                ->where('status', 'pending')->update(['status' => 'erro']);
+            throw $e;
+        }
+    }
+
+    /** @param array<string, string> $devedor @return string o código do pedido (US-FIN-107) */
+    public function negativar(Cobranca $cobranca, array $devedor): string
+    {
+        $cred = $this->credentialForCobranca($cobranca);
+
+        return self::ouvir(fn () => $this->queNegativa($cred)->negativar($cobranca, $cred, $devedor));
+    }
+
+    public function retirarNegativacao(Cobranca $cobranca, string $codigo): void
+    {
+        $cred = $this->credentialForCobranca($cobranca);
+        self::ouvir(fn () => $this->queNegativa($cred)->retirarNegativacao($codigo, $cred));
+    }
+
+    /**
+     * A conexão que caiu conta como provedor sem resposta, e não como erro do sistema.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $pedido
+     * @return T
+     */
+    private static function ouvir(callable $pedido): mixed
+    {
+        try {
+            return $pedido();
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            throw new GatewayUnavailableException('O provedor não respondeu', 0, $e);
+        }
+    }
+
+    private function queNegativa(PaymentGatewayCredential $cred): NegativacaoDriver
+    {
+        $driver = $this->driverFor($cred);
+
+        return $driver instanceof NegativacaoDriver ? $driver : throw new DriverNotSupportedException("Gateway '{$cred->gateway_key}' não negativa por aqui");
+    }
+
     public function cancelar(object $cobranca, string $motivo): void
     {
         $cred = $this->credentialForCobranca($cobranca);
@@ -352,7 +416,7 @@ class PaymentGatewayService implements PaymentGatewayContract
      *   3. Delega driver
      *   4. Atualiza Cobranca com artefatos retornados
      */
-    private function emitir(EmitirCobrancaInput $input, string $tipo, callable $driverCall, ?callable $descontoEnviado = null): CobrancaEmitidaResult
+    private function emitir(EmitirCobrancaInput $input, string $tipo, callable $driverCall, ?callable $descontoEnviado = null, bool $driverConfere = false): CobrancaEmitidaResult
     {
         $cred = $this->requireCredential();
         $driver = $this->driverFor($cred);
@@ -373,10 +437,10 @@ class PaymentGatewayService implements PaymentGatewayContract
             // Emitida ou vencida: o cliente já tem. O boleto que o banco recusou, ou não respondeu, não é
             // "já emitido": ver saiuNoBanco().
             $podeNaoTerSaido = $existing->status === 'erro' || ($existing->status === 'pending' && ! $existing->gateway_external_id);
-            if ($tipo !== 'boleto' || ! $podeNaoTerSaido) {
+            if (($tipo !== 'boleto' && ! $driverConfere) || ! $podeNaoTerSaido) {
                 return $this->resultFromExisting($existing);
             }
-            if ($this->saiuNoBanco($existing)) {
+            if ($tipo === 'boleto' && $this->saiuNoBanco($existing)) {
                 return $this->resultFromExisting($existing->refresh());
             }
         }

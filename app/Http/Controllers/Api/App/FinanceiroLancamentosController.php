@@ -179,6 +179,10 @@ class FinanceiroLancamentosController extends Controller
             $resposta = ['id' => $ids[0], 'ids' => $ids, 'recorrencia_id' => null];
             DB::table('app_idempotencia')->where('id', $reservaId)->update(['resposta' => json_encode($resposta), 'updated_at' => now()]);
             DB::commit();
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack(); // recusa com a frase para a pessoa: mês fechado, aprovação
+
+            return $this->invalido(array_map(fn (array $m): string => (string) $m[0], $e->errors()));
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('API app financeiro.lancamentos.store: ' . $e->getMessage(), ['business_id' => $bizId]);
