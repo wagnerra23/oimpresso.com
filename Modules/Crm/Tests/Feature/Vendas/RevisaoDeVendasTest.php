@@ -190,8 +190,10 @@ it('UC-VDPRO-22 · a resposta do cliente sempre vira tarefa do responsável, sem
     vdMandaEAceita($u, $n, vdUm(100));
     [$id, $t] = vdMandaEAceita($u, $n, vdUm(50), aceita: false);
     $this->post("/proposta/{$t}/recusar", ['motivo' => 'Ficou caro'])->assertSessionHasNoErrors();
-    $l = collect(vdProp($u, '/crm/vendas', 'Crm/Vendas/Index', 'hoje')['tarefas'])->where('negocio_id', $n)->pluck('titulo');
-    expect($l)->toHaveCount(2)->and($l[0])->toContain('aceita por Joana Lima')->and($l[1])->toContain('recusada');
+    $tarefas = collect(vdProp($u, '/crm/vendas', 'Crm/Vendas/Index', 'hoje')['tarefas'])->where('negocio_id', $n);
+    $l = $tarefas->pluck('titulo');
+    expect($l)->toHaveCount(2)->and($l[0])->toContain('aceita por Joana Lima')->and($l[1])->toContain('recusada')
+        ->and($tarefas->pluck('atrasada')->all())->toBe([false, false]); // acabou de chegar: não nasce atrasada
 });
 
 it('UC-VDPRO-23 · propostas ao mesmo tempo: a empresa é travada antes de escolher o número', function () {

@@ -283,7 +283,7 @@ final class OfertaService
             }
             HistoriaDoNegocio::anotar((int) $o->business_id, (int) $o->deal_id, 'proposta', $aceita ? "Proposta {$o->numero} aceita por {$nome}" : 'Proposta recusada: '.trim((string) $r['motivo']), ['oferta_id' => (int) $o->id]);
             // O responsável sempre fica sabendo, com ou sem regra automática: a resposta vira a primeira tarefa dele.
-            $this->tarefas->pelaRegra((int) $o->business_id, (int) $o->deal_id, "resposta_{$o->id}", 'retorno', $aceita ? "Proposta {$o->numero} aceita por {$nome}: combinar o começo" : "Proposta {$o->numero} recusada: falar com o cliente", now(), $this->dono($o));
+            $this->tarefas->pelaRegra((int) $o->business_id, (int) $o->deal_id, "resposta_{$o->id}", 'retorno', $aceita ? "Proposta {$o->numero} aceita por {$nome}: combinar o começo" : "Proposta {$o->numero} recusada: falar com o cliente", now()->addHours(4)->min(now()->endOfDay()), $this->dono($o));
             $this->regras->aconteceu((int) $o->business_id, (int) $o->deal_id, $this->dono($o), $aceita ? 'proposta_aceita' : 'proposta_recusada');
 
             return $aceita ? 'Proposta aceita. Obrigado! A equipe já foi avisada.' : 'Resposta enviada. Obrigado por contar o motivo.';

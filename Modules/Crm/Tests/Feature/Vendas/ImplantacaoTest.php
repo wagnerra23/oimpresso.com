@@ -142,7 +142,10 @@ it('UC-VDIMP-08 · treinamento por função com quem participou', function () {
     $id = vdImplantacao();
     $g = $this->actingAs(vdGerente());
     $g->post("/crm/implantacoes/{$id}/registros", ['tipo' => 'treino', 'titulo' => 'Caixa', 'data' => '2027-01-12', 'dados' => ['funcao' => 'Caixa']])->assertSessionHasNoErrors();
-    $r = (int) DB::table('crm_implantacao_registros')->where('implantacao_id', $id)->where('tipo', 'treino')->value('id');
+    $g->post("/crm/implantacoes/{$id}/registros", ['tipo' => 'treino', 'titulo' => 'Estoque', 'data' => '2027-02-20', 'dados' => ['funcao' => 'Estoque']])->assertSessionHasNoErrors();
+    // O que falta vem pela data mais próxima, não pela mais distante.
+    expect(collect(vdProp(vdGerente(), "/crm/implantacoes/{$id}", 'Crm/Implantacoes/Ficha', 'registros'))->where('tipo', 'treino')->pluck('titulo')->all())->toBe(['Caixa', 'Estoque']);
+    $r = (int) DB::table('crm_implantacao_registros')->where('implantacao_id', $id)->where('titulo', 'Caixa')->value('id');
     $g->post("/crm/implantacoes/{$id}/registros/{$r}", ['texto' => 'Foi bem'])->assertSessionHasErrors('geral');
     $g->post("/crm/implantacoes/{$id}/registros/{$r}", ['texto' => 'Foi bem', 'dados' => ['participantes' => ['Joana', 'Caio']]])->assertSessionHasNoErrors();
     $x = DB::table('crm_implantacao_registros')->where('id', $r)->first();

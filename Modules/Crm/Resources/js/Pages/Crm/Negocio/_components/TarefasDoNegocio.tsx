@@ -25,7 +25,7 @@ export function TarefasDoNegocio({ negocioId, tarefas, tipos, equipe, responsave
       {abertas.length === 0 && <p className="m-0 py-2 text-sm text-muted-foreground">Nenhuma tarefa marcada. Marque o próximo passo para este negócio não esfriar.</p>}
       <ul className="m-0 list-none divide-y divide-border p-0">
         {abertas.map((t) => (
-          <Inline asChild key={t.id} justify="between" gap={3} wrap className="py-2.5">
+          <Inline asChild key={t.id} justify="between" gap={3} wrap className="py-2.5 first:pt-0 last:pb-0">
             <li>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t.titulo}</span>

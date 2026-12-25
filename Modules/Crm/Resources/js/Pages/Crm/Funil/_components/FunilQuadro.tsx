@@ -74,7 +74,7 @@ function NegocioCardImpl({ negocio, podeArrastar, onAbrir }: { negocio: Negocio;
       <span className="font-mono text-sm tabular-nums">{BRL.format(negocio.valor)}</span>
       <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="truncate">{negocio.responsavel ?? ''}</span>
-        {negocio.fechamento_previsto && <Badge variant="outline" className="shrink-0 font-normal">fecha {negocio.fechamento_previsto}</Badge>}
+        {negocio.fechamento_previsto && <Badge variant="outline" className="shrink-0 font-normal" title={negocio.fechamento_previsto}>fecha {negocio.fechamento_previsto.slice(0, 5)}</Badge>}
       </span>
       {(negocio.parado || negocio.proxima_tarefa) && (
         <span className="flex flex-wrap gap-1" data-testid={`funil-ritmo-${negocio.id}`}>

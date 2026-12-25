@@ -65,7 +65,7 @@ export default function ImplantacoesIndex({ implantacoes, capacidade, contatos_d
       <DeferredComErro data="implantacoes" titulo="Não foi possível carregar as implantações." fallback={<Skeleton className="h-96 w-full" />}>
         <Stack gap={4}>
           <Grid cols={2} gap={3} className="lg:grid-cols-4" data-contract="implantacoes-numeros">
-            <KpiCard label="Abertas" value={inteiro(conta('abertas'))} description={capacidade.limite > 0 ? `${capacidade.no_mes} de ${capacidade.limite} começam este mês` : `${capacidade.no_mes} começam este mês`} onClick={() => setFiltro('abertas')} selected={filtro === 'abertas'} />
+            <KpiCard label="Abertas" value={inteiro(conta('abertas'))} description={capacidade.limite > 0 ? `${capacidade.no_mes} das ${capacidade.limite} vagas do mês` : `${capacidade.no_mes} começam neste mês`} onClick={() => setFiltro('abertas')} selected={filtro === 'abertas'} />
             <KpiCard label="Esperando a equipe" value={inteiro(conta('equipe'))} description="a próxima tarefa é nossa" onClick={() => setFiltro('equipe')} selected={filtro === 'equipe'} />
             <KpiCard label="Esperando o cliente" value={inteiro(conta('cliente'))} description="a próxima tarefa é dele" onClick={() => setFiltro('cliente')} selected={filtro === 'cliente'} />
             <KpiCard label="Atrasadas" value={inteiro(conta('atrasadas'))} description="passaram do prazo" onClick={() => setFiltro('atrasadas')} selected={filtro === 'atrasadas'} />
