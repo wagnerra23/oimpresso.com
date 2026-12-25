@@ -580,6 +580,23 @@ it('UC-CONN-32 · cadastro grava na empresa da sessao e o segredo aparece uma ve
     $this->assertStringNotContainsString('token=abc', (string) $trilha->properties);
 });
 
+it('UC-CONN-36 · destino escolhe os avisos: contrato e fatura entram, evento desconhecido e recusado, sem escolha fica a venda', function () {
+    whkDns('93.184.216.34');
+    $criar = fn (string $url, array $x = []) => $this->actingAs($this->superadmin)->post('/connector/webhooks', ['empresa_id' => $this->business->id, 'url' => $url] + $x);
+    $criar('https://a.example/x', ['eventos' => ['fatura.paga', 'contrato.criado', 'fatura.paga']])->assertSessionHasNoErrors();
+    $criar('https://b.example/x')->assertSessionHasNoErrors();
+    $criar('https://c.example/x', ['eventos' => ['cliente.apagado']])->assertSessionHasErrors('eventos.0');
+    $de = fn (string $url) => WebhookDestino::withoutGlobalScopes()->where('url', $url)->first();
+    $this->assertSame(['fatura.paga', 'contrato.criado'], $de('https://a.example/x')->eventos);
+    $this->assertSame(['venda.finalizada'], $de('https://b.example/x')->eventos);
+    $this->assertNull($de('https://c.example/x'));
+
+    whkAviso($de('https://a.example/x'), ['evento' => 'fatura.paga', 'payload' => ['dados' => ['numero' => 'RB-7']]]);
+    $painel = $this->get('/connector/client?aba=webhooks')->viewData('page')['props']['webhooks'];
+    $this->assertContains('Fatura RB-7 paga', collect($painel['avisos'])->pluck('aviso'));
+    $this->assertSame(['venda.finalizada'], collect($painel['destinos'])->firstWhere('url', 'https://b.example/x')['eventos']);
+});
+
 it('UC-CONN-33 · endereco sem https, de rede interna ou repetido e recusado', function (string $url, string $ip, string $msg) {
     whkDns($ip);
     whkDestino($this->business, 'https://repetido.example/aviso');

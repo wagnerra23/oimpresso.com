@@ -6,7 +6,9 @@ namespace Modules\Connector\Http\Requests;
 
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Modules\Connector\Entities\WebhookDestino;
+use Modules\Connector\Services\WebhookSaida\DisparadorWebhookSaida;
 use Modules\Connector\Services\WebhookSaida\UrlDestinoRecusada;
 use Modules\Connector\Services\WebhookSaida\ValidadorUrlDestino;
 
@@ -49,6 +51,9 @@ class StoreWebhookDestinoRequest extends FormRequest
                     $falha('Esse endereço já está cadastrado e ativo.');
                 }
             }],
+            // US-RB-076: contrato e fatura da mensalidade também viram aviso, para quem escolher.
+            'eventos' => ['nullable', 'array'],
+            'eventos.*' => ['string', Rule::in(DisparadorWebhookSaida::EVENTOS)],
         ];
     }
 
@@ -59,6 +64,7 @@ class StoreWebhookDestinoRequest extends FormRequest
             'empresa_id.required' => 'Não foi possível confirmar a empresa. Recarregue a página.',
             'empresa_id.integer' => 'Não foi possível confirmar a empresa. Recarregue a página.',
             'url.required' => 'Informe o endereço que recebe o aviso.',
+            'eventos.*' => 'Escolha avisos da lista.',
             'url.max' => 'O endereço não pode ultrapassar 500 caracteres.',
         ];
     }
