@@ -3,6 +3,7 @@
 namespace Modules\Superadmin\Http\Controllers;
 
 use App\Services\Acesso\AdicionaisDoPlano;
+use App\Services\Acesso\GuardaDosDados;
 use App\Util\OtelHelper;
 use App\Utils\BusinessUtil;
 use Illuminate\Http\Request;
@@ -67,9 +68,32 @@ class SuperadminSubscriptionsController extends BaseController
                 'pacotes' => Inertia::defer(fn () => $this->opcoesDePacote()),
                 'kpis' => Inertia::defer(fn () => $this->kpisPayload()),
                 'assinaturas' => Inertia::defer(fn () => $this->assinaturasPayload($filtros)),
+                'encerradas' => Inertia::defer(fn () => app(GuardaDosDados::class)->daPlataforma()),
                 'adicionais' => Inertia::defer(fn () => app(AdicionaisDoPlano::class)->daPlataforma()),
             ]);
         }, ['component' => 'superadmin.assinaturas.index']);
+    }
+
+    /** Empresa sem contrato e com o prazo de guarda vencido: marca os dados pessoais para apagar em sete dias (UC-SAASS-25). */
+    public function marcarExclusao(Request $request, GuardaDosDados $guarda, int $id): \Illuminate\Http\RedirectResponse
+    {
+        abort_unless((bool) auth()->user()?->can('superadmin'), 403, 'Unauthorized action.');
+        $nome = (string) $request->validate(['nome' => 'required|string|max:255'], ['nome.required' => 'Digite o nome da empresa.'])['nome'];
+        /** @var \App\User $eu */
+        $eu = auth()->user();
+        if ($motivo = $guarda->marcar($id, $nome, $eu)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['nome' => $motivo]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Marcada. Os dados pessoais saem em '.GuardaDosDados::DIAS_PARA_DESISTIR.' dias; até lá dá para desistir.']);
+    }
+
+    public function desmarcarExclusao(GuardaDosDados $guarda, int $id): \Illuminate\Http\RedirectResponse
+    {
+        abort_unless((bool) auth()->user()?->can('superadmin'), 403, 'Unauthorized action.');
+        $ok = $guarda->desmarcar($id);
+
+        return back()->with('status', ['success' => $ok ? 1 : 0, 'msg' => $ok ? 'Exclusão desmarcada.' : 'Não havia exclusão marcada.']);
     }
 
     /** Liga, recusa ou desliga o adicional que a empresa pediu (UC-SAASS-24). Não cobra nada: quem liga já conferiu o pagamento. */

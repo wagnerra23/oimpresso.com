@@ -15,6 +15,7 @@ const TEXTOS: Record<string, [string, string]> = {
   pacote_confere_dependencia: ['Pacote confere os módulos', 'O pacote não é salvo com um módulo sem aquele de que ele depende. O que já existe continua podendo ser salvo.'],
   conector_por_minuto_empresa: ['Chamadas da API por minuto, por empresa', '0 não limita. Quem passar recebe o aviso de quanto esperar. O programa de mesa fica de fora.'],
   fila_em_rodizio: ['Empresas se revezam na fila', 'Trabalho em segundo plano roda um de cada empresa por vez: quem pede muito não atrasa os outros. Dentro da empresa, a ordem é a de chegada.'],
+  guarda_apos_contrato_dias: ['Dias de guarda depois do fim do contrato', '0 não tem prazo. Com 90 ou mais, a empresa que saiu lê até quando os dados ficam, e depois disso você pode marcar a exclusão em Assinaturas. Nada se apaga sozinho.'],
   guardar_auditoria_meses: ['Meses de auditoria no banco', '0 guarda sempre. Depois do prazo (12 meses ou mais), ela vai para arquivo e continua conferida.'],
   app_versao_minima: ['Menor versão do aplicativo que ainda entra', 'Vazio aceita todas. Aplicativo que não informa a versão conta como antigo e para de entrar.'],
 };

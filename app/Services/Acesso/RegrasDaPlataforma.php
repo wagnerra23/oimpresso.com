@@ -26,6 +26,7 @@ final class RegrasDaPlataforma
         'guardar_auditoria_meses' => 0,
         'app_versao_minima' => '',
         'fila_em_rodizio' => false,
+        'guarda_apos_contrato_dias' => 0,
     ];
 
     public function vale(string $regra): bool

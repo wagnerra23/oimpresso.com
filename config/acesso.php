@@ -77,6 +77,8 @@ return [
     'proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('ACESSO_PROXIES', ''))))),
 
     // Meses que a auditoria fica no banco antes de ir para arquivo. 0 = fica sempre; o mínimo é 12.
+    // Dias que os dados da empresa ficam depois do fim do contrato; 0 = sem prazo. Vencido, a plataforma pode marcar a exclusão.
+    'guarda_apos_contrato_dias' => (int) env('ACESSO_GUARDA_APOS_CONTRATO_DIAS', 0),
     'guardar_auditoria_meses' => (int) env('ACESSO_GUARDAR_AUDITORIA_MESES', 0),
 
     // Menor versão do aplicativo que ainda entra; vazio aceita todas.

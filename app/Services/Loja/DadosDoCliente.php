@@ -9,6 +9,7 @@ use App\Contracts\Privacidade\ApagaDadosDaPessoa;
 use App\Domain\Devolucao\Models\ConsignacaoRemessa;
 use App\DocumentAndNote;
 use App\Media;
+use App\Services\Acesso\SeloDaAuditoria;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -83,15 +84,19 @@ final class DadosDoCliente
         });
     }
 
-    /** @return array<string, int> quantos registros foram limpos, por assunto */
-    public function apagar(Contact $c, string $pedidoPor, int $userId): array
+    /**
+     * Com o contrato da empresa encerrado e o prazo de guarda vencido, conta aberta e peça fora não seguram mais o pedido.
+     *
+     * @return array<string, int> quantos registros foram limpos, por assunto
+     */
+    public function apagar(Contact $c, string $pedidoPor, int $userId, bool $contratoEncerrado = false): array
     {
         $biz = (int) $c->business_id;
         $id = (int) $c->id;
         $arquivos = [];
-        $resumo = DB::transaction(function () use ($c, $biz, $id, $pedidoPor, $userId, &$arquivos) {
+        $resumo = DB::transaction(function () use ($c, $biz, $id, $pedidoPor, $userId, $contratoEncerrado, &$arquivos) {
             $this->travar($c);
-            if (($porque = $this->impedimentos($c)) !== []) {
+            if (! $contratoEncerrado && ($porque = $this->impedimentos($c)) !== []) {
                 throw new LojaException('Ainda não dá para apagar: '.implode(' ', $porque));
             }
             $nome = "Cliente {$id} (dados apagados)";
@@ -119,7 +124,7 @@ final class DadosDoCliente
             $arquivos = $this->anexos($biz, $id, $resumo);
             $this->financeiro($biz, $id, $nome);
             // O histórico de alterações guarda nome, telefone e e-mail antigos: fica a data e quem mexeu, sai o conteúdo.
-            $resumo['Histórico de alterações'] = DB::table('activity_log')->where('subject_type', Contact::class)->where('subject_id', $id)->update(['properties' => json_encode(['apagado' => true])]);
+            $resumo['Histórico de alterações'] = app(SeloDaAuditoria::class)->apagarConteudo(fn ($q) => $q->where('subject_type', Contact::class)->where('subject_id', $id));
             DB::table('users')->where('business_id', $biz)->where('crm_contact_id', $id)->get(['id'])->each(fn ($u) => DB::table('users')->where('id', $u->id)->update($this->existentes('users', [
                 'allow_login' => 0, 'first_name' => 'Contato', 'last_name' => null, 'username' => "apagado-{$u->id}", 'email' => null, 'contact_no' => null, 'address' => null, 'contact_number' => null, 'alt_number' => null, 'family_number' => null])));
 
@@ -223,7 +228,7 @@ final class DadosDoCliente
             ->orWhere(fn ($w) => $w->where('model_type', DocumentAndNote::class)->whereIn('model_id', $notas)));
         $nomes = $midia->pluck('file_name')->filter()->values()->all();
         $midia->delete();
-        DB::table('activity_log')->where('subject_type', DocumentAndNote::class)->whereIn('subject_id', $notas)->update(['properties' => json_encode(['apagado' => true])]);
+        app(SeloDaAuditoria::class)->apagarConteudo(fn ($q) => $q->where('subject_type', DocumentAndNote::class)->whereIn('subject_id', $notas));
         $resumo['Anotações e documentos'] = DB::table('document_and_notes')->whereIn('id', $notas)->delete();
 
         return array_map('strval', $nomes);

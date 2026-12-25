@@ -335,6 +335,19 @@ Status: 🧪
 
 ---
 
+## UC-SAASS-25 · Prazo de guarda e exclusão dos dados quando o contrato acaba · `must` `[T0]`
+
+**Dado** um prazo definido em Situação do sistema (de 90 dias para cima; zero não tem prazo) **Quando** o contrato de uma empresa acaba **Então** ela lê em
+Minha assinatura até quando os dados ficam, e a plataforma vê a lista. Vencido o prazo, a plataforma marca a exclusão digitando o nome da empresa;
+em sete dias dá para desistir, e quem volta a pagar sai da fila. Depois a rotina apaga os dados de clientes, usuários e acessos. Vendas, notas e
+valores ficam, sem o nome de ninguém. Nada se apaga sozinho, e outra empresa não é tocada.
+
+Teste: `Modules/Superadmin/Tests/Feature/GuardaDosDadosContratoTest.php` e `tests/js/guarda-dos-dados.test.tsx`.
+
+Status: 🧪
+
+---
+
 ## Testes mínimos (do F1 §2)
 
 - **DQE:** 1 assinatura pendente · 1 vencida · 1 cancelada · 1 em trial · 1 bloqueada.

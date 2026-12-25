@@ -118,7 +118,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-27 · Auditoria que não se mexe sem aparecer
-- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança.
+- **Aceite:** Dado as linhas seladas toda noite · Quando alguém muda ou apaga uma direto no banco · Então `auditoria conferir` aponta o trecho e a diferença, e todo domingo a conferência roda sozinha e avisa a plataforma · E marcar que algo foi desfeito, que é do sistema, não conta como mudança · E apagar os dados de uma pessoa a pedido tira o conteúdo da linha, deixa quem mexeu e quando, e a conferência segue fechando; trecho que já não fechava continua acusando.
 - **Status: 🧪**
 
 ## UC-SEGU-28 · Auditoria antiga em arquivo

@@ -93,6 +93,8 @@ class Kernel extends ConsoleKernel
             });
 
         // Histórico de entradas (/seguranca): sai pelo prazo de config/acesso.php.
+        // Só empresa que a plataforma marcou pelo nome há sete dias, sem contrato e com o prazo de guarda vencido.
+        $schedule->command('acesso:apagar-encerradas')->dailyAt('02:50')->withoutOverlapping(240)->environments(['live']);
         $schedule->command('acesso:limpar-historico')->dailyAt('03:40')->withoutOverlapping(30)->environments(['live']);
         // Batimento da página pública /situacao: um por minuto em que o agendador rodou.
         $schedule->call(fn () => app(\App\Services\SituacaoDoSistema::class)->bater())->everyMinute()->name('situacao-bater')->withoutOverlapping(1)->environments(['live']);

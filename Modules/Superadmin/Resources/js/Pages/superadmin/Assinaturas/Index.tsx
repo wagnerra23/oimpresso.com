@@ -102,7 +102,11 @@ interface Props {
   kpis?: Kpis;
   assinaturas?: Pagina;
   adicionais?: Adicional[];
+  encerradas?: Encerrada[];
 }
+
+/** Empresa sem contrato, com prazo de guarda dos dados definido em /situacao. */
+export interface Encerrada { id: number; empresa: string; fim: string; ate: string; venceu: boolean; apagar_em: string | null; apagado_em: string | null }
 
 /** Adicional do plano (Jana Pro) que uma empresa pediu ou já tem. */
 export interface Adicional { id: number; empresa: string; adicional: string; situacao: 'pedido' | 'ativo'; quando: string; quem: string }
@@ -139,7 +143,7 @@ const COLUNAS: { id: string | null; label: string; alinha?: string }[] = [
 // arquivo — Tier 0 (memory/proibicoes.md).
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas, adicionais }: Props) {
+function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas, adicionais, encerradas }: Props) {
   const filtrosAtuais = () => ({
     pacote: filtros.pacote || undefined,
     status: filtros.status || undefined,
@@ -248,6 +252,9 @@ function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas, adicionais }: P
       <Deferred data="adicionais" fallback={null}>
         <Adicionais lista={adicionais ?? []} />
       </Deferred>
+      <Deferred data="encerradas" fallback={null}>
+        <Encerradas lista={encerradas ?? []} />
+      </Deferred>
 
       {acao && (
         <GavetaDeAcao
@@ -257,6 +264,56 @@ function AssinaturasIndex({ filtros, pacotes, kpis, assinaturas, adicionais }: P
         />
       )}
     </div>
+  );
+}
+
+/** Empresas que saíram: até quando os dados ficam e, vencido o prazo, marcar a exclusão. Sem prazo definido, a seção não aparece. */
+export function Encerradas({ lista }: { lista: Encerrada[] }) {
+  const [aberta, setAberta] = useState<number | null>(null);
+  const [nome, setNome] = useState('');
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const opcoes = {
+    preserveScroll: true,
+    onStart: () => { setErro(null); setEnviando(true); },
+    onSuccess: () => { setAberta(null); setNome(''); },
+    onError: (e: Record<string, string>) => setErro(Object.values(e)[0] ?? 'Não foi possível marcar.'),
+    onFinish: () => setEnviando(false),
+  };
+  if (lista.length === 0) return null;
+
+  return (
+    <section className="px-6 pt-6" data-contract="superadmin.assinaturas.encerradas">
+      <h2 className="text-sm font-semibold">Contratos encerrados</h2>
+      <p className="pb-2 text-xs text-muted-foreground">Nada se apaga sozinho. Marcada, a empresa tem sete dias para voltar atrás; depois saem clientes, usuários e acessos. Vendas, notas e valores ficam, sem nome.</p>
+      <Card>
+        <CardContent className="divide-y p-0">
+          {lista.map((x) => (
+            <div key={x.id} className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
+              <div className="min-w-48 flex-1">
+                <b className="font-medium">{x.empresa}</b>
+                <span className="block text-xs text-muted-foreground">
+                  Acabou em {fmtDataBr(x.fim)} · {x.apagado_em ? `dados apagados em ${fmtDataBr(x.apagado_em)}` : x.apagar_em ? `será apagada em ${fmtDataBr(x.apagar_em)}` : `guardar até ${fmtDataBr(x.ate)}`}
+                </span>
+              </div>
+              {x.apagar_em && !x.apagado_em ? <Button size="sm" variant="outline" disabled={enviando} onClick={() => router.delete(`/superadmin/encerradas/${x.id}`, opcoes)}>Desistir</Button> : null}
+              {x.venceu && !x.apagar_em && !x.apagado_em ? <Button size="sm" variant="outline" disabled={enviando} onClick={() => { setAberta(x.id); setNome(''); setErro(null); }}>Apagar dados pessoais</Button> : null}
+              {aberta === x.id ? (
+                <div className="flex w-full flex-wrap items-end gap-2">
+                  <div className="min-w-64 flex-1">
+                    <Label htmlFor={`enc-${x.id}`}>Digite o nome da empresa para confirmar</Label>
+                    <Input id={`enc-${x.id}`} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" />
+                  </div>
+                  <Button size="sm" variant="destructive" disabled={enviando || !nome.trim()} onClick={() => router.post(`/superadmin/encerradas/${x.id}`, { nome: nome.trim() }, opcoes)}>Marcar para apagar</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setAberta(null)}>Voltar</Button>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      {erro ? <p role="alert" className="pt-2 text-sm text-destructive">{erro}</p> : null}
+    </section>
   );
 }
 

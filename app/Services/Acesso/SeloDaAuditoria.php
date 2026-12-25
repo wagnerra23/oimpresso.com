@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Acesso;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Selo da auditoria: cada fechamento assina as linhas novas junto com o selo anterior. Linha mudada,
@@ -13,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class SeloDaAuditoria
 {
+    public const APAGADO = '{"apagado":true}';
+
     /** Sela até o fim do dia anterior. Null quando não havia linha nova. */
     public function selar(): ?string
     {
@@ -22,10 +26,53 @@ final class SeloDaAuditoria
         if ($ate < $de) {
             return null;
         }
-        [$selo, $linhas] = $this->calcular($de, $ate, (string) ($ultimo->selo ?? ''));
+        [$selo, $linhas] = $this->calcular($de, $ate, self::paraOProximo($ultimo));
         DB::table('acesso_selos')->insert(['de_id' => $de, 'ate_id' => $ate, 'linhas' => $linhas, 'selo' => $selo, 'created_at' => now()]);
 
         return $selo;
+    }
+
+    /**
+     * Apaga a pedido o conteúdo destas linhas (quem mexeu e quando continuam) sem parecer adulteração: cada trecho selado é
+     * conferido antes e só o que fecha a conta é selado de novo. O que já não fechava continua acusando.
+     *
+     * @param  \Closure(Builder): mixed  $quais  filtra as linhas de `activity_log`
+     */
+    public function apagarConteudo(\Closure $quais): int
+    {
+        $linhas = function () use ($quais): Builder {
+            $q = DB::table('activity_log')->where(fn (Builder $w) => $w->whereNull('properties')->orWhere('properties', '!=', self::APAGADO));
+            $quais($q);
+
+            return $q;
+        };
+
+        return DB::transaction(function () use ($linhas): int {
+            $trechos = [];
+            if (Schema::hasColumn('acesso_selos', 'selo_original')) {
+                $anterior = '';
+                foreach (DB::table('acesso_selos')->orderBy('id')->lockForUpdate()->get() as $s) {
+                    if ($s->arquivado_em === null && $linhas()->whereBetween('id', [$s->de_id, $s->ate_id])->exists()
+                        && hash_equals((string) $s->selo, $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior)[0])) {
+                        $trechos[] = [$s, $anterior];
+                    }
+                    $anterior = self::paraOProximo($s);
+                }
+            }
+            $n = $linhas()->update(['properties' => self::APAGADO]);
+            foreach ($trechos as [$s, $anterior]) {
+                DB::table('acesso_selos')->where('id', $s->id)->update(['selo' => $this->calcular((int) $s->de_id, (int) $s->ate_id, $anterior)[0],
+                    'selo_original' => self::paraOProximo($s), 'refeito_em' => now()]);
+            }
+
+            return $n;
+        });
+    }
+
+    /** O selo que o trecho seguinte assinou: o de antes, quando este foi refeito. */
+    private static function paraOProximo(?\stdClass $s): string
+    {
+        return (string) ($s->selo_original ?? $s->selo ?? '');
     }
 
     /**
@@ -45,7 +92,7 @@ final class SeloDaAuditoria
             if (! hash_equals((string) $s->selo, $selo)) {
                 $problemas[] = ['de' => (int) $s->de_id, 'ate' => (int) $s->ate_id, 'quando' => (string) $s->created_at, 'linhas' => (int) $s->linhas, 'achadas' => $linhas];
             }
-            $anterior = (string) $s->selo;
+            $anterior = self::paraOProximo($s);
         }
 
         return ['ok' => $problemas === [], 'trechos' => $trechos, 'problemas' => $problemas];

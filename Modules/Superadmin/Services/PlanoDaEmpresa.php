@@ -98,6 +98,11 @@ final class PlanoDaEmpresa implements Contrato
         return (float) $s->getAttribute('package_price') <= 0 || $s->getAttribute('paid_via') === null;
     }
 
+    public function temPlano(int $businessId): bool
+    {
+        return $this->vigente($businessId) !== null;
+    }
+
     private function vigente(int $businessId): ?Subscription
     {
         return LicencaDaEmpresa::vigente($businessId);

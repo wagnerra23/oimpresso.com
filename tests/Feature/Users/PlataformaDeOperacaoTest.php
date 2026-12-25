@@ -266,7 +266,7 @@ it('UC-PEDIT-43 mudança de preço por outra pessoa também conta', function () 
 
 it('UC-SITU-03 a equipe da plataforma muda as regras do sistema inteiro pela tela, e só ela', function () {
     $regras = fn () => app(\App\Services\Acesso\RegrasDaPlataforma::class);
-    $todas = ['senha_em_todo_cadastro' => false, 'pacote_confere_dependencia' => false, 'pagina_de_situacao' => false, 'conector_por_minuto_empresa' => 0, 'guardar_auditoria_meses' => 0, 'app_versao_minima' => '', 'fila_em_rodizio' => false];
+    $todas = ['senha_em_todo_cadastro' => false, 'pacote_confere_dependencia' => false, 'pagina_de_situacao' => false, 'conector_por_minuto_empresa' => 0, 'guardar_auditoria_meses' => 0, 'app_versao_minima' => '', 'fila_em_rodizio' => false, 'guarda_apos_contrato_dias' => 0];
     $pessoa = User::factory()->create(['business_id' => 98, 'username' => 'comum'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
     $equipe = User::factory()->create(['business_id' => 98, 'username' => 'plataforma'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
     config(['constants.administrator_usernames' => $equipe->username]);
