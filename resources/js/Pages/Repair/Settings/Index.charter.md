@@ -11,6 +11,7 @@ parent_capterra: memory/requisitos/Repair/CAPTERRA-FICHA.md
 related_adrs: [104, 93, 358]
 tier: B
 charter_version: 1
+related_runbook: memory/requisitos/Repair/RUNBOOK-repair-settings.md
 ---
 
 # Page Charter — /repair/repair-settings

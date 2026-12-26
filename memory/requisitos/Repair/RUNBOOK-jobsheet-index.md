@@ -9,7 +9,7 @@
 | Item | Estado |
 |---|---|
 | Blade legacy | `Modules/Repair/Resources/views/job_sheet/index.blade.php` (preservado) |
-| Inertia branch | `Modules/Repair/Http/Controllers/JobSheetController::index()` linha ~305 (já existia em flag MWART parcial — esta wave EXPANDE) |
+| Inertia branch | `Modules/Repair/Http/Controllers/JobSheetController::index()` linha 72 (conferido em `5adfe4dbe8`, 2026-12-22; o número muda com o arquivo, procure pelo nome do método) (já existia em flag MWART parcial — esta wave EXPANDE) |
 | Flag | `MWART_REPAIR_JOB_SHEET_INDEX` |
 | Cliente piloto canary | biz=1 (Wagner WR2) — biz=4 ROTA LIVRE NÃO usa Repair |
 
