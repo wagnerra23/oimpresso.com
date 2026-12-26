@@ -52,10 +52,10 @@ class SubmitContactFormRequest extends FormRequest
         return [
             'name.required' => 'Informe seu nome.',
             'email.required' => 'Informe seu e-mail.',
-            'email.email' => 'E-mail invalido.',
+            'email.email' => 'E-mail inválido.',
             'message.required' => 'Escreva sua mensagem.',
-            'message.max' => 'Mensagem muito longa (max 5000 caracteres).',
-            '_gotcha.size' => 'Submissao rejeitada.',
+            'message.max' => 'Mensagem muito longa (máximo de 5000 caracteres).',
+            '_gotcha.size' => 'Envio recusado.',
         ];
     }
 
