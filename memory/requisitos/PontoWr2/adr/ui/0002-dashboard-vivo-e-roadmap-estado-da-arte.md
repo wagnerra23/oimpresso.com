@@ -4,7 +4,7 @@ id: requisitos-ponto-wr2-adr-ui-0002-dashboard-vivo-e-roadmap-estado-da-arte
 
 # ADR UI-0002 (PontoWr2) · Dashboard vivo + roadmap de evolução ao estado da arte
 
-- **Status**: proposed
+- **Status**: historical (2026-12-22 — nunca foi aceita; a pasta foi fundida em `requisitos/Ponto` e o dashboard vive em `Ponto/Dashboard/Index`)
 - **Data**: 2026-04-24
 - **Decisores**: Wagner, Claude
 - **Categoria**: ui
