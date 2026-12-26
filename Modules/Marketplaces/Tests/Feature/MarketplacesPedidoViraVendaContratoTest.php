@@ -20,8 +20,8 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * Contrato do pedido pago do Mercado Livre que vira venda (US-MKT-007 · ADR 0439).
  *
  * ⚠️ Eixo VALOR e ESTOQUE (regra mestre). Dupla prova de cada número:
- *  - valor: (a) `final_total` gravado na venda e (b) soma de quantidade × preço das linhas
- *    gravadas, os dois iguais ao `total_amount` do ML (2 × 49,90 = 99,80);
+ *  - valor: (a) `final_total` e a linha gravados na venda e (b) o total escrito à mão no
+ *    teste (3 × 12,35 = 37,05), que não sai do mesmo laço do serviço;
  *  - estoque: (a) saldo lido de `variation_location_details` e (b) conta à mão (10 − 2 = 8).
  * Vermelho aqui é achado, não teste a "consertar": a correção volta a [W].
  *
@@ -80,24 +80,59 @@ beforeEach(function () {
 });
 
 it('US-MKT-007 · pedido pago vira venda final com o total do ML e baixa o estoque (dupla prova)', function () {
-    $pedido = ($this->pedido)();
+    // Prova independente, escrita à mão: 3 × 12,35 = 37,05 (não sai do laço do serviço).
+    $pedido = ($this->pedido)(['total_amount' => 37.05, 'raw_payload' => ['order_items' => [
+        ['item' => ['id' => 'MLB-SEM-VINCULO', 'seller_sku' => $this->sku], 'quantity' => 3, 'unit_price' => 12.35],
+    ]]]);
 
     expect(app(PedidoParaVenda::class)->converter($pedido))->toBe(PedidoParaVenda::OK);
 
     // SUPERADMIN: releitura direta do pedido e da venda gravados.
     $txId = (int) PedidoMarketplace::withoutGlobalScopes()->find($pedido->id)->transaction_id;
     $venda = DB::table('transactions')->where('id', $txId)->first();
-    $somaLinhas = (float) DB::table('transaction_sell_lines')->where('transaction_id', $txId)->selectRaw('SUM(quantity * unit_price_inc_tax) s')->value('s');
+    $linhas = DB::table('transaction_sell_lines')->where('transaction_id', $txId)->get();
 
     expect((int) $venda->business_id)->toBe($this->b98)
         ->and($venda->type)->toBe('sell')
         ->and($venda->status)->toBe('final')
         ->and((int) $venda->location_id)->toBe($this->loc98)
-        ->and(round((float) $venda->final_total, 2))->toBe(99.8)
-        ->and(round($somaLinhas, 2))->toBe(99.8)
+        ->and(round((float) $venda->final_total, 2))->toBe(37.05)
+        ->and($linhas)->toHaveCount(1)
+        ->and(round((float) $linhas[0]->quantity, 4))->toBe(3.0)
+        ->and(round((float) $linhas[0]->unit_price_inc_tax, 2))->toBe(12.35)
         ->and($venda->payment_status)->toBe('due');
 
-    expect(($this->saldo)())->toBe(8.0);
+    // Estoque, à mão: 10 − 3 = 7.
+    expect(($this->saldo)())->toBe(7.0);
+});
+
+it('US-MKT-007 · frete e taxa do ML ficam no pedido e não mudam o total da venda', function () {
+    // À mão: taxa 4,20 por unidade × 2 = 8,40; frete pago pelo comprador 15,90; venda segue 2 × 49,90 = 99,80.
+    $pedido = ($this->pedido)(['raw_payload' => [
+        'order_items' => [['item' => ['id' => 'MLB-SEM-VINCULO', 'seller_sku' => $this->sku], 'quantity' => 2, 'unit_price' => 49.9, 'sale_fee' => 4.2]],
+        'payments' => [['shipping_cost' => 15.9]],
+    ]]);
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toBe(PedidoParaVenda::OK);
+
+    // SUPERADMIN: releitura direta do pedido gravado.
+    $gravado = PedidoMarketplace::withoutGlobalScopes()->find($pedido->id);
+    expect(round((float) $gravado->total_fee, 2))->toBe(8.4)
+        ->and(round((float) $gravado->shipping_cost, 2))->toBe(15.9)
+        ->and(round((float) DB::table('transactions')->where('id', $gravado->transaction_id)->value('final_total'), 2))->toBe(99.8);
+});
+
+it('US-MKT-007 · cupom fora do preço unitário recusa o pedido dizendo o motivo, sem venda nem baixa', function () {
+    // Linhas 2 × 49,90 = 99,80; o ML informa 89,80 e cupom de 10,00.
+    $pedido = ($this->pedido)(['total_amount' => 89.80, 'raw_payload' => [
+        'order_items' => [['item' => ['id' => 'MLB-SEM-VINCULO', 'seller_sku' => $this->sku], 'quantity' => 2, 'unit_price' => 49.9]],
+        'coupon' => ['amount' => 10],
+    ]]);
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toContain('cupom ou desconto de 10')
+        // SUPERADMIN: confere que o pedido segue sem venda.
+        ->and(PedidoMarketplace::withoutGlobalScopes()->find($pedido->id)->transaction_id)->toBeNull()
+        ->and(($this->saldo)())->toBe(10.0);
 });
 
 it('US-MKT-007 · a mesma notificação de novo não cria segunda venda nem baixa de novo', function () {
