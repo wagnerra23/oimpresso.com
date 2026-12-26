@@ -1,4 +1,8 @@
 <?php
+// @covers-us US-ESS-001
+// @covers-us US-ESS-003
+// @covers-us US-ESS-004
+// @covers-us US-ESS-010
 
 declare(strict_types=1);
 

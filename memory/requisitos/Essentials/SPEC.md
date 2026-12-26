@@ -5,11 +5,12 @@ title: "Modules/Essentials — SPEC"
 type: spec
 module: Essentials
 owner: wagner
-version: "1.0"
-last_updated: "2026-06-13"
+version: "1.1"
+last_updated: "2026-12-22"
 status: rascunho
 authority: canonical
 related_adrs:
+  - 0014-essentials-pontowr2-integracao
   - 0093-multi-tenant-isolation-tier-0
   - 0094-constituicao-v2-7-camadas-8-principios
   - 0105-cliente-como-sinal-guiar-sem-mandar
@@ -18,32 +19,21 @@ related_adrs:
   - 0154-module-grade-v2-na-justificado
   - 0155-module-grade-v3-sub-dimensoes-gate-ci
   - 0156-module-grade-v3-errata-otel-helper-na-justified
+  - 0358-doutrina-de-teste-tenant-98-supersede-0101
+  - 0440-jana-propoe-acao-usuario-confirma
 na_justified:
   D5: "Utilitários backend compartilhados HRM/legado UltimatePOS — sem cliente direto Larissa/biz=4. Módulo transversal cross-business (helpers, traits, mailables compartilhados) seguindo proibições Tier 0 [memory/proibicoes.md](../../proibicoes.md) §Multi-tenant + Constituição v2 [ADR 0094](../../decisions/0094-constituicao-v2-7-camadas-8-principios.md)."
   D4.b: "Essentials é utilitário compartilhado backend HRM/Todo herdado UltimatePOS v6 — usa enum status simples em `essentials_leaves.status` (pending/approved/rejected) e `essentials_to_dos.status` (sem máquina de estados canônica FSM). Pipeline FSM canônico ([ADR 0143](../../decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md)) aplica a Sells/Repair (vendas + OS), não a HRM legacy. Migração futura possível via ADR de feature wish ([ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) §cliente sinal qualificado: dormente sem dor real)."
 pii: false
-updated_at: 2026-05-16
+updated_at: "2026-12-22"
 ---
 
 # Especificação funcional
 
 ## 3. User stories
 
-> Convenção do ID: `US-ESSE-NNN`
-> Campo `implementado_em` linka com a Page React que atende a story.
-
-_[TODO — escrever user stories no formato abaixo.]_
-
-### US-ESSE-001 · [TODO — título]
-
-**Como** [papel]  
-**Quero** [ação]  
-**Para** [objetivo de negócio]
-
-**Implementado em:** _pendente_ — US TODO, tela não construída
-
-**Definition of Done:**
-- [ ] [critério]
+> As US do módulo estão em [User Stories canônicas](#user-stories-canônicas-us-ess-nnn), com o prefixo `US-ESS-NNN`.
+> O placeholder `US-ESSE-001` do template saiu em 2026-12-22: as telas de tarefa apontam para US-ESS-001..004.
 
 ## 4. Regras de negócio (Gherkin)
 
@@ -105,27 +95,17 @@ Então recebe `403 Unauthorized`
 **Implementação:** Controllers checam `$user->can('essentials.approve_leave')`  
 **Testado em:** _lacuna — Modules/Essentials/Tests/Feature/PermissionsTest não existe (stub pendente; reconciliação 2026-07-01, cobertura a criar)_
 
-### R-ESSE-006 · Autorização Spatie `essentials.crud_all_attendance`
+### R-ESSE-006 · Autorização Spatie `essentials.crud_all_attendance` — cedida ao Ponto
 
-```gherkin
-Dado que um usuário **não** tem a permissão `essentials.crud_all_attendance`
-Quando ele tenta acessar a funcionalidade correspondente
-Então recebe `403 Unauthorized`
-```
+Presença saiu deste módulo em 2026-09-24 ([ADR 0014](../../decisions/0014-essentials-pontowr2-integracao.md), emenda, D1 [W]).
+As rotas `/hrm/attendance*` respondem 301 para `/ponto/*` e nenhuma tela do Essentials é protegida por esta
+permissão. A regra fica só como registro; a autorização de presença é do SPEC do Ponto.
 
-**Implementação:** Controllers checam `$user->can('essentials.crud_all_attendance')`  
-**Testado em:** _lacuna — Modules/Essentials/Tests/Feature/PermissionsTest não existe (stub pendente; reconciliação 2026-07-01, cobertura a criar)_
+### R-ESSE-007 · Autorização Spatie `essentials.view_own_attendance` — cedida ao Ponto
 
-### R-ESSE-007 · Autorização Spatie `essentials.view_own_attendance`
-
-```gherkin
-Dado que um usuário **não** tem a permissão `essentials.view_own_attendance`
-Quando ele tenta acessar a funcionalidade correspondente
-Então recebe `403 Unauthorized`
-```
-
-**Implementação:** Controllers checam `$user->can('essentials.view_own_attendance')`  
-**Testado em:** _lacuna — Modules/Essentials/Tests/Feature/PermissionsTest não existe (stub pendente; reconciliação 2026-07-01, cobertura a criar)_
+Presença saiu deste módulo em 2026-09-24 ([ADR 0014](../../decisions/0014-essentials-pontowr2-integracao.md), emenda, D1 [W]).
+As rotas `/hrm/attendance*` respondem 301 para `/ponto/*` e nenhuma tela do Essentials é protegida por esta
+permissão. A regra fica só como registro; a autorização de presença é do SPEC do Ponto.
 
 ---
 
@@ -135,83 +115,123 @@ Então recebe `403 Unauthorized`
 
 ### US-ESS-001 · Listar tarefas (Todo) por business
 
+**Implementado em:** `Modules/Essentials/Http/Controllers/ToDoController.php` · `resources/js/Pages/Essentials/Todo/Index.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php`
+
 **Como** colaborador autenticado em business X
 **Quero** acessar `/essentials/todo` e ver apenas tarefas do meu business
 **Para** isolar dados multi-tenant
 
-**Aceitação:** Controller filtra `where('business_id', auth()->user()->business_id)`. Paginator Laravel padrão. Teste: `MultiTenantTodoTest::Todo biz=1 não aparece em listagem scoped biz=99`.
+**Aceite:** Controller filtra `where('business_id', auth()->user()->business_id)`. Paginator Laravel padrão. Teste: `MultiTenantTodoTest::Todo biz=1 não aparece em listagem scoped biz=99`.
 
 ### US-ESS-002 · Criar tarefa Todo
+
+**Implementado em:** `Modules/Essentials/Services/TodoService.php` (`criar`) · `resources/js/Pages/Essentials/Todo/Create.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/TodoTest.php`
 
 **Como** usuário com permissão `essentials.add_todos`
 **Quero** criar tarefa com task/date/priority/status
 **Para** acompanhar trabalho pessoal e atribuído
 
-**Aceitação:** `POST /essentials/todo` valida `task` + `date` obrigatórios. Persiste com `business_id` da session. `task_id` único auto-gerado. Teste: `TodoTest::store_cria_tarefa_e_redireciona_para_show`.
+**Aceite:** `POST /essentials/todo` valida `task` + `date` obrigatórios. Persiste com `business_id` da session. `task_id` único auto-gerado. Teste: `TodoTest::store_cria_tarefa_e_redireciona_para_show`.
 
 ### US-ESS-003 · Editar tarefa (status/priority)
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/ToDoController.php` (`update`) · `resources/js/Pages/Essentials/Todo/Edit.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php`
 
 **Como** owner ou assignee de tarefa do meu business
 **Quero** PATCH em `/essentials/todo/{id}` mudando status
 **Para** marcar progress (new → in_progress → completed)
 
-**Aceitação:** Update escopado por business_id. Tarefa de outro business = 404. Teste: `MultiTenantTodoTest::Todo biz=1 NÃO pode ser editada via update scoped biz=99`.
+**Aceite:** Update escopado por business_id. Tarefa de outro business = 404. Teste: `MultiTenantTodoTest::Todo biz=1 NÃO pode ser editada via update scoped biz=99`.
 
 ### US-ESS-004 · Deletar tarefa
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/ToDoController.php` (`destroy`) · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php`
 
 **Como** owner de tarefa com permissão `essentials.delete_todos`
 **Quero** DELETE em `/essentials/todo/{id}` no meu business
 **Para** remover tarefas concluídas/erradas
 
-**Aceitação:** Delete escopado. Cross-tenant retorna 0 affected rows. Teste: `MultiTenantTodoTest::Todo biz=1 NÃO pode ser deletada via destroy scoped biz=99`.
+**Aceite:** Delete escopado. Cross-tenant retorna 0 affected rows. Teste: `MultiTenantTodoTest::Todo biz=1 NÃO pode ser deletada via destroy scoped biz=99`.
 
 ### US-ESS-005 · Solicitação de Leave (ausência)
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/EssentialsLeaveController.php` (`store`) · `Modules/Essentials/Services/LeaveBalanceService.php` · `resources/js/Pages/Essentials/Licencas/Index.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/HrmLicencaTest.php` · `Modules/Essentials/Tests/Feature/MultiTenantLeaveTest.php`
 
 **Como** colaborador
 **Quero** criar `EssentialsLeave` (atestado/férias/folga) com start_date/end_date/reason
 **Para** registrar afastamento formal
 
-**Aceitação:** Persistência scoped business_id. Status default `pending`. Workflow approve/reject via `changed_by`. Teste: `MultiTenantLeaveTest::Leave biz=1 não aparece em listagem scoped biz=99`.
+**Aceite:** Persistência scoped business_id. Status default `pending`. Workflow approve/reject via `changed_by`. Teste: `MultiTenantLeaveTest::Leave biz=1 não aparece em listagem scoped biz=99`.
 
 ### US-ESS-006 · Aprovar/Rejeitar Leave
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/EssentialsLeaveController.php` (`changeStatus`) · `Modules/Essentials/Services/LeaveBalanceService.php` · `resources/js/Pages/Essentials/Licencas/Index.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/HrmLicencaTest.php` · `Modules/Essentials/Tests/Feature/MultiTenantLeaveTest.php`
 
 **Como** gestor com permissão `essentials.crud_all_leave`
 **Quero** mudar `status` de leave (pending → approved/rejected)
 **Para** controlar ausências
 
-**Aceitação:** Update escopado. Audit via Spatie ActivityLog. Cross-tenant bloqueado. Teste: `MultiTenantLeaveTest::Leave biz=1 NÃO pode ter status mudado via update scoped biz=99`.
+**Aceite:** Update escopado. Audit via Spatie ActivityLog. Cross-tenant bloqueado. Teste: `MultiTenantLeaveTest::Leave biz=1 NÃO pode ter status mudado via update scoped biz=99`.
 
 ### US-ESS-007 · Compartilhar documentos via DocumentShare
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/DocumentShareController.php` · `resources/js/Pages/Essentials/Documents/Index.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php`
 
 **Como** owner de documento
 **Quero** registrar `DocumentShare` linkando documento a usuários
 **Para** controlar quem pode baixar/visualizar
 
-**Aceitação:** Resource `document-share` (edit/update). Owner business == document business_id. Bloqueio implícito de share cross-tenant.
+**Aceite:** Resource `document-share` (edit/update). Owner business == document business_id. Bloqueio implícito de share cross-tenant. ⚠️ Auditoria 2026-12-22 (C2): o `update` do compartilhamento aceita usuário e papel de outro business e não confere o dono; correção aberta no [#13087](https://github.com/wagnerra23/oimpresso.com/pull/13087) (dono) e no lote de isolamento.
 
 ### US-ESS-008 · Calendário Reminder
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/ReminderController.php` · `resources/js/Pages/Essentials/Reminders/Index.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `tests/Feature/Essentials/RemindersIndexContratoTest.php`
 
 **Como** usuário do meu business
 **Quero** CRUD em `/essentials/reminder`
 **Para** lembrar de tarefas/eventos
 
-**Aceitação:** Resource padrão com scope business_id. Teste smoke em `SmokeRoutesEssentialsTest::rota /essentials/reminder (resource) está registrada`.
+**Aceite:** Resource padrão com scope business_id. Teste smoke em `SmokeRoutesEssentialsTest::rota /essentials/reminder (resource) está registrada`.
 
 ### US-ESS-009 · Module install/uninstall por business
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/InstallController.php` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/ScaffoldEssentialsTest.php`
 
 **Como** admin do business
 **Quero** ativar/desativar Essentials via `/essentials/install`
 **Para** opt-in da capacidade
 
-**Aceitação:** Rotas `install`, `install/update`, `install/uninstall` registradas. Teste: `ScaffoldEssentialsTest::módulo Essentials está registrado no nWidart` + `SmokeRoutesEssentialsTest::rota /essentials/install/uninstall está registrada`.
+**Aceite:** Rotas `install`, `install/update`, `install/uninstall` registradas. Teste: `ScaffoldEssentialsTest::módulo Essentials está registrado no nWidart` + `SmokeRoutesEssentialsTest::rota /essentials/install/uninstall está registrada`.
 
 ### US-ESS-010 · Isolamento multi-tenant Tier 0 IRREVOGÁVEL ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md))
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/ToDoController.php` · `Modules/Essentials/Http/Controllers/EssentialsLeaveController.php` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/MultiTenantTodoTest.php` · `Modules/Essentials/Tests/Feature/MultiTenantLeaveTest.php`
 
 **Como** plataforma multi-tenant
 **Quero** que TODA query em Todo/Leave/Document/Reminder filtre por business_id
 **Para** garantir zero vazamento de dados entre clientes (princípio Tier 0)
 
-**Aceitação:** Testes Pest biz=1 vs biz=99 ([ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md)) cobrem list/show/edit/delete/complete. Falha em qualquer cenário cross-tenant = incident. Suite: `MultiTenantTodoTest` + `MultiTenantLeaveTest`.
+**Aceite:** Testes Pest no tenant fictício 98 contra o 99 ([ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md), que substitui a 0101) cobrem list/show/edit/delete/complete. Falha em qualquer cenário cross-tenant = incident. Suite: `MultiTenantTodoTest` + `MultiTenantLeaveTest`.
 
 ### US-ESS-011 · Metas de venda por colaborador (tela Inertia)
 
@@ -334,6 +354,106 @@ Então recebe `403 Unauthorized`
 
 ---
 
+### US-ESS-016 · Folha gerencial com contracheque recalculado no servidor (Blade)
+
+**Implementado em:** _parcial_ · `Modules/Essentials/Http/Controllers/PayrollController.php` · `Modules/Essentials/Services/PayrollTotalCalculator.php` · verificado@dae526b (2026-12-22) — tela em Blade (views `payroll` do módulo), sem Inertia; cálculo CLT bloqueado até o motor (ADR-mãe da folha)
+
+**Testado em:** `tests/Feature/Calculo/CalculoValorPayrollTest.php`
+
+**Como** responsável pela folha do business
+**Quero** gerar o grupo de folha do mês, ver o contracheque de cada colaborador e registrar o pagamento
+**Para** controlar a folha gerencial enquanto o cálculo CLT não existe
+
+**Regras:**
+
+- O total do contracheque é somado no servidor pelo `PayrollTotalCalculator` (desde 2026-09-05); o valor que vem do navegador não é usado.
+- Não calcula INSS, IRRF nem FGTS: isso é do motor CLT ([ADR-mãe da folha](../../decisions/proposals/2026-09-05-folha-com-encargos-modelo-e-fronteira.md)). Não declara ao eSocial.
+- Não cria título no Financeiro: não há ponte da folha com `fin_titulos` hoje.
+
+**DoD:** os casos-verdade do contracheque batem com o esperado escrito à mão e com a recomputação independente, centavo a centavo.
+
+### US-ESS-017 · Vales e descontos do colaborador
+
+**Implementado em:** _pendente_ — o `EssentialsAllowanceAndDeductionController` (Blade, resource `allowance-deduction`) existe desde o UltimatePOS, mas não tem teste nem tela Inertia; a US fica pendente até ter os dois
+
+**Como** responsável pela folha
+**Quero** cadastrar vale ou desconto fixo ou percentual para um colaborador
+**Para** que entre no contracheque gerencial
+
+**DoD:** teste de contrato do cadastro no tenant 98, com o vizinho 99 sem ver nem alterar.
+
+### US-ESS-018 · Feriados da empresa e da loja
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/EssentialsHolidayController.php` · `resources/js/Pages/Essentials/Holidays/Index.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php`
+
+**Como** admin do business
+**Quero** cadastrar feriados da empresa inteira ou de uma loja
+**Para** que o Ponto e o prazo da Produção não contem esses dias como úteis
+
+**Regras:** todos veem, só admin grava; quem não tem todas as lojas vê as suas e os feriados sem loja. ⚠️ Auditoria 2026-12-22 (A2): `location_id` aceita loja de outro business; correção é do lote de isolamento.
+
+**DoD:** UC-EHOL-01..05 de `Holidays/Index.casos.md` verdes.
+
+### US-ESS-019 · Painel do RH
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/DashboardController.php` (`hrmDashboard`) · `resources/js/Pages/Essentials/Painel.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/HrmPainelTest.php`
+
+**Como** gestor do business
+**Quero** ver numa tela as licenças aprovadas, os próximos feriados e a equipe por setor
+**Para** saber quem está fora sem abrir cada lista
+
+**Regras:** só leitura; não mostra presença (é do Ponto) nem folha.
+
+**DoD:** UC-PAINEL-00..03 de `Painel.casos.md` verdes.
+
+### US-ESS-020 · Tipos de licença com limite e "conta como férias"
+
+**Implementado em:** `Modules/Essentials/Http/Controllers/EssentialsLeaveTypeController.php` · `resources/js/Pages/Essentials/Tipos.tsx` · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php`
+
+**Como** admin do business
+**Quero** cadastrar tipos de licença com limite por período e marcar os que contam como férias CLT
+**Para** que o pedido de licença respeite o limite e o Ponto desconte férias certo (US-PONTO-018)
+
+**Regras:** limite nulo continua nulo (não vira zero); o limite é aplicado pelo `LeaveBalanceService` no pedido e na aprovação (US-ESS-005/006); tipo em uso não é apagado.
+
+**DoD:** UC-TIPOS-01..04 de `Tipos.casos.md` verdes.
+
+### US-ESS-021 · Calendário da empresa para outros módulos
+
+**Implementado em:** `Modules/Essentials/Services/CalendarioDaEmpresaService.php` (`diasNaoUteis`, `expediente`) · verificado@dae526b (2026-12-22)
+
+**Testado em:** `Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php`
+
+**Como** módulo que conta dias úteis (Produção, US-PCP-028)
+**Quero** pedir ao RH os dias não úteis de uma empresa e loja e o expediente do turno fixo
+**Para** calcular prazo sem ler as tabelas do RH direto
+
+**Regras:** implementa `App\Contracts\Rh\CalendarioDaEmpresa`; sempre filtrado pelo business pedido; feriado da loja e da empresa seguem a mesma regra do Ponto.
+
+**DoD:** o contrato de turno e calendário da Produção passa no tenant 98 sem trazer feriado do 99.
+
+### US-ESS-022 · Tarefa nova pela conversa da Jana
+
+**Implementado em:** `app/Http/Controllers/Api/App/TarefasController.php` (`criar`) · `Modules/Essentials/Services/TodoService.php` (`criar`) · verificado@dae526b (2026-12-22)
+
+**Testado em:** `tests/Feature/Essentials/AppTarefaNovaApiContratoTest.php`
+
+**Como** usuário conversando com a Jana
+**Quero** que a Jana proponha a tarefa e eu confirme antes de gravar
+**Para** criar tarefa sem abrir a tela ([ADR 0440](../../decisions/0440-jana-propoe-acao-usuario-confirma.md))
+
+**Regras:** o sistema grava, não a Jana; responsável de outra empresa volta 422 e nada é gravado; sem permissão de atribuir, a tarefa fica com quem criou.
+
+**DoD:** os casos de `AppTarefaNovaApiContratoTest` verdes, incluindo o Tier 0 com controle positivo.
+
+---
+
 ## Cobertura de testes Pest (2026-05-16 Wave Massive)
 
 | Arquivo | Casos | Pré-req |
@@ -344,4 +464,4 @@ Então recebe `403 Unauthorized`
 | `SmokeRoutesEssentialsTest.php` | 11 | Sem banco — só Route container |
 | `ScaffoldEssentialsTest.php` | 6 | Sem banco — Module::find + autoload |
 
-**Total:** 38 casos cobrindo R-ESSE-001..007 + US-ESS-001..010.
+**Total:** 38 casos cobrindo R-ESSE-001..007 + US-ESS-001..010 (retrato de 2026-05-16; o mapa atual de teste por US está nas linhas `**Testado em:**`).
