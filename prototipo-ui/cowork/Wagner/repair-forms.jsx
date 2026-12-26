@@ -50,14 +50,14 @@ function FolhaForm({ modo = "novo", folha, folhas, papel, onClose, onSalvar }) {
   const modelosDoFiltro = D.MODELOS;
   if (!Drawer) return null;
 
-  const salvar = () => {
+  const salvar = (depois) => {
     const e = {};
     if (!f.cliente) e.cliente = "Cliente é obrigatório — a folha é dele.";
     if (!f.serie) e.serie = "Número de série é obrigatório no legado (serial_no*).";
     if (f.servico !== "carry_in" && !f.endereco) e.endereco = "Coleta e atendimento no local exigem endereço.";
     setErros(e);
     if (Object.keys(e).length) return;
-    onSalvar({ ...f, custo: Number(f.custo) || 0 }, modo === "novo");
+    onSalvar({ ...f, custo: Number(f.custo) || 0 }, modo === "novo", depois);
   };
 
   return (
@@ -66,8 +66,8 @@ function FolhaForm({ modo = "novo", folha, folhas, papel, onClose, onSalvar }) {
       subtitle={modo === "novo" ? "Recebimento no balcão · " + f.os : f.cliente}
       footer={Button && <>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button variant="ghost" onClick={salvar}>Salvar e adicionar peças</Button>
-        <Button variant="primary" onClick={salvar}>{modo === "novo" ? "Salvar e imprimir etiqueta" : "Salvar folha"}</Button>
+        <Button variant="ghost" onClick={() => salvar("pecas")}>Salvar e adicionar peças</Button>
+        <Button variant="primary" onClick={() => salvar(modo === "novo" ? "etiqueta" : null)}>{modo === "novo" ? "Salvar e imprimir etiqueta" : "Salvar folha"}</Button>
       </>}>
       <DrawerSection title="Recebimento">
         <div className="rf-grid">
