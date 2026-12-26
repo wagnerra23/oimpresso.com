@@ -171,7 +171,11 @@ jobs:
         # cada run semeia do zero. Verde no CT100 e CANDIDATURA, nao veredito — quem decide
         # e esta lane. Se algum destes avermelhar, ele SAI daqui e o vermelho vira achado.
         #
-        # NAO entraram (medidos, e o vermelho e o ACHADO — correcao e decisao [W]):
+        # FATO DATADO, nao estado de hoje: em 2026-12-22 TODOS os arquivos da lista abaixo
+        # estao na lista do `run:` (AprovacaoTest, BancoHorasTest, DashboardTest,
+        # ModuleManagerTest, MultiTenantAppendOnlyTest, ObservabilityTest, TelasNavegacaoTest,
+        # Wave26SaturationTest, CrossTenantMarcacaoTest). Quem diz o que roda e o `run:`.
+        # Na epoca em que este bloco foi escrito, NAO entraram (medidos, e o vermelho e o ACHADO):
         #   AprovacaoTest 1F · BancoHorasTest 1F · DashboardTest 1F · ModuleManagerTest 4F
         #   MultiTenantAppendOnlyTest 2F · ObservabilityTest 1F · TelasNavegacaoTest 1F
         #   Wave26SaturationTest 2F · CrossTenantMarcacaoTest (2 SKIP — fixture biz=99)
@@ -234,8 +238,8 @@ jobs:
         # módulos). Não toca DB nem usa RefreshDatabase. Afirma a INVARIANTE `null` ⟺
         # branch ausente, então passa tanto aqui (checkout raso: nenhuma histórica) quanto
         # local (onde `origin/3.7-com-nfe` existe e é medida de verdade).
-        # O irmão `ModuleManagerTest.php` segue FORA: ele testa `PontoWr2`, renomeado pra
-        # `Ponto`, e entraria vermelho por dívida pré-existente — conserto é chip à parte.
+        # O irmão `ModuleManagerTest.php` ficou FORA quando isto foi escrito: ele testava
+        # `PontoWr2`, renomeado pra `Ponto`. Hoje (2026-12-22) ele está na lista do `run:`.
         #
         # B7-cobertura (2026-08-02): `BancoHorasIndexContratoTest` entra escrito em Pest
         # `it()` com o UC no TÍTULO — os 3 *ContratoTest acima tinham o UC em DOCBLOCK e
@@ -315,8 +319,9 @@ jobs:
         #   · trait + `where('business_id')` removidos      → UC-ESCIDX-01 failed
         # Os dois últimos são o achado honesto sobre o alcance do caso, e estão escritos no
         # casos.md: onde a defesa é dupla, o caso só morde quando AS DUAS caem.
-        # ⚠️ Os 2 testes de Dashboard PRÉ-EXISTENTES (DashboardTest ·
-        # DashboardDeferredContractTest) seguem FORA, e de propósito: `DashboardTest`
+        # ⚠️ FATO DATADO (2026-08-23), não o estado de hoje: os 2 testes de Dashboard
+        # PRÉ-EXISTENTES (DashboardTest · DashboardDeferredContractTest) ficaram FORA, e de
+        # propósito; em 2026-12-22 os dois estão na lista do `run:`. O motivo da época: `DashboardTest`
         # afirma 6 chaves de KPI com assertEqualsCanonicalizing e o Controller passou a
         # devolver 7 (`divergencias_mes` entrou no #6114), logo entraria vermelho por
         # dívida pré-existente — medido 2026-08-23, nunca executado por lane nenhuma
