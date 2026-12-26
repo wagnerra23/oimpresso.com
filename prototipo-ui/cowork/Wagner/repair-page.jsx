@@ -34,6 +34,7 @@ function SeloStatus({ id }) {
 function SeloPrazo({ f }) {
   const D = R(); const { StatusBadge } = DS();
   if (!StatusBadge) return null;
+  if (D.statusDe(f.status).cancelada) return null; // cancelada não tem prazo a cumprir: o selo de status já diz
   if (D.statusDe(f.status).concluido) return <StatusBadge kind="sla" value="fresh" label="entregue no prazo" />;
   const d = D.dias(D.iso(D.HOJE), f.entrega);
   if (d < 0) return <StatusBadge kind="sla" value="late" label={"atrasada " + Math.abs(d) + "d"} />;
@@ -259,10 +260,10 @@ function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes
     return {
       id: f.id, state: D.atrasada(f) ? "urgent" : D.statusDe(f.status).concluido ? "archived" : undefined,
       cells: {
-        os: f.os, servico: D.SERVICO[f.servico],
+        os: f.garantiaDe ? f.os + " · garantia" : f.os, servico: D.SERVICO[f.servico],
         entrega: <span className="rep-cell-2"><b className="mono">{D.d2(f.entrega)}</b><SeloPrazo f={f} /></span>,
         status: <SeloStatus id={f.status} />,
-        fase: window.OiFsmStepper ? <window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="dots-inline" /> : null,
+        fase: window.OiFsmStepper && !D.statusDe(f.status).cancelada ? <window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="dots-inline" /> : null,
         tecnico: f.tecnico === "Não atribuído" ? <span className="rep-dim">não atribuído</span> : f.tecnico,
         cliente: { primary: f.cliente, sub: D.LOCAIS[f.local] },
         equip: { primary: m.marca + " " + m.nome, sub: m.dispositivo },
@@ -753,11 +754,17 @@ function FolhaDrawer({ f, close, acoes, papel, avisar }) {
         <SeloPrazo f={f} />
         {StatusBadge && <StatusBadge kind="tipo" value={f.tipoPf} />}
       </div>
-      {window.OiFsmStepper && <div className="rep-drawer-fsm"><window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="full-stepper" /></div>}
+      {window.OiFsmStepper && !D.statusDe(f.status).cancelada && <div className="rep-drawer-fsm"><window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="full-stepper" /></div>}
       <window.CliTabs className="rep-drawer-nav" ariaLabel="Abas da OS" pad={18} size="sm"
         active={aba} onChange={setAba} tabs={abas.map(([k, l]) => ({ key: k, label: l }))} />
 
       {aba === "folha" && <>
+        {f.garantiaDe && Alert && <Alert tone="info" title={"Retorno em garantia da " + ((D.FOLHAS.find((x) => x.id === f.garantiaDe) || {}).os || "OS de origem")}>
+          Mesmo equipamento da OS de origem. O serviço em garantia não é cobrado do cliente.
+        </Alert>}
+        {D.statusDe(f.status).cancelada && Alert && <Alert tone="warn" title="OS cancelada">
+          Encerrada sem reparo e sem cobrança.
+        </Alert>}
         <DrawerSection title="Recebimento">
           <div className="rep-fields">
             <Campo l="Tipo de serviço" v={D.SERVICO[f.servico]} />

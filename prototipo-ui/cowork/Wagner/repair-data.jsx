@@ -33,6 +33,10 @@ const STATUS = [
     sms: "OS :os entregue. Garantia de 90 dias no serviço.", assunto: "Equipamento entregue — OS :os" },
   { id: 9, nome: "Sem reparo (devolvido)", cor: "oklch(0.55 0.02 250)", ordem: 9, concluido: true, coluna: "pronto",
     sms: "OS :os devolvida sem reparo. O laudo segue no seu e-mail.", assunto: "Devolução sem reparo — OS :os" },
+  // Cancelada: o produto reconhece o status pelo nome ("cancel" → etapa `cancelado`, RepairFsmActionController)
+  // e a OS só se cancela fora de etapa terminal (CancelJobSheetRequest). Encerra a folha sem reparo nem cobrança.
+  { id: 10, nome: "Cancelada", cor: "oklch(0.55 0.12 25)", ordem: 10, concluido: true, cancelada: true, coluna: "pronto",
+    sms: "OS :os cancelada. Se precisar, fale com a loja informando o número.", assunto: "OS cancelada — OS :os" },
 ];
 const statusDe = (id) => STATUS.find((s) => s.id === id) || STATUS[0];
 
@@ -65,7 +69,7 @@ const LOCAIS = ["Matriz — Centro", "Filial — Zona Norte"];
 const TECNICOS = ["Anderson Prado", "Rafael Uchoa", "Bruna Sales", "Não atribuído"];
 const SERVICO = { carry_in: "Balcão", pick_up: "Coleta", on_site: "No local" };
 
-// repair_job_sheets — 14 folhas cobrindo as 5 colunas, pendentes e concluídas.
+// repair_job_sheets — 16 folhas cobrindo as 5 colunas, pendentes e concluídas, uma cancelada e um retorno em garantia.
 const FOLHAS = [
   { id: 1,  os: "JS-2026-0418", cliente: "Comunicação Rota Livre", tipoPf: "pj", servico: "carry_in", status: 1, tecnico: "Não atribuído", local: 0, modelo: 1, serie: "RL-GR2-88123", custo: 0,      entrega: "2026-08-27", criado: "2026-08-24", prior: "p2", defeitos: ["Não reconhece crop mark", "Corte fora de registro"], configuracao: "Rolo 1,37 m · lâmina 45°", condicao: "Arranhado na tampa", senha: "—", checklist: [], pecas: [], notificar: true, endereco: "" },
   { id: 2,  os: "JS-2026-0417", cliente: "Gráfica Martinho ME", tipoPf: "pj", servico: "pick_up", status: 1, tecnico: "Não atribuído", local: 1, modelo: 6, serie: "DL-5440-A991", custo: 240,   entrega: "2026-08-26", criado: "2026-08-24", prior: "p3", defeitos: ["Não liga"], configuracao: "i5 · 16 GB · SSD 512", condicao: "Sem avarias visíveis", senha: "padrão 1-4-7-8-9", checklist: [], pecas: [], notificar: true, endereco: "Av. Beira Rio, 1220 — galpão 3" },
@@ -81,6 +85,10 @@ const FOLHAS = [
   { id: 12, os: "JS-2026-0371", cliente: "Comunicação Rota Livre", tipoPf: "pj", servico: "carry_in", status: 7, tecnico: "Anderson Prado", local: 0, modelo: 1, serie: "RL-GR2-66009", custo: 740,   entrega: "2026-08-22", criado: "2026-08-03", prior: "p2", defeitos: ["Lâmina não desce"], configuracao: "GR2-540", condicao: "Sem avarias", senha: "—", checklist: ["Cabeçote de corte", "Lâmina e suporte"], pecas: [{ nome: "Suporte de lâmina", qtd: 1, valor: 180, situacao: "ok" }], notificar: true, endereco: "" },
   { id: 13, os: "JS-2026-0364", cliente: "Eduardo Pessoa", tipoPf: "pf", servico: "carry_in", status: 8, tecnico: "Bruna Sales", local: 0, modelo: 6, serie: "DL-5440-D318", custo: 430,   entrega: "2026-08-18", criado: "2026-07-30", prior: "p3", defeitos: ["Bateria não carrega"], configuracao: "i7 · 16 GB", condicao: "Sem avarias", senha: "senha 8080", checklist: ["Bateria"], pecas: [{ nome: "Bateria 54Wh", qtd: 1, valor: 310, situacao: "ok" }], notificar: true, endereco: "" },
   { id: 14, os: "JS-2026-0357", cliente: "Sinalize Já Ltda", tipoPf: "pj", servico: "carry_in", status: 9, tecnico: "Rafael Uchoa", local: 1, modelo: 3, serie: "HP-315-22874", custo: 0,      entrega: "2026-08-14", criado: "2026-07-27", prior: "p2", defeitos: ["Placa principal em curto"], configuracao: "Látex 315", condicao: "Oxidação por infiltração", senha: "—", checklist: ["Aquecedores"], pecas: [], notificar: true, endereco: "" },
+  // Retorno em garantia: no produto é uma OS NOVA ligada à de origem (garantia_de_id, OsDeGarantiaDaDevolucao),
+  // aberta no status inicial — não um status. Mesma série e modelo da OS 13, sem custo ao cliente.
+  { id: 15, os: "JS-2026-0414", cliente: "Eduardo Pessoa", tipoPf: "pf", servico: "carry_in", status: 2, tecnico: "Bruna Sales", local: 0, modelo: 6, serie: "DL-5440-D318", custo: 0,      entrega: "2026-08-27", criado: "2026-08-23", prior: "p1", defeitos: ["Bateria voltou a não carregar"], configuracao: "i7 · 16 GB", condicao: "Sem avarias", senha: "senha 8080", checklist: [], pecas: [], notificar: true, endereco: "", garantiaDe: 13, retrabalho: "garantia" },
+  { id: 16, os: "JS-2026-0399", cliente: "Studio Vento Sul", tipoPf: "pj", servico: "carry_in", status: 10, tecnico: "Anderson Prado", local: 0, modelo: 4, serie: "MK-CJV-50231", custo: 0,      entrega: "2026-08-20", criado: "2026-08-15", prior: "p3", defeitos: ["Cabeça entupida"], configuracao: "CJV150-75", condicao: "Sem avarias", senha: "—", checklist: [], pecas: [], notificar: true, endereco: "" },
 ];
 
 // transactions do Repair (2019_03_08 + 2020_08_07): a venda derivada da folha.
