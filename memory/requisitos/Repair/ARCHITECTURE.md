@@ -2,94 +2,80 @@
 id: requisitos-repair-architecture
 ---
 
-# Arquitetura
+# Arquitetura — Repair
+
+> Reescrito em 2026-12-22 a partir do código do `main` (lote 4.2 da auditoria do Repair).
+> Substitui o scaffold de 2026-04-22, que tinha todas as descrições em `[TODO]`.
+> O fluxo da OS de ponta a ponta mora no SDD do módulo; aqui fica o mapa das peças.
 
 ## 1. Objetivo
 
-Useful for all kind of repair shops
+Ordem de serviço de assistência técnica (aparelho, número de série, defeito, técnico, prazo)
+e a venda de reparo que ela gera. O schema é neutro (`device`/`serial_no`), sem placa nem veículo.
 
 ## 2. Áreas funcionais
 
-### 2.2. Core
+| Área | Controller | O que faz |
+|---|---|---|
+| Folha da OS | `JobSheetController` | Lista (triple-mode: DataTables JSON · Inertia · Blade), abre, edita, mostra, imprime, peças (`addParts`/`saveParts`), anexos. Ao mudar o status legado, dispara `RepairStatusChanged` e as notificações por SMS e e-mail do status |
+| Etapas (FSM) | `RepairFsmActionController` | `actions` lista as ações da etapa, `execute` roda uma ação pelo `ExecuteStageActionService`, `startPipeline` põe a OS no processo FSM (ADR 0143) |
+| Kanban | `ProducaoOficinaController` | Quadro `/repair/producao-oficina`; `move` grava o `status_id` da coluna de destino |
+| Venda de reparo | `RepairController` | Fila `/repair/repair` e detalhe das vendas `sub_type=repair`; etiqueta e via do cliente. A venda nasce no PDV (`/pos/create?sub_type=repair`) |
+| Painel | `DashboardController` | KPIs de operação e a prop adiada `indicadores` (`IndicadoresOsService`) |
+| Cadastros | `RepairStatusController`, `DeviceModelController` | Status da OS por empresa e modelos de aparelho com checklist |
+| Configurações | `RepairSettingsController` | Padrões da folha (`repair_settings`) e impressão/etiqueta (`repair_jobsheet_settings`) |
+| Portal antigo | `CustomerRepairStatusController` | Só redireciona `/repair-status` para `/consulta-os` (404 se o ConsultaOs estiver desligado) |
+| Integração UltimatePOS | `DataController` | Hooks de menu, pacote, permissões, tela do PDV e `after_sale_saved` |
+| Instalação | `InstallController` | Instala, atualiza e remove o módulo |
 
-**Controller(s):** `DashboardController`, `RepairController`  
-**Ações (12):** `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`, `editRepairStatus`, `updateRepairStatus`, `deleteMedia`, `printLabel`, `printCustomerCopy`
+## 3. Serviços, observer e evento
 
-_Descrição funcional:_ [TODO]
+| Peça | Papel |
+|---|---|
+| `Services/VendaDaOs` | Calcula e cria a venda da OS concluída (serviço + peças, com baixa de estoque) e a desfaz ao reabrir (#12936) |
+| `Observers/JobSheetObserver` | Em `updated`, quando `status_id` muda para um status de conclusão, chama `VendaDaOs::criar`; ao reabrir, `VendaDaOs::desfazer` |
+| `Services/OsDeGarantiaDaDevolucao` | Abre, cancela e consulta a OS de garantia pedida pela devolução de venda (`app/Domain/Devolucao`, #12169) |
+| `Services/IndicadoresOsService` | Tempo por etapa, OS paradas com prazo vencido, taxa de garantia e produtividade, lidos do `sale_stage_history` |
+| `Services/KanbanProductionService` | Mapeia os status da empresa para as 5 colunas fixas do Kanban |
+| `Events/RepairStatusChanged` | Emitido por `JobSheetController@update`; o listener `Modules/Whatsapp/Listeners/NotifyRepairCustomer` avisa o cliente |
 
-### 2.1. Customer Repair Status
+## 4. Duas máquinas de estado
 
-**Controller(s):** `CustomerRepairStatusController`  
-**Ações (1):** `index` (redireciona ao `/consulta-os`; o `postRepairStatus` saiu no cutover de 2026-10-27)
+A OS tem dois campos de estado, e eles não se sincronizam:
 
-_Descrição funcional:_ [TODO]
+- **`status_id`** — status legado, configurável por empresa (`repair_statuses`). É o que o Kanban e
+  o formulário de edição gravam, e é o que dispara a venda (`JobSheetObserver`).
+- **`current_stage_id`** — etapa FSM (ADR 0143). Só muda pelo `ExecuteStageActionService`; a trait
+  `GuardsFsmTransitions` em `Entities/JobSheet.php` bloqueia o UPDATE direto. É o que os indicadores leem.
 
-### 2.3. Device Model
+A ADR 0192 descreve o gatilho da venda pela etapa FSM. O código usa o status legado. Qual das
+duas é a verdade é a decisão **W1**, pendente com o [W].
 
-**Controller(s):** `DeviceModelController`  
-**Ações (9):** `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`, `getDeviceModels`, `getRepairChecklists`
-
-_Descrição funcional:_ [TODO]
-
-### 2.4. Job Sheet
-
-**Controller(s):** `JobSheetController`  
-**Ações (17):** `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`, `editStatus`, `updateStatus`, `deleteJobSheetImage`, `addParts`, `saveParts` _+ 5_
-
-_Descrição funcional:_ [TODO]
-
-### 2.5. Settings
-
-**Controller(s):** `RepairSettingsController`  
-**Ações (3):** `index`, `store`, `updateJobsheetSettings`
-
-_Descrição funcional:_ [TODO]
-
-### 2.6. Status
-
-**Controller(s):** `RepairStatusController`  
-**Ações (5):** `index`, `create`, `store`, `edit`, `update`
-
-_Descrição funcional:_ [TODO]
-
-## 5. Integrações
-
-### 5.1. Hooks UltimatePOS registrados
-
-- **`modifyAdminMenu()`** — injeta itens na sidebar admin do UltimatePOS
-- **`superadmin_package()`** — registra pacote de licenciamento no Superadmin
-- **`user_permissions()`** — registra permissões Spatie no cadastro de Roles
-- **`get_pos_screen_view()`** — hook do UltimatePOS
-- **`after_sale_saved()`** — hook do UltimatePOS
-- **`after_product_saved()`** — hook do UltimatePOS
-- **`addTaxonomies()`** — registra categorias/taxonomias customizadas
-
-### 5.3. Integrações externas
-
-_[TODO — APIs, webhooks, serviços de terceiros, SSO, etc.]_
-
-## 6. Dados e entidades
+## 5. Dados
 
 | Modelo | Tabela | Finalidade |
 |---|---|---|
-| `DeviceModel` | `repair_device_models` | [TODO] |
-| `JobSheet` | `repair_job_sheets` | [TODO] |
-| `RepairStatus` | `—` | [TODO] |
+| `JobSheet` | `repair_job_sheets` | A OS. `HasBusinessScope` (ADR 0093), `GuardsFsmTransitions`, `HasArquivos` (fotos), `LogsActivity` |
+| `RepairStatus` | `repair_statuses` | Status legado por empresa, com cor, ordem, `is_completed_status` e modelos de SMS/e-mail |
+| `DeviceModel` | `repair_device_models` | Modelo de aparelho e checklist de recepção |
+| — | `transactions` (`sub_type=repair`) | A venda de reparo, do núcleo |
 
-## 7. Decisões em aberto
+## 6. Quem usa o Repair
 
-> Questões que exigem decisão de produto/negócio antes de avançar.
+Medido com `git grep 'Modules\\Repair'` em 2026-12-22, fora do próprio módulo:
 
-- [ ] [TODO]
-- [ ] [TODO]
+| Consumidor | Usa |
+|---|---|
+| `Modules/ConsultaOs` | `RepairConsultaOsRepository` lê `JobSheet` para o portal público |
+| `Modules/Whatsapp` | `NotifyRepairCustomer` escuta `RepairStatusChanged` |
+| `Modules/Auditoria` | `RevertService` reverte alterações de `JobSheet` |
+| `Modules/Arquivos` | testes de dono múltiplo usam `JobSheet` |
+| Núcleo (`app/`) | PDV (`SellPosController`, `OpcoesReparo`), `TransactionUtil` (status e modelo na venda), devolução (`RefacaoDaDevolucao` → OS de garantia), `TransactionFsmObserver` |
+| `Pages/Sells/Index.tsx` | link `OS-{id}` leva ao Kanban do Repair |
 
-## 8. Histórico e notas
+OficinaAuto, ComunicacaoVisual e Vestuario **não** importam o Repair.
 
-> Decisões tomadas, incidentes relevantes, contexto.
+## 7. Histórico
 
-- **2026-04-22** — arquivo gerado automaticamente por `module:requirements`
-
----
-_Última regeneração: 2026-04-22 16:35_  
-_Regerar: `php artisan module:requirements Repair`_  
-_Ver no MemCofre: `/docs/modulos/Repair`_
+- **2026-12-22** — reescrito do código (lote 4.2 da auditoria). Saíram as `[TODO]` e o link ao MemCofre (SRS, deprecado).
+- **2026-04-22** — scaffold gerado por `module:requirements`.
