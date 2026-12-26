@@ -14,6 +14,9 @@ const ds = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
 // Presença e Turnos saíram do HRM: a jornada e a escala são do Ponto (D1 2026-09-05 · D4 2026-09-29).
 
 // ═══════════════════════ FOLHA DE PAGAMENTO ═══════════════════════
+// BLOQUEADA (playbook hrm/10-folha-bloqueada.md · D2 [W] 2026-09-05): folha completa com encargos é
+// projeto com ADR própria. Até lá esta aba é "folha gerencial", só leitura, e não é desenho de Page.
+const BLOQ_FOLHA = "Bloqueado: a folha com encargos depende de ADR própria (D2). Até lá a folha gerencial é só leitura.";
 function Folha() {
   const A = useAmbiente();
   const [sub, setSub] = useState(A.pode("gerir_folha") ? "lotes" : "contra");
@@ -63,8 +66,11 @@ function Folha() {
 
   return (
     <>
+      <Nota tone="warn" title="Folha gerencial — bloqueada até a ADR da folha com encargos">
+        Mostra a folha que o módulo gera hoje: soma ganhos, subtrai deduções, <b>sem INSS, IRRF, FGTS, 13º ou férias</b>. A folha completa é projeto com ADR própria; até ela existir, gerar, fechar, pagar e excluir ficam bloqueados e esta aba não é desenho de tela para copiar.
+      </Nota>
       <Kpis items={A.pode("gerir_folha") ? [
-        { l:"Folha 08/2026", v:A.din(bruto), sub:`${folha.filter((f) => f.mes === "08/2026").length} contracheques`, tone:"info" },
+        { l:"Folha gerencial 08/2026", v:A.din(bruto), sub:`${folha.filter((f) => f.mes === "08/2026").length} contracheques`, tone:"info" },
         { l:"A pagar", v:A.din(aPagar), sub:"sem pagamento lançado", tone:"warning" },
         { l:"Lotes fechados", v:lotes.filter((l) => l.status === "final").length, sub:lotes.length ? "07/2026 matriz e filial" : "nenhum lote ainda" },
         { l:"Ganhos e deduções ativos", v:A.dados.gd.length, sub:A.dados.gd.length ? "3 ganhos · 2 deduções" : "nada cadastrado" },
@@ -77,7 +83,7 @@ function Folha() {
         : [{ id:"contra", label:"Meus contracheques" }]}/>
 
       {sub === "lotes" && A.pode("gerir_folha") && <>
-        <div className="hrm-toolbar"><span className="usr-count">{lotes.length} lotes</span><span className="hrm-spacer"></span><button className="os-btn primary" disabled={A.demo} onClick={() => setGerar(true)}>Gerar folha do mês</button></div>
+        <div className="hrm-toolbar"><span className="usr-count">{lotes.length} lotes</span><span className="hrm-spacer"></span><button className="os-btn primary" disabled title={BLOQ_FOLHA}>Gerar folha do mês</button></div>
         {carregando ? <Skel n={4}/> : lotes.length ? <div className="os-table-wrap"><table className="os-table">
           <thead><tr><th scope="col">Lote</th><th scope="col">Competência</th><th scope="col">Local</th><th scope="col">Situação</th><th scope="col">Pagamento</th><th scope="col" className="hrm-num">Bruto</th><th scope="col" className="hrm-num">Itens</th><th scope="col"></th></tr></thead>
           <tbody>{lotes.map((l) => (
@@ -89,14 +95,14 @@ function Folha() {
               <td className="hrm-num">{A.din(l.bruto)}</td><td className="hrm-num">{l.itens}</td>
               <td style={{ textAlign:"right" }}>
                 <span className="hrm-acoes">
-                  {l.status === "draft" && <button className="os-btn ghost" disabled={A.demo} onClick={() => fecharLote(l)}>Fechar</button>}
-                  {l.pagamento !== "paid" && l.status === "final" && <button className="os-btn ghost" disabled={A.demo} onClick={() => setPagar(l)}>Pagar</button>}
-                  {l.status === "draft" && <button className="os-btn ghost" disabled={A.demo} onClick={() => excluirLote(l)}>Excluir</button>}
+                  {l.status === "draft" && <button className="os-btn ghost" disabled title={BLOQ_FOLHA} onClick={() => fecharLote(l)}>Fechar</button>}
+                  {l.pagamento !== "paid" && l.status === "final" && <button className="os-btn ghost" disabled title={BLOQ_FOLHA} onClick={() => setPagar(l)}>Pagar</button>}
+                  {l.status === "draft" && <button className="os-btn ghost" disabled title={BLOQ_FOLHA} onClick={() => excluirLote(l)}>Excluir</button>}
                 </span>
               </td>
             </tr>))}</tbody>
         </table></div>
-        : <Vazio variante="first" titulo="Nenhuma folha gerada" desc="A folha nasce por competência e localidade: escolha o mês e quem entra, o sistema soma salário, comissões e ganhos recorrentes. Sem encargo — é folha gerencial." acao={<button className="os-btn primary" disabled={A.demo} onClick={() => setGerar(true)}>Gerar a primeira folha</button>}/>}
+        : <Vazio variante="first" titulo="Nenhuma folha gerada" desc="A folha nasce por competência e localidade: escolha o mês e quem entra, o sistema soma salário, comissões e ganhos recorrentes. Sem encargo — é folha gerencial." acao={<button className="os-btn primary" disabled title={BLOQ_FOLHA}>Gerar a primeira folha</button>}/>}
         <p className="hrm-card-sub" style={{ marginTop:10 }}>Só lote em <b>rascunho</b> pode ser excluído — depois de fechado, o caminho é lançar pagamento. Fechar com “notificar” avisa cada colaborador por e-mail.</p>
       </>}
 
@@ -120,7 +126,7 @@ function Folha() {
       </> : <Vazio variante="first" titulo="Nenhum contracheque" desc={A.pode("gerir_folha") ? "Gere a folha do mês para ver os contracheques aqui." : "Quando o RH fechar a folha do mês, o seu contracheque aparece nesta lista e você recebe um e-mail."}/>)}
 
       {sub === "gd" && <>
-        <div className="hrm-toolbar"><span className="usr-count">{A.dados.gd.length} lançamentos recorrentes</span><span className="hrm-spacer"></span><button className="os-btn primary" disabled={A.demo || !A.pode("gerir_folha")}>Novo lançamento</button></div>
+        <div className="hrm-toolbar"><span className="usr-count">{A.dados.gd.length} lançamentos recorrentes</span><span className="hrm-spacer"></span><button className="os-btn primary" disabled title={BLOQ_FOLHA}>Novo lançamento</button></div>
         {A.dados.gd.length ? <div className="os-table-wrap"><table className="os-table">
           <thead><tr><th scope="col">Descrição</th><th scope="col">Natureza</th><th scope="col">Forma</th><th scope="col" className="hrm-num">Valor</th><th scope="col">Aplica em</th></tr></thead>
           <tbody>{A.dados.gd.map((g) => (
@@ -143,7 +149,7 @@ function Folha() {
         folha.filter((f) => f.mes === "08/2026").forEach((f) => f.ganhos.forEach(([k, v]) => { ganhos[k] = (ganhos[k] || 0) + v; }));
         return (
           <div className="hrm-grid">
-            <Card title="Folha por competência" sub="Líquido dos contracheques, sem encargos.">
+            <Card title="Folha gerencial por competência" sub="Líquido dos contracheques, sem encargos.">
               <Grafico tipo="bar" dados={serie} altura={130} formata={(v) => A.din(v)} destacaUltimo/>
               <div className="hrm-list" style={{ marginTop:8 }}>{serie.map((s) => <Row key={s.label} t={s.label} v={A.din(s.value)}/>)}</div>
             </Card>
@@ -162,7 +168,7 @@ function Folha() {
 
       {sel && (() => { const e = H.emp(sel.emp); return (
         <Drawer title={`${sel.ref} · ${e.nome}`} sub={`Competência ${sel.mes} · ${e.cargo}`} onClose={() => setSel(null)}
-          footer={<><button className="os-btn ghost" onClick={() => setSel(null)}>Fechar</button>{sel.pagamento !== "paid" && A.pode("gerir_folha") && <button className="os-btn primary" disabled={A.demo} onClick={() => { const l = lotes.find((x) => x.id === sel.lote); setSel(null); if (l) setPagar(l); }}>Lançar pagamento</button>}</>}>
+          footer={<><button className="os-btn ghost" onClick={() => setSel(null)}>Fechar</button>{sel.pagamento !== "paid" && A.pode("gerir_folha") && <button className="os-btn primary" disabled title={BLOQ_FOLHA}>Lançar pagamento</button>}</>}>
           <Sec title="Composição">
             <div className="hrm-list">
               <Row t="Salário base" s={sel.base ? "por mês" : ""} v={A.din(sel.base)}/>
