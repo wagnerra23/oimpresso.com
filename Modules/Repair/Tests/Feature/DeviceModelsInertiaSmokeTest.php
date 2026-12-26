@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Business;
 use App\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Modules\Repair\Entities\DeviceModel;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\WithSeededTenant;
 
 /**
  * DeviceModelsInertiaSmokeTest — Blade T1 Migration C (2026-05-17).
@@ -23,41 +22,38 @@ use Spatie\Permission\Models\Permission;
  *
  * Refs:
  *   - ADR 0093 (Multi-tenant Tier 0 IRREVOGÁVEL)
- *   - ADR 0101 (Tests biz=1 nunca cliente — biz=99 sintético cross-tenant)
+ *   - ADR 0358 (empresas de teste 98 e 99; nunca 1 nem 4)
+ *
+ * Revisado na auditoria de 2026-12-22 (lote 2.3): os 3 renders Inertia mandavam
+ * `X-Inertia-Version: 'test'`, levavam 409 e o `if (status !== 200) markTestSkipped()`
+ * engolia; os 2 casos entre empresas só rodavam em sqlite, onde o beforeEach já pulava
+ * por falta da tabela de permissões. Agora tudo roda em MySQL com a 98 e a 99, e
+ * resposta diferente da esperada é vermelho, não skip.
  *   - ADR 0104 (MWART canônico — único caminho)
  *   - RUNBOOK: memory/requisitos/Repair/RUNBOOK-device-models.md
  */
 
-uses(Tests\TestCase::class);
+uses(Tests\TestCase::class, WithSeededTenant::class);
+
+/** Marcador dos registros deste arquivo — o banco do CT 100 PERSISTE entre runs. */
+const DMS_TAG = '[dm-smoke]';
 
 beforeEach(function () {
-    // Schema cross-tenant precisa SQLite in-memory pra evitar dirty state biz=99 em MySQL real.
     if (DB::connection()->getDriverName() === 'sqlite') {
-        // Schema sintético mínimo pra testes de scope cross-tenant.
-        if (! Schema::hasTable('repair_device_models')) {
-            Schema::create('repair_device_models', function (Blueprint $t) {
-                $t->increments('id');
-                $t->integer('business_id');
-                $t->string('name');
-                $t->integer('brand_id')->nullable();
-                $t->integer('device_id')->nullable();
-                $t->string('repair_checklist')->nullable();
-                $t->integer('created_by')->nullable();
-                $t->timestamps();
-            });
+        $this->markTestSkipped('SQLite-incompatível: o schema UltimatePOS exige MySQL (ADR 0358).');
+    }
+    foreach (['business', 'users', 'permissions', 'repair_device_models'] as $t) {
+        if (! Schema::hasTable($t)) {
+            $this->markTestSkipped("Schema incompleto — tabela {$t} ausente; rode migrate + seed mínimo.");
         }
     }
-
-    try {
-        Permission::firstOrCreate(['name' => 'repair.view', 'guard_name' => 'web']);
-        Permission::firstOrCreate(['name' => 'repair.create', 'guard_name' => 'web']);
-        Permission::firstOrCreate(['name' => 'repair.update', 'guard_name' => 'web']);
-    } catch (\Throwable $e) {
-        test()->markTestSkipped('Permissions table indisponível: '.$e->getMessage());
-    }
+    dmsLimpa();
 });
 
 afterEach(function () {
+    if (DB::connection()->getDriverName() !== 'sqlite' && Schema::hasTable('repair_device_models')) {
+        dmsLimpa();
+    }
     config([
         'mwart.repair_device_models_index.enabled' => false,
         'mwart.repair_device_models_index.business_ids' => [],
@@ -66,28 +62,20 @@ afterEach(function () {
         'mwart.repair_device_models_edit.enabled' => false,
         'mwart.repair_device_models_edit.business_ids' => [],
     ]);
-
-    if (DB::connection()->getDriverName() === 'sqlite') {
-        Schema::dropIfExists('repair_device_models');
-    }
 });
 
+function dmsLimpa(): void
+{
+    DB::table('repair_device_models')->where('name', 'like', '%'.DMS_TAG.'%')->delete();
+}
+
+/** Usuário NOVO da empresa 98 com as permissões da tela, e a sessão que o layout exige. */
 function bladeT1cBootstrap(): array
 {
-    $business = Business::first();
-    if (! $business) {
-        test()->markTestSkipped('Sem business.');
-    }
-    $user = User::where('business_id', $business->id)->first();
-    if (! $user) {
-        test()->markTestSkipped('Sem user.');
-    }
-    try {
-        if (! $user->hasPermissionTo('repair.view')) {
-            $user->givePermissionTo('repair.view');
-        }
-    } catch (\Throwable $e) {
-        test()->markTestSkipped('Permission grant: '.$e->getMessage());
+    $business = test()->seededTenant();
+    $user = User::factory()->create(['business_id' => $business->id, 'username' => 'dms_'.uniqid()]);
+    foreach (['access_all_locations', 'repair.view', 'repair.create', 'repair.update'] as $p) {
+        $user->givePermissionTo(Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
     }
     session([
         'user.business_id' => $business->id,
@@ -95,48 +83,49 @@ function bladeT1cBootstrap(): array
         'business.id' => $business->id,
         'business.currency_symbol' => 'R$',
         'business' => ['id' => $business->id, 'name' => $business->name, 'currency_symbol' => 'R$'],
+        'currency' => ['code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ','],
         'is_admin' => true,
     ]);
 
     return [$business, $user];
 }
 
+/** Modelo gravado direto no banco, na empresa dada (o arranjo não depende do store). */
+function dmsModelo(int $businessId, string $nome, int $criadoPor): int
+{
+    return (int) DB::table('repair_device_models')->insertGetId([
+        'business_id' => $businessId,
+        'name' => $nome.' '.DMS_TAG,
+        'created_by' => $criadoPor,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
 // ===== INDEX =====
 
 it('Index: flag MWART OFF → Blade (sem header X-Inertia)', function () {
-    [$business, $user] = bladeT1cBootstrap();
+    [, $user] = bladeT1cBootstrap();
     config(['mwart.repair_device_models_index.enabled' => false]);
 
     $response = $this->actingAs($user)->get('/repair/device-models');
 
-    if ($response->status() === 403) {
-        test()->markTestSkipped('Subscription gate (repair_module).');
-    }
-    if ($response->status() >= 500) {
-        test()->markTestSkipped('Render Blade falhou: '.$response->status());
-    }
-
+    $response->assertOk();
     expect($response->headers->get('X-Inertia'))->toBeNull();
 });
 
 it('Index: flag MWART ON → Inertia render Repair/DeviceModels/Index', function () {
-    [$business, $user] = bladeT1cBootstrap();
+    [, $user] = bladeT1cBootstrap();
     config([
         'mwart.repair_device_models_index.enabled' => true,
         'mwart.repair_device_models_index.business_ids' => [],
     ]);
 
-    $response = $this->actingAs($user)
-        ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => 'test'])
-        ->get('/repair/device-models');
+    // Visita comum (sem X-Inertia): o assertInertia lê o data-page do HTML. Com o header
+    // X-Inertia e uma versão inventada a resposta seria 409 — o handshake, não a tela.
+    $response = $this->actingAs($user)->get('/repair/device-models');
 
-    if ($response->status() === 403) {
-        test()->markTestSkipped('Subscription gate.');
-    }
-    if ($response->status() !== 200) {
-        test()->markTestSkipped('Render Inertia falhou: '.$response->status());
-    }
-
+    $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Repair/DeviceModels/Index')
         ->has('filters')
@@ -147,60 +136,39 @@ it('Index: flag MWART ON → Inertia render Repair/DeviceModels/Index', function
 
 it('Index: whitelist business_ids exclui biz fora → Blade', function () {
     [$business, $user] = bladeT1cBootstrap();
-    $foreignId = $business->id + 999;
     config([
         'mwart.repair_device_models_index.enabled' => true,
-        'mwart.repair_device_models_index.business_ids' => [$foreignId],
+        'mwart.repair_device_models_index.business_ids' => [$business->id + 999],
     ]);
 
     $response = $this->actingAs($user)->get('/repair/device-models');
 
-    if ($response->status() === 403) {
-        test()->markTestSkipped('Subscription gate.');
-    }
-    if ($response->status() >= 500) {
-        test()->markTestSkipped('Render falhou.');
-    }
-
+    $response->assertOk();
     expect($response->headers->get('X-Inertia'))->toBeNull();
 });
 
 // ===== CREATE =====
 
 it('Create: flag MWART OFF → Blade', function () {
-    [$business, $user] = bladeT1cBootstrap();
+    [, $user] = bladeT1cBootstrap();
     config(['mwart.repair_device_models_create.enabled' => false]);
 
     $response = $this->actingAs($user)->get('/repair/device-models/create');
 
-    if ($response->status() === 403) {
-        test()->markTestSkipped('Subscription gate.');
-    }
-    if ($response->status() >= 500) {
-        test()->markTestSkipped('Render Blade falhou.');
-    }
-
+    $response->assertOk();
     expect($response->headers->get('X-Inertia'))->toBeNull();
 });
 
 it('Create: flag MWART ON → Inertia render Repair/DeviceModels/Create', function () {
-    [$business, $user] = bladeT1cBootstrap();
+    [, $user] = bladeT1cBootstrap();
     config([
         'mwart.repair_device_models_create.enabled' => true,
         'mwart.repair_device_models_create.business_ids' => [],
     ]);
 
-    $response = $this->actingAs($user)
-        ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => 'test'])
-        ->get('/repair/device-models/create');
+    $response = $this->actingAs($user)->get('/repair/device-models/create');
 
-    if ($response->status() === 403) {
-        test()->markTestSkipped('Subscription gate.');
-    }
-    if ($response->status() !== 200) {
-        test()->markTestSkipped('Render Inertia falhou: '.$response->status());
-    }
-
+    $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Repair/DeviceModels/Create')
         ->has('brands')
@@ -212,84 +180,54 @@ it('Create: flag MWART ON → Inertia render Repair/DeviceModels/Create', functi
 
 it('Edit: flag MWART ON com modelo do biz → Inertia render Repair/DeviceModels/Edit', function () {
     [$business, $user] = bladeT1cBootstrap();
-
-    $model = DeviceModel::create([
-        'business_id' => $business->id,
-        'name' => 'TesteModelo-T1C',
-        'created_by' => $user->id,
-    ]);
+    $id = dmsModelo((int) $business->id, 'TesteModelo-T1C', (int) $user->id);
 
     config([
         'mwart.repair_device_models_edit.enabled' => true,
         'mwart.repair_device_models_edit.business_ids' => [],
     ]);
 
-    $response = $this->actingAs($user)
-        ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => 'test'])
-        ->get("/repair/device-models/{$model->id}/edit");
+    $response = $this->actingAs($user)->get("/repair/device-models/{$id}/edit");
 
-    if ($response->status() === 403) {
-        test()->markTestSkipped('Subscription gate.');
-    }
-    if ($response->status() !== 200) {
-        test()->markTestSkipped('Render Inertia falhou: '.$response->status());
-    }
-
+    $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Repair/DeviceModels/Edit')
-        ->where('model.id', $model->id)
-        ->where('model.name', 'TesteModelo-T1C')
+        ->where('model.id', $id)
+        ->where('model.name', 'TesteModelo-T1C '.DMS_TAG)
         ->has('brands')
         ->has('devices')
     );
 });
 
-it('Edit: cross-tenant biz=99 NÃO acessa modelo biz=1 (R-REPA-001 multi-tenant ADR 0093)', function () {
-    if (DB::connection()->getDriverName() !== 'sqlite') {
-        test()->markTestSkipped('Cross-tenant scope requer SQLite in-memory pra isolar.');
-    }
-
-    // Modelo de biz=99 (tenant sintético — ADR 0101 NUNCA biz=cliente real).
-    $foreign = DeviceModel::create([
-        'business_id' => 99,
-        'name' => 'Modelo-Alheio-Biz99',
-        'created_by' => 1,
-    ]);
-
+it('Edit: a 98 não abre modelo da 99 (R-REPA-001, ADR 0093) — com controle positivo', function () {
     [$business, $user] = bladeT1cBootstrap();
-    // Garante que user está em biz != 99.
-    expect((int) $business->id)->not->toBe(99);
+    $vizinho = $this->seededSupportClientTenant();
+    expect((int) $business->id)->not->toBe((int) $vizinho->id);
+
+    $proprio = dmsModelo((int) $business->id, 'Modelo-Proprio', (int) $user->id);
+    $alheio = dmsModelo((int) $vizinho->id, 'Modelo-Alheio-99', (int) $user->id);
 
     config([
         'mwart.repair_device_models_edit.enabled' => true,
         'mwart.repair_device_models_edit.business_ids' => [],
     ]);
 
-    $response = $this->actingAs($user)->get("/repair/device-models/{$foreign->id}/edit");
-
-    // Controller faz findOrFail scopado por business_id → deve dar 404 (model not found).
-    if ($response->status() === 403) {
-        test()->markTestSkipped('Subscription gate.');
-    }
-    expect($response->status())->toBe(404);
+    // Controle positivo: o próprio abre (senão o 404 abaixo poderia ser "nada abre").
+    $this->actingAs($user)->get("/repair/device-models/{$proprio}/edit")->assertOk();
+    $this->actingAs($user)->get("/repair/device-models/{$alheio}/edit")->assertNotFound();
 });
 
-it('DeviceModel scope: biz=1 vs biz=99 query isolation (defesa-em-profundidade)', function () {
-    if (DB::connection()->getDriverName() !== 'sqlite') {
-        test()->markTestSkipped('Scope cross-tenant requer SQLite in-memory.');
-    }
+it('DeviceModel scope: a sessão da 98 não enxerga modelo da 99 (global scope, sem filtro manual)', function () {
+    [$business, $user] = bladeT1cBootstrap();
+    $vizinho = $this->seededSupportClientTenant();
+    $this->actingAs($user);
 
-    DeviceModel::create(['business_id' => 1, 'name' => 'iPhone 13', 'created_by' => 1]);
-    DeviceModel::create(['business_id' => 1, 'name' => 'Galaxy S22', 'created_by' => 1]);
-    DeviceModel::create(['business_id' => 99, 'name' => 'Pixel 7', 'created_by' => 1]);
+    dmsModelo((int) $business->id, 'iPhone 13', (int) $user->id);
+    dmsModelo((int) $business->id, 'Galaxy S22', (int) $user->id);
+    dmsModelo((int) $vizinho->id, 'Pixel 7', (int) $user->id);
 
-    $biz1 = DeviceModel::where('business_id', 1)->get();
-    $biz99 = DeviceModel::where('business_id', 99)->get();
+    // Sem `where business_id`: quem separa é o ScopeByBusiness (HasBusinessScope).
+    $vistos = DeviceModel::where('name', 'like', '%'.DMS_TAG.'%')->orderBy('name')->pluck('name')->all();
 
-    expect($biz1)->toHaveCount(2);
-    expect($biz99)->toHaveCount(1);
-    expect($biz1->pluck('name')->toArray())
-        ->toContain('iPhone 13')
-        ->toContain('Galaxy S22')
-        ->not->toContain('Pixel 7');
+    expect($vistos)->toBe(['Galaxy S22 '.DMS_TAG, 'iPhone 13 '.DMS_TAG]);
 });
