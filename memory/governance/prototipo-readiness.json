@@ -679,6 +679,16 @@
       ]
     },
     {
+      "tela": "Forja/Desenvolvimento/Index",
+      "arquivo": "Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/Index.tsx",
+      "modulo": "Forja",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/forja-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "NucleoPaciente/Public/Saude/Documentos",
       "arquivo": "Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Documentos.tsx",
       "modulo": "NucleoPaciente",
@@ -769,5 +779,5 @@
       ]
     }
   ],
-  "total": 276
+  "total": 277
 }

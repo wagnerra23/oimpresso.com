@@ -167,7 +167,7 @@
     },
     {
       "screen": "Crm",
-      "note": "35 arquivo(s)",
+      "note": "62 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -310,7 +310,7 @@
     },
     {
       "screen": "Gestao",
-      "note": "5 arquivo(s)",
+      "note": "17 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +585,7 @@
     },
     {
       "screen": "Report",
-      "note": "1 arquivo(s)",
+      "note": "2 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -761,7 +761,7 @@
     },
     {
       "screen": "Forja",
-      "note": "70 arquivo(s)",
+      "note": "86 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -838,7 +838,7 @@
     },
     {
       "screen": "Sells",
-      "note": "150 arquivo(s)",
+      "note": "152 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -893,7 +893,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "53 arquivo(s)",
+      "note": "65 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -917,8 +917,8 @@
   "progressPct": 75,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "670a2ec8b9",
-  "generatedAt": "2026-12-25T16:46:27.287Z",
+  "measuredAgainstSha": "d864bca686",
+  "generatedAt": "2026-12-26T15:51:26.297Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
