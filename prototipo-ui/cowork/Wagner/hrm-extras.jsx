@@ -202,6 +202,8 @@ function Metas() {
   };
   const podeGerir = A.pode("gerir_meta") && !A.demo;
   const linhas = A.pode("ver_todos") ? H.EMP : H.EMP.filter((e) => e.id === A.eu);
+  const carregando = useCarga();
+  const pg = usePagina(linhas, 10);
   const semImposto = H.CFG.calculate_sales_target_commission_without_tax;
   const pctTxt = (fs) => { const p = fs.map((f) => f.pct); const mn = Math.min(...p), mx = Math.max(...p); return mn === mx ? `${mn}%` : `${mn}% – ${mx}%`; };
 
@@ -215,10 +217,10 @@ function Metas() {
         { l:"Sem meta", v:linhas.filter((e) => !(metas[e.id] || []).length).length, sub:"sem faixa, a comissão de meta é zero" },
         { l:"Base do cálculo", v:semImposto ? "Sem imposto" : "Com imposto", sub:"configuração do módulo" },
       ]}/>
-      <div className="os-table-wrap"><table className="os-table">
+      {carregando ? <Skel n={6}/> : <><div className="os-table-wrap"><table className="os-table">
         <caption className="sr-only">Colaboradores e as faixas de meta de venda cadastradas</caption>
         <thead><tr><th scope="col">Colaborador</th><th scope="col" className="hrm-num">Faixas</th><th scope="col" className="hrm-num">Meta inicial</th><th scope="col" className="hrm-num">Meta final</th><th scope="col" className="hrm-num">Comissão</th><th scope="col">Situação</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
-        <tbody>{linhas.map((e) => {
+        <tbody>{pg.fatia.map((e) => {
           const fs = metas[e.id] || [];
           return (
             <tr key={e.id}>
@@ -232,6 +234,7 @@ function Metas() {
             </tr>);
         })}</tbody>
       </table></div>
+      <Paginacao pagina={pg.pagina} paginas={pg.paginas} onMudar={pg.setPagina} total={pg.total} porPagina={pg.porPagina}/></>}
       <p className="hrm-card-sub" style={{ marginTop:10 }}>As faixas não podem se sobrepor, nem encostar ponta com ponta — o servidor recusa e diz o motivo.</p>
 
       {form && <F.FormMeta emp={form} faixas={metas[form.id] || []} onClose={() => setForm(null)} onSalvar={salvar}/>}

@@ -12,7 +12,7 @@ const E = window.ESSENCIAIS;
 const H = window.HRM;
 const U = window.HrmUI;
 const X = window.EssenciaisExtras;
-const { Badge, Card, Row, Nota, Busca, Drawer, Sec, KV, Campo, Escolha, Texto, Data, Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, Ambiente, useAmbiente, SemPermissao, usePagina, useAviso, useAtalhos, useCarga, usePersist, limparDados } = U;
+const { Badge, Card, Row, Nota, Busca, Drawer, Sec, KV, Campo, Escolha, Texto, Data, Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, Ambiente, useAmbiente, SemPermissao, usePagina, useAviso, useAtalhos, useCarga, usePersist, limparDados, ErroCarga, useSalvar } = U;
 
 const TABS = [
   { id:"essenciais",     label:"Tarefas",              n:(d) => d.tar.filter((t) => t.status !== "completed").length },
@@ -269,7 +269,8 @@ function Tarefas({ view }) {
         acoes={[
           { label:"Alterar situação", onClick:() => setModal(selecionadas) },
           { label:"Concluir", onClick:() => concluir(selecionadas) },
-          { label:"Excluir", tone:"danger", onClick:() => setApagar(selecionadas) },
+          // Excluir em lote só para quem exclui uma a uma (o gestor edita mas não exclui).
+          ...(A.pode("excluir") ? [{ label:"Excluir", tone:"danger", onClick:() => setApagar(selecionadas) }] : []),
         ]}/>
 
       {sel && <DetalheTarefa t={sel} onClose={() => setSel(null)} onStatus={() => setModal([sel])}
@@ -352,6 +353,7 @@ function DetalheTarefa({ t, onClose, onStatus, onEditar, onComentar, onDocs, onE
 }
 
 function FormTarefa({ item, onClose, onSalvar, podeAtribuir }) {
+  const [falha, tentar] = useSalvar();
   const [tarefa, setTarefa] = useState(item?.tarefa || "");
   const [a, setA] = useState(item?.a || []);
   const [prio, setPrio] = useState(item?.prio || "medium");
@@ -369,11 +371,11 @@ function FormTarefa({ item, onClose, onSalvar, podeAtribuir }) {
     setErros(e);
     if (Object.keys(e).length) return;
     // Vivo (Todo/Create): sem ninguém escolhido, a tarefa fica atribuída só a quem cria.
-    onSalvar({ ...(item || {}), tarefa, a:a.length ? a : [A.eu], prio, status, ini, fim, horas:Number(horas) || 0, desc });
+    tentar(() => onSalvar({ ...(item || {}), tarefa, a:a.length ? a : [A.eu], prio, status, ini, fim, horas:Number(horas) || 0, desc }));
   };
   const alterna = (id) => setA((l) => l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
   return (
-    <Drawer title={item ? `Editar tarefa ${item.ref}` : "Nova tarefa"} sub={item ? undefined : "Após criar, você pode adicionar comentários e anexos na tela de detalhe."} onClose={onClose}
+    <Drawer erro={falha} title={item ? `Editar tarefa ${item.ref}` : "Nova tarefa"} sub={item ? undefined : "Após criar, você pode adicionar comentários e anexos na tela de detalhe."} onClose={onClose}
       footer={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button><button className="os-btn" onClick={enviar}>Salvar</button></>}>
       <Sec title="Detalhes">
         <Campo label="Tarefa *" valor={tarefa} onChange={setTarefa} erro={erros.tarefa} wide foco placeholder={item ? undefined : "Ex: Enviar relatório mensal ao financeiro"}/>
@@ -538,6 +540,7 @@ function Lembretes() {
   const [foco, setFoco] = useState(21);
   const [aviso, setAviso] = useAviso();
   const grade = useRef(null);
+  const carregando = useCarga();
 
   const primeiro = new Date(ano, mes, 1).getDay();
   const dias = new Date(ano, mes + 1, 0).getDate();
@@ -582,7 +585,7 @@ function Lembretes() {
         <span className="hrm-spacer"></span>
         <button className="os-btn" disabled={A.demo} onClick={() => setForm({})}>Adicionar lembrete</button>
       </div>
-      <div className="ess-cal">
+      {carregando ? <Skel n={6}/> : <div className="ess-cal">
         <div className="ess-cal-h">{["dom","seg","ter","qua","qui","sex","sáb"].map((d) => <span key={d}>{d}</span>)}</div>
         <div className="ess-cal-g" ref={grade} role="grid" aria-label={`Lembretes de ${MESES[mes]} de ${ano}`}>
           {celulas.map((d, i) => (
@@ -599,7 +602,7 @@ function Lembretes() {
                 {doDia(d).length > 3 && <span className="hrm-meta">+{doDia(d).length - 3}</span>}</>}
             </div>))}
         </div>
-      </div>
+      </div>}
       <div className="ess-legenda">
         {Object.entries(E.ORIGEM).map(([k, v]) => <span key={k} className="ess-leg"><i className={`ess-leg-c o-${k}`}></i>{v.l}</span>)}
         {lemb.length === 0
@@ -636,6 +639,7 @@ function Lembretes() {
 }
 
 function FormLembrete({ item, onClose, onSalvar }) {
+  const [falha, tentar] = useSalvar();
   const [nome, setNome] = useState(item?.nome || "");
   const [rep, setRep] = useState(item?.rep || E.CFG.reminder_default_repeat);
   const [data, setData] = useState(item?.data || "2026-08-21");
@@ -643,9 +647,9 @@ function FormLembrete({ item, onClose, onSalvar }) {
   const [fim, setFim] = useState(item?.fim || "");
   const [erro, setErro] = useState("");
   return (
-    <Drawer title={item ? "Editar lembrete" : "Novo lembrete"} onClose={onClose}
+    <Drawer erro={falha} title={item ? "Editar lembrete" : "Novo lembrete"} onClose={onClose}
       footer={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button>
-        <button className="os-btn" onClick={() => nome.trim() ? onSalvar({ nome, rep, data, h, fim }) : setErro("O lembrete precisa de nome.")}>Salvar</button></>}>
+        <button className="os-btn" onClick={() => nome.trim() ? tentar(() => onSalvar({ nome, rep, data, h, fim })) : setErro("O lembrete precisa de nome.")}>Salvar</button></>}>
       <Sec title="Lembrete">
         <Campo label="Nome *" valor={nome} onChange={setNome} erro={erro} wide foco/>
       </Sec>
@@ -670,9 +674,11 @@ function Mensagens() {
   const [fLocal, setFLocal] = useState("");
   const [apagar, setApagar] = useState(null);
   const [aviso, setAviso] = useAviso();
+  const carregando = useCarga();
+  const lista = msg.filter((m) => !fLocal || m.local === fLocal);
+  const pg = usePagina(lista, 20);
   if (!A.pode("ver_msg")) return <SemPermissao frase="Você não tem permissão para ver mensagens."/>;
 
-  const lista = msg.filter((m) => !fLocal || m.local === fLocal);
   const naoLidas = msg.filter((m) => !m.lida).length;
   const enviar = () => {
     if (!texto.trim()) return;
@@ -691,11 +697,11 @@ function Mensagens() {
             Marcar tudo como lido{naoLidas ? ` (${naoLidas})` : ""}
           </button>
         </span>}>
-        <div className="ess-chat">
+        {carregando ? <Skel n={4}/> : <><div className="ess-chat">
           {lista.length === 0 && <p className="hrm-empty">{msg.length === 0
             ? "Ainda não há mensagens. Seja o primeiro a escrever."
             : 'Nenhuma mensagem desta localidade. Escolha "Todas as localidades" pra ver o mural inteiro.'}</p>}
-          {lista.map((m) => {
+          {pg.fatia.map((m) => {
             const eu = m.por === A.eu;
             return (
               <div className={`ess-msg ${eu ? "eu" : ""} ${m.lida ? "" : "nova"}`} key={m.id}>
@@ -709,6 +715,7 @@ function Mensagens() {
               </div>);
           })}
         </div>
+        <Paginacao pagina={pg.pagina} paginas={pg.paginas} onMudar={pg.setPagina} total={pg.total} porPagina={pg.porPagina}/></>}
         {A.pode("criar_msg") && (
           <div className="ess-compositor">
             <textarea className="ess-ta" rows="2" value={texto} onChange={(e) => setTexto(e.target.value)} disabled={A.demo}
@@ -840,7 +847,7 @@ function EssenciaisPage({ view = "essenciais" }) {
   const abertas = dados.tar.filter((t) => t.status !== "completed").length;
   const atrasadas = dados.tar.filter((t) => X.atrasada(t)).length;
 
-  const body =
+  const body = estado === "erro" ? <ErroCarga oque={cur.label.toLowerCase()} onTentar={() => setEstado("normal")}/> :
     view === "ess-documentos" ? <Arquivos modo="docs"/> :
     view === "ess-memorandos" ? <Arquivos modo="memos"/> :
     view === "ess-lembretes" ? <Lembretes/> :

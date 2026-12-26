@@ -9,7 +9,7 @@ const H = window.HRM;
 const U = window.HrmUI;
 const F = window.HrmForms;
 const X = window.HrmExtras;
-const { Badge, Card, Row, Seg, Nota, Kpis, Busca, Drawer, Sec, KV, Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, Grafico, Ambiente, useAmbiente, SemPermissao, usePagina, useAviso, useAtalhos, useCarga, usePersist, limparDados } = U;
+const { Badge, Card, Row, Seg, Nota, Kpis, Busca, Drawer, Sec, KV, Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, Grafico, Ambiente, useAmbiente, SemPermissao, usePagina, useAviso, useAtalhos, useCarga, usePersist, limparDados, ErroCarga, Confirmar } = U;
 
 const TABS = [
   { id:"hrm",           label:"Painel" },
@@ -153,6 +153,7 @@ function Licencas({ lic, setLic }) {
   const [form, setForm] = useState(false);
   const [tipos, setTipos] = useState(A.dados.tipos);
   const [formTipo, setFormTipo] = useState(null);
+  const [cancelar, setCancelar] = useState(null); // ids a cancelar — confirma antes, porque notifica o colaborador
   const [aviso, setAviso] = useAviso();
   const buscaRef = useRef(null);
   const carregando = useCarga();
@@ -220,7 +221,7 @@ function Licencas({ lic, setLic }) {
         acao:l.status === "pending" && A.pode("aprovar")
           ? <span className="hrm-acoes" onClick={(e2) => e2.stopPropagation()}>
               <button className="os-btn ghost" onClick={() => mudar([l.id], "approved")}>Aprovar</button>
-              <button className="os-btn ghost" onClick={() => mudar([l.id], "cancelled")}>Cancelar</button>
+              <button className="os-btn ghost" onClick={() => setCancelar([l.id])}>Cancelar</button>
             </span>
           : <span className="hrm-meta">{l.nota ? "com observação" : "—"}</span>,
       },
@@ -312,13 +313,18 @@ function Licencas({ lic, setLic }) {
         { label:"Cancelar licenças", tone:"danger", onClick:() => { if (window.confirm(H.plural(marcadas.length, "Cancelar esta licença?\nO colaborador recebe a notificação da mudança.", "Cancelar {n} licenças?\nCada colaborador recebe a notificação da mudança."))) mudar(marcadas, "cancelled"); } },
       ]}/>
 
+      {cancelar && <Confirmar titulo={H.plural(cancelar.length, "Cancelar esta licença?", "Cancelar {n} licenças?")}
+        sub={lic.filter((l) => cancelar.includes(l.id)).map((l) => `${l.ref} · ${H.emp(l.emp).nome}`).join(", ")}
+        rotulo={H.plural(cancelar.length, "Cancelar licença", "Cancelar licenças")} onConfirmar={() => mudar(cancelar, "cancelled")} onClose={() => setCancelar(null)}>
+        <p className="hrm-achado-d">{H.plural(cancelar.length, "O colaborador recebe a notificação da mudança.", "Cada colaborador recebe a notificação da mudança.")} A licença cancelada continua no histórico.</p>
+      </Confirmar>}
       {form && <F.FormLicenca onClose={() => setForm(false)} onSalvar={criar}/>}
       {formTipo && <F.FormTipo item={formTipo.id ? formTipo : null} onClose={() => setFormTipo(null)} onSalvar={salvarTipo}/>}
 
       {sel && (() => { const e = H.emp(sel.emp); const t = H.TIPOS.find((x) => x.id === sel.tipo) || {}; return (
         <Drawer title={`${sel.ref} · ${tipoNome(sel.tipo)}`} sub={`${e.nome} · ${H.dt(sel.ini)} – ${H.dt(sel.fim)} (${H.dias(sel.ini, sel.fim)} dias)`} onClose={() => setSel(null)}
           footer={sel.status === "pending" && A.pode("aprovar")
-            ? <><button className="os-btn ghost" onClick={() => mudar([sel.id], "cancelled")}>Cancelar licença</button><button className="os-btn primary" onClick={() => mudar([sel.id], "approved")}>Aprovar</button></>
+            ? <><button className="os-btn ghost" onClick={() => setCancelar([sel.id])}>Cancelar licença</button><button className="os-btn primary" onClick={() => mudar([sel.id], "approved")}>Aprovar</button></>
             : <button className="os-btn ghost" onClick={() => setSel(null)}>Fechar</button>}>
           <Sec title="Pedido">
             <KV pairs={[["Colaborador", `${e.nome} — ${e.cargo}`], ["Setor", e.setor], ["Situação", H.ST_LIC[sel.status].l], ["Motivo", sel.motivo], ["Observação do RH", sel.nota || "—"]]}/>
@@ -366,6 +372,7 @@ function Feriados() {
   const limpar = () => { setFLocal("all"); setFDe(""); setFAte(""); };
   const [form, setForm] = useState(null);
   const [aviso, setAviso] = useAviso();
+  const carregando = useCarga();
 
   const rows = fer.filter((f) => fLocal === "all" || (fLocal === "todas" ? !f.local : f.local === fLocal))
     .filter((f) => (!fDe || f.fim >= fDe) && (!fAte || f.ini <= fAte))
@@ -378,6 +385,7 @@ function Feriados() {
   const ord = (col) => setOrdem((o) => o.col === col ? { col, dir:o.dir === "asc" ? "desc" : "asc" } : { col, dir:"asc" });
   const marca = (col) => ordem.col === col ? (ordem.dir === "asc" ? " ↑" : " ↓") : "";
   const totalDias = rows.reduce((s, f) => s + H.dias(f.ini, f.fim), 0);
+  const pg = usePagina(rows, 10);
   const podeGerir = A.pode("gerir_feriado") && !A.demo;
 
   const salvar = (item) => {
@@ -412,7 +420,7 @@ function Feriados() {
         <span className="hrm-spacer"></span>
         {podeGerir && <button className="os-btn primary" onClick={() => setForm({})}>Novo feriado</button>}
       </div>
-      {rows.length ? <div className="os-table-wrap"><table className="os-table">
+      {carregando ? <Skel n={6}/> : rows.length ? <><div className="os-table-wrap"><table className="os-table">
         <thead><tr>
           <th scope="col"><button className="mod-sort" onClick={() => ord("nome")}>Feriado{marca("nome")}</button></th>
           <th scope="col"><button className="mod-sort" onClick={() => ord("ini")}>Início{marca("ini")}</button></th>
@@ -420,7 +428,7 @@ function Feriados() {
           <th scope="col" className="hrm-num"><button className="mod-sort" onClick={() => ord("dias")}>Dias{marca("dias")}</button></th>
           <th scope="col">Localidade</th><th scope="col">Nota</th>{podeGerir && <th scope="col"><span className="sr-only">Ações</span></th>}
         </tr></thead>
-        <tbody>{rows.map((f) => (
+        <tbody>{pg.fatia.map((f) => (
           <tr key={f.id}>
             <td className="hrm-name">{f.nome}</td>
             <td className="hrm-mono">{H.dt(f.ini)}</td>
@@ -436,6 +444,7 @@ function Feriados() {
             </td>}
           </tr>))}</tbody>
       </table></div>
+      <Paginacao pagina={pg.pagina} paginas={pg.paginas} onMudar={pg.setPagina} total={pg.total} porPagina={pg.porPagina}/></>
       : A.primeira
         ? <Vazio variante="first" titulo="Nenhum feriado cadastrado" desc="Feriado sem localidade vale para o negócio inteiro; com localidade, só a unidade escolhida para. O cadastro é do RH; o Ponto passa a considerar esta lista na apuração (integração em andamento)." acao={podeGerir ? <button className="os-btn primary" onClick={() => setForm({})}>Cadastrar o primeiro</button> : null}/>
         : <Vazio variante="filtered" titulo="Nenhum feriado nesse filtro" desc="Feriado sem localidade vale para o negócio inteiro." acao={<button className="os-btn ghost" onClick={limpar}>Limpar filtros</button>}/>}
@@ -460,6 +469,8 @@ function Taxonomia({ tipo }) {
   const [novo, setNovo] = useState("");
   const [edit, setEdit] = useState(null);
   const [aviso, setAviso] = useAviso();
+  const carregando = useCarga();
+  const pg = usePagina(itens, 10);
   const uso = (nome) => A.dados.emp.filter((e) => e[campo] === nome).length;
   const existe = (nome, id) => itens.some((x) => x.id !== id && x.nome.toLowerCase() === nome.toLowerCase());
   const adicionar = (e) => {
@@ -488,9 +499,9 @@ function Taxonomia({ tipo }) {
         <span className="hrm-spacer"></span>
         <span className="usr-count">{itens.length} {rot.uns}</span>
       </form>
-      {itens.length ? <div className="os-table-wrap"><table className="os-table">
+      {carregando ? <Skel n={5}/> : itens.length ? <><div className="os-table-wrap"><table className="os-table">
         <thead><tr><th scope="col">{rot.Um}</th><th scope="col">Descrição</th><th scope="col" className="hrm-num">Colaboradores</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
-        <tbody>{itens.map((x) => { const n = uso(x.nome); return (
+        <tbody>{pg.fatia.map((x) => { const n = uso(x.nome); return (
           <tr key={x.id}>
             <td className="hrm-name">{edit && edit.id === x.id
               ? <form onSubmit={salvar} style={{ display:"flex", gap:6 }}>
@@ -509,6 +520,7 @@ function Taxonomia({ tipo }) {
             </td>
           </tr>); })}</tbody>
       </table></div>
+      <Paginacao pagina={pg.pagina} paginas={pg.paginas} onMudar={pg.setPagina} total={pg.total} porPagina={pg.porPagina}/></>
       : <Vazio variante="first" titulo={`Nenhum ${rot.um} cadastrado`} desc={dep ? "Departamento agrupa colaboradores por área — Comercial, Produção, Financeiro." : "Cargo é a função do colaborador — aparece no contracheque e nos relatórios."}/>}
       <p className="hrm-card-sub" style={{ marginTop:10 }}>{rot.Um} em uso não se exclui — mude os colaboradores antes.</p>
       <Aviso msg={aviso} tone="ok"/>
@@ -547,7 +559,7 @@ function HrmPage({ view = "hrm" }) {
   };
   const pend = (ambiente.pode("ver_todos") ? licAmb : licAmb.filter((l) => l.emp === "e-1")).filter((l) => l.status === "pending").length;
 
-  const body =
+  const body = estado === "erro" ? <ErroCarga oque={cur.label.toLowerCase()} onTentar={() => setEstado("normal")}/> :
     view === "hrm-licencas" ? <Licencas lic={licAmb} setLic={setLic} /> :
     // Dono por papel (proposta [CC] 2026-09-29, aguarda [W]): jornada/escala = Ponto (ponto_escalas é a FK real do
     // escala_atual_id). Link antigo de Turnos cai aqui e aponta pras Escalas do Ponto, como o 301 da presença.

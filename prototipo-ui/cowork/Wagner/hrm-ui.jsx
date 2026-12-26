@@ -56,7 +56,7 @@ function Busca({ value, onChange, placeholder, inputRef }) {
     </div>
   );
 }
-function Drawer({ title, sub, onClose, children, footer, largo }) {
+function Drawer({ title, sub, onClose, children, footer, largo, erro }) {
   const painel = useRef(null);
   // A11y (onda E8): foco entra no painel, Tab fica preso dentro e volta pra quem abriu.
   useEffect(() => {
@@ -83,7 +83,7 @@ function Drawer({ title, sub, onClose, children, footer, largo }) {
           <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
           <button className="hrm-drawer-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
-        <div className="os-drawer-body hrm-drawer-body">{children}</div>
+        <div className="os-drawer-body hrm-drawer-body"><FalhaSalvar msg={erro}/>{children}</div>
         {footer && <footer className="hrm-drawer-f">{footer}</footer>}
       </aside>
     </>
@@ -259,6 +259,31 @@ function useAmbiente() {
   if (a) return a;
   return { papel:"admin", estado:"normal", eu:"e-1", demo:false, primeira:false, pode:() => true, dados:{ lic:H.LIC, pre:H.PRE, tur:H.TUR, fer:H.FER, lotes:H.LOTES, folha:H.FOLHA, tipos:H.TIPOS, metas:H.METAS }, din:(v) => H.brl(v) };
 }
+// ── Erro: falha ao carregar (EmptyState variant="error") e falha ao salvar (Alert danger) — estados do DS ──
+function ErroCarga({ oque, onTentar }) {
+  return <Vazio variante="error" titulo={`Não foi possível carregar ${oque}`}
+    desc="O servidor não respondeu. Nada foi alterado — tente de novo em instantes."
+    acao={<button className="os-btn primary" onClick={onTentar}>Tentar de novo</button>}/>;
+}
+function FalhaSalvar({ msg }) { return msg ? <Nota tone="danger" title="Não foi possível salvar">{msg}</Nota> : null; }
+// No estado "Falha ao salvar" o envio falha e o que foi preenchido fica no formulário.
+function useSalvar() {
+  const A = useAmbiente();
+  const [falha, setFalha] = useState(null);
+  const tentar = (fn) => {
+    if (A.estado === "erro_salvar") { setFalha("O servidor recusou a gravação. O que você preencheu continua aqui — tente de novo."); return; }
+    setFalha(null); fn();
+  };
+  return [falha, tentar];
+}
+// Confirmação de ação que avisa ou apaga: gaveta com o efeito escrito (padrão do Essenciais), nunca window.confirm.
+function Confirmar({ titulo, sub, rotulo, children, onConfirmar, onClose }) {
+  return (
+    <Drawer title={titulo} sub={sub} onClose={onClose}
+      footer={<><button className="os-btn ghost" onClick={onClose}>Voltar</button><button className="os-btn danger" onClick={() => { onConfirmar(); onClose(); }}>{rotulo}</button></>}>
+      {children}
+    </Drawer>);
+}
 // Bloqueio de permissão com motivo (nunca tela em branco)
 function SemPermissao({ frase }) {
   const { papel } = useAmbiente();
@@ -271,5 +296,6 @@ window.HrmUI = {
   Campo, Escolha, Texto, Data, Periodo, Grafico,
   Tabela, Paginacao, Bulk, Skel, Vazio, Aviso, Ambiente, useAmbiente, SemPermissao,
   usePagina, useAviso, useAtalhos, useCarga, usePersist, limparDados,
+  ErroCarga, FalhaSalvar, useSalvar, Confirmar,
 };
 })();

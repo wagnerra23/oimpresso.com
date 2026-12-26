@@ -5,13 +5,14 @@
 (() => {
 const { useState, useMemo } = React;
 const H = window.HRM;
-const { Drawer, Sec, Campo, Escolha, Texto, Data, Nota, Badge, Row } = window.HrmUI;
+const { Drawer, Sec, Campo, Escolha, Texto, Data, Nota, Badge, Row, useSalvar } = window.HrmUI;
 
 const hoje = "2026-08-21";
 const num = (v) => Number(String(v).replace(/\./g, "").replace(",", ".")) || 0;
 
 // ── Licença ──
 function FormLicenca({ onClose, onSalvar }) {
+  const [falha, tentar] = useSalvar();
   const [tipo, setTipo] = useState("");
   const [quem, setQuem] = useState(["e-1"]);
   const [ini, setIni] = useState(hoje);
@@ -34,10 +35,10 @@ function FormLicenca({ onClose, onSalvar }) {
     setErros(e);
     return !Object.keys(e).length;
   };
-  const salvar = () => { if (validar()) onSalvar({ tipo:Number(tipo), quem, ini, fim, motivo }); };
+  const salvar = () => { if (validar()) tentar(() => onSalvar({ tipo:Number(tipo), quem, ini, fim, motivo })); };
 
   return (
-    <Drawer title="Pedir licença" sub={`${H.plural(quem.length, "1 colaborador", "{n} colaboradores")} · ${H.plural(dias || 0, "1 dia", "{n} dias")}`} onClose={onClose}
+    <Drawer erro={falha} title="Pedir licença" sub={`${H.plural(quem.length, "1 colaborador", "{n} colaboradores")} · ${H.plural(dias || 0, "1 dia", "{n} dias")}`} onClose={onClose}
       footer={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button><button className="os-btn primary" onClick={salvar}>Registrar pedido</button></>}>
       <Sec title="Instruções da empresa">
         <p className="hrm-achado-d">{H.CFG.leave_instructions}</p>
@@ -77,6 +78,7 @@ function FormLicenca({ onClose, onSalvar }) {
 
 // ── Feriado ──
 function FormFeriado({ item, onClose, onSalvar }) {
+  const [falha, tentar] = useSalvar();
   const [nome, setNome] = useState(item?.nome || "");
   const [ini, setIni] = useState(item?.ini || hoje);
   const [fim, setFim] = useState(item?.fim || hoje);
@@ -88,10 +90,10 @@ function FormFeriado({ item, onClose, onSalvar }) {
     if (!nome.trim()) e.nome = "Dê um nome ao feriado.";
     if (fim < ini) e.fim = "O fim não pode ser antes do início.";
     setErros(e);
-    if (!Object.keys(e).length) onSalvar({ ...(item || {}), nome, ini, fim, local:local || null, nota });
+    if (!Object.keys(e).length) tentar(() => onSalvar({ ...(item || {}), nome, ini, fim, local:local || null, nota }));
   };
   return (
-    <Drawer title={item ? `Editar ${item.nome}` : "Novo feriado"} sub={H.plural(H.dias(ini, fim), "1 dia", "{n} dias")} onClose={onClose}
+    <Drawer erro={falha} title={item ? `Editar ${item.nome}` : "Novo feriado"} sub={H.plural(H.dias(ini, fim), "1 dia", "{n} dias")} onClose={onClose}
       footer={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button><button className="os-btn primary" onClick={salvar}>Salvar feriado</button></>}>
       <Sec title="Feriado">
         <div className="hrm-campos">
@@ -159,6 +161,7 @@ function FormTurno({ item, onClose, onSalvar }) {
 // essentials_leave_types: leave_type · max_leave_count · leave_count_interval · ferias_clt.
 // Limite vazio = sem limite, e aí o intervalo não se aplica (o servidor grava null nos dois).
 function FormTipo({ item, onClose, onSalvar }) {
+  const [falha, tentar] = useSalvar();
   const [nome, setNome] = useState(item?.nome || "");
   const [max, setMax] = useState(item?.max ? String(item.max) : "");
   const [intervalo, setIntervalo] = useState(item?.intervalo || "year");
@@ -171,10 +174,10 @@ function FormTipo({ item, onClose, onSalvar }) {
     const n = Number(max);
     if (!semLimite && (!Number.isInteger(n) || n < 1 || n > 366)) e.max = "Use um número inteiro de 1 a 366, ou deixe vazio para sem limite.";
     setErros(e);
-    if (!Object.keys(e).length) onSalvar({ ...(item || {}), nome:nome.trim(), max:semLimite ? 0 : n, intervalo:semLimite ? null : intervalo, clt });
+    if (!Object.keys(e).length) tentar(() => onSalvar({ ...(item || {}), nome:nome.trim(), max:semLimite ? 0 : n, intervalo:semLimite ? null : intervalo, clt }));
   };
   return (
-    <Drawer title={item ? "Editar tipo de licença" : "Novo tipo de licença"} sub="O limite é informativo hoje: o pedido de licença ainda não o confere." onClose={onClose}
+    <Drawer erro={falha} title={item ? "Editar tipo de licença" : "Novo tipo de licença"} sub="O limite é informativo hoje: o pedido de licença ainda não o confere." onClose={onClose}
       footer={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button><button className="os-btn primary" onClick={salvar}>Salvar tipo</button></>}>
       <Sec title="Tipo de licença">
         <div className="hrm-campos">
@@ -286,6 +289,7 @@ function FormPagamento({ lote, onClose, onPagar }) {
 
 // ── Metas por colaborador ──
 function FormMeta({ emp, faixas, onClose, onSalvar }) {
+  const [falha, tentar] = useSalvar();
   const [lista, setLista] = useState(faixas.length ? faixas : [{ id:Date.now(), ini:0, fim:0, pct:0 }]);
   const set = (i, k, v) => setLista((l) => l.map((f, ix) => ix === i ? { ...f, [k]:num(v) } : f));
   const sobrepostas = useMemo(() => {
@@ -296,9 +300,9 @@ function FormMeta({ emp, faixas, onClose, onSalvar }) {
   const invertida = lista.some((f) => f.fim < f.ini);
   const r = H.REALIZADO[emp.id] || { mes:0 };
   return (
-    <Drawer title={`Metas · ${emp.nome}`} sub={`vendido no mês ${H.brl(r.mes)}`} onClose={onClose}
+    <Drawer erro={falha} title={`Metas · ${emp.nome}`} sub={`vendido no mês ${H.brl(r.mes)}`} onClose={onClose}
       footer={<><button className="os-btn ghost" onClick={onClose}>Cancelar</button>
-        <button className="os-btn primary" disabled={sobrepostas.size > 0 || invertida} onClick={() => onSalvar(emp.id, lista.filter((f) => f.fim > 0))}>Salvar metas</button></>}>
+        <button className="os-btn primary" disabled={sobrepostas.size > 0 || invertida} onClick={() => tentar(() => onSalvar(emp.id, lista.filter((f) => f.fim > 0)))}>Salvar metas</button></>}>
       <Sec title="Faixas de comissão">
         <div className="hrm-faixas">
           {lista.map((f, i) => (
