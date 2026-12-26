@@ -35,7 +35,7 @@ const hashFake = (seed) => {
 };
 
 // ═════════════ Tela 1: bater ponto ═════════════
-function BaterPonto({ estadoGps, marcacoes, onMarcar, avisar }) {
+function BaterPonto({ estadoGps, marcacoes, onMarcar, onComprovante, avisar }) {
   const D = P();
   const [tipo, setTipo] = useState(() => {
     const n = marcacoes.length;
@@ -94,10 +94,32 @@ function BaterPonto({ estadoGps, marcacoes, onMarcar, avisar }) {
             <b>{m.hora}</b>
             <span>{TIPOS.find((t) => t.id === m.tipo)?.label || m.tipo}</span>
             <small>NSR {m.nsr}{m.foraGeofence ? " · fora da área" : ""}</small>
+            <button type="button" className="ptm-motivo" onClick={() => onComprovante(m)} aria-label={"Comprovante da marcação das " + m.hora}>Comprovante</button>
           </div>
         ))}
       </div>
       <p className="ptm-legal">Marcação imutável (Portaria MTP 671/2021). Correção só por intercorrência.</p>
+    </div>
+  );
+}
+
+// ═════════════ Comprovante de registro do trabalhador (Portaria MTP 671/2021, arts. 79 e 80) ═════════════
+// O toast some; o comprovante fica consultável e baixável pelo trabalhador a qualquer momento.
+function Comprovante({ m, onVoltar, avisar }) {
+  const D = P();
+  const eu = D.colab(EU);
+  return (
+    <div className="ptm-screen" data-contract="repp-comprovante">
+      <span className="ptm-h">Comprovante de registro de ponto</span>
+      <div className="ptm-hoje">
+        {[["Empregador", D.EMPRESA.razao_social], ["CNPJ", D.EMPRESA.cnpj], ["Local", m.local], ["Trabalhador", eu.nome], ["CPF", eu.cpf],
+          ["Data e hora", "20/08/2026 " + m.hora], ["Tipo", (TIPOS.find((t) => t.id === m.tipo) || {}).label || m.tipo], ["NSR", m.nsr], ["Hash", m.hash]].map(([k, v]) => (
+          <div className="ptm-linha" key={k}><small>{k}</small><b style={{ wordBreak: "break-all" }}>{v}</b></div>
+        ))}
+      </div>
+      <button className="ptm-cta" onClick={() => avisar("Comprovante NSR " + m.nsr + " baixado em PDF.", "ok")}>Baixar comprovante (PDF)</button>
+      <button className="ptm-motivo" onClick={onVoltar}>Voltar</button>
+      <p className="ptm-legal">Comprovante de registro do trabalhador — Portaria MTP 671/2021, arts. 79 e 80. Fica disponível no app depois de cada marcação.</p>
     </div>
   );
 }
@@ -169,7 +191,8 @@ function Justificar({ onEnviar }) {
 
 // ═════════════ Fila do gestor: marcações mobile a validar ═════════════
 function ValidacaoMobile({ pendentes, onDecidir }) {
-  const { Card, Tabela, Vazio, Pill, Nota } = U();
+  const { Card, Tabela, Vazio, Pill, Nota, PedirMotivo } = U();
+  const [recusar, setRecusar] = useState(null); // D3: recusa = anulação com autor e motivo
   return (
     <>
       <Nota tom="info" titulo="Por que uma fila">
@@ -186,13 +209,14 @@ function ValidacaoMobile({ pendentes, onDecidir }) {
               <td><small style={{ color: "var(--text-dim)" }}>{m.local}</small><small className="mono">{m.lat}, {m.lng}</small></td>
               <td><Pill tom={m.accuracy > LIMITES.accuracy_max ? "danger" : m.dentro ? "ok" : "warn"} mono>±{m.accuracy}m</Pill></td>
               <td><span className="pt-hash">{m.hash.slice(0, 16)}…</span></td>
-              <td><Pill tom={m.estado === "VALIDADA" ? "ok" : m.estado === "RECUSADA" ? "danger" : "warn"}>{m.estado === "VALIDADA" ? "Validada" : m.estado === "RECUSADA" ? "Recusada" : "A validar"}</Pill></td>
+              <td><Pill tom={m.estado === "VALIDADA" ? "ok" : m.estado === "RECUSADA" ? "danger" : "warn"}>{m.estado === "VALIDADA" ? "Validada" : m.estado === "RECUSADA" ? "Recusada" : "A validar"}</Pill>
+                {m.motivo && <small>“{m.motivo}” · {m.autor}</small>}</td>
               <td className="num">
                 {m.estado === "PENDENTE"
                   ? <span style={{ display: "inline-flex", gap: 6 }}>
                       <window.PtBtn primary onClick={() => onDecidir(m.id, "VALIDADA")}>Validar</window.PtBtn>
                       <window.PtBtn danger title="Recusar NÃO apaga: grava marcação de anulação (ORIGEM_ANULACAO) apontando a original — append-only, Portaria 671/2021"
-                        onClick={() => onDecidir(m.id, "RECUSADA")}>Recusar</window.PtBtn>
+                        onClick={() => setRecusar(m)}>Recusar</window.PtBtn>
                     </span>
                   : <span className="pt-dim">—</span>}
               </td>
@@ -200,6 +224,11 @@ function ValidacaoMobile({ pendentes, onDecidir }) {
           ))}
         </Tabela>
       </Card>
+      {recusar &&
+        <PedirMotivo titulo="Recusar marcação mobile" confirmar="Recusar" rotulo="Motivo da recusa" onCancelar={() => setRecusar(null)}
+          onConfirmar={(motivo) => { onDecidir(recusar.id, "RECUSADA", motivo); setRecusar(null); }}>
+          Recusar <b>{recusar.quando}</b> (NSR {recusar.nsr}) de <b>{recusar.nome}</b>. A marcação não é apagada: entra um registro de anulação apontando para ela, com o seu nome e este motivo (D3 · Portaria MTP 671/2021).
+        </PedirMotivo>}
     </>
   );
 }
@@ -216,9 +245,10 @@ function Mobile({ avisar, rows, setRows }) {
   const D = P();
   const { Card, Nota, Ic } = U();
   const [tela, setTela] = useState("bater");
+  const [compr, setCompr] = useState(null); // marcação aberta no comprovante
   const [pendentes, setPendentes] = useState(PENDENTES0);
   const [marcacoes, setMarcacoes] = useState([
-    { hora: "07:02", tipo: "ENTRADA", nsr: 348821, foraGeofence: true },
+    { hora: "07:02", tipo: "ENTRADA", nsr: 348821, foraGeofence: true, local: "Obra Mercado União — Palhoça/SC", hash: hashFake(348821) },
   ]);
   const [gps, setGps] = useState({ local: "Obra Mercado União — Palhoça/SC", accuracy: 38, drift: 4, dentroGeofence: false });
 
@@ -226,11 +256,11 @@ function Mobile({ avisar, rows, setRows }) {
     // NSR é sequencial — o próprio módulo audita buraco de sequência (Anexo I).
     const nsr = marcacoes.reduce((mx, m) => Math.max(mx, m.nsr), 348820) + 1;
     const agora = hhmmss(BASE_SEG + 7 + marcacoes.length * 137).slice(0, 5);
-    setMarcacoes((ms) => [...ms, { hora: agora, tipo, nsr, foraGeofence: !gps.dentroGeofence }]);
+    setMarcacoes((ms) => [...ms, { hora: agora, tipo, nsr, foraGeofence: !gps.dentroGeofence, local: gps.local, hash: hashFake(nsr) }]);
     setPendentes((ps) => !gps.dentroGeofence
       ? [{ id: Date.now(), nsr, quando: "20/08 " + agora, nome: D.colab(EU).nome, device: "mobile:ad91f2… · Android 15", tipo, local: gps.local, lat: "-28.3361", lng: "-48.9264", accuracy: gps.accuracy, hash: hashFake(nsr), dentro: false, estado: "PENDENTE" }, ...ps]
       : ps);
-    avisar("Marcação registrada · NSR " + nsr + " · hash " + hashFake(nsr).slice(0, 8) + (gps.dentroGeofence ? "" : " · fora da área, foi para revisão"), gps.dentroGeofence ? "ok" : "warn");
+    avisar("Marcação registrada · NSR " + nsr + " · hash " + hashFake(nsr).slice(0, 8) + (gps.dentroGeofence ? "" : " · fora da área, foi para revisão") + " · comprovante em Hoje", gps.dentroGeofence ? "ok" : "warn");
   };
 
   // Justificar cria intercorrência DE VERDADE no estado do shell — aparece na fila do gestor.
@@ -260,14 +290,15 @@ function Mobile({ avisar, rows, setRows }) {
 
       <div className="ptm-wrap">
         <div className="ptm-device-col">
-          <window.CliSeg ariaLabel="Tela do app" value={tela} onChange={setTela} options={TELAS.map((t) => ({ key: t.id, label: t.label }))} />
+          <window.CliSeg ariaLabel="Tela do app" value={tela} onChange={(t) => { setCompr(null); setTela(t); }} options={TELAS.map((t) => ({ key: t.id, label: t.label }))} />
           {window.AndroidDevice
             ? <window.AndroidDevice dark>
                 <div className="ptm-top">
                   <div><b>{titulo}</b><small>{D.colab(EU).nome} · matrícula {D.colab(EU).matricula}</small></div>
                   <span className="ptm-badge">REP-P</span>
                 </div>
-                {tela === "bater" ? <BaterPonto estadoGps={gps} marcacoes={marcacoes} onMarcar={marcar} avisar={avisar} />
+                {tela === "bater" && compr ? <Comprovante m={compr} onVoltar={() => setCompr(null)} avisar={avisar} />
+                  : tela === "bater" ? <BaterPonto estadoGps={gps} marcacoes={marcacoes} onMarcar={marcar} onComprovante={setCompr} avisar={avisar} />
                   : tela === "espelho" ? <MeuEspelho />
                   : <Justificar onEnviar={justificar} />}
               </window.AndroidDevice>
@@ -284,8 +315,8 @@ function Mobile({ avisar, rows, setRows }) {
         </div>
 
         <div className="ptm-fila-col">
-          <ValidacaoMobile pendentes={pendentes} onDecidir={(id, estado) => {
-            setPendentes((ps) => ps.map((p) => p.id === id ? { ...p, estado } : p));
+          <ValidacaoMobile pendentes={pendentes} onDecidir={(id, estado, motivo) => {
+            setPendentes((ps) => ps.map((p) => p.id === id ? { ...p, estado, motivo: motivo || null, autor: motivo ? "Wagner Ramos" : null } : p));
             avisar(estado === "VALIDADA" ? "Marcação validada — entra na apuração do dia." : "Marcação recusada — o dia fica em divergência para tratativa.", estado === "VALIDADA" ? "ok" : "warn");
           }} />
         </div>

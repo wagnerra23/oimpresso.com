@@ -203,10 +203,13 @@ function GradeMes({ dias, mes, onDia }) {
 }
 
 // ═══════ Drawer do dia: marcações com NSR/origem/hash + anulação (append-only) ═══════
-function DiaDrawer({ dia, colab, mes, onClose, onAnular }) {
+function DiaDrawer({ dia, colab, mes, onClose, onAnular, onIncluir }) {
   const D = P();
   const ds = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
-  const { Tabela, Vazio, Nota, PillApuracao, Pill } = U();
+  const { Tabela, Vazio, Nota, PillApuracao, Pill, PedirMotivo } = U();
+  const [pedir, setPedir] = useState(null); // índice da marcação a anular → Modal com motivo (D3)
+  const [nova, setNova] = useState({ hora: "", motivo: "" });
+  useEffect(() => { setPedir(null); setNova({ hora: "", motivo: "" }); }, [dia && dia.dia]);
   if (!dia || !ds.Drawer) return null;
   const Sec = ds.DrawerSection || (({ title, children }) => <div style={{ padding: "12px 16px" }}>{title && <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--text-mute)", marginBottom: 6 }}>{title}</div>}{children}</div>);
   const comp = D.comp(mes);
@@ -245,22 +248,43 @@ function DiaDrawer({ dia, colab, mes, onClose, onAnular }) {
             <tr key={i} className={m.anulada ? "folga" : ""}>
               <td className="mono"><b>{m.hora}</b></td>
               <td className="mono">{m.nsr}</td>
-              <td>{D.ORIGENS_MARCACAO[m.origem] || m.origem}</td>
+              <td>{D.ORIGENS_MARCACAO[m.origem] || m.origem}
+                {(m.motivo || m.ref) && <small>{m.ref ? "anula NSR " + m.ref + " · " : ""}{m.motivo ? "“" + m.motivo + "”" : ""}{m.autor ? " · " + m.autor : ""}</small>}</td>
               <td className="mono">{m.rep || <span className="pt-dim">—</span>}</td>
               <td><span className="pt-hash">{m.hash.slice(0, 16)}…</span></td>
               <td className="num">
                 {m.anulada || m.origem === "ANULACAO"
                   ? <Pill tom="danger">{m.anulada ? "anulada" : "anulação"}</Pill>
                   : <window.PtBtn danger disabled={fechado} title={fechado ? "Competência fechada" : "Anula esta marcação com registro de contrapartida"}
-                      onClick={() => { if (window.confirm("Anular a marcação " + m.hora + " (NSR " + m.nsr + ")? A original permanece; entra um registro de anulação.")) onAnular(dia.dia, i); }}>Anular</window.PtBtn>}
+                      onClick={() => setPedir(i)}>Anular</window.PtBtn>}
               </td>
             </tr>
           ))}
         </Tabela>
       </Sec>
+      {!dia.folga &&
+        <Sec title="Incluir marcação tratada">
+          <div data-contract="espelho-incluir-marcacao" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div className="pt-cols">
+              <window.PtCampo label="Hora" req type="time" value={nova.hora} disabled={fechado} onChange={(e) => setNova((o) => ({ ...o, hora: e.target.value }))} />
+              <window.PtTexto label="Motivo" req wide maxLength={500} value={nova.motivo} disabled={fechado} onChange={(e) => setNova((o) => ({ ...o, motivo: e.target.value }))}
+                help="Ex.: esquecimento confirmado pelo gestor · mínimo 5 caracteres" />
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <window.PtBtn primary disabled={fechado || !nova.hora || nova.motivo.trim().length < 5}
+                title={fechado ? "Competência fechada" : "Entra como marcação nova, origem lançamento manual, com o seu nome e o motivo"}
+                onClick={() => { onIncluir(dia.dia, nova.hora, nova.motivo.trim()); setNova({ hora: "", motivo: "" }); }}>Incluir marcação</window.PtBtn>
+            </div>
+          </div>
+        </Sec>}
       <Sec title="Regra">
         <Nota tom="warn">A marcação nunca é editada nem apagada: passada a janela de {D.CONFIG.marcacao.janela_correcao_minutos} min, a correção é <b>anulação + nova marcação</b>, ambas com NSR próprio e hash <span className="mono">{D.CONFIG.marcacao.hash_algoritmo}</span> (Portaria MTP 671/2021).</Nota>
       </Sec>
+      {pedir != null && dia.marcacoes[pedir] &&
+        <PedirMotivo titulo="Anular marcação" onCancelar={() => setPedir(null)}
+          onConfirmar={(motivo) => { onAnular(dia.dia, pedir, motivo); setPedir(null); }}>
+          Anular <b>{dia.marcacoes[pedir].hora}</b> (NSR {dia.marcacoes[pedir].nsr}) de <b>{colab.nome}</b>. A original permanece; entra um registro de anulação apontando para ela, com o seu nome e o motivo (Portaria MTP 671/2021).
+        </PedirMotivo>}
     </ds.Drawer>
   );
 }
@@ -276,7 +300,9 @@ function FolhaEspelho({ colab, mes, dias, t }) {
     <div className="pt-folha" data-contract="espelho-folha-impressao" aria-hidden="true">
       <h1>Espelho de Ponto Eletrônico</h1>
       <table className="cab"><tbody>
+        <tr><td className="lbl">Empregador:</td><td>{D.EMPRESA.razao_social}</td><td className="lbl">CNPJ:</td><td>{D.EMPRESA.cnpj}</td></tr>
         <tr><td className="lbl">Colaborador:</td><td>{colab.nome}</td><td className="lbl">Matrícula:</td><td>{colab.matricula || "—"}</td></tr>
+        <tr><td className="lbl">Cargo:</td><td>{colab.cargo || "—"}</td><td className="lbl">Admissão:</td><td>{colab.admissao || "—"}</td></tr>
         <tr><td className="lbl">CPF:</td><td>{colab.cpf || "—"}</td><td className="lbl">PIS:</td><td>{colab.pis || "—"}</td></tr>
         <tr><td className="lbl">Escala:</td><td>{esc ? esc.nome : "—"}</td><td className="lbl">Competência:</td><td>{comp.extenso} (01/{mm}/{comp.ano} a {comp.ate}/{mm}/{comp.ano})</td></tr>
       </tbody></table>
@@ -295,7 +321,7 @@ function FolhaEspelho({ colab, mes, dias, t }) {
               <td>{d.prevista_saida || "—"}</td>
               <td>{d.realizada_entrada || "—"}</td>
               <td>{d.realizada_saida || "—"}</td>
-              <td>{d.marcacoes.length ? d.marcacoes.map((m, i) => <span className="chip" key={i}>{m.hora}</span>) : "—"}</td>
+              <td>{d.marcacoes.length ? d.marcacoes.map((m, i) => <span className={"chip" + (m.anulada ? " anul" : m.origem === "ANULACAO" ? " reg" : m.origem === "MANUAL" ? " trat" : "")} key={i}>{m.hora}{m.anulada ? " (desconsiderada)" : m.origem === "ANULACAO" ? " anulação" : m.origem === "MANUAL" ? " *" : ""}</span>) : "—"}</td>
               <td className="num">{D.fmtMin(d.trabalhado)}</td>
               <td className="num">{d.atraso ? D.fmtMin(d.atraso) : "—"}</td>
               <td className="num">{d.falta ? D.fmtMin(d.falta) : "—"}</td>
@@ -316,6 +342,7 @@ function FolhaEspelho({ colab, mes, dias, t }) {
         <tr><td>Banco de horas — crédito</td><td className="num">{D.fmtMin(t.bh_credito)}</td><td>Banco de horas — débito</td><td className="num">{D.fmtMin(t.bh_debito)}</td></tr>
         <tr><td>DSR (repercussão sobre HE)</td><td className="num">{D.fmtMin(dsr)}</td><td /><td /></tr>
       </tbody></table>
+      <div className="legenda">Riscada e “(desconsiderada)” = marcação anulada, que segue registrada · “anulação” = registro que a anulou · * = marcação incluída por tratamento, com autor e motivo na trilha.</div>
       <table className="assin"><tbody><tr><td>Colaborador</td><td>Responsável RH</td></tr></tbody></table>
       <div className="rodape">Gerado em 20/08/2026 09:18 — Portaria MTP 671/2021 Art. 85. Dados imutáveis em marcações (append-only); divergências destacadas em amarelo.</div>
     </div>
@@ -339,15 +366,24 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
   const idx = D.MESES.findIndex((m) => m.key === mes);
   const anterior = D.MESES[idx - 1], proximo = D.MESES[idx + 1];
 
-  const anular = (numDia, i) => {
+  const anular = (numDia, i, motivo) => {
     setDias((ds) => ds.map((d) => {
       if (d.dia !== numDia) return d;
       const ms = d.marcacoes.map((m, k) => k === i ? { ...m, anulada: true } : m);
       const orig = d.marcacoes[i];
       return { ...d, estado: "DIVERGENCIA",
-        marcacoes: [...ms, { hora: orig.hora, origem: "ANULACAO", nsr: orig.nsr + 900000, hash: orig.hash.slice(0, 38) + "aa", rep: orig.rep, ref: orig.nsr }] };
+        marcacoes: [...ms, { hora: orig.hora, origem: "ANULACAO", nsr: orig.nsr + 900000, hash: orig.hash.slice(0, 38) + "aa", rep: orig.rep, ref: orig.nsr, motivo, autor: "Wagner Ramos" }] };
     }));
-    avisar("Marcação anulada — registro de anulação gravado, a original permanece.", "warn");
+    avisar("Marcação anulada — registro de anulação gravado com autor e motivo, a original permanece.", "warn");
+  };
+  // Metade que faltava do "anulação + nova marcação": a nova entra com NSR próprio, nunca editando a original.
+  const incluir = (numDia, hora, motivo) => {
+    setDias((ds) => ds.map((d) => {
+      if (d.dia !== numDia) return d;
+      const nsr = d.marcacoes.reduce((mx, m) => Math.max(mx, m.nsr), 0) + 910000;
+      return { ...d, estado: "DIVERGENCIA", marcacoes: [...d.marcacoes, { hora, origem: "MANUAL", nsr, hash: (d.marcacoes[0] ? d.marcacoes[0].hash.slice(0, 36) : "0".repeat(36)) + "b7c1", rep: null, motivo, autor: "Wagner Ramos" }] };
+    }));
+    avisar("Marcação " + hora + " incluída com NSR próprio — o dia volta para conferência.", "ok");
   };
   const diaAberto = diaFoco != null ? dias.find((d) => d.dia === diaFoco) : null;
 
@@ -432,7 +468,7 @@ function EspelhoShow({ colabId, mes, setMes, onVoltar, avisar }) {
         </Tabela>}
       </Card>
       <Legal />
-      <DiaDrawer dia={diaAberto} colab={c} mes={mes} onClose={() => setDiaFoco(null)} onAnular={anular} />
+      <DiaDrawer dia={diaAberto} colab={c} mes={mes} onClose={() => setDiaFoco(null)} onAnular={anular} onIncluir={incluir} />
       <FolhaEspelho colab={c} mes={mes} dias={dias} t={t} />
     </>
   );
