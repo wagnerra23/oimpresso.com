@@ -14,7 +14,7 @@ use Tests\TestCase;
  * Base para feature tests do PontoWR2.
  *
  * Fornece:
- *  - `actAsAdmin()` — loga um user com role Admin#{business_id} e todas permissões ponto.*
+ *  - `actAsAdmin()` — loga um user do tenant fictício 98 com role Admin#98 e as permissões ponto.*
  *  - Sessão já configurada com business.id (scope UltimatePOS)
  *
  * NÃO usa RefreshDatabase porque o UltimatePOS tem 100+ migrations + triggers
@@ -101,17 +101,19 @@ abstract class PontoTestCase extends TestCase
             return $this->admin;
         }
 
-        // Pega o business existente ou cria um fake leve
-        $this->business = Business::first();
-        if (!$this->business) {
-            $this->markTestSkipped('Nenhum business encontrado — precisa de seeder do UltimatePOS rodado.');
-        }
+        // Tenant fictício de teste, biz=98 (ADR 0358). Antes era `Business::first()`, que no
+        // seed do CI devolve o biz=1 (WR2 Sistemas, empresa real): o helper gravava role e
+        // permissões `ponto.*` nele, e no CT 100 (clone de prod, não se limpa) isso ficava.
+        // `seededTenant()` cai no primeiro business só quando o 98 não existe, e pula o
+        // teste com mensagem de como semear quando não há business nenhum.
+        $this->business = $this->seededTenant();
 
-        // Pega um user admin existente OU o primeiro user do business
-        $this->admin = User::where('business_id', $this->business->id)->first();
-        if (!$this->admin) {
-            $this->markTestSkipped('Nenhum user encontrado no business.');
-        }
+        // Usuário PRÓPRIO do helper, não "o primeiro user do business". O papel Admin#98 que
+        // este helper concede fica gravado (fora de transação); dado ao primeiro user, ele
+        // contaminava os testes que usam esse mesmo user para provar 403 sem permissão
+        // (FechamentoContratoTest UC-PTF-06/07, medido no CT 100 em 2026-12-22: 302 em vez
+        // de 403). Idempotente: reaproveita o user nas execuções seguintes.
+        $this->admin = $this->usuarioAdminDoHelper($this->business->id);
 
         // Garante permissões ponto.* registradas e concedidas ao role Admin#{business_id}
         $this->ensurePontoPermissions($this->business->id);
@@ -127,6 +129,26 @@ abstract class PontoTestCase extends TestCase
 
         $this->actingAs($this->admin);
         return $this->admin;
+    }
+
+    protected function usuarioAdminDoHelper(int $businessId): User
+    {
+        $username = "ponto_test_admin_{$businessId}";
+        $existente = User::where('business_id', $businessId)->where('username', $username)->first();
+        if ($existente) {
+            return $existente;
+        }
+
+        $id = DB::table('users')->insertGetId([
+            'first_name'  => 'Ponto Teste Admin',
+            'username'    => $username,
+            'password'    => bcrypt(uniqid('', true)),
+            'business_id' => $businessId,
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ]);
+
+        return User::findOrFail($id);
     }
 
     protected function ensurePontoPermissions(int $businessId): void
