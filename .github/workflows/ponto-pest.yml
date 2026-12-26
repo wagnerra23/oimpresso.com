@@ -335,6 +335,12 @@ jobs:
         # permite_banco_horas da escala. Tenant 98 x 99, transação revertida por caso.
         # FeriadoApuracaoContratoTest (2026-10-08, issue #8200 · D5 da ADR 0014): o Ponto le o
         # feriado do HRM. Tenant 98 x 99, limpeza por id coletado (sem RefreshDatabase).
+        # Unit/ApuracaoServiceTest + Unit/MarcacaoServiceTest (2026-12-22, lote 3.1 da auditoria
+        # do Ponto): ficavam fora de toda lane de PR (o registro no phpunit.xml nao decide o que
+        # o CI roda; so a lista abaixo). O ApuracaoServiceTest e o unico teste de comportamento
+        # da tolerancia por marcacao, da intrajornada e da divisao diurno/noturno. Ele le o
+        # banco (ParametrosDaEmpresa -> ponto_configuracoes): roda no tenant 98, com os ajustes
+        # da empresa apagados dentro da transacao do caso.
         run: |
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
@@ -418,6 +424,8 @@ jobs:
             Modules/Ponto/Tests/Feature/Wave28MobileMarcacaoTest.php \
             Modules/Ponto/Tests/Feature/Wave28SaturationTest.php \
             Modules/Ponto/Tests/Feature/WelcomeContratoTest.php \
+            Modules/Ponto/Tests/Unit/ApuracaoServiceTest.php \
+            Modules/Ponto/Tests/Unit/MarcacaoServiceTest.php \
             --colors=always
 
 
