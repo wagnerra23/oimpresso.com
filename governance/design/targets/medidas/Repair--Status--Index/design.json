@@ -1,7 +1,69 @@
 {
-  "url": "http://127.0.0.1:53594/oimpresso.com.html",
+  "url": "http://127.0.0.1:36321/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 87,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 638,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
   "theme": "dark",
-  "assinatura": "OI WR REPAIR · Matriz + 1 filial · 14 folhas · 11 pendentes Assistência técnica administrador Atualizado 09:42 ⌕ Buscar Adicionar folha Painel Produção 11 Folhas de OS 14 Reparos 5 Status 9 Modelos 6 Portal do cliente Configurações 1 folha(s) com entrega vencida Prazo de entrega é o que o cliente ouviu no balcão — vencido sem aviso, ele liga antes de você. Ver as atrasadas Folhas pendentes 11 abertas 2 sem técnico atribuído Concluídas 3 prontas, entregues e devolvidas Entrega vencida 1 folha pendente com data no passado Ticket médio R$ 1.528,33 custo estimado das folhas com orçamento Folhas por status Recebido no balcão 2 Em diagnóstico 2 Orçamento enviado 2 Aguardando peça 2 Em reparo 2 Em teste final 1 Pronto p/ retirada 1 Entregue 1 Sem reparo (devolvido) 1 Folhas por técnico Anderson Prado 3 Bruna Sales 3 Rafael Uchoa 3 Não atribuído 2 Marcas em alta Equipamentos em alta Modelos em alta",
+  "assinatura": "OI WR REPAIR · Matriz + 1 filial · 14 folhas · 11 pendentes Assistência técnica administrador Atualizado 09:42 ⌕ Buscar Adicionar folha Painel Bancada 11 Folhas de OS 14 Reparos 14 Status 9 Modelos 6 Portal do cliente Configurações Status do reparo Cada status carrega cor, ordem, marcação de conclusão e os modelos de SMS/e-mail disparados ao cliente. A ordem alimenta o kanban. Recebido no balcão ordem 1 · coluna recepcao · 2 folha(s) pendente SMS: “ Olá :cliente, recebemos seu equipamento na OS :os. Avisamos a cada etapa. ” Editar Em diagnóstico ordem 2 · coluna diagnostico · 2 folha(s) pendente SMS: “ OS :os em diagnóstico. Assim que houver laudo, mandamos o orçamento. ” Editar Orçamento enviado ordem 3 · coluna diagnostico · 2 folha(s) pendente SMS: “ OS :os com orçamento de :valor. Responda aprovando pra liberar o serviço. ” Editar Aguardando peça ordem 4 · coluna aguardando-pecas · 2 folha(s) pendente SMS: “ OS :os aguardando peça. Avisamos quando chegar. ” Editar Em reparo ordem 5 · coluna em-execucao · 2 folha(s) pendente SMS: “ OS :os em reparo pelo técnico :tecnico. ” Editar Em teste final ordem 6 · coluna em-execucao · 1 folha(s) pendente SMS: “ OS :os em teste final antes da entrega. ” Editar Pronto p/ retirada ordem 7 · coluna pronto · 1 folha(s) marcado como concluído SMS: “ OS :os pronta pra retirada. Estamos das 8h às 18h. ” Editar Entregue ordem 8 · coluna pronto · 1 folha(s) marcado como concluído SMS: “ OS :os entregue. Garantia de 90 dias no serviço. ” Editar Sem reparo (devolvido) ordem 9 · coluna pronto · 1 folha(s) marcado como concluído SMS: “ OS :os devolvida sem reparo. O laudo segue no seu e-mail. ” Editar Excluir status não é reversível para as folhas No legado o status é FK das folhas — apagar um status usado deixa folha órfã. Antes de excluir, migre as folhas. Hoje 9 de 9 status estão em uso. Adicionar status Permissão: access_job_sheet_status",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 36
+  },
   "roles": {
     "kpi": {
       "count": 0,
@@ -24,6 +86,7 @@
         "atalhoTopo": {
           "seletor": ".sb-menu > .sb-item",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -31,6 +94,7 @@
         "itemGrupo": {
           "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -38,6 +102,7 @@
         "grupoHeader": {
           "seletor": ".sb-group-h",
           "n": 0,
+          "ocultos": 0,
           "css": null,
           "caixa": null,
           "icone": null
@@ -45,8 +110,9 @@
         "containerMenu": {
           "seletor": ".sb-menu",
           "n": 1,
+          "ocultos": 0,
           "css": {
-            "height": "525px",
+            "height": "609px",
             "minHeight": "0px",
             "padding": "4px 0px",
             "margin": "0px",
@@ -71,16 +137,23 @@
           },
           "caixa": {
             "w": 55,
-            "h": 525
+            "h": 609
           },
           "icone": {
             "w": 18,
             "h": 18,
             "strokeWidth": "1.6px"
-          }
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
         }
       },
       "atalhos": []
-    }
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
   }
 }

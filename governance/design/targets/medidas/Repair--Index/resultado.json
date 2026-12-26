@@ -1,148 +1,32 @@
 {
   "id": "Repair/Index",
+  "module": "Repair",
   "source": "repair-page.jsx",
   "target": "resources/js/Pages/Repair/Index.tsx",
-  "token": "repair",
-  "frescor": "verificado 2026-09-17",
-  "contrato": null,
+  "token": "rep-reparos",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/repair-index.contract.json",
   "compare": {
-    "rc": 1,
-    "veredito": "DIVERGE (bug)",
-    "motivo": "",
-    "bugs": 3,
-    "shell": 0,
-    "sameTheme": false,
-    "porDim": {
-      "D2": {
-        "diverge": 1,
-        "bug": 1,
-        "semDado": 0,
-        "igual": 0
-      },
-      "D4": {
-        "diverge": 1,
-        "bug": 1,
-        "semDado": 2,
-        "igual": 0
-      },
-      "D6": {
-        "diverge": 0,
-        "bug": 0,
-        "semDado": 0,
-        "igual": 1
-      },
-      "D8": {
-        "diverge": 1,
-        "bug": 1,
-        "semDado": 0,
-        "igual": 0
-      },
-      "D9": {
-        "diverge": 0,
-        "bug": 0,
-        "semDado": 0,
-        "igual": 1
-      },
-      "SHELL": {
-        "diverge": 0,
-        "bug": 0,
-        "semDado": 4,
-        "igual": 0
-      }
-    },
-    "rows": [
-      {
-        "dim": "D2",
-        "campo": "kpi.count",
-        "prod": 3,
-        "design": 0,
-        "veredito": "DIVERGE (bug)"
-      },
-      {
-        "dim": "D4",
-        "campo": "título font-size",
-        "prod": "24px",
-        "design": "22px",
-        "veredito": "DIVERGE (bug)",
-        "detalhe": "Δ 2px · banda tituloPx ±1px"
-      },
-      {
-        "dim": "D4",
-        "campo": "kpi valor font-size",
-        "prod": "22px",
-        "design": "não medido",
-        "veredito": "SEM-DADO"
-      },
-      {
-        "dim": "D6",
-        "campo": "cor",
-        "prod": "ok",
-        "design": "ok",
-        "veredito": "IGUAL"
-      },
-      {
-        "dim": "D8",
-        "campo": "kpi.tag",
-        "prod": "BUTTON",
-        "design": null,
-        "veredito": "DIVERGE (bug)"
-      },
-      {
-        "dim": "D9",
-        "campo": "texto",
-        "prod": "ok",
-        "design": "ok",
-        "veredito": "IGUAL"
-      },
-      {
-        "dim": "D4",
-        "campo": "linha da tabela",
-        "prod": "não medido",
-        "design": "não medido",
-        "veredito": "SEM-DADO",
-        "detalhe": "passe `tableRow` em __DD_ROLES nos DOIS lados"
-      },
-      {
-        "dim": "SHELL",
-        "campo": "shell.atalhoTopo.presenca",
-        "prod": "0 el (.sb-shortcuts .sb-shortcut)",
-        "design": "0 el (.sb-menu > .sb-item)",
-        "veredito": "SEM-DADO",
-        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
-      },
-      {
-        "dim": "SHELL",
-        "campo": "shell.containerMenu.presenca",
-        "prod": "0 el (.sb-menu-grouped)",
-        "design": "1 el (.sb-menu)",
-        "veredito": "SEM-DADO",
-        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
-      },
-      {
-        "dim": "SHELL",
-        "campo": "shell.grupoHeader.presenca",
-        "prod": "0 el (.sb-group-h)",
-        "design": "0 el (.sb-group-h)",
-        "veredito": "SEM-DADO",
-        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
-      },
-      {
-        "dim": "SHELL",
-        "campo": "shell.itemGrupo.presenca",
-        "prod": "0 el (.sb-item)",
-        "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
-        "veredito": "SEM-DADO",
-        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
-      }
-    ]
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
   },
   "veredito": null,
   "motivo": "",
+  "medido": true,
+  "designSha": "0998d7918bb4329e43d128c1643cc1d510166b21b8111cd901a04a3b8ba454a0",
+  "prodSha": "3216a8aaace0aacec7afceb9d9e9469b26fad778c1ca717357339c47cc60629a",
   "meta": {
-    "urlFinal": "https://staging.oimpresso.com/repair/repair",
+    "urlFinal": "http://127.0.0.1:8000/repair/repair",
     "componenteInertia": null
   },
-  "medidoEm": "2026-09-18T12:43:38.964Z",
-  "baseUrl": "https://staging.oimpresso.com",
-  "bundle": "6788f6796a6da4d7bcf4153ba2c9fc03404c839e6b6a71896b8d3ca7e27196f3"
+  "medidoEm": "2026-12-22T16:57:31.492Z",
+  "baseUrl": "http://127.0.0.1:8000",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
 }
