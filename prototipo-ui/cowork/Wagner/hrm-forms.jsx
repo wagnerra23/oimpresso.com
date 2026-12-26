@@ -13,7 +13,11 @@ const num = (v) => Number(String(v).replace(/\./g, "").replace(",", ".")) || 0;
 // ── Licença ──
 function FormLicenca({ onClose, onSalvar }) {
   const [tipo, setTipo] = useState("");
-  const [quem, setQuem] = useState(["e-1"]);
+  // Pedir para outra pessoa exige "todas as licenças" (ver_todos); sem ela, só o próprio nome aparece.
+  const A = window.HrmUI.useAmbiente();
+  const todos = A.pode("ver_todos");
+  const lista = todos ? H.EMP : H.EMP.filter((e) => e.id === A.eu);
+  const [quem, setQuem] = useState([A.eu]);
   const [ini, setIni] = useState(hoje);
   const [fim, setFim] = useState(hoje);
   const [motivo, setMotivo] = useState("");
@@ -55,7 +59,7 @@ function FormLicenca({ onClose, onSalvar }) {
       <Sec title="Para quem">
         {erros.quem && <p className="hrm-erro">{erros.quem}</p>}
         <div className="hrm-list">
-          {H.EMP.map((e) => {
+          {lista.map((e) => {
             const on = quem.includes(e.id);
             return (
               <label className="hrm-row hrm-pick" key={e.id}>
@@ -66,7 +70,7 @@ function FormLicenca({ onClose, onSalvar }) {
               </label>);
           })}
         </div>
-        <p className="hrm-achado-d">Pedir para outra pessoa exige a permissão de “todas as licenças”; sem ela, o pedido sai sempre no próprio nome.</p>
+        <p className="hrm-achado-d">{todos ? "Você pode registrar o pedido para outras pessoas porque tem a permissão de “todas as licenças”." : "O pedido sai no seu nome. Pedir para outra pessoa exige a permissão de “todas as licenças”."}</p>
       </Sec>
       {estoura && <Nota tone="warn" title="Passa do limite do tipo">
         {t.nome} tem limite de {t.max} dias por {t.intervalo === "year" ? "ano" : "mês"} e já há {t.usadas} usados — este pedido soma {dias}. <b>O servidor não bloqueia isso hoje</b> (achado A3): a guarda é desta tela.

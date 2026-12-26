@@ -65,17 +65,17 @@ const TAREFAS = [
 
 // essentials_documents (media do model Document) — nome do arquivo · descrição · upload · quem subiu
 const DOCS = [
-  { id:1, arq:"contrato-social-2026.pdf", tipo:"PDF", tam:"1,8 MB", desc:"Contrato social consolidado com a última alteração de quadro societário.", data:"12/08/2026 10:22", por:"e-2", comp:[{ q:"Eliana Pereira", f:"Financeiro" }] },
-  { id:2, arq:"tabela-precos-cv-ago2026.xlsx", tipo:"XLSX", tam:"212 KB", desc:"Tabela de preços de comunicação visual vigente — m² por material e acabamento.", data:"05/08/2026 08:40", por:"e-2", comp:[{ q:"Larissa Andrade", f:"Comercial" }, { q:"Júlia Ferreira", f:"Comercial" }] },
+  { id:1, arq:"contrato-social-2026.pdf", tipo:"PDF", tam:"1,8 MB", desc:"Contrato social consolidado com a última alteração de quadro societário.", data:"12/08/2026 10:22", por:"e-2", comp:[{ q:"Denise Prado", f:"Financeiro" }] },
+  { id:2, arq:"tabela-precos-cv-ago2026.xlsx", tipo:"XLSX", tam:"212 KB", desc:"Tabela de preços de comunicação visual vigente — m² por material e acabamento.", data:"05/08/2026 08:40", por:"e-2", comp:[{ q:"Paula Ramos", f:"Comercial" }, { q:"Júlia Ferreira", f:"Comercial" }] },
   { id:3, arq:"manual-hp-latex-315.pdf", tipo:"PDF", tam:"6,4 MB", desc:"Manual do fabricante — calibração, limpeza de cabeças e códigos de erro.", data:"28/07/2026 14:05", por:"e-4", comp:[] },
-  { id:4, arq:"apolice-frota-2026.pdf", tipo:"PDF", tam:"920 KB", desc:"Apólice da caminhonete de instalação. Vence em 03/2027.", data:"19/07/2026 16:50", por:"e-3", comp:[{ q:"Wagner Oliveira", f:"Diretoria" }] },
+  { id:4, arq:"apolice-frota-2026.pdf", tipo:"PDF", tam:"920 KB", desc:"Apólice da caminhonete de instalação. Vence em 03/2027.", data:"19/07/2026 16:50", por:"e-3", comp:[{ q:"Marcos Lima", f:"Diretoria" }] },
   { id:5, arq:"perfil-icc-lona440.icc", tipo:"ICC", tam:"1,1 MB", desc:"Perfil de cor da lona 440 g no Latex — usar sempre este na prova.", data:"11/07/2026 09:18", por:"e-5", comp:[{ q:"Tiago Mendes", f:"Produção" }] },
 ];
 
 // document?type=memos — heading · description · created_at
 const MEMOS = [
   { id:1, tit:"Ponto: intercorrência só até o dia 5", desc:"Pedido de ajuste de marcação do mês anterior entra até o dia 5. Depois disso o espelho já foi fechado e o ajuste vira acerto na folha seguinte.", data:"17/08/2026 09:00", por:"e-3", comp:[{ q:"Todos os colaboradores", f:"Geral" }] },
-  { id:2, tit:"Entrega de arte pelo cliente — formato aceito", desc:"Só aceitar arquivo fechado em PDF/X-4 ou AI com fontes convertidas. JPG de WhatsApp não entra em produção: pedir o arquivo original ou cobrar tratamento.", data:"14/08/2026 11:30", por:"e-5", comp:[{ q:"Larissa Andrade", f:"Comercial" }, { q:"Júlia Ferreira", f:"Comercial" }] },
+  { id:2, tit:"Entrega de arte pelo cliente — formato aceito", desc:"Só aceitar arquivo fechado em PDF/X-4 ou AI com fontes convertidas. JPG de WhatsApp não entra em produção: pedir o arquivo original ou cobrar tratamento.", data:"14/08/2026 11:30", por:"e-5", comp:[{ q:"Paula Ramos", f:"Comercial" }, { q:"Júlia Ferreira", f:"Comercial" }] },
   { id:3, tit:"Feriado de 07/09 — plantão de instalação", desc:"Oficina e balcão fechados. Instalação com plantão das 8h às 12h para a obra do shopping. Quem estiver de plantão folga no dia 08.", data:"10/08/2026 15:45", por:"e-2", comp:[{ q:"Produção", f:"Setor" }] },
   { id:4, tit:"Uso da caminhonete", desc:"Reservar no calendário de Lembretes antes de sair. Quem tirar devolve com o tanque acima da metade e o vale no financeiro no mesmo dia.", data:"02/08/2026 08:10", por:"e-2", comp:[] },
 ];

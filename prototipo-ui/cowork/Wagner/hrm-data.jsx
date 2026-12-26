@@ -10,9 +10,9 @@ const brl = (n) => "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits: 2,
 
 // ── Colaboradores (users com allow_login=1 + essentials_salary/pay_period) ──
 const EMP = [
-  { id:"e-1", nome:"Larissa Andrade",  cargo:"Atendente comercial",   setor:"Comercial",  local:"Matriz",  salario:2650,  periodo:"month", turno:"Turno A", admissao:"15/08/2024", comissao:1.5 },
-  { id:"e-2", nome:"Wagner Oliveira",  cargo:"Gestor",                setor:"Diretoria",  local:"Matriz",  salario:12000, periodo:"month", turno:"Flexível", admissao:"10/01/2015", comissao:0 },
-  { id:"e-3", nome:"Eliana Pereira",   cargo:"Financeiro",            setor:"Adm/Fin",    local:"Matriz",  salario:3900,  periodo:"month", turno:"Turno A", admissao:"02/03/2020", comissao:0 },
+  { id:"e-1", nome:"Paula Ramos",  cargo:"Atendente comercial",   setor:"Comercial",  local:"Matriz",  salario:2650,  periodo:"month", turno:"Turno A", admissao:"15/08/2024", comissao:1.5 },
+  { id:"e-2", nome:"Marcos Lima",  cargo:"Gestor",                setor:"Diretoria",  local:"Matriz",  salario:12000, periodo:"month", turno:"Flexível", admissao:"10/01/2015", comissao:0 },
+  { id:"e-3", nome:"Denise Prado",   cargo:"Financeiro",            setor:"Adm/Fin",    local:"Matriz",  salario:3900,  periodo:"month", turno:"Turno A", admissao:"02/03/2020", comissao:0 },
   { id:"e-4", nome:"Tiago Mendes",     cargo:"Operador de impressão", setor:"Produção",   local:"Matriz",  salario:3200,  periodo:"month", turno:"Turno B", admissao:"20/06/2022", comissao:0 },
   { id:"e-5", nome:"Camila Bezerra",   cargo:"Designer",              setor:"Criação",    local:"Matriz",  salario:4100,  periodo:"month", turno:"Flexível", admissao:"04/11/2023", comissao:0 },
   { id:"e-6", nome:"Rafael Costa",     cargo:"Acabamento",            setor:"Produção",   local:"Filial Norte", salario:2480, periodo:"month", turno:"Turno B", admissao:"12/02/2024", comissao:0 },
@@ -33,7 +33,7 @@ const LIC = [
   { id:1, ref:"LIC0009", tipo:1, emp:"e-4", ini:"2026-09-07", fim:"2026-09-21", status:"pending",   motivo:"Férias programadas — 15 dias.", nota:"" },
   { id:2, ref:"LIC0008", tipo:2, emp:"e-6", ini:"2026-08-19", fim:"2026-08-21", status:"approved",  motivo:"Atestado de 3 dias (clínico).", nota:"Atestado recebido no RH." },
   { id:3, ref:"LIC0007", tipo:3, emp:"e-7", ini:"2026-08-20", fim:"2026-08-20", status:"pending",   motivo:"Prova na faculdade à tarde.", nota:"" },
-  { id:4, ref:"LIC0006", tipo:1, emp:"e-3", ini:"2026-08-24", fim:"2026-09-02", status:"approved",  motivo:"Férias — 10 dias.", nota:"Aprovado; escala coberta pela Larissa." },
+  { id:4, ref:"LIC0006", tipo:1, emp:"e-3", ini:"2026-08-24", fim:"2026-09-02", status:"approved",  motivo:"Férias — 10 dias.", nota:"Aprovado; escala coberta pela Paula." },
   { id:5, ref:"LIC0005", tipo:4, emp:"e-5", ini:"2026-07-14", fim:"2026-07-18", status:"cancelled", motivo:"Viagem pessoal.", nota:"Cancelado pela colaboradora." },
   { id:6, ref:"LIC0004", tipo:2, emp:"e-1", ini:"2026-07-02", fim:"2026-07-02", status:"approved",  motivo:"Consulta médica.", nota:"" },
   { id:7, ref:"LIC0003", tipo:5, emp:"e-4", ini:"2026-05-11", fim:"2026-05-15", status:"approved",  motivo:"Nascimento do filho.", nota:"5 dias — CLT art. 473, X." },
@@ -83,9 +83,9 @@ const GD = [
 
 // ── Folha (transactions type=payroll + essentials_payroll_groups) ──
 const LOTES = [
-  { id:1, nome:"Folha 07/2026 — Matriz", mes:"07/2026", local:"Matriz", status:"final", pagamento:"paid",    bruto:29310, criadoPor:"Eliana Pereira", criadoEm:"31/07/2026", itens:6 },
-  { id:2, nome:"Folha 07/2026 — Filial", mes:"07/2026", local:"Filial Norte", status:"final", pagamento:"paid", bruto:2880, criadoPor:"Eliana Pereira", criadoEm:"31/07/2026", itens:1 },
-  { id:3, nome:"Folha 08/2026 — Matriz", mes:"08/2026", local:"Matriz", status:"draft", pagamento:"due",     bruto:29840, criadoPor:"Eliana Pereira", criadoEm:"20/08/2026", itens:6 },
+  { id:1, nome:"Folha 07/2026 — Matriz", mes:"07/2026", local:"Matriz", status:"final", pagamento:"paid",    bruto:29310, criadoPor:"Denise Prado", criadoEm:"31/07/2026", itens:6 },
+  { id:2, nome:"Folha 07/2026 — Filial", mes:"07/2026", local:"Filial Norte", status:"final", pagamento:"paid", bruto:2880, criadoPor:"Denise Prado", criadoEm:"31/07/2026", itens:1 },
+  { id:3, nome:"Folha 08/2026 — Matriz", mes:"08/2026", local:"Matriz", status:"draft", pagamento:"due",     bruto:29840, criadoPor:"Denise Prado", criadoEm:"20/08/2026", itens:6 },
 ];
 
 const FOLHA = [
