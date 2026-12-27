@@ -102,6 +102,11 @@ it('[T0] move título, baixa e cliente com o mesmo id, sem tocar a terceira empr
     $b = emBaixa($this->o, $t, 'app-'.uniqid());
     $cT = emContato($this->t, '11144477735');
     $tT = emTitulo($this->t, $cT, '99.99');
+    // Liga/desliga e envio marcado ficam: a mudança não liga função nem manda mensagem pelo destino.
+    foreach (['crm_recursos', 'comvis_recursos'] as $chaves) {
+        DB::table($chaves)->insert(['business_id' => $this->o, 'recurso' => 'em-teste', 'ligado' => 1]);
+    }
+    DB::table('whatsapp_mensagens_agendadas')->insert(['business_id' => $this->o, 'conversation_id' => 1, 'user_id' => $this->user, 'texto' => 'EM', 'enviar_em' => '2030-01-01 09:00:00']);
 
     emRodar(['--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(0);
 
@@ -110,6 +115,9 @@ it('[T0] move título, baixa e cliente com o mesmo id, sem tocar a terceira empr
         ->and((string) DB::table('fin_titulos')->where('id', $t)->value('updated_at'))->toBe('2026-01-01 00:00:00')
         ->and(emEmpresaDe('contacts', $cT))->toBe($this->t)->and(emEmpresaDe('fin_titulos', $tT))->toBe($this->t)
         ->and(DB::table('fin_titulos')->where('business_id', $this->o)->count())->toBe(0);
+    foreach (['crm_recursos', 'comvis_recursos', 'whatsapp_mensagens_agendadas'] as $fica) {
+        expect(DB::table($fica)->where('business_id', $this->o)->count())->toBe(1)->and(DB::table($fica)->where('business_id', $this->d)->count())->toBe(0);
+    }
 });
 
 it('une o cliente que está nas duas: fica o da origem, com o contato de cobrança do destino', function () {

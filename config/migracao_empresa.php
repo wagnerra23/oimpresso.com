@@ -24,7 +24,9 @@ return [
         // Só inclusão: mudar a empresa seria alterar a prova.
         'arquivos_audit_log', 'fin_trilha', 'mkt_webhook_log', 'pcp_apontamentos', 'pcp_eventos', 'pcp_romaneio*',
         // Liga/desliga por empresa: refeito à mão no destino. A trilha encadeada depende desta tabela.
-        'fin_recursos', 'empresa_funcoes', 'fsm_modelos_empresa',
+        'fin_recursos', 'crm_recursos', 'crm_vendas_ajustes', 'comvis_recursos', 'empresa_funcoes', 'fsm_modelos_empresa',
+        // Envio com hora marcada: indo junto, uma mensagem antiga poderia sair para o cliente em nome do destino.
+        'whatsapp_mensagens_agendadas',
         // Saúde, direitos e associações: o prontuário não muda de empresa, então o módulo fica inteiro.
         'assoc_*', 'captacao_*', 'clinica_*', 'dfib_*', 'dr_*', 'ef_*', 'fisio_*', 'jr_*', 'lc_*', 'med_*', 'np_*', 'nut_*',
         'psi_*', 'ss_*', 'to_*', 'vivafibro_*',
