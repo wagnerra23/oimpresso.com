@@ -35,7 +35,7 @@ final class PainelDasRegras
         ],
         'Troca e devolução' => [
             'troca_pelo_valor_pago' => 'Troca pelo valor pago', 'cupom_de_presente' => 'Cupom de presente',
-            'credito_vence_na_hora' => 'Crédito vence na hora',
+            'credito_vence_na_hora' => 'Crédito vence na hora', 'devolver_na_hora' => 'Devolver o dinheiro na hora',
             'troca_de_outra_loja' => 'Troca de outra loja', 'devolucao_pelo_correio' => 'Devolução pelo correio',
         ],
         'Crediário' => [

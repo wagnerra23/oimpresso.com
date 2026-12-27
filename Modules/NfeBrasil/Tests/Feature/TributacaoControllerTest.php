@@ -48,6 +48,12 @@ beforeEach(function () {
         Schema::dropIfExists('nfe_fiscal_rules');
         Schema::dropIfExists('nfe_business_configs');
 
+        // O motor lê as funções ligadas da empresa (FuncoesDoFiscal). Vazia: nenhuma ligada.
+        Schema::dropIfExists('business');
+        Schema::create('business', function ($t) {
+            $t->id();
+            $t->json('common_settings')->nullable();
+        });
         Schema::create('nfe_fiscal_rules', function ($t) {
             $t->id();
             $t->unsignedInteger('business_id')->index();
@@ -106,6 +112,7 @@ afterEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
         Schema::dropIfExists('nfe_fiscal_rules');
         Schema::dropIfExists('nfe_business_configs');
+        Schema::dropIfExists('business');
         Schema::dropIfExists('business_locations');
     } else {
         if (Schema::hasTable('nfe_fiscal_rules')) {

@@ -69,7 +69,7 @@ class NfeBusinessConfig extends Model
     protected static function booted(): void
     {
         // O código do regime na nota acompanha a escolha da Tributação (só com o cadastro do emitente ligado).
-        static::saved(fn (self $c) => $c->wasChanged('regime') || $c->wasRecentlyCreated ? CadastroDoEmitente::alinharRegime((int) $c->business_id) : null);
+        static::saved(fn (self $c) => $c->wasChanged('regime') || $c->wasRecentlyCreated ? CadastroDoEmitente::alinharRegime((int) $c->business_id, $c->wasChanged('regime')) : null);
     }
 
     /**

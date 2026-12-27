@@ -6,6 +6,15 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-25 — consertos da terceira volta na empresa de demonstração
+
+### Fixed
+
+- Lista de OS: na etapa Instalação o destaque é agendar ou ver a instalação, e a entrega só aparece quando seria aceita; a OS que já estava em Arte antes da regra diz o que falta; lojas de mesmo nome levam o código. UC-CVFIC-19.
+- Agenda: o aviso diz o dia e a hora, e a grade vai até a semana marcada. UC-CVAG-13.
+- Material gasto no local mostra quantidade com vírgula, unidade de medida e de onde saiu. UC-CVRUA-34.
+- Orçamento: serviço por unidade não fala em m²; o aviso de empenho já diz o saldo; os botões ganham a linha inteira. UC-CVFAC-19 e UC-CVPNL-24.
+
 ## [Unreleased] - 2026-12-25 — consertos do uso real na empresa de demonstração
 
 ### Fixed

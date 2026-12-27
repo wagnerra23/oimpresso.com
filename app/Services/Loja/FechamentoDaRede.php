@@ -61,7 +61,8 @@ final class FechamentoDaRede
                 'recebido' => round((float) ($recebido[$id] ?? 0) - (float) ($voltou[$id] ?? 0), 2),
                 'pendencias' => $pendencias[$id] ?? [],
                 'fechado' => $f === null ? null : ['quem' => $f->first_name, 'quando' => (string) $f->updated_at, 'observacao' => $f->observacao, 'total' => round((float) $f->total, 2),
-                    'mudou' => (int) $f->vendas !== $v['vendas'] || abs((float) $f->total - $v['total']) > self::EPS]];
+                    'mudou' => (int) $f->vendas !== $v['vendas'] || abs((float) $f->total - $v['total']) > self::EPS
+                        || count($pendencias[$id] ?? []) > (int) $f->pendencias]]; // recebimento excluído depois da assinatura vira "sem receber"
         }
 
         return $saida;

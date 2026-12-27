@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services\Transporte;
 
+use App\Support\BR\CodigoDaCidade;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
@@ -219,7 +220,7 @@ class CteEmissao extends DocumentoDeTransporte
         $cidade = DB::table('cidades')->where('id', $b->cidade_id ?? 0)->first(['descricao', 'officeimpresso_codigo']);
         $e = ['cnpj' => (string) preg_replace('/\D/', '', (string) ($b->cnpj ?? '')), 'ie' => (string) preg_replace('/\D/', '', (string) ($b->ie ?? '')),
             'nome' => mb_substr((string) (($b->razao_social ?? '') ?: $b->name), 0, 60), 'fantasia' => mb_substr((string) $b->name, 0, 60), 'rua' => (string) ($b->rua ?? ''),
-            'numero' => (string) (($b->numero ?? '') ?: 'SN'), 'bairro' => (string) ($b->bairro ?? ''), 'cod' => (string) ($cidade->officeimpresso_codigo ?? ''),
+            'numero' => (string) (($b->numero ?? '') ?: 'SN'), 'bairro' => (string) ($b->bairro ?? ''), 'cod' => CodigoDaCidade::doEstado($cidade?->officeimpresso_codigo, $uf) ? (string) $cidade->officeimpresso_codigo : (string) CodigoDaCidade::achar($uf, $cidade?->descricao),
             'municipio' => mb_strtoupper((string) ($cidade->descricao ?? '')), 'cep' => (string) preg_replace('/\D/', '', (string) ($b->cep ?? '')), 'uf' => $uf, 'crt' => self::regime($businessId)];
         $falta = array_keys(array_filter(['CNPJ' => strlen($e['cnpj']) !== 14, 'inscrição estadual' => $e['ie'] === '', 'rua' => $e['rua'] === '', 'bairro' => $e['bairro'] === '',
             'cidade' => strlen($e['cod']) !== 7, 'CEP' => strlen($e['cep']) !== 8]));
@@ -233,7 +234,7 @@ class CteEmissao extends DocumentoDeTransporte
         $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $id)->whereNull('deleted_at')->first() ?? throw new RuntimeException("O {$papel} não foi encontrado nesta empresa.");
         $d = $this->nfe->destinatarioDoContato($c, $ufEmit) ?? throw new RuntimeException("{$c->name} está sem CPF ou CNPJ. Complete o cadastro.");
         $ind = (int) $d['ind_ie_dest'];
-        $cod = $d['cod_municipio'] !== '9999999' ? $d['cod_municipio'] : $this->municipio($d['uf'], $d['municipio']);
+        $cod = CodigoDaCidade::doEstado($d['cod_municipio'], $d['uf']) ? $d['cod_municipio'] : $this->municipio($d['uf'], $d['municipio']);
 
         return ['uf' => $d['uf'], 'ind' => $ind,
             'quem' => ['CNPJ' => $d['cnpj'] ?? '', 'CPF' => $d['cpf'] ?? '', 'IE' => $ind === 2 ? 'ISENTO' : ($d['ie'] ?? null), 'xNome' => $d['nome'], 'xFant' => null, 'fone' => null, 'email' => null],

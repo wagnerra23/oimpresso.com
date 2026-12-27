@@ -50,6 +50,7 @@ import PaymentRow, { type Payment } from './_components/PaymentRow';
 import AvisoSemSaldo from './_components/AvisoSemSaldo';
 import { saldoVisto, type SaldoVisto } from './_components/saldoVisto';
 import PagarRestanteEm from './_components/PagarRestanteEm';
+import { porOQueFalta } from './_components/porOQueFalta';
 import CrediarioParcelas from './_components/CrediarioParcelas';
 import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
@@ -150,6 +151,8 @@ export interface SellsCreatePageProps {
   vendaSemInternet?: boolean;
   /** Chave `peca_de_outra_loja` (UC-VLOJ-408): a linha pode sair de outra loja da rede. */
   pecaDeOutraLoja?: boolean;
+  /** UC-FNFE-144: a empresa leva o pedido de compra do cliente na NF-e. */
+  pedidoDoCliente?: boolean;
   shippingStatuses: Record<string, string>;
   defaultDatetime: string;
   commissionAgents: OptionMap;
@@ -335,6 +338,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     notes: prefill?.nota ?? '',
     /** Nota interna pra equipe (separada de notes/additional_notes). Backend: TransactionUtil staff_note. */
     staff_note: '',
+    /** UC-FNFE-144: número do pedido de compra do cliente; vai em cada item da NF-e. */
+    pedido_do_cliente: '',
     /** Assinatura recorrente (Blade legacy is_recurring). Paridade com Edit.tsx. */
     is_recurring: 0 as 0 | 1,
     /** P-154 — venda de bonificação (vai como sub_type=bonificacao; ver subtipoVenda.ts). */
@@ -793,9 +798,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     setData('payments', next);
   };
 
-  // UC-S09 — `method` opcional: os atalhos "Restante em …" passam o método escolhido; o botão
-  // "Adicionar pagamento" segue em 'cash'. O valor da linha nova é o MESMO de antes (o saldo
-  // que falta), então o envio é idêntico ao de "Adicionar pagamento" + escolher o método.
+  // "Adicionar pagamento" abre sempre uma linha nova, em dinheiro, com o saldo que falta. Os atalhos "Restante em …" usam `porOQueFalta`.
   const handleAddPayment = (method: string = 'cash') => {
     setData('payments', [
       ...data.payments,
@@ -944,6 +947,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       additional_notes: d.notes,
       // Paridade Edit — nota interna equipe + assinatura recorrente (Blade legacy).
       staff_note: d.staff_note,
+      ...(props.pedidoDoCliente ? { pedido_do_cliente: d.pedido_do_cliente } : {}),
       is_recurring: d.is_recurring ? 1 : 0,
       // Paridade Edit — endereço de cobrança ≠ entrega (Blade legacy).
       customer_secondary_address: d.customer_secondary_address,
@@ -2062,7 +2066,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 <PagarRestanteEm
                   paymentTypes={props.paymentTypes}
                   restanteTexto={formatBRL(Math.abs(saldoPagamento))}
-                  onEscolher={(m) => handleAddPayment(m)}
+                  // UC-VLOJ-795: a linha que está em zero recebe o que falta; 2 casas antes do envio (Regra Mestre valor).
+                  onEscolher={(m) => setData('payments', porOQueFalta(data.payments, Math.round(Math.max(-saldoPagamento, 0) * 100) / 100, m))}
                 />
               )}
             </div>
@@ -2231,6 +2236,19 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               </div>
             )}
           </div>
+
+          {props.pedidoDoCliente && (
+            <div className="space-y-1.5">
+              <Label htmlFor="pedido_do_cliente">Pedido do cliente</Label>
+              <Input
+                id="pedido_do_cliente"
+                value={data.pedido_do_cliente}
+                onChange={(e) => setData('pedido_do_cliente', e.target.value)}
+                maxLength={15}
+                placeholder="Número do pedido de compra dele. Vai na NF-e."
+              />
+            </div>
+          )}
 
           {/* Paridade Edit — Nota interna (equipe) + Assinatura recorrente */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -232,7 +232,7 @@ describe('UC-VLOJ-725 · forma de pagamento na lista de vendas', () => {
     rowsRef: { current: [] }, onToggleSel: vi.fn(), onToggleAll: vi.fn(), onRowClick: vi.fn(), onPaySuccess: vi.fn() } as never)} />);
 
   it('duas formas aparecem por extenso, sem contagem; duas vezes a mesma forma diz "2 pagamentos"', () => {
-    abrir({ payment_method_label: 'Dinheiro + Vale-presente', formas_diferentes: true });
+    abrir({ payment_method_label: 'Dinheiro + Vale-presente', formas_diferentes: true, payment_methods_count: 2 });
     expect(screen.getByText('Dinheiro + Vale-presente')).toBeTruthy();
     expect(screen.queryByText('2 pagamentos')).toBeNull();
     cleanup();

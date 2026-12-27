@@ -321,12 +321,20 @@ final class TurnoDoCaixa
             return null;
         }
         $hora = Carbon::parse($pagamento->created_at);
-        $linhas = DB::table('cash_register_transactions')->where('transaction_id', $pagamento->transaction_id)->where('transaction_type', $tipo)
-            ->where('pay_method', (string) $pagamento->getRawOriginal('method'))->where('amount', '>', 0)
-            ->whereBetween('created_at', [$hora->copy()->subMinutes(2)->toDateTimeString(), $hora->copy()->addMinutes(2)->toDateTimeString()]);
+        $forma = (string) $pagamento->getRawOriginal('method');
+        // Dois recebimentos iguais com menos de dois minutos entre eles, um dentro do turno e outro fora (UC-VLOJ-793): a linha é
+        // do pagamento mais perto dela na hora.
+        $irmaos = DB::table('transaction_payments')->where('transaction_id', $pagamento->transaction_id)->where('id', '<>', $pagamento->id)->where('method', $forma)
+            ->where('created_by', $pagamento->created_by)->whereNotNull('created_at')->pluck('created_at')->map(fn ($h) => Carbon::parse($h))->all();
+        $longe = fn (Carbon $a, string $b): float => abs($a->diffInSeconds(Carbon::parse($b), true));
+        $linha = DB::table('cash_register_transactions as m')->join('cash_registers as t', 't.id', '=', 'm.cash_register_id')
+            ->where('t.business_id', $pagamento->business_id)->where('t.user_id', $pagamento->created_by)->where('t.status', 'open')
+            ->where('m.transaction_id', $pagamento->transaction_id)->where('m.transaction_type', $tipo)->where('m.pay_method', $forma)->where('m.amount', '>', 0)
+            ->whereBetween('m.created_at', [$hora->copy()->subMinutes(2)->toDateTimeString(), $hora->copy()->addMinutes(2)->toDateTimeString()])
+            ->orderByDesc('t.id')->get(['m.cash_register_id', 'm.created_at'])
+            ->first(fn (object $m) => array_filter($irmaos, fn (Carbon $h) => $longe($h, (string) $m->created_at) < $longe($hora, (string) $m->created_at)) === []);
 
-        return CashRegister::where('business_id', $pagamento->business_id)->where('user_id', $pagamento->created_by)->where('status', 'open')
-            ->whereIn('id', $linhas->select('cash_register_id'))->orderByDesc('id')->first();
+        return $linha === null ? null : CashRegister::where('business_id', $pagamento->business_id)->find($linha->cash_register_id);
     }
 
     /** Pagamento apagado (já fora do banco): tira do turno o que ele tinha posto. */

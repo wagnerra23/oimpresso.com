@@ -198,6 +198,13 @@ Teste: `tests/js/cv-ficha-da-os.test.tsx`.
 
 Status: 🧪
 
+### UC-CVFIC-19 · A lista só oferece o passo que a OS aceita · `must`
+
+**Dada** a OS na etapa Instalação **Quando** ninguém foi marcado **Então** o destaque é "Agendar instalação" e "Marcar entregue" fica discreto; com ida por concluir, o destaque é "Ver a instalação" e "Marcar entregue" nem aparece, porque seria recusado; com a ida concluída, entregar volta ao destaque. **Dada** a OS que já estava em Arte quando "Só produzir com arte e sinal" foi ligada **Então** a lista diz o que falta e leva à ficha. Duas lojas com o mesmo nome levam o código.
+Teste: `OrdensCvContratoTest` · `OsDaCalculadoraContratoTest` · `RedeDeLojasContratoTest` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Concluir a instalação avançar a OS sozinha** (hoje é o botão) — lacuna B4, segunda metade.

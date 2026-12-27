@@ -433,7 +433,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
           <div className="vd-pay-top">
             {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). */}
             {v.payment_method_label ? (
-              <span>{(v.payment_methods_count ?? 0) > 1 ? `${v.payment_method_label} e mais ${(v.payment_methods_count ?? 0) - 1}` : v.payment_method_label}</span>
+              <span>{!v.formas_diferentes && (v.payment_methods_count ?? 0) > 1 ? `${v.payment_method_label} e mais ${(v.payment_methods_count ?? 0) - 1}` : v.payment_method_label}</span>
             ) : v.total_paid > 0 ? (
               <span>—</span>
             ) : (

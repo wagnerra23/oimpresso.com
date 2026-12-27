@@ -33,6 +33,7 @@ use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Services\Tributacao\SimplesNaReforma;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
+use Modules\NfeBrasil\Services\Venda\CidadesDaNota;
 use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
@@ -1530,6 +1531,12 @@ class NfeService
         }
 
         $emitOverride = $dadosNfe['emit'] ?? [];
+        // Cidade errada para aqui, antes de reservar o número da nota.
+        $ufDaEmpresa = $emitOverride['uf'] ?? $this->resolverUF($business);
+        [$codigoDaEmpresa] = $this->cidadeDaEmpresa($business, $emitOverride, $ufDaEmpresa);
+        if ((string) $modelo !== '65') {
+            CidadesDaNota::doCliente((array) $dadosNfe['dest'], $ufDaEmpresa, $codigoDaEmpresa);
+        }
         $serie  = $dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo);
         $numero = isset($dadosNfe['numero']) ? (int) $dadosNfe['numero'] : null;
 
@@ -2803,6 +2810,21 @@ class NfeService
     }
 
     /**
+     * Código do IBGE e nome da cidade da empresa: o do local emissor ou o de `cidades` (business.cidade_id).
+     *
+     * @param array<string,mixed> $emitOverride
+     * @return array{0:string,1:string}
+     */
+    private function cidadeDaEmpresa(object $business, array $emitOverride, string $uf): array
+    {
+        $cidade = DB::table('cidades')->where('id', $business->cidade_id ?? 0)->first();
+        $nome = strtoupper((string) ($emitOverride['municipio'] ?? $cidade?->descricao ?? ''));
+        $codigo = (string) ($emitOverride['cod_municipio'] ?? $cidade?->officeimpresso_codigo ?? CidadesDaNota::SEM_CODIGO);
+
+        return [$nome === '' ? $codigo : CidadesDaNota::daEmpresa($uf, $codigo, $nome), $nome];
+    }
+
+    /**
      * Monta o XML da NF-e via NFePHP\NFe\Make.
      */
     private function buildXml(object $business, NfeEmissao $emissao, array $dadosNfe, array $emitOverride): string
@@ -2834,10 +2856,7 @@ class NfeService
         $ufEmit = $emitOverride['uf'] ?? $this->resolverUF($business);
         $ufCode = \NFePHP\Common\UFList::getCodeByUF($ufEmit);
 
-        // Carrega IBGE do emitente via cidades.officeimpresso_codigo (business.cidade_id FK)
-        $cidadeEmit   = DB::table('cidades')->where('id', $business->cidade_id ?? 0)->first();
-        $codMunEmit   = (string) ($emitOverride['cod_municipio'] ?? $cidadeEmit?->officeimpresso_codigo ?? '9999999');
-        $xMunEmit     = strtoupper((string) ($emitOverride['municipio'] ?? $cidadeEmit?->descricao ?? ''));
+        [$codMunEmit, $xMunEmit] = $this->cidadeDaEmpresa($business, $emitOverride, $ufEmit);
         if ($xMunEmit === '') {
             // A biblioteca recusaria com "[xMun] C05 enderEmit"; aqui a recusa diz o que fazer.
             throw new RuntimeException('Faltam os dados da empresa para emitir a nota: CNPJ, inscrição e endereço. Preencha em Fiscal › Configuração, no quadro "Dados da empresa na nota", ou peça ao suporte.');
@@ -2995,16 +3014,7 @@ class NfeService
         // NFC-e leva só o CPF e o nome: o endereço é da entrega em domicílio, que não sai por aqui.
         if (! $isNfce) {
 
-            // cod_municipio destinatário: tenta lookup cidades por UF+nome, fallback emitente
-            $codMunDest = (string) ($dest['cod_municipio'] ?? null);
-            if (empty($dest['pais']) && ($codMunDest === '' || $codMunDest === '9999999' || $codMunDest === null)) {
-                $xMunDestRaw = strtoupper(substr((string) ($dest['municipio'] ?? ''), 0, 40));
-                $codMunDest  = (string) (DB::table('cidades')
-                    ->where('uf', strtoupper($dest['uf'] ?? $ufEmit))
-                    ->where('descricao', 'like', $xMunDestRaw . '%')
-                    ->whereNull('deleted_at')
-                    ->value('officeimpresso_codigo') ?? $codMunEmit);
-            }
+            $codMunDest = CidadesDaNota::doCliente($dest, $ufEmit, $codMunEmit);
 
             $stdEnderDest          = new \stdClass();
             $stdEnderDest->xLgr   = $dest['logradouro'] ?? '';

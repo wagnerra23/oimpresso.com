@@ -13,4 +13,9 @@ final class SemProgramaInstalado implements ProgramaInstalado
     {
         return [];
     }
+
+    public function usa(int $businessId): bool
+    {
+        return false;
+    }
 }

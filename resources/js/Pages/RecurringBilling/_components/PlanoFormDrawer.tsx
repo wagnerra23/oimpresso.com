@@ -52,7 +52,7 @@ const CICLO_OPTIONS: Array<{ value: Ciclo; label: string }> = [
   { value: 'quarterly', label: 'Trimestral' },
   { value: 'semiannual', label: 'Semestral' },
   { value: 'yearly', label: 'Anual' },
-  { value: 'custom', label: 'Customizado (dias)' },
+  { value: 'custom', label: 'A cada tantos dias' },
 ];
 
 const FISCAL_OPTIONS: Array<{ value: FiscalType; label: string }> = [
@@ -145,7 +145,7 @@ export default function PlanoFormDrawer({ alvo, regras, onClose }: { alvo: Plano
                 <input className={CAMPO} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)}
                   placeholder="Ex: Sinalização Mensal" maxLength={150} required autoFocus />
               </Campo>
-              <Campo label="Slug" erro={form.errors.slug}
+              <Campo label="Código do plano" erro={form.errors.slug}
                 dica={slugMudou ? 'Atenção: alterar o slug pode quebrar links e integrações que usam o plano antigo.' : 'Gerado do nome se ficar vazio.'}>
                 <input className={`${CAMPO} font-mono ${slugMudou ? 'border-warning' : ''}`} value={form.data.slug}
                   onChange={(e) => form.setData('slug', e.target.value.toLowerCase())} maxLength={80} />
@@ -180,7 +180,7 @@ export default function PlanoFormDrawer({ alvo, regras, onClose }: { alvo: Plano
                       value={form.data.ciclo_dias} onChange={(e) => form.setData('ciclo_dias', parseInt(e.target.value, 10) || 0)} />
                   </Campo>
                 )}
-                <Campo label="Trial (dias)" erro={form.errors.trial_days} dica="Entre 0 e 90.">
+                <Campo label="Dias grátis" erro={form.errors.trial_days} dica="Entre 0 e 90.">
                   <input className={`${CAMPO} font-mono tabular-nums`} type="number" min={0} max={90}
                     value={form.data.trial_days} onChange={(e) => form.setData('trial_days', parseInt(e.target.value, 10) || 0)} />
                 </Campo>

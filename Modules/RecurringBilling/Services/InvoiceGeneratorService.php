@@ -165,7 +165,7 @@ class InvoiceGeneratorService
         $subId       = (int) $sub->getKey();
 
         // US-RB-072: contrato com fim marcado, ou sem renovação, não gera fatura do que passa do fim.
-        if (ValorDaFatura::acaba($sub, $vencimento) || app(ValorDaFatura::class)->vaiNaDoPrincipal($sub, $planCiclo)) {
+        if (ValorDaFatura::acaba($sub, $vencimento) || app(ValorDaFatura::class)->vaiNaDoPrincipal($sub)) {
             $stats['skipped']++;
 
             return $stats;
@@ -253,7 +253,7 @@ class InvoiceGeneratorService
 
         // US-RB-072: a mensalidade mais o que foi lançado no contrato (implantação, desconto, proporcional, crédito).
         $conta = app(ValorDaFatura::class)->montar($sub, Centavos::de(number_format($planValor, 2, '.', '')), $planNome, $vencimento);
-        $juntos = app(ValorDaFatura::class)->contratosJuntos($sub, $planCiclo);
+        $juntos = app(ValorDaFatura::class)->contratosJuntos($sub);
         foreach ($juntos as $outro) {
             $dele = app(ValorDaFatura::class)->montar($outro, app(ContratoDaMensalidade::class)->mensalidade($outro),
                 ($outro->plan?->getAttribute('name') ?? 'Mensalidade').' · contrato '.$outro->getKey(), $vencimento);
@@ -396,17 +396,21 @@ class InvoiceGeneratorService
      */
     public static function efetivo(Subscription $sub): array
     {
-        $meta = (array) ($sub->getAttribute('metadata') ?? []);
-        $valor = is_numeric($meta['valor'] ?? null) && (float) $meta['valor'] > 0
-            ? (float) $meta['valor']
-            : (float) ($sub->plan?->getAttribute('valor') ?? 0);
-
+        $valor = self::valorDaTela($sub);
         if (CicloDaAssinatura::dias($sub) !== null) {
-            return [round($valor, 2), 'custom'];
+            return [$valor, 'custom'];
         }
 
-        return [round($valor, 2), CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub))
+        return [$valor, CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub))
             ?? (string) ($sub->plan?->getAttribute('ciclo') ?? 'monthly')];
+    }
+
+    /** Só o valor de `efetivo`, sem ler função nenhuma da empresa. */
+    public static function valorDaTela(Subscription $sub): float
+    {
+        $valor = ((array) ($sub->getAttribute('metadata') ?? []))['valor'] ?? null;
+
+        return round(is_numeric($valor) && (float) $valor > 0 ? (float) $valor : (float) ($sub->plan?->getAttribute('valor') ?? 0), 2);
     }
 
     /** O ciclo da assinatura (StoreAssinaturaRequest) → o ciclo do plano (rb_plans.ciclo). */

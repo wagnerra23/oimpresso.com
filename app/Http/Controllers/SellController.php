@@ -812,6 +812,26 @@ class SellController extends Controller
     }
 
     /** Os dois produtos que só servem para faturar a OS da comunicação visual têm código interno: some da venda. */
+    /** O tamanho e a cor da peça vendida ("P/Preto"); nulo no produto sem grade (UC-VLOJ-791). */
+    private function variacaoDaLinha(\App\TransactionSellLine $linha): ?string
+    {
+        $nome = trim((string) $linha->getRelationValue('variations')?->getAttribute('name'));
+
+        return $nome === '' || $nome === 'DUMMY' ? null : $nome;
+    }
+
+    /**
+     * UC-VLOJ-790 e 797: os recebimentos que a pessoa pode excluir. O do banco, o do extrato, o da folha e o troco ficam de fora. A
+     * rota confere de novo.
+     *
+     * @return list<int>
+     */
+    private function pagamentosQuePodeExcluir(Transaction $venda): array
+    {
+        return (string) $venda->getRawOriginal('status') === 'cancelled' || ! auth()->user()?->can('delete_sell_payment') ? []
+            : app(\App\Services\Sells\ExclusaoDoRecebimento::class)->liberados((int) $venda->business_id, $venda);
+    }
+
     private function skuParaMostrar(?string $sku): string
     {
         return in_array($sku, array_filter((array) config('comunicacao-visual.faturamento'), 'is_string'), true) ? '' : (string) $sku;
@@ -1234,6 +1254,8 @@ class SellController extends Controller
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
+            // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
+            'pedidoDoCliente'      => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::campo((int) $business_id) !== null,
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
             'vendaSemInternet'     => \App\Services\Sells\VendaOffline::pelaLoja((int) $business_id),
@@ -2088,8 +2110,9 @@ class SellController extends Controller
 
         $sale = \App\Transaction::with([
             'contact:id,name,supplier_business_name,mobile,email',
-            'sell_lines:id,transaction_id,product_id,quantity,unit_price_inc_tax,line_discount_amount',
+            'sell_lines:id,transaction_id,product_id,variation_id,quantity,unit_price_inc_tax,line_discount_amount',
             'sell_lines.product:id,name,sku',
+            'sell_lines.variations:id,name,sub_sku',
             'payment_lines:id,transaction_id,amount,method,paid_on,note,is_return',
             'location:id,name',
         ])
@@ -2137,7 +2160,8 @@ class SellController extends Controller
             'lines' => $sale->sell_lines->map(fn($l) => [
                 'id' => $l->id,
                 'product_name' => $l->product?->name,
-                'product_sku' => $this->skuParaMostrar($l->product?->sku),
+                'variacao' => $this->variacaoDaLinha($l), // UC-VLOJ-791
+                'product_sku' => $this->skuParaMostrar($this->variacaoDaLinha($l) === null ? $l->product?->sku : (string) $l->getRelationValue('variations')?->getAttribute('sub_sku')),
                 'quantity' => (float) $l->quantity,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
@@ -2149,7 +2173,9 @@ class SellController extends Controller
                 'method' => $p->method,
                 'paid_on' => $p->paid_on,
                 'note' => $p->note,
+                'troco' => (bool) $p->is_return,
             ])->values(),
+            'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sale),
             'urls' => [
                 'edit' => '/sells/' . $sale->id . '/edit',
                 'print' => '/sells/' . $sale->id . '/print',
@@ -3053,6 +3079,7 @@ class SellController extends Controller
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
+                            'variacao' => $this->variacaoDaLinha($line),
                             'product_sku' => $this->skuParaMostrar(optional($line->variations)->sub_sku),
                             'quantity' => (float) $line->quantity,
                             'unit_price' => (float) $line->unit_price,
@@ -3085,8 +3112,10 @@ class SellController extends Controller
                             'method' => (string) $p->method,
                             'paid_on' => $p->paid_on ? (string) $p->paid_on : null,
                             'note' => $p->note ? (string) $p->note : null,
+                            'troco' => (bool) $p->is_return,
                         ];
                     })->values()->toArray(),
+                    'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sell),
                     'taxes' => [
                         'order_taxes' => $order_taxes,
                         'line_taxes' => $line_taxes,
@@ -3574,6 +3603,8 @@ class SellController extends Controller
                         // staff_note (sale.staff_note), commission_agent select responsável,
                         // is_recurring assinatura recorrente, customer_secondary_address (cobrança ≠ entrega).
                         'staff_note' => $transaction->staff_note ? (string) $transaction->staff_note : null,
+                        // UC-FNFE-144: null = a empresa não usa, e a tela não mostra o campo.
+                        'pedido_do_cliente' => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::daVenda($transaction),
                         'commission_agent' => $transaction->commission_agent ? (int) $transaction->commission_agent : null,
                         'is_recurring' => (int) ($transaction->is_recurring ?? 0),
                         'customer_secondary_address' => $transaction->customer_secondary_address ?? '',
