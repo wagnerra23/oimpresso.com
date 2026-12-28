@@ -1,7 +1,7 @@
 ---
 name: module-completeness-audit
 mission: "Substituir auditoria humana de governança interna de módulo por checklist objetivo que bloqueia US `status:review→done` sem cobertura, fechando o loop métrica da Constituição v2 §4."
-description: ATIVAR antes de marcar US como `done` (`tasks-update task_id:US-XXX-NNN status:done` ou `tasks-update from:review to:done`), OU quando user pedir "auditar completude de {modulo}", "{modulo} está pronto?", "checklist de governança {modulo}", "/module-completeness-audit {modulo}", "está pronto pra fechar?", "vai poder marcar done?". Roda 8-10 verificações objetivas (multi-instance scope, permissions UI, charter, RUNBOOK, Pest cobertura, AuditLog write, business_id scope, browser MCP smoke salvo) cruzando código + memory/requisitos + Charter + browser MCP screenshots. Bloqueia transição se faltar item. Complementa skill `comparativo-do-modulo` (que detecta gaps mercado) — esta detecta gaps governança interna.
+description: "ATIVAR antes de marcar US como `done` (`tasks-update task_id:US-XXX-NNN status:done` ou `tasks-update from:review to:done`), OU quando user pedir 'auditar completude de {modulo}', '{modulo} está pronto?', 'checklist de governança {modulo}'."
 type: process-skill
 status: active
 version: 1.1.0
@@ -363,3 +363,9 @@ A cada execução, atualizar `metrics:` no frontmatter:
 ## Não fazer (descartado pelo Wagner em 2026-05-10)
 
 - ❌ **Cron mensal** rodando audit sozinho — pouco ROI até ter histórico do (1) `/comparativo`. Reavaliar quando esta skill tiver 5+ módulos cobertos.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR antes de marcar US como `done` (`tasks-update task_id:US-XXX-NNN status:done` ou `tasks-update from:review to:done`), OU quando user pedir "auditar completude de {modulo}", "{modulo} está pronto?", "checklist de governança {modulo}", "/module-completeness-audit {modulo}", "está pronto pra fechar?", "vai poder marcar done?". Roda 8-10 verificações objetivas (multi-instance scope, permissions UI, charter, RUNBOOK, Pest cobertura, AuditLog write, business_id scope, browser MCP smoke salvo) cruzando código + memory/requisitos + Charter + browser MCP screenshots. Bloqueia transição se faltar item. Complementa skill `comparativo-do-modulo` (que detecta gaps mercado) — esta detecta gaps governança interna.

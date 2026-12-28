@@ -1,7 +1,7 @@
 ---
 name: audit-to-backlog
 mission: "Fechar o loop audit → MCP backlog → ação. Gap catalogado em audit NUNCA vira órfão invisível pra próxima sessão."
-description: ATIVAR quando user pedir "transformar audit em tasks", "levar audit X pro backlog", "criar tasks do audit", "/audit-to-backlog <doc>", OU quando agente escreve/lê audit doc em `memory/sessions/*-audit-*.md` ou `memory/requisitos/*/AUDIT-*.md` com itens `❌`/`🟡`/`TASK[owner](Px)` sem `TASK_CREATED` correspondente. Generaliza `comparativo-do-modulo` (que só cobre audits Capterra de módulo) pra QUALQUER audit interno — Sells/Create vs Blade, audit de processo, postmortem, bug investigation. Lê audit → cruza com MCP backlog (tasks-list) pra detectar duplicatas → propõe batch tasks-create com parent_audit metadata → Wagner confirma 1× → cria tasks + escreve cross-link no audit. NÃO cria tasks sem confirmação humana (publication-policy). Pareada com hook audit-creates-tasks.mjs (Mecanismo 2).
+description: "ATIVAR quando user pedir 'transformar audit em tasks', 'levar audit X pro backlog', 'criar tasks do audit', '/audit-to-backlog <doc>', OU quando agente escreve/lê audit doc em `memory/sessions/*-audit-*.md` ou `memory/requisitos/*/AUDIT-*.md`"
 type: process-skill
 status: active
 version: 1.0.0
@@ -101,3 +101,9 @@ Audit doc vira sincronizado com MCP backlog. Hook `audit-creates-tasks.mjs` não
 R10 sessão Larissa 2026-05-28. Wagner não pediu explicitamente esta skill, mas o dossier estado-da-arte 6 frentes (Frente 4 audit-to-backlog) + ADR 0213 catalogaram o gap. Esta skill + hook + template + (futuro) workflow CI + health-check = 5 mecanismos do loop fechado.
 
 ROI: cada audit que vira backlog sincronizado evita "diagnose outdated" na próxima sessão (~10k tokens desperdiçados re-analisando gaps já fechados). Mais: time futuro (Felipe/Maiara/Eliana/Luiz) vê backlog vivo, não doc estático.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "transformar audit em tasks", "levar audit X pro backlog", "criar tasks do audit", "/audit-to-backlog <doc>", OU quando agente escreve/lê audit doc em `memory/sessions/*-audit-*.md` ou `memory/requisitos/*/AUDIT-*.md` com itens `❌`/`🟡`/`TASK[owner](Px)` sem `TASK_CREATED` correspondente. Generaliza `comparativo-do-modulo` (que só cobre audits Capterra de módulo) pra QUALQUER audit interno — Sells/Create vs Blade, audit de processo, postmortem, bug investigation. Lê audit → cruza com MCP backlog (tasks-list) pra detectar duplicatas → propõe batch tasks-create com parent_audit metadata → Wagner confirma 1× → cria tasks + escreve cross-link no audit. NÃO cria tasks sem confirmação humana (publication-policy). Pareada com hook audit-creates-tasks.mjs (Mecanismo 2).

@@ -1,6 +1,6 @@
 ---
 name: criar-staging
-description: ATIVAR quando user pedir "criar staging", "ambiente de homologação/homolog", "replicar produção pra teste", "subir/recriar/atualizar staging.oimpresso.com", "clone da produção pra equipe testar", "ambiente de teste antes de mexer em produção", "re-seedar o staging", OU qualquer Edit/Write em `docker/oimpresso-staging/**`. Carrega o processo canônico de criar/manter um clone FIEL da produção (ERP web inteiro) no CT 100 — subdomínio próprio + banco MariaDB dedicado ANONIMIZADO (LGPD) + integrações NEUTRALIZADAS — sem precisar perguntar pra ninguém como faz. Aponta pro RUNBOOK detalhado + scripts versionados + as 10 pegadinhas já catalogadas. Origem 2026-05-29 (Wagner: "criar uma regra pro mcp saber fazer isso sem eu precisar informar ninguém").
+description: "ATIVAR quando user pedir 'criar staging', 'ambiente de homologação/homolog', 'replicar produção pra teste', 'subir/recriar/atualizar staging.oimpresso.com', 'clone da produção pra equipe testar', 'ambiente de teste antes de mexer em produção'."
 tier: B
 owner: wagner
 parent_adr: 0235
@@ -51,3 +51,9 @@ Do zero (primeira vez): seguir os 9 passos do RUNBOOK (DNS → MariaDB dedicado 
 - [docker/oimpresso-staging/](../../../docker/oimpresso-staging/) — compose, entrypoint, deploy.sh, seed-from-prod.sh, anonymize.sql
 - [INFRA-ACESSO-CANON.md](../../../memory/reference/INFRA-ACESSO-CANON.md) — acesso CT 100 + Hostinger + DNS API
 - [lgpd-mapa-tratamento.md](../../../memory/reference/lgpd-mapa-tratamento.md) — o que é PII (guia da anonimização)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "criar staging", "ambiente de homologação/homolog", "replicar produção pra teste", "subir/recriar/atualizar staging.oimpresso.com", "clone da produção pra equipe testar", "ambiente de teste antes de mexer em produção", "re-seedar o staging", OU qualquer Edit/Write em `docker/oimpresso-staging/**`. Carrega o processo canônico de criar/manter um clone FIEL da produção (ERP web inteiro) no CT 100 — subdomínio próprio + banco MariaDB dedicado ANONIMIZADO (LGPD) + integrações NEUTRALIZADAS — sem precisar perguntar pra ninguém como faz. Aponta pro RUNBOOK detalhado + scripts versionados + as 10 pegadinhas já catalogadas. Origem 2026-05-29 (Wagner: "criar uma regra pro mcp saber fazer isso sem eu precisar informar ninguém").

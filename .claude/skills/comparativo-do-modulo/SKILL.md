@@ -1,7 +1,7 @@
 ---
 name: comparativo-do-modulo
 mission: "Substituir auditoria manual de gap módulo × estado da arte por inventário governado e backlog priorizado."
-description: ATIVAR quando user pedir "comparar módulo X com mercado", "auditar escopo do módulo Y", "o que falta no módulo Z vs estado da arte", "inventário aprovado/reprovado de {módulo}", "/comparativo {módulo}". Cruza CAPTERRA-FICHA.md (concorrentes + capacidades baseline + score P0-P3) + SPEC.md (US-XXX-NNN) + código real em Modules/{X}/ → produz CAPTERRA-INVENTARIO.md em 3 buckets (✅ APROVADO / 🟡 PARCIAL / ❌ AUSENTE) → propõe batch de tasks-create no MCP pros gaps priorizados → Wagner aprova → cria tasks + apenda US ao SPEC. NÃO cria tasks sem confirmação humana (publication-policy).
+description: "ATIVAR quando user pedir 'comparar módulo X com mercado', 'auditar escopo do módulo Y', 'o que falta no módulo Z vs estado da arte', 'inventário aprovado/reprovado de {módulo}', '/comparativo {módulo}'."
 type: process-skill
 status: active
 version: 2.0.0
@@ -252,3 +252,9 @@ Quando US `srs-admin-page` for implementada, esta skill será reaproveitada como
 - Wagner aprova com 1 click em vez de "1,3,5" em texto
 
 A lógica de classificação e geração de tasks **não muda**.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "comparar módulo X com mercado", "auditar escopo do módulo Y", "o que falta no módulo Z vs estado da arte", "inventário aprovado/reprovado de {módulo}", "/comparativo {módulo}". Cruza CAPTERRA-FICHA.md (concorrentes + capacidades baseline + score P0-P3) + SPEC.md (US-XXX-NNN) + código real em Modules/{X}/ → produz CAPTERRA-INVENTARIO.md em 3 buckets (✅ APROVADO / 🟡 PARCIAL / ❌ AUSENTE) → propõe batch de tasks-create no MCP pros gaps priorizados → Wagner aprova → cria tasks + apenda US ao SPEC. NÃO cria tasks sem confirmação humana (publication-policy).

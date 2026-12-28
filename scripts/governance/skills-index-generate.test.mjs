@@ -49,16 +49,17 @@ const w = run(tmp, '--write');
 check('--write roda sem erro (exit 0)', w.status === 0);
 const claude = readFileSync(join(tmp, 'CLAUDE.md'), 'utf8');
 const index = readFileSync(join(tmp, '.claude', 'skills', '_SKILLS-INDEX.md'), 'utf8');
-check('bloco gerado tem a skill nucleo A', claude.includes('**nucleo-a**'));
-check('bloco gerado tem a auto-trigger com gatilho', claude.includes('**auto-b** _(path)_'));
-check('bloco gerado tem a dormente', claude.includes('**dormente-a**'));
-check('bloco NAO destaca tier B sem auto_trigger nem tier C', !claude.includes('**quieta-b**') && !claude.includes('**slash-c**'));
+check('bloco gerado tem a skill nucleo A', claude.includes('`nucleo-a`'));
+check('bloco gerado tem a auto-trigger', claude.includes('`auto-b`'));
+check('_SKILLS-INDEX.md guarda resumo e gatilho das destacadas (ADR 0512)', index.includes('**auto-b** _(path)_') && index.includes('**nucleo-a** _(tier A)_'));
+check('bloco gerado tem a dormente', claude.includes('`dormente-a`'));
+check('bloco NAO destaca tier B sem auto_trigger nem tier C', !claude.includes('`quieta-b`') && !claude.includes('`slash-c`'));
 check('resto manual do CLAUDE.md preservado fora dos marcadores', claude.includes('resto manual intocavel'));
 check('_SKILLS-INDEX.md lista TODAS (5) na tabela', ['nucleo-a', 'auto-b', 'quieta-b', 'slash-c', 'dormente-a'].every((s) => index.includes(`| ${s} |`)));
 check('--check passa em repo recem-gerado (release)', run(tmp, '--check').status === 0);
 
 // ── bite 1: bloco do CLAUDE.md editado a mao (drift) ──
-writeFileSync(join(tmp, 'CLAUDE.md'), claude.replace('**nucleo-a**', '**nucleo-a-EDITADO-NA-MAO**'), 'utf8');
+writeFileSync(join(tmp, 'CLAUDE.md'), claude.replace('`nucleo-a`', '`nucleo-a-EDITADO-NA-MAO`'), 'utf8');
 const b1 = run(tmp, '--check');
 check('--check MORDE bloco CLAUDE.md editado a mao (exit 1 + acusacao)', b1.status === 1 && /DESATUALIZADO/.test(b1.stderr));
 

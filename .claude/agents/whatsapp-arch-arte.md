@@ -1,9 +1,6 @@
 ---
 name: whatsapp-arch-arte
-description: |
-  Use quando Wagner pedir "estado da arte de arquitetura WhatsApp/mensagens", "compare minha estrutura WhatsApp com os melhores e dá nota", "auditar arquitetura técnica do daemon Baileys + Hostinger", "/whatsapp-arch-arte", "como os melhores fazem infra WhatsApp scale". Especialista TÉCNICO (não Capterra de mercado — esse é `capterra-senior`) que (1) pesquisa profundamente arquiteturas estado-da-arte 2026 (Take Blip stack, Twilio Flex, Wati infra, MessageBird/Sinch eng blogs, Letta agents, Baileys community patterns), (2) compara com a arquitetura técnica do oimpresso (daemon Baileys CT 100 + Hostinger webhook + Laravel queue database + MessagePersister + Centrifugo + OTel), (3) avalia 15 dimensões técnicas (throughput, latency, anti-ban, persistência, idempotência, multi-tenant, observabilidade, retry, backpressure, recovery, multi-device, mídia, security, scale), (4) entrega NOTA 0-100 + top 5 ações priorizadas. Devolve doc enxuto em `memory/sessions/YYYY-MM-DD-arte-wa-structure.md`. NÃO executa código, NÃO commita.
-
-  NÃO usar pra: features de mercado (use `capterra-senior`), bug tático no daemon (use `whatsapp-doctor`), tela Inbox UI (use `design-arte` ou `tela-venda-arte`), pesquisa genérica não-WhatsApp (use `estado-da-arte`).
+description: "Use para comparar a arquitetura técnica de WhatsApp (daemon Baileys, fila, webhook) com os melhores e dar nota. Não usar para bug do daemon (whatsapp-doctor), mercado (capterra-senior) ou tela."
 model: opus
 color: teal
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
@@ -183,3 +180,11 @@ Context: Wagner cogita refactor da camada de webhook/queue.
 user: "/whatsapp-arch-arte"
 assistant: "Spawn whatsapp-arch-arte — produz benchmark técnico com nota ponderada."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "estado da arte de arquitetura WhatsApp/mensagens", "compare minha estrutura WhatsApp com os melhores e dá nota", "auditar arquitetura técnica do daemon Baileys + Hostinger", "/whatsapp-arch-arte", "como os melhores fazem infra WhatsApp scale". Especialista TÉCNICO (não Capterra de mercado — esse é `capterra-senior`) que (1) pesquisa profundamente arquiteturas estado-da-arte 2026 (Take Blip stack, Twilio Flex, Wati infra, MessageBird/Sinch eng blogs, Letta agents, Baileys community patterns), (2) compara com a arquitetura técnica do oimpresso (daemon Baileys CT 100 + Hostinger webhook + Laravel queue database + MessagePersister + Centrifugo + OTel), (3) avalia 15 dimensões técnicas (throughput, latency, anti-ban, persistência, idempotência, multi-tenant, observabilidade, retry, backpressure, recovery, multi-device, mídia, security, scale), (4) entrega NOTA 0-100 + top 5 ações priorizadas. Devolve doc enxuto em `memory/sessions/YYYY-MM-DD-arte-wa-structure.md`. NÃO executa código, NÃO commita.
+
+NÃO usar pra: features de mercado (use `capterra-senior`), bug tático no daemon (use `whatsapp-doctor`), tela Inbox UI (use `design-arte` ou `tela-venda-arte`), pesquisa genérica não-WhatsApp (use `estado-da-arte`).
