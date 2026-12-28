@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto o vendedor recebe; número diferente do relatório antigo ou comissão de outro negócio é incidente.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Comissão por vendedor
@@ -80,8 +80,37 @@ last_run: "2026-12-24"
 - **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-SRCOM-02`.
 - **Status: 🧪**
 
+## UC-COM-06 · O endereço abre a tela nova, com as quatro listas · `must` `[T0]`
+- **Aceite:** Quando abro `/reports/sales-representative-report` pelo menu · Então recebo esta Page · E com `?classico=1`, a um clique em
+  "Abrir a versão clássica", recebo a Blade · E sem `sales_representative.view` é 403 nas duas.
+- **Só na clássica:** ordenar clicando em qualquer coluna.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php` e `tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-07 · As quatro listas dão os números da clássica · `must` `[T0]` `[valor]`
+- **Como:** vendas adicionadas, vendas com comissão, despesas e pagamentos com comissão são lidas dos mesmos endereços da Blade (`/sells`,
+  `/expenses`, `/reports/sell-payment-report`), com os mesmos filtros e a mesma ordem; a tela não refaz permissão nem valor.
+- **Aceite:** Dado um vendedor com uma venda feita por ele, uma com comissão dele, uma despesa e movimento fora do período · Então cada lista
+  traz só o que é dela, com total, pago e falta receber batendo com a conta direta · E a lista com comissão soma a base do resumo.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-08 · A lista mostra, soma a página e abre a venda · `must`
+- **Aceite:** Dado mais linhas do que cabem · Então vejo 25, o total desta página, quantas em cada situação e as outras páginas · E o nº da
+  venda abre a venda · E "Pagamentos com comissão" só aparece na empresa que paga comissão pelo recebido.
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-09 · Sem vendedor, sem acesso ou com falha, a lista diz o que fazer · `should` `[T0]`
+- **Medido antes:** na clássica, sem vendedor, "Vendas com comissão" repete todas as vendas e "Pagamentos com comissão" vem vazia; sem acesso
+  às vendas, a tabela abre um alerta técnico.
+- **Aceite:** Sem vendedor, as listas de comissão pedem um · Sem acesso, a tela diz que falta o acesso · Com falha, oferece "Tentar de novo" ·
+  E HTML que venha numa célula vira texto, nunca roda, e no arquivo texto que viraria fórmula ganha apóstrofo.
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
-- [BACKLOG] As 4 abas de listagem da Blade (vendas, vendas com comissão, despesas, pagamentos com comissão) — PR seguinte, antes do cutover.
 - [BACKLOG] Travar o vendedor no usuário logado quando ele não for gestor — decisão [W] (a Blade não faz).
 - [BACKLOG] Comissão pela regra, com o valor a pagar (pedido de 2026-10-27, US-COMM-016) `[V0]` — Dado um vendedor com vendas no mês, itens com regra de produto de 2% e um item sem regra · Quando abro o relatório do mês · Então ele mostra o total a pagar ao vendedor pela regra da US-COMM-015 e o detalhe por venda e item: base, regra aplicada e comissão; o item sem regra aparece com zero, e o detalhe sai em CSV. Fica atrás da flag `SELLS_COMISSAO_POR_REGRA`; com ela desligada o relatório não muda. O número é calculado na leitura: congelar o que foi pago e estornar são das US-COMM-002 e 003. **Depende do [W]:** nos modelos de Fluxos dele (UC-FLX-05), a comissão nasce no faturamento, lançada sobre o valor faturado; a US-COMM-015 calcula sobre o preço sem imposto, e este caso calcula na leitura. Qual base e qual momento valem é decisão dele. Pedido da CyberStudio, que hoje calcula a comissão à mão a partir do relatório de produtos vendidos.
   - Pedido: P-109

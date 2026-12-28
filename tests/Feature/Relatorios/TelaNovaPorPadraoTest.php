@@ -393,7 +393,3 @@ test('UC-RLP-05 · filtro em lista no endereço é ignorado, não derruba o rela
     $this->flushHeaders()->get("/reports/{$rota}{$lista}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('filtros'));
     $this->flushHeaders()->withHeaders($this->inertia)->get("/reports/{$rota}{$lista}")->assertOk();
 })->with(['profit-loss', 'stock-report', 'tax-report', 'customer-supplier', 'product-purchase-report', 'purchase-payment-report', 'sell-payment-report', 'register-report']);
-
-test('Vendas por produto segue na clássica até ter as abas por categoria e por marca', function () {
-    $this->flushHeaders()->get('/reports/product-sell-report')->assertOk()->assertViewIs('report.product_sell_report');
-});
