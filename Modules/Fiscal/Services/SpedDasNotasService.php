@@ -405,13 +405,13 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         return $linhas;
     }
 
-    /** Os saldos do mês, se a empresa ligou a função. O Simples é dispensado do Bloco K (Guia Prático, abertura do bloco). @return array<string,mixed>|null */
+    /** Os saldos do mês, se a empresa ligou a função. @return array<string,mixed>|null */
     private function saldosDoMes(int $businessId, CarbonImmutable $ini): ?array
     {
         if (! FuncoesDoFiscal::ligada($businessId, 'sped_saldos')) {
             return null;
         }
-        if (in_array((string) DB::table('nfe_business_configs')->where('business_id', $businessId)->value('regime'), ['simples', 'mei'], true)) {
+        if (SaldosDoBlocoK::dispensada($businessId)) {
             $this->pendencias[] = 'Bloco K: empresa do Simples é dispensada, e o arquivo foi sem os saldos.';
 
             return null;

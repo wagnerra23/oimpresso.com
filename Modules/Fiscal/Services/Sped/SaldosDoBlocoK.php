@@ -31,6 +31,12 @@ class SaldosDoBlocoK
 
     public function __construct(private readonly InventarioDoAno $inventario) {}
 
+    /** O Simples é dispensado do Bloco K (Guia Prático, abertura do bloco): o arquivo vai sem os saldos. */
+    public static function dispensada(int $businessId): bool
+    {
+        return in_array((string) DB::table('nfe_business_configs')->where('business_id', $businessId)->value('regime'), ['simples', 'mei'], true);
+    }
+
     /**
      * @return array{saldos:list<Saldo>,correcoes:list<array{dia:string,codigo:string,a_mais:float,a_menos:float,de_quem:string,com:string}>,itens:list<Saldo>,tipos:array<string,string>,participantes:array<string,array<string,string>>,avisos:list<string>}
      */
@@ -44,6 +50,9 @@ class SaldosDoBlocoK
         foreach ($this->entregues($businessId, $ini, $avisos) as $dia => $declarado) {
             $fim = CarbonImmutable::createFromFormat('Y-m-d', $dia)->endOfDay();
             $agora = $this->em($businessId, $fim, $industria);
+            foreach (array_diff($agora['avisos'], $avisos) as $a) {
+                $avisos[] = "Mês já entregue, {$fim->format('m/Y')}. {$a}";
+            }
             $cadastro = $agora['cadastro'];
             $conhecidos = array_filter($declarado, fn (float $q, string $k): bool => isset($cadastro[explode('|', $k)[0]]), ARRAY_FILTER_USE_BOTH);
             if ($declarado !== [] && $conhecidos === []) {
@@ -59,14 +68,24 @@ class SaldosDoBlocoK
             }
             $chaves = array_map('strval', array_keys($conhecidos + $novos));
             sort($chaves);
+            // Uma dúvida em qualquer parte do item para o item inteiro: corrigir só uma parte mudaria o total entregue.
+            $duvida = array_map(fn (bool $sim): string => 'voltou de terceiro depois desse dia, e o sistema não guarda a data de cada volta', $agora['semData']);
+            foreach ($chaves as $k) {
+                [$codigo, , $com] = explode('|', $k);
+                if (str_starts_with($com, '?')) {
+                    $duvida[$codigo] = 'o arquivo entregue não traz o CPF ou CNPJ de quem está com ele';
+                } elseif ($com !== '' && ! isset($agora['participantes'][$com])) {
+                    $duvida[$codigo] = 'é com um participante que não está mais no cadastro';
+                }
+            }
             foreach ($chaves as $k) {
                 $diferenca = round(($novos[$k] ?? 0.0) - ($conhecidos[$k] ?? 0.0), 3);
                 if ($diferenca === 0.0) {
                     continue;
                 }
                 [$codigo, $deQuem, $com] = explode('|', $k);
-                if ($com !== '' && ! isset($agora['participantes'][$com])) {
-                    $avisos[] = "Bloco K: a correção de {$codigo} em {$fim->format('d/m/Y')} é com um participante que não está mais no cadastro. O contador corrige à mão.";
+                if (isset($duvida[$codigo])) {
+                    $avisos[] = "Bloco K: {$codigo} em {$fim->format('d/m/Y')} está diferente do arquivo entregue e ficou sem correção automática: {$duvida[$codigo]}. O contador confere e corrige à mão.";
                     continue;
                 }
                 $correcoes[] = ['dia' => $dia, 'codigo' => $codigo, 'a_mais' => max(0.0, $diferenca), 'a_menos' => max(0.0, -$diferenca), 'de_quem' => $deQuem, 'com' => $com];
@@ -91,17 +110,18 @@ class SaldosDoBlocoK
 
     /**
      * Os saldos no fim do dia. `participantes` traz todos os que têm mercadoria envolvida, também os já acertados.
+     * `semData` são os códigos com volta de terceiro depois do dia: não dá para saber quanto já tinha voltado.
      *
-     * @return array{saldos:list<Saldo>,cadastro:array<string,Saldo>,tipos:array<string,string>,participantes:array<string,array<string,string>>,avisos:list<string>}
+     * @return array{saldos:list<Saldo>,cadastro:array<string,Saldo>,tipos:array<string,string>,participantes:array<string,array<string,string>>,semData:array<string,true>,avisos:list<string>}
      */
     public function em(int $businessId, CarbonImmutable $dia, bool $industria): array
     {
-        $avisos = $participantes = [];
+        $avisos = $participantes = $voltouDepois = $semData = [];
         $fora = $this->filiaisDeOutroCnpj($businessId, $avisos);
-        $movimentos = $this->comOutros($businessId, $dia->endOfDay(), $fora, $participantes, $avisos);
+        $movimentos = $this->comOutros($businessId, $dia->endOfDay(), $fora, $participantes, $voltouDepois, $avisos);
         $produzidos = $this->produzidos($businessId);
         $cadastro = $tipos = $saldos = $dono = [];
-        foreach ($this->inventario->saldos($businessId, $dia, $fora) as $l) {
+        foreach ($this->inventario->saldos($businessId, $dia, $fora, true) as $l) {
             $tipo = self::TIPOS[$l->tipo_item ?? ''] ?? (isset($produzidos[$l->id]) ? '04' : ($industria && $l->tipo_item !== 'produto' ? '01' : '00'));
             $codigo = str_replace('|', ' ', $l->codigo);
             $tipos[$codigo] ??= $tipo;
@@ -114,6 +134,9 @@ class SaldosDoBlocoK
             }
             $base = ['codigo' => $codigo, 'nome' => $l->nome, 'ncm' => (string) $l->ncm, 'unidade' => $l->unidade, 'quantidade' => 0.0, 'de_quem' => '0', 'com' => ''];
             $cadastro[$codigo] ??= $base;
+            if (isset($voltouDepois[(int) $l->id])) {
+                $semData[$codigo] = true;
+            }
             $m = $movimentos[$l->id] ?? ['nosso' => 0.0, 'outros' => []];
             $nosso = round($l->quantidade + $m['nosso'], 3);
             if ($nosso < 0) {
@@ -128,6 +151,7 @@ class SaldosDoBlocoK
                 if ($quantidade <= 0) {
                     continue; // saldo zero não precisa ser informado
                 }
+                /** @var Saldo $s */
                 $s = ['de_quem' => $deQuem, 'com' => $com, 'quantidade' => $quantidade] + $base;
                 $k = self::chave($s);
                 $s['quantidade'] = round($quantidade + ($saldos[$k]['quantidade'] ?? 0.0), 3);
@@ -136,7 +160,7 @@ class SaldosDoBlocoK
         }
         ksort($saldos, SORT_STRING);
 
-        return ['saldos' => array_values($saldos), 'cadastro' => $cadastro, 'tipos' => $tipos, 'participantes' => $participantes, 'avisos' => $avisos];
+        return ['saldos' => array_values($saldos), 'cadastro' => $cadastro, 'tipos' => $tipos, 'participantes' => $participantes, 'semData' => $semData, 'avisos' => $avisos];
     }
 
     /**
@@ -144,16 +168,19 @@ class SaldosDoBlocoK
      *
      * @param list<int> $fora
      * @param array<string,array<string,string>> $participantes
+     * @param array<int,true> $voltouDepois
      * @param list<string> $avisos
      * @return array<int,array{nosso:float,outros:array<string,float>}>
      */
-    private function comOutros(int $biz, CarbonImmutable $fim, array $fora, array &$participantes, array &$avisos): array
+    private function comOutros(int $biz, CarbonImmutable $fim, array $fora, array &$participantes, array &$voltouDepois, array &$avisos): array
     {
         $m = [];
-        $anota = function (int $variacao, float $nosso, string $deQuem, int $contato, float $outros) use (&$m, &$participantes, &$avisos, $biz): void {
+        /** @var list<string> $semDocumento */
+        $semDocumento = [];
+        $anota = function (int $variacao, float $nosso, string $deQuem, int $contato, float $outros) use (&$m, &$participantes, &$semDocumento, $biz): void {
             $m[$variacao] ??= ['nosso' => 0.0, 'outros' => []];
             $m[$variacao]['nosso'] += $nosso;
-            $com = $this->participante($biz, $contato, $participantes, $avisos);
+            $com = $this->participante($biz, $contato, $participantes, $semDocumento);
             if ($com === null) {
                 $m[$variacao]['nosso'] += $outros; // sem documento não dá para dizer com quem está: fica no saldo da casa
 
@@ -172,6 +199,7 @@ class SaldosDoBlocoK
                     $anota((int) $x->variation_id, -$q, '1', (int) $x->contact_id, $q);
                 }
                 if ((float) $x->voltou > 0 && $x->updated_at > $fim->toDateTimeString()) {
+                    $voltouDepois[(int) $x->variation_id] = true;
                     $avisos[] = 'Bloco K: material que voltou de terceiro depois de ' . $fim->format('d/m/Y') . ' foi contado como fora naquele dia. Confira as datas da volta.';
                 }
             }
@@ -216,6 +244,9 @@ class SaldosDoBlocoK
 
         if (Schema::hasTable('loja_faccao_ordens') && ($n = DB::table('loja_faccao_ordens')->where('business_id', $biz)->where('situacao', 'na_faccao')->where('enviada_em', '<=', $fim)->count()) > 0) {
             $avisos[] = "Bloco K: {$n} ordem(ns) de facção em aberto. O tecido que está na facção já saiu do saldo daqui: o contador inclui como estoque da empresa com terceiros.";
+        }
+        foreach ($semDocumento as $aviso) {
+            $avisos[] = $aviso;
         }
 
         return $m;
@@ -264,7 +295,8 @@ class SaldosDoBlocoK
 
     /**
      * O que foi declarado em cada mês do mesmo ano, antes deste: o K200 do arquivo guardado mais as correções dos seguintes.
-     * O inventário é o de 31/12, então a correção não passa do ano.
+     * O inventário é o de 31/12, então a correção não passa do ano. O mês com um arquivo faltando depois dele fica de fora: a
+     * correção pode já ter ido no que falta, e sairia de novo.
      *
      * @param list<string> $avisos
      * @return array<string,array<string,float>> dia => chave => quantidade
@@ -272,17 +304,36 @@ class SaldosDoBlocoK
     private function entregues(int $biz, CarbonImmutable $ini, array &$avisos): array
     {
         $guardados = SpedEntregue::where('business_id', $biz)->where('competencia', '>=', $ini->startOfYear()->toDateString())->where('competencia', '<', $ini->toDateString())->orderBy('competencia')->get();
-        $faltam = $ini->month - 1 - $guardados->count();
-        if ($faltam > 0) {
-            $avisos[] = "Bloco K: falta guardar o arquivo entregue de {$faltam} mês(es) de {$ini->year}. Sem ele o sistema não sabe se há correção a fazer.";
+        $tenho = [];
+        foreach ($guardados as $g) {
+            $tenho[$g->competencia->month] = true;
         }
+        $faltam = $parados = [];
+        for ($mes = 1; $mes < $ini->month; $mes++) {
+            if (! isset($tenho[$mes])) {
+                $faltam[$mes] = sprintf('%02d/%d', $mes, $ini->year);
+            }
+        }
+        if ($faltam !== []) {
+            $avisos[] = 'Bloco K: falta guardar o arquivo entregue de ' . implode(', ', $faltam) . '. Sem ele o sistema não sabe se há correção a fazer.';
+        }
+        $ultimoQueFalta = $faltam === [] ? 0 : max(array_keys($faltam));
         $dias = [];
         foreach ($guardados as $g) {
             if ($g->saldos === null) {
                 $avisos[] = "Bloco K: o arquivo entregue de {$g->competencia->format('m/Y')} não tinha saldos. Corrigir esse mês é por arquivo retificador, com o contador.";
                 continue;
             }
+            if ($g->competencia->month < $ultimoQueFalta) {
+                $parados[$g->competencia->month] = $g->competencia->format('m/Y');
+                continue;
+            }
             $dias[$g->competencia->endOfMonth()->toDateString()] = $g->saldos;
+        }
+        if ($parados !== []) {
+            $primeiro = min(array_keys($parados));
+            $depois = array_filter($faltam, fn (int $mes): bool => $mes > $primeiro, ARRAY_FILTER_USE_KEY);
+            $avisos[] = 'Bloco K: ' . implode(', ', $parados) . ' ficou sem correção neste arquivo. Guarde antes o entregue de ' . implode(', ', $depois) . ': a correção pode já ter ido nele.';
         }
         foreach ($guardados as $g) {
             foreach ($g->correcoes ?? [] as $c) {

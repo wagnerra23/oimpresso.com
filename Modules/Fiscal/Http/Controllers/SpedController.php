@@ -290,22 +290,35 @@ class SpedController extends Controller
         if (! $ini->endOfMonth()->isPast()) {
             return response()->json(['message' => 'O mês ainda não terminou: o saldo é o do último dia.'], 422);
         }
-        $r = $bloco->doMes($businessId, $ini, FuncoesDoFiscal::ajustes($businessId)['sped_atividade'] === 'industria');
+        if (SaldosDoBlocoK::dispensada($businessId)) {
+            return response()->json(['message' => 'A empresa é do Simples, que é dispensado de informar o estoque (Bloco K). O arquivo do SPED vai sem os saldos.'], 422);
+        }
+        try {
+            $r = $bloco->doMes($businessId, $ini, FuncoesDoFiscal::ajustes($businessId)['sped_atividade'] === 'industria');
+        } catch (\PDOException $e) {
+            throw $e;
+        } catch (\RuntimeException $e) { // empresa sem CNPJ, com o motivo escrito para gente
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['itens' => count($r['saldos']), 'com_terceiros' => count(array_filter($r['saldos'], fn (array $s): bool => $s['de_quem'] === '1')),
             'de_terceiros' => count(array_filter($r['saldos'], fn (array $s): bool => $s['de_quem'] === '2')), 'correcoes' => $r['correcoes'], 'avisos' => $r['avisos'],
             'guardado' => SpedEntregue::where('business_id', $businessId)->where('competencia', $ini->toDateString())->exists()]);
     }
 
-    /** POST /fiscal/sped/entregue: guarda os saldos do arquivo que foi para a Receita. O mesmo mês de novo substitui. */
+    /** POST /fiscal/sped/entregue: guarda os saldos do arquivo que foi para a Receita, só do mês aberto. Trocar o já guardado pede confirmação (409). */
     public function guardarEntregue(\Illuminate\Http\Request $request, ArquivoEntregue $entregue): \Illuminate\Http\JsonResponse
     {
         $businessId = $this->empresaDosSaldos();
-        $request->validate(['arquivo' => ['required', 'file', 'max:51200']], ['arquivo.required' => 'Escolha o arquivo.', 'arquivo.max' => 'O arquivo passa de 50 MB.']);
+        $request->validate(['arquivo' => ['required', 'file', 'max:51200'], 'mes' => ['required', 'date_format:Y-m'], 'substituir' => ['sometimes', 'boolean']], [
+            'mes.required' => 'Abra o mês do arquivo antes de guardar.', 'mes.date_format' => 'Abra o mês do arquivo antes de guardar.', 'arquivo.required' => 'Escolha o arquivo.', 'arquivo.max' => 'O arquivo passa de 50 MB.']);
         try {
-            $g = $entregue->guardar($businessId, (string) $request->file('arquivo')->get(), (int) $request->user()->id);
+            $g = $entregue->guardar($businessId, (string) $request->file('arquivo')->get(), (int) $request->user()->id,
+                \Carbon\CarbonImmutable::parse($request->string('mes')->value() . '-01'), $request->boolean('substituir'));
         } catch (\PDOException $e) {
             throw $e;
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage(), 'confirmar' => true], 409);
         } catch (\InvalidArgumentException|\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

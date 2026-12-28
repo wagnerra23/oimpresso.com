@@ -54,25 +54,49 @@ class InventarioDoAno
      * O saldo de cada variação no fim do dia, também zero e negativo.
      *
      * @param list<int> $locaisFora filiais que não entram (as de outro CNPJ)
-     * @return Collection<int,object> id, codigo, nome, ncm, unidade, tipo_item, default_purchase_price e quantidade
+     * @param bool $comACaminho soma a transferência que já tinha saído e ainda não chegou. O Bloco K pede; o Bloco H segue sem ela
+     * @return Collection<int,\stdClass> id, codigo, nome, ncm, unidade, tipo_item, default_purchase_price e quantidade
      */
-    public function saldos(int $businessId, CarbonImmutable $dia, array $locaisFora = []): Collection
+    public function saldos(int $businessId, CarbonImmutable $dia, array $locaisFora = [], bool $comACaminho = false): Collection
     {
         $depois = $this->andouDepois($businessId, $dia->endOfDay(), $locaisFora);
+        $aCaminho = $comACaminho ? $this->aCaminho($businessId, $dia->endOfDay(), $locaisFora) : [];
 
         return DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->leftJoin('variation_location_details as d', fn ($j) => $j->on('d.variation_id', '=', 'v.id')->when($locaisFora !== [], fn ($j) => $j->whereNotIn('d.location_id', $locaisFora)))
             ->where('p.business_id', $businessId)->where('p.enable_stock', 1)->where('p.type', '!=', 'combo')->whereNull('v.deleted_at')
             ->groupBy('v.id', 'v.sub_sku', 'v.name', 'v.default_purchase_price', 'p.sku', 'p.name', 'p.ncm', 'p.type', 'p.tipo_item', 'u.short_name')->orderBy('v.sub_sku')->orderBy('v.id')
             ->get(['v.id', 'v.sub_sku', 'v.name as variacao', 'v.default_purchase_price', 'p.sku', 'p.name', 'p.ncm', 'p.type', 'p.tipo_item', 'u.short_name', DB::raw('COALESCE(SUM(d.qty_available), 0) as saldo')])
-            ->map(function (object $l) use ($depois): object {
+            ->map(function (\stdClass $l) use ($depois, $aCaminho): \stdClass {
                 $l->codigo = substr((string) ($l->sub_sku ?: $l->sku), 0, 60);
                 $l->nome = $l->name . ($l->type === 'variable' ? ' ' . $l->variacao : '');
                 $l->unidade = mb_strtoupper(substr((string) $l->short_name, 0, 6)) ?: 'UN';
-                $l->quantidade = round((float) $l->saldo - ($depois[$l->id] ?? 0.0), 3);
+                $l->quantidade = round((float) $l->saldo - ($depois[$l->id] ?? 0.0) + ($aCaminho[(int) $l->id] ?? 0.0), 3);
 
                 return $l;
             });
+    }
+
+    /**
+     * A transferência que saiu até o dia, já baixou a origem e ainda não chegou: não está no saldo de nenhuma filial. Conta na
+     * filial de destino, com a data da saída, como vai ficar quando chegar. A que saiu depois do dia volta em `andouDepois()`.
+     *
+     * @param list<int> $locaisFora
+     * @return array<int,float>
+     */
+    private function aCaminho(int $businessId, CarbonImmutable $fim, array $locaisFora): array
+    {
+        $soma = [];
+        $linhas = DB::table('transactions as t')->join('transactions as s', 's.id', '=', 't.transfer_parent_id')->join('purchase_lines as l', 'l.transaction_id', '=', 't.id')
+            ->where('t.business_id', $businessId)->where('s.business_id', $businessId)->where('t.type', 'purchase_transfer')->where('s.type', 'sell_transfer')
+            ->where('s.status', '!=', 'final')->where('s.sub_status', EstoqueEmTransito::MARCA)->where('s.transaction_date', '<=', $fim)
+            ->when($locaisFora !== [], fn ($q) => $q->whereNotIn('t.location_id', $locaisFora))
+            ->groupBy('l.variation_id')->select('l.variation_id', DB::raw('SUM(l.quantity) as qtd'))->get();
+        foreach ($linhas as $l) {
+            $soma[(int) $l->variation_id] = (float) $l->qtd;
+        }
+
+        return $soma;
     }
 
     /** Entradas menos saídas por variação, do dia seguinte até agora. As mesmas situações do histórico do produto. @param list<int> $locaisFora @return array<int,float> */

@@ -14,7 +14,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
   outro e o que é de outro e está com ela, e corrige mês já entregue (K280) a partir do arquivo guardado na tela do SPED.
 - O inventário de fevereiro (Bloco H) passa a contar a peça em trânsito e a baixada pela etapa da OS depois de 31/12. Antes, o
   saldo de 31/12 saía menor nesses dois casos.
-- Prova: `SpedSaldosTest` (UC-FSPED-28 a 31).
+- O Bloco K conta a transferência a caminho na virada do mês. O Bloco H ainda não soma a que saiu até 31/12 e não chegou:
+  decisão pendente do dono.
+- Guardar o arquivo entregue só vale para o mês aberto, e trocar o já guardado pede confirmação.
+- Prova: `SpedSaldosTest` (UC-FSPED-28 a 37) e `fiscal-sped-saldos.test.tsx` (30, 31, 36 e 38).
 
 ### Certificado vindo do Delphi — 2026-12-28
 

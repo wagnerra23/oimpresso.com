@@ -2,7 +2,7 @@
 import { Boxes } from 'lucide-react';
 import { useState } from 'react';
 
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Input } from '@/Components/ui/input';
@@ -16,7 +16,7 @@ const dia = (iso: string) => iso.split('-').reverse().join('/');
 
 export default function SpedSaldos({ mesIso, rotulo }: { mesIso: string; rotulo: string }) {
   const [estado, setEstado] = useState<'parado' | 'lendo' | { erro: string } | Resumo>('parado');
-  const [envio, setEnvio] = useState<{ enviando: boolean; texto: string }>({ enviando: false, texto: '' });
+  const [envio, setEnvio] = useState<{ enviando: boolean; texto: string; trocarPor?: File }>({ enviando: false, texto: '' });
   const [ano, mes] = mesIso.split('-');
 
   const abrir = async () => {
@@ -31,17 +31,24 @@ export default function SpedSaldos({ mesIso, rotulo }: { mesIso: string; rotulo:
     }
   };
 
-  const guardar = async (arquivo: File | undefined) => {
+  const guardar = async (arquivo: File | undefined, substituir = false) => {
     if (!arquivo || envio.enviando) return;
     setEnvio({ enviando: true, texto: 'Lendo o arquivo…' });
     const dados = new FormData();
     dados.append('arquivo', arquivo);
+    dados.append('mes', mesIso);
+    if (substituir) dados.append('substituir', '1');
     try {
       const r = await fetch('/fiscal/sped/entregue', {
         method: 'POST', body: dados,
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '' },
       });
       const corpo = await r.json();
+      if (r.status === 409 && corpo.confirmar) {
+        setEnvio({ enviando: false, texto: corpo.message, trocarPor: arquivo });
+        return;
+      }
+      if (r.ok) setEstado((e) => (typeof e === 'object' && 'itens' in e ? { ...e, guardado: true } : e));
       setEnvio({ enviando: false, texto: !r.ok ? corpo.message || `O sistema respondeu ${r.status}.`
         : corpo.saldos === null ? `Arquivo de ${corpo.mes} guardado. Ele não tinha saldo de estoque.` : `Arquivo de ${corpo.mes} guardado, com ${corpo.saldos} saldos.` });
     } catch {
@@ -87,11 +94,17 @@ export default function SpedSaldos({ mesIso, rotulo }: { mesIso: string; rotulo:
                 )}
                 <div>
                   <Label htmlFor="sped_entregue">Guardar o arquivo entregue à Receita</Label>
-                  <Input id="sped_entregue" type="file" accept=".txt" disabled={envio.enviando} onChange={(e) => void guardar(e.target.files?.[0])} />
+                  <Input id="sped_entregue" type="file" accept=".txt" disabled={envio.enviando} onChange={(e) => { void guardar(e.target.files?.[0]); e.target.value = ''; }} />
                   <small className="text-muted-foreground">
-                    {estado.guardado ? 'O deste mês já está guardado. Enviar de novo substitui.' : 'É por ele que o sistema sabe o que corrigir depois.'}
+                    {estado.guardado ? 'O deste mês já está guardado. Outro só entra no lugar se você confirmar.' : 'É por ele que o sistema sabe o que corrigir depois.'}
                   </small>
                   {envio.texto && <p role="status" className="text-sm">{envio.texto}</p>}
+                  {envio.trocarPor && (
+                    <Inline gap={2}>
+                      <Button type="button" variant="outline" onClick={() => setEnvio({ enviando: false, texto: 'O arquivo guardado continua o mesmo.' })}>Manter o guardado</Button>
+                      <Button type="button" onClick={() => void guardar(envio.trocarPor, true)}>Trocar pelo novo</Button>
+                    </Inline>
+                  )}
                 </div>
               </Stack>
             ))}

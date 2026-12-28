@@ -258,7 +258,7 @@ export default function Sped({
             <Inline gap={2} align="center">
               {selecionada.notasAutorizadas > 0 && <ConferirSped mesIso={selecionada.mesIso} rotulo={mesRotulo(selecionada.mesIso)} />}
               {contribuicoes && selecionada.status !== 'aberto' && <SpedContribuicoes mesIso={selecionada.mesIso} rotulo={mesRotulo(selecionada.mesIso)} />}
-              {saldos && selecionada.status !== 'aberto' && <SpedSaldos mesIso={selecionada.mesIso} rotulo={mesRotulo(selecionada.mesIso)} />}
+              {saldos && selecionada.status !== 'aberto' && <SpedSaldos key={selecionada.mesIso} mesIso={selecionada.mesIso} rotulo={mesRotulo(selecionada.mesIso)} />}
               <Button type="button" variant="cowork-ghost" onClick={() => setPreview(preview ? null : selecionada)}>
                 <Eye size={13} /> {preview ? 'Fechar prévia' : 'Ver prévia do TXT'}
               </Button>
