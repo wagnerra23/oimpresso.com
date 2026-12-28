@@ -278,5 +278,5 @@ it('R-NFE-051 · nota ainda sem XML mostra os itens que a emissão usaria', func
     ]);
     $d = app(NotaDetalheService::class)->detalhe($nota);
 
-    expect($d['itensOrigem'])->toBe('venda')->and(array_column($d['itens'], 'valor'))->toBe([100.0]);
+    expect($d['itensOrigem'])->toBe('venda')->and(array_column($d['itens'], 'valor'))->toEqual([100.0]);
 });
