@@ -8,6 +8,7 @@ use App\Services\Loja\GravarCompra;
 use App\Services\Loja\NotaRepetida;
 use App\Services\Loja\ParcelasDaCompra;
 use App\Services\Loja\PecaNova;
+use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
 use App\Utils\ContactUtil;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +21,9 @@ use Modules\NfeBrasil\Models\NfeDfeRecebido;
  *
  * ⚠️ VALOR E ESTOQUE:
  *  - em cada linha, as peças abertas somam a quantidade da nota (× peças por unidade, quando a nota conta caixas);
- *  - o custo da peça é o valor da linha ÷ as peças dela, então a soma das linhas é o total de produtos da nota;
- *  - total da compra = total da nota: produtos − desconto + frete + outras (EntradaXml::conta);
+ *  - o custo da peça é (valor da linha + IPI e ST dela − o que a empresa recupera) ÷ as peças dela (ImpostoNoCusto);
+ *  - total da compra = total da nota: linhas − desconto + frete + o que não está nas linhas (seguro, outras despesas e o
+ *    imposto a recuperar). O que entra no custo sai de "outras", centavo por centavo;
  *  - uma vez só: a nota fica travada enquanto grava e guarda a compra que gerou. Excluir a compra solta a nota;
  *  - a mesma nota lançada antes pela foto ou à mão, sem a chave de 44 dígitos: pede confirmação (NotaRepetida).
  * O que casou fica lembrado para a próxima nota do mesmo fornecedor.
@@ -35,6 +37,7 @@ final class CompraPelaNota
         private readonly ParcelasDaCompra $parcelas,
         private readonly ContactUtil $contatos,
         private readonly NotaRepetida $repetida,
+        private readonly RegrasDeSuprimentos $regras,
     ) {}
 
     /**
@@ -68,6 +71,21 @@ final class CompraPelaNota
             foreach ($itens as $id => $item) {
                 $pecas[$id] = $this->abrir($item, $linhas[$id]);
             }
+            // Imposto de cada linha. Sem ele no XML do item (ou se não couber no total da nota), a conta é a dos produtos.
+            $c = fn (float $v): int => (int) round($v * 100);
+            $foraDoCusto = (int) $this->regras->valor($businessId, 'impostos_fora_do_custo');
+            $doXml = $this->entrada->itensDoXml($nota);
+            $impostos = count($doXml) === $itens->count() ? array_map(fn (array $i) => ImpostoNoCusto::doItem($i, $foraDoCusto), $doXml) : [];
+            if ($c(array_sum(array_column($impostos, 'por_fora'))) > $c($conta['outras'])) {
+                $impostos = [];
+            }
+            foreach ($itens->keys()->all() as $n => $id) {
+                $i = $impostos[$n] ?? ['por_fora' => 0.0, 'recuperado' => 0.0, 'no_item' => 0.0];
+                $pecas[$id]['imposto'] = $i['no_item'] / $pecas[$id]['total'];
+                $pecas[$id]['custo'] = ((float) $itens[$id]->valor_total + $i['por_fora'] - $i['recuperado']) / $pecas[$id]['total'];
+            }
+            $noCusto = $c(array_sum(array_column($impostos, 'por_fora'))) - $c($recuperado = array_sum(array_column($impostos, 'recuperado')));
+            $foraDasLinhas = ($c($conta['outras']) - $noCusto) / 100;
             $this->pecasDaEmpresa($businessId, $pecas);
             $novas = $this->criarNovas($businessId, $userId, $itens->all(), $linhas->all(), $pecas, $lojas);
 
@@ -76,15 +94,15 @@ final class CompraPelaNota
                 foreach ($pecas[$id]['pecas'] as $k => $p) {
                     $pecas[$id]['pecas'][$k] = $p = ($novas[$id][$p['grade'] ?? ''] ?? []) + $p;
                     $daCompra[] = ['product_id' => $p['product_id'], 'variation_id' => $p['variation_id'], 'quantidade' => $p['quantidade'],
-                        'custo' => round((float) $item->valor_total / $pecas[$id]['total'], 10)];
+                        'custo' => round($pecas[$id]['custo'], 10), 'imposto' => round($pecas[$id]['imposto'], 10)];
                 }
             }
 
             $compra = $this->compras->gravar($businessId, $userId, [
                 'contact_id' => $fornecedor ?? $this->cadastrarFornecedor($businessId, $userId, $nota),
                 'location_id' => $pedido['location_id'], 'status' => $pedido['chegou'] ? 'received' : 'pending',
-                'total_before_tax' => $conta['produtos'], 'discount_amount' => $conta['desconto'], 'shipping_charges' => $conta['frete'],
-                'additional_expense_key_1' => $conta['outras'] > 0 ? 'IPI, ST, seguro e outras da nota' : null, 'additional_expense_value_1' => $conta['outras'],
+                'total_before_tax' => ($c($conta['produtos']) + $noCusto) / 100, 'discount_amount' => $conta['desconto'], 'shipping_charges' => $conta['frete'],
+                'additional_expense_key_1' => $foraDasLinhas > 0 ? ($recuperado > 0 ? 'Imposto a recuperar, seguro e outras da nota' : 'Seguro e outras da nota') : null, 'additional_expense_value_1' => $foraDasLinhas,
                 'final_total' => round((float) $nota->valor_total, 2), 'chave_entrada' => $nota->chave_44, 'numero_nfe_entrada' => (int) EntradaXml::numero((string) $nota->chave_44),
             ], $daCompra);
             if ($pedido['parcelas'] && $conta['parcelas'] !== []) {
@@ -153,7 +171,7 @@ final class CompraPelaNota
      *
      * @param  array<int, NfeDfeItem>  $itens
      * @param  array<int, array<string, mixed>>  $linhas
-     * @param  array<int, array{total: float, pecas: list<array<string, mixed>>}>  $pecas
+     * @param  array<int, array{total: float, custo: float, imposto: float, pecas: list<array<string, mixed>>}>  $pecas
      * @param  list<int>  $lojas
      * @return array<int, array<string, array{product_id: int, variation_id: int}>> item => grade => peça criada
      */
@@ -179,7 +197,7 @@ final class CompraPelaNota
             }
             $r = $this->pecaNova->criar($businessId, $userId, [
                 'nome' => trim((string) $primeira['nome']), 'ncm' => $itens[$ids[0]]->ncm, 'category_id' => $primeira['category_id'] ?? null,
-                'custo' => round((float) $itens[$ids[0]]->valor_total / $pecas[$ids[0]]['total'], 4), 'preco' => (float) ($primeira['preco'] ?? 0), 'grade' => $grade,
+                'custo' => round($pecas[$ids[0]]['custo'], 4), 'preco' => (float) ($primeira['preco'] ?? 0), 'grade' => $grade,
             ], $lojas);
             foreach ($ids as $id) {
                 foreach ($pecas[$id]['pecas'] as $p) {
