@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1346 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1340 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -41,7 +41,6 @@
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
-| [`Estoque`](#estoque) | 11 | 1 | 6 | 0 | 4 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
 | [`Associacoes`](#associacoes) | 10 | 3 | 4 | 0 | 2 |
@@ -62,6 +61,7 @@
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
+| [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
 | [`Juridico`](#juridico) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
@@ -1457,29 +1457,6 @@
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
 
-## Estoque
-
-
-### doing
-
-- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
-
-### review
-
-- **US-ESTOQUE-030** — A ordem de fabricação guarda o insumo dela _(`p1` · @wagner)_
-- **US-ESTOQUE-032** — A peça perdida no terceiro sai da ordem e pode ser cobrada _(`p1` · @wagner)_
-- **US-ESTOQUE-040** — Papel comprado em kg entra no estoque em folhas _(`p1` · @wagner)_
-- **US-ESTOQUE-041** — Perda do acerto separada da perda da tiragem na ordem _(`p1` · @wagner)_
-- **US-ESTOQUE-042** — Insumo equivalente quando falta o reservado _(`p1` · @wagner)_
-- **US-ESTOQUE-031** — O retalho guarda medida e corrida do aço _(`p2` · @wagner)_
-
-### todo
-
-- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
-- **US-ESTOQUE-005** — Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação _(`p1` · @wagner)_
-- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
-- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
-
 ## Medicina
 
 
@@ -1788,6 +1765,20 @@
 - **US-DIREITOS-010** — Leis por cidade e onde ser atendido — **P2**
 - **US-DIREITOS-011** — Documentos da Medicina no gerador — **P2**
 - **US-DIREITOS-012** — Diário de dor para a perícia — **P2**
+
+## Estoque
+
+
+### doing
+
+- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
+
+### todo
+
+- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
+- **US-ESTOQUE-005** — Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação _(`p1` · @wagner)_
+- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
+- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
 
 ## Juridico
 

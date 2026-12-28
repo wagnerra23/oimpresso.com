@@ -482,7 +482,7 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 
 ### US-ESTOQUE-030 · A ordem de fabricação guarda o insumo dela
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Estoque/ReservaDoInsumoDaOrdem.php` · `app/Services/Suprimentos/Assuntos/ReservasDaOrdem.php` · `app/Services/Estoque/CompromissosDoEstoque.php` · `Modules/Manufacturing/Services/AndamentoDaOrdem.php` · `Modules/Manufacturing/Http/Controllers/ProductionController.php`
@@ -504,7 +504,7 @@ Usa a mesma `stock_reservations` da venda e da OS, com o número da ordem em `tr
 
 ### US-ESTOQUE-031 · O retalho guarda medida e corrida do aço
 
-> owner: wagner · priority: p2 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p2 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/RetalhosComMedida.php` · `app/Services/Suprimentos/Assuntos/SobrasDaOrdem.php` · `database/migrations/2026_12_29_020100_add_medida_perda_to_mfg_sobras_remessas.php`
@@ -524,7 +524,7 @@ A corrida é o lote do material que a ordem consumiu. O sistema copia, e recusa 
 
 ### US-ESTOQUE-032 · A peça perdida no terceiro sai da ordem e pode ser cobrada
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/Assuntos/FabricacaoEmTerceiro.php` · `app/Services/Suprimentos/Assuntos/ComTerceiros.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `database/migrations/2026_12_29_020100_add_medida_perda_to_mfg_sobras_remessas.php`
@@ -545,7 +545,7 @@ Regra `perda_no_terceiro`, sobre `fabricacao_em_terceiro`. A cobrança vai para 
 
 ### US-ESTOQUE-040 · Papel comprado em kg entra no estoque em folhas
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/PapelEmKg.php` · `app/Services/Suprimentos/Assuntos/PapeisEmKg.php` · `app/Http/Controllers/PurchaseController.php` · `Modules/Compras/Services/PreencherCompraPelaNota.php` · `resources/js/Pages/Purchase/_components/numerosDaCompra.ts` · `database/migrations/2026_12_29_070000_create_papel_da_grafica_tables.php`
@@ -570,7 +570,7 @@ A subunidade do núcleo não serve: o fator é da unidade, não do produto, e gu
 
 ### US-ESTOQUE-041 · Perda do acerto separada da perda da tiragem na ordem
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Estoque/AcertoETiragem.php` · `app/Services/Suprimentos/Assuntos/AcertoDaOrdem.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Manufacturing/Services/AndamentoDaOrdem.php` · `Modules/Manufacturing/Http/Controllers/ProductionController.php`
@@ -591,7 +591,7 @@ Regra `acerto_e_tiragem`. A quantidade que a ordem já pedia é a base, sem perd
 
 ### US-ESTOQUE-042 · Insumo equivalente quando falta o reservado
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: revisao-de-estoque-2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Estoque/InsumoEquivalente.php` · `app/Services/Suprimentos/Assuntos/TrocaDeInsumo.php` · `app/Services/Suprimentos/Assuntos/InsumosEquivalentes.php` · `app/Contracts/Fabricacao/OrdemDeFabricacao.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php`

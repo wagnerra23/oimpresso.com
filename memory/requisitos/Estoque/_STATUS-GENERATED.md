@@ -41,12 +41,12 @@ authority: generated
 | `US-ESTOQUE-016` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A data do documento é a do lançamento |
 | `US-ESTOQUE-017` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A devolução ao fornecedor desconta do que se deve na compra |
 | `US-ESTOQUE-018` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O número de série digitado na venda fica guardado e acompanh |
-| `US-ESTOQUE-030` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — A ordem de fabricação guarda o insumo dela |
-| `US-ESTOQUE-031` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — O retalho guarda medida e corrida do aço |
-| `US-ESTOQUE-032` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — A peça perdida no terceiro sai da ordem e pode ser cobrada |
-| `US-ESTOQUE-040` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Papel comprado em kg entra no estoque em folhas |
-| `US-ESTOQUE-041` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Perda do acerto separada da perda da tiragem na ordem |
-| `US-ESTOQUE-042` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Insumo equivalente quando falta o reservado |
+| `US-ESTOQUE-030` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A ordem de fabricação guarda o insumo dela |
+| `US-ESTOQUE-031` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O retalho guarda medida e corrida do aço |
+| `US-ESTOQUE-032` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — A peça perdida no terceiro sai da ordem e pode ser cobrada |
+| `US-ESTOQUE-040` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Papel comprado em kg entra no estoque em folhas |
+| `US-ESTOQUE-041` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Perda do acerto separada da perda da tiragem na ordem |
+| `US-ESTOQUE-042` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Insumo equivalente quando falta o reservado |
 
 ### Backlog — NÃO é lacuna
 
