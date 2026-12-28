@@ -3205,6 +3205,20 @@
       "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
     },
     {
+      "id": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoAcoesController",
+      "desc": "as gravações dessas telas: bloquear, lançar, contar, estornar, aplicar e anotar temperatura — US-CLIN-011/012/013"
+    },
+    {
+      "id": "component:Clinica/EstoqueClinicoController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EstoqueClinicoController",
+      "desc": "telas de lote recolhido, livro de controlados, vacinas e temperatura; lista com paciente deixa registro de acesso — US-CLIN-011/012/013"
+    },
+    {
       "id": "component:Clinica/GestaoAcoesController",
       "type": "component",
       "module": "Clinica",
@@ -14762,6 +14776,18 @@
     {
       "from": "module:Clinica",
       "to": "component:Clinica/EquipeController + NiveisDaClinica + Membro",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/EstoqueClinicoController",
       "type": "hasComponent",
       "source": "contains"
     },
