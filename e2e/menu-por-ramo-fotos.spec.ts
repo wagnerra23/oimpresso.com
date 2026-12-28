@@ -43,6 +43,7 @@ const TELAS: Array<[string, string]> = [
   ['inicio', '/home'], ['vendas', '/sells'], ['orcamentos', '/sells/quotations'], ['produtos', '/products'], ['apoio', '/units'],
   ['clientes', '/cliente'], ['financeiro', '/financeiro/unificado'], ['banco', '/financeiro/contas-bancarias'], ['fiscal', '/fiscal'],
   ['compras', '/compras'], ['producao', '/producao/painel'], ['caixa', '/financeiro/caixa'], ['relatorios', '/reports/profit-loss'], ['devolucoes', '/vendas/devolucoes'], ['oficina', '/oficina-auto/ordens-servico'], ['impostos', '/tax-rates'], ['devolucoes-de-compra', '/purchase-return'], ['remessas', '/shipments'], ['empresa', '/business/settings'], ['chamados', '/voz-do-cliente'],
+  ['ponto', '/ponto'], ['fabricacao', '/manufacturing/production'], ['governanca', '/governance/dashboard'], ['modelos-whatsapp', '/whatsapp/templates'], ['importar-clientes', '/contacts/import'], ['conversas', '/atendimento/caixa-unificada'], ['fluxos', '/fluxos'], ['recorrente', '/recurring-billing/configuracoes'], ['recebimento', '/settings/payment-gateways'], ['patrimonio', '/asset/dashboard'], ['jana-metas', '/ia/metas'],
 ];
 test('computador', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -71,8 +72,9 @@ test('estreito, recolhido e usuário comum', async ({ page }) => {
 });
 test('celular', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [n, r] of [['vendas', '/sells'], ['produtos', '/products'], ['financeiro', '/financeiro/unificado'], ['inicio', '/home'], ['apoio', '/units']] as const) {
-    await abrir(page, plataforma, r); await foto(page, `30-${n}`); await medir(page, `celular ${n}`);
+  for (const [n, r] of [['vendas', '/sells'], ['produtos', '/products'], ['financeiro', '/financeiro/unificado'], ['inicio', '/home'], ['apoio', '/units'], ['compras', '/compras'], ['fiscal', '/fiscal'], ['ponto', '/ponto'], ['orcamentos', '/sells/quotations']] as const) {
+    await abrir(page, plataforma, r); await foto(page, `30-${n}`);
+    console.log(`TOQUE ${n} ${await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.main-body header button, .main-body header a, [data-contract="barra-do-lugar"] a, [data-contract="barra-do-lugar"] button')].map((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height < 43.5 ? `${(b.textContent ?? '').trim().slice(0, 18)}=${Math.round(r.height)}` : ''; }).filter(Boolean).join('; '))}`); await medir(page, `celular ${n}`);
   }
   await abrir(page, plataforma, '/sells');
   await page.getByRole('button', { name: 'Abrir menu' }).click(); await page.waitForTimeout(500); await foto(page, '31-gaveta');
@@ -149,8 +151,18 @@ test('títulos', async ({ page }) => {
       const h = document.querySelector('.main-body h1, .content-header h1');
       const c = document.querySelector('.main-body, #scrollable-container');
       const r = h?.getBoundingClientRect(); const k = c?.getBoundingClientRect();
-      return { h1: h?.textContent?.trim().replace(/\s+/g, ' ').slice(0, 60) ?? '', x: r && k ? Math.round(r.left - k.left) : -1, y: r && k ? Math.round(r.top - k.top) : -1, antiga: !document.querySelector('.main-body') };
+      // Blocos com desenho próprio (cartão, faixa) no alto da tela: onde começam e terminam. O certo é 24 de cada lado, ou 0 na faixa inteira.
+      const corpo = document.querySelector<HTMLElement>('.main-body'); const lados = new Set<number>(); const direitas = new Set<number>();
+      if (corpo && k) for (const el of corpo.querySelectorAll<HTMLElement>('*')) {
+        const b = el.getBoundingClientRect(); if (b.width < 60 || b.height < 16 || b.top > 900) continue;
+        const cs = getComputedStyle(el);
+        const pintado = !/, 0\)$|^transparent$/.test(cs.backgroundColor) || Number.parseFloat(cs.borderLeftWidth) > 0;
+        if (!pintado) continue;
+        const e = Math.round(b.left - k.left); const d = Math.round(k.left + corpo.clientWidth - b.right);
+        if (e >= 0 && e < 60) lados.add(e); if (d >= 0 && d < 60 && b.width > 200) direitas.add(d);
+      }
+      return { lados: [...lados].sort((a, b) => a - b).slice(0, 5).join('/'), direitas: [...direitas].sort((a, b) => a - b).slice(0, 5).join('/'), h1: h?.textContent?.trim().replace(/\s+/g, ' ').slice(0, 60) ?? '', x: r && k ? Math.round(r.left - k.left) : -1, y: r && k ? Math.round(r.top - k.top) : -1, antiga: !document.querySelector('.main-body') };
     }).catch(() => null);
-    console.log(`TITULO ${t.href} | ${t.aba} | ${m?.h1} | ${m?.x},${m?.y}${m?.antiga ? ' antiga' : ''}`);
+    console.log(`TITULO ${t.href} | ${t.aba} | ${m?.h1} | ${m?.x},${m?.y}${m?.antiga ? ' antiga' : ''} | blocos ${m?.lados} dir ${m?.direitas}`);
   }
 });
