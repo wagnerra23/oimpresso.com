@@ -10,12 +10,13 @@ import { foto } from './foto';
 //
 // Loja fictícia 88 (VisregVendaSemInternetSeeder). CONTA À MÃO: 10 blusas de 80,00 e caixa aberto com 100,00.
 // Vendo 1 em dinheiro → 1 venda de 80,00, saldo 9, uma linha de venda no turno, esperado 180,00.
+// Depois vendo mais 1, já com internet, na tela que abriu da cópia do dia anterior → 2 vendas, saldo 8, esperado 260,00, com a data de hoje.
 
 const PASTA = 'test-results/vendas-grade/sem-internet';
 const FILA = 'oimpresso.sells.fila.88.88001';
 const ESPERA_MIN = 7;
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ storageState: { cookies: [], origins: [] }, timezoneId: 'America/Sao_Paulo' });
 // Nova tentativa não acha a loja zerada: uma vez só, para a conta valer.
 test.describe.configure({ retries: 0 });
 
@@ -101,6 +102,38 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   await expect(outra.getByRole('row', { name: /^Esperado em dinheiro/ })).toContainText('180,00', { timeout: 20_000 });
   await expect(outra.getByRole('table', { name: 'Lançamentos do turno' }).getByRole('row', { name: /Venda Dinheiro/ })).toHaveCount(1);
   await foto(outra, `${PASTA}/8-caixa.png`);
+
+  // 6 · a tela que abriu da cópia do DIA ANTERIOR, com a rede de volta: a venda com internet entra com a data de agora.
+  // A cópia envelhece aqui trocando só a data que ela traz; o resto, e o servidor, são os de verdade.
+  const envelheceu = await outra.evaluate(async () => {
+    const copia = await caches.open('oimpresso-venda-88-88001');
+    const r = (await copia.match('/sells/create'))!;
+    const html = await r.text();
+    const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const dd = String(ontem.getDate()).padStart(2, '0'); const mm = String(ontem.getMonth() + 1).padStart(2, '0');
+    const velho = html.replace(/(defaultDatetime(?:&quot;|"):(?:&quot;|"))\d{2}(\\?\/)\d{2}(\\?\/)\d{4}/, (_t, a: string, b: string, c: string) => `${a}${dd}${b}${mm}${c}${ontem.getFullYear()}`);
+    await copia.put('/sells/create', new Response(velho, { headers: r.headers }));
+    return velho !== html;
+  });
+  expect(envelheceu, 'a cópia não traz a data que o teste envelhece').toBe(true);
+  await context.setOffline(true);
+  await outra.goto('/sells/create');
+  await expect(outra.getByRole('heading', { name: 'Adicionar venda' })).toBeVisible({ timeout: 20_000 });
+  await context.setOffline(false);
+  await expect(painel(outra)).toHaveCount(0, { timeout: 20_000 });
+  await (await saldoNaBusca(outra)).click();
+  await outra.getByRole('button', { name: 'Restante em Dinheiro' }).click();
+  await foto(outra, `${PASTA}/9-copia-de-ontem-com-internet.png`);
+  const comInternetEm = Date.now();
+  await outra.getByRole('button', { name: 'Salvar venda' }).click();
+  await expect(outra).not.toHaveURL(/\/sells\/create/, { timeout: 30_000 });
+  const depois = (await (await outra.request.get('/sells-list-json?limit=50', { headers: { Accept: 'application/json' } })).json()) as typeof lista;
+  expect([depois.totals.count, depois.totals.sum_final_total]).toEqual([2, 160]);
+  const datas = depois.data.map((v) => Date.parse(`${v.transaction_date.replace(' ', 'T')}-03:00`));
+  expect(Math.abs(Math.max(...datas) - comInternetEm), `gravadas ${depois.data.map((v) => v.transaction_date).join(', ')}`).toBeLessThan(60_000);
+  await outra.goto('/vendas/caixa');
+  await expect(outra.getByRole('row', { name: /^Esperado em dinheiro/ })).toContainText('260,00', { timeout: 20_000 });
+  await foto(outra, `${PASTA}/10-caixa-com-as-duas.png`);
 
   // Saiu do sistema: a tela guardada some, e com a rede fora não abre mais neste computador.
   await outra.goto('/logout');

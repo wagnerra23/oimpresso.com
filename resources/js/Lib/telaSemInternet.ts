@@ -14,6 +14,12 @@ const da = () => typeof caches !== 'undefined' && typeof navigator !== 'undefine
 
 export const nomeDaCopia = (empresa: number | string, pessoa: number | string) => `${PREFIXO}${empresa}-${pessoa}`;
 
+const MARCA = 'oimpresso-copia';
+/** A página aberta veio da cópia (e não do servidor): a data e a hora dela são as do dia em que foi guardada. */
+export const abriuDaCopia = () => typeof document !== 'undefined' && document.querySelector(`meta[name="${MARCA}"]`) !== null;
+/** Chegou uma página nova do servidor: o que está na tela já não é a cópia. */
+export const veioDoServidor = () => { document.querySelector(`meta[name="${MARCA}"]`)?.remove(); };
+
 /** Apaga as cópias das telas que não são desta pessoa nesta empresa. Nulo = ninguém entrou: apaga todas. */
 export async function limparCopias(manter: string | null): Promise<void> {
   if (!da()) return;
@@ -45,7 +51,7 @@ export async function guardarATela(empresa: number | string, pessoa: number | st
     const ja = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
     await cache.addAll(arquivos.filter((a) => !ja.has(a)));
     // A página por último: se algo faltou, vale a cópia anterior inteira.
-    await cache.put(tela, new Response(await pagina.text(), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Guardada-Em': String(Date.now()) } }));
+    await cache.put(tela, new Response((await pagina.text()).replace(/<head>/i, `<head><meta name="${MARCA}" content="1">`), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Guardada-Em': String(Date.now()) } }));
     const agora = new Set([...arquivos, ...TELAS]);
     for (const r of await cache.keys()) if (!agora.has(new URL(r.url).pathname)) await cache.delete(r);
   } catch { /* sem rede ou sem espaço: a venda segue, só não abre a tela com a internet fora */ }

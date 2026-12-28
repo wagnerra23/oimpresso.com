@@ -20,6 +20,7 @@ export default function FilaSemInternet({ empresa, pessoa, versao }: { empresa: 
   const [ligada, setLigada] = useState(() => navigator.onLine !== false);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [deOutro, setDeOutro] = useState(false);
   const [tirando, setTirando] = useState<string | null>(null);
   const outros = filasDeOutros(empresa, pessoa);
 
@@ -28,6 +29,7 @@ export default function FilaSemInternet({ empresa, pessoa, versao }: { empresa: 
     const r = await enviarFila(chave, uuid);
     setEnviando(false);
     setFila(lerFila(chave));
+    setDeOutro(r.deOutro === true);
     if (r.enviadas > 0) setAviso(`${r.enviadas} ${r.enviadas === 1 ? 'venda enviada' : 'vendas enviadas'}.`);
   }, [chave]);
 
@@ -48,6 +50,7 @@ export default function FilaSemInternet({ empresa, pessoa, versao }: { empresa: 
     <Stack gap={2} align="stretch" className="mx-4 mt-4 rounded-md border border-border bg-muted p-3 md:mx-6" data-testid="fila-sem-internet">
       {!ligada && <p role="alert" className="text-sm font-medium">Sem internet. Pode continuar vendendo com pagamento na hora: a venda fica guardada neste computador e é enviada quando voltar.</p>}
       {aviso && <p role="status" className="text-sm">{aviso}</p>}
+      {deOutro && fila.length > 0 && <p role="alert" className="text-sm font-medium">Outra pessoa entrou no sistema neste computador. Estas vendas são de quem estava nesta tela: entre com o usuário dela, e elas saem sozinhas.</p>}
       {outros > 0 && <p className="text-sm">Há {outros} {outros === 1 ? 'venda guardada' : 'vendas guardadas'} por outra pessoa neste computador. Ela precisa entrar com o próprio usuário para enviar.</p>}
       {fila.length > 0 && (
         <>

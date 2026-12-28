@@ -101,6 +101,15 @@ final class VendaOffline
         return now()->subSeconds(max(0, min((int) $espera, self::ESPERA_MAXIMA)));
     }
 
+    /**
+     * Venda feita COM internet numa tela que abriu da cópia guardada (UC-VLOJ-813): a data que ela traz é a do dia da cópia.
+     * Se a pessoa não escolheu a data, vale a hora do servidor. Nulo = a venda de sempre, com a data da tela.
+     */
+    public static function horaDaTelaGuardada(Request $request, int $businessId): ?\Illuminate\Support\Carbon
+    {
+        return $request->boolean('data_automatica') && self::chaveDoEnvio($request, $businessId) !== null ? now() : null;
+    }
+
     /** 90 dias: mais que isso é relógio do computador trocado, não venda esperando internet. */
     private const ESPERA_MAXIMA = 90 * 86400;
 

@@ -153,3 +153,24 @@ it('UC-VLOJ-813 · a cópia guardada não leva CPF, custo nem ficha de cliente; 
     expect($this->getJson('/loja/venda-sem-internet')->assertOk()->json('vende'))->toBeFalse();
     $this->get('/sells/create')->assertForbidden();
 });
+
+it('UC-VLOJ-813 · venda com internet na tela que abriu da cópia de ontem entra com a hora do servidor; a data escolhida fica', function () {
+    $this->travelTo(now()->setTime(9, 5));
+    $ontem = now()->subDay()->setTime(12, 24)->format('d/m/Y H:i');
+    $datas = fn () => DB::table('transactions')->where('contact_id', $this->cliente)->where('type', 'sell')->orderBy('id')->pluck('transaction_date')->all();
+    $vender = fn (array $mais) => $this->post('/pos', ($this->corpo)(1, 0, $mais + ['transaction_date' => $ontem]))->assertRedirect();
+    $vender(['envio_uuid' => (string) Str::uuid(), 'data_automatica' => true]);
+    $vender(['envio_uuid' => (string) Str::uuid(), 'data_automatica' => false]);
+    $this->regras->definir($this->biz, 'venda_sem_internet', false);
+    $vender(['envio_uuid' => (string) Str::uuid(), 'data_automatica' => true]); // sem a regra, a data da tela vale como sempre
+    $daTela = now()->subDay()->setTime(12, 24)->format('Y-m-d H:i:00');
+    expect($datas())->toBe([now()->format('Y-m-d H:i:s'), $daTela, $daTela]);
+});
+
+it('UC-VLOJ-813 · [T0] a conferência diz de quem é a sessão: a fila de uma pessoa não sai na sessão de outra', function () {
+    $quem = fn () => $this->getJson('/loja/venda-sem-internet')->assertOk()->json();
+    expect($quem())->toMatchArray(['empresa' => $this->biz, 'pessoa' => (int) $this->vendedora->id]);
+    $outra = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'direct_sell.access'], $this->seededTenant());
+    CaixaDaLoja::entrar($this, $outra);
+    expect($quem())->toMatchArray(['empresa' => $this->biz, 'pessoa' => (int) $outra->id]);
+});

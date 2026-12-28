@@ -71,4 +71,21 @@ describe('Venda sem internet', () => {
     fireEvent.click(screen.getByText('Já lancei à mão, apagar'));
     expect(lerFila(chave)).toHaveLength(0);
   });
+
+  it('UC-V2OFF-06 · [T0] a fila da Ana com a Bia na sessão não sai: avisa quem precisa entrar e, com a Ana de volta, sai sozinha', async () => {
+    guardarVenda(chave, venda('a')); guardarVenda(chave, venda('b'));
+    const sessao = (empresa: number, pessoa: number) => rede.mockImplementation((url: string) => Promise.resolve(url === '/pos' ? json({ success: 1 }) : json({ token: 't', empresa, pessoa })));
+    for (const [empresa, pessoa] of [[98, 8], [99, 7]] as const) {
+      sessao(empresa, pessoa);
+      expect(await enviarFila(chave)).toEqual({ enviadas: 0, falharam: 0, deOutro: true });
+      expect(lerFila(chave).map((v) => v.erro)).toEqual([null, null]);
+      expect(rede.mock.calls.some((c) => c[0] === '/pos')).toBe(false);
+    }
+    render(<FilaSemInternet empresa={98} pessoa={7} versao={0} />);
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Outra pessoa entrou no sistema neste computador'));
+    sessao(98, 7);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await waitFor(() => expect(lerFila(chave)).toHaveLength(0));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

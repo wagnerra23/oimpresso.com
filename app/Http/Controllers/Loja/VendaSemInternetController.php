@@ -22,6 +22,9 @@ class VendaSemInternetController extends Controller
 
         $vende = $request->user()->can('direct_sell.access') || $request->user()->can('sell.create');
 
-        return response()->json(['token' => csrf_token(), 'vende' => $vende] + $mais)->header('Cache-Control', 'no-store');
+        // De quem é a sessão: a fila é de quem vendeu, e só sai na sessão dela (UC-VLOJ-813).
+        $quem = ['empresa' => (int) $request->session()->get('user.business_id'), 'pessoa' => (int) $request->user()->id];
+
+        return response()->json(['token' => csrf_token(), 'vende' => $vende] + $quem + $mais)->header('Cache-Control', 'no-store');
     }
 }
