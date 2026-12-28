@@ -4,7 +4,7 @@ casos: Essentials · Editar livro, seção ou artigo · /essentials/knowledge-ba
 irmaos: Edit.charter.md (lei) · Edit.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-28"
 ---
 
 # Casos de uso — /essentials/knowledge-base/{id}/edit · Editar livro, seção ou artigo
@@ -12,6 +12,8 @@ last_run: "2026-12-12"
 > **Status:** ✅ passa (provado no manifesto G-7) · 🧪 teste cita o UC, sem veredito ainda · ⬜ não verificado · ❌ quebrou.
 
 > Os UC derivam do **contrato** — [`Edit.charter.md`](Edit.charter.md) + `KnowledgeBaseController@edit`/`@update` — **nunca** do `.tsx` (§5 2026-06-05). Teste: [`KnowledgeFormsContratoTest.php`](../../../../../Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php). Tenant 98 × 2 (ADR 0358), nunca biz=4.
+
+> 🔎 **Revalidação 2026-12-28.** UC-EKBE-01 a 03 conferidos contra a tela, o formulário comum e o controller (usuários de acesso vindos de `assigned_user_ids` e envio por `PUT` no próprio nó), depois da onda F de usabilidade. Os testes que os citam passaram no CT 100 nesta data.
 
 > ⚖️ **Onde roda.** `PHP / Pest (Essentials · MySQL)` (`.github/workflows/essentials-pest.yml`), MySQL-only — pula no SQLite. Pest local é proibido ([ADR 0062](../../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
