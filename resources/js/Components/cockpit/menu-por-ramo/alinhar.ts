@@ -138,6 +138,9 @@ export function alinharTela(corpo: HTMLElement): void {
     const falta = recuo - soma;
     const cs = getComputedStyle(deFora);
     if (naMargem(soma, recuo)) mudar(deFora, 'paddingLeft', `${Math.max(0, px(cs.paddingLeft) + falta)}px`);
+    // A mesma folga em cima, quando o cabeçalho é a primeira coisa da caixa.
+    const topo = cab.getBoundingClientRect().top - corpo.getBoundingClientRect().top + corpo.scrollTop;
+    if (px(cs.paddingTop) > 0 && naMargem(topo, recuo)) mudar(deFora, 'paddingTop', `${Math.max(0, px(cs.paddingTop) + recuo - topo)}px`);
     const sobra = area.direita - deFora.getBoundingClientRect().right + px(cs.paddingRight);
     if (px(cs.paddingRight) > 0 && naMargem(sobra, recuo)) mudar(deFora, 'paddingRight', `${Math.max(0, px(cs.paddingRight) + recuo - sobra)}px`);
   }
