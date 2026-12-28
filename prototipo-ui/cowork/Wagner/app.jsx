@@ -883,9 +883,9 @@ function App() {
   if (route === "fin-dda") content = <window.FinDdaPagamentoDemo />;else
   if (route === "oficina-aprovacao-publica") content = <window.OficinaAprovacaoPublica />;else
   // Cards novos da Nova compra/edição/detalhe (proposta de forma antes do cutover das Blades).
-  if (route === "cmp-cards-novos") content = <window.ComprasCardsNovosPage />;else
   // Nova compra em tela cheia (botão "Nova compra" e tecla N da lista de Compras).
-  if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
+  // cmp-cards-novos saiu do menu: link antigo cai na Nova compra, que tem os mesmos cards.
+  if (route === "cmp-nova" || route === "cmp-cards-novos") content = <window.ComprasNovaCompraPage />;else
   // Reposição e curva ABC: página React com os componentes do DS (antes HTML solto no ProtoHtmlPage).
   if (route === "cmp-reposicao") content = <window.ComprasReposicaoAbcPage />;else
   // Entrada por XML: idem, conferência da NF-e do fornecedor.
