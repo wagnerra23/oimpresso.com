@@ -229,6 +229,7 @@ class CaixaUnificadaController extends Controller
             'queues' => $this->getQueuesConfig($businessId),
             'defaultQueue' => (string) config('whatsapp.default_queue', 'comercial'),
             'canManageQueues' => (bool) (auth()->user()?->can('whatsapp.settings.manage') ?? false),
+            'canAssign' => (bool) (auth()->user()?->can('whatsapp.assign') ?? false),
         ]);
     }
 
