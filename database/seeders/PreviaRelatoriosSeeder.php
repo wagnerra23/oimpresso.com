@@ -28,6 +28,7 @@ class PreviaRelatoriosSeeder extends Seeder
         $marca = DB::table('brands')->insertGetId(['business_id' => $biz, 'name' => 'Papel Exemplo', 'created_by' => 1] + $ag);
 
         $produtos = [];
+        $fixtures = [];
         foreach ([['Cartão de visita 300 g, 4x4 cores, verniz total frente (milheiro)', 'CV-300', 62.5, 129.9, 40, $impressos, 0], ['Adesivo vinil brilho 10x10', 'AD-VB10', 0.42, 1.2, 3500, $impressos, $adesivos],
             ['Banner lona 440 g', 'BN-440', 28, 75, 18, $impressos, 0], ['Caneca branca 325 ml', 'CN-325', 11.9, 34.9, 0, $brindes, 0], ['Panfleto A5 couchê 115 g', 'PF-A5', 0.09, 0.22, 25000, $impressos, 0],
             ['Chaveiro acrílico', 'CH-ACR', 1.8, 6.5, 320, $brindes, 0], ['Bloco de pedido 50x2', 'BL-502', 7.4, 18.9, -3, $impressos, 0], ['Placa PVC 2 mm', 'PL-PVC2', 34, 98, 12, $impressos, 0]] as [$nome, $sku, $custo, $preco, $qtd, $c, $sub]) {
@@ -36,9 +37,9 @@ class PreviaRelatoriosSeeder extends Seeder
             DB::table('products')->where('id', $p->productId)->update(['name' => $nome, 'sku' => $sku, 'category_id' => $c, 'sub_category_id' => $sub ?: null, 'brand_id' => $marca, 'product_custom_field1' => 'Prateleira '.mt_rand(1, 9)]);
             DB::table('variations')->where('id', $v)->update(['sub_sku' => $sku, 'default_purchase_price' => $custo, 'dpp_inc_tax' => $custo, 'default_sell_price' => $preco, 'sell_price_inc_tax' => $preco]);
             foreach ($lojas as $i => $l) {
-                EstoqueFixture::setStock($p, 0, $l, $i ? intdiv($qtd, 4) : $qtd);
                 DB::table('product_locations')->insert(['product_id' => $p->productId, 'location_id' => $l]);
             }
+            $fixtures[] = $p;
             $produtos[] = [$p->productId, $v, $custo, $preco, max(1, (int) min(20, abs($qtd) / 2))];
         }
         DB::table('units')->where('short_name', 'EST-UN')->update(['actual_name' => 'Unidade', 'short_name' => 'un']);
@@ -46,6 +47,12 @@ class PreviaRelatoriosSeeder extends Seeder
         $clientes = array_map(fn ($n) => $contato('customer', $n), ['Padaria Modelo', 'Escola Aurora Fictícia', 'Mercado Bom Exemplo', 'Clínica Movimento Exemplo', 'Associação de Moradores do Bairro Fictício das Palmeiras', 'Helena Exemplo', 'Auto Peças Modelo', 'Restaurante Dona Exemplo']);
         $fornecedores = array_map(fn ($n) => $contato('supplier', $n), ['Distribuidora de Papel Exemplo', 'Tintas Modelo', 'Acrílicos Fictícios']);
         $lotes = [];
+        foreach ($lojas as $l) {
+            $t = DB::table('transactions')->insertGetId(['business_id' => $biz, 'location_id' => $l, 'type' => 'opening_stock', 'status' => 'received', 'payment_status' => 'paid', 'transaction_date' => now()->subDays(90), 'total_before_tax' => 0, 'final_total' => 0, 'created_by' => 1, 'essentials_duration' => 0] + $ag);
+            foreach ($produtos as [$pid, $vid, $custo]) {
+                $lotes[$vid][$l] = DB::table('purchase_lines')->insertGetId(['transaction_id' => $t, 'product_id' => $pid, 'variation_id' => $vid, 'quantity' => 400, 'purchase_price' => $custo, 'purchase_price_inc_tax' => $custo, 'item_tax' => 0] + $ag);
+            }
+        }
         $seq = 100;
         $mov = function (string $tipo, int $dias, int $quem) use (&$lotes, &$seq, $biz, $ag, $lojas, $imp, $produtos) {
             $quando = now()->subDays($dias)->setTime(mt_rand(8, 17), mt_rand(0, 59));
@@ -66,12 +73,11 @@ class PreviaRelatoriosSeeder extends Seeder
             foreach ($itens as [$pid, $vid, $valor, $q]) {
                 $l = ['transaction_id' => $t, 'product_id' => $pid, 'variation_id' => $vid, 'quantity' => $q, 'item_tax' => 0] + $ag;
                 if ($tipo === 'purchase') {
-                    $lotes[$vid] = DB::table('purchase_lines')->insertGetId($l + ['purchase_price' => $valor, 'purchase_price_inc_tax' => $valor, 'quantity_adjusted' => mt_rand(0, 5) === 0 ? 1 : 0]);
+                    DB::table('purchase_lines')->insert($l + ['purchase_price' => $valor, 'purchase_price_inc_tax' => $valor]);
                 } else {
                     $s = DB::table('transaction_sell_lines')->insertGetId($l + ['unit_price' => $valor, 'unit_price_inc_tax' => $valor, 'unit_price_before_discount' => $valor]);
-                    if (isset($lotes[$vid])) {
-                        DB::table('transaction_sell_lines_purchase_lines')->insert(['sell_line_id' => $s, 'purchase_line_id' => $lotes[$vid], 'quantity' => $q] + $ag);
-                    }
+                    DB::table('transaction_sell_lines_purchase_lines')->insert(['sell_line_id' => $s, 'purchase_line_id' => $lotes[$vid][$loja], 'quantity' => $q] + $ag);
+                    DB::table('purchase_lines')->where('id', $lotes[$vid][$loja])->increment('quantity_sold', $q);
                 }
             }
             if ($sit !== 'due') {
@@ -98,6 +104,12 @@ class PreviaRelatoriosSeeder extends Seeder
                 foreach (['cash' => 350, 'card' => 900, 'cheque' => 120, 'bank_transfer' => 410] as $forma => $ate) {
                     DB::table('cash_register_transactions')->insert(['cash_register_id' => $c, 'amount' => mt_rand(1000, $ate * 100) / 100, 'pay_method' => $forma, 'type' => 'credit', 'transaction_type' => 'sell'] + $ag);
                 }
+            }
+        }
+        foreach ($fixtures as $p) {
+            foreach ($lojas as $l) {
+                EstoqueFixture::setStock($p, 0, $l, (float) DB::table('purchase_lines as pl')->join('transactions as t', 't.id', '=', 'pl.transaction_id')
+                    ->where('t.location_id', $l)->where('pl.variation_id', $p->variations[0]['variation_id'])->sum(DB::raw('pl.quantity - pl.quantity_sold')));
             }
         }
     }
