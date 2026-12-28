@@ -327,6 +327,28 @@ it('S-01 · criar proposta com contato de outra empresa é recusado e nada é gr
     \Illuminate\Support\Facades\Notification::assertNothingSent();
 });
 
+it('L3 · contato que pediu para não receber e-mail não recebe proposta nova nem reenvio', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = prcUsuario('prc_admin_test', [], true);
+    $recusou = prcContato(PRC_BIZ, 'Recusou', $admin);
+    DB::table('contacts')->where('id', $recusou)->update(['email_consent' => 0]);
+    prcModelo($admin);
+    $antiga = DB::table('crm_proposals')->insertGetId([
+        'business_id' => PRC_BIZ, 'contact_id' => $recusou, 'sent_by' => $admin->id,
+        'subject' => 'Antiga '.PRC_TAG, 'body' => '<p>c</p>', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    prcEmailDeTeste(function () use ($admin, $recusou, $antiga) {
+        $this->actingAs($admin)->post(PRC_ROTA, [
+            'contact_id' => $recusou, 'subject' => 'Recusada '.PRC_TAG, 'body' => '<p>x</p>',
+        ])->assertRedirect()->assertSessionHas('status', fn ($s) => (int) $s['success'] === 0 && str_contains($s['msg'], 'não receber e-mail'));
+        $this->actingAs($admin)->postJson(PRC_ROTA.'/'.$antiga.'/reenviar')->assertStatus(422);
+    });
+
+    expect(DB::table('crm_proposals')->where('subject', 'Recusada '.PRC_TAG)->exists())->toBeFalse();
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+});
+
 it('S-01 · com contato do próprio negócio a proposta é gravada e o contato é notificado', function () {
     \Illuminate\Support\Facades\Notification::fake();
     $admin = prcUsuario('prc_admin_test', [], true);
