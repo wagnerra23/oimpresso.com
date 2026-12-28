@@ -1,15 +1,6 @@
 ---
 name: design-memoria-reprocess
-description: >
-  ATIVAR quando (a) o Claude Design enviar handoff com bloco `## new_design_memories`;
-  (b) um doc de design for criado/editado/aposentado (`prototipo-ui/*.md`,
-  `memory/requisitos/_DesignSystem/*.md`, `*.charter.md`); (c) um ADR UI novo com
-  `supersedes` for mergeado; (d) novo golden de arquétipo / bump de token (DS v5) /
-  mudança de método; OU (e) user pedir "reprocessar índice de design", "atualizar
-  memórias de design", "destravar fluxo de design", "/design-memoria-reprocess".
-  Mantém o INDEX-DESIGN-MEMORIAS.md vivo SEM quebrar a estrutura — append-only +
-  ratchet + freshness + idempotente. Tier B auto-trigger. Refs ADR proposto
-  governanca-evolucao-doc-design, ADR 0230/0231/0233, INDEX-DESIGN-MEMORIAS.md.
+description: "Use quando mudar doc de design, ADR UI, golden de arquétipo ou token, ou ao pedir 'reprocessar índice de design', 'atualizar memórias de design'."
 tier: B
 ---
 
@@ -57,3 +48,9 @@ Todo handoff do Claude Design DEVE carregar:
 
 ## Saída
 Índice atualizado (incremental) + ponteiro `last_reprocess` + linha de changelog. Em G3, também: ranking screen-grade + baseline ratchet. NUNCA commit/push automático sem aprovação humana (R10).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando (a) o Claude Design enviar handoff com bloco `## new_design_memories`; (b) um doc de design for criado/editado/aposentado (`prototipo-ui/*.md`, `memory/requisitos/_DesignSystem/*.md`, `*.charter.md`); (c) um ADR UI novo com `supersedes` for mergeado; (d) novo golden de arquétipo / bump de token (DS v5) / mudança de método; OU (e) user pedir "reprocessar índice de design", "atualizar memórias de design", "destravar fluxo de design", "/design-memoria-reprocess". Mantém o INDEX-DESIGN-MEMORIAS.md vivo SEM quebrar a estrutura — append-only + ratchet + freshness + idempotente. Tier B auto-trigger. Refs ADR proposto governanca-evolucao-doc-design, ADR 0230/0231/0233, INDEX-DESIGN-MEMORIAS.md.

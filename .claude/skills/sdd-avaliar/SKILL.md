@@ -1,16 +1,6 @@
 ---
 name: sdd-avaliar
-description: >
-  Use ANTES de promover qualquer gate SDD a required (calendário ADR 0275), AO
-  FECHAR cada onda do programa SDD (Semana 0/1-2/2-4/4-6), ou em checkpoint
-  quinzenal de honestidade do processo — OU quando Wagner pedir "rode o avaliador
-  adversarial do SDD", "nota do processo SDD", "scorecard SDD", "o que falta de
-  ondas", "/sdd-avaliar". Dispara o workflow `.claude/workflows/sdd-avaliador-processo.js`
-  (7 skeptics adversariais, 1 por stream SA/FV/KL/GT/Charters/Fase2b/Promoções),
-  que VERIFICA o estado REAL em git+gh+MCP (não o plano), pontua sucesso 0-100 por
-  stream, lista modos de falha, e escreve um session log `YYYY-MM-DD-sdd-avaliacao-*.md`.
-  É o sistema imunológico do SDD: caça "a suite mente" (gate que não morde, baseline
-  nunca armado, métrica de forma não de correção, feito-que-depende-de-algo-que-nunca-rodou).
+description: "Use ANTES de promover qualquer gate SDD a required (calendário ADR 0275), AO FECHAR cada onda do programa SDD (Semana 0/1-2/2-4/4-6), ou em checkpoint quinzenal de honestidade do processo — OU quando Wagner pedir 'rode o avaliador adversarial"
 tier: C
 ---
 
@@ -62,3 +52,9 @@ longo do tempo. O `score_composto` é candidato a 11ª métrica do scorecard SDD
 
 Regra de ouro: nenhuma onda fecha, nenhum gate vira required, e nenhuma diagnose vira
 decisão custosa sem passar pelo membro certo do trio.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ANTES de promover qualquer gate SDD a required (calendário ADR 0275), AO FECHAR cada onda do programa SDD (Semana 0/1-2/2-4/4-6), ou em checkpoint quinzenal de honestidade do processo — OU quando Wagner pedir "rode o avaliador adversarial do SDD", "nota do processo SDD", "scorecard SDD", "o que falta de ondas", "/sdd-avaliar". Dispara o workflow `.claude/workflows/sdd-avaliador-processo.js` (7 skeptics adversariais, 1 por stream SA/FV/KL/GT/Charters/Fase2b/Promoções), que VERIFICA o estado REAL em git+gh+MCP (não o plano), pontua sucesso 0-100 por stream, lista modos de falha, e escreve um session log `YYYY-MM-DD-sdd-avaliacao-*.md`. É o sistema imunológico do SDD: caça "a suite mente" (gate que não morde, baseline nunca armado, métrica de forma não de correção, feito-que-depende-de-algo-que-nunca-rodou).

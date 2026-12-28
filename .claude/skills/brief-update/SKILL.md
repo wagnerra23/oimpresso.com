@@ -1,6 +1,6 @@
 ---
 name: brief-update
-description: Use SEMPRE depois de commit/merge de PR que altere capacidades, diferenciais, score Capterra, UX visível, ou gaps de um módulo do oimpresso. Atualiza `memory/requisitos/<Modulo>/BRIEFING.md` automaticamente — lê SPEC + AUDIT-LOG + CAPTERRA-INVENTARIO + últimos handoffs, regenera o briefing canon (1 página executiva) e commita junto. Wagner enxerga estado real do módulo sem ter que pedir. Ativa quando — (a) git commit/PR mergeado que toque `Modules/<X>/` + `resources/js/Pages/<X>/`; (b) novo PR fecha gap/US relevante; (c) Wagner pede "atualiza briefing", "briefing do módulo", "estado consolidado de <X>"; (d) audit canon roda (`module-completeness-audit`, `comparativo-do-modulo`). Tier B auto-trigger.
+description: "Use SEMPRE depois de commit/merge de PR que altere capacidades, diferenciais, score Capterra, UX visível, ou gaps de um módulo do oimpresso. Atualiza `memory/requisitos/<Modulo>/BRIEFING.md` automaticamente — lê SPEC + AUDIT-LOG +"
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -114,3 +114,9 @@ Copiar de [memory/requisitos/_DesignSystem/BRIEFING-TEMPLATE.md](../../memory/re
 - [BRIEFING-TEMPLATE.md](../../memory/requisitos/_DesignSystem/BRIEFING-TEMPLATE.md) — template canon
 - [proibicoes.md §Sempre fazer](../../memory/proibicoes.md) — regra Tier 0 derivada
 - Origem: Wagner 2026-05-15 "manter atualizado o briefing acho isso super necessário" + "ja era para ser assim sempre"
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use SEMPRE depois de commit/merge de PR que altere capacidades, diferenciais, score Capterra, UX visível, ou gaps de um módulo do oimpresso. Atualiza `memory/requisitos/<Modulo>/BRIEFING.md` automaticamente — lê SPEC + AUDIT-LOG + CAPTERRA-INVENTARIO + últimos handoffs, regenera o briefing canon (1 página executiva) e commita junto. Wagner enxerga estado real do módulo sem ter que pedir. Ativa quando — (a) git commit/PR mergeado que toque `Modules/<X>/` + `resources/js/Pages/<X>/`; (b) novo PR fecha gap/US relevante; (c) Wagner pede "atualiza briefing", "briefing do módulo", "estado consolidado de <X>"; (d) audit canon roda (`module-completeness-audit`, `comparativo-do-modulo`). Tier B auto-trigger.

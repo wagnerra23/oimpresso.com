@@ -1,6 +1,6 @@
 ---
 name: oimpresso-mcp-first
-description: ATIVAR antes de Read/Glob/Grep em memory/, ler ADR/session/spec do projeto, buscar conhecimento canônico do oimpresso, criar arquivo em ~/.claude/projects/*/memory/, OU pensar em "vou guardar isso na memória pra lembrar". Lembra: tool MCP primeiro (não filesystem); zero auto-mem privada (ADR 0061 — todo conhecimento vai pra git/MCP).
+description: "ATIVAR antes de Read/Glob/Grep em memory/, ler ADR/session/spec do projeto, buscar conhecimento canônico do oimpresso, criar arquivo em ~/.claude/projects/*/memory/, OU pensar em 'vou guardar isso na memória pra lembrar'."
 trust_level: L2
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -93,3 +93,9 @@ Lê via `decisions-fetch slug:"NNNN-..."`.
 ---
 
 **Se eu (Claude) violar essa regra:** Wagner pode pedir `cc-search query:"Read memory"` no MCP pra auditar quantas vezes fiz Read filesystem na sessão atual + última 30 dias. Dados saem do `mcp_cc_messages.tool_name`. Métrica reflexiva.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR antes de Read/Glob/Grep em memory/, ler ADR/session/spec do projeto, buscar conhecimento canônico do oimpresso, criar arquivo em ~/.claude/projects/*/memory/, OU pensar em "vou guardar isso na memória pra lembrar". Lembra: tool MCP primeiro (não filesystem); zero auto-mem privada (ADR 0061 — todo conhecimento vai pra git/MCP).

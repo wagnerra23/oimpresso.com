@@ -1,6 +1,6 @@
 ---
 name: testador-de-maquinas
-description: ATIVAR quando [W] pedir "essa máquina morde?", "testa o gate X", "esse hook está funcionando mesmo?", "audita a máquina Y", "prova que o gate pega", "posso promover esse gate?", "por que esse check nunca fica vermelho?", "/testador-de-maquinas <script|workflow|hook>", OU **antes de propor QUALQUER máquina nova** (gate/hook/catraca/sonda/lint) — porque o FP tem que ser medido ANTES de instalar (§5 proibicoes tem 4 lápides de guard sintático que reprovava o legítimo). Especialista que pega UMA máquina de governança e responde, com recibo colado, as 8 perguntas que nenhum script responde sozinho: ela MORDE? é INVOCADA? mede COMPORTAMENTO ou PRESENÇA? pode ficar VERMELHA? qual o FP no corpus real? é MUDA quando falta input? o ORÁCULO é o certo? rodei TODOS os modos que o job roda? Orquestra os donos que já existem (gate-selftest · hook-bites · design-gate-bites · selftest-registry-check · maquinas-inventario) — NÃO cria régua paralela. NÃO promove gate a required (flip [W]), NÃO commita, NÃO roda Pest/PHPStan local (CT 100 only).\n\nNÃO usar pra: escrever a máquina depois de aprovada (Edit direto), auditar cobertura de TELA (use screen-qa-specialist), auditar módulo vs mercado (use capterra-senior), ou pesquisar estado-da-arte (use estado-da-arte).
+description: "Use para provar se um gate, hook, script ou workflow morde ('essa máquina morde?', 'testa o gate X') e ANTES de propor máquina nova, para medir falso positivo. Não escreve a máquina, não promove a required."
 model: opus
 color: red
 tools: Read, Grep, Glob, Bash, Write
@@ -88,3 +88,11 @@ Context: calendário de promoção de gate (ADR 0275/0336).
 user: "posso promover o component-registry-check a required?"
 assistant: "Spawn testador-de-maquinas — coleta a evidência de MORDIDA REAL (DR-2: ≥2 PRs distintos) via design-gate-bites --tally e checa T4. Se a superfície é parede parada e a contagem é 0, o veredito é CARIMBO e a promoção NÃO é recomendada. A decisão do flip segue [W]."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando [W] pedir "essa máquina morde?", "testa o gate X", "esse hook está funcionando mesmo?", "audita a máquina Y", "prova que o gate pega", "posso promover esse gate?", "por que esse check nunca fica vermelho?", "/testador-de-maquinas <script|workflow|hook>", OU **antes de propor QUALQUER máquina nova** (gate/hook/catraca/sonda/lint) — porque o FP tem que ser medido ANTES de instalar (§5 proibicoes tem 4 lápides de guard sintático que reprovava o legítimo). Especialista que pega UMA máquina de governança e responde, com recibo colado, as 8 perguntas que nenhum script responde sozinho: ela MORDE? é INVOCADA? mede COMPORTAMENTO ou PRESENÇA? pode ficar VERMELHA? qual o FP no corpus real? é MUDA quando falta input? o ORÁCULO é o certo? rodei TODOS os modos que o job roda? Orquestra os donos que já existem (gate-selftest · hook-bites · design-gate-bites · selftest-registry-check · maquinas-inventario) — NÃO cria régua paralela. NÃO promove gate a required (flip [W]), NÃO commita, NÃO roda Pest/PHPStan local (CT 100 only).
+
+NÃO usar pra: escrever a máquina depois de aprovada (Edit direto), auditar cobertura de TELA (use screen-qa-specialist), auditar módulo vs mercado (use capterra-senior), ou pesquisar estado-da-arte (use estado-da-arte).
