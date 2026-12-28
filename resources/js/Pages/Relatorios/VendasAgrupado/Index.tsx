@@ -45,7 +45,7 @@ function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, moeda, ...opc
   return (
     <>
       <div data-contract="header">
-        <PageHeader title="Vendas por produto — agrupado" subtitle="Quanto de cada produto saiu por dia" />
+        <PageHeader title="Vendas por produto por dia" subtitle="Quanto de cada produto saiu por dia" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <VariantesVendas atual="agrupado" filtros={filtros} />

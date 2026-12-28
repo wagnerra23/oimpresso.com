@@ -66,7 +66,8 @@ last_run: "2026-12-28"
 
 ## UC-RVP-08 · Campos personalizados, busca, venda e arquivo · `should`
 - **Aceite:** Dado que a empresa nomeou o campo personalizado 1 do produto · Então a coluna aparece com esse nome, na tela e no CSV, e a
-  busca a encontra; sem nome, não aparece, como na clássica · E o nº da venda abre a venda.
+  busca a encontra; sem nome, não aparece, como na clássica · E o nº da venda abre a venda · E desconto e imposto só ocupam coluna quando
+  alguma linha da página os tem; o CSV leva todas.
 - **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 

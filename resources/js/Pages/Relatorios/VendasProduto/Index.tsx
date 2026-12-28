@@ -46,6 +46,13 @@ function VendasProdutoIndex({ linhas, rodape, campos = [], paginacao, filtros, m
     l.desconto_tipo === 'percentage' ? `${formatDecimalPtBR(Number(l.desconto), 2)} %`
       : l.desconto_tipo === 'fixed' ? formatDecimalPtBR(Number(l.desconto), 2) : '';
 
+  // Desconto e imposto só ocupam coluna quando alguma linha da página os tem (o CSV leva todas): sem isso o subtotal
+  // ficava fora da tela no computador.
+  const comDesconto = linhas.some(l => desconto(l) !== '');
+  const comImposto = linhas.some(l => Number(l.imposto) !== 0 || l.imposto_nome !== '');
+  const comPrecoFinal = comDesconto || comImposto;
+  const colunas = 9 + campos.length + [comDesconto, comImposto, comPrecoFinal].filter(Boolean).length;
+
   const navegar = (mudanca: Partial<FiltrosDasVendas> & { page?: number }) =>
     router.get(URL, { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros'],
@@ -82,29 +89,29 @@ function VendasProdutoIndex({ linhas, rodape, campos = [], paginacao, filtros, m
                 <th scope="col" className={`${th} text-left`}>Data</th>
                 <th scope="col" className={`${th} text-right`}>Qtd.</th>
                 <th scope="col" className={`${th} text-right whitespace-nowrap`}>Preço unit.</th>
-                <th scope="col" className={`${th} text-right`}>Desconto</th>
-                <th scope="col" className={`${th} text-right`}>Imposto</th>
-                <th scope="col" className={`${th} text-right whitespace-nowrap`}>Preço c/ imposto</th>
+                {comDesconto ? <th scope="col" className={`${th} text-right`}>Desconto</th> : null}
+                {comImposto ? <th scope="col" className={`${th} text-right`}>Imposto</th> : null}
+                {comPrecoFinal ? <th scope="col" className={`${th} text-right`}>Preço c/ imposto</th> : null}
                 <th scope="col" className={`${th} text-right`}>Subtotal</th>
                 <th scope="col" className={`${th} text-left`}>Pagamento</th>
               </tr>
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <LinhaVazia colSpan={12 + campos.length} texto="Nenhuma venda no período." />
+                <LinhaVazia colSpan={colunas} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${l.sku}-${i}`} className={l.combo_filho ? 'border-t text-muted-foreground' : 'border-t'}>
                   <td className="min-w-48 px-[10px] py-[5px]">{l.combo_filho ? `↳ ${l.produto}` : l.produto}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
-                  {campos.map((c, n) => <td key={c} className="px-[10px] py-[5px]">{l.campos?.[n]}</td>)}
+                  {campos.map((c, n) => <td key={c} className="min-w-24 px-[10px] py-[5px]">{l.campos?.[n]}</td>)}
                   <td className="min-w-48 px-[10px] py-[5px]">{l.cliente}{l.contato ? <small className="block font-mono text-muted-foreground">{l.contato}</small> : null}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap"><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>
                   <td className={num}>{dinheiro(l.preco_unitario)}</td>
-                  <td className={num}>{desconto(l)}</td>
-                  <td className={num}>{dinheiro(l.imposto)}{l.imposto_nome ? <small className="block">({l.imposto_nome})</small> : null}</td>
-                  <td className={num}>{dinheiro(l.preco_com_imposto)}</td>
+                  {comDesconto ? <td className={num}>{desconto(l)}</td> : null}
+                  {comImposto ? <td className={num}>{dinheiro(l.imposto)}{l.imposto_nome ? <small className="block">({l.imposto_nome})</small> : null}</td> : null}
+                  {comPrecoFinal ? <td className={num}>{dinheiro(l.preco_com_imposto)}</td> : null}
                   <td className={num}>{dinheiro(l.subtotal)}</td>
                   <td className="px-[10px] py-[5px]">{l.pagamento}</td>
                 </tr>
@@ -114,9 +121,9 @@ function VendasProdutoIndex({ linhas, rodape, campos = [], paginacao, filtros, m
               <tr>
                 <th scope="row" colSpan={5 + campos.length} className="px-[10px] py-[7px] text-left">Total desta página</th>
                 <td className={num}>{rodape.por_unidade.map(r => qtd(r.quantidade, r.unidade)).join(', ') || '0'}</td>
-                <td colSpan={2} />
-                <td className={num}>{rodape.por_imposto.map(r => `${r.imposto}: ${dinheiro(r.valor)}`).join(', ')}</td>
-                <td />
+                <td colSpan={comDesconto ? 2 : 1} />
+                {comImposto ? <td className={num}>{rodape.por_imposto.map(r => `${r.imposto}: ${dinheiro(r.valor)}`).join(', ')}</td> : null}
+                {comPrecoFinal ? <td /> : null}
                 <td className={num} data-testid="vpr-rodape-subtotal">{dinheiro(rodape.subtotal)}</td>
                 <td />
               </tr>

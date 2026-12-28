@@ -71,10 +71,14 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
 
   return (
     <Stack data-contract="listas-do-vendedor" gap={3}>
-      <SubNav
-        ariaLabel="Listas do vendedor" value={qual} onChange={trocar}
-        items={abas.map(k => ({ value: k, label: LISTAS[k].rotulo, testId: `lista-${k}` }))}
-      />
+      <div className="print:hidden">
+        <SubNav
+          ariaLabel="Listas do vendedor" value={qual} onChange={trocar}
+          items={abas.map(k => ({ value: k, label: LISTAS[k].rotulo, testId: `lista-${k}` }))}
+        />
+      </div>
+      {/* Na folha sai só a lista aberta, com o nome dela no lugar das abas. */}
+      <h2 aria-hidden="true" className="hidden text-sm font-semibold print:block">{lista.rotulo}</h2>
       {faltaVendedor ? (
         <p className="rounded-lg border border-dashed bg-card px-4 py-6 text-center text-sm text-muted-foreground">Escolha um vendedor no filtro acima para ver esta lista.</p>
       ) : erro === '403' ? (
@@ -137,7 +141,7 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
                     {rodape.slice(primeiraConta).map((v, i) => (
                       typeof v === 'number'
                         ? <td key={i} data-testid={`lista-rodape-${lista.colunas[primeiraConta + i]?.dado}`} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(v)}</td>
-                        : <td key={i} className="px-[10px] py-[5px] text-xs font-normal">{v}</td>
+                        : <td key={i} className="px-[10px] py-[5px] text-xs font-normal whitespace-nowrap">{v}</td>
                     ))}
                   </tr>
                 </tfoot>

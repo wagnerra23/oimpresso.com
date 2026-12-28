@@ -87,6 +87,7 @@ export function lerResposta(qual: QualLista, json: { data?: LinhaCrua[]; records
     return {
       celulas: LISTAS[qual].colunas.map(c => {
         const celula = lerCelula(l[c.dado]);
+        if (c.tipo === 'situacao') return { ...celula, texto: celula.texto.charAt(0).toUpperCase() + celula.texto.slice(1) }; // "vencido" vem minúsculo
         return c.tipo === 'venda' && venda ? { ...celula, venda } : celula;
       }),
       documento: qual === 'pagamentos' && l.document ? `/uploads/documents/${encodeURIComponent(String(l.document))}` : null,

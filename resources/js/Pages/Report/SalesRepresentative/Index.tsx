@@ -144,7 +144,7 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
           {vendedor ? (
             cartao('Comissão', comissao?.total_commission, 'sr-total-comissao',
               comissao && Number(comissao.commission_percentage) !== 0 && baseValor != null
-                ? <>{comissao.commission_percentage}% {baseRotulo}: {dinheiro(baseValor)}</>
+                ? <>{formatDecimalPtBR(Number(comissao.commission_percentage), 2)}% {baseRotulo}: {dinheiro(baseValor)}</>
                 : null, true)
           ) : (
             <Stack gap={1} className="rounded-lg border border-dashed bg-card px-4 py-3">
@@ -154,6 +154,8 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
           )}
           {cartao('Despesas', despesa, 'sr-total-despesa', null)}
         </Grid>
+
+        <ListasDoVendedor vendedor={vendedor} local={local} inicio={inicio} fim={fim} comPagamentos={base_comissao === 'payment_received'} dinheiro={dinheiro} />
 
         {regras && (
           <RegrasDaComissao

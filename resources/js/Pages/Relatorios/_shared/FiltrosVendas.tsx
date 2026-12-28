@@ -43,7 +43,7 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
   const semPeriodo = !filtros.start_date || !filtros.end_date;
   /** O horário só vale com as duas datas, como na clássica: aplica ao sair do campo. */
   const horario = (rotulo: string, campo: 'start_time' | 'end_time', padrao: string) => (
-    <CampoFiltro rotulo={rotulo} largura="w-28 max-sm:w-[calc(50%-4px)]">
+    <CampoFiltro rotulo={rotulo} largura="w-28">
       <Input
         key={filtros[campo] ?? padrao} type="time" aria-label={rotulo} defaultValue={filtros[campo] || padrao} disabled={semPeriodo}
         title={semPeriodo ? 'Escolha as datas para usar o horário' : undefined}
@@ -61,8 +61,11 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
       {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
       {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
       <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
-      {horario('Das', 'start_time', '00:00')}
-      {horario('Às', 'end_time', '23:59')}
+      {/* No celular as duas horas dividem a linha; na folha só saem quando valem para o filtro. */}
+      <Inline gap={2} className={semPeriodo ? 'max-sm:w-full print:hidden' : 'max-sm:w-full'}>
+        {horario('Das', 'start_time', '00:00')}
+        {horario('Às', 'end_time', '23:59')}
+      </Inline>
       <RelatoriosBusca rotulo="Buscar produto" dica={dica} valor={filtros.q} buscar={q => navegar({ q })} />
     </Inline>
   );

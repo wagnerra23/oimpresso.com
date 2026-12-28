@@ -41,7 +41,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, ...opco
   return (
     <>
       <div data-contract="header">
-        <PageHeader title="Vendas por produto — com compra" subtitle="De qual compra saiu cada item vendido" />
+        <PageHeader title="Vendas por produto com a compra de origem" subtitle="De qual compra saiu cada item vendido" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <VariantesVendas atual="com-compra" filtros={filtros} />
