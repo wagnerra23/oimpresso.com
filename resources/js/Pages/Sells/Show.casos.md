@@ -170,7 +170,7 @@ Status: 🧪 (nasce sem run). Até 2026-12-28 os três saíam em branco: a regra
 **Dado** uma venda aberta, **quando** abro "Recibo térmico (80mm)" ou "Orçamento A4" no menu Imprimir, ou "Resumo" na gaveta, e mando imprimir,
 **então** o papel traz a folha inteira, sem menu, botões nem página em branco; o recibo usa o papel escolhido na impressora e os outros saem em A4;
 fechada a folha, imprimir qualquer outra tela não muda.
-- **Âncora:** o papel do balcão entregue ao cliente (`_components/FolhaParaImprimir.tsx`, `resources/css/sells-folha.css`).
+- **Âncora:** o papel do balcão entregue ao cliente (`_components/FolhaParaImprimir.tsx`, `resources/css/sells-kb975-print.css`).
 - **Teste:** `e2e/sells-venda-impressa.spec.ts` (navegador, mídia de impressão e PDF) e `tests/js/sells-papel-da-venda.test.tsx` — `UC-VSHOW-42`.
 
 ## UC-VSHOW-43 · O papel diz só o que está gravado, e a conta fecha com o total · `must`

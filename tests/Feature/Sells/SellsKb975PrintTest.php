@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Refs:
  *  - resources/js/Pages/Sells/_components/SaleReciboPrint80mm.tsx (NOVO)
  *  - resources/js/Pages/Sells/_components/SaleOrcamentoA4.tsx (NOVO)
- *  - resources/css/sells-kb975-print.css (aparência) · resources/css/sells-folha.css (papel)
+ *  - resources/css/sells-kb975-print.css (aparência + a folha do papel)
  *  - resources/js/Pages/Sells/Show.tsx (wire-up — dropdown + state printMode)
  */
 
@@ -106,19 +106,19 @@ it('sells-kb975-print.css escopa em .sells-cowork (coexiste com legacy printSale
 });
 
 it('UC-VSHOW-42 · o tamanho do papel tem nome: vale para a folha, não para as outras telas do sistema', function () {
-    $source = file_get_contents(base_path('resources/css/sells-folha.css'));
+    $source = file_get_contents(base_path(KB975_PRINT_CSS_PATH));
     expect($source)->toContain('@page vd-a4 { size: A4;')->toContain('@page vd-bobina { size: auto;');
-    expect(file_get_contents(base_path(KB975_PRINT_CSS_PATH)))->not->toContain('@page');
+    expect(preg_match('/@page\s*\{/', $source))->toBe(0);
 });
 
 it('UC-VSHOW-42 · o resto do sistema só se esconde com a folha aberta', function () {
-    $source = file_get_contents(base_path('resources/css/sells-folha.css'));
+    $source = file_get_contents(base_path(KB975_PRINT_CSS_PATH));
     expect($source)->toContain('html body:has(> .vd-folha) > *:not(.vd-folha) { display: none !important; }');
 });
 
-it('sells-kb975-print.css e sells-folha.css importadas em inertia.css', function () {
+it('sells-kb975-print.css importada em inertia.css', function () {
     $source = file_get_contents(base_path(KB975_PRINT_INERTIA_CSS));
-    expect($source)->toContain('sells-kb975-print.css')->toContain('sells-folha.css');
+    expect($source)->toContain('sells-kb975-print.css');
 });
 
 it('Show.tsx importa SaleReciboPrint80mm + SaleOrcamentoA4', function () {
