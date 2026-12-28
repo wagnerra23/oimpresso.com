@@ -96,7 +96,7 @@ test('Clientes e fornecedores — venda no último dia entra (tela nova e antiga
     expect((float) $r->json('props.linhas.0.vendas'))->toEqual(100.0);
 
     // Tela antiga: o JSON do DataTable, com o período no formato que o report.js manda (só a data).
-    $dt = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+    $dt = $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
         ->get('/reports/customer-supplier?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => -1,
             'columns' => udpColunas([['name', 'name'], ['total_invoice', 'total_invoice']]),
             'order' => [['column' => 0, 'dir' => 'asc']], 'search' => ['value' => '', 'regex' => 'false']] + $periodo));

@@ -270,6 +270,8 @@ test('UC-RES-10 estoque — resumo do topo igual ao da clássica, histórico, su
     $mae = $cat('RTN Mãe', 0);
     $filha = $cat('RTN Filha', $mae);
     DB::table('products')->where('id', $produto)->update(['category_id' => $mae, 'sub_category_id' => $filha, 'product_custom_field2' => 'Prateleira 7']);
+    // O resumo é o estoque de hoje: a compra precisa ser do passado para ter valor.
+    DB::table('transactions')->where('location_id', $a->loja)->update(['transaction_date' => '2026-01-10 10:00:00']);
 
     $q = ['location_id' => $a->loja, 'category_id' => $mae, 'sub_category_id' => $filha];
     $props = rtnNova($this, 'stock-report', $q);
