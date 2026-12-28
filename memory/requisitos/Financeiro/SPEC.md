@@ -2803,7 +2803,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 ### US-FIN-109 · Conferir se cada venda, compra e despesa chegou à DRE — **P1**
 
-> owner: — · priority: p1 · status: review · type: story
+> owner: — · priority: p1 · type: story
 
 **Implementado em:** `Modules/Financeiro/Services/ConferenciaDaDre.php` · `Modules/Financeiro/Console/Commands/ConferirDreCommand.php`
 
