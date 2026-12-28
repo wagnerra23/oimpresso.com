@@ -347,8 +347,8 @@ const JTN_HITL = [
     resumo: "Mensagem de cobrança para 14 venda(s) vencida(s), somando R$ 38.420,00. Uma mensagem por cliente, com o valor e o vencimento de cada título — nada agregado, nada genérico.",
     contexto: [["overdueCount", "14"], ["overdueValue", "38420.00"]] },
   { key: "negociar-top", titulo: "Negociar com o maior devedor", cta: "Revisar proposta", alcance: 1,
-    resumo: "Proposta de negociação para Transportes Martinho — R$ 11.900,00. Contato direto, uma pessoa só: não entra na régua automática.",
-    contexto: [["topDevedor.name", "Transportes Martinho"], ["topDevedor.total", "11900.00"]] },
+    resumo: "Proposta de negociação para Transportes Exemplo — R$ 11.900,00. Contato direto, uma pessoa só: não entra na régua automática.",
+    contexto: [["topDevedor.name", "Transportes Exemplo"], ["topDevedor.total", "11900.00"]] },
   { key: "investigar-ticket", titulo: "Investigar a queda do ticket médio", cta: "Revisar recorte", alcance: null,
     resumo: "Recorte do ticket médio (R$ 1.890,00) por produto e por vendedor na janela de 30 dias, pra achar o mix que puxou pra baixo. Nenhuma mensagem sai: é leitura.",
     contexto: [["ticketMedio", "1890.00"]] },
@@ -484,10 +484,10 @@ const JTN_PLAT = [
   { nome: "Retenção de business ativos", unidade: "%", origem: "manual", slug: "retencao_business" }];
 
 const JTN_CLIENTES = [
-  { biz: 164, nome: "Faturamento mensal", unidade: "R$", periodo: "01/05–31/05", ultima: "14/05/2026", empresa: "Martinho Oficina" },
-  { biz: 164, nome: "Recuperação de vencidos", unidade: "R$", periodo: "01/04–30/06", ultima: "14/05/2026", empresa: "Martinho Oficina" },
-  { biz: 4, nome: "Ticket médio", unidade: "R$", periodo: "01/05–31/05", ultima: "14/05/2026", empresa: "ROTA LIVRE" },
-  { biz: 4, nome: "Novos clientes", unidade: "qtd", periodo: "01/05–31/05", ultima: "14/05/2026", empresa: "ROTA LIVRE" },
+  { biz: 98, nome: "Faturamento mensal", unidade: "R$", periodo: "01/05–31/05", ultima: "14/05/2026", empresa: "Caçambas Modelo" },
+  { biz: 98, nome: "Recuperação de vencidos", unidade: "R$", periodo: "01/04–30/06", ultima: "14/05/2026", empresa: "Caçambas Modelo" },
+  { biz: 99, nome: "Ticket médio", unidade: "R$", periodo: "01/05–31/05", ultima: "14/05/2026", empresa: "Loja Exemplo" },
+  { biz: 99, nome: "Novos clientes", unidade: "qtd", periodo: "01/05–31/05", ultima: "14/05/2026", empresa: "Loja Exemplo" },
   { biz: 91, nome: "Margem de contribuição", unidade: "%", periodo: "01/05–31/05", ultima: "—", empresa: "Gráfica Sul" }];
 
 function JmPlataforma({ papel = "superadmin", onAviso }) {

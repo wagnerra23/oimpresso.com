@@ -22,8 +22,8 @@ use Modules\Jana\Services\Privacy\RetentionPurgeService;
  *  - `DatabaseTransactions` (rollback preserva schema + seed — NUNCA `migrate:fresh`,
  *    que dropa FK e envenena a catraca);
  *  - schema REAL (sem drop/create);
- *  - `business_id` SENTINELA (990001/990099 — sem FK em `jana_memoria_facts`) que
- *    nunca colide com tenant real (biz=1/biz=4);
+ *  - empresas fictícias 98 (purga aqui) e 99 (nunca tocar), ADR 0358: `jana_memoria_facts`
+ *    tem FK para `business`, então a empresa precisa existir. Nunca tenant real (biz=1/biz=4);
  *  - insert/assert via `DB::table` raw (bypassa global scope/Scout/observers — igual
  *    ao próprio purge Service).
  *
@@ -41,14 +41,16 @@ use Modules\Jana\Services\Privacy\RetentionPurgeService;
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
-const RETENTION_BIZ_ALVO = 990001;   // sentinela: purga aqui
-const RETENTION_BIZ_NUNCA = 990099;  // sentinela: NUNCA tocar (cross-tenant)
 const RETENTION_USER_SENT = 990777;  // sentinela user
 
 beforeEach(function () {
     if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
         $this->markTestSkipped('jana:retention-purge exercitado na lane MySQL (jana-pest.yml) — schema real + DatabaseTransactions.');
     }
+
+    $this->bizAlvo = (int) $this->seededTenant()->id;                 // purga aqui
+    $this->bizNunca = (int) $this->seededSupportClientTenant()->id;   // NUNCA tocar (cross-tenant)
+    expect($this->bizNunca)->not->toBe($this->bizAlvo);
 
     // Força enabled=true via runtime — NÃO toca .env real (flag prod segue false).
     config(['jana.retention.enabled' => true]);
@@ -57,7 +59,7 @@ beforeEach(function () {
 
 /**
  * Semeia 1 fato memoria_fato com created_at fora do TTL (memoria_fato TTL=1825d).
- * business_id sentinela (sem FK) — DatabaseTransactions dá rollback ao final.
+ * Empresa fictícia (FK para business) — DatabaseTransactions dá rollback ao final.
  */
 function seedFatoAntigo(int $businessId, string $fato): int
 {
@@ -71,10 +73,10 @@ function seedFatoAntigo(int $businessId, string $fato): int
 }
 
 it('RetentionPurge 001 — anonimiza memoria_fato fora do TTL preservando row (path do canary)', function () {
-    $antigaId = seedFatoAntigo(RETENTION_BIZ_ALVO, 'Cliente CPF 123.456.789-00 prefere boleto'); // pii-allowlist
+    $antigaId = seedFatoAntigo($this->bizAlvo, 'Cliente CPF 123.456.789-00 prefere boleto'); // pii-allowlist
 
     $recenteId = (int) DB::table('jana_memoria_facts')->insertGetId([
-        'business_id' => RETENTION_BIZ_ALVO,
+        'business_id' => $this->bizAlvo,
         'user_id' => RETENTION_USER_SENT,
         'fato' => 'Outro fato recente do mesmo cliente',
         'created_at' => now()->subDays(10),
@@ -84,7 +86,7 @@ it('RetentionPurge 001 — anonimiza memoria_fato fora do TTL preservando row (p
     /** @var RetentionPurgeService $svc */
     $svc = app(RetentionPurgeService::class);
     $result = $svc->purgeEntity(
-        businessId: RETENTION_BIZ_ALVO,
+        businessId: $this->bizAlvo,
         entityKey: 'memoria_fato',
         retentionDaysOverride: null,
         dryRun: false,
@@ -105,10 +107,10 @@ it('RetentionPurge 001 — anonimiza memoria_fato fora do TTL preservando row (p
 });
 
 it('RetentionPurge 002 — dry-run não persiste nada', function () {
-    $id = seedFatoAntigo(RETENTION_BIZ_ALVO, 'Cliente CPF 111.222.333-44 fato antigo'); // pii-allowlist
+    $id = seedFatoAntigo($this->bizAlvo, 'Cliente CPF 111.222.333-44 fato antigo'); // pii-allowlist
 
     $exit = Artisan::call('jana:retention-purge', [
-        '--business' => (string) RETENTION_BIZ_ALVO,
+        '--business' => (string) $this->bizAlvo,
         '--entity' => 'memoria_fato',
         '--dry-run' => true,
     ]);
@@ -122,11 +124,11 @@ it('RetentionPurge 002 — dry-run não persiste nada', function () {
 });
 
 it('RetentionPurge 003 — Tier 0: purge do tenant-alvo NUNCA toca outro tenant (cross-tenant isolation)', function () {
-    $alvoId = seedFatoAntigo(RETENTION_BIZ_ALVO, 'alvo: cliente CPF 123.456.789-00');          // pii-allowlist
-    $nuncaId = seedFatoAntigo(RETENTION_BIZ_NUNCA, 'NUNCA TOCAR: cliente CPF 123.456.789-00');  // pii-allowlist
+    $alvoId = seedFatoAntigo($this->bizAlvo, 'alvo: cliente CPF 123.456.789-00');          // pii-allowlist
+    $nuncaId = seedFatoAntigo($this->bizNunca, 'NUNCA TOCAR: cliente CPF 123.456.789-00');  // pii-allowlist
 
     $exit = Artisan::call('jana:retention-purge', [
-        '--business' => (string) RETENTION_BIZ_ALVO,
+        '--business' => (string) $this->bizAlvo,
         '--entity' => 'memoria_fato',
     ]);
 
@@ -153,7 +155,7 @@ it('RetentionPurge 005 — entidade desconhecida retorna erro estruturado sem cr
     $service = app(RetentionPurgeService::class);
 
     $result = $service->purgeEntity(
-        businessId: RETENTION_BIZ_ALVO,
+        businessId: $this->bizAlvo,
         entityKey: 'entidade-fantasma',
         retentionDaysOverride: null,
         dryRun: true,

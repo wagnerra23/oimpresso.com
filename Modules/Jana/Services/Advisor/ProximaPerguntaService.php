@@ -70,10 +70,13 @@ class ProximaPerguntaService
 
         $maxPorPersona = (int) config('copiloto.advisor_questions.max_por_persona', 2);
 
+        // L1 auditoria Jana (P5.4): o resumo leva nomes-chave do negócio ao provedor externo.
+        $redactor = app(\App\Support\Privacy\PiiRedactor::class);
+
         $agent = new ProximaPerguntaAgent(
-            snapshotResumo: $resumo,
+            snapshotResumo: $redactor->redactArray($resumo),
             personas: $personas,
-            businessName: $businessName,
+            businessName: $businessName !== null ? $redactor->redact($businessName) : null,
             maxPorPersona: $maxPorPersona,
         );
 
