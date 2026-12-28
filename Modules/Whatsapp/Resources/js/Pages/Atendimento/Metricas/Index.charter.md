@@ -57,4 +57,5 @@ Snapshot daily agregado (cron 02:30 BRT) + ad-hoc tempo real do dia atual.
 
 - ⛔ Query real-time agregando `whatsapp_messages` cru (1M+ rows biz=1) — usar snapshot
 - ⛔ Mostrar custo de biz alheio (multi-tenant Tier 0)
+- ⛔ Abrir a tela ou o atalho dela sem `whatsapp.metricas.view`
 - ⛔ Hardcode preço HSM Meta (vem de `config('whatsapp.meta_pricing')`)

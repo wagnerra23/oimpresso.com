@@ -181,7 +181,8 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
    operadores do business (grant ativo OU `whatsapp.access`/`whatsapp.send`),
    avatar iniciais + hue determinístico, "remover atribuição". PATCH
    `atendimento.inbox.assign` (Tier 0 — target user do MESMO business,
-   cross-tenant = 422). Tab "Minhas" (`assigned`) ganha utilidade real.
+   cross-tenant = 422). Exige `whatsapp.assign`; sem ela o nome aparece e o
+   seletor não. Tab "Minhas" (`assigned`) ganha utilidade real.
 3. **Canal · Conta** — short label + handle mono.
 4. **Tags** — chips coloridos quando há tags aplicadas.
 5. **OS vinculada** — placeholder (TODO US-WA-XXX: linkar Repair).

@@ -179,6 +179,7 @@ module: Connector
 - [.gitkeep](../../../Modules/Connector/Resources/assets/.gitkeep)
 - [quemUsaTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/quemUsaTexto.ts)
 - [regrasTexto.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/regrasTexto.ts)
+- [tabela.ts](../../../Modules/Connector/Resources/js/Pages/Api/_components/tabela.ts)
 - [.gitkeep](../../../Modules/Connector/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Connector/Resources/lang/ar/lang.php)
 - [lang.php](../../../Modules/Connector/Resources/lang/ce/lang.php)
