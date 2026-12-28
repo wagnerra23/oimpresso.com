@@ -172,6 +172,7 @@ tests/js/cliente-operacoes-subabas-prototipo.test.tsx
 # Comportamento React — notificações, total da Nova despesa, formulário e lista de produtos, portais no .cockpit, totais da consulta de vendas
 tests/js/notificacoes-selecao.test.tsx
 tests/js/notificacoes-editor.test.tsx
+tests/js/despesas-clique-repetido.test.tsx
 tests/js/despesas-total-envio.test.ts
 tests/js/transaction-payment-edit.test.tsx
 tests/js/produto-formulario.test.tsx

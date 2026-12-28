@@ -11,6 +11,7 @@
 <!-- Main content -->
 <section class="content">
 	{!! Form::open(['url' => action([\App\Http\Controllers\ExpenseController::class, 'store']), 'method' => 'post', 'id' => 'add_expense_form', 'files' => true ]) !!}
+	<input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
 	<div class="box box-solid">
 		<div class="box-body">
 			<div class="row">

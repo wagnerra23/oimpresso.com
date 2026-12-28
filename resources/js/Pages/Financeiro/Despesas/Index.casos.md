@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Financeiro/Despesas/Index
@@ -65,6 +65,12 @@ last_run: "2026-12-13"
 - **Regressão que defende:** o redirect da Fase 2 (decisão [W] 2026-05-20) chegava antes do controller e deixava a UC-DESPES-04 verdadeira só no teste: em produção, empresa 1, `/expenses` e `/expenses?classico=1` caíam no unificado (smoke 2026-11-03). O teste antigo não via porque o tenant de teste não tem o pacote Financeiro.
 - **Status: 🧪** — run 41719505273 (lane financeiro-pest).
 
+## UC-DESPES-10 `[V0]` · Clicar de novo em Salvar não grava a despesa em dobro
+- **Aceite:** Dado uma despesa preenchida · Quando clico em Salvar várias vezes, no mesmo instante ou depois de a rede cair · Então existe uma despesa e uma conta no Financeiro, e o envio repetido devolve a que já foi gravada, com a referência dela. Se abro uma nova despesa igual, ou mudo um campo · Então são duas.
+- **Teste:** `tests/Feature/Expense/DespesaUmaVezSoTest.php`, `tests/Feature/Expense/DespesaCliquesJuntosTest.php` (quatro processos ao mesmo tempo no MySQL) e `tests/js/despesas-clique-repetido.test.tsx` (a chave que a tela manda).
+- **Regressão que defende:** cinco envios do mesmo formulário gravavam cinco despesas e cinco contas (teste "ao mesmo tempo", 2026-12-28). Vale para a tela clássica, a janela de despesa do PDV e a Nova despesa. Página aberta antes da mudança não manda a chave: nela, campos iguais em até 20 segundos contam como repetição.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -87,3 +93,4 @@ last_run: "2026-12-13"
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 - 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: "Limpar filtros", vazio que explica o filtro, erro de exclusão anunciado como alerta e diálogo de excluir com estado e `variant=destructive` do DS. A soma do rodapé (D-DESP-TOTAL) não foi tocada.
+- 2026-12-28 · [CL] UC-DESPES-10: a Nova despesa manda uma chave por abertura, e o `store` devolve a despesa já gravada no envio repetido. UC-DESPES-01..09 sem mudança de aceite (arquivo `DespesasIndexContratoTest` verde na mesma rodada).
