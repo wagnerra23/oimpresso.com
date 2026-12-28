@@ -44,7 +44,8 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: unk
 import ProdutoCreate from '@/Pages/Produto/Create'
 import ProdutoEdit from '@/Pages/Produto/Edit'
 import { opcoesDe } from '@/Pages/Produto/_components/formulario/tipos'
-import { avisoCodigoBarras, digitoVerificadorGtin } from '@/Pages/Produto/_components/formulario/ean'
+import { digitoVerificadorGtin } from '@/Lib/gtin'
+import { avisoCodigoBarras } from '@/Pages/Produto/_components/formulario/ean'
 
 // As listas como o ProductController@create/@edit as manda (forDropdown com "show none").
 const listasDoServidor = {

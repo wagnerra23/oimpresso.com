@@ -17,6 +17,7 @@ export interface LinhaGradeGravada {
   variacaoId: number;
   valor: string;
   subSku: string;
+  ean?: string;
   compra: number;
   margem: number;
   venda: number;
@@ -30,6 +31,7 @@ export interface GradeGravada {
 export interface LinhaGradeEditada {
   variacaoId: number;
   subSku: string;
+  ean?: string;
   preco: PrecoSimples;
 }
 
@@ -40,12 +42,14 @@ export interface CamposDaLinhaServidor {
   dsp: string;
   dsp_inc_tax: string;
   sub_sku?: string;
+  ean?: string;
 }
 
 export function gradeEditadaInicial(gravada: GradeGravada): LinhaGradeEditada[] {
   return gravada.linhas.map((l) => ({
     variacaoId: l.variacaoId,
     subSku: l.subSku,
+    ean: l.ean ?? '',
     preco: { compra: l.compra, margem: l.margem, venda: l.venda },
   }));
 }
@@ -68,7 +72,7 @@ function precosDaLinha(p: PrecoSimples, aliquota: number): CamposDaLinhaServidor
 /**
  * O que a tela Editar manda da grade. Nada, se a pessoa não mexeu em linha nenhuma nem no imposto.
  * Mexeu só no sub-SKU: vai o sub-SKU, sem preço (o servidor preserva o preço que não vem). Sub-SKU
- * apagado não vai: o servidor não grava sub-SKU vazio, como no Blade.
+ * apagado não vai: o servidor não grava sub-SKU vazio, como no Blade. EAN apagado vai: tira o código.
  */
 export function camposDaGradeEditada(
   gravada: GradeGravada | null,
@@ -84,6 +88,8 @@ export function camposDaGradeEditada(
     const linha: Partial<CamposDaLinhaServidor> = precoMudou(g, a) || impostoMudou ? precosDaLinha(a.preco, aliquota) : {};
     const subSku = a.subSku.trim();
     if (subSku !== '' && subSku !== g.subSku) linha.sub_sku = subSku;
+    const ean = (a.ean ?? '').trim();
+    if (ean !== (g.ean ?? '')) linha.ean = ean;
     if (Object.keys(linha).length > 0) envio[a.variacaoId] = linha;
   }
   return Object.keys(envio).length > 0 ? { variacoes_editadas: envio } : {};
