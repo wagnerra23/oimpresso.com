@@ -5,6 +5,7 @@
 //   UC-PURIDX-08 · UC-PURSHW-13 — excluir compra pede confirmação no diálogo do DS, não no confirm();
 //   UC-AJCRT-06 · UC-TRCRT-09 — o porquê do "Salvar" desativado e o erro do servidor aparecem escritos.
 // Nada aqui calcula valor ou estoque: as telas só ganharam rótulo, foco, atalho e confirmação.
+// @covers-us US-ESTOQUE-017
 // Roda no job Frontend / Vite build (.github/workflows/ci.yml).
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
@@ -125,6 +126,16 @@ function compras(filters = SEM_FILTRO_PUR) {
     <Pagina rows={[COMPRA]} filters={filters} business_locations={LOCAIS} suppliers={[]} order_statuses={[]} permissions={PERM_PUR} />,
   );
 }
+
+it('UC-PURIDX-09 · a compra com devolução a acertar avisa quanto falta descontar; sem ela, ou já paga, não', () => {
+  const Pagina = PurchaseIndex as unknown as (p: object) => JSX.Element;
+  const linha = (id: number, payment_due: number, return_due: number) => ({ ...COMPRA, id, payment_due, return_due, return_exists: return_due > 0 });
+  const { container } = render(
+    <Pagina rows={[linha(1, 300, 20), linha(2, 300, 0), linha(3, 0, 20)]} filters={SEM_FILTRO_PUR} business_locations={LOCAIS} suppliers={[]} order_statuses={[]} permissions={PERM_PUR} />,
+  );
+  const avisos = [...container.querySelectorAll('[data-contract="devolucao-a-acertar"]')].map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
+  expect(avisos).toEqual([`devolução a acertar: ${'R$'} 20,00`]);
+});
 
 describe('UC-PURIDX-07 · lista de compras: limpar filtros e atalho "/"', () => {
   it('com fornecedor filtrado, "Limpar filtros" zera os seis filtros do servidor', () => {

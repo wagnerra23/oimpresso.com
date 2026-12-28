@@ -91,3 +91,29 @@ it('US-FIN-096 · parcela recebida em parte não volta ao valor cheio', function
     // Segundo caminho: 80 pela venda + 10 no Financeiro.
     expect($this->pago($v))->toBe(80.0);
 });
+
+it('US-FIN-096 · o coberto em parte no grupo reparte sem perder centavo, em parcelas da mesma venda e em vendas diferentes', function (array $parcelas, float $compra, array $porConta) {
+    $servico = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+    // Contra uma compra, a venda já está coberta no valor dela: parcelas da mesma venda mostram pago exatamente isso.
+    $v = $this->transacao('sell', array_sum($parcelas));
+    app(PlanoDeParcelasDaVenda::class)->gravar($v, array_map(fn (float $valor, int $i) => ['valor' => number_format($valor, 2, '.', ''),
+        'vencimento' => now()->addDays(30 * ($i + 1))->toDateString(), 'forma_pagamento' => 'pix'], $parcelas, array_keys($parcelas)));
+    $ids = DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $v->id)->where('status', '!=', 'cancelado')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+    expect($ids)->toHaveCount(count($parcelas));
+    $this->agruparTitulos([...$ids, (int) $this->tituloDe($this->transacao('purchase', $compra))->id]);
+    expect($servico->pago($this->biz, (int) $v->id, 0))->toBe($compra);
+    $this->baixarTitulo((int) $this->parcelaDoGrupo($ids[0])->id);
+    expect($servico->pago($this->biz, (int) $v->id, 0))->toEqual(array_sum($parcelas))->and($this->situacao($v))->toBe('paid');
+
+    // Uma venda por conta: a sobra vai da última para trás, e pedir uma de cada vez ou todas juntas dá o mesmo.
+    $vendas = array_map(fn (float $valor) => $this->transacao('sell', $valor), $parcelas);
+    $this->agruparTitulos([...array_map(fn ($x) => (int) $this->tituloDe($x)->id, $vendas), (int) $this->tituloDe($this->transacao('purchase', $compra))->id]);
+    $sozinhas = array_map(fn ($x) => $servico->pago($this->biz, (int) $x->id, 0), $vendas);
+    expect($sozinhas)->toEqual($porConta)->and(round(array_sum($sozinhas), 2))->toBe($compra);
+    $juntas = $servico->pagos($this->biz, array_fill_keys(array_map(fn ($x) => (int) $x->id, $vendas), 0));
+    expect(array_values(array_map(fn (int $c) => $c / 100, $juntas)))->toEqual($porConta);
+})->with([
+    'duas contas' => [[33.33, 66.67], 10.0, [3.33, 6.67]],
+    'três iguais, sobram dois centavos' => [[10.0, 10.0, 10.0], 0.05, [0.01, 0.02, 0.02]],
+    'a última é de um centavo e não passa dela' => [[33.33, 33.33, 0.01], 50.0, [24.99, 25.0, 0.01]],
+]);

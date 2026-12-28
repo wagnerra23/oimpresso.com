@@ -148,7 +148,7 @@ return [
     'cheque_no' => 'Verificar número',
     'bank_account_number' => 'Número da conta bancária',
     'paid' => 'Pago',
-    'due' => 'vencido',
+    'due' => 'Em aberto',
     'partial' => 'Parcial',
     'no_of_products' => 'Número de produtos',
     'select_a_date_range' => 'Selecione um intervalo de datas',

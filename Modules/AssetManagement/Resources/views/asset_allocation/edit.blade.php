@@ -48,7 +48,7 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             {!! Form::label('transaction_datetime', __('assetmanagement::lang.allocate_from') . ':*' )!!}
-                            {!! Form::text('transaction_datetime', !empty($asset_allocated->transaction_datetime) ? @format_datetime($asset_allocated->transaction_datetime) : null, ['class' => 'form-control datetimepicker', 'placeholder' => __('assetmanagement::lang.allocate_from'), 'readonly', 'required']); !!}
+                            {!! Form::text('transaction_datetime', !empty($asset_allocated->transaction_datetime) ? app(\App\Utils\Util::class)->format_date_no_shift($asset_allocated->transaction_datetime, true) : null, ['class' => 'form-control datetimepicker', 'placeholder' => __('assetmanagement::lang.allocate_from'), 'readonly', 'required']); !!}
                         </div>
                     </div>
                     <div class="col-md-4">

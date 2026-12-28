@@ -158,7 +158,7 @@ class ProductionController extends Controller
                         return "<span class='display_currency' data-currency_symbol='false' data-orig-value='$qty' data-is_quantity='true'>$qty</span> $unit";
                     }
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->rawColumns(['final_total', 'action', 'quantity'])
                 ->filterColumn('product_name', function ($query, $keyword) {
                     $query->whereRaw("CONCAT(p.name, ' - ', pv.name, ' - ', v.name, ' (', v.sub_sku, ')') like ?", ["%{$keyword}%"]);
@@ -319,7 +319,7 @@ class ProductionController extends Controller
                 'purchase_price_inc_tax' => $unit_purchase_line_total_f,
                 'item_tax' => 0,
                 'purchase_line_tax_id' => null,
-                'mfg_date' => $this->transactionUtil->format_date($transaction_data['transaction_date']),
+                'mfg_date' => $this->transactionUtil->format_date_no_shift($transaction_data['transaction_date']),
             ];
             if (request()->session()->get('business.enable_lot_number') == 1) {
                 $purchase_line_data['lot_number'] = $request->input('lot_number');
@@ -818,7 +818,7 @@ class ProductionController extends Controller
                 'purchase_price_inc_tax' => $unit_purchase_line_total_f,
                 'item_tax' => 0,
                 'purchase_line_tax_id' => null,
-                'mfg_date' => $this->transactionUtil->format_date($transaction_data['transaction_date']),
+                'mfg_date' => $this->transactionUtil->format_date_no_shift($transaction_data['transaction_date']),
             ];
 
             if (request()->session()->get('business.enable_lot_number') == 1) {
