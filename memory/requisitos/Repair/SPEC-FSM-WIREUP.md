@@ -4,10 +4,26 @@ id: requisitos-repair-spec-fsm-wireup
 
 # SPEC-FSM-WIREUP — Modules/Repair adoção do FSM canônico
 
-> **Status:** DRAFT — discovery + proposta. **NÃO IMPLEMENTAR** sem aprovação Wagner.
+> **Status (2026-12-22):** as decisões do §8 foram tomadas e as fases A–E estão no código; a Fase F
+> não existe e a G não foi medida. O texto abaixo é o discovery de 2026-05-12, preservado; o estado real
+> está na tabela logo abaixo. O fluxo completo da OS está em [SDD-fluxo-os-v1.0.md](SDD-fluxo-os-v1.0.md).
+>
+> | Fase | Estado em 2026-12-22 | Onde |
+> |---|---|---|
+> | A — seed do processo | feita | `database/seeders/FsmProcessoOsReparoPadraoSeeder.php` (`os_reparo_padrao`, 13 etapas, 6 papéis) |
+> | B — schema | feita em parte: só `current_stage_id` + índice `job_sheets_biz_stage_idx`. `parent_job_sheet_id` e a flag `repair_fsm_enabled` não foram criados | `Modules/Repair/Database/Migrations/2026_05_12_050001_add_current_stage_id_to_job_sheets.php` |
+> | C — trava em `JobSheet` | feita pela trait `GuardsFsmTransitions`; não há `JobSheetFsmObserver` | `Modules/Repair/Entities/JobSheet.php` |
+> | D — controller | feita: `actions`, `execute`, `startPipeline` | `Modules/Repair/Http/Controllers/RepairFsmActionController.php` |
+> | E — painel | feita, na tela React (wrapper do `FsmActionPanel`) | `resources/js/Pages/Repair/JobSheet/Show.tsx` |
+> | F — `repair:fsm:bulk-start` | **não existe** | — |
+> | G — canary | não medido | — |
+>
+> **O que o discovery não previu:** a venda da OS sai do status legado (`JobSheetObserver`), não da etapa
+> FSM, ao contrário da ADR 0192. As duas máquinas de estado não se sincronizam. Decisão **W1**, pendente
+> com o [W]; detalhe no SDD §5.4.
 > **Refs:** [ADR 0129](../../decisions/0129-state-machine-canonica-fsm-rbac.md) Fase 3 · [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) Multi-tenant Tier 0 · US-SELL-031..033 (pattern canônico Sells já mergeado)
 > **Escopo:** propor wire-up do `App\Domain\Fsm` no `Modules\Repair\Entities\JobSheet` espelhando o que foi feito em `App\Transaction` (Sells). Não toca código de produção Repair nesta US — só docs.
-> **Última atualização:** 2026-05-12 — discovery feito em worktree `focused-bohr-b5963f`.
+> **Última atualização:** 2026-12-22 — estado real das fases (lote 4.4 da auditoria). Discovery original: 2026-05-12, worktree `focused-bohr-b5963f`.
 
 ---
 
