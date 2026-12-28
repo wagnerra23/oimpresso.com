@@ -97,7 +97,8 @@ class SicoobApiDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Sicoob API falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Sicoob API falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 
@@ -169,7 +170,8 @@ class SicoobApiDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Sicoob cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Sicoob cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }
@@ -206,7 +208,8 @@ class SicoobApiDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Sicoob consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Sicoob consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
 

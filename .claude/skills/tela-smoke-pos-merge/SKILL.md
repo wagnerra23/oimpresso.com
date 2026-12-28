@@ -1,6 +1,6 @@
 ---
 name: tela-smoke-pos-merge
-description: ATIVAR após PR mergeado que toca resources/js/Pages/**/*.tsx OU quando Wagner pedir "smoke a tela X", "validar tela X visualmente", "ver como ficou tela Y", "/tela-smoke <rota>", "valida visual <Modulo>/<Tela>", "rodar smoke pos-merge". Roda browser MCP automático contra prod, screenshot 1440 + 1280, console errors, perf metrics, cria <Tela>.review.md round N + notifica Wagner via mcp_alertas. Inclui cron daily 09:00 BRT pra telas live ≥7d sem refresh. Tier B auto-trigger por description.
+description: "ATIVAR após PR mergeado que toca resources/js/Pages/**/*.tsx OU quando Wagner pedir 'smoke a tela X', 'validar tela X visualmente', 'ver como ficou tela Y', '/tela-smoke <rota>', 'valida visual <Modulo>/<Tela>', 'rodar smoke pos-merge'."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -176,3 +176,9 @@ Service `tela-smoke-pos-merge` reporta `mcp_observability_spans` ([ADR 0162](../
 - [ADR 0114](../../../memory/decisions/0114-prototipo-ui-cowork-loop-formalizado.md) — loop Cowork ↔ Claude Code (fase P — Plan)
 - [ADR 0093](../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) — multi-tenant Tier 0 + PiiRedactor
 - [memory/requisitos/_DesignSystem/SCREEN-REVIEW-PDCA.md](../../../memory/requisitos/_DesignSystem/SCREEN-REVIEW-PDCA.md) — pattern doc canon (templates + exemplo round)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR após PR mergeado que toca resources/js/Pages/**/*.tsx OU quando Wagner pedir "smoke a tela X", "validar tela X visualmente", "ver como ficou tela Y", "/tela-smoke <rota>", "valida visual <Modulo>/<Tela>", "rodar smoke pos-merge". Roda browser MCP automático contra prod, screenshot 1440 + 1280, console errors, perf metrics, cria <Tela>.review.md round N + notifica Wagner via mcp_alertas. Inclui cron daily 09:00 BRT pra telas live ≥7d sem refresh. Tier B auto-trigger por description.

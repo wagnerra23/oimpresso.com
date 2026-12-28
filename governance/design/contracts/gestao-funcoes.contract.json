@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Funcoes. Sem protótipo Cowork: segue o Padrão de Tela PT-01.",
+  "tela": "Gestao/Funcoes",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md",
+  "alvo": [
+    "resources/js/Pages/Gestao/Funcoes.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Funções da gestão"
+      ]
+    },
+    {
+      "id": "funcoes",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "funcoes"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

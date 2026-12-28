@@ -11,6 +11,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Exceptions\FailoverableException;
+use Modules\Jana\Exceptions\IaNaoRespondeu;
 
 /**
  * Percebe na hora quando a IA para de responder (incidente 10/12 → 14/12/2026: a conta da OpenAI
@@ -72,7 +73,7 @@ final class MonitorDaIa
     public static function ehFalhaDoProvedor(\Throwable $e): bool
     {
         for ($atual = $e; $atual !== null; $atual = $atual->getPrevious()) {
-            if ($atual instanceof FailoverableException || $atual instanceof ConnectionException) {
+            if ($atual instanceof FailoverableException || $atual instanceof ConnectionException || $atual instanceof IaNaoRespondeu) {
                 return true;
             }
             if ($atual instanceof RequestException && $atual->response !== null

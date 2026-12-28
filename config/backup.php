@@ -12,6 +12,8 @@ $include = [
     env('ARQUIVOS_VAULT_ROOT', storage_path('app/vault')),
     storage_path('app/nfe-fiscal'),
     storage_path('app/public'),
+    // Auditoria que já saiu do banco e a lista dos selos: sem isto, o que foi arquivado não teria cópia.
+    storage_path('app/auditoria'),
 ];
 
 if (file_exists(base_path('custom_views'))) {
@@ -131,9 +133,8 @@ return [
             /*
              * The disk names on which the backups will be stored.
              */
-            'disks' => [
-                env('BACKUP_DISK', 'local'),
-            ],
+            // Um ou mais discos, separados por vírgula. O primeiro é o da tela; ponha um fora do servidor.
+            'disks' => array_values(array_filter(array_map('trim', explode(',', (string) env('BACKUP_DISK', 'local'))))),
         ],
 
         /*
@@ -255,12 +256,13 @@ return [
      */
     'monitor_backups' => [
         [
-            'name' => env('APP_NAME', 'laravel-backup'),
+            // A mesma pasta de `backup.name`. Era APP_NAME, vazio em produção: vigiava public/uploads inteiro.
+            'name' => 'UltimatePOS',
             // spatie/laravel-backup v10 exige array de disks (era string em v8)
-            'disks' => [env('BACKUP_DISK', 'local')],
+            'disks' => array_values(array_filter(array_map('trim', explode(',', (string) env('BACKUP_DISK', 'local'))))),
             'health_checks' => [
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays::class => 1,
-                \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 5000,
+                \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 20000, // 6 zips de 1,1 GB = 6,6 GB em 2026-12; 5000 dava alarme todo dia
             ],
         ],
 
@@ -338,8 +340,18 @@ return [
      */
     'exportacao_empresa' => [
         'enabled' => (bool) env('BACKUP_EXPORTACAO_EMPRESA', false),
-        'disco' => env('BACKUP_EXPORTACAO_EMPRESA_DISCO', 'local'),
+        'disco' => env('BACKUP_EXPORTACAO_EMPRESA_DISCO', 'copias_da_empresa'),
         'horas_validade' => (int) env('BACKUP_EXPORTACAO_EMPRESA_HORAS', 24),
+    ],
+
+    // Onde quem entrega a cópia para outro servidor anota o último arquivo levado inteiro (scripts/infra/backup-externo-servir.sh).
+    'copia_de_fora' => storage_path('app/copia-de-fora.txt'),
+
+    // O combinado para uma parada: quanto de dado se aceita perder e em quanto tempo o sistema volta.
+    // `backup:ensaiar --conexao` mede e avisa quando passa.
+    'objetivo' => [
+        'perda_horas' => (int) env('BACKUP_OBJETIVO_PERDA_HORAS', 24),
+        'parada_horas' => (int) env('BACKUP_OBJETIVO_PARADA_HORAS', 4),
     ],
 
 ];

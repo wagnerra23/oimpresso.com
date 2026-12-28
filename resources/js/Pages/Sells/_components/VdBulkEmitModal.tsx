@@ -1,12 +1,11 @@
-// VdBulkEmitModal — Faturar em lote NF-e/NFS-e (KB-9.75 Cowork bundle 2026-05-26 P0 gap #4).
+// VdBulkEmitModal — emitir NF-e de várias vendas, uma por vez, com o resultado de cada uma (UC-SELL-LOTE-01).
 // Refs: memory/requisitos/Sells/Sells-r4-cowork-kb975-2026-05-26-visual-comparison.md gap #4
 //
-// Mock backend: setTimeout 600-1200ms por item, 85% ok / 15% bad aleatório.
-// Progress tricolor: pending (cinza) → running (azul) → ok (verde) ou bad (vermelho).
-//
-// **UI stub** — wire backend real pelo loop /sells/{id}/emit-nfe quando disponível.
+// Cada venda chama a mesma rota da emissão de uma nota (`POST /nfe-brasil/transactions/{id}/emitir`, que
+// já devolve a nota existente se a venda foi emitida). Até 2026-12-24 esta janela sorteava o resultado e
+// inventava o protocolo: nenhuma nota saía.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Check, AlertCircle, Loader2, Circle } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -31,10 +30,34 @@ interface Props {
   onCompleted?: (okCount: number, badCount: number) => void;
 }
 
+/** Emite a NF-e de uma venda e traduz a resposta para a linha da lista. */
+async function emitirNota(id: number): Promise<{ status: 'ok' | 'bad'; protocolo?: string; motivo?: string }> {
+  try {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+    const res = await fetch(`/nfe-brasil/transactions/${id}/emitir`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ modelo: '55' }),
+    });
+    const json = await res.json().catch(() => ({}));
+    const em = json?.emissao;
+    if (res.ok && em?.status === 'autorizada') return { status: 'ok', protocolo: em.numero ? `NF-e ${em.numero}` : `nota ${em.id}` };
+    if (res.ok && (em?.status === 'pendente' || em?.status === 'contingencia')) {
+      return { status: 'bad', motivo: 'Enviada, sem resposta da SEFAZ ainda. Acompanhe em Notas Fiscais antes de emitir de novo.' };
+    }
+    if (res.status === 429) return { status: 'bad', motivo: 'Muitas notas em um minuto. Espere um pouco e emita esta de novo.' };
+    return { status: 'bad', motivo: em?.motivo || json?.message || 'A nota não foi autorizada.' };
+  } catch {
+    return { status: 'bad', motivo: 'Sem conexão. Confira em Notas Fiscais se a nota saiu antes de emitir de novo.' };
+  }
+}
+
 export default function VdBulkEmitModal({ open, items, onClose, onCompleted }: Props) {
   const [states, setStates] = useState<ItemState[]>([]);
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
+  const parar = useRef(false);
 
   useEffect(() => {
     if (open) {
@@ -42,7 +65,9 @@ export default function VdBulkEmitModal({ open, items, onClose, onCompleted }: P
       setRunning(false);
       setFinished(false);
     }
-  }, [open, items]);
+    // Só ao abrir: a lista de vendas recarrega durante o lote e não pode apagar os resultados.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const okCount = states.filter((s) => s.status === 'ok').length;
   const badCount = states.filter((s) => s.status === 'bad').length;
@@ -55,46 +80,33 @@ export default function VdBulkEmitModal({ open, items, onClose, onCompleted }: P
   const startBulk = async () => {
     setRunning(true);
     setFinished(false);
+    parar.current = false;
+    let ok = 0;
+    let bad = 0;
     for (let i = 0; i < states.length; i++) {
-      // Mark running
-      setStates((prev) => prev.map((s, idx) => (idx === i ? { ...s, status: 'running' } : s)));
-      // Mock SEFAZ/Prefeitura delay
-      const delay = 600 + Math.random() * 600;
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      // Mock result 85% ok
-      const ok = Math.random() < 0.85;
-      const finalStatus: ItemStatus = ok ? 'ok' : 'bad';
-      const proto = ok
-        ? `35260100000${Math.floor(Math.random() * 1_000_000_000).toString().padStart(9, '0')}`
-        : undefined;
-      const motivo = !ok ? 'Erro fiscal: revise CFOP/NCM/CST' : undefined;
-      setStates((prev) =>
-        prev.map((s, idx) =>
-          idx === i ? { ...s, status: finalStatus, protocolo: proto, motivo } : s,
-        ),
-      );
-      if (ok && proto) {
+      if (parar.current) break;
+      const marca = (campos: Partial<ItemState>) => setStates((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...campos } : s)));
+      marca({ status: 'running' });
+      const r = await emitirNota(states[i]!.id);
+      marca(r);
+      if (r.status === 'ok') {
+        ok++;
         window.dispatchEvent(
-          new CustomEvent(`oimpresso:venda-emitted-${states[i].kind}`, {
-            detail: { saleId: states[i].id, protocolo: proto },
-          }),
+          new CustomEvent(`oimpresso:venda-emitted-${states[i]!.kind}`, { detail: { saleId: states[i]!.id, protocolo: r.protocolo } }),
         );
+      } else {
+        bad++;
       }
     }
     setRunning(false);
     setFinished(true);
-    const finalOk = states.filter((s) => s.status === 'ok' || (s.status as ItemStatus) === 'ok')
-      .length;
-    const finalBad = states.length - finalOk;
-    toast.success(`Lote concluído · ${finalOk} ok / ${finalBad} falhas`);
-    onCompleted?.(finalOk, finalBad);
+    if (bad === 0) toast.success(`Lote concluído: ${ok} autorizada${ok === 1 ? '' : 's'}.`);
+    else toast.error(`Lote concluído: ${ok} autorizada${ok === 1 ? '' : 's'} e ${bad} com problema. Veja o motivo de cada uma.`);
+    onCompleted?.(ok, bad);
   };
 
   const close = () => {
-    if (running) {
-      if (!confirm('Lote em execução. Fechar mesmo assim?')) return;
-    }
-    onClose();
+    if (!running) onClose();
   };
 
   if (!open) return null;
@@ -113,14 +125,14 @@ export default function VdBulkEmitModal({ open, items, onClose, onCompleted }: P
         <header className="vd-emit-h">
           <div className="vd-emit-h-l">
             <h2 id="vd-bulk-title">
-              Faturar em lote · {total} venda{total === 1 ? '' : 's'}
+              Emitir NF-e · {total} venda{total === 1 ? '' : 's'}
             </h2>
             <small>
               {finished
                 ? `Concluído · ${okCount} ok · ${badCount} falhas`
                 : running
                   ? `Em execução · ${done}/${total}`
-                  : 'Pronto pra iniciar'}
+                  : 'As notas vão para a SEFAZ, uma por vez, quando você iniciar'}
             </small>
           </div>
           <button
@@ -151,7 +163,7 @@ export default function VdBulkEmitModal({ open, items, onClose, onCompleted }: P
                     </span>
                   </b>
                   {s.status === 'ok' && s.protocolo && (
-                    <small>Protocolo {s.protocolo}</small>
+                    <small>{s.protocolo} autorizada</small>
                   )}
                   {s.status === 'bad' && s.motivo && <small>{s.motivo}</small>}
                 </div>
@@ -183,12 +195,12 @@ export default function VdBulkEmitModal({ open, items, onClose, onCompleted }: P
               onClick={startBulk}
               disabled={total === 0}
             >
-              Iniciar lote ({total})
+              Emitir {total} nota{total === 1 ? '' : 's'}
             </button>
           )}
           {running && (
-            <button type="button" className="vd-emit-btn" disabled>
-              <Loader2 size={14} className="vd-emit-spin" /> Em execução…
+            <button type="button" className="vd-emit-btn" onClick={() => { parar.current = true; }}>
+              <Loader2 size={14} className="vd-emit-spin" /> Parar depois desta
             </button>
           )}
           {finished && (

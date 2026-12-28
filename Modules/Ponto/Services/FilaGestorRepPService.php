@@ -48,8 +48,10 @@ class FilaGestorRepPService
         $candidatas = collect($this->mobile->listarMarcacoesMobilePendentesValidacao($businessId)->all());
 
         return $candidatas
-            ->filter(fn ($m) => $m->latitude !== null && $m->longitude !== null
-                && ! $this->mobile->validarGeolocation((float) $m->latitude, (float) $m->longitude, $businessId))
+            // Fora do local combinado, ou batida sem internet (a hora é a do aparelho, não a do servidor).
+            ->filter(fn ($m) => str_starts_with((string) $m->dispositivo_id, MobileMarcacaoService::MARCA_OFFLINE)
+                || ($m->latitude !== null && $m->longitude !== null
+                    && ! $this->mobile->validarGeolocation((float) $m->latitude, (float) $m->longitude, $businessId)))
             ->values();
     }
 
@@ -69,9 +71,10 @@ class FilaGestorRepPService
      * revertido) · senão PENDENTE.
      *
      * @param  array<int,string>  $ids
+     * @param  int  $diasDaTrilha  até quando procurar a validação; a fila é de 7 dias (+1 de folga no fuso)
      * @return array<string,string>
      */
-    public function estados(int $businessId, array $ids): array
+    public function estados(int $businessId, array $ids, int $diasDaTrilha = 8): array
     {
         if ($ids === []) {
             return [];
@@ -87,7 +90,7 @@ class FilaGestorRepPService
             ->where('event', 'validada')
             ->where('business_id', $businessId)
             ->whereNull('reverted_at')
-            ->where('created_at', '>=', now()->subDays(8)) // a fila é de 7 dias (+1 de folga no fuso)
+            ->where('created_at', '>=', now()->subDays($diasDaTrilha)) // a fila é de 7 dias (+1 de folga no fuso)
             ->get()
             ->map(fn (Activity $a) => (string) $a->getExtraProperty('marcacao_id'))
             ->flip();
@@ -138,6 +141,7 @@ class FilaGestorRepPService
      */
     public function validar(User $gestor, int $businessId, Marcacao $m): bool
     {
+        $this->conferirQuemDecide($gestor, $m);
         $registro = activity('ponto.repp')
             ->event('validada')
             ->causedBy($gestor)
@@ -148,9 +152,21 @@ class FilaGestorRepPService
         return $registro !== null;
     }
 
+    /** Empresa que ligou a aprovação por outra pessoa: ninguém decide a própria marcação. */
+    private function conferirQuemDecide(User $gestor, Marcacao $m): void
+    {
+        $biz = (int) $m->business_id;
+        if (app(ParametrosDaEmpresa::class)->valor($biz, 'aprovacao.por_outra_pessoa', false)) {
+            $motivo = IntercorrenciaService::naoPodeDecidir($biz, (int) $m->colaborador_config_id, (int) $gestor->id);
+            abort_if($motivo !== null, 403, (string) $motivo);
+        }
+    }
+
     /** Grava a anulação (lançamento novo); a original não muda. */
     public function recusar(User $gestor, Marcacao $m): Marcacao
     {
+        $this->conferirQuemDecide($gestor, $m);
+
         return $m->anular((int) $gestor->id, self::MOTIVO_RECUSA);
     }
 }

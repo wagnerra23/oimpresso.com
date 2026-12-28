@@ -198,7 +198,7 @@ Gravando, a comissão também tem duas portas: o seletor "Comissionado" do rodap
 | Comissão · gaveta | título "Comissão desta venda"; bruto, líquido e margem no topo; beneficiário por tipo em 4 botões; liberação por parcela recebida; ciclo de apuração (provisionada · aprovada · paga); nota de estorno; rodapé só com "Fechar" (a produção tem "Confirmar comissão") | DÍVIDA A FECHAR na forma; gravar o beneficiário é BACKLOG |
 | Parcelas | condição com código e nome ("18 — PIX") | FECHADO no #11402 |
 | Parcelas | "Tipo de pagamento" no gerador; valor e tipo editáveis na própria linha; "Soma das parcelas" com "Jogar o resto na última" | DÍVIDA A FECHAR |
-| Detalhe do item | 7 abas: Geral, Produção, Fluxo, Tributação, Preço, Anexos e Observação | gravando, não abre (UC-V407): o que as abas mostram ainda não é gravado |
+| Detalhe do item | 7 abas: Geral, Produção, Fluxo, Tributação, Preço, Anexos e Observação | gravando (medido em prod 2026-12-22): Geral, Produção e Observação (UC-V433) + Tributação só leitura do cadastro (UC-V407, a partir deste PR). Fluxo, Preço e Anexos: BACKLOG, sem onde gravar |
 | Situação | gravando, a produção diz só "Não gravada"; o protótipo lista as 8 etapas do fluxo | DÍVIDA A FECHAR: mostrar as etapas do modelo de fluxo da empresa |
 | Rodapé | "Descartar", "Salvar rascunho", "Tipo de documento" (Venda · Cotação · Proforma), "Bonificação", "Finalizar venda", "A venda nasce em …" e "Rascunho salvo às …"; a produção tem "Salvar como orçamento", "Comissionado" e "Gravar venda" | rótulos: DÍVIDA A FECHAR; rascunho, proforma e bonificação: BACKLOG (protótipo em #10206, #10213) |
 | Colunas do grid | o catálogo do protótipo tem 31 colunas (Seq., Cód. produto, Tipo, Qtd. peças, Comprimento, Fórmula, R$ tabela, R$ desconto, R$ outros, CEST, Em produção, Obs. da produção, Local de estoque…); a produção tem 30, com nomes e grupos diferentes, reordena por ‹ › e confirma por "Aplicar" | DÍVIDA A FECHAR |
@@ -270,7 +270,7 @@ produção** e **Cliente** com "Detalhes do destinatário" abertos.
 | Página | busca de produto 580 × 783 px | PROTÓTIPO ATRASADO — a produção tem "Procurar na lista de produtos" (#11434) |
 | Situação | cabeçalho 45 px com borda inferior × 32 px sem borda, com ícone; etapas 12,5 × 12 px; o protótipo usa **Arial** no cabeçalho (`<button>` sem `font: inherit`) | dívida, exceto a Arial (defeito do protótipo) |
 | Lançar | protótipo tem a seção **Garantia**; campos de medida e de valor (C4) | DÍVIDA A FECHAR |
-| Detalhes do item | produção mostra só "O detalhe do item ainda não está disponível" (UC-V407); protótipo tem as 7 abas (Geral, Produção, Fluxo 4, Tributação, Preço, Anexos 2, Observação) e "Confirmar item" | BACKLOG (conhecido) |
+| Detalhes do item | 2026-12-22: produção tem Geral, Produção, Tributação (só leitura, do cadastro) e Observação; protótipo tem as 7 abas e "Confirmar item". Faltam Fluxo, Preço e Anexos, e dentro das abas: espessura, tipo de preço, comissão por item, acabamento, prioridade, prazos, equipamento, requisição de estoque, observação de produção, arquivo de arte e observação interna | BACKLOG (sem onde gravar); Tributação editável fica fora por decisão [W] 2026-11-19 |
 | Consulta de clientes | a linha da produção é **uma célula** (`colspan 6`) com um botão em grade; o protótipo tem 6 células; produção só lista após 2 letras | DÍVIDA A FECHAR (forma da linha) |
 | Consulta de produtos | o protótipo tem **Novo cadastro**; pesos de coluna diferentes | DÍVIDA A FECHAR |
 | Colunas do grid | produção: barra de ordem com ‹ › e "Restaurar padrão · Aplicar · Fechar", 900 px; protótipo: lista vertical com Subir/Descer/Tirar por coluna e "Fechar" principal, 860 px | DÍVIDA A FECHAR (estrutura) |
@@ -312,8 +312,8 @@ Medido também: **Comissionado** só existe na produção (combobox), sem par no
 
 ### O que ainda não cobre
 
-- **Abas do Detalhes do item**: com a gravação ligada a produção mostra só o aviso (UC-V407); não há
-  o que parear.
+- **Abas do Detalhes do item**: inventário de conteúdo feito em 2026-12-22 (tabela acima); a medida
+  visual (sonda) das abas ainda não foi feita.
 - **Lista nativa aberta** do protótipo: desenhada pelo sistema operacional, fora do alcance de CSS.
 - **Outras empresas**: só a empresa 1 (a 4 é proibida em teste). **Ações que gravam**: nenhuma.
 

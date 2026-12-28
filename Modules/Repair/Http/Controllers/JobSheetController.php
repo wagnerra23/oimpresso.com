@@ -715,7 +715,7 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $job_sheet = JobSheet::where('business_id', $business_id)
+        $job_sheet = $this->osDoUsuario($business_id)
                     ->findOrFail($id);
 
         $repair_statuses = RepairStatus::getRepairSatuses($business_id);
@@ -812,6 +812,10 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Fora do try, como em saveParts: OS de outra empresa (ou de outro técnico) é 404. Dentro
+        // dele o catch engolia o erro e respondia 302 com mensagem genérica (UC-JSE-02).
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
         try {
             $input = $request->only('contact_id', 'service_type', 'brand_id', 'device_id', 'device_model_id', 'security_pwd', 'security_pattern', 'serial_no', 'status_id', 'delivery_date', 'estimated_cost', 'product_configuration', 'defects', 'product_condition', 'service_staff', 'pick_up_on_site_addr', 'comment_by_ss', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4', 'custom_field_5');
 
@@ -830,9 +834,6 @@ class JobSheetController extends Controller
             }
 
             DB::beginTransaction();
-
-            $job_sheet = JobSheet::where('business_id', $business_id)
-                            ->findOrFail($id);
 
             $oldStatusId = $job_sheet->status_id;
 
@@ -928,7 +929,7 @@ class JobSheetController extends Controller
 
         if (request()->ajax()) {
             try {
-                $job_sheet = JobSheet::where('business_id', $business_id)
+                $job_sheet = $this->osDoUsuario($business_id)
                     ->findOrFail($id);
 
                 $job_sheet->delete();
@@ -962,7 +963,7 @@ class JobSheetController extends Controller
         }
 
         if (request()->ajax()) {
-            $job_sheet = JobSheet::where('business_id', $business_id)->with(['status'])->findOrFail($id);
+            $job_sheet = $this->osDoUsuario($business_id)->with(['status'])->findOrFail($id);
 
             $status_dropdown = RepairStatus::forDropdown($business_id, true);
             $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
@@ -974,7 +975,7 @@ class JobSheetController extends Controller
 
     private function updateJobsheetStatus($input, $jobsheet_id)
     {
-        $job_sheet = JobSheet::where('business_id', $input['business_id'])->findOrFail($jobsheet_id);
+        $job_sheet = $this->osDoUsuario((int) $input['business_id'])->findOrFail($jobsheet_id);
         $job_sheet->status_id = $input['status_id'];
         $job_sheet->save();
 
@@ -1065,7 +1066,9 @@ class JobSheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && (auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all') || auth()->user()->can('job_sheet.create'))))) {
+        // Apagar anexo é apagar parte da OS: exige job_sheet.delete (antes bastava poder VER)
+        // e a rota passou de GET para DELETE.
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('job_sheet.delete')))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -1086,6 +1089,27 @@ class JobSheetController extends Controller
         }
     }
 
+    /**
+     * Folhas de OS que o usuário pode mexer: mesma regra do show/print/printLabel.
+     * Admin da empresa ou `job_sheet.view_all` mexe em todas; o resto só nas que estão
+     * atribuídas a ele ou que ele criou. Antes, quem tinha `view_assigned` + `job_sheet.edit`
+     * editava/fechava OS de outro técnico pelo id (auditoria 2026-12-22, M9).
+     */
+    private function osDoUsuario(int $business_id)
+    {
+        $query = JobSheet::where('repair_job_sheets.business_id', $business_id);
+
+        if (! (auth()->user()->can('superadmin') || $this->commonUtil->is_admin(auth()->user(), $business_id) || auth()->user()->can('job_sheet.view_all'))) {
+            $user_id = auth()->user()->id;
+            $query->where(function ($q) use ($user_id) {
+                $q->where('repair_job_sheets.service_staff', $user_id)
+                    ->orWhere('repair_job_sheets.created_by', $user_id);
+            });
+        }
+
+        return $query;
+    }
+
     public function addParts($id)
     {
         $business_id = request()->session()->get('user.business_id');
@@ -1096,7 +1120,7 @@ class JobSheetController extends Controller
 
         $status_update_data = request()->session()->get('repair_status_update_data');
 
-        $job_sheet = JobSheet::where('business_id', $business_id)->findOrFail($id);
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
 
         $parts = $job_sheet->getPartsUsed();
 
@@ -1131,9 +1155,17 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Fora do try: OS de outra empresa (ou de outro técnico) é 404. Antes o findOrFail
+        // ficava dentro do try, o catch engolia o erro e o redirect usava $job_sheet
+        // indefinido → 500 (auditoria 2026-12-22, lote 1.4).
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
         try {
+            // Peças e status juntos ou nada: antes, falha na troca de status deixava as
+            // peças gravadas e a resposta dizia sucesso. Os comandos e a ordem são os mesmos.
+            DB::beginTransaction();
+
             $parts = $request->input('parts');
-            $job_sheet = JobSheet::where('business_id', $business_id)->findOrFail($id);
             $job_sheet->parts = ! empty($parts) ? $parts : null;
             $job_sheet->save();
 
@@ -1160,17 +1192,24 @@ class JobSheetController extends Controller
                 $request->session()->forget('repair_status_update_data');
             }
 
+            DB::commit();
+
             $output = ['success' => true,
                 'msg' => __('lang_v1.success'),
             ];
         } catch (\Exception $e) {
+            DB::rollBack();
             $this->logSafeEmergency('job_sheet', $e); // D7.a Wave 17 LGPD
+
+            // A resposta conta o que aconteceu: antes anunciava sucesso mesmo na falha.
+            $output = ['success' => false,
+                'msg' => __('messages.something_went_wrong'),
+            ];
         }
 
         return redirect()
                 ->action([\Modules\Repair\Http\Controllers\JobSheetController::class, 'show'], [$job_sheet->id])
-                ->with('status', ['success' => true,
-                    'msg' => __('lang_v1.success'), ]);
+                ->with('status', $output);
     }
 
     public function jobsheetPartRow(Request $request)
@@ -1335,8 +1374,7 @@ class JobSheetController extends Controller
 
         // Carrega media (legacy) + arquivos (backbone ADR 0123 §2) pro accessor `anexos`
         // escolher a fonte correta. Eager-load ambas relações para evitar N+1 na view.
-        $job_sheet = JobSheet::with(['media', 'arquivos'])
-                        ->where('business_id', $business_id)
+        $job_sheet = $this->osDoUsuario($business_id)->with(['media', 'arquivos'])
                         ->findOrFail($id);
 
         // Passa coleção unificada via accessor — view usa $anexos em vez de $job_sheet->media
@@ -1356,7 +1394,7 @@ class JobSheetController extends Controller
         try {
             $images = json_decode($request->input('images'), true);
 
-            $job_sheet = JobSheet::where('business_id', $business_id)
+            $job_sheet = $this->osDoUsuario($business_id)
                         ->findOrFail($request->input('job_sheet_id'));
 
             if (! empty($images) && ! empty($job_sheet)) {

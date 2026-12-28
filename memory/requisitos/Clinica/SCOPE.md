@@ -16,11 +16,15 @@ contains:
   - "RascunhosDeAtendimento + Rascunho — rascunho do atendimento salvo sozinho, cifrado, só do autor — US-CLIN-007 (PR U2)"
   - "ClinicaAcesso — detector do espaço `clinica` (config/espacos.php); PacientesNaBusca — fonte da busca de pessoas (config/busca.php) — ADR 0479"
   - "RegistroProfissional + RegistroPeloConselho — porta para o conselho conferido do C3 (ConferenciaDoConselho); sem o C3, ninguém escreve"
+  - "GestaoController — gestão da clínica em /clinica/gestao: as telas das funções que cada clínica liga (agenda, recebimento, repasse, convênio, material, privacidade) — US-CLIN-010"
+  - "GestaoAcoesController — as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-CLIN-010"
+  - "PortasDoPacienteController — páginas por link para o paciente: aceitar a vaga, responder a pesquisa e entrar na consulta por vídeo — US-CLIN-010"
 not_contains:
   - "Convite, compartilhamento, leitura do dado do paciente e escrita no plano → Modules/NucleoPaciente (porta única entre empresas, ADR 0474 D3..D5)"
   - "Tela \"Meus profissionais\" do paciente → Modules/Associacoes (área do associado)"
   - "Regra do conselho → Modules/LinhaCuidado (ConferenciaDoConselho, C3 · ADR 0472)"
   - "Preço e cobrança do plano de gestão → depois do piloto (ADR 0474 D8)"
+  - "Título da consulta, da guia e do repasse → Modules/Financeiro: a Clínica só PEDE pelas portas públicas CriaTituloAReceber, RecebeTituloDaOrigem e CancelaTituloDaOrigem; saldo, baixa e caixa são de lá"
   - "Menu do espaço e o recorte do ERP → app/Services/Espaco (config/espacos.php, ADR 0475/0479); busca de pessoas → app/Http/Controllers/Busca (contrato FonteDePessoas)"
 owner: wagner
 status: em construção

@@ -67,16 +67,26 @@ test('GET /cliente/lookup/cep/{cep} -- cache MISS hits ViaCEP e retorna logradou
     $response->assertStatus(200)
         ->assertJson([
             'logradouro' => 'Avenida Paulista',
-            // Gap fechado 2026-05-23 -- ViaCEP retorna `complemento` em CEPs
-            // de avenida/rua com faixa numerica (ex "lado impar 612 a 1510").
-            // Frontend mapeia pra `address_line_2` (canon UPOS).
-            'complemento' => 'lado impar',
+            // A faixa da rua ("lado impar") não é complemento do cliente: volta vazia.
+            'complemento' => '',
             'bairro' => 'Bela Vista',
             'cidade' => 'Sao Paulo',
             'uf' => 'SP',
         ]);
 
     Http::assertSentCount(1);
+});
+
+test('GET /cliente/lookup/cep/{cep} -- a faixa da rua nunca vira complemento, nem a que já estava no cache; o complemento de verdade fica', function () {
+    foreach (['até 477/478', 'de 612 a 1510 - lado par', 'de 1047/1048 a 1865/1866', 'a partir de 1500/1501', '- lado ímpar', 'do km 12 ao km 18'] as $n => $faixa) {
+        $cep = '8870100'.$n;
+        Cache::put("br_lookup:cep:{$cep}", ['logradouro' => 'Rua X', 'complemento' => $faixa, 'bairro' => 'Centro', 'cidade' => 'Cidade Y', 'uf' => 'SC', 'ibge' => ''], 60);
+        $this->getJson("/cliente/lookup/cep/{$cep}")->assertOk()->assertJson(['logradouro' => 'Rua X', 'complemento' => '']);
+    }
+    foreach (['Bloco B', 'lote 4', 'Edifício Atlântico', 'Galpão de 2 andares'] as $n => $certo) {
+        Cache::put("br_lookup:cep:8870200{$n}", ['logradouro' => 'Rua X', 'complemento' => $certo, 'bairro' => '', 'cidade' => '', 'uf' => 'SC', 'ibge' => ''], 60);
+        $this->getJson("/cliente/lookup/cep/8870200{$n}")->assertOk()->assertJson(['complemento' => $certo]);
+    }
 });
 
 test('GET /cliente/lookup/cep/{cep} -- complemento vazio quando ViaCEP nao retorna (CEP residencial)', function () {

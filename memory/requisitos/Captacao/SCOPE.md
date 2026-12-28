@@ -20,6 +20,7 @@ contains:
   - "DeclaracaoArt39 — modelo da declaração do art. 39 da Lei 13.019 em PDF (DomPDF) que atende a exigência do edital — ADR 0470, US-CAPT-009"
   - "LeitorDeEditais + ExtrairEditaisAgent + LerEditaisCommand — robô diário (captacao:editais-ler) que lê páginas oficiais e põe os editais que a Jana extraiu como pendentes no catálogo comum, sem business_id (captacao_editais_paginas, captacao_editais_catalogo) — ADR 0504, US-CAPT-012"
   - "CatalogoDeEditaisController — tela da plataforma, só superadmin: fila para conferir, publicar ou recusar, edital digitado e páginas do robô — ADR 0504, US-CAPT-013"
+  - "GestaoCaptacaoController + ExecucaoDoProjeto — execução do projeto em /captacao/gestao: remanejamento com aprovação, rateio, frequência, conta própria, resultado e impacto — US-CAPT-020"
 not_contains:
   - "Título a receber e despesa no caixa → Modules/Financeiro: o Captação só PEDE o título do aporte pela porta pública CriaTituloAReceber (US-CAPT-005); despesa a pagar fica fora até o Financeiro ter porta para isso"
   - "Presença ligada à meta e painel do gabinete → Modules/Associacoes (US-ASSOC-011); a prestação de contas do recurso é daqui"

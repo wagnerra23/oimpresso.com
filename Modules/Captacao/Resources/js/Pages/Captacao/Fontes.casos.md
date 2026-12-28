@@ -5,7 +5,7 @@ irmaos: Fontes.charter.md (lei) · Fontes.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: a associação perde edital e emenda por não saber o que está aberto e até quando; e fonte de uma empresa aparecendo em outra é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoFontesProjetosContratoTest."
 related_us: [US-CAPT-002, US-CAPT-008, US-CAPT-009]
 ---

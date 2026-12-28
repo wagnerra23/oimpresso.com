@@ -1,6 +1,6 @@
 ---
 name: publication-policy
-description: Use ANTES de qualquer git push, abertura/merge de PR, deploy em produção, mudança em .env de produção, ou postagem externa (blog, rede social, email cliente). Decide se Claude executa direto ou escala pra Wagner. Substitui o reflexo de "perguntar pro Wagner toda vez" — a regra está escrita; só escala o que a matriz diz pra escalar.
+description: "Use ANTES de qualquer git push, abertura/merge de PR, deploy em produção, mudança em .env de produção, ou postagem externa (blog, rede social, email cliente). Decide se Claude executa direto ou escala pra Wagner."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -117,3 +117,9 @@ Apagar Blade **órfã** (nenhuma rota viva a renderiza, com a varredura N de N n
 ## Revisão
 
 A cada 90 dias (próxima 2026-07-28), Wagner e Claude releem casos onde a matriz falhou e atualizam via ADR substitutiva.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ANTES de qualquer git push, abertura/merge de PR, deploy em produção, mudança em .env de produção, ou postagem externa (blog, rede social, email cliente). Decide se Claude executa direto ou escala pra Wagner. Substitui o reflexo de "perguntar pro Wagner toda vez" — a regra está escrita; só escala o que a matriz diz pra escalar.

@@ -8,7 +8,7 @@
 		<div class="modal-body">
 		  	<div class="row">
 			    <div class="col-sm-12">
-			      <p class="pull-right"><b>@lang('messages.date'):</b> {{ @format_date($stock_adjustment->transaction_date) }}</p>
+			      <p class="pull-right"><b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($stock_adjustment->transaction_date, false) }}</p>
 			    </div>
 			</div>
 			<div class="row invoice-info">
@@ -34,7 +34,7 @@
 
 			    <div class="col-sm-4 invoice-col">
 			      	<b>@lang('purchase.ref_no'):</b> #{{ $stock_adjustment->ref_no }}<br/>
-			      	<b>@lang('messages.date'):</b> {{ @format_date($stock_adjustment->transaction_date) }}<br/>
+			      	<b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($stock_adjustment->transaction_date, false) }}<br/>
 			      	<b>@lang('stock_adjustment.adjustment_type'):</b> {{ __('stock_adjustment.' . $stock_adjustment->adjustment_type) }}<br>
 			      	<b>@lang('stock_adjustment.reason_for_stock_adjustment'):</b> {{ $stock_adjustment->additional_notes }}<br>
 			    </div>
@@ -69,10 +69,10 @@
 										{{@format_quantity($stock_adjustment_line->quantity)}}
 									</td>
 									<td class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
-										{{@num_format($stock_adjustment_line->unit_price)}}
+										@if($ve_custo){{@num_format($stock_adjustment_line->unit_price)}}@endif
 									</td>
 									<td class="@cannot('view_purchase_price') show_price_with_permission no-print @endcan">
-										{{@num_format($stock_adjustment_line->unit_price * $stock_adjustment_line->quantity)}}
+										@if($ve_custo){{@num_format($stock_adjustment_line->unit_price * $stock_adjustment_line->quantity)}}@endif
 									</td>
 								</tr>
 							@endforeach
@@ -84,7 +84,7 @@
 				        <table class="table no-border @cannot('view_purchase_price') show_price_with_permission no-print @endcan">
 				          	<tr>
 				            	<th>@lang('stock_adjustment.total_amount'): </th>
-				            	<td><span class="display_currency pull-right" data-currency_symbol="true">{{ $stock_adjustment->final_total }}</span></td>
+				            	<td><span class="display_currency pull-right" data-currency_symbol="true">{{ $ve_custo ? $stock_adjustment->final_total : '' }}</span></td>
 				          	</tr>
 				          	<tr>
 				            	<th>@lang('stock_adjustment.total_amount_recovered'): </th>

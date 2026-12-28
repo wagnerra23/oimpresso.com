@@ -36,6 +36,7 @@ Listar contas bancárias do business + permitir configurar dados pra emissão de
 - Suporta bancos CNAB tradicionais (BB, Caixa, Sicoob, Inter etc) + conta virtual PJ (Asaas)
 - Link rápido pro cadastro de credenciais em `/settings/payment-gateways`
 - Tela única de contas (decisão [W] 2026-10-27, opção A): Nova conta, Editar conta, Encerrar e Reativar pelos endpoints do `ContaBancariaController` (UC-CTB-05..11), com tipo · subtipo, saldo formatado pelo servidor e filtro Ativa/Encerrada
+- Conta criada só com o nome já serve para receber e pagar: a linha em `fin_contas_bancarias` nasce junto, sem boleto (UC-CTB-19)
 - Lista e tipos de conta por `Inertia::defer`, com esqueleto na tabela; vazio com ação ("Cadastrar a primeira conta" · "Ver contas ativas") — UC-CTB-16
 - Painéis (Nova/Editar conta, Configurar/Editar boleto) com título + descrição, rótulo ligado, erro junto do campo e anunciado, "Salvando…" e foco devolvido ao botão que abriu — UC-CTB-17
 - Multi-tenant: `business_id` global scope

@@ -37,7 +37,7 @@ use Spatie\Permission\PermissionRegistrar;
  * Pest valida:
  *  - 13 stages criadas + 12+ actions cadastradas
  *  - GuardsFsmTransitions bloqueia UPDATE direto em `current_stage_id`
- *  - Multi-tenant Tier 0 ({@see ADR 0093}): biz=99 não enxerga process biz=1
+ *  - Multi-tenant Tier 0 ({@see ADR 0093}): biz=99 não enxerga process biz=98 (ADR 0358)
  *  - Append-only history: stage_history.action_id nullable preservado (hotfix #643)
  *  - Terminal stages bloqueiam novas actions
  *
@@ -229,7 +229,7 @@ function repairCanonFullPipeline(int $bizId): array
 // ─── Specs ────────────────────────────────────────────────────────────────
 
 it('canon expanded: pipeline cria 13 stages + 12 actions sem erro', function () {
-    $setup = repairCanonFullPipeline(1);
+    $setup = repairCanonFullPipeline(98);
 
     expect($setup['stages'])->toHaveCount(13);
     expect($setup['actions'])->toHaveCount(12);
@@ -244,14 +244,14 @@ it('canon expanded: pipeline cria 13 stages + 12 actions sem erro', function () 
 });
 
 it('canon expanded: GuardsFsmTransitions bloqueia UPDATE direto em current_stage_id', function () {
-    $setup = repairCanonFullPipeline(1);
+    $setup = repairCanonFullPipeline(98);
 
-    $user = User::forceCreate(['username' => 'guard_user', 'password' => bcrypt('x'), 'business_id' => 1]);
+    $user = User::forceCreate(['username' => 'guard_user', 'password' => bcrypt('x'), 'business_id' => 98]);
     $this->actingAs($user);
-    session(['user.business_id' => 1]);
+    session(['user.business_id' => 98]);
 
     $os = new JobSheet;
-    $os->business_id = 1;
+    $os->business_id = 98;
     $os->status_id = null;
     $os->current_stage_id = $setup['stages']['recebido_para_diagnostico']->id;
     $os->save();
@@ -262,8 +262,8 @@ it('canon expanded: GuardsFsmTransitions bloqueia UPDATE direto em current_stage
     expect(fn () => $os->save())->toThrow(\App\Domain\Fsm\Exceptions\UnauthorizedActionException::class);
 });
 
-it('canon expanded: cross-tenant biz=99 não enxerga process biz=1 (Tier 0 ADR 0093)', function () {
-    repairCanonFullPipeline(1);
+it('canon expanded: cross-tenant biz=99 não enxerga process biz=98 (Tier 0 ADR 0093)', function () {
+    repairCanonFullPipeline(98);
 
     // ScopeByBusiness usa Auth::user()->business_id — precisa user logado biz=99
     $userBiz99 = User::forceCreate(['username' => 'u_biz99', 'password' => bcrypt('x'), 'business_id' => 99]);
@@ -273,7 +273,7 @@ it('canon expanded: cross-tenant biz=99 não enxerga process biz=1 (Tier 0 ADR 0
     // Sem withoutGlobalScope — scope ativo deve esconder
     $count = SaleProcess::where('key', 'os_reparo_canon_v2')->count();
 
-    expect($count)->toBe(0, 'biz=99 não pode enxergar process biz=1');
+    expect($count)->toBe(0, 'biz=99 não pode enxergar process biz=98');
 
     // Sanity check: superadmin com withoutGlobalScope vê 1
     $countSuper = SaleProcess::withoutGlobalScope(ScopeByBusiness::class)
@@ -283,7 +283,7 @@ it('canon expanded: cross-tenant biz=99 não enxerga process biz=1 (Tier 0 ADR 0
 });
 
 it('canon expanded: stage_history.action_id existe + migration alter hotfix #643 presente', function () {
-    repairCanonFullPipeline(1);
+    repairCanonFullPipeline(98);
 
     // 1) Coluna existe no schema
     $cols = Schema::getColumnListing('sale_stage_history');
@@ -302,7 +302,7 @@ it('canon expanded: stage_history.action_id existe + migration alter hotfix #643
 });
 
 it('canon expanded: terminal stages não têm actions cadastradas (sem retorno)', function () {
-    $setup = repairCanonFullPipeline(1);
+    $setup = repairCanonFullPipeline(98);
 
     foreach (['recusado', 'entregue_completo', 'cancelado', 'descartado_pelo_cliente'] as $terminalKey) {
         if (! isset($setup['stages'][$terminalKey])) {

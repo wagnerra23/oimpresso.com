@@ -6,6 +6,7 @@ use Illuminate\Events\Dispatcher;
 use Modules\Financeiro\Listeners\OnCashRegisterClosedCreateFinanceiroTitulo;
 use Modules\Financeiro\Listeners\OnCobrancaPagaCreateFinanceiroTitulo;
 use Modules\Financeiro\Events\CashRegisterClosed;
+use Modules\Financeiro\Listeners\LancarParteDoParceiro;
 use Modules\Financeiro\Providers\FinanceiroServiceProvider;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Events\CobrancaVencida;
@@ -52,6 +53,7 @@ function lpdContagens(object $events): array
     return [
         'financeiro.cobranca_paga' => lpdContar($events, CobrancaPaga::class, OnCobrancaPagaCreateFinanceiroTitulo::class),
         'financeiro.caixa_fechado' => lpdContar($events, CashRegisterClosed::class, OnCashRegisterClosedCreateFinanceiroTitulo::class),
+        'financeiro.parte_do_parceiro' => lpdContar($events, CobrancaPaga::class, LancarParteDoParceiro::class),
         'superadmin.cobranca_paga' => lpdContar($events, CobrancaPaga::class, OnCobrancaPagaUpdateSubscription::class),
         'superadmin.cobranca_vencida' => lpdContar($events, CobrancaVencida::class, OnCobrancaVencidaBloqueaSubscription::class),
     ];
@@ -62,6 +64,7 @@ function lpdUmDeCada(): array
     return [
         'financeiro.cobranca_paga' => 1,
         'financeiro.caixa_fechado' => 1,
+        'financeiro.parte_do_parceiro' => 1,
         'superadmin.cobranca_paga' => 1,
         'superadmin.cobranca_vencida' => 1,
     ];
@@ -117,6 +120,7 @@ it('disparado o evento, cada listener EXECUTA uma vez (caminho de execução, n�
     };
     app()->instance(OnCobrancaPagaCreateFinanceiroTitulo::class, $espiao('financeiro.cobranca_paga'));
     app()->instance(OnCashRegisterClosedCreateFinanceiroTitulo::class, $espiao('financeiro.caixa_fechado'));
+    app()->instance(LancarParteDoParceiro::class, $espiao('financeiro.parte_do_parceiro'));
     app()->instance(OnCobrancaPagaUpdateSubscription::class, $espiao('superadmin.cobranca_paga'));
     app()->instance(OnCobrancaVencidaBloqueaSubscription::class, $espiao('superadmin.cobranca_vencida'));
 

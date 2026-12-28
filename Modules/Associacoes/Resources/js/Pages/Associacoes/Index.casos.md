@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa da plataforma (superadmin) e do representante + critério de aceite verificável (Dado/Quando/Então)
 por_que: o representante enxergar ou editar outra associação é vazamento dentro da rede (D4); empresa vizinha na lista é vazamento Tier 0; documento apagado perde a prova da regularidade da associação.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar AssociacoesTelaContratoTest."
 related_us: [US-ASSOC-002]
 ---
@@ -92,6 +92,7 @@ related_us: [US-ASSOC-002]
 - **Status: 🧪**
 
 ## Trilha do tempo
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": bloco que não carrega mostra aviso com "Tentar de novo"; tirar documento na ficha mostra a recusa. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-11-13 · [W+C] trio nascido com a onda 3 da ADR 0451 (charter + casos + teste de contrato 98×99). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-04 · [CC] onda D: busca do contato representante na ficha (UC-ASSOC-09).
 - 2026-12-10 · [CC] aba Para o associado no menu da associação (UC-ASSOC-00).

@@ -239,19 +239,13 @@
 /* ─────────────────────────────────────────────────────────────
  * FinTroubleshooter — Onda 7b (4 árvores decisão)
  * ───────────────────────────────────────────────────────────── */
-.fin-cowork .fin-curadoria .fin-trouble-backdrop {
-  position: fixed; inset: 0;
-  background: oklch(0.20 0.005 240 / 0.55);
-  z-index: 100;
+/* Casca do Dialog do DS (portal no <body>): o véu e a posição vêm do componente. */
+.fin-cowork.fin-trouble-dialog {
+  display: flex; height: auto; width: min(680px, 92vw); max-width: none; max-height: 88vh;
+  padding: 0; border: 0; border-radius: 12px; box-shadow: var(--sh-2); overflow: hidden;
 }
-.fin-cowork .fin-curadoria .fin-trouble-dialog {
-  position: fixed;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  width: min(680px, 92vw); max-height: 88vh;
-  background: var(--surface); border-radius: 12px;
-  box-shadow: var(--sh-2);
-  z-index: 101; display: flex; flex-direction: column; overflow: hidden;
+.fin-cowork.fin-trouble-dialog > .fin-curadoria {
+  display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0;
 }
 .fin-cowork .fin-curadoria .fin-trouble-h {
   display: flex; align-items: flex-start;

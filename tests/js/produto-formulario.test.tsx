@@ -233,6 +233,13 @@ describe('UC-PCAD-13 · UC-PCAD-14 · NCM no Novo produto', () => {
     expect(aviso()?.textContent).toBe('O NCM tem 8 dígitos.')
   })
 
+  it('UC-PCAD-36 · NCM 0000.00.00 avisa que não vale', () => {
+    novo()
+    fireEvent.change(campoNcm(), { target: { value: '0000.00.00' } })
+
+    expect(aviso()?.textContent).toBe('O NCM tem 8 dígitos e não pode ser 0000.00.00.')
+  })
+
   it('UC-PCAD-13 · NCM digitado com pontos vai só com os 8 dígitos, e o aviso some', () => {
     const { container } = novo()
     fireEvent.change(campoNcm(), { target: { value: '4911.10.90' } })

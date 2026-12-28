@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Business;
 use App\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Modules\Cms\Entities\CmsSiteDetail;
 
@@ -105,5 +107,52 @@ it('UC-CMSD-02 · salvar as seções desta tela não apaga as que ficaram na ant
 
         expect(CmsSiteDetail::getValue('faqs')[0]['question'])->toBe('Fica?')
             ->and(CmsSiteDetail::getValue('notifiable_email'))->toBe('outro@exemplo.test');
+    });
+});
+
+/** PNG de verdade (1x1) com HTML no fim, enviado com o nome dado. `UploadedFile::fake` não serve: deduz o tipo pelo nome. */
+function cmsdPng(string $nome): UploadedFile
+{
+    $caminho = tempnam(sys_get_temp_dir(), 'cmsd');
+    file_put_contents($caminho, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==').'<script>1</script>');
+
+    return new UploadedFile($caminho, $nome, null, null, true);
+}
+
+it('o logo é gravado com a extensão do conteúdo, não a do nome enviado, e o anterior sai', function () {
+    Storage::fake('local');
+    config(['filesystems.default' => 'local']);
+
+    cmsdTransacao(function () {
+        CmsSiteDetail::createOrUpdateSiteDetails(['logo' => 'logo.jpg']);
+        Storage::put('cms/logo.jpg', 'antigo');
+
+        test()->actingAs(cmsdUsuario('cmsd_superadmin_test'))
+            ->post(ROTA_CMSD, ['logo' => cmsdPng('logo.html')])->assertSessionHasNoErrors();
+
+        expect(Storage::files('cms'))->toBe(['cms/logo.png'])
+            ->and(CmsSiteDetail::getValue('logo'))->toBe('logo.png');
+
+        // Trocar por outro do mesmo tipo não apaga o que acabou de gravar.
+        test()->post(ROTA_CMSD, ['logo' => cmsdPng('novo.png')])->assertSessionHasNoErrors();
+        expect(Storage::files('cms'))->toBe(['cms/logo.png']);
+    });
+});
+
+it('salvar sem enviar logo, ou com arquivo que não é imagem, mantém o logo atual', function () {
+    Storage::fake('local');
+    config(['filesystems.default' => 'local']);
+
+    cmsdTransacao(function () {
+        CmsSiteDetail::createOrUpdateSiteDetails(['logo' => 'logo.jpg']);
+        Storage::put('cms/logo.jpg', 'atual');
+        test()->actingAs(cmsdUsuario('cmsd_superadmin_test'));
+
+        test()->post(ROTA_CMSD, ['custom_css' => '.x{}'])->assertSessionHasNoErrors();
+        test()->post(ROTA_CMSD, ['logo' => UploadedFile::fake()->createWithContent('logo.png', '<html></html>')->mimeType('text/html')])
+            ->assertSessionHasErrors('logo');
+
+        expect(Storage::files('cms'))->toBe(['cms/logo.jpg'])
+            ->and(CmsSiteDetail::getValue('logo'))->toBe('logo.jpg');
     });
 });

@@ -51,9 +51,12 @@ function producaoOficinaBootstrap(): User
         test()->markTestSkipped('Sem user no business.');
     }
 
-    Permission::firstOrCreate(['name' => 'repair.view', 'guard_name' => 'web']);
-    if (! $user->hasPermissionTo('repair.view')) {
-        $user->givePermissionTo('repair.view');
+    // repair.view abre a bancada; mover card exige job_sheet.edit (lote 1.1 da auditoria).
+    foreach (['repair.view', 'job_sheet.edit'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        if (! $user->hasPermissionTo($perm)) {
+            $user->givePermissionTo($perm);
+        }
     }
 
     session([
@@ -83,7 +86,8 @@ it('renderiza Page Inertia Repair/ProducaoOficina/Index', function () {
     }
 
     expect($response->status())->toBe(200);
-    expect($response->headers->get('X-Inertia'))->not()->toBeNull();
+    // Visita comum (sem `X-Inertia`) devolve o HTML com a página dentro: o cabeçalho só existe na visita Inertia.
+    $response->assertInertia(fn (AssertableInertia $page) => $page->component('Repair/ProducaoOficina/Index'));
 });
 
 it('passa exatamente 5 colunas na ordem correta do charter', function () {
@@ -105,7 +109,7 @@ it('passa exatamente 5 colunas na ordem correta do charter', function () {
     );
 });
 
-it('totals.aguardando_aprovacao é inteiro >= 0', function () {
+it('totals.pending_approval é inteiro >= 0', function () {
     $user = producaoOficinaBootstrap();
     $response = $this->actingAs($user)->get('/repair/producao-oficina');
 
@@ -117,7 +121,7 @@ it('totals.aguardando_aprovacao é inteiro >= 0', function () {
     // ou 'mock' (fallback). Ambos são válidos. Apenas garantir que prop existe.
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->where('totals.os', fn ($v) => is_int($v) && $v >= 0)
-        ->where('totals.aguardando_aprovacao', fn ($v) => is_int($v) && $v >= 0)
+        ->where('totals.pending_approval', fn ($v) => is_int($v) && $v >= 0)
         ->where('data_source', fn ($v) => in_array($v, ['live', 'mock'], true))
     );
 });
@@ -131,13 +135,13 @@ it('mock fallback gera exatamente 17 OS e 3 aguardando aprovação', function ()
     }
 
     // Só vale assertir contagem mock se for mesmo mock (biz sem repair_statuses).
-    $page = $response->original->getProps();
+    $page = $response->viewData('page')['props'];
     if (($page['data_source'] ?? null) !== 'mock') {
         test()->markTestSkipped('Biz tem dados live — assertion mock não aplica.');
     }
 
     expect($page['totals']['os'])->toBe(17);
-    expect($page['totals']['aguardando_aprovacao'])->toBe(3);
+    expect($page['totals']['pending_approval'])->toBe(3);
 });
 
 it('Non-Goal: rota raiz é GET-only — POST/PUT/DELETE em /producao-oficina retornam 405', function () {
@@ -164,15 +168,15 @@ it('Non-Goal: rota não tem variantes /create, /edit, /{id} (CRUD vai pra /repai
 it('US-REPAIR-PROD-4: move endpoint respeita business_id (Tier 0 ADR 0093)', function () {
     $user = producaoOficinaBootstrap();
 
-    // Tenta mover JobSheet ID inexistente / cross-tenant — deve retornar redirect com
-    // session error, NUNCA 200 sem erro (vazaria isolamento Tier 0).
+    // Tenta mover JobSheet ID inexistente / cross-tenant — 404 desde o lote 1.1 da
+    // auditoria (2026-12-22); antes era 302 com mensagem de erro.
     $r = $this->actingAs($user)->post('/repair/producao-oficina/999999/move', ['column' => 'em-execucao']);
 
-    if (in_array($r->status(), [403, 404, 419], true)) {
-        test()->markTestSkipped('Rota não acessível neste env (gate, rota ausente, ou CSRF token).');
+    if (in_array($r->status(), [403, 419], true)) {
+        test()->markTestSkipped('Rota não acessível neste env (gate ou CSRF token).');
     }
 
-    expect($r->status())->toBe(302);
+    expect($r->status())->toBe(404);
 });
 
 it('US-REPAIR-PROD-4: move endpoint rejeita coluna inválida', function () {
@@ -206,8 +210,9 @@ it('Onda 5: cards expõem field venda_derivada com shape correto OR null', funct
         test()->markTestSkipped('Module gate bloqueia.');
     }
 
-    $page = $response->original->getProps();
+    $page = $response->viewData('page')['props'];
     $columns = $page['columns'] ?? [];
+    expect($columns)->toHaveCount(5);
 
     foreach ($columns as $col) {
         foreach ($col['cards'] ?? [] as $card) {

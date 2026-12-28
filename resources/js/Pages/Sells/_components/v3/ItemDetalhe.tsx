@@ -81,6 +81,7 @@ import {
 } from './item-fiscal-dominio';
 import { Lbl, Pill, Sec } from './primitivos';
 import { ResumoDaConta } from './ContaDaGrafica';
+import TributacaoDoCadastro from './TributacaoDoCadastro';
 import type { Composicao } from './grafica-dominio';
 import { dataParaEnvio } from './entrega-dominio';
 import type { InstrucoesDoItem } from './gravacao-dominio';
@@ -107,6 +108,8 @@ export type LinhaDoItem = {
   impressao?: string;
   /** Observação do item que sai no documento do cliente; grava em `sell_line_note`. */
   nota?: string;
+  /** Ids do cadastro (a Page guarda na linha); a aba Tributação gravando lê o produto por eles. */
+  ids?: { productId?: number } | null;
   /** Instruções de produção e observação interna (UC-V449/V450); gravam em `sell_line_producao`. */
   instrucoes?: InstrucoesDoItem | null;
 };
@@ -125,9 +128,10 @@ const NAO_REQUISITA = 'Não requisita (serviço)';
 /** Prazo digitado que não é uma data dd/mm/aaaa válida: não grava, e a tela avisa. */
 const prazoInvalido = (v: string | null | undefined) => !!v && v.trim() !== '' && dataParaEnvio(v) === '';
 
-/* Gravando, só as abas cujo dado a venda grava (UC-V433). Fluxo, preço e anexos não têm onde
-   gravar, e a tributação vem do cadastro do produto (decisão [W] de 2026-11-19). */
-const ABAS_GRAVANDO: readonly Aba[] = ['geral', 'producao', 'observacao'];
+/* Gravando, as abas cujo dado a venda grava (UC-V433) e a Tributação só para conferir (UC-V407):
+   ela vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, PR 11191), mas
+   a venda mostra o que a nota vai destacar. Fluxo, preço e anexos ainda não têm onde gravar. */
+const ABAS_GRAVANDO: readonly Aba[] = ['geral', 'producao', 'tributacao', 'observacao'];
 
 /* Rótulo do "sem valor" nas listas: o Select do DS não aceita opção de valor vazio. */
 const NAO_INFORMADO = 'Não informado';
@@ -307,6 +311,7 @@ export default function ItemDetalhe({
   abaInicial = 'geral',
   gravando = false,
   onAlterar,
+  ufDestino = null,
   postos = [],
   locaisEstoque = [],
 }: {
@@ -320,6 +325,8 @@ export default function ItemDetalhe({
   gravando?: boolean;
   /** Gravando, a alteração vai direto para a linha da venda (UC-V433). */
   onAlterar?: (alteracao: AlteracaoDoItem) => void;
+  /** UF do cliente da venda: a aba Tributação gravando estima os impostos para ela (UC-V407). */
+  ufDestino?: string | null;
   /** Gravando: postos da Produção ("Equipamento / setor"); vazio = campo escondido (UC-V449). */
   postos?: { id: number; nome: string }[];
   /** Gravando: locais de estoque da empresa ("Requisitar do estoque") (UC-V449). */
@@ -338,9 +345,9 @@ export default function ItemDetalhe({
     setAbertoNaAbaAntes(abertoNaAba);
     if (abertoNaAba) setAba(abertoNaAba);
   }
-  /* Gravando (UC-V433), só Geral, Produção e Observação: os valores fiscais da Tributação (NCM
-     39199090, CFOP 5102, alíquota 18) eram fixos da cena para qualquer produto, e fluxo e anexos
-     traziam pessoas e arquivos de demonstração. "Impostos" abre em Geral, com o aviso. */
+  /* Gravando, sem Fluxo, Preço e Anexos (UC-V433): traziam pessoas e arquivos de demonstração.
+     A Tributação gravando não usa os valores fixos da cena (NCM 39199090, CFOP 5102, alíquota 18):
+     mostra a prévia real do produto, só para leitura (UC-V407). "Impostos" abre nela. */
   const abaVisivel: Aba = gravando && !ABAS_GRAVANDO.includes(aba) ? 'geral' : aba;
   /* Gravando (UC-V449/V450): as instruções vão inteiras para a linha, que faz merge raso. */
   const ins: InstrucoesDoItem = linha?.instrucoes ?? {};
@@ -492,7 +499,8 @@ export default function ItemDetalhe({
           items={(gravando ? ABAS_GRAVANDO : ABAS).map((a) => ({
             value: a,
             label: ROTULO_DA_ABA[a],
-            ...(a === 'tributacao' && erros.length > 0 ? { badge: erros.length } : {}),
+            /* Gravando, os erros fiscais são da cena (valores fixos), não do produto: sem selo. */
+            ...(!gravando && a === 'tributacao' && erros.length > 0 ? { badge: erros.length } : {}),
             /* A âncora conta etapas e anexos no rótulo da aba — o operador vê que há
                conteúdo lá sem precisar abrir. */
             ...(a === 'fluxo' && etapas.length > 0 ? { badge: etapas.length } : {}),
@@ -504,14 +512,15 @@ export default function ItemDetalhe({
         />
 
         <Stack gap={4} className="min-h-0 flex-1 overflow-auto px-5 py-4">
-          {gravando && (
+          {/* Na Tributação o aviso é o da própria aba (só para conferir), não este. */}
+          {gravando && abaVisivel !== 'tributacao' && (
             <div className="rounded-lg border border-info/30 bg-info-soft px-3 py-2">
               <b className="block text-[12.5px] leading-tight text-info-fg">
                 Na nova venda, o detalhe mostra só o que é gravado
               </b>
               <span className="block text-[11.5px] leading-snug text-muted-foreground">
-                A tributação vem do cadastro do produto e não se troca na venda. Fluxo de produção, preço e anexos
-                do item ainda não são gravados.
+                A tributação vem do cadastro do produto e aparece só para conferir. As instruções de produção e
+                a observação do item são gravadas; as etapas do fluxo, o preço e os anexos ainda não.
               </span>
             </div>
           )}
@@ -665,8 +674,8 @@ export default function ItemDetalhe({
                 </Inline>
               </Sec>
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                O funcionário vem do lançamento do item. Estas instruções ficam no item da venda; anexar o arquivo de
-                arte ainda não é possível por aqui.
+                O funcionário vem do lançamento do item. Na empresa com Produção, estas instruções vão para a ordem de
+                serviço quando a venda é aprovada; anexar o arquivo de arte ainda não é possível por aqui.
               </p>
             </Stack>
           )}
@@ -927,7 +936,16 @@ export default function ItemDetalhe({
             </Sec>
           )}
 
-          {abaVisivel === 'tributacao' && (
+          {abaVisivel === 'tributacao' && gravando && (
+            <TributacaoDoCadastro
+              productId={linha.ids?.productId ?? null}
+              quantidade={parseBR(linha.qtd)}
+              valorUnitario={unitLiquido}
+              ufDestino={ufDestino}
+            />
+          )}
+
+          {abaVisivel === 'tributacao' && !gravando && (
             <Stack gap={4}>
               <Stack gap={3}>
                 <Lbl className="mb-0">Classificação fiscal</Lbl>

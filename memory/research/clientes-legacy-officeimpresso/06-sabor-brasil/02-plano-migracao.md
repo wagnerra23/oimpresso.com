@@ -311,3 +311,13 @@ Dry-run na cópia `Auditar`:
 **Ainda não aplicado.** Aplicar em produção exige o ok [W] sobre este dry-run.
 
 **Fica para PR próprio, porque mexe em valor** (regra mestre de `proibicoes.md`): % de comissão (113 clientes já migrados deveriam ter), desconto de pontualidade (45) e tabela de preço (167). E religar as 898 vendas do cliente padrão ao cliente certo, que depende deste importador aplicado.
+
+## Certificado e tributação saem do Delphi (decisão [W] 2026-12-28)
+
+> Vale sobre a Etapa 0.3 (segredos) e sobre as perguntas de tributação ao contador.
+
+- **Certificado A1:** copiado direto da tabela `EMPRESA` do Delphi para o cofre de produção, sem ninguém ler
+  (`enviar-certificado.py --codempresa 5`, primeiro sem `--gravar`). As credenciais do BB seguem cadastradas à mão.
+- **Tributação:** copiar o que o Delphi emite. O gabarito é o XML das notas autorizadas, como na conferência fiscal acima.
+- **Dois CNPJs:** o cofre guarda um certificado ativo por empresa. Se as empresas 4 e 5 tiverem raízes de CNPJ
+  diferentes, falta certificado por local emissor antes de a segunda emitir.

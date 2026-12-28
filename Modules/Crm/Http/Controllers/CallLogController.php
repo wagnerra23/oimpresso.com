@@ -169,6 +169,9 @@ class CallLogController extends Controller
 
     public function allUsersCallLog()
     {
+        // S-18: contagem de ligações da equipe só para quem vê todas as chamadas, com o registro ligado.
+        abort_unless(auth()->user()->can('crm.view_all_call_log') && config('constants.enable_crm_call_log'), 403, 'Unauthorized action.');
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 

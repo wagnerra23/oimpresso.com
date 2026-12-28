@@ -11,6 +11,7 @@
 
 import { useEffect } from 'react';
 
+import { navegarNoShell } from '@/Lib/navegar-no-shell';
 import type { ShellMenuItem } from './shared';
 
 /** Janela pra digitar a letra seguinte depois do `G`. Espelha o protótipo
@@ -113,9 +114,8 @@ const editando = (el: Element | null): boolean =>
  * meta/ctrl/alt sai antes de armar. Digitação dentro de campo editável
  * (inclusive o input da própria paleta) também sai.
  *
- * Navega com `window.location.assign` de propósito — é exatamente o que o
- * `<a href>` do `SidebarMenuItem` já faz hoje. Trocar por `router.visit` aqui
- * criaria duas semânticas de navegação pro mesmo destino.
+ * Navega com `navegarNoShell`, o mesmo caminho do clique no menu: uma semântica
+ * só de navegação pro mesmo destino.
  */
 export function useSidebarShortcut(items: ShellMenuItem[] | undefined): void {
   useEffect(() => {
@@ -161,7 +161,7 @@ export function useSidebarShortcut(items: ShellMenuItem[] | undefined): void {
       if (destino) {
         e.preventDefault();
         desarmar();
-        window.location.assign(destino);
+        navegarNoShell(destino);
         return;
       }
 

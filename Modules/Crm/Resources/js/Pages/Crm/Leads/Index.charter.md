@@ -2,6 +2,7 @@
 id: modules-crm-pages-crm-leads-index-charter
 page: /crm/leads
 component: Modules/Crm/Resources/js/Pages/Crm/Leads/Index.tsx
+related_runbook: memory/requisitos/Crm/RUNBOOK-leads.md
 related_prototype: prototipo-ui/cowork/Wagner/crm-blade.jsx
 owner: wagner
 status: draft

@@ -99,3 +99,14 @@ muda a forma de quem já está na tela nova; o Blade segue intacto para quem nã
 ## Aprovação
 
 Forma é soberania do protótipo ([ADR UI-0029](../_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md)); merge segue [W] (R10).
+
+## Onda 2026-12-22 — criar e editar na página React (`Repair/Status/Form`)
+
+Os botões "Adicionar status" e "Editar" eram `<Link>` do Inertia para `create`/`edit`, que devolviam
+o fragmento de modal Blade; a visita abria a janela de erro (auditoria Repair, lote 0.3).
+
+- `create`/`edit` respondem `Inertia::render('Repair/Status/Form')` quando há `X-Inertia`; sem ele
+  (modal da configuração legada, só `X-Requested-With`) seguem com o Blade.
+- `store`/`update` com `X-Inertia` validam nome obrigatório e redirecionam para `/repair/status`.
+- Forma: `prototipo-ui/cowork/Wagner/repair-status-form.jsx` (`StatusPagina`). Uma página, duas rotas.
+- Contrato: UC-RSTIDX-11/12 e UC-RSTFRM-01/02 em `RepairStatusContratoTest`.

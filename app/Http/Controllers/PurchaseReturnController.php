@@ -78,7 +78,8 @@ class PurchaseReturnController extends Controller
             if ($quantidade < 0) {
                 return 'A quantidade devolvida não pode ser negativa.';
             }
-            $limite = (float) $purchase_line->quantity - (float) $purchase_line->quantity_sold - (float) $purchase_line->quantity_adjusted;
+            $limite = (float) $purchase_line->quantity - (float) $purchase_line->quantity_sold
+                - (float) $purchase_line->quantity_adjusted - (float) $purchase_line->mfg_quantity_used;
             if ($quantidade > $limite + 0.00001) {
                 $legivel = fn ($n) => rtrim(rtrim(number_format((float) $n, 4, ',', '.'), '0'), ',');
 
@@ -148,7 +149,7 @@ class PurchaseReturnController extends Controller
                     'final_total',
                     '<span class="display_currency final_total" data-currency_symbol="true" data-orig-value="{{$final_total}}">{{$final_total}}</span>'
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('name', function ($row) {
                     $name = ! empty($row->name) ? $row->name : '';
 
@@ -357,8 +358,11 @@ class PurchaseReturnController extends Controller
         $truncado = $linhas->count() > self::LIMITE_TELA;
         $linhas = $linhas->take(self::LIMITE_TELA);
 
-        $devolucoes = $linhas->map(function ($row) use ($util) {
-            $devido = $row->final_total - $row->amount_paid;
+        $acertado = \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::acertado($business_id, $linhas->pluck('return_parent_id')->filter()->map(fn ($id) => (int) $id)->values()->all());
+        $devolucoes = $linhas->map(function ($row) use ($util, $acertado) {
+            $noNucleo = (float) $row->final_total - (float) $row->amount_paid;
+            $doFinanceiro = $acertado[(int) $row->return_parent_id] ?? 0.0;
+            $devido = $doFinanceiro > 0 ? max(0.0, round($noNucleo - $doFinanceiro, 4)) : $noNucleo;
 
             return [
                 'id' => (int) $row->id,
@@ -367,8 +371,7 @@ class PurchaseReturnController extends Controller
                 'compra_origem' => $row->parent_purchase ?: null,
                 'local' => $row->location_name,
                 'fornecedor' => trim(($row->name ?? '').' '.($row->supplier_business_name ?? '')),
-                'pagamento' => $row->payment_status,
-                'pagamento_rotulo' => $row->payment_status === 'paid' ? __('lang_v1.received') : __('lang_v1.'.$row->payment_status),
+                ...\App\Domain\Devolucao\Services\ConsultaDevolucoesCompra::situacaoDoAcerto((string) $row->payment_status, $noNucleo, $doFinanceiro),
                 'total' => (float) $row->final_total,
                 'total_texto' => $util->num_f((float) $row->final_total, true),
                 'devido' => (float) $devido,
@@ -405,15 +408,10 @@ class PurchaseReturnController extends Controller
         return 'Esta compra já tem devolução pela tela nova ('.$numeros->implode(', ').'). Use Compras › Devoluções para devolver mais ou cancelar.';
     }
 
-    /** Mesma expressão da diretiva `@format_datetime` (AppServiceProvider), com o shift de fuso da ADR 0066. */
+    /** A mesma data da coluna da Blade: a da ADR 0066, ou a hora certa na empresa que ligou (US-ESTOQUE-016). */
     private function formatarDataComoBlade($data): ?string
     {
-        if (empty($data)) {
-            return null;
-        }
-        $hora = session('business.time_format') == 24 ? 'H:i' : 'h:i A';
-
-        return \Carbon::createFromTimestamp(strtotime($data))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')).' '.$hora);
+        return \App\Services\Suprimentos\DataDoDocumento::mostrar($data);
     }
 
     /**
@@ -437,6 +435,11 @@ class PurchaseReturnController extends Controller
         // Onda 0 (roteiro Devolução V3.2): só volta ao fornecedor o que entrou no estoque.
         if ($purchase->status !== 'received') {
             return redirect()->back()->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
+        }
+        // Consignado do fornecedor: a devolução daqui geraria crédito do que não foi pago.
+        $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($purchase);
+        if ($trava !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $trava]);
         }
 
         // Onda 5: com a tela nova ligada, a devolução nasce nela (várias parciais por compra, até o
@@ -473,6 +476,10 @@ class PurchaseReturnController extends Controller
         if (! auth()->user()->can('purchase.update')) {
             abort(403, 'Unauthorized action.');
         }
+        // UC-VLOJ-22: a peça sai da loja da compra, que tem de ser do usuário (chave `conferir_loja_ao_gravar`).
+        $empresa = (int) $request->session()->get('user.business_id');
+        app(\App\Services\Loja\LojaDoUsuario::class)->exigir($empresa, 'devolução de compra',
+            Transaction::where('business_id', $empresa)->whereKey($request->input('transaction_id'))->value('location_id'));
 
         try {
             $business_id = request()->session()->get('user.business_id');
@@ -491,11 +498,20 @@ class PurchaseReturnController extends Controller
             if ($purchase->status !== 'received') {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
             }
+            $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($purchase);
+            if ($trava !== null) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $trava]);
+            }
             // Onda 5: a compra que já tem devolução pela tela nova (DC-xxxx) não pode ser regravada
             // aqui — esta tela REESCREVE a quantidade devolvida e apagaria as ocorrências.
             $dc = $this->ocorrenciasDaCompra((int) $business_id, (int) $purchase->id);
             if ($dc !== null) {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $dc]);
+            }
+            try { // US-ESTOQUE-012: com frete somado no custo, o crédito do fornecedor sairia maior.
+                app(\App\Services\Suprimentos\DespesaNoCusto::class)->exigirSemDespesa((int) $business_id, (int) $purchase->id);
+            } catch (\DomainException $e) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
             }
             $erro_quantidade = $this->quantidadeForaDoSaldo($purchase, (array) $return_quantities);
             if ($erro_quantidade !== null) {
@@ -655,6 +671,10 @@ class PurchaseReturnController extends Controller
     {
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
+        }
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'excluir devolução de compra', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => false, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
 
         try {

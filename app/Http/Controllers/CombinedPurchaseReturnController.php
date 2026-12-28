@@ -127,6 +127,7 @@ class CombinedPurchaseReturnController extends Controller
             $request->input('tax_id'),
             $products
         ) ?? $this->linhaInvalida($products);
+        $fora ??= app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'devolução de compra', $request->input('location_id'));
         if ($fora !== null) {
             return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $fora]);
         }
@@ -236,7 +237,7 @@ class CombinedPurchaseReturnController extends Controller
 
         $purchase_return = Transaction::where('business_id', $business_id)
                                     ->with(['contact'])
-                                    ->find($id);
+                                    ->findOrFail($id);
         $location_id = $purchase_return->location_id;
         $purchase_lines = PurchaseLine::join(
                             'products AS p',
@@ -320,6 +321,7 @@ class CombinedPurchaseReturnController extends Controller
             $request->input('tax_id'),
             (array) $request->input('products', [])
         ) ?? $this->linhaInvalida((array) $request->input('products', []));
+        $fora ??= app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'mudar devolução de compra', $request->input('purchase_return_id')); // UC-VLOJ-776
         if ($fora !== null) {
             return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $fora]);
         }

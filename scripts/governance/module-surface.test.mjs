@@ -7,6 +7,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   PAPEIS,
   coletar,
@@ -177,16 +181,16 @@ test('montar() carimba frontmatter gerado + título + papéis', () => {
   assert.match(md, /authority: generated/);
   assert.match(md, /type: reference/);
   assert.match(md, /# 🗺️ Superfície de código — X/);
-  assert.match(md, /## Controllers — 1/);
+  assert.match(md, /^## Controllers$/m);
   assert.match(md, /\[AController\.php\]\(\.\.\/\.\.\/\.\.\/Modules\/X\/Http\/Controllers\/AController\.php\)/);
 });
 
-test('Total mapeado inclui Demais arquivos tanto nos arquivos quanto nos papéis', () => {
+test('Demais arquivos lista tudo o que não tem papel próprio', () => {
   const grupos = [{ rot: 'Controllers', listar: true, files: ['Modules/X/Http/Controllers/AController.php'] }];
   const outros = ['Modules/X/module.json', 'memory/requisitos/X/README.md'];
   const md = montar('X', grupos, outros);
-  assert.match(md, /\*\*Total mapeado:\*\* 3 arquivos em 2 papéis\./);
-  assert.match(md, /## Demais arquivos \(manifestos, docs, assets e misc\) — 2/);
+  assert.match(md, /^## Demais arquivos \(manifestos, docs, assets e misc\)$/m);
+  assert.equal(md.split('\n').filter((l) => l.startsWith('- [')).length, 3); // nenhum arquivo some
   assert.match(md, /\[module\.json\]/);
   assert.match(md, /\[README\.md\]/);
 });
@@ -201,11 +205,11 @@ test('BITE real: manifesto e SCOPE do módulo não somem do inventário completo
   assert.ok(outros.includes('memory/requisitos/Financeiro/SCOPE.md'));
 });
 
-test('papel volumoso (listar:false) mostra contagem + dir, NÃO lista arquivos', () => {
+test('papel volumoso (listar:false) mostra o dir, NÃO lista arquivos', () => {
   const grupos = [{ rot: 'Testes (Pest)', listar: false, files: ['Modules/X/Tests/Feature/AT.php', 'Modules/X/Tests/Feature/BT.php'] }];
   const md = montar('X', grupos, []);
-  assert.match(md, /## Testes \(Pest\) — 2/);
-  assert.match(md, /- 2 em \[Modules\/X\/Tests\/Feature\/\]/);
+  assert.match(md, /^## Testes \(Pest\)$/m);
+  assert.match(md, /^- \[Modules\/X\/Tests\/Feature\/\]/m);
   assert.doesNotMatch(md, /\[AT\.php\]/); // não lista os arquivos individuais
 });
 
@@ -223,7 +227,7 @@ test('papel volumoso (listar:false) mostra contagem + dir, NÃO lista arquivos',
  * O teste anterior não pegava porque a fixture tinha UM único diretório — o caso em que o
  * bug some por construção. Este exercita o caso multi-dir, que é onde ele vivia.
  */
-test('papel volumoso com VÁRIOS dirs: cada linha aponta pro seu dir e a soma bate com o header', () => {
+test('papel volumoso com VÁRIOS dirs: cada dir com arquivo aparece uma vez, e só ele', () => {
   const grupos = [{
     rot: 'Testes (Pest)',
     listar: false,
@@ -235,17 +239,39 @@ test('papel volumoso com VÁRIOS dirs: cada linha aponta pro seu dir e a soma ba
     ],
   }];
   const md = montar('X', grupos, []);
-  assert.match(md, /## Testes \(Pest\) — 4/);
-  // Cada diretório aparece com a contagem DELE — não com o total do papel.
-  assert.match(md, /- 2 em \[Modules\/X\/Tests\/Feature\/Ai\/\]/);
-  assert.match(md, /- 1 em \[Modules\/X\/Tests\/Feature\/\]/);
-  assert.match(md, /- 1 em \[Modules\/X\/Tests\/Unit\/\]/);
-  // A regressão exata: o total do papel colado no dir do primeiro arquivo.
-  assert.doesNotMatch(md, /- 4 em \[Modules\/X\/Tests\/Feature\/Ai\/\]/);
-  // E o header continua sendo a soma das linhas (invariante que o gerado deve manter).
-  const soma = [...md.matchAll(/^- (\d+) em \[/gm)].reduce((n, m) => n + Number(m[1]), 0);
-  assert.equal(soma, 4);
+  // A regressão exata era o `files[0]`: só o dir do primeiro arquivo aparecia. Aqui os três
+  // aparecem, uma vez cada, e nenhum a mais.
+  assert.deepEqual([...md.matchAll(/^- \[(.+?)\/\]\(/gm)].map((m) => m[1]), [
+    'Modules/X/Tests/Feature',
+    'Modules/X/Tests/Feature/Ai',
+    'Modules/X/Tests/Unit',
+  ]);
   assert.doesNotMatch(md, /\[AT\.php\]/); // segue sem listar arquivo a arquivo
+});
+
+/**
+ * BITE do motivo de não haver contador (2026-12-24): dois PRs que acrescentam arquivos em lugares
+ * diferentes do mesmo módulo precisam se juntar sozinhos, e a junção precisa ser igual ao que o
+ * gerador escreve, senão o `--check` obrigatório reprova o merge. Usa o merge real do git.
+ */
+test('BITE: dois PRs com arquivos em lugares diferentes juntam sem conflito e iguais ao gerado', () => {
+  const c = (/** @type {string[]} */ ...n) => n.map((x) => `Modules/X/Http/Controllers/${x}Controller.php`);
+  const grupos = (/** @type {string[]} */ ctrl, /** @type {string[]} */ testes) => [
+    { rot: 'Controllers', listar: true, files: ctrl },
+    { rot: 'Testes (Pest)', listar: false, files: testes },
+  ];
+  const t = ['Modules/X/Tests/Feature/AT.php'];
+  const base = montar('X', grupos(c('A', 'C', 'E', 'G'), t), []);
+  const pr1 = montar('X', grupos(c('A', 'B', 'C', 'E', 'G'), [...t, 'Modules/X/Tests/Feature/BT.php']), []);
+  const pr2 = montar('X', grupos(c('A', 'C', 'E', 'F', 'G'), [...t, 'Modules/X/Tests/Feature/CT.php']), []);
+  const dir = mkdtempSync(join(tmpdir(), 'surface-'));
+  const [p1, pb, p2] = [['1', pr1], ['b', base], ['2', pr2]].map(([n, txt]) => {
+    writeFileSync(join(dir, n), txt);
+    return join(dir, n);
+  });
+  // `git merge-file` sai com o número de conflitos: qualquer um vira exceção aqui.
+  const junto = execFileSync('git', ['merge-file', '-p', p1, pb, p2], { encoding: 'utf8' });
+  assert.equal(junto, montar('X', grupos(c('A', 'B', 'C', 'E', 'F', 'G'), t), []));
 });
 
 test('PAGES_NS mapeia módulos cujo namespace Inertia difere do nome do módulo (só divergências)', () => {

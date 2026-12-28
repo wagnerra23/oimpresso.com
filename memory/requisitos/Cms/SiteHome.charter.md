@@ -50,7 +50,7 @@ Home pública do tenant `oimpresso.com` (e mirrors por business) — landing pag
 
 ## Métricas de saúde
 
-- Test cobertura: `SiteHomeTest.php`, `SiteHomeDinamicoTest.php`, `SiteHomeMultiTenantTest.php` (3 Pest tests existem)
+- Test cobertura: `SiteHomeTest.php`, `SiteHomeDinamicoTest.php`, `CmsSiteUnicoContratoTest.php`
 - Manual smoke biz=1 antes de merge (ADR 0101 — NUNCA biz=4 cliente)
 
 ## Histórico

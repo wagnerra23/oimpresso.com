@@ -8,6 +8,8 @@ gerado_em: 2026-09-06
 
 # GAP-SPEC — OficinaAuto/ServiceOrders/Show
 
+> **2026-12-22 — comparação de antes do redesenho.** O protótipo foi redesenhado ([PR #13268](https://github.com/wagnerra23/oimpresso.com/pull/13268)) e as linhas citadas abaixo são do arquivo antigo. As linhas atuais do protótipo estão no `.map.json` desta tela.
+
 > **Âncora declarada no charter** (`visual_source: oficina-os-page.jsx`) e confirmada pela porta: `ancora.mjs OficinaAuto/ServiceOrders/Show` → `âncora ✓ [-page.jsx (bundle · bundle_source)] oficina-os-page.jsx`.
 >
 > **Este protótipo é DESIGN, não porte reverso.** O cabeçalho diz o que ele é: *"documento vivo · ref: Shopmonkey (calma) × Tekmetric (fluxo) × Shop-Ware (DVI)"* (`oficina-os-page.jsx:1-3`). Ou seja, ele **propõe** a partir de concorrentes — a expectativa-base **não** é paridade, e cada proposta precisa passar pela pergunta da §5 2026-07-16: *que premissa do modelo deles sustenta isso, e ela vale aqui?*
@@ -15,6 +17,8 @@ gerado_em: 2026-09-06
 > **Frescor do espelho (medido 2026-09-06):** `oficina-os-page.jsx` = **STALE**. Espelho tem o toggle de abas inline (`<div className="ofx-tabs" role="tablist">` + dois botões, `:249-251`); o Cowork vivo usa `window.CliTabs`. Mesma rodada de adoção de DS dos outros protótipos deste lote — troca de implementação do mesmo controle, não de capacidade. ⚠️ **O veredito vem de leitura dirigida do `get_file`, não do ledger**: a rodada 38 do `.cowork-freshness-ledger.json` mediu por hash só `oficina-page.jsx` e `officeimpresso-page.jsx`; este arquivo não aparece nela (última menção: rodada 24, 2026-08-27).
 >
 > **O charter já classificou os gaps por UC** (`Show.charter.md` §UCs cobertos), e esta tabela usa essa classificação em vez de re-derivar: ✅ **UC-03** (DVI), ✅ **UC-05** (gate de aprovação) e ✅ **UC-09** (split fiscal) estão presentes e travados por GUARD Pest; 🟡 **UC-04, UC-06, UC-07, UC-08, UC-10** estão declarados sem cobertura.
+
+> **2026-12-22:** a forma desta tela passou a ser a do `Detalhe` em `oficina-os-page.jsx`, versão aprovada pelo [W]. As linhas "Decidir" de passos, ações da etapa, histórico e fotos foram construídas nessa forma. A tabela abaixo é o retrato de 2026-09-06.
 
 | Parte | Estado no vivo | Ação |
 |---|---|---|

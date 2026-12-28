@@ -6,7 +6,7 @@ related_prototype: "n/a (herda o layout do portal do paciente do Fisio; tela sem
 related_us: [US-NP-005, US-NP-006, US-NP-009]
 owner: wagner
 status: draft
-last_validated: "2026-11-29"
+last_validated: "2026-12-24"
 parent_module: Fisio
 related_adrs: [93, 358, 437, 459]
 related_runbook: memory/requisitos/Fisio/RUNBOOK-envio-historico.md
@@ -39,6 +39,7 @@ O paciente leva o código que a clínica de destino lhe deu e autoriza, no porta
 - Revogar uma autorização: cancela só os pacotes ainda não aceitos; o aceito fica com o destino — UC-FEH-07.
 - Só o paciente do link revoga, com os mesmos portões — UC-FEH-08, UC-FEH-09.
 - Antes de autorizar, o texto diz o limite da revogação e a guarda do destino, sem prazo fixo (ADR 0459 D6) — UC-FEH-10.
+- Três passos (para onde vai, o que enviar, conferir e autorizar), com resumo antes do aceite — UC-FEH-11.
 
 ## Non-Goals — Features (NÃO faz)
 

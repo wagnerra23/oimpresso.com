@@ -129,7 +129,7 @@ class FinanceiroLancamentosController extends Controller
                 $campos['contato_id'] = 'Pessoa não encontrada.';
             }
         }
-        if (isset($d['conta_id']) && ! DB::table('fin_contas_bancarias')->where('business_id', $bizId)
+        if (isset($d['conta_id']) && ! DB::table('fin_contas_bancarias')->where('business_id', $bizId)->whereNotIn('account_id', app(\App\Contracts\Financeiro\ContasDaPessoa::class)->bloqueadas($bizId, auth()->user()))
             ->where('id', (int) $d['conta_id'])->whereNull('deleted_at')->exists()) {
             $campos['conta_id'] = 'Conta bancária não encontrada.';
         }
@@ -179,6 +179,10 @@ class FinanceiroLancamentosController extends Controller
             $resposta = ['id' => $ids[0], 'ids' => $ids, 'recorrencia_id' => null];
             DB::table('app_idempotencia')->where('id', $reservaId)->update(['resposta' => json_encode($resposta), 'updated_at' => now()]);
             DB::commit();
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack(); // recusa com a frase para a pessoa: mês fechado, aprovação
+
+            return $this->invalido(array_map(fn (array $m): string => (string) $m[0], $e->errors()));
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('API app financeiro.lancamentos.store: ' . $e->getMessage(), ['business_id' => $bizId]);

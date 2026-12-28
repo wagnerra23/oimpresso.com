@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Connector\Services\DelphiVinculoService;
 use Modules\Officeimpresso\Entities\Licenca_Computador;
 
 /**
@@ -76,6 +77,17 @@ class OImpressoRegistroController extends Controller
         }
 
         [$businessId, $businessLocationId] = $this->resolveBusiness($payload['cnpj']);
+
+        // Guard Tier 0 (ADR 0093): só o dono do negócio ou o usuário central do desktop. Quem não tem
+        // vínculo recebe a mesma resposta de CNPJ inexistente, sem revelar que a empresa existe.
+        if ($businessId && ! app(DelphiVinculoService::class)->permite($request->user(), $businessId)) {
+            Log::warning('[Connector] oimpresso/registrar negado: token sem vínculo com o negócio do CNPJ', [
+                'user_id'          => $request->user()?->id,
+                'user_business_id' => $request->user()?->business_id,
+                'body_business_id' => $businessId,
+            ]);
+            $businessId = null;
+        }
 
         if (! $businessId) {
             return response()->json([

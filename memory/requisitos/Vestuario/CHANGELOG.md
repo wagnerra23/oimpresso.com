@@ -6,6 +6,37 @@ id: requisitos-vestuario-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-24 — casos da loja de roupa por porte
+
+Contrato: [`_telas/regras-da-loja.casos.md`](_telas/regras-da-loja.casos.md). Pedido do [W].
+
+### Added
+
+- Chaves por empresa em `common_settings.regras_da_loja`, todas desligadas, ligadas com `php artisan loja:regras`: promoção no caixa, desconto do item no limite, bloqueio por atraso, comissão desconta devolução, trânsito fora do saldo, loja conferida ao gravar, tabela por loja, alerta por tamanho, troca pelo valor pago e aniversário da ficha na régua.
+- Condicional com prazo, comprovante, vencidas e acerto (`condicional`); contagem de estoque com leitor, por setor e com aprovação (`contagem_de_estoque`).
+- Crediário no balcão: parcelas, carnê, promissória, renegociação e quem pode comprar na ficha (`crediario`); multa e juros no recebimento (`juros_no_crediario`); compra em parcelas (`parcelas_na_compra`).
+- Coleção e estação com desempenho, remanejamento entre lojas, mínimo e máximo por tamanho e grade cruzada (`colecao`, `remanejamento`, `minimo_maximo`, `grade_cruzada`).
+- Leve e pague, cupom, cupom e troca de presente, vale-presente, metas da loja e lista da vez (`leve_pague`, `cupom`, `cupom_de_presente`, `vale_presente`, `metas_da_loja`, `lista_da_vez`).
+- Compra: nota XML do fornecedor, preço sugerido, pack de fábrica, alçada, consignado do fornecedor, divisão entre lojas, qualidade, orçamento e previsão (`entrada_xml`, `markup_na_compra`, `pack_na_compra`, `alcada_na_compra`, `consignado_do_fornecedor`, `distribuir_compra`, `qualidade_no_recebimento`, `orcamento_de_compra`, `previsao_de_compra`).
+- Venda: reserva com sinal, pedido online, Pix confirmado no caixa, link de pagamento, venda sem internet, compra da funcionária, ajuste de peça, venda dividida, pedido por grade (`reserva_com_sinal`, `pedido_online`, `pix_confirmado_no_caixa`, `link_de_pagamento`, `venda_sem_internet`, `compra_da_funcionaria`, `ajuste_de_peca`, `venda_dividida`, `pedido_por_grade`).
+- Rede: receber conferindo, troca e peça de outra loja, pedido do site na loja, fechamento da rede, fora do padrão, grupos e comparação de lojas, reposição do salão, estoque de segurança, saldo no Mercado Livre, devolução pelo correio, repasse do marketplace.
+- Cliente: autorização e apagar dados pessoais, fidelidade por nível, campanhas e lista do dia (`dados_do_cliente`, `fidelidade_por_nivel`, `campanhas_da_loja`).
+- Automação e IA: remarcação programada, contagem rotativa, aviso de tamanho, resumo da loja, combina com, tamanho da cliente, texto e foto da peça, compra pela foto, resposta sugerida e perguntas da Jana sobre a loja. A IA paga passa pelo limite único da empresa.
+- Produção e setor: facção, inventário por RFID, entradas na loja, foto da peça (`faccao`, `inventario_rfid`, `entradas_na_loja`, `foto_da_peca`).
+- Tela `/loja/regras`: liga, desliga e desfaz cada chave por empresa, com histórico; não desliga função com trabalho aberto.
+- Sem chave: motivo do ajuste de estoque, tamanhos da cliente na ficha, e foto por cor.
+- `GET /vendas/saldo-nas-lojas/{produto}`: saldo de cada tamanho em todas as lojas da empresa.
+
+### Fixed
+
+- Com a chave `limite_de_credito`, o limite e o prazo digitados na ficha do cliente são gravados e o limite desconta o que entrou pelo Financeiro; desligada, a venda a prazo segue como antes.
+- Com a chave `crediario`: "Receber a dívida do cliente" baixa também o título, na ordem do vencimento, e dá para desfazer o recebimento pelo computador.
+- Última peça vendida em dois caixas ao mesmo tempo: só uma venda grava.
+- Pedido de compra só fecha quando cada tamanho chegou; com a chave `conferir_loja_ao_gravar`, a tela Caixa soma só as lojas do usuário.
+- Salvar a edição de uma venda paga não apaga mais o pagamento.
+- Multa e juros também ao receber pela ficha do cliente e pela venda; o carnê acompanha a venda editada (chaves ligadas).
+- Ponto vencido sai uma vez só; o aniversário da ficha aparece na lista de aniversariantes.
+
 ## [Unreleased] - 2026-11-12 — auditoria do módulo, lotes 0 a 4
 
 ### Fixed

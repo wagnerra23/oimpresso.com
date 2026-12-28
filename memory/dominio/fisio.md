@@ -59,7 +59,8 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0437-modulo-fisio-ve
   soma. O pacote não guarda dinheiro: preço é da venda do núcleo, título do Financeiro.
 - **Marca do Receita Saúde** (`fisio_health_receipts.marca`, US-FISIO-023): `enviado` (o
   profissional emitiu o recibo do pagamento) ou `retificar`. Sem linha = pendente. Não guarda
-  valor nem data: esses são do `transaction_payments`.
+  valor nem data: esses são do `transaction_payments`. O recebido na tela do Financeiro tem a mesma marca
+  em `fisio_health_receipts_baixas.marca`.
 - **Status do programa** (`fisio_programs.status`, texto, fora do bloco `json`): `ativo` ou
   `encerrado` — um ativo por paciente.
 - **Agenda** (US-FISIO-013, etapa 04 §3.2): tipo de atendimento em `presencial` ou `teleconsulta`
@@ -92,7 +93,8 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0437-modulo-fisio-ve
     "fisio_appointments.cancelled_by": ["clinica", "paciente"],
     "fisio_booking_settings.who_can_book": ["pacote", "todos", "ninguem"],
     "fisio_package_ledger.kind": ["credito", "debito", "estorno", "extensao"],
-    "fisio_health_receipts.marca": ["enviado", "retificar"]
+    "fisio_health_receipts.marca": ["enviado", "retificar"],
+    "fisio_health_receipts_baixas.marca": ["enviado", "retificar"]
   }
 }
 ```

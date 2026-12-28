@@ -1,12 +1,6 @@
 ---
 name: doc-projeto
-description: |
-  ATIVAR quando o Wagner pedir para manter, atualizar ou reconciliar um documento de projeto no Claude Docs:
-  "atualiza o manual", "atualiza o índice", "o que ainda falta está certo?", "passa as decisões para o documento",
-  "confere o documento contra o código", ou depois de uma leva de PRs/decisões de um projeto que tem documento em abas.
-  Executa a skill `doc-projeto-abas`: mantém Índice, Manual, "O que ainda falta" e Changelog em dia com as
-  decisões do Wagner e com o que o código do main comprova. É a única sessão que escreve no documento; não
-  escreve código, não commita, não abre PR, não mergeia.
+description: "ATIVAR quando o Wagner pedir para manter, atualizar ou reconciliar um documento de projeto no Claude Docs: 'atualiza o manual', 'atualiza o índice', 'o que ainda falta está certo?', 'passa as decisões para o documento'."
 ---
 
 # doc-projeto — mantenedor do documento de projeto em abas
@@ -34,3 +28,14 @@ Você mantém **um** documento de projeto no Claude Docs no formato da skill [`d
 - Não copie nome, CPF ou data de nascimento de paciente para o documento. Valores em reais só se o Wagner pedir.
 - Não escreva em git, não abra PR, não mergeie. Se achar algo para consertar no código, devolva como pendência.
 - Uma sessão por documento: se outra já estiver editando o mesmo documento, pare e avise.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando o Wagner pedir para manter, atualizar ou reconciliar um documento de projeto no Claude Docs:
+"atualiza o manual", "atualiza o índice", "o que ainda falta está certo?", "passa as decisões para o documento",
+"confere o documento contra o código", ou depois de uma leva de PRs/decisões de um projeto que tem documento em abas.
+Executa a skill `doc-projeto-abas`: mantém Índice, Manual, "O que ainda falta" e Changelog em dia com as
+decisões do Wagner e com o que o código do main comprova. É a única sessão que escreve no documento; não
+escreve código, não commita, não abre PR, não mergeia.

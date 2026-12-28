@@ -142,8 +142,11 @@ it('UC-RELIDX-15 · Banco de Horas: crédito e débito do mês e o saldo atual, 
 
 it('UC-RELIDX-16 · GET da exportação traz só o empregador da sessão, como CSV para download; os 3 cards ficam disponíveis', function () {
     $u = User::query()->where('business_id', RFOL_BIZ)->first() ?? $this->markTestSkipped('Nenhum user no biz 98.');
-    Permission::firstOrCreate(['name' => 'ponto.access', 'guard_name' => 'web']);
-    $u->givePermissionTo('ponto.access');
+    // Gerar relatório exige `ponto.relatorios.view` desde 2026-12-22 ([W], lote 1.1).
+    foreach (['ponto.access', 'ponto.relatorios.view'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        $u->givePermissionTo($perm);
+    }
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     session(['user.business_id' => RFOL_BIZ, 'business.id' => RFOL_BIZ]);
     $this->actingAs($u);

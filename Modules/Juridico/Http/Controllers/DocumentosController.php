@@ -31,14 +31,14 @@ class DocumentosController extends Controller
         $user = $request->user();
         $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
         $dados = $request->validate([
-            'modelo' => ['required', Rule::in(array_keys(ModelosJuridicos::CAMPOS))],
+            'modelo' => ['required', Rule::in(array_keys(ModelosJuridicos::para($caso)))],
             'campos' => ['required', 'array'],
             'campos.*' => ['nullable', 'string', 'max:2000'],
         ]);
         $advogado = $this->acesso->advogadoDo($user);
         abort_if($advogado === null, 403, 'Complete o seu perfil OAB.');
 
-        $gerado = $this->modelos->gerar($dados['modelo'], (array) $dados['campos'], $advogado, now()->locale('pt_BR')->translatedFormat('j \d\e F \d\e Y'));
+        $gerado = $this->modelos->gerar($dados['modelo'], (array) $dados['campos'], $advogado, now()->locale('pt_BR')->translatedFormat('j \d\e F \d\e Y'), $caso);
         $documento = Documento::query()->create([
             'business_id' => $caso->business_id,
             'caso_id' => $caso->id,

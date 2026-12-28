@@ -129,7 +129,11 @@ export interface ShellMenuItem {
    * o total como contador no slot direito do item.
    * Ver ADR UI-0028 (protótipo soberano na FORMA).
    */
-  ghosts?: Array<{ key?: string; label: string; href: string; icon?: string }>;
+  ghosts?: Array<{ key?: string; label: string; href: string; icon?: string; area?: string }>;
+  /** Endereços que também marcam o item, sem linha no sidebar (as telas são abas). */
+  rotas?: string[];
+  /** Quantos esperam ação; vira o número ao lado do item (ex.: Chamados sem triagem). */
+  pendentes?: number;
   children?: ShellMenuItem[];
 }
 
@@ -331,34 +335,31 @@ export function isSuperadminMenu(label: string): boolean {
   return SUPERADMIN_LABELS.has(label.trim());
 }
 
-/** Ordem do grupo PLATAFORMA para o superadmin: as telas do módulo na ordem das abas
- *  (`ghosts` do DataController), depois os itens de admin que não são aba. */
-const ORDEM_ADMIN = ['Backup', 'CMS', 'Conector', 'Office Impresso'];
+/** Item de admin que o menu mostra com outro nome. */
+const ROTULO_NA_PLATAFORMA: Record<string, string> = { CMS: 'Site', Cms: 'Site' };
 
-const semLink = (href?: string) => !href || /^\/?#$/.test(href);
+const caminhoDe = (href?: string) => (href ? new URL(href, 'http://x').pathname.replace(/\/+$/, '') : '');
+
+/** Endereços de um item: o próprio, os filhos e as sub-telas, sem os vazios. */
+const enderecosDe = (i: ShellMenuItem): string[] =>
+  [i.href, ...(i.children ?? []).map((c) => c.href), ...(i.ghosts ?? []).map((g) => g.href)]
+    .filter((h): h is string => !!h && !/^\/?#$/.test(h));
+
+/** Linha única do sidebar para um conjunto de telas: leva à primeira e fica marcada em todas. */
+const linhaUnica = (label: string, rotas: string[]): ShellMenuItem => ({ label, href: rotas[0], group: 'plataforma', rotas });
+
+/** Equipe também é uma linha só (ADR 0507): as seções são abas na tela. As duas telas sem aba a mantêm marcada. */
+const semSubmenu = (i: ShellMenuItem): ShellMenuItem =>
+  i.group === 'plataforma' && i.label === 'Equipe'
+    ? { ...i, ghosts: undefined, rotas: [...(i.ghosts ?? []).map((g) => g.href), '/forja/triagem', '/forja/aprovacoes'] }
+    : i;
 
 /**
- * Item que é dropdown no backend chega sem link próprio — o Conector publica
- * `Menu::dropdown` com um filho (Clientes) e saía com `href="/#"` (medido em produção
- * 2026-11-19). Com um filho, a linha leva ao filho e mantém o rótulo do pai; com
- * vários, cada filho vira uma linha "Pai · Filho". As sub-telas (`ghosts`) ficam.
- */
-function linhasDoItem(item: ShellMenuItem): ShellMenuItem[] {
-  const filhos = (item.children ?? []).filter((c) => !semLink(c.href));
-  if (!semLink(item.href) || filhos.length === 0) return [{ ...item, children: undefined }];
-  const [unico] = filhos;
-  if (filhos.length === 1 && unico) return [{ ...item, href: unico.href, children: undefined }];
-  return filhos.map((c) => ({ ...c, label: `${item.label} · ${c.label}`, children: undefined }));
-}
-
-/**
- * [W] 2026-12-22: "o submenu Super admin não preciso mais? os itens podem ficar no nível
- * primário" + "Visão geral deve ir para primeiro item". O item "Super Admin" some e cada
- * tela dele vira um item do grupo PLATAFORMA, junto com os itens de admin (Módulos,
- * Backup, CMS...). Uma linha por tela: item de admin que já é aba não se repete.
- * Substitui o aninhamento de 2026-11-19.
- *
- * As abas das telas (`SuperadminTabs`) leem o `shell.menu` cru, então não mudam.
+ * [W] 2026-12-22: PLATAFORMA com 8 itens e sem submenu. O item "Super Admin" some e as telas dele
+ * viram um item por ÁREA (`ghosts[].area`, declarada no DataController do Superadmin): Visão geral,
+ * Clientes, Associações e clínicas, Manutenção. Dentro da tela, as irmãs de área são abas
+ * (`SuperadminTabs`, que lê o `shell.menu` cru). Office Impresso e CMS ("Site") seguem com item
+ * próprio; o item de admin que já é tela de uma área (Módulos, Backup, Conector) não se repete.
  *
  * Só vale quando o item "Super Admin" existe no menu (o backend publica com o gate
  * `can('superadmin')`). Sem ele, os itens de admin seguem pra cascata do avatar —
@@ -368,27 +369,24 @@ export function abrirSuperadmin(menu: ShellMenuItem[]): {
   menu: ShellMenuItem[];
   avulsos: ShellMenuItem[];
 } {
+  menu = menu.map(semSubmenu);
   const pai = menu.find((i) => /^super\s?admin$/i.test(i.label.trim()));
   const admin = menu.filter((i) => isSuperadminMenu(i.label));
   if (!pai) return { menu, avulsos: admin };
 
-  const telas: ShellMenuItem[] = pai.ghosts?.length
-    ? pai.ghosts.map(({ label, href }) => ({ label, href }))
-    : [{ label: pai.label, href: pai.href }];
-  const pos = (i: ShellMenuItem) => {
-    const n = ORDEM_ADMIN.indexOf(i.label.trim());
-    return n < 0 ? ORDEM_ADMIN.length : n;
-  };
-  const caminho = (href?: string) => (href ? new URL(href, 'http://x').pathname : '');
-  // A aba pode ser também item de admin (Módulos, Backup): fica a linha da aba.
-  const extras = [...admin]
-    .sort((a, b) => pos(a) - pos(b))
-    .flatMap(linhasDoItem)
-    .filter((l) => !telas.some((t) => caminho(t.href) === caminho(l.href)));
-  const linhas = [...telas, ...extras].map((l) => ({ ...l, group: 'plataforma' }));
+  const areas = new Map<string, string[]>();
+  for (const t of pai.ghosts?.length ? pai.ghosts : [{ label: 'Visão geral', href: pai.href ?? '/superadmin' }]) {
+    const area = ('area' in t && t.area) || t.label;
+    areas.set(area, [...(areas.get(area) ?? []), t.href]);
+  }
+  const naArea = new Set([...areas.values()].flat().map(caminhoDe));
+  const extras = admin
+    .map((i) => linhaUnica(ROTULO_NA_PLATAFORMA[i.label.trim()] ?? i.label, enderecosDe(i)))
+    .filter((l) => l.href && !naArea.has(caminhoDe(l.href)));
+  const linhas = [...[...areas].map(([area, rotas]) => linhaUnica(area, rotas)), ...extras];
 
   return {
-    // No lugar do pai; quem põe as linhas à frente de Forja e Plataforma é a `ordem` do grupo.
+    // No lugar do pai; a ordem final é a `ordem` do grupo em SIDEBAR_GROUPS.
     menu: menu.filter((i) => !isSuperadminMenu(i.label)).flatMap((i) => (i === pai ? linhas : [i])),
     avulsos: [],
   };

@@ -71,6 +71,9 @@ it('C4-07 · UC-CLIPLN-01 · UC-CLIPLN-02 · recurso pago bloqueado no Grátis m
     $this->postJson('/clinica/interesse', ['plano' => 'gestao'])->assertForbidden();
     F::como($this, F::membro($c['biz'], 'leitura'), $c['biz']);
     $this->get('/clinica/agenda')->assertForbidden();
+    // Fora da clínica, a página diz o motivo em vez de só "403".
+    F::como($this, $this->usuarioComPermissoes([], $this->seededSupportClientTenant()), (int) $this->seededSupportClientTenant()->id);
+    expect($this->get('/clinica/agenda')->assertForbidden()->exception?->getMessage())->toContain('não tem o módulo Clínica');
     // Nenhum valor em reais na configuração dos planos.
     expect(json_encode(config('clinica.planos'), JSON_UNESCAPED_UNICODE))->not->toMatch('/R\$|\bpreco\b|\bprice\b/');
 });

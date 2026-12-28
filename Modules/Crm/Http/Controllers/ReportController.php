@@ -84,7 +84,8 @@ class ReportController extends Controller
             $statuses = Schedule::statusDropdown();
             $start_date = request()->get('start_date');
             $end_date = request()->get('end_date');
-            $followup_category_id = request()->get('followup_category_id');
+            // S-16: vira parte do HTML do link das colunas, então só número passa.
+            $followup_category_id = ((int) request()->get('followup_category_id')) ?: null;
 
             $formatted_start_date = $this->commonUtil->format_date($start_date);
             $formatted_end_date = $this->commonUtil->format_date($end_date);

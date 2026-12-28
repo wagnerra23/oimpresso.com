@@ -39,12 +39,18 @@ final class ReservaDaVendaObserver
         if (in_array((string) $tx->getAttribute('status'), ['final', 'cancelled'], true)) {
             $this->encerrar($tx);
         }
+        if ((string) $tx->getAttribute('status') === 'cancelled') {
+            app(\App\Services\Loja\SeparacaoDaLoja::class)->vendaDesfeita($tx); // UC-VLOJ-411
+            \App\Services\Loja\PixNoCaixa::soltar((int) $tx->business_id, (int) $tx->id, true); // UC-VLOJ-541
+        }
     }
 
     public function deleted(Transaction $tx): void
     {
         if ($tx->type === 'sell') {
             $this->encerrar($tx);
+            app(\App\Services\Loja\SeparacaoDaLoja::class)->vendaDesfeita($tx); // UC-VLOJ-411
+            \App\Services\Loja\PixNoCaixa::soltar((int) $tx->business_id, (int) $tx->id, true); // UC-VLOJ-541
         }
     }
 
@@ -60,6 +66,9 @@ final class ReservaDaVendaObserver
                 ->where('status', StockReservation::STATUS_ACTIVE);
             if (Schema::hasColumn('stock_reservations', 'pcp_ordem_id')) {
                 $q->whereNull('pcp_ordem_id');
+            }
+            if (StockReservation::temTipoDoSujeito()) {
+                $q->whereNull('subject_type'); // só reserva de venda: OS e ordem de produção com o mesmo id ficam (lote 3.1 Repair)
             }
             $q->update(['status' => StockReservation::STATUS_RELEASED, 'updated_at' => now()]);
         } catch (\Throwable $e) {

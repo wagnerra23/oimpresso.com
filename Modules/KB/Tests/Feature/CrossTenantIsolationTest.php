@@ -132,11 +132,8 @@ it('blocks kb_edge creation across businesses (R5)', function () {
     kbControlePositivoBiz1('edge');
 
     // Via HTTP — espera-se 403 ou 422 (validação de business_id)
-    // TODO[CL]: confirmar endpoint com Agent A. Provavelmente POST /kb/edges.
-    // Se endpoint não existe ainda, marcar como skip.
-    if (!\Illuminate\Support\Facades\Route::has('kb.edges.store')) {
-        test()->markTestSkipped('Endpoint POST /kb/edges não criado ainda — Agent A pendente.');
-    }
+    // Tier 0: rota ausente é FALHA, não skip — renomear a rota não pode virar verde (LC-13).
+    expect(\Illuminate\Support\Facades\Route::has('kb.edges.store'))->toBeTrue();
 
     $response = $this->postJson('/kb/edges', [
         'from_node_id' => $a1,
@@ -202,9 +199,8 @@ it('bridge job respects business scope (job(1) nao toca docs biz=99)', function 
             break;
         }
     }
-    if (!isset($jobClass)) {
-        test()->markTestSkipped('KbBridgeFromMcpJob ainda não criado pelo Agent A.');
-    }
+    // Tier 0: classe ausente é FALHA, não skip — renomear o job não pode virar verde (LC-13).
+    expect(isset($jobClass))->toBeTrue();
 
     // handle() recebe serviços via DI (KbBridgeStateService + KbEdgeAutoDeriver) — resolver
     // pelo container em vez de chamar handle() sem args (senão ArgumentCountError).

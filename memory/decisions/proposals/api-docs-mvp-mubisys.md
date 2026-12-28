@@ -42,7 +42,6 @@ ROI esperado: 1 contrato Mubisys = R$ [redacted Tier 0] (R$ [redacted Tier 0]/m 
 | `/connector/api/processa-dados-cliente` | POST | `LicencaComputadorController` | ❌ | n/a | ❌ Delphi legacy |
 | `/connector/api/check-update` | POST | `CheckUpdateController` | ❌ | n/a | ❌ Delphi |
 | `/connector/api/crm/follow-ups` | GET/POST/PUT | `Crm/FollowUpController` | ❌ | n/a | 🟢 release 2 |
-| `/connector/api/field-force` | GET/POST | `FieldForce/FieldForceController` | ❌ | n/a | 🟢 release 2 |
 | `Modules/NfeBrasil/Routes/api.php` | — | só stub `fn () => $request->user()` | ❌ | n/a | ❌ **CRIAR** |
 | `Modules/Financeiro/Routes/api.php` | — | só stub | ❌ | n/a | ❌ **CRIAR** |
 | `Modules/Repair/Routes/api.php` | n/a | NÃO existe arquivo | n/a | n/a | ❌ release 2 |
@@ -79,7 +78,6 @@ Critério: máximo valor demonstrável pro prospect Mubisys + zero refactor de b
 ## Fora-de-MVP (release 2)
 
 - Endpoints CRM (`follow-ups`, `leads`, `call-logs`)
-- Field Force (`field-force/*`)
 - Endpoints Whatsapp webhooks (Meta/Z-API/Baileys) — alto valor mas explicar 3 drivers cansa o prospect na 1ª release
 - Attendance (`clock-in`, `clock-out`, `get-attendance`)
 - Cash register (CRUD)

@@ -3,6 +3,7 @@
 namespace Modules\Crm\Http\Controllers;
 
 use App\Business;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Services\FeatureFlagService;
 use App\Transaction;
 use App\Utils\ModuleUtil;
@@ -211,14 +212,9 @@ class CampaignController extends Controller
                 $additionalInfo,
             );
 
-            if ($request->get('send_notification') && ! empty($campaign)) {
-                $this->__sendCampaignNotification($campaign->id, $business_id);
-            }
-
-            $output = [
-                'success' => true,
-                'msg' => __('lang_v1.success'),
-            ];
+            $output = $this->retornoDoSalvar($request->get('send_notification') && ! empty($campaign)
+                ? $this->__sendCampaignNotification($campaign->id, $business_id)
+                : null);
         } catch (Exception $e) {
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (email/sms_body podem conter contato).
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
@@ -358,14 +354,9 @@ class CampaignController extends Controller
                 $additionalInfo,
             );
 
-            if ($request->get('send_notification') && ! empty($campaign)) {
-                $this->__sendCampaignNotification($campaign->id, $business_id);
-            }
-
-            $output = [
-                'success' => true,
-                'msg' => __('lang_v1.success'),
-            ];
+            $output = $this->retornoDoSalvar($request->get('send_notification') && ! empty($campaign)
+                ? $this->__sendCampaignNotification($campaign->id, $business_id)
+                : null);
         } catch (Exception $e) {
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (email/sms_body podem conter contato).
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
@@ -398,6 +389,11 @@ class CampaignController extends Controller
         }
 
         if (request()->ajax()) {
+            // S-08: a campanha de um colega só sai com a permissão de excluir campanha.
+            $deColega = Campaign::where('business_id', $business_id)->where('id', $id)
+                ->where('created_by', '!=', auth()->user()->id)->exists();
+            abort_if($deColega && ! auth()->user()->can('crm.delete_campaign'), 403, 'Você não tem permissão para excluir a campanha de outra pessoa.');
+
             try {
                 $query = Campaign::where('business_id', $business_id);
 
@@ -433,8 +429,26 @@ class CampaignController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // S-04 (auditoria Crm 2026-12-22): o GET da Blade passa pelo mesmo portão do `enviar()` —
+        // permissão de campanha, "só as minhas" e campanha já enviada não sai de novo. Antes bastava
+        // ter o módulo para disparar de novo o SMS/e-mail de qualquer campanha da empresa.
+        $todas = auth()->user()->can('crm.access_all_campaigns');
+        if (! ($todas || auth()->user()->can('crm.access_own_campaigns'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
-            $output = $this->__sendCampaignNotification($id, $business_id);
+            $query = Campaign::where('business_id', $business_id);
+            if (! $todas) {
+                $query->where('created_by', auth()->user()->id);
+            }
+            $campanha = $query->findOrFail((int) $id);
+
+            if (! empty($campanha->sent_on)) {
+                return ['success' => false, 'msg' => 'Esta campanha já foi enviada.'];
+            }
+
+            $output = $this->__sendCampaignNotification($campanha->id, $business_id);
 
             return $output;
         }
@@ -469,14 +483,57 @@ class CampaignController extends Controller
 
         $saida = $this->__sendCampaignNotification($campanha->id, $business_id);
 
+        if (! empty($saida['barrada'])) {
+            return response()->json(['success' => false, 'msg' => $saida['msg']], 422);
+        }
+
         return response()->json([
             'success' => (bool) $saida['success'],
             'msg' => $saida['success'] ? 'Campanha enviada.' : 'Não foi possível enviar a campanha. Tente de novo.',
         ], $saida['success'] ? 200 : 500);
     }
 
+    /** `sent_on` só é gravado se ainda estiver vazio: de dois cliques ao mesmo tempo, um passa. */
+    private function reservarEnvio($campaign_id, $business_id): bool
+    {
+        // Pelo model, com a linha travada: o histórico de atividades segue registrando o envio.
+        return DB::transaction(function () use ($campaign_id, $business_id) {
+            $campanha = Campaign::where('business_id', $business_id)->lockForUpdate()->find($campaign_id);
+            if (! $campanha || ! empty($campanha->sent_on)) {
+                return false;
+            }
+            $campanha->sent_on = Carbon::now();
+
+            return $campanha->save();
+        });
+    }
+
+    /** O envio não aconteceu: a campanha volta a rascunho para a pessoa tentar de novo. */
+    private function soltarEnvio($campaign_id, $business_id): void
+    {
+        $campanha = Campaign::where('business_id', $business_id)->find($campaign_id);
+        if ($campanha) {
+            $campanha->sent_on = null;
+            $campanha->save();
+        }
+    }
+
+    /** A campanha foi salva; se o envio pedido junto não saiu, a tela diz o motivo em vez de "sucesso". */
+    private function retornoDoSalvar(?array $envio): array
+    {
+        if ($envio !== null && empty($envio['success'])) {
+            return ['success' => false, 'msg' => 'Campanha salva, mas não enviada. '.$envio['msg']];
+        }
+
+        return ['success' => true, 'msg' => __('lang_v1.success')];
+    }
+
     public function __sendCampaignNotification($campaign_id, $business_id)
     {
+        if (! $this->reservarEnvio($campaign_id, $business_id)) {
+            return ['success' => false, 'barrada' => true, 'msg' => 'Esta campanha já foi enviada.'];
+        }
+
         try {
             $campaign = Campaign::where('business_id', $business_id)
                             ->findOrFail($campaign_id);
@@ -507,7 +564,14 @@ class CampaignController extends Controller
             // Envio só para contato do próprio negócio (achado A1, thread Crm/11 — ADR 0093).
             $notifiable_users = CrmContact::where('business_id', $business_id)
                 ->whereIn('id', (array) $contact_ids)
+                ->aceitaMensagem($campaign->campaign_type) // quem pediu para não receber fica de fora (LGPD)
                 ->get();
+
+            if (! app(TravaDeEnvioAoCliente::class)->permiteTodos($notifiable_users->pluck($campaign->campaign_type == 'sms' ? 'mobile' : 'email'), 'crm.campanha', (int) $business_id)) {
+                $this->soltarEnvio($campaign_id, $business_id);
+
+                return ['success' => false, 'barrada' => true, 'msg' => 'O envio a clientes está pausado. A campanha não foi enviada.'];
+            }
 
             if ($notifiable_users->isNotEmpty() && $campaign->campaign_type == 'sms') {
                 $notification_data['sms_settings'] = request()->session()->get('business.sms_settings');
@@ -521,19 +585,12 @@ class CampaignController extends Controller
                 Notification::send($notifiable_users, new SendCampaignNotification($campaign, $business));
             }
 
-            DB::beginTransaction();
-
-            $campaign->sent_on = Carbon::now();
-            $campaign->save();
-
-            DB::commit();
-
             $output = [
                 'success' => true,
                 'msg' => __('lang_v1.success'),
             ];
-        } catch (Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+            $this->soltarEnvio($campaign_id, $business_id);
 
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (email/sms_body podem conter contato).
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));

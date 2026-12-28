@@ -10,9 +10,11 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Button } from '@/Components/ui/button';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Stack } from '@/Components/layout';
+import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { usePage, router, Deferred } from '@inertiajs/react';
 import AbasVendas from '../_components/AbasVendas';
+import { MovimentoDoCaixa } from './_components/MovimentoDoCaixa';
 import { parseDecimalPtBR, formatDecimalPtBR } from '@/Lib/numberPtBR';
 import {
   Printer, CheckCircle2,
@@ -73,6 +75,11 @@ interface Turno {
   local: string | null;
   trocoInicial: number;
   totalVendas: number;
+  /** Vale-presente, sinal e crédito: não é venda e fica fora das formas, em linha própria (UC-VLOJ-716 e 800). */
+  semVenda?: number;
+  /** Soma das linhas da tabela, sem descontar a devolução das vendas (UC-VLOJ-800). */
+  somaVendas?: number;
+  somaDevolucoes?: number;
   totalDespesas: number;
   totalDevolucoes: number;
   esperadoDinheiro: number;
@@ -81,6 +88,10 @@ interface Turno {
   userId: number;
   porForma: TurnoForma[];
   movimentos: TurnoMovimento[];
+  /** Recebido em venda de outra loja: gravado, e fora desta gaveta (UC-VLOJ-730). */
+  foraDoTurno?: { loja: string; forma: string; valor: number }[];
+  /** US-FIN-099 — funções ligadas na empresa (nascem desligadas). */
+  recursos?: { caixa_movimentos?: boolean; caixa_conferencia?: boolean };
 }
 
 interface CaixaPageProps {
@@ -89,12 +100,16 @@ interface CaixaPageProps {
   porOrigem?: PorOrigem[];
   totalDia?: number;
   countDia?: number;
+  aReceberDia?: number;
   caixaAberto: boolean;
   cashRegisterId: number | null;
   dateSelected: string; // 'Y-m-d'
   turno?: Turno | null; // deferred
+  /** Lojas em que a pessoa pode abrir o turno. */
+  locais?: { id: number; nome: string }[];
   permissions: {
     view: boolean;
+    open?: boolean;
     close: boolean;
   };
 }
@@ -107,7 +122,7 @@ const fmtBRL = (n: number): string =>
 
 // Props deferidas do dia (SellController@inertiaCaixa). O <Deferred> mostra o fallback
 // até as 4 chegarem; nenhum número é exibido antes disso.
-const DIA_PROPS = ['porFormaPagamento', 'porOrigem', 'totalDia', 'countDia'];
+const DIA_PROPS = ['porFormaPagamento', 'porOrigem', 'totalDia', 'countDia', 'aReceberDia'];
 
 const KpiCarregando = () => (
   <span className="os-kpi-value vc-muted" aria-busy="true">…</span>
@@ -157,7 +172,7 @@ export default function SellsCaixaIndex() {
       {
         preserveState: false,
         preserveScroll: true,
-        only: ['porFormaPagamento', 'porOrigem', 'totalDia', 'countDia', 'dateSelected'],
+        only: ['porFormaPagamento', 'porOrigem', 'totalDia', 'countDia', 'aReceberDia', 'dateSelected'],
       }
     );
   }, []);
@@ -168,13 +183,16 @@ export default function SellsCaixaIndex() {
     [porFormaPagamento]
   );
 
+  const aReceberDoDia = props.aReceberDia ?? 0;
+
   const onFecharCaixa = useCallback(() => {
     if (caixaAberto && cashRegisterId) {
-      // Navega pra modal legacy de fechamento — Onda 6+1 substitui por drawer Inertia.
-      window.location.href = `/cash-register/close-register/${cashRegisterId}`;
+      // A contagem fica nesta tela: leva até ela, em vez do modal antigo solto numa página em branco.
+      const campo = document.getElementById('vc-contado');
+      campo?.scrollIntoView({ block: 'center' });
+      campo?.focus({ preventScroll: true });
     } else {
-      // Caso não haja caixa aberto, navega pra abrir caixa legacy.
-      window.location.href = '/cash-register/create';
+      document.getElementById('vc-troco')?.focus();
     }
   }, [caixaAberto, cashRegisterId]);
 
@@ -215,7 +233,7 @@ export default function SellsCaixaIndex() {
               <Printer size={11} />
               Imprimir Z
             </button>
-            {permissions.close && (
+            {(caixaAberto ? permissions.close : permissions.open) && (
               <button
                 type="button"
                 className="os-btn primary"
@@ -248,7 +266,7 @@ export default function SellsCaixaIndex() {
             <Deferred data={DIA_PROPS} fallback={<KpiCarregando />}>
               <span className="os-kpi-value">{fmtBRL(cashSales)}</span>
             </Deferred>
-            <span className="os-kpi-sub">cash · imediato</span>
+            <span className="os-kpi-sub">entra na gaveta na hora</span>
           </div>
           <div className="os-kpi">
             <span className="os-kpi-label">Caixa</span>
@@ -260,14 +278,14 @@ export default function SellsCaixaIndex() {
             >
               {caixaAberto ? 'aberto' : 'fechado'}
             </span>
-            <span className="os-kpi-sub">{caixaAberto ? `#${cashRegisterId}` : 'sem registro'}</span>
+            <span className="os-kpi-sub">{caixaAberto ? `#${cashRegisterId}` : 'abra o turno para vender'}</span>
           </div>
           <div className="os-kpi">
             <span className="os-kpi-label">Origens hoje</span>
             <Deferred data={DIA_PROPS} fallback={<KpiCarregando />}>
               <span className="os-kpi-value">{porOrigem.length}</span>
             </Deferred>
-            <span className="os-kpi-sub">balcão · oficina · online</span>
+            <span className="os-kpi-sub">de onde vieram as vendas</span>
           </div>
         </div>
 
@@ -280,7 +298,7 @@ export default function SellsCaixaIndex() {
               <span className="vc-muted">{fmtDateBr(date)}</span>
             </header>
             <Deferred data={DIA_PROPS} fallback={<p className="vc-empty">Carregando…</p>}>
-            {porFormaPagamento.length === 0 ? (
+            {porFormaPagamento.length === 0 && aReceberDoDia <= 0 ? (
               <p className="vc-empty">Sem movimentação no dia.</p>
             ) : (
               <table className="vc-pay-table">
@@ -305,8 +323,15 @@ export default function SellsCaixaIndex() {
                   ))}
                 </tbody>
                 <tfoot>
+                  {/* As formas somam o que entrou; a diferença para o faturado é a venda a prazo. */}
+                  {aReceberDoDia > 0 && (
+                    <tr>
+                      <td colSpan={3}>A receber (venda a prazo)</td>
+                      <td className="vc-num strong">{fmtBRL(aReceberDoDia)}</td>
+                    </tr>
+                  )}
                   <tr>
-                    <td colSpan={3}>Total bruto</td>
+                    <td colSpan={3}>Faturado no dia</td>
                     <td className="vc-num strong">{fmtBRL(totalDia)}</td>
                   </tr>
                 </tfoot>
@@ -374,10 +399,13 @@ export default function SellsCaixaIndex() {
           <section className="vc-card">
             <header className="vc-card-h">
               <h3>Movimentos do caixa</h3>
-              <span className="vc-muted">turno aberto · somente leitura</span>
+              <span className="vc-muted">{caixaAberto ? 'turno aberto · somente leitura' : 'sem turno aberto'}</span>
             </header>
             <Deferred data="turno" fallback={<p className="vc-empty">Carregando turno…</p>}>
-              <TurnoMovimentos turno={turno ?? null} />
+              <>
+                <TurnoMovimentos turno={turno ?? null} locais={props.locais ?? []} podeAbrir={permissions.open === true} />
+                {turno?.recursos?.caixa_movimentos && permissions.close && <MovimentoDoCaixa turnoId={turno.id} />}
+              </>
             </Deferred>
           </section>
 
@@ -415,6 +443,8 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
   const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // US-FIN-099: contado das outras formas; a sobra ou falta de cada uma é gravada pelo servidor no fechamento.
+  const [outras, setOutras] = useState<Record<string, string>>({});
 
   if (!turno) {
     return <p className="vc-empty">Sem turno aberto para conferir.</p>;
@@ -447,12 +477,13 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
         total_card_slips: Number.parseInt(cartoes, 10) || 0,
         total_cheques: Number.parseInt(cheques, 10) || 0,
         closing_note: nota,
+        ...(turno.recursos?.caixa_conferencia ? { contado: outras } : {}),
       },
       {
         preserveScroll: true,
         onSuccess: page => {
           if ((page.props as unknown as CaixaPageProps).caixaAberto) {
-            setErro('O caixa não fechou. Tente pelo /cash-register.');
+            setErro('O caixa não fechou. Atualize a página e tente de novo.');
           }
         },
         onFinish: () => setEnviando(false),
@@ -489,6 +520,16 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
               {textoDiferenca(difCentavos)}
             </td>
           </tr>
+          {turno.recursos?.caixa_conferencia && turno.porForma.filter(f => f.key !== 'cash').map(f => (
+            <tr key={f.key}>
+              <td>
+                <label htmlFor={`vc-contado-${f.key}`}>Contado em {f.label}</label>
+              </td>
+              <td className="vc-num">
+                <input id={`vc-contado-${f.key}`} className="vc-date" inputMode="decimal" placeholder="0,00" value={outras[f.key] ?? ''} onChange={e => setOutras(o => ({ ...o, [f.key]: e.target.value }))} />
+              </td>
+            </tr>
+          ))}
           <tr>
             <td>
               <label htmlFor="vc-cartoes">Comprovantes de cartão</label>
@@ -507,32 +548,67 @@ function ConferenciaFisica({ turno, podeFechar }: { turno: Turno | null; podeFec
           </tr>
         </tbody>
       </table>
+      <Stack gap={2} align="start" className="px-4 pb-4 pt-3 [&_textarea]:w-full">
       <label htmlFor="vc-nota" className="vc-muted">
         Observação de fechamento{precisaNota ? ' (obrigatória: há diferença)' : ''}
       </label>
       <textarea id="vc-nota" className="vc-date" rows={2} value={nota} onChange={e => setNota(e.target.value)} />
       {erro && <p className="vc-empty" role="alert">{erro}</p>}
       {podeFechar ? (
+        <>
         <Button type="button" size="sm" onClick={fechar} disabled={enviando}>
           <CheckCircle2 size={11} />
           {enviando ? 'Fechando…' : 'Fechar caixa com esta contagem'}
         </Button>
+        <a href={`/cash-register/close-register/${turno.id}`} className="vc-muted">Prefiro contar por cédula</a>
+        </>
       ) : (
         <p className="vc-empty">Fechar o caixa exige a permissão de fechar caixa.</p>
       )}
+      </Stack>
     </>
+  );
+}
+
+// UC-SCAIXA-25 — abre o turno aqui mesmo, com o troco da gaveta. É o POST da tela antiga
+// (/cash-register), que devolve direto para a tela de venda.
+function AbrirTurno({ locais }: { locais: { id: number; nome: string }[] }) {
+  const [troco, setTroco] = useState('');
+  const [local, setLocal] = useState(String(locais[0]?.id ?? ''));
+  const [enviando, setEnviando] = useState(false);
+  const abrir = (e: FormEvent) => {
+    e.preventDefault();
+    if (enviando) return;
+    setEnviando(true);
+    router.post('/cash-register', { amount: formatDecimalPtBR(parseDecimalPtBR(troco) ?? 0), location_id: local }, { onFinish: () => setEnviando(false) });
+  };
+  return (
+    <Stack asChild gap={2} align="start" className="px-4 pb-4 pt-3">
+    <form onSubmit={abrir} aria-label="Abrir caixa">
+      <label htmlFor="vc-troco">Quanto há de troco na gaveta?</label>
+      <input id="vc-troco" className="vc-date" inputMode="decimal" placeholder="0,00" autoFocus value={troco} onChange={e => setTroco(e.target.value)} />
+      {locais.length > 1 && (
+        <>
+          <label htmlFor="vc-local">Loja</label>
+          <select id="vc-local" className="vc-date" value={local} onChange={e => setLocal(e.target.value)}>
+            {locais.map(l => <option key={l.id} value={l.id}>{l.nome}</option>)}
+          </select>
+        </>
+      )}
+      <Button type="submit" size="sm" disabled={enviando}>
+        <CheckCircle2 size={11} />
+        {enviando ? 'Abrindo…' : 'Abrir caixa e vender'}
+      </Button>
+    </form>
+    </Stack>
   );
 }
 
 // Movimentos + totais do turno aberto. Nenhuma conta no front: todo número vem
 // pronto do controller (REGRA MESTRE valor) — aqui só formata.
-function TurnoMovimentos({ turno }: { turno: Turno | null }) {
+function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; locais: { id: number; nome: string }[]; podeAbrir: boolean }) {
   if (!turno) {
-    return (
-      <p className="vc-empty">
-        Nenhum caixa aberto para você. Abra o turno em <a href="/cash-register/create">/cash-register/create</a>.
-      </p>
-    );
+    return podeAbrir && locais.length > 0 ? <AbrirTurno locais={locais} /> : <p className="vc-empty">Nenhum caixa aberto para você.</p>;
   }
   return (
     <>
@@ -550,7 +626,7 @@ function TurnoMovimentos({ turno }: { turno: Turno | null }) {
           </tr>
         </thead>
         <tbody>
-          {turno.porForma.map(f => (
+          {turno.porForma.filter(f => f.vendas !== 0 || f.despesas !== 0 || f.devolucoes !== 0).map(f => (
             <tr key={f.key}>
               <td>{f.label}</td>
               <td className="vc-num">{fmtBRL(f.vendas)}</td>
@@ -562,12 +638,25 @@ function TurnoMovimentos({ turno }: { turno: Turno | null }) {
         <tfoot>
           <tr>
             <td>Total do turno</td>
-            <td className="vc-num strong">{fmtBRL(turno.totalVendas)}</td>
+            <td className="vc-num strong">{fmtBRL(turno.somaVendas ?? turno.totalVendas)}</td>
             <td className="vc-num strong">{fmtBRL(turno.totalDespesas)}</td>
-            <td className="vc-num strong">{fmtBRL(turno.totalDevolucoes)}</td>
+            <td className="vc-num strong">{fmtBRL(turno.somaDevolucoes ?? turno.totalDevolucoes)}</td>
           </tr>
+          {(turno.semVenda ?? 0) !== 0 && (
+            <tr>
+              <td>Fora das vendas: vale-presente, sinal e crédito</td>
+              <td className="vc-num">{fmtBRL(turno.semVenda ?? 0)}</td>
+              <td colSpan={2} />
+            </tr>
+          )}
         </tfoot>
       </table>
+      {(turno.foraDoTurno ?? []).length > 0 && (
+        <p className="vc-empty" role="note">
+          Recebido em outra loja, fora deste turno: {(turno.foraDoTurno ?? []).map(f => `${f.loja}, ${f.forma} ${fmtBRL(f.valor)}`).join(' · ')}.
+          Não entra no esperado desta gaveta.
+        </p>
+      )}
       <h4 className="vc-sub-h" id="vc-lancamentos">Lançamentos do turno</h4>
       {turno.movimentos.length === 0 ? (
         <p className="vc-empty">Sem movimentos no turno.</p>

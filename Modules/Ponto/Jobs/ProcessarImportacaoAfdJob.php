@@ -73,6 +73,7 @@ class ProcessarImportacaoAfdJob implements ShouldQueue
         }
 
         $parser->processar($importacao);
+        app(\Modules\Ponto\Services\ApuracaoAutomatica::class)->importacaoTerminou($this->businessId, $this->importacaoId);
     }
 
     public function failed(\Throwable $e)

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -37,6 +38,9 @@ class RunBackupJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /** Data (ISO) da última falha de um pedido da tela; a tela avisa enquanto não houver backup mais novo. */
+    public const CHAVE_FALHA = 'backup:falhou_em';
+
     /** Dump + compactacao de base grande. */
     public int $timeout = 1800;
 
@@ -58,7 +62,13 @@ class RunBackupJob implements ShouldQueue
 
     public function handle(): void
     {
-        Artisan::call('backup:run');
+        // O comando engole a exceção e devolve código != 0: sem conferir, a falha saía como "concluido".
+        $codigo = Artisan::call('backup:run');
+        if ($codigo !== 0) {
+            throw new \RuntimeException("backup:run terminou com código {$codigo}: ".mb_substr(trim(Artisan::output()), -500));
+        }
+
+        Cache::forget(self::CHAVE_FALHA);
 
         Log::info('[backup] backup:run concluido via job', [
             'user_id' => $this->userId,
@@ -69,6 +79,7 @@ class RunBackupJob implements ShouldQueue
     public function failed(\Throwable $e): void
     {
         // A falha tem que ser visivel: sem isto, `tries=1` a torna silenciosa.
+        Cache::put(self::CHAVE_FALHA, now()->toIso8601String(), now()->addDays(7));
         Log::error('[backup] falha ao gerar', [
             'user_id' => $this->userId,
             'erro' => $e->getMessage(),

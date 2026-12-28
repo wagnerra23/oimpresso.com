@@ -43,6 +43,8 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
   // R-NFE-044 · decisão [W] 2026-10-26: ao cancelar, perguntar se a venda vai junto.
   const [escopo, setEscopo] = useState<'nota' | 'venda'>('nota');
   const [textoCce, setTextoCce] = useState('');
+  // Aviso do que a carta não corrige; com ele na tela, o próximo envio confirma (função "carta" da empresa).
+  const [avisoCce, setAvisoCce] = useState('');
   const [busy, setBusy] = useState(false);
 
   // ESC stack: quando algum modal nested aberto, DrawerBase NÃO escuta ESC
@@ -72,6 +74,7 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     setMotivo('');
     setEscopo('nota');
     setTextoCce('');
+    setAvisoCce('');
   }, [nota?.id]);
 
   const handleCancelar = () => {
@@ -99,15 +102,18 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     setBusy(true);
     router.post(
       `/fiscal/acoes/nfe/${nota.id}/cce`,
-      { texto_correcao: textoCce },
+      avisoCce !== '' ? { texto_correcao: textoCce, ciente: true } : { texto_correcao: textoCce },
       {
         preserveScroll: true,
-        onFinish: () => {
-          setBusy(false);
+        preserveState: true,
+        onError: (erros) => setAvisoCce(erros.ciente ?? ''),
+        onSuccess: () => {
           setCceOpen(false);
           setTextoCce('');
+          setAvisoCce('');
           onClose();
         },
+        onFinish: () => setBusy(false),
       },
     );
   };
@@ -134,10 +140,13 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
         <div className="fx-drawer-bg" onClick={() => !busy && setCceOpen(false)}>
           <div
             role="dialog"
+            aria-modal="true"
             aria-label="Carta de Correção Eletrônica"
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: 'white',
+              background: 'var(--surface)',
+              color: 'var(--text)',
+              border: '1px solid var(--border)',
               borderRadius: 10,
               padding: 22,
               width: 480,
@@ -150,8 +159,8 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
               Carta de Correção · NF-e {nota.num}
             </h3>
             <p style={{ fontSize: 12.5, color: 'var(--fx-text-dim)', margin: '0 0 14px' }}>
-              Descreva a correção (15-1000 chars · CONFAZ Art. 14 — janela 30d da autorização).
-              Não pode alterar: valores, base cálculo, alíquota, emit/dest, data, número/série.
+              Descreva a correção (de 15 a 1000 letras · até 30 dias depois da autorização).
+              Não pode alterar valores, base de cálculo, alíquota, emitente, destinatário, data, número ou série.
             </p>
             <textarea
               value={textoCce}
@@ -171,8 +180,9 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
               }}
             />
             <div style={{ fontSize: 11, color: 'var(--fx-text-mute)', margin: '4px 0 14px' }}>
-              {textoCce.length}/1000 · {textoCce.trim().length < 15 ? `faltam ${15 - textoCce.trim().length} chars` : '✅ ok'}
+              {textoCce.length}/1000 · {textoCce.trim().length < 15 ? `faltam ${15 - textoCce.trim().length} letras` : 'pronto para enviar'}
             </div>
+            {avisoCce && <p role="alert" className="text-sm text-destructive mb-3">{avisoCce}</p>}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <Button {...btnProps('ghost')} onClick={() => setCceOpen(false)} disabled={busy}>
                 Voltar
@@ -194,10 +204,13 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
         <div className="fx-drawer-bg" onClick={() => !busy && setRetransmitOpen(false)}>
           <div
             role="dialog"
+            aria-modal="true"
             aria-label="Confirmar retransmissão"
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: 'white',
+              background: 'var(--surface)',
+              color: 'var(--text)',
+              border: '1px solid var(--border)',
               borderRadius: 10,
               padding: 22,
               width: 460,
@@ -241,10 +254,13 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
         <div className="fx-drawer-bg" onClick={() => !busy && setCancelOpen(false)}>
           <div
             role="dialog"
+            aria-modal="true"
             aria-label="Confirmar cancelamento"
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: 'white',
+              background: 'var(--surface)',
+              color: 'var(--text)',
+              border: '1px solid var(--border)',
               borderRadius: 10,
               padding: 22,
               width: 440,
@@ -257,7 +273,7 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
               Cancelar {nota.modelo === 65 ? 'NFC-e' : 'NF-e'} {nota.num}
             </h3>
             <p style={{ fontSize: 12.5, color: 'var(--fx-text-dim)', margin: '0 0 14px' }}>
-              Justificativa obrigatória (mín. 15 chars · regra CONFAZ).
+              Justificativa obrigatória (no mínimo 15 letras, a SEFAZ exige).
             </p>
             <RadioGroup
               value={escopo}
@@ -300,7 +316,7 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
               }}
             />
             <div style={{ fontSize: 11, color: 'var(--fx-text-mute)', margin: '4px 0 14px' }}>
-              {motivo.length}/255 · {motivo.trim().length < 15 ? `faltam ${15 - motivo.trim().length} chars` : '✅ ok'}
+              {motivo.length}/255 · {motivo.trim().length < 15 ? `faltam ${15 - motivo.trim().length} letras` : 'pronto para enviar'}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <Button {...btnProps('ghost')} onClick={() => setCancelOpen(false)} disabled={busy}>

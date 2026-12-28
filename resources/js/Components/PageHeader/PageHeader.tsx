@@ -1,4 +1,7 @@
 import * as React from 'react';
+import { useNomeNoMenu, useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
+import { NomeDaTela } from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
+
 
 /**
  * PageHeader — componente canon do BLOCO 1 (header) das Index do oimpresso.
@@ -145,8 +148,14 @@ export function PageHeader({
   className = '',
   titleWeight = 'semibold',
 }: PageHeaderProps) {
+  // Menu por ramo (ADR 0511): o cabeçalho do alto da tela fala o nome da aba e começa sempre no mesmo ponto.
+  const { cabecalho, recuo } = useRecuoDoTitulo<HTMLElement>();
+  const nomeNoMenu = useNomeNoMenu();
+  const doMenu = recuo ? nomeNoMenu : undefined;
   return (
     <header
+      ref={cabecalho}
+      data-recuo={recuo ? '' : undefined}
       className={`border-b overflow-visible ${className}`.trim()}
       role="banner"
       style={{ borderBottomColor: 'var(--border)' }}
@@ -157,7 +166,7 @@ export function PageHeader({
           subtítulo saía uma palavra por linha (medido em prod, /ponto/mobile, 2026-10-01).
           A base de 320px só vale ≤900px: acima, `basis 0` nunca força quebra e o desktop
           dos consumidores fica idêntico ao de antes. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 pt-6 px-6 pb-3.5 min-h-[60px]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 pt-6 px-6 pb-3.5 min-h-[60px]" style={recuo}>
         {/* ZONA L · identidade */}
         <div className="flex-1 min-w-0 max-[900px]:basis-[320px]">
           <h1
@@ -191,10 +200,15 @@ export function PageHeader({
           >
             {/* `leading` vive DENTRO do h1 pra acompanhar a linha de base do
                 título — fora dele, um dot de 8px não alinha com 22px de texto. */}
-            {leading}
-            {title}
-            {suffix && (
-              <span className="font-semibold text-muted-foreground">{suffix}</span>
+            {/* Com o menu por ramo, o ícone do lugar já está no menu: no título, umas telas tinham e outras não. */}
+            {doMenu ? <NomeDaTela {...doMenu} /> : (
+              <>
+                {leading}
+                {title}
+                {suffix && (
+                  <span className="font-semibold text-muted-foreground">{suffix}</span>
+                )}
+              </>
             )}
           </h1>
           {subtitle && (

@@ -60,7 +60,7 @@ class EssentialsMessageController extends Controller
                 'view'   => (bool) auth()->user()->can('essentials.view_message'),
                 'create' => (bool) auth()->user()->can('essentials.create_message'),
             ],
-            'refreshInterval' => (int) config('essentials::config.chat_refresh_interval', 20),
+            'refreshInterval' => (int) config('essentials.chat_refresh_interval', 20),
             'me'              => auth()->user()->id,
         ]);
     }

@@ -3,6 +3,7 @@
  * (`prototipo-ui/cowork/Wagner/fiscal-page.jsx`: botões do `FxHeader` e `FxContabilDrawer`).
  *
  * @covers-us UC-FNFE-94
+ * @covers-us UC-FNFE-98
  *
  * A gaveta pede GET /fiscal/contabilidade/resumo ao abrir e usa o pacote mensal de XML ao
  * contador que já existia (PacoteXmlContadorService). O lado servidor (empresa da sessão,
@@ -46,7 +47,7 @@ const resumo = {
     { ok: true, label: '12 notas autorizadas no período' },
     { ok: 'warn', label: '1 nota rejeitada ou sem resposta — não entram no pacote', action: 'Ver rejeitadas', goto: '/fiscal/nfe?status=rejeitadas' },
   ],
-  conteudo: { nfe: 9, nfce: 3, canceladas: 1, fora: 1 },
+  conteudo: { nfe: 9, nfce: 3, canceladas: 1, fora: 1, teste: 0 },
   historico: [{ competencia: '2026-10', periodo: 'outubro/2026', email: 'contadora@contador.test', qtd: 8, bytes: 2048, status: 'enviado', em: '03/11 09:23' }],
   jaEnviadoEm: null as string | null,
   podeEnviar: true,
@@ -139,6 +140,23 @@ describe('UC-FNFE-94 · Eventos e Enviar p/ contabilidade no topo da lista', () 
     await abrirGaveta({ ...resumo, podeEnviar: false });
     expect((screen.getByRole('button', { name: 'Enviar por e-mail' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Baixar pacote (ZIP)' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('UC-FNFE-98 · mês só com nota de teste: a gaveta avisa e os dois botões ficam desligados', async () => {
+    await abrirGaveta({
+      ...resumo,
+      validacoes: [
+        { ok: false, label: 'Nenhuma nota com valor fiscal no período — não há o que enviar' },
+        { ok: 'warn', label: '1 nota de teste (homologação) — não entra no pacote' },
+      ],
+      conteudo: { nfe: 0, nfce: 0, canceladas: 0, fora: 0, teste: 1 },
+    });
+    expect(screen.getByText(/1 nota de teste/).textContent).toBe('⚠ 1 nota de teste (homologação) — não entra no pacote');
+    for (const nome of ['Enviar por e-mail', 'Baixar pacote (ZIP)']) {
+      const botao = screen.getByRole('button', { name: nome }) as HTMLButtonElement;
+      expect(botao.disabled).toBe(true);
+      expect(botao.title).toBe('Nenhuma nota com valor fiscal no período');
+    }
   });
 
   it('Enter num botão da gaveta é da gaveta: não abre a nota do cursor', async () => {

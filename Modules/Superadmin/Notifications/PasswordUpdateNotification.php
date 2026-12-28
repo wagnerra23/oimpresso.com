@@ -13,17 +13,14 @@ class PasswordUpdateNotification extends Notification implements ShouldQueue, Sh
     use NaFilaDoSuperadmin;
     use Queueable;
 
-    protected $password;
-
     /**
      * Create a new notification instance.
      *
      * @return void
      */
-    public function __construct($password)
+    public function __construct()
     {
         $this->irParaFilaDoSuperadmin();
-        $this->password = $password;
     }
 
     /**
@@ -49,7 +46,7 @@ class PasswordUpdateNotification extends Notification implements ShouldQueue, Sh
                     ->subject(__('superadmin::lang.password_updated'))
                     ->greeting(__('restaurant.hello_name', ['name' => $notifiable->first_name]))
                     ->line(__('superadmin::lang.your_password_updated_successfully'))
-                    ->line(__('superadmin::lang.your_new_password_is', ['password' => $this->password]))
+                    ->line('Por segurança, a senha não vai por e-mail: peça a quem fez a troca ou use "Esqueci a senha".')
                     ->action(__('lang_v1.login'), route('login'));
     }
 

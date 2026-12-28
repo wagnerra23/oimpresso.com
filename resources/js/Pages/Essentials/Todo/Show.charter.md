@@ -2,12 +2,12 @@
 id: resources-js-pages-essentials-todo-show-charter
 page: /essentials/todo/{id}
 component: resources/js/Pages/Essentials/Todo/Show.tsx
-related_prototype: n/a (tela de detalhe bespoke — dados da tarefa + tabs comentários/anexos/atividades; não segue um dos 5 Padrões de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/essenciais-page.jsx#DetalheTarefa (:294-353) — vista ess-tarefa-ver da tabela ROTAS (:30-43), painel lateral
 owner: wagner
 status: draft
 last_validated: "2026-07-11"
 parent_module: Essentials
-related_us: [US-ESSE-001]
+related_us: [US-ESS-001]
 related_adrs: [114, 101, 93]
 tier: B
 charter_version: 1

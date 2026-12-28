@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\KB\Entities\KbCategory;
+use Modules\KB\Entities\KbDecisionTree;
+use Modules\KB\Entities\KbPath;
 use Modules\KB\Entities\KbSubcategory;
 use Modules\KB\Services\KbArticleService;
 
@@ -106,6 +108,11 @@ class KbController extends Controller
             'categories'    => KbCategory::query()->orderBy('sort_order')->orderBy('label')->get(),
             'subcategories' => KbSubcategory::query()->get(),
             'nodes'         => $nodes,
+            // Trilhas e árvores de decisão da empresa (charter Index.v2 §1, US-KB-004/005).
+            // Só abrem num diálogo, então vão adiadas: a primeira pintura não espera por elas.
+            // Escopo de empresa vem do BelongsToBusinessTrait dos models (ADR 0093).
+            'paths'          => Inertia::defer(fn () => $this->buildPathsPayload()),
+            'decision_trees' => Inertia::defer(fn () => $this->buildDecisionTreesPayload()),
             'can' => [
                 'write'                => (bool) ($user?->can('kb.write') ?? false),
                 'favorite'             => true,
@@ -123,4 +130,25 @@ class KbController extends Controller
         ]);
     }
 
+    /** Trilhas publicadas, com os passos em ordem e o nó de cada passo (só os campos que a lista usa). */
+    private function buildPathsPayload(): array
+    {
+        return KbPath::query()
+            ->where('status', 'published')
+            ->with(['steps.node:id,slug,title,type,excerpt,read_time_min'])
+            ->orderBy('title')
+            ->get()
+            ->toArray();
+    }
+
+    /** Árvores de decisão publicadas, com os passos em ordem (o diálogo monta o caminho sim/não). */
+    private function buildDecisionTreesPayload(): array
+    {
+        return KbDecisionTree::query()
+            ->where('status', 'published')
+            ->with('steps')
+            ->orderBy('title')
+            ->get()
+            ->toArray();
+    }
 }

@@ -8,7 +8,7 @@
 // já entrega só o alcance do usuário: a própria associação; na plataforma, o superadmin vê as fichas.
 // A coluna Diretoria mostra a pendência de ata (D7): avisa, não bloqueia.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
@@ -19,6 +19,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Skeleton } from '@/Components/ui/skeleton';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import FichaAssociacao from './_components/FichaAssociacao';
 import { SITUACOES, VARIANTE_PENDENCIA, VARIANTE_SITUACAO, rotuloPendencia, type Ficha, type LinhaAssociacao } from './_components/tipos';
 
@@ -112,7 +113,7 @@ export default function AssociacoesIndex({ filtros, pode_editar, pode_gerir, pod
           </form>
         </div>
         <div data-contract="lista">
-          <Deferred data="associacoes" fallback={<Skeleton className="h-40 w-full" />}>
+          <DeferredComErro data="associacoes" titulo="Não foi possível carregar as associações." fallback={<Skeleton className="h-40 w-full" />}>
             <DataTable<LinhaAssociacao>
               columns={COLUNAS}
               data={associacoes ?? []}
@@ -125,7 +126,7 @@ export default function AssociacoesIndex({ filtros, pode_editar, pode_gerir, pod
                   ? 'Nenhuma associação ainda. Use "Nova associação" no alto da tela para cadastrar a primeira.'
                   : 'Nenhuma associação ao seu alcance ainda.'}
             />
-          </Deferred>
+          </DeferredComErro>
         </div>
       </div>
       {aberta === 'nova' && <FichaAssociacao ficha={null} podeEditar={pode_editar} podeGerir={pode_gerir} podeDossie={pode_dossie} onClose={() => setAberta(null)} onCriada={() => setAberta('ficha')} />}

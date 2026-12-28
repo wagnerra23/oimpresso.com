@@ -22,6 +22,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({
 vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({ default: () => null }));
 
 import { router } from '@inertiajs/react';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 import Index, { type RascunhoPrazo } from '@/Pages/ComunicacaoVisual/Index';
 
 const resposta = (status: number, corpo: unknown) => ({ ok: status < 400, status, json: () => Promise.resolve(corpo) });
@@ -217,7 +218,7 @@ describe('Calculadora CV · desconto preenchido pela Jana', () => {
     expect(texto).toContain('O total vai de R$ 60,00 para R$ 50,00');
     expect(texto).toContain('não volta pelo Desfazer');
     expect(faixa()!.textContent).not.toContain('preencheu o prazo');
-    expect(Number(campoDesconto().value)).toBe(10);
+    expect(parseDecimalPtBR(campoDesconto().value)).toBe(10);
     expect(campoPrazo().value).toBe('2030-01-10');
     expect(chamadas()).toHaveLength(0);
 
@@ -246,7 +247,7 @@ describe('Calculadora CV · desconto preenchido pela Jana', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
     await waitFor(() => expect(faixa()).toBeNull());
     expect(chamadas()[0][0]).toBe('/ia/unica/rascunhos/45/descartar');
-    expect(Number(campoDesconto().value)).toBe(0);
+    expect(parseDecimalPtBR(campoDesconto().value)).toBe(0);
   });
 
   it('UC-JUNICA-34 · desconto gravado mudou depois que a Jana preencheu: avisa e não troca nada', () => {
@@ -256,7 +257,7 @@ describe('Calculadora CV · desconto preenchido pela Jana', () => {
     );
 
     expect(faixa()!.textContent).toContain('O orçamento mudou depois que a Jana preencheu');
-    expect(Number(campoDesconto().value)).toBe(0);
+    expect(parseDecimalPtBR(campoDesconto().value)).toBe(0);
     expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull();
   });
 });
@@ -279,9 +280,9 @@ describe('Calculadora CV · peças mudadas pela Jana', () => {
     expect(texto).toContain('largura da peça 1 (Placa): de 1 m para 1,5 m');
     expect(texto).toContain('O total vai de R$ 60,00 para R$ 270,00');
     expect(texto).toContain('não volta pelo Desfazer');
-    expect(Number(campo('Quantidade de peças').value)).toBe(3);
-    expect(Number(campo('Largura em metros').value)).toBe(1.5);
-    expect(Number(campo('Altura em metros').value)).toBe(1);
+    expect(parseDecimalPtBR(campo('Quantidade de peças').value)).toBe(3);
+    expect(parseDecimalPtBR(campo('Largura em metros').value)).toBe(1.5);
+    expect(parseDecimalPtBR(campo('Altura em metros').value)).toBe(1);
     expect(chamadas()).toHaveLength(0);
 
     globalThis.fetch = vi.fn((url: string) =>
@@ -308,8 +309,8 @@ describe('Calculadora CV · peças mudadas pela Jana', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
     await waitFor(() => expect(faixa()).toBeNull());
     expect(chamadas()[0][0]).toBe('/ia/unica/rascunhos/46/descartar');
-    expect(Number(campo('Quantidade de peças').value)).toBe(1);
-    expect(Number(campo('Largura em metros').value)).toBe(1);
+    expect(parseDecimalPtBR(campo('Quantidade de peças').value)).toBe(1);
+    expect(parseDecimalPtBR(campo('Largura em metros').value)).toBe(1);
   });
 
   it('UC-JUNICA-34 · peça gravada mudou depois que a Jana preencheu: avisa e não troca nada', () => {
@@ -319,7 +320,7 @@ describe('Calculadora CV · peças mudadas pela Jana', () => {
     );
 
     expect(faixa()!.textContent).toContain('as peças gravadas já são outras');
-    expect(Number(campo('Quantidade de peças').value)).toBe(1);
+    expect(parseDecimalPtBR(campo('Quantidade de peças').value)).toBe(1);
     expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull();
   });
 });

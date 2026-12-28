@@ -1,5 +1,6 @@
 <?php
 // @covers-us US-COMVIS-003
+// @covers-us US-COMVIS-068
 
 declare(strict_types=1);
 
@@ -130,4 +131,33 @@ it('UC-CVOS-10 · escolher o padrão só aceita roteiro ativo da própria empres
 
     expect($put(null)->getStatusCode())->toBe(200);
     expect(app(RoteiroPadraoDaOs::class)->atual($this->biz))->toBeNull();
+});
+
+it('UC-CVENV-09 · o veículo que chega troca a OS para as etapas dele: limpar, desmontar, aplicar, montar e conferir', function () {
+    $user = $this->usuarioComPermissoes(['comvis.orcamento.create', 'comvis.os.update_status', 'comvis.material.manage'], $this->B98);
+    $api = fn (string $m, string $rota, array $d = []) => $this->actingAs($user)->withSession(['user.business_id' => $this->biz, 'business.id' => $this->biz, 'user.id' => $user->id])->json($m, "/comunicacao-visual/api/{$rota}", $d);
+    $funcoes = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class);
+    app(RoteiroPadraoDaOs::class)->definir($this->biz, ($this->roteiro)($this->biz));
+    $aprovar = fn () => (int) app(OrcamentoViraOs::class)->aprovar($this->biz, ($this->orcamento)(), (int) $user->id)[0]->id;
+    $chegou = fn (int $os, string $placa = 'ABC1D23') => $api('POST', "os/{$os}/pecas-do-cliente", ['descricao' => 'Furgão', 'estado' => 'Bom', 'conferido_com' => 'Motorista', 'placa' => $placa])->assertCreated();
+    $vivas = fn (int $os) => DB::table('pcp_programacoes')->where('business_id', $this->biz)->where('os_tipo', 'comvis_os')->where('os_id', $os)->where('status', '!=', 'cancelada')->orderBy('bloco')->pluck('nome')->all();
+    $lona = ['Pré-impressão', 'Impressão', 'Acabamento', 'Expedição'];
+    $dele = ['Limpar', 'Desmontar', 'Aplicar', 'Montar', 'Conferir'];
+
+    $funcoes->definir($this->biz, 'pecas_do_cliente', true, null);
+    $api('POST', 'roteiro-padrao/envelopamento')->assertNotFound(); // função desligada
+    expect($api('GET', 'roteiro-padrao')->json())->not->toHaveKey('veiculo_roteiro_id');
+    $funcoes->definir($this->biz, 'envelopamento', true, null);
+    $chegou($semRoteiro = $aprovar());
+    expect($vivas($semRoteiro))->toBe($lona); // sem roteiro de veículo definido, nada muda
+
+    $id = $api('POST', 'roteiro-padrao/envelopamento')->assertCreated()->json('veiculo_roteiro_id');
+    $api('POST', 'roteiro-padrao/envelopamento')->assertCreated()->assertJsonPath('veiculo_roteiro_id', $id); // não duplica
+    expect(app(RoteiroPadraoDaOs::class)->atual($this->biz))->not->toBe($id); // o padrão das outras OS fica
+    $api('PUT', 'roteiro-padrao', ['veiculo_roteiro_id' => ($this->roteiro)($this->outra)])->assertStatus(422);
+
+    $chegou($os = $aprovar());
+    expect($vivas($os))->toBe($dele);
+    $chegou($os, 'XYZ9K88'); // o segundo veículo da mesma OS não repete as etapas
+    expect($vivas($os))->toBe($dele)->and($vivas($aprovar()))->toBe($lona); // OS sem veículo segue a da empresa
 });

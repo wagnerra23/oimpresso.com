@@ -85,6 +85,8 @@ class LabelsController extends Controller
                     'altura' => (float) $b->height,
                     'padrao' => (bool) $b->is_default,
                 ])->values(),
+            // UC-VLOJ-711: sem modelo nenhum, quem pode cadastrar cria os prontos daqui mesmo.
+            'podeCriarModelo' => (bool) $request->user()?->can('barcode_settings.access'),
             'negocio' => (string) $request->session()->get('business.name', ''),
             'usa_lote' => (int) $request->session()->get('business.enable_lot_number') === 1,
             'usa_validade' => (int) $request->session()->get('business.enable_product_expiry') === 1,

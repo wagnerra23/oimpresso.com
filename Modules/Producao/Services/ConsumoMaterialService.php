@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Modules\Producao\Services;
 
 use App\Exceptions\PurchaseSellMismatch;
-use App\Transaction;
-use App\TransactionSellLine;
-use App\Utils\ProductUtil;
+use App\Services\Estoque\SaidaParaProducao;
 use App\Utils\TransactionUtil;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -52,7 +50,7 @@ final class ConsumoMaterialService
 {
     public const SITUACOES = ['em_execucao', 'pausada'];
 
-    public function __construct(private readonly ProductUtil $productUtil, private readonly TransactionUtil $transactionUtil, private readonly ReservaDeInsumoDaOs $reserva) {}
+    public function __construct(private readonly SaidaParaProducao $saida, private readonly TransactionUtil $transactionUtil, private readonly ReservaDeInsumoDaOs $reserva) {}
 
     public function registrar(int $businessId, int $userId, int $programacaoId, int $variationId, string $quantidade, string $chave, CarbonInterface $momento, ?int $loteId = null): Consumo
     {
@@ -123,52 +121,21 @@ final class ConsumoMaterialService
             $this->conferirLote($businessId, (int) $localId, (int) $material->id, $loteId, $quantidade);
         }
 
-        $saida = Transaction::create([
-            'business_id' => $businessId, 'location_id' => (int) $localId, 'type' => 'production_sell', 'status' => 'final',
-            'payment_status' => 'due', 'transaction_date' => $momento, 'ref_no' => 'OS-'.$ordem->id,
-            'created_by' => $userId, 'final_total' => 0, 'total_before_tax' => 0, 'essentials_duration' => 0,
-        ]);
-        $linha = TransactionSellLine::create([
-            'transaction_id' => $saida->id, 'product_id' => (int) $material->product_id, 'variation_id' => (int) $material->id,
-            'quantity' => $quantidade, 'unit_price_before_discount' => 0, 'unit_price' => 0, 'unit_price_inc_tax' => 0,
-            'item_tax' => 0, 'line_discount_amount' => 0, 'lot_no_line_id' => $loteId,
-        ]);
-
-        $empresa = DB::table('business')->where('id', $businessId)->first(['accounting_method', 'pos_settings']);
-        $this->transactionUtil->mapPurchaseSell([
-            'id' => $businessId, 'location_id' => (int) $localId,
-            'accounting_method' => $empresa?->accounting_method ?? 'fifo', 'pos_settings' => $empresa?->pos_settings,
-        ], [$linha], 'production_purchase', false);
-        $this->productUtil->decreaseProductQuantity((int) $material->product_id, (int) $material->id, (int) $localId, $quantidade);
+        // A saída em si (lote, saldo e custo) é a do núcleo, a mesma da OS da gráfica.
+        $saida = $this->saida->tirar($businessId, (int) $localId, (int) $material->product_id, (int) $material->id, $quantidade, 'OS-'.$ordem->id, $userId, $momento, $loteId);
         // US-PCP-031: a baixa real abate a reserva do insumo desta OS (nunca mais do que ela tem).
         $this->reserva->abater($businessId, (int) $ordem->id, (int) $material->id, $quantidade);
-
-        $lote = DB::table('transaction_sell_lines_purchase_lines as m')
-            ->leftJoin('purchase_lines as pl', 'pl.id', '=', 'm.purchase_line_id')
-            ->where('m.sell_line_id', $linha->id)
-            ->selectRaw('ROUND(COALESCE(SUM(CASE WHEN m.purchase_line_id > 0 THEN m.quantity * pl.purchase_price_inc_tax ELSE 0 END), 0), 4) as custo')
-            ->selectRaw('COALESCE(SUM(CASE WHEN m.purchase_line_id = 0 THEN m.quantity ELSE 0 END), 0) as sem_lote')
-            ->first();
-        $custo = $this->quatroCasas((string) $lote->custo);
-        $semLote = $this->quatroCasas((string) $lote->sem_lote);
         // Rede de segurança: o core não tirou tudo do rolo escolhido (a empresa vende sem estoque e
         // sobrou sem lote). Recusa; a transação desfaz a baixa inteira.
-        if ($loteId !== null && $semLote !== '0.0000') {
+        if ($loteId !== null && $saida['sem_lote'] !== '0.0000') {
             throw new ApontamentoRecusado(ApontamentoRecusado::LOTE_INVALIDO, 'Este lote não tem saldo para a quantidade apontada.');
         }
-
-        // Preço unitário da linha = custo do lote ÷ quantidade, para o histórico de estoque mostrar o valor real.
-        $unitario = $this->quatroCasas((string) DB::selectOne('SELECT ROUND(? / ?, 4) AS u', [$custo, $quantidade])->u);
-        DB::table('transaction_sell_lines')->where('id', $linha->id)
-            ->update(['unit_price_before_discount' => $unitario, 'unit_price' => $unitario, 'unit_price_inc_tax' => $unitario]);
-        DB::table('transactions')->where('business_id', $businessId)->where('id', $saida->id)
-            ->update(['final_total' => $custo, 'total_before_tax' => $custo]);
 
         return Consumo::query()->create([
             'business_id' => $businessId, 'chave' => $chave, 'ordem_id' => $ordem->id, 'programacao_id' => $etapa->id,
             'product_id' => (int) $material->product_id, 'variation_id' => (int) $material->id, 'quantidade' => $quantidade,
-            'quantidade_sem_lote' => $semLote, 'custo' => $custo,
-            'transaction_id' => $saida->id, 'transaction_sell_line_id' => $linha->id, 'user_id' => $userId, 'momento' => $momento,
+            'quantidade_sem_lote' => $saida['sem_lote'], 'custo' => $saida['custo'],
+            'transaction_id' => $saida['transaction_id'], 'transaction_sell_line_id' => $saida['sell_line_id'], 'user_id' => $userId, 'momento' => $momento,
         ]);
     }
 
@@ -197,18 +164,10 @@ final class ConsumoMaterialService
             return null;
         }
         $igual = (int) $linha->programacao_id === $programacaoId && (int) $linha->variation_id === $variationId
-            && $this->quatroCasas((string) $linha->quantidade) === $quantidade
+            && SaidaParaProducao::quatroCasas((string) $linha->quantidade) === $quantidade
             && (int) DB::table('transaction_sell_lines')->where('id', $linha->transaction_sell_line_id)->value('lot_no_line_id') === (int) $loteId;
 
         return $igual ? $linha : throw new ApontamentoRecusado(ApontamentoRecusado::IDEMPOTENCIA_CONFLITO, 'Esta chave já foi usada em outro apontamento.');
-    }
-
-    /** Decimal do MySQL com 4 casas, sem passar por float (regra mestre de valor). */
-    private function quatroCasas(string $valor): string
-    {
-        [$inteiro, $fracao] = array_pad(explode('.', trim($valor) === '' ? '0' : trim($valor), 2), 2, '');
-
-        return ($inteiro === '' ? '0' : $inteiro).'.'.substr(str_pad($fracao, 4, '0'), 0, 4);
     }
 
     /** Quantidade positiva com até 4 casas, ponto decimal (o app e a PWA mandam assim). Volta com 4 casas. */

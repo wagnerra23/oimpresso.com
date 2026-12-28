@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Jana\Mcp;
 
 use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\ServerContext;
+use Modules\Jana\Mcp\Tools\Concerns\ToolDeNegocio;
+use Modules\Jana\Services\Mcp\EquipeDaPlataforma;
 
 /**
  * MEM-MCP-1.c (ADR 0053) — MCP server da empresa oimpresso.
@@ -205,4 +208,48 @@ class OimpressoMcpServer extends Server
     protected array $prompts = [
         Prompts\BriefingOimpressoPrompt::class,
     ];
+
+    /** O que o Claude do cliente lê ao conectar: nada do trabalho interno da equipe. */
+    private const INSTRUCOES_DO_CLIENTE = <<<'MARKDOWN'
+        oimpresso: consultas da empresa do usuário conectado. Só leitura; responda em português.
+
+          - `motor-resumo`: resumo do dia (números e decisões esperando)
+          - `motor-cartoes` · `motor-cartao`: decisões sugeridas, com o link de cada uma
+          - `motor-perguntar`: pergunta livre sobre a empresa
+          - `financeiro-titulos-vencidos` · `producao-os-atrasadas`
+
+        Nada é aprovado, alterado nem enviado por aqui: decidir é no oimpresso, pelo link.
+        Se nenhuma consulta aparecer, o usuário conectado não é o dono da empresa.
+        MARKDOWN;
+
+    /**
+     * O ponto único da trava (US-COPI-154). Listar, chamar, ler recurso e pedir prompt passam todos
+     * por este contexto. Quem não é da equipe da plataforma só recebe as tools de negócio, então
+     * tool nova nasce fechada para o cliente: para abrir, ela precisa usar `ToolDeNegocio`.
+     */
+    public function createContext(): ServerContext
+    {
+        // O mesmo usuário que `Request::user()` entrega às tools (posto pelo McpAuthMiddleware).
+        $usuario = call_user_func(app('auth')->userResolver());
+
+        if (EquipeDaPlataforma::contem($usuario)) {
+            return parent::createContext();
+        }
+
+        // Cópia: a instância não guarda o recorte de um usuário para a chamada seguinte.
+        return (clone $this)->contextoDoCliente();
+    }
+
+    private function contextoDoCliente(): ServerContext
+    {
+        $this->tools = array_values(array_filter(
+            $this->tools,
+            static fn (string $tool): bool => in_array(ToolDeNegocio::class, class_uses_recursive($tool), true),
+        ));
+        $this->resources = [];
+        $this->prompts = [];
+        $this->instructions = self::INSTRUCOES_DO_CLIENTE;
+
+        return parent::createContext();
+    }
 }

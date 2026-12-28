@@ -14,7 +14,7 @@ use Modules\Whatsapp\Entities\Message;
  * que ainda existe pro schema legacy (`whatsapp_messages`).
  *
  * Coexiste com `WhatsappMessageReceived` durante migração — channel
- * Centrifugo diferente (`omnichannel:business:{id}` vs `whatsapp:business:{id}`).
+ * Centrifugo diferente (`omnichannel:business:{id}:channel:{canal}` vs `whatsapp:business:{id}`).
  *
  * Listener canônico: `PublishOmnichannelToCentrifugo` (US-WA-059).
  *
@@ -24,7 +24,8 @@ class OmnichannelMessageReceived
 {
     use Dispatchable, SerializesModels;
 
-    public function __construct(public readonly Message $message)
+    /** @param bool $soNota o cliente só respondeu a pesquisa: a tela atualiza, mas ninguém responde a isso */
+    public function __construct(public readonly Message $message, public readonly bool $soNota = false)
     {
     }
 }

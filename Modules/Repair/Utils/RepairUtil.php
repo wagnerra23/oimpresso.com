@@ -7,6 +7,7 @@ use App\Charts\CommonChart;
 use App\Util\OtelHelper;
 use App\Utils\Util;
 use DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Notifications\RepairStatusUpdated;
 use Notification;
@@ -159,6 +160,10 @@ class RepairUtil extends Util
         $data['sms_body'] = $tag_replaced_data['sms_body'];
 
         //Send sms
+        if (! $this->clienteAceitaSms($contact, $business_id, 'repair_venda')) {
+            return null;
+        }
+
         if (! empty($contact->mobile) && ! empty($data['sms_body'])) {
             $response = $this->sendSms($data);
 
@@ -171,7 +176,7 @@ class RepairUtil extends Util
             //loging if notification sent
             activity()
             ->performedOn($transaction)
-            ->withProperties(['sms_body' => $data['sms_body'], 'mobile_number' => $data['mobile_number'], 'sent' => $is_sent])
+            ->withProperties($this->registroDoSms($data, $is_sent))
             ->log('is_sent_notification');
 
             return $response;
@@ -206,6 +211,10 @@ class RepairUtil extends Util
         $data['sms_body'] = $tag_replaced_data['sms_body'];
 
         //Send sms
+        if (! $this->clienteAceitaSms($customer, $business_id, 'repair_os')) {
+            return null;
+        }
+
         if (! empty($data['sms_settings']) && ! empty($customer->mobile) && ! empty($data['sms_body'])) {
             $response = $this->sendSms($data);
             if (! empty($response) && $response->getStatusCode() == 200) {
@@ -217,7 +226,7 @@ class RepairUtil extends Util
             //loging if notification sent
             activity()
             ->performedOn($job_sheet)
-            ->withProperties(['sms_body' => $data['sms_body'], 'mobile_number' => $data['mobile_number'], 'sent' => $is_sent])
+            ->withProperties($this->registroDoSms($data, $is_sent))
             ->log('is_sent_notification');
 
             return $response;
@@ -236,10 +245,75 @@ class RepairUtil extends Util
             // replace tag from template
             $tag_replaced_data = $this->replaceModuleTags($business_id, $notification_data, $job_sheet);
 
-            if (! empty($customer->email)) {
-                $customer->notify(new RepairStatusUpdated($tag_replaced_data));
+            if (empty($customer?->email)) {
+                return;
             }
+
+            if (! $customer->canReceiveEmailNotification()) {
+                $this->registrarOptOut('email', $business_id, $customer);
+
+                return;
+            }
+
+            $customer->notify(new RepairStatusUpdated($tag_replaced_data));
         }, ['module' => 'Repair', 'biz' => (int) ($job_sheet->business_id ?? 0)]);
+    }
+
+    /**
+     * LGPD — o cliente aceita SMS?
+     *
+     * O `Contact` não tem consentimento próprio de SMS: tem `whatsapp_consent` e
+     * `email_consent` (migration 2026_05_12_060001). O SMS vai para o MESMO celular que o
+     * WhatsApp, então segue o consentimento do celular, `canReceiveWhatsappNotification()`:
+     * NULL ou TRUE permitem (legado sem resposta), só FALSE bloqueia. Coluna `sms_consent`
+     * própria é schema novo e fica para decisão [W].
+     */
+    private function clienteAceitaSms($contact, $business_id, string $origem): bool
+    {
+        if ($contact === null || $contact->canReceiveWhatsappNotification()) {
+            return true;
+        }
+
+        $this->registrarOptOut('sms', $business_id, $contact, $origem);
+
+        return false;
+    }
+
+    /** Log do bloqueio sem PII: só ids e o canal. */
+    private function registrarOptOut(string $canal, $business_id, $contact, string $origem = 'repair_os'): void
+    {
+        Log::info('repair.notificacao.opt_out', [
+            'canal' => $canal,
+            'origem' => $origem,
+            'business_id' => (int) $business_id,
+            'contact_id' => (int) ($contact->id ?? 0),
+        ]);
+    }
+
+    /**
+     * O que vai para o `activity_log` de um SMS enviado.
+     *
+     * Sem o texto (leva nome do cliente e nº da OS) e com o celular mascarado: fica só o
+     * final do número, o tamanho da mensagem e se o provedor aceitou.
+     */
+    private function registroDoSms(array $data, $is_sent): array
+    {
+        return [
+            'mobile_number' => self::mascararCelular((string) ($data['mobile_number'] ?? '')),
+            'sms_chars' => mb_strlen((string) ($data['sms_body'] ?? '')),
+            'sent' => $is_sent,
+        ];
+    }
+
+    /** `(48) 99999-1234` vira `****1234`. Com até 4 dígitos, tudo mascarado. */
+    public static function mascararCelular(string $celular): string
+    {
+        $digitos = preg_replace('/[^0-9]/', '', $celular) ?? '';
+        if (strlen($digitos) <= 4) {
+            return str_repeat('*', strlen($digitos));
+        }
+
+        return '****'.substr($digitos, -4);
     }
 
     public function getRepairStatusTemplateTags()

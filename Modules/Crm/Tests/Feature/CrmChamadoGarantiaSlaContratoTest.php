@@ -42,7 +42,9 @@ beforeEach(function () {
     }
     config(['crm.garantia_sla.enabled' => true, 'crm.garantia_sla.prazo_padrao_horas' => 48]);
     $this->biz = EstoqueFixture::businessId();
-    $this->outro = EstoqueFixture::secondBusinessId();
+    // Adversário fixo 99 (ADR 0358). O `secondBusinessId()` pegava o menor id diferente do 98,
+    // que numa base clonada de produção é empresa real.
+    $this->outro = DB::table('business')->where('id', 99)->exists() ? 99 : null;
     $this->user = EstoqueFixture::userId($this->biz);
     $this->agora = CarbonImmutable::parse(GAR_AGORA);
 });
@@ -141,9 +143,8 @@ it('UC-GAR-03 recusa chamado sem venda nem OS e com relato curto', function () {
 });
 
 it('UC-GAR-04 recusa venda, OS, tipo e responsável de outra empresa (Tier 0)', function () {
-    if ($this->outro === null) {
-        $this->markTestSkipped('Só um business semeado — sem adversário 99.');
-    }
+    // Sem o 99 o caso não prova nada: falha em vez de pular (skip sai exit 0, LC-13).
+    expect($this->outro)->not->toBeNull('adversário 99 ausente: o setup MySQL da lane semeia o 99');
     $c = garContato($this->biz);
     $antes = DB::table('crm_schedules')->count();
 

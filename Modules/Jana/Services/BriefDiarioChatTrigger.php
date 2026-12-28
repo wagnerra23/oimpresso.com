@@ -24,6 +24,10 @@ use Throwable;
  */
 class BriefDiarioChatTrigger
 {
+    public const VEIO_VAZIO = 'Não consegui gerar o brief agora. Tenta de novo daqui a 1 min, ou pede pra ver alguma fonte específica (vendas, oportunidades, etc).';
+
+    public const FORA_DO_AR = 'Brief temporariamente indisponível. Tenta de novo daqui a 1 min ou me pergunta algo específico (vendas, clientes inadimplentes, etc).';
+
     /**
      * Patterns que ativam o brief shortcut. Case-insensitive, regex.
      *
@@ -82,9 +86,11 @@ class BriefDiarioChatTrigger
         try {
             $businessName = $this->resolveBusinessName($conversa->business_id);
 
+            // L1 auditoria Jana (P5.4): o nome da empresa entra no prompt; os dados vêm
+            // pelas tools de BriefDiario, que já devolvem redigido.
             $agent = new BriefDiarioAgent(
                 businessId: $conversa->business_id,
-                businessName: $businessName,
+                businessName: $businessName !== null ? app(\App\Support\Privacy\PiiRedactor::class)->redact($businessName) : null,
             );
 
             $response = $agent->prompt(
@@ -96,8 +102,7 @@ class BriefDiarioChatTrigger
 
             // Anti-vazamento: se response veio vazia/curtíssima, fallback amigável
             if (mb_strlen(trim($markdown)) < 50) {
-                return "Não consegui gerar o brief agora. Tenta de novo daqui a 1 min, "
-                    ."ou pede pra ver alguma fonte específica (vendas, oportunidades, etc).";
+                return self::VEIO_VAZIO;
             }
 
             // CURADORIA DETERMINÍSTICA (os 3 defeitos do smoke de 2026-08-09 §5.2).
@@ -128,8 +133,7 @@ class BriefDiarioChatTrigger
                 'error_msg' => mb_substr($e->getMessage(), 0, 200),
             ]);
 
-            return "Brief temporariamente indisponível. Tenta de novo daqui a 1 min "
-                ."ou me pergunta algo específico (vendas, clientes inadimplentes, etc).";
+            return self::FORA_DO_AR;
         }
     }
 

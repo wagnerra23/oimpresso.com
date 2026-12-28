@@ -1,18 +1,12 @@
 <?php
 
-use Illuminate\Http\Request;
-
 /*
 |--------------------------------------------------------------------------
-| API Routes
+| API do Spreadsheet — sem rotas
 |--------------------------------------------------------------------------
 |
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
+| O arquivo fica porque o RouteServiceProvider do módulo o carrega. Até
+| 2026-12-22 havia aqui o `GET /api/spreadsheet` do scaffold nWidart, que
+| devolvia o usuário autenticado inteiro e não tinha nenhum chamador. Saiu.
 |
 */
-
-Route::middleware('auth:api')->get('/spreadsheet', function (Request $request) {
-    return $request->user();
-});

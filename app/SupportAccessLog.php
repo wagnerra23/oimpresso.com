@@ -29,6 +29,7 @@ class SupportAccessLog extends Model
         'business_id',
         'target_user_id',
         'action',
+        'motivo',
         'route',
         'ip',
         'user_agent',

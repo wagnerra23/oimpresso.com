@@ -57,7 +57,6 @@ class SellTranscriptPdfController extends Controller
                 'contact:id,name,supplier_business_name,mobile,tax_number',
                 'sell_lines.product:id,name,sku',
                 'payment_lines',
-                'business:id,name,tax_number_1',
             ])
             ->findOrFail($saleId);
 
@@ -119,7 +118,15 @@ class SellTranscriptPdfController extends Controller
     protected function buildPayload(Transaction $sale): array
     {
         $contact = $sale->contact ?? null;
-        $business = $sale->business ?? null;
+        $businessId = (int) $sale->business_id;
+        $empresa = \App\Services\Sells\EmpresaNoPapel::de($businessId, $sale->location_id ? (int) $sale->location_id : null);
+        $forma = app(\App\Services\Sells\FormaDePagamento::class);
+        $nomes = $forma->nomesDaEmpresa($businessId);
+        $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        $recebimentos = $financeiro->recebimentosForaDaVenda($businessId, [(int) $sale->id])[(int) $sale->id] ?? [];
+        // `total_paid` não é coluna: o pago é o dos pagamentos, sem o troco, com o que entrou pelo Financeiro.
+        $pago = $financeiro->pagoNaTela($businessId, (int) $sale->id,
+            (float) collect($sale->payment_lines ?? [])->sum(fn ($p) => ($p->is_return ? -1 : 1) * (float) $p->amount), (float) $sale->final_total);
 
         $lines = collect($sale->sell_lines ?? [])->map(function ($line) {
             $unit = (float) ($line->unit_price_inc_tax ?? $line->unit_price ?? 0);
@@ -135,12 +142,12 @@ class SellTranscriptPdfController extends Controller
             ];
         })->values()->all();
 
-        $payments = collect($sale->payment_lines ?? [])->map(function ($p) {
+        $payments = collect($sale->payment_lines ?? [])->map(function ($p) use ($nomes) {
             return [
                 'id' => (int) $p->id,
                 'amount' => (float) ($p->amount ?? 0),
-                'method' => (string) ($p->method ?? '—'),
-                'paid_on' => optional($p->paid_on)->toDateString(),
+                'method' => \App\Services\Sells\FormaDePagamento::forma((string) $p->method, (string) $p->transaction_no, $nomes) ?? '—',
+                'paid_on' => $p->paid_on ? substr((string) $p->paid_on, 0, 10) : null, // a coluna vem como texto
             ];
         })->values()->all();
 
@@ -149,12 +156,13 @@ class SellTranscriptPdfController extends Controller
             'invoice_no' => (string) $sale->invoice_no,
             'transaction_date' => (string) $sale->transaction_date,
             'final_total' => (float) $sale->final_total,
-            'total_paid' => (float) ($sale->total_paid ?? 0),
+            'total_paid' => $pago,
+            'forma_pagamento' => $forma->formas($sale->getRelationValue('payment_lines') ?? [], $recebimentos, $nomes),
             'payment_status' => (string) ($sale->payment_status ?? 'due'),
             'customer_name' => optional($contact)->name,
             'customer_secondary' => optional($contact)->supplier_business_name,
             'customer_doc' => optional($contact)->tax_number,
-            'seller_name' => null, // Onda 5 preenche via accessor; mantém compat
+            'seller_name' => \App\User::find((int) $sale->getAttribute('created_by'))?->nome_exibicao ?: null,
             'lines' => $lines,
             'payments' => $payments,
             'fiscal_label' => null,
@@ -162,8 +170,8 @@ class SellTranscriptPdfController extends Controller
             'fiscal_serie' => null,
             'fiscal_chave' => null,
             'additional_notes' => (string) ($sale->additional_notes ?? ''),
-            'business_name' => optional($business)->name,
-            'business_cnpj' => optional($business)->tax_number_1,
+            'business_name' => $empresa['nome'],
+            'business_cnpj' => $empresa['cnpj'],
         ];
     }
 }

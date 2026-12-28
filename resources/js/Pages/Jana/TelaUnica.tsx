@@ -6,9 +6,10 @@
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { Head, router } from '@inertiajs/react';
 import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, PanelRightClose, Settings } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -20,6 +21,7 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { cn } from '@/Lib/utils';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
@@ -27,6 +29,7 @@ import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
+import ChamadosNaConversa from './_components/unica/ChamadosNaConversa';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
 import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
@@ -35,7 +38,7 @@ import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import DecisoesDoResponsavel from './_components/unica/DecisoesDoResponsavel';
 import type { ParteDoResponsavel } from './_components/unica/parteDoResponsavel';
-import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
+import FaixaIaFora, { FaixaLimiteDaIa, type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
@@ -70,6 +73,8 @@ type Props = Partial<PartesDoDono> & {
   usoDaIa?: UsoDaIa;
   /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
   iaFora?: IaFora | null;
+  /** A empresa chegou no limite de IA do mês: a conversa para e a tela diz (UC-IALIM-04). */
+  limiteDaIa?: { mensagem: string } | null;
   ehDono: boolean;
   /** Quem o dono escolheu para uma área (ADR 0506, UC-JUNICA-85): só os cartões dela. Chega depois; `null` para quem não responde. */
   responsavel?: ParteDoResponsavel | null;
@@ -127,6 +132,7 @@ export default function TelaUnica(daTela: Props) {
   const trabalhos = useTrabalhosVivos(daTela.trabalhos);
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
+  const semResposta = Boolean(props.iaFora || props.limiteDaIa);
   const comArtefatos = ehDono && !!props.artefatosLigados;
   // Artefatos diz "a Jana está mudando este arquivo" pela lista que veio do servidor, e a pergunta de
   // tempos em tempos só traz as tarefas. Quando um pedido de mudança sai de "trabalhando" (parou ou
@@ -161,6 +167,9 @@ export default function TelaUnica(daTela: Props) {
         }),
     });
   };
+  // Canal Chamados (ADR 0507): só o superadmin o tem; as decisões vêm da tela de Chamados, não do motor.
+  const noCanalChamados = props.assunto?.nome === 'Chamados' && !props.assunto.meu;
+  const [chamadosEsperando, setChamadosEsperando] = useState<number | null>(null);
   const donoAqui = doDono ? (props.assunto ? soDoAssunto(doDono, props.assunto.decisoes ?? []) : doDono) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
@@ -225,7 +234,7 @@ export default function TelaUnica(daTela: Props) {
     ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
     ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
     // Quem vê o campo de pedir em Tarefas: o dono, com a IA respondendo (UC-JUNICA-52).
-    ...(ehDono && !props.iaFora
+    ...(ehDono && !semResposta
       ? [{ rotulo: 'Pedir uma tarefa', detalhe: 'Levantar, comparar, preparar', Icone: ListPlus, fazer: () => { abrir('tarefas'); setFocarPedido(++pedidosDoMais.current); } }]
       : []),
   ];
@@ -374,7 +383,7 @@ export default function TelaUnica(daTela: Props) {
       onAbrir={abrir}
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
-      onPedirTarefa={props.iaFora ? undefined : pedirNaConversa}
+      onPedirTarefa={semResposta ? undefined : pedirNaConversa}
       focarPedido={focarPedido}
       focoVez={focoVez}
       porCima={!cabe}
@@ -393,20 +402,7 @@ export default function TelaUnica(daTela: Props) {
   };
 
   return (
-    <AppShellV2
-      title="Jana"
-      business={{ nome: props.businessNome, opcoes: props.businesses }}
-      user={{
-        nome: props.usuarioNome,
-        nomeCurto: props.usuarioNomeCurto,
-        email: props.usuarioEmail,
-        cargo: props.usuarioCargo,
-        iniciais: props.usuarioIniciais,
-      }}
-      conversas={conversas}
-      activeConvId={String(conversa.id)}
-      onSelectConv={escolherConversa}
-    >
+    <>
       <Head title="Jana" />
       <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
         {/* Medidas do protótipo (barra de 46 px, ícones de 18 px, nome da conversa na própria barra). */}
@@ -432,7 +428,7 @@ export default function TelaUnica(daTela: Props) {
             <Inline asChild gap={0} justify="center" aria-hidden className="size-6.5 shrink-0 rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
               <span>J</span>
             </Inline>
-            <h1 className="text-[length:var(--fs-5)] font-semibold">Jana</h1>
+            <h1 className="text-[length:var(--fs-5)] font-semibold"><TituloDoMenu title="Jana" /></h1>
             {cabe && (
               <span className="min-w-0 max-w-[34ch] truncate font-medium text-muted-foreground before:mr-2 before:opacity-60 before:content-['/']">
                 {conversa.titulo}
@@ -575,6 +571,11 @@ export default function TelaUnica(daTela: Props) {
             <FaixaIaFora iaFora={props.iaFora} />
           </div>
         )}
+        {!props.iaFora && props.limiteDaIa && (
+          <div className="shrink-0 px-3 pt-2">
+            <FaixaLimiteDaIa mensagem={props.limiteDaIa.mensagem} />
+          </div>
+        )}
 
         <div className="relative min-h-0 flex-1">
           <Inline ref={corpoRef} gap={0} align="stretch" wrap={false} className="h-full min-h-0" data-contract="unica-corpo">
@@ -595,10 +596,10 @@ export default function TelaUnica(daTela: Props) {
                     onChange={(e) => { void mandarNota(e.target.files?.[0]); e.target.value = ''; }}
                   />
                 )}
-                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
+                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={noCanalChamados ? chamadosEsperando : donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
-                  semResposta={Boolean(props.iaFora)}
+                  semResposta={semResposta}
                   pedidoDeFora={pedidoDeFora}
                   mensagensIniciais={mensagens}
                   compacto
@@ -647,6 +648,7 @@ export default function TelaUnica(daTela: Props) {
                           {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                         </>
                       )}
+                      {noCanalChamados && <ChamadosNaConversa onQuantas={setChamadosEsperando} />}
                       {!ehDono && !props.assunto && props.responsavel && (
                         <DecisoesDoResponsavel dados={props.responsavel} enviadas={enviadas} onAbrirFicha={setFicha} />
                       )}
@@ -719,6 +721,27 @@ export default function TelaUnica(daTela: Props) {
           )}
         </div>
       </Stack>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+TelaUnica.layout = (page: ReactNode) => {
+  const p = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2
+      title="Jana"
+      business={{ nome: p.businessNome, opcoes: p.businesses }}
+      user={{
+        nome: p.usuarioNome,
+        nomeCurto: p.usuarioNomeCurto,
+        email: p.usuarioEmail,
+        cargo: p.usuarioCargo,
+        iniciais: p.usuarioIniciais,
+      }}
+      activeConvId={String(p.conversa.id)}
+    >
+      {page}
+    </AppShellV2>
+  );
+};

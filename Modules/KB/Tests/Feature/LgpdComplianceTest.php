@@ -28,7 +28,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *
  * Pattern espelha Modules/Jana/Tests/Unit/PiiRedactorTest + Wave 9 Jana.
  *
- * Tier 0 (ADR 0093): tests usam biz=1 + biz=99 — NUNCA biz=4 (ROTA LIVRE prod).
+ * Tier 0 (ADR 0093 + ADR 0358): tenant fictício 98 — nunca biz=1 nem biz=4.
  *
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  * @see app/Support/Privacy/PiiRedactor.php
@@ -36,12 +36,11 @@ use Spatie\Activitylog\Traits\LogsActivity;
  */
 
 beforeEach(function () {
-    if (DB::connection()->getDriverName() !== 'sqlite') {
-        test()->markTestSkipped('era-sqlite: schema sintético manual incompatível com MySQL persistente — quarentena Onda 2 SDD floor; burn-down converte depois.');
-    }
-
+    // Roda nas duas lanes desde 2026-12-22 (auditoria KB, lote 2): antes pulava inteiro fora
+    // do sqlite ("quarentena Onda 2"), e a lane MySQL o listava só pra pular. kbBootstrapSchema
+    // já é MySQL-safe (só dropa kb_*), e activity_log é criada só se faltar.
     kbBootstrapSchema();
-    kbCreateBusinessRow(1);
+    kbCreateBusinessRow(98);
 
     // Tabela activity_log (Spatie) — KbNode/KbComment usam LogsActivity (Wave 11).
     if (! \Schema::hasTable('activity_log')) {
@@ -62,15 +61,12 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    // O afterEach roda MESMO no teste pulado por markTestSkipped no beforeEach
-    // (PHPUnit 12.5.23: $hasMetRequirements já é true antes do hook). Por isso
-    // o DDL é guardado por driver — em MySQL persistente dropar activity_log
-    // (CORE real-migrada) destruiria o schema compartilhado e cascataria
-    // 'Base table not found' em testes alheios. Ver ADR 0093 + 0101.
+    // activity_log é CORE no MySQL (real-migrada, compartilhada): só o sqlite fresco a dropa.
+    // Em MySQL persistente dropá-la cascataria 'Base table not found' em testes alheios.
     if (DB::connection()->getDriverName() === 'sqlite') {
         \Schema::dropIfExists('activity_log');
-        kbTeardownSchema();
     }
+    kbTeardownSchema();
 });
 
 // ------------------------------------------------------------------
@@ -186,7 +182,7 @@ it('config kb.activity_log.enabled default true (audit Art. 37)', function () {
 
 it('KbNode salva audit-ready row (business_id+timestamps+softDeletes)', function () {
     \DB::table('kb_nodes')->insert([
-        'business_id' => 1,
+        'business_id' => 98,
         'type'        => 'article',
         'slug'        => 'wave11-lgpd-smoke',
         'title'       => 'Smoke artigo LGPD',
@@ -199,6 +195,6 @@ it('KbNode salva audit-ready row (business_id+timestamps+softDeletes)', function
 
     $node = \DB::table('kb_nodes')->where('slug', 'wave11-lgpd-smoke')->first();
     expect($node)->not->toBeNull();
-    expect((int) $node->business_id)->toBe(1);
+    expect((int) $node->business_id)->toBe(98);
     expect($node->deleted_at)->toBeNull(); // soft-deletes funciona
 });

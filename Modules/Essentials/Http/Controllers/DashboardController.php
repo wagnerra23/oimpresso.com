@@ -61,6 +61,11 @@ class DashboardController extends Controller
     public function hrmDashboard()
     {
         $business_id = request()->session()->get('user.business_id');
+        // O charter do Painel diz "só auth + pacote" e a rota não checava o pacote (auditoria
+        // Essentials 2026-12-22, D16). Mesma porta das outras telas do HRM.
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
+            abort(403, 'Unauthorized action.');
+        }
         $is_admin = (bool) $this->moduleUtil->is_admin(auth()->user(), $business_id);
 
         return Inertia::render('Essentials/Painel', [
@@ -156,8 +161,12 @@ class DashboardController extends Controller
 
         $settings = $this->essentialsUtil->getEssentialsSettings();
 
+        // Tier 0 (ADR 0093): a venda tambem tem de ser da empresa da sessao, nao so o vendedor
+        // (auditoria Essentials 2026-12-22, D6/A16). Defesa em profundidade: commission_agent e
+        // usuario desta empresa, entao o total esperado nao muda.
         $query = User::where('users.business_id', $business_id)
                     ->join('transactions as t', 't.commission_agent', '=', 'users.id')
+                    ->where('t.business_id', $business_id)
                     ->where('t.type', 'sell')
                     ->whereDate('transaction_date', '>=', $last_month_start_date)
                     ->where('t.status', 'final');

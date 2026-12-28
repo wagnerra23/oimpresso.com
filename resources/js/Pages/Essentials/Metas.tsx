@@ -28,7 +28,7 @@ import EssentialsFalhaDeCarga from './_components/EssentialsFalhaDeCarga';
 import { PageHeader } from '@/Components/PageHeader';
 import DataTable from '@/Components/shared/DataTable';
 import { Deferred, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -156,7 +156,7 @@ export default function Metas({ filtros, sem_imposto, paginator }: Props) {
   ];
 
   return (
-    <AppShellV2>
+    <>
       <div data-contract="cabecalho">
         <PageHeader below={<ModuleTabs modulo="HRM" />}
           title="Metas de venda"
@@ -199,7 +199,7 @@ export default function Metas({ filtros, sem_imposto, paginator }: Props) {
       </div>
 
       {emEdicao && <DialogoFaixas colaborador={emEdicao} onFechar={() => setEmEdicao(null)} />}
-    </AppShellV2>
+    </>
   );
 }
 
@@ -354,3 +354,6 @@ function DialogoFaixas({
     </Dialog>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Metas.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

@@ -13,8 +13,9 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { CopyCheck, ImagePlus, Plus, X } from 'lucide-react';
-import { aoEscolherModelo, aplicarATodos, previaSubSku, valorNovo } from './grade';
-import type { FormatoSubSku, Grade, ModeloVariacao, ValorDaGrade } from './grade';
+import { aoEscolherModelo, aplicarATodos, linhasDaMesmaCor, previaSubSku, repetirFotoNaCor, valorNovo } from './grade';
+import type { FormatoSubSku, Grade, GradeCruzada, ModeloVariacao, ValorDaGrade } from './grade';
+import { GeradorDeGrade } from './GeradorDeGrade';
 import { LIMITE_BYTES } from './envioMidia';
 import { CASAS_PRECO, arredondar, mudarCompra, mudarMargem, mudarVenda, somarPercentual } from './precos';
 
@@ -27,9 +28,11 @@ interface Props {
   sku: string;
   tipoCodigo: string;
   erro?: string;
+  /** UC-VLOJ-170: o gerador de cor × tamanho; ausente quando a empresa não usa. */
+  cruzada?: GradeCruzada;
 }
 
-export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku, tipoCodigo, erro }: Props) {
+export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku, tipoCodigo, erro, cruzada }: Props) {
   const modelo = modelos.find((m) => m.id === grade.modeloId);
   const exibir = (n: number) => formatDecimalPtBR(arredondar(n), CASAS_PRECO);
   const trocarValor = (i: number, v: ValorDaGrade) => mudar({ ...grade, valores: grade.valores.map((x, j) => (j === i ? v : x)) });
@@ -58,7 +61,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
   };
   let posicao = 0;
 
-  if (modelos.length === 0) {
+  if (modelos.length === 0 && !cruzada) {
     return (
       <div className="col-span-full" role="group" aria-label="Grade da variação">
         <p role="alert" className="text-[12px] text-destructive">
@@ -96,6 +99,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
           </Inline>
         </RadioGroup>
       </div>
+      {cruzada && <div className="mt-[14px]"><GeradorDeGrade grade={grade} mudar={mudar} opcoes={cruzada} modelos={modelos} margemPadrao={margemPadrao} /></div>}
       <Inline gap={2} className="mt-[14px] mb-2">
         <h4 className="m-0 text-[11px] font-semibold uppercase tracking-[.06em] text-[var(--text-mute)]">Variações</h4>
         <Button type="button" variant="outline" size="sm" className="h-[26px] gap-1.5 px-[10px] text-[11.5px] shadow-none" onClick={acrescentar}>
@@ -108,7 +112,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
           {/* "" e não undefined: o Select nasce controlado e mostra o placeholder até a escolha. */}
           <Select value={grade.modeloId ? String(grade.modeloId) : ''} onValueChange={(v) => mudar(aoEscolherModelo(grade, modelos.find((m) => m.id === Number(v)), margemPadrao))}>
             <SelectTrigger id="variacao_modelo">
-              <SelectValue placeholder="Escolha o modelo (ex.: Cor)" />
+              <SelectValue placeholder={grade.modeloPeloNome ?? 'Escolha o modelo (ex.: Cor)'} />
             </SelectTrigger>
             <SelectContent>
               {modelos.map((m) => (
@@ -217,6 +221,15 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
                       n={n}
                       fotos={v.imagens ?? []}
                       mudar={(imagens) => trocarValor(i, { ...v, imagens })}
+                      repetir={
+                        (v.imagens?.length ?? 0) > 0 && linhasDaMesmaCor(grade, i).length > 0
+                          ? () => {
+                              const nova = repetirFotoNaCor(grade, i);
+                              if (nova) mudar(nova);
+                              return nova !== null;
+                            }
+                          : undefined
+                      }
                     />
                   </td>
                   <td>
@@ -261,7 +274,8 @@ function AplicarATodos({ rotulo, onClick }: { rotulo: string; onClick: () => voi
 }
 
 // Fotos do valor (`variation_images` do Blade): só imagem, várias por valor, até 5 MB cada.
-function FotosDoValor({ n, fotos, mudar }: { n: number; fotos: File[]; mudar: (f: File[]) => void }) {
+// UC-VLOJ-171: "Repetir na cor" leva as fotos desta linha para os outros tamanhos da mesma cor.
+function FotosDoValor({ n, fotos, mudar, repetir }: { n: number; fotos: File[]; mudar: (f: File[]) => void; repetir?: () => boolean }) {
   const [erro, setErro] = useState<string | null>(null);
   const id = `fotos_valor_${n}`;
   return (
@@ -285,6 +299,16 @@ function FotosDoValor({ n, fotos, mudar }: { n: number; fotos: File[]; mudar: (f
           e.target.value = '';
         }}
       />
+      {repetir && (
+        <button
+          type="button"
+          className="block text-[11px] underline"
+          aria-label={`Repetir as fotos do valor ${n} em todos os tamanhos da cor`}
+          onClick={() => setErro(repetir() ? null : 'Repetida em todos os tamanhos, a foto passa de 20 MB. Use uma foto menor.')}
+        >
+          Repetir na cor
+        </button>
+      )}
       {erro && (
         <p role="alert" className="text-[11px] text-destructive">
           {erro}

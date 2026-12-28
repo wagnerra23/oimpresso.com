@@ -44,17 +44,23 @@ class AccountReportsController extends Controller
             $end_date = ! empty(request()->input('end_date')) ? $this->transactionUtil->uf_date(request()->input('end_date')) : \Carbon::now()->format('Y-m-d');
             $location_id = ! empty(request()->input('location_id')) ? request()->input('location_id') : null;
 
+            $lojas = \App\Services\Acesso\LojasPermitidas::paraSomar(); // null = sem limite
+
             $purchase_details = $this->transactionUtil->getPurchaseTotals(
                 $business_id,
                 null,
                 $end_date,
-                $location_id
+                $location_id,
+                null,
+                $lojas
             );
             $sell_details = $this->transactionUtil->getSellTotals(
                 $business_id,
                 null,
                 $end_date,
-                $location_id
+                $location_id,
+                null,
+                $lojas
             );
 
             $transaction_types = ['sell_return'];
@@ -64,7 +70,9 @@ class AccountReportsController extends Controller
                 $transaction_types,
                 null,
                 $end_date,
-                $location_id
+                $location_id,
+                null,
+                $lojas
             );
 
             $account_details = $this->getAccountBalance($business_id, $end_date, 'others', $location_id);
@@ -113,17 +121,23 @@ class AccountReportsController extends Controller
             $end_date = ! empty(request()->input('end_date')) ? $this->transactionUtil->uf_date(request()->input('end_date')) : \Carbon::now()->format('Y-m-d');
             $location_id = ! empty(request()->input('location_id')) ? request()->input('location_id') : null;
 
+            $lojas = \App\Services\Acesso\LojasPermitidas::paraSomar(); // null = sem limite
+
             $purchase_details = $this->transactionUtil->getPurchaseTotals(
                 $business_id,
                 null,
                 $end_date,
-                $location_id
+                $location_id,
+                null,
+                $lojas
             );
             $sell_details = $this->transactionUtil->getSellTotals(
                 $business_id,
                 null,
                 $end_date,
-                $location_id
+                $location_id,
+                null,
+                $lojas
             );
 
             $account_details = $this->getAccountBalance($business_id, $end_date, 'others', $location_id);

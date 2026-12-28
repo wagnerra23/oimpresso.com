@@ -1663,8 +1663,8 @@
                 let v;
                 if (settled && hasNF) v = { tone: "pos", t: "Nada pendente.", s: "Pago, conciliado e com NF vinculada." };else
                 if (settled && !hasNF) v = { tone: "warn", t: "Pago, mas sem NF.", s: "Falta vincular o documento fiscal." };else
-                if (!settled && delta < 0) v = { tone: "neg", t: `Vencida há ${-delta} ${-delta === 1 ? "dia" : "dias"} — cobrar.`, s: eff.party };else
-                if (!settled && delta <= 3) v = { tone: "warn", t: delta <= 0 ? "Vence hoje — preparar cobrança." : `Vence em ${delta} ${delta === 1 ? "dia" : "dias"}.`, s: eff.party };else
+                if (!settled && delta < 0) v = { tone: "neg", t: `Vencida há ${-delta} ${-delta === 1 ? "dia" : "dias"} — ${eff.kind === "payable" ? "pagar" : "cobrar"}.`, s: eff.party };else
+                if (!settled && delta <= 3) v = { tone: "warn", t: delta <= 0 ? `Vence hoje — preparar ${eff.kind === "payable" ? "pagamento" : "cobrança"}.` : `Vence em ${delta} ${delta === 1 ? "dia" : "dias"}.`, s: eff.party };else
                 v = { tone: "muted", t: `Em aberto — vence em ${delta} dias.`, s: "Nada urgente por agora." };
                 return (
                   <div className={`fin-verdict fin-verdict-${v.tone}`} role="status">

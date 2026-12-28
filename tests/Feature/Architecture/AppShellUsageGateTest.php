@@ -32,7 +32,15 @@ const APPSHELL_ALLOWLIST_PREFIXES = [
 const APPSHELL_ALLOWLIST_EXACT = [
     'OficinaAuto/AprovacaoPublica', // aprovação de OS por link público (sem sessão)
     'ComunicacaoVisual/AceitePublico', // aceite do orçamento da gráfica por link com token (sem sessão; US-COMVIS-023)
+    'ComunicacaoVisual/ExtraPublico', // cliente aceita o serviço a mais por link com token (sem sessão; US-COMVIS-065)
+    'ComunicacaoVisual/LinkPublico', // cliente, loja e terceirizado abrem só o que é deles por link com token (sem sessão; US-COMVIS-072)
+    'ComunicacaoVisual/AndamentoPublico', // andamento do pedido da gráfica por link com token (sem sessão; US-COMVIS-049)
+    'ComunicacaoVisual/PedidoPublico', // pedido da gráfica pela internet por link da empresa (sem sessão; US-COMVIS-053)
+    'Financeiro/Advisor/Senha',     // contador convidado cria a senha por link assinado (sem sessão; US-FIN-102)
+    'Financeiro/Advisor/Cliente',   // portal do contador, login próprio e fora do sistema: não tem o menu da empresa (US-FIN-102)
+    'Loja/Autoatendimento/Index',    // totem da loja, a cliente usa sozinha em tela cheia, sem login (UC-VLOJ-680)
     'Financeiro/PagamentoPublico',  // cliente paga o título por link com token (rota /pagar sem auth; US-FIN-081)
+    'RecurringBilling/Portal/Index', // cliente da mensalidade vê contrato e faturas por link assinado (sem sessão; US-RB-074)
 ];
 
 /**
@@ -136,4 +144,63 @@ it('toda tela Inertia renderiza dentro do AppShellV2 (exceto allowlist pública/
         'tests/Feature/Architecture/AppShellUsageGateTest.php',
         implode("\n  - ", $violations)
     ));
+});
+
+/**
+ * Telas que ainda montam o shell dentro do próprio JSX (o menu é refeito a cada troca de página).
+ * Só ENCOLHE: ao passar a tela para `Page.layout`, tire-a daqui. Termina em `/` = pasta inteira.
+ */
+const APPSHELL_LAYOUT_PENDENTES = [
+    // Migradas em PRs irmãos (#13277 e o lote de Vendas e Oficina); saem na última leva.
+    'Fiscal/', 'OficinaAuto/', 'Repair/', 'SellReturn/', 'Sells/', 'SalesOrder/', 'PurchaseReturn/', 'ImportSales/', 'Discount/',
+    // Título ou trilha depende do dado aberto.
+    'Associacoes/Paciente', 'Associacoes/Painel', 'Documentacao/Busca', 'Documentacao/Doc', 'Forja/Aprovacoes/Index',
+    'Forja/Motor/Conferencia', 'Jana/Chat', 'Jana/TelaUnica', 'Nfse/Show', 'Spreadsheet/Editor',
+    // Em mudança nos PRs de Chamados (#12979, #12987, #12994, #13233).
+    'Forja/Roadmap/Gantt', 'Forja/Trabalho/Index', 'VozDoCliente/Caixa',
+    // Rota piloto em remoção (#13198).
+    'Ponto/Welcome',
+];
+
+/** O shell aparece antes de `Tela.layout = ...`, ou seja, dentro do JSX da tela? Comentário não conta. */
+function montaShellNoJsx(string $tsx): bool
+{
+    $codigo = preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $tsx) ?? $tsx;
+    $antesDoLayout = preg_split('/^\s*\(?\w+(?: as [^)]*\))?\.layout\s*=/m', $codigo, 2)[0] ?? $codigo;
+
+    return preg_match('/<AppShellV2\b/', $antesDoLayout) === 1;
+}
+
+it('UC-SHELL-13 · tela declara o shell em Page.layout, não dentro do JSX', function () {
+    // A sonda distingue os dois lados antes de julgar o repositório.
+    expect(montaShellNoJsx("return (\n <AppShellV2>x</AppShellV2>\n);"))->toBeTrue()
+        ->and(montaShellNoJsx("// <AppShellV2>\nX.layout = (p) => <AppShellV2>{p}</AppShellV2>;"))->toBeFalse();
+
+    $lidas = 0;
+    $violacoes = [];
+    $raizes = [appShellRepoRoot().'/resources/js/Pages', ...glob(appShellRepoRoot().'/Modules/*/Resources/js/Pages')];
+
+    foreach ($raizes as $raiz) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($raiz, FilesystemIterator::SKIP_DOTS)) as $arquivo) {
+            if ($arquivo->getExtension() !== 'tsx') {
+                continue;
+            }
+            $lidas++;
+            if (! montaShellNoJsx((string) file_get_contents($arquivo->getPathname()))) {
+                continue;
+            }
+            $tela = str_replace('\\', '/', substr($arquivo->getPathname(), strlen($raiz) + 1, -4));
+            $pendente = array_filter(
+                APPSHELL_LAYOUT_PENDENTES,
+                fn (string $p) => $tela === $p || (str_ends_with($p, '/') && str_starts_with($tela, $p)),
+            );
+            if ($pendente === []) {
+                $violacoes[] = $tela;
+            }
+        }
+    }
+
+    expect($lidas)->toBeGreaterThan(500);
+    sort($violacoes);
+    expect($violacoes)->toBe([], 'Use `Tela.layout = (page) => <AppShellV2>{page}</AppShellV2>`: '.implode(', ', $violacoes));
 });

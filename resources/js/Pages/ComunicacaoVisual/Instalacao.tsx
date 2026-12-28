@@ -10,7 +10,7 @@
  * A tela não decide o que pode: manda tudo pela API do comprovante
  * (POST /comunicacao-visual/api/instalacoes/{id}/fotos|assinatura|concluir) e, quando ela recusa
  * (instalação concluída, arquivo que não é imagem, assinatura já colhida, item faltando), mostra a
- * mensagem dela no alerta "Não enviado".
+ * mensagem dela no alerta "Não gravado".
  *
  * Persona: instalador da gráfica, no celular, em pé na frente da fachada. Tokens DS v4, sem cor crua.
  *
@@ -18,9 +18,9 @@
  * @see resources/js/Pages/ComunicacaoVisual/Instalacao.casos.md
  * @see Modules/ComunicacaoVisual/Http/Controllers/InstalacaoCampoController.php
  */
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Head, router } from '@inertiajs/react';
-import { Camera, Check, FileText, MapPin } from 'lucide-react';
+import { Camera, Check, FileText, MapPin, Phone } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -33,6 +33,12 @@ import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
+import { AvisoDaFila, Recusa } from './_components/campo';
+import { ate3Casas, depositoDoNavegador, useFila, type CorpoDaFila } from './_lib/campo';
+import { CompararFoto } from './_components/LeiturasComIa';
+import { NoLocal, type CampoProps } from './_components/NoLocal';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { comPrefixo } from './_components/rotulos';
 
 export interface InstalacaoCampo {
   id: number;
@@ -40,6 +46,8 @@ export interface InstalacaoCampo {
   os_id?: number | null;
   os_numero: string | null;
   cliente: string | null;
+  /** UC-CVCEL-11: celular do cadastro, para ligar do local. */
+  telefone?: string | null;
   endereco: string | null;
   inicio: string | null; // ISO com o offset do servidor
   fim: string | null;
@@ -56,10 +64,24 @@ export interface Comprovante {
   pode_concluir: boolean;
 }
 
+export interface ServicoDaInstalacao {
+  observacoes: string | null;
+  itens: { descricao: string; material: string | null; largura_m: number; altura_m: number; quantidade: number; observacoes: string | null }[];
+  arquivos: { id: number; nome: string; url: string }[];
+}
+
 interface Props {
   instalacao: InstalacaoCampo;
   comprovante: Comprovante;
   podeRegistrar: boolean;
+  /** UC-CVCEL-13: o que será instalado, sem preço. */
+  servico?: ServicoDaInstalacao;
+  /** Só quem abre a ficha da OS vê o atalho para ela. */
+  podeVerOs?: boolean;
+  /** US-COMVIS-078: comparar a foto com a arte, para quem coordena, com a função ligada. */
+  ia?: boolean;
+  /** US-COMVIS-064 e 065: nulo com as funções de rua desligadas. */
+  campo?: CampoProps | null;
 }
 
 type TipoFoto = 'foto_antes' | 'foto_depois';
@@ -80,7 +102,10 @@ function csrf(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
 
-export default function Instalacao({ instalacao, comprovante, podeRegistrar }: Props) {
+export default function Instalacao({ instalacao, comprovante, podeRegistrar, campo = null, ia = false, servico, podeVerOs = true }: Props) {
+  const deposito = useMemo(() => depositoDoNavegador(), []);
+  const recarregarComprovante = useCallback(() => router.reload({ only: ['comprovante'] }), []);
+  const fila = useFila(deposito, recarregarComprovante);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [png, setPng] = useState<string | null>(null);
   const [assinadoPor, setAssinadoPor] = useState('');
@@ -92,7 +117,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
     ? `${ddmm(instalacao.inicio)} às ${hora(instalacao.inicio)}${instalacao.fim ? `–${hora(instalacao.fim)}` : ''}`
     : 'Sem horário';
 
-  /** POST na API do comprovante. Sucesso recarrega só as props pedidas; recusa vira o alerta "Não enviado". */
+  /** POST na API do comprovante. Sucesso recarrega só as props pedidas; recusa vira o alerta "Não gravado". */
   async function postar(acao: string, caminho: string, corpo: FormData | Record<string, unknown>, sucesso: number, recarregar: string[]) {
     setEnviando(acao);
     setErro(null);
@@ -114,7 +139,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
         return true;
       }
       const resposta = await res.json().catch(() => ({}));
-      setErro(resposta?.message ?? `Não foi enviado (HTTP ${res.status}).`);
+      setErro(res.status === 401 || res.status === 419 ? 'Sua sessão venceu. Entre de novo para concluir.' : (resposta?.message ?? `Não foi enviado (HTTP ${res.status}).`));
     } catch {
       setErro('Sem conexão: nada foi enviado. Tente de novo.');
     } finally {
@@ -127,16 +152,27 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo) return;
-    const dados = new FormData();
-    dados.append('tipo', tipo);
-    dados.append('arquivo', arquivo);
-    void postar(tipo, 'fotos', dados, 201, ['comprovante']);
+    void subir(tipo, 'fotos', [['tipo', tipo], ['arquivo', arquivo]], tipo === 'foto_antes' ? 'foto antes' : 'foto depois');
+  }
+
+  /** Foto e assinatura não se perdem sem internet: ficam no aparelho e sobem depois (UC-CVCEL-12). */
+  async function subir(acao: string, caminho: string, corpo: CorpoDaFila, oQue: string) {
+    setEnviando(acao);
+    setErro(null);
+    try {
+      await fila.enviar(`/comunicacao-visual/api/instalacoes/${instalacao.id}/${caminho}`, corpo, oQue);
+      return true;
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi enviado.');
+      return false;
+    } finally {
+      setEnviando(null);
+    }
   }
 
   async function salvarAssinatura() {
     if (!png) return;
-    const corpo = { png, assinado_por: assinadoPor.trim(), consentimento: aceite };
-    if (await postar('assinatura', 'assinatura', corpo, 201, ['comprovante'])) {
+    if (await subir('assinatura', 'assinatura', { png, assinado_por: assinadoPor.trim(), consentimento: aceite }, 'assinatura')) {
       setPng(null);
       setAssinadoPor('');
       setAceite(false);
@@ -153,7 +189,7 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
       <Head title={`Instalação ${instalacao.os_numero ?? `#${instalacao.id}`}`} />
 
       <div data-contract="cabecalho">
-        <PageHeader title="Instalação" subtitle={instalacao.os_numero ? `OS ${instalacao.os_numero}` : undefined} />
+        <PageHeader title="Instalação" subtitle={instalacao.os_numero ? comPrefixo(instalacao.os_numero) : undefined} below={<ModuleTabs modulo="Comunicação Visual" active="agenda" />} />
       </div>
 
       <div className="mx-auto w-full max-w-md space-y-4 p-4">
@@ -180,10 +216,15 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
               ) : (
                 <span className="text-sm text-muted-foreground">Endereço não cadastrado no cliente.</span>
               )}
+              {instalacao.telefone && (
+                <a className="inline-flex items-center gap-1 text-sm text-primary underline-offset-2 hover:underline" href={`tel:${instalacao.telefone.replace(/[^\d+]/g, '')}`}>
+                  <Phone size={14} aria-hidden /> Ligar para {instalacao.telefone}
+                </a>
+              )}
               <span className="text-xs text-muted-foreground">
                 {[instalacao.equipe.join(' + '), instalacao.veiculo].filter(Boolean).join(' · ')}
               </span>
-              {instalacao.os_id ? (
+              {instalacao.os_id && podeVerOs ? (
                 <a
                   className="text-sm text-primary underline-offset-2 hover:underline"
                   href={`/comunicacao-visual/ordens/${instalacao.os_id}`}
@@ -195,6 +236,11 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
             </Stack>
           </CardContent>
         </Card>
+
+        {servico && (servico.itens.length > 0 || servico.arquivos.length > 0 || servico.observacoes) && <OQueInstalar servico={servico} />}
+        <AvisoDaFila esperando={fila.esperando} recusa={fila.recusa} sessaoVenceu={fila.sessaoVenceu} onMandar={() => void fila.esvaziar()} />
+        {ia && comprovante.foto_depois && <CompararFoto instalacaoId={instalacao.id} />}
+        {campo && <NoLocal id={instalacao.id} campo={campo} pode={podeRegistrar && !fechada} telefone={instalacao.telefone} />}
 
         <Card data-contract="checklist">
           <CardHeader>
@@ -303,17 +349,45 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
           </Alert>
         )}
 
-        {erro && (
-          <Alert variant="destructive" data-contract="erro">
-            <AlertTitle>Não enviado</AlertTitle>
-            <AlertDescription>{erro}</AlertDescription>
-          </Alert>
-        )}
+        <Recusa erro={erro} contrato="erro" />
         {!podeRegistrar && !fechada && (
           <p className="text-sm text-muted-foreground">Você pode ver esta instalação, mas não registrar o comprovante.</p>
         )}
       </div>
     </>
+  );
+}
+
+/** Peças, medidas e arte para quem está no local (UC-CVCEL-13). Preço não vem do servidor. */
+export function OQueInstalar({ servico }: { servico: ServicoDaInstalacao }) {
+  return (
+    <Card data-contract="servico">
+      <CardHeader><CardTitle>O que instalar</CardTitle></CardHeader>
+      <CardContent>
+        <Stack gap={3}>
+          {servico.observacoes && <p className="text-sm">{servico.observacoes}</p>}
+          {servico.itens.length > 0 && (
+            <ul className="divide-y divide-border text-sm" aria-label="Peças">
+              {servico.itens.map((i, n) => (
+                <li key={n} className="py-2">
+                  <span className="font-medium">{i.quantidade} × {i.descricao}</span>
+                  <span className="block text-muted-foreground">{[`${ate3Casas(i.largura_m)} × ${ate3Casas(i.altura_m)} m`, i.material, i.observacoes].filter(Boolean).join(' · ')}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {servico.arquivos.length > 0 && (
+            <ul className="space-y-1 text-sm" aria-label="Arte e fotos">
+              {servico.arquivos.map((a) => (
+                <li key={a.id}>
+                  <a className="inline-flex min-h-9 items-center gap-1 text-primary underline-offset-2 hover:underline" href={a.url} target="_blank" rel="noreferrer"><FileText size={14} aria-hidden /> {a.nome}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
   );
 }
 

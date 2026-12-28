@@ -77,7 +77,10 @@ class FeatureFlagService
         // prontas atrás de flag desde os recibos 12, 13, 15 e 17 do playbook crm. Nenhuma das quatro
         // existe no GrowthBook, então este default vale para todas as empresas. Rollback = remover a
         // linha (ou criar a flag OFF no GrowthBook); `?classico=1` abre a Blade em Pedido de ordem.
-        // O Portal do contato (useV2CrmPortal*) fica de fora: decisão D3 ainda em aberto.
+        // O Portal do contato (useV2CrmPortal*) não entra neste default. As decisões dele já foram
+        // respondidas: D3, o portal entra ([W] 2026-10-01, ampliada em 2026-10-14), e D6, layout
+        // próprio do contato (2026-10-15); ver prototipo-ui/cowork/Wagner/cowork-inbox/crm/playbook/00-INDICE.md.
+        // Ligar as flags do portal é um ato à parte (GrowthBook ou este array), fora deste default.
         'useV2CrmChamadas' => true,
         'useV2CrmPedidos' => true,
         'useV2CrmConfiguracoes' => true,

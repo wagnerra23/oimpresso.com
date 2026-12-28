@@ -12,21 +12,17 @@ use Modules\Ponto\Tests\Feature\PontoTestCase;
 uses(PontoTestCase::class);
 
 /**
- * Vencimento do banco de horas — CLT Art. 59 §2º e §5º: o crédito não compensado dentro do prazo
- * (6 meses no acordo individual, padrão do sistema; a empresa pode ajustar em Configurações) vence.
+ * Vencimento do banco de horas — CLT Art. 59 §2º e §5º: crédito não compensado no prazo sai do
+ * saldo e vai para a folha, nas empresas que ligaram `banco_horas.vence_no_prazo`.
  *
- * Até este PR a função falhava sempre no MySQL: gravava `usuario_id = 0` (a FK para `users`
- * recusa) e a closure não importava `$colaboradoresAfetados`. Hoje ela não tem chamador
- * (nenhum comando nem agendamento), então o conserto não muda dado nenhum.
- *
- * `BancoHorasService::expirarSaldosAntigos()` só tinha teste de presença no fonte
- * (`ObservabilityTest`, `toContain` do span OTel). Aqui o comportamento: o crédito vencido vira
- * movimento EXPIRACAO pelo que sobrou dele, débitos consomem primeiro o crédito mais antigo (FIFO)
- * e rodar duas vezes não expira de novo.
+ * O caminho principal já é provado pelo UC-APUR-33 (`ApuracaoJornadaContratoTest`): desligado não
+ * vence, o vencido é o crédito antigo menos o que foi usado, e rodar de novo não vence em dobro.
+ * Aqui ficam os 2 casos que ele não cobre: o crédito dentro do prazo não vence, e o prazo é o de
+ * cada empresa (98 com 12 meses contra o 99 no padrão de 6).
  *
  * O serviço varre os saldos de TODAS as empresas. Por isso cada caso confere só os movimentos dos
- * colaboradores que ele criou, nunca o total devolvido, e roda dentro de uma transação revertida:
- * nada do que a varredura grava (aqui ou no banco persistente do CT 100) fica.
+ * colaboradores que ele criou e roda dentro de uma transação revertida: nada do que a varredura
+ * grava (aqui ou no banco persistente do CT 100) fica.
  *
  * Tier 0: tenant fictício 98 contra o 99 (ADR 0358). Nunca biz=1 nem biz=4.
  *
@@ -79,8 +75,9 @@ beforeEach(function () {
         $this->markTestSkipped('Schema do Ponto ou tenant fictício 98 ausente nesta lane.');
     }
     DB::beginTransaction();
-    // O caso mede o prazo padrão: apaga os ajustes do 98 só dentro desta transação.
+    // Os ajustes do 98 são apagados e a regra é ligada só dentro desta transação.
     DB::table('ponto_configuracoes')->where('business_id', BHV_BIZ)->delete();
+    app(ParametrosDaEmpresa::class)->salvar(BHV_BIZ, ['banco_horas.vence_no_prazo' => true], null);
 });
 
 afterEach(function () {
@@ -89,79 +86,30 @@ afterEach(function () {
     }
 });
 
-it('Art. 59 §2º: crédito mais velho que o prazo vira movimento EXPIRACAO e sai do saldo; o recente fica', function () {
-    $colab = bhvColaborador();
-    bhvMovimentar($colab, 120, BancoHorasMovimento::TIPO_CREDITO, now()->subMonths(8)->toDateString());
-    bhvMovimentar($colab, 60, BancoHorasMovimento::TIPO_CREDITO, now()->subMonth()->toDateString());
+it('crédito dentro do prazo não vence; o de fora do prazo, na mesma rodada, vence', function () {
+    $dentro = bhvColaborador();
+    $fora = bhvColaborador();
+    bhvMovimentar($dentro, 120, BancoHorasMovimento::TIPO_CREDITO, now()->subMonths(5)->toDateString());
+    bhvMovimentar($fora, 120, BancoHorasMovimento::TIPO_CREDITO, now()->subMonths(8)->toDateString());
 
     app(BancoHorasService::class)->expirarSaldosAntigos();
 
-    $exp = bhvExpiracoes($colab);
-    $corte = now()->subMonths(6)->startOfDay();
+    // 5 meses: dentro dos 6 do padrão.
+    expect(bhvExpiracoes($dentro))->toHaveCount(0);
+    expect(bhvSaldo($dentro))->toBe(120);
+    // Controle: a rodada aconteceu e venceu quem passou do prazo.
+    $exp = bhvExpiracoes($fora);
     expect($exp)->toHaveCount(1);
     expect((int) $exp[0]->minutos)->toBe(-120);
-    expect((int) $exp[0]->business_id)->toBe(BHV_BIZ);
-    expect(substr((string) $exp[0]->data_referencia, 0, 10))->toBe($corte->toDateString());
-    expect((string) $exp[0]->observacao)->toContain('FIFO-' . $corte->format('Ymd'));
-    // O ato é do sistema: a observação diz isso, e o autor gravado é o dono da empresa (FK users).
-    expect((string) $exp[0]->observacao)->toContain('Expiração automática do sistema');
-    expect((int) $exp[0]->usuario_id)->toBe((int) DB::table('business')->where('id', BHV_BIZ)->value('owner_id'));
-    expect(bhvSaldo($colab))->toBe(60);
-});
-
-it('Art. 59 §2º: o débito consome primeiro o crédito mais antigo (FIFO) e só o resto dele vence', function () {
-    // 120 antigo + 60 recente − 90 de débito: o débito come 90 do antigo, vencem os 30 que sobraram.
-    $colab = bhvColaborador();
-    bhvMovimentar($colab, 120, BancoHorasMovimento::TIPO_CREDITO, now()->subMonths(8)->toDateString());
-    bhvMovimentar($colab, 60, BancoHorasMovimento::TIPO_CREDITO, now()->subMonth()->toDateString());
-    bhvMovimentar($colab, -90, BancoHorasMovimento::TIPO_DEBITO, now()->subDays(10)->toDateString());
-
-    app(BancoHorasService::class)->expirarSaldosAntigos();
-
-    $exp = bhvExpiracoes($colab);
-    expect($exp)->toHaveCount(1);
-    expect((int) $exp[0]->minutos)->toBe(-30);
-    expect(bhvSaldo($colab))->toBe(60);
-});
-
-it('Art. 59 §2º: crédito antigo já todo compensado não gera expiração', function () {
-    $colab = bhvColaborador();
-    bhvMovimentar($colab, 60, BancoHorasMovimento::TIPO_CREDITO, now()->subMonths(8)->toDateString());
-    bhvMovimentar($colab, 30, BancoHorasMovimento::TIPO_CREDITO, now()->subMonth()->toDateString());
-    bhvMovimentar($colab, -60, BancoHorasMovimento::TIPO_DEBITO, now()->subMonths(7)->toDateString());
-
-    app(BancoHorasService::class)->expirarSaldosAntigos();
-
-    expect(bhvExpiracoes($colab))->toHaveCount(0);
-    expect(bhvSaldo($colab))->toBe(30);
-});
-
-it('rodar o vencimento duas vezes no mesmo dia não expira de novo', function () {
-    $colab = bhvColaborador();
-    bhvMovimentar($colab, 120, BancoHorasMovimento::TIPO_CREDITO, now()->subMonths(8)->toDateString());
-    bhvMovimentar($colab, 60, BancoHorasMovimento::TIPO_CREDITO, now()->subMonth()->toDateString());
-
-    app(BancoHorasService::class)->expirarSaldosAntigos();
-    app(BancoHorasService::class)->expirarSaldosAntigos();
-
-    expect(bhvExpiracoes($colab))->toHaveCount(1);
-    expect(bhvSaldo($colab))->toBe(60);
-});
-
-it('crédito dentro do prazo não vence', function () {
-    $colab = bhvColaborador();
-    bhvMovimentar($colab, 120, BancoHorasMovimento::TIPO_CREDITO, now()->subMonths(5)->toDateString());
-
-    app(BancoHorasService::class)->expirarSaldosAntigos();
-
-    expect(bhvExpiracoes($colab))->toHaveCount(0);
-    expect(bhvSaldo($colab))->toBe(120);
+    expect(bhvSaldo($fora))->toBe(0);
 });
 
 it('Art. 59 §5º: o prazo ajustado pela empresa vale só para ela (98 com 12 meses, 99 no padrão)', function () {
     $bizAlheio = $this->garantirBizAlheio();
     DB::table('ponto_configuracoes')->where('business_id', $bizAlheio)->delete();
-    app(ParametrosDaEmpresa::class)->salvar(BHV_BIZ, ['banco_horas.prazo_compensacao_meses' => 12], null);
+    $parametros = app(ParametrosDaEmpresa::class);
+    $parametros->salvar(BHV_BIZ, ['banco_horas.prazo_compensacao_meses' => 12], null);
+    $parametros->salvar($bizAlheio, ['banco_horas.vence_no_prazo' => true], null);
 
     $nosso = bhvColaborador();
     $alheio = bhvColaborador($bizAlheio);
@@ -177,5 +125,6 @@ it('Art. 59 §5º: o prazo ajustado pela empresa vale só para ela (98 com 12 me
     $expAlheio = bhvExpiracoes($alheio);
     expect($expAlheio)->toHaveCount(1);
     expect((int) $expAlheio[0]->business_id)->toBe($bizAlheio);
+    expect((int) $expAlheio[0]->minutos)->toBe(-120);
     expect(bhvSaldo($alheio))->toBe(0);
 });

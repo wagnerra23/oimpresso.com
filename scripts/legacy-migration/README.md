@@ -7,7 +7,7 @@ Padrão **Strangler Fig + Anticorruption Layer** (Evans 2003 / Fowler 2004) com
 
 ## Status
 
-**Em uso.** `migrar-tudo.py` roda a carga inteira (contas, empresa, clientes, produtos, vendas, financeiro, notas, estoque e compras) e `conferir-carga.py` confere o resultado. Fica fora da carga: materiais e preços por m² da gráfica (`comvis_materiais`).
+**Em uso.** `migrar-tudo.py` roda a carga inteira (contas, empresa, clientes, produtos, vendas, financeiro, notas, estoque e compras) e `conferir-carga.py` confere o resultado. Antes dela, `simular-carga-completa.py` mostra o que entraria, mudaria e ficaria de fora, sem gravar. Fica fora da carga: materiais e preços por m² da gráfica (`comvis_materiais`).
 
 Plano original (sessão 2026-05-09):
 
@@ -89,6 +89,23 @@ Output esperado:
 2. Escrever ADR de estrutura `memory/dominios/`
 3. Wagner aprova ADR
 4. Fase 3 — schema baseline reconstruído
+
+## Banco com mais de uma empresa (`--codempresa`)
+
+Um banco do WR Comercial pode ter mais de uma empresa na tabela `EMPRESA`. Sem filtro, o importador
+leva todas para a empresa alvo. Os importadores de vendas, itens, contatos e financeiro aceitam
+`--codempresa N` e só trazem a empresa N do Delphi:
+
+| Tabela | Como a empresa é lida |
+|---|---|
+| `VENDA` | `CODEMPRESA` da venda |
+| `VENDA_PRODUTO` | a `CODEMPRESA` do item vem vazia: vale a da venda do item |
+| `FINANCEIRO` | `CODEMPRESA` do título (texto) |
+| `PESSOAS` | `CODEMPRESA` do cadastro, mais quem as vendas e os títulos da empresa usam pelo CPF/CNPJ |
+
+Com `--codempresa`, a `--separar-colisao` do financeiro roda num banco de várias empresas.
+`import-vendas` e `import-venda-itens` aceitam `--path-override` (caminho do `.FDB`), como os outros.
+Regra em `lib/codempresa.py`; testes em `tests/test_codempresa.py`.
 
 ## Por que aqui em `scripts/` e não em `Modules/`
 

@@ -2,6 +2,7 @@
 
 namespace Modules\Superadmin\Notifications;
 
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,7 +39,10 @@ class SendSubscriptionExpiryAlert extends Notification implements ShouldQueue, S
      */
     public function via($notifiable)
     {
-        $channels = ['mail', 'database'];
+        // O aviso dentro do sistema segue; o e-mail à empresa passa pela trava do envio automático.
+        $channels = app(TravaDeEnvioAoCliente::class)->permite((string) ($notifiable->email ?? ''), 'superadmin.assinatura_vencendo', isset($notifiable->business_id) ? (int) $notifiable->business_id : null)
+            ? ['mail', 'database']
+            : ['database'];
         if (isPusherEnabled()) {
             $channels[] = 'broadcast';
         }

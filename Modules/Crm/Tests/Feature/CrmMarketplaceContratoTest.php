@@ -229,3 +229,38 @@ it('UC-CRMMKT-07 · importar exige Admin (403) e não pode ir por fora da tela',
     $this->actingAs(mktUsuario('crmmkt_comum_test', false))->post('/crm/import-leads')->assertForbidden();
     expect(DB::table('contacts')->where('name', 'X '.MKT_TAG)->exists())->toBeFalse();
 });
+
+/** Chama o buscarConsultas() real (protegido) — o fake é do Http, não do método. */
+function mktBuscarDeVerdade(string $chave, string $email): array
+{
+    $marketplace = new \Modules\Crm\Entities\CrmMarketplace;
+    $marketplace->site_key = $chave;
+    $marketplace->site_id = $email;
+    $controller = app()->make(\Modules\Crm\Http\Controllers\CrmMarketplaceController::class);
+
+    return (fn () => $this->buscarConsultas($marketplace))->call($controller);
+}
+
+it('auditoria I-07 · a consulta ao Exporters India codifica chave e e-mail na query', function () {
+    \Illuminate\Support\Facades\Http::fake([
+        'my.exportersindia.com/*' => \Illuminate\Support\Facades\Http::response([['email' => 'a@test.local', 'inq_id' => 'Q1']], 200),
+    ]);
+
+    $consultas = mktBuscarDeVerdade('ch&ve+1', 'conta+loja@test.local');
+
+    expect($consultas)->toHaveCount(1);
+    \Illuminate\Support\Facades\Http::assertSent(function (\Illuminate\Http\Client\Request $r) {
+        parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+
+        return str_starts_with($r->url(), 'https://my.exportersindia.com/api-inquiry-detail.php?')
+            && $q === ['k' => 'ch&ve+1', 'email' => 'conta+loja@test.local'];
+    });
+});
+
+it('auditoria I-07 · resposta de erro do marketplace vira lista vazia', function () {
+    \Illuminate\Support\Facades\Http::fake([
+        'my.exportersindia.com/*' => \Illuminate\Support\Facades\Http::response('erro', 500),
+    ]);
+
+    expect(mktBuscarDeVerdade('chave', 'conta@test.local'))->toBe([]);
+});
