@@ -1483,15 +1483,21 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-38 · A lista fala a língua de quem usa
-- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição não perde o link para a venda.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-38`.
+- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição, na tela ou no aplicativo, não perde o link para a venda nem a descrição da mensalidade.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx`, `tests/js/financeiro-editar-mantem-a-origem.test.tsx` e `tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php` — `UC-FUNI-38`.
 - **Regressão que defende:** a mesma venda com três números (1001, "#V-5" e "R000003"); "#V-5" no recibo entregue ao cliente; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-42 · Contraparte mostra a pessoa
 - **Aceite:** Dado uma conta a receber que veio de outro módulo, como a mensalidade · Quando abro a Visão unificada · Então Contraparte traz o nome do cadastro, e não a descrição repetida · E o recibo e o histórico também · E salvar sem mexer não muda o texto gravado.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-42`.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-42`.
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-43 · Editar uma conta já paga
+- **Aceite:** Dado uma conta paga · Quando abro Editar, escrevo uma observação e salvo · Então a observação fica · E o valor continua travado · E a forma prevista e o nome continuam os mesmos.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-43`.
+- **Regressão que defende:** a gaveta mandava o valor travado, e o servidor recusava tudo.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-39 · Receber não zera o saldo previsto

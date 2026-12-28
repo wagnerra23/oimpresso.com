@@ -110,12 +110,17 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lancamento.id]);
 
+  const travado = !lancamento.valor_mutavel;
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     // `form.put` manda os dados do formulário e ignora `data` nas opções: o que muda antes do envio passa por `transform`.
     // O campo mostra o nome sem a marca da venda; grava-se com ela, ou a conta perde o link.
-    form.transform((d) => ({
+    // Valor travado e forma que veio da baixa não vão: com o valor junto, o servidor recusava a conta paga inteira.
+    form.transform(({ valor_total, forma_pagamento, ...d }) => ({
       ...d,
+      ...(travado ? {} : { valor_total }),
+      ...(lancamento.forma_pagamento_realizada ? {} : { forma_pagamento }),
       cliente_descricao: comAMarcaGravada(d.cliente_descricao, lancamento.contraparte_gravada ?? '', lancamento.referencias) || null,
     }));
     form.put(`/financeiro/unificado/${lancamento.id}`, {
@@ -126,7 +131,6 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
   };
 
   const errors = form.errors as Record<string, string | undefined>;
-  const travado = !lancamento.valor_mutavel;
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>

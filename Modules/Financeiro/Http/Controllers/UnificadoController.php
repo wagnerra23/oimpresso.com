@@ -569,11 +569,14 @@ class UnificadoController extends Controller
             'observacoes' => $request->input('observacoes'),
             'categoria_id' => $request->input('categoria_id') ?: null,
             'plano_conta_id' => $request->input('plano_conta_id') ?: null,
-            'forma_pagamento' => $request->input('forma_pagamento') ?: null,
             'conta_bancaria_id' => $request->input('conta_bancaria_id') ?: null,
             'vencimento' => $request->date('vencimento')->toDateString(),
             'updated_by' => $request->user()->id,
         ];
+        // Conta com baixa não manda a forma (vem do pagamento): a prevista fica como estava.
+        if ($request->has('forma_pagamento')) {
+            $payload['forma_pagamento'] = $request->input('forma_pagamento') ?: null;
+        }
 
         // Decisão [W] 2026-12-14: valor mudado por quem não é o dono espera o dono confirmar no
         // celular. O título fica com o valor antigo (e o motor cobra o antigo) até a confirmação.

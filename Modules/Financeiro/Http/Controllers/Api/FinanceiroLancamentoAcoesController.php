@@ -451,11 +451,6 @@ class FinanceiroLancamentoAcoesController extends Controller
             }
         }
         $parte = $contato ? (trim((string) $contato->name) !== '' ? (string) $contato->name : (string) $contato->supplier_business_name) : null;
-        // O texto gravado pode trazer a venda ("Fulana · #V-12") ou a descrição da mensalidade: a mesma pessoa não o troca, e outra
-        // pessoa troca só o nome.
-        $gravado = trim((string) $t->cliente_descricao);
-        $marca = $t->origem_id !== null && preg_match('/#[A-Z]+-' . (int) $t->origem_id . '$/', $gravado, $m) ? $m[0] : null;
-        $mesmaPessoa = $contato !== null && (int) $contato->id === (int) $t->cliente_id && $gravado !== '';
         // Decisão [W] 2026-12-14: valor mudado por quem não é o dono fica pendente; até o dono confirmar vale o
         // valor atual (e a aprovação dele). O resto da alteração grava na hora, como na Visão Unificada.
         $valores = app(ValorDoTituloPeloDono::class);
@@ -470,12 +465,7 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
         $t->fill([
             'cliente_id' => $contato?->id,
-            // Sem pessoa no corpo: mantém o nome digitado de título sem cadastro; se tinha cadastro, a pessoa sai e a venda fica.
-            'cliente_descricao' => match (true) {
-                $mesmaPessoa, $contato === null && $t->cliente_id === null => $t->cliente_descricao,
-                $contato === null => $marca,
-                default => $marca === null ? $parte : mb_substr((string) $parte, 0, 200) . " · {$marca}",
-            },
+            'cliente_descricao' => $this->textoComAPessoa($t, $contato === null ? null : (int) $contato->id, (string) $parte),
             'valor_total' => $valor,
             'valor_aberto' => $valor,
             'vencimento' => $d['vencimento'],
@@ -503,6 +493,35 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * O texto gravado depois de escolher a pessoa. Ele pode trazer mais do que o nome: a venda ("Fulana · #V-12") ou a descrição que
+     * outro módulo mandou ("Fulana · Sistema Básico · RB-7"). A mesma pessoa não muda nada; outra troca só o nome; sem pessoa, sai só o nome.
+     */
+    private function textoComAPessoa(Titulo $t, ?int $contatoId, string $nome): ?string
+    {
+        $gravado = (string) $t->cliente_descricao;
+        $anterior = $t->cliente_id === null ? null : (int) $t->cliente_id;
+        if ($contatoId === $anterior && ($contatoId === null || trim($gravado) !== '')) {
+            return $t->cliente_descricao;
+        }
+        $era = $anterior === null ? null : DB::table('contacts')->where('business_id', $t->business_id)->where('id', $anterior)->first(['name', 'supplier_business_name']);
+        $nomes = array_filter([trim((string) $era?->name), trim((string) $era?->supplier_business_name)]);
+        $partes = array_values(array_filter(array_map(trim(...), explode(' · ', $gravado)), fn ($p) => $p !== ''));
+        $onde = array_key_first(array_intersect($partes, $nomes));
+        if ($onde === null && $partes !== [] && ! empty($t->metadata['origem_tipo'])) {
+            return $gravado; // descrição de outro módulo que não diz o nome: nada a trocar
+        }
+        if ($onde === null) {
+            // Nome escrito à mão ou já trocado no cadastro: sai, e fica só a marca da venda, que é do sistema.
+            $partes = ['', ...preg_grep('/^#[A-Z]+-' . (int) $t->origem_id . '$/', $t->origem_id === null ? [] : $partes)];
+            $onde = 0;
+        }
+        $partes[$onde] = '';
+        $partes[$onde] = mb_substr($nome, 0, max(1, 252 - mb_strlen(implode(' · ', $partes)))); // a coluna guarda 255
+
+        return implode(' · ', array_filter($partes, fn ($p) => $p !== '')) ?: null;
     }
 
     /** @param array<string, mixed> $c */

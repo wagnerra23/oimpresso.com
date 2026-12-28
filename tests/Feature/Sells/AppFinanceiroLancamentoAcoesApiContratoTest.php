@@ -282,7 +282,7 @@ function appAcaoComoVeio($test, int $id, array $extra = []): array
         'documento' => $d['documento'], 'nf_numero' => $d['nf_numero'], 'observacao' => $d['observacao'], 'contrato' => $d['contrato']];
 }
 
-it('UC-FUNI-38 · alterar pelo app não desliga a conta da venda: sem mexer nada muda; trocar a pessoa troca só o nome', function () {
+it('UC-FUNI-38 · alterar pelo app guarda a venda e a descrição da mensalidade: sem mexer nada muda; trocar a pessoa troca só o nome', function () {
     $pessoa = fn (string $nome) => (int) DB::table('contacts')->insertGetId(['business_id' => $this->tenant->id, 'type' => 'customer', 'name' => $nome, 'mobile' => '0',
         'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
     [$ana, $bia] = [$pessoa('Ana Fictícia'), $pessoa('Bia Fictícia')];
@@ -299,11 +299,21 @@ it('UC-FUNI-38 · alterar pelo app não desliga a conta da venda: sem mexer nada
         expect($gravado($id))->toBe($antes);
     }
 
-    foreach ([[$daVenda, 'Bia Fictícia · #V-900123', '#V-900123'], [$aMao, 'Bia Fictícia', null]] as [$id, $comBia, $semPessoa]) {
-        appAcao($this, 'PATCH', (string) $id, appAcaoComoVeio($this, $id, ['contato_id' => $bia]))->assertOk();
-        expect(DB::table('fin_titulos')->where('id', $id)->value('cliente_descricao'))->toBe($comBia);
-        appAcao($this, 'PATCH', (string) $id, appAcaoComoVeio($this, $id, ['contato_id' => null]))->assertOk();
-        expect(DB::table('fin_titulos')->where('id', $id)->value('cliente_descricao'))->toBe($semPessoa);
+    // Trocar a pessoa troca só o nome dela; tirar a pessoa tira só o nome.
+    $noMeio = appAcaoTitulo($this, 40000, ['cliente_id' => $ana, 'cliente_descricao' => 'Mensalidade · Ana Fictícia · RB-8', 'metadata' => json_encode(['origem_tipo' => 'recurring'])]);
+    $semNome = appAcaoTitulo($this, 50000, ['cliente_id' => $ana, 'cliente_descricao' => 'Honorário do processo 10', 'metadata' => json_encode(['origem_tipo' => 'juridico'])]);
+    foreach ([
+        [$daVenda, 'Bia Fictícia · #V-900123', '#V-900123'],
+        [$mensalidade, 'Bia Fictícia · Sistema Básico · RB-7', 'Sistema Básico · RB-7'],
+        [$noMeio, 'Mensalidade · Bia Fictícia · RB-8', 'Mensalidade · RB-8'],
+        [$semNome, 'Honorário do processo 10', 'Honorário do processo 10'],
+        [$aMao, 'Bia Fictícia', null],
+    ] as [$id, $comBia, $semPessoa]) {
+        foreach ([[$bia, $comBia], [null, $semPessoa]] as [$quem, $esperado]) {
+            appAcao($this, 'PATCH', (string) $id, appAcaoComoVeio($this, $id, ['contato_id' => $quem]))->assertOk();
+            $t = DB::table('fin_titulos')->find($id);
+            expect($t->cliente_descricao)->toBe($esperado)->and($t->cliente_id === null ? null : (int) $t->cliente_id)->toBe($quem);
+        }
     }
 });
 

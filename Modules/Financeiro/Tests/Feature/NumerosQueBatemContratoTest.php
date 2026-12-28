@@ -367,17 +367,48 @@ it('US-FIN-102 · UC-FUNI-42 · título de outro módulo mostra a pessoa do cada
     expect([$linha['pessoa'], $linha['contraparte'], $linha['descricao']])->toBe(['Ana Ficticia', $texto, $texto])
         ->and(nqbLinha($this, $semCadastro, $mes)['pessoa'])->toBeNull();
 
-    // A gaveta devolve o que recebeu em `contraparte`: salvar sem mexer mantém a descrição.
-    $this->como()->put("/financeiro/unificado/{$id}", ['cliente_descricao' => $linha['contraparte'], 'vencimento' => $linha['vencimento'], 'valor_total' => $linha['valor'], 'observacoes' => $linha['observacao'] ?? null])->assertSessionHasNoErrors();
+    // Abrir Editar e salvar sem mexer: a gaveta devolve os oito campos com o texto gravado, e a linha do banco fica igual.
+    $venda = $this->transacao('sell', 90, ['invoice_no' => 'LOJA-1002']);
+    foreach ([$id, (int) $this->tituloDe($venda)->id] as $cada) {
+        $gravado = fn () => collect((array) DB::table('fin_titulos')->find($cada))->except(['updated_at', 'updated_by'])->all();
+        [$antes, $tela] = [$gravado(), nqbLinha($this, $cada, $mes)];
+        $this->como()->put("/financeiro/unificado/{$cada}", ['cliente_descricao' => $tela['contraparte'], 'observacoes' => $tela['observacao'] ?? '', 'categoria_id' => $tela['categoria_id'] ?? '',
+            'plano_conta_id' => $tela['plano_conta_id'], 'vencimento' => $tela['vencimento'], 'valor_total' => $tela['valor'], 'forma_pagamento' => $tela['forma_pagamento'] ?? '',
+            'conta_bancaria_id' => $tela['conta_bancaria_id'] ?? ''])->assertSessionHasNoErrors()->assertSessionHas('success');
+        expect($gravado())->toBe($antes);
+    }
     expect(DB::table('fin_titulos')->where('id', $id)->value('cliente_descricao'))->toBe($texto);
 
     // Venda continua como era, e contato de outra empresa não empresta o nome.
-    $venda = $this->transacao('sell', 90, ['invoice_no' => 'LOJA-1002']);
     expect(nqbLinha($this, (int) $this->tituloDe($venda)->id, $mes)['pessoa'])->toBeNull();
     $fora = $contato($this->viz, 'Vizinha Ficticia');
     DB::table('fin_titulos')->where('id', $id)->update(['cliente_id' => $fora]);
     expect(nqbLinha($this, $id, $mes)['pessoa'])->toBeNull();
 });
+
+it('US-FIN-102 · UC-FUNI-43 · conta paga: o resto se edita, o valor não; a forma prevista fica como estava', function (bool $inteira) {
+    $venda = $this->transacao('sell', 100);
+    $id = (int) $this->tituloDe($venda)->id;
+    DB::table('fin_titulos')->where('id', $id)->update(['forma_pagamento' => 'boleto']);
+    $inteira ? nqbBaixar($this, $id, ['meio_pagamento' => 'pix']) : $this->pagarNaOrigem($venda, '40,00')->assertRedirect();
+    $gravado = fn () => collect((array) DB::table('fin_titulos')->find($id))->except(['updated_at', 'updated_by'])->all();
+    $tela = nqbLinha($this, $id, 'data_inicio=2031-05-01&data_fim=2031-05-31');
+    // Os campos que a gaveta manda (tests/js/financeiro-editar-mantem-a-origem.test.tsx): sem o valor travado e sem a forma da baixa.
+    $corpo = ['cliente_descricao' => $tela['contraparte'], 'observacoes' => '', 'categoria_id' => '', 'plano_conta_id' => $tela['plano_conta_id'], 'vencimento' => $tela['vencimento'],
+        'conta_bancaria_id' => $tela['conta_bancaria_id'] ?? ''] + ($tela['valor_mutavel'] ? ['valor_total' => $tela['valor']] : []);
+    $antes = $gravado();
+    expect([$tela['forma_pagamento_realizada'], $tela['valor_mutavel'], $antes['forma_pagamento']])->toBe([true, ! $inteira, 'boleto']);
+
+    $this->como()->put("/financeiro/unificado/{$id}", $corpo)->assertSessionHas('success');
+    expect($gravado())->toBe($antes);
+    $this->como()->put("/financeiro/unificado/{$id}", ['observacoes' => 'Pago no balcão'] + $corpo)->assertSessionHas('success');
+    expect($gravado())->toEqual(['observacoes' => 'Pago no balcão'] + $antes);
+
+    if ($inteira) { // a regra segue: valor de conta paga não se muda, nem mandado por fora da tela
+        $this->como()->put("/financeiro/unificado/{$id}", $corpo + ['valor_total' => 1])->assertStatus(422);
+        expect((float) DB::table('fin_titulos')->where('id', $id)->value('valor_total'))->toBe(100.0);
+    }
+})->with(['paga' => true, 'recebida em parte' => false]);
 
 it('US-FIN-104 · UC-FUNI-39 · receber não derruba o saldo previsto quando nenhuma conta tem saldo do banco', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['saldo_cached' => null]);
