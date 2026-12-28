@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 ---
 
 # Casos de Uso & Aceite — Ponto/Mobile/Index
@@ -183,14 +183,20 @@ last_run: "2026-12-23"
 
 ## UC-REPP-26 · Duplo toque ou retry não grava marcação duplicada
 - **Origem:** auditoria do Ponto 2026-12-22 (lote 1.4) · Portaria MTP 671/2021 (marcação append-only).
-- **Aceite:** Dado que bati ENTRADA · Quando o mesmo pedido chega de novo em até 30 segundos (retry de rede, duplo toque) · Então recebo a mesma marcação (mesmo id e NSR), com `repetida: true`, e nada novo é gravado. Tipo diferente na mesma janela grava; passada a janela, o mesmo tipo grava.
+- **Aceite:** Dado que bati ENTRADA · Quando o mesmo pedido chega de novo em menos de 1 minuto (retry de rede, duplo toque) · Então recebo a mesma marcação (mesmo id e NSR), com `repetida: true`, e nada novo é gravado. Tipo diferente na mesma janela grava; passada a janela, o mesmo tipo grava.
 - **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-26"*.
 - **Status: 🧪**
 
-## UC-REPP-25 · As rotas do celular e da API do app têm limite de taxa
+## UC-REPP-27 · As rotas do celular e da API do app têm limite de taxa
 - **Origem:** auditoria do Ponto 2026-12-22 (lote 1.4).
 - **Aceite:** Dado um usuário logado · Quando faz mais de 60 requisições por minuto em `/ponto/mobile/*` · Então recebe **429**. As rotas `/ponto/api/*` têm o mesmo limite.
-- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-25"*.
+- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-27"*.
+- **Status: 🧪**
+
+## UC-REPP-25 · Sem internet, a batida fica no aparelho, sobe uma vez só e vai para o gestor conferir
+- **Origem:** US-PONTO-024.
+- **Aceite:** Dado a empresa que aceita ponto sem internet · Quando a rede falha ao marcar · Então a batida fica guardada com a hora do aparelho e sobe sozinha na próxima conexão, na ordem; o reenvio não duplica, a batida entra na fila do gestor, e hora no futuro ou com mais de 72 horas é recusada. Na empresa que não aceita (padrão), a tela avisa que não registrou.
+- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-25"* e `tests/ponto-offline.test.tsx`.
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -198,7 +204,7 @@ last_run: "2026-12-23"
 - **[BACKLOG]** Fila do gestor com filtro de origem mobile em Aprovações (passo 3 da thread).
 
 ## Trilha do tempo
-- 2026-12-22 · [W+C] UC-REPP-24/25 — janela de idempotência na marcação e limite de taxa nas rotas do celular e da API (auditoria do Ponto, lote 1.4).
+- 2026-12-22 · [W+C] UC-REPP-26/27 — janela de idempotência na marcação e limite de taxa nas rotas do celular e da API (auditoria do Ponto, lote 1.4).
 - 2026-10-26 · UC-REPP-17..22 — ciência do espelho de competência fechada, pela API do app (US-PONTO-020). O botão na tela entrou como UC-REPP-23.
 - 2026-09-29 · [CL] carimbado por criar-tela.mjs e preenchido na thread 06 (PR 2a); UC-REPP-06/07 no PR 2b. Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-10-01 · [CL] UC-REPP-11/12/13 — registro do aparelho para o lembrete (ADR 0423, PR 1).

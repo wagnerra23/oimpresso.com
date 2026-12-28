@@ -5,7 +5,7 @@ irmaos: Portal.charter.md (lei) · Portal.tsx (tela) + _components/Entrada.tsx, 
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o portal é público na internet e mostra dado de saúde. Sem PIN/lockout é força bruta; sem consentimento é LGPD; sem telemonitoramento o check-in não vale como prontuário (Res. COFFITO 619/2025); conduta calculada pelo software vira dispositivo médico (Anvisa/SaMD); XP que premia exceder o prescrito incentiva lesão.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — a US-FISIO-007b põe FisioCheckinTest, FisioJogoTest, FisioPortalSegurancaClinicaTest e FisioPortalAparelhoTest na lane Verticais (MySQL); o veredito por UC entra quando o manifesto da lane for regenerado."
 related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090, US-FISIO-100]
 ---
@@ -113,7 +113,7 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090, US-FISIO-10
 
 ## UC-FPP-05 · Consentimento antes de qualquer dado `[must]`
 - **Persona:** paciente no primeiro acesso.
-- **Aceite:** Dado PIN certo e sem consentimento de teleatendimento na versão vigente · Então a tela pede o consentimento e não mostra queixa, exercícios nem jogo; o check-in é recusado no servidor. Ao aceitar, grava `fisio_consents` com purpose, versão da config (não do corpo), IP e canal `portal`; aí o "Hoje" aparece. Versão antiga não vale.
+- **Aceite:** Dado PIN certo e sem consentimento de teleatendimento na versão vigente · Então a tela pede o consentimento e não mostra queixa, exercícios nem jogo; o check-in é recusado no servidor. Ao aceitar, grava `fisio_consents` com purpose, versão da config (não do corpo), IP e canal `portal`; aí o "Hoje" aparece. Versão antiga não vale. Nenhuma autorização vem marcada: quem liga é a pessoa. "Continuar sem autorizar" não grava nada e mostra o que fica desligado, o que continua valendo e o telefone da clínica. Quem já autorizou não é perguntado de novo (`tests/js/app-paciente-consentimento.test.tsx`).
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPortalAcessoTest.php`
 - **Status: 🧪**
 

@@ -413,3 +413,5 @@ last_run_ci: "PR de 2026-12-25 (campos que faltavam no Novo, UC-PCAD-42): local,
 ## Trilha da loja de roupa
 
 - 2026-12-24 · [W+C] **UC-VLOJ-160, 170 e 171** ([casos da loja](../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md)): coleção e estação (chave `colecao`) e gerador de grade cor × tamanho (chave `grade_cruzada`) no Novo, e "Repetir na cor" nas fotos. Desligadas, a tela e o envio são os de antes (`produto-grade-cruzada.test.tsx`).
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-710 e 718**: com `grade_cruzada` ou `colecao` ligada, a página inteira também abre esta tela; "Gerar variações" vale no primeiro clique.

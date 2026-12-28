@@ -29,6 +29,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
  * @property \Illuminate\Support\Carbon|null $prazo_em
  * @property string $situacao
  * @property int|null $instalacao_id
+ * @property int|null $visita_id
  * @property int|null $orcamento_id
  * @property string|null $solucao
  * @property \Illuminate\Support\Carbon|null $resolvido_em
@@ -43,7 +44,7 @@ class Chamado extends Model
 
     protected $table = 'comvis_chamados';
 
-    protected $fillable = ['business_id', 'contato_id', 'os_id', 'ponto_id', 'contrato_id', 'origem', 'descricao', 'servico', 'parte', 'em_garantia', 'quem', 'telefone', 'prazo_em', 'situacao', 'instalacao_id', 'orcamento_id', 'solucao', 'resolvido_em', 'medicao_id', 'user_id'];
+    protected $fillable = ['business_id', 'contato_id', 'os_id', 'ponto_id', 'contrato_id', 'origem', 'descricao', 'servico', 'parte', 'em_garantia', 'quem', 'telefone', 'prazo_em', 'situacao', 'instalacao_id', 'visita_id', 'orcamento_id', 'solucao', 'resolvido_em', 'medicao_id', 'user_id'];
 
-    protected $casts = ['business_id' => 'integer', 'contato_id' => 'integer', 'os_id' => 'integer', 'ponto_id' => 'integer', 'contrato_id' => 'integer', 'em_garantia' => 'boolean', 'prazo_em' => 'datetime', 'instalacao_id' => 'integer', 'orcamento_id' => 'integer', 'resolvido_em' => 'datetime', 'medicao_id' => 'integer', 'user_id' => 'integer'];
+    protected $casts = ['business_id' => 'integer', 'contato_id' => 'integer', 'os_id' => 'integer', 'ponto_id' => 'integer', 'contrato_id' => 'integer', 'em_garantia' => 'boolean', 'prazo_em' => 'datetime', 'instalacao_id' => 'integer', 'visita_id' => 'integer', 'orcamento_id' => 'integer', 'resolvido_em' => 'datetime', 'medicao_id' => 'integer', 'user_id' => 'integer'];
 }

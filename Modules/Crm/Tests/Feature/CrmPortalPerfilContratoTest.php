@@ -128,16 +128,16 @@ it('UC-CRMPO-05 · troco a minha senha, e só a minha', function () {
 
     // Atual errada: erro no campo, nada muda.
     perfcPost($this, $a, '/contact/contact-password-update', [
-        'current_password' => 'errada', 'new_password' => 'nova-1', 'confirm_password' => 'nova-1',
+        'current_password' => 'errada', 'new_password' => 'Senha-nova-1', 'confirm_password' => 'Senha-nova-1',
     ])->assertSessionHasErrors('current_password');
     $this->assertSame($hashA, (string) DB::table('users')->where('id', $a->id)->value('password'), 'senha mudou com a atual errada');
 
     // Atual certa + user_id de B no corpo: só a de A muda.
     perfcPost($this, $a, '/contact/contact-password-update', [
-        'current_password' => 'senha-a', 'new_password' => 'nova-1', 'confirm_password' => 'nova-1', 'user_id' => $b->id,
+        'current_password' => 'senha-a', 'new_password' => 'Senha-nova-1', 'confirm_password' => 'Senha-nova-1', 'user_id' => $b->id,
     ])->assertSessionHasNoErrors();
 
-    $this->assertTrue(Hash::check('nova-1', (string) DB::table('users')->where('id', $a->id)->value('password')), 'a senha de A não mudou');
+    $this->assertTrue(Hash::check('Senha-nova-1', (string) DB::table('users')->where('id', $a->id)->value('password')), 'a senha de A não mudou');
     $this->assertSame($hashB, (string) DB::table('users')->where('id', $b->id)->value('password'), 'a senha de B mudou pelo portal de A');
 });
 

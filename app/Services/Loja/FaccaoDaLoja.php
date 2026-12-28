@@ -46,8 +46,9 @@ final class FaccaoDaLoja
     /**
      * @param  array{location_id: int, contact_id: int, product_id: int, prazo: ?string, observacao: ?string}  $d
      * @param  array<int, array{quantidade: float, mao_de_obra: float}>  $grade  por variação
+     * @param  bool  $semFicha  aceita tamanho sem ficha técnica: o tecido dele não sai do estoque, e o custo da peça é a mão de obra (UC-VLOJ-756)
      */
-    public function criar(int $biz, array $d, array $grade, int $userId): int
+    public function criar(int $biz, array $d, array $grade, int $userId, bool $semFicha = false): int
     {
         $conhecidas = array_column($this->grade($biz, $d['product_id']), null, 'variation_id');
         $grade = array_filter($grade, fn (array $g) => $g['quantidade'] > 0);
@@ -58,8 +59,11 @@ final class FaccaoDaLoja
             if (! isset($conhecidas[$v])) {
                 throw new LojaException('Um dos tamanhos não é desta peça.');
             }
-            if (! $conhecidas[$v]['tem_ficha']) {
+            if (! $conhecidas[$v]['tem_ficha'] && ! $semFicha) {
                 throw new LojaException("O tamanho {$conhecidas[$v]['nome']} não tem ficha técnica. Cadastre em Fabricação › Receitas.");
+            }
+            if (! $conhecidas[$v]['tem_ficha'] && $grade[$v]['mao_de_obra'] <= 0) {
+                throw new LojaException('Diga a mão de obra por peça: sem ficha técnica, ela é o custo da peça.');
             }
         }
 
@@ -83,6 +87,9 @@ final class FaccaoDaLoja
         DB::transaction(function () use ($biz, $ordemId, $real, $userId) {
             $o = $this->travada($biz, $ordemId, ['rascunho'], 'Esta ordem já saiu para a facção ou foi cancelada.');
             $porItem = $this->pelaFicha($biz, $ordemId);
+            if ($porItem === [] && $this->temFicha($biz, $ordemId)) {
+                throw new LojaException('A ficha técnica desta peça não tem material. Confira em Fabricação › Receitas.');
+            }
             $totais = $this->somar($porItem);
             foreach ($real as $v => $q) {
                 if (! isset($totais[$v]) || $q <= 0) {
@@ -253,7 +260,7 @@ final class FaccaoDaLoja
     }
 
     /**
-     * Quanto de cada material a ficha pede para cada tamanho da ordem, na unidade do estoque.
+     * Quanto de cada material a ficha pede para cada tamanho da ordem, na unidade do estoque. Tamanho sem ficha não aparece.
      *
      * @return array<int, array<int, float>> item => material => quantidade
      */
@@ -270,11 +277,14 @@ final class FaccaoDaLoja
             $q = (float) $l->quantity * ((float) $l->m > 0 ? (float) $l->m : 1.0) * (float) $l->quantidade / $rende;
             $saida[(int) $l->id][(int) $l->variation_id] = round(($saida[(int) $l->id][(int) $l->variation_id] ?? 0.0) + $q, 4);
         }
-        if (array_sum(array_map('array_sum', $saida)) <= 0) {
-            throw new LojaException('A ficha técnica desta peça não tem material. Confira em Fabricação › Receitas.');
-        }
 
-        return array_map(fn (array $m) => array_filter($m, fn (float $q) => $q > 0), $saida);
+        return array_filter(array_map(fn (array $m) => array_filter($m, fn (float $q) => $q > 0), $saida));
+    }
+
+    /** Algum tamanho da ordem tem ficha técnica? Sem nenhuma, a ordem vai sem tecido, de propósito. */
+    private function temFicha(int $biz, int $ordemId): bool
+    {
+        return DB::table('loja_faccao_itens as i')->join('mfg_recipes as r', 'r.variation_id', '=', 'i.variation_id')->where('i.business_id', $biz)->where('i.ordem_id', $ordemId)->exists();
     }
 
     /** @param array<int, array<int, float>> $porItem @return array<int, float> */

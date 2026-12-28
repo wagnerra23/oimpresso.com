@@ -349,6 +349,7 @@ class MessagePersister
                 'last_inbound_at' => $fromMe ? $conversation->last_inbound_at : now(),
                 'last_outbound_at' => $fromMe ? now() : $conversation->last_outbound_at,
                 'unread_count' => $fromMe ? $conversation->unread_count : $conversation->unread_count + 1,
+                'status' => $fromMe ? $conversation->status : $conversation->situacaoDepoisDe($type, $message->body, (int) $message->id),
             ])->save();
         }
 

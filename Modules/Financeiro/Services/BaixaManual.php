@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\AlcadaDePagamento;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 
 /**
@@ -21,6 +22,8 @@ use Modules\Financeiro\Services\Recursos\MesFechado;
  */
 final class BaixaManual
 {
+    private const EM_PARTE = 'Baixa parcial de ';
+
     public function __construct(private readonly LancamentoDeTitulo $lancamento, private readonly RateioService $rateio)
     {
     }
@@ -60,7 +63,7 @@ final class BaixaManual
         $dono = $titulo;
         if ($parcial) {
             $paiNumero = (string) $titulo->getAttribute('numero');
-            $observacao = "Baixa parcial de {$paiNumero}";
+            $observacao = self::EM_PARTE.$paiNumero;
             $dono = $titulo->replicate(['conferido_by', 'conferido_at', 'aprovacao_status']);
             $dono->fill([
                 'numero' => $this->lancamento->proximoNumero((int) $titulo->business_id, (string) $titulo->tipo),
@@ -79,7 +82,7 @@ final class BaixaManual
             if ($pagoAte !== null) {
                 RecebimentoComAcrescimo::marcarPagoAte($titulo, $dono, $pagoAte);
             }
-            $dono->save();
+            MesFechado::pagando(fn () => $dono->save()); // recebimento de hoje de uma conta antiga
         }
 
         $baixa = TituloBaixa::create([
@@ -118,6 +121,11 @@ final class BaixaManual
         if ($baixa === null) {
             return false;
         }
+        // A conta original primeiro, na mesma ordem de quem baixa em partes: dois pedidos não se travam.
+        $pai = DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $baixa->titulo_id)->value('titulo_pai_id');
+        if ($pai !== null) {
+            Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->lockForUpdate()->find($pai);
+        }
         $titulo = Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->lockForUpdate()->findOrFail($baixa->titulo_id);
         if (DB::table('fin_titulo_baixas')->where('business_id', $businessId)->where('estorno_de_id', $baixa->id)->exists()) {
             return false;
@@ -149,8 +157,35 @@ final class BaixaManual
             $titulo->metadata = $meta;
         }
         app(TituloAutoService::class)->recalcularTitulo($titulo);
+        $this->juntarAoOriginal($titulo->refresh(), $userId);
 
         return true;
+    }
+
+    /**
+     * O pedaço pago em partes que deixou de estar pago volta para a conta de onde saiu, e some da lista. Sem isso ele
+     * seguiria a receber ao lado da original, e quem recebesse a venda inteira por outra tela deixaria o pedaço em
+     * aberto, cobrável de novo.
+     */
+    public function juntarAoOriginal(Titulo $filho, int $userId): void
+    {
+        $baixas = TituloBaixa::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $filho->business_id)->where('titulo_id', $filho->id);
+        if ($filho->titulo_pai_id === null || $filho->origem !== 'manual' || ! str_starts_with((string) $filho->observacoes, self::EM_PARTE)
+            || in_array($filho->status, ['quitado', 'cancelado'], true) || TituloBaixa::semEstornadas($baixas)->exists()) {
+            return;
+        }
+        // SUPERADMIN: a empresa é a do pedaço.
+        $pai = Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $filho->business_id)->lockForUpdate()->find($filho->titulo_pai_id);
+        if ($pai === null || $pai->status === 'cancelado') {
+            return;
+        }
+        AlcadaDePagamento::jaSaiu(fn () => MesFechado::pagando(function () use ($pai, $filho, $userId): void {
+            $aberto = round((float) $pai->valor_aberto + (float) $filho->valor_aberto, 2);
+            $total = round((float) $pai->valor_total + (float) $filho->valor_total, 2);
+            $pai->fill(['valor_total' => $total, 'valor_aberto' => $aberto, 'status' => $aberto + 0.004 < $total ? 'parcial' : 'aberto', 'updated_by' => $userId])->save();
+            $filho->fill(['status' => 'cancelado', 'observacoes' => $filho->observacoes.' · desfeita: o valor voltou para '.$pai->getAttribute('numero'), 'updated_by' => $userId])->save();
+        }));
+        $this->rateio->juntar($pai, $filho);
     }
 
     /** A venda, a compra ou a despesa de cada conta acompanha a baixa. Depois de gravada; falha aqui não desfaz nada. */

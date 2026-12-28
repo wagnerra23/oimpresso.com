@@ -5,7 +5,7 @@ irmaos: Dia.charter.md (lei) · Dia.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: instalador sem a ordem do dia liga para o escritório a cada parada; o de fora da equipe não pode ver o serviço dos outros.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -69,5 +69,14 @@ Status: 🧪
 
 **Quando** o instalador abre **Então** vê a ordem, o caminho e a instalação que continua no dia seguinte.
 Teste: `tests/js/cv-visita-e-rua.test.tsx`.
+
+Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVRUA-29 · A recusa por treinamento ensina o caminho · `must`
+
+**Dado** alguém com treinamento vencido ou sem cadastro **Quando** agendo **Então** a recusa diz de quem é, quando venceu e onde cadastrar, e na agenda há o link para o cartão Treinamentos.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪

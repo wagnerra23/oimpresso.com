@@ -82,9 +82,11 @@ final class MetasDaLoja
             $porLoja[] = ['id' => $id, 'nome' => $nome] + $v + $this->contraMeta($v['vendido'], isset($metas[$id]) ? round((float) $metas[$id], 2) : null, $restam);
         }
         $total = $this->somar($linhas);
-        $metaGeral = $porLoja === [] ? null : (array_sum(array_column($porLoja, 'meta')) ?: null);
+        // UC-VLOJ-740: a meta é a soma das lojas que têm meta, e contra ela conta só o que essas lojas venderam.
+        $comMeta = array_filter($porLoja, fn (array $l) => $l['meta'] !== null);
+        $metaGeral = array_sum(array_column($comMeta, 'meta')) ?: null;
 
-        return ['mes' => $mes, 'dias_restantes' => $restam, 'total' => $total + $this->contraMeta($total['vendido'], $metaGeral, $restam), 'vendedoras' => $saida, 'lojas' => $porLoja];
+        return ['mes' => $mes, 'dias_restantes' => $restam, 'total' => $total + $this->contraMeta(round(array_sum(array_column($comMeta, 'vendido')), 2), $metaGeral, $restam), 'vendedoras' => $saida, 'lojas' => $porLoja];
     }
 
     /** Vendido líquido de uma vendedora no período, em todas as lojas: a base da comissão pela faixa na folha. */

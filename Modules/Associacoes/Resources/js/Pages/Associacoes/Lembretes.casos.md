@@ -5,7 +5,7 @@ irmaos: Lembretes.charter.md (lei) · Lembretes.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: lembrete configurado como ligado sem canal enganaria a diretoria; config de outra empresa não pode vazar.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
 related_us: [US-ASSOC-024, US-ASSOC-032]
 ---
@@ -46,3 +46,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Aceite:** Dado quem só tem `associacoes.access` · Quando abre os lembretes · Então vê "Esta área é da diretoria" e a quem pedir o acesso; quem edita vê os quatro lembretes.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCL-03` (US-ASSOC-032).
 - **Status: 🧪**
+
+## Histórico
+
+- 2026-12-25 · Só textos: a tela diz "associado" em toda parte, como o menu. Testes PHP do módulo e de tela (vitest) rodados neste dia; os de navegador não foram rodados. Nenhum UC muda.

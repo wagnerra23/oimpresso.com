@@ -213,7 +213,7 @@ Route::get('/.well-known/apple-app-site-association', [\Modules\Ponto\Http\Contr
 Route::group(
     [
         // throttle: mesmo limite das rotas /ponto/mobile (auditoria 2026-12-22).
-        'middleware' => ['auth:api', 'timezone', 'throttle:60,1'],
+        'middleware' => ['auth:api', 'timezone', 'throttle:60,1', \App\Http\Middleware\SomenteLeituraSemAssinatura::class.':plano', \App\Http\Middleware\ModuloDoPlano::class],
         'prefix'     => 'ponto/api',
         'namespace'  => 'Modules\Ponto\Http\Controllers\Api',
     ],

@@ -75,6 +75,7 @@
 // usam. Sem eles a lista teria `string` solto e o cast pro `<TrabalhoQuadro>`
 // viraria `as never`, que é esconder divergência de contrato em vez de tê-la.
 import type { Status } from '@/Components/board/badges';
+import { Checkbox } from '@/Components/ui/checkbox';
 import type { Priority } from '@/Lib/taskTokens';
 import RelatoDaTarefa from './RelatoDaTarefa';
 import {
@@ -115,13 +116,19 @@ interface Props {
   onFixar: (id: string) => void;
   /** Slugs de atores-agente (allowlist do backend) — alimenta o `OwnerSeal`. */
   agents: string[];
+  /** Login => nome da pessoa, também para o `OwnerSeal`. */
+  nomes?: Record<string, string>;
   /** Rótulo curto da fase (`F3 Code` → `Code`), do dono das fases. */
   faseLabel: (fase: string) => string | undefined;
+  /** Com "Criar e mudar tarefa na tela" ligado (US-FORJA-030): o título abre a gaveta e a caixa marca para mudar várias. */
+  abrir?: (id: string) => void;
+  marcadas?: Set<string>;
+  onMarcar?: (id: string) => void;
 }
 
 export default function TrabalhoLista({
   tarefas, grupos, denso, colapsados, onColapsar,
-  favoritos, onFavoritar, fixados, onFixar, agents, faseLabel,
+  favoritos, onFavoritar, fixados, onFixar, agents, nomes, faseLabel, abrir, marcadas, onMarcar,
 }: Props) {
   return (
     <div className={'fj-list' + (denso ? ' compact' : '')} role="list" data-testid="trabalho-lista">
@@ -145,12 +152,16 @@ export default function TrabalhoLista({
                   {/* Slot de recuo — no protótipo ele é o chevron de sub-issues
                       quando a issue tem filhas. Aqui é SEMPRE o recuo: ver o
                       docblock §"o épico que não existe". */}
-                  <span className="fj-row-indent" />
+                  {onMarcar
+                    ? <Checkbox className="mx-1" aria-label={`Marcar ${t.title}`} checked={marcadas?.has(t.task_id) ?? false} onCheckedChange={() => onMarcar(t.task_id)} />
+                    : <span className="fj-row-indent" />}
 
                   <PrioDot prio={t.priority} title={`Prioridade ${t.priority.toUpperCase()}`} />
                   <span className="fj-id">{t.display_id}</span>
                   <TypeChip tipo={t.forja_tipo ?? t.type ?? 'doc'} />
-                  <span className="fj-title">{t.title}</span>
+                  {abrir
+                    ? <button type="button" className="fj-title text-left hover:underline" onClick={() => abrir(t.task_id)} data-testid="trabalho-abrir">{t.title}</button>
+                    : <span className="fj-title">{t.title}</span>}
                   {t.task_id.startsWith('CHAM-') && <RelatoDaTarefa tarefa={t.task_id} titulo={t.title} />}
 
                   {tam && <span className="fj-tam" title="Esforço — horas estimadas ou pontos">{tam}</span>}
@@ -173,7 +184,7 @@ export default function TrabalhoLista({
                     ? <PhaseBadge fase={t.forja_fase} label={faseLabel(t.forja_fase)} />
                     : <StatusPill s={t.status} />}
 
-                  <OwnerSeal papel={t.forja_papel} owner={t.owner} agents={agents} />
+                  <OwnerSeal papel={t.forja_papel} owner={t.owner} agents={agents} nomes={nomes} />
                   <Pin on={fixados.has(t.task_id)} onClick={() => onFixar(t.task_id)} />
                   <Star on={favoritos.has(t.task_id)} onClick={() => onFavoritar(t.task_id)} />
                 </div>

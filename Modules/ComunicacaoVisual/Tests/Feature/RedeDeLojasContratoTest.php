@@ -115,7 +115,7 @@ it('UC-CVRED-07 a visita de medição sai para todas as lojas com o mesmo roteir
     DB::table('comvis_visitas')->where('id', $v[0]->id)->update(['status' => 'feita']);
     $itens = $this->api('POST', "campanha-lojas/{$a}/medidas")->assertOk()->json('itens');
     expect([$itens[0]['descricao'], $itens[0]['largura_m'], $itens[0]['altura_m'], $itens[1]['descricao']])->toBe(['Faixa', 2.8, 0.9, 'Vitrine']);
-    expect(($this->situacao)())->toEqual([$a => 'medida', $b => 'a_medir', $c => 'aberta']);
+    expect(($this->situacao)())->toEqual([$a => 'medida', $b => 'a_medir', $c => 'a_liberar']);
 });
 
 it('UC-CVRED-08 ondas por região, com data e equipe, e o endereço de cada loja na instalação', function () {
@@ -174,7 +174,7 @@ it('UC-CVRED-09 o cliente da rede acompanha por um link, sem preço nem dado int
     $link = parse_url((string) $this->api('POST', "campanhas/{$this->campanha}/link")->assertOk()->json('link'), PHP_URL_PATH);
     $this->semLogin();
     $p = $this->get($link)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')->viewData('page')['props'];
-    expect($p['tipo'])->toBe('campanha')->and(array_column($p['dados']['lojas'], 'etapa'))->toBe(['liberada', 'aberta', 'aberta'])
+    expect($p['tipo'])->toBe('campanha')->and(array_column($p['dados']['lojas'], 'etapa'))->toBe(['liberada', 'a_liberar', 'a_liberar'])
         ->and(json_encode($p))->not->toContain('material_id')->not->toContain('preco')->not->toContain('ia_parecer')->not->toContain('valor');
     $this->get('/cv/'.str_repeat('a', 48))->assertNotFound();
     $novo = $this->api('POST', "campanhas/{$this->campanha}/link")->json('link');
@@ -216,7 +216,30 @@ it('UC-CVRED-11 volumes com o destino e relatório final saem em PDF', function 
 it('UC-CVRED-12 faturar pega só as lojas concluídas e diz por que a outra não foi', function () {
     [$a] = ($this->tresLojas)();
     ($this->acao)('liberar', ['lojas' => [$a]])->assertOk();
+    $this->ligar('faturar_por_loja');
     ($this->acao)('faturar', ['lojas' => [$a]])->assertOk()->assertJsonPath('feitas', [])->assertJsonPath('recusadas.0.motivo', 'A OS ainda não foi concluída.');
+});
+
+it('UC-CVRED-12 [V0] ligar a venda da OS não cobra por loja: nem pelo botão, nem ao concluir, nem ao cancelar', function () {
+    [$a, $b] = ($this->tresLojas)();
+    ($this->acao)('liberar', ['lojas' => [$a, $b]])->assertOk();
+    $this->ligar('faturar_os', 'cancelar_os');
+    $vendas = fn () => DB::table('transactions')->where('business_id', $this->biz->id)->where('type', 'sell')->count();
+    $os = fn (int $loja) => \Modules\ComunicacaoVisual\Entities\Os::withoutGlobalScopes()->findOrFail(($this->osDa)($loja)); // SUPERADMIN: teste lê a OS pelo id
+    \Tests\Support\EstoqueFixture::locationId($this->biz->id, '-CVRD'); // local que numera a venda
+    $antes = $vendas();
+
+    $os($a)->forceFill(['status_etapa' => 'concluida', 'data_conclusao' => '2026-10-20'])->save();
+    ($this->acao)('faturar', ['lojas' => [$a]])->assertNotFound();
+    app(\Modules\ComunicacaoVisual\Services\CancelarOs::class)->cancelar($this->biz->id, $os($b)->id, 'Loja fechou', 'cliente', 50, $this->user->id);
+    expect([$vendas(), $os($a)->transaction_id, $os($b)->transaction_id, $os($b)->status_etapa])->toBe([$antes, null, null, 'cancelada'])
+        ->and(fn () => app(\Modules\ComunicacaoVisual\Services\OsViraVenda::class)->faturar($this->biz->id, $os($a)->id))->toThrow(DomainException::class, 'por loja');
+
+    // Com a chave própria, a mesma OS vira a venda dela, no valor dela: 230.
+    $this->ligar('faturar_por_loja');
+    session(['business' => App\Business::findOrFail($this->biz->id)]); // empresa inteira na sessão, como no login
+    $id = app(\Modules\ComunicacaoVisual\Services\OsViraVenda::class)->faturar($this->biz->id, $os($a)->id, $this->user->id)[0];
+    expect([$vendas(), (float) DB::table('transactions')->where('id', $id)->value('final_total')])->toBe([$antes + 1, 230.0]);
 });
 
 it('UC-CVRED-13 a previsão sai do ritmo real, em dias úteis, e avisa quando passa do prazo', function () {
@@ -229,6 +252,56 @@ it('UC-CVRED-13 a previsão sai do ritmo real, em dias úteis, e avisa quando pa
     expect($previsao())->toBe(['termina' => '2026-10-26', 'por_dia' => 0.5, 'atrasa' => false]);
     DB::table('comvis_campanhas')->where('id', $this->campanha)->update(['prazo' => '2026-10-23']);
     expect($previsao()['atrasa'])->toBeTrue();
+});
+
+it('UC-CVRED-18 [V0] loja cadastrada à mão, com o modelo, com itens próprios ou para medir depois', function () {
+    $nova = fn (array $d) => $this->api('POST', "campanhas/{$this->campanha}/lojas", $d);
+    $nova(['nome' => 'Loja Um', 'codigo' => '001', 'cidade' => 'Cidade A', 'uf' => 'SC', 'endereco' => 'Rua Um, 1', 'modelo' => 'Pequena'])->assertCreated()->assertJsonPath('novas', 1);
+    $nova(['nome' => 'Loja Dois', 'itens' => [['descricao' => 'Faixa', 'material_id' => $this->lona, 'largura_m' => 3, 'altura_m' => 1, 'quantidade' => 1]]])->assertCreated();
+    $nova(['nome' => 'Loja Três'])->assertCreated();
+    $nova(['nome' => 'Outra Um', 'codigo' => '001', 'modelo' => 'Pequena'])->assertStatus(422)->assertJsonPath('message', 'A loja Loja Um já está nesta campanha.'); // não troca os itens de ninguém
+    $nova(['nome' => 'Loja Dois'])->assertStatus(422);
+    $nova(['nome' => 'Loja X', 'modelo' => 'Gigante'])->assertStatus(422);
+    $nova(['nome' => 'Loja X', 'itens' => [['descricao' => 'Faixa', 'material_id' => $this->lona, 'largura_m' => 0, 'altura_m' => 1, 'quantidade' => 1]]])->assertStatus(422);
+    $nova(['cidade' => 'Sem nome'])->assertStatus(422);
+    $lojas = DB::table('comvis_campanha_lojas')->where('campanha_id', $this->campanha)->orderBy('id')->pluck('id')->map(fn ($i) => (int) $i)->all();
+    $r = ($this->acao)('liberar', ['lojas' => $lojas])->assertOk()->json();
+    // Conta à mão: modelo Pequena = 2 banners de 1 × 1 × 50 = 100; faixa 3 × 1 × 50 = 150; a terceira está sem item.
+    expect([$r['feitas'], $r['recusadas'][0]['motivo']])->toBe([[$lojas[0], $lojas[1]], 'Está sem item.'])
+        ->and((float) DB::table('comvis_os')->where('id', ($this->osDa)($lojas[0]))->value('valor_total'))->toBe(100.0)->and((float) DB::table('comvis_os')->where('id', ($this->osDa)($lojas[1]))->value('valor_total'))->toBe(150.0);
+    DB::table('comvis_campanhas')->where('id', $this->campanha)->update(['business_id' => $this->outra->id]);
+    $nova(['nome' => 'Loja Quatro'])->assertNotFound();
+});
+
+it('UC-CVRED-19 o modelo de planilha baixado volta com todas as colunas reconhecidas, e o exemplo não entra', function () {
+    $x = $this->como($this->user, 'GET', 'rede/planilha-modelo')->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')->getContent();
+    $r = fn (string $corpo) => $this->api('POST', "campanhas/{$this->campanha}/planilha", ['arquivo' => UploadedFile::fake()->createWithContent('lojas.xlsx', $corpo)]);
+    $r($x)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'não tem linhas')); // em branco, sem as lojas do exemplo
+    // Preenchida e salva com a aba do exemplo aberta: entram as lojas da pessoa, não as do exemplo.
+    file_put_contents($f = tempnam(sys_get_temp_dir(), 'cv'), $x);
+    $livro = \PhpOffice\PhpSpreadsheet\IOFactory::load($f);
+    $livro->getSheetByName('Lojas')->fromArray(['001', 'Loja Real', '', 'Cidade A', 'SC', '', '', '', '', 'Faixa', 'Lona Rede', '3,5', '1', '1'], null, 'A2');
+    $livro->setActiveSheetIndexByName('Exemplo');
+    (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($livro))->save($f);
+    $lida = $r((string) file_get_contents($f))->assertOk()->json();
+    unlink($f);
+    expect([count($lida['linhas']), $lida['linhas'][0][1]])->toBe([1, 'Loja Real'])
+        ->and($this->api('POST', "campanhas/{$this->campanha}/importar", ['linhas' => $lida['linhas'], 'mapa' => $lida['mapa']])->assertOk()->json('lojas.0.itens.0.largura_m'))->toEqual(3.5);
+    expect(array_values(PlanilhaDaRede::mapear(array_column(PlanilhaDaRede::CAMPOS, 0))))->toBe(range(0, count(PlanilhaDaRede::CAMPOS) - 1));
+    $this->desligar('rede_de_lojas');
+    $this->como($this->user, 'GET', 'rede/planilha-modelo')->assertNotFound();
+});
+
+it('UC-CVRED-20 a arte nova guarda o arquivo da versão, sem virar a foto padrão da campanha', function () {
+    $this->api('POST', 'fotos', ['dono' => 'campanha', 'dono_id' => $this->campanha, 'arquivo' => $this->imagem('padrao.jpg')])->assertCreated();
+    $pdf = UploadedFile::fake()->createWithContent('arte.pdf', "%PDF-1.4\n%%EOF");
+    $this->api('POST', 'fotos', ['dono' => 'arte', 'dono_id' => $this->campanha, 'legenda' => 'Arte, versão 2', 'arquivo' => $pdf])->assertCreated();
+    $p = $this->como($this->user, 'GET', "rede/{$this->campanha}")->assertOk()->viewData('page')['props'];
+    expect([$p['arte']['nome'], count($p['padrao'])])->toBe(['Arte, versão 2', 1]);
+    $this->get($p['arte']['url'])->assertOk();
+    $this->api('POST', 'fotos', ['dono' => 'campanha', 'dono_id' => $this->campanha, 'arquivo' => UploadedFile::fake()->createWithContent('arte.pdf', "%PDF-1.4\n%%EOF")])->assertStatus(422); // foto continua sendo foto
+    DB::table('comvis_campanhas')->where('id', $this->campanha)->update(['business_id' => $this->outra->id]);
+    $this->api('POST', 'fotos', ['dono' => 'arte', 'dono_id' => $this->campanha, 'arquivo' => $this->imagem()])->assertNotFound();
 });
 
 it('UC-CVRED-14 Tier 0: campanha, loja e material de outra empresa não existem', function () {
@@ -255,4 +328,27 @@ it('UC-CVRED-15 desligada responde 404, e quem só vê não muda', function () {
     $this->desligar('rede_de_lojas');
     $this->como($this->user, 'GET', 'rede')->assertNotFound();
     ($this->acao)('liberar', ['lojas' => [$a]])->assertNotFound();
+});
+
+it('UC-CVRED-22 loja com itens e medidas diz que falta liberar, não que falta medir; e a lista de OS diz de qual loja é cada uma', function () {
+    $lojas = ($this->tresLojas)();
+    [$a] = $lojas;
+    $this->api('POST', "campanhas/{$this->campanha}/lojas", ['nome' => 'Loja D', 'itens' => []])->assertCreated();
+    expect(array_count_values(($this->situacao)()))->toBe(['a_liberar' => 3, 'aberta' => 1]);
+    ($this->acao)('liberar', ['lojas' => [$a]])->assertOk();
+    $ver = function () use ($a) {
+        $m = new ReflectionMethod(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class, 'lista');
+
+        return collect($m->invoke(app(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class), $this->biz->id, null, true))->firstWhere('id', ($this->osDa)($a))['cliente'];
+    };
+    expect($ver())->toStartWith('Rede T')->toEndWith(' · Loja A');
+    // UC-CVFIC-19: outra loja com o mesmo nome e outro código, também com OS na lista: as duas levam o código.
+    $loja = fn (int $campanhaLoja) => (int) DB::table('comvis_campanha_lojas')->where('id', $campanhaLoja)->value('local_id');
+    $b = $lojas[1];
+    ($this->acao)('liberar', ['lojas' => [$b]])->assertOk();
+    DB::table('comvis_locais')->where('id', $loja($a))->update(['codigo' => 'T1']);
+    DB::table('comvis_locais')->where('id', $loja($b))->update(['nome' => 'Loja A', 'codigo' => 'T2']);
+    expect($ver())->toEndWith(' · Loja A (T1)');
+    $this->desligar('rede_de_lojas');
+    expect($ver())->toStartWith('Rede T')->not->toContain('Loja A');
 });

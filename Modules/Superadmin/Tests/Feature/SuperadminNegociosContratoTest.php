@@ -568,7 +568,7 @@ it('UC-SANEG-19 · o cadastro novo grava se o cliente e do Office ou do online',
             $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', [
                 'sistema' => $sistema, 'name' => 'Cliente '.$sufixo, 'currency_id' => DB::table('currencies')->value('id'),
                 'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Dono', 'username' => 'neg_'.$sufixo, 'email' => $sufixo.'@test.local',
-                'password' => str_repeat('x', 12), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
+                'password' => 'Cadastro-novo-98', 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
             ])->assertSessionHasNoErrors();
             $criado = DB::table('business')->where('name', 'Cliente '.$sufixo)->first();
             expect($criado)->not->toBeNull()->and((int) $criado->is_officeimpresso)->toBe($marca);
@@ -608,6 +608,27 @@ it('UC-SANEG-20 · a empresa de demonstracao nasce sem senha conhecida, com paco
         expect($assinaturas)->toHaveCount(1)->and((float) $assinaturas[0]->package_price)->toBe(0.0)->and($assinaturas[0]->status)->toBe('approved')
             ->and($assinaturas[0]->end_date > now()->addYears(9)->toDateString())->toBeTrue()
             ->and($numeros())->toEqual($antes);
+    } finally {
+        DB::rollBack();
+    }
+});
+
+it('UC-SANEG-21 · a empresa nova nasce em portugues e com a data no formato do Brasil', function () {
+    negSuperadmin();
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+    }
+    DB::beginTransaction();
+    try {
+        $usuario = 'neg_pt_'.uniqid();
+        $this->actingAs(negSuperadmin())->withSession(['user.id' => negSuperadmin()->id])->post('/superadmin/business', [
+            'sistema' => 'online', 'name' => 'Cliente '.$usuario, 'currency_id' => DB::table('currencies')->value('id'),
+            'time_zone' => 'America/Sao_Paulo', 'first_name' => 'Dono', 'username' => $usuario, 'email' => $usuario.'@test.local',
+            'password' => \Illuminate\Support\Str::password(16), 'city' => 'Cidade', 'state' => 'SC', 'zip_code' => '8800000', 'country' => 'Brasil',
+        ])->assertSessionHasNoErrors();
+        $dono = \App\User::where('username', $usuario)->firstOrFail();
+        expect($dono->language)->toBe('pt')
+            ->and(DB::table('business')->where('id', $dono->business_id)->value('date_format'))->toBe('d/m/Y');
     } finally {
         DB::rollBack();
     }

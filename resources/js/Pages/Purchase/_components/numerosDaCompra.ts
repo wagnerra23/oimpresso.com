@@ -36,6 +36,39 @@ export function linhaDaCompraParaServidor<T extends Record<CampoDaLinha, number>
   return { ...linha, ...numeros };
 }
 
+/** O custo que veio do cadastro ou do pedido, sempre em reais. Some quando a pessoa digita o preço. */
+export interface CustoEmReais {
+  pp_without_discount: number;
+  item_tax: number;
+}
+
+/** Reais na moeda da compra. Sem câmbio digitado ainda, fica o valor em reais até ele chegar. */
+export function naMoedaDaCompra(emReais: number, cambio: number): number {
+  return cambio > 0 ? Math.round((emReais / cambio) * 10000) / 10000 : emReais;
+}
+
+type LinhaComCusto = { em_reais?: CustoEmReais; pp_without_discount: number; discount_percent: number; item_tax: number; purchase_price: number; purchase_price_inc_tax: number };
+
+/** Valor digitado na moeda da compra, em reais. Sem câmbio, não há o que converter. */
+export function digitadoEmReais(valor: number, cambio: number): number {
+  return cambio > 0 ? Math.round(valor * cambio * 10000) / 10000 : valor;
+}
+
+/** A nota do fornecedor vem em reais e a tela passa para reais: o custo do cadastro volta exato; o digitado, vezes o câmbio. */
+export function linhaDeVoltaAosReais<T extends LinhaComCusto>(linha: T, cambio: number): T {
+  const custo = linha.em_reais ?? { pp_without_discount: digitadoEmReais(linha.pp_without_discount, cambio), item_tax: digitadoEmReais(linha.item_tax, cambio) };
+  return { ...linhaPeloCambio({ ...linha, em_reais: custo }, 1), em_reais: undefined };
+}
+
+/** Refaz o preço da linha que ainda está com o custo do cadastro; a que a pessoa digitou não muda. */
+export function linhaPeloCambio<T extends LinhaComCusto>(linha: T, cambio: number): T {
+  if (!linha.em_reais) return linha;
+  const base = naMoedaDaCompra(linha.em_reais.pp_without_discount, cambio);
+  const imposto = naMoedaDaCompra(linha.em_reais.item_tax, cambio);
+  const preco = base * (1 - (linha.discount_percent || 0) / 100);
+  return { ...linha, pp_without_discount: base, item_tax: imposto, purchase_price: preco, purchase_price_inc_tax: preco + imposto };
+}
+
 /**
  * Desconto, imposto, frete e totais. O câmbio (`exchange_rate`) fica de fora: o servidor o usa cru na
  * conta, sem passar pelo `num_uf`.

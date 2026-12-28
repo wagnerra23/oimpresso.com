@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * Trocar em uma loja o que a cliente comprou em outra (caso M05, chave `troca_de_outra_loja`, UC-VLOJ-405 a 407).
  *
  * Quem só tem a loja B digita o número que está no papel da cliente. A venda da loja A fica liberada para esta pessoa, só
- * nesta sessão e só na tela de devolução; a lista de vendas da A continua fechada. A peça entra no estoque da loja B.
+ * nesta sessão e só na tela de devolução; a lista de vendas da A continua fechada. A peça entra no estoque da loja que
+ * recebe: a única da pessoa ou, para quem tem mais de uma, a que ela escolhe antes de abrir a devolução.
  *
  * Tier 0: só vendas da empresa da sessão.
  */
@@ -57,9 +58,17 @@ final class TrocaDeOutraLoja
         return (((array) session(self::SESSAO, []))[$vendaId] ?? null) === $biz && $this->regras->ligada($biz, self::CHAVE);
     }
 
-    /** A loja da pessoa que recebe a peça, quando a venda é de loja que não é dela. Nulo = a venda é de loja dela. */
-    public function lojaQueRecebe(int $biz, Transaction $venda): ?int
+    /**
+     * A loja que recebe a peça, quando não é a da venda. Quem tem mais de uma loja (a dona, a gerente da rede) diz em qual está
+     * (`$escolhida`, UC-VLOJ-753); sem escolher, é a loja da pessoa, ou nulo quando a venda é de loja dela.
+     */
+    public function lojaQueRecebe(int $biz, Transaction $venda, ?int $escolhida = null): ?int
     {
+        if ($escolhida !== null) {
+            abort_unless($this->regras->ligada($biz, self::CHAVE) && isset(app(LojaDoUsuario::class)->lojas($biz)[$escolhida]), 404);
+
+            return $escolhida === (int) $venda->location_id ? null : $escolhida;
+        }
         $permitidas = auth()->user()->permitted_locations($biz);
         if ($permitidas === 'all' || in_array((int) $venda->location_id, array_map('intval', (array) $permitidas), true)) {
             return null;

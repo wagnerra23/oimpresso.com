@@ -53,7 +53,7 @@ export default function VendaDividida({ mes, busca, cortou, pessoas, vendas, ven
     <>
       <Head title="Vendas divididas" />
       <PageHeader title="Vendas divididas" subtitle="Quanto cada vendedora vendeu no mês, aqui e em outra loja, e a venda feita por duas."
-        actions={<Input type="month" aria-label="Mês" className="w-40" value={mes} onChange={(e) => { if (e.target.value) ir({ mes: e.target.value }); }} />} />
+        actions={<Input type="month" aria-label="Mês" className="w-40!" value={mes} onChange={(e) => { if (e.target.value) ir({ mes: e.target.value }); }} />} />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         {vendedoras.length > 0 && (
           <Card>
@@ -122,7 +122,7 @@ export default function VendaDividida({ mes, busca, cortou, pessoas, vendas, ven
                     <SelectTrigger aria-label={`Vendedora ${i + 1}`} className="min-w-0 flex-1"><SelectValue placeholder="Escolha a vendedora" /></SelectTrigger>
                     <SelectContent>{pessoas.map((x) => <SelectItem key={x.id} value={String(x.id)}>{x.nome}</SelectItem>)}</SelectContent>
                   </Select>
-                  <NumericInputPtBR aria-label={`Parte ${i + 1} em %`} className="w-20" precision={2} value={p.pct} onChange={(pct) => setPartes(partes.map((x, n) => (n === i ? { ...x, pct } : partes.length === 2 ? { ...x, pct: Math.max(0, Math.round((100 - pct) * 100) / 100) } : x)))} />
+                  <NumericInputPtBR aria-label={`Parte ${i + 1} em %`} className="w-20!" precision={2} value={p.pct} onChange={(pct) => setPartes(partes.map((x, n) => (n === i ? { ...x, pct } : partes.length === 2 ? { ...x, pct: Math.max(0, Math.round((100 - pct) * 100) / 100) } : x)))} />
                   <span className="text-sm">%</span>
                   {partes.length > 1 && <Button size="sm" variant="ghost" aria-label={`Tirar a vendedora ${i + 1}`} onClick={() => { const r = partes.filter((_, n) => n !== i); setPartes(r.length === 1 ? [{ ...r[0]!, pct: 100 }] : r); }}>Tirar</Button>}
                 </Inline>

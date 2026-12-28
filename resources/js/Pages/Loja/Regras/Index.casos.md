@@ -5,9 +5,11 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa da operadora + critério de aceite verificável (Dado/Quando/Então)
 por_que: uma chave ligada sem querer muda a venda de verdade.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-25 (G-6): "Mostrar na venda" as peças com saldo, avisos de módulo e de cadastro, e largura dos campos estreitos (`w-NN!`), que o campo padrão alargava por cima do nome (UC-VLOJ-752, 755 e 758). -->
 
 # Casos de Uso & Aceite — Regras da loja
 

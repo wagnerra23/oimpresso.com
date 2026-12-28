@@ -93,6 +93,9 @@ class ClienteAutosaveController extends Controller
      */
     private const CANAIS_COBRANCA = ['whatsapp', 'email', 'ambos'];
 
+    /** O que o cliente aceita receber de campanha, lembrete e aviso => [WhatsApp e SMS, e-mail]. Sem resposta gravada vale "tudo", como em `Contact::canReceive*`. */
+    private const RECEBE = ['tudo' => [true, true], 'sem_whatsapp' => [false, true], 'sem_email' => [true, false], 'nada' => [false, false]];
+
     /** Enum contact_status. */
     private const CONTACT_STATUSES = ['active', 'inactive', 'blocked'];
 
@@ -109,7 +112,9 @@ class ClienteAutosaveController extends Controller
      *   2. UX descontinua entre criar (form full-page) e editar (drawer 760)
      *
      * Body: opcional. Aceita `type` ('customer'|'supplier'|'both') pra
-     * pré-classificar; default 'customer'.
+     * pré-classificar; default 'customer'. `nome` (UC-VLOJ-805): a tela só chama
+     * com o nome digitado, e o cadastro nasce com ele; sem `nome`, como antes
+     * (tela aberta desde antes da publicação).
      *
      * Response: 201 + {id, success:true}
      *
@@ -153,13 +158,18 @@ class ClienteAutosaveController extends Controller
 
         $userId = (int) $request->session()->get('user.id');
 
+        $nome = trim((string) $request->input('nome', ''));
+        if ($request->has('nome') && ($nome === '' || mb_strlen($nome) > 255)) {
+            return response()->json(['errors' => ['nome' => ['Preencha o nome, com até 255 letras.']]], 422);
+        }
+
         // Cria placeholder vazio — `name` vazio sinaliza modo 'novo' pro frontend.
         // contact_status='active' pra aparecer na listagem default + index.
         $dados = [
             'business_id' => $businessId,
             'created_by' => $userId,
             'type' => $type,
-            'name' => '',
+            'name' => $nome,
             'contact_status' => 'active',
         ];
 
@@ -340,6 +350,7 @@ class ClienteAutosaveController extends Controller
             'site_url' => ['nullable', 'string', 'max:120', 'regex:/^(https?:\/\/)?[a-zA-Z0-9][a-zA-Z0-9-]{0,61}(\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61})+\/?.*$/'],
             'canal_preferido' => ['nullable', 'string', 'in:' . implode(',', self::CANAIS)],
             'canal_cobranca' => ['nullable', 'string', 'in:' . implode(',', self::CANAIS_COBRANCA)],
+            'recebe' => ['nullable', 'string', 'in:' . implode(',', array_keys(self::RECEBE))],
         ], $this->messages());
 
         if ($validator->fails()) {
@@ -350,6 +361,12 @@ class ClienteAutosaveController extends Controller
         // A coluna nasce na migration do Financeiro (2026_12_11_120000); sem ela, ignora o campo.
         if (array_key_exists('canal_cobranca', $dados) && ! Schema::hasColumn('contacts', 'canal_cobranca')) {
             unset($dados['canal_cobranca']);
+        }
+        // UC-CRMCAM-12 — quem pediu para não receber. Campanha, lembrete e aviso leem estas duas colunas (LGPD).
+        if (array_key_exists('recebe', $dados)) {
+            [$dados['whatsapp_consent'], $dados['email_consent']] = self::RECEBE[$dados['recebe'] ?? 'tudo'];
+            $dados['consent_updated_at'] = now();
+            unset($dados['recebe']);
         }
 
         return $this->updateAndRespond($contact, $dados);
@@ -794,6 +811,7 @@ class ClienteAutosaveController extends Controller
             'site_url' => $contact->site_url ?? null,
             'canal_preferido' => $contact->canal_preferido ?? null,
             'canal_cobranca' => $contact->canal_cobranca ?? null,
+            'recebe' => $contact->oQueRecebe(),
             'zip_code' => $contact->zip_code ?? null,
             'address_line_1' => $contact->address_line_1 ?? null,
             'address_line_2' => $contact->address_line_2 ?? null,

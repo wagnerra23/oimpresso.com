@@ -209,9 +209,17 @@ final class ConsignadoDoFornecedor
     private function travar(int $businessId, Transaction $entrada): array
     {
         DB::table('transactions')->where('business_id', $businessId)->where('id', $entrada->id)->lockForUpdate()->first(['id']);
-        DB::table('purchase_lines')->where('transaction_id', $entrada->id)->lockForUpdate()->get(['id']);
+        // O saldo de cada linha vem DESTA leitura, com trava: a leitura comum repete a foto de quando a transação começou, e a
+        // segunda pessoa devolvia as peças que a primeira acabou de devolver (UC-VLOJ-622).
+        $agora = DB::table('purchase_lines')->where('transaction_id', $entrada->id)->lockForUpdate()
+            ->get(['id', 'quantity', 'quantity_sold', 'quantity_adjusted', 'quantity_returned'])->keyBy('id');
 
-        return collect($this->linhas($businessId, [(int) $entrada->id]))->keyBy('id')->all();
+        return collect($this->linhas($businessId, [(int) $entrada->id]))->map(function (array $l) use ($agora) {
+            $a = $agora[$l['id']];
+
+            return ['devolveu' => round((float) $a->quantity_returned, 4),
+                'em_loja' => max(0.0, round((float) $a->quantity - (float) $a->quantity_sold - (float) $a->quantity_adjusted - (float) $a->quantity_returned, 4))] + $l;
+        })->keyBy('id')->all();
     }
 
     private function recusar(string $motivo): never

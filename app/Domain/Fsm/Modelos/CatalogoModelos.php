@@ -36,6 +36,12 @@ final class CatalogoModelos
 
     public const DOMINIOS = ['venda' => 'Venda', 'producao' => 'Produção', 'compra' => 'Compra', 'entrega' => 'Entrega', 'financeiro' => 'Financeiro'];
 
+    /** Ramos que têm casos prontos, mas ainda não têm modelo de fluxo: valem só no filtro da aba Casos de uso. */
+    public const RAMOS_SEM_MODELO = ['saude' => 'Clínica e saúde', 'associacao' => 'Associação', 'juridico' => 'Escritório de advocacia'];
+
+    /** Processo dos casos desses ramos. Não é processo do motor: nenhum modelo cria etapa a partir dele. */
+    public const PROCESSOS_SEM_MODELO = ['atendimento' => 'Atendimento'];
+
     /**
      * Saídas laterais por domínio, fora da linha de etapas (como o Cancelado): só entram no
      * processo do modelo que tem a etapa de origem. Fonte: ProcessosDoPrototipo, Orçamento e venda —

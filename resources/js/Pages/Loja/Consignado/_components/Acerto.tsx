@@ -67,9 +67,9 @@ export function Acerto({ c, podeDevolver }: { c: ConsignadoAberto; podeDevolver:
                     <td className="px-[10px] py-[5px]">{l.nome}</td><td className={td}>{brl(l.custo)}</td><td className={td}>{num(l.recebeu)}</td><td className={td}>{num(l.vendeu)}</td>
                     {saiu && <td className={td}>{num(l.saiu)}</td>}
                     <td className={td}>{num(l.acertado)}</td>
-                    <td className={td}>{l.a_acertar + l.saiu === 0 ? '—' : <NumericInputPtBR aria-label={`Pagar agora ${l.nome}`} className="ml-auto w-20 text-right" precision={0} value={pagar[l.id] ?? 0} onChange={(n) => setPagar({ ...pagar, [l.id]: n })} />}</td>
+                    <td className={td}>{l.a_acertar + l.saiu === 0 ? '—' : <NumericInputPtBR aria-label={`Pagar agora ${l.nome}`} className="ml-auto w-20! text-right" precision={0} value={pagar[l.id] ?? 0} onChange={(n) => setPagar({ ...pagar, [l.id]: n })} />}</td>
                     <td className={td}>{num(l.em_loja)}</td>
-                    {podeDevolver && <td className={td}>{l.em_loja === 0 ? '—' : <NumericInputPtBR aria-label={`Devolver ${l.nome}`} className="ml-auto w-20 text-right" precision={0} value={volta[l.id] ?? 0} onChange={(n) => setVolta({ ...volta, [l.id]: n })} />}</td>}
+                    {podeDevolver && <td className={td}>{l.em_loja === 0 ? '—' : <NumericInputPtBR aria-label={`Devolver ${l.nome}`} className="ml-auto w-20! text-right" precision={0} value={volta[l.id] ?? 0} onChange={(n) => setVolta({ ...volta, [l.id]: n })} />}</td>}
                   </tr>
                 ))}
               </tbody>

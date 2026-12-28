@@ -104,3 +104,26 @@ it('ids próprios gravam ao criar e ao editar, com responsável em lista ou avul
     ]))->assertSuccessful();
     expect(gravado($this->titulo))->toBe([98, $ids['contact_id'], 0, [$ids['user_id'], $colega]]);
 });
+
+it('as quatro rotas do CRM pela API respondem e gravam na empresa do token', function () {
+    $chamar = fn (string $metodo, string $rota, array $corpo = []) => TokenPassport::json($this, $this->token, $metodo, '/connector/api/crm/'.$rota, $corpo);
+
+    $id = $chamar('POST', 'follow-ups', corpoDoFollowUp())->assertSuccessful()->json('data.id');
+    expect($chamar('GET', 'follow-ups?per_page=-1')->assertOk()->json('data.*.id'))->toContain($id);
+    expect($chamar('GET', 'follow-ups/'.$id)->assertOk()->json('data.0.title'))->toBe($this->titulo);
+    expect($chamar('GET', 'follow-up-resources')->assertOk()->json('data'))
+        ->toHaveKeys(['statuses', 'follow_up_types', 'notify_type', 'notify_via']);
+
+    $lead = fn (int $empresa) => (int) DB::table('contacts')->insertGetId([
+        'business_id' => $empresa, 'type' => 'lead', 'name' => $this->titulo, 'mobile' => '', 'contact_id' => 'LD'.uniqid(),
+        'created_by' => $this->ids[$empresa]['user_id'], 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    [$meu] = [$lead(98), $lead(99)];
+    expect($chamar('GET', 'leads?per_page=-1&name='.urlencode($this->titulo))->assertOk()->json('data.*.id'))->toBe([$meu]);
+
+    $numero = '+55489'.random_int(10000000, 99999999);
+    $chamar('POST', 'call-logs', ['call_logs' => [[
+        'mobile_number' => $numero, 'call_type' => 'incoming', 'start_time' => '2026-12-23 10:00:00', 'end_time' => '2026-12-23 10:01:00', 'duration' => 60,
+    ]]])->assertOk()->assertJson(['success' => true]);
+    expect(DB::table('crm_call_logs')->where('mobile_number', $numero)->pluck('business_id')->map(fn ($e) => (int) $e)->all())->toBe([98]);
+});

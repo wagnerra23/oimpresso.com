@@ -182,7 +182,7 @@ class ContagemDeEstoqueController extends Controller
             if (! DB::table('estoque_contagem_itens')->where('contagem_id', $c->id)->exists()) {
                 throw new ContagemInventarioException('vazia', 'Nada contado ainda. Leia ao menos uma peça ou cancele a contagem.');
             }
-            $this->contagem->fechar($biz, (int) $c->id, (int) auth()->id());
+            $this->loja->fechar($biz, (int) $c->id, (int) auth()->id());
 
             return [];
         });
@@ -332,7 +332,7 @@ class ContagemDeEstoqueController extends Controller
     private function empresa(Request $request): int
     {
         $businessId = (int) $request->session()->get('user.business_id');
-        if (! $this->regras->ligada($businessId, 'contagem_de_estoque')) {
+        if (! $this->loja->ligada($businessId)) {
             abort(404);
         }
         $this->exigir(self::CONTAR, self::APROVAR);

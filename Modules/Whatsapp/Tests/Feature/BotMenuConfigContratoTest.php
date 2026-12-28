@@ -38,6 +38,7 @@ beforeEach(function () {
     $this->actingAs($user);
     session(['user.business_id' => $this->biz->id, 'user.id' => $user->id]);
     config(['whatsapp.baileys.daemon_url' => 'https://daemon-falso-botcfg.test', 'whatsapp.baileys.api_key' => 'x', 'whatsapp.bot_menu.enabled' => true]);
+    app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->definir($this->biz->id, ['respostas_automaticas']);
     Http::fake(['*' => Http::response(['message_id' => 'BCFG-'.Str::uuid(), 'status' => 'sent'])]);
 
     $this->canal = fn (int $biz) => Channel::query()->withoutGlobalScopes()->forceCreate([

@@ -1,4 +1,6 @@
 // Cálculos da grade da semana (posição, dias, tom do status). Sem React, para a tela e o teste.
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
+
 export type StatusAtendimento = 'agendado' | 'confirmado' | 'chegou' | 'em_atendimento' | 'realizado' | 'faltou' | 'cancelado';
 
 export interface Atendimento {
@@ -40,12 +42,14 @@ export const TOM: Record<ReturnType<typeof tomDo>, string> = {
 
 /**
  * Status que a agenda oferece a partir do status atual. Espelha AgendaService::TRANSICOES; a regra
- * vale no servidor. "Realizado" não entra: exige a evolução assinada, que se faz na ficha.
+ * vale no servidor. "Realizado" exige a evolução ou a avaliação assinada na ficha: sem ela, o
+ * servidor recusa e a tela diz o que falta.
  */
 const PROXIMOS: Partial<Record<StatusAtendimento, StatusAtendimento[]>> = {
   agendado: ['confirmado', 'chegou', 'em_atendimento', 'faltou'],
   confirmado: ['chegou', 'em_atendimento', 'faltou'],
   chegou: ['em_atendimento', 'faltou'],
+  em_atendimento: ['realizado'],
 };
 export const ROTULO_STATUS: Record<StatusAtendimento, string> = {
   agendado: 'Aguardando', confirmado: 'Confirmado', chegou: 'Chegou', em_atendimento: 'Em atendimento',
@@ -57,7 +61,8 @@ export const podeDesmarcar = (s: StatusAtendimento) => ['agendado', 'confirmado'
 
 const ROTULO_DIA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-export const dataLocal = (iso: string) => new Date(iso);
+/** O horário é sempre o da clínica, não o do computador de quem olha (UC-FAG-10). */
+export const dataLocal = relogioDaEmpresa;
 export const isoDia = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const horasDecimais = (d: Date) => d.getHours() + d.getMinutes() / 60;
 

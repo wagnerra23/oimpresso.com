@@ -18,7 +18,7 @@ uses(Tests\TestCase::class);
  * Dependência Connector → Officeimpresso pelo alias `log.delphi` (auditoria 2026-11-05, Lote 3).
  *
  * O alias só nasce em OfficeimpressoServiceProvider::boot(). Os três grupos de rota de
- * Modules/Connector/Routes/api.php (connector/api, connector/api/crm, fieldforce) o usam.
+ * Modules/Connector/Routes/api.php (connector/api, connector/api/crm) o usam.
  * O nWidart não lê o campo `requires` do module.json, então nada impede desligar o
  * Officeimpresso e manter o Connector ligado. A declaração está no `provides` do
  * module.json deste módulo; quem segura o contrato são estes casos, que olham o roteador

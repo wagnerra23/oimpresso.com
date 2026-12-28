@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Ponto\Services;
 
-use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Ponto\Entities\Marcacao;
 use RuntimeException;
@@ -50,18 +49,19 @@ use RuntimeException;
 class MobileMarcacaoService
 {
     /** Accuracy GPS maxima aceita (metros). >500m sugere GPS off ou spoof. */
+    /** Segundo toque do mesmo tipo dentro deste tempo é a mesma batida. */
+    public const REPETIDA_ATE_SEG = 60;
+
     public const GPS_ACCURACY_MAX_METROS = 500.0;
+
+    /** Batida guardada sem internet sobe em até três dias; depois disso é ajuste com o gestor. */
+    public const OFFLINE_ATE_HORAS = 72;
+
+    /** Marca no `dispositivo_id` da batida que subiu depois: ela vai para a fila do gestor. */
+    public const MARCA_OFFLINE = 'mobile:off:';
 
     /** Drift maximo permitido entre timestamp_device e server now (segundos). */
     public const TIMESTAMP_DRIFT_MAX_SEG = 30;
-
-    /**
-     * Janela de idempotência (segundos). Mesmo colaborador + mesmo tipo dentro dela = repetição
-     * (retry de rede, duplo toque), e devolve a marcação já gravada. A marcação é append-only
-     * (Portaria MTP 671/2021): gravar a segunda vira registro legal duplicado, que só sai por
-     * anulação. Ninguém bate ENTRADA duas vezes legitimamente em 30 segundos.
-     */
-    public const IDEMPOTENCIA_JANELA_SEG = 30;
 
     /** Raio default geofence biz (metros) — pode ser sobrescrito por config biz. */
     public const GEOFENCE_RAIO_DEFAULT_METROS = 1000.0;
@@ -110,7 +110,10 @@ class MobileMarcacaoService
         // Anti-cheat #2: timestamp_device alinhado com server now (clock-skew)
         $tsDevice = $this->parseTimestampDevice((string) ($payload['timestamp_device'] ?? ''));
         $drift = abs(now()->diffInSeconds($tsDevice));
-        if ($drift > self::TIMESTAMP_DRIFT_MAX_SEG) {
+        $offline = ! empty($payload['offline']);
+        if ($offline) {
+            $this->conferirOffline($businessId, $tsDevice);
+        } elseif ($drift > self::TIMESTAMP_DRIFT_MAX_SEG) {
             throw new RuntimeException(sprintf(
                 'Timestamp device fora de sincronia (drift %ds > %ds). Ajustar relogio.',
                 $drift,
@@ -130,45 +133,42 @@ class MobileMarcacaoService
         // marcacao via dispositivo_id. Saiu com a captura.
         $dispositivoId = sprintf(
             'mobile:%s',
-            substr((string) ($payload['device_uuid'] ?? 'unknown'), 0, 32)
+            ($offline ? 'off:' : '') . substr((string) ($payload['device_uuid'] ?? 'unknown'), 0, 32)
         );
 
-        // Idempotência: a consulta e a gravação ficam sob um lock por colaborador, senão dois
-        // toques simultâneos passam os dois pela consulta e gravam duas marcações.
-        $tipo = (string) $payload['tipo'];
-        try {
-            $marcacao = Cache::lock("ponto:marcar:{$businessId}:{$funcionarioId}", 10)->block(5, function () use ($businessId, $funcionarioId, $tipo, $dispositivoId, $payload) {
-                $repetida = $this->marcacaoRecente($businessId, $funcionarioId, $tipo);
-                if ($repetida) {
-                    Log::info('ponto.mobile.marcacao.repetida', [
-                        'business_id'    => $businessId,
-                        'funcionario_id' => $funcionarioId,
-                        'marcacao_id'    => (string) $repetida->id,
-                        'tipo'           => $tipo,
-                    ]);
+        // Dois toques seguidos são a mesma batida: devolve a que já entrou. A trava no cadastro faz o
+        // segundo pedido esperar o primeiro gravar, então os dois não passam juntos pela conferência.
+        $marcacao = DB::transaction(function () use ($businessId, $funcionarioId, $payload, $dispositivoId, $offline, $tsDevice) {
+            DB::table('ponto_colaborador_config')->where('business_id', $businessId)->where('id', $funcionarioId)->lockForUpdate()->first();
 
-                    return $repetida;
-                }
-
+            return ($offline
+                    ? $this->jaSubiu($businessId, $funcionarioId, (string) $payload['tipo'], $tsDevice)
+                    : $this->repetida($businessId, $funcionarioId, (string) $payload['tipo']))
                 // Delega ao Service canonico — mantem append-only + hash + NSR + multi-tenant
-                return $this->marcacaoService->registrar([
+                ?? $this->marcacaoService->registrar(($offline ? ['momento' => $tsDevice->copy()->setTimezone(config('app.timezone'))] : []) + [
                     'business_id'           => $businessId,
                     'colaborador_config_id' => $funcionarioId,
                     'rep_id'                => null, // REP-P mobile sem hardware fisico
-                    'momento'               => now(), // server-authoritative (anti-cheat)
+                    // Hora do servidor. Só a batida sem internet, que a empresa aceitou, leva a do aparelho (acima), e o gestor confere.
+                    'momento'               => now(),
                     'origem'                => Marcacao::ORIGEM_REP_P,
-                    'tipo'                  => $tipo,
+                    'tipo'                  => (string) $payload['tipo'],
                     'dispositivo_id'        => $dispositivoId,
                     'latitude'              => (float) $payload['lat'],
                     'longitude'             => (float) $payload['lng'],
                     'usuario_criador_id'    => (int) ($payload['usuario_criador_id'] ?? $funcionarioId),
                 ]);
-            });
-        } catch (LockTimeoutException $e) {
-            throw new RuntimeException('Outra marcação está sendo gravada agora. Confira em Hoje antes de tentar de novo.');
-        }
+        });
 
+        // Repetição: nada novo foi gravado, então o log de "registrada" abaixo não vale.
         if (! $marcacao->wasRecentlyCreated) {
+            Log::info('ponto.mobile.marcacao.repetida', [
+                'business_id'    => $businessId,
+                'funcionario_id' => $funcionarioId,
+                'marcacao_id'    => (string) $marcacao->id,
+                'tipo'           => (string) $payload['tipo'],
+            ]);
+
             return $marcacao;
         }
 
@@ -184,6 +184,42 @@ class MobileMarcacaoService
         ]);
 
         return $marcacao;
+    }
+
+    /** Só com a escolha da empresa, com hora que já passou e dentro do prazo. */
+    private function conferirOffline(int $businessId, Carbon $quando): void
+    {
+        if (! app(ParametrosDaEmpresa::class)->valor($businessId, 'marcacao.aceita_offline', false)) {
+            throw new RuntimeException('Sua empresa não aceita ponto batido sem internet. Peça o ajuste ao gestor.');
+        }
+        if ($quando->gt(now()->addSeconds(self::TIMESTAMP_DRIFT_MAX_SEG)) || $quando->lt(now()->subHours(self::OFFLINE_ATE_HORAS))) {
+            throw new RuntimeException('A hora guardada no aparelho está fora do prazo de ' . self::OFFLINE_ATE_HORAS . ' horas. Peça o ajuste ao gestor.');
+        }
+    }
+
+    /** O aparelho reenvia quando não recebeu a resposta: a mesma batida não entra duas vezes. */
+    private function jaSubiu(int $businessId, int $colaboradorId, string $tipo, Carbon $quando): ?Marcacao
+    {
+        $momento = $quando->copy()->setTimezone(config('app.timezone'));
+
+        return Marcacao::where('business_id', $businessId)->where('colaborador_config_id', $colaboradorId)
+            ->where('dispositivo_id', 'like', self::MARCA_OFFLINE . '%')->where('tipo', $tipo)
+            ->whereBetween('momento', [$momento->copy()->startOfSecond(), $momento->copy()->endOfSecond()])
+            ->first();
+    }
+
+    /** Batida do mesmo tipo, da mesma pessoa, há menos de um minuto e não anulada. */
+    private function repetida(int $businessId, int $colaboradorId, string $tipo): ?Marcacao
+    {
+        $ultima = Marcacao::where('business_id', $businessId)
+            ->where('colaborador_config_id', $colaboradorId)
+            ->where('origem', Marcacao::ORIGEM_REP_P)
+            ->where('momento', '>', now()->subSeconds(self::REPETIDA_ATE_SEG))
+            ->whereNotIn('id', Marcacao::idsAnuladas($businessId))
+            ->orderByDesc('nsr')
+            ->first();
+
+        return $ultima && $ultima->tipo === $tipo ? $ultima : null;
     }
 
     /**
@@ -238,21 +274,6 @@ class MobileMarcacaoService
     // ========================================================================
     // Helpers privados
     // ========================================================================
-
-    /**
-     * Marcação REP-P do mesmo colaborador e tipo gravada dentro da janela de idempotência.
-     * `business_id` explícito: na API não há sessão e o global scope não filtra (ADR 0093).
-     */
-    protected function marcacaoRecente(int $businessId, int $funcionarioId, string $tipo): ?Marcacao
-    {
-        return Marcacao::where('business_id', $businessId)
-            ->where('colaborador_config_id', $funcionarioId)
-            ->where('origem', Marcacao::ORIGEM_REP_P)
-            ->where('tipo', $tipo)
-            ->where('momento', '>=', now()->subSeconds(self::IDEMPOTENCIA_JANELA_SEG))
-            ->orderByDesc('nsr')
-            ->first();
-    }
 
     /** Valida estrutura minima do payload mobile. */
     protected function validarPayload(array $payload): void

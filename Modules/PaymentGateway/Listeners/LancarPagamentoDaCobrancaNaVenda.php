@@ -53,14 +53,14 @@ use Modules\PaymentGateway\Services\DescontoPontualidade;
  */
 final class LancarPagamentoDaCobrancaNaVenda
 {
-    public const PREFIXO = 'PG-COB-';
+    public const PREFIXO = \App\Contracts\Financeiro\RecebimentoDeFora::MARCA_DA_COBRANCA;
 
     /**
      * Boleto gerado pelo TÍTULO da venda (`origem_type = fin_titulo`). O Financeiro já dá a baixa no
      * título (OnCobrancaPagaCreateFinanceiroTitulo); o pagamento com este prefixo só leva a venda a
      * "paga" e o TituloAutoService NÃO gera outra baixa para ele — o dinheiro entra uma vez só.
      */
-    public const PREFIXO_TITULO = 'PG-TIT-';
+    public const PREFIXO_TITULO = \App\Contracts\Financeiro\RecebimentoDeFora::MARCA_DA_PARCELA;
 
     public function __construct(private readonly TransactionUtil $transactionUtil) {}
 

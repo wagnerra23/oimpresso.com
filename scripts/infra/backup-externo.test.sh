@@ -17,7 +17,7 @@ cat > "$T/bin/ssh" <<EOS
 [ -f "\$CENARIO/sem-rede" ] && exit 255
 while [ "\$#" -gt 0 ]; do case "\$1" in *@*) shift; break;; esac; shift; done
 if [ -f "\$CENARIO/corrompe" ] && [ "\$1" = baixar ]; then cat "\$CENARIO/corrompe"; exit 0; fi
-SSH_ORIGINAL_COMMAND="\$*" BACKUP_SERVIR_DIR="\$CENARIO/origem" bash "$AQUI/backup-externo-servir.sh"
+SSH_ORIGINAL_COMMAND="\$*" BACKUP_SERVIR_DIR="\$CENARIO/origem" BACKUP_SERVIR_ANOTACAO="\$CENARIO/anotacao" bash "$AQUI/backup-externo-servir.sh"
 EOS
 printf '#!/usr/bin/env bash\necho "$@" >> "$CENARIO/alertas"\n' > "$T/bin/docker"
 printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$PY" > "$T/bin/python3"
@@ -39,7 +39,7 @@ rodar() { PATH="$T/bin:$PATH" BKP_DESTINO="$CENARIO/destino" BKP_ESPERA=0 BKP_FO
   BKP_MANTER="${MANTER:-7}" bash "$AQUI/backup-externo-ct100.sh" > "$CENARIO/log" 2>&1; echo $?; }
 copias() { ls "$CENARIO/destino" 2>/dev/null | tr '\n' ' '; }
 alertas() { grep -c "veredito=$1" "$CENARIO/alertas"; }
-servir() { SSH_ORIGINAL_COMMAND="$1" BACKUP_SERVIR_DIR="$CENARIO/origem" bash "$AQUI/backup-externo-servir.sh" >/dev/null 2>&1; echo $?; }
+servir() { SSH_ORIGINAL_COMMAND="$1" BACKUP_SERVIR_DIR="$CENARIO/origem" BACKUP_SERVIR_ANOTACAO="${ANOTACAO:-$CENARIO/anotacao}" bash "$AQUI/backup-externo-servir.sh" >/dev/null 2>&1; echo $?; }
 HOJE=2026-12-14-01-30-04.zip; ONTEM=2026-12-13-01-30-04.zip
 
 echo "copia"
@@ -49,6 +49,7 @@ ok "$(cmp -s "$CENARIO/origem/$HOJE" "$CENARIO/destino/$HOJE" && echo igual)" ig
 ok "$(rodar)" 0 "rodar de novo nao quebra"
 ok "$(copias)" "$HOJE " "nem duplica"
 ok "$(alertas .)" 0 "sem alerta quando da certo"
+ok "$(cat "$CENARIO/anotacao")" "$HOJE" "e o lado de origem anota qual foi levada"
 
 echo "origem velha"
 cenario; zip_novo "$ONTEM" 50 inteiro
@@ -83,6 +84,10 @@ ok "$(copias)" "2026-12-12-01-30-04.zip $ONTEM " "ficam as 2 mais novas"
 echo "a chave so le backup"
 ok "$(servir listar)" 0 "listar pode"
 ok "$(servir "baixar $ONTEM")" 0 "baixar um backup pode"
+ok "$(cat "$CENARIO/anotacao")" "$ONTEM" "baixar anota"
+rm -f "$CENARIO/anotacao"; servir listar >/dev/null; servir "hash $ONTEM" >/dev/null
+ok "$([ -e "$CENARIO/anotacao" ] && echo anotou)" "" "listar e hash nao anotam"
+ok "$(ANOTACAO=/nao/existe/x servir "baixar $ONTEM")" 0 "sem poder anotar, a copia sai do mesmo jeito"
 # os alvos existem de verdade: sem a regra de nome, sairiam
 echo segredo > "$CENARIO/fora.zip"; echo segredo > "$CENARIO/origem/.env"
 for ruim in "" "bash" "rm $ONTEM" "baixar ../fora.zip" "baixar /etc/passwd" "baixar .env" \

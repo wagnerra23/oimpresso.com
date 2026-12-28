@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Conciliacao;
 
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Services\BaixaManual;
+use Modules\Financeiro\Services\ContaAClassificar;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 use Modules\Financeiro\Services\Recursos\AlcadaDePagamento;
 
@@ -97,10 +99,45 @@ final class ConciliacaoComBaixa
         }));
     }
 
+    /**
+     * O depósito da operadora do cartão: a venda já foi recebida pelo valor cheio, então a linha não baixa nada de novo.
+     * Ela fica resolvida, e a taxa que a operadora descontou vira despesa paga na mesma conta, repartida pelas linhas para
+     * cada uma poder ser reaberta sozinha.
+     *
+     * @param  list<array{origem: string, id: int, valor: int}>  $linhas
+     */
+    public function depositoDoCartao(int $businessId, array $linhas, int $taxa, string $operadora, int $userId): void
+    {
+        AlcadaDePagamento::jaSaiu(fn () => DB::transaction(function () use ($businessId, $linhas, $taxa, $operadora, $userId): void {
+            $total = max(1, array_sum(array_column($linhas, 'valor')));
+            $resta = $taxa;
+            $plano = $taxa > 0 ? ContaAClassificar::garantir($businessId, '5.3.99.906', 'Taxa de cartão', 'despesa', 'debito', '5.3') : null;
+            foreach ($linhas as $n => $l) {
+                $linha = $this->linha($businessId, $l['origem'], $l['id']);
+                $conta = $this->conta($linha);
+                $parte = $n === count($linhas) - 1 ? $resta : (int) floor($taxa * $l['valor'] / $total);
+                $resta -= $parte;
+                $titulo = null;
+                if ($parte > 0) {
+                    $titulo = $this->lancamento->criar(['business_id' => $businessId, 'tipo' => 'pagar', 'valor_total' => $parte / 100, 'emissao' => $linha->dia, 'vencimento' => $linha->dia, 'competencia_mes' => substr($linha->dia, 0, 7),
+                        'cliente_descricao' => mb_substr('Taxa do cartão: '.$operadora, 0, 255), 'plano_conta_id' => $plano, 'conta_bancaria_id' => $conta, 'created_by' => $userId, 'observacoes' => 'Descontada no depósito: '.$linha->descricao]);
+                    $r = $this->baixa->gravar($titulo, $conta, null, 'transferencia', $linha->dia, $userId, '', [], "Descontada pela operadora em {$linha->dia}");
+                    $this->anotar($businessId, $l['origem'], $l['id'], (int) $titulo->id, (int) $r['baixa']->id, $parte, true, $userId);
+                }
+                $this->marcar($businessId, $l['origem'], $l['id'], $titulo === null ? null : (int) $titulo->id, $userId);
+            }
+        }));
+    }
+
     /** Desfaz o que esta linha pôs: estorna as baixas e cancela o lançamento que nasceu dela. */
     public function desfazer(int $businessId, string $origem, int $linhaId, int $userId): int
     {
-        $titulos = DB::transaction(function () use ($businessId, $origem, $linhaId, $userId): array {
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = DB::table('fin_conciliacao_partes')->where('business_id', $businessId)->where('origem', $origem)->where('linha_id', $linhaId)->whereNull('desfeita_em')
+            ->pluck('titulo_id')->flatMap(fn ($id) => $trava->origensDoTitulo($businessId, (int) $id))->unique()->sort()->all();
+        PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
+        $titulos = DB::transaction(function () use ($businessId, $origem, $linhaId, $userId, $trava, $origens): array {
+            array_map(fn (int $id) => $trava->travar($businessId, $id), $origens); // a venda primeiro, como quem recebe nela
             $partes = DB::table('fin_conciliacao_partes')->where('business_id', $businessId)->where('origem', $origem)->where('linha_id', $linhaId)
                 ->whereNull('desfeita_em')->lockForUpdate()->get();
             foreach ($partes as $p) {
@@ -201,7 +238,7 @@ final class ConciliacaoComBaixa
             : (int) $linha->conta;
     }
 
-    private function marcar(int $businessId, string $origem, int $linhaId, int $tituloId, ?int $userId): void
+    private function marcar(int $businessId, string $origem, int $linhaId, ?int $tituloId, ?int $userId): void
     {
         DB::table(self::TABELAS[$origem])->where('business_id', $businessId)->where('id', $linhaId)
             ->update(['status' => 'conciliado', 'titulo_id' => $tituloId, 'conciliado_by' => $userId, 'conciliado_at' => now(), 'updated_at' => now()]);

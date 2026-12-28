@@ -70,7 +70,7 @@ class ChatController extends Controller
 
             // Gera briefing e insere como mensagem 0
             try {
-                $ctx      = $this->context->paraBusiness($businessId);
+                $ctx      = \Modules\Jana\Support\DoQuePode::contexto($this->context->paraBusiness($businessId), (int) $userId);
                 $briefing = $this->ai->gerarBriefing($ctx);
             } catch (\Throwable $e) {
                 $briefing = 'Olá! Sou seu Copiloto. Como posso ajudar hoje?';

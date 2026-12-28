@@ -8,6 +8,79 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Certificado vindo do Delphi — 2026-12-28
+
+- `php artisan nfe:receber-certificado {empresa}` recebe pela entrada padrão o A1 que o Delphi guarda e grava no cofre. Sem
+  `--gravar`, só confere. Recusa certificado vencido, de outra raiz de CNPJ ou empresa sem CNPJ, e não troca um certificado que
+  vence depois. A saída não tem senha nem conteúdo do arquivo.
+- Prova: `ReceberCertificadoDoDelphiTest`.
+
+### O que a volta nas telas achou — 2026-12-25
+
+- **Pedido do cliente:** a função levava o número à nota, mas nenhuma tela da venda tinha onde digitar. Nova venda e Editar venda
+  ganham o campo, só com a função ligada (UC-FNFE-144).
+- **Prévia:** avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso (UC-FNFE-145).
+- **Painel e SPED:** o mês fixo em maio de 2026 vira o mês contado; "Entregue" vira "Mês fechado"; saem os textos de
+  desenvolvimento das telas do Fiscal, e o aviso de sucesso não aparece mais duas vezes (UC-FNFE-146).
+- **NCM padrão** em Fiscal › Configuração mostra o mesmo que a emissão usa.
+
+### Dados da empresa na nota — 2026-12-25
+
+- **Empresa criada só no online** não emitia NF-e nem NFC-e: nenhuma tela gravava CNPJ, razão social, inscrição, endereço e cidade
+  do emitente em `business`. Nasce o quadro *Dados da empresa na nota* em Fiscal › Configuração (função `cadastro_emitente`,
+  desligada por empresa), com busca pelo CNPJ e pelo CEP. Quem recebe os dados do programa instalado só vê (UC-FCFG-30 a 35).
+- Com a função ligada, o código do regime na nota acompanha o regime da Tributação.
+- A recusa por falta desses dados diz o que preencher, em vez do nome do campo do leiaute.
+- O CNPJ não troca com nenhuma nota que não tenha sido recusada, NFS-e inclusive. O regime normal só desce para Simples quando a
+  pessoa troca o regime. Estado da loja por extenso vira a sigla, e estado diferente do CEP é recusado, nunca trocado. CNPJ que está
+  em outra empresa do sistema gera aviso.
+- Prova: `EmitenteDaEmpresaTest`, `tests/js/fiscal-dados-da-empresa.test.tsx`.
+
+### Venda do Simples e do MEI para outro estado — 2026-12-25
+
+- **NF-e para pessoa física de outro estado:** a empresa do Simples e do MEI não emitia, porque o grupo do DIFAL levava alíquota
+  0,00, que o leiaute recusa, ou porque pedia a tabela do estado. Agora a nota sai sem o grupo (R-NFE-048). O estado marcado como
+  cobrador do Simples leva o DIFAL com a interestadual do Senado.
+- **CFOP da venda para fora:** o 5102 da Configuração padrão sai como 6102 ou 6108 (a SEFAZ recusava com a rejeição 733).
+- **Item isento** (CST 40 e 41, CSOSN 103, 300 e 400) para pessoa física de outro estado sai sem o grupo do DIFAL (R-NFE-049).
+- **MEI vendendo para fora:** o 5102 sai como 6102 também para pessoa física; o 6108 é recusado (rejeição 337).
+- **Nota da cobrança recorrente** para outro estado: usa o CFOP e o DIFAL da venda; antes saía 5102 e era recusada (R-NFE-050).
+
+### Código da cidade na nota — 2026-12-25
+
+- **Código que não é do estado:** sem o código no cadastro do cliente, a nota procurava a cidade pelo nome na tabela `cidades` e
+  usava a primeira linha, sem conferir se o código era do estado. A tabela recebe linhas digitadas pelas empresas, e uma delas mandava
+  um código que não existe: a SEFAZ recusa. Agora vale a lista oficial (`resources/dados/municipios-ibge.php`), e a tabela só
+  quando o código é do estado. Mesma regra na empresa, no cliente, na NFS-e, no MDF-e, no CT-e e no pedido de marketplace.
+- Cliente de outro estado com cidade que não é de lá para antes de reservar o número, com o que corrigir. Do mesmo estado, a nota
+  sai com a cidade da empresa, como já saía, e a prévia avisa.
+- `php artisan fiscal:conferir-cidades` conta as linhas, os cadastros e as notas nessa situação, por empresa. Só lê; com `--gravar`
+  mostra, pergunta e corrige as linhas da tabela.
+- Prova: `CidadeDaNotaTest` (UC-FNFE-141 a 143).
+
+### Fiscal: SPED das notas, operações de fora e outros sistemas — 2026-12-24
+
+Tudo nasce desligado por empresa, na Configuração do Fiscal. A trava do SPED não mudou.
+
+- **SPED lido das notas** (`sped_das_notas`): cada valor sai do XML autorizado, com as compras recebidas, ST, DIFAL, IPI, a conversão de
+  unidade e o inventário de 31/12 em fevereiro. O que é do contador aparece como pendência. A chave `fiscal.sped_liberar_conferido`
+  (desligada) libera o mês em que todas as notas batem com o arquivo.
+- **SPED Contribuições do Lucro Presumido** (`sped_contribuicoes`): produto, balcão e serviço, com o PIS e a Cofins do mês. O Lucro Real
+  fica de fora, porque o crédito é decisão do contador.
+- **Simples em 2027** (`simples_2027` e `simples_por_fora`): a conta está pronta, e as funções esperam a versão nova da biblioteca da NF-e.
+- **Exportação, importação, Zona Franca e produtor rural** na nota sem venda (`operacoes`).
+- **Guia do ICMS de outro estado** (`gnre`), **nota do fornecedor contra o pedido** (`nota_com_pedido`), **aviso de mudança de regra**
+  (`mudancas_de_regra`), **notas pela API** (`api_notas`) e **aviso a outro sistema** (`aviso_nota`).
+- **MDF-e e CT-e transmitem** (`mdfe`, `cte`): numerados, assinados e conferidos no leiaute oficial, com encerramento, cancelamento, troca de
+  motorista, DAMDFE e DACTE. Só na homologação, na série 800, até `fiscal.transporte_producao` ser ligada. Entram `nfephp-org/sped-mdfe` e
+  `nfephp-org/sped-cte`, com o commit fixado no `composer.lock` (ADR 0510, emenda da 0444).
+- **CT-e do frete contratado** (`cte_do_frete`): chega da SEFAZ com as notas recebidas, dizendo se quem paga é a empresa.
+- **Diferença de ICMS na compra de outro estado** (`difal_compra`): a conta da LC 87/1996 para uso próprio e a antecipação do Simples. Só mostra.
+- **NFS-e com INSS e imposto de renda retidos** (`nfse_inss_irrf`) e **de obra** (`nfse_obra`): o número no CNO ou o endereço, e o material
+  fora da base do ISS em 7.02 e 7.05. Três colunas novas em `nfse_emissoes`; o Financeiro soma o que foi retido.
+- **NFS-e de empresa sem regime** diz que falta o regime (dizia que o certificado era inválido), e **filtro repetido na URL** não derruba
+  mais as telas do Fiscal.
+
 ### Fiscal: prazo, serviço, Simples e impresso — 2026-12-24
 
 - **Prazo de cancelar do estado e do modelo** (`nfebrasil.prazo_cancelamento`): 30 minutos na NFC-e, 24 horas na NF-e, com o prazo

@@ -15,7 +15,7 @@ final class OpcoesDaOficina
 
     private const LIMITE = 20;
 
-    /** @return list<array{id:int,nome:string}> */
+    /** @return list<array{id:int,nome:string,detalhe?:string}> */
     public function buscar(int $businessId, string $tipo, string $q, int $limite = self::LIMITE): array
     {
         $q = trim($q);
@@ -33,9 +33,31 @@ final class OpcoesDaOficina
         }
         [$consulta, $nome] = $this->consulta($businessId, $tipo);
 
-        return $consulta->when($q !== '', fn (Builder $c) => $c->whereRaw("{$nome} LIKE ?", ["%{$q}%"]))
+        $lista = $consulta->when($q !== '', fn (Builder $c) => $c->whereRaw("{$nome} LIKE ?", ["%{$q}%"]))
             ->orderByRaw($tipo === 'compra' ? 'id DESC' : $nome)->limit($limite)->selectRaw("id, {$nome} AS nome")->get()
-            ->map(fn (object $l) => ['id' => (int) $l->id, 'nome' => trim((string) $l->nome)])->all();
+            ->map(fn (object $l) => ['id' => (int) $l->id, 'nome' => trim((string) $l->nome)]);
+        $iguais = $tipo === 'cliente' ? $this->quemEQuem($businessId, $lista->all()) : [];
+
+        return $lista->map(fn (array $l) => $l + (isset($iguais[$l['id']]) ? ['detalhe' => $iguais[$l['id']]] : []))->all();
+    }
+
+    /**
+     * Clientes de nome igual na mesma lista: a cidade e o fim do celular dizem quem é quem.
+     *
+     * @param list<array{id:int,nome:string}> $lista
+     * @return array<int,string>
+     */
+    public function quemEQuem(int $businessId, array $lista): array
+    {
+        $porNome = collect($lista)->groupBy(fn (array $l) => mb_strtolower(trim($l['nome'])));
+        $ids = $porNome->filter(fn ($g) => $g->count() > 1)->flatten(1)->pluck('id')->all();
+
+        return $ids === [] ? [] : DB::table('contacts')->where('business_id', $businessId)->whereIn('id', $ids)->get(['id', 'city', 'mobile'])
+            ->mapWithKeys(function (object $c): array {
+                $fim = substr((string) preg_replace('/\\D/', '', (string) $c->mobile), -4);
+
+                return [(int) $c->id => implode(' · ', array_filter([trim((string) $c->city), $fim === '' ? '' : "celular final {$fim}"])) ?: "cadastro {$c->id}"];
+            })->all();
     }
 
     /**

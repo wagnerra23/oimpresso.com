@@ -98,6 +98,7 @@ module: DiagnosticoFibro
 - [ConfirmacaoItens.tsx](../../../Modules/DiagnosticoFibro/Resources/js/Regulado/ConfirmacaoItens.tsx)
 - [DEPENDENCIAS-CONGELADAS.txt](../../../Modules/DiagnosticoFibro/Resources/js/Regulado/DEPENDENCIAS-CONGELADAS.txt)
 - [limites-criterio.json](../../../Modules/DiagnosticoFibro/Resources/js/Regulado/limites-criterio.json)
+- [diagnosticofibro.php](../../../Modules/DiagnosticoFibro/Resources/lang/en/diagnosticofibro.php)
 - [diagnosticofibro.php](../../../Modules/DiagnosticoFibro/Resources/lang/pt-BR/diagnosticofibro.php)
 - [composer.json](../../../Modules/DiagnosticoFibro/composer.json)
 - [module.json](../../../Modules/DiagnosticoFibro/module.json)

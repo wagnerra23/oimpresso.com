@@ -57,7 +57,7 @@ export default function DevolucaoPeloCorreio({ lista, lojas, motivos, prazo }: D
   const contar = (linha: number, nome: string, max: number) => (
     <Inline key={linha} gap={3} justify="between">
       <Label htmlFor={`peca-${linha}`} className="min-w-0 flex-1">{nome}<span className="block text-xs text-muted-foreground">até {qtd(max)}</span></Label>
-      <NumericInputPtBR id={`peca-${linha}`} className="w-20" precision={0} value={contagem[linha] ?? 0} onChange={(q) => setContagem({ ...contagem, [linha]: q })} />
+      <NumericInputPtBR id={`peca-${linha}`} className="w-20!" precision={0} value={contagem[linha] ?? 0} onChange={(q) => setContagem({ ...contagem, [linha]: q })} />
     </Inline>
   );
 

@@ -6,6 +6,7 @@
 // Create.tsx. Esta tela segue dona do cabeçalho, do useForm e do envio.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 import { Deferred, Head, Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { ReactNode, FormEvent } from 'react';
@@ -108,6 +109,8 @@ interface ProdutoEditModel {
 }
 
 export interface ProdutoEditPageProps {
+  /** Impressão do cadastro que abriu, para avisar quando outra pessoa mudou no meio. */
+  versao?: string;
   product: ProdutoEditModel;
   categories: OptionMap;
   brands: OptionMap;
@@ -269,7 +272,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     e.preventDefault();
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
-    transform((d) => {
+    const preparar = (porCima: boolean) => transform((d) => {
       const { ncm, cest, tipo_item, ...todos } = d;
       const resto = Object.fromEntries(Object.entries(todos).filter(([campo]) => !(SO_SE_MUDAR as readonly string[]).includes(campo)));
       const mudados = soOQueMudou(d, opcionaisGravados, SO_SE_MUDAR);
@@ -290,10 +293,13 @@ function EditarCompleto(props: ProdutoEditPageProps) {
         ...camposDoMetodoCusto(props.metodoCusto, metodoCusto),
         ...(p.enableStock && d.enable_stock === 1 ? camposDaArmazenagem(armazenagem) : {}),
         ...camposDaPolitica(politica, politicaGravada),
+        ...(props.versao ? { _versao: props.versao } : {}),
+        ...(porCima ? { _por_cima: 1 } : {}),
       };
     });
-    aviso.liberar();
-    put(`/products/${p.id}`, { onError: () => aviso.travar() });
+    const gravar = () => { aviso.liberar(); put(`/products/${p.id}`, { onError: (erros) => { aviso.travar(); if (gravarPorCima(erros)) { preparar(true); gravar(); } } }); };
+    preparar(false);
+    gravar();
   };
 
   return (

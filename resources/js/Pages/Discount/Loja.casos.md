@@ -5,7 +5,7 @@ irmaos: Loja.charter.md (lei) · Loja.tsx
 tecnica: Caso de uso = narrativa da operadora + critério de aceite verificável (Dado/Quando/Então)
 por_que: é aqui que a loja promete um desconto; o que a tela manda e o que ela recusa não pode mudar num ajuste visual.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 
@@ -41,3 +41,5 @@ last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 - **Teste:** `tests/js/discount-loja.test.tsx`
 - **Regressão que defende:** botão que some ou que dá erro ao clicar
 - **Status: ⬜** (contrato nasce neste PR)
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-724**: "usado 1 de 5 vezes".

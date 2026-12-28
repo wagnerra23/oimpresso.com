@@ -17,7 +17,7 @@
 		<div class="row">
 			<div class="col-sm-4">
 				<strong>@lang('purchase.ref_no'):</strong> {{ $purchase->ref_no }} <br>
-				<strong>@lang('messages.date'):</strong> {{@format_date($purchase->transaction_date)}}
+				<strong>@lang('messages.date'):</strong> {{\App\Services\Suprimentos\DataDoDocumento::mostrar($purchase->transaction_date, false)}}
 			</div>
 			<div class="col-sm-4">
 				<strong>@lang('purchase.supplier'):</strong> {{ $purchase->contact->name }} <br>

@@ -286,7 +286,7 @@ export function Frota({ c }: { c: Contexto }) {
           {frotas.dados === null || frotas.erro ? <ParteCarregando erro={frotas.erro} reler={frotas.reler} /> : (
             <Tabela rotulo="Contratos" linhas={frotas.dados.frotas} chave={(l) => l.contact_id} vazio="Nenhum contrato de frota."
               colunas={[{ titulo: 'Cliente', valor: (l) => <><span className="font-medium">{l.cliente}</span>{Number(l.ativo) ? null : <span className="text-muted-foreground"> (parado)</span>}</> }, { titulo: 'Carros', numero: true, valor: (l) => l.carros },
-                { titulo: 'Aprova sozinho até', numero: true, valor: (l) => (l.limite_aprovacao === null ? 'Sem limite' : reais(l.limite_aprovacao)) }, { titulo: 'Gestor', valor: (l) => l.gestor ?? <span className="text-muted-foreground">Sem gestor</span> }, { titulo: 'Prazo', numero: true, valor: (l) => (l.prazo_dias ? `${l.prazo_dias} dias` : 'À vista') }]}
+                { titulo: 'Aprova sozinho até', numero: true, valor: (l) => (l.limite_aprovacao === null ? 'Sempre pede aprovação' : reais(l.limite_aprovacao)) }, { titulo: 'Gestor', valor: (l) => l.gestor ?? <span className="text-muted-foreground">Sem gestor</span> }, { titulo: 'Prazo', numero: true, valor: (l) => (l.prazo_dias ? `${l.prazo_dias} dias` : 'À vista') }]}
               acoes={(l) => (
                 <>
                   <Button size="sm" variant="ghost" aria-pressed={aberto?.contact_id === l.contact_id} onClick={() => setAberto(aberto?.contact_id === l.contact_id ? null : l)}>Gastos</Button>

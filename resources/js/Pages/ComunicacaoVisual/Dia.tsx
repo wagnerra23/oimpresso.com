@@ -117,7 +117,7 @@ function Treinamentos({ lista, pessoas }: { lista: Treino[]; pessoas: { id: numb
     void agir(() => chamar('PUT', `${API}/treinamentos`, { user_id: Number(f.quem), tipo: f.tipo, validade: f.validade }));
   }
   return (
-    <Card data-contract="treinamentos">
+    <Card id="treinamentos" className="scroll-mt-4" data-contract="treinamentos">
       <CardHeader><CardTitle>Treinamentos</CardTitle></CardHeader>
       <CardContent>
         <Stack gap={3}>

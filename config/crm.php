@@ -14,6 +14,9 @@ return [
     // US-CRM-096 — formulário público de captura de lead. Desligado por padrão.
     'captura_lead_enabled' => (bool) env('CRM_CAPTURA_LEAD_ENABLED', false),
 
+    // Chave do formulário (Ajustes de venda) que recebe o contato do site do oimpresso. Vazia = só e-mail.
+    'site_formulario_chave' => (string) env('CRM_SITE_FORMULARIO_CHAVE', ''),
+
     /*
      * Segmentação RFM (US-CRM-098). Desligada por padrão: ligada, o cálculo roda
      * todo dia às 04:30 (`crm:rfm-calcular`).

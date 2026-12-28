@@ -25,7 +25,7 @@ owner: W
 
 - Rota em `Modules/ComunicacaoVisual/Routes/web.php` (`Inertia::render('ComunicacaoVisual/Index')`), com as props
   `bizName`, `materiais`, `podeCriar`, `podeVerCusto`, `orcamento` (`?orcamento={id}`) e `recentes` (deferida).
-- Calculadora de m² no cliente; "Conferir no servidor" recalcula no backend (a conta do servidor é a que vale) e,
+- Calculadora de m² no cliente; "Conferir" recalcula no backend (a conta do servidor é a que vale) e,
   para quem gerencia materiais, mostra custo e margem por peça.
 - Depois de conferir: "Salvar orçamento" (ou "Salvar alterações" no reaberto), "Anexar arquivo", "Link para o cliente"
   (gera o link de aceite e oferece "Copiar link" e "Abrir no WhatsApp", no WhatsApp do próprio vendedor) e

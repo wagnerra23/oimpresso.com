@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 282 |
-| UC com teste que os cita | 266 |
+| UC declarados | 301 |
+| UC com teste que os cita | 285 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -111,6 +111,13 @@ authority: generated
 | UC-PBULK-09 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PBULK-10 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PBULK-11 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-12 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-13 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-14 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-15 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-16 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-17 | BulkEdit | 🧪 aguarda veredito da lane |
+| UC-PBULK-18 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-PCAD-01 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-02 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-03 | Create | 🧪 aguarda veredito da lane |
@@ -152,6 +159,7 @@ authority: generated
 | UC-PCAD-39 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-40 | Create | 🧪 aguarda veredito da lane |
 | UC-PCAD-41 | Create | 🧪 aguarda veredito da lane |
+| UC-PCAD-42 | Create | 🧪 aguarda veredito da lane |
 | UC-PCADAP-01 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-02 | Cadastros/Index | 🧪 aguarda veredito da lane |
 | UC-PCADAP-03 | Cadastros/Index | 🧪 aguarda veredito da lane |
@@ -219,6 +227,10 @@ authority: generated
 | UC-PEDIT-37 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-38 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-39 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-40 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-41 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-42 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-43 | Edit | 🧪 aguarda veredito da lane |
 | UC-PETQ-01 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-02 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-03 | Etiquetas/Index | 🧪 aguarda veredito da lane |
@@ -228,6 +240,7 @@ authority: generated
 | UC-PFIX-01 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PFIX-02 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PFIX-03 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
+| UC-PFIX-04 | ajuste-estoque-relatorio (blade) | 🧪 aguarda veredito da lane |
 | UC-PIDX-01 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-02 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-03 | Index | 🧪 aguarda veredito da lane |
@@ -288,6 +301,8 @@ authority: generated
 | UC-PIDX-58 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-59 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-60 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-61 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-62 | Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-01 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-02 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-03 | Importacao/Index | 🧪 aguarda veredito da lane |
@@ -338,6 +353,10 @@ authority: generated
 | UC-TRCRT-07 | Index | 🧪 aguarda veredito da lane |
 | UC-TRCRT-08 | Index | 🧪 aguarda veredito da lane |
 | UC-V413 | Index | 🧪 aguarda veredito da lane |
+| UC-VLOJ-160 | Create | 🧪 aguarda veredito da lane |
+| UC-VLOJ-162 | Importacao/Index | 🧪 aguarda veredito da lane |
+| UC-VLOJ-710 | Create | 🧪 aguarda veredito da lane |
+| UC-VLOJ-711 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 
 ---
 

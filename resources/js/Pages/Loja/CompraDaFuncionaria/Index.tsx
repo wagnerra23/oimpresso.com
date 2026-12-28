@@ -89,7 +89,7 @@ export default function CompraDaFuncionaria(p: CompraProps) {
                   {itens.map((i) => (
                     <Inline key={i.variation_id} gap={2} justify="between" wrap className="border-b border-border pb-2">
                       <span className="text-sm">{i.nome} · {brl(i.preco)}</span>
-                      <Inline gap={2}><NumericInputPtBR className="w-20 text-right" precision={0} aria-label={`Quantidade de ${i.nome}`} value={i.quantidade} onChange={(q) => setItens((l) => l.map((x) => (x.variation_id === i.variation_id ? { ...x, quantidade: q } : x)))} />
+                      <Inline gap={2}><NumericInputPtBR className="w-20! text-right" precision={0} aria-label={`Quantidade de ${i.nome}`} value={i.quantidade} onChange={(q) => setItens((l) => l.map((x) => (x.variation_id === i.variation_id ? { ...x, quantidade: q } : x)))} />
                         <Button type="button" size="sm" variant="ghost" onClick={() => setItens((l) => l.filter((x) => x.variation_id !== i.variation_id))}>Tirar</Button></Inline>
                     </Inline>
                   ))}

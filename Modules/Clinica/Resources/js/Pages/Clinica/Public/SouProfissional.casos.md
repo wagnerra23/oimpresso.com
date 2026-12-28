@@ -5,7 +5,7 @@ irmaos: SouProfissional.charter.md (lei) · SouProfissional.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o profissional indicado pelo paciente desiste se o cadastro for longo ou cobrar antes de ele ver valor.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-28"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
 related_us: [US-CLIN-001]
 ---

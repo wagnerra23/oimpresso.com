@@ -86,7 +86,7 @@ LANG = {
 "contact_id_already_exists": "संपर्क आईडी पहले से मौजूद है", 
 "register": "पंजीकृत करें", 
 "specify_business_name": "कृपया अपना व्यवसाय नाम निर्दिष्ट करें", 
-"password_min_length": "पासवर्ड न्यूनतम 4 वर्ण होना चाहिए", 
+"password_min_length": "पासवर्ड न्यूनतम 8 वर्ण होना चाहिए", 
 "password_mismatch": "पासवर्ड का मेल नहीं हुआ", 
 "invalid_username": "अमान्य उपयोगकर्ता नाम या उपयोगकर्ता पहले से मौजूद है", 
 'details': 'विवरण',

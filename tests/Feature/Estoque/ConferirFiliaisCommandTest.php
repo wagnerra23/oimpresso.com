@@ -53,3 +53,46 @@ it('UC-EST-40 · conta saldo, compra, fornecedor e produto de outra empresa, e n
         ->and(S::saldo($errado, $vizinho))->toBe(5.0)
         ->and(DB::table('transactions')->count())->toBe($linhasAntes);
 });
+
+it('UC-EST-49 · conta a compra com custo mil vezes maior e não conta a certa', function () {
+    $contar = function (): int {
+        Artisan::call('compras:custo-mil-vezes-maior', ['--business' => S::BIZ]);
+
+        return preg_match('/\|\s*98\s*\|\s*purchase\s*\|\s*\d+\s*\|\s*(\d+)/', Artisan::output(), $m) ? (int) $m[1] : 0;
+    };
+    $antes = $contar();
+    $local = S::local();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    S::lote($p, $local, 1, 21375, ['pp_without_discount' => 22.5, 'discount_percent' => 5]); // 22,50 com 5% = 21,375
+    S::lote($p, $local, 1, 21.375, ['pp_without_discount' => 22.5, 'discount_percent' => 5]);
+    S::lote($p, $local, 1, 25000, ['pp_without_discount' => 25000, 'discount_percent' => 0]);
+
+    expect($contar() - $antes)->toBe(1);
+});
+
+it('UC-EST-49 · conta o produto que ainda tem o custo ou o preço errado no cadastro, uma vez, sem mudar nada', function () {
+    $contar = function (): array {
+        Artisan::call('compras:custo-mil-vezes-maior', ['--business' => S::BIZ]);
+
+        return preg_match('/\|\s*98\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|$/mu', Artisan::output(), $m) ? [(int) $m[1], (int) $m[2]] : [0, 0];
+    };
+    $antes = $contar();
+    $local = S::local();
+    $cadastro = function (float $custo, float $preco, int $linhas = 1) use ($local): int {
+        $p = EstoqueFixture::singleProduct(S::BIZ);
+        for ($i = 0; $i < $linhas; $i++) {
+            S::lote($p, $local, 1, 21375, ['pp_without_discount' => 22.5, 'discount_percent' => 5]);
+        }
+        DB::table('variations')->where('id', $p->variationId())->update(['default_purchase_price' => $custo, 'default_sell_price' => $preco]);
+
+        return $p->variationId();
+    };
+    $sujo = $cadastro(21375, 32062.5, 2); // os dois errados, duas compras: conta uma vez em cada coluna
+    $cadastro(21.375, 32062.5); // o custo já foi acertado por outra compra, o preço ficou
+    $cadastro(3000, 40); // custo médio diluído
+    $cadastro(21.375, 64); // tudo certo hoje
+
+    $depois = $contar();
+    expect([$depois[0] - $antes[0], $depois[1] - $antes[1]])->toBe([2, 2])
+        ->and((float) DB::table('variations')->where('id', $sujo)->value('default_purchase_price'))->toBe(21375.0);
+});

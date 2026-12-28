@@ -5,11 +5,13 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a tela garante é o agregado do dia (valor, forma de pagamento, origem, caixa aberto) — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Caixa do dia
+
+> 2026-12-25: a venda de outra loja não entra no turno e aparece ao lado dele (UC-VLOJ-730); dia só com venda a prazo mostra "A receber" (UC-VLOJ-736).
 
 > **Fonte:** derivados do CÓDIGO atual — `SellController@inertiaCaixa` + `Sells/Caixa/Index.tsx`.
 > Decisão [W] 2026-09-23, textual: *"o caixa segue o código atual, escreve os UC da thread 04"*.
@@ -82,7 +84,7 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 
 ## UC-SCAIXA-08 · Botão Fechar/Abrir caixa `[should]`
 - **Persona:** operador com permissão de fechar caixa.
-- **Aceite:** Dado usuário sem `close_cash_register` · Então `permissions.close` falso e o botão não aparece · Dado com a permissão · Então verdadeiro. No front o botão diz "Fechar caixa" (→ `/cash-register/close-register/{id}`) com caixa aberto e "Abrir caixa" (→ `/cash-register/create`) sem caixa.
+- **Aceite:** Dado usuário sem `close_cash_register` · Então `permissions.close` falso e o botão não aparece · Dado com a permissão · Então verdadeiro. No front o botão diz "Fechar caixa" (leva à Conferência física, com `close`) com caixa aberto e "Abrir caixa" (leva ao campo do troco, com `open`) sem caixa.
 - **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-08 o botão Fechar/Abrir caixa só existe com close_cash_register`. O rótulo e o destino do botão são do front e não têm teste de render.
 - **Regressão que defende:** botão de fechamento visível para quem não pode fechar.
 - **Status: 🧪**
@@ -189,6 +191,20 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Regressão que defende:** sobra de uma forma esconder a falta de outra.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SCAIXA-24 · A soma do dia fecha com o fiado `[V0]` `[T0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado 150,00 recebidos e uma venda de 120,00 com 20,00 de entrada no Pix · Quando abro o dia · Então "A receber (venda a prazo)" mostra 100,00, as formas mais o a receber dão o faturado, e o Pix aparece com o nome que a empresa deu. Sem fiado, a linha não aparece. · E, com venda recebida em parte no Financeiro e devolução abatida no dia, aparecem "Recebido no Financeiro" e "Abatido por devolução" e a soma continua fechando.
+- **Teste:** `SellsCaixaContratoTest` e `PagoNoFinanceiroEmTodasAsTelasContratoTest` — `UC-SCAIXA-24`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Regressão que defende:** formas somando 296,00 em cima de um total de 416,00, sem explicação; "Custom pay 1" no lugar de Pix.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-25 · O turno abre e fecha nesta tela `[T0]` `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado quem pode vender e ainda não abriu o caixa · Quando informa o troco e toca em "Abrir caixa e vender" · Então o turno abre com esse troco, na loja escolhida entre as dela, e a tela de venda aparece. Quem chega por `/cash-register/create` e vê o Caixa do dia cai aqui; o reparo segue na tela antiga. "Fechar caixa" leva à contagem desta tela.
+- **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-25`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Regressão que defende:** mandar a vendedora a um endereço do sistema para abrir o caixa; fechar numa página solta, sem a contagem.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.
 - ~~`[BACKLOG]`~~ Feito no US-FIN-099 (UC-SCAIXA-21). Sangria e suprimento: o caixa do UltimatePOS não grava esses tipos (`cash_register_transactions.transaction_type` só tem `initial`/`sell`/`expense`/`refund`); exigiria regra e endpoint novos — decisão [W].
 
@@ -197,3 +213,5 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.
 - 2026-12-11 · [L+C] revalidação G-6: o grid ficou no padrão das listas de Vendas — títulos em caixa alta (10,5px/600, `--text-dim` sobre `--bg-2`), valores à direita (o `text-align:left` da célula ganhava do `.vc-num`) e um título "Lançamentos do turno" separando os lançamentos dos totais por forma (antes as duas tabelas coladas pareciam uma só). Só forma: os números de UC-SCAIXA-05/10 não mudam. Prova: `tests/js/sells-caixa-grid.test.tsx`.
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-716**: vale-presente, sinal e crédito saem do "Total do turno" e aparecem numa linha própria, só quando existem.

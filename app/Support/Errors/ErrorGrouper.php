@@ -47,7 +47,8 @@ class ErrorGrouper
                     'count'      => DB::raw('count + 1'),
                     'last_seen'  => $now,
                     'updated_at' => $now,
-                ]);
+                    // O grupo antigo não dizia que veio de rotina, sem empresa; passa a dizer.
+                ] + (empty($sample['sem_empresa']) ? [] : ['sample_payload' => json_encode($sample)]));
 
             if ($affected === 0) {
                 // Primeira ocorrência — insere. A unique de dedup_key trata corrida.

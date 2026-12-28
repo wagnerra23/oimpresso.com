@@ -148,6 +148,13 @@ class ImportOpeningStockController extends Controller
                         $location = BusinessLocation::where('business_id', $business_id)->first();
                     }
 
+                    $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'estoque inicial', $location->id); // UC-VLOJ-776
+                    if ($lojaAlheia !== null) {
+                        $is_valid = false;
+                        $error_msg = "Linha $row_no: $lojaAlheia";
+                        break;
+                    }
+
                     $opening_stock = ['quantity' => trim($value[2]),
                         'location_id' => $location->id,
                         'lot_number' => trim($value[4]),

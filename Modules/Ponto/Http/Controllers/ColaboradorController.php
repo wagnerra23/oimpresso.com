@@ -130,6 +130,7 @@ class ColaboradorController extends Controller
                 'admissao'        => optional($colaborador->admissao)->format('Y-m-d'),
                 'desligamento'    => optional($colaborador->desligamento)->format('Y-m-d'),
                 'escala_atual_id' => $colaborador->escala_atual_id,
+                'escala_inicio'   => optional($colaborador->escala_inicio)->format('Y-m-d'),
             ],
             'escalas' => Escala::where('business_id', $businessId)
                 ->orderBy('nome')
@@ -162,6 +163,8 @@ class ColaboradorController extends Controller
                 'nullable',
                 Rule::exists('ponto_escalas', 'id')->where('business_id', $businessId),
             ],
+            // Só a 12x36 usa: é dele que se contam os dias de trabalho e de folga.
+            'escala_inicio'   => 'nullable|date',
             'controla_ponto'  => 'boolean',
             'usa_banco_horas' => 'boolean',
             'admissao'        => 'required|date',

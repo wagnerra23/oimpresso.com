@@ -179,7 +179,7 @@ export default function ServiceOrdersCreate({ vehicles, contacts: daEmpresa = []
             <Select value={data.order_type} onValueChange={(v) => setData('order_type', v)}>
               <SelectTrigger id="order_type" className={ALTURA} aria-invalid={!!erros.order_type}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="mecanica">Mecânica / Reparo (caminhão)</SelectItem>
+                <SelectItem value="mecanica">Mecânica e reparo</SelectItem>
                 <SelectItem value="manutencao">Manutenção simples</SelectItem>
               </SelectContent>
             </Select>

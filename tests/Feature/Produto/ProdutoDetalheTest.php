@@ -109,7 +109,8 @@ it('UC-PIDX-09 · o estoque por local é o da tela de Relatórios → Estoque e 
     $daTela = collect($r->json('props.linhas'))->where('sku', $doLocal[0]['sku'])->values();
     expect($daTela)->toHaveCount(1);
 
-    expect($doLocal[0])->toEqual($daTela[0]);
+    // O relatório traz a mais o histórico, os campos personalizados e a fabricação, que não são do painel.
+    expect($doLocal[0])->toEqual(\Illuminate\Support\Arr::except($daTela[0], ['historico_url', 'personalizados', 'fabricado']));
     expect(abs($doLocal[0]['estoque'] - 6))->toBeLessThan(0.005);
 
     pdtEntrar($this, ['product.view', 'access_all_locations']);

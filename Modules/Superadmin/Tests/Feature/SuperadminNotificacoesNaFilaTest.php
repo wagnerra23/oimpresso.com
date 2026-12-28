@@ -35,7 +35,7 @@ function notificacoesDoSuperadmin(): array
         'NewBusinessNotification' => new NewBusinessNotification((object) []),
         'NewBusinessWelcomNotification' => new NewBusinessWelcomNotification(['subject' => 's', 'body' => 'b']),
         'NewSubscriptionNotification' => new NewSubscriptionNotification((object) []),
-        'PasswordUpdateNotification' => new PasswordUpdateNotification('senha-de-teste'),
+        'PasswordUpdateNotification' => new PasswordUpdateNotification(),
         'SendSubscriptionExpiryAlert' => new SendSubscriptionExpiryAlert($assinatura),
         'SubscriptionOfflinePaymentActivationConfirmation' => new SubscriptionOfflinePaymentActivationConfirmation((object) [], (object) []),
         'SuperadminCommunicator' => new SuperadminCommunicator(['subject' => 's', 'message' => 'm']),

@@ -2,7 +2,7 @@
 id: requisitos-juridico-spec
 module: Juridico
 version: "0.2.0"
-last_updated: "2026-12-04"
+last_updated: "2026-12-24"
 owners: [W]
 status: ativo
 status_nota: "Lote J1 entregue: US-JURIDICO-001 a 008 e 011; Premium 010 e 012 entregues, 009 (cálculo próprio) em construção; lote J2 (AdvPerícia, escritórios) entregue: US-JURIDICO-013 a 021"
@@ -32,6 +32,7 @@ us_list:
   - US-JURIDICO-019
   - US-JURIDICO-020
   - US-JURIDICO-021
+  - US-JURIDICO-030
 related_adrs:
   - 0468-advpericia-juridico-para-escritorios-emenda-0461
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
@@ -489,6 +490,31 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 **DoD:**
 - escolha do escritório sem lista ranqueada; envio revogável; nenhuma leitura de outra empresa.
+
+### US-JURIDICO-030 · Gestão do escritório: processo, conflito, prazo, publicação, equipe, honorário e peça — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Juridico/Services/Escritorio/` · `Modules/Juridico/Http/Controllers/EscritorioPainelController.php` · `Modules/Juridico/Http/Controllers/EscritorioAcoesController.php` · `Modules/Juridico/Http/Controllers/PortasDoEscritorioController.php` · `Modules/Juridico/Console/RotinaDoEscritorioCommand.php`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/GestaoDoEscritorioContratoTest.php`
+
+**Objetivo:** o escritório de qualquer área do direito cuida do processo, do prazo e do dinheiro no mesmo lugar.
+
+**DoD:**
+- prazo conta feriado do estado e do tribunal; errado, é cancelado com motivo e não apagado (CPC, arts. 219, 220 e 224);
+- prazo criminal em dias corridos, com a pausa de 20/12 a 20/01 e as exceções dela (CPP, arts. 798 e 798-A);
+- quem saiu do escritório, ou está na barreira do cliente, não recebe caso, prazo nem aviso;
+- caso sigiloso, barreira e unidade valem em lista, busca, calendário e auditoria;
+- lançamento errado se corrige com motivo (hora, despesa e dinheiro do cliente), sem apagar;
+- êxito com sucumbência não passa do que o cliente recebeu e honorário não vai a protesto (Código de Ética da OAB, arts. 50 e 52);
+- dinheiro do cliente fica fora das contas do escritório, em tabela só de inclusão, e o caso só encerra com o saldo zerado;
+- consulta ao Diário Eletrônico e ao DataJud só com a função ligada; a chave do DataJud vem do ambiente e não tem padrão.
+- cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
+- tudo por `business_id`, provado na empresa 98 contra a 99;
+- o sistema prepara o texto e a pessoa envia: nada sai sozinho para paciente, associado ou cliente.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.
 
 ## 2. User stories — Premium
 

@@ -36,10 +36,16 @@ class Product extends Model
                 'name',
                 'sell_price_inc_tax',
                 'enable_stock',
-                // UC-PEDIT-42: sem o registro, o que o Editar novo apagou destes três não dava para listar.
+                'type',
+                'category_id',
+                'brand_id',
+                'tax',
+                'alert_quantity',
+                'is_inactive',
+                'not_for_selling',
+                // UC-PEDIT-42: sem o registro, o que o Editar novo apagou destes dois e do alert_quantity não dava para listar.
                 'secondary_unit_id',
                 'woocommerce_disable_sync',
-                'alert_quantity',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()

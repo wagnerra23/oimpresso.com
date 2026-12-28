@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Http\Requests\StoreVehicleRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateVehicleRequest;
+use Modules\OficinaAuto\Services\FormularioDaOs;
 use Modules\OficinaAuto\Services\ListaDeVeiculos;
 use Modules\OficinaAuto\Services\PlacaLookup\PlacaLookupException;
 use Modules\OficinaAuto\Services\VehicleLookupService;
@@ -74,6 +75,7 @@ class VehicleController extends Controller
 
         return Inertia::render('OficinaAuto/Vehicles/Create', [
             'vehicleTypes' => self::vehicleTypes(),
+            'clientes'     => app(FormularioDaOs::class)->clientes((int) auth()->user()->business_id),
         ]);
     }
 
@@ -201,6 +203,7 @@ class VehicleController extends Controller
         return Inertia::render('OficinaAuto/Vehicles/Edit', [
             'vehicle'      => $vehicle,
             'vehicleTypes' => self::vehicleTypes(),
+            'clientes'     => app(FormularioDaOs::class)->clientes((int) $vehicle->business_id, $vehicle->contact_id),
         ]);
     }
 

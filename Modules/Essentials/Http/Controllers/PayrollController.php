@@ -435,7 +435,7 @@ class PayrollController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  Request  $request
-     * @return Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
@@ -477,6 +477,21 @@ class PayrollController extends Controller
             $payroll_group['created_by'] = auth()->user()->id;
 
             DB::beginTransaction();
+
+            // Uma folha por pessoa e mês, na empresa que ligou a regra. A trava faz o segundo clique esperar o primeiro gravar.
+            User::where('business_id', $business_id)->whereIn('id', $colaboradores)->orderBy('id')->lockForUpdate()->get(['id']);
+            $mes = \Carbon::parse($transaction_date);
+            $ja_tem = app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_uma_por_mes'] && Transaction::where('business_id', $business_id)->where('type', 'payroll')
+                ->whereIn('expense_for', $colaboradores)
+                ->whereDate('transaction_date', '>=', $mes->copy()->startOfMonth()->toDateString())
+                ->whereDate('transaction_date', '<=', $mes->copy()->endOfMonth()->toDateString())
+                ->exists();
+            if ($ja_tem) {
+                DB::rollBack();
+
+                return redirect()->action([\Modules\Essentials\Http\Controllers\PayrollController::class, 'index'])
+                    ->with('status', ['success' => false, 'msg' => __('essentials::lang.payroll_already_added_for_given_user')]);
+            }
 
             $payroll_group = PayrollGroup::create($payroll_group);
             $transaction_ids = [];
@@ -609,9 +624,10 @@ class PayrollController extends Controller
 
         $month_name = $transaction_date->format('F');
         $year = $transaction_date->format('Y');
-        $allowances = ! empty($payroll->essentials_allowances) ? json_decode($payroll->essentials_allowances, true) : [];
-        $deductions = ! empty($payroll->essentials_deductions) ? json_decode($payroll->essentials_deductions, true) : [];
-        $bank_details = json_decode($payroll->transaction_for->bank_details, true);
+        // Folha sem verba ou sem desconto: a tela lê estas listas direto e abria com erro 500.
+        $allowances = (array) json_decode((string) $payroll->getAttribute('essentials_allowances'), true) + ['allowance_names' => [], 'allowance_amounts' => []];
+        $deductions = (array) json_decode((string) $payroll->getAttribute('essentials_deductions'), true) + ['deduction_names' => [], 'deduction_amounts' => []];
+        $bank_details = json_decode((string) $payroll->transaction_for->bank_details, true);
         $payment_types = $this->moduleUtil->payment_types();
         $final_total_in_words = $this->commonUtil->numToIndianFormat($payroll->final_total);
 
@@ -1169,6 +1185,7 @@ class PayrollController extends Controller
             $payroll_group_id = $request->input('payroll_group_id');
 
             foreach ($payments as $employee_id => $payment) {
+                $input = []; // sem isto, a conta e o número da transação de uma pessoa passavam para a seguinte
                 $transaction = Transaction::where('business_id', $business_id)->findOrFail($payment['transaction_id']);
                 $transaction_before = $transaction->replicate();
                 if ($transaction->payment_status != 'paid' && ! empty($payment['final_total']) && ! empty($payment['method'])) {
@@ -1356,10 +1373,22 @@ class PayrollController extends Controller
             $query->whereNull('location_id');
         }
 
-        $users = $query->select('id', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
+        // Na empresa que ligou a regra, quem saiu fica só até a folha do mês seguinte ao da saída, para a última folha poder ser
+        // feita. A data vem do desligamento no ponto; sem ela, de quando o cadastro foi desativado.
+        if (app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_sem_quem_saiu']) {
+            $desde = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+            $query->where(function ($q) use ($business_id, $desde) {
+                $q->where('users.status', 'active')->orWhere('users.updated_at', '>=', $desde);
+                if (\Illuminate\Support\Facades\Schema::hasTable('ponto_colaborador_config')) {
+                    $desligados = fn () => DB::table('ponto_colaborador_config')->where('business_id', $business_id)->whereNotNull('desligamento')->select('user_id');
+                    $q->whereNotIn('users.id', $desligados()->where('desligamento', '<', $desde))
+                        ->orWhereIn('users.id', $desligados()->where('desligamento', '>=', $desde));
+                }
+            });
+        }
 
-        $employees = $users->pluck('full_name', 'id')->toArray();
+        $users = $query->select('id', 'status', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
 
-        return $employees;
+        return $users->mapWithKeys(fn ($u) => [$u->id => $u->getAttribute('full_name').($u->status === 'active' ? '' : ' (desativado)')])->toArray();
     }
 }

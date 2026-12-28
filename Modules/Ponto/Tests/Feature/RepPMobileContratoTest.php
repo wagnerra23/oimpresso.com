@@ -295,13 +295,13 @@ it('UC-REPP-26: duplo toque ou retry do mesmo tipo em segundos devolve a marcaç
     expect(rpmMarcacoesDo($u))->toBe(2);
 
     // Controle: passada a janela, o mesmo tipo grava de novo.
-    $this->travel(\Modules\Ponto\Services\MobileMarcacaoService::IDEMPOTENCIA_JANELA_SEG + 5)->seconds();
+    $this->travel(\Modules\Ponto\Services\MobileMarcacaoService::REPETIDA_ATE_SEG + 5)->seconds();
     $this->postJson('/ponto/mobile/marcar', rpmPayload())
         ->assertStatus(201)->assertJsonPath('marcacao.repetida', false);
     expect(rpmMarcacoesDo($u))->toBe(3);
 });
 
-it('UC-REPP-25: as rotas do celular e da API do app têm limite de taxa', function () {
+it('UC-REPP-27: as rotas do celular e da API do app têm limite de taxa', function () {
     $u = rpmUsuario();
     $this->actingAs($u);
 
@@ -317,4 +317,30 @@ it('UC-REPP-25: as rotas do celular e da API do app têm limite de taxa', functi
         $mw = \Illuminate\Support\Facades\Route::getRoutes()->getByName($nome)->gatherMiddleware();
         expect($mw)->toContain('throttle:60,1');
     }
+});
+
+it('UC-REPP-25: sem internet, a batida guardada sobe com a hora do aparelho, uma vez só, e vai para o gestor conferir', function () {
+    $u = rpmUsuario();
+    $this->actingAs($u);
+    $quando = now()->subHours(5)->startOfSecond();
+    $corpo = rpmPayload(['offline' => true, 'timestamp_device' => $quando->toIso8601String()]);
+
+    // Desligado (padrão): recusa, como hoje.
+    $this->postJson('/ponto/mobile/marcar', $corpo)->assertStatus(422);
+    expect(rpmMarcacoesDo($u))->toBe(0);
+
+    app(Modules\Ponto\Services\ParametrosDaEmpresa::class)->salvar(RPM_BIZ, ['marcacao.aceita_offline' => true], $u->id);
+    $r = $this->postJson('/ponto/mobile/marcar', $corpo)->assertStatus(201);
+    $this->postJson('/ponto/mobile/marcar', $corpo)->assertStatus(201); // o aparelho reenviou
+    expect(rpmMarcacoesDo($u))->toBe(1);
+    $m = Marcacao::withoutGlobalScopes()->find($r->json('marcacao.id'));
+    expect($m->momento->equalTo($quando))->toBeTrue();
+    $fila = app(Modules\Ponto\Services\FilaGestorRepPService::class)->fila(RPM_BIZ);
+    expect(collect($fila)->flatten()->contains($m->id) || str_contains(json_encode($fila), $m->id))->toBeTrue();
+
+    // Hora no futuro ou velha demais não entra; quem tem internet não escolhe a hora.
+    $this->postJson('/ponto/mobile/marcar', rpmPayload(['offline' => true, 'timestamp_device' => now()->addHour()->toIso8601String()]))->assertStatus(422);
+    $this->postJson('/ponto/mobile/marcar', rpmPayload(['offline' => true, 'timestamp_device' => now()->subHours(80)->toIso8601String()]))->assertStatus(422);
+    $this->postJson('/ponto/mobile/marcar', rpmPayload(['timestamp_device' => now()->subHours(5)->toIso8601String()]))->assertStatus(422);
+    expect(rpmMarcacoesDo($u))->toBe(1);
 });

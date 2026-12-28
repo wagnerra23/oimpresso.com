@@ -2,11 +2,16 @@
 
 namespace Modules\Auditoria\Http\Controllers;
 
+use App\Services\Acesso\Planilha;
+use App\Services\Acesso\RegistroDeAcesso;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
+use Modules\Auditoria\Http\Requests\ExportAuditEntriesRequest;
 use Modules\Auditoria\Http\Requests\RevertActivityRequest;
 use Modules\Auditoria\Services\AuditEntryService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * AuditoriaController — UI rica /auditoria + revert.
@@ -37,7 +42,27 @@ class AuditoriaController extends Controller
         return Inertia::render('Auditoria/Index', [
             'activities' => Inertia::defer(fn () => $this->entries->list($businessId, $filters)),
             'filters'    => $filters,
+            'autores'    => Inertia::defer(fn () => $this->entries->autores($businessId)),
         ]);
+    }
+
+    /** Planilha da trilha com o filtro da tela. O motivo e a exportação ficam na própria trilha. */
+    public function exportar(ExportAuditEntriesRequest $request): StreamedResponse|JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        $filters = $this->entries->normalizeFilters($request->validated());
+        $limite = (int) $request->validated('limit', 10000);
+
+        app(RegistroDeAcesso::class)->aconteceu(\App\Business::findOrFail($businessId), 'dados_exportados', $businessId, ['o_que' => 'trilha de auditoria', 'motivo' => $request->validated('motivo')]);
+
+        $colunas = ['Quando', 'Por', 'Evento', 'Descrição', 'Entidade', 'Número'];
+        $linhas = $this->entries->linhas($businessId, $filters, $limite);
+        if ($request->validated('format') === 'json') {
+            return response()->json(collect($linhas)->map(fn (array $l) => array_combine($colunas, $l))->values(), 200,
+                ['Content-Disposition' => 'attachment; filename="auditoria.json"'], JSON_UNESCAPED_UNICODE);
+        }
+
+        return Planilha::baixar('auditoria', $colunas, $linhas);
     }
 
     public function show(Request $request, int $activityId)

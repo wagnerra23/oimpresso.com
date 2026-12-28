@@ -23,7 +23,7 @@ class OrcamentoController extends Controller
     {
         $biz = $this->exigir($request);
 
-        return Inertia::render('Loja/Orcamento/Index', ['linhas' => $this->orcamento->montar($biz), 'colecoes' => $this->colecoes->usadas($biz), 'comColecao' => $this->colecoes->ligada($biz)]);
+        return Inertia::render('Loja/Orcamento/Index', ['sugerida' => mb_substr($this->texto($request, 'colecao'), 0, 60), 'linhas' => $this->orcamento->montar($biz), 'colecoes' => $this->colecoes->usadas($biz), 'comColecao' => $this->colecoes->ligada($biz)]);
     }
 
     public function salvar(Request $request): JsonResponse

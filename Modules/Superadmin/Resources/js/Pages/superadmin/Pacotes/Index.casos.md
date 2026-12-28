@@ -235,6 +235,14 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-SAPAC-17 · Módulo que depende de outro não fica sozinho no pacote · `must`
+
+**Dado** a conferência de módulos ligada nas regras do sistema inteiro e um pacote com NFS-e e sem NF-e **Quando** salvo **Então** vejo do que falta e nada é gravado.
+**E** pacote que já estava assim continua podendo mudar de preço e de nome.
+Teste: `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
+Status: 🧪
+
 ---
 
 ## Testes mínimos (do F1 §2)

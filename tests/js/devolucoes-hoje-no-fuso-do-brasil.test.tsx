@@ -5,6 +5,7 @@
 //
 // Comando: npx vitest run tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx
 
+// @covers-us US-ESTOQUE-017
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { HOJE, campo, noiteEmBrasilia } from './apoio/noite-em-brasilia';
@@ -89,4 +90,21 @@ describe('Devoluções · às 22h de Brasília, "hoje" ainda é hoje', () => {
     );
     expect(campo('acerto-vencimento').min).toBe(HOJE);
   });
+
+  const reais = (v: string) => `${'R$'} ${v}`;
+  it.each([[true, `Desconto de ${reais('20,00')} no que falta pagar desta compra (${reais('300,00')}).`], [false, `Parcela a receber do fornecedor, de ${reais('20,00')}. A parcela da compra não muda.`]])(
+    'UC-DCREG-24 abater diz o que vai acontecer: desconta na hora (%s) ou espera o Financeiro', (abate_na_hora, frase) => {
+      render(
+        <AcertoFinanceiroCompra
+          {...({
+            situacao: {
+              abate_na_hora, financeiro: true, parcelas: [], opcoes: [{ valor: 'abater', rotulo: 'Abater', descricao: '', bloqueio: null }],
+              padrao: 'abater', formas_receber: [], em_aberto_texto: reais('300,00'), saldo_fornecedor_texto: '—',
+            },
+            escolha: { opcao: 'abater', forma: 'pix', vencimento: '' }, onChange: () => {}, valorTexto: reais('20,00'),
+          } as never)}
+        />,
+      );
+      expect(screen.getByText(frase)).toBeTruthy();
+    });
 });

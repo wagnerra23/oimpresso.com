@@ -95,12 +95,12 @@ final class RecorteDaMarca
         // (medido em produção 2026-12-08). Só rota sem controller (closure) cai no dono do trecho.
         $acao = $rota instanceof Route ? $rota->getActionName() : 'Closure';
         if ($acao !== 'Closure') {
-            $trecho = self::primeiroTrecho('/'.ltrim($request->path(), '/'));
+            $trecho = self::primeiroTrecho('/'.ltrim($request->decodedPath(), '/'));
 
             return $trecho !== null && self::foraDoNucleo($recorte, $trecho, $tela);
         }
 
-        return self::foraDoEndereco($recorte, '/'.ltrim($request->path(), '/'), $tela);
+        return self::foraDoEndereco($recorte, '/'.ltrim($request->decodedPath(), '/'), $tela);
     }
 
     /**

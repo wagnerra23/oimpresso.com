@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Plataforma;
 
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -40,6 +41,18 @@ final class RegistroDeUsoDeIa
         return self::temTabela()
             ? $this->noMes($businessId)->where('status', 'ok')->where('operation', '<>', $foraOperacao)->count()
             : 0;
+    }
+
+    /**
+     * Usos do mês que deram certo de uma família de funções, com quem usou.
+     *
+     * @return Collection<int, \stdClass>
+     */
+    public function usosDaFamiliaNoMes(int $businessId, string $operacao, string $prefixo): Collection
+    {
+        return self::temTabela()
+            ? $this->noMes($businessId)->where('status', 'ok')->where('operation', $operacao)->where('feature', 'like', $prefixo.'%')->get(['feature', 'user_id'])
+            : collect();
     }
 
     public function custoUsdNoMes(int $businessId): float

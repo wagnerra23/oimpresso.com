@@ -30,6 +30,7 @@ module: NFSe
 ## Services
 
 - [CancelamentoFiscalNfse.php](../../../Modules/NFSe/Services/CancelamentoFiscalNfse.php)
+- [DadosDaObra.php](../../../Modules/NFSe/Services/DadosDaObra.php)
 - [NfseDeTeste.php](../../../Modules/NFSe/Services/NfseDeTeste.php)
 - [NfseEmissaoService.php](../../../Modules/NFSe/Services/NfseEmissaoService.php)
 - [NotaDaVendaNfse.php](../../../Modules/NFSe/Services/NotaDaVendaNfse.php)
@@ -102,6 +103,7 @@ module: NFSe
 ## Componentes / apoio de tela
 
 - [NfseMoldura.tsx](../../../resources/js/Pages/Nfse/_components/NfseMoldura.tsx)
+- [RetencoesEObra.tsx](../../../resources/js/Pages/Nfse/_components/RetencoesEObra.tsx)
 - [SubstituirNfse.tsx](../../../resources/js/Pages/Nfse/_components/SubstituirNfse.tsx)
 
 ## Charters (lei da tela)
@@ -143,3 +145,4 @@ module: NFSe
 - [composer.json](../../../Modules/NFSe/composer.json)
 - [module.json](../../../Modules/NFSe/module.json)
 - [SCOPE.md](../../../memory/requisitos/NFSe/SCOPE.md)
+- [retencoesDeclaradas.ts](../../../resources/js/Pages/Nfse/_components/retencoesDeclaradas.ts)

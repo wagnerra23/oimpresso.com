@@ -91,7 +91,7 @@ class SpedIcmsIpiGeneratorService
     private const FALLBACK_COD_GEN_MERCADORIA = '00';
 
     /** @var array<string,int> contador linhas por tipo registro (bloco 9900) */
-    private array $contadores = [];
+    protected array $contadores = [];
 
     public function __construct(
         private readonly ?MotorTributarioService $motor = null,
@@ -112,7 +112,7 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function gerarInterno(int $businessId, int $ano, int $mes): string
+    protected function gerarInterno(int $businessId, int $ano, int $mes): string
     {
         $this->validar($businessId, $ano, $mes);
 
@@ -227,6 +227,15 @@ class SpedIcmsIpiGeneratorService
         $linhas[] = $this->linha('1010', array_fill(0, 13, 'N'));
         $linhas[] = $this->linha('1990', ['3']);
 
+        return implode('', $this->comBloco9($linhas));
+    }
+
+    /**
+     * @param list<string> $linhas os blocos 0 a 1, já na ordem
+     * @return list<string>
+     */
+    protected function comBloco9(array $linhas): array
+    {
         // ── Bloco 9: Encerramento + contadores ───────────────────────────
         $bloco_9_inicio = count($linhas);
         $linhas[] = $this->registro9001(0); // Guia 3.2.3: valor válido só [0]
@@ -252,7 +261,7 @@ class SpedIcmsIpiGeneratorService
         $linhas[] = $this->registro9990(count($linhas) - $bloco_9_inicio + 2);
         $linhas[] = $this->registro9999(count($linhas) + 1);
 
-        return implode('', $linhas);
+        return $linhas;
     }
 
     /**
@@ -298,7 +307,7 @@ class SpedIcmsIpiGeneratorService
             ->get();
     }
 
-    private function validar(int $businessId, int $ano, int $mes): void
+    protected function validar(int $businessId, int $ano, int $mes): void
     {
         if ($ano < 2020 || $ano > now()->year) {
             throw new InvalidArgumentException("Ano inválido: {$ano} (aceito 2020 até " . now()->year . ')');
@@ -437,7 +446,7 @@ class SpedIcmsIpiGeneratorService
     // Formatação de registros — pipe-delimited |REG|c1|c2|...|
     // ────────────────────────────────────────────────────────────────────
 
-    private function linha(string $reg, array $campos): string
+    protected function linha(string $reg, array $campos): string
     {
         $this->incrementar($reg);
         $parts = array_map(fn ($v) => $v === null ? '' : (string) $v, $campos);
@@ -449,7 +458,7 @@ class SpedIcmsIpiGeneratorService
         $this->contadores[$reg] = ($this->contadores[$reg] ?? 0) + 1;
     }
 
-    private function registro0000(object $business, CarbonImmutable $ini, CarbonImmutable $fim): string
+    protected function registro0000(object $business, CarbonImmutable $ini, CarbonImmutable $fim): string
     {
         return $this->linha('0000', [
             EfdIcmsIpiLeiaute::codVer((int) $ini->format('Y')),
@@ -469,12 +478,12 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function registro0001(int $indMov): string
+    protected function registro0001(int $indMov): string
     {
         return $this->linha('0001', [(string) $indMov]);
     }
 
-    private function registro0005(object $business): string
+    protected function registro0005(object $business): string
     {
         return $this->linha('0005', [
             mb_strtoupper(substr((string) ($business->name ?? ''), 0, 100)),
@@ -488,7 +497,7 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function registro0150(array $p): string
+    protected function registro0150(array $p): string
     {
         return $this->linha('0150', [
             (string) $p['cod'],
@@ -506,7 +515,7 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function registro0190(string $unid, string $descr): string
+    protected function registro0190(string $unid, string $descr): string
     {
         return $this->linha('0190', [$unid, $descr]);
     }
@@ -528,12 +537,12 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function registro0990(int $qtd): string
+    protected function registro0990(int $qtd): string
     {
         return $this->linha('0990', [(string) $qtd]);
     }
 
-    private function registroC001(int $indMov): string
+    protected function registroC001(int $indMov): string
     {
         return $this->linha('C001', [(string) $indMov]);
     }
@@ -625,7 +634,7 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function registroC190(array $tot): string
+    protected function registroC190(array $tot): string
     {
         $aliqPct = ($tot['aliq'] ?? 0) * 100;
 
@@ -644,7 +653,7 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function registroC990(int $qtd): string
+    protected function registroC990(int $qtd): string
     {
         return $this->linha('C990', [(string) $qtd]);
     }
@@ -653,12 +662,12 @@ class SpedIcmsIpiGeneratorService
     // Bloco E — Apuração ICMS (PR #9 Wave)
     // ────────────────────────────────────────────────────────────────────
 
-    private function registroE001(int $indMov): string
+    protected function registroE001(int $indMov): string
     {
         return $this->linha('E001', [(string) $indMov]);
     }
 
-    private function registroE100(CarbonImmutable $ini, CarbonImmutable $fim): string
+    protected function registroE100(CarbonImmutable $ini, CarbonImmutable $fim): string
     {
         return $this->linha('E100', [
             $ini->format('dmY'),
@@ -707,7 +716,7 @@ class SpedIcmsIpiGeneratorService
         ]);
     }
 
-    private function registroE990(int $qtd): string
+    protected function registroE990(int $qtd): string
     {
         return $this->linha('E990', [(string) $qtd]);
     }
@@ -716,12 +725,12 @@ class SpedIcmsIpiGeneratorService
     // Bloco H — Inventário (PR #9 Wave — esqueleto sem dados no MVP)
     // ────────────────────────────────────────────────────────────────────
 
-    private function registroH001(int $indMov): string
+    protected function registroH001(int $indMov): string
     {
         return $this->linha('H001', [(string) $indMov]);
     }
 
-    private function registroH990(int $qtd): string
+    protected function registroH990(int $qtd): string
     {
         return $this->linha('H990', [(string) $qtd]);
     }
@@ -730,22 +739,22 @@ class SpedIcmsIpiGeneratorService
     // Bloco 9 — Encerramento
     // ────────────────────────────────────────────────────────────────────
 
-    private function registro9001(int $indMov): string
+    protected function registro9001(int $indMov): string
     {
         return $this->linha('9001', [(string) $indMov]);
     }
 
-    private function registro9900(string $reg, int $qtd): string
+    protected function registro9900(string $reg, int $qtd): string
     {
         return $this->linha('9900', [$reg, (string) $qtd]);
     }
 
-    private function registro9990(int $qtd): string
+    protected function registro9990(int $qtd): string
     {
         return $this->linha('9990', [(string) $qtd]);
     }
 
-    private function registro9999(int $qtd): string
+    protected function registro9999(int $qtd): string
     {
         return $this->linha('9999', [(string) $qtd]);
     }
@@ -820,7 +829,7 @@ class SpedIcmsIpiGeneratorService
      * em homologação mas rejeita em produção pra business com endereço
      * preenchido. Wave futura: lookup completo via Modules/Geo/Municipio.
      */
-    private function codigoIbgeMunicipio(object $business): string
+    protected function codigoIbgeMunicipio(object $business): string
     {
         $uf = strtoupper((string) ($business->state ?? 'SP'));
         return $this->codigoIbgeUf($uf) . '0000';

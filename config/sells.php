@@ -59,6 +59,7 @@ return [
      * Onda 8 do roteiro Devolução V3.2 (Vendas › consignação). Desligada por padrão.
      * Ligada: tela Vendas › Consignações (remessa ao revendedor e acerto), o filtro "Consignação" em
      * Nova devolução e o acerto (o vendido vira venda; o que volta entra no estoque).
+     * Cada loja também liga a dela em Regras da loja, sem mexer no servidor (UC-VLOJ-812).
      * `VENDAS_CONSIGNACAO_BIZ=1,7` liga só essas empresas (lista vazia = todas). Ligar para todas as
      * empresas é a decisão 8 do roteiro (Wagner).
      */
