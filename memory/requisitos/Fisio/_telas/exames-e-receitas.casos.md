@@ -138,7 +138,8 @@ related_us: [US-FISIO-063]
 - **Aceite:** Dada a transcrição ligada · Quando peço a sugestão de uma receita · Então a foto vai
   como anexo, a sugestão é gravada `pendente` só com data, médico, CRM e medicamentos (chave fora
   do schema, como uma "interpretação", não passa), com o modelo e quem pediu · E nenhum medicamento
-  entra na lista nem a data do documento muda até alguém conferir.
+  entra na lista nem a data do documento muda até alguém conferir. **E:** se a IA não responder, a
+  pessoa lê "A IA não respondeu agora" e nada é gravado.
 - **Status:** 🧪
 
 ## UC-FER-14 · Conferir a receita `[must]`

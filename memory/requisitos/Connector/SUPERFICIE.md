@@ -72,6 +72,7 @@ module: Connector
 - [CheckDemo.php](../../../Modules/Connector/Http/Middleware/CheckDemo.php)
 - [LimitaChamadaSemLogin.php](../../../Modules/Connector/Http/Middleware/LimitaChamadaSemLogin.php)
 - [RepeticaoSegura.php](../../../Modules/Connector/Http/Middleware/RepeticaoSegura.php)
+- [SemPrecoDeCusto.php](../../../Modules/Connector/Http/Middleware/SemPrecoDeCusto.php)
 
 ## Services
 
@@ -131,6 +132,7 @@ module: Connector
 
 ## Telas (Inertia/React)
 
+- [Avisos.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.tsx)
 - [Index.tsx](../../../Modules/Connector/Resources/js/Pages/Api/Index.tsx)
 
 ## Componentes / apoio de tela
@@ -142,10 +144,12 @@ module: Connector
 
 ## Charters (lei da tela)
 
+- [Avisos.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.charter.md)
 - [Index.charter.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.charter.md)
 
 ## Casos (contrato UC)
 
+- [Avisos.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Avisos.casos.md)
 - [Index.casos.md](../../../Modules/Connector/Resources/js/Pages/Api/Index.casos.md)
 
 ## Testes (Pest)

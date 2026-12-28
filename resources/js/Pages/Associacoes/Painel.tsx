@@ -121,7 +121,7 @@ function CartaoProntidao({ p, docs }: { p: Prontidao; docs: Record<string, strin
                 ) : o.falta.length === 0 && o.a_partir_de ? (
                   <Badge variant="info">A partir de {dataBR(o.a_partir_de)}</Badge>
                 ) : (
-                  <Badge variant="warning">Faltam {o.falta.length}</Badge>
+                  <Badge variant="warning">{o.falta.length === 1 ? 'Falta 1' : `Faltam ${o.falta.length}`}</Badge>
                 )}
               </Inline>
               {!o.pode && o.falta.length > 0 && (
@@ -169,7 +169,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
             />
             <KpiCard label="Cidades" value={kpis?.cidades ?? 0} icon="map-pin" />
             <KpiCard
-              label="Associadas ativas"
+              label="Associados ativos"
               value={kpis?.associadasAtivas ?? 0}
               icon="users"
               tone="success"
@@ -190,9 +190,9 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
 
       <Grid fit="lg" gap={6} className="mt-6">
         <Card role="region" aria-labelledby="painel-ativas">
-          <CardHeader><CardTitle id="painel-ativas">Associadas ativas por associação</CardTitle></CardHeader>
+          <CardHeader><CardTitle id="painel-ativas">Associados ativos por associação</CardTitle></CardHeader>
           <CardContent>
-            <DeferredComErro data="associadasPorAssociacao" titulo="Não foi possível carregar as associadas por associação." fallback={<Carregando rotulo="as associadas por associação" />}>
+            <DeferredComErro data="associadasPorAssociacao" titulo="Não foi possível carregar os associados por associação." fallback={<Carregando rotulo="os associados por associação" />}>
               {(associadasPorAssociacao ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Nenhuma associação ativa no seu alcance.{' '}
@@ -201,7 +201,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
               ) : (
                 <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <caption className="sr-only">Associadas ativas, planos de cuidado{plataforma ? ', plano, módulos e pendências' : ''} por associação</caption>
+                  <caption className="sr-only">Associados ativos, planos de cuidado{plataforma ? ', plano, módulos e pendências' : ''} por associação</caption>
                   <thead>
                     <tr className="text-left text-muted-foreground">
                       <th scope="col" className="py-2 font-medium">Associação</th>

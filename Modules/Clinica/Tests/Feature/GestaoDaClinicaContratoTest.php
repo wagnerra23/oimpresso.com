@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Modules\Clinica\Ai\Agents\RascunhoDaEvolucaoAgent;
 use Modules\Clinica\Entities\Consulta;
 use Modules\Clinica\Http\Controllers\GestaoAcoesController;
@@ -410,6 +412,17 @@ it('UC-CLIGES-20 · rascunho por IA: nome, CPF e telefone não saem, passa pelo 
     expect(DB::table('clinica_atendimentos')->where('contact_id', $p)->count())->toBe(0);
 });
 
+it('UC-CLIGES-20 · quando a IA não responde, a pessoa lê uma frase e as anotações continuam com ela', function () {
+    config(['clinica.ia.provider' => 'anthropic']);
+    ($this->ligar)('ia_evolucao');
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->once()->andReturnUsing(fn ($b, $f, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    RascunhoDaEvolucaoAgent::fake(fn () => throw RateLimitedException::forProvider('anthropic', 429));
+    $p = ($this->paciente)('Paciente Fixture');
+    $this->postJson("/clinica/pacientes/{$p}/rascunho-ia", ['anotacoes' => 'Dor lombar melhorou de 7 para 4.'])->assertStatus(422)->assertJsonPath('errors.anotacoes.0', IaSemResposta::AVISO);
+});
+
 it('UC-CLIGES-21 · importar: a prévia não grava, repetir o arquivo não duplica e linha ruim é apontada', function () {
     $csv = "Nome;Celular;Nascimento;CPF\nAna Import Fixture;(48) 99111-2222;01/02/1980;529.982.247-25\nBia Import Fixture;48 99111-3333;;\nCaio Import Fixture;;31/02/1990;\n"; // número fictício de teste # pii-allowlist
     $enviar = fn (bool $ok) => ($this->acao)('pacientes/importar', ['arquivo' => UploadedFile::fake()->createWithContent('p.csv', $csv), 'confirmar' => $ok]);
@@ -588,6 +601,10 @@ it('UC-CLIGES-36 · o mesmo pedido de série enviado de novo não marca outra le
     $com = ['paciente_id' => ($this->paciente)(), 'dia' => '2027-04-21', 'hora' => '09:00', 'profissional_user_id' => (int) $this->rt->id]; // começa num feriado
     $r = $s->marcar($this->rt, $this->biz, $com, 5);
     expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 5 sessões')->and($n())->toBe(5);
+    // A primeira foi cancelada: a série continua de pé, e o mesmo pedido não marca mais cinco.
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->cancelar($this->biz, (int) $r['marcadas'][0]->id, $this->rt, 'não pôde vir');
+    expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 4 sessões')->and($n())->toBe(4);
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->desfazer($this->biz, (int) $r['marcadas'][0]->id, $this->rt);
     // Paciente novo, só com o nome, e sem dizer quem atende.
     $sem = ['paciente_nome' => 'Série Fixture', 'dia' => '2027-04-07', 'hora' => '14:00'];
     $s->marcar($this->rt, $this->biz, $sem, 3);

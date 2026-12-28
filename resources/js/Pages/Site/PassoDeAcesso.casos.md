@@ -28,3 +28,11 @@ last_run: "2026-12-25"
 - **Aceite:** Dado o link que recebi · Quando abro · Então vejo o meu usuário e crio a senha · E depois entro pelo login · E link vencido, usado ou alterado leva ao login com o motivo.
 - **Teste:** `PessoasEDadosTest` ("UC-USR-13").
 - **Status: 🧪**
+
+## UC-SPASSO-05 · Exigir o código vale também para o aplicativo já conectado · `[T0]`
+- **Aceite:** Dado pessoas com o aplicativo conectado só com a senha · Quando o administrador passa a exigir o código · Então esses acessos são encerrados e a tela diz quantos · E quem já usava o código, a chave de integração e as outras empresas não mudam.
+- **Status: 🧪**
+
+## UC-SPASSO-06 · Arquivo enviado espera o código · `[T0]`
+- **Aceite:** Dado que falta digitar o código, ou que a conta foi desligada · Quando a pessoa abre o endereço de um arquivo enviado · Então volta para confirmar o acesso, como nas telas · E a foto de vitrine continua aberta para todos.
+- **Status: 🧪**

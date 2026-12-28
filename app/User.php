@@ -16,7 +16,9 @@ class User extends Authenticatable
     use HasFactory;
     use Notifiable;
     use SoftDeletes;
-    use HasRoles;
+    use HasRoles {
+        hasAnyPermission as private temAlgumaPermissao;
+    }
     use HasApiTokens;
 
     /**
@@ -227,6 +229,16 @@ class User extends Authenticatable
 
             return $permitted_locations;
         }
+    }
+
+    /**
+     * Quem substitui alguém também tem o que o titular tem. As telas de venda perguntam por aqui, e não por
+     * `can()`, onde a substituição já valia.
+     */
+    public function hasAnyPermission(...$permissions): bool
+    {
+        return $this->temAlgumaPermissao(...$permissions)
+            || app(\App\Services\Acesso\Substituicao::class)->de($this)?->temAlgumaPermissao(...$permissions) === true;
     }
 
     /**
