@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Drivers;
 
+use App\Scopes\ScopeByBusiness;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -61,6 +62,26 @@ class WhatsmeowDriver implements DriverInterface
      */
     public const EVENTOS_ASSINADOS = ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut', 'HistorySync'];
 
+    private ?string $idDeEnvio = null;
+
+    /**
+     * Cópia do driver que envia com este Id. Quem tenta de novo passa o MESMO Id, e o WhatsApp
+     * reconhece a repetição em vez de entregar duas vezes. Cópia, porque o driver é singleton.
+     */
+    public function comIdDeEnvio(string $id): static
+    {
+        $copia = clone $this;
+        $copia->idDeEnvio = $id;
+
+        return $copia;
+    }
+
+    /** Formato do Id aceito pelo WhatsApp: hexadecimal maiúsculo, 32 caracteres. */
+    public static function novoIdDeEnvio(): string
+    {
+        return strtoupper(str_replace('-', '', (string) Str::uuid()));
+    }
+
     public function sendTemplate(
         WhatsappBusinessConfig|WhatsappBusinessPhone $config,
         string $to,
@@ -106,7 +127,7 @@ class WhatsmeowDriver implements DriverInterface
             ->post('/chat/send/text', [
                 'Phone' => $this->normalizePhone($to),
                 'Body' => $body,
-                'Id' => strtoupper(str_replace('-', '', (string) Str::uuid())),
+                'Id' => $this->idDeEnvio ?? self::novoIdDeEnvio(),
             ]);
 
         return $this->mapSendResponse($response);
@@ -152,6 +173,7 @@ class WhatsmeowDriver implements DriverInterface
         $payload = [
             'Phone' => $this->normalizePhone($to),
             $bodyField => $mediaUrl,
+            'Id' => $this->idDeEnvio ?? self::novoIdDeEnvio(),
         ];
 
         if ($caption !== null && in_array($type, ['image', 'document', 'pdf'], true)) {
@@ -413,15 +435,51 @@ class WhatsmeowDriver implements DriverInterface
      * Resolve user_token do channel (cifrado em config_json).
      *
      * Channel-based driver (ADR 0135). Recebe config como WhatsappBusinessConfig
-     * ou WhatsappBusinessPhone por compat assinatura DriverInterface, mas na
-     * prática o caller passa o config equivalente ao channel.config_json — daí
-     * lê via attribute `whatsmeow_user_token` (espera estar disponível).
+     * ou WhatsappBusinessPhone por compat assinatura DriverInterface: usa o
+     * attribute `whatsmeow_user_token` se o caller o hidratou; senão, acha o canal.
      */
     private function resolveUserToken(WhatsappBusinessConfig|WhatsappBusinessPhone $config): ?string
     {
-        // Compat — config pode ter sido enriquecida com chaves whatsmeow_*
-        // pelo caller (ChannelDriverFactory hidrata config a partir de channel).
-        return $config->whatsmeow_user_token ?? null;
+        // Compat — config pode ter sido enriquecida com chaves whatsmeow_* pelo caller.
+        return $config->whatsmeow_user_token ?? $this->tokenDoCanalDoNumero($config);
+    }
+
+    /**
+     * Token do canal whatsmeow que corresponde a este número. O SendWhatsappMessageJob entrega um
+     * WhatsappBusinessPhone, que não guarda o token: ele mora em `channels.config_json`.
+     *
+     * Só devolve quando há UM candidato na empresa. Com dúvida (número que não bate, ou vários
+     * canais e telefone sem número) devolve null: falhar é melhor que enviar pelo número errado.
+     */
+    private function tokenDoCanalDoNumero(WhatsappBusinessConfig|WhatsappBusinessPhone $config): ?string
+    {
+        $canais = Channel::query()
+            ->withoutGlobalScope(ScopeByBusiness::class) // SUPERADMIN: job sem sessão; filtro explícito por business_id (ADR 0093)
+            ->where('business_id', (int) $config->business_id)
+            ->where('type', Channel::TYPE_WHATSAPP_WHATSMEOW)
+            ->whereNotIn('status', ['inactive', 'banned'])
+            ->get()
+            ->filter(fn (Channel $canal) => ! empty($this->resolveUserTokenFromChannel($canal)));
+
+        $numero = (string) ($config->display_phone ?? '');
+        if ($numero !== '') {
+            $chave = self::chaveDoNumero($numero);
+            $canais = $canais->filter(fn (Channel $canal) => $chave !== null
+                && self::chaveDoNumero((string) $canal->display_identifier) === $chave);
+        }
+
+        return $canais->count() === 1 ? $this->resolveUserTokenFromChannel($canais->first()) : null;
+    }
+
+    /** DDD + 8 últimos dígitos: ignora +55, pontuação, nono dígito e o sufixo do JID (`:12@s.whatsapp.net`). */
+    private static function chaveDoNumero(string $numero): ?string
+    {
+        $digitos = (string) preg_replace('/\D/', '', (string) preg_split('/[:@]/', $numero)[0]);
+        if (strlen($digitos) >= 12 && str_starts_with($digitos, '55')) {
+            $digitos = substr($digitos, 2);
+        }
+
+        return in_array(strlen($digitos), [10, 11], true) ? substr($digitos, 0, 2).substr($digitos, -8) : null;
     }
 
     /**
@@ -535,6 +593,8 @@ class WhatsmeowDriver implements DriverInterface
         if ($response->successful()) {
             $messageId = $response->json('Id')
                 ?? $response->json('Data.Id')
+                ?? $response->json('data.Id') // envelope real do WuzAPI: {code, data: {...}, success}
+                ?? $this->idDeEnvio
                 ?? Str::uuid()->toString();
 
             return WhatsappSendResult::ok((string) $messageId);
