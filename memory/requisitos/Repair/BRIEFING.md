@@ -2,7 +2,7 @@
 id: requisitos-repair-briefing
 module: Repair
 status: shared-infra
-updated_at: "2026-12-22"
+updated_at: "2026-12-28"
 distilled_at: "2026-12-21"
 distilled_by: "agente (2026-12-21: re-leitura restrita ao que mudou no módulo desde 12-14 — #12699, #12858, #12867, #12885 e a cobrança da OS —, mais a OS de garantia do #12169, que faltava aqui; antes, 2026-12-14: re-leitura das 7 telas tocadas no #12352 — JobSheet/Edit, ProducaoOficina, Index, Show, JobSheet/Show, JobSheet/Create, JobSheet/AddParts; antes, 2026-12-06: re-leitura das telas tocadas no #12028 — Settings, JobSheet/Index, JobSheet/Show, Repair/Show, DeviceModels; antes, 2026-10-19: re-leitura manual restrita aos 15 PRs de Repair entre 2026-10-02 e 2026-10-05 — #8483 #8500 #8482 #8524 #8529 #8527 #8554 #8426 #8576 #8447 #8528 #8531 #8533 #8642 #8658 — e ao #9601; antes, 2026-10-01: re-leitura manual restrita ao contrato de `JobSheet/Index` — #8322 e #8386; antes, 2026-09-23: re-leitura manual restrita ao que o #7780 mudou em `DeviceModels/Index`; antes, 2026-09-15: re-leitura manual dos docs novos do módulo; `jana:distill-module-truth` não rodou — PHP indisponível no ambiente do agente e a execução dele segue gate [W]/CT100, ADR 0291 D-E)"
 ---
@@ -32,6 +32,8 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - `repair:fsm:bulk-start` para iniciar OS legadas no FSM não existe (`US-REP-FSM-006` é ID do [SPEC-FSM-WIREUP](SPEC-FSM-WIREUP.md) §7, fora do SPEC e do `anchor-lint`).
 
 ## Última mudança
+2026-12-28 — editar OS de outra empresa passou a responder 404 em vez de 302 (decisão [W], UC-JSE-02), igual a gravar peças; o dado dela já não era tocado. `RepairTenantIsolationTest` e `JobSheetEditContratoTest` entraram na lane MySQL (#13196).
+
 2026-12-22 — docs do módulo reescritos do código (lote 4 da auditoria): SCOPE com a fronteira real e os Services, ARCHITECTURE sem `[TODO]`, PII-LGPD com o redator e a retenção reais, RUNBOOK sem o portal que saiu. Nada mudou no comportamento.
 
 2026-12-21 — da OS entregue à cobrança: `JobSheet/Show` ganhou a seção "Cobrança", com a situação e o caminho até o título (contrato `CobrancaDasVendas`, respondido pelo Financeiro, UC-JSS-08/09), e os links da lista voltaram a abrir a OS (iam a `/undefined`, UC-JSIDX-11). No mesmo dia (#12885), a abertura e a edição da OS passaram a aceitar o defeito como texto livre e a exigir o tipo de atendimento. A venda da OS passou a somar as peças e a baixar o estoque (decidido pelo [W] em 2026-12-21, #12936). Aberto: a OS sem valor gera título zerado.

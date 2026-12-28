@@ -111,7 +111,7 @@ it('Repair · leitura por id de registro da 99 com sessão da 98 dá 404 (com co
     $this->actingAs($c['user'])->get("/repair/job-sheet/{$c['os99']}")->assertNotFound();
 });
 
-it('Repair · editar OS da 99 com sessão da 98 dá 403/404 e não altera nada (com controle positivo)', function () {
+it('Repair · editar OS da 99 com sessão da 98 dá 404 e não altera nada (com controle positivo)', function () {
     $c = rtiCenario();
     $antes = rtiLinha($c['os99']);
 
@@ -129,7 +129,16 @@ it('Repair · editar OS da 99 com sessão da 98 dá 403/404 e não altera nada (
 
     // Primeiro o dado (é o que protege a outra empresa), depois a forma da resposta.
     expect(rtiLinha($c['os99']))->toBe($antes);
-    expect($response->status())->toBeIn([403, 404]);
+    $response->assertNotFound();
+
+    // Controle positivo da escrita: o MESMO formulário grava na OS da própria 98.
+    $this->actingAs($c['user'])->put("/repair/job-sheet/{$c['os98']}", [
+        'contact_id' => $c['contato98'],
+        'serial_no' => 'SN-98-EDITADA',
+        'service_type' => 'carry_in',
+        'status_id' => $c['status98'],
+    ]);
+    expect(rtiLinha($c['os98'])['serial_no'])->toBe('SN-98-EDITADA');
 });
 
 it('Repair · gravar peças na OS da 99 com sessão da 98 dá 403/404 e não altera nada (com controle positivo)', function () {
