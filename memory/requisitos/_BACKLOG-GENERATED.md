@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1340 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1341 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -12,7 +12,7 @@
 | [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
 | [`Whatsapp`](#whatsapp) | 84 | 0 | 0 | 0 | 84 |
 | [`Sells`](#sells) | 81 | 6 | 0 | 0 | 75 |
-| [`Financeiro`](#financeiro) | 63 | 6 | 1 | 0 | 56 |
+| [`Financeiro`](#financeiro) | 64 | 6 | 2 | 0 | 56 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`RecurringBilling`](#recurringbilling) | 47 | 0 | 0 | 0 | 47 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -465,6 +465,7 @@
 ### review
 
 - **US-FIN-081** — Link de pagamento do título a receber (Pix e boleto) _(`p1`)_
+- **US-FIN-109** — Conferir se cada venda, compra e despesa chegou à DRE — **P1** _(`p1`)_
 
 ### todo
 

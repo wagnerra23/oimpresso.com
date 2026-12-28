@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 93 |
+| US no SPEC | 97 |
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 390 |
-| UC com teste que os cita | 380 |
+| UC declarados | 398 |
+| UC com teste que os cita | 388 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -58,6 +58,10 @@ authority: generated
 | `US-FIN-102` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Integração, parceiro, loja e contador, desligados por empres |
 | `US-FIN-104` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Números que batem com o dinheiro, desligados por empresa — * |
 | `US-FIN-103` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Dinheiro que entrou não some nem volta a ser cobrado — **P0* |
+| `US-FIN-109` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Conferir se cada venda, compra e despesa chegou à DRE — **P1 |
+| `US-FIN-108` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a sexta avaliação reprovou — **P0** |
+| `US-FIN-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a quinta avaliação reprovou — **P0** |
+| `US-FIN-106` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a avaliação de 24/12/2026 reprovou — **P0** |
 | `US-FIN-105` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Resultado do mês para quem decide, desligado por empresa — * |
 
 ### Backlog — NÃO é lacuna
@@ -184,6 +188,7 @@ authority: generated
 | UC-COB-21 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-22 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-23 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-24 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-01 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-02 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-03 | Cobranca/Index | 🧪 aguarda veredito da lane |
@@ -267,6 +272,7 @@ authority: generated
 | UC-CTD-04 | Configuracoes/Contador | 🧪 aguarda veredito da lane |
 | UC-CTD-05 | Configuracoes/Contador | 🧪 aguarda veredito da lane |
 | UC-CTD-06 | Configuracoes/Contador | 🧪 aguarda veredito da lane |
+| UC-CTD-07 | Configuracoes/Contador | 🧪 aguarda veredito da lane |
 | UC-DASH-01 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-DDA-01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-DDA-02 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -351,6 +357,8 @@ authority: generated
 | UC-FBT-20 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FBT-21 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FBT-22 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FBT-23 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FBTLIN-01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FCAN-01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FCAN-02 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FCAN-03 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -434,6 +442,8 @@ authority: generated
 | UC-FROT-04 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-05 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-06 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-07 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-08 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-02 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-03 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -478,6 +488,7 @@ authority: generated
 | UC-FUNI-39 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-40 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-41 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-42 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-01 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-02 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-03 | Impostos/Index | 🧪 aguarda veredito da lane |
@@ -517,6 +528,7 @@ authority: generated
 | UC-VLOJ-139 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-VLOJ-150 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-VLOJ-154 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-VLOJ-629 | PagamentoPublico | 🧪 aguarda veredito da lane |
 
 ---
 
