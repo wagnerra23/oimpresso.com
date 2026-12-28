@@ -1,7 +1,7 @@
 /**
  * Confirmação da alíquota do Simples no card NFS-e de Fiscal › Configuração.
  *
- * @covers-us UC-FCFG-36
+ * @covers-us US-NFSE-026 — UC-FCFG-36
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

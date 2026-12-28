@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 // Contrato da tela: resources/js/Pages/Fiscal/Config.casos.md — UC-FCFG-13 · 14 · 22 · 23 · 36
+// @covers-us US-NFSE-026 — a alíquota provisória do Simples não vai para produção (UC-FCFG-36)
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
