@@ -9,17 +9,29 @@ contains:
   - "Public/AprovacaoOsController — endpoint público SEM auth pra cliente aprovar/rejeitar OS via link WhatsApp + PIN (US-OFICINA-014). Token HMAC carrega business_id assinado. Throttle:30,1 + lockout 5 tentativas PIN."
   - "ServiceOrderController — CRUD + printInvoice (Gap 3 US-OFICINA-037 · GET /ordens-servico/{order}/print AJAX-only · A4 nota-fiscal-like papel-balcão Martinho sub-vertical 4 CNAE 4520 · ADR 0194)."
   - "ServiceOrderItemController — CRUD HTTP de items lançados na OS (peça/mão-obra/serviço terceiro). Wave 1.3 US-OFICINA-027 — alimenta drawer ServiceOrderRichSheet seção PEÇAS & MÃO DE OBRA + Observer ::computeFinalTotal."
+  - "AprovacoesController — aba Aprovações (US-OFICINA-041): lista só-leitura dos orçamentos à espera do cliente; aprovar, recusar e reenviar seguem nas rotas da própria OS."
   - "DviInspectionController — CRUD HTTP de items DVI (Vistoria Digital · semáforo ok/atenção/crítico). Wave 3 US-OFICINA-035 — wedge competitivo vs RepairShopr/mHelpDesk."
   - "ServiceOrderPhotoController — CRUD HTTP das fotos do laudo OS-level (Fotos & Laudo · F3 OS-V2-1). Anexo polimórfico da própria ServiceOrder via HasArquivos (distinto da foto POR item DVI em OaInspectionItem). Alimenta o drawer ServiceOrderRichSheet + seção 'Fotos da vistoria' no print A4."
   - "ServiceOrderAssinaturaController — POST /ordens-servico/{order}/assinatura: assinatura do cliente na entrega (US-OFICINA-048 · UC-FLX-22). PNG ≤ 200 KB no Arquivos, anexado a oficina_os_assinaturas (não à OS). Exigência por empresa via common_settings, desligada por padrão."
   - "VehicleController"
+  - "AgendaController — aba Agenda (US-OFICINA-049): entradas marcadas na tabela oficina_agendamentos, a mesma do app das lojas."
   - "PecaCompativelController — GET/POST /ordens-servico/{order}/pecas-compativeis: peças que servem no veículo da OS, por marca/modelo em texto (US-AUTO-008). Atrás de OFICINA_CATALOGO_PECAS_ENABLED, desligada = 404."
+  - "Recursos/RecursoController — base das rotas das funções ligadas por empresa (RecursosDaOficina, `oficinaauto:recursos`). Tudo nasce desligado: rota responde 404."
+  - "Recursos/OsRecursosController — ações sobre a OS: reabrir, encerrar, aprovar no balcão, desconto, retorno, etapa, seguradora, frota, unidade e link."
+  - "Recursos/ItemRecursosController — ficha do item: origem, custo, prazo, garantia, mecânico, tempo, casco e defeito."
+  - "Recursos/GestaoOficinaController — listas, relatórios e ajustes: avisos da abertura, serviços prontos, encomendas, lotação, produtividade, frota e unidades."
+  - "Recursos/FuncoesPorEmpresaController — tela da plataforma `/oficina-auto/funcoes` (só superadmin): liga e desliga as funções por empresa e recusa a que travaria OS em andamento (AntesDeLigar)."
+  - "Public/AcompanhamentoController — links assinados (HMAC, 60 dias) para o cliente acompanhar a OS e para o gestor ver a frota dele. SEM login; a empresa vem da assinatura."
+  - "Automacao/AutomacaoController — função `automacao`, sem IA: mensagens prontas, resumo do dia, fora do normal, manutenção prevista, horários livres e pedidos de horário."
+  - "Automacao/AssistenteController — função `ia`: devolve sugestão para a pessoa conferir (ditado, serviços, causas, vistoria, foto, textos, pergunta e resumo da frota). Não grava na OS."
   - "ServiceOrderFsmActionController (app/Http/Controllers — shared FSM canon, espelha SaleFsmActionController)"
 not_contains:
   - "Kanban shared infra → Modules/Repair (consumido opcionalmente)"
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Núcleo transactions/contacts → UltimatePOS core"
   - "Transporte WhatsApp (envio, driver, fallback Meta, anti-ban) → Modules/Whatsapp — este módulo só DISPARA (EnviarLinkAprovacaoWhatsappJob); a entrega é de lá"
+  - "Agrupar títulos numa fatura → Modules/Financeiro (AgrupamentoDeTitulos): a fatura do mês da frota só escolhe as OS e pede; quem grava título é de lá"
+  - "Cotação de preço com fornecedores → Modules/Compras (CotacaoDeCompra): a OS só manda as peças"
 trust_required: L2
 owner: wagner
 permission_prefix: oficina_auto.*
@@ -32,6 +44,9 @@ related_adrs:
 url_prefixes:
   - /oficina-auto/*
   - /aprovar-os/* (aprovacao publica por token, sem auth)
+  - /acompanhar-os/* (andamento da OS por link assinado, sem auth)
+  - /pedir-horario/* (pedido de horario por link assinado, sem auth)
+  - /frota/* (pagina da frota por link assinado, sem auth)
 drift_alerts: []
 ---
 

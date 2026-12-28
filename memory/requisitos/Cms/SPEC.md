@@ -156,7 +156,7 @@ Modules/Cms hoje serve o **landing oimpresso.com** (home, pricing, blog, página
 **Como** business com site WP legado
 **Quero** importar páginas/posts pra `cms_pages`
 **Pra** migrar conteúdo sem retrabalho manual
-**Implementado em:** _parcial_ · `Modules/Cms/Console/ImportWpOfficeImpressoCommand.php` · verificado@8af585a (2026-07-02) — importer idempotente via conexão DB direta do WP (posts+pages publicados); falta suporte a XML export genérico previsto no aceite
+**Implementado em:** _parcial_ · `Modules/Cms/Console/ImportWpOfficeImpressoCommand.php` · verificado@8af585a (2026-07-02) — importer idempotente por tipo + slug do título, via conexão DB direta do WP (posts+pages publicados); falta suporte a XML export genérico previsto no aceite
 
 **Acceptance:**
 - `ImporterWpTest.php` valida importer (já existe)

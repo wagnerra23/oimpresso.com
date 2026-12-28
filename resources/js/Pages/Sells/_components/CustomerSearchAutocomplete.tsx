@@ -347,7 +347,7 @@ export default function CustomerSearchAutocomplete({
           className="mt-1 text-xs font-medium text-muted-foreground"
           data-testid="customer-balance-hint"
         >
-          Crédito do cliente: {BRL.format(parseBalance(selectedCustomer.balance))} · use a forma Adiantamento no pagamento
+          Crédito do cliente: {BRL.format(parseBalance(selectedCustomer.balance))} · entra sozinho no pagamento
         </p>
       )}
 

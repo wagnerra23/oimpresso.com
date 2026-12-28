@@ -5,9 +5,10 @@ component: resources/js/Pages/Report/SalesRepresentative/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/comissoes-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-10-06"
+last_validated: "2026-12-28"
 parent_module: Comissao
 related_adrs: [93, 104, 151, 358]
+related_us: [US-REL-002]
 tier: A
 charter_version: 1
 mwart_pattern_reuse:
@@ -20,7 +21,7 @@ related_runbook: memory/requisitos/Comissao/RUNBOOK-relatorio-comissao.md
 
 # Page Charter — /reports/sales-representative-report (DRAFT)
 
-> Draft · thread `comissoes/playbook/02` · responde em `?tela=nova` (sem ele, Blade) · casos: [`Index.casos.md`](./Index.casos.md).
+> Draft · thread `comissoes/playbook/02` · responde no endereço de sempre desde 2026-12-28 ([W] 2026-12-25 "Começar agora"); a Blade só com `?classico=1` (UC-COM-06) · casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 
@@ -30,6 +31,7 @@ Mostrar, para um período, local e vendedor, quanto foi vendido, devolvido, gast
 
 - Resumo: vendas − devoluções = total, comissão (com o percentual e a base) e despesas.
 - Os números são os dos endpoints `getSalesRepresentativeTotal{Sell,Expense,Commission}`, sem cálculo na tela.
+- As quatro listas da Blade, lidas dos mesmos endereços que ela usa, com o total da página.
 
 ## Non-Goals
 

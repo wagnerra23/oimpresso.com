@@ -5,7 +5,7 @@ irmaos: FichaDaOs.charter.md (lei) · FichaDaOs.tsx (conteúdo, no painel do Qua
 tecnica: Caso de uso = narrativa do PCP + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS por item só tinha rota JSON para Liberar, Refazer e Cancelar; sem tela, a OS de empresa sem sinal mínimo ficava parada em Aguardando liberação.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-22"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL rodar o ProducaoFichaOsContratoTest."
 ---
 
@@ -217,6 +217,7 @@ Status: 🧪 — vitest passou em 2026-12-21; a parte do servidor ainda sem run.
 - **[BACKLOG]** Refugo e Histórico da OS — fora do lote 3.
 
 ## Trilha do tempo
+- 2026-12-22 · [M+C] O topo da Ficha mostra também as instruções de produção do item (UC-PCROT-16, em Roteiros/Index.casos.md).
 - 2026-12-21 · [CC] Medida e acabamentos do item no topo da Ficha (UC-PCOSF-13, US-SELL-087).
 - 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-02 (portões e isolamento da Ficha). O bloco dos cartões do gerente da onda D ficou como estava.
 - 2026-12-14 · [C] O cartão do gerente aparece na Ficha e decide ali mesmo (UC-PCOSF-11, onda D do gerente). Rota nova `producao.ordens.cartoes-do-gerente`.

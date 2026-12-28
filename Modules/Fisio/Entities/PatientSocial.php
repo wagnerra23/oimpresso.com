@@ -7,6 +7,9 @@ namespace Modules\Fisio\Entities;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Fisio\Casts\CorpoClinico;
+use Modules\Fisio\Casts\TextoClinico;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 
 /**
@@ -37,6 +40,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  */
 class PatientSocial extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
     use SemExclusaoDeDadoClinico;
 
@@ -45,7 +49,8 @@ class PatientSocial extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'comorbidades' => 'array',
+        'comorbidades_outras' => TextoClinico::class,
+        'comorbidades' => CorpoClinico::class,
         'diagnostico_em' => 'date',
     ];
 

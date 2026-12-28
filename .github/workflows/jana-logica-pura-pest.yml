@@ -15,7 +15,7 @@ name: Lógica pura Pest (event-time · histórico · audit-chain · migração B
 # quem ligou.
 #
 # jana-pest.yml (MySQL real, skip-as-pass, required-ready ADR 0271) fica SEPARADO de propósito:
-# tem service container MySQL e always-run — natureza diferente, não funde aqui.
+# tem MySQL e always-run — natureza diferente, não funde aqui.
 
 on:
   pull_request:

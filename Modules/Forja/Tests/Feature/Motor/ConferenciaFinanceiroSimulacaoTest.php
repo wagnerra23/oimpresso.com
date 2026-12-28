@@ -103,7 +103,7 @@ function cfsMontar(): void
         $t->dateTime('transaction_date');
     });
     // Valor mudado por quem não é o dono espera o dono (decisão [W] 2026-12-14): a tabela pela
-    // própria migration, sem as FKs (o sqlite deste teste não tem a tabela `business`).
+    // própria migration, sem as FKs (no sqlite deste teste a `business` só tem as regras).
     Schema::create('fin_titulo_valor_pendencias', function ($t) {
         $t->bigIncrements('id');
         $t->unsignedInteger('business_id');
@@ -116,6 +116,13 @@ function cfsMontar(): void
         $t->timestamp('decidido_em')->nullable();
         $t->timestamps();
     });
+    // Adiar conta vencida consulta a regra de multa da empresa (UC-VLOJ-782): aqui, nenhuma ligada.
+    if (! Schema::hasTable('business')) {
+        Schema::create('business', function ($t) {
+            $t->bigIncrements('id');
+            $t->text('common_settings')->nullable();
+        });
+    }
     if (! Schema::hasTable('users')) {
         Schema::create('users', function ($t) {
             $t->bigIncrements('id');

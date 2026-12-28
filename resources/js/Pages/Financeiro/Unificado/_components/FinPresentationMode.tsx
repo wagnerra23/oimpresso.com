@@ -11,6 +11,7 @@
 //   - Atalho Esc fecha
 //   - Sem dependência externa (zero backend)
 
+import { titulos } from '../_lib/nomes';
 import { useEffect, useMemo, useState } from 'react';
 
 interface KpiSnapshot {
@@ -156,7 +157,7 @@ export function FinPresentationMode({ open, onClose, kpis, lancamentos, periodLa
               <div className="fin-present-card open">
                 <small>⏰ A Receber</small>
                 <b>{brlBig(kpis.a_receber.valor)}</b>
-                <i>{kpis.a_receber.qtd} títulos</i>
+                <i>{titulos(kpis.a_receber.qtd)}</i>
               </div>
               <div className="fin-present-card out">
                 <small>↓ Pago</small>
@@ -166,7 +167,7 @@ export function FinPresentationMode({ open, onClose, kpis, lancamentos, periodLa
               <div className="fin-present-card late">
                 <small>⚠ A Pagar</small>
                 <b>{brlBig(kpis.a_pagar.valor)}</b>
-                <i>{kpis.a_pagar.qtd} títulos</i>
+                <i>{titulos(kpis.a_pagar.qtd)}</i>
               </div>
             </div>
           </div>

@@ -33,6 +33,7 @@ export interface BalancoData {
   meta: {
     business_id: number;
     business_name: string;
+    contas_sem_saldo_na_data?: number; // só em data passada: contas cujo extrato não alcança o dia
   };
 }
 
@@ -71,6 +72,13 @@ export function BalancoView({ balanco }: { balanco: BalancoData | null | undefin
               <strong>Versão gerencial</strong> · usa as contas a pagar e a receber e os saldos bancários
               sincronizados. Para contabilidade fiscal (CFC), consulte o balancete do contador.
             </p>
+            {(balanco.meta.contas_sem_saldo_na_data ?? 0) > 0 && (
+              <p>
+                {balanco.meta.contas_sem_saldo_na_data === 1
+                  ? 'Uma conta bancária ficou de fora: o extrato dela não chega a esta data.'
+                  : `${balanco.meta.contas_sem_saldo_na_data} contas bancárias ficaram de fora: o extrato delas não chega a esta data.`}
+              </p>
+            )}
           </AlertDescription>
         </Alert>
       </div>

@@ -90,5 +90,5 @@ it('blocks duplicate position within same path', function () {
             'position' => 1, 'step_type' => 'leitura',  // DUP
             'created_at' => now(), 'updated_at' => now(),
         ]);
-    })->toThrow(\Throwable::class);
+    })->toThrow(\Exception::class);
 });

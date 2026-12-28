@@ -534,6 +534,7 @@ class AssetAllocationController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        abort_unless(auth()->user()->can('asset.delete'), 403, 'Unauthorized action.');
 
         if (request()->ajax()) {
             try {

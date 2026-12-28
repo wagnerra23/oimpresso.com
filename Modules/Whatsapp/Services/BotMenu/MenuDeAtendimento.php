@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Services\BotMenu;
 
 use App\Scopes\ScopeByBusiness;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Atendimento\EnvioAutomatico;
 use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
@@ -40,33 +42,16 @@ final class MenuDeAtendimento
 
     public function processar(Message $inbound): void
     {
-        if (! config('whatsapp.bot_menu.enabled', false)
-            || $inbound->direction !== Message::DIRECTION_INBOUND
-            || $inbound->type !== 'text'
-            || ($inbound->payload['is_history_sync'] ?? false)
-            || $inbound->created_at->lt(now()->subMinutes(self::IDADE_MAXIMA_MIN))) {
+        if (! config('whatsapp.bot_menu.enabled', false) || $inbound->type !== 'text' || ($conversa = $this->conversaSemAtendente($inbound)) === null) {
             return;
         }
         $biz = (int) $inbound->business_id;
-
-        // SUPERADMIN: roda a partir do webhook/fila, sem sessão; filtro explícito por business_id.
-        $conversa = Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)
-            ->where('business_id', $biz)->where('id', (int) $inbound->conversation_id)->first();
-        if ($conversa === null || $conversa->assigned_user_id !== null || $conversa->is_blocked) {
-            return;
-        }
-        // US-FORJA-014: o celular do dono (avisos do motor) não é cliente; quem responde a ele é o
-        // ResponderAoDonoComLink, com o link dos cartões.
-        if (NumerosInternos::conversaInterna($biz, (string) $conversa->customer_external_id, $conversa->getAttribute('phone_e164'))) {
-            return;
-        }
         $menu = DB::table('whatsapp_bot_menus')
             ->where('business_id', $biz)->where('channel_id', (int) $conversa->channel_id)->where('ativo', true)->first();
-        if ($menu === null) {
+        if ($menu === null || ! app(TravaDeEnvioAoCliente::class)->permite($conversa->getAttribute('phone_e164') ?: (string) $conversa->customer_external_id, 'whatsapp.bot_menu', $biz)) {
             return;
         }
-        $canal = Channel::query()->withoutGlobalScope(ScopeByBusiness::class)
-            ->where('business_id', $biz)->where('id', (int) $conversa->channel_id)->first();
+        $canal = $this->canal($conversa);
         if ($canal === null) {
             return;
         }
@@ -128,6 +113,34 @@ final class MenuDeAtendimento
         }
     }
 
+    /** A conversa que um robô pode responder: mensagem nova do cliente, sem atendente, sem bloqueio e fora do celular do dono. */
+    public function conversaSemAtendente(Message $inbound): ?Conversation
+    {
+        if ($inbound->direction !== Message::DIRECTION_INBOUND || ($inbound->payload['is_history_sync'] ?? false)
+            || $inbound->created_at->lt(now()->subMinutes(self::IDADE_MAXIMA_MIN))) {
+            return null;
+        }
+        $biz = (int) $inbound->business_id;
+        // SUPERADMIN: roda a partir do webhook/fila, sem sessão; filtro explícito por business_id.
+        $conversa = Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $biz)->where('id', (int) $inbound->conversation_id)->first();
+        // US-FORJA-014: o celular do dono (avisos do motor) não é cliente; quem responde a ele é o
+        // ResponderAoDonoComLink, com o link dos cartões.
+        if ($conversa === null || $conversa->assigned_user_id !== null || $conversa->is_blocked
+            || NumerosInternos::conversaInterna($biz, (string) $conversa->customer_external_id, $conversa->getAttribute('phone_e164'))) {
+            return null;
+        }
+
+        return $conversa;
+    }
+
+    public function canal(Conversation $conversa): ?Channel
+    {
+        // SUPERADMIN: idem, sem sessão; filtro explícito por business_id.
+        return Channel::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', (int) $conversa->business_id)->where('id', (int) $conversa->channel_id)->first();
+    }
+
     /** @param array<string, array<string, mixed>> $opcoes */
     private function textoDoMenu(string $cabecalho, array $opcoes): string
     {
@@ -136,8 +149,12 @@ final class MenuDeAtendimento
         return trim($cabecalho)."\n\n".implode("\n", $linhas);
     }
 
-    private function responder(Conversation $conversa, Channel $canal, string $texto): void
+    /** Grava e manda como robô; se o envio falha, a conversa segue na fila humana. Devolve a mensagem gravada. */
+    public function responder(Conversation $conversa, Channel $canal, string $texto): ?Message
     {
+        if (EnvioAutomatico::demais($conversa)) {
+            return null;
+        }
         try {
             $msg = Message::query()->create([
                 'business_id' => $conversa->business_id,
@@ -151,10 +168,14 @@ final class MenuDeAtendimento
                 'is_internal_note' => false,
             ]);
             $this->envio->despachar($msg, $conversa, $canal, $texto);
+
+            return $msg;
         } catch (\Throwable $e) {
             Log::warning('[whatsapp.bot_menu] falha ao responder — segue na fila humana', [
                 'business_id' => $conversa->business_id, 'conversation_id' => $conversa->id, 'erro' => $e->getMessage(),
             ]);
+
+            return null;
         }
     }
 }

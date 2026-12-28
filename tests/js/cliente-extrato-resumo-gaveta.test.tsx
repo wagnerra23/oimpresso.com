@@ -19,7 +19,8 @@ vi.mock('@inertiajs/react', () => ({
       {children}
     </a>
   ),
-  router: { visit: vi.fn() },
+  Head: () => null,
+  router: { visit: vi.fn(), get: vi.fn() },
 }));
 
 import OssTab from '@/Pages/Cliente/_drawer/OssTab';
@@ -115,7 +116,7 @@ describe('UC-CIDX-12 · envio por e-mail na página cheia do extrato', () => {
     const fetchFalso = responder({ success: 1, msg: 'ok' });
     render(
       <ClienteLedger
-        contact={{ id: 7, name: 'Cliente Teste', tax_number_masked: null, mobile: null, email: 'cliente@example.com', opening_balance: 0, current_balance: 0 }}
+        contact={{ id: 7, name: 'Cliente Teste', tax_number_masked: null, mobile: null, email: 'cliente@example.com', type: 'customer', opening_balance: 0, current_balance: 0 }}
         ledger={{ lines: [], total_debit: 0, total_credit: 0, balance: 0 }}
         filters={{ start_date: '2026-11-01', end_date: null, format: 'format_2', location_id: null }}
         locations={[]}

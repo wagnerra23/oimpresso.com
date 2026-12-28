@@ -36,7 +36,7 @@
     "screen": "Oficina/OS",
     "source": "OficinaAuto/ServiceOrders/Board",
     "component": "OficinaAuto/ServiceOrders/Board",
-    "route": "/oficina-auto/ordens-servico",
+    "route": "/oficina-auto/ordens-servico/board",
     "anchor": "Oficina Auto",
     "baseline": "it_Oficina_OS_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
   },

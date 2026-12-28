@@ -130,6 +130,7 @@ class CadastroPeloLinkController extends Controller
             'associacao' => ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'sigla' => $a->sigla, 'cidade' => (string) $a->cidade],
             'url' => $this->cadastro->url($codigo),
             'pode_receber' => $this->cadastro->associacaoDoCodigo($codigo) !== null,
+            'aguardando' => $this->cadastro->aguardando($a),
         ]);
     }
 

@@ -96,6 +96,8 @@ class ProducaoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Producao\ProgramacaoDaOs::class, \Modules\Producao\Services\ProgramacaoDoRoteiro::class);
         // US-COMVIS-005: o pós-cálculo da OS da CV lê as horas e o m² impresso apontados.
         $this->app->bind(\App\Contracts\Producao\CustoRealDaOs::class, \Modules\Producao\Services\CustoRealDaOsService::class);
+        // US-COMVIS-047: a gráfica marca a manutenção da máquina e a agenda não aceita etapa naquele horário.
+        $this->app->bind(\App\Contracts\Producao\ParadaDeMaquina::class, \Modules\Producao\Services\ParadasDaMaquina::class);
         // US-FIN-070 (custeio RKW): o Financeiro lê horas e troca custo-hora só por aqui.
         $this->app->bind(\App\Contracts\Producao\HorasDosPostos::class, \Modules\Producao\Services\HorasDosPostosService::class);
         // UC-FLXT-22: o interruptor da reserva de insumo na tela Fluxos (núcleo) chega aqui pelo contrato.

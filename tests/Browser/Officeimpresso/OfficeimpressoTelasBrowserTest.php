@@ -85,7 +85,7 @@ beforeEach(function () {
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return in_array($flag, ['useV2OfficeimpressoClientes', 'useV2OfficeimpressoEmpresa', 'useV2OfficeimpressoLogs'], true);
+            return in_array($flag, ['useV2OfficeimpressoClientes', 'useV2OfficeimpressoLogs'], true);
         }
     });
 

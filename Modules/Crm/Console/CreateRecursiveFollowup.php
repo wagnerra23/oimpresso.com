@@ -3,6 +3,7 @@
 namespace Modules\Crm\Console;
 
 use App\Contact;
+use App\Tenancy\ContextoEmpresa;
 use App\Transaction;
 use DB;
 use Illuminate\Console\Command;
@@ -43,25 +44,38 @@ class CreateRecursiveFollowup extends Command
      */
     public function handle()
     {
-        $recursive_followups = Schedule::where('is_recursive', 1)
-                                    ->with(['users', 'createdBy'])
-                                    ->get();
+        // Comando de plataforma (ADR 0453): a varredura das regras é de todas as empresas, de
+        // propósito; cada regra roda com a empresa dela no contexto.
+        $contexto = app(ContextoEmpresa::class);
+        $recursive_followups = $contexto->comoPlataforma(
+            'crm: acompanhamento recorrente varre as regras de todas as empresas',
+            fn () => Schedule::where('is_recursive', 1)
+                ->with(['users', 'createdBy'])
+                ->get()
+        );
 
         try {
             DB::beginTransaction();
             foreach ($recursive_followups as $rf) {
-                if ($rf->follow_up_by == 'payment_status') {
-                    $this->createRecursiveFollowupByPaymentStatus($rf);
-                } elseif ($rf->follow_up_by == 'orders') {
-                    $this->createRecursiveFollowupByPaymentOrders($rf);
-                }
+                $contexto->comEmpresa((int) $rf->business_id, function () use ($rf) {
+                    if ($rf->follow_up_by == 'payment_status') {
+                        $this->createRecursiveFollowupByPaymentStatus($rf);
+                    } elseif ($rf->follow_up_by == 'orders') {
+                        $this->createRecursiveFollowupByPaymentOrders($rf);
+                    }
+                });
             }
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
             // D7 LGPD: redaciona PII em mensagens de erro antes de logar (follow-up toca contato).
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.app(PiiRedactor::class)->redact($e->getMessage()));
+
+            // Sai com falha para o onFailure do agendamento enxergar o erro (I-03).
+            return self::FAILURE;
         }
+
+        return self::SUCCESS;
     }
 
     public function createRecursiveFollowupByPaymentOrders($recursive_followup)

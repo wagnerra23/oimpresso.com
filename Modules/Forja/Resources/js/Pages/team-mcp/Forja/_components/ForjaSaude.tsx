@@ -10,7 +10,7 @@
 //   · dado é REAL (`ForjaSaudeService`), não `window.FORJA` mockado;
 //   · `ver →` NAVEGA (Inertia <Link>) em vez de filtrar na própria SPA — em produção o
 //     destino do drill é outra tela (/forja/trabalho, /team-mcp/scorecard);
-//   · o card "Checks verdes" vem SEM sparkline: nenhuma tabela guarda o histórico dele,
+//   · o card "Testes certos" vem SEM sparkline: nenhuma tabela guarda o histórico dele,
 //     e linha inventada seria dado fantasma (o serviço manda `serie: null`);
 //   · a seção "Automação" (3 toggles) NÃO é replicada: não existe motor de regras em
 //     produção, e toggle que não liga nada é controle falso. Declarado no charter/casos.
@@ -81,8 +81,7 @@ export default function ForjaSaude({ saude }: { saude?: SaudeData }) {
   return (
     <div className="fj-saude" data-testid="forja-saude">
       <div className="fj-mcp-intro">
-        Semáforo do loop, alimentado pelo que já existe (audit log do MCP · eventos de task · checks do
-        scorecard · changelog). <b>Cada métrica linka a uma ação</b> — nada decorativo. Janela: {janelaDias} dias.
+        Como o sistema e a equipe estão nos últimos {janelaDias} dias. Toque em <b>ver</b> para abrir os detalhes.
       </div>
 
       <div className="fj-saude-grid">
@@ -109,7 +108,7 @@ export default function ForjaSaude({ saude }: { saude?: SaudeData }) {
       </div>
 
       <section className="fj-mcp-card" style={{ marginTop: 16 }}>
-        <h3>Fluxo · WIP por fase</h3>
+        <h3>Tarefas em cada etapa</h3>
         <div className="fj-wip">
           {wip.map((w) => (
             <div key={w.id} className="fj-wip-col" title={w.label}>
@@ -118,29 +117,28 @@ export default function ForjaSaude({ saude }: { saude?: SaudeData }) {
                 className="fj-wip-bar"
                 style={{ height: 6 + (w.n / wipMax) * 56 + 'px', background: `oklch(0.58 0.13 ${w.hue})` }}
               />
-              <span className="fj-wip-lbl">{w.id}</span>
+              <span className="fj-wip-lbl">{w.label}</span>
             </div>
           ))}
         </div>
         <div className="fj-flux-row">
           <div className="fj-flux-stat">
             <b>{fluxo.entregas}</b>
-            <span>entregas (changelog)</span>
+            <span>entregas publicadas</span>
           </div>
           <div className="fj-flux-aging">
-            <span className="fj-age fj-age-ok">{fluxo.aging.fresco} fresco</span>
-            <span className="fj-age fj-age-warn">{fluxo.aging.atencao} atenção</span>
-            <span className="fj-age fj-age-bad">{fluxo.aging.parado} parado</span>
+            <span className="fj-age fj-age-ok">{fluxo.aging.fresco} em dia</span>
+            <span className="fj-age fj-age-warn">{fluxo.aging.atencao} pedem atenção</span>
+            <span className="fj-age fj-age-bad">{fluxo.aging.parado} sem mexer</span>
           </div>
         </div>
         <p className="fj-dr-desc" style={{ marginTop: 8 }}>
-          WIP por fase e aging saem de `mcp_tasks` (project FORJA); entregas, do changelog. Lead/cycle time
-          dependem de timestamp de transição por fase, que ainda não é persistido.
+          As etiquetas contam as tarefas que ainda não começaram, pelo tempo desde a última mudança.
         </p>
       </section>
 
       <section className="fj-mcp-card" style={{ marginTop: 16 }}>
-        <h3>Checks do MCP</h3>
+        <h3>Testes do sistema</h3>
         <ul className="fj-gate-health">
           {checks.map((c) => (
             <li key={c.id}>

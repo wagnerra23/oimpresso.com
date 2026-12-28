@@ -32,12 +32,14 @@ use Illuminate\Routing\Controller;
  */
 class ProducaoOficinaController extends Controller
 {
+    use Concerns\LeTexto;
+
     public function index(Request $request): RedirectResponse
     {
         $params = array_filter([
-            'q'        => trim((string) $request->string('q')) ?: null,
+            'q'        => $this->texto($request, 'q') ?: null,
             'mecanico' => $request->integer('mecanico') ?: null,
-            'box'      => trim((string) $request->string('box')) ?: null,
+            'box'      => $this->texto($request, 'box') ?: null,
         ]);
 
         return redirect()->to(

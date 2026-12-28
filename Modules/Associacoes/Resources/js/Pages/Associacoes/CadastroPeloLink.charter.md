@@ -34,7 +34,7 @@ Quem cuida da associação imprime o cartaz com o QR (ou copia o link) e as pess
 
 ## Non-Goals — Features (NÃO faz)
 
-- Não lista quem se cadastrou: isso é a lista de associadas.
+- Não lista quem já entrou: isso é a lista de associadas. Aqui aparece só quem pediu e ainda não confirmou (UC-ACQ-03).
 
 ## Anti-hooks
 

@@ -23,9 +23,9 @@ interface CobrancaDoApp
      *
      * @param array{
      *   contact_id: int, valor_centavos: int, vencimento: string, descricao: string,
-     *   origem_id: int, metodo: 'pix'|'boleto',
+     *   origem_id: ?int, metodo: 'pix'|'boleto', origem_type?: 'sale'|'avulsa', imediato?: bool,
      *   pagador: array{nome: ?string, documento: ?string, email: ?string}
-     * } $dados  vencimento em Y-m-d; origem = venda (sale) `origem_id`
+     * } $dados  vencimento em Y-m-d; origem = venda (sale) `origem_id`; `avulsa` = sem venda ainda (Pix do caixa), `imediato` = Pix sem vencimento
      *
      * @throws FalhaCobranca sem_configuracao | provedor_indisponivel | pagador_invalido | ja_existe
      */

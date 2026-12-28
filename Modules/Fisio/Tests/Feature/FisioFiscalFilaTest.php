@@ -186,3 +186,55 @@ it('UC-FFI-06 · 98 contra 99: a 98 não marca "retificar" no recibo da 99 (404)
     expect(ReciboSaude::withoutGlobalScopes()->where('payment_id', $pg99)->get(['business_id', 'marca'])->map(fn ($r) => [(int) $r->business_id, $r->marca])->all())
         ->toBe([[$this->b99, ReciboSaude::ENVIADO]]);
 });
+
+/** Baixa feita na tela do Financeiro: título da venda, sem pagamento lançado na venda. @return array{venda: int, titulo: int, baixa: int} */
+function fffBaixa(int $biz, int $contato, int $user, string $valor, array $doTitulo = [], array $daBaixa = []): array
+{
+    $venda = (int) DB::table('transactions')->insertGetId(['business_id' => $biz, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'contact_id' => $contato, 'created_by' => $user, 'essentials_duration' => 0, 'transaction_date' => now(), 'final_total' => $valor, 'total_before_tax' => $valor, 'created_at' => now(), 'updated_at' => now()]);
+    $titulo = (int) DB::table('fin_titulos')->insertGetId($doTitulo + ['business_id' => $biz, 'numero' => 'FX-'.substr(uniqid(), -8), 'tipo' => 'receber', 'status' => 'quitado', 'cliente_id' => $contato, 'valor_total' => $valor, 'valor_aberto' => 0, 'moeda' => 'BRL', 'emissao' => today(), 'vencimento' => today(), 'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $venda, 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
+    $baixa = (int) DB::table('fin_titulo_baixas')->insertGetId($daBaixa + ['business_id' => $biz, 'titulo_id' => $titulo, 'valor_baixa' => $valor, 'data_baixa' => today(), 'meio_pagamento' => 'pix', 'idempotency_key' => (string) Illuminate\Support\Str::uuid(), 'created_by' => $user, 'created_at' => now()]);
+
+    return ['venda' => $venda, 'titulo' => $titulo, 'baixa' => $baixa];
+}
+
+it('UC-FFI-09 · o recebido na tela do Financeiro entra na fila uma vez, em partes também, e aceita as marcas', function () {
+    if (! Illuminate\Support\Facades\Schema::hasTable('fisio_health_receipts_baixas')) {
+        $this->markTestSkipped('Exige as migrations do Fisio (ADR 0358).');
+    }
+    $pac = F::paciente($this->b98, $this->u98->id);
+    DB::table('contacts')->where('id', $pac->contact_id)->update(['cpf_cnpj' => str_pad('9', 11, '1', STR_PAD_LEFT)]);
+    [$c, $u] = [$pac->contact_id, $this->u98->id];
+    $a = fffBaixa($this->b98, $c, $u, '200.00');
+    // Em partes: a baixa fica num título filho, e a origem está no pai.
+    $filho = fffBaixa($this->b98, $c, $u, '50.00', ['origem' => 'manual', 'origem_id' => null, 'titulo_pai_id' => $a['titulo']]);
+    // Não entram: espelho do pagamento da venda, desconto, estornada, título que não é de venda e quem não é paciente.
+    fffBaixa($this->b98, $c, $u, '11.00', [], ['transaction_payment_id' => fffPagamento($this->b98, $c, $u, '11.00')]);
+    fffBaixa($this->b98, $c, $u, '12.00', [], ['meio_pagamento' => 'desconto']);
+    $e = fffBaixa($this->b98, $c, $u, '13.00');
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->b98, 'titulo_id' => $e['titulo'], 'valor_baixa' => '-13.00', 'data_baixa' => today(), 'meio_pagamento' => 'pix', 'idempotency_key' => (string) Illuminate\Support\Str::uuid(), 'estorno_de_id' => $e['baixa'], 'created_by' => $u, 'created_at' => now()]);
+    fffBaixa($this->b98, $c, $u, '14.00', ['origem' => 'manual', 'origem_id' => null]);
+    fffBaixa($this->b98, F::contato($this->b98, $u, 'Cliente da loja'), $u, '15.00');
+    $antigo = fffBaixa($this->b98, $c, $u, '16.00');
+    DB::table('transaction_payments')->insert(['business_id' => $this->b98, 'transaction_id' => $antigo['venda'], 'amount' => '16.00', 'method' => 'cash', 'is_return' => 0, 'paid_on' => now(), 'created_by' => $u, 'created_at' => now(), 'updated_at' => now()]);
+
+    $fila = collect(fffRecibos($this, $this->u98));
+    expect($fila->whereNotNull('baixa_id')->pluck('valor', 'baixa_id')->all())->toBe([$a['baixa'] => '200.0000', $filho['baixa'] => '50.0000'])
+        ->and($fila->whereNotNull('payment_id')->pluck('valor')->all())->toBe(['11.0000', '16.0000']);
+
+    F::como($this, $this->u98);
+    $url = '/fisio/fiscal/recibos/baixa/'.$a['baixa'].'/enviado';
+    $this->post($url, ['marca' => 'retificar'])->assertSessionHasErrors('marca');
+    $this->post($url, ['receipt_number' => 'RS-1'])->assertSessionHasNoErrors();
+    $this->post($url, ['receipt_number' => 'RS-2'])->assertSessionHasNoErrors();
+    expect(DB::table('fisio_health_receipts_baixas')->where('titulo_baixa_id', $a['baixa'])->pluck('receipt_number')->all())->toBe(['RS-2']);
+    // O lote do dia leva só o que falta: a parte de 50 e os dois pagamentos da venda.
+    $lote = app(Modules\Fisio\Services\Fiscal\LoteReceitaSaude::class)->pagamentos($this->b98, today()->toDateString());
+    expect(collect($lote)->pluck('valor')->sort()->values()->all())->toBe(['11.0000', '16.0000', '50.0000']);
+    $this->post($url, ['marca' => 'retificar'])->assertSessionHasNoErrors();
+    expect(collect(fffRecibos($this, $this->u98))->firstWhere('baixa_id', $a['baixa'])['status'])->toBe('retificar');
+
+    F::como($this, $this->leitor98);
+    $this->post($url)->assertForbidden();
+    F::como($this, $this->u99);
+    $this->post($url)->assertNotFound();
+});

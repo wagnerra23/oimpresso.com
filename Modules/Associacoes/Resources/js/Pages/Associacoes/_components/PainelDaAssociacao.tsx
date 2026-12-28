@@ -3,7 +3,7 @@
 // Esquerda: dados, diretoria e a regra da mensalidade. Direita: 4 KPIs, prontidão para as
 // oportunidades, documentos com validade e atalhos (assembleias e projetos).
 // As âncoras `data-contract` cabecalho · kpis · prontidao seguem o contrato da tela.
-import { Deferred, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -16,6 +16,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Switch } from '@/Components/ui/switch';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import AssociacaoHeader from './AssociacaoHeader';
 import { AvisoSemContaBancaria, VazioPrimeiraVez } from './VaziosDaGestao';
 import { moedaBR } from './mensalidade-formato';
@@ -44,7 +45,7 @@ const SEM_CONTA = 'sem';
 
 /**
  * Regra da mensalidade (canvas AssocFicha): valor, vencimento, "Conta que recebe" (conta do Financeiro
- * desta empresa, usada pelo "Marcar como pago") e "Gerar para novas associadas" (US-ASSOC-032).
+ * desta empresa, usada pelo "Marcar como pago") e "Gerar para novos associados" (US-ASSOC-032).
  */
 function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEditar: boolean }) {
   const contas = ficha.contas ?? [];
@@ -70,14 +71,14 @@ function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEdita
       <form onSubmit={salvar}>
         <Stack gap={3}>
           <Stack gap={0}>
-            <Text weight="semibold">Mensalidade das associadas</Text>
-            <Text size="xs" tone="muted">Valor e vencimento de todas as associadas</Text>
+            <Text weight="semibold">Mensalidade dos associados</Text>
+            <Text size="xs" tone="muted">Valor e vencimento de todos os associados</Text>
           </Stack>
           <Grid cols={2} gap={3}>
             <Stack gap={1}>
               <Label htmlFor="painel-mens-valor">Valor</Label>
               <NumericInputPtBR id="painel-mens-valor" value={form.data.mensalidade_valor ?? 0} disabled={!podeEditar} onChange={(n) => form.setData('mensalidade_valor', n > 0 ? n : null)} />
-              {form.errors.mensalidade_valor && <Text size="xs" tone="destructive">{form.errors.mensalidade_valor}</Text>}
+              {form.errors.mensalidade_valor && <Text size="xs" tone="destructive" role="alert">{form.errors.mensalidade_valor}</Text>}
             </Stack>
             <Stack gap={1}>
               <Label>Vencimento</Label>
@@ -85,7 +86,7 @@ function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEdita
                 <SelectTrigger aria-label="Dia do vencimento"><SelectValue placeholder="Escolha" /></SelectTrigger>
                 <SelectContent>{Array.from({ length: 28 }, (_, i) => String(i + 1)).map((d) => <SafeSelectItem key={d} value={d}>Todo dia {d}</SafeSelectItem>)}</SelectContent>
               </Select>
-              {form.errors.mensalidade_dia && <Text size="xs" tone="destructive">{form.errors.mensalidade_dia}</Text>}
+              {form.errors.mensalidade_dia && <Text size="xs" tone="destructive" role="alert">{form.errors.mensalidade_dia}</Text>}
             </Stack>
           </Grid>
           <Stack gap={1}>
@@ -102,8 +103,8 @@ function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEdita
           {contas.length === 0 && <AvisoSemContaBancaria podeEditar={podeEditar} />}
           <Inline justify="between" align="start" gap={3} data-contract="mensalidade-auto">
             <Stack gap={0}>
-              <Label htmlFor="painel-mens-auto">Gerar para novas associadas</Label>
-              <Text size="xs" tone="muted">Toda associada cadastrada já ganha a mensalidade</Text>
+              <Label htmlFor="painel-mens-auto">Gerar para novos associados</Label>
+              <Text size="xs" tone="muted">Todo associado cadastrado já ganha a mensalidade</Text>
             </Stack>
             <Switch id="painel-mens-auto" checked={form.data.mensalidade_auto} disabled={!podeEditar} onCheckedChange={(v) => form.setData('mensalidade_auto', v)} />
           </Inline>
@@ -123,7 +124,7 @@ function Badgevalidade({ d }: { d: FichaPainel['documentos'][number] }) {
   const dias = Math.round((new Date(`${d.validade}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
   return dias <= 30 ? <Badge variant="warning">Vence em {dias} {dias === 1 ? 'dia' : 'dias'}</Badge> : <Badge variant="success">Ok</Badge>;
 }
-export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { ficha?: FichaPainel | null; podeEditar: boolean; prontidao?: ProntidaoLinha[]; documentosProntidao?: Record<string, string> }) {
+export default function PainelDaAssociacao({ ficha, podeEditar, prontidao, documentosProntidao = {} }: { ficha?: FichaPainel | null; podeEditar: boolean; prontidao?: ProntidaoLinha[]; documentosProntidao?: Record<string, string> }) {
   const k = ficha?.kpis;
   const proxima = k?.proxima_assembleia ? new Date(k.proxima_assembleia.data) : null;
   const oportunidades = prontidao?.find((p) => p.associacao_id === ficha?.id)?.oportunidades ?? prontidao?.[0]?.oportunidades ?? [];
@@ -135,7 +136,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
         <AssociacaoHeader
           active="painel"
           title={ficha?.nome ?? 'Painel da associação'}
-          subtitle={ficha ? `${ficha.cidade}${ficha.uf ? ` · ${ficha.uf}` : ''} · ${k?.ativas ?? 0} associadas ativas · ${k?.inadimplentes ?? 0} inadimplentes` : 'Números da sua associação'}
+          subtitle={ficha ? `${ficha.cidade}${ficha.uf ? ` · ${ficha.uf}` : ''} · ${k?.ativas ?? 0} ${k?.ativas === 1 ? 'associado ativo' : 'associados ativos'} · ${k?.inadimplentes ?? 0} ${k?.inadimplentes === 1 ? 'inadimplente' : 'inadimplentes'}` : 'Números da sua associação'}
           badges={{ mensalidades: k?.inadimplentes ?? null }}
           actions={ficha ? (
             <Inline gap={2}>
@@ -145,7 +146,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
           ) : undefined}
         />
       </div>
-      <Deferred data="ficha" fallback={<Skeleton className="m-4 h-64" />}>
+      <DeferredComErro data="ficha" titulo="Não foi possível carregar a ficha da associação." className="m-4" fallback={<Skeleton className="m-4 h-64" />}>
         {!ficha ? (
           <Card className="m-4 p-0">
             <VazioPrimeiraVez
@@ -187,9 +188,9 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
             </Stack>
             <Stack gap={4} className="col-span-3 lg:col-span-2">
               <Grid cols={2} gap={3} data-contract="kpis">
-                <KpiCard label="Associadas ativas" value={k?.ativas ?? 0} icon="users" />
+                <KpiCard label="Associados ativos" value={k?.ativas ?? 0} icon="users" />
                 <KpiCard label="Recebido no mês" value={moedaBR(k?.recebido_mes ?? 0)} icon="wallet" tone="success" description={`de ${moedaBR(k?.previsto_mes ?? 0)} previstos`} />
-                <KpiCard label="Em aberto" value={moedaBR(k?.em_aberto ?? 0)} icon="alert-circle" tone={(k?.em_aberto ?? 0) > 0 ? 'danger' : 'default'} description={`${k?.inadimplentes ?? 0} associadas`} onClick={() => window.location.assign('/associacoes/mensalidades?situacao=inadimplentes')} />
+                <KpiCard label="Em aberto" value={moedaBR(k?.em_aberto ?? 0)} icon="alert-circle" tone={(k?.em_aberto ?? 0) > 0 ? 'danger' : 'default'} description={`${k?.inadimplentes ?? 0} ${k?.inadimplentes === 1 ? 'associado' : 'associados'}`} onClick={() => window.location.assign('/associacoes/mensalidades?situacao=inadimplentes')} />
                 <KpiCard label="Próxima assembleia" value={proxima ? proxima.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—'} icon="calendar" description={proxima ? `${k?.proxima_assembleia?.tipo === 'extraordinaria' ? 'AGE' : 'AGO'} · convocada` : 'nenhuma convocada'} />
               </Grid>
               <Card className="p-0" data-contract="prontidao">
@@ -197,19 +198,19 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
                   <Text weight="semibold">Prontidão para as oportunidades</Text>
                   <Text size="xs" tone="muted">O que esta associação já pode pedir · os mesmos documentos alimentam as exigências dos projetos</Text>
                 </Stack>
-                <Deferred data="prontidao" fallback={<Skeleton className="m-4 h-24" />}>
+                <DeferredComErro data="prontidao" titulo="Não foi possível carregar a prontidão." className="m-4" fallback={<Skeleton className="m-4 h-24" />}>
                   {oportunidades.length === 0 ? <Text size="sm" tone="muted" className="p-4">Sem oportunidades no catálogo.</Text> : (
                     <Stack gap={0} divider>
                       {oportunidades.map((o) => (
                         <Inline key={o.chave} gap={3} wrap className="px-4 py-2">
                           <Text size="sm" weight="medium" className="w-64">{o.titulo}</Text>
-                          {o.pode ? <Badge variant="success">Pronta</Badge> : <Badge variant="warning">Faltam {o.falta.length}</Badge>}
-                          <Text size="xs" tone="muted" truncate className="min-w-0 flex-1">{o.pode ? 'Tudo pronto' : `Falta: ${o.falta.join(', ')}`}</Text>
+                          {o.pode ? <Badge variant="success">Pronta</Badge> : <Badge variant="warning">{o.falta.length === 1 ? 'Falta 1' : `Faltam ${o.falta.length}`}</Badge>}
+                          <Text size="xs" tone="muted" truncate className="min-w-0 flex-1">{o.pode ? 'Tudo pronto' : `Falta: ${o.falta.map((f) => documentosProntidao[f] ?? f).join(', ')}`}</Text>
                         </Inline>
                       ))}
                     </Stack>
                   )}
-                </Deferred>
+                </DeferredComErro>
               </Card>
               <Grid cols={2} gap={4}>
                 <Card className="p-0" data-contract="documentos">
@@ -245,7 +246,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
             </Stack>
           </Grid>
         )}
-      </Deferred>
+      </DeferredComErro>
     </div>
   );
 }

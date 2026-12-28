@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * MDF-e de carga própria (US-FISCAL-029 · ADR 0444): manifesto rodoviário montado a partir das
- * NF-e autorizadas de uma entrega. Fatia 1 só grava o rascunho; nada é transmitido.
+ * NF-e autorizadas de uma entrega. Nasce em rascunho; quem numera e transmite é o `MdfeEmissao`, com a função
+ * `mdfe` ligada na empresa.
  *
  * Status: rascunho → autorizado → encerrado | cancelado; rejeitado volta a rascunho na emissão.
  *
@@ -26,6 +27,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string $condutor_nome
  * @property string|null $condutor_cpf
  * @property string $peso_bruto_kg
+ * @property string|null $municipio_descarregamento
+ * @property string|null $tipo_rodado
+ * @property string|null $tipo_carroceria
+ * @property string|null $valor_carga
+ * @property int|null $ambiente
+ * @property string|null $xml_path
+ * @property string|null $cstat
+ * @property string|null $motivo
  * @property string|null $chave_44
  * @property string|null $protocolo
  * @property \Illuminate\Support\Carbon|null $emitido_em
@@ -49,6 +58,7 @@ class NfeMdfe extends Model
         'business_id', 'serie', 'status',
         'uf_carregamento', 'municipio_carregamento', 'ufs_percurso', 'uf_descarregamento',
         'placa', 'tara_kg', 'condutor_nome', 'condutor_cpf', 'peso_bruto_kg', 'created_by',
+        'tipo_rodado', 'tipo_carroceria',
     ];
 
     protected $casts = [

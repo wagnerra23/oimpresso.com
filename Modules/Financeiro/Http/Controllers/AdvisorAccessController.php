@@ -20,7 +20,8 @@ use Modules\Financeiro\Models\AdvisorBusinessAccess;
  *
  * Fluxo grant:
  *  1. Owner busca contador por email+cnpj
- *  2. Se não existe → cria advisor (sem senha — convite por email)
+ *  2. Se não existe → cria advisor (sem senha). O convite por e-mail NÃO existe: falta a tela de definir
+ *     senha do contador, e o portal ainda não abre os dados (UC-ADVD-03). A mensagem diz isso.
  *  3. Marca consentimento LGPD (checkbox obrigatório no form)
  *  4. Cria row em advisor_business_access com scope + consented_at
  *
@@ -98,6 +99,16 @@ class AdvisorAccessController extends Controller
             'can_view_reports' => ['sometimes', 'boolean'],
         ]);
 
+        // O e-mail também é único em toda a base, inclusive no cadastro apagado. Usado por outro CNPJ, o
+        // cadastro não entra: avisa em vez de estourar. Sem dizer de quem é.
+        $emailDeOutro = Advisor::withTrashed()
+            ->where('email', $validated['email'])
+            ->where('cnpj_contador', '!=', $validated['cnpj_contador'])
+            ->exists();
+        if ($emailDeOutro) {
+            return back()->withInput()->withErrors(['email' => 'Este e-mail já está em uso no cadastro de outro contador. Use outro e-mail ou confira o CNPJ.']);
+        }
+
         // Busca ou cria o advisor (cnpj+email são chaves globais).
         $advisor = Advisor::firstOrCreate(
             ['cnpj_contador' => $validated['cnpj_contador']],
@@ -156,7 +167,9 @@ class AdvisorAccessController extends Controller
             'cnpj_contador' => '[REDACTED]',
         ]);
 
-        return back()->with('success', "Acesso concedido a {$advisor->nome}. Contador receberá email pra definir senha.");
+        return back()->with('success', $advisor->password_hash
+            ? "Acesso concedido a {$advisor->nome}."
+            : "Acesso de {$advisor->nome} registrado. Ele ainda não tem senha e nenhum e-mail foi enviado: o convite não está pronto. Enquanto isso, mande os relatórios exportados.");
     }
 
     /**

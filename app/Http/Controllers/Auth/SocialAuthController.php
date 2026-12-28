@@ -121,6 +121,12 @@ class SocialAuthController extends Controller
             ]);
         }
 
+        $motivo = app(\App\Services\Acesso\SituacaoDoAcesso::class)->motivoDoBloqueio($user)
+            ?? (\App\Business::query()->whereKey($user->business_id)->where('is_active', 1)->exists() ? null : (string) __('lang_v1.business_inactive'));
+        if ($motivo !== null) {
+            return redirect('/login')->with('status', ['success' => 0, 'msg' => $motivo]);
+        }
+
         Auth::login($user, true);
 
         $this->businessUtil->activityLog($user, 'login', null, ['via' => $provider], false, $user->business_id);

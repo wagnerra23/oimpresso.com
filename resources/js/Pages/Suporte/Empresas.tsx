@@ -5,7 +5,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Inline } from '@/Components/layout';
@@ -28,7 +28,7 @@ export default function Empresas({ empresas }: Props) {
     : empresas;
 
   return (
-    <AppShellV2 title="Suporte">
+    <>
       <Head title="Suporte · empresas" />
 
       <div className="p-6 max-w-5xl mx-auto space-y-5">
@@ -84,6 +84,9 @@ export default function Empresas({ empresas }: Props) {
           )}
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Empresas.layout = (page: ReactNode) => <AppShellV2 title="Suporte">{page}</AppShellV2>;

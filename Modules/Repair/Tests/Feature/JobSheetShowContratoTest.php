@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Inertia\Testing\AssertableInertia;
 use Modules\Repair\Tests\Support\JobSheetFixtures as Fx;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\WithSeededTenant;
@@ -50,7 +51,7 @@ use Tests\Support\WithSeededTenant;
  * @see memory/requisitos/Repair/RUNBOOK-jobsheet-show.md
  * @see memory/decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md
  */
-uses(Tests\TestCase::class, WithSeededTenant::class);
+uses(Tests\TestCase::class, WithSeededTenant::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     if (($motivo = Fx::motivoDeSkip()) !== null) {

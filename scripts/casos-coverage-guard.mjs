@@ -49,6 +49,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, join, dirname, basename, relative } from 'node:path';
 import { execSync } from 'node:child_process';
+import { indiceDeCitacao } from './governance/lib/indice-de-citacao.mjs';
 import { ucsDeclaredInCasos, ucBlocksInCasos } from './lib/uc-regex.mjs';
 import { isPageScreenPath, raizesDePages, pageNamespacePath } from './qa/page-path.mjs';
 
@@ -251,12 +252,13 @@ function buildTestTitleCorpus() {
 
 /** {distintos, noTitulo, soDocblock} — quantos UCs declarados o manifesto CONSEGUE carimbar. */
 function tetoDeProva(ucDecls, testCorpus) {
-  const tituloCorpus = buildTestTitleCorpus();
+  const noTituloDe = indiceDeCitacao(buildTestTitleCorpus());
+  const citado = indiceDeCitacao(testCorpus);
   const distintos = [...new Set(ucDecls.map((d) => d.uc))];
-  const noTitulo = distintos.filter((uc) => tituloCorpus.includes(uc));
+  const noTitulo = distintos.filter((uc) => noTituloDe(uc));
   // "preso" = citado em ALGUM teste (satisfaz G-2) mas NUNCA no título → inalcançável pelo G-7.
   // UC sem citação alguma não conta aqui: já é violação `uc-orphan`, outro problema.
-  const soDocblock = distintos.filter((uc) => !tituloCorpus.includes(uc) && testCorpus.includes(uc));
+  const soDocblock = distintos.filter((uc) => !noTituloDe(uc) && citado(uc));
 
   // POR QUE AGRUPAR (2026-08-04): o contador sozinho não é acionável — pra descobrir ONDE
   // estão os presos foi preciso escrever script ad-hoc replicando esta função. O dono do
@@ -283,9 +285,10 @@ function tetoDeProva(ucDecls, testCorpus) {
 
 function orphanUcViolations(ucDecls, testCorpus) {
   const violations = [];
+  const citado = indiceDeCitacao(testCorpus);
   for (const { uc, file } of ucDecls) {
     // UC referenciado = string do id aparece no corpus de testes.
-    if (!testCorpus.includes(uc)) violations.push(`uc-orphan:${file}#${uc}`);
+    if (!citado(uc)) violations.push(`uc-orphan:${file}#${uc}`);
   }
   return violations;
 }

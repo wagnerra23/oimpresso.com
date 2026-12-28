@@ -6,8 +6,7 @@
  * automaticamente, pré-preenche form Novo Título (a pagar).
  *
  * Fluxo UI:
- *   1. Upload (PNG/JPG max 5MB — PDF é recusado pelo BoletoOcrService; a gaveta só
- *      oferece imagem desde a QA de 2026-12-10)
+ *   1. Upload (PNG, JPG ou PDF, até 5MB; o PDF com texto é lido no servidor, sem IA)
  *   2. Spinner OCR (~3-5s)
  *   3. Preview campos extraídos (editáveis pra correção)
  *   4. CTA "Cadastrar título" → POST /financeiro/unificado (store) com pré-preenchimento
@@ -35,6 +34,7 @@ interface OcrExtracted {
   beneficiario_cnpj: string | null;
   pagador_nome: string | null;
   confidence: number | null;
+  avisos?: string[];
 }
 
 interface Props {
@@ -115,10 +115,10 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
       setExtracted(data.extracted);
       setCostUsd(data.cost_usd ?? 0);
       setFromCache(data.from_cache ?? false);
-      setEditValor(data.extracted.valor != null ? String(data.extracted.valor) : '');
+      setEditValor(data.extracted.valor != null ? data.extracted.valor.toFixed(2).replace('.', ',') : '');
       setEditVencimento(data.extracted.vencimento ?? '');
       setEditContraparte(data.extracted.beneficiario_nome ?? '');
-      setEditDescricao(`Boleto OCR ${data.extracted.linha_digitavel.slice(0, 20)}...`);
+      setEditDescricao('');
       setPhase('preview');
     } catch (err) {
       setError(`Falha de rede: ${(err as Error).message ?? err}`);
@@ -131,16 +131,14 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
 
     setPhase('submitting');
 
+    // Os mesmos campos da "Nova conta a pagar": com outros nomes o servidor recusava, e a conta nunca era criada.
     const payload = {
       tipo: 'pagar',
-      contraparte_descricao: editContraparte || extracted.beneficiario_nome || 'OCR boleto',
-      contraparte_cnpj: extracted.beneficiario_cnpj || null,
-      valor: parseFloat(editValor.replace(',', '.')) || 0,
+      cliente_descricao: editContraparte || extracted.beneficiario_nome || 'Boleto',
+      valor_total: editValor,
       vencimento: editVencimento,
-      descricao: editDescricao,
-      linha_digitavel: extracted.linha_digitavel,
-      codigo_barras: extracted.codigo_barras,
-      origem: 'ocr_boleto',
+      forma_pagamento: 'boleto',
+      observacoes: [editDescricao, `Linha digitável: ${extracted.linha_digitavel}`].filter(Boolean).join('\n'),
     };
 
     router.post('/financeiro/unificado', payload, {
@@ -165,10 +163,10 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
         <SheetHeader className="border-b border-border px-5 pt-5 pb-3 pr-12">
           <SheetTitle className="m-0 inline-flex items-center gap-2 text-base">
             <ScanLine size={16} aria-hidden className="text-primary" />
-            Ler boleto pela foto
+            Ler boleto
           </SheetTitle>
           <SheetDescription className="text-[12px] leading-relaxed">
-            Envie a foto do boleto que você recebeu. O sistema lê a linha digitável, o valor, o
+            Envie a foto ou o PDF do boleto, ou da conta de luz, água ou telefone. O sistema lê a linha digitável, o valor, o
             vencimento e o beneficiário; você confere antes de criar a conta a pagar.
           </SheetDescription>
         </SheetHeader>
@@ -184,19 +182,18 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
           {phase === 'upload' && (
             <Stack gap={3}>
               <Label htmlFor="ocr-arquivo" className="cw-label">
-                Foto do boleto (PNG ou JPG, até 5 MB)
+                Foto ou PDF do boleto (até 5 MB)
               </Label>
               <Input
                 id="ocr-arquivo"
                 type="file"
-                accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf"
                 onChange={onFileChange}
                 aria-describedby="ocr-arquivo-dica"
                 className="h-auto cursor-pointer py-1.5"
               />
               <p id="ocr-arquivo-dica" className="m-0 border-t border-border pt-3 text-[12px] leading-relaxed text-muted-foreground">
-                Dica: foto de frente, nítida e sem cortar as bordas. PDF ainda não é lido — tire um
-                print do boleto e envie a imagem.
+                Dica: foto de frente, nítida e sem cortar as bordas. O PDF que veio por e-mail é o mais certo.
               </p>
             </Stack>
           )}
@@ -219,6 +216,10 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
                 )}
                 {fromCache && <span className="ml-1 opacity-80">Este arquivo já tinha sido lido antes.</span>}
               </p>
+
+              {(extracted.avisos ?? []).map((aviso) => (
+                <Alert key={aviso}><AlertCircle aria-hidden /><AlertDescription>{aviso}</AlertDescription></Alert>
+              ))}
 
               <Stack gap={1}>
                 <span id="ocr-linha-rotulo" className="cw-label">Linha digitável</span>
@@ -267,7 +268,7 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
                 />
               </FinCampo>
 
-              <FinCampo id="ocr-desc" label="Descrição">
+              <FinCampo id="ocr-desc" label="Observação">
                 <Input
                   id="ocr-desc"
                   type="text"

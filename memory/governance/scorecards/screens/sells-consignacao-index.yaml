@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Sells/Consignacao/Index
+path: resources/js/Pages/Sells/Consignacao/Index.tsx
+archetype: list
+persona: larissa
+nota: 70
+nivel: "Advanced"
+baseline_anterior: 70   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Remessas com o que está em poder de cada revendedor, abas por estado e gaveta completa. Cancelar a remessa devolve estoque com um clique, e a busca de produto não diz quando falha ou não acha."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 70, error_recovery: 46, cognitive_load: 70, aesthetic_usability: 78, affordance: 60, brand_confidence: 66, mobile_fit: 56, a11y_wcag: 72, i18n_ptbr: 80, performance_perceived: 60, information_hierarchy: 80, microcopy: 80, internal_consistency: 74, preflight_conformance: 78 }
+evidencias:
+  density: "Index.tsx:89-112 nove colunas do DataTable"
+  discoverability: "Index.tsx:539-553 abas com contagem"
+  speed_to_task: "Index.tsx:315-321 item entra a um clique; revendedor lista clientes sem distinguir quem revende"
+  error_recovery: "Index.tsx:264 cancela a remessa sem confirmar nem pedir motivo; Index.tsx:344-351 fechar a gaveta mantém o rascunho antigo"
+  cognitive_load: "Index.tsx:361-484 remessa nova em uma gaveta longa"
+  aesthetic_usability: "KpiCard, Sheet e DataTable do DS"
+  affordance: "Index.tsx:490 criar desligado sem motivo; Index.tsx:453 estoque insuficiente avisa mas deixa enviar"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:438 tabela de itens sem rolagem dentro da gaveta"
+  a11y_wcag: "Index.tsx:546 aria-current; Index.tsx:375 e Index.tsx:423 listas de opção sem setas do teclado"
+  i18n_ptbr: "Index.tsx:107-109 quantidades e valores em pt-BR"
+  performance_perceived: "lista e números sem Deferred; Index.tsx:424 busca vazia não diz nada"
+  information_hierarchy: "números, abas e lista; em poder em negrito"
+  microcopy: "Index.tsx:174-176 e Index.tsx:415 explicam o que acontece com a nota"
+  internal_consistency: "Index.tsx:543 abas à mão em vez do SubNav usado no topo"
+  preflight_conformance: "charter com protótipo próprio (devolucao-v3-2.html) e casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Shopify: cancelar pedido abre confirmação"
+    fix: "AlertDialog com as unidades que voltam e motivo, como no acerto (linha 264)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "vazio e falha com texto"
+    fix: "\"Nenhum produto neste local\" e aviso de falha na busca (linhas 306-313 e 423-436)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "botão que explica"
+    fix: "Dizer o que falta para criar a remessa (linhas 325 e 490)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "A11y-WCAG"
+    best_of_class: "Command do DS: setas e Enter"
+    fix: "Trocar as listas à mão pelo combobox do DS (linhas 375 e 423)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

@@ -1,57 +1,37 @@
-// forja-novo-issue.jsx — composer de issue com auto-sugest revisável (o agente propõe
-// tipo/fase/papel/onda; [W] revisa). Extraído de forja-mcp.jsx (Onda 3).
-const { useState: useStateNi, useMemo: useMemoNi, useRef: useRefNi, useEffect: useEffectNi } = React;
-// ─── Novo issue: composer com auto-sugest revisável ───
-function ForjaNewIssue({ onCreate, onClose }) {
-  const [title, setTitle] = useStateNi("");
-  const sug = useMemoNi(() => forjaSuggest(title), [title]);
-  const [over, setOver] = useStateNi({});
-  const inRef = useRefNi(null);
-  useEffectNi(() => { inRef.current?.focus(); }, []);
-  const val = (k) => over[k] !== undefined ? over[k] : sug[k];
-  const TYPES = window.FORJA.TYPES, PHASES = window.FORJA.PHASES, ACTORS = window.FORJA.ACTORS, ONDAS = window.FORJA.ONDAS;
-
-  const create = () => {
-    if (!title.trim()) return;
-    onCreate({
-      id: "FORJA-" + (143 + Math.floor(Math.random() * 50)),
-      frescor: "inferido", titulo: title.trim(), tipo: val("tipo"), prio: "P2", fase: val("fase"), estado: "triagem",
-      assignee: val("assignee"), onda: val("onda"), modulo: "Sistema", origem: "agente_mcp",
-      vinculos: [], bloqueado_por: [], desc: "Proposto via auto-sugest — vai pra Triagem; analista enriquece, [W] aprova.",
-      subtarefas: [], criados: "agente · agora", atualizado: "agente · agora",
-      atividade: [{ ator: "CC", t: "issue proposto via auto-sugest (revisado)", quando: "agora" }],
-    });
+// forja-novo-issue.jsx — Nova tarefa interna: o que fazer, módulo, quem e prioridade.
+const { useState: useStateNi } = React;
+const FJ_PESSOAS = [["", "Equipe"], ["claude-code", "Claude"], ["felipe", "Felipe"], ["maiara", "Maiara"], ["luiz", "Luiz"], ["eliana", "Eliana"], ["wagner", "Wagner"]];
+window.FJ_PESSOAS = FJ_PESSOAS;
+const FJ_ERRO_CRIAR = "Não foi possível criar. O que você escreveu continua aqui.";
+function ForjaNewIssue({ modulos, falha, onCreate, onClose }) {
+  const [erro, setErro] = useStateNi(null);
+  const [f, setF] = useStateNi({ titulo: "", desc: "", modulo: "Sistema", quem: "", prio: "P2" });
+  const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }));
+  const create = (e) => {
+    e.preventDefault();
+    if (!f.titulo.trim()) { setErro("Escreva o que precisa ser feito."); return; }
+    if (falha && erro !== FJ_ERRO_CRIAR) { setErro(FJ_ERRO_CRIAR); return; }
+    onCreate({ titulo: f.titulo.trim(), desc: f.desc.trim(), modulo: f.modulo, ownerNome: f.quem || null, prio: f.prio });
     onClose();
   };
-
-  const Chip = ({ field, options, render }) => (
-    <div className="fj-sug-row">
-      <span className="fj-sug-lbl">{field}</span>
-      <div className="fj-sug-opts">
-        {options.map(o => (
-          <button key={o.k} className={"fj-sug-chip" + (val(field) === o.k ? " on" : "")} onClick={() => setOver(s => ({ ...s, [field]: o.k }))}>{render(o)}</button>
-        ))}
-      </div>
-    </div>
-  );
-
   return (
     <div className="fj-pal-back" onClick={onClose}>
-      <div className="fj-new" onClick={e => e.stopPropagation()}>
-        <div className="fj-new-head"><span className="fj-ia-spark">✦</span><b>Novo issue</b><span className="fj-new-note">auto-sugest revisável · IA propõe, você decide</span><button className="icon-btn" onClick={onClose}><I.x size={13}/></button></div>
+      <form className="fj-new" role="dialog" aria-label="Nova tarefa" onSubmit={create} onClick={e => e.stopPropagation()} onKeyDown={e => e.key === "Escape" && onClose()}>
+        <div className="fj-new-head"><b>Nova tarefa</b><button type="button" className="icon-btn" aria-label="Fechar" onClick={onClose}><I.x size={13}/></button></div>
         <div className="fj-new-body">
-          <input ref={inRef} className="fj-new-title" value={title} onChange={e => setTitle(e.target.value)}
-                 placeholder="Título do issue…  (ex.: 'gate de cor crua no e2e')" onKeyDown={e => e.key === "Enter" && create()}/>
-          <Chip field="tipo" options={Object.entries(TYPES).map(([k, v]) => ({ k, label: v.label }))} render={o => o.label}/>
-          <Chip field="fase" options={PHASES.map(p => ({ k: p.id, label: p.id }))} render={o => o.label}/>
-          <Chip field="assignee" options={Object.keys(ACTORS).map(k => ({ k }))} render={o => "[" + o.k + "]"}/>
-          <Chip field="onda" options={[{ k: null }].concat(ONDAS.map(o => ({ k: o.id })))} render={o => o.k ? "~" + o.k : "sem onda"}/>
+          <label className="fj-campo"><span>O que precisa ser feito?</span><input autoFocus maxLength={120} aria-invalid={!!erro && !f.titulo.trim()} value={f.titulo} onChange={set("titulo")}/></label>
+          <label className="fj-campo"><span>Detalhes (opcional)</span><textarea rows={3} value={f.desc} onChange={set("desc")}/></label>
+          <div className="fj-campos">
+            <label className="fj-campo"><span>Módulo</span><select value={f.modulo} onChange={set("modulo")}>{modulos.map(m => <option key={m}>{m}</option>)}</select></label>
+            <label className="fj-campo"><span>Quem faz</span><select value={f.quem} onChange={set("quem")}>{FJ_PESSOAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="fj-campo"><span>Prioridade</span><select value={f.prio} onChange={set("prio")}>{Object.entries(FJ_PRIO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
+          </div>
         </div>
         <div className="fj-new-foot">
-          <span className="fj-foot-note">vai pra Triagem · analista enriquece · [W] aprova</span>
-          <button className="os-btn primary" onClick={create} disabled={!title.trim()}>Mandar pra triagem</button>
+          {erro ? <span className="fj-erro" role="alert">{erro}</span> : <span className="fj-foot-note">Entra em A fazer. Pedido de cliente entra por Chamados.</span>}
+          <button type="submit" className="os-btn primary">{erro === FJ_ERRO_CRIAR ? "Tentar de novo" : "Criar tarefa"}</button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

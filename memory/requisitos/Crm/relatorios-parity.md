@@ -47,3 +47,20 @@ related_adrs:
 
 ## Fora de escopo da F3
 Nenhuma escrita: a tela é só leitura.
+
+## Medição produção × protótipo — 2026-12-22 (design-diff, escuro, 1280px)
+
+- **Âncora:** `ancora.mjs Crm/Relatorios/Index` → `prototipo-ui/cowork/Wagner/crm-blade-telas.jsx`, rota `crm-relatorios` do `app.jsx` (override `governance/design/targets/roles/Crm--Relatorios--Index.json`).
+- **Vivo:** staging `345ac23a25`, usuário de teste do tenant 98. Sonda `design-diff --probe` igual nos dois lados (`design-diff-lote.mjs`), `--compare prod design --check` → rc=1. D0: contrato `governance/design/contracts/crm-relatorios.contract.json` (copy casou nos dois lados).
+- **JSONs da sonda** (fora do repo, pasta de notas da sessão `crm-l7-medidas-2026-12-22/Crm--Relatorios--Index/`): prod `0ede3f33835d` · design `cd7e21abb570` (sha256, 12 primeiros). Método e canário: [chamadas-parity.md](chamadas-parity.md#método-e-canário-da-sonda-2026-12-22).
+
+| Item | Veredito | Produção | Protótipo |
+|---|---|---|---|
+| D2 estrutura · D4 título · D6 cor (escuro, 3 marcas) | igual | título 22px / 600 | título 22px / 600 |
+| D7 respiro acima do conteúdo | **diferente** | 20,5px | 36px |
+| Tabela: `table-layout` | **diferente** | auto | fixed |
+| Cabeçalho da tabela: tamanho · peso · espaçamento | **diferente** | 10,5px · 700 · 0,63px | 10px · 600 · 0,5px |
+| Células | não medido | só a linha de vazio | linhas de exemplo |
+| D9 seções do contrato · barra lateral · D1/D3/D5 | não medido | contrato: protótipo sem `data-contract` · shell: 0 elementos nos seletores · D1/D3/D5: não mecanizados | — |
+
+O cabeçalho e o `table-layout` existem com a tabela vazia, por isso contam. As células, não: O tenant 98 do staging não tem registro nesta tela; a produção mostra só a linha "nenhum registro", e a sonda compara essa linha com as linhas de exemplo do protótipo. Os `DIVERGE` de coluna/célula do `--check` vêm daí e não contam como diferença.

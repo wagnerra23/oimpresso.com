@@ -155,6 +155,7 @@ class ValorDoTituloPeloDono
             // Mesma conta do UnificadoController::update.
             $valorTotal = (float) $p->valor_novo;
             $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
+            $titulo->derrubarAprovacao();
             $titulo->fill([
                 'valor_total' => $valorTotal,
                 'valor_aberto' => max(0, $valorTotal - $somaBaixas),

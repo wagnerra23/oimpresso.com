@@ -14,16 +14,11 @@ use Spatie\Permission\Models\Permission;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Forja · UC-FORJA-03 — a entry "Forja" aparece na sidebar e leva ao cockpit.
+ * Forja · UC-FORJA-03 — Chamados e Equipe são itens separados.
  *
- * Contrato (fonte, não o código):
- *   - UC-FORJA-03 em Modules/Forja/Resources/js/Pages/team-mcp/Forja/Cockpit.casos.md:
- *     "Forja aparece na sidebar e leva ao cockpit".
- *   - Decisão [W] 2026-09-08 (#7038): a Forja é ITEM do grupo PLATAFORMA, como no protótipo
- *     (`prototipo-ui/cowork/Wagner/data.jsx`, grupo PLATAFORMA, entry `projects` label "Forja")
- *     — link único (dropdown com submenu é o AP19 da ADR 0180), SEM ghosts e SEM atalho.
- *     Isto SUPERSEDE a redação antiga do UC (dropdown, `G F`, ghosts 1:1), reconciliada no
- *     casos.md no mesmo PR deste teste.
+ * Contrato (fonte, não o código): ADR 0507 ([W] 2026-12-22, "o módulo Forja vai se tornar
+ * Chamados") e UC-FORJA-03 em Modules/Forja/Resources/js/Pages/team-mcp/Forja/Cockpit.casos.md.
+ * Até essa data a Forja era item próprio do grupo PLATAFORMA (#7038).
  *
  * POR QUE O CAMINHO REAL, e não `DataController::modifyAdminMenu()` direto: o que o UC
  * promete é o que o React recebe. A requisição passa pelo `AdminSidebarMenu`, que só chama
@@ -74,7 +69,7 @@ function forjaSidebarUsuario(): User
     forjaSidebarExigeSchema();
 
     $business = test()->seededTenant(); // biz=98 fictício (ADR 0358)
-    $user = test()->usuarioComPermissoes(['jana.mcp.usage.all'], $business);
+    $user = test()->usuarioComPermissoes(['jana.mcp.usage.all', 'jana.mcp.tasks.read'], $business);
     $user->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
     $user->givePermissionTo(Permission::findOrCreate('superadmin', 'web'));
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
@@ -84,35 +79,47 @@ function forjaSidebarUsuario(): User
     return User::findOrFail($user->id);
 }
 
-it('UC-FORJA-03 · a entry "Forja" chega ao shell.menu como link único do grupo plataforma e leva ao cockpit', function () {
+it('UC-FORJA-03 · Chamados e Equipe são dois itens, e o item Forja não existe mais', function () {
     $user = forjaSidebarUsuario();
     forjaSidebarInstalacaoDeProducao();
+    // Produção tem o módulo instalado (medido em 2026-12-22).
+    if (! System::getProperty('vozdocliente_version')) {
+        System::addProperty('vozdocliente_version', '0.1.0');
+    }
 
-    $resp = $this->actingAs($user)->get('/forja/triagem');
-    $resp->assertOk();
+    $menu = function (User $quem): \Illuminate\Support\Collection {
+        $resp = $this->actingAs($quem)->get('/forja/triagem');
+        $resp->assertOk();
+        $menu = collect((array) data_get($resp->viewData('page'), 'props.shell.menu', []));
+        expect($menu)->not->toBeEmpty('shell.menu chegou vazio — o assert não estaria medindo nada');
+        expect($menu->where('label', 'Forja'))->toHaveCount(0);
+        expect($menu->where('label', 'Equipe'))->toHaveCount(1, 'uma porta só para a Equipe');
 
-    $menu = (array) data_get($resp->viewData('page'), 'props.shell.menu', []);
-    // Controle positivo: o menu foi serializado — senão o "não achei a Forja" mediria o vácuo.
-    expect($menu)->not->toBeEmpty('shell.menu chegou vazio — o assert não estaria medindo nada');
+        return $menu->keyBy('label');
+    };
 
-    $forja = array_values(array_filter($menu, static fn ($i) => ($i['label'] ?? null) === 'Forja'));
+    $doDono = $menu($user);
+    expect($doDono['Chamados']['href'])->toBe('/voz-do-cliente');
+    expect($doDono['Chamados']['group'])->toBe('plataforma');
+    expect($doDono['Chamados']['ghosts'] ?? [])->toBe([]);
+    expect($doDono['Equipe']['group'])->toBe('plataforma');
+    $abas = array_column($doDono['Equipe']['ghosts'], 'href', 'key');
+    expect($abas)->toBe([
+        'lista' => '/forja/trabalho',
+        'quadro' => '/forja/trabalho?visao=quadro',
+        'planejamento' => '/forja/roadmap-gantt',
+        'entregas' => '/forja/changelog',
+    ]);
+    foreach ($abas as $href) {
+        $this->actingAs($user)->get($href)->assertOk();
+    }
 
-    expect($forja)->toHaveCount(1,
-        'a sidebar tem de ter UMA entry "Forja" (decisão [W] 2026-09-08: item do grupo PLATAFORMA; '.
-        'duas portas pra mesma tela é o que a #7038 desfez). Zero = o AdminSidebarMenu não chamou o '.
-        'DataController da Forja — ModuleUtil::isModuleInstalled("Forja") procura `forja_version`, '.
-        'e o InstallController (e produção) só tem `projectmgmt_version`.'
-    );
-
-    $entry = $forja[0];
-    expect($entry['href'] ?? null)->toBe('/forja');
-    expect($entry['group'] ?? null)->toBe('plataforma');
-    expect($entry)->not->toHaveKey('children');
-    expect($entry)->not->toHaveKey('ghosts');
-    expect($entry)->not->toHaveKey('shortcut');
-
-    // O href resolve pra porta da Forja, que leva às Decisões do dia (UC-FORJA-20).
-    expect(Route::getRoutes()->match(Request::create('/forja', 'GET'))->getName())->toBe('forja.entrada');
+    // Quem é do time sem ler os chamados de clientes: só a Equipe, sem Planejamento.
+    $doTime = test()->usuarioComPermissoes(['jana.mcp.usage.all'], test()->seededTenant());
+    $doTime->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
+    $doTime = $menu(User::findOrFail($doTime->id));
+    expect($doTime->has('Chamados'))->toBeFalse();
+    expect(array_column($doTime['Equipe']['ghosts'], 'key'))->toBe(['lista', 'quadro', 'entregas']);
 });
 
 it('UC-MOTOR-395 · quem cuida do financeiro acha "Conferir cobranças" no grupo Finanças e a tela abre', function () {

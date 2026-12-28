@@ -75,6 +75,8 @@ it('enviarAprovacao carimba approval_requested_at e o estado vira pending', func
 
     $os = gate_criaOs('A', 'aberta');
     expect($os->approval_state)->toBe('none');
+    // Orçamento sem item não vai para o cliente (PercursoDaDemonstracaoTest).
+    \Modules\OficinaAuto\Entities\ServiceOrderItem::withoutGlobalScopes()->create(['business_id' => BIZ_GATE, 'service_order_id' => $os->id, 'tipo' => 'mao_obra', 'descricao' => 'Revisão', 'quantidade' => 1, 'valor_unitario' => 100]);
 
     $this->actingAs($user)->post("/oficina-auto/ordens-servico/{$os->id}/enviar-aprovacao")
         ->assertRedirect();
@@ -114,6 +116,7 @@ it('re-envio (Cobrar) em OS já em orcamento re-dispara o WhatsApp', function ()
     }
 
     $os = gate_criaOs('C', 'orcamento');
+    \Modules\OficinaAuto\Entities\ServiceOrderItem::withoutGlobalScopes()->create(['business_id' => BIZ_GATE, 'service_order_id' => $os->id, 'tipo' => 'mao_obra', 'descricao' => 'Revisão', 'quantidade' => 1, 'valor_unitario' => 100]);
     $os->forceFill(['approval_requested_at' => now()->subHour()])->save();
     // Simula a chave de idempotência de 7d do Job já gravada (1º envio).
     Cache::put("oficina:approval_dispatched:{$os->id}", true, now()->addDays(7));

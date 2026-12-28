@@ -30,7 +30,9 @@ RUN d=/home/runner/externals/node24/bin \
 COPY --chmod=755 entrypoint.sh /usr/local/bin/ci-leve-entrypoint
 COPY --chmod=755 limpa-workspace.sh /usr/local/bin/ci-leve-limpa-workspace.sh
 # Esvazia o workspace antes de cada job (runner persistente; ver limpa-workspace.sh).
+COPY --chmod=755 alivia-work.sh /usr/local/bin/ci-leve-alivia-work.sh
 ENV ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/bin/ci-leve-limpa-workspace.sh
+ENV ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/usr/local/bin/ci-leve-alivia-work.sh
 USER runner
 WORKDIR /home/runner
 ENTRYPOINT ["/usr/local/bin/ci-leve-entrypoint"]

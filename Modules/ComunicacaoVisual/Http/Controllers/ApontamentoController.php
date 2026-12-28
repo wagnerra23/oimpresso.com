@@ -2,12 +2,14 @@
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\ComunicacaoVisual\Entities\Apontamento;
+use Modules\ComunicacaoVisual\Http\Support\DepoisDe;
 use Modules\ComunicacaoVisual\Services\ApontamentoTracker;
 use RuntimeException;
 
@@ -55,10 +57,11 @@ class ApontamentoController extends Controller
             'os_id'       => ['nullable', 'integer', 'min:1'],
             'operador_id' => ['nullable', 'integer', 'min:1'],
             'data_inicio' => ['nullable', 'date'],
-            'data_fim'    => ['nullable', 'date', 'after_or_equal:data_inicio'],
+            'data_fim'    => ['nullable', 'date', DepoisDe::regra($request, 'data_inicio')],
         ]);
 
         $query = Apontamento::with(['os', 'orcamentoItem', 'operador:id,first_name,last_name'])
+            ->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'comvis_apontamentos.os_id', (int) $request->user()?->business_id))
             ->orderByDesc('iniciado_em');
 
         if ($request->filled('os_id')) {
@@ -139,16 +142,23 @@ class ApontamentoController extends Controller
         $validated = $request->validate([
             'm2_produzido' => ['required', 'numeric', 'gte:0'],
             'observacoes'  => ['nullable', 'string', 'max:500'],
+            // US-COMVIS-040: só gravam com "painel_producao" ou "baixa_estoque" ligada.
+            'm2_refugo'     => ['nullable', 'numeric', 'gte:0', 'max:999999'],
+            'refugo_motivo' => ['nullable', Rule::in(\Modules\ComunicacaoVisual\Services\NumerosDaProducao::MOTIVOS), Rule::requiredIf(fn () => (float) $request->input('m2_refugo') > 0)],
+            'lote'          => ['nullable', 'string', 'max:60'],
         ], [
+            'refugo_motivo.required' => 'Diga por que se perdeu material.',
             'm2_produzido.required' => 'Informe os m² produzidos.',
             'm2_produzido.gte'      => 'Os m² produzidos não podem ser negativos.',
-        ]);
+        ], ['m2_produzido' => 'm² produzidos', 'm2_refugo' => 'm² perdidos', 'refugo_motivo' => 'motivo da perda', 'observacoes' => 'observações']);
 
         try {
             $result = $this->tracker->finalizar(
                 apontamentoId: $apontamento,
                 m2Produzido:   (float) $validated['m2_produzido'],
                 observacoes:   $validated['observacoes'] ?? null,
+                perda:         app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->anotaPerda($this->businessId())
+                    ? array_intersect_key($validated, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]) : [],
             );
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);

@@ -30,13 +30,14 @@
 // (SellReturn/PorCausa/Index, só leitura: período × causa, ocorrências e valor).
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · RUNBOOK-devolucoes-ocorrencias · ADR 0465 · ADR 0093
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import SubNav from '@/Components/shared/SubNav';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
@@ -119,6 +120,8 @@ interface Detalhe {
   efetivada_em: string | null;
   cancelada_em: string | null;
   motivo_cancelamento: string | null;
+  /** 2026-12-23: por que devolveu mais que o valor pago, e quem registrou (UC-DVOC-40). */
+  desconto_motivo?: { motivo: string; por: string | null } | null;
   totais: { antes_imposto: number; imposto: number; desconto: number; total: number; abatimento: number };
   itens: ItemDetalhe[];
   refacao: RefacaoGaveta | null;
@@ -151,6 +154,7 @@ interface DevolucaoVenda {
   numero: string;
   total: number;
   pago: number;
+  acertado_sem_pagar?: number;
   a_pagar: number;
   situacao: string;
   cliente_aceita_vale: boolean;
@@ -333,6 +337,12 @@ function SecaoDevolucaoDaVenda({ dv }: { dv: DevolucaoVenda }) {
           <dd className="text-right font-mono">{fmtBRL(dv.total)}</dd>
           <dt>Já pago ao cliente</dt>
           <dd className="text-right font-mono">{fmtBRL(dv.pago)}</dd>
+          {(dv.acertado_sem_pagar ?? 0) > 0 && (
+            <>
+              <dt>Acertado sem pagar agora</dt>
+              <dd className="text-right font-mono">{fmtBRL(dv.acertado_sem_pagar ?? 0)}</dd>
+            </>
+          )}
           <dt className="font-semibold">A pagar ao cliente</dt>
           <dd className="text-right font-mono font-semibold">{fmtBRL(dv.a_pagar)}</dd>
         </dl>
@@ -667,6 +677,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   <dd className="text-right font-mono font-semibold">{fmtBRL(detalhe.totais.total)}</dd>
                 </dl>
                 </Grid>
+                {detalhe.desconto_motivo && (
+                  <p className="mt-1 text-xs text-muted-foreground" data-contract="gaveta-desconto-motivo">
+                    Devolveu mais que o valor pago: {detalhe.desconto_motivo.motivo}
+                    {detalhe.desconto_motivo.por ? ` · ${detalhe.desconto_motivo.por}` : ''}
+                  </p>
+                )}
               </section>
 
               {detalhe.aprovacao && (
@@ -816,6 +832,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
 export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, detalhe, filtros, permissions }: Props) {
+  // Menu por ramo (ADR 0511): as telas irmãs já são abas no alto, e os botões que levavam a elas saem do cabeçalho.
+  const telasNoMenu = useTudoNoShell([{ href: '/vendas/devolucoes/por-causa' }, { href: '/vendas/devolucoes/rma' }]);
   const total = abas.reduce((s, a) => s + a.n, 0);
   const vendoAnteriores = filtros.estado === ANTERIORES;
   // Protótipo: "Todas" e, depois, só os estados com registro (mais o escolhido, para não sumir).
@@ -838,7 +856,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
     );
 
   return (
-    <AppShellV2 title="Devoluções de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }]}>
+    <>
       <Head title="Devoluções de venda" />
 
       <div data-contract="cabecalho">
@@ -848,21 +866,23 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Inline gap={2}>
-              <Button asChild variant="outline">
-                <Link href="/vendas/devolucoes/por-causa" title="Relatório das devoluções por causa, no período" data-contract="link-por-causa">
-                  Por causa
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/vendas/devolucoes/rma" title="Envios ao fabricante" data-contract="link-rma">
-                  RMA
-                </Link>
-              </Button>
-              {permissions.configurar && (
+              {!telasNoMenu && <>
                 <Button asChild variant="outline">
-                  <Link href="/vendas/devolucoes/configuracao">Motivo → depósito</Link>
+                  <Link href="/vendas/devolucoes/por-causa" title="Relatório das devoluções por causa, no período" data-contract="link-por-causa">
+                    Por causa
+                  </Link>
                 </Button>
-              )}
+                <Button asChild variant="outline">
+                  <Link href="/vendas/devolucoes/rma" title="Envios ao fabricante" data-contract="link-rma">
+                    RMA
+                  </Link>
+                </Button>
+                {permissions.configurar && (
+                  <Button asChild variant="outline">
+                    <Link href="/vendas/devolucoes/configuracao">Motivo → depósito</Link>
+                  </Button>
+                )}
+              </>}
               <Button asChild>
                 <Link href="/sell-return/create" title="Escolha a venda finalizada que está voltando">
                   Nova devolução de venda
@@ -885,7 +905,8 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
         <KpiCard label="A pagar ao cliente" value={kpis.a_pagar} description="vendas com devolução não paga" />
       </Grid>
 
-      <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
+      {/* Com o menu por ramo já há duas linhas de abas em cima: a faixa só entra quando há mais de um estado. */}
+      {(!telasNoMenu || visiveis.length > 0 || anteriores > 0 || vendoAnteriores) && <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
       <nav aria-label="Filtrar por estado" data-contract="abas">
         {[
           { estado: '', rotulo: 'Todas', n: total },
@@ -908,7 +929,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
           );
         })}
       </nav>
-      </Inline>
+      </Inline>}
 
       <div data-contract="lista" className="mt-4 px-6 pb-6">
         {vendoAnteriores && (
@@ -941,6 +962,11 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
       </div>
 
       <Gaveta detalhe={detalhe} onFechar={fechar} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+OcorrenciasIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Devoluções de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }]}>{page}</AppShellV2>
+);

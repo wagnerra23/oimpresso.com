@@ -73,7 +73,7 @@ const KB_TROUBLES = [
         no:  3 },
       { q: "É código 402 (origem da mercadoria)?",
         yes: { fix: "Cadastre origem 0 (nacional) ou 1 (estrangeira) no produto. Re-emita." },
-        no:  { fix: "Erro fora da lista frequente. Abra o XML da rejeição (Fiscal → Logs → última transmissão) e poste o código no #financeiro pra Eliana analisar. Antes de re-emitir: SEMPRE inutilize o número rejeitado pra não furar a sequência." } },
+        no:  { fix: "Erro fora da lista frequente. Abra o XML da rejeição (Fiscal → Logs → última transmissão) e poste o código no #financeiro pra equipe fiscal analisar. Antes de re-emitir: SEMPRE inutilize o número rejeitado pra não furar a sequência." } },
     ],
   },
 ];
@@ -113,6 +113,7 @@ window.kbLinkifyText = kbLinkifyText;
 // TROUBLESHOOTER DIALOG (com biblioteca + seletor)
 // ─────────────────────────────────────────────────────────────────
 function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTroubles }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [activeId, setActiveId] = useState(null);
   const [step, setStep] = useState(0);
   const [fix, setFix] = useState(null);
@@ -137,19 +138,19 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
     return (
       <React.Fragment>
         <div className="kb-modal-back" onClick={onClose}/>
-        <div className="kb-modal kb-trouble kb-trouble-lib" role="dialog">
+        <div className="kb-modal kb-trouble kb-trouble-lib" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Biblioteca de troubleshoot">
           <header className="kb-modal-h">
             <div>
               <small>Diagnóstico guiado</small>
               <h3>Troubleshooter — escolha o problema</h3>
             </div>
-            <button className="kb-x" onClick={onClose}>×</button>
+            <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
           </header>
           <div className="kb-trouble-lib-body">
             {KB_TROUBLES.map(t => (
               <button key={t.id} className="kb-trouble-card" onClick={() => setActiveId(t.id)}
-                      style={{ borderLeftColor: `oklch(0.55 0.13 ${t.hue})` }}>
-                <small style={{ color: `oklch(0.42 0.13 ${t.hue})` }}>
+                      style={{ borderLeftColor: window.kbTone(t.hue) }}>
+                <small style={{ color: window.kbToneText(t.hue) }}>
                   {t.equip !== "—" ? t.equip : "fiscal"}
                 </small>
                 <h4>{t.title}</h4>
@@ -159,13 +160,13 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
             ))}
             {(customTroubles || []).length > 0 && (
               <React.Fragment>
-                <div style={{margin: "8px 0 4px", fontSize: 10, fontWeight: 700, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: "0.06em"}}>
+                <div style={{margin: "8px 0 4px", fontSize: "var(--fs-3)", fontWeight: 700, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: "0.06em"}}>
                   Criados pela sua equipe
                 </div>
                 {(customTroubles || []).map(t => (
                   <button key={t.id} className="kb-trouble-card" onClick={() => setActiveId(t.id)}
-                          style={{ borderLeftColor: `oklch(0.55 0.13 ${t.hue})` }}>
-                    <small style={{ color: `oklch(0.42 0.13 ${t.hue})` }}>
+                          style={{ borderLeftColor: window.kbTone(t.hue) }}>
+                    <small style={{ color: window.kbToneText(t.hue) }}>
                       {t.equip !== "—" ? t.equip : "personalizado"}
                     </small>
                     <h4>{t.title}</h4>
@@ -179,7 +180,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
           <footer className="kb-trouble-foot-lib" style={{display:"flex", alignItems:"center", justifyContent:"space-between", gap:8}}>
             <small>Não achou seu caso? <button className="kb-link-btn" onClick={onClose}>Perguntar à IA →</button></small>
             {onCreateNew && (
-              <button className="os-btn primary" onClick={() => { onClose(); onCreateNew(); }} style={{fontSize:11.5}}>
+              <button className="os-btn primary" onClick={() => { onClose(); onCreateNew(); }} style={{fontSize: "var(--fs-3)"}}>
                 + Criar troubleshoot
               </button>
             )}
@@ -194,7 +195,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-trouble" role="dialog">
+      <div className="kb-modal kb-trouble" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Troubleshoot passo a passo">
         <header className="kb-modal-h">
           <div>
             <small>
@@ -203,7 +204,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
             </small>
             <h3>{active.title}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-trouble-body">
@@ -224,7 +225,7 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
           {!fix ? (
             <React.Fragment>
               <div className="kb-trouble-step">
-                <span className="kb-trouble-n" style={{ background: `oklch(0.94 0.06 ${active.hue})`, color: `oklch(0.36 0.13 ${active.hue})` }}>
+                <span className="kb-trouble-n" style={{ background: window.kbToneSoft(active.hue), color: window.kbToneText(active.hue) }}>
                   {path.length + 1}
                 </span>
                 <p>{current.q}</p>
@@ -236,14 +237,14 @@ function KBTroubleshooterDialog({ onPickArticle, onClose, onCreateNew, customTro
               <div className="kb-trouble-path">
                 {active.steps.map((_, i) => (
                   <span key={i} className={"kb-trouble-dot" + (i <= step ? " on" : "")}
-                        style={i <= step ? { background: `oklch(0.55 0.13 ${active.hue})` } : null}/>
+                        style={i <= step ? { background: window.kbTone(active.hue) } : null}/>
                 ))}
               </div>
             </React.Fragment>
           ) : (
             <React.Fragment>
-              <div className="kb-trouble-fix" style={{ background: `oklch(0.97 0.025 ${active.hue})`, borderColor: `oklch(0.86 0.06 ${active.hue})` }}>
-                <small style={{ color: `oklch(0.42 0.13 ${active.hue})` }}>Solução sugerida</small>
+              <div className="kb-trouble-fix" style={{ background: window.kbToneSoft(active.hue), borderColor: window.kbToneLine(active.hue) }}>
+                <small style={{ color: window.kbToneText(active.hue) }}>Solução sugerida</small>
                 <p>{kbLinkifyText(fix, onPickArticle)}</p>
               </div>
               <div className="kb-trouble-actions">
@@ -287,6 +288,7 @@ function buildSlides(article) {
 }
 
 function KBPresenter({ article, onClose, onPickArticle }) {
+  const dlgRef = window.useKBDialog(onClose);
   const slides = useMemo(() => buildSlides(article), [article]);
   const [idx, setIdx] = useState(0);
   const total = slides.length;
@@ -314,7 +316,7 @@ function KBPresenter({ article, onClose, onPickArticle }) {
   const s = slides[idx];
 
   return (
-    <div className="kb-pres" role="dialog" aria-label="Modo apresentação">
+    <div className="kb-pres" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Modo apresentação">
       <div className="kb-pres-stage">
         {s.kind === "cover" && (
           <div className="kb-pres-cover">

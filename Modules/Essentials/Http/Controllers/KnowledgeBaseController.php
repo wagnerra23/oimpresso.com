@@ -8,6 +8,7 @@ use App\Utils\ModuleUtil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Essentials\Entities\KnowledgeBase;
@@ -202,7 +203,8 @@ class KnowledgeBaseController extends Controller
             'content'    => 'nullable|string',
             'share_with' => 'nullable|in:public,only_with',
             'user_ids'   => 'nullable|array',
-            'user_ids.*' => 'integer|exists:users,id',
+            // Lote 2.1 (auditoria 2026-12-22, D3): só usuário da empresa da sessão.
+            'user_ids.*' => ['integer', Rule::exists('users', 'id')->where('business_id', $businessId)],
         ]);
 
         $kb = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
@@ -226,9 +228,11 @@ class KnowledgeBaseController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
-        KnowledgeBase::where('business_id', $businessId)
-            ->where('id', $id)
-            ->delete();
+        // Quem apaga é quem escreveu ou o administrador, a mesma regra das tarefas.
+        $material = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
+        abort_unless((int) $material->created_by === (int) auth()->user()->id
+            || $request->user()->hasRole('Admin#'.$businessId), 403, 'Unauthorized action.');
+        $material->delete();
 
         return redirect()
             ->route('knowledge-base.index')

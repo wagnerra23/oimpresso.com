@@ -56,8 +56,8 @@ class CaixaNaConversaTool implements Tool, DeclaraPermissao
     public function description(): Stringable|string
     {
         return 'Diz como está o caixa da empresa: o saldo nas contas hoje, quanto entra e quanto sai nos próximos dias, '
-            .'o dia mais apertado e o saldo no fim do prazo. Use quando a pessoa perguntar do caixa, do saldo ou do que '
-            .'entra e sai (ex.: "como está o caixa da semana?", "quanto entra nos próximos 15 dias?"). Prazo em dias, '
+            .'o dia mais apertado, o saldo no fim do prazo e o total em aberto a receber e a pagar. Use quando a pessoa perguntar do '
+            .'caixa, do saldo, do que entra e sai ou do que tem a receber e a pagar (ex.: "como está o caixa da semana?", "quanto tenho a receber?", "quanto entra nos próximos 15 dias?"). Prazo em dias, '
             .'de 7 a 30; sem prazo dito, 7. Responda na conversa com os números que vierem, sem abrir tela.';
     }
 
@@ -85,7 +85,7 @@ class CaixaNaConversaTool implements Tool, DeclaraPermissao
             'numeros' => array_column($ficha->campos, 'valor', 'rotulo'),
             'registros' => [['tipo' => 'caixa', 'id' => $dias]],
             'lembrete' => 'Responda aqui na conversa, em até três frases, com estes números exatamente como vieram: '
-                .'o saldo, o que entra e o que sai, e o dia mais apertado. Não invente número que não veio. '
+                .'o saldo, o que entra e o que sai, e o dia mais apertado; ou, se a pergunta foi essa, o total a receber e a pagar. Não invente número que não veio. '
                 .'Não diga que abriu tela nem descreva o gráfico: ele já aparece embaixo da resposta.',
         ] + (count($ficha->serie) > 1 ? ['grafico' => ['titulo' => 'Saldo previsto, dia a dia', 'serie' => $ficha->serie]] : []);
     }

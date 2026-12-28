@@ -43,6 +43,11 @@ on:
       - 'tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php'
       - 'tests/fixtures/folha-casos-verdade/**'
       - 'tests/Feature/Essentials/**'
+      - 'tests/Feature/GestaoPessoas/**'
+      - 'tests/Support/GestaoFixture.php'
+      - 'app/Services/Gestao/**'
+      - 'app/Services/Sells/RegrasDeComissao.php'
+      - 'app/Http/Controllers/Gestao/**'
       - 'app/Contracts/Tarefas/**'
       - 'app/Http/Controllers/Api/App/TarefasController.php'
       - 'resources/js/Pages/Essentials/**'
@@ -56,22 +61,10 @@ concurrency:
 
 jobs:
   pest:
+    # Rascunho não roda este job: ele roda quando o PR sai do rascunho (ready_for_review).
+    if: ${{ !github.event.pull_request.draft }}
     name: PHP / Pest (Essentials · MySQL)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +82,11 @@ jobs:
               - 'tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php'
               - 'tests/fixtures/folha-casos-verdade/**'
               - 'tests/Feature/Essentials/**'
+              - 'tests/Feature/GestaoPessoas/**'
+              - 'tests/Support/GestaoFixture.php'
+              - 'app/Services/Gestao/**'
+              - 'app/Services/Sells/RegrasDeComissao.php'
+              - 'app/Http/Controllers/Gestao/**'
               - 'app/Contracts/Tarefas/**'
               - 'app/Http/Controllers/Api/App/TarefasController.php'
               - 'resources/js/Pages/Essentials/**'
@@ -132,6 +130,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-essentials-junit.xml \
+            Modules/Essentials/Tests/Feature/AtribuicaoSoDaEmpresaTest.php \
             Modules/Essentials/Tests/Feature/AttendanceImportMultiTenantTest.php \
             Modules/Essentials/Tests/Feature/FolhaModeloVerbaContratoTest.php \
             Modules/Essentials/Tests/Feature/HolidaysIndexContratoTest.php \
@@ -142,6 +141,9 @@ jobs:
             Modules/Essentials/Tests/Feature/HrmPresencaCedeAoPontoTest.php \
             Modules/Essentials/Tests/Feature/HrmTiposIndexTest.php \
             Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php \
+            Modules/Essentials/Tests/Feature/PayrollEscritaFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php \
+            Modules/Essentials/Tests/Feature/PayrollSalarioFolhaTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetFaixaValidacaoTest.php \
             Modules/Essentials/Tests/Feature/SalesTargetShiftCrossTenantTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
@@ -150,11 +152,13 @@ jobs:
             tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php \
             tests/Feature/Essentials/AppTarefaDetalheApiContratoTest.php \
             tests/Feature/Essentials/AppTarefaNovaApiContratoTest.php \
+            tests/Feature/Essentials/DocumentShareDonoTest.php \
             tests/Feature/Essentials/DocumentsIndexContratoTest.php \
             tests/Feature/Essentials/KnowledgeIndexContratoTest.php \
             tests/Feature/Essentials/MessagesIndexContratoTest.php \
             tests/Feature/Essentials/RemindersIndexContratoTest.php \
             tests/Feature/Essentials/TodoIndexContratoTest.php \
+            tests/Feature/GestaoPessoas/ \
             --colors=always
 
 

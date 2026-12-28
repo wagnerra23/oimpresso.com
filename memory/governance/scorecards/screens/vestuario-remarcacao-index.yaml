@@ -1,0 +1,37 @@
+# Gerado por scripts/qa/screen-grade-seed.mjs a partir do baseline canônico
+# screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
+# A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Vestuario/Remarcacao/Index
+path: resources/js/Pages/Vestuario/Remarcacao/Index.tsx
+archetype: form
+persona: larissa
+nota: 83
+nivel: "Advanced"
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: regrade-lote7-2026-12-22
+graded_at: "2026-12-22"
+resumo: "Primeira nota (lote 7, 2026-12-22), sobre a tela medida no app do CI com dados fictícios: a tela segue desligada em produção. Prévia antes de gravar, confirmação com nome, recusa se o preço mudou, reversão com resultado, histórico adiado e zero axe crítico ou sério. Seguram a nota: diferença de preço sem cor, conflitos fora do histórico, window.confirm na reversão e tabelas sem rolagem própria (celular só por leitura de código, não medido)."
+dimensoes: { density: 84, discoverability: 80, speed_to_task: 84, error_recovery: 88, cognitive_load: 84, aesthetic_usability: 82, affordance: 84, brand_confidence: 84, mobile_fit: 68, a11y_wcag: 82, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 86, microcopy: 88, internal_consistency: 78, preflight_conformance: 86 }
+gaps:
+  - dim: "Internal-consistency"
+    best_of_class: "DS oimpresso"
+    fix: "Reverter usa window.confirm; trocar pelo AlertDialog que a gravação já usa"
+    esforco: baixo
+    origin: regrade-lote7-2026-12-22
+  - dim: "Affordance"
+    best_of_class: "Shopify bulk editor"
+    fix: "Coluna Diferença sem cor de sinal; o protótipo pinta queda e alta"
+    esforco: baixo
+    origin: regrade-lote7-2026-12-22
+  - dim: "Error-recovery"
+    best_of_class: "protótipo da tela"
+    fix: "Histórico mostra só revertida; falta a contagem de conflitos"
+    esforco: medio
+    origin: regrade-lote7-2026-12-22
+  - dim: "Mobile-fit"
+    best_of_class: "Shopify"
+    fix: "Tabelas da prévia e do histórico sem contêiner de rolagem horizontal"
+    esforco: baixo
+    origin: regrade-lote7-2026-12-22

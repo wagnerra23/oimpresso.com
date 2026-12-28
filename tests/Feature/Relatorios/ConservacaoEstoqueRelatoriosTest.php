@@ -160,6 +160,8 @@ test('UC-CONS-PE-04 D12 — transferência ainda não recebida não conta duas v
     $origem = EstoqueFixture::locationId($this->biz, '-CONSPE-ORIG-'.uniqid());
     $destino = EstoqueFixture::locationId($this->biz, '-CONSPE-DEST-'.uniqid());
     $p = ($this->produto)($this->biz, $origem, $this->user->id, 10);   // 10 × 10,00 = 100,00 na origem
+    // A regra vale por empresa (UC-VLOJ-26/29): desligada, o comportamento antigo está em TransferenciaEmTransitoTest.
+    app(\App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'transito_fora_do_saldo', true);
     $antes = ($this->lucro)(null);
 
     // Caminho real: POST /stock-transfers, 4 un, sem concluir (a mercadoria não chegou ao destino).
@@ -183,11 +185,10 @@ test('UC-CONS-PE-04 D12 — transferência ainda não recebida não conta duas v
 
     $depois = ($this->lucro)(null);
     // Regra: o estoque total da empresa não muda numa transferência — a mercadoria existe uma vez só.
-    // Hoje falha com +40,00: o store() cria as purchase_lines do destino sempre (StockTransferController.php
-    // ~:601-615) e getOpeningClosingStock não filtra a situação da entrada; a origem segue sem baixa.
+    // Sem a chave soma +40,00: o store() cria as purchase_lines do destino sempre e a origem segue sem baixa.
     $this->assertEqualsWithDelta($antes['estoque_final'], $depois['estoque_final'], 0.001,
         "ADR 0482 D12: transferência '{$statusDaTela}' de 4 × 10,00 não pode somar 40,00 ao estoque final da empresa");
-})->with(['pending', 'in_transit'])->skip('PROVA DE PERDA ADR 0482 — D12: transferência não recebida soma ao estoque final — sai na onda de custo e estoque (run 47402201296)');
+})->with(['pending', 'in_transit']);
 
 test('UC-CONS-PE-05 D12 — ajuste feito depois do fim do período não muda o estoque final daquele período', function () {
     $local = EstoqueFixture::locationId($this->biz, '-CONSPE-'.uniqid());

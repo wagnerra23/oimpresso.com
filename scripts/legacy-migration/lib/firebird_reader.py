@@ -43,6 +43,11 @@ _FB_CONFIG_DIR = os.path.join(
 if "FIREBIRD" not in os.environ and os.path.isfile(os.path.join(_FB_CONFIG_DIR, "firebird.conf")):
     os.environ["FIREBIRD"] = _FB_CONFIG_DIR
 
+from lib.texto_win1252 import sem_controles, win1252_aceita_os_5_bytes_sem_caractere  # noqa: E402
+
+win1252_aceita_os_5_bytes_sem_caractere()
+
+
 def _try_import_fdb():
     global fb, _DRIVER
     try:

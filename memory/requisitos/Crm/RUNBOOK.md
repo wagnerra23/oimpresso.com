@@ -8,16 +8,16 @@
 
 **Correção**:
 ```bash
-# 1. Scheduler roda a cada minuto? (produção Hostinger)
-crontab -l | grep schedule:run
+# 1. O lembrete está registrado no agendador? Ele NÃO mora no app/Console/Kernel.php:
+#    `CrmServiceProvider::registerScheduleCommands()` agenda `pos:sendScheduleNotification`
+#    (a cada minuto) e `pos:createRecursiveFollowup` (diário), e só quando APP_ENV=live e o
+#    módulo Crm está instalado. Fora disso, nenhum dos dois entra no schedule.
+php artisan schedule:list | grep -E "sendScheduleNotification|createRecursiveFollowup"
 
-# 2. Comando está na Kernel?
-grep "crm:send-follow-up" app/Console/Kernel.php
+# 2. Rodar manualmente pra testar (Modules/Crm/Console/SendScheduleNotification.php)
+php artisan pos:sendScheduleNotification
 
-# 3. Rodar manualmente pra testar
-php artisan crm:send-follow-up-reminders
-
-# 4. Verificar user tem canal ativo
+# 3. Verificar user tem canal ativo
 >>> User::find(1)->notifications
 ```
 
@@ -45,9 +45,9 @@ if (! $user->can('crm.leads.view_all')) {
 ## Comandos úteis
 
 ```bash
-# Disparar follow-up reminders manualmente
-php artisan crm:send-follow-up-reminders
+# Disparar os lembretes de acompanhamento manualmente
+php artisan pos:sendScheduleNotification
 
-# Auditar CRM
-php artisan docvault:audit-module Crm --save
+# Saúde do módulo (Modules/Crm/Console/Commands/CrmHealthCommand.php)
+php artisan crm:health
 ```

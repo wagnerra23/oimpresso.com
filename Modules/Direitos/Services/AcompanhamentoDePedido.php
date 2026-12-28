@@ -3,6 +3,7 @@
 namespace Modules\Direitos\Services;
 
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -182,7 +183,8 @@ class AcompanhamentoDePedido
         } elseif (($contato = $this->pacientes->contato((int) $pedido->paciente_id)) === null) {
             $r = ['enviado' => false, 'motivo' => 'sem_contato'];
         } else {
-            $r = app(AvisaClienteWhatsapp::class)->avisar((int) $pedido->business_id, $contato, $texto);
+            // Fora da trava do envio automático (exceção do [W] 2026-12-23: saúde, perícia e prazos).
+            $r = app(TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => app(AvisaClienteWhatsapp::class)->avisar((int) $pedido->business_id, $contato, $texto));
             $r = ['enviado' => $r['enviado'], 'motivo' => $r['motivo']];
         }
         $this->evento($pedido, 'aviso', $pedido->situacao, $extra + ['texto' => $texto] + $r, $user);

@@ -471,3 +471,28 @@ it('UC-AMPROF-07 · a 5ª permissão "Diário e remédios" nasce desligada e lig
     $this->patchJson('/associacoes/m/'.$this->token.'/profissionais/'.$comp->id, ['permissoes' => ['ver_diario' => false]])->assertOk();
     expect($leitura->ler($this->b99, (int) $u99->id, $destinoContato, 'diario'))->toBeNull();
 });
+
+// Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23: "Com as exceções").
+it('trava ligada · o lembrete que a pessoa ligou no app segue saindo', function () {
+    config(['nucleopaciente.lembretes.ligado' => true, 'envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    $passaria = new ArrayObject();
+    app()->instance(AvisaClienteWhatsapp::class, new class($passaria) implements AvisaClienteWhatsapp
+    {
+        public function __construct(private ArrayObject $log) {}
+
+        public function avisar(int $businessId, int $contactId, string $texto): array
+        {
+            $this->log->append(app(\App\Services\Envio\TravaDeEnvioAoCliente::class)->permite('48911112222', 'teste'));
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+    });
+    ($this->entrar)($this->token, $this->pin);
+    $this->putJson('/paciente/'.$this->token.'/lembretes/remedio', ['ligado' => true])->assertOk();
+    DB::table('np_lembretes')->where('business_id', $this->b98)->update(['horario' => '00:00']);
+
+    (new EnviarLembretesDoAppJob($this->b98))->handle(app(\Modules\NucleoPaciente\Services\Portal\LembretesDoApp::class));
+
+    expect(array_unique($passaria->getArrayCopy()))->toBe([true])
+        ->and(app(\App\Services\Envio\TravaDeEnvioAoCliente::class)->permite('48911112222', 'teste'))->toBeFalse();
+});

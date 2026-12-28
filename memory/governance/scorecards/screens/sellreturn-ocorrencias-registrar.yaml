@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: SellReturn/Ocorrencias/Registrar
+path: resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx
+archetype: form
+persona: nao-resolvida
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Formulário forte: conta conferida com o servidor, rascunho, bloqueios explicados e nada concluído pela metade. Seguram a nota: muita decisão na mesma tela, tabela larga em 1280 e no celular e saída sem aviso com dado digitado."
+dimensoes: { performance_perceived: 64, error_recovery: 80, a11y_wcag: 74, mobile_fit: 62, i18n_ptbr: 92, microcopy: 86, information_hierarchy: 72, internal_consistency: 78, brand_confidence: 70, preflight_conformance: 86 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DevolucaoVendaController.php:593 render eager; Registrar.tsx:501-513 prévia com espera e descarte de resposta velha, sem sinal de \"calculando\""
+  error_recovery: "Registrar.tsx:387-405 erro por linha; :1158-1162 avisa se a conta divergir; :545-568 rascunho; falta: sair sem salvar perde tudo"
+  a11y_wcag: "Registrar.tsx:818,834 rótulos por item; faltas: :848 erro sem ligação ao campo; :706-711 th sem scope"
+  mobile_fit: "Registrar.tsx:648 lateral de 336px e :854,867,883 três seletores de 224px na tabela"
+  i18n_ptbr: "Registrar.tsx valores e datas em PT-BR"
+  microcopy: "Registrar.tsx:1297-1319 cada bloqueio tem o motivo escrito"
+  information_hierarchy: "Registrar.tsx:1039-1322 resultado, desconto, financeiro, inspeção e nota na mesma coluna lateral"
+  internal_consistency: "Registrar.tsx:703 <table> própria; peças locais em _components/secao.tsx"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo devolucao-v3-2.html + casos.md com 30 UCs; números por parseDecimalPtBR (:42); sete testes tests/js/devolucao-*"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Google Docs: nada digitado se perde"
+    fix: "Avisar ao sair com itens escolhidos e sem rascunho salvo"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "Shopify Returns: um passo por vez, resumo fixo"
+    fix: "Abrir só com itens; mostrar financeiro, inspeção e nota depois que houver item válido (Registrar.tsx:1039-1322)"
+    esforco: alto
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Shopify: item vira cartão em tela estreita"
+    fix: "Cartão por item abaixo de lg e seletores fluidos (Registrar.tsx:703,854-883)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Stripe Checkout: total mostra que está recalculando"
+    fix: "Sinal de \"conferindo com o servidor\" durante a prévia (Registrar.tsx:501-513)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "GOV.UK: erro ligado ao campo"
+    fix: "aria-describedby entre o campo e o erro da linha (Registrar.tsx:848) e scope nos th"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
