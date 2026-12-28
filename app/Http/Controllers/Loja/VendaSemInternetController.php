@@ -20,6 +20,8 @@ class VendaSemInternetController extends Controller
         // UC-VLOJ-813: a tela pede a lista do que guardar para abrir sem internet.
         $mais = $request->boolean('arquivos') ? ['arquivos' => app(ArquivosDaTela::class)->daVenda()] : [];
 
-        return response()->json(['token' => csrf_token()] + $mais)->header('Cache-Control', 'no-store');
+        $vende = $request->user()->can('direct_sell.access') || $request->user()->can('sell.create');
+
+        return response()->json(['token' => csrf_token(), 'vende' => $vende] + $mais)->header('Cache-Control', 'no-store');
     }
 }

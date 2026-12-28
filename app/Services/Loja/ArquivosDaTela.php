@@ -42,4 +42,16 @@ final class ArquivosDaTela
         // Faltou a tela: melhor não guardar nada do que guardar pela metade.
         return isset($vistas[self::ENTRADAS[2]], $vistas[self::ENTRADAS[1]]) ? array_keys($arquivos) : [];
     }
+
+    /**
+     * O cliente padrão na página: a cópia que fica no computador leva só o número e o nome, que é o que a tela mostra, e não
+     * a ficha inteira (documento, endereço, limite). A página de sempre não muda.
+     *
+     * @param  array<string, mixed>|null  $cliente
+     * @return array<string, mixed>|null
+     */
+    public static function clienteDaTela(?array $cliente): ?array
+    {
+        return $cliente !== null && request()->hasHeader('X-Copia-Da-Tela') ? array_intersect_key($cliente, ['id' => 1, 'name' => 1]) : $cliente;
+    }
 }

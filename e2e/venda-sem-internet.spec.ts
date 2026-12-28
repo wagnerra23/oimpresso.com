@@ -102,5 +102,13 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   await expect(outra.getByRole('table', { name: 'Lançamentos do turno' }).getByRole('row', { name: /Venda Dinheiro/ })).toHaveCount(1);
   await foto(outra, `${PASTA}/8-caixa.png`);
 
+  // Saiu do sistema: a tela guardada some, e com a rede fora não abre mais neste computador.
+  await outra.goto('/logout');
+  await expect(outra).toHaveURL(/\/login/);
+  await expect.poll(() => outra.evaluate(async () => (await caches.keys()).filter((n) => n.startsWith('oimpresso-venda-')))).toEqual([]);
+  await context.setOffline(true);
+  await expect(outra.goto('/sells/create')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED|ERR_FAILED/);
+  await context.setOffline(false);
+
   expect(erros, 'erro de JavaScript na tela').toEqual([]);
 });

@@ -305,7 +305,7 @@ class SellPosController extends Controller
             'businessLocations'    => $business_locations,
             'blAttributes'         => $bl_attributes,
             'defaultLocation'      => $default_location,
-            'walkInCustomer'       => $walk_in_customer,
+            'walkInCustomer'       => \App\Services\Loja\ArquivosDaTela::clienteDaTela($walk_in_customer),
             'paymentTypes'         => $payment_types,
             'invoiceSchemes'       => $invoice_schemes,
             'defaultInvoiceScheme' => $default_invoice_schemes,

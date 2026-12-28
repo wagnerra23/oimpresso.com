@@ -125,3 +125,31 @@ it('UC-VLOJ-813 · a tela recebe a lista do que guardar para abrir sem internet:
     $this->regras->definir($this->biz, 'venda_sem_internet', false);
     $this->getJson('/loja/venda-sem-internet?arquivos=1')->assertNotFound();
 });
+
+it('UC-VLOJ-813 · a cópia guardada não leva CPF, custo nem ficha de cliente; quem não vende mais é avisado e não abre a tela', function () {
+    // Dados inventados. O cliente padrão com a ficha cheia é o pior caso: a página de sempre recebe a linha inteira dele.
+    $ficha = ['tax_number' => '000.111.222-33', 'cpf_cnpj' => '000.111.222-33', 'mobile' => '(00) 90000-1234', 'email' => 'ficha-vloj@example.test', 'address_line_1' => 'Rua Inventada VLOJ 77', 'credit_limit' => 4321.98];
+    $ficha = array_intersect_key($ficha, array_flip(Illuminate\Support\Facades\Schema::getColumnListing('contacts')));
+    DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Cliente Comum VLOJ']);
+    DB::table('contacts')->where('business_id', $this->biz)->update(['is_default' => 0]);
+    CaixaDaLoja::cliente($this->biz);
+    $padrao = (int) DB::table('contacts')->where('business_id', $this->biz)->max('id');
+    DB::table('contacts')->where('id', $padrao)->update(['mobile' => '(00) 95555-0001'] + $ficha + ['name' => 'Consumidor VLOJ', 'is_default' => 1]);
+    DB::table('variations')->where('id', $this->peca->variations[0]['variation_id'])->update(['default_purchase_price' => 37.77, 'dpp_inc_tax' => 37.77]);
+    $abrir = fn (array $cabecalho) => (string) $this->flushHeaders()->withHeaders($cabecalho)->get('/sells/create')->assertOk()->getContent();
+
+    expect($abrir([]))->toContain('000.111.222-33'); // a página de sempre traz: é o que a cópia não pode guardar
+    $copia = $abrir(['X-Copia-Da-Tela' => '1']);
+    expect($copia)->toContain('Consumidor VLOJ')->not->toContain('Cliente Comum VLOJ')->not->toContain('37.77')->not->toContain('95555-0001');
+    foreach ($ficha as $campo => $valor) {
+        expect(str_contains($copia, str_replace('/', '\\/', (string) $valor)))->toBeFalse("a cópia leva {$campo}");
+    }
+    // As peças guardadas são as da busca do caixa: preço de venda e saldo, nunca o custo.
+    $pecas = (string) $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/products/list?location_id='.$this->loja)->assertOk()->getContent();
+    expect($pecas)->toContain($this->peca->sku ?? 'ESTFIXV')->not->toContain('37.77')->not->toContain('purchase_price')->not->toContain('dpp');
+
+    expect($this->flushHeaders()->getJson('/loja/venda-sem-internet')->json('vende'))->toBeTrue();
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes(['sell.view'], $this->seededTenant()));
+    expect($this->getJson('/loja/venda-sem-internet')->assertOk()->json('vende'))->toBeFalse();
+    $this->get('/sells/create')->assertForbidden();
+});

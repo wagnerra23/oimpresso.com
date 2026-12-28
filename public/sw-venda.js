@@ -21,9 +21,16 @@ async function achar(endereco) {
     return null;
 }
 
+async function apagar() {
+    for (const nome of await caches.keys()) if (nome.startsWith(PREFIXO)) await caches.delete(nome);
+}
+
 async function tela(request, caminho) {
     try {
-        return await fetch(request);
+        const r = await fetch(request);
+        // Perdeu o acesso, saiu ou a sessão acabou: o servidor recusa ou manda para o login, e a cópia não vale mais.
+        if (r.type === 'opaqueredirect' || r.redirected || [401, 403, 404, 419].includes(r.status)) await apagar();
+        return r;
     } catch (semRede) {
         const copia = await achar(caminho);
         const em = Number(copia?.headers.get('X-Guardada-Em') ?? 0);

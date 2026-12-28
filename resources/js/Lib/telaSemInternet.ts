@@ -2,11 +2,14 @@
  * A tela da venda abre mesmo sem internet (chave `venda_sem_internet`, UC-VLOJ-813). Guarda no navegador uma cópia da
  * página e dos arquivos dela; quem entrega a cópia, só com a rede fora, é o public/sw-venda.js.
  *
- * Uma cópia por empresa e pessoa: a de outra pessoa sai assim que alguém entra, troca de empresa ou sai do sistema.
+ * Uma cópia por empresa e pessoa. Ela some quando a pessoa sai, quando outra entra, quando troca de empresa, quando perde o
+ * acesso à venda e quando a loja desliga a regra. Vai só o que a tela mostra a quem está nela, sem a ficha do cliente.
  */
 const PREFIXO = 'oimpresso-venda-';
 const TELAS = ['/sells/create', '/pos/create'];
 const UMA_HORA = 60 * 60 * 1000;
+const CINCO_MINUTOS = 5 * 60 * 1000;
+const PING = '/loja/venda-sem-internet';
 const da = () => typeof caches !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
 
 export const nomeDaCopia = (empresa: number | string, pessoa: number | string) => `${PREFIXO}${empresa}-${pessoa}`;
@@ -24,16 +27,18 @@ export async function guardarATela(empresa: number | string, pessoa: number | st
   const tela = window.location.pathname;
   if (!da() || !TELAS.includes(tela)) return;
   try {
+    await limparCopias(nomeDaCopia(empresa, pessoa));
     await navigator.serviceWorker.register('/sw-venda.js', { scope: tela });
     const cache = await caches.open(nomeDaCopia(empresa, pessoa));
     const antes = Number((await cache.match(tela))?.headers.get('X-Guardada-Em') ?? 0);
     if (Date.now() - antes < UMA_HORA) return;
     const [pagina, lista] = await Promise.all([
-      fetch(tela, { headers: { Accept: 'text/html' }, credentials: 'same-origin', cache: 'no-store' }),
-      fetch('/loja/venda-sem-internet?arquivos=1', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' }),
+      fetch(tela, { headers: { Accept: 'text/html', 'X-Copia-Da-Tela': '1' }, credentials: 'same-origin', cache: 'no-store' }),
+      fetch(`${PING}?arquivos=1`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' }),
     ]);
-    // Sessão vencida manda para o login: essa página não é a da venda.
-    if (!pagina.ok || pagina.redirected || !lista.ok) return;
+    // Sessão vencida manda para o login, e quem perdeu o acesso leva recusa: a cópia que havia não vale mais.
+    if (pagina.redirected || [401, 403, 404, 419].includes(pagina.status)) { await limparCopias(null); return; }
+    if (!pagina.ok || !lista.ok) return;
     const { arquivos = [] } = (await lista.json()) as { arquivos?: string[] };
     if (arquivos.length === 0) return;
     // Os arquivos têm o conteúdo no nome: os que já estão guardados não descem de novo.
@@ -44,6 +49,19 @@ export async function guardarATela(empresa: number | string, pessoa: number | st
     const agora = new Set([...arquivos, ...TELAS]);
     for (const r of await cache.keys()) if (!agora.has(new URL(r.url).pathname)) await cache.delete(r);
   } catch { /* sem rede ou sem espaço: a venda segue, só não abre a tela com a internet fora */ }
+}
+
+let conferidoEm = 0;
+/** Em qualquer tela, a cada cinco minutos: quem não pode mais vender, ou a loja que desligou a regra, fica sem a cópia. */
+export async function conferirOAcesso(nome: string): Promise<void> {
+  if (!da() || Date.now() - conferidoEm < CINCO_MINUTOS) return;
+  try {
+    if (!(await caches.keys()).includes(nome)) return;
+    conferidoEm = Date.now();
+    const r = await fetch(PING, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' });
+    const vende = r.ok ? ((await r.json()) as { vende?: boolean }).vende !== false : r.status >= 500;
+    if (!vende) await limparCopias(null);
+  } catch { /* sem rede: é para isso que a cópia existe */ }
 }
 
 /** A loja desligou a regra: some a cópia e quem a entregava. */

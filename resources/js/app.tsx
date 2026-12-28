@@ -40,7 +40,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { showFlashToast, type PaginaComFlash } from '@/Lib/flashToast';
 import { motivoDaRecusa } from '@/Lib/recusaDoServidor';
-import { limparCopias, nomeDaCopia } from '@/Lib/telaSemInternet';
+import { conferirOAcesso, limparCopias, nomeDaCopia } from '@/Lib/telaSemInternet';
 
 configureEcho({
     broadcaster: 'reverb',
@@ -354,6 +354,11 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
 if (typeof window !== 'undefined') {
     router.on('navigate', (event) => {
         const { auth, business } = event.detail.page.props as { auth?: { user?: { id?: number } | null }; business?: { id?: number } | null };
-        void limparCopias(auth?.user?.id && business?.id ? nomeDaCopia(business.id, auth.user.id) : null);
+        const nome = auth?.user?.id && business?.id ? nomeDaCopia(business.id, auth.user.id) : null;
+        void limparCopias(nome).then(() => (nome ? conferirOAcesso(nome) : undefined));
     });
+    // "Sair" apaga já no clique: se a rede cair antes de a tela de entrada abrir, a cópia não fica.
+    document.addEventListener('click', (e) => {
+        if ((e.target as Element | null)?.closest?.('a[href$="/logout"], [data-sair]')) void limparCopias(null);
+    }, true);
 }
