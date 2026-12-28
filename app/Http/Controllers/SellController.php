@@ -3704,6 +3704,8 @@ class SellController extends Controller
                 ];
             };
 
+            $trava = app(\App\Services\Sells\TravaDaVenda::class)->estado($transaction);
+
             return Inertia::render('Sells/Edit', [
                 'saleId' => (int) $id,
                 // UC-SEDIT-40: volta ao salvar, para avisar quando outra pessoa mudou a venda no meio.
@@ -3718,7 +3720,10 @@ class SellController extends Controller
                 ],
                 // US-SELL-072 — o que a nota/pagamento travam (o servidor recusa no update; a tela
                 // pode desabilitar os campos): nota, pagamento, itens_valores, cliente, motivo.
-                'trava' => app(\App\Services\Sells\TravaDaVenda::class)->estado($transaction),
+                'trava' => $trava,
+                // UC-SEDIT-46: por que o número de série não muda nesta venda; null = muda.
+                'serieTravada' => ($trava['nota'] || $trava['acerto']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'numero_de_serie')
+                    ? $trava['motivo'] : null,
                 // UC-JUNICA-36: a quantidade que a Jana preencheu na conversa, recalculada agora (null sem rascunho).
                 'rascunhoJana' => app(\App\Services\Jana\ItemDaVendaAoLado::class)->paraTela(auth()->user(), (int) $business_id, (int) $id),
                 'urls' => array_filter([
@@ -4289,6 +4294,8 @@ class SellController extends Controller
                         $new_sell_line[$key] = $value;
                     }
                 }
+                // UC-SEDIT-47: a peça é da venda de origem; a cópia nasce sem o número dela.
+                $new_sell_line['sell_line_note'] = app(\App\Services\Suprimentos\SeriesDaVenda::class)->notaDaCopia((int) $business_id, (int) $sell_line->variation_id, $sell_line->sell_line_note);
 
                 $duplicate_sell_lines_data[] = $new_sell_line;
             }

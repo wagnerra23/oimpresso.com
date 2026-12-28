@@ -259,7 +259,7 @@ function CodigoBarrasIndex({ etiquetas: etiquetasProp }: Props) {
           <p className="text-sm">Só a configuração sai; nenhuma etiqueta já impressa muda.</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
