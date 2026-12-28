@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou

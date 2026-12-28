@@ -112,7 +112,9 @@ class ClienteAutosaveController extends Controller
      *   2. UX descontinua entre criar (form full-page) e editar (drawer 760)
      *
      * Body: opcional. Aceita `type` ('customer'|'supplier'|'both') pra
-     * pré-classificar; default 'customer'.
+     * pré-classificar; default 'customer'. `nome` (UC-VLOJ-805): a tela só chama
+     * com o nome digitado, e o cadastro nasce com ele; sem `nome`, como antes
+     * (tela aberta desde antes da publicação).
      *
      * Response: 201 + {id, success:true}
      *
@@ -156,13 +158,18 @@ class ClienteAutosaveController extends Controller
 
         $userId = (int) $request->session()->get('user.id');
 
+        $nome = trim((string) $request->input('nome', ''));
+        if ($request->has('nome') && ($nome === '' || mb_strlen($nome) > 255)) {
+            return response()->json(['errors' => ['nome' => ['Preencha o nome, com até 255 letras.']]], 422);
+        }
+
         // Cria placeholder vazio — `name` vazio sinaliza modo 'novo' pro frontend.
         // contact_status='active' pra aparecer na listagem default + index.
         $dados = [
             'business_id' => $businessId,
             'created_by' => $userId,
             'type' => $type,
-            'name' => '',
+            'name' => $nome,
             'contact_status' => 'active',
         ];
 

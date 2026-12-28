@@ -101,3 +101,17 @@ it('UC-VLOJ-796 · venda com valor a receber não devolve dinheiro, forma descon
     expect(($this->devolucoes)($paga) + ($this->devolucoes)($aberta))->toBe(0)->and(($this->naGaveta)())->toBe(140.0)
         ->and(DB::table('transactions')->where('business_id', $this->biz)->where('type', 'sell_return')->whereIn('return_parent_id', [$aberta, $paga])->where('final_total', '>', 0)->count())->toBe(0);
 });
+
+/** CONTA À MÃO: 100,00 = 60,00 + 40,00 em dinheiro; 50,00 já voltaram. Sai o de 40: sobram 60 ≥ 50, pode. Sai o de 60: sobrariam 40 < 50, recusa. */
+it('UC-VLOJ-811 · recebimento de venda com o dinheiro já devolvido não se exclui se o que sobra não cobre a devolução', function () {
+    app(RegrasDaLoja::class)->definir($this->biz, 'devolver_na_hora', true);
+    $venda = ($this->vender)(['cash' => 60, 'custom_pay_1' => 40]);
+    $id = fn (string $forma): int => (int) DB::table('transaction_payments')->where('transaction_id', $venda)->where('method', $forma)->value('id');
+    ($this->devolver)($venda, 1)->assertOk();
+    $this->loja->como($this->usuarioComPermissoes(['sell.view', 'direct_sell.view', 'delete_sell_payment', 'access_all_locations'], $this->loja->empresa));
+    $excluir = fn (int $p) => $this->delete("/payments/{$p}", [], ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']);
+    expect($this->getJson("/sells/{$venda}/sheet-data")->json('excluir_pagamentos'))->toBe([$id('custom_pay_1')]);
+    expect($excluir($id('cash'))->json('success'))->toBeFalse()->and($id('cash'))->toBeGreaterThan(0);
+    $excluir($id('custom_pay_1'))->assertJson(['success' => true]);
+    expect($this->getJson("/sells/{$venda}/sheet-data")->json('excluir_pagamentos'))->toBe([]);
+});
