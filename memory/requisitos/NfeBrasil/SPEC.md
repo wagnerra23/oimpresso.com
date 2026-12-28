@@ -1010,7 +1010,7 @@ E a nota já emitida com os componentes continua abrindo (pelo XML) e devolvendo
 **Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. A nota mostra só o kit: decisão do [W] em 2026-12-28.
 **Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`).
-**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa.
+**Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa. Escolher, por configuração, entre mostrar só o kit ou as peças é o próximo passo previsto pelo [W] (2026-12-28), ainda sem desenho.
 
 ### R-NFSE-004 · A NFS-e lê o certificado ativo da empresa pelo CertificadoService
 
