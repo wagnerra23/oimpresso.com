@@ -103,6 +103,23 @@ trait ApoioDaTelaNova
     }
 
     /**
+     * Filtro em lista no endereço (`start_date[]=…`, link quebrado ou mexido à mão) dava erro 500: nenhum filtro das telas
+     * aceita lista, então ele é ignorado, como já acontece com a data inválida. O JSON do DataTable da clássica usa listas
+     * de verdade (`columns[]`, `order[]`) e fica de fora.
+     */
+    protected function tiraFiltroEmLista(Request $request): void
+    {
+        if ($request->ajax() && ! $request->hasHeader('X-Inertia')) {
+            return;
+        }
+        foreach ($request->query->all() as $nome => $valor) {
+            if (is_array($valor)) {
+                $request->query->remove($nome);
+            }
+        }
+    }
+
+    /**
      * Busca `q` da tela, no servidor (vale em todas as páginas): o texto em qualquer uma das colunas dadas.
      *
      * @template T of \Illuminate\Database\Eloquent\Builder

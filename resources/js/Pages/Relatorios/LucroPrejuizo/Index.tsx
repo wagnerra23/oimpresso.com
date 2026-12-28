@@ -65,7 +65,7 @@ function LucroPrejuizoIndex({ esquerda, esquerda_modulos, direita, direita_modul
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           <CampoFiltro rotulo="Local" largura="w-52">
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>

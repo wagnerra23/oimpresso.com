@@ -89,7 +89,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
           items={ABAS.map(a => ({ value: a.valor, label: a.nome, testId: `aba-${a.valor}` }))}
         />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {seletor('Local', 'Todos os locais', locais, 'location_id')}
           {seletor('Contato', 'Todos os contatos', contatos, 'contact_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
@@ -129,10 +129,10 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
                 <tr key={`${l.referencia}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.referencia}</td>
-                  {comContato ? <td className="px-[10px] py-[5px]">{l.contato}</td> : null}
+                  {comContato ? <td className="min-w-48 px-[10px] py-[5px]">{l.contato}</td> : null}
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.documento}</td>
                   <td className={num}>{dinheiro(l.total)}</td>
-                  <td className="px-[10px] py-[5px]">{l.pagamento}</td>
+                  <td className="min-w-40 px-[10px] py-[5px]">{l.pagamento}</td>
                   {comContato ? <td className={num}>{desconto(l)}</td> : null}
                   {/* Como a Blade: célula vazia quando a alíquota não tem imposto na transação. */}
                   {aliquotas.map(a => <td key={a.id} className={num}>{(l.impostos[a.id] ?? 0) > 0 ? dinheiro(l.impostos[a.id] ?? 0) : ''}</td>)}

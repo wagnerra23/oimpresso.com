@@ -58,6 +58,11 @@ class ReportController extends Controller
         $this->productUtil = $productUtil;
         $this->moduleUtil = $moduleUtil;
         $this->businessUtil = $businessUtil;
+        $this->middleware(function (Request $request, \Closure $next) {
+            $this->tiraFiltroEmLista($request);
+
+            return $next($request);
+        });
     }
 
     public function getStockBySellingPrice(Request $request)
