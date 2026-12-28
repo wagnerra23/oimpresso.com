@@ -5,60 +5,35 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
-import { CampoFiltro } from '../_shared/CampoFiltro';
-import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { FiltrosVendas, type FiltrosDasVendas, type OpcoesDasVendas } from '../_shared/FiltrosVendas';
+import { LinkDaVenda } from '../_shared/LinkDaVenda';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { VariantesVendas } from '../_shared/VariantesVendas';
 
-type Opcao = { id: number; nome: string };
-type Filtros = {
-  customer_id: string; customer_group_id: string; location_id: string; category_id: string; brand_id: string;
-  start_date: string; end_date: string;
-};
-type CampoSelect = 'customer_id' | 'customer_group_id' | 'location_id' | 'category_id' | 'brand_id';
 type Linha = {
-  produto: string; sku: string; cliente: string; venda: string; data: string; compra: string;
+  produto: string; sku: string; cliente: string; venda: string; venda_id?: number; data: string; compra: string;
   estoque_inicial: boolean; lote: string; fornecedor: string; quantidade: number; unidade: string;
 };
-type Props = {
+type Props = OpcoesDasVendas & {
   linhas: Linha[];
   paginacao: PaginacaoInfo;
-  filtros: Filtros;
+  filtros: FiltrosDasVendas;
   mostra_lote: boolean;
-  clientes: Opcao[];
-  grupos: Opcao[];
-  locais: Opcao[];
-  categorias: Opcao[];
-  marcas: Opcao[];
 };
 
-const TODOS = 'todos';
+const URL = '/reports/product-sell-report-with-purchase';
 
-function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, clientes, grupos, locais, categorias, marcas }: Props) {
+function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, ...opcoes }: Props) {
   const consulta = useCarregando();
-  const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
-    router.get('/reports/product-sell-report-with-purchase', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
+  const navegar = (mudanca: Partial<FiltrosDasVendas> & { page?: number }) =>
+    router.get(URL, { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'paginacao', 'filtros'],
     });
-
-  /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
-  const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
-      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
-        <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SafeSelectItem value={TODOS}>{todos}</SafeSelectItem>
-          {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
-        </SelectContent>
-      </Select>
-    </CampoFiltro>
-  );
 
   const th = 'px-[10px] py-[7px] text-left font-semibold';
   const colunas = mostra_lote ? 9 : 8;
@@ -66,18 +41,14 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
   return (
     <>
       <div data-contract="header">
-        <PageHeader title="Vendas por produto — com compra" subtitle="De qual compra saiu cada item vendido" />
+        <PageHeader title="Vendas por produto com a compra de origem" subtitle="De qual compra saiu cada item vendido" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <VariantesVendas atual="com-compra" filtros={filtros} />
-        {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
-          {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
-          {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
-          {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
-          {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
-          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+        <FiltrosVendas filtros={filtros} navegar={navegar} dica="Produto, SKU, venda, compra ou lote" {...opcoes} />
+
+        <Inline justify="end">
+          <RelatoriosAcoes url={URL} classica="/reports/product-sell-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -103,14 +74,14 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
                 <LinhaVazia colSpan={colunas} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${l.sku}-${i}`} className="border-t">
-                  <td className="px-[10px] py-[5px]">{l.produto}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
-                  <td className="px-[10px] py-[5px]">{l.cliente}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.venda}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.cliente}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap"><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className={l.estoque_inicial ? 'px-[10px] py-[5px] text-xs italic text-muted-foreground' : 'px-[10px] py-[5px] font-mono text-xs'}>{l.compra}</td>
                   {mostra_lote ? <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td> : null}
-                  <td className="px-[10px] py-[5px]">{l.fornecedor}</td>
+                  <td className="min-w-40 px-[10px] py-[5px]">{l.fornecedor}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{`${formatDecimalPtBR(Number(l.quantidade), 2)} ${l.unidade}`.trim()}</td>
                 </tr>
               ))}
