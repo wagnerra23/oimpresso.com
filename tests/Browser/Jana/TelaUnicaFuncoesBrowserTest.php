@@ -335,6 +335,10 @@ it('UC-JUNICA-85 · quem responde pelo Financeiro abre a Jana e vê só a cobran
 
 it('UC-JUNICA-86 · o dono vê a cobrança em Tarefas › Com a equipe; "Decidir eu mesmo" grava e a traz para a conversa dele', function () {
     $cobranca = jteMontar();
+    // A conversa abre só o cartão de hoje (aviso imediato ou resumo: `ehDeHoje` em DecisaoNaConversa).
+    // Com o aviso "lista" do jteTarefa, a cobrança pegada ia para "Com você" e a nota
+    // "Você pegou para decidir." nunca aparecia na conversa (CI run 52379884194, linha 364).
+    DB::table('forja_motor_tarefas')->where('id', $cobranca)->where('business_id', JTF_BIZ)->update(['aviso' => 'imediato']);
 
     try {
         $page = jtfAbrir();
