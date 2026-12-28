@@ -244,7 +244,6 @@ export interface CaixaUnifStats {
 export interface CentrifugoConfig {
   wsUrl: string;
   token: string;
-  channel: string;
 }
 
 /**

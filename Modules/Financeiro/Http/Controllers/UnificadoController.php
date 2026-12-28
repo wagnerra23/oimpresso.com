@@ -356,8 +356,9 @@ class UnificadoController extends Controller
         $nomes = app(NomesDaListaUnificada::class);
         $referencias = $nomes->dosTitulos($businessId, $rows);
         $formas = $nomes->formasDaEmpresa($businessId, $rows);
+        $pessoas = $nomes->pessoas($businessId, $rows);
         $rows = $rows->map(fn (Titulo $t) => (isset($boletosForaDeUso[(int) $t->id]) ? ['boleto' => null] : []) + $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null,
-            'referencias' => $referencias[(int) $t->id] ?? null, 'forma_pagamento_nome' => $formas[(int) $t->id] ?? null]);
+            'referencias' => $referencias[(int) $t->id] ?? null, 'forma_pagamento_nome' => $formas[(int) $t->id] ?? null, 'pessoa' => $pessoas[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
