@@ -698,7 +698,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-061 · Alimentos doados e cestas — **P1**
 
-> owner: claude · priority: p1 · status: review · type: story
+> owner: claude · priority: p1 · status: done · type: story
 
 **Implementado em:** `Modules/Associacoes/Services/AlimentosDoados.php` · `Modules/Associacoes/Http/Controllers/AlimentosDoadosController.php` · `Modules/Associacoes/Services/AvisosDaGestao.php`
 
@@ -720,7 +720,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-062 · Empréstimo de bens a associado — **P1**
 
-> owner: claude · priority: p1 · status: review · type: story
+> owner: claude · priority: p1 · status: done · type: story
 
 **Implementado em:** `Modules/Associacoes/Services/EmprestimosAoAssociado.php` · `Modules/Associacoes/Http/Controllers/EmprestimosController.php` · `Modules/AssetManagement/Services/EmprestimosDoPatrimonio.php` · `app/Contracts/Patrimonio/EmprestimoDeBens.php`
 

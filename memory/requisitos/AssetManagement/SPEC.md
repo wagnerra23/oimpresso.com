@@ -177,7 +177,7 @@ Resultado da baixa = recebido − residual gerencial do dia. Não lança no fina
 
 ### US-ASSET-013 · Emprestar bem a contato, com conserto fora do saldo — **P1**
 
-> owner: claude · priority: p1 · status: review · type: story
+> owner: claude · priority: p1 · status: done · type: story
 
 Como associação, quero emprestar um bem do Patrimônio a quem não é usuário do sistema, com prazo, e não emprestar o que está no conserto.
 
