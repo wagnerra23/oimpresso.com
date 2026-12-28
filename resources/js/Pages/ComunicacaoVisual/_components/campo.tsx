@@ -10,10 +10,10 @@ import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 
 /** A recusa acompanha a rolagem: em tela comprida, quem clicou lá embaixo vê o motivo sem subir. */
-export function Recusa({ erro, contrato = 'recusa' }: { erro: string | null; contrato?: string }) {
+export function Recusa({ erro, contrato = 'recusa', titulo = 'Não gravado' }: { erro: string | null; contrato?: string; titulo?: string }) {
   return erro ? (
     <Alert variant="destructive" role="alert" data-contract={contrato} className="sticky top-2 z-30 bg-background shadow-md">
-      <AlertTitle>Não gravado</AlertTitle><AlertDescription>{erro}</AlertDescription>
+      <AlertTitle>{titulo}</AlertTitle><AlertDescription>{erro}</AlertDescription>
     </Alert>
   ) : null;
 }

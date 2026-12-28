@@ -380,8 +380,10 @@ it('UC-CVVIS-23 [V0] a taxa recebida guarda como veio e quem marcou, uma vez, e 
 it('UC-CVVIS-26 [V0] [T0] a taxa recebida aparece no Financeiro do dia, uma vez, e o engano se desfaz enquanto não foi abatida', function () {
     ($this->ligar)($this->biz->id, 'visitas');
     $id = ($this->marcar)(['taxa' => 80])->json('id');
+    // Só o que nasce aqui: teste de outro módulo no mesmo banco pode deixar título gravado.
+    [$titulos, $baixas] = [(int) DB::table('fin_titulos')->max('id'), (int) DB::table('fin_titulo_baixas')->max('id')];
     // Dinheiro que o Financeiro mostra: baixas sem estorno e sem ter sido estornadas.
-    $vivas = fn () => DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $this->biz->id)->whereNull('b.estorno_de_id')
+    $vivas = fn () => DB::table('fin_titulo_baixas as b')->join('fin_titulos as t', 't.id', '=', 'b.titulo_id')->where('b.business_id', $this->biz->id)->where('b.id', '>', $baixas)->whereNull('b.estorno_de_id')
         ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))->get(['b.valor_baixa', 'b.meio_pagamento', 't.tipo'])->map(fn ($b) => [(float) $b->valor_baixa, $b->meio_pagamento, $b->tipo])->all();
     ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertStatus(422);
     ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'dinheiro'])->assertOk();
@@ -398,15 +400,16 @@ it('UC-CVVIS-26 [V0] [T0] a taxa recebida aparece no Financeiro do dia, uma vez,
     ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
     ($this->api)('POST', "visitas/{$id}/orcamento")->assertOk();
     ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertStatus(422)->assertJsonPath('message', 'A taxa já foi abatida no orçamento.');
-    expect($vivas())->toBe([[80.0, 'pix', 'receber']])->and(DB::table('fin_titulos')->where('business_id', $this->outra->id)->count())->toBe(0);
+    expect($vivas())->toBe([[80.0, 'pix', 'receber']])->and(DB::table('fin_titulos')->where('business_id', $this->outra->id)->where('id', '>', $titulos)->count())->toBe(0);
 });
 
 it('UC-CVVIS-27 [V0] visita cancelada com a taxa recebida: a devolução sai do Financeiro e fica anotada', function () {
     ($this->ligar)($this->biz->id, 'visitas');
+    $baixas = (int) DB::table('fin_titulo_baixas')->max('id');
     $id = ($this->marcar)(['taxa' => 80])->json('id');
     ($this->api)('POST', "visitas/{$id}/taxa-paga", ['forma' => 'pix'])->assertOk();
     ($this->api)('POST', "visitas/{$id}/cancelar", ['motivo' => 'cliente', 'observacoes' => 'Desistiu'])->assertSuccessful();
-    $liquido = fn () => (float) DB::table('fin_titulo_baixas')->where('business_id', $this->biz->id)->selectRaw('COALESCE(SUM(CASE WHEN estorno_de_id IS NULL THEN valor_baixa ELSE -ABS(valor_baixa) END), 0) as v')->value('v');
+    $liquido = fn () => (float) DB::table('fin_titulo_baixas')->where('business_id', $this->biz->id)->where('id', '>', $baixas)->selectRaw('COALESCE(SUM(CASE WHEN estorno_de_id IS NULL THEN valor_baixa ELSE -ABS(valor_baixa) END), 0) as v')->value('v');
     expect($liquido())->toBe(80.0); // cancelar não devolve sozinho
     ($this->api)('POST', "visitas/{$id}/taxa-desfazer")->assertOk();
     expect($liquido())->toBe(0.0)->and((string) DB::table('comvis_visitas')->where('id', $id)->value('historico_json'))->toContain('Devolvida ao cliente');

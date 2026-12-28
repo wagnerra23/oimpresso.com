@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services\Emitente;
 
 use App\Contracts\Enderecos\BuscaCep;
+use App\Contracts\Tarefas\ProgramaInstalado;
 use App\Support\BR\Cnpj;
 use App\Support\BR\Uf;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,7 @@ final class CadastroDoEmitente
     public static function doPrograma(int $businessId): bool
     {
         return (bool) DB::table('business')->where('id', $businessId)->value('is_officeimpresso')
-            || DB::table('licenca_computador')->where('business_id', $businessId)->exists();
+            || app(ProgramaInstalado::class)->usa($businessId);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\RecurringBilling\Services;
 
+use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\RecurringBilling\Models\Invoice;
@@ -23,6 +24,8 @@ final class PlanilhaDeContratos
     public const COLUNAS = ['cliente', 'plano', 'valor', 'ciclo', 'vencimento', 'forma', 'licencas'];
 
     private const FORMAS = ['boleto' => 'boleto', 'pix' => 'pix', 'cartao' => 'card', 'cartão' => 'card'];
+
+    public function __construct(private readonly ContratoDaMensalidade $contratos) {}
 
     /**
      * `cliente` é o CPF ou CNPJ, ou o nome igual ao do cadastro.
@@ -44,14 +47,25 @@ final class PlanilhaDeContratos
         $vistas = [];
         foreach (array_slice($linhas, 1) as $i => $texto) {
             $c = array_combine($cab, array_slice(array_pad(array_map('trim', str_getcsv($texto, ';', '"', '')), count($cab), ''), 0, count($cab)));
-            [$dados, $erro] = $this->conferir($businessId, $c);
+            [$dados, $erro, $plano] = $this->conferir($businessId, $c);
             $chave = Uuid::uuid5(Uuid::NAMESPACE_OID, $businessId.'|'.json_encode($dados))->toString();
             $repetida = $erro === null && (isset($vistas[$chave]) || Subscription::query()->withTrashed()->where('business_id', $businessId)->where('envio_chave', $chave)->exists());
-            $vistas[$chave] = true;
+            $conferido = [];
+            if ($erro === null && ! $repetida) {
+                // Abaixo do preço do plano, a planilha passa pelo mesmo limite da tela "Nova assinatura".
+                try {
+                    $conferido = $this->contratos->conferirCriacao($businessId, $plano, (int) round((float) $dados['valor'] * 100), (string) $dados['ciclo']);
+                } catch (DomainException $e) {
+                    $erro = $e->getMessage();
+                }
+            }
+            if ($erro === null) {
+                $vistas[$chave] = true;
+            }
             $situacao = $erro !== null ? 'erro' : ($repetida ? 'repetida' : 'ok');
             $r[['erro' => 'com_erro', 'repetida' => 'repetidas', 'ok' => 'validas'][$situacao]]++;
             if ($situacao === 'ok' && $gravar) {
-                $this->criar($businessId, $dados, $chave);
+                $this->criar($businessId, $dados, $chave, $conferido);
                 $r['criadas']++;
             }
             $r['linhas'][] = ['linha' => $i + 2, 'cliente' => $c['cliente'], 'valor' => $c['valor'], 'vencimento' => $c['vencimento'], 'situacao' => $situacao,
@@ -61,7 +75,7 @@ final class PlanilhaDeContratos
         return $r;
     }
 
-    /** @return array{0: array<string, mixed>, 1: ?string} */
+    /** @return array{0: array<string, mixed>, 1: ?string, 2: ?Plan} */
     private function conferir(int $businessId, array $c): array
     {
         $digitos = preg_replace('/\D+/', '', $c['cliente']) ?? '';
@@ -70,58 +84,58 @@ final class PlanilhaDeContratos
             ? $q->whereRaw(DocumentoDoCliente::digitos().' = ?', [$digitos])
             : $q->where(fn ($w) => $w->where('name', $c['cliente'])->orWhere('supplier_business_name', $c['cliente'])))->limit(2)->pluck('id');
         if ($ids->count() !== 1) {
-            return [[], $ids->isEmpty() ? 'Cliente não encontrado.' : 'Mais de um cliente com esse nome ou documento.'];
+            return [[], $ids->isEmpty() ? 'Cliente não encontrado.' : 'Mais de um cliente com esse nome ou documento.', null];
         }
         // "1.234,56" ou "1234.56": a vírgula, quando existe, é a decimal.
         $v = str_contains($c['valor'], ',') ? str_replace(['.', ','], ['', '.'], $c['valor']) : $c['valor'];
         $v = trim(str_replace('R$', '', $v));
         if (! preg_match('/^\d{1,9}(\.\d{1,2})?$/', $v) || (float) $v <= 0) {
-            return [[], 'Valor inválido.'];
+            return [[], 'Valor inválido.', null];
         }
         $ciclo = CicloDaAssinatura::daTela(mb_strtolower($c['ciclo']));
         if (CicloDaAssinatura::doPlano($ciclo) === null) {
-            return [[], 'Ciclo: mensal, trimestral, semestral ou anual.'];
+            return [[], 'Ciclo: mensal, trimestral, semestral ou anual.', null];
         }
         $data = preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $c['vencimento'], $m) ? "{$m[3]}-{$m[2]}-{$m[1]}" : $c['vencimento'];
         $p = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $data, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
         if (! $p || $data < Carbon::today()->toDateString()) {
-            return [[], $p ? 'O vencimento já passou.' : 'Vencimento inválido.'];
+            return [[], $p ? 'O vencimento já passou.' : 'Vencimento inválido.', null];
         }
         $plano = null;
         if (($c['plano'] ?? '') !== '') {
             $plano = Plan::query()->where('business_id', $businessId)->where('ativo', true)->where(fn ($q) => $q->where('name', $c['plano'])->orWhere('slug', $c['plano']))->first();
             if ($plano === null) {
-                return [[], 'Plano não encontrado ou desativado.'];
+                return [[], 'Plano não encontrado ou desativado.', null];
             }
         }
         $forma = mb_strtolower($c['forma'] ?? '') ?: 'boleto';
         if (! isset(self::FORMAS[$forma])) {
-            return [[], 'Forma: boleto, pix ou cartão.'];
+            return [[], 'Forma: boleto, pix ou cartão.', null];
         }
         $licencas = $c['licencas'] ?? '';
         if ($licencas !== '' && (! ctype_digit($licencas) || (int) $licencas < 1 || (int) $licencas > 999)) {
-            return [[], 'Licenças: de 1 a 999.'];
+            return [[], 'Licenças: de 1 a 999.', null];
         }
 
         return [['contact_id' => (int) $ids[0], 'plan_id' => $plano?->id, 'valor' => number_format((float) $v, 2, '.', ''), 'ciclo' => $ciclo, 'vencimento' => $data,
-            'forma' => self::FORMAS[$forma], 'licencas' => $licencas === '' ? null : (int) $licencas], null];
+            'forma' => self::FORMAS[$forma], 'licencas' => $licencas === '' ? null : (int) $licencas], null, $plano];
     }
 
-    private function criar(int $businessId, array $d, string $chave): void
+    /** @param  array<string, mixed>  $conferido */
+    private function criar(int $businessId, array $d, string $chave, array $conferido): void
     {
         Subscription::create(['business_id' => $businessId, 'plan_id' => $d['plan_id'], 'contact_id' => $d['contact_id'], 'status' => 'active',
             'start_date' => Carbon::today()->toDateString(), 'next_due_date' => $d['vencimento'], 'billing_anchor_date' => $d['vencimento'], 'payment_method' => $d['forma'],
-            'licencas_contratadas' => $d['licencas'], 'envio_chave' => $chave, 'metadata' => ['valor' => $d['valor'], 'ciclo' => $d['ciclo'], 'created_via' => 'planilha']]);
+            'licencas_contratadas' => $d['licencas'], 'envio_chave' => $chave, 'metadata' => ['valor' => $d['valor'], 'ciclo' => $d['ciclo'], 'created_via' => 'planilha'] + $conferido]);
     }
 
     /** @return \Generator<int, list<string|int|null>> cabeçalho e linhas */
     public function exportar(int $businessId, string $o): \Generator
     {
-        $contratos = app(ContratoDaMensalidade::class);
         if ($o === 'contratos') {
             yield ['contrato', 'cliente', 'documento', 'plano', 'situacao', 'valor', 'ciclo', 'inicio', 'proxima_cobranca', 'fim', 'licencas', 'forma'];
             foreach (Subscription::query()->where('business_id', $businessId)->with(['plan', 'contact'])->orderBy('id')->lazyById(500) as $s) {
-                yield array_map(self::celula(...), [$s->id, $s->contact?->name, $s->contact?->tax_number ?: $s->contact?->cpf_cnpj, $s->plan?->name, $s->status, self::numero($contratos->mensalidade($s)),
+                yield array_map(self::celula(...), [$s->id, $s->contact?->name, $s->contact?->tax_number ?: $s->contact?->cpf_cnpj, $s->plan?->name, $s->status, self::numero($this->contratos->mensalidade($s)),
                     CicloDaAssinatura::de($s), $s->start_date?->format('d/m/Y'), $s->next_due_date?->format('d/m/Y'), $s->vigencia_fim?->format('d/m/Y'), $s->licencas_contratadas, $s->payment_method]);
             }
 
