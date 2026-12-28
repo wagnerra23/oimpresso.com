@@ -2,6 +2,7 @@
  * Venda V3 — "Consultar produto… F3" abre a consulta em tabela e lança o item escolhido.
  *
  * @covers-us UC-V412 · UC-V451
+ * @covers-us US-SELL-088
  *
  * Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`. A consulta não tem
  * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando,

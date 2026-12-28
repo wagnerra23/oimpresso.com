@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Schema;
  * Tenant de teste 98 x cliente fictício 99 (ADR 0358).
  */
 
+// @covers-us US-SELL-088 (UC-EMP-29)
 uses(DatabaseTransactions::class);
 
 beforeEach(function () {
