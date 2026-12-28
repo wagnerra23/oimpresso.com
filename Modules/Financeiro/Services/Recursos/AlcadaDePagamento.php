@@ -23,6 +23,9 @@ final class AlcadaDePagamento
     /** Marca no título: o favorecido mudou com a conta já paga, e o sim não vale se ela reabrir. */
     private const REVER = 'aprovacao_rever';
 
+    /** O que a aprovação guarda no metadata do título: quem pediu e quem mudou valor ou favorecido não aprova. */
+    private const ANOTACOES = [self::REVER, 'aprovacao_pedida_por', 'aprovacao_mudada_por'];
+
     private static bool $jaSaiu = false;
 
     /** O dinheiro já saiu do banco (tarifa do extrato, taxa descontada): lança e baixa sem pedir aprovação do que não dá para evitar. */
@@ -67,6 +70,13 @@ final class AlcadaDePagamento
         };
         Titulo::creating($conferir);
         Titulo::updating(function (Titulo $t) use ($conferir): void {
+            // Quem regrava a conta a partir da origem (despesa, compra, folha) monta o metadata do zero: o que a aprovação anotou volta.
+            if ($t->isDirty('metadata')) {
+                $anotado = array_intersect_key((array) json_decode((string) $t->getRawOriginal('metadata'), true), array_flip(self::ANOTACOES));
+                if (($perdido = array_diff_key($anotado, (array) ($t->metadata ?? []))) !== []) {
+                    $t->setAttribute('metadata', $perdido + (array) ($t->metadata ?? []));
+                }
+            }
             if ($t->isDirty('valor_total') && (float) $t->valor_total > (float) $t->getRawOriginal('valor_total')) {
                 $conferir($t);
             }

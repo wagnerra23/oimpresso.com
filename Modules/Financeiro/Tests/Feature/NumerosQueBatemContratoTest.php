@@ -457,6 +457,30 @@ it('US-FIN-106 · UC-FUNI-43 · conta paga: mudar o nome guarda quem aprovou; se
     expect(rfT($id)->status)->toBe('aberto')->and($sim()['aprovacao_status'])->toBe($mudaNome ? 'pendente' : 'aprovado');
 })->with(['mudou o nome' => true, 'só a observação' => false]);
 
+it('US-FIN-106 · UC-FUNI-43 · despesa, compra e folha aprovadas e pagas na origem: nome trocado e pagamento apagado, reabrem pendentes, e quem trocou não aprova', function (string $tipo, bool $semCadastro) {
+    app(\App\Services\Gestao\FuncoesDaGestao::class)->mudar($this->biz, ['folha' => true]);
+    app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
+    $origem = $this->transacao($tipo, 1500, $semCadastro ? ['contact_id' => null] : []);
+    $conta = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem_id', $origem->id)->where('tipo', 'pagar')->whereNull('parcela_numero')->first();
+    $id = (int) $conta()->id;
+    $aprovar = app(\Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class);
+    $chefe = fn () => $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.titulo.aprovar', 'access_all_locations', 'financeiro.contas_pagar.view'], $this->seededTenant());
+    [$um, $dois] = [$chefe(), $chefe()];
+    expect($aprovar->aprovarComo($this->biz, $id, $um)['aprovado'])->toBeTrue();
+    $this->pagarNaOrigem($origem, '1500,00')->assertRedirect();
+    expect($conta()->status)->not->toBe('aberto');
+
+    // Outra pessoa: sem cadastro é o nome escrito no Financeiro; na compra, o cadastro da origem.
+    $semCadastro
+        ? $this->como($um)->put("/financeiro/unificado/{$id}", ['cliente_descricao' => 'Outro favorecido', 'vencimento' => substr((string) $conta()->vencimento, 0, 10)])->assertSessionHas('success')
+        : $this->como($um) && \App\Transaction::findOrFail($origem->id)->update(['contact_id' => $this->novoContato('supplier')]);
+    $this->apagarPagamento($origem);
+
+    expect([$conta()->status, $conta()->aprovacao_status, $conta()->aprovado_by])->toBe(['aberto', 'pendente', null])
+        ->and($aprovar->aprovarComo($this->biz, $id, $um)['aprovado'])->toBe(! $semCadastro)
+        ->and(! $semCadastro || $aprovar->aprovarComo($this->biz, $id, $dois)['aprovado'])->toBeTrue();
+})->with(['despesa' => ['expense', true], 'compra' => ['purchase', false], 'folha' => ['payroll', true]]);
+
 it('US-FIN-104 · UC-FUNI-39 · receber não derruba o saldo previsto quando nenhuma conta tem saldo do banco', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['saldo_cached' => null]);
     $previsto = fn () => (float) nqbTela($this, '/financeiro/unificado?data_inicio=2031-05-01&data_fim=2031-05-31')['kpis']['saldo_previsto'];
