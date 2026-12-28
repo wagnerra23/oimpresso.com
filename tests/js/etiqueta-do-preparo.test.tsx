@@ -13,7 +13,7 @@ const ordem = (final: number): OrdemResumo => ({
   id: 7, ref_no: 'MFG7', transaction_date: null, location_name: null, produto: 'Molho', unidade: 'kg', quantidade: 8, perdidas: 0, criado_por: '', mfg_is_final: final,
 });
 const linha = (validade: string | null) => ({
-  product_id: 1, variation_id: 2, nome: 'Molho de tomate', variacao: null, sku: 'M1', precos: { 0: { inclusive: 'R$ 1,00', exclusive: 'R$ 1,00' } }, qtd: 1, lote: '', validade: '',
+  product_id: 1, variation_id: 2, nome: 'Molho de tomate', variacao: null, sku: 'M1', precos: { 0: { inclusive: 'R$ 0,00', exclusive: 'R$ 0,00' } }, qtd: 1, lote: '', validade: '',
   preparo: { ordem_id: 7, lote: 'MFG7', preparo: '27/12/2026 14:30', validade, por: 'Cozinha Teste' },
 });
 const tela = (validade: string | null) => render(<Etiquetas {...({
