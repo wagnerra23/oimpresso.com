@@ -1,8 +1,28 @@
 // ICMS-ST no total da venda (US-SELL-078 · UC-VST-07 a 10). A CONTA é do servidor (`POST /sells/icms-st`, a mesma da
 // NF-e): aqui só se pede, se mostra e se manda junto da venda o que foi mostrado. Ao gravar, o servidor refaz a conta e
 // recusa se der outro valor.
+// Mora em Hooks porque a venda em uso e a V3 consultam o mesmo ST, e nenhuma importa arquivo da outra (UC-V303).
 import { useEffect, useMemo, useState } from 'react';
-import { receberCotacaoSt, type ConsultaSt } from './v3/fechamento-dominio';
+
+/** Corpo EXATO de SellIcmsStController, sem business_id vindo do navegador. */
+export type ConsultaSt = {
+  location_id: number | null;
+  contact_id: number | null;
+  itens: { variation_id: number; quantidade: number; valor_unitario: number }[];
+  total_sem_st: number;
+  frete: number;
+};
+export type CotacaoSt = { chave: string; valor: number };
+
+export function chaveConsultaSt(consulta: ConsultaSt): string {
+  return JSON.stringify(consulta);
+}
+
+/** O retorno usa decimal de máquina, NÃO parseBR ("1.234" aqui é 1,234). */
+export function receberCotacaoSt(consulta: ConsultaSt, resposta: { icms_st: string }): CotacaoSt {
+  if (!/^\d+\.\d{2}$/.test(resposta.icms_st)) throw new Error('Resposta de ICMS ST inválida.');
+  return { chave: chaveConsultaSt(consulta), valor: Number(resposta.icms_st) };
+}
 
 function csrf(): string {
   return (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';

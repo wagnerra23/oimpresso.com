@@ -1,6 +1,7 @@
 // Preparação da onda 2. Sem consumidor na Page até a integração sequencial.
 // Contratos: CreateV3.casos.md §Fechamento; Create.casos.md UC-VST / UC-SCOND.
 // Valores já normalizados pelo domínio de itens/cliente; nunca aplica alíquota fiscal de cena.
+import { chaveConsultaSt, type ConsultaSt, type CotacaoSt } from '@/Hooks/useIcmsSt';
 import { submitSafe } from './numeros';
 import { arredondarTotal } from './config-business-dominio';
 import { RECEBIDA, somaDasParcelas, type Parcela } from './parcelas-dominio';
@@ -39,25 +40,8 @@ export function prepararBaseFechamento(v: BaseFechamento) {
   };
 }
 
-/** Corpo EXATO de SellIcmsStController, sem business_id vindo do navegador. */
-export type ConsultaSt = {
-  location_id: number | null;
-  contact_id: number | null;
-  itens: { variation_id: number; quantidade: number; valor_unitario: number }[];
-  total_sem_st: number;
-  frete: number;
-};
-export type CotacaoSt = { chave: string; valor: number };
-
-export function chaveConsultaSt(consulta: ConsultaSt): string {
-  return JSON.stringify(consulta);
-}
-
-/** O retorno usa decimal de máquina, NÃO parseBR ("1.234" aqui é 1,234). */
-export function receberCotacaoSt(consulta: ConsultaSt, resposta: { icms_st: string }): CotacaoSt {
-  if (!/^\d+\.\d{2}$/.test(resposta.icms_st)) throw new Error('Resposta de ICMS ST inválida.');
-  return { chave: chaveConsultaSt(consulta), valor: naoNegativo(Number(resposta.icms_st)) };
-}
+// A consulta do ST é a mesma nas duas telas de venda e mora fora das duas (UC-V303).
+export { chaveConsultaSt, receberCotacaoSt, type ConsultaSt, type CotacaoSt } from '@/Hooks/useIcmsSt';
 
 /** UC-VST-01/02/06: só usa cotação do carrinho atual; zero também exige resposta. */
 export function concluirComSt(consulta: ConsultaSt, cotacao: CotacaoSt | null, arredondamento = 0) {

@@ -3,7 +3,7 @@
 // Números à mão, os mesmos do Fiscal: 1.000,00 com MVA 40%, interna 18% e ICMS próprio 12% → ST 132,00; total 1.132,00.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
-import { camposDoIcmsSt, useIcmsSt } from '@/Pages/Sells/_components/icmsSt';
+import { camposDoIcmsSt, useIcmsSt } from '@/Hooks/useIcmsSt';
 import { LinhaDoIcmsSt } from '@/Pages/Sells/_components/LinhaDoIcmsSt';
 import { montarPayloadVenda, type VendaParaGravar } from '@/Pages/Sells/_components/v3/gravacao-dominio';
 
