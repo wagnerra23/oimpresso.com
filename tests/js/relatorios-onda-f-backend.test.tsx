@@ -5,12 +5,15 @@
  * ordem e a busca pedem ao servidor com os parâmetros certos, que o CSV leva os filtros e que os links abrem
  * a venda, a compra e o fechamento do caixa.
  */
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { RelatoriosColunaOrdenavel } from '@/Pages/Relatorios/_shared/RelatoriosColunaOrdenavel';
 import { urlDoCsv } from '@/Pages/Relatorios/_shared/urlDoCsv';
+import { RelatoriosAcoes } from '@/Pages/Relatorios/_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '@/Pages/Relatorios/_shared/RelatoriosBusca';
 import { textoDaParticipacao } from '@/Pages/Relatorios/_shared/participacao';
 import PagamentosVendaIndex from '@/Pages/Relatorios/PagamentosVenda/Index';
 import PagamentosCompraIndex from '@/Pages/Relatorios/PagamentosCompra/Index';
@@ -166,5 +169,60 @@ describe('Validade, Caixa, Mesas, Despesas e Estoque', () => {
     expect(router.get).not.toHaveBeenCalled();
     fireEvent.keyDown(campo, { key: 'Enter' });
     expect(vi.mocked(router.get).mock.calls[0][1]).toMatchObject({ q: 'camiseta', page: 1 });
+  });
+});
+
+describe('Tela nova por padrão (2026-12-25)', () => {
+  it('UC-RLP-05 · UC-RPV-08 · a versão clássica, a impressão e o CSV ficam à vista', () => {
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
+    render(<RelatoriosAcoes url="/reports/tax-details" classica="/reports/tax-report" filtros={{ tipo: 'sell' }} />);
+    expect(screen.getByRole('link', { name: 'Abrir a versão clássica' }).getAttribute('href')).toBe('/reports/tax-report?classico=1');
+    expect(screen.getByRole('link', { name: /exportar csv/i }).getAttribute('href')).toContain('tipo=sell');
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir' }));
+    expect(imprimir).toHaveBeenCalledOnce();
+    imprimir.mockRestore();
+  });
+
+  it('UC-RPV-09 · a busca só vai ao servidor com Enter ou ao sair, e não repete a mesma', () => {
+    const buscar = vi.fn();
+    render(<RelatoriosBusca rotulo="Buscar pagamento" dica="Ref." valor="V-1" buscar={buscar} />);
+    const campo = screen.getByRole('searchbox', { name: 'Buscar pagamento' });
+    fireEvent.keyDown(campo, { key: 'Enter' });
+    expect(buscar).not.toHaveBeenCalled();
+    fireEvent.change(campo, { target: { value: ' V-9 ' } });
+    expect(buscar).not.toHaveBeenCalled();
+    fireEvent.keyDown(campo, { key: 'Enter' });
+    expect(buscar).toHaveBeenCalledWith('V-9');
+  });
+
+  it('UC-RCX-07 · forma personalizada sem movimento não ocupa coluna; as outras ficam', () => {
+    const base = { aberto_em: '02/10/2031 10:01', fechado_em: '', local: 'L', usuario: 'Sr. Fulano · f@example.test', aberto: true, comprovantes_cartao: 0, cheques: 0, total: 10, fechamento_url: null };
+    render(<CaixaIndex {...({
+      linhas: [{ ...base, id: 5, valores: { cash: 0, custom_pay_1: 10, custom_pay_2: 0 } }], rodape: { total: 10 },
+      formas: [{ chave: 'cash', rotulo: 'Dinheiro' }, { chave: 'custom_pay_1', rotulo: 'Vale' }, { chave: 'custom_pay_2', rotulo: 'Permuta' }],
+      paginacao, filtros: { user_id: '', status: '', start_date: '', end_date: '' }, usuarios: [], moeda,
+    } as never)} />);
+    expect(screen.getByRole('columnheader', { name: 'Dinheiro' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Vale' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Permuta' })).toBeNull();
+    expect(screen.getByText('f@example.test')).toBeTruthy();
+  });
+
+  it('UC-RES-11 · o resumo do topo e o total da tabela dizem o que cada um mede', () => {
+    render(<EstoqueIndex {...({
+      linhas: [], rodape: { estoque: 7, vendido: 3, transferido: 0, ajustado: 0, valor_compra: 84, valor_venda: 140, lucro_potencial: 56 },
+      resumo: { closing_stock_by_pp: 144, closing_stock_by_sp: 240, potential_profit: 96, profit_margin: 40 },
+      mostra_preco: true, mostra_valor: true, paginacao,
+      filtros: { location_id: '', category_id: '', brand_id: '', unit_id: '', q: '', ordem: 'sku', direcao: 'asc' },
+      locais: [], categorias: [], marcas: [], unidades: [], moeda,
+    } as never)} />);
+    expect(screen.getByText(/comprado até hoje, também o que ainda não chegou, menos o vendido/i)).toBeTruthy();
+    expect(screen.getByText(/só desta página, pelo saldo de cada local/i)).toBeTruthy();
+  });
+
+  it('UC-RLP-05 · nenhum CSS do sistema esconde a página inteira ao imprimir sem dizer em que tela', () => {
+    const soltas = readdirSync('resources/css').filter(f => f.endsWith('.css'))
+      .flatMap(f => (readFileSync(`resources/css/${f}`, 'utf8').match(/^[ \t]*body\s*(?:>\s*)?\*[^{]*\{/gm) ?? []).map(r => `${f}: ${r.trim()}`));
+    expect(soltas).toEqual([]);
   });
 });

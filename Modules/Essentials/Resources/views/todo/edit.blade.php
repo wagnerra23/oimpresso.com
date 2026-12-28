@@ -50,7 +50,7 @@
 						<span class="input-group-addon">
 							<i class="fa fa-calendar"></i>
 						</span>
-						{!! Form::text('date', @format_datetime($todo->date), ['class' => 'form-control datepicker text-center', 'required', 'readonly']); !!}
+						{!! Form::text('date', app(\App\Utils\Util::class)->format_date_no_shift($todo->date, true), ['class' => 'form-control datepicker text-center', 'required', 'readonly']); !!}
 					</div>
 				</div>
 			</div>
@@ -61,7 +61,7 @@
 						<span class="input-group-addon">
 							<i class="fa fa-calendar"></i>
 						</span>
-						{!! Form::text('end_date', !empty($todo->end_date) ? @format_datetime($todo->end_date) : '', ['class' => 'form-control datepicker text-center', 'readonly']); !!}
+						{!! Form::text('end_date', !empty($todo->end_date) ? app(\App\Utils\Util::class)->format_date_no_shift($todo->end_date, true) : '', ['class' => 'form-control datepicker text-center', 'readonly']); !!}
 					</div>
 				</div>
 			</div>

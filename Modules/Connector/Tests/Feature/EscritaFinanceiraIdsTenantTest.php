@@ -25,7 +25,7 @@ beforeEach(function () {
     DB::table('business')->whereIn('id', [98, 99])->update(['enabled_modules' => json_encode(['account'])]);
     $this->ids = [98 => idsFinanceiros(98), 99 => idsFinanceiros(99)];
     $this->ref = 'ESCOPO-'.uniqid();
-    Passport::actingAs($this->usuarioComPermissoes([]), [], 'api');
+    Passport::actingAs($this->usuarioComPermissoes(['sell.create', 'direct_sell.access', 'sell.payments', 'expense.add', 'expense.edit', 'view_cash_register', 'close_cash_register', 'customer.create', 'access_all_locations']), [], 'api');
 });
 
 /** Um registro de cada tipo na empresa; imposto de 10%. */

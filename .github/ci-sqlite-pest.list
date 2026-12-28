@@ -162,6 +162,8 @@ Modules/Forja/Tests/Feature/Motor/Fontes/CaixaVendasFontesTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/EmpresaInteiraFontesTest.php
 # UC-MOTOR-499: mensalidade paga sem NFS-e vira cartão fiscal (tabelas sintéticas em sqlite, como as irmãs acima).
 Modules/Forja/Tests/Feature/Motor/Fontes/MensalidadeSemNfseFonteTest.php
+# UC-MOTOR-509: mensalidade que ficou sem boleto vira cartão do Financeiro (mesmas tabelas sintéticas).
+Modules/Forja/Tests/Feature/Motor/Fontes/BoletoDaMensalidadeFonteTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/EntregaMargemFiscalFontesTest.php
 # Fase 3: ações com envio desligado, leitor de respostas, pesos entre empresas, relatório mensal, conversa.
 Modules/Forja/Tests/Feature/Motor/MotorExecucaoTest.php
@@ -407,6 +409,7 @@ tests/Feature/RouteHits/RouteHitsCommandsTest.php
 # Markup mestre a 2 casas nao reconstitui 7.000,00 (da 6.999,97) — piso e 4 casas, que e o que
 # variations.profit_percent (DECIMAL 22,4) ja guarda. DB-less: so aritmetica no App\Utils\Util. Sqlite-safe.
 tests/Feature/Produto/FormacaoPrecoParidadeLegadoTest.php
+tests/Feature/Providers/BladeDateFormatDirectivesTest.php
 # Tier 0 do canal público de feedback (US-INFRA-002 · ADR 0334): numa rota SEM auth o global
 # scope é no-op, quem isola o tenant é o HMAC da URL assinada. Trava que adulterar ?biz dá 403.
 # DB-less (o middleware `signed` decide antes do controller). Sqlite-safe.
@@ -776,6 +779,13 @@ tests/Feature/ConsultaOs/ConsultaOsIndexContratoTest.php
 # Atendimento/02 (playbook) — contrato de /atendimento/canais (Index + Show): UC-CNL-01..04 + UC-CNLD-01..05. Schema sintetico + skip fora de sqlite.
 tests/Feature/Whatsapp/AtendimentoChannelsContratoTest.php
 tests/Feature/Testing/GuardableColumnsCacheResetTest.php
+tests/Feature/Testing/LimiteDeMemoriaResetTest.php
+# Feriado nacional calculado e mensagens de validação em português (sem banco).
+tests/Unit/FeriadosNacionaisTest.php
+tests/Unit/ValidacaoEmPortuguesTest.php
+# Trava do envio automático a cliente: arquivo novo que manda mensagem precisa estar classificado, em todo PR (sem banco).
+tests/Unit/Envio/PontosDeEnvioTest.php
+tests/Unit/Envio/TravaDeEnvioAoClienteTest.php
 # /manage-modules — ações de módulo por POST+CSRF quando o router registra POST (DB-less: router + reflexão + partial).
 tests/Feature/Install/ManageModulesPostTest.php
 tests/Feature/Install/InstalacaoSoPorPostTest.php
@@ -792,6 +802,8 @@ Modules/Producao/Tests/Feature/ProducaoMenuDoOperadorTest.php
 tests/Feature/Sidebar/DepartamentoDoModuloSidebarTest.php
 # [W] 2026-12-01 (lote S1 · ADR 0462): grupos SAÚDE e REDE — pacote + permissão no modifyAdminMenu (sem DB).
 tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php
+# 2026-12-23 · UC-SB-27: o menu da oficina vale para todas as telas do módulo (sem DB).
+tests/Feature/Sidebar/OficinaMenuAtivoTest.php
 
 # 2026-10-28: PaymentGateway 'era-sqlite' — schema sintético montado no beforeEach, pulam no MySQL
 # (markTestSkipped quando o driver não é sqlite). Saíram da paymentgateway-pest (run 40735435457);
@@ -978,6 +990,9 @@ tests/Unit/Associacoes/PedidoDeCarteirinhaTest.php
 # real sobre uma `business` mínima criada no próprio teste. Sqlite-safe.
 tests/Feature/Usabilidade/UsabilidadeUsoRealTest.php
 tests/Unit/TransactionPrazoTextoTest.php
+# ENTRA 2026-12-24 — todo ponto que manda mensagem tem de estar classificado (trava do envio a cliente);
+# estava fora de toda lane. Só lê arquivo, sem banco.
+tests/Unit/Envio/PontosDeEnvioTest.php
 # US-COPI-152 — tools de negócio do MCP (dono lê o motor): isolamento por empresa + nenhuma escreve.
 # Tabelas do motor pelas migrations do motor + financeiro sintético (sqlite :memory:).
 Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php

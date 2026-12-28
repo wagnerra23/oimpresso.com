@@ -117,7 +117,8 @@ class SpreadsheetController extends Controller
         $input = [
             'name'       => $request->input('name'),
             'sheet_data' => $request->input('sheet_data'),
-            'folder_id'  => $request->input('folder_id'),
+            // Pasta conferida no negócio e no tipo: o id ia cru para `folder_id` (lote 1.1 da auditoria).
+            'folder_id'  => $this->pastaDoNegocio((int) $business_id, $request->input('folder_id'), 'folder_id'),
         ];
 
         $sheet = $this->service->createSpreadsheet($input, $business_id, auth()->user()->id);
@@ -434,18 +435,22 @@ class SpreadsheetController extends Controller
 
     public function addFolder(StoreFolderRequest $request)
     {
-        // D8.c Security Wave 17 — validação centralizada (name required + maxlen,
-        // folder_id integer + exists). Pattern UltimatePOS preservado.
+        $business_id = (int) $request->session()->get('user.business_id');
+        $this->exigePodeCriar($business_id);
+
+        // Renomear: a pasta tem que ser deste negócio e do tipo planilha (senão 422, não "sucesso" sem efeito).
+        $folder_id = $this->pastaDoNegocio($business_id, $request->input('folder_id'), 'folder_id');
+
         try {
             $input = $request->only(['name']);
-            if (! empty($request->input('folder_id'))) {
-                Category::where('business_id', $request->session()->get('user.business_id'))
-                        ->where('id', $request->input('folder_id'))
+            if ($folder_id !== null) {
+                Category::where('business_id', $business_id)
+                        ->where('id', $folder_id)
                         ->where('category_type', 'spreadsheet')
                         ->update($input);
             } else {
                 $input['parent_id'] = 0;
-                $input['business_id'] = $request->session()->get('user.business_id');
+                $input['business_id'] = $business_id;
                 $input['created_by'] = $request->session()->get('user.id');
                 $input['category_type'] = 'spreadsheet';
 
@@ -455,7 +460,7 @@ class SpreadsheetController extends Controller
             $output = ['success' => true,
                 'msg' => __('lang_v1.success'),
             ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
@@ -470,24 +475,55 @@ class SpreadsheetController extends Controller
 
     public function moveToFolder(MoveToFolderRequest $request)
     {
-        // D8.c Security Wave 17 — validação centralizada
-        // (spreadsheet_id required+exists, move_to_folder required+integer).
-        if (! empty($request->input('move_to_folder'))) {
-            $business_id = $request->session()->get('user.business_id');
+        $business_id = (int) $request->session()->get('user.business_id');
+        $this->exigePodeCriar($business_id);
 
-            Spreadsheet::where('business_id', $business_id)
-                    ->where('created_by', auth()->user()->id)
-                    ->where('id', $request->input('spreadsheet_id'))
-                    ->update(['folder_id' => $request->input('move_to_folder')]);
+        // `move_to_folder = 0` é "Sem pasta". Antes o 0 caía fora do `if` e a resposta saía vazia.
+        $destino = $this->pastaDoNegocio($business_id, $request->input('move_to_folder'), 'move_to_folder');
 
-            $output = ['success' => true,
-                'msg' => __('lang_v1.success'),
-            ];
+        // Só quem criou move (superadmin: qualquer uma do negócio); de outro negócio ou de colega dá 404.
+        $planilha = $this->planilhaDoDono($business_id, (int) $request->input('spreadsheet_id'));
+        Spreadsheet::where('business_id', $business_id)
+                ->where('id', $planilha->id)
+                ->update(['folder_id' => $destino]);
 
-            return redirect()
-                ->action([\Modules\Spreadsheet\Http\Controllers\SpreadsheetController::class, 'index'])
-                ->with('status', $output);
+        $output = ['success' => true,
+            'msg' => __('lang_v1.success'),
+        ];
+
+        return redirect()
+            ->action([\Modules\Spreadsheet\Http\Controllers\SpreadsheetController::class, 'index'])
+            ->with('status', $output);
+    }
+
+    /** Mesma regra do `create`/`store`: superadmin, ou pacote com o módulo e `create.spreadsheet`. */
+    private function exigePodeCriar(int $business_id): void
+    {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'spreadsheet_module') && auth()->user()->can('create.spreadsheet')))) {
+            abort(403, 'Unauthorized action.');
         }
+    }
+
+    /**
+     * Id de pasta de planilha deste negócio, ou null para "Sem pasta" (vazio ou 0).
+     * Pasta de outro negócio, de outro tipo de categoria ou inexistente vira erro de validação no campo.
+     */
+    private function pastaDoNegocio(int $business_id, $folder_id, string $campo): ?int
+    {
+        if ($folder_id === null || $folder_id === '' || (int) $folder_id === 0) {
+            return null;
+        }
+
+        $existe = Category::where('business_id', $business_id)
+            ->where('category_type', 'spreadsheet')
+            ->where('id', (int) $folder_id)
+            ->exists();
+
+        if (! $existe) {
+            throw \Illuminate\Validation\ValidationException::withMessages([$campo => 'Pasta não encontrada.']);
+        }
+
+        return (int) $folder_id;
     }
 
     /**

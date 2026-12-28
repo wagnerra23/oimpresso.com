@@ -15,6 +15,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { cn } from '@/Lib/utils';
 import { AVISO_QR } from './_components/avisoQr';
 import { teclasRadio } from './_components/teclasRadio';
@@ -66,7 +67,7 @@ function Escolha({ on, onClick, children, disabled }: { on: boolean; onClick: ()
 export default function FisioOnboarding(props: Props) {
   const [n, setN] = useState(0);
   const passo = PASSOS[n] ?? PASSOS[0];
-  const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
+  const { data, setData, put, processing, errors, isDirty, setDefaults, reset, clearErrors } = useForm({
     nome_exibicao: props.perfil.nome_exibicao,
     crefito: props.perfil.crefito,
     atendimento: props.atendimento ?? 'pf',
@@ -80,6 +81,19 @@ export default function FisioOnboarding(props: Props) {
     put(`/fisio/onboarding/${passo.k}`, { preserveScroll: true, preserveState: true, onSuccess: () => { setDefaults(); setN((x) => Math.min(PASSOS.length - 1, x + 1)); } });
   };
   const ro = !props.pode_editar;
+  // Trocar de passo com algo digitado deixava o texto sem gravar, só com um aviso ao lado. Agora
+  // pergunta; sair sem gravar volta o passo ao que está gravado, para a tela não mostrar o que não existe.
+  const { pedir, dialogo } = useConfirmarAcao();
+  const irPara = (i: number) => {
+    if (i === n) return;
+    if (!isDirty || ro) { setN(i); return; }
+    pedir({
+      titulo: 'Sair deste passo sem gravar?',
+      descricao: `O que você mudou em “${passo.t}” ainda não foi gravado. Para gravar, cancele e clique em “Continuar”.`,
+      rotuloConfirmar: 'Sair sem gravar',
+      onConfirmar: () => { reset(); clearErrors(); setN(i); },
+    });
+  };
 
   return (
     <>
@@ -90,13 +104,13 @@ export default function FisioOnboarding(props: Props) {
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Primeiro paciente no primeiro dia</span>
         <span className="text-sm text-muted-foreground">Leva uns 10 minutos.</span>
         {PASSOS.map((p, i) => (
-          <button key={p.k} type="button" onClick={() => setN(i)} aria-current={i === n ? 'step' : undefined}
+          <button key={p.k} type="button" onClick={() => irPara(i)} aria-current={i === n ? 'step' : undefined}
             className={cn('flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm', i === n && 'bg-primary/10 font-semibold')}>
             <span className="font-mono text-xs">{i < n ? '✓' : i + 1}</span>{p.t}
           </button>
         ))}
         {isDirty && props.pode_editar && (
-          <span role="status" className="mt-2 text-xs text-muted-foreground">Trocar de passo por aqui não grava o que mudou. Use “Continuar” para gravar este passo.</span>
+          <span role="status" className="mt-2 text-xs text-muted-foreground">Este passo tem mudanças ainda não gravadas. Use “Continuar” para gravar.</span>
         )}
       </nav>
 
@@ -172,12 +186,13 @@ export default function FisioOnboarding(props: Props) {
             )}
 
             <div className="flex justify-between gap-2">
-              <Button type="button" variant="outline" onClick={() => setN((x) => Math.max(0, x - 1))} disabled={n === 0}>Voltar</Button>
-              {props.pode_editar && <Button type="submit" disabled={processing}>{n === PASSOS.length - 1 ? 'Concluir' : 'Continuar'}</Button>}
+              <Button type="button" variant="outline" onClick={() => irPara(Math.max(0, n - 1))} disabled={n === 0}>Voltar</Button>
+              {props.pode_editar && <Button type="submit" disabled={processing}>{processing ? 'Gravando…' : n === PASSOS.length - 1 ? 'Concluir' : 'Continuar'}</Button>}
             </div>
           </CardContent>
         </Card>
       </form>
+      {dialogo}
     </div>
     </>
   );

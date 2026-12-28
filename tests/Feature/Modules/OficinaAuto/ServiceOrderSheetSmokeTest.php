@@ -29,7 +29,7 @@ declare(strict_types=1);
 // Vehicles). 1 drawer só.
 const SHEET_PATH = 'resources/js/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet.tsx';
 const PANEL_PATH = 'resources/js/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderFsmActionPanel.tsx';
-const VEHICLES_INDEX_PATH = 'resources/js/Pages/OficinaAuto/Vehicles/Index.tsx';
+const VEHICLES_SHOW_PATH = 'resources/js/Pages/OficinaAuto/Vehicles/Show.tsx';
 // Tela unificada 2026-06-11: a Index (ServiceOrders/Index) foi aposentada; o
 // workspace (Board) é a tela única servida em /ordens-servico e usa o drawer RICO.
 const ORDERS_WORKSPACE_PATH = 'resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx';
@@ -176,25 +176,11 @@ it('ServiceOrderFsmActionPanel pede confirmação na action crítica (botão des
 
 // ─── Integração nas Index pages ────────────────────────────────────────────────
 
-it('Vehicles/Index importa o drawer ÚNICO ServiceOrderRichSheet (consolidação 2026-06-11)', function () {
-    $src = readFileSOS(VEHICLES_INDEX_PATH);
-    expect($src)->toContain('ServiceOrderRichSheet');
+it('Vehicles/Show abre a OS do histórico no drawer ÚNICO ServiceOrderRichSheet (2026-12-23)', function () {
+    $src = readFileSOS(VEHICLES_SHOW_PATH);
     expect($src)->toContain("from '../ProducaoOficina/_components/ServiceOrderRichSheet'");
     // Anti-regressão: não pode voltar o drawer simples aposentado.
     expect($src)->not->toContain("from '../ServiceOrders/_components/ServiceOrderSheet'");
-});
-
-it('Vehicles/Index abre drawer ao clicar caçamba locada (current_rental_id)', function () {
-    $src = readFileSOS(VEHICLES_INDEX_PATH);
-    expect($src)->toContain('current_rental_id');
-    expect($src)->toContain('setOpenOsId');
-    expect($src)->toContain('handleVehicleRowClick');
-});
-
-it('Vehicles/Index usa useCallback no handler row click (estabilidade)', function () {
-    $src = readFileSOS(VEHICLES_INDEX_PATH);
-    expect($src)->toContain('useCallback');
-    expect($src)->toMatch('/handleVehicleRowClick\\s*=\\s*useCallback/');
 });
 
 it('Workspace (Board) importa o drawer rico ServiceOrderRichSheet', function () {

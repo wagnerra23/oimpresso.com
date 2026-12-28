@@ -128,7 +128,7 @@ it('UC-CVINST-17 · concluir manda ao cliente a OS, a hora da conclusão e o lin
         ->and((int) $m->channel_id)->toBe($this->fone98)
         ->and($m->customer_external_id)->toBe('+5548988887777')
         ->and($m->body)->toContain('Olá, Maria!')
-        ->and($m->body)->toContain("OS {$numero} foi concluída em 19/11/2026 às 11:10")
+        ->and($m->body)->toContain("{$numero} foi concluída em 19/11/2026 às 11:10")
         ->and($m->body)->toContain('por 7 dias')
         ->and($m->body)->toContain("/instalacao-cv/{$this->biz->id}/{$inst}/protocolo?expires=")
         ->and($m->body)->toContain('signature=')

@@ -6,6 +6,7 @@ use App\Brands;
 use App\BusinessLocation;
 use App\Category;
 use App\PurchaseLine;
+use App\Services\Estoque\PortaDoMovimento;
 use App\TaxRate;
 use App\Transaction;
 use App\Services\FeatureFlagService;
@@ -110,8 +111,8 @@ class PurchaseRequisitionController extends Controller
                     return $html;
                 })
                 ->removeColumn('id')
-                ->editColumn('delivery_date', '@if(!empty($delivery_date)){{@format_datetime($delivery_date)}}@endif')
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('delivery_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->delivery_date))
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('status', function ($row) {
                     $status = '';
                     $order_statuses = $this->purchaseRequisitionStatuses;
@@ -325,17 +326,11 @@ class PurchaseRequisitionController extends Controller
     }
 
     /**
-     * Mesma expressão da diretiva `@format_datetime` (AppServiceProvider), com o shift de fuso preservado de
-     * propósito (ADR 0066). Vazio sai nulo, como o `@if(!empty(...))` da coluna da Blade.
+     * A mesma data da coluna da Blade: a da ADR 0066, ou a hora certa na empresa que ligou (US-ESTOQUE-016). Vazio sai nulo.
      */
     private function formatarDataComoBlade($data): ?string
     {
-        if (empty($data)) {
-            return null;
-        }
-        $hora = session('business.time_format') == 24 ? 'H:i' : 'h:i A';
-
-        return \Carbon::createFromTimestamp(strtotime($data))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')).' '.$hora);
+        return \App\Services\Suprimentos\DataDoDocumento::mostrar($data);
     }
 
     /**
@@ -375,6 +370,7 @@ class PurchaseRequisitionController extends Controller
         // Tier 0 (ADR 0093) — fora do try de propósito: dentro dele o 422 virava o
         // "algo deu errado" do catch genérico.
         $this->assertLocalEVariacoesDoNegocio($request);
+        $this->assertHaQuantidade($request);
 
         try {
             $business_id = request()->session()->get('user.business_id');
@@ -432,6 +428,11 @@ class PurchaseRequisitionController extends Controller
             $output = ['success' => 0,
                 'msg' => __('messages.something_went_wrong'),
             ];
+        }
+        // UC-VLOJ-177: a tela de mínimo e máximo grava uma por loja e precisa saber de cada uma.
+        if ($request->expectsJson()) {
+            // @phpstan-ignore return.type (o docblock legado diz Response; as duas saídas são respostas HTTP)
+            return response()->json($output + (isset($purchase_requisition) ? ['ref_no' => $purchase_requisition->ref_no] : []), $output['success'] ? 200 : 422);
         }
 
         return redirect()->action([\App\Http\Controllers\PurchaseRequisitionController::class, 'index'])->with('status', $output);
@@ -504,6 +505,10 @@ class PurchaseRequisitionController extends Controller
     {
         if (! auth()->user()->can('purchase_requisition.delete')) {
             abort(403, 'Unauthorized action.');
+        }
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'excluir requisição', $id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return ['success' => false, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
 
         try {
@@ -619,6 +624,25 @@ class PurchaseRequisitionController extends Controller
             ->get();
 
             return view('purchase_requisition.product_list')->with(compact('products'));
+        }
+    }
+
+    /** Requisição pede ao menos um item com quantidade, e nenhuma quantidade é negativa (US-ESTOQUE-006). */
+    private function assertHaQuantidade(Request $request): void
+    {
+        $porta = app(PortaDoMovimento::class);
+        $algum = false;
+        foreach ((array) $request->input('purchases', []) as $i => $item) {
+            foreach (['quantity', 'secondary_unit_quantity'] as $campo) {
+                $qtd = $porta->numero($item[$campo] ?? null);
+                if ($qtd < 0) {
+                    $porta->recusar("purchases.{$i}.{$campo}", 'A quantidade não pode ser negativa.');
+                }
+                $algum = $algum || $qtd > 0;
+            }
+        }
+        if (! $algum) {
+            $porta->recusar('purchases', 'Informe a quantidade de ao menos um item.');
         }
     }
 

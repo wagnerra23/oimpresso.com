@@ -183,6 +183,13 @@
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sale }}</span>
         </td>
       </tr>
+      @if(round((float) ($register_details->total_sem_venda ?? 0), 2) != 0)
+      {{-- UC-VLOJ-716: está na gaveta e nas formas acima, mas não é venda --}}
+      <tr>
+        <td>Vale-presente, sinal e crédito (não é venda):</td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sem_venda }}</span></td>
+      </tr>
+      @endif
       <tr class="danger">
         <th>
           @lang('cash_register.total_refund')
@@ -217,12 +224,20 @@
           </small>
         </td>
       </tr>
+      @if((float) ($register_details->total_movimento_caixa ?? 0) !== 0.0)
+      {{-- US-FIN-099: reforço soma, retirada tira --}}
+      <tr>
+        <td>Sangria e suprimento:</td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_movimento_caixa }}</span></td>
+        <td>--</td>
+      </tr>
+      @endif
       <tr class="success">
         <th>
           @lang('lang_v1.total_payment')
         </th>
         <td>
-          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand + $register_details->total_cash - $register_details->total_cash_refund }}</span></b>
+          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand + $register_details->total_cash - $register_details->total_cash_refund + ($register_details->total_movimento_caixa ?? 0) }}</span></b>
         </td>
       </tr>
       <tr class="success">
@@ -230,7 +245,7 @@
           @lang('lang_v1.credit_sales'):
         </th>
         <td>
-          <b><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales - $register_details->total_sale }}</span></b>
+          <b><span class="display_currency" data-currency_symbol="true">{{ round($details['transaction_details']->total_sales - $register_details->total_sale, 2) }}</span></b>
         </td>
       </tr>
       <tr class="success">

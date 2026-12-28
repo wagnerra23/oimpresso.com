@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Modules\Repair\Entities\JobSheet;
 use Tests\TestCase;
 
@@ -31,6 +32,11 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
         $this->markTestSkipped('SQLite-incompatível: Repair/ProducaoOficina requer schema MySQL UltimatePOS (Wagner Pest local segue mandatory — ADR 0101)');
     }
+
+    // A bancada exige permissão desde o lote 1.1 do Repair (#13106). Este arquivo é o snapshot
+    // do vocabulário da Page, não da permissão: libera só a habilidade `superadmin`, sem gravar
+    // nada no banco. A permissão tem contrato próprio em RepairPermissoesBancadaPainelContratoTest.
+    Gate::before(fn ($user, string $ability) => $ability === 'superadmin' ? true : null);
 
     // ADR 0101 — biz=1 (Wagner WR2), NUNCA biz=4 (cliente ROTA LIVRE).
     // Se actingAsBusinessUser não existir como helper, substituir por:

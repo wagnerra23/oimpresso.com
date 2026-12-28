@@ -42,6 +42,11 @@ return [
     // Desligado por padrão: a seção só aparece na página do link quando ligada.
     'fechamento_contador_enabled' => env('NFEBRASIL_FECHAMENTO_CONTADOR', false),
 
+    // NFC-e com série e contador próprios (`business.numero_serie_nfce` / `ultimo_numero_nfce`). Desligada, as duas
+    // usam a sequência da NF-e, como sempre. Antes de ligar: `nfe:acertar-contador-nfce --business=ID` em cada
+    // empresa que emite, com o sim de [W], porque muda a numeração fiscal.
+    'nfce_contador_proprio' => (bool) env('NFEBRASIL_NFCE_CONTADOR_PROPRIO', false),
+
     // US-NFE-073 · envio mensal automático do XML ao contador (dia 5). Desligado por padrão:
     // ligar é decisão do dono (manda e-mail para fora). O comando à mão roda sempre.
     'envio_xml_contador_enabled' => env('NFEBRASIL_ENVIO_XML_CONTADOR', false),
@@ -241,4 +246,31 @@ return [
     |
     */
     'sped_simples_only_lock' => env('FISCAL_SPED_SIMPLES_ONLY_LOCK', true),
+
+    /*
+    | A saída da trava, desligada: com ela, a empresa que ligou o SPED lido das notas (`sped_das_notas`) baixa o mês em
+    | que todas as notas batem com o arquivo. A trava acima segue valendo para o gerador antigo. Ligar é decisão de [W],
+    | depois de um arquivo aceito no programa da Receita.
+    */
+    'sped_liberar_conferido' => env('FISCAL_SPED_LIBERAR_CONFERIDO', false),
+
+    /*
+    | MDF-e e CT-e com validade fiscal (ADR 0444, item 4). Desligada: mesmo na empresa que emite NF-e em produção, os dois
+    | vão para a homologação, numa série só de teste. Ligar é decisão de [W], e antes a empresa que já emitia em outro
+    | sistema precisa dizer o último número dela, porque aqui a série 1 começa no 1.
+    */
+    'transporte_producao' => env('FISCAL_TRANSPORTE_PRODUCAO', false),
+
+    /**
+     * `paymentgateway:inter-conferir-boletos` em toda empresa com boleto do Inter em aberto, e não só nas
+     * de `boleto_fatura_recorrente_business_ids`. DESLIGADA: consulta o banco e baixa o que ele diz que foi
+     * pago. Antes, rode o comando com --business=N --dry-run. Ligar é decisão [W].
+     */
+    'inter_conferir_todas' => env('PAYMENTGATEWAY_INTER_CONFERIR_TODAS', false),
+
+    /**
+     * A mensalidade usa o valor e o ciclo editados na assinatura, e não os do plano. DESLIGADA: muda quanto
+     * se cobra de quem tem os dois diferentes. Liste antes com `rb:conferir-assinaturas`. Ligar é decisão [W].
+     */
+    'fatura_usa_valor_da_assinatura' => env('RB_FATURA_USA_VALOR_DA_ASSINATURA', false),
 ];

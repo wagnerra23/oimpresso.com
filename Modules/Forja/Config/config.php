@@ -238,6 +238,7 @@ return [
             \Modules\Forja\Services\Motor\Fontes\ContaAPagarSemSaldoFonte::class,   // pagar_conta_vencendo (onda D: sinal do Financeiro)
             \Modules\Forja\Services\Motor\Fontes\ExtratoSemConciliarFonte::class,   // conciliar_extrato (onda D: sinal do Financeiro)
             \Modules\Forja\Services\Motor\Fontes\PagamentoEsperandoAprovacaoFonte::class, // aprovar_pagamento (etapa 5: contrato do Financeiro)
+            \Modules\Forja\Services\Motor\Fontes\BoletoDaMensalidadeFonte::class,  // resolver_boleto_mensalidade (sinal do RecurringBilling)
             // Vendas
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
             \Modules\Forja\Services\Motor\Fontes\OrcamentoOficinaEsperandoFonte::class, // cobrar_aprovacao_oficina (sinal da OficinaAuto)

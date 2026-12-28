@@ -119,6 +119,7 @@ class CashRegisterController extends ApiController
         $filters = request()->only(['status', 'user_id', 'location_id', 'start_date', 'end_date', 'per_page']);
 
         $query = CashRegister::where('business_id', $business_id)
+                            ->tap(\App\Services\Acesso\LojasPermitidas::limite('cash_registers.location_id', $user))
                             ->with(['cash_register_transactions']);
 
         if (! empty($filters['status']) && in_array($filters['status'], ['open', 'close'])) {
@@ -181,9 +182,17 @@ class CashRegisterController extends ApiController
      */
     public function store(Request $request)
     {
+        $this->exigirPermissao(...($request->input('status') === 'close'
+            ? ['close_cash_register'] : ['sell.create', 'direct_sell.access', 'view_cash_register', 'close_cash_register']));
+
         $user = Auth::user();
         $business_id = $user->business_id;
         $this->exigirDaEmpresa((int) $business_id, 'business_locations', $request->input('location_id'), 'location_id');
+        try {
+            $this->exigirLoja((int) $business_id, 'abrir caixa', $request->input('location_id'));
+        } catch (\Exception $e) {
+            return $this->otherExceptions($e);
+        }
 
         $register_data = $request->only(['status', 'location_id',
             'created_at', 'closed_at', 'closing_note', 'closing_amount', 'total_card_slips', 'total_cheques', ]);
@@ -288,6 +297,7 @@ class CashRegisterController extends ApiController
 
         $register_ids = explode(',', $register_ids);
         $cash_registers = CashRegister::where('business_id', $business_id)
+                            ->tap(\App\Services\Acesso\LojasPermitidas::limite('cash_registers.location_id', $user))
                             ->whereIn('id', $register_ids)
                             ->with(['cash_register_transactions'])
                             ->get();

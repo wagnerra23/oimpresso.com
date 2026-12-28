@@ -3,7 +3,7 @@ id: requisitos-fisio-briefing
 module: Fisio
 status: em-construcao
 status_nota: "F1, agenda, pacote, fila fiscal e laudo em produção; falta conteúdo clínico revisado, decisões de valor e as etapas F2, F4 e lançamento"
-updated_at: "2026-11-23"
+updated_at: "2026-12-24"
 owner: W
 related_adrs: ["0437-modulo-fisio-vertical-fisioterapia"]
 ---
@@ -19,6 +19,7 @@ Vertical de fisioterapia dentro do oimpresso: o profissional monta o programa de
 
 ## Estado atual
 
+- **US-FISIO-120 (2026-12-24):** o atendimento realizado pode gastar a sessão do pacote uma vez só, com aviso de vencimento e encerramento, desligado por empresa. O clique repetido não gasta duas sessões e a lista de pacientes tem página.
 - **Cifra em repouso (PR C1 · [ADR 0473](../../decisions/0473-campos-clinicos-cifrados-em-repouso.md)):** queixa principal do paciente grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
 
 Medido em 2026-11-23 sobre `main` `ed8598c` (SPEC, telas e lane `Pest (Verticais · MySQL)`, run 44962970620). Decisão: [ADR 0437](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md). Responsável técnica do conteúdo clínico: a fisioterapeuta responsável técnica.

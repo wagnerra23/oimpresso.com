@@ -5,7 +5,9 @@ name: Envio — teste dos avisos automáticos no WhatsApp do Wagner (empresa 1)
 # celular do cadastro dele, prova que outro número é barrado e manda uma mensagem [TESTE] de cada tipo
 # só a ele. Nunca vai a cliente, não grava configuração e não escreve número no log.
 # Roda quando este arquivo chega ao main e, até 31/12, duas vezes por hora entre 9h e 19h: em 23/12 as
-# conexões Suporte e Jana estavam caídas, e o teste sai sozinho quando uma delas voltar. Depois que a
+# conexões Suporte e Jana estavam caídas, e o teste sai sozinho quando uma delas voltar. O GitHub pula
+# quase todo horário marcado (24/12: nenhuma rodada até 13h50), então roda também depois de cada
+# publicação que passou; fora de 9h às 19h o próprio script recusa. Depois que a
 # primeira mensagem sai, as rodadas seguintes não mandam nada. Apagar este arquivo e o script no fim.
 
 on:
@@ -15,6 +17,10 @@ on:
       - .github/workflows/envio-teste-numero-do-dono-biz1.yml
   schedule:
     - cron: '10,40 12-21 23-31 12 *'
+  workflow_run:
+    workflows: ['Deploy to Hostinger']
+    types: [completed]
+    branches: [main]
 
 concurrency:
   group: envio-teste-numero-do-dono-biz1
@@ -27,6 +33,7 @@ permissions:
 jobs:
   ligar:
     name: Teste dos avisos no número do Wagner
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:

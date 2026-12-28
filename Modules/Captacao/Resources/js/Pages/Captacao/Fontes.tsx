@@ -246,7 +246,7 @@ export default function Fontes({ filtros, pode_editar, tipos, fontes }: Props) {
             <Label htmlFor="capt-fontes-busca">Buscar</Label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="capt-fontes-busca" className="pl-8" placeholder="Nome, órgão ou nº do edital" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <Input id="capt-fontes-busca" className="cw-input-icon-left" placeholder="Nome, órgão ou nº do edital" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
           </div>
           <div className="flex w-56 flex-col gap-1.5">

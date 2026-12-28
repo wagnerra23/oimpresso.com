@@ -5,8 +5,8 @@ irmaos: Emitir.charter.md (lei) · Emitir.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-009, US-NFSE-006, US-NFSE-025]
-last_run: "2026-12-22"
-last_run_ci: "2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
+last_run: "2026-12-25"
+last_run_ci: "2026-12-24: cidade do serviço na tela (UC-NFSEM-09) e alíquota do ISS retido do Simples (UC-NFSEM-10). Anterior: 2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
 ---
 
 # Casos de Uso & Aceite — Emitir NFS-e (`/nfse/emitir`)
@@ -42,6 +42,12 @@ Nunca biz=4.
 | UC-NFSEM-05 | Item LC 116 com vários desdobros nacionais exige escolher o desdobro; com um só, resolve sozinho | must | charter Goals (desdobro nacional) · R-NFSE-006 · Anexo B oficial | `ListaServicoNacionalTest` | 🧪 |
 | UC-NFSEM-06 | A NFS-e só se liga a venda da própria empresa | must `[T0]` | charter Automation hooks (*"`transaction_id` resolve uma `Transaction` do tenant"*) · ADR 0093 | `NfseVendaDaPropriaEmpresaTest` | 🧪 |
 | UC-NFSEM-07 | Atendimento domiciliar marca cIndOp 030102 só na nota; o padrão da empresa não muda | must | US-NFSE-025 · Anexo VII (cIndOp) · XSD v1.01 | `NfseAtendimentoDomiciliarTest`, `NfseClassificacaoRtcTest` | 🧪 |
+| UC-NFSEM-09 | Serviço em outra cidade leva a cidade do serviço | must `[fiscal]` | LC 116/2003 art. 3º | `NfseCidadeERetencaoTest` | 🧪 |
+| UC-NFSEM-10 | ISS retido de empresa do Simples leva a alíquota dela | must `[fiscal]` | Resolução CGSN 140/2018 art. 27 | `NfseCidadeERetencaoTest` | 🧪 |
+| UC-NFSEM-11 | A NFS-e do Simples leva o IBS e a CBS pela competência | must `[fiscal]` | Ato Conjunto RFB/CGIBS 4 e 7/2026 | `NfseCidadeERetencaoTest` | 🧪 |
+| UC-NFSEM-12 | INSS e imposto de renda retidos pela conta da lei | must `[fiscal]` | Lei 8.212/1991, art. 31 · IN RFB 2.110/2022, arts. 115 e 116 · RIR/2018, arts. 714 e 716 · Lei 9.430/1996, art. 67 | `NfseInssIrrfEObraTest` | 🧪 |
+| UC-NFSEM-13 | NFS-e de obra: o número ou o endereço dela, e o material fora da base do ISS | must `[fiscal]` | LC 116/2003, art. 7º, § 2º, I · Sefin nacional, E0370 e E0372 | `NfseInssIrrfEObraTest` | 🧪 |
+| UC-NFSEM-14 | O que foi retido fica na nota e soma no que o cliente segurou | must `[fiscal]` | US-FIN-072 | `NfseInssIrrfEObraTest` | 🧪 |
 
 ## UC-NFSEM-01 · Emissão exige os dados fiscais mínimos · `must`
 
@@ -125,6 +131,32 @@ Nunca biz=4.
   `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T26).
 - **Status: 🧪**
 
+## UC-NFSEM-09 · Serviço feito em outra cidade · `must` `[fiscal]`
+
+- **Persona:** instalador de letreiro que trabalha na cidade vizinha.
+- **Fonte:** LC 116/2003, art. 3º; campo do local da prestação no XSD da DPS.
+- **Aceite:** Dado a cidade do serviço preenchida (nome e estado, ou o código do IBGE) · Quando emite · Então a nota leva
+  essa cidade e a emissora segue a da empresa · Cidade não encontrada é recusada com o jeito certo de escrever ·
+  Em branco, vale a cidade da empresa, como antes.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
+- **Status: 🧪**
+
+## UC-NFSEM-10 · ISS retido de empresa do Simples · `must` `[fiscal]`
+
+- **Fonte:** Resolução CGSN 140/2018, art. 27: a alíquota efetiva vai na nota; sem ela o cliente retém 5%.
+- **Aceite:** Dado empresa do Simples e ISS retido · Então a nota leva a alíquota informada · Sem retenção, ou no regime
+  normal, a alíquota fica de fora e quem diz é o município.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
+- **Status: 🧪**
+
+## UC-NFSEM-11 · A NFS-e do Simples leva a classificação do IBS e da CBS · `must` `[fiscal]`
+
+- **Fonte:** Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 7/2026.
+- **Aceite:** Dado ME ou EPP com a classificação cadastrada · Então a nota de competência 01/2027 leva o grupo; os subitens
+  1.03, 1.05, 1.09 e 16.01, só em 03/2027; em 2026 e no MEI não leva; sem classificação a nota sai como antes.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
+- **Status: 🧪**
+
 ## Fora do contrato por enquanto
 
 - Moldura do Fiscal (2026-12-21): com o Fiscal liberado, esta tela entra no FxShell (abas do Fiscal, aba NFS-e
@@ -132,3 +164,28 @@ Nunca biz=4.
 
 - `[BACKLOG]` o job assíncrono recebe `business_id` no payload (charter Automation hooks) — exige banco; a lane `nfse-pest` (MySQL) existe desde 2026-11-16 (#10964), falta o teste.
 - `[BACKLOG]` alerta de módulo sem configuração / certificado inválido — comportamento de cliente. _2026-11-18: o aviso de certificado passou a olhar o certificado ativo da empresa (o mesmo da NF-e) e a mandar enviar o A1 em Fiscal › Configuração; nenhum UC acima muda (#11144)._
+
+## UC-NFSEM-12 · INSS e imposto de renda retidos pela conta da lei must `[fiscal]`
+
+**Dado** a função `nfse_inss_irrf` ligada e um cliente com CNPJ **Quando** marco a alíquota **Então** o INSS sai sobre o serviço menos o material, o imposto de renda sobre o valor cheio, e nenhum dos dois quando o valor cai na dispensa. No Simples o imposto de renda não é retido. Quem marca a alíquota é quem emite.
+
+- **Contrato:** Lei 8.212/1991, art. 31 · IN RFB 2.110/2022, arts. 115 e 116 · RIR/2018, arts. 714 e 716 · Lei 9.430/1996, art. 67
+- **Teste:** `NfseInssIrrfEObraTest` — `UC-NFSEM-12 · …`.
+- **Status:** 🧪
+
+## UC-NFSEM-13 · NFS-e de obra: o número ou o endereço dela, e o material fora da base do ISS must `[fiscal]`
+
+**Dado** a função `nfse_obra` ligada **Quando** o serviço é de obra **Então** a tela pede o CNO ou o endereço completo; em 7.02 e 7.05 o material fornecido sai da base do ISS. Vale no leiaute 1.01 e no 1.02, conferidos no esquema oficial. Com a função desligada, a nota sai como antes.
+
+- **Contrato:** LC 116/2003, art. 7º, § 2º, I · Sefin nacional, E0370 e E0372
+- **Teste:** `NfseInssIrrfEObraTest` — `UC-NFSEM-13 · …`.
+- **Status:** 🧪
+
+## UC-NFSEM-14 · O que foi retido fica na nota e soma no que o cliente segurou must `[fiscal]`
+
+**Dado** a nota autorizada **Então** o INSS e o imposto de renda ficam gravados e entram no total retido que o Financeiro lê; a tela mostra o líquido com a mesma conta. A nota que substitui esta sai com as mesmas marcações.
+
+- **Contrato:** US-FIN-072
+- **Teste:** `NfseInssIrrfEObraTest` — `UC-NFSEM-14 · …`.
+- **Status:** 🧪
+

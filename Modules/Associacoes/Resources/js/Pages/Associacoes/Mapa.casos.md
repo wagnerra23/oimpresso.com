@@ -5,7 +5,7 @@ irmaos: Mapa.charter.md (lei) · Mapa.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado interno vazando para associação ou para o site; fila de contato errada (entidade que não é candidata no topo, pontos trocados); import apagando o trabalho da plataforma.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest e PrioridadeDaEntidadeTest."
 related_us: [US-ASSOC-015, US-ASSOC-030]
 ---
@@ -58,3 +58,7 @@ related_us: [US-ASSOC-015, US-ASSOC-030]
 - **Aceite:** `associacoes:importar-pesquisa-sc arquivo.csv` sem `--aplicar` não grava nada; com `--aplicar` atualiza por CNPJ (sem trocar o nome) e por nome, cria a que não existe e nunca grava em outra empresa.
 - **Teste:** `Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php` — `UC-MAPA-06`.
 - **Status: 🧪**
+
+## Histórico
+
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": KPIs de filtro no `KpiCard` do DS; ordem e aba com nome para leitor de tela. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).

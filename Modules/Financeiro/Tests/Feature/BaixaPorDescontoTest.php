@@ -128,12 +128,13 @@ function bpdCenario(object $t): array
 
 it('UC-FDC-02 desconto fica fora do caixa e do recebido, mas não entra na lista que a venda espelha', function () {
     // A venda conta o desconto como quitação (o cliente pagou o combinado): a lista espelhada fica igual.
+    // US-FIN-104: o vale da troca quita a venda e também não é dinheiro novo.
     expect(TituloBaixa::MEIOS_SEM_CAIXA)->toBe(['compensacao', 'perda'])
         ->and(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::MEIOS_SEM_DINHEIRO)->toBe(TituloBaixa::MEIOS_SEM_CAIXA)
-        ->and(TituloBaixa::MEIOS_FORA_DO_CAIXA)->toBe(['compensacao', 'perda', 'desconto'])
-        ->and(TituloBaixa::MEIOS_NAO_RECEBIDOS)->toBe(['perda', 'desconto']);
+        ->and(TituloBaixa::MEIOS_FORA_DO_CAIXA)->toBe(['compensacao', 'perda', 'desconto', 'vale'])
+        ->and(TituloBaixa::MEIOS_NAO_RECEBIDOS)->toBe(['perda', 'desconto', 'vale']);
     $q = TituloBaixa::semPerda(DB::table('fin_titulo_baixas'));
-    expect($q->getBindings())->toBe(['perda', 'desconto']);
+    expect($q->getBindings())->toBe(['perda', 'desconto', 'vale']);
 });
 
 it('UC-FDC-02 baixa por desconto fica fora de Recebido, Dashboard, Fluxo realizado e DAS; o pix conta', function () {

@@ -28,6 +28,9 @@ final class Mwart
      */
     private const FLAG_POR_TELA = [
         'vendas_sales_order_index' => 'useV2VendasPedidoVenda',
+        // Lista do balcão (/pos) e Remessas (/shipments): sem regra na flag, segue o C2 de config/mwart.php.
+        'vendas_pos_index' => 'useV2VendasListaPos',
+        'vendas_shipments_index' => 'useV2VendasRemessas',
     ];
 
     /** A flag da tela está ligada para esta empresa? */
@@ -64,7 +67,7 @@ final class Mwart
      *   própria tela pedindo JSON no MESMO endereço; trocar por página quebraria os dois.
      * - GET comum com `?classico=1`, nas telas da porta GrowthBook → não: o Blade fica
      *   acessível enquanto a tela está em canary ([W] 2026-12-17, "pode ligar as telas do
-     *   React"; sai no F5). As outras telas de Vendas seguem como estão.
+     *   React"; sai no F5), também na empresa ligada pela env. As outras seguem como estão.
      * - GET comum (URL direta, menu) → só se a flag da tela estiver ligada para a empresa.
      */
     public static function telaReact(string $key, ?int $businessId = null): bool

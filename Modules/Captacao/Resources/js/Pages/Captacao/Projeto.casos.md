@@ -5,7 +5,7 @@ irmaos: Projeto.charter.md (lei) · Projeto.tsx (tela)
 tecnica: Caso de uso = narrativa de quem toca o projeto + critério de aceite verificável (Dado/Quando/Então)
 por_que: edital perdido por prazo, documento exigido esquecido e etapa sem dono são o que derruba projeto de associação pequena; etapa ou documento de uma empresa aparecendo em outra é dano Tier 0.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar CaptacaoGestaoProjetoContratoTest."
 related_us: [US-CAPT-009, US-CAPT-010, US-CAPT-011]
 ---
@@ -42,12 +42,12 @@ related_us: [US-CAPT-009, US-CAPT-010, US-CAPT-011]
 - **Persona:** líder do projeto abrindo pela lista.
 - **Aceite:** Dado um projeto da empresa · Quando abre `/captacao/projetos/{id}` · Então vê situação, valores, instrumento do MROSC, prazo de inscrição (do projeto ou, sem ele, da fonte) e o link da prestação de contas filtrada. A aba vem da URL (`?aba=`), com "etapas" quando não reconhece.
 - **Regressão que defende:** projeto sem lugar para ser tocado; link de prestação perdido.
-- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php`
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php` · tela: `tests/js/captacao-etapa-responsavel.test.tsx`
 - **Status: 🧪**
 
 ## UC-CAPTG-01 · Cronograma: criar, editar, concluir e reabrir · `must`
 - **Persona:** líder montando o cronograma.
-- **Aceite:** Dado o projeto · Quando inclui uma etapa com responsável e prazo · Então ela nasce na empresa do projeto (nunca a do request), no fim da ordem. Editar troca título e prazo; concluir grava hoje; reabrir limpa. Título vazio é recusado.
+- **Aceite:** Dado o projeto · Quando inclui uma etapa com responsável e prazo · Então ela nasce na empresa do projeto (nunca a do request), no fim da ordem. Editar troca título e prazo e mantém o responsável (só sai com "Trocar"); concluir grava hoje; reabrir limpa. Título vazio é recusado.
 - **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php`
 - **Status: 🧪**
 

@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Direitos/Simulador
+path: resources/js/Pages/Direitos/Simulador.tsx
+archetype: form
+persona: nao-resolvida
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Conta de tempo clara, no servidor, com resultado anunciado e limites explicados. Seguram a nota: o resultado antigo continua na tela depois de mudar os dados e os períodos só aceitam meses."
+dimensoes: { performance_perceived: 84, error_recovery: 72, a11y_wcag: 80, mobile_fit: 76, i18n_ptbr: 92, microcopy: 86, information_hierarchy: 84, internal_consistency: 80, brand_confidence: 70, preflight_conformance: 74 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "SimuladorController.php:21 sem consulta pesada; Simulador.tsx:71-94 conta sem recarregar; botão não diz \"calculando\""
+  error_recovery: "Simulador.tsx:89-91 falha com nova tentativa; falta: :65,86 mudar a entrada não limpa o resultado"
+  a11y_wcag: "Simulador.tsx:153 resultado com aria-live; :145 role=alert; :133,136 rótulo por período"
+  mobile_fit: "Simulador.tsx:109 colunas empilham"
+  i18n_ptbr: "Simulador.tsx:46-53 anos e meses com plural correto"
+  microcopy: "Simulador.tsx:107,130 diz o que não calcula"
+  information_hierarchy: "Simulador.tsx:109 entrada à esquerda, resultado à direita"
+  internal_consistency: "Simulador.tsx:72 fetch próprio em vez do cliente comum; campos do DS"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft (protótipo n/a) + casos.md com 2 UCs; DireitosSimuladorLc142ContratoTest.php"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Calculadora da Receita: mudou a entrada, o resultado perde a validade"
+    fix: "Marcar o resultado como desatualizado ao mudar qualquer campo (Simulador.tsx:65,86)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "Meu INSS: período por data de início e fim"
+    fix: "Aceitar início e fim ou anos e meses (Simulador.tsx:131-139)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "Stripe: sem dado, sem cálculo"
+    fix: "Pedir pelo menos um período antes de calcular (Simulador.tsx:79,146)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "GOV.UK: resultado para guardar"
+    fix: "Imprimir o resultado ou levar ao dossiê do paciente"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

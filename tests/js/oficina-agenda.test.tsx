@@ -70,6 +70,12 @@ describe('Agenda', () => {
     expect(screen.queryByText('Não vieram')).toBeNull();
   });
 
+  it('UC-OAG-01 · carro com placa e sem modelo não aparece como "Sem veículo"', () => {
+    tela([e({ veiculo: null }), e({ id: 2, veiculo: null, placa: null })]);
+    expect(linha(1).getByText('Veículo')).toBeTruthy();
+    expect(linha(2).getByText('Sem veículo')).toBeTruthy();
+  });
+
   it('UC-OAG-02 · marcar envia veículo, dia, hora e motivo, e mostra o dia marcado', () => {
     tela([]);
     escolherVeiculo();
@@ -126,5 +132,19 @@ describe('Agenda', () => {
     expect(linha(1).queryAllByRole('button')).toHaveLength(0);
     expect(linha(1).queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Marcar entrada' })).toBeNull();
+  });
+
+  it('UC-OAG-09 · box e mecânico só aparecem com a função ligada', () => {
+    tela([e({ box: 'Box 1', mecanico: 'Ana', duracao_min: 90 })], { boxes: null });
+    expect(linha(1).queryByRole('button', { name: 'Remarcar' })).toBeNull();
+    cleanup();
+    tela([e({ box: 'Box 1', mecanico: 'Ana', duracao_min: 90 }), e({ id: 2, dia: '2026-12-28' })], { boxes: ['Box 1'] });
+    expect(linha(1).getByText('Box 1 · Ana · 1 h 30 min')).toBeTruthy();
+    fireEvent.click(linha(1).getByRole('button', { name: 'Remarcar' }));
+    expect(screen.getByRole('dialog', { name: 'Remarcar' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(linha(1).queryByRole('button', { name: 'Não veio' })).toBeNull();
+    fireEvent.click(dia(/Não vieram/));
+    expect(linha(2).getByRole('button', { name: 'Não veio' })).toBeTruthy();
   });
 });

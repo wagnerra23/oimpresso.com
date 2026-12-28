@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services;
 
+use App\Contracts\Ia\LimiteDeIa;
+use App\Exceptions\LimiteDeIaAtingido;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
@@ -24,12 +26,18 @@ class ChatTurnoService
     public function __construct(
         private AiAdapter $ai,
         private BriefDiarioChatTrigger $briefTrigger,
+        private LimiteDeIa $limite,
     ) {
     }
 
-    /** Devolve a mensagem da Jana gravada. */
+    /** Devolve a mensagem da Jana gravada; no limite de IA da empresa, o aviso, sem gravar o turno (UC-IALIM-04). */
     public function responder(Conversa $conversa, string $texto): Mensagem
     {
+        $estado = $this->limite->estado((int) $conversa->business_id);
+        if ($estado['conversa_parada']) {
+            return new Mensagem(['conversa_id' => $conversa->id, 'role' => 'assistant', 'content' => LimiteDeIaAtingido::mensagem($estado)]);
+        }
+
         Mensagem::create([
             'conversa_id' => $conversa->id,
             'role'        => 'user',

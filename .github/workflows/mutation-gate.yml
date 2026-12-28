@@ -15,8 +15,9 @@ name: Mutation Gate (advisory)
 # (logica pura). --covered-only garante que so mutamos o que esse teste cobre.
 #
 # EXPANDIR: adicionar mais pares (teste-verde, fonte pura) conforme surgirem.
-# PROMOVER A BLOQUEANTE: rodar a suite no MySQL real (CT 100) no CI antes de
-# subir --min acima de 0 — senao o score seria falso por teste pulado.
+# PROMOVER A BLOQUEANTE (required): rodar a suite no MySQL real (CT 100) no CI antes —
+# senao o score seria falso por teste pulado. O --min de hoje e a linha de base deste
+# escopo, que nao pula teste: 30 execucoes seguidas deram a mesma nota.
 
 on:
   workflow_dispatch:
@@ -97,12 +98,15 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         # Sem mascara de erro: se a ferramenta quebrar, fica VERMELHO (pra corrigir).
-        # --min=0 + --ignore-min-score-on-zero-mutations => execucao normal sai 0
-        # mesmo com mutantes sobreviventes (advisory). So erro real avermelha.
+        # --min=66: linha de base que so impede PIORAR. As 30 ultimas execucoes verdes
+        # (ate 2026-12-24) deram todas 66,10%: 59 mutantes, 39 pegos. Antes era --min=0,
+        # que passava com qualquer nota. A nota subiu? Suba este numero no mesmo PR; nunca
+        # baixe sem dizer no PR qual mutante deixou de ser pego e por que. Segue advisory:
+        # vermelho aqui avisa, nao trava merge.
         run: |
           vendor/bin/pest tests/Feature/Services/FeatureFlagServiceTest.php \
             --mutate \
             --path=app/Services \
             --covered-only \
-            --min=0 \
+            --min=66 \
             --ignore-min-score-on-zero-mutations

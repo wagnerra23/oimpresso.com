@@ -36,7 +36,7 @@ class UpdateDviRequest extends FormRequest
             'descricao'         => ['sometimes', 'required', 'string', 'max:150'],
             'severity'          => ['sometimes', 'required', 'string', Rule::in(OaInspectionItem::SEVERITIES_VALIDAS)],
             'recomendacao'      => ['nullable', 'string', 'max:255'],
-            'valor_recomendado' => ['nullable', 'numeric', 'min:0'],
+            'valor_recomendado' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'metadata'          => ['nullable', 'array'],
             'photo_url'         => ['nullable', 'string', 'max:500'],
             'sort_order'        => ['nullable', 'integer', 'min:0'],

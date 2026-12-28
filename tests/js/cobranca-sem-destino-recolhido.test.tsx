@@ -15,6 +15,7 @@ vi.mock('@inertiajs/react', () => ({
   router: { post: vi.fn(), reload: vi.fn() },
 }));
 
+import { router } from '@inertiajs/react';
 import PagamentosSemDestino from '@/Pages/Financeiro/Cobranca/_components/PagamentosSemDestino';
 
 const dados = {
@@ -26,7 +27,7 @@ const dados = {
   ],
 };
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('UC-COB-08 · aviso de boletos pagos sem título', () => {
   it('abre recolhido: quantidade e total numa linha, sem a lista nem as ações', () => {
@@ -54,5 +55,23 @@ describe('UC-COB-08 · aviso de boletos pagos sem título', () => {
   it('sem pendência não renderiza nada', () => {
     const { container } = render(<PagamentosSemDestino dados={{ qtd: 0, total: 0, itens: [] }} />);
     expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('UC-COB-23 · o banco devolveu o pagamento ao cliente', () => {
+  const devolvido = { ...dados.itens[0], id: 7, motivo: 'devolvido_pelo_banco', valor_pago: 100, valor_restante: 100 };
+
+  it('oferece só as saídas que servem, e "Cobrar de novo" manda a decisão', () => {
+    render(<PagamentosSemDestino dados={{ qtd: 1, total: 100, itens: [devolvido] }} />);
+    expect(screen.getByText('1 pagamento devolvido pelo banco espera decisão')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver pagamentos' }));
+    expect(screen.getByText('O banco devolveu ao cliente')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Baixar em outro título' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Decidir' }));
+    expect(screen.getByRole('button', { name: 'Só registrar a saída' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'O dinheiro ficou com a empresa' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cobrar de novo' }));
+    expect(router.post).toHaveBeenCalledWith('/financeiro/cobranca/sem-destino/7/devolvido-pelo-banco',
+      { decisao: 'cobrar_de_novo', conta_bancaria_id: null }, expect.anything());
   });
 });

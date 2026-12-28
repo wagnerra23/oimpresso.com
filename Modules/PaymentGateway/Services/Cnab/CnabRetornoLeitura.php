@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Jobs\CnabRetornoProcessor;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
+use Modules\PaymentGateway\Services\Cnab\Inter\InterRetorno;
 
 /**
  * Regras de leitura do retorno CNAB usadas pelo processador e pela prévia.
@@ -26,9 +28,39 @@ final class CnabRetornoLeitura
     public const LIMITE_LINHAS = 200;
 
     /**
+     * A cobrança de uma linha do arquivo. No Inter por arquivo é o banco que dá o nosso número: na primeira volta
+     * (e no boleto recusado) quem acha a cobrança é o número de controle que nós mandamos.
+     *
+     * @throws \RuntimeException quando o nosso número está em mais de uma cobrança (caso 165)
+     */
+    public function cobrancaDaLinha(DetalheContract $detalhe, PaymentGatewayCredential $cred): ?Cobranca
+    {
+        if ($this->interPorArquivo($cred) && method_exists($detalhe, 'getNumeroControle')) {
+            $controle = trim((string) $detalhe->getNumeroControle());
+            // SUPERADMIN: roda no worker sem session(); empresa e credencial do arquivo explícitas (ADR 0093).
+            $cobranca = $controle === '' ? null : Cobranca::query()->withoutGlobalScopes()
+                ->where('business_id', $cred->business_id)
+                ->where('payment_gateway_credential_id', $cred->id)
+                ->where('gateway_external_id', $controle)
+                ->first();
+            if ($cobranca !== null) {
+                return $cobranca;
+            }
+        }
+        $nossoNumero = trim((string) $detalhe->getNossoNumero());
+
+        return $nossoNumero === '' ? null : $this->cobrancaDoDetalhe($nossoNumero, $cred);
+    }
+
+    public function interPorArquivo(PaymentGatewayCredential $cred): bool
+    {
+        return $cred->gateway_key === BoletoInterPorArquivo::GATEWAY;
+    }
+
+    /**
      * Cobrança do nosso número, dentro da empresa da credencial do arquivo.
      *
-     * @throws \RuntimeException quando o número está em mais de uma cobrança (caso 165)
+     * @throws \RuntimeException quando o número está em mais de uma cobrança (caso 165) ou só na de outra conta
      */
     public function cobrancaDoDetalhe(string $nossoNumero, PaymentGatewayCredential $cred): ?Cobranca
     {
@@ -43,15 +75,20 @@ final class CnabRetornoLeitura
             ->limit(10)
             ->get();
 
-        // Caso 165: com o mesmo nosso número em mais de uma cobrança, a primeira podia quitar o
-        // título errado. Fica a da credencial deste arquivo; se ainda sobrar mais de uma, o detalhe
-        // não é aplicado e vai para os erros do upload, para alguém conferir.
-        if ($cobrancas->count() > 1) {
-            $cobrancas = $cobrancas->where('payment_gateway_credential_id', $cred->id)->values();
+        // Caso 165: com o mesmo nosso número em mais de uma cobrança, a primeira podia quitar o título errado. Vale a da
+        // conta deste arquivo (cobrança antiga, sem conta gravada, também serve quando é a única). O número repete entre
+        // bancos: a de outra conta nunca é baixada, e a linha vai para os erros do upload para alguém conferir (US-FIN-103).
+        $daConta = $cobrancas->where('payment_gateway_credential_id', $cred->id)->values();
+        if ($daConta->isEmpty()) {
+            $daConta = $cobrancas->whereNull('payment_gateway_credential_id')->values();
         }
-        if ($cobrancas->count() > 1) {
-            throw new \RuntimeException('nosso número em ' . $cobrancas->count() . ' cobranças (ids ' . $cobrancas->pluck('id')->implode(', ') . '); nada aplicado');
+        if ($daConta->count() > 1) {
+            throw new \RuntimeException('nosso número em ' . $daConta->count() . ' cobranças (ids ' . $daConta->pluck('id')->implode(', ') . '); nada aplicado');
         }
+        if ($daConta->isEmpty() && $cobrancas->isNotEmpty()) {
+            throw new \RuntimeException('nosso número de uma cobrança de outra conta (id ' . $cobrancas->pluck('id')->implode(', ') . '); nada aplicado');
+        }
+        $cobrancas = $daConta;
 
         return $cobrancas->first();
     }
@@ -85,7 +122,7 @@ final class CnabRetornoLeitura
     public function previa(PaymentGatewayCredential $cred, string $arquivoPath, string $disk = 'local'): array
     {
         $totais = [
-            'paga' => 0, 'cancelada' => 0, 'registrada' => 0, 'vencida' => 0, 'sem_mudanca' => 0,
+            'paga' => 0, 'cancelada' => 0, 'registrada' => 0, 'vencida' => 0, 'recusada' => 0, 'sem_mudanca' => 0,
             'sem_match' => 0, 'erro' => 0, 'valor_divergente' => 0,
             'valor_cobranca_centavos' => 0, 'valor_arquivo_centavos' => 0,
         ];
@@ -128,14 +165,14 @@ final class CnabRetornoLeitura
             'valor_cobranca_centavos' => null, 'valor_arquivo_centavos' => null,
             'valor_divergente' => false, 'vencida' => false, 'erro' => null,
         ];
-        if ($nossoNumero === '') {
+        if ($nossoNumero === '' && ! $this->interPorArquivo($cred)) {
             $totais['sem_mudanca']++;
 
             return $linha;
         }
 
         try {
-            $cobranca = $this->cobrancaDoDetalhe($nossoNumero, $cred);
+            $cobranca = $this->cobrancaDaLinha($detalhe, $cred);
         } catch (\RuntimeException $e) {
             $totais['erro']++;
 
@@ -169,7 +206,20 @@ final class CnabRetornoLeitura
                 $acao = 'cancelada';
                 $cobranca->setAttribute('status', 'cancelada');
             }
-        } elseif ($tipo === DetalheContract::OCORRENCIA_ENTRADA && ! $this->jaPaga($cobranca)) {
+        } elseif ($this->interPorArquivo($cred)) {
+            $acao = InterRetorno::acao($cobranca, $tipo);
+            if ($acao === InterRetorno::REGISTRAR) {
+                $cobranca->setAttribute('status', 'emitida');
+                $cobranca->setAttribute('linha_digitavel', 'no arquivo'); // a 2ª linha do mesmo boleto não registra de novo
+                $linha['vencida'] = (bool) $cobranca->vencimento?->isPast();
+                $totais['vencida'] += (int) $linha['vencida'];
+            } elseif ($acao === InterRetorno::RECUSAR) {
+                $linha['erro'] = trim((string) preg_replace('/\s+/', ' ', (string) $detalhe->getError())) ?: null;
+                if (BoletoInterPorArquivo::situacao($cobranca) !== BoletoInterPorArquivo::BAIXA_NO_ARQUIVO) {
+                    $cobranca->setAttribute('status', 'erro');
+                }
+            }
+        } elseif ($tipo === DetalheContract::OCORRENCIA_ENTRADA && ! $this->jaPaga($cobranca) && $antes !== 'cancelada') {
             $acao = 'registrada';
             $cobranca->setAttribute('status', 'emitida');
             // Mesma condição do Job: vencimento no passado dispara CobrancaVencida.

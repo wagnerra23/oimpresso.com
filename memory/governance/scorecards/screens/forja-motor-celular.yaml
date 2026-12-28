@@ -1,0 +1,49 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Forja/Motor/Celular
+path: Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.tsx
+archetype: app-mobile
+persona: sem-mapeamento
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Decisão do dia no celular, em uma coluna, com botão alto e aprovar em lote confirmado. Falta tratar falta de sinal e dizer até quando o link vale."
+dimensoes: { density: 78, discoverability: 74, speed_to_task: 84, error_recovery: 54, cognitive_load: 84, aesthetic_usability: 74, affordance: 80, brand_confidence: 68, mobile_fit: 90, a11y_wcag: 76, i18n_ptbr: 84, performance_perceived: 70, information_hierarchy: 80, microcopy: 74, internal_consistency: 74, preflight_conformance: 66 }
+evidencias:
+  density: "Celular.tsx:75 uma coluna"
+  discoverability: "Celular.tsx:79 título direto; menção ao computador sem link"
+  speed_to_task: "Celular.tsx:154 aprovar tudo em um toque confirmado"
+  error_recovery: "Celular.tsx:60-71 sem tratar queda de conexão"
+  cognitive_load: "cartões e um botão fixo"
+  aesthetic_usability: "cor e raio do DS"
+  affordance: "Celular.tsx:142-154 barra fixa no polegar"
+  brand_confidence: "Celular.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Celular.tsx:75 largura de celular, botão de 56px e área segura"
+  a11y_wcag: "Celular.tsx:95 role=status, Celular.tsx:100 e Celular.tsx:105 role=alert"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Celular.tsx:154 trava no envio"
+  information_hierarchy: "total, cartões e ação"
+  microcopy: "não diz que o link vence em 12 horas"
+  internal_consistency: "fora do shell por decisão (link assinado)"
+  preflight_conformance: "charter sem related_prototype; casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "WhatsApp: \"sem conexão, toque para tentar\""
+    fix: "Tratar falha e avisar que nada foi aprovado (linhas 60-71)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Slack: \"este link vale até as 18h\""
+    fix: "Mostrar a validade do link e como pedir outro"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "link que leva ao mesmo item"
+    fix: "Transformar \"computador\" em link para o motor"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

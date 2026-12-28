@@ -5,8 +5,19 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-28"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
+     (UC-VLOJ-130 a 132, 136 e 137). Desligada, a tela e o envio são os de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), 2ª: leve e pague, cupom, vale-presente e a liberação da gerente. As três primeiras só
+     aparecem quando o servidor manda `descontosDaLoja` ou `valePresente` (chaves por empresa); sem elas a tela, o total e o envio
+     são os de antes. A quarta só aparece quando a recusa traz `precisa_da_gerente`. Nenhum UC antigo muda de texto ou de status.
+     Novos: UC-SDLJ-01 a 07, UC-VALEP-04 e 05. -->
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: a mudança de 22/12 é a que a nota de 21/12 abaixo já descreve (cliente do link vai inteiro para a busca) mais o botão Cadastrar conforme a permissão (UC-SCLI). Nenhum UC desta tela muda
+de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6: o .tsx mudou). O cliente que chega pelo link vai inteiro para a busca;
      antes ia só com id e nome, a busca o escolhia de novo sem o saldo, e o crédito dele sumia da venda
@@ -559,6 +570,15 @@ last_run: "2026-12-21"
 
 ---
 
+## UC-SDUP-13 · Repetir a venda leva a medida e a arte de cada item `[must]`
+- **Persona:** vendedor da gráfica que repete o pedido de um cliente.
+- **Aceite:** Dado uma venda cujo item tem altura, largura, peças, tipo de impressão, acabamento, arquivo de arte e observação de produção · Quando duplico · Então o item da cópia tem os mesmos dados; prazo, prioridade, posto e responsável ficam vazios, porque são do pedido antigo. Valor e estoque não mudam (UC-SDUP-02).
+- **Âncora de contrato:** defeito achado na lista de casos da gráfica (2026-12-24): a cópia chegava à produção sem medida nem arte · `App\Services\Sells\ProducaoNaCopiaDaVenda`.
+- **Teste:** `tests/Feature/Sells/SellsDuplicarContratoTest.php` (lane `PHP / Pest (Sells · MySQL)`) — `UC-SDUP-13 …`.
+- **Status: 🧪** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
 ## Venda aberta com cliente e produto do link (US-SELL-080 · Fisio "Renovar pacote")
 
 > **Âncora:** US-SELL-080 (`memory/requisitos/Sells/SPEC.md`) · lacuna 4 do núcleo em
@@ -987,6 +1007,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; de novo aqui, só a observação da proposta aceita, que entra preenchida na venda. Testes de tela da lista do CI verdes (1.353). last_run 2026-12-24 → 2026-12-25.
 - 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
 - 2026-11-04 · [F+C] D-05 decidida: a cópia sai com o preço da tabela de hoje do cliente (UC-SDUP-08..11); vale também para copiar orçamento.
 - 2026-10-30 · [W+C] Decisão pendente D-26 do documento "Casos de uso por tela" (casos 60 e 61, que não tinham pergunta); o caso 79 passa a destravar com a D-05 e o caso 92 com a D-06.
@@ -1014,3 +1035,214 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-04 · [W+C] **UC-SADI-01**: escolher a forma "Adiantamento" preenche o valor com o crédito do cliente, limitado ao que falta receber; a busca de cliente mostra o saldo como "de crédito" em vez de "devedor". Revalidado (G-6): last_run 2026-12-01 → 2026-12-04.
 - 2026-12-04 · [W+C] **UC-SADI-02** (P-011): escolher o cliente abate o crédito dele sozinho, com "Não usar o crédito"; o abatido vai como pagamento "Adiantamento" na frente do envio.
 - 2026-12-04 · [W+C] **UC-SADI-03**: o servidor (`TransactionUtil::createOrUpdatePaymentLines`) passa a conferir a soma das linhas "Adiantamento" contra o saldo do cliente, não cada linha sozinha.
+
+> Alçada conferida no servidor (UC-VALC): `app/Services/Sells/AlcadaDaVenda.php`, na criação e na edição. Venda feita sem internet não passa por aqui: já foi entregue ao cliente.
+
+## UC-VALC-01 · O total não pode ser menor que a soma dos itens `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado 3 itens de 20,00 · Quando o pedido chega com total 1,00 · Então é recusado e a mensagem diz a soma certa (60,00); com 60,00, grava. Frete, despesa e imposto aumentam o total e não entram na conta. A folga cobre só o arredondamento.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-01`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-02 · Desconto acima do limite do vendedor é recusado `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado um vendedor com limite de 10% · Quando manda 50% de desconto · Então é recusado com o limite na mensagem; com 10%, grava.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-02`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-03 · Com a trava ligada, sem permissão ninguém vende abaixo da tabela `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado `VENDA_ALCADA_PRECO_NO_SERVIDOR` ligada e um vendedor sem permissão de mudar preço · Quando vende por 1,00 o item de 20,00 · Então é recusado; com a permissão, vende por 15,00.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-03`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-VALC-04 · Com a trava desligada a venda passa e fica registrada `[should]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado a trava desligada (padrão) · Quando a mesma venda chega · Então grava como hoje e o log guarda `venda.alcada.seria_recusada`, para medir antes de ligar.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série.
+- **Teste:** `JornadaLojaDeRoupaTest` (a busca devolve `enable_sr_no`); `tests/js/loja-de-roupa-demonstracao.test.tsx`.
+- **Regressão que defende:** "est. 10.0000Un" e campo de IMEI em toda peça de roupa.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S14 · No cartão, só o que a loja confere na maquininha `[must]`
+- **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
+- **Aceite:** Dado um pagamento em cartão · Então a tela pede final do cartão (4 dígitos), NSU e tipo, e não existe campo para número inteiro, validade ou código de segurança; número inteiro colado vira só o final. A recusa do servidor (desconto acima do limite) some do rodapé quando a venda é corrigida.
+- **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-S14`.
+- **Regressão que defende:** guardar o cartão do cliente; mensagem de recusa que fica depois do acerto.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+> Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.
+
+## UC-SDLJ-01 · Chaves desligadas, venda de sempre
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado `leve_pague` e `cupom` desligadas · Quando monta e salva a venda · Então nada é pedido ao servidor e nada a mais vai no envio
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** mudança em loja que não ligou a função
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-02 · A tela mostra e manda a mesma conta
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado uma campanha · Quando muda o carrinho · Então pede a conta uma vez por mudança, segura o salvar enquanto espera e manda o que mostrou
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** cliente ouvir um total e pagar outro
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-03 · Sem resposta, sem desconto inventado
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado que o servidor não respondeu · Quando olha o resumo · Então lê o aviso e nenhum desconto aparece
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** desconto antigo preso na tela
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-04 · O resumo explica o desconto
+- **Persona:** cliente no balcão
+- **Aceite:** Dado campanha e cupom · Quando olha o resumo · Então lê quantas peças saem de graça e quanto o cupom desconta
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** total menor sem explicação
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-05 · Campo do cupom
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado um código · Quando tecla Enter · Então aplica sem salvar a venda; a recusa vem em palavras e "Tirar" limpa
+- **Teste:** `tests/js/sells-descontos-da-loja.test.tsx`
+- **Regressão que defende:** Enter no cupom salvando a venda
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-06 · A gerente libera e a venda salva sozinha
+- **Persona:** vendedora e gerente
+- **Aceite:** Dado a venda recusada pelo limite de desconto · Quando a gerente digita usuário e senha no aviso · Então a venda é salva de novo do jeito que foi pedida; sem o pedido do servidor, o aviso não aparece
+- **Teste:** `tests/js/sells-liberar-desconto.test.tsx`
+- **Regressão que defende:** digitar a venda outra vez depois de liberada
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SDLJ-07 · Senha errada
+- **Persona:** gerente
+- **Aceite:** Dado a senha errada · Quando envia · Então lê o motivo, o campo da senha volta vazio, a venda não é salva e o navegador não oferece guardar a senha
+- **Teste:** `tests/js/sells-liberar-desconto.test.tsx`
+- **Regressão que defende:** senha da gerente salva no navegador da vendedora
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VALEP-04 · Cada vale paga até onde dá
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado dois vales numa venda · Quando fecha · Então cada um paga até o que falta e só o usado vai para o servidor
+- **Teste:** `tests/js/loja-vale-presente.test.tsx`
+- **Regressão que defende:** vale gasto sem precisar
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VALEP-05 · Campo do vale na venda
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado o código do vale · Quando tecla Enter · Então confere o saldo; repetido é recusado e "Tirar" tira
+- **Teste:** `tests/js/loja-vale-presente.test.tsx`
+- **Regressão que defende:** o mesmo vale lançado duas vezes
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-01 · A fila reenvia com a mesma chave
+- **Persona:** vendedora
+- **Aceite:** Dado duas vendas guardadas · Quando a rede volta · Então só sai da fila a que o servidor confirmou, e a recusada fica com o motivo
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** venda perdida ou em dobro
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-02 · Queda no meio e wi-fi sem internet
+- **Persona:** vendedora
+- **Aceite:** Dado a rede caindo durante o envio · Quando tenta · Então nada sai da fila; sessão terminada avisa para entrar de novo
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** fila apagada sem gravar
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-03 · O que precisa de internet
+- **Persona:** vendedora
+- **Aceite:** Dado fiado, vale, crédito, cupom ou parcelas · Quando tenta guardar · Então lê o que tirar
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** limite de crédito furado sem rede
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-04 · Achar a peça sem internet
+- **Persona:** vendedora
+- **Aceite:** Dado a lista guardada · Quando busca por nome, tamanho ou código · Então acha a peça da loja certa
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** caixa aberto sem ter o que vender
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2OFF-05 · Aviso e fila na tela
+- **Persona:** vendedora
+- **Aceite:** Dado a queda · Quando volta · Então envia sozinho, mostra o que falhou e só tira da fila com confirmação
+- **Teste:** `tests/js/venda-sem-internet.test.tsx`
+- **Regressão que defende:** ninguém saber que há venda parada
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2PIX-01 · Esperar o banco
+- **Persona:** vendedora
+- **Aceite:** Dado um Pix de 80,00 · Quando o banco confirma · Então a venda conclui uma vez só
+- **Teste:** `tests/js/receber-pix-no-caixa.test.tsx`
+- **Regressão que defende:** peça entregue sem o dinheiro
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2PIX-02 · Pix sem venda
+- **Persona:** vendedora
+- **Aceite:** Dado um Pix igual já pago e sem venda · Quando abre a janela · Então pergunta se é deste cliente antes de cobrar outro
+- **Teste:** `tests/js/receber-pix-no-caixa.test.tsx`
+- **Regressão que defende:** cobrar duas vezes
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-V2PIX-03 · Pix de outro dia
+- **Persona:** vendedora
+- **Aceite:** Dado um Pix pago e sem venda de três dias atrás · Quando abre a janela · Então ele é oferecido com a data; o de hoje, só com a hora
+- **Teste:** `tests/js/receber-pix-no-caixa.test.tsx`
+- **Regressão que defende:** Pix pago que some da lista em 24 horas
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-GRADL-01 · A faixa acompanha a quantidade
+- **Persona:** vendedora de atacado
+- **Aceite:** Dado 12 peças do modelo a 10% (chave `pedido_por_grade`) · Quando tira uma · Então volta ao preço cheio; o preço que ela digitou fica e não declara faixa; promoção e faixa não se somam
+- **Teste:** `tests/js/loja-atacado-e-clientes.test.tsx`
+- **Regressão que defende:** 11 peças pelo preço de 12
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-GRADL-02 · Digitar o pedido na grade
+- **Persona:** vendedora de atacado
+- **Aceite:** Dado a peça com tamanho e cor · Quando digita as quantidades · Então vê o total, a próxima faixa e o que não tem saldo, e as linhas entram na venda; reabrir traz o que já está nela
+- **Teste:** `tests/js/loja-atacado-e-clientes.test.tsx`
+- **Regressão que defende:** peça em dobro ao reabrir a grade
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SALDO-01 · Avisar antes de vender sem estoque
+- **Persona:** vendedora
+- **Aceite:** Dado 2 peças na loja · Quando a venda leva 3 · Então a linha avisa; com 2, não
+- **Teste:** `tests/js/loja-aviso-sem-saldo.test.tsx`
+- **Regressão que defende:** saldo negativo descoberto só na contagem
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SALDO-02 · Quando não avisar
+- **Persona:** vendedora
+- **Aceite:** Dado peça sem controle de estoque, linha antiga ou loja trocada depois da busca · Então não há aviso
+- **Teste:** `tests/js/loja-aviso-sem-saldo.test.tsx`
+- **Regressão que defende:** aviso falso no balcão
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VNUM-01 · Dois caixas fecham no mesmo instante e cada venda tem o seu número
+- **Persona:** operador de caixa
+- **Aceite:** Dado vários caixas da mesma empresa · Quando fecham vendas no mesmo instante · Então cada venda sai com um número só dela, em sequência · E a venda que não fecha devolve o número, sem deixar buraco · E nada do que já está gravado é renumerado
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
+- **Regressão que defende:** o contador lido antes da trava: seis caixas juntos gravavam 391 vendas com 191 números
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-VNUM-02 · Saber quantas vendas antigas ficaram com número repetido
+- **Persona:** dono da plataforma
+- **Aceite:** Dado vendas já gravadas · Quando roda `php artisan sells:numeros-repetidos` · Então vê, por empresa, quantos números e quantas vendas se repetem, quantas nasceram com até um minuto uma da outra, a última e alguns exemplos · E não aparece nome de cliente nem valor, e nada é gravado
+- **Teste:** `tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php`
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SALDO-03 · Na Venda V3
+- **Persona:** vendedora
+- **Aceite:** Dado a janela de lançar o item · Quando a quantidade passa do saldo · Então diz se vai gerar saldo negativo ou se a venda não grava
+- **Teste:** `tests/js/loja-aviso-sem-saldo.test.tsx`
+- **Regressão que defende:** aviso perdido numa mudança da tela
+- **Status: ⬜** (contrato nasce neste PR)
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-712, 713, 714 e 723**: servidor lento segue o caminho normal de salvar, a venda guardada entra na hora da loja, salvar de novo não repete, e a grade mostra o saldo antes de digitar.

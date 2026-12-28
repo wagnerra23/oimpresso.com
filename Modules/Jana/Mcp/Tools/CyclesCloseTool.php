@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Tool;
 use Modules\Jana\Entities\Mcp\McpCycle;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 use Modules\Jana\Entities\Mcp\McpTaskComment;
 use Modules\Jana\Mcp\Tools\Concerns\AuthorizesMcpMutation;
 
@@ -129,7 +129,7 @@ class CyclesCloseTool extends Tool
                     $t->cycle_id = $rolloverTarget->id;
                     $t->save();
 
-                    McpTaskEvent::log(
+                    EventoDaTarefa::log(
                         taskId: $t->task_id,
                         eventType: 'field_updated',
                         from: (string) $oldCycleId,

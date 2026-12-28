@@ -270,3 +270,15 @@ describe('UC-VOZ-32 · fotos e documento', () => {
     expect(screen.getByText('OS 412')).toBeTruthy();
   });
 });
+
+describe('UC-VOZ-41 · prazo do chamado pela gravidade', () => {
+  it('mostra até quando responder, marca o que passou, e sem prazo ligado não mostra nada', () => {
+    abrir([
+      chamado(1, { responder_ate: new Date(Date.now() - 36e5).toISOString() }),
+      chamado(2, { responder_ate: new Date(Date.now() + 36e5).toISOString() }),
+      chamado(3, { responder_ate: null }),
+    ]);
+    const fila = within(screen.getByRole('list', { name: 'Fila de chamados' })).getAllByRole('listitem');
+    expect(fila.map((li) => /Era para responder até/.test(li.textContent!) ? 'passou' : /Responder até/.test(li.textContent!) ? 'no prazo' : '')).toEqual(['passou', 'no prazo', '']);
+  });
+});

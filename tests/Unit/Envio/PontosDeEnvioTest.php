@@ -23,8 +23,9 @@ const PONTOS_DE_ENVIO = [
     'Modules/Financeiro/Services/EnvioDeCobrancaAoCliente.php' => PONTO_TRAVA,
     'Modules/Whatsapp/Jobs/EnviarItemBroadcastJob.php' => PONTO_TRAVA,
     'Modules/Whatsapp/Jobs/NotificarClienteCancelamentoJob.php' => PONTO_TRAVA,
+    'Modules/Whatsapp/Services/Atendimento/EnvioAutomatico.php' => PONTO_TRAVA,
+    'Modules/Whatsapp/Services/Atendimento/RotinaDoAtendimento.php' => PONTO_TRAVA,
     'Modules/Whatsapp/Services/BotMenu/MenuDeAtendimento.php' => PONTO_TRAVA,
-    'Modules/Whatsapp/Services/Csat/CsatDispatcher.php' => PONTO_TRAVA,
     'app/Console/Commands/AutoSendPaymentReminder.php' => PONTO_TRAVA,
     'app/Jobs/PesquisaSatisfacaoEntregaJob.php' => PONTO_TRAVA,
     'app/Utils/NotificationUtil.php' => PONTO_TRAVA,
@@ -52,6 +53,7 @@ const PONTOS_DE_ENVIO = [
 
     // ── Uma pessoa manda ──
     'Modules/Crm/Http/Controllers/ProposalController.php' => 'uma pessoa manda',
+    'Modules/Financeiro/Jobs/ConvidarContadorJob.php' => 'uma pessoa manda (convite de acesso ao contador)',
     'Modules/Fisio/Jobs/EnviarDocumentoWhatsappJob.php' => 'uma pessoa manda (botão)',
     'Modules/Fisio/Jobs/EnviarProgramaWhatsappJob.php' => 'uma pessoa manda (botão)',
     'Modules/NucleoPaciente/Support/ConvitesProfissionais.php' => 'uma pessoa manda (o paciente convida)',
@@ -59,8 +61,10 @@ const PONTOS_DE_ENVIO = [
     'Modules/Superadmin/Http/Controllers/CommunicatorController.php' => 'uma pessoa manda',
     'Modules/Whatsapp/Http/Controllers/Admin/InboxController.php' => 'uma pessoa manda (atendimento)',
     'Modules/Whatsapp/Http/Controllers/Api/AppAtendimentoController.php' => 'uma pessoa manda (atendimento)',
+    'Modules/Whatsapp/Http/Controllers/Admin/ConversaAtendimentoController.php' => 'uma pessoa manda (de novo o que falhou)',
     'Modules/Whatsapp/Jobs/SendMediaJob.php' => 'uma pessoa manda (atendimento)',
     'Modules/Whatsapp/Services/Macros/MacroExecutor.php' => 'uma pessoa manda (atendimento)',
+    'app/Http/Controllers/PessoasPorPlanilhaController.php' => 'uma pessoa manda (convite de acesso à própria equipe)',
     'app/Http/Controllers/BusinessController.php' => 'uma pessoa manda (teste da configuração)',
     'app/Http/Controllers/ContactController.php' => 'uma pessoa manda (extrato)',
     'app/Http/Controllers/NotificationController.php' => 'uma pessoa manda',
@@ -68,6 +72,7 @@ const PONTOS_DE_ENVIO = [
 
     // ── Senha, conta e assinatura do próprio oimpresso ──
     'Modules/Connector/Http/Controllers/Api/UserController.php' => 'senha',
+    'app/Services/Acesso/HistoricoDeEntradas.php' => 'conta: a própria pessoa é avisada de entrada em lugar novo (desligado por empresa)',
     'Modules/Superadmin/Http/Controllers/BusinessController.php' => 'senha',
     'Modules/Superadmin/Http/Controllers/DataController.php' => 'conta nova: aviso interno e boas-vindas a quem se cadastrou',
     'Modules/Superadmin/Http/Controllers/SubscriptionController.php' => 'aviso interno',
@@ -77,19 +82,25 @@ const PONTOS_DE_ENVIO = [
     // ── Dono, equipe e monitoramento ──
     'Modules/AssetManagement/Utils/AssetUtil.php' => 'equipe',
     'Modules/Cms/Services/CmsLeadService.php' => 'equipe (contato novo do site)',
+    'Modules/ComunicacaoVisual/Console/Commands/AvisosDoDiaCommand.php' => 'equipe (só o sino)',
     'Modules/Essentials/Http/Controllers/DocumentShareController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/EssentialsLeaveController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/EssentialsMessageController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/PayrollController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/ToDoController.php' => 'equipe',
     'Modules/Essentials/Services/TodoService.php' => 'equipe',
+    'Modules/Financeiro/Services/Rotinas/AvisoDoDia.php' => 'equipe (só o sino, para a pessoa escolhida)',
     'Modules/Fiscal/Console/Commands/CertHealthCheckCommand.php' => 'dono (certificado vencendo)',
     'Modules/Fisio/Services/CheckinDoPortal.php' => 'equipe (sinal de alerta)',
     'Modules/Fisio/Services/PreAnamneseDoPortal.php' => 'equipe (sinal de alerta)',
     'Modules/Jana/Console/Commands/JanaWeeklyDigestCommand.php' => 'dono',
     'Modules/Jana/Listeners/NotificarDesvioListener.php' => 'equipe',
     'Modules/Jana/Services/IaFora/AvisoDaIaFora.php' => 'equipe',
+    'Modules/Juridico/Services/Escritorio/PrazosDoEscritorio.php' => 'equipe (só o sino do advogado)',
     'Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php' => 'equipe',
+    'app/Jobs/Acesso/GerarCopiaDosDados.php' => 'equipe (só o sino, para quem pediu a cópia)',
+    'app/Listeners/AvisaFalhaDaCopia.php' => 'equipe da plataforma (só o sino)',
+    'app/Services/Loja/AvisosDaLoja.php' => 'equipe (sino interno, chave da loja)',
     'Modules/Woocommerce/Console/WooCommerceSyncOrder.php' => 'dono',
 
     // ── Encanamento: quem chama já está na lista ──

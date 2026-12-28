@@ -53,6 +53,8 @@ Cadastrar produto novo (single/variable/combo) com validação cliente-side Type
 - Multi-tenant: dropdowns via business_id scope
 - Cores semânticas tokens OKLCH Cowork
 
+- Coleção e estação, só com a chave de loja `colecao` (`UC-VLOJ-160`) · gerador de grade cor × tamanho, só com `grade_cruzada` (`UC-VLOJ-170`) · "Repetir na cor" nas fotos da grade (`UC-VLOJ-171`)
+
 ## Non-Goals (NÃO faz)
 
 > ⚠️ Anti-alucinação. Wagner aprova.
@@ -72,6 +74,7 @@ Cadastrar produto novo (single/variable/combo) com validação cliente-side Type
   - _Exceção datada (2026-11-19, UC-PCAD-33): o `store()` passou a recusar, em produto variável, sub-SKU digitado que se repete na grade ou que já é SKU ou sub-SKU de outro produto da mesma empresa (o Blade conferia na tela, por `validateVaritionSkus`). Nada mais do método mudou._
   - _Exceção datada (2026-10-21, UC-PCAD-16): o `store()` passou a aceitar `peso_liquido`, `largura_cm`, `altura_cm` e `comprimento_cm` (números de 0 a 99999, colunas novas em `products`), gravados só quando vêm cheios. Nada mais do método mudou._
   - _Exceção datada (2026-11-06, UC-PCAD-21 · **pede a aprovação do [W]: o merge do PR é a aprovação**): no `submit_type=submit_n_add_opening_stock`, quando o envio vem da tela React (cabeçalho `X-Inertia`), o `store()` devolve `Inertia::location` para a tela de estoque inicial (Blade), em vez do redirect 302 que traria o HTML dela para dentro da página. O envio pelo Blade segue com o mesmo redirect. Nada mais do método mudou._
+  - _Exceção datada (2026-12-24, UC-VLOJ-160 e 170): com as chaves de loja `colecao` e `grade_cruzada`, o `store()` aceita `colecao` e `estacao`, e a grade pode vir só com o nome do modelo "Tamanho e cor", que o cadastro acha ou cria. Desligadas, nada muda._
 - ❌ NÃO valida SKU duplicate cliente-side (server confirma)
   - _Revogado datado (2026-12-22): desde o `UC-PCAD-34` a tela avisa o SKU repetido ao sair do campo, pela mesma rota do Blade (`/products/check_product_sku`), e o servidor recusa no salvar. Os dois lados conferem._
 
@@ -154,7 +157,7 @@ verdade — **nenhum UC os cita de propósito**.
 | **`product_racks`** (rack/row/position) | L240-249 | P1 | ✅ `UC-PCAD-22` |
 | **`module_form_part` / `pos_module_data`** (campos de módulos) | L144, L303 | P1 | ❌ falta |
 | **`type=variable`** (grade tam×cor) · **`type=combo`** (picker) | partials | P1 (já Non-Goal "Wave 3") | ⚠️ variável ✅ (`UC-PCAD-32/33`); composto ❌ (`UC-PCAD-11`, espera a D2) |
-| `secondary_unit_id` · `product_brochure` · `preparation_time_in_minutes` · quick-add unidade/marca | L71/168/297/54 | P2 | ⚠️ folheto ✅ (`UC-PCAD-29`) e cadastro rápido de unidade e marca ✅ (`UC-PCAD-28`); unidade secundária e tempo de preparo ❌ |
+| `secondary_unit_id` · `product_brochure` · `preparation_time_in_minutes` · quick-add unidade/marca | L71/168/297/54 | P2 | ⚠️ folheto ✅ (`UC-PCAD-29`) e cadastro rápido de unidade e marca ✅ (`UC-PCAD-28`); unidade secundária e tempo de preparo ✅ (`UC-PCAD-42`) |
 
 > **Nota sobre os defaults/validação:** o §Goals abaixo lista "Defaults: type='single'…" — correto
 > **sobre o form** (Blade + `useForm`). O `store()` não default nem valida server-side, **por design**

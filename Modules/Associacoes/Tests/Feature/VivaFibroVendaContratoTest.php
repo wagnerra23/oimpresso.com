@@ -775,3 +775,46 @@ it('C1-11 a empresa A não vê nada da B (suíte de isolamento do T1 continua ve
     // A suíte do T1 (todo Model dos módulos da linha: 98 não vê 99) segue na mesma lane.
     expect(is_file(base_path('Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php')))->toBeTrue();
 });
+
+it('UC-VFMOD-10 · com a mensalidade vencida, a pessoa ainda confirma o acesso, troca a senha vencida e chega ao prontuário', function () {
+    $c = vfCadastrar($this);
+    $dono = \App\User::find((int) DB::table('business')->where('id', $c['empresa'])->value('owner_id'));
+    DB::table('rb_subscriptions')->where('id', $c['sub']->id)->update(['start_date' => now()->subDays((int) config('vivafibro.carencia_dias') + 1)->toDateString()]);
+    app(\App\Services\Acesso\RegrasDaEmpresa::class)->salvar($c['empresa'], ['senha_validade_dias' => 30]);
+    $this->travel(31)->days();
+
+    $this->actingAs($dono);
+    session(['user.business_id' => $c['empresa'], 'user' => ['business_id' => $c['empresa'], 'id' => $dono->id]]);
+    $this->get('/associacoes')->assertRedirect(route('acesso.passo.ver'));
+    $this->post('/acesso/confirmar/senha', ['atual' => $c['dados']['senha'], 'nova' => 'Outra-fixture-456', 'nova_confirmation' => 'Outra-fixture-456'])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    $this->get('/associacoes')->assertOk();
+    // o resto da escrita continua parado
+    $this->postJson('/associacoes/associadas', ['nome' => 'Associada Fixture'])->assertStatus(403)->assertJson(['bloqueio' => 'somente_leitura']);
+});
+
+it('UC-VFCAD-06 · o cadastro recusa senha curta, óbvia ou igual ao usuário, com o motivo no campo', function () {
+    config(['acesso.senha_em_todo_cadastro' => true]);
+    $empresas = DB::table('business')->count();
+    foreach (['1234567', '12345678', null] as $senha) {
+        $d = vfDados();
+        $d['senha'] = $senha ?? $d['usuario'];
+        $this->from('/cadastro/vivafibro')->post('/cadastro/vivafibro', $d)->assertRedirect('/cadastro/vivafibro')->assertSessionHasErrors('senha');
+    }
+
+    expect(DB::table('business')->count())->toBe($empresas);
+
+    // desligada, vale só o mínimo de sempre
+    config(['acesso.senha_em_todo_cadastro' => false]);
+    $this->post('/cadastro/vivafibro', vfDados(['senha' => '12345678']))->assertSessionHasNoErrors();
+    expect(DB::table('business')->count())->toBe($empresas + 1);
+    config(['acesso.senha_em_todo_cadastro' => true]);
+
+    // a empresa criada pela rede, no dossiê da associação, segue a mesma regra
+    $adm = $this->usuarioComPermissoes(['superadmin'], \App\Business::find(VF_VENDEDORA));
+    $ficha = DB::table('assoc_associacoes')->insertGetId(['business_id' => VF_VENDEDORA, 'nome' => 'Rede Fixture '.uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+    $this->actingAs($adm);
+    session(['user.business_id' => VF_VENDEDORA, 'user.id' => $adm->id]);
+    $this->from('/associacoes')->post("/associacoes/{$ficha}/empresa", ['nome' => 'Fixture', 'email' => uniqid().'@exemplo.test', 'usuario' => 'fx'.uniqid(), 'senha' => '12345678'])
+        ->assertSessionHasErrors('senha')->assertSessionDoesntHaveErrors(['email', 'usuario', 'nome']);
+});

@@ -3,6 +3,7 @@
 namespace Modules\Financeiro\Services\Conciliacao;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\BankStatementLine;
@@ -119,6 +120,26 @@ class RegrasConciliacaoService
     }
 
     /**
+     * Títulos em aberto que uma linha do extrato pode quitar: lado certo (entrada → receber, saída →
+     * pagar), mesmo valor em aberto e vencimento na janela. Base única da regra do usuário e da
+     * sugestão por valor e data da tela.
+     *
+     * @param  float  $valor  com sinal: entrada positiva, saída negativa
+     * @return Builder<Titulo>
+     */
+    public function titulosPossiveis(int $businessId, float $valor, CarbonImmutable $data, int $janelaDias): Builder
+    {
+        // SUPERADMIN: business do parâmetro, filtro explícito (o motor roda também sem sessão).
+        return Titulo::withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $businessId)
+            ->where('tipo', $valor < 0 ? 'pagar' : 'receber')
+            ->whereIn('status', ['aberto', 'parcial'])
+            // Parcial: o que entra no banco é o que falta pagar, não o valor cheio.
+            ->whereRaw("ABS((CASE WHEN status = 'parcial' THEN valor_aberto ELSE valor_total END) - ?) < 0.005", [abs($valor)])
+            ->whereBetween('vencimento', [$data->subDays($janelaDias)->toDateString(), $data->addDays($janelaDias)->toDateString()]);
+    }
+
+    /**
      * Títulos abertos que a regra aponta para a linha: lado certo (entrada → receber, saída →
      * pagar), mesmo valor em aberto, vencimento na janela, alvo da regra, e ainda não vinculados
      * a outra linha.
@@ -129,17 +150,7 @@ class RegrasConciliacaoService
     private function candidatos(int $businessId, ConciliacaoRegra $regra, array $linha, array $usados): array
     {
         $janela = max(0, (int) config('financeiro.conciliacao.janela_dias', 5));
-        $data = CarbonImmutable::parse($linha['data']);
-        $valor = abs($linha['valor']);
-
-        // SUPERADMIN: business do parâmetro, filtro explícito (o motor roda também sem sessão).
-        $q = Titulo::withoutGlobalScope(BusinessScopeImpl::class)
-            ->where('business_id', $businessId)
-            ->where('tipo', $linha['valor'] < 0 ? 'pagar' : 'receber')
-            ->whereIn('status', ['aberto', 'parcial'])
-            // Parcial: o que entra no banco é o que falta pagar, não o valor cheio.
-            ->whereRaw("ABS((CASE WHEN status = 'parcial' THEN valor_aberto ELSE valor_total END) - ?) < 0.005", [$valor])
-            ->whereBetween('vencimento', [$data->subDays($janela)->toDateString(), $data->addDays($janela)->toDateString()]);
+        $q = $this->titulosPossiveis($businessId, $linha['valor'], CarbonImmutable::parse($linha['data']), $janela);
 
         foreach (['cliente_id', 'plano_conta_id', 'categoria_id'] as $alvo) {
             if ($regra->{$alvo} !== null) {
@@ -153,19 +164,22 @@ class RegrasConciliacaoService
     }
 
     /** @return array<int,bool> títulos já presos a uma linha sugerida ou conciliada (qualquer origem). */
-    private function titulosJaVinculados(int $businessId): array
+    public function titulosJaVinculados(int $businessId): array
     {
         // SUPERADMIN: business do parâmetro, filtro explícito.
         $ids = BankStatementLine::withoutGlobalScope(BusinessScopeImpl::class)
             ->where('business_id', $businessId)
             ->whereIn('status', ['sugerido', 'conciliado'])
             ->whereNotNull('titulo_id')
-            ->pluck('titulo_id')
-            ->concat(DB::table('fin_extrato_lancamentos')
+            ->pluck('titulo_id');
+
+        if (Schema::hasColumn('fin_extrato_lancamentos', 'status')) {
+            $ids = $ids->concat(DB::table('fin_extrato_lancamentos')
                 ->where('business_id', $businessId)
                 ->whereIn('status', ['sugerido', 'conciliado'])
                 ->whereNotNull('titulo_id')
                 ->pluck('titulo_id'));
+        }
 
         return $ids->mapWithKeys(fn ($id) => [(int) $id => true])->all();
     }

@@ -37,6 +37,7 @@ related_us: [US-FISCAL-030]
 | UC-DAS-03 | acima do sublimite marca; acima do teto não calcula | must | US-FISCAL-030 | `ApuracaoDasTest` |
 | UC-DAS-04 | sem RBT12 não inventa valor; anexo fora de I–V é recusado | must | US-FISCAL-030 | `ApuracaoDasTest` |
 | UC-DAS-05 | RBT12 e receita do mês só do próprio tenant | must `[T0]` | US-FISCAL-030 | `ApuracaoDasTest` |
+| UC-DAS-06 | em 2027 o RBT12 para um mês antes e a 6ª faixa é a da lei nova | must `[fiscal]` | LC 214/2025, art. 517 · Resolução CGSN 140 | `SimplesNaReformaTest` |
 
 ---
 
@@ -64,6 +65,11 @@ related_us: [US-FISCAL-030]
 - **Aceite:** Dado vendas do tenant 98 e do 99 · Quando apuro 2026-10 do 98 · Então RBT12 = 500.000
   (vendas finais de 01/10/2025 a 30/09/2026 menos devoluções) e mês = 50.000; nada do 99 nem de
   rascunho entra.
+
+## UC-DAS-06 · O DAS de 2027
+
+**Dado** uma competência de 2027 **Então** a receita dos 12 meses para um mês antes, e a 6ª faixa usa a alíquota da lei nova.
+Prova em `SimplesNaReformaTest`, com a conta à mão.
 
 ## Perguntas ao contador (não inventar)
 1. A empresa apura por competência ou por caixa (Res. CGSN 140/2018 art. 18)?

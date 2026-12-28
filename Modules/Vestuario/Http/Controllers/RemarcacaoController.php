@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Vestuario\Http\Controllers;
 
+use App\Services\Loja\ColecaoDaPeca;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,13 +31,18 @@ use Modules\Vestuario\Services\VestuarioSettingsResolver;
  */
 class RemarcacaoController extends Controller
 {
+    use \App\Http\Controllers\Loja\CampoDeTexto;
+
     public const PERMISSAO = 'vestuario.remarcacao.aplicar';
+
+    /** Quantos produtos o atalho do relatório manda de uma vez (cabe na barra de endereço). */
+    public const MAX_PRODUTOS = 200;
 
     public function __construct(private Remarcacao $svc)
     {
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $biz = $this->guard();
 
@@ -44,6 +50,7 @@ class RemarcacaoController extends Controller
             'categorias' => DB::table('categories')->where('business_id', $biz)->where('category_type', 'product')
                 ->whereNull('deleted_at')->orderBy('name')->get(['id', 'name', 'parent_id']),
             'marcas' => DB::table('brands')->where('business_id', $biz)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name']),
+            ...$this->propsDaColecao($request, $biz),
             'lotes' => Inertia::defer(fn () => DB::table('vestuario_remarcacoes')->where('business_id', $biz)
                 ->orderByDesc('id')->limit(30)
                 ->select(['id', 'nome', 'modo', 'valor', 'qtd_itens', 'status', 'created_at', 'revertida_em'])
@@ -52,6 +59,24 @@ class RemarcacaoController extends Controller
                     ->whereColumn('i.remarcacao_id', 'vestuario_remarcacoes.id')->where('i.reversao', 'conflito'), 'conflitos')
                 ->get()),
         ]);
+    }
+
+    /**
+     * UC-VLOJ-161: com a chave `colecao` ligada, a tela filtra por coleção e estação e pode chegar já filtrada
+     * pelo relatório Desempenho da coleção (`?colecao=…&produtos=1,2`). Desligada, nada vai.
+     */
+    private function propsDaColecao(Request $request, int $biz): array
+    {
+        $colecao = app(ColecaoDaPeca::class);
+        if (! $colecao->ligada($biz)) {
+            return [];
+        }
+        $ids = array_slice(array_filter(array_map('intval', explode(',', $this->texto($request, 'produtos')))), 0, self::MAX_PRODUTOS);
+
+        return ['colecao' => $colecao->opcoes($biz) + [
+            'escolhida' => $this->texto($request, 'colecao'),
+            'produtos' => $ids === [] ? [] : DB::table('products')->where('business_id', $biz)->whereIn('id', $ids)->orderBy('name')->get(['id', 'name'])->all(),
+        ]];
     }
 
     public function previa(Request $request): JsonResponse
@@ -119,7 +144,13 @@ class RemarcacaoController extends Controller
 
     private function dados(Request $request, bool $gravar = false): array
     {
-        $d = $request->validate([
+        $comColecao = app(ColecaoDaPeca::class)->ligada((int) (session('user.business_id') ?? session('business.id')));
+        $d = $request->validate(($comColecao ? [
+            'filtro.colecao' => ['nullable', 'string', 'max:60'],
+            'filtro.estacao' => ['nullable', 'in:'.implode(',', array_keys(ColecaoDaPeca::ESTACOES))],
+            'filtro.produtos' => ['nullable', 'array', 'max:'.self::MAX_PRODUTOS],
+            'filtro.produtos.*' => ['integer'],
+        ] : []) + [
             'modo' => ['required', 'in:percentual,valor'],
             'valor' => ['required', 'numeric', $request->input('modo') === 'valor' ? 'between:0.01,99999' : 'between:-90,300'],
             'filtro' => ['array'],
@@ -130,7 +161,7 @@ class RemarcacaoController extends Controller
             'nome' => [$gravar ? 'required' : 'nullable', 'string', 'max:80'],
             'assinatura' => [$gravar ? 'required' : 'nullable', 'string', 'size:64'],
         ], ['nome.required' => 'Dê um nome à remarcação.', 'valor.between' => 'Valor fora do permitido.']);
-        $d['filtro'] = array_filter($d['filtro'] ?? [], fn ($v) => $v !== null && $v !== '');
+        $d['filtro'] = array_filter($d['filtro'] ?? [], fn ($v) => $v !== null && $v !== '' && $v !== []);
         $d['valor'] = round((float) $d['valor'], 4);
 
         return $d;

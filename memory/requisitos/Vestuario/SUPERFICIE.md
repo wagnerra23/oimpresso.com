@@ -14,9 +14,7 @@ module: Vestuario
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Vestuario/**` + `resources/js/Pages/Vestuario/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 62 arquivos em 18 papéis.
-
-## Controllers — 5
+## Controllers
 
 - [CurvaCompraController.php](../../../Modules/Vestuario/Http/Controllers/CurvaCompraController.php)
 - [DataController.php](../../../Modules/Vestuario/Http/Controllers/DataController.php)
@@ -24,16 +22,16 @@ module: Vestuario
 - [InstallController.php](../../../Modules/Vestuario/Http/Controllers/InstallController.php)
 - [RemarcacaoController.php](../../../Modules/Vestuario/Http/Controllers/RemarcacaoController.php)
 
-## Requests (validação) — 2
+## Requests (validação)
 
 - [StoreVestuarioRequest.php](../../../Modules/Vestuario/Http/Requests/StoreVestuarioRequest.php)
 - [UpdateGradeRequest.php](../../../Modules/Vestuario/Http/Requests/UpdateGradeRequest.php)
 
-## Middleware — 1
+## Middleware
 
 - [VestuarioLiberado.php](../../../Modules/Vestuario/Http/Middleware/VestuarioLiberado.php)
 
-## Services — 6
+## Services
 
 - [CurvaDeCompra.php](../../../Modules/Vestuario/Services/CurvaDeCompra.php)
 - [DevolucaoService.php](../../../Modules/Vestuario/Services/DevolucaoService.php)
@@ -42,24 +40,24 @@ module: Vestuario
 - [Remarcacao.php](../../../Modules/Vestuario/Services/Remarcacao.php)
 - [VestuarioSettingsResolver.php](../../../Modules/Vestuario/Services/VestuarioSettingsResolver.php)
 
-## Models / Entities — 1
+## Models / Entities
 
 - [VestuarioSetting.php](../../../Modules/Vestuario/Entities/VestuarioSetting.php)
 
-## Console / Commands — 2
+## Console / Commands
 
 - [VestuarioHealthCommand.php](../../../Modules/Vestuario/Console/Commands/VestuarioHealthCommand.php)
 - [VestuarioSettingsCommand.php](../../../Modules/Vestuario/Console/Commands/VestuarioSettingsCommand.php)
 
-## Providers — 1
+## Providers
 
 - [VestuarioServiceProvider.php](../../../Modules/Vestuario/Providers/VestuarioServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/Vestuario/Routes/web.php)
 
-## Migrations (schema) — 5
+## Migrations (schema)
 
 - [2026_05_10_000001_create_vestuario_settings_table.php](../../../Modules/Vestuario/Database/Migrations/2026_05_10_000001_create_vestuario_settings_table.php)
 - [2026_05_17_000001_create_vestuario_devolucoes_table.php](../../../Modules/Vestuario/Database/Migrations/2026_05_17_000001_create_vestuario_devolucoes_table.php)
@@ -67,43 +65,43 @@ module: Vestuario
 - [2026_10_27_000001_create_vestuario_remarcacoes_tables.php](../../../Modules/Vestuario/Database/Migrations/2026_10_27_000001_create_vestuario_remarcacoes_tables.php)
 - [2026_11_09_000001_add_business_fk_to_vestuario_tables.php](../../../Modules/Vestuario/Database/Migrations/2026_11_09_000001_add_business_fk_to_vestuario_tables.php)
 
-## Seeders — 1
+## Seeders
 
 - [RepairSettingsSeeder.php](../../../Modules/Vestuario/Database/Seeders/RepairSettingsSeeder.php)
 
-## Config — 1
+## Config
 
 - [retention.php](../../../Modules/Vestuario/Config/retention.php)
 
-## Views (Blade) — 1
+## Views (Blade)
 
 - [pdf.blade.php](../../../Modules/Vestuario/Resources/views/etiquetas/pdf.blade.php)
 
-## Telas (Inertia/React) — 2
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../resources/js/Pages/Vestuario/Etiquetas/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Vestuario/Remarcacao/Index.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela
 
 - [BuscaVariacao.tsx](../../../resources/js/Pages/Vestuario/Etiquetas/_components/BuscaVariacao.tsx)
 
-## Charters (lei da tela) — 2
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../resources/js/Pages/Vestuario/Etiquetas/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Vestuario/Remarcacao/Index.charter.md)
 
-## Casos (contrato UC) — 2
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../resources/js/Pages/Vestuario/Etiquetas/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Vestuario/Remarcacao/Index.casos.md)
 
-## Testes (Pest) — 24
+## Testes (Pest)
 
-- 24 em [Modules/Vestuario/Tests/Feature/](../../../Modules/Vestuario/Tests/Feature)
+- [Modules/Vestuario/Tests/Feature/](../../../Modules/Vestuario/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 4
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [RemarcacaoRecusada.php](../../../Modules/Vestuario/Exceptions/RemarcacaoRecusada.php)
 - [module.json](../../../Modules/Vestuario/module.json)

@@ -2,6 +2,8 @@
 // Divergence ADR 0149: wizard upload com preview — layout não derivado do Index.
 // Backend: ContactController::getImportContacts() — Inertia::render dual via config('mwart.cliente_import.enabled')
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm } from '@inertiajs/react';
 import {
@@ -36,6 +38,7 @@ type ImportFormData = {
 };
 
 export default function ClienteImport(props: ClienteImportPageProps) {
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511): o lugar e a volta já estão nas abas
   const { data, setData, post, processing, errors, progress } = useForm<ImportFormData>({
     contacts_csv: null,
   });
@@ -118,7 +121,7 @@ export default function ClienteImport(props: ClienteImportPageProps) {
     <div className="flex-1 bg-muted/30">
       <div className="border-b border-border bg-background">
         <div className="container mx-auto px-8 pt-6 pb-4 max-w-3xl">
-          <div className="flex items-center gap-3 mb-2">
+          {!noMenu && <div className="flex items-center gap-3 mb-2">
             <a
               href="/contacts/customer"
               className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground transition-colors"
@@ -126,8 +129,8 @@ export default function ClienteImport(props: ClienteImportPageProps) {
               <ChevronLeft size={14} className="mr-1" />
               Voltar para clientes
             </a>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Importar clientes</h1>
+          </div>}
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground"><TituloDoMenu title="Importar clientes" /></h1>
           <p className="text-sm text-muted-foreground mt-1">
             Carregue um arquivo XLSX com a planilha de clientes preenchida.
           </p>

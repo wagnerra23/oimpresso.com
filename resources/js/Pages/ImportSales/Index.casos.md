@@ -4,9 +4,12 @@ irmaos: Index.charter.md (lei) · Index.tsx · Preview.casos.md
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a importação grava venda finalizada e baixa estoque — o valor, o estoque e em que negócio isso grava não mudam num refactor visual nem por ir para a fila.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: o layout virou persistente (#13279) e o menu fica montado entre telas; o conteúdo da tela é o mesmo. Nenhum UC desta tela muda
+de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
 # Casos de Uso & Aceite — Importação de vendas
 
@@ -84,6 +87,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Teste:** `ImportSalesContratoTest` — `UC-IMPV-11 · planilha sem telefone nem e-mail mapeado é recusada citando a linha`.
 - **Regressão que defende:** mensagem de erro sumindo na tela React (o Blade lia `notification`, a tela lê `status`).
 - **Status: 🧪**
+
+## UC-IMPV-12 · Venda importada em caixa soma e baixa certo `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma linha de 2 caixas com 12 a 120,00 cada e saldo 100 · Quando importo · Então a venda vale 240,00 e o saldo vai a 76.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-IMPV-12`.
+- **Regressão que defende:** venda gravada por 2.880,00 e baixa de só 2 unidades.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

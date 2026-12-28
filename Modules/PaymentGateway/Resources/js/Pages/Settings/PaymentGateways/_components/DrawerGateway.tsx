@@ -6,6 +6,7 @@ import {
   X, Copy, Shield, RefreshCw, Zap, Check, Trash2, History, Plus, Minus, ExternalLink,
 } from 'lucide-react';
 import { Btn, KpiCard } from './atoms-settings';
+import CamposInterPorArquivo from './CamposInterPorArquivo';
 import {
   HealthBadge, Toggle, FileField, Field,
 } from './atoms-settings';
@@ -475,6 +476,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                   Depois de salvar, o suporte do oimpresso ativa o aviso de pagamento.
                 </div>
               </>}
+              {d.key === 'inter_cnab' && <CamposInterPorArquivo config={config} definir={setConfigField} atualizar />}
               {d.key === 'sicredi_api' && <>
                 <Field label="X-API-Key (atualizar)">
                   <Input

@@ -87,7 +87,7 @@ it('C1-09 toda coluna de texto livre dos módulos clínicos, do Direitos e do Ju
         }
     }
     $emClaro = array_merge(...array_map('array_keys', array_values(\App\Support\Clinico\CamposEmClaro::emClaro())));
-    $conhecidas = array_flip(array_merge($catalogo, array_keys(\App\Support\Clinico\CamposEmClaro::CIFRADOS_NO_MODULO), $emClaro, array_keys(\App\Support\Clinico\CamposEmClaro::tecnicos())));
+    $conhecidas = array_flip(array_merge($catalogo, array_keys(\App\Support\Clinico\CamposEmClaro::CIFRADOS_NO_MODULO), array_keys(\App\Support\Clinico\CamposEmClaro::CIFRADOS_PELO_SERVICO), $emClaro, array_keys(\App\Support\Clinico\CamposEmClaro::tecnicos())));
 
     $colunas = DB::select("SELECT TABLE_NAME AS t, COLUMN_NAME AS c, DATA_TYPE AS d FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE IN ('text', 'tinytext', 'mediumtext', 'longtext', 'json', 'varchar', 'char')");
     // VARCHAR/CHAR só entra quando o nome é de texto livre (motivo, descrição, observação, nota...)
@@ -110,6 +110,17 @@ it('C1-09 toda coluna de texto livre dos módulos clínicos, do Direitos e do Ju
     foreach (\App\Support\Clinico\CamposEmClaro::CIFRADOS_NO_MODULO as $tc => [$model, $atributo]) {
         $cast = (string) ((new $model)->getCasts()[$atributo] ?? '');
         expect(str_starts_with($cast, 'encrypted') || str_contains($cast, 'Cifrado'))->toBeTrue("{$tc} não tem cast de cifra em {$model}");
+    }
+
+    // o que se diz cifrado pelo serviço passa pela cifra em todo ponto em que ele grava a coluna
+    foreach (\App\Support\Clinico\CamposEmClaro::CIFRADOS_PELO_SERVICO as $tc => [$classe]) {
+        $coluna = explode('.', $tc, 2)[1];
+        $fonte = (string) file_get_contents((new ReflectionClass($classe))->getFileName());
+        preg_match_all("/(?:insert|insertGetId|update|updateOrInsert)\((?:(?!;\n).)*?'{$coluna}' => ([^\n]{0,90})/s", $fonte, $m);
+        expect($m[1])->not->toBeEmpty("{$classe} não grava {$tc}");
+        foreach ($m[1] as $valor) {
+            expect($valor)->toContain('Crypt::encryptString');
+        }
     }
 
     // e o RIPD publicado mostra as duas listas, geradas dessas constantes

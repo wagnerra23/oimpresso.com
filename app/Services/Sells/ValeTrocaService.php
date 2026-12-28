@@ -61,16 +61,24 @@ final class ValeTrocaService
      * V3.2, onda 3: vale-troca e crédito com validade de UMA ocorrência). Sem valor, credita tudo o
      * que falta pagar da devolução. Valor maior que o que falta pagar é recusado.
      *
+     * `$paraContato`: troca de presente (UC-VLOJ-216). O saldo é de quem trouxe a peça, e não de quem comprou.
+     *
      * @return array{pagamento_id:int, valor:string, saldo_cliente:string}
      */
-    public function creditarValor(int $businessId, int $devolucaoId, int $userId, ?string $valorPedido, string $numero, string $nota): array
+    public function creditarValor(int $businessId, int $devolucaoId, int $userId, ?string $valorPedido, string $numero, string $nota, ?int $paraContato = null): array
     {
-        return DB::transaction(function () use ($businessId, $devolucaoId, $userId, $valorPedido, $numero, $nota) {
+        return DB::transaction(function () use ($businessId, $devolucaoId, $userId, $valorPedido, $numero, $nota, $paraContato) {
             $dev = DB::table('transactions')
                 ->where('business_id', $businessId)->where('id', $devolucaoId)->where('type', 'sell_return')
                 ->lockForUpdate()->first(['id', 'contact_id', 'final_total']);
             if ($dev === null) {
                 throw new ValeTrocaException('nao_encontrada', 'Devolução não encontrada.');
+            }
+            if ($paraContato !== null) {
+                if (! DB::table('contacts')->where('business_id', $businessId)->where('id', $paraContato)->whereIn('type', ['customer', 'both'])->exists()) {
+                    throw new ValeTrocaException('sem_cliente', 'Cliente não encontrada.');
+                }
+                $dev->contact_id = $paraContato;
             }
             if (empty($dev->contact_id)) {
                 throw new ValeTrocaException('sem_cliente', 'Devolução sem cliente: o vale precisa de um cliente para guardar o saldo.');

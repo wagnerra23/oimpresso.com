@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { AVISO_NOVO_SIM } from '../../ServiceOrders/_components/avisoNovoSim';
 
 export type DviSeverity = 'ok' | 'atencao' | 'critico';
 
@@ -73,13 +74,21 @@ export interface ApprovalInfo {
   state: ApprovalState;
   total: number;
   requested_at: string | null;
+  /** O WhatsApp aceitou o link nesta hora; null = ainda não saiu. */
+  link_enviado_em?: string | null;
+  /** Por que o link não sai (cliente sem celular, por exemplo). */
+  link_nao_saiu?: string | null;
   decided_at: string | null;
   decision: string | null;
+  /** O cliente já tinha aprovado e o orçamento ganhou item ou preço (UC-OBD-17). */
+  mudou?: boolean;
 }
 
 interface Props {
   serviceOrderId: number;
   initialItems: DviInlineItem[];
+  /** OS concluída, entregue ou cancelada: o servidor recusa item novo, e a tela não oferece. */
+  orcamentoFechado?: boolean;
   /** Chamado depois que o servidor gravou: o detalhe relê itens, próximo passo e aprovação. */
   onMudou?: () => void;
 }
@@ -208,6 +217,7 @@ const EMPTY_DRAFT: Draft = {
 export default function DviInlineEditor({
   serviceOrderId,
   initialItems,
+  orcamentoFechado = false,
   onMudou,
 }: Props) {
   // Estado local seeded uma vez por OS (drawer renderiza com key={data.id}).
@@ -316,6 +326,7 @@ export default function DviInlineEditor({
         const json = await request('POST', `${base}/${item.id}/to-orcamento`);
         patchLocal(item.id, { budget_item_id: Number(json?.item?.id) || item.id });
         toast.success('Item adicionado ao orçamento.');
+        if (json?.precisa_nova_aprovacao) toast.info(AVISO_NOVO_SIM);
         onMudou?.();
       } catch (e) {
         if ((e as { status?: number }).status === 409) {
@@ -405,7 +416,7 @@ export default function DviInlineEditor({
               gap={2}
               key={item.id}
               className={
-                'grid-cols-[auto_1fr_72px_auto] items-center px-2.5 py-2 ' +
+                'grid-cols-[minmax(0,1fr)_72px_auto] items-center px-2.5 py-2 max-sm:[&>:first-child]:col-span-3 sm:grid-cols-[auto_minmax(0,1fr)_72px_auto] ' +
                 (item.severity === 'critico' ? 'bg-destructive/5' : '')
               }
             >
@@ -446,7 +457,7 @@ export default function DviInlineEditor({
                     <Check size={12} aria-hidden />
                     No orçamento
                   </Inline>
-                ) : (
+                ) : orcamentoFechado ? null : (
                   <button
                     type="button"
                     disabled={levando === item.id}

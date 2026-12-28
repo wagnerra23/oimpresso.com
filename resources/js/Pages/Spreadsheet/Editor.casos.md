@@ -5,8 +5,10 @@ irmaos: Editor.charter.md (lei) · Editor.tsx (código)
 tecnica: Caso de uso = narrativa do usuário + critério de aceite verificável (Dado/Quando/Então)
 por_que: o editor abre e grava conteúdo de planilha compartilhada entre usuário, função e tarefa; quem abre e quem grava é Tier 0.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-23 (G-6): a tela mudou em #13280/#13296 só onde o menu é montado (Page.layout). Reli os casos contra a tela de hoje e nenhum muda. Os UCs novos deste PR são de rota (backend), sem efeito no .tsx. -->
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): o comentário do topo e a origem do Luckysheet mudaram, sem mudar o que os casos pedem. Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
 
@@ -68,6 +70,14 @@ Status: 🧪
 **Quando** abro `/spreadsheet/sheets/{id}?legacy=1` ou `/spreadsheet/sheets/create?legacy=1` **Então**
 recebo um 302 para a mesma URL sem `legacy` (os outros parâmetros ficam) **E** ela abre `Spreadsheet/Editor`.
 **Por quê:** as Blades `spreadsheet::sheet.show` e `spreadsheet::sheet.create` saíram no F5 (2026-12-17).
+
+Status: 🧪
+
+## UC-PLED-08 · [T0] Planilha nova não entra em pasta de outro negócio · `must`
+
+**Dado** uma pasta de outro negócio **Quando** gravo planilha nova com `folder_id` dela **Então** volta
+erro em `folder_id` **E** nenhuma planilha nasce; na minha pasta, ela nasce lá.
+**Teste:** `Modules/Spreadsheet/Tests/Feature/SpreadsheetSegurancaTest.php` — `UC-PLED-08`.
 
 Status: 🧪
 

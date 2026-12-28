@@ -36,6 +36,87 @@ export interface Grade {
   modeloId: number | null;
   formato: FormatoSubSku;
   valores: ValorDaGrade[];
+  /** UC-VLOJ-170: nome do modelo da grade gerada, quando a empresa ainda não o tem; o servidor cria ao salvar. */
+  modeloPeloNome?: string;
+}
+
+/** UC-VLOJ-170: o que o servidor manda com a chave `grade_cruzada` ligada (GradeCruzada::paraOCadastro). */
+export interface GradeCruzada {
+  modelo: string;
+  grades: { id: string; nome: string; tamanhos: string[] }[];
+  cores: string[];
+}
+
+/** O separador do par "M/Preto", o que a compra em grade, a venda e as etiquetas leem (GradeLayoutBuilder). */
+export const SEPARADOR = '/';
+
+/** Teto de variações de uma vez: acima disso o envio com foto passa do limite de campos do servidor. */
+export const MAX_VARIACOES = 100;
+
+const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** "Preto, azul,, Preto" → ["Preto", "azul"]: aceita várias de uma vez e não repete. */
+export function listaDeNomes(texto: string, jaTem: string[] = []): string[] {
+  const saida = [...jaTem];
+  for (const parte of texto.split(/[,;\n]/)) {
+    const nome = parte.trim().replace(/\s+/g, ' ');
+    if (nome !== '' && !saida.some((x) => igual(x, nome))) saida.push(nome);
+  }
+  return saida;
+}
+
+/** Por que as cores e os tamanhos não podem ser cruzados, ou null. */
+export function erroDoCruzamento(cores: string[], tamanhos: string[], grade: Grade): string | null {
+  if (tamanhos.length === 0) return 'Escolha ao menos um tamanho.';
+  if (cores.length === 0) return 'Escolha ao menos uma cor.';
+  const comBarra = [...cores, ...tamanhos].find((x) => x.includes(SEPARADOR));
+  if (comBarra) return `Tire a barra de "${comBarra}": ela separa o tamanho da cor. Use hífen, por exemplo "Preto-branco".`;
+  const total = cruzarGrade(grade, cores, tamanhos, 0, null, '').valores.length;
+  if (total > MAX_VARIACOES) return `Seriam ${total} variações; o limite é ${MAX_VARIACOES} por produto. Divida em dois produtos ou tire tamanhos.`;
+  return null;
+}
+
+/**
+ * UC-VLOJ-170: gera os pares "M/Preto" de todas as cores e tamanhos, cor por cor. O par que já está na grade fica como
+ * está (preço, código e fotos); os novos entram com o preço da primeira linha; a linha em branco sai. O modelo é sempre
+ * o "Tamanho e cor": pelo id, se a empresa já tem, ou pelo nome, e aí o servidor cria ao salvar.
+ */
+export function cruzarGrade(grade: Grade, cores: string[], tamanhos: string[], margemPadrao: number, modeloId: number | null, nomeDoModelo: string): Grade {
+  const preenchidas = valoresPreenchidos(grade);
+  const preco = grade.valores[0]?.preco ?? precoInicial(margemPadrao);
+  const novos: ValorDaGrade[] = [];
+  for (const cor of cores) {
+    for (const tamanho of tamanhos) {
+      const nome = `${tamanho.trim()}${SEPARADOR}${cor.trim()}`;
+      if (![...preenchidas, ...novos].some((v) => igual(v.nome, nome))) novos.push({ nome, preco: { ...preco } });
+    }
+  }
+  const { modeloPeloNome: _antes, ...resto } = grade;
+  return { ...resto, modeloId, ...(modeloId === null ? { modeloPeloNome: nomeDoModelo } : {}), valores: [...preenchidas, ...novos] };
+}
+
+/** A cor de "M/Preto"; vazio quando o nome não tem duas partes. */
+export function corDoValor(nome: string): string {
+  const partes = nome.split(SEPARADOR).map((p) => p.trim()).filter((p) => p !== '');
+  return partes.length === 2 ? (partes[1] as string).toLowerCase() : '';
+}
+
+/** As outras linhas da mesma cor da linha `i`. */
+export function linhasDaMesmaCor(grade: Grade, i: number): number[] {
+  const cor = corDoValor(grade.valores[i]?.nome ?? '');
+  return cor === '' ? [] : grade.valores.flatMap((v, j) => (j !== i && corDoValor(v.nome) === cor ? [j] : []));
+}
+
+/** Teto do envio com fotos repetidas: a foto vai uma vez por tamanho, e o servidor recusa o pedido grande demais. */
+export const LIMITE_FOTOS_REPETIDAS = 20 * 1024 * 1024;
+
+/** UC-VLOJ-171: a foto da linha `i` vale para todos os tamanhos da mesma cor. Null: o envio passaria do limite. */
+export function repetirFotoNaCor(grade: Grade, i: number): Grade | null {
+  const fotos = grade.valores[i]?.imagens ?? [];
+  const iguais = linhasDaMesmaCor(grade, i);
+  const nova = { ...grade, valores: grade.valores.map((v, j) => (iguais.includes(j) ? { ...v, imagens: fotos } : v)) };
+  const bytes = nova.valores.flatMap((v) => v.imagens ?? []).reduce((s, f) => s + f.size, 0);
+  return bytes > LIMITE_FOTOS_REPETIDAS ? null : nova;
 }
 
 export function valorNovo(margemPadrao: number): ValorDaGrade {
@@ -82,7 +163,8 @@ export function valorDoModelo(nome: string, modelo: ModeloVariacao | undefined):
  * na grade entram depois delas, com o preço da primeira linha. Quem não vende um valor tira a linha.
  */
 export function aoEscolherModelo(grade: Grade, modelo: ModeloVariacao | undefined, margemPadrao: number): Grade {
-  const base = { ...grade, modeloId: modelo?.id ?? null };
+  const { modeloPeloNome: _antes, ...semNome } = grade;
+  const base = { ...semNome, modeloId: modelo?.id ?? null };
   if (!modelo || modelo.valores.length === 0) return base;
   const preenchidas = valoresPreenchidos(grade);
   const jaTem = new Set(preenchidas.map((v) => v.nome.trim().toLowerCase()));
@@ -149,7 +231,7 @@ export function previaSubSku(sku: string, tipoCodigo: string, formato: FormatoSu
 
 /** Por que a grade não pode ir ao servidor, ou null. */
 export function erroDaGrade(grade: Grade): string | null {
-  if (grade.modeloId === null) return 'Escolha o modelo da variação.';
+  if (grade.modeloId === null && !grade.modeloPeloNome) return 'Escolha o modelo da variação.';
   if (valoresPreenchidos(grade).length === 0) return 'Adicione ao menos um valor da variação.';
   return null;
 }
@@ -162,6 +244,7 @@ export function camposDaGrade(grade: Grade, modelo: ModeloVariacao | undefined, 
     product_variation: [
       {
         variation_template_id: grade.modeloId ?? '',
+        ...(grade.modeloId === null && grade.modeloPeloNome ? { name: grade.modeloPeloNome } : {}),
         variations: valoresPreenchidos(grade).map((v) => ({
           value: v.nome.trim(),
           variation_value_id: valorDoModelo(v.nome, modelo) ?? '',

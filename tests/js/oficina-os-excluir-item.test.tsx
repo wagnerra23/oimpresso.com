@@ -1,7 +1,7 @@
 /**
  * OficinaAuto/ServiceOrders/{Edit,Show} — excluir item da OS pede confirmação no diálogo do DS.
  *
- * @covers-us UC-OED-11 UC-OED-12 UC-OSH-07 UC-OSH-24 UC-OSH-25 UC-OSH-26 UC-OSH-30
+ * @covers-us UC-OED-11 UC-OED-12 UC-OED-21 UC-OSH-07 UC-OSH-24 UC-OSH-25 UC-OSH-26 UC-OSH-30
  *
  * Antes era `window.confirm()` nativo: fora do tema, sem dizer o que acontece e sem o nome do
  * botão. O que importa provar é o comportamento: nada é apagado antes de confirmar.
@@ -11,16 +11,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 let formState: { isDirty: boolean; errors: Record<string, string> } = { isDirty: false, errors: {} }
 const visit = vi.fn()
+const transform = vi.fn()
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
-  router: { visit: (...a: unknown[]) => visit(...a), reload: vi.fn(), post: vi.fn() },
+  router: { visit: (...a: unknown[]) => visit(...a), reload: vi.fn(), post: vi.fn(), on: () => () => undefined },
   usePage: () => ({ props: { shell: { menu: [] } }, url: '/oficina-auto/ordens-servico/77' }),
   useForm: (inicial: Record<string, unknown>) => ({
     data: inicial,
     setData: vi.fn(),
     put: vi.fn(),
+    transform,
     processing: false,
     errors: formState.errors,
     isDirty: formState.isDirty,
@@ -186,8 +188,8 @@ describe('OS · excluir item', () => {
     expect(screen.getByRole('button', { name: 'Adicionar primeiro item' })).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /Aprovação/ }))
     expect(screen.getByText(/orçamento ainda não foi enviado/)).toBeTruthy()
-    // Sem vistoria não há o que o cliente aprovar.
-    expect((screen.getByRole('button', { name: 'Pedir aprovação' }) as HTMLButtonElement).disabled).toBe(true)
+    // O cliente aprova os itens da OS: com item lançado dá para pedir, mesmo sem vistoria (UC-OSH-38).
+    expect((screen.getByRole('button', { name: 'Pedir aprovação' }) as HTMLButtonElement).disabled).toBe(false)
     expect(screen.queryByText('Barulho no freio')).toBeNull()
   })
 
@@ -204,5 +206,13 @@ describe('OS · excluir item', () => {
     )
     expect(await screen.findByText('No orçamento')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /ao orçamento/ })).toBeNull()
+  })
+
+  it('UC-OED-21 · com a função ligada, salvar leva a versão que esta tela abriu; desligada, nada muda', () => {
+    render(<ServiceOrdersEdit {...({ order, vehicles: [], statuses: {} } as never)} />)
+    expect(transform).not.toHaveBeenCalled()
+    cleanup()
+    render(<ServiceOrdersEdit {...({ order, vehicles: [], statuses: {}, versao: 'v1' } as never)} />)
+    expect((transform.mock.calls.at(-1)?.[0] as (d: object) => object)({ notes: 'x' })).toEqual({ notes: 'x', versao: 'v1' })
   })
 })

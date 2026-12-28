@@ -166,7 +166,8 @@ class FinanceiroAnexosController extends Controller
         if (! $this->financeiro->podeVerFinanceiro($user)) {
             return $this->erro('sem_permissao', 'Seu usuário não tem acesso ao financeiro.', 403);
         }
-        $t = DB::table('fin_titulos')->where('business_id', (int) $user->business_id)->where('id', $id)->whereNull('deleted_at')->first(['id', 'tipo']);
+        $t = DB::table('fin_titulos')->where('business_id', (int) $user->business_id)->where('id', $id)->whereNull('deleted_at')
+            ->when($this->financeiro->soDaLoja((int) $user->business_id, 'fin_titulos'), fn ($q, string $so) => $q->whereRaw("({$so})"))->first(['id', 'tipo']);
         if ($t === null) {
             return $this->erro('nao_encontrado', 'Lançamento não encontrado.', 404);
         }

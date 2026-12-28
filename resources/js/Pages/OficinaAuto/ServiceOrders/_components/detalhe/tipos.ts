@@ -16,6 +16,8 @@ export interface EtapaDaOs {
 }
 
 export interface DetalheOs {
+  /** Só vem na empresa que ligou alguma função (RecursosDaOficina). */
+  recursos?: string[];
   id: number;
   number: string | null;
   status: string;
@@ -43,7 +45,8 @@ export interface DetalheOs {
   } | null;
   contact: { id: number; name: string; mobile?: string | null } | null;
   items?: ServiceOrderItemDto[];
-  items_total?: number | string;
+  /** null = quem está vendo não pode ver valores (função `equipe`). */
+  items_total?: number | string | null;
   dvi_items?: DviInlineItem[];
   laudo_photos?: LaudoPhoto[];
   approval?: ApprovalInfo | null;
@@ -51,6 +54,10 @@ export interface DetalheOs {
   cobranca?: CobrancaDaOficina;
   urls?: { edit?: string | null; show?: string | null };
 }
+
+/** Já cobrada, entregue ou cancelada: o servidor recusa mudar os itens, e a tela não oferece. */
+export const itensFechados = (os: DetalheOs): boolean =>
+  Boolean(os.venda_derivada) || os.current_stage?.final === true || ['concluida', 'entregue', 'cancelada'].includes(os.status);
 
 /** Rótulo curto dos passos; o nome inteiro fica no title. */
 export const PASSO_CURTO: Record<string, string> = {
@@ -62,8 +69,7 @@ export const PASSO_CURTO: Record<string, string> = {
   pronto_retirada: 'Pronto',
 };
 
-export const reais = (v: number | string | null | undefined): string =>
-  (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export { reais } from '../../../_components/recursos/tipos';
 
 /** "22/12 às 14:30"; null quando não há data. */
 export function quando(iso: string | null | undefined): string | null {

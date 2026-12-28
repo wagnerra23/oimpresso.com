@@ -470,11 +470,8 @@ ServiceOrdersBoard.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>
 function EmptyProcessState() {
   return (
     <div className="rounded-lg border border-dashed border-border bg-card p-10 text-center max-w-lg mx-auto">
-      <p className="text-sm font-medium text-foreground">Quadro ainda não configurado</p>
-      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-        O processo FSM <code className="font-mono">oficina_mecanica_os</code> não está cadastrado pra este negócio.
-        Rode o seeder <code className="font-mono">OficinaAutoFsmSeeder</code> pra ativar as etapas do quadro.
-      </p>
+      <p className="text-sm font-medium text-foreground">O Pátio está sem etapas</p>
+      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">As etapas da oficina foram desligadas nesta empresa. Fale com o suporte para ligar de novo.</p>
     </div>
   );
 }

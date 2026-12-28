@@ -182,6 +182,12 @@ final class CicloDoMotor
         // "Cedo demais" do dono tira uma fatia da chance daquele tipo naquela faixa, com piso. Fica
         // por cima da medição (Peso e Resultado não mudam) e não mexe no sorteio do controle.
         $cedoDemais = app(CedoDemais::class)->contagem($businessId, $hoje);
+        $janelas = [];
+        foreach ($fontes as $f) {
+            $janelas[$f->acaoTipo()] = $f->janelaDias();
+        }
+        $expira = (int) ($cfg['expira_dias'] ?? 7);
+        $repete = (int) ($cfg['janela_resultado_dias'] ?? 14); // quando o controle volta a ser sorteado
         foreach ($filtradas as $c) {
             $peso = $pesos->get($c->acaoChave);
             $s = (int) ($peso?->sucessos ?? 0);
@@ -195,6 +201,12 @@ final class CicloDoMotor
             }
             $c->pontuacao = Regras::pontuacao($c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco);
             $c->grupo = $c->semControle ? Tarefa::GRUPO_TRATADO : Regras::grupo($businessId, $c->acaoTipo === 'cobrar_cliente' ? $c->chave : $c->acaoTipo.'|'.$c->chave, $controle);
+            // Entrou no sorteio: conta contra o controle, aprovado ou não. Janela menor que a validade da
+            // proposta fica fora, senão o caso seria medido antes de o dono decidir.
+            $janela = $janelas[$c->acaoTipo] ?? 0;
+            if ($controle > 0 && ! $c->semControle && $janela >= $expira) {
+                $c->explicacao[CasosComparaveis::MARCA] = max($janela, $repete);
+            }
             $c->explicacao['historico'] = ['sucessos' => $s, 'tentativas' => $t];
             $c->explicacao['fonte_chance'] = ChanceComPrior::fonte($t, $g['sucessos'] ?? null, $g['tentativas'] ?? null, $kGlobal);
             $c->explicacao['conta'] = sprintf('R$ %.2f × chance %.2f × urgência %.1f ÷ %d min × (1 − risco %.2f) = %.2f', $c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco, $c->pontuacao);
@@ -295,7 +307,8 @@ final class CicloDoMotor
 
     /**
      * Mede o que rendeu no fim da janela de cada fonte e ajusta os pesos
-     * (só tratado + aprovado + proposto pelo motor conta para o peso; controle mede o ganho real).
+     * (só tratado + aprovado + proposto pelo motor conta para o peso). O caso sorteado que o dono não
+     * aprovou também é medido, fora do peso: sem ele a comparação com o controle fica só com os escolhidos.
      *
      * @param  list<FonteDeTarefas>  $fontes
      * @param  list<string>  $erros
@@ -307,7 +320,10 @@ final class CicloDoMotor
             $maduras = Tarefa::query()
                 ->where('business_id', $businessId)
                 ->where('acao_tipo', $fonte->acaoTipo())
-                ->whereIn('status', [Tarefa::APROVADA, Tarefa::CONTROLE])
+                ->where(function ($q): void {
+                    $q->whereIn('status', [Tarefa::APROVADA, Tarefa::CONTROLE])
+                        ->orWhereNotNull('explicacao->'.CasosComparaveis::MARCA);
+                })
                 ->whereDate('ciclo_data', '<=', $hoje->subDays($fonte->janelaDias())->toDateString())
                 ->whereNotIn('id', Resultado::query()->where('business_id', $businessId)->select('tarefa_id'))
                 ->orderBy('id')

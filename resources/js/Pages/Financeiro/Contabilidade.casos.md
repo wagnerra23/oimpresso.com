@@ -4,7 +4,7 @@ irmaos: Contabilidade.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 ---
 
 # Casos de Uso & Aceite — Financeiro/Contabilidade
@@ -83,3 +83,4 @@ last_run: "2026-12-22"
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 - 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: erro de rede vira mensagem (antes a promessa rejeitava calada), 403 com motivo, caption/scope na tabela do de-para, aviso de códigos não salvos. Endpoint e arquivo iguais; a tela não calcula valor.
+- 2026-12-24 · [CC] revalidado (bump `last_run`) — US-FIN-098: o de-para ganha duas origens, `retencao` e `sem_conta`, para a baixa sem conta bancária não travar o arquivo do mês. Só o tipo muda na tela; a prova está em `ExportacaoContabilSemContaContratoTest.php`.

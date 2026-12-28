@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon $entrou_em
  * @property string $situacao
  * @property \Illuminate\Support\Carbon|null $desligada_em
+ * @property int|null $categoria_id
+ * @property string|float|null $desconto_pct
+ * @property string|null $desconto_ate
  */
 class Associada extends Model
 {

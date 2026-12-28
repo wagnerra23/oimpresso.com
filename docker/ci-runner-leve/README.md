@@ -40,6 +40,10 @@ Medido em 2026-10-27 19:20Z: **1.471 runs na fila** contra **26 rodando**. O gar
   left on device" no setup-node. Para conferir uma vaga:
   `docker exec ci-leve-N df -h /home/runner/_work` e
   `docker exec ci-leve-N git -C /home/runner/_work/oimpresso.com/oimpresso.com count-objects -v`.
+- **`_work` aliviado depois de cada job** pelo hook `ACTIONS_RUNNER_HOOK_JOB_COMPLETED`
+  (`alivia-work.sh`), só quando passa de 70% dos 4 GB. O runner baixa as actions antes do hook de
+  início; com o disco cheio esse download cai com "Can't use 'tar -xzf' ... No space left on device"
+  e a limpeza nunca roda. Em 2026-12-24 a vaga 4 ficou assim e derrubava todo job que pegava (#13388).
 - A conexão é **de saída** para o GitHub: não precisa de porta aberta, IP fixo nem Tailscale.
 
 ## Capacidade do CT 100 (Proxmox `sistema`, 192.168.0.2)

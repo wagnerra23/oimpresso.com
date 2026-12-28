@@ -13,27 +13,27 @@ describe('UC-PUREDT-09 · despesas adicionais na tela de editar compra', () => {
     { key: null, value: 0 },
   ];
 
-  it('devolve as 4 posições, mesmo as vazias (o servidor zera a que não vier)', () => {
+  it('devolve as 4 posições, mesmo as vazias', () => {
     expect(camposDespesasAdicionais(quatro)).toEqual({
       additional_expense_key_1: 'Outras despesas',
-      additional_expense_value_1: 30,
+      additional_expense_value_1: '30',
       additional_expense_key_2: '',
-      additional_expense_value_2: 0,
+      additional_expense_value_2: '0',
       additional_expense_key_3: '',
-      additional_expense_value_3: 0,
+      additional_expense_value_3: '0',
       additional_expense_key_4: '',
-      additional_expense_value_4: 0,
+      additional_expense_value_4: '0',
     });
   });
 
   it('payload sem despesas (cache antigo) manda as 4 posições zeradas', () => {
     const campos = camposDespesasAdicionais(undefined);
     expect(Object.keys(campos)).toHaveLength(8);
-    expect(campos.additional_expense_value_4).toBe(0);
+    expect(campos.additional_expense_value_4).toBe('0');
   });
 
-  it('arredonda a duas casas antes de enviar', () => {
-    expect(camposDespesasAdicionais([{ key: 'X', value: 1.2345 }]).additional_expense_value_1).toBe(1.23);
+  it('manda com vírgula e sem arredondar (o servidor lê "ponto e três dígitos" como milhar)', () => {
+    expect(camposDespesasAdicionais([{ key: 'X', value: 1.234 }]).additional_expense_value_1).toBe('1,234');
   });
 
   it('soma: 30,00 + 5,50 = 35,50; sem despesas, zero', () => {

@@ -431,10 +431,10 @@ function CdOperacoes({ client, stats, derived, sub, onSub }) {
   const pontos = { acumulados, usados, expirados, saldo: Math.max(0, acumulados - usados - expirados) };
   // Auditoria: eventos do próprio cadastro (Spatie ActivityLog só grava mutação).
   const auditoria = [
-    { hint: "plus", t: "Cadastro criado", s: `Wagner · ${cdDataMenos(120 + (h % 400))}` },
-    ...(derived?.isVip ? [{ hint: "tag", t: "Tag \"vip\" adicionada", s: `Larissa · ${cdDataMenos(4 + (h % 30))}` }] : []),
-    ...(derived?.saldo > 0 ? [{ hint: "pencil", t: "Título em aberto lançado", s: `Eliana · ${fmtBRL(derived.saldo)} · ${cdDataMenos(2 + (h % 20))}` }] : []),
-    ...(derived?.status !== "ativo" ? [{ hint: "close", t: `Cadastro marcado como ${derived.status}`, s: `Wagner · ${cdDataMenos(1 + (h % 15))}` }] : []),
+    { hint: "plus", t: "Cadastro criado", s: `Rafael · ${cdDataMenos(120 + (h % 400))}` },
+    ...(derived?.isVip ? [{ hint: "tag", t: "Tag \"vip\" adicionada", s: `Bianca · ${cdDataMenos(4 + (h % 30))}` }] : []),
+    ...(derived?.saldo > 0 ? [{ hint: "pencil", t: "Título em aberto lançado", s: `Cláudia · ${fmtBRL(derived.saldo)} · ${cdDataMenos(2 + (h % 20))}` }] : []),
+    ...(derived?.status !== "ativo" ? [{ hint: "close", t: `Cadastro marcado como ${derived.status}`, s: `Rafael · ${cdDataMenos(1 + (h % 15))}` }] : []),
   ];
 
   return (

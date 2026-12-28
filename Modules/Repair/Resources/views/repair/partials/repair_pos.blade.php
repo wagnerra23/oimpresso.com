@@ -61,7 +61,7 @@
 				<span class="input-group-addon">
 					<i class="fa fa-calendar"></i>
 				</span>
-				{!! Form::text('repair_due_date', !empty($repair['repair_due_date']) ? @format_datetime($repair['repair_due_date']) : null, ['class' => 'form-control', 'readonly']); !!}
+				{!! Form::text('repair_due_date', !empty($repair['repair_due_date']) ? app(\App\Utils\Util::class)->format_date_no_shift($repair['repair_due_date'], true) : null, ['class' => 'form-control', 'readonly']); !!}
 				<span class="input-group-addon">
 					<i class="fas fa-times-circle cursor-pointer clear_repair_due_date"></i>
 				</span>
@@ -75,7 +75,7 @@
 				<span class="input-group-addon">
 					<i class="fa fa-calendar"></i>
 				</span>
-				{!! Form::text('repair_completed_on', !empty($repair['repair_completed_on']) ? @format_datetime($repair['repair_completed_on']) : null, ['class' => 'form-control', 'readonly']); !!}
+				{!! Form::text('repair_completed_on', !empty($repair['repair_completed_on']) ? app(\App\Utils\Util::class)->format_date_no_shift($repair['repair_completed_on'], true) : null, ['class' => 'form-control', 'readonly']); !!}
 				<span class="input-group-addon">
 					<i class="fas fa-times-circle cursor-pointer clear_repair_completed_on"></i>
 				</span>

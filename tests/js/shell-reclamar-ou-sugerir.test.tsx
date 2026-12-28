@@ -221,6 +221,26 @@ describe('UC-SHELL-16 · a resposta chega', () => {
     expect(envios()[0]!.url).toBe('/voz-do-cliente/meus/lidos');
   });
 
+  it('prazo novo diz que é o prazo, não que respondeu, e lido também some', async () => {
+    props.shell.voz_novidades = 1;
+    lista = [{ ...respondido(9), situacao: 'resolvendo', fim: null, resposta: null, prazo: '2027-01-20' } as never];
+    montar();
+    expect(await screen.findByText('O prazo do chamado 9 mudou.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver prazo' }));
+    expect(await screen.findByText('Previsto para 20/01/2027.')).toBeTruthy();
+    expect(screen.getByText('Prazo novo')).toBeTruthy();
+    envio = { status: 200, corpo: { ok: true } };
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(envios().at(-1)?.url).toBe('/voz-do-cliente/meus/lidos'));
+  });
+
+  it('quem relatou igual vê o prazo do original', async () => {
+    lista = [{ ...respondido(10), fim: 'Já estamos cuidando', prazo: '2027-01-21' } as never];
+    montar();
+    await act(async () => { window.dispatchEvent(new CustomEvent('oi:relatar', { detail: 'meus' })); });
+    expect(await screen.findByText('Previsto para 21/01/2027.')).toBeTruthy();
+  });
+
   it('aviso fechado não volta na próxima tela, mas o número continua', async () => {
     props.shell.voz_novidades = 1;
     lista = [respondido(7)];

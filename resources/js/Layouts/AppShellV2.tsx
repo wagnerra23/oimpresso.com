@@ -92,6 +92,7 @@ import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
+import { AvisoNoAlto, type Aviso } from '@/Components/shared/NovidadesDoSistema';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
 import RelatarChamado from '@/Components/shared/RelatarChamado';
 import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
@@ -105,8 +106,19 @@ import {
   SidebarMenu,
   SidebarReopenHandle,
 } from '@/Components/cockpit/Sidebar';
+import {
+  AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, ondeEstou, useMenuAnterior, usarMenuAnterior, tituloDaTela, type AbasNoShell, type MenuNovo,
+} from '@/Components/cockpit/menu-por-ramo/menu';
+import { vigiarAlinhamento } from '@/Components/cockpit/menu-por-ramo/alinhar';
+import { lembrarTela } from '@/Components/cockpit/menu-por-ramo/recentes';
+import MenuLateral, { TrocarDeMenu } from '@/Components/cockpit/menu-por-ramo/MenuLateral';
+import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
+import BarraDoCelular from '@/Components/cockpit/menu-por-ramo/BarraDoCelular';
+import BuscaDeTelas from '@/Components/cockpit/menu-por-ramo/BuscaDeTelas';
 import { useSidebarShortcut } from '@/Components/cockpit/useSidebarShortcut';
 import { LinkedAppsPanel } from '@/Components/cockpit/LinkedApps';
+import { AvisoDoPlano } from '@/Components/cockpit/AvisoDoPlano';
+import { AvisoDoSistema } from '@/Components/cockpit/AvisoDoSistema';
 import { NfeCertBadge } from '@/Components/cockpit/NfeCertBadge';
 import {
   AUTO_RAIL_MQ,
@@ -238,6 +250,11 @@ function resolveAutoTheme(): 'light' | 'dark' {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
+// Com a barra do lugar, a coluna vira pilha: as barras no alto e a tela rolando embaixo. A folga de 48px do
+// celular era do botão flutuante do menu, que a barra substitui.
+const COLUNA_COM_BARRA: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
+const TELA_SOB_A_BARRA: React.CSSProperties = { flex: '1 1 0%', paddingTop: 0 };
+
 export default function AppShellV2({
   title,
   children,
@@ -256,12 +273,19 @@ export default function AppShellV2({
   const allProps = page.props as {
     shell?: {
       menu?: ShellMenuItem[];
+      /** Menu por ramo (ADR 0511); nulo com a chave da empresa desligada. */
+      menu_novo?: MenuNovo | null;
+      /** Estado da chave, só para o superadmin (é ele quem liga). */
+      menu_novo_chave?: boolean | null;
+      sidebar_counts?: { atendimento?: number; jana?: number } | null;
       cockpit?: CockpitShellPropsRaw;
       /** ADR 0475 · PR U2: espaço da empresa (`associacao`, `clinica`) ou null. */
       espaco?: string | null;
       /** HandleInertiaRequests::sidebarShortcuts — `ia` = módulo Jana liberado (false no espaço/VivaFibro). */
       /** `lado` = a mesma tela sem o menu, no painel ao lado da conversa (MolduraAoLado, UC-SHELL). */
       moldura?: 'lado' | 'inteira';
+      /** Aviso da empresa de software: problema em aberto ou manutenção perto (US-FORJA-030). */
+      do_sistema?: { aviso: Aviso | null } | null;
       shortcuts?: { ia?: boolean; tarefas?: boolean; atendimento?: boolean } | null;
     };
     auth?: {
@@ -319,7 +343,31 @@ export default function AppShellV2({
   // "Sign in as user"). Banner "Voltar para X" no topo de toda tela Inertia, espelha
   // link Blade em resources/views/layouts/partials/header.blade.php (linha 47-49).
   const switchedFrom = allProps?.auth?.switched_from ?? null;
-  const userMenuItems = shellMenu.filter((i) => isUserMenuItem(i.label));
+  // Menu por ramo (ADR 0511): lugares no lado, abas no alto, busca e barra no celular. Quem escolheu o
+  // menu anterior neste navegador, e a empresa com a chave desligada, seguem no menu de sempre.
+  const menuDoRamo = shellProps?.menu_novo ?? null;
+  const noAnterior = useMenuAnterior();
+  const menuNovo = aoLado || noAnterior ? null : menuDoRamo;
+  const onde = useMemo(() => (menuNovo ? ondeEstou(menuNovo, page.url) : null), [menuNovo, page.url]);
+  // Números das abas que a tela aberta informa; trocar de tela limpa.
+  const [numerosDasAbas, setNumerosDasAbas] = useState<{ tela: string; numeros: Record<string, number | string> }>({ tela: '', numeros: {} });
+  const abasNoShell = useMemo<AbasNoShell>(() => (menuNovo
+    ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, titulo: tituloDaTela(onde, page.url), anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
+    : SEM_ABAS_NO_SHELL), [menuNovo, onde, page.component, page.url]);
+  // Título e blocos de toda tela começam na linha das abas; no menu anterior, cada uma na margem dela.
+  const menuNovoEmUso = !!menuNovo;
+  useLayoutEffect(() => {
+    const corpo = mainBodyRef.current;
+    return menuNovoEmUso && corpo ? vigiarAlinhamento(corpo) : undefined;
+  }, [menuNovoEmUso, page.component]);
+  // As últimas telas abertas, para a busca oferecer antes de a pessoa digitar.
+  useEffect(() => { if (menuNovoEmUso) lembrarTela(onde); }, [menuNovoEmUso, onde]);
+  const [telasOpen, setTelasOpen] = useState(false);
+  const chaveDoMenu = shellProps?.menu_novo_chave ?? null;
+  const userMenuItems = [
+    ...shellMenu.filter((i) => isUserMenuItem(i.label)),
+    ...(menuNovo?.conta ?? []).map((t) => ({ label: t.nome, href: t.href })),
+  ];
 
   // Fallback pra business + user via shell.cockpit (Inertia shared) quando a
   // página não passa via props. Isso permite páginas MemCofre/Financeiro/etc
@@ -473,6 +521,7 @@ export default function AppShellV2({
         if (e.defaultPrevented) return;
         e.preventDefault();
         if (espaco) setBuscaOpen((v) => !v);
+        else if (menuNovo) setTelasOpen((v) => !v);
         else setPaletteOpen((v) => !v);
         return;
       }
@@ -495,8 +544,18 @@ export default function AppShellV2({
       }
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [toggleSidebarMode, toggleSidebarHidden, espaco]);
+    if (!menuNovo) return () => window.removeEventListener('keydown', onKey);
+    // Menu por ramo: fica por último na fila a cada tecla. A tela que se registrou depois (Vendas) responde antes, e não abrem duas buscas.
+    const porUltimo = () => {
+      window.removeEventListener('keydown', onKey);
+      window.addEventListener('keydown', onKey);
+    };
+    window.addEventListener('keydown', porUltimo, true);
+    return () => {
+      window.removeEventListener('keydown', porUltimo, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [toggleSidebarMode, toggleSidebarHidden, espaco, menuNovo]);
 
   // Activeconv-id fallback se a página não fornecer (controlado externamente)
   const [internalActiveConv, setInternalActiveConv] = useState<string>(() => {
@@ -505,6 +564,11 @@ export default function AppShellV2({
   });
   const effectiveActiveConvId = activeConvId ?? internalActiveConv;
   const effectiveOnSelectConv = onSelectConv ?? setInternalActiveConv;
+
+  // Da gaveta do celular ou do lado: a busca abre sobre a tela, com a gaveta fechada.
+  const buscarTela = () => { setMobileMenuOpen(false); setTelasOpen(true); };
+  // A busca de tarefas da equipe segue para quem tem o quadro dela no menu.
+  const temEquipe = !!menuNovo?.grupos.some((g) => g.lugares.some((l) => l.telas.some((t) => t.href.startsWith('/forja/trabalho'))));
 
   // ── Vibe (no menu do usuário) e densidade.
   // O painel flutuante "Tweaks" saiu em 2026-12-09: era ferramenta do protótipo, o CSS dele
@@ -538,7 +602,7 @@ export default function AppShellV2({
   // (`_generated-cockpit-light/dark.css`, hue 295). Densidade continua aqui: é layout do
   // usuário, não token de cor.
   const cockpitStyle: React.CSSProperties = {
-    ['--row-h' as never]: `${26 + (density / 100) * 16}px`,
+    ['--row-h' as never]: menuNovo && isMobile ? '44px' : `${26 + (density / 100) * 16}px`,
     ['--card-pad' as never]: `${8 + (density / 100) * 8}px`,
   };
   const densityLabel = density < 30 ? 'skim' : density > 70 ? 'briefing' : 'normal';
@@ -648,8 +712,25 @@ export default function AppShellV2({
                 em estados críticos via shared prop shell.nfe_cert_status. Silencioso
                 quando OK ou business não emite NFe. */}
             <NfeCertBadge />
+            <AvisoDoSistema />
+            <AvisoDoPlano />
             <nav className="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">
-              <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
+              {menuNovo ? (
+                <MenuLateral
+                  menu={menuNovo}
+                  onde={onde}
+                  modo={renderSidebarMode === 'rail' ? 'rail' : 'expanded'}
+                  umPorVez={isMobile}
+                  numeros={{ jana: shellProps?.sidebar_counts?.jana, atendimento: shellProps?.sidebar_counts?.atendimento }}
+                  onBuscar={buscarTela}
+                  onAnterior={() => usarMenuAnterior(true)}
+                />
+              ) : (
+                <>
+                  <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
+                  {menuDoRamo && renderSidebarMode !== 'rail' && <div className="px-2 pb-2"><TrocarDeMenu rotulo="Usar o menu novo" onClick={() => usarMenuAnterior(false)} /></div>}
+                </>
+              )}
             </nav>
             {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante
                 no canto inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11). */}
@@ -661,10 +742,12 @@ export default function AppShellV2({
               email={user.email}
               cargo={user.cargo}
               iniciais={user.iniciais}
-              superadminItems={superadminItems}
+              superadminItems={menuNovo ? [] : superadminItems}
               userMenuItems={userMenuItems}
               vibe={vibe}
               onVibe={setVibe}
+              recolhido={renderSidebarMode === 'rail'}
+              menuPorRamo={chaveDoMenu}
             />
             {/* Alça collapse/expand na borda direita — espelha .sb-collapse-handle
                 do protótipo Cowork. Aparece on-hover, atalho ⌘\ duplicado no useEffect. */}
@@ -688,7 +771,7 @@ export default function AppShellV2({
 
         {/* Mobile (≤768px): hambúrguer flutuante + backdrop — Wagner 2026-06-17
             (handoff Cowork). Só monta no mobile; no desktop não existe no DOM. */}
-        {!aoLado && isMobile && (
+        {!aoLado && isMobile && !menuNovo && (
           <button
             type="button"
             className="sb-mobile-toggle"
@@ -708,8 +791,16 @@ export default function AppShellV2({
         )}
 
         {/* MAIN COLUMN */}
-        <div className="main" data-topbar={hideTopbar || aoLado ? 'hidden' : 'on'}>
-          {!hideTopbar && !aoLado && (
+        <div className={menuNovo ? 'main max-md:[&_.os-btn.primary]:min-h-11' : 'main'} data-topbar={hideTopbar || aoLado ? 'hidden' : 'on'} style={menuNovo ? COLUNA_COM_BARRA : undefined}>
+          {menuNovo && (
+            <div className="shrink-0" data-clarity-unmask="True">
+              {isMobile && (
+                <BarraDoCelular empresa={business.nome} menuAberto={mobileMenuOpen} onMenu={() => setMobileMenuOpen((v) => !v)} onBuscar={buscarTela} />
+              )}
+              {onde && <BarraDoLugar onde={onde} numeros={numerosDasAbas.tela === page.component ? numerosDasAbas.numeros : undefined} />}
+            </div>
+          )}
+          {!hideTopbar && !aoLado && !(menuNovo && isMobile) && (
           /* ADR 0191 — data-clarity-unmask: breadcrumb + topnav são contexto
              de navegação não-PII; desmascarar pra heatmap fazer sentido
              visual no dashboard Clarity. Forms/listagens com dados de
@@ -730,7 +821,7 @@ export default function AppShellV2({
                 Auto-detect via useAutoModuleNav() lendo shell.topnavs[Module]
                 alimentado por Modules/<Mod>/Resources/menus/topnav.php
                 e config/core_topnavs.php (ADR 0107 §gap topnav). */}
-            {moduleItems.length > 0 && (
+            {moduleItems.length > 0 && !onde && (
               <>
                 <span className="bc-sep" style={{ margin: '0 4px' }}>|</span>
                 <nav
@@ -811,14 +902,15 @@ export default function AppShellV2({
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
           {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
           {!aoLado && <RelatarChamado />}
+          {!aoLado && <AvisoNoAlto aviso={shellProps?.do_sistema?.aviso} />}
 
-          <main className="main-body" ref={mainBodyRef}>
+          <main className="main-body" ref={mainBodyRef} style={menuNovo ? TELA_SOB_A_BARRA : undefined}>
             {espaco && (
-              <div className="px-4 pt-3 pl-14 md:pl-4" data-contract="barra-busca-pessoas">
+              <div className={menuNovo ? 'px-4 pt-3 sm:px-6' : 'px-4 pt-3 pl-14 md:pl-4'} data-contract="barra-busca-pessoas">
                 <BotaoBuscaPessoas onAbrir={() => setBuscaOpen(true)} />
               </div>
             )}
-            {children}
+            <AbasDoShell.Provider value={abasNoShell}>{children}</AbasDoShell.Provider>
           </main>
         </div>
 
@@ -827,6 +919,9 @@ export default function AppShellV2({
 
         {/* COMMAND PALETTE (Cmd+K global — PMG-002, ADR 0100) */}
         {!aoLado && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
+        {menuNovo && (
+          <BuscaDeTelas menu={menuNovo} open={telasOpen} onOpenChange={setTelasOpen} onEquipe={temEquipe ? () => setPaletteOpen(true) : undefined} />
+        )}
         {espaco && <BuscaPessoas open={buscaOpen} onOpenChange={setBuscaOpen} />}
         {/* PAINEL DO ASSISTENTE (Ctrl/Cmd+J — onda A): Jana em toda tela, só lê e explica. */}
         {!aoLado && iaAtiva && (

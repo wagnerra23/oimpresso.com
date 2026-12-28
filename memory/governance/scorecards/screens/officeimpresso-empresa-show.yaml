@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Officeimpresso/Empresa/Show
+path: Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Empresa/Show.tsx
+archetype: detail
+persona: wagner
+nota: 67
+nivel: "Developing"
+baseline_anterior: 67   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Ficha completa da empresa, com efeito do bloqueio explicado e motivo obrigatório por máquina. O título é genérico, falta voltar e a lista de máquinas tem dez colunas sem busca."
+dimensoes: { density: 66, discoverability: 60, speed_to_task: 62, error_recovery: 76, cognitive_load: 64, aesthetic_usability: 72, affordance: 64, brand_confidence: 64, mobile_fit: 52, a11y_wcag: 74, i18n_ptbr: 76, performance_perceived: 84, information_hierarchy: 58, microcopy: 70, internal_consistency: 64, preflight_conformance: 72 }
+evidencias:
+  density: "Show.tsx:291-323 dez colunas"
+  discoverability: "Show.tsx:67 sem caminho de volta para Empresas"
+  speed_to_task: "máquinas sem busca nem filtro"
+  error_recovery: "Show.tsx:193 e Show.tsx:351 falha vira texto; Show.tsx:196-214 explica o efeito"
+  cognitive_load: "ficha, assinatura, licenças e máquinas na mesma página"
+  aesthetic_usability: "AlertDialog, Badge e Skeleton do DS"
+  affordance: "Show.tsx:225 e Show.tsx:257 explicação só ao passar o mouse"
+  brand_confidence: "Show.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Show.tsx:291 tabela larga"
+  a11y_wcag: "Show.tsx:71 e Show.tsx:254 regiões rotuladas; Show.tsx:263 role=status; Show.tsx:314 ação com o nome da máquina"
+  i18n_ptbr: "Show.tsx:238 \"dia (s)\""
+  performance_perceived: "Show.tsx:78-124 quatro blocos em Deferred com esqueleto"
+  information_hierarchy: "Show.tsx:67 o título é \"Licenças Office Impresso\", não a empresa"
+  microcopy: "Show.tsx:262-266 excesso de licenças em frase clara"
+  internal_consistency: "tabela à mão; bloquear empresa não pede motivo e máquina pede"
+  preflight_conformance: "charter com protótipo próprio (officeimpresso-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "Information-hierarchy"
+    best_of_class: "Stripe: nome do cliente é o título"
+    fix: "Título com o nome da empresa e trilha Empresas (linha 67)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Toast perto da ação e que some"
+    fix: "Aviso junto da máquina alterada (linha 107)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "Jamf: busca e filtro de máquinas"
+    fix: "Busca por computador e usuário e filtro de bloqueadas (linhas 288-323)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "mesma regra para a mesma ação"
+    fix: "Pedir motivo também ao bloquear a empresa"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

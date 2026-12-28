@@ -1,7 +1,7 @@
 // Busca de variação por nome ou SKU para montar o lote de etiquetas (US-VEST-020).
 //
 // Endpoint: /products/list, o mesmo da venda (ProductUtil::filterProduct, por business_id da sessão);
-// sem local, porque etiqueta não depende de saldo. Motor: Command inline com shouldFilter={false},
+// sem local, porque etiqueta não depende de saldo. Com `tabela`, o preço vem da tabela da loja (UC-VET-26). Motor: Command inline com shouldFilter={false},
 // como GradeProductCombobox da compra (REGISTRY_DS_COMPONENTES §Combobox).
 //
 // Não usa ProductSearchAutocomplete: ele exige local e carrega regra de preço de venda.
@@ -15,7 +15,7 @@ const DEBOUNCE_MS = 250;
 const MIN_QUERY = 2;
 const MAX_OPCOES = 12;
 
-export default function BuscaVariacao({ onEscolher }: { onEscolher: (v: VariacaoEncontrada) => void }) {
+export default function BuscaVariacao({ onEscolher, tabela = null }: { onEscolher: (v: VariacaoEncontrada) => void; tabela?: number | null }) {
   const [query, setQuery] = useState('');
   const [opcoes, setOpcoes] = useState<VariacaoEncontrada[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -34,7 +34,7 @@ export default function BuscaVariacao({ onEscolher }: { onEscolher: (v: Variacao
     const handle = setTimeout(async () => {
       setBuscando(true);
       try {
-        const res = await fetch(`/products/list?${new URLSearchParams({ term: termo }).toString()}`, {
+        const res = await fetch(`/products/list?${new URLSearchParams({ term: termo, ...(tabela ? { price_group: String(tabela) } : {}) }).toString()}`, {
           headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           credentials: 'same-origin',
           signal: controller.signal,
@@ -56,7 +56,7 @@ export default function BuscaVariacao({ onEscolher }: { onEscolher: (v: Variacao
       clearTimeout(handle);
       controller.abort();
     };
-  }, [termo, podeBuscar]);
+  }, [termo, podeBuscar, tabela]);
 
   function escolher(v: VariacaoEncontrada) {
     onEscolher(v);

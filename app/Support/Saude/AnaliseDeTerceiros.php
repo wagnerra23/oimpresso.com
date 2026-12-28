@@ -87,7 +87,7 @@ final class AnaliseDeTerceiros
             return false;
         }
         /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
-        $assinatura = $classe::active_subscription($businessId);
+        $assinatura = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($businessId);
         $detalhes = $assinatura?->package_details;
 
         return is_array($detalhes) && ! empty($detalhes[$flag]);

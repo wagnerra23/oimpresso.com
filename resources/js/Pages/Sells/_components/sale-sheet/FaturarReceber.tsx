@@ -35,6 +35,8 @@ interface Recebivel {
   valor_total: number;
   valor_recebido: number;
   valor_aberto: number;
+  /** Só quando difere do aberto da venda: a parcela da vez, com multa e juros se vencida. */
+  valor_a_cobrar?: number;
   vencimento: string | null;
   recebido_em: string | null;
   titulo_id: number | null;
@@ -115,7 +117,7 @@ export function FaturarReceber({
     }
     setDados(corpo.data);
     chave.current = novaChaveDeEnvio();
-    setValor(corpo.data.recebivel?.valor_aberto ?? 0);
+    setValor(corpo.data.recebivel?.valor_a_cobrar ?? corpo.data.recebivel?.valor_aberto ?? 0);
     return corpo.data;
   }, [transactionId]);
 

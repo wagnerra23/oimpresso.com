@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-28"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
@@ -307,5 +307,78 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
   0143 (lazy)"). Contrato do charter à frente do código — pela precedência (`proibicoes.md`),
   corrigir o perdedor é ato de quem fechar esse item, não conserto silencioso aqui.
 
+## UC-SEDIT-21 · Venda cancelada não volta a valer pela edição `[V0]` `[must]`
+- **Fonte:** revisão de QA de 24/12/2026, a pedido de [W] ("Consertar e provar").
+- **Aceite:** Dado uma venda cancelada · Quando salvo a edição dela como finalizada · Então é recusado, ela segue cancelada, o título segue cancelado e o saldo não muda.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-21`.
+- **Regressão que defende:** venda valendo de novo, com a cobrança reaberta e o estoque sem baixar.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
+
+## UC-CARNED-01 · Refazer as parcelas
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda com carnê · Quando abre a edição · Então vê as parcelas, e só pede para refazer se marcar, começando pelas que faltam
+- **Teste:** `tests/js/loja-editar-venda-com-carne.test.tsx`
+- **Regressão que defende:** carnê apagado sem ninguém pedir
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-CARNED-02 · O motivo da recusa
+- **Persona:** vendedora
+- **Aceite:** Dado a edição recusada · Então a mensagem do servidor aparece; erro de verdade segue como erro
+- **Teste:** `tests/js/loja-editar-venda-com-carne.test.tsx`
+- **Regressão que defende:** tela de erro no lugar do motivo
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-SEDIT-22 · Salvar a edição de uma venda paga não apaga o pagamento `[V0]` `[must]`
+- **Persona:** quem corrige uma observação ou endereço numa venda que já foi paga.
+- **Aceite:** Dado uma venda de 60,00 paga · Quando salva a edição sem mexer no pagamento · Então o pagamento continua lá e a venda segue paga.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-22`.
+- **Regressão que defende:** a tela não manda pagamento, e o servidor entendia que era para apagar os que existiam.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-23 · Saber quais vendas perderam pagamento pela edição `[V0]`
+- **Persona:** quem cuida do sistema, antes de decidir o que acertar.
+- **Aceite:** Dado uma venda que perdeu o pagamento ao salvar a edição e outra com o pagamento excluído pela tela · Quando roda `sells:pagamentos-apagados` · Então só a primeira aparece, com empresa, número e valor, sem cliente, e nada é gravado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-23`.
+- **Regressão que defende:** acertar venda no escuro, ou misturar exclusão feita de propósito.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-24 · Salvar a edição sem mexer não apaga o que a tela não mostra `[V0]` `[must]`
+- **Persona:** quem corrige uma observação numa venda que tem entrega, atendente, despesa extra ou garantia no item.
+- **Aceite:** Dado uma venda com todos os campos preenchidos, inclusive os que a tela não mostra · Quando abre e salva sem mexer · Então nenhuma coluna da venda nem do item muda, nem a garantia, o total e o estoque · E o campo mandado vazio de propósito é apagado · E vale para a tela aberta antes desta publicação.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-24` (compara a linha inteira do banco).
+- **Regressão que defende:** campo ausente no envio virava nulo ou zero: entrega, mesa, atendente, embalagem, pontos, despesa extra (com o total cobrando a despesa que sumiu), observação e atendente do item, segunda unidade e garantia.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-25 · O orçamento salvo pela edição continua orçamento `[V0]` `[must]`
+- **Persona:** vendedora que corrige um orçamento antes de o cliente aprovar.
+- **Aceite:** Dado um orçamento ou uma proforma · Quando abre e salva sem mexer · Então continua orçamento ou proforma e na lista certa · E só vira rascunho quando a pessoa escolhe Rascunho.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` + `tests/js/edicao-nao-inventa-valor.test.tsx` — `UC-SEDIT-25`.
+- **Regressão que defende:** a tela lia o orçamento como rascunho e o devolvia assim, e ele sumia da lista de orçamentos.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-26 · Saber quais empresas usam os campos que a edição apagava `[V0]`
+- **Persona:** quem cuida do sistema, antes de decidir o que recuperar.
+- **Aceite:** Quando roda `sells:campos-da-edicao` · Então vê, por empresa, quantas vendas usam cada campo e quantas foram editadas desde 02/10/2026, sem venda, cliente nem valor, e nada é gravado.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-26`.
+- **Regressão que defende:** procurar no escuro o que se perdeu.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-40 · Outra pessoa mudou a venda enquanto a tela estava aberta `[V0]`
+- **Persona:** duas pessoas do balcão com a mesma venda aberta.
+- **Aceite:** Dado que outra pessoa salvou a venda ou um item dela depois que eu abri · Quando salvo · Então sou avisado e nada é gravado · E, se eu confirmar, a minha vale · E pagamento ou etapa que andou no meio não conta · E a tela aberta antes desta publicação salva como sempre.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-40`.
+- **Regressão que defende:** quem salva por último apagava, sem saber, o que o outro mudou.
+- **Status: 🧪**
+
+## UC-SEDIT-41 · Abrir e salvar a venda não empurra a data `[V0]` `[must]`
+- **Persona:** quem corrige um item da venda de ontem à noite.
+- **Aceite:** Dado uma venda das 22h40 do dia 20 · Quando abro e salvo três vezes sem mexer na data · Então ela continua às 22h40 do dia 20 · E a tela antiga (`?classico=1`) mostra a mesma data.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-41`.
+- **Regressão que defende:** o campo vinha com 3 horas a mais e cada salvamento gravava a soma; a venda da noite ia para o dia seguinte. Listas e recibos seguem a ADR 0066.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
 ## Trilha do tempo
+- 2026-12-28 · [CC] +UC-SEDIT-41: a data da venda não muda ao salvar.
+- 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).
+- 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

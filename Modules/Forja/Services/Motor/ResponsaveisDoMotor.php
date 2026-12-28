@@ -46,7 +46,7 @@ final class ResponsaveisDoMotor
 
     /** O que cada área traz, para o dono saber o que está passando (Ajustes › Quem responde). */
     public const DESCRICOES = [
-        'financeiro' => 'Cobrança, lembrete de vencimento, extrato e furo de caixa',
+        'financeiro' => 'Cobrança, lembrete de vencimento, boleto da mensalidade, extrato e furo de caixa',
         'fiscal'     => 'Nota recusada, manifestação, certificado e NFS-e da mensalidade',
         'producao'   => 'OS atrasada, arte esperando o cliente, instalação e refugo',
         'compras'    => 'Fornecedor atrasado e reposição de estoque',
@@ -65,6 +65,7 @@ final class ResponsaveisDoMotor
         'lembrar_titulo_grande'       => 'financeiro',
         'conciliar_extrato'           => 'financeiro',
         'revisar_furo_caixa'          => 'financeiro',
+        'resolver_boleto_mensalidade' => 'financeiro',
         'corrigir_nfe_rejeitada'      => 'fiscal',
         'manifestar_nota_recebida'    => 'fiscal',
         'renovar_certificado'         => 'fiscal',

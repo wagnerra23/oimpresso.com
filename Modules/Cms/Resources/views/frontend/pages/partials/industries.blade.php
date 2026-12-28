@@ -17,7 +17,7 @@
                         {{$industry['title'] ?? ''}}
                     </h1>
                     <p class="block__paragraph mb-3">
-                        {!!$industry['description'] ?? ''!!}
+                        {!! \App\Util\HtmlSanitizer::clean($industry['description'] ?? '') !!}
                     </p>
                     <div class="mb-5 mt-4 mb-lg-0 mt-lg-5">
                         <a href="{{ $industry_btn['link'] }}" class="btn btn-primary">

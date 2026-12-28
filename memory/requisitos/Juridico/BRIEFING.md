@@ -3,7 +3,7 @@ id: requisitos-juridico-briefing
 module: Juridico
 status: em-construcao
 status_nota: "Lote J1 (advogado da associação, ADR 0461) e lote J2 (AdvPerícia para escritórios, ADR 0468) no código; ver SPEC."
-updated_at: "2026-12-08"
+updated_at: "2026-12-24"
 owner: W
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
@@ -20,6 +20,7 @@ A regra que manda no desenho é da OAB: a plataforma não aproxima advogado e cl
 
 ## Estado
 
+- **US-JURIDICO-030 (2026-12-24):** a gestão do escritório (`/juridico/escritorio/gestao`) cobre partes, conflito, processo, publicações, andamento, honorários, dinheiro do cliente, peças com versão, equipe, unidades e links do cliente, desligados por empresa. A consulta ao tribunal só roda com `DATAJUD_CHAVE`.
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md).
 - **Especificação:** [SPEC](SPEC.md), US-JURIDICO-001 a US-JURIDICO-012.
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.

@@ -7,6 +7,8 @@
  *
  * Diferenças declaradas, não escondidas:
  *  - "Funil" existe só em produção (US-CRM-092, ADR 0441) e fica depois do Painel.
+ *  - "Meu dia", "Implantações", "Migração" e "Ajustes de venda" (US-CRM-099 a US-CRM-113) também só em
+ *    produção, logo depois do Funil; as três primeiras só com a função ligada na empresa.
  *  - Comissões ainda não está no servidor: entra com a tela React dela, com a permissão da rota.
  *    Pedido de ordem entrou em 2026-11-27; Modelo de proposta, Marketplace B2B e Fontes e estágios
  *    em 2026-11-30.
@@ -17,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 
 const raiz = resolve(__dirname, '../..');
 const ler = (p: string) => readFileSync(resolve(raiz, p), 'utf8');
-const SO_NO_SERVIDOR = ['Funil'];
+const SO_NO_SERVIDOR = ['Funil', 'Meu dia', 'Implantações', 'Migração', 'Ajustes de venda'];
 const AINDA_FORA = ['Comissões'];
 
 function abasDoPrototipo(): string[] {

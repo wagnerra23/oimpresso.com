@@ -30,13 +30,18 @@ final class TokenPassport
 {
     public static function emitir(User $usuario): string
     {
-        if (! file_exists(storage_path('oauth-private.key')) || ! file_exists(storage_path('oauth-public.key'))) {
-            Artisan::call('passport:keys', ['--force' => true]);
-        }
-
+        self::chaves();
         self::criarClient((int) $usuario->id);
 
         return $usuario->createToken('teste')->accessToken;
+    }
+
+    /** O guard `api` lê a chave pública já no `Passport::actingAs()`; checkout novo não traz as chaves. */
+    public static function chaves(): void
+    {
+        if (! file_exists(storage_path('oauth-private.key')) || ! file_exists(storage_path('oauth-public.key'))) {
+            Artisan::call('passport:keys', ['--force' => true]);
+        }
     }
 
     /** O Passport usa o client pessoal mais recente; a data à frente garante que seja este. */

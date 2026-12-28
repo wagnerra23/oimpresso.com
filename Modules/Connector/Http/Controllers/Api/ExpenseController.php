@@ -289,13 +289,13 @@ class ExpenseController extends ApiController
         $expenses = Transaction::where('business_id', $business_id)
                             ->whereIn('type', ['expense', 'expense_refund'])
                             ->whereIn('id', $expense_ids)
-                            ->with(['transaction_for'])
-                            ->get();
+                            ->with(['transaction_for']);
 
         $permitted_locations = $user->permitted_locations($business_id);
         if ($permitted_locations != 'all') {
-            $query->whereIn('transactions.location_id', $permitted_locations);
+            $expenses->whereIn('transactions.location_id', $permitted_locations);
         }
+        $expenses = $expenses->get();
 
         return ExpenseResource::collection($expenses);
     }
@@ -366,12 +366,15 @@ class ExpenseController extends ApiController
      */
     public function store(Request $request)
     {
+        $this->exigirPermissao('expense.add');
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
 
             DB::beginTransaction();
             $this->exigirIdsDaEmpresa($request, (int) $business_id);
+            $this->exigirLoja((int) $business_id, 'lançar despesa', $request->input('location_id'));
 
             $expense = $this->transactionUtil->createExpense($request, $business_id, $user->id, false);
 
@@ -440,12 +443,16 @@ class ExpenseController extends ApiController
      */
     public function update(Request $request, $id)
     {
+        $this->exigirPermissao('expense.edit');
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
 
             DB::beginTransaction();
             $this->exigirIdsDaEmpresa($request, (int) $business_id);
+            $this->exigirLoja((int) $business_id, 'mudar despesa', \App\Transaction::where('business_id', $business_id)->whereKey($id)->value('location_id'));
+            $this->exigirLoja((int) $business_id, 'mudar despesa', $request->input('location_id'));
 
             $expense = $this->transactionUtil->updateExpense($request, $id, $business_id, false);
 

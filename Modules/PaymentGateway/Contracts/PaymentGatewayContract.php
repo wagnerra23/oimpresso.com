@@ -37,6 +37,7 @@ interface PaymentGatewayContract
      * em status emitida|paga, retorna resultado anterior sem chamar gateway.
      *
      * @throws \Modules\PaymentGateway\Exceptions\GatewayUnavailableException
+     * @throws \Modules\PaymentGateway\Exceptions\DividaJaCobradaException a dívida já tem cobrança viva por outra tela
      * @throws \Modules\PaymentGateway\Exceptions\InvalidPayerException
      * @throws \Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException
      */
