@@ -1,6 +1,6 @@
 ---
 name: commit-discipline
-description: Use ANTES de git commit ou git push em qualquer PR do oimpresso. Garante 1 PR = 1 intent, ≤300 linhas, conventional commits format, refs sprint/cycle, sem PII em código/log/commit message. Tier A always-on — princípio duro #5 da Constituição v2 (ADR 0094) + critério Anthropic 2026 best-practice.
+description: "Use ANTES de git commit ou git push em qualquer PR do oimpresso. Garante 1 PR = 1 intent, ≤300 linhas, conventional commits format, refs sprint/cycle, sem PII em código/log/commit message."
 tier: A
 resumo: 1 PR = 1 intent, ≤300 linhas, conventional commits
 tier_enforce: hook-pre-commit
@@ -155,3 +155,9 @@ Quando o PR adiciona arquivo novo em `memory/decisions/NNNN-*.md`, antes do comm
 - [ADR 0200](../../../memory/decisions/0200-contacts-sync-canon-amends-0197-0199.md) — §Lição arquitetural (origem do pré-req pre-adr-introspect)
 - [pre-adr-introspect skill](../pre-adr-introspect/SKILL.md) — Tier B pareada
 - [Anthropic 2026 Agentic Coding Trends](https://resources.anthropic.com/hubfs/2026%20Agentic%20Coding%20Trends%20Report.pdf) — diff size best-practice
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ANTES de git commit ou git push em qualquer PR do oimpresso. Garante 1 PR = 1 intent, ≤300 linhas, conventional commits format, refs sprint/cycle, sem PII em código/log/commit message. Tier A always-on — princípio duro #5 da Constituição v2 (ADR 0094) + critério Anthropic 2026 best-practice.

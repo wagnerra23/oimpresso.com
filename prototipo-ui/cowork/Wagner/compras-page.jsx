@@ -521,8 +521,7 @@ function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
 }
 
 // ─── Registrar pagamento (aba Pagamentos da gaveta) ───
-// Mesmos campos e regras do diálogo já desenhado em compras-cards-novos.jsx (DetalheCompra): valor
-// começa no saldo e não passa dele. Pagar não muda a etapa: são coisas separadas (ADR 0434).
+// O valor começa no saldo e não passa dele. Pagar não muda a etapa: são coisas separadas (ADR 0434).
 const CMP_FORMAS = [["pix", "PIX"], ["boleto", "Boleto"], ["dinheiro", "Dinheiro"], ["transferencia", "Transferência"]];
 const CMP_CONTAS = [["", "Sem conta"], ["bb", "Banco do Brasil"], ["caixa", "Caixa da loja"]];
 const CMP_FORMA_SELO = { pix: "PIX", boleto: "BL", dinheiro: "R$", transferencia: "TR" };

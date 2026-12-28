@@ -1,7 +1,7 @@
 ---
 name: avaliar-modulo
 mission: "Substituir avaliação subjetiva de maturidade de Modules/<X>/ por nota objetiva 0-100 ponderada pela rubrica oficial module-grade-v3 (9 dimensões, ADR 0155)."
-description: ⚰️ APOSENTADA (ADR 0399, 2026-09-15) — NÃO ATIVAR: `php artisan module:grade` não existe mais; para estado de módulo use o BRIEFING, `module-surface.mjs` ou o agente `capterra-senior`. Descrição histórica: ATIVAR quando user pedir "nota do módulo X", "avaliar Modules/X", "/avaliar-modulo X", "qual a nota de Y", "module grade de Z", "qual o bucket de W", "qual modulo está crítico?", "média do projeto", "ranking dos módulos", OU mencionar rubrica `module-grade-v3` (ou ADR 0155, 0154, 0153). Roda `php artisan module:grade {nome} --detail --evolve` (ou `--all` quando agregado) e formata output. Mostra nota total /100 normalizada (raw /118) + 9 dimensões (D1-D9 incl Performance, LGPD, Security, Observability) + top gaps + batch tasks sugeridas. NÃO cria tasks sem aprovação humana — apenas formata batch markdown pra Wagner aprovar/editar/colab via `tasks-create` MCP.
+description: "APOSENTADA (ADR 0399). NÃO ATIVAR: module:grade não existe mais. Estado de módulo: BRIEFING, module-surface.mjs ou agente capterra-senior."
 type: process-skill
 status: active
 version: 2.0.0
@@ -154,3 +154,9 @@ Botão "Evoluir" da UI gera markdown com batch tasks. CLI equivalent: `php artis
 - [RUNBOOK module-grades](../../memory/requisitos/Governance/RUNBOOK-module-grades.md) — tela Inertia
 - [Index page](../../resources/js/Pages/governance/ModuleGrades/Index.tsx) — UI
 - [config/governance/module_clients.yaml](../../config/governance/module_clients.yaml) — D5 (Wagner edita manual)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+⚰️ APOSENTADA (ADR 0399, 2026-09-15) — NÃO ATIVAR: `php artisan module:grade` não existe mais; para estado de módulo use o BRIEFING, `module-surface.mjs` ou o agente `capterra-senior`. Descrição histórica: ATIVAR quando user pedir "nota do módulo X", "avaliar Modules/X", "/avaliar-modulo X", "qual a nota de Y", "module grade de Z", "qual o bucket de W", "qual modulo está crítico?", "média do projeto", "ranking dos módulos", OU mencionar rubrica `module-grade-v3` (ou ADR 0155, 0154, 0153). Roda `php artisan module:grade {nome} --detail --evolve` (ou `--all` quando agregado) e formata output. Mostra nota total /100 normalizada (raw /118) + 9 dimensões (D1-D9 incl Performance, LGPD, Security, Observability) + top gaps + batch tasks sugeridas. NÃO cria tasks sem aprovação humana — apenas formata batch markdown pra Wagner aprovar/editar/colab via `tasks-create` MCP.

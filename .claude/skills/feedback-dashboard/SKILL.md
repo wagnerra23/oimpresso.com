@@ -1,6 +1,6 @@
 ---
 name: feedback-dashboard
-description: ATIVAR quando Wagner pedir "/feedback-dashboard", "mostra feedback", "como está o feedback", "que feedback tem aberto", "feedback do <cliente>", "feedback da <persona>", "feedback do mês", OU quando Wagner abrir sessão pra review de backlog feedback. Gera relatório agregado do estado atual: pendentes por persona/cliente/severity/módulo + RICE ranking top 10 + patterns emergentes (3+ clientes reportaram similar) + métricas SLA + comparação período. Lê memory/clientes/*/feedback/*.md append-only e calcula. Skill Tier B. Refs ADR UI-0016.
+description: "ATIVAR quando Wagner pedir '/feedback-dashboard', 'mostra feedback', 'como está o feedback', 'que feedback tem aberto', 'feedback do <cliente>', 'feedback da <persona>', 'feedback do mês'."
 tier: B
 ---
 
@@ -133,3 +133,9 @@ Detecta `pattern_emergente: true` + agrupa por job_por_tras similar:
 - `feedback-capture` — captura inbound que alimenta este dashboard
 - MCP tasks (severity ≥ 3 cria task) — linka via `task_mcp_id`
 - `design-deep-analysis` — quando Wagner ataca top RICE, abre design-deep com fricoes carregadas
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner pedir "/feedback-dashboard", "mostra feedback", "como está o feedback", "que feedback tem aberto", "feedback do <cliente>", "feedback da <persona>", "feedback do mês", OU quando Wagner abrir sessão pra review de backlog feedback. Gera relatório agregado do estado atual: pendentes por persona/cliente/severity/módulo + RICE ranking top 10 + patterns emergentes (3+ clientes reportaram similar) + métricas SLA + comparação período. Lê memory/clientes/*/feedback/*.md append-only e calcula. Skill Tier B. Refs ADR UI-0016.
