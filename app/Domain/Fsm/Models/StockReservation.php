@@ -62,7 +62,7 @@ class StockReservation extends Model
      */
     public static function filtrarPorSujeito($q, Model $subject)
     {
-        $q->where('business_id', $subject->business_id)->where('transaction_id', $subject->getKey());
+        $q->where('business_id', $subject->getAttribute('business_id'))->where('transaction_id', $subject->getKey());
         if (! self::temTipoDoSujeito()) {
             return $q;
         }
