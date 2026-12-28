@@ -13,7 +13,7 @@ export interface Empresa { id: number; nome: string; pacote: boolean; pessoas: n
 const NOMES: Record<Recurso, string> = {
   controle: 'Controle da OS', venda: 'Venda com as peças', orcamento: 'Orçamento', pecas: 'Peças', entrega: 'Entrega', garantia: 'Garantia',
   equipe: 'Equipe', cobranca: 'Seguradora e etapas', frota: 'Frota', unidades: 'Unidades', acompanhamento: 'Acompanhamento do cliente',
-  automacao: 'Automação', ia: 'Assistente de IA',
+  automacao: 'Automação', ia: 'Assistente de IA', casco_fornecedor: 'Casco com o fornecedor',
 };
 const conta = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 

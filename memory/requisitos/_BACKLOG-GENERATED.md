@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1340 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1345 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -18,7 +18,7 @@
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Crm`](#crm) | 42 | 0 | 0 | 0 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
-| [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
+| [`OficinaAuto`](#oficinaauto) | 38 | 0 | 1 | 0 | 36 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 32 | 0 | 0 | 0 | 32 |
@@ -29,13 +29,13 @@
 | [`Essentials`](#essentials) | 23 | 0 | 0 | 0 | 23 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
 | [`Connector`](#connector) | 20 | 0 | 0 | 0 | 14 |
+| [`Autopecas`](#autopecas) | 19 | 0 | 4 | 0 | 15 |
 | [`Forja`](#forja) | 19 | 2 | 2 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 4 | 0 | 15 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
-| [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
@@ -791,6 +791,10 @@
 ## OficinaAuto
 
 
+### review
+
+- **US-OFICINA-052** — Casco com o fornecedor: o que ele deve, pagou e recusou _(`p1` · @wagner)_
+
 ### todo
 
 - **US-OFICINA-005** — Cleanup tools pra cliente legacy migrado — **P0 (emergente PR #555)** _(`p0`)_
@@ -1179,6 +1183,34 @@
 - **US-CONN-019** — F4 — QA hardening + smoke real _(`p2` · @[W])_
 - **US-CONN-020** — F5 — Cutover e sunset do Blade _(`p3` · @[W])_
 
+## Autopecas
+
+
+### review
+
+- **US-AP-016** — Falta a peça, a venda oferece a similar _(`p1` · @wagner)_
+- **US-AP-017** — Achar a peça pelo carro no balcão _(`p1` · @wagner)_
+- **US-AP-018** — Casco cobrado na venda e devolvido quando o cliente traz a peça velha _(`p1` · @wagner)_
+- **US-AP-019** — Venda perdida entra na sugestão de compra _(`p1` · @wagner)_
+
+### todo
+
+- **US-AP-001** — Catálogo SKU + tabela aplicação por veículo (chassis/ano/modelo/montadora) — **P0**
+- **US-AP-002** — Venda balcão rápida (p95<1500ms, 1 tela 1 atalho) — **P0**
+- **US-AP-003** — Tabela preço por categoria/montadora (markup configurável) — **P0**
+- **US-AP-004** — Controle estoque mínimo + alertas reposição — **P0**
+- **US-AP-005** — Devolução com motivo + impacto em estoque — **P0**
+- **US-AP-006** — Garantia loja vs fabricante (registro + lookup + RMA) — **P0**
+- **US-AP-007** — NFC-e ágil (modelo 65) + NFe-de-boleto-pago automática — **P1**
+- **US-AP-008** — Cotação fornecedores (RFQ multi-fornecedor) — **P1**
+- **US-AP-009** — Multi-depósito (loja matriz + filial + estoque consignado) — **P1**
+- **US-AP-010** — Crediário interno (limite cliente + parcelamento + boleto) — **P1**
+- **US-AP-011** — WhatsApp consulta peça (Jana bot consulta catálogo) — **P1**
+- **US-AP-012** — App balconista mobile (PWA — busca peça + reserva) — **P1**
+- **US-AP-013** — Diagnóstico assistido Jana IA ("qual peça pra Civic 2015 freio dianteiro?") — **P1**
+- **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
+- **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
+
 ## Forja
 
 
@@ -1338,27 +1370,6 @@
 - **US-COMM-012** — Aprovação workflow + audit trail (manager review) — **P1**
 - **US-COMM-013** — Mobile self-service vendedor — **P2**
 - **US-COMM-014** — Migração legacy `users.cmmsn_percent` + `transactions.commission_agent` — **P3**
-
-## Autopecas
-
-
-### todo
-
-- **US-AP-001** — Catálogo SKU + tabela aplicação por veículo (chassis/ano/modelo/montadora) — **P0**
-- **US-AP-002** — Venda balcão rápida (p95<1500ms, 1 tela 1 atalho) — **P0**
-- **US-AP-003** — Tabela preço por categoria/montadora (markup configurável) — **P0**
-- **US-AP-004** — Controle estoque mínimo + alertas reposição — **P0**
-- **US-AP-005** — Devolução com motivo + impacto em estoque — **P0**
-- **US-AP-006** — Garantia loja vs fabricante (registro + lookup + RMA) — **P0**
-- **US-AP-007** — NFC-e ágil (modelo 65) + NFe-de-boleto-pago automática — **P1**
-- **US-AP-008** — Cotação fornecedores (RFQ multi-fornecedor) — **P1**
-- **US-AP-009** — Multi-depósito (loja matriz + filial + estoque consignado) — **P1**
-- **US-AP-010** — Crediário interno (limite cliente + parcelamento + boleto) — **P1**
-- **US-AP-011** — WhatsApp consulta peça (Jana bot consulta catálogo) — **P1**
-- **US-AP-012** — App balconista mobile (PWA — busca peça + reserva) — **P1**
-- **US-AP-013** — Diagnóstico assistido Jana IA ("qual peça pra Civic 2015 freio dianteiro?") — **P1**
-- **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
-- **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
 ## PaymentGateway
 

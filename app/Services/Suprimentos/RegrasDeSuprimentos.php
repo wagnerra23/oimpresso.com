@@ -78,6 +78,10 @@ final class RegrasDeSuprimentos
         'acerto_da_devolucao' => 'A devolução ao fornecedor pergunta de onde sai cada item e o que fazer com o valor. Abater já desconta do que falta pagar da compra, e o que sobra se paga no Financeiro; as outras opções são receber ou deixar de crédito.',
         'hora_certa_nas_listas' => 'Nas listas e fichas de compra, pedido, requisição, devolução, ajuste, transferência e ordem, a hora é a do lançamento. Sem a regra, aparece 3 horas adiantada, como sempre apareceu.',
         'custo_pelo_lote_consumido' => 'O custo do produto pronto usa o que foi pago nos lotes consumidos, não o custo do cadastro.',
+        'similares_na_venda' => 'Peças que servem uma no lugar da outra. Quando falta saldo, a venda oferece as similares que têm, e quem vende decide.',
+        'peca_pelo_carro' => 'Achar a peça pelo carro (marca, modelo, motor e ano), na venda e na ordem de serviço.',
+        'casco_na_venda' => 'Cobrar o casco junto da venda e devolver quando o cliente traz a peça velha. Fica fora do faturamento.',
+        'venda_perdida' => 'Anotar o que o cliente pediu e não havia, ver o que se perdeu e usar isso na sugestão de compra.',
     ];
 
     public function ligada(int $businessId, string $regra): bool

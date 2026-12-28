@@ -134,3 +134,9 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 ## 2026-12-24 · Aviso de venda sem estoque
 
 - A linha avisa quando a venda leva mais do que a busca mostrou de saldo na loja (`_components/AvisoSemSaldo.tsx`). Só texto: não trava nem muda valor; quem decide se grava é o servidor (UC-VLOJ-608).
+
+## 2026-12-28 · Balcão de peças (regras de suprimentos da empresa)
+
+- `similares_na_venda`, `peca_pelo_carro` e `venda_perdida` (`_components/BalcaoDePecas.tsx`): a venda oferece a peça similar quando falta saldo, acha a peça pelo carro e anota o que o cliente pediu e não havia. A tela nunca troca a peça sozinha.
+- `casco_na_venda` (`_components/CascoNaVenda.tsx`): mostra o casco à parte, com o total da venda, o casco e a soma a receber. O casco não entra no total da venda, na nota nem no faturamento; quem calcula e cobra é o servidor.
+- Desligadas, a tela e o que ela envia são os de antes. Casos: UC-SUPRI-70 a 77 em `resources/js/Pages/Suprimentos/Painel.casos.md`.

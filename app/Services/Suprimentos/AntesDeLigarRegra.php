@@ -28,6 +28,7 @@ final class AntesDeLigarRegra
         'bloquear_ate_conferir' => ['rotulo' => 'Compras a partir de', 'tipo' => 'data', 'obrigatorio' => true],
         'periodo_fechado_ate' => ['rotulo' => 'Fechado até', 'tipo' => 'data', 'obrigatorio' => true],
         'impostos_fora_do_custo' => ['rotulo' => 'Soma: 1 ICMS, 2 PIS e Cofins, 4 IPI', 'tipo' => 'numero', 'obrigatorio' => true],
+        'casco_na_venda' => ['rotulo' => 'Dias para trazer a peça velha (0 = sem prazo; vazio = 30)', 'tipo' => 'numero', 'obrigatorio' => false],
     ];
 
     /** Até onde olhar para dizer que alguém trabalha com aquilo hoje. */

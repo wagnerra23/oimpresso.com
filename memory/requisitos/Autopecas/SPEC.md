@@ -2,7 +2,7 @@
 id: requisitos-autopecas-spec
 module: Autopecas
 version: "1.0"
-last_updated: "2026-06-13"
+last_updated: "2026-12-28"
 status: rascunho
 lifecycle: aguarda-sinal-qualificado
 piloto: "Vargas (candidato — sinal qualificado real, contrato pendente)"
@@ -18,6 +18,7 @@ owner: [W]
 # Especificação funcional — Autopecas (planejado — não existe)
 
 > Convenção do ID: `US-AP-NNN` para user stories, `R-AP-NNN` para regras Gherkin.
+> **Quatro casos já existem como funções por empresa no núcleo e na oficina, sem módulo: ver §5-A (2026-12-28).**
 > **Modulo NÃO existe em código.** Este SPEC é **antecipatório** — formaliza o contrato de construção SE/QUANDO Vargas (ou outro candidato autopeças saudável) assinar contrato pioneer ([ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) gatilho).
 > Antes de scaffoldear (caso ativado), ler [Modules/Vestuario](../../../Modules/Vestuario) (módulo vertical live referência) + [Modules/Jana](../../../Modules/Jana) + [Modules/OficinaAuto SPEC](../OficinaAuto/SPEC.md) (catálogo peças shared infra) e imitar ([ADR 0011](../../decisions/0011-alinhamento-padrao-jana.md)).
 
@@ -466,6 +467,88 @@ Priorização: **P0** = bloqueia 1ª piloto Vargas (paridade competitiva mínima
 
 **Wedge primário (3 frases):**
 > *"O ERP de autopeças que entrega NFC-e em 500ms no balcão, responde 'qual peça pra Civic 2015 freio dianteiro' direto pelo WhatsApp da oficina, e migra seu Delphi WR Sistemas em 30d sem perder histórico — preservando 26 anos de relação."*
+
+## 5-A. O que já existe, sem módulo (2026-12-28)
+
+Quatro casos de autopeças viraram **funções por empresa no núcleo**, em Suprimentos, no grupo "Balcão de peças" (`/suprimentos/balcao`), e na tela Nova venda. Não há `Modules/Autopecas` e nenhum foi criado: a decisão da ADR 0125 continua valendo para o módulo. Cada função nasce desligada e se liga por empresa em `/suprimentos/regras`. O casco com o fornecedor ficou na oficina (US-OFICINA-052).
+
+| Função | Regra da empresa | Valor da regra |
+|---|---|---|
+| Peças similares | `similares_na_venda` | ligada ou não |
+| Peça pelo carro | `peca_pelo_carro` | ligada ou não |
+| Casco na venda | `casco_na_venda` | dias para trazer a velha; vazio = 30, 0 = sem prazo |
+| Venda perdida | `venda_perdida` | ligada ou não |
+
+### US-AP-016 · Falta a peça, a venda oferece a similar
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/Balcao/PecasSimilares.php` · `app/Services/Suprimentos/Assuntos/PecasQueSeSubstituem.php` · `app/Http/Controllers/BalcaoDePecasController.php` · `resources/js/Pages/Sells/_components/BalcaoDePecas.tsx`
+
+**Testado em:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
+
+O par vale nos dois sentidos e só ele: A no lugar de B e B no lugar de C não faz A servir no lugar de C. A venda mostra as que têm saldo livre na loja; quem vende escolhe. Fica registrado quem cadastrou.
+
+**Aceite:** UC-SUPRI-70 e UC-SUPRI-77 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+
+### US-AP-017 · Achar a peça pelo carro no balcão
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Contracts/Oficina/PecasPorVeiculo.php` · `Modules/OficinaAuto/Services/CatalogoDePecas.php` · `app/Services/Suprimentos/Assuntos/PecasPorCarro.php` · `Modules/OficinaAuto/Database/Migrations/2026_12_29_050100_add_motor_to_oficina_pecas_compativeis.php`
+
+**Testado em:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php`
+
+É o mesmo catálogo da ordem de serviço, agora com motor. Aplicação sem motor serve em qualquer motor. A OS aceita a chave do servidor (quem já usa continua) ou a regra da empresa; o balcão, só a regra. Carro sem aplicação cadastrada avisa.
+
+**Aceite:** UC-SUPRI-71, UC-SUPRI-72 e UC-SUPRI-77.
+
+### US-AP-018 · Casco cobrado na venda e devolvido quando o cliente traz a peça velha
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/Balcao/CascoDaVenda.php` · `app/Services/Suprimentos/Assuntos/CascosDosClientes.php` · `app/Services/Suprimentos/Assuntos/CascoDeCadaPeca.php` · `app/Observers/ReservaDaVendaObserver.php` · `resources/js/Pages/Sells/_components/CascoNaVenda.tsx`
+
+**Testado em:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
+
+**O casco não é receita.** Fica fora do total da venda, da nota, da comissão e do faturamento: entra como pagamento avulso (`transaction_no` = `CSC-<id>`, o desenho do vale-presente) e no turno de quem recebeu. O servidor cobra pelo cadastro e recusa a venda se a tela mostrou outro valor.
+
+| Momento | Total da venda | Casco com a loja | Recebido do cliente |
+|---|---|---|---|
+| Vende por 400 com casco de 100 | 400 | 100 | 500 |
+| Traz a velha no prazo | 400 | 0 | 400 |
+| Traz quebrada ou fora do prazo | 400 | 100 | 500 |
+| Venda cancelada antes de trazer | desfeita | 0 | casco devolvido uma vez |
+
+- [ ] Decisão do contador: para onde vai o casco que o cliente não veio buscar. Hoje só fica à vista no painel.
+- [ ] Venda que nasce orçamento e vira venda depois, PDV antigo, API e Venda V3 não cobram casco.
+- [ ] O recibo da venda não mostra o casco.
+
+**Aceite:** UC-SUPRI-73 a UC-SUPRI-75 e UC-SUPRI-77.
+
+### US-AP-019 · Venda perdida entra na sugestão de compra
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/Balcao/VendaPerdida.php` · `app/Services/Suprimentos/Assuntos/PedidosQueFaltaram.php` · `Modules/Forja/Services/Motor/Fontes/EstoqueMinimoFonte.php` · `Modules/Forja/Services/Motor/Acoes/RascunhoDeCompraAcao.php`
+
+**Testado em:** `tests/Feature/Estoque/BalcaoDePecasTest.php` · `tests/js/balcao-de-pecas.test.tsx`
+
+O mesmo cliente pedindo a mesma peça no mesmo mês conta uma vez; sem cliente identificado, cada anotação conta. Na sugestão de compra, o mínimo do item passa a ser o maior entre o do cadastro e o que faltou nos últimos 30 dias e ainda não foi pedido.
+
+| Situação (preço 90, custo 55) | Antes | Depois |
+|---|---|---|
+| 8 clientes pedem e não há | nada fica registrado | 8 pedidos, 280 de margem perdida |
+| Peça sem mínimo no cadastro | fora da sugestão | sugere 8 |
+| Compra 6 e vende 6 | sem comparação | 210 recuperados |
+
+- [ ] O painel "O que comprar" (UC-SUPRI) ainda não soma a venda perdida; a sugestão do motor soma.
+
+**Aceite:** UC-SUPRI-76 e UC-SUPRI-77.
 
 ## 6. Arquitetura técnica
 

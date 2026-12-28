@@ -1410,6 +1410,13 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
             Route::post('/{assunto}', 'store')->where('assunto', '[a-z\-]+')->middleware('envio.unico')->name('store');
             Route::post('/{assunto}/{id}/{acao}', 'agir')->where(['assunto' => '[a-z\-]+', 'id' => '[0-9A-Za-z\-]+', 'acao' => '[a-z_]+'])->middleware('envio.unico')->name('agir');
         });
+    // US-AP-016 a 019: consultas e anotações do balcão de peças dentro da venda. Cada uma com a regra da empresa; desligada: 404.
+    Route::prefix('balcao-de-pecas')->name('balcao-de-pecas.')->controller(\App\Http\Controllers\BalcaoDePecasController::class)->group(function () {
+        Route::get('/similares', 'similares')->name('similares');
+        Route::get('/pelo-carro', 'peloCarro')->name('pelo-carro');
+        Route::get('/cascos', 'cascos')->name('cascos');
+        Route::post('/venda-perdida', 'vendaPerdida')->middleware('envio.unico')->name('venda-perdida');
+    });
     // US-ESTOQUE-015: quem cuida da plataforma liga as regras por empresa. A empresa vem no endereço, não da sessão.
     Route::middleware(['superadmin', 'throttle:60,1'])->prefix('suprimentos/regras')->name('suprimentos.regras.')->controller(\App\Http\Controllers\Suprimentos\RegrasPorEmpresaController::class)->group(function () {
         Route::get('/', 'pagina')->name('pagina');

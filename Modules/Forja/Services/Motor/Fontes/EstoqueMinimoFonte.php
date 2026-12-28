@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Fontes;
 
+use App\Services\Suprimentos\Balcao\VendaPerdida;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -27,6 +28,10 @@ use Modules\Forja\Services\Motor\ConversaComDono;
  * R$ em jogo = Σ (mínimo − saldo) × preço de venda cadastrado, com teto: o menor entre
  * `teto_repor_estoque` (padrão 20 mil reais) e 25% do faturamento de 30 dias — reposição é
  * venda em risco, não venda perdida certa, e não pode pesar mais que o próprio caixa.
+ *
+ * Com a regra `venda_perdida` da empresa ligada (US-AP-019), o que os clientes pediram e não havia no
+ * último mês também conta: o mínimo do item passa a ser o maior entre o do cadastro e o que faltou.
+ * Item sem mínimo no cadastro entra pela falta. Desligada, a conta é a de sempre.
  *
  * Rendeu = ao menos metade dos itens listados voltou ao mínimo no fim da janela (14 dias).
  */
@@ -106,7 +111,7 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         $voltaram = [];
         foreach ($itens as $i) {
             $atual = $agora[(int) $i['vld_id']] ?? null;
-            if ($atual !== null && $atual['saldo'] >= $atual['minimo']) {
+            if ($atual !== null && $atual['saldo'] >= max($atual['minimo'], (float) ($i['perdida'] ?? 0))) {
                 $voltaram[] = (int) $i['vld_id'];
             }
         }
@@ -179,7 +184,7 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         return round((float) $this->base($businessId)->where('p.id', $productId)->sum('vld.qty_available'), 4);
     }
 
-    /** @return list<array{vld_id: int, variation_id: int, product_id: int, location_id: int, produto: string, sku: ?string, saldo: float, minimo: float, falta: float, preco: float, valor: float}> */
+    /** @return list<array{vld_id: int, variation_id: int, product_id: int, location_id: int, produto: string, sku: ?string, saldo: float, minimo: float, falta: float, preco: float, valor: float, perdida?: float}> */
     private function abaixoDoMinimo(int $businessId): array
     {
         if ($businessId <= 0 || ! $this->temTabelas()) {
@@ -187,11 +192,13 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         }
 
         $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito (CLI, sem sessão)
+        $perdidas = app(VendaPerdida::class)->semPedido($businessId);
+        $pedidas = array_values(array_unique(array_map(static fn (string $k): int => (int) explode(':', $k)[1], array_keys($perdidas))));
         $q = $this->base($businessId)
             ->where('p.enable_stock', 1)
-            ->whereNotNull('p.alert_quantity')
-            ->where('p.alert_quantity', '>', 0)
-            ->whereColumn('vld.qty_available', '<', 'p.alert_quantity');
+            ->where(fn ($w) => $w
+                ->where(fn ($m) => $m->whereNotNull('p.alert_quantity')->where('p.alert_quantity', '>', 0)->whereColumn('vld.qty_available', '<', 'p.alert_quantity'))
+                ->when($pedidas !== [], fn ($m) => $m->orWhereIn('vld.variation_id', $pedidas)));
         if (Schema::hasColumn('products', 'is_inactive')) {
             $q->where('p.is_inactive', 0);
         }
@@ -203,7 +210,11 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         $saida = [];
         foreach ($linhas as $l) {
             $saldo = round((float) $l->qty_available, 4);
-            $minimo = round((float) $l->alert_quantity, 4);
+            $perdida = $perdidas[$l->location_id.':'.$l->variation_id] ?? 0.0;
+            $minimo = round(max((float) $l->alert_quantity, $perdida), 4);
+            if ($saldo >= $minimo) {
+                continue; // a peça que faltou numa filial pode sobrar na outra
+            }
             $falta = round($minimo - $saldo, 4);
             $preco = round((float) ($l->default_sell_price ?? 0), 2);
             $variacao = trim((string) ($l->variacao ?? ''));
@@ -219,7 +230,7 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
                 'falta'        => $falta,
                 'preco'        => $preco,
                 'valor'        => round($falta * $preco, 2),
-            ];
+            ] + ($perdida > 0 ? ['perdida' => $perdida] : []);
         }
 
         return $saida;
