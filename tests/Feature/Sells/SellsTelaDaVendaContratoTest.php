@@ -292,3 +292,22 @@ it('UC-S16 · empresa nova nasce com cliente, numeração e recibo em português
         ->and(DB::table('invoice_schemes')->where('business_id', $nova)->value('name'))->toBe('Padrão')
         ->and([$recibo['invoice_heading'], $recibo['table_product_label'], $recibo['total_due_label'], $recibo['date_label']])->toBe(['Comprovante de venda', 'Produto', 'Falta pagar', 'Data']);
 });
+
+// ── Filtro "vencida" da lista ────────────────────────────────────────────────
+
+it('o filtro de vencidas traz só o que passou do prazo e ainda deve, em dias ou em meses, da própria empresa', function () {
+    $prazo = fn (string $data, int $n, string $tipo, array $mais = []): array => $mais + ['payment_status' => 'due', 'transaction_date' => $data,
+        'pay_term_number' => $n, 'pay_term_type' => $tipo];
+    $ha = fn (int $dias): string => now()->subDays($dias)->format('Y-m-d 10:00:00');
+    $vencidas = [($this->venda)(60, $prazo($ha(11), 10, 'days')), ($this->venda)(60, $prazo($ha(40), 1, 'months', ['payment_status' => 'partial']))];
+    $fora = [
+        ($this->venda)(60, $prazo($ha(10), 10, 'days')), // vence hoje
+        ($this->venda)(60, $prazo($ha(20), 1, 'months')), // um mês não é um dia
+        ($this->venda)(60, $prazo($ha(40), 10, 'days', ['payment_status' => 'paid'])),
+        ($this->venda)(60, ['payment_status' => 'due', 'transaction_date' => $ha(40)]), // sem prazo
+        ($this->venda)(60, $prazo($ha(40), 10, 'days', ['business_id' => $this->vizinha, 'location_id' => null])),
+    ];
+    $ids = collect(($this->entrar)()->getJson('/sells-list-json?payment_status=overdue&q=FLH-&per_page=100')->assertOk()->json('data'))->pluck('id');
+
+    expect($ids->intersect($vencidas)->count())->toBe(2)->and($ids->intersect($fora)->all())->toBe([]);
+});

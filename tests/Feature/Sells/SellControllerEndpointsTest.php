@@ -48,9 +48,10 @@ it('SellController@index passa sellKpis com 5 contadores canon', function () {
 
 it('SellController@index calcula overdue via DATE_ADD pay_term (ADR 0110)', function () {
     $source = readSellController();
-    // Pattern: DATE_ADD(transaction_date, INTERVAL pay_term_number DAY/MONTH) < CURDATE
-    expect($source)->toContain('DATE_ADD(transaction_date');
-    expect($source)->toContain('CURDATE()');
+    // As contagens saíram deste arquivo (SellsCockpitAggregator); aqui ficou o filtro, com o nome da tabela por causa do
+    // join. O resultado do filtro é provado com venda de verdade em SellsTelaDaVendaContratoTest.
+    expect($source)->toContain('DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE()');
+    expect($source)->toContain('DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE()');
 });
 
 it('SellController@index passa permissions canon (create + view)', function () {
