@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+> ⚠️ **2026-12-28 (G-6) — o lote da auditoria entrou por cima do atendimento completo.** O caso do botão "Nova conversa", que no lote era
+> UC-CXU-30, virou UC-CXU-95 (o 30 já era de outro caso). O aviso da equipe sai no canal da própria pessoa e o pedido de exclusão
+> (UC-CXU-62) apaga o arquivo também do disco privado. Os outros UCs não foram reexecutados por causa desta nota.
+
 > ⚠️ **2026-12-25 (G-6) — mudou comportamento.** O que mudava para todas as empresas virou chave: reabrir a conversa e soltar a de quem
 > saiu (UC-CXU-31, 86) só na empresa que ligou; menu e pesquisa seguem como estavam no WhatsApp antigo (UC-CXU-36, 40). O assunto do
 > e-mail aparece (UC-CXU-94) e telefone sem DDD não vai à IA (UC-CXU-71). Executado: MySQL e vitest locais. Os demais UCs não foram reexecutados.
@@ -19,6 +23,9 @@ last_run: "2026-12-28"
 > ⚠️ **2026-12-24 (G-6) — mudou comportamento.** Conversa resolvida ou arquivada reabre quando o cliente volta a escrever
 > (UC-CXU-31), o filtro de fila conta a fila inteira e não só a página (UC-CXU-34) e a resposta pronta sai no canal em uso e só
 > muda a conversa se saiu (UC-CXU-35). Executado: MySQL local `CasosDoAtendimentoTest` 8 passed. Os UCs anteriores não foram reexecutados.
+
+> ⚠️ **2026-12-22 (G-6) — mudou comportamento.** O botão "Nova conversa" do menu passa a abrir o diálogo (UC-CXU-95, novo).
+> Só o UC-CXU-95 foi executado (vitest local). Os UCs anteriores não foram reexecutados.
 
 > ⚠️ **2026-12-21 (G-6) — mudou comportamento.** A conversa passa a ser ligada ao cliente pelo telefone
 > (UC-CXU-27), o cabeçalho mostra o cliente ou oferece vincular à mão (UC-CXU-28) e o backfill das conversas
@@ -93,7 +100,7 @@ last_run: "2026-12-28"
 ## UC-CXU-01 · A caixa abre com as conversas da empresa e a fila já derivada
 - **Persona:** atendente do business — abre `/atendimento/caixa-unificada` no começo do turno.
 - **Aceite:** Dado um business com canal ativo e conversas · Quando abro a tela · Então o Inertia responde com a lista de conversas do business e cada conversa já vem com a fila derivada (heurística tag→fila), sem eu precisar escolher nada.
-- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-01 · R-WA-CAIXA-UNIF-001 — happy path render com props básicas + queue derivada`.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-01 · R-WA-CAIXA-UNIF-001 — happy path render com props básicas + queue derivada`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** é o **release** do par bite/release desta suíte — sem ele, "403/vazio em tudo" (ex.: derrubar a rota ou o scope) passaria como se fosse segurança. É o caso que continua verde quando os de isolamento falham, provando que eles falham pelo isolamento e não por a tela ter sumido.
 - **Status: 🧪** — passa no CT 100 na lane sqlite (16/16, 129 assertions, 2026-08-24); ✅ quando `casos:results` regravar o manifesto.
 
@@ -102,7 +109,7 @@ last_run: "2026-12-28"
 ## UC-CXU-02 · A conversa de outro cliente nunca aparece na minha caixa
 - **Persona:** atendente do business 1 — outro tenant (business 99) atende os clientes dele na mesma instalação.
 - **Aceite:** Dado que existem conversas no business 99 · Quando abro a caixa logado no business 1 · Então nenhuma conversa do 99 aparece na lista, nos contadores ou nos payloads.
-- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-02 · R-WA-CAIXA-UNIF-002 — cross-tenant biz=99 invisível pra biz=1 (Tier 0)`.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-02 · R-WA-CAIXA-UNIF-002 — cross-tenant biz=99 invisível pra biz=1 (Tier 0)`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** **Tier 0 IRREVOGÁVEL** (ADR 0093). Uma query desta tela que esqueça o global scope não devolve erro — devolve a conversa do vizinho, com o telefone e o texto do cliente dele. Falha silenciosa e irreversível: o dado já foi lido.
 - **Status: 🧪** — passa no CT 100 na lane sqlite (2026-08-24); ✅ com o manifesto regravado.
 
@@ -709,6 +716,13 @@ last_run: "2026-12-28"
 - **Regressão que defende:** função nova; o e-mail só saía, não chegava.
 - **Status: 🧪** — MySQL e vitest locais 2026-12-24. O serviço de e-mail é simulado.
 
+## UC-CXU-95 · O botão "Nova conversa" do menu abre o diálogo de nova conversa
+- **Persona:** atendente que está em outra tela e quer falar com um cliente agora.
+- **Aceite:** Dado o botão "Nova conversa" do menu Atendimento, que leva a `/atendimento?new=1` · Quando a Caixa abre · Então o diálogo "Nova conversa" já vem aberto; Quando fecho o diálogo · Então o `new` sai da URL (os outros filtros ficam) e recarregar a página não o reabre; Dado a Caixa sem `new=1` · Então o diálogo fica fechado até eu clicar em "+ Nova conversa".
+- **Teste:** `tests/js/caixa-unificada-nova-conversa-url.test.tsx` — os 3 casos `UC-CXU-95 · …`.
+- **Regressão que defende:** até 2026-12-22 o menu mandava `?new=1` e nenhum código lia o parâmetro: o botão principal do módulo só abria a lista (auditoria Whatsapp, lote 4).
+- **Status: 🧪** — vitest local 2026-12-22.
+
 ---
 
 ## Backlog (prosa honesta — sem UC até ganhar teste que o cite)
@@ -716,7 +730,7 @@ last_run: "2026-12-28"
 O charter descreve estes comportamentos e eles existem na tela, mas **não têm teste** hoje —
 então não viram UC (G-2 pune UC órfão, e UC sem prova é afirmação, não contrato):
 
-- [BACKLOG] Real-time: Centrifugo `omnichannel:business:{id}` + polling 5s SEMPRE em paralelo, com pausa quando a aba está inativa (US-WA-066 — cliente real cancelou contrato por mensagem perdida).
+- [BACKLOG] Real-time: Centrifugo `omnichannel:business:{id}:channel:{canal}` + polling 5s SEMPRE em paralelo, com pausa quando a aba está inativa (US-WA-066 — cliente real cancelou contrato por mensagem perdida).
 - [BACKLOG] `preserveScroll` + `preserveState` em todo `router.reload` — sem eles a thread pula quando chega mensagem (US-WA-068).
 - [BACKLOG] Switch de conversa recarrega só `thread`+`messages` no `only:[]`, nunca a lista inteira (lição de performance D-14).
 - [BACKLOG] Abrir conversa preserva TODOS os filtros da URL atual (aba, canal, conta, fila, 24h, tags, ordem) — regressão real 2026-09-25: `?tab=unread` virava `?tab=all&thread=N`.

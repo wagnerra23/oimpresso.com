@@ -4,6 +4,7 @@ namespace Modules\Jana\Entities;
 
 use App\Concerns\BelongsToBusinessViaParent;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -19,6 +20,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * D7 LGPD audit trail — Wave 10 (2026-05-16): LogsActivity registra
  * escolhida/rejeitada (sinal de decisão humana) sem logar `payload_json`
  * (pode conter contexto livre). Cumpre ADR 0035 stack IA canônica.
+ *
+ * @property-read Conversa|null $conversa
  */
 class Sugestao extends Model
 {
@@ -53,7 +56,8 @@ class Sugestao extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function conversa()
+    /** @return BelongsTo<Conversa, $this> */
+    public function conversa(): BelongsTo
     {
         return $this->belongsTo(Conversa::class, 'conversa_id');
     }
