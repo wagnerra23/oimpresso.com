@@ -8,6 +8,9 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+> ⚠️ **2026-12-28, segundo toque (G-6) — mudou comportamento.** Atribuir conversa, "atribuir a mim" e escolher quem recebe ao passar de
+> nível (UC-CXU-05, 60) exigem `whatsapp.assign`. Teste escrito para o CI; os outros UCs não foram reexecutados.
+
 > ⚠️ **2026-12-28 (G-6) — o lote da auditoria entrou por cima do atendimento completo.** O caso do botão "Nova conversa", que no lote era
 > UC-CXU-30, virou UC-CXU-95 (o 30 já era de outro caso). O aviso da equipe sai no canal da própria pessoa e o pedido de exclusão
 > (UC-CXU-62) apaga o arquivo também do disco privado. Os outros UCs não foram reexecutados por causa desta nota.
@@ -519,7 +522,7 @@ last_run: "2026-12-28"
 
 ## UC-CXU-60 · Passar de nível leva o motivo
 - **Persona:** atendente que não consegue resolver.
-- **Aceite:** Quando passo para o nível 2 · Então o motivo vai junto e só recebe quem enxerga o canal.
+- **Aceite:** Quando passo para o nível 2 · Então o motivo vai junto e só recebe quem enxerga o canal. Escolher quem recebe exige `whatsapp.assign`; sem ela, a conversa fica na fila.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-60 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
