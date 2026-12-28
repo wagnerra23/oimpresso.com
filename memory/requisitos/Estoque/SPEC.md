@@ -422,7 +422,7 @@ As regras só ligavam por comando no servidor, sem dizer quem perderia algo. A t
 
 **Implementado em:** `app/Services/Suprimentos/DataDoDocumento.php` · `resources/views/purchase_order/create.blade.php` · `resources/views/purchase_order/edit.blade.php` · `Modules/Manufacturing/Resources/views/production/create.blade.php`
 
-**Testado em:** `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` · `tests/Feature/Providers/CampoDeDataDoFormularioTest.php` · `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` · `tests/Feature/Estoque/DatasDeslocadasCommandTest.php`
+**Testado em:** `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` · `tests/Feature/Estoque/CampoDeDataDoFormularioTest.php` · `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` · `tests/Feature/Estoque/DatasDeslocadasCommandTest.php`
 
 O formulário antigo de pedido, compra, devolução, transferência e ordem nascia com 3 horas a mais, e abrir para editar somava outras 3 a cada vez que se salvava. A [ADR 0066](../../decisions/0066-format-date-shift-3h-preservado-legacy-clientes.md) guarda a diferença só no que se mostra, nunca no que se grava: o campo do formulário passa a ter a hora certa em todas as empresas. Nas listas e fichas, a hora certa é a regra `hora_certa_nas_listas`, que nasce desligada.
 

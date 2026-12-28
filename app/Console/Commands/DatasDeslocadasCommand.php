@@ -42,7 +42,7 @@ final class DatasDeslocadasCommand extends Command
     {
         $empresas = array_values(array_filter(array_map('intval', (array) $this->option('business'))));
         // SUPERADMIN: medida da plataforma, de todas as empresas; cada linha sai com a empresa.
-        $this->fusos = DB::table('business')->pluck('time_zone', 'id')->map(fn ($f) => in_array($f, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true) ? (string) $f : 'America/Sao_Paulo')->all();
+        $this->fusos = DB::table('business')->pluck('time_zone', 'id')->map(fn ($f) => in_array($f, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true) ? (string) $f : (string) config('app.timezone'))->all();
         $documentos = fn () => DB::table('transactions as t')->whereIn('t.type', array_keys(self::TIPOS))
             ->when($empresas !== [], fn ($q) => $q->whereIn('t.business_id', $empresas));
         $contagem = [];
@@ -135,10 +135,15 @@ final class DatasDeslocadasCommand extends Command
         return $minutos > 0 && $falta <= 60;
     }
 
+    private function fuso(int $empresa): string
+    {
+        return $this->fusos[$empresa] ?? (string) config('app.timezone');
+    }
+
     /** Quanto o formulário somava nesta empresa, em minutos: a distância do fuso dela até o UTC naquele dia. */
     private function diferenca(int $empresa, string $data): int
     {
-        return -1 * CarbonImmutable::parse($data, $this->fusos[$empresa] ?? 'America/Sao_Paulo')->utcOffset();
+        return -1 * CarbonImmutable::parse($data, $this->fuso($empresa))->utcOffset();
     }
 
     /**
@@ -147,7 +152,7 @@ final class DatasDeslocadasCommand extends Command
      */
     private function naEmpresa(string $data, int $empresa): string
     {
-        return CarbonImmutable::parse($data, $this->fusos[$empresa] ?? 'America/Sao_Paulo')->setTimezone($this->fusos[$empresa] ?? 'America/Sao_Paulo')->format('Y-m-d H:i:s');
+        return CarbonImmutable::parse($data, $this->fuso($empresa))->setTimezone($this->fuso($empresa))->format('Y-m-d H:i:s');
     }
 
     /** Só para comparar números: as duas pontas vêm no fuso da empresa. */
