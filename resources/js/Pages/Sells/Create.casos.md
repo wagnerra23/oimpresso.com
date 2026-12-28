@@ -284,6 +284,26 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 - **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-05`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
+## UC-VST-07 · A tela mostra o ICMS-ST e o soma no total `[V0]` `[must]`
+- **Aceite:** Dado itens de 1.000,00 e ST de 132,00 pela conta do servidor · Quando a pessoa monta a venda (tela atual ou V3) · Então o resumo mostra "ICMS-ST + 132,00", o total é 1.132,00 e a venda envia os dois · E mudar o carrinho segura o salvar até a conta nova chegar.
+- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-07`.
+- **Status: 🧪**
+
+## UC-VST-08 · Empresa sem alíquota interna cadastrada não vê diferença `[V0]` `[must]`
+- **Aceite:** Dado empresa sem alíquota interna na tabela por UF · Então a tela não pergunta o ST, não espera e envia o mesmo pedido de antes.
+- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-08`.
+- **Status: 🧪**
+
+## UC-VST-09 · Sem resposta do servidor, avisa e não inventa valor `[V0]` `[must]`
+- **Aceite:** Dado a consulta do ST que falha · Então a tela avisa e envia ST 0 · E, se havia ST, o servidor recusa e diz o valor (UC-VST-03).
+- **Teste:** `tests/js/sells-icms-st-no-total.test.tsx` — `UC-VST-09`.
+- **Status: 🧪**
+
+## UC-VST-10 · Só a alíquota interna da própria empresa liga o ST na tela `[T0]` `[must]`
+- **Aceite:** Dado a alíquota interna cadastrada só em outra empresa · Então a minha tela não pergunta o ST · E com a minha cadastrada, pergunta.
+- **Teste:** `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` — `UC-VST-10`.
+- **Status: 🧪** — roda na lane `sells-pest`.
+
 ---
 
 ## Cupom por código no caixa (US-SELL-076 · lacunas [W] 2026-10-27)

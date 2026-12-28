@@ -154,3 +154,18 @@ it('UC-VST-05 venda sem cliente identificado não tem ST', function () {
 
     expect($this->svc->daVenda($venda))->toBe(0.0);
 });
+
+it('UC-VST-10 a tela só pergunta o ST quando a própria empresa tem alíquota interna cadastrada', function () {
+    $linha = fn (int $biz, ?float $interna) => DB::table('nfe_icms_uf')->insert([
+        'business_id' => $biz, 'uf_origem' => 'SC', 'uf_destino' => 'RJ', 'aliquota_interestadual' => 0.12,
+        'aliquota_interna' => $interna, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('nfe_icms_uf')->whereIn('business_id', [$this->biz, 99])->delete();
+    DB::table('business')->where('id', 99)->exists() && $linha(99, 0.18); // interna de OUTRA empresa não conta
+
+    $linha($this->biz, null);
+    expect(IcmsStDaVenda::podeTer($this->biz))->toBeFalse();
+
+    DB::table('nfe_icms_uf')->where('business_id', $this->biz)->update(['aliquota_interna' => 0.18]);
+    expect(IcmsStDaVenda::podeTer($this->biz))->toBeTrue();
+});

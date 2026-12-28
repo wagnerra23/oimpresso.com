@@ -1967,3 +1967,4 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** item sem medida e sem nada preenchido não manda linha de produção; com a observação interna, manda.
 - **E** reaberto o orçamento, a observação interna volta na linha.
 
+- 2026-12-28 · [W+C] o ICMS-ST entra no total da V3, depois do arredondamento da empresa: a base da NF-e é o total já arredondado (US-SELL-078, casos UC-VST-07 a 10 em `Create.casos.md`).
