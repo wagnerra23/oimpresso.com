@@ -46,3 +46,14 @@ it('UC-CLINEQ-04: o caminho para a Segurança só aparece quando o servidor mand
   rerender(<ClinicaEquipe {...base} pessoas={[]} seguranca={null} />);
   expect(screen.queryByRole('link', { name: 'Segurança' })).toBeNull();
 });
+
+it('o estado do conselho é escolhido na tela e vai com o número', async () => {
+  chamar.mockResolvedValue({ ok: true, status: 201, json: { membros: [], pessoas: [] } });
+  render(<ClinicaEquipe {...base} pessoas={[{ chave: '7', rotulo: 'Nina Fixture' }]} />);
+  fireEvent.change(screen.getByTestId('eq-quem'), { target: { value: '7' } });
+  fireEvent.change(screen.getByLabelText('Número no conselho'), { target: { value: '0001234' } });
+  fireEvent.change(screen.getByTestId('eq-ufc'), { target: { value: 'RS' } });
+  fireEvent.click(screen.getByRole('button', { name: /Adicionar/ }));
+  await waitFor(() => expect(chamar).toHaveBeenCalled());
+  expect(chamar.mock.calls[0][2]).toMatchObject({ numero: '0001234', uf_conselho: 'RS' });
+});
