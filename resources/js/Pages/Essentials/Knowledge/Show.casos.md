@@ -38,7 +38,21 @@ Status: 🧪 sem veredito
 - **Teste:** `tests/js/essentials-onda-f-usabilidade.test.tsx` — `UC-EKBS-03 · …` (componente).
 - **Regressão que defende:** voltar a buscar o artigo vizinho só no clique (espera a cada página do livro).
 
+## UC-EKBS-04 · Livro restrito: quem tem acesso abre pelo link, quem não tem é barrado `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colega da loja — recebe o link de um artigo de um manual que não foi compartilhado com ele.
+- **Aceite:** Dado um livro `only_with` do autor, com seção e artigo, e um colega na lista · Quando o autor, o colega da lista e o administrador da empresa (fora da lista) abrem o livro, a seção e o artigo · Então os três respondem 200 com o livro de topo · E quando um colega fora da lista abre os mesmos três links · Então os três respondem 403.
+- **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroRestritoPeloLinkTest.php` — `UC-EKBS-04 · …`
+- **Regressão que defende:** decisão [W] 2026-12-22 na B2 da auditoria do Essentials, *"Sim, barrar"*: o livro restrito barra também quem chega pelo link, com a mesma regra da lista (público, criado por mim ou eu na lista de acesso do livro de topo), mais o administrador da empresa. Antes só a lista escondia o livro; o `show` abria qualquer nó da empresa por id.
+
+## UC-EKBS-05 · Livro público continua abrindo para qualquer colega `[must]`
+Status: 🧪 sem veredito
+- **Persona:** colega fora de qualquer lista — o manual aberto da loja segue aberto.
+- **Aceite:** Dado um livro `public` com seção e artigo · Quando um colega que não está em lista nenhuma abre os três · Então os três respondem 200 com o livro de topo.
+- **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeLivroRestritoPeloLinkTest.php` — `UC-EKBS-05 · …`
+- **Regressão que defende:** a barreira da UC-EKBS-04 fechar também o livro público.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
-- [BACKLOG] O `show` não aplica a ACL do índice: um livro `private` de colega abre por id. O charter não promete isso nem o contrário — pergunta para [W].
+- [BACKLOG] A `KnowledgeBasePolicy` não é chamada por ninguém e diverge da regra da lista (trata `share_with` nulo como público e olha o nó, não o livro de topo). Alinhar ou apagar é do lote 5; quem decide o acesso hoje é o `KnowledgeBaseController::exigirAcessoAoLivro`.
