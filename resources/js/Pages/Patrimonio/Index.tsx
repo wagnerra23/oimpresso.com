@@ -7,6 +7,7 @@
 // O valor residual é a depreciação GERENCIAL linear (US-ASSET-009, decisão [W] 2026-10-26) e
 // mostra `—` quando nenhum bem tem vida útil. O custo de manutenção segue `—` (a tabela não tem
 // coluna de valor). Ver RUNBOOK §3.
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import * as React from 'react';
 import { Deferred, router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -271,6 +272,7 @@ export default function Index({ abas_contadores, is_admin, pode, apurado_em, kpi
   const nomeDoShell = shell?.cockpit?.businessNome ?? null;
   const nomeDaSessao = useBusiness()?.name ?? null;
   const negocio = nomeDoShell ?? nomeDaSessao;
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511)
 
   // Selo da análise de categoria — o `pill` do protótipo (`patrimonio-page.jsx:176`):
   // percentual da categoria que concentra a maior fatia do patrimônio.
@@ -320,7 +322,7 @@ export default function Index({ abas_contadores, is_admin, pode, apurado_em, kpi
 
               A contagem de bens vem de prop DEFERIDA: no 1º paint `kpis` é `undefined`, o pedaço
               sai do join (o `filter` que o protótipo já tem) e a linha nasce com o negócio só. */}
-          <LinhaDeContexto partes={[negocio, kpis ? `${kpis.totalBens} ${plural(kpis.totalBens, 'bem', 'bens')}` : null]} />
+          {!noMenu && <LinhaDeContexto partes={[negocio, kpis ? `${kpis.totalBens} ${plural(kpis.totalBens, 'bem', 'bens')}` : null]} />}
           {/* Canon v3.8 (ADR 0189/0190). O ícone entra por `leading` — o slot existe no canon
               justamente porque o PT-04 R6 descreve o header como "ícone · título · descrição"
               (`PageHeader.tsx:49`), e a Jana PERDEU o dot da área ao migrar sem ele. Idioma

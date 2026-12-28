@@ -24,6 +24,9 @@
 // Reusa endpoints backend do legacy: POST /atendimento/inbox/{id}/send,
 // PATCH /atendimento/inbox/{id}, etc — sem duplicar contrato.
 
+import { cn } from '@/Lib/utils';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
 import { Centrifuge } from 'centrifuge';
@@ -138,6 +141,7 @@ export default function CaixaUnificadaIndex({
   atendimento, avisos = [], minhaPresenca = { ausente: false, motivo: null }, digitando = [],
 }: Props) {
   // US-WA-301 — painel Filas (Sheet in-place)
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511)
   const [filasOpen, setFilasOpen] = useState(false);
   // US-WA-304 — drawer Canais e contas (Sheet in-place, charter §5)
   const [canaisOpen, setCanaisOpen] = useState(false);
@@ -391,7 +395,7 @@ export default function CaixaUnificadaIndex({
       <Head title="Atendimento" />
 
       {/* Header da página */}
-      <div className="flex flex-col gap-2 shrink-0 px-3 md:flex-row md:items-center md:justify-between md:gap-3 md:px-1" data-contract="atend-header">
+      <div data-ponta-a-ponta className={cn('flex flex-col gap-2 shrink-0 md:flex-row md:items-center md:justify-between md:gap-3', noMenu ? 'px-4 pt-4 md:px-6 md:pt-6' : 'px-3 md:px-1')} data-contract="atend-header">
         {/* Sem ícone-caixa — canon Cowork `os-page-h-l` é só título + subtítulo. */}
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <div className="min-w-0">
@@ -401,7 +405,7 @@ export default function CaixaUnificadaIndex({
                 da mesma âncora (`styles.css` `.os-page-h-l h1`). Não adota o
                 `<PageHeader>` canon: ele traz `pt-6 px-6 pb-3.5` + `min-h-[60px]` + borda,
                 o que mudaria a altura do header de uma tela de altura fixa (3 colunas). */}
-            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate">Atendimento</h1>
+            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate"><TituloDoMenu title="Atendimento" /></h1>
             <p className="text-[12.5px] text-muted-foreground truncate">
               {headerSub}
             </p>
