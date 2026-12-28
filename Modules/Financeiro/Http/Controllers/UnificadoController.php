@@ -1927,7 +1927,15 @@ class UnificadoController extends Controller
 
     private function kpis(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento'): array
     {
-        $atual = $this->kpisCore($businessId, $start, $end, $campo);
+        // UC-FUNI-44: a parte recebida antes de o vencimento mudar conta no vencimento que valia.
+        $mudaram = $campo === 'vencimento' ? MesDoRecebido::mudaram($businessId) : [];
+        $atual = $this->kpisCore($businessId, $start, $end, $campo, $mudaram);
+        foreach (['recebido' => 'receber', 'pago' => 'pagar'] as $cartao => $tipo) {
+            $deFora = MesDoRecebido::deFora($businessId, $this->titulos($businessId), $tipo, $mudaram, $start->toDateString(), $end->toDateString());
+            if ($deFora !== null) {
+                $atual[$cartao]['de_fora'] = $deFora;
+            }
+        }
 
         // PR H (2026-05-25) US-FIN-023 — delta_pct vs mês anterior.
         // Calcula KPIs do período equivalente do mês anterior pra comparativo
@@ -1939,7 +1947,7 @@ class UnificadoController extends Controller
         if ($end->isSameDay((clone $end)->endOfMonth())) {
             $endPrior = $endPrior->endOfMonth();
         }
-        $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo);
+        $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo, $mudaram);
 
         // "Quem me deve" (2026-12-11, UC-FUNI-17): o cartão A receber segue o período (bate
         // com a lista sem filtro e com o delta vs mês anterior). O atrasado de meses
@@ -1968,8 +1976,10 @@ class UnificadoController extends Controller
     /**
      * PR H (2026-05-25) — core dos KPIs (sem delta_pct).
      * Extraído pra reuso: `kpis()` chama 2x (atual + anterior) pra delta_pct.
+     *
+     * @param  array<int, string>  $mudaram  baixas que contam num vencimento que não é o de hoje da conta
      */
-    private function kpisCore(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento'): array
+    private function kpisCore(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento', array $mudaram = []): array
     {
         $sd = $start->toDateString();
         $ed = $end->toDateString();
@@ -1993,8 +2003,6 @@ class UnificadoController extends Controller
         // NÃO podem somar em RECEBIDO/PAGO — um título cancelado não é um
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
         // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
-        // UC-FUNI-44: a parte recebida antes de o vencimento mudar conta no vencimento que valia.
-        $mudaram = $campo === 'vencimento' ? MesDoRecebido::mudaram($businessId) : [];
         $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId, $mudaram) {
             TituloBaixa::semEstornadas($q); // UC-FUNI-25: recebimento desfeito não é recebido
             SoDinheiro::recebidas($q, $businessId); // US-FIN-104: com a função ligada, a compensação também sai

@@ -1501,8 +1501,8 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-44 · Mudar o vencimento muda o prazo do que falta
-- **Aceite:** Dado uma conta de 100,00 para abril com 40,00 recebidos · Quando passo o vencimento para maio · Então os 40,00 continuam no Recebido de abril e os 60,00 vão para o A receber de maio · E outra parte recebida depois conta em maio · E a conta a pagar faz o mesmo · E salvar a venda ou a compra não muda isso.
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-44`.
+- **Aceite:** Dado uma conta de 100,00 para abril com 40,00 recebidos · Quando passo o vencimento para maio · Então os 40,00 continuam no Recebido de abril e os 60,00 vão para o A receber de maio · E outra parte recebida depois conta em maio · E a conta a pagar faz o mesmo · E salvar a venda ou a compra não muda isso · E abril diz de que conta vêm os 40,00, que saiu da lista dele · E a entrada de uma venda ou compra em parcelas conta onde sempre contou, porque ninguém mudou o prazo.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/Feature/Domain/Loja/CrediarioNoBalcaoTest.php`, `tests/Feature/Domain/Loja/CompraEmParcelasTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-44`.
 - **Regressão que defende:** o Recebido de um mês já conferido mudar porque o cliente pediu mais prazo para o resto.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 

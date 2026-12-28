@@ -94,6 +94,7 @@ import { FinAnexosPanel } from './_components/FinAnexosPanel';
 // US-FIN-029 (Onda 23) — Sheet OCR boleto (OpenAI Vision API extrai linha digitavel + valor + vencimento).
 import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
+import { FinDeFora, type DeFora } from './_components/FinDeFora';
 import { comNomeDaOrigem, comoAPessoaLe, faltaDaParcial, quemE, titulos } from './_lib/nomes';
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
@@ -192,11 +193,11 @@ interface Lancamento {
 
 interface Kpi {
   saldo_previsto: number;
-  recebido: { valor: number; qtd: number };
+  recebido: { valor: number; qtd: number; de_fora?: DeFora };
   a_receber: { valor: number; qtd: number };
   /** Em aberto vencido antes de hoje, de todos os períodos (UC-FUNI-17). Ausente em payload antigo. */
   receber_em_atraso?: { valor: number; qtd: number };
-  pago: { valor: number; qtd: number };
+  pago: { valor: number; qtd: number; de_fora?: DeFora };
   a_pagar: { valor: number; qtd: number };
   // PR H (2026-05-25) US-FIN-023 — delta_pct vs mês anterior (null se anterior=0)
   delta_pct?: {
@@ -1713,6 +1714,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
       <FinanceiroAbas active="unificado" extraOverflowItems={acoesDaTela} />
 
       <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} permitidas={lentesVisiveis} />
+      <FinDeFora recebido={kpis.recebido.de_fora} pago={kpis.pago.de_fora} />
 
       {/* Onda 12 (2026-05-19) — FinMonthDigest REMOVIDO (não-canon).
           Wagner pediu paridade 100% com canon REAL (/cowork-preview/Oimpresso ERP - Chat.html),

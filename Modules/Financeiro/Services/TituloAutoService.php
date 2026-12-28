@@ -57,7 +57,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
     private const VENCIMENTO_DA_ORIGEM = 'vencimento_da_origem';
 
     /** O mesmo, para o título que segue o plano de parcelas da venda. */
-    private const VENCIMENTO_DO_PLANO = 'vencimento_do_plano';
+    public const VENCIMENTO_DO_PLANO = 'vencimento_do_plano';
 
     private const CAMPOS_DO_PRAZO = ['due_date', 'pay_term_number', 'pay_term_type', 'transaction_date'];
 

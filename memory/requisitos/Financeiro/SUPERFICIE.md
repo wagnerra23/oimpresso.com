@@ -488,6 +488,7 @@ module: Financeiro
 - [FinCommentsThread.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinCommentsThread.tsx)
 - [FinConferidoToggle.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinConferidoToggle.tsx)
 - [FinCrossLinkify.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinCrossLinkify.tsx)
+- [FinDeFora.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinDeFora.tsx)
 - [FinDesfazerSheet.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinDesfazerSheet.tsx)
 - [FinEditPanel.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinEditPanel.tsx)
 - [FinEstornarBaixa.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinEstornarBaixa.tsx)

@@ -498,8 +498,13 @@ it('US-FIN-102 · UC-FUNI-44 · recebida ou paga em parte: mudar o vencimento mu
     $this->pagarNaOrigem($origem, '40,00');
     expect(rfT($id)->status)->toBe('parcial')->and($dif())->toBe([[40.0, -40.0], [0.0, 0.0], [0.0, 0.0]]);
 
+    $deFora = fn (string $m) => nqbTela($this, "/financeiro/unificado?data_inicio={$m}-01&data_fim={$m}-30")['kpis'][$cartao]['de_fora'] ?? null;
+    expect($deFora('2031-04'))->toBeNull();
     $mandar('2031-05-10');
     expect(rfT($id)->venc)->toBe('2031-05-10')->and($dif())->toBe([[40.0, -100.0], [0.0, 60.0], [0.0, 0.0]]);
+    // Abril não lista mais a conta: a tela diz de onde vêm os 40,00.
+    expect($deFora('2031-04'))->toEqual(['valor' => 40, 'qtd' => 1, 'contas' => [['id' => $id, 'nome' => 'Pessoa NQB', 'vencimento' => '2031-05-10', 'valor' => 40]]])
+        ->and($deFora('2031-05'))->toBeNull();
 
     // Salvar a origem monta o título de novo e não perde o que ficou guardado.
     $origem->fresh()->update(['additional_notes' => 'nota nova']);
