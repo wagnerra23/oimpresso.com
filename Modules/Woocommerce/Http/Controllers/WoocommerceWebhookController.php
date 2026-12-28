@@ -138,7 +138,8 @@ class WoocommerceWebhookController extends Controller
                         'business_id' => $business_id,
                     ]);
 
-                    return;
+                    // 200 sem corpo, o mesmo que o Laravel manda quando o método não devolve nada.
+                    return response('', 200);
                 }
 
                 $sell = Transaction::where('business_id', $business_id)
@@ -312,7 +313,8 @@ class WoocommerceWebhookController extends Controller
                         'business_id' => $business_id,
                     ]);
 
-                    return;
+                    // 200 sem corpo, o mesmo que o Laravel manda quando o método não devolve nada.
+                    return response('', 200);
                 }
 
                 $sell = Transaction::where('business_id', $business_id)

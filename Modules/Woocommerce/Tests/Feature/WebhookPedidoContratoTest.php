@@ -427,6 +427,8 @@ test('pedido alterado ou restaurado sem id, com corpo completo, não reescreve v
     $r = wooWhPostCru($this, $evento, $this->b98, $corpo, $this->segredo98);
 
     $r->assertOk();
+    // A loja recebe o mesmo de antes: 200 sem corpo.
+    expect($r->getContent())->toBe('');
     // Caminho 1: nenhuma venda da empresa mudou (status, total, pagamento, linhas).
     expect(wooWhRetratoDaEmpresa($this->b98))->toBe($antes);
     // Caminho 2: o estoque do produto, por outra consulta. Conta à mão: segue 8.
