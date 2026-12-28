@@ -15,17 +15,20 @@ last_validated: "2026-12-28"
 > **Medida, não olhada:** a mesma sonda (`scripts/design/design-diff-lote.mjs`) nos dois lados, nas 5 abas, claro e escuro, com
 > três credenciais e dois destinos fictícios. Papéis em [`Api--Index.json`](../../../governance/design/targets/roles/Api--Index.json).
 > **Antes:** execução [52315297335](https://github.com/wagnerra23/oimpresso.com/actions/runs/52315297335), sobre o PR #13543.
-> **Depois:** DEPOIS_RUN
+> **Depois:** execução [52328257081](https://github.com/wagnerra23/oimpresso.com/actions/runs/52328257081), com os consertos deste lote
+> (a intermediária, [52320403757](https://github.com/wagnerra23/oimpresso.com/actions/runs/52320403757), deu 1 · 2 · 4 · 0 · 0).
 
 ## Resultado
 
 | Aba | Divergências antes (claro / escuro) | Depois (claro / escuro) |
 |---|---|---|
-| API clients | 13 / 13 | DEP_clients |
-| Webhooks | 10 / 10 | DEP_webhooks |
-| Documentação | 10 / 10 | DEP_docs |
-| Saúde | 0 / 0 | DEP_saude |
-| Módulo | 0 / 0 | DEP_modulo |
+| API clients | 13 / 13 | 0 / 0 |
+| Webhooks | 10 / 10 | 1 / 1 (etiqueta do Design System) |
+| Documentação | 10 / 10 | 1 / 1 (nomes técnicos das rotas) |
+| Saúde | 0 / 0 | 0 / 0 |
+| Módulo | 0 / 0 | 0 / 0 |
+
+Conta só `DIVERGE (bug)`. O respiro do topo (24px × 14px) aparece nas 5 abas como "a classificar" e está na dívida abaixo.
 
 O canário pegou: o alinhamento de "Tokens 24 h" (direita no app, esquerda no desenho), já conhecido pela leitura, saiu na sonda.
 
