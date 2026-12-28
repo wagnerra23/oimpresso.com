@@ -15,12 +15,13 @@ uses(Tests\TestCase::class);
  * Casos: Pages/Officeimpresso/Empresa/Show.casos.md (UC-EMP-*), derivados do empresa-parity.md,
  * do RUNBOOK-empresa e da decisão D1 [W] 2026-10-12 — não do .tsx.
  *
- * Flag `useV2OfficeimpressoEmpresa` forçada por stub do FeatureFlagService. Tenant 98 (operadora)
+ * Tenant 98 (operadora)
  * × 99 (cliente) — ADR 0358. As máquinas criadas aqui são apagadas no afterEach; asserções só sobre
  * elas. MySQL-only.
  *
  * @covers-us US-OI-011
  * @covers-us US-OI-012
+ * @covers-us US-OI-017
  * @see Modules\Officeimpresso\Http\Controllers\LicencaComputadorController::computadores
  * @see Modules\Officeimpresso\Http\Controllers\LicencaComputadorController::viewLicencas
  */
@@ -41,7 +42,6 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    app()->forgetInstance(\App\Services\FeatureFlagService::class);
     if ($this->oiFichaMaquinas) {
         DB::table('licenca_computador')->whereIn('id', $this->oiFichaMaquinas)->delete();
     }
@@ -50,25 +50,20 @@ afterEach(function () {
     }
 });
 
-it('UC-EMP-01 · flag desligada serve a Blade nas duas rotas; ligada, a ficha React; ?legacy=1 volta à Blade', function () {
+it('UC-EMP-01 · as duas rotas abrem a ficha React, também com ?legacy=1', function () {
     $this->actingAs(oiFichaUser($this));
     $alheia = '/officeimpresso/licenca_computado/licencas/'.$this->oiFichaCliente->id;
 
-    oiFichaFlag(false);
-    $this->get('/officeimpresso/computadores')->assertOk()->assertViewIs('officeimpresso::licenca_computador.computadores');
-    $this->get($alheia)->assertOk()->assertViewIs('officeimpresso::licenca_computador.computadores');
-
-    oiFichaFlag(true);
-    $this->get('/officeimpresso/computadores')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->component('Officeimpresso/Empresa/Show')
-        ->has('empresa')
-        ->missing('computadores')
-        ->missing('assinatura'));
-    $this->get($alheia.'?legacy=1')->assertOk()->assertViewIs('officeimpresso::licenca_computador.computadores');
+    foreach (['/officeimpresso/computadores', '/officeimpresso/computadores?legacy=1', $alheia, $alheia.'?legacy=1'] as $url) {
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+            ->component('Officeimpresso/Empresa/Show')
+            ->has('empresa')
+            ->missing('computadores')
+            ->missing('assinatura'));
+    }
 });
 
 it('UC-EMP-19 · [T0] /computadores mostra a empresa da sessão', function () {
-    oiFichaFlag(true);
     $this->actingAs(oiFichaUser($this));
 
     $this->get('/officeimpresso/computadores')->assertInertia(fn (AssertableInertia $p) => $p
@@ -76,7 +71,6 @@ it('UC-EMP-19 · [T0] /computadores mostra a empresa da sessão', function () {
 });
 
 it('UC-EMP-20 · [T0] a operadora abre a ficha de outra empresa pela URL (D1); id inexistente é 404', function () {
-    oiFichaFlag(true);
     $this->actingAs(oiFichaUser($this));
 
     $this->get('/officeimpresso/licenca_computado/licencas/'.$this->oiFichaCliente->id)
@@ -88,7 +82,6 @@ it('UC-EMP-20 · [T0] a operadora abre a ficha de outra empresa pela URL (D1); i
 });
 
 it('UC-EMP-21 · [T0] cada máquina é DTO de 9 campos: senha, serial e token nunca saem', function () {
-    oiFichaFlag(true);
     $biz = (int) $this->oiFichaCliente->id;
     $id = oiFichaMaquina($this, $biz, ['serial' => 'OIFICHA-SERIAL-X9', 'bloqueado' => 1]);
     $this->actingAs(oiFichaUser($this));
@@ -103,7 +96,6 @@ it('UC-EMP-21 · [T0] cada máquina é DTO de 9 campos: senha, serial e token nu
 });
 
 it('UC-EMP-15 · o status de cada máquina sai do bloqueio dela', function () {
-    oiFichaFlag(true);
     $biz = (int) $this->oiFichaCliente->id;
     $bloqueada = oiFichaMaquina($this, $biz, ['bloqueado' => 1]);
     $liberada = oiFichaMaquina($this, $biz, ['bloqueado' => 0]);
@@ -116,7 +108,6 @@ it('UC-EMP-15 · o status de cada máquina sai do bloqueio dela', function () {
 });
 
 it('UC-EMP-04 · a ficha traz versões e o último acesso da máquina mais recente', function () {
-    oiFichaFlag(true);
     $biz = (int) $this->oiFichaCliente->id;
     $antes = DB::table('business')->where('id', $biz)->value('versao_obrigatoria');
     DB::table('business')->where('id', $biz)->update(['versao_obrigatoria' => '6.7.12']);
@@ -135,7 +126,6 @@ it('UC-EMP-04 · a ficha traz versões e o último acesso da máquina mais recen
 });
 
 it('UC-EMP-25 · o cartão de licenças conta as liberadas em uso e as bloqueadas à parte', function () {
-    oiFichaFlag(true);
     $biz = (int) $this->oiFichaCliente->id;
     $this->actingAs(oiFichaUser($this));
     // No CT 100 o banco persiste: mede o antes e compara o delta, não o absoluto.
@@ -158,9 +148,6 @@ it('UC-EMP-27 · [T0] empresa fora do suporte: a ficha dela é 404, exceto para 
     $user = oiFichaUser($this);
     $this->actingAs($user);
 
-    oiFichaFlag(true);
-    $this->get($alvo)->assertNotFound();
-    oiFichaFlag(false);
     $this->get($alvo)->assertNotFound();
     // A operadora segue abrindo a própria ficha.
     $this->get('/officeimpresso/licenca_computado/licencas/'.$this->oiFichaOperadora->id)->assertOk();
@@ -172,7 +159,6 @@ it('UC-EMP-27 · [T0] empresa fora do suporte: a ficha dela é 404, exceto para 
 // ── Helpers (prefixo oiFicha — outros arquivos do módulo rodam no mesmo processo) ──
 
 it('UC-EMP-28 · [T0] a mensalidade da ficha é adiada e é só { situacao }', function () {
-    oiFichaFlag(true);
     config(['officeimpresso.mensalidade_business_id' => 0]);
     $this->actingAs(oiFichaUser($this));
     $url = '/officeimpresso/licenca_computado/licencas/'.$this->oiFichaCliente->id;
@@ -183,19 +169,6 @@ it('UC-EMP-28 · [T0] a mensalidade da ficha é adiada e é só { situacao }', f
 
     expect($r->json('props.mensalidade'))->toBe(['situacao' => 'sem_vinculo']);
 });
-
-function oiFichaFlag(bool $ligada): void
-{
-    app()->instance(\App\Services\FeatureFlagService::class, new class($ligada) extends \App\Services\FeatureFlagService
-    {
-        public function __construct(private bool $ligada) {}
-
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            return $flag === 'useV2OfficeimpressoEmpresa' && $this->ligada;
-        }
-    });
-}
 
 /** User da operadora (98) SEM role — senão o Gate::before faria bypass de tudo. */
 function oiFichaUser($test): User

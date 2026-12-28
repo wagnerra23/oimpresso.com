@@ -70,6 +70,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 
 try:
     import pymysql
@@ -360,6 +361,33 @@ def chave_estorno(business_id: int, legacy_id: str) -> str:
         return chave
     prefixo = f"est-{business_id}-h"
     return prefixo + hashlib.sha1(legacy_id.encode()).hexdigest()[: 36 - len(prefixo)]
+
+
+def cancelar_fora_do_delphi(con, business_id: int, legacy_ids, stats: dict) -> None:
+    """Título gravado por carga anterior cuja linha hoje o Delphi tem zerada, agrupada ou excluída: cancela.
+
+    Decisão [W] 2026-12-24 (WR2, empresa 1): na cópia de 23/12/2026 eram 903 títulos da carga de 06/2026
+    que a carga pulava e deixava como estavam, valendo nos totais. Cancelar não apaga (fica no filtro de
+    arquivados). Título com pagamento ativo de valor não zero NÃO é cancelado: conta e fica para decisão."""
+    ids = sorted(legacy_ids)
+    stats.setdefault("antigos_cancelados", 0)
+    stats.setdefault("antigos_com_pagamento", 0)
+    with con.cursor() as c:
+        for i in range(0, len(ids), 500):
+            lote = ids[i:i + 500]
+            c.execute(
+                "SELECT t.id, EXISTS (SELECT 1 FROM fin_titulo_baixas b WHERE b.titulo_id=t.id AND b.business_id=t.business_id"
+                " AND b.estorno_de_id IS NULL AND b.valor_baixa<>0 AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e"
+                " WHERE e.estorno_de_id=b.id)) pago FROM fin_titulos t WHERE t.business_id=%s AND t.status<>'cancelado'"
+                f" AND t.deleted_at IS NULL AND t.legacy_id IN ({', '.join(['%s'] * len(lote))})",
+                (business_id, *lote))
+            for r in c.fetchall():
+                if r["pago"]:
+                    stats["antigos_com_pagamento"] += 1
+                    continue
+                c.execute("UPDATE fin_titulos SET status='cancelado', updated_at=NOW() WHERE id=%s AND business_id=%s",
+                          (int(r["id"]), business_id))
+                stats["antigos_cancelados"] += 1
 
 
 def nome_da_trava(business_id: int) -> str:
@@ -1397,6 +1425,7 @@ def map_financeiro_to_titulo(
 def map_baixa(
     fin: dict, titulo_id: int, business_id: int, conta_default: int,
     created_by: int, conta_legacy_map: dict[str, int] | None = None,
+    conta_por_codconta: dict[str, int] | None = None,
 ) -> dict | None:
     """Se DATAPAGTO != NULL, gera fin_titulo_baixas row.
 
@@ -1404,6 +1433,10 @@ def map_baixa(
     NÃO usar accounts_legacy_map.account_id aqui — aquele bridge mapeia pra
     UltimatePOS accounts.id, não pra fin_contas_bancarias.id. FK quebraria.
     Param conta_legacy_map mantido pra compat de assinatura mas ignorado.
+
+    conta_por_codconta: {CONTAS.CODIGO do Delphi → fin_contas_bancarias.id desta empresa}, montado
+    pelo legacy_id que o import-contas-bancarias grava. A baixa vai para a conta em que o Delphi a
+    lançou (caixa, banco, Mercado Pago...); sem correspondência, fica na conta_default.
     """
     datapagto = fin.get("DATAPAGTO")
     if datapagto is None:
@@ -1414,7 +1447,10 @@ def map_baixa(
     if valor == 0:
         return None
     legacy_id = legacy_id_financeiro(fin)
+    codconta = fin.get("CODCONTA")
     conta_id = conta_default  # sempre fallback safe (fin_contas_bancarias.id válido)
+    if conta_por_codconta and codconta is not None:
+        conta_id = conta_por_codconta.get(str(codconta).strip(), conta_default)
 
     return {
         "business_id": business_id,
@@ -1432,7 +1468,7 @@ def map_baixa(
     }
 
 
-def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_date) -> dict:
+def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_date, codempresa=None) -> dict:
     """Segundo caminho da conferência: COUNT/SUM feitos pelo Firebird, não pelas linhas montadas.
 
     Agrupa no banco por (documento, pessoa, tipo, status, mês de vencimento) e só depois filtra em
@@ -1450,6 +1486,9 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
     if end_date:
         filtros.append("EMISSAO <= ?")
         params.append(end_date + " 23:59:59")
+    if codempresa is not None:
+        filtros.append("TRIM(CODEMPRESA) = ?")
+        params.append(str(codempresa))
     sql = (
         "SELECT TRIM(DOCUMENTO), PESSOA_RESPONSAVEL_CODIGO, TRIM(TIPO), UPPER(TRIM(STATUS)), "
         "CAST(VENCTO AS DATE), COUNT(*), SUM(VALOR) FROM FINANCEIRO WHERE " + " AND ".join(filtros) +
@@ -1788,10 +1827,10 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
     if args.gravar_separacao or args.ensaio:
         liberado = meio_perda_liberado(con)
         if len(empresas_delphi) > 1:
-            # A leitura não filtra CODEMPRESA: com mais de uma, títulos de outra empresa do
+            # Sem --codempresa a leitura não filtra: com mais de uma, títulos de outra empresa do
             # Delphi entrariam nesta, e a conferência (mesma leitura) não veria.
             recusa = (f"o Delphi tem mais de uma CODEMPRESA ({', '.join(sorted(empresas_delphi))}): "
-                      "a separação só roda com uma empresa")
+                      "a separação só roda com uma empresa; escolha qual com --codempresa")
         elif args.gravar_separacao and args.plano_aprovado != impressao:
             recusa = (f"o plano de agora (impressão {impressao}) não é o aprovado ({args.plano_aprovado}): "
                       "rode a simulação de novo e leve a tabela nova ao [W]")
@@ -1860,7 +1899,7 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente())
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument("--skip-baixas", action="store_true", help="Importa só fin_titulos (sem baixas)")
@@ -1876,6 +1915,9 @@ def main() -> int:
                              "--so-mensalidade o padrão é o último dia do mês atual (decisão [W] "
                              "2026-12-18: daí em diante a Recorrência cobra)")
     parser.add_argument("--path-override", help="Caminho Firebird host:alias (ex.: servidor-crm:banco)")
+    parser.add_argument("--codempresa", type=int, default=None,
+                        help="só os títulos desta CODEMPRESA do Delphi (banco com mais de uma empresa); "
+                             "com ela a --separar-colisao roda num banco de várias empresas")
     parser.add_argument("--so-chave", action="store_true",
                         help="Só migra a chave da carga antiga (legacy_id CODIGO -> PK e a idempotency_key "
                              "da baixa) quando o CODIGO é único. Não insere, não atualiza valor, status "
@@ -1935,7 +1977,8 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
-        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
+        "baixas_de_outra_carga": 0, "baixas_de_outra_carga_diferentes": 0,
+        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "baixas_na_conta_padrao": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
@@ -1970,6 +2013,7 @@ def main() -> int:
         conta_legacy_map: dict[str, int] = {}
         conta_default = 1  # fallback: primeira conta bancária biz alvo
         conta_da_empresa = False  # a separação só grava baixa com conta desta empresa (Tier 0)
+        conta_por_codconta: dict[str, int] = {}  # CONTAS.CODIGO Delphi → fin_contas_bancarias.id
 
         if args.target in ("local", "prod"):
             if pymysql is None:
@@ -1983,6 +2027,12 @@ def main() -> int:
             )
             try:
                 with tmp_con.cursor() as cur:
+                    try:
+                        args.created_by = usuario_da_empresa(cur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                    print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                     cur.execute(
                         "SELECT id, ref_no FROM transactions WHERE business_id=%s AND ref_no IS NOT NULL",
                         (args.target_business,),
@@ -2022,6 +2072,13 @@ def main() -> int:
                     if row:
                         conta_default = int(row["id"])
                         conta_da_empresa = True
+                    cur.execute(
+                        "SELECT id, legacy_id FROM fin_contas_bancarias WHERE business_id=%s "
+                        "AND legacy_source=%s AND legacy_id IS NOT NULL AND deleted_at IS NULL",
+                        (args.target_business, LEGACY_SOURCE),
+                    )
+                    for r in cur.fetchall():
+                        conta_por_codconta[str(r["legacy_id"]).strip()] = int(r["id"])
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -2036,6 +2093,8 @@ def main() -> int:
             print(f"[Clientes por PESSOAS.CODIGO] {len(por_pessoa)} de {len(pessoas)} pessoas ligadas a um contato")
             print(f"[Accounts legacy map] {len(conta_legacy_map)} CODCONTA Delphi → account_id mapeados")
             print(f"[Conta bancária default] id={conta_default} (fallback)")
+            print(f"[Contas do Delphi] {len(conta_por_codconta)} CONTAS.CODIGO com conta nesta empresa "
+                  "(a baixa vai para a conta em que o Delphi a lançou)")
         else:
             print("[Lookups] dry-run · vazio (origem_id e cliente_id ficarão NULL)")
 
@@ -2056,6 +2115,10 @@ def main() -> int:
         if args.end_date:
             where_parts.append("EMISSAO <= ?")
             params.append(args.end_date + " 23:59:59")
+        if args.codempresa is not None:
+            # FINANCEIRO.CODEMPRESA é texto ('1'); a mesma condição vale para a leitura da separação.
+            where_parts.append("TRIM(CODEMPRESA) = ?")
+            params.append(str(args.codempresa))
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
         # SELECT adaptado
@@ -2103,13 +2166,17 @@ def main() -> int:
             # Ex-cliente e não-mensalidade saem no filtro do laço, por estas chaves.
             chaves_mens = {c for c in chaves_mens if c[1] in pessoas_carga}
             agregado_fb = _agregado_mensalidade_firebird(
-                fb_con, cols_existentes, chaves_mens, corte, args.start_date, args.end_date)
+                fb_con, cols_existentes, chaves_mens, corte, args.start_date, args.end_date, args.codempresa)
 
         # CODIGO repetido entre as linhas que entram, na tabela INTEIRA (sem o filtro de data desta
         # carga): o título antigo com legacy_id = CODIGO pode ter vindo de qualquer uma delas.
         rcols = [c for c in ("CODIGO", "ATIVO", "VALOR", "STATUS") if c in cols_existentes]
         rcur = fb_con.cursor()
-        rcur.execute(f"SELECT {', '.join(rcols)} FROM FINANCEIRO")
+        if args.codempresa is not None:
+            rcur.execute(f"SELECT {', '.join(rcols)} FROM FINANCEIRO WHERE TRIM(CODEMPRESA) = ?",
+                         (str(args.codempresa),))
+        else:
+            rcur.execute(f"SELECT {', '.join(rcols)} FROM FINANCEIRO")
         codigos_repetidos = codigos_repetidos_na_carga(dict(zip(rcols, r)) for r in rcur.fetchall())
         rcur.close()
         print(f"[Chave] {len(codigos_repetidos)} CODIGO repetidos entre as linhas que entram "
@@ -2180,6 +2247,8 @@ def main() -> int:
             print(f"[--so-chave] {len(gravados)} legacy_id já gravados")
 
         empresas_delphi: set[str] = set()
+        fora_no_delphi: set[str] = set()  # linha pulada (zerada, agrupada, excluída...): legacy_id
+        validas_no_delphi: set[str] = set()
         try:
             batch_count = 0
             for row_tuple in cur:
@@ -2202,12 +2271,14 @@ def main() -> int:
                 # Filter inactive (ATIVO col é vestigial em Martinho v1404)
                 ativo = (fin.get("ATIVO") or "S").upper()
                 if ativo == "N":
+                    fora_no_delphi.add(legacy_id_financeiro(fin))
                     stats["skipped"] += 1
                     stats["skip_ativo_n"] += 1
                     continue
 
                 # Filter valor=0
                 if normalize_decimal(fin.get("VALOR")) == 0:
+                    fora_no_delphi.add(legacy_id_financeiro(fin))
                     stats["skipped"] += 1
                     stats["skip_valor_zero"] += 1
                     continue
@@ -2216,10 +2287,12 @@ def main() -> int:
                 # ATIVO*, AGRUPADO filhos, EXCLUIDO (venda cancelada) etc = lixo/duplicação
                 status_decision, status_kind = classify_status(fin.get("STATUS"))
                 if status_decision == "skip":
+                    fora_no_delphi.add(legacy_id_financeiro(fin))
                     stats["skipped"] += 1
                     stats["skip_by_status"][status_kind] = stats["skip_by_status"].get(status_kind, 0) + 1
                     continue
 
+                validas_no_delphi.add(legacy_id_financeiro(fin))
                 data, audit = map_financeiro_to_titulo(
                     fin, args.target_business, transaction_lookup, contact_lookup, args.created_by,
                     boleto_banco,
@@ -2380,6 +2453,7 @@ def main() -> int:
                             baixa = map_baixa(
                                 fin, titulo_id, args.target_business, conta_default,
                                 args.created_by, conta_legacy_map=conta_legacy_map,
+                                conta_por_codconta=conta_por_codconta,
                             )
                             if baixa and not grava_baixa(data["status"]):
                                 baixa = None
@@ -2411,6 +2485,28 @@ def main() -> int:
                                     # separação estorna a baixa de linha cancelada). Não relança: avisa.
                                     stats["baixas_ja_estornadas"] += 1
                                 if not existente:
+                                    # Baixa viva do título com OUTRA chave (outra carga, ou lançada no app):
+                                    # gravar a do Delphi pagaria o título de novo. Medido na WR2 (biz 1,
+                                    # 23/12/2026): as 35.361 baixas da carga de 06/2026 têm chave UUID.
+                                    wcur.execute(
+                                        "SELECT b.valor_baixa, b.data_baixa FROM fin_titulo_baixas b "
+                                        "WHERE b.business_id=%s AND b.titulo_id=%s AND b.estorno_de_id IS NULL "
+                                        # Estorno pela FK estorno_de_id (b já é desta empresa): com business_id
+                                        # na subconsulta o MySQL pega o índice da empresa e varre ~18 mil linhas
+                                        # por título (medido no simwr2b, 23/12/2026).
+                                        "AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.estorno_de_id=b.id)",
+                                        (args.target_business, titulo_id),
+                                    )
+                                    outras = wcur.fetchall()
+                                    if outras:
+                                        stats["baixas_de_outra_carga"] += 1
+                                        soma = sum(float(o["valor_baixa"] or 0) for o in outras)
+                                        datas = {str(o["data_baixa"])[:10] for o in outras}
+                                        if abs(soma - float(baixa["valor_baixa"] or 0)) >= 0.005 \
+                                                or datas != {str(baixa["data_baixa"])[:10]}:
+                                            stats["baixas_de_outra_carga_diferentes"] += 1
+                                        existente = True
+                                if not existente:
                                     cols_b = list(baixa.keys())
                                     placeholders_b = ", ".join(["%s"] * len(cols_b))
                                     wcur.execute(
@@ -2419,6 +2515,10 @@ def main() -> int:
                                         tuple(baixa.values()),
                                     )
                                     stats["inserts_baixas"] += 1
+                                    if baixa["conta_bancaria_id"] == conta_default and not (
+                                            conta_por_codconta.get(str(fin.get("CODCONTA") or "").strip())
+                                            == conta_default):
+                                        stats["baixas_na_conta_padrao"] += 1
                                     if len(sample_baixas) < 3:
                                         sample_baixas.append({k: str(v)[:60] for k, v in baixa.items()})
 
@@ -2450,6 +2550,10 @@ def main() -> int:
                     mensalidade_desfeita = True
                     stats["errors"] += 1
                     batch_count = 0
+            if (con and carga_normal_grava_baixa(args) and not args.so_mensalidade
+                    and not stats.get("errors")):
+                cancelar_fora_do_delphi(con, args.target_business, fora_no_delphi - validas_no_delphi, stats)
+                batch_count += 1
             if con and batch_count > 0:
                 con.commit()
                 print(f"  [batch final] commited {batch_count}")
@@ -2496,6 +2600,13 @@ def main() -> int:
     print(f"  Titulos INSERT     : {stats['inserts_titulos']}")
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
+    print(f"    sem conta do Delphi (foram para a conta padrão): {stats['baixas_na_conta_padrao']}")
+    if "antigos_cancelados" in stats:
+        print(f"  Títulos antigos cancelados (zerados, agrupados ou excluídos no Delphi): {stats['antigos_cancelados']}")
+        print(f"    com pagamento ativo, não cancelados: {stats['antigos_com_pagamento']}")
+    if stats.get("baixas_de_outra_carga"):
+        print(f"    já tinham baixa de outra carga (não gravou outra): {stats['baixas_de_outra_carga']}")
+        print(f"      com valor ou data diferente do Delphi: {stats['baixas_de_outra_carga_diferentes']}")
     if stats["perda_cancelada"]:
         print(f"  [AVISO] {stats['perda_cancelada']} título(s) lançado(s) como perda estão CANCELADOS no Delphi: "
               "continuam quitados pela perda (a DRE mostra a perda). Estornar a perda é decisão à parte.")

@@ -23,6 +23,10 @@
     "VozDoCliente>Superadmin",
     "Whatsapp>Arquivos"
   ],
-  "allowlist": [],
-  "allowlist_razoes": {}
+  "allowlist": [
+    "Crm>Officeimpresso"
+  ],
+  "allowlist_razoes": {
+    "Crm>Officeimpresso": "PR #13429, 2026-12-25: a fila de migracao usa a permissao de operador (AcessoOperador) e a saude do cliente usa a palavra em_dia/em_atraso (SituacaoPagamento), dois servicos publicos do Officeimpresso; copiar a regra no Crm criaria duas versoes dela. Para sair daqui: contrato em App/Contracts."
+  }
 }

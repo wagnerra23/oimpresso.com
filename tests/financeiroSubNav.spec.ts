@@ -153,8 +153,17 @@ describe('abasDaBarra — as abas do assunto da tela', () => {
     expect(keys(abasDaBarra(TUDO, 'conciliacao'))).toEqual(['extrato', 'conciliacao', 'contas-bancarias']);
   });
 
-  it('Caixa: sem barra', () => {
+  it('Caixa sozinho: sem barra', () => {
     expect(abasDaBarra(TUDO, 'caixa')).toEqual([]);
+  });
+
+  it('UC-VLOJ-794 · Caixa com o Fechamento do dia: duas abas para quem abre as duas telas, nenhuma para quem abre uma', () => {
+    const comRede = TUDO.map((m) => (m.label === 'Caixa' ? { ...m, ghosts: [g('caixa'), g('fechamento')] } : m));
+    expect(abasDaBarra(comRede, 'fechamento').map((a) => [a.label, a.href])).toEqual([['Caixa do turno', '/financeiro/caixa'], ['Fechamento do dia', '/loja/fechamento']]);
+    expect(keys(abasDaBarra(comRede, 'caixa'))).toEqual(['caixa', 'fechamento']);
+    expect(assuntoDe('fechamento')).toBe('caixa');
+    const soFecha = TUDO.map((m) => (m.label === 'Caixa' ? { ...m, ghosts: [g('fechamento')] } : m));
+    expect(abasDaBarra(soFecha, 'fechamento')).toEqual([]);
   });
 
   it('tela de configuração: barra do Financeiro com a tela aberta no fim', () => {

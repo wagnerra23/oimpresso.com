@@ -2,7 +2,7 @@
 id: resources-js-pages-crm-portal-charter
 page: /contact/contact-dashboard
 component: resources/js/Pages/Crm/Portal.tsx
-related_prototype: prototipo-ui/cowork/crm-portal.jsx
+related_prototype: prototipo-ui/cowork/Wagner/crm-portal.jsx
 owner: wagner
 status: draft
 last_validated: "2026-08-24"

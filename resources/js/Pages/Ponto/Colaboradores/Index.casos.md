@@ -30,7 +30,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 |----|-------------|------|--------|-------|--------|
 | UC-COLIDX-01 | Buscar por matrícula ou CPF não alcança colaborador de outro empregador | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `ColaboradorContratoTest` | ✅ verde na lane |
 | UC-COLIDX-02 | Busca que não casa ninguém devolve lista vazia, não a lista inteira | must | charter §Goals (busca + empty state de "busca sem resultado") | `ColaboradorContratoTest` | ✅ verde na lane |
-| UC-COLIDX-03 | Lista redige CPF e PIS (3 últimos dígitos) — documento inteiro só no form de edição | must | charter §Pendências resolvida por [W] 2026-09-14 + `D-COLAB-CPF` do protótipo | `ponto-colaboradores-redacao.test.tsx` | 🧪 teste cita o UC, sem veredito |
+| UC-COLIDX-03 | Lista redige CPF e PIS (3 últimos dígitos) — documento inteiro só no form de edição | must | charter §Pendências resolvida por [W] 2026-09-14 + `D-COLAB-CPF` do protótipo | `ponto-colaboradores-redacao.test.tsx` + `ColaboradorContratoTest` (payload) | 🧪 teste cita o UC, sem veredito |
 | UC-COLIDX-05 | A ordem da lista (matrícula · nome · admissão) é do servidor, vale para todas as páginas e cai no padrão fora da whitelist | should | charter §Goals + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-onda-f-backend.test.tsx` | 🧪 teste cita o UC, sem veredito |
 | UC-COLIDX-06 | O atalho "Config" da linha abre a configuração do colaborador, não um 404 | must | charter §Goals ("Atalho Config pro editar", `/ponto/colaboradores/{id}/editar`) | `ColaboradorContratoTest` + `ponto-colaboradores-link-config.test.tsx` | 🧪 teste cita o UC, sem veredito |
 | UC-COLIDX-04 | "Sem PIS cadastrado" traz só quem não tem PIS, e nunca de outro empregador | must `[T0]` | charter §Goals + `D-COLAB-COLUNAS` ([W] 2026-09-14) + ADR 0093 | `ColaboradorContratoTest` | 🧪 teste cita o UC, sem veredito |
@@ -117,6 +117,9 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   aparece em lugar nenhum da lista. Dado um colaborador **sem** PIS · Então leio
   **"PIS não cadastrado"** em vez de um campo vazio.
 - **Teste:** [`tests/js/ponto-colaboradores-redacao.test.tsx`](../../../../../tests/js/ponto-colaboradores-redacao.test.tsx) — `UC-COLIDX-03`.
+  E `Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php` — `UC-COLIDX-03`: confere o **payload**
+  Inertia, não só a tela. Desde 2026-12-22 o controller redige CPF e PIS no servidor (LGPD Art. 46):
+  a máscara só no front deixava o documento inteiro legível no DevTools.
 - **Contrato:** `D-COLAB-CPF` em
   [`prototipo-ui/cowork/Wagner/ponto-telas.jsx`](../../../../../prototipo-ui/cowork/Wagner/ponto-telas.jsx)
   (*"lista é tela de varredura — minimização de dado é o default (LGPD). CPF/PIS inteiros só no form
@@ -212,3 +215,5 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
 - 2026-12-14 · o link "Config" ia para `/ponto/colaboradores/{id}/edit`, rota inexistente (404). Corrigido para `/editar`, que é a rota do módulo e o que o charter já dizia. Só navegação: nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou.
+
+- 2026-12-22 · [W+C] auditoria do Ponto, lote 1.2: CPF e PIS passam a sair redigidos do servidor na lista; o form de edição segue com o documento inteiro. O aceite de `UC-COLIDX-03` não muda; ganhou o teste de payload.

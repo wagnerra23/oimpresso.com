@@ -14,9 +14,9 @@ preconditions:
 preconditions_short: permission backup, disco local configurado, worker da fila backups
 steps:
   - "GET /backup lista os .zip da pasta, do mais novo pro mais velho"
-  - "Gerar: GET backup/create (link do Blade) ou POST /backup → despacha RunBackupJob na fila `backups`"
+  - "Gerar: POST /backup → despacha RunBackupJob na fila `backups`"
   - "Baixar: GET backup/download/{file_name} → valida nome + listagem real do disco → stream como attachment"
-  - "Excluir: GET backup/{file_name}/delete → valida nome → recusa se for o único backup do disco"
+  - "Excluir: DELETE backup/{file_name} → valida nome → recusa se for o único backup do disco"
   - "Worker do Kernel drena `backups` a cada minuto (max-time 55, withoutOverlapping 30)"
 related_adrs:
   - 0093-multi-tenant-isolation-tier-0
@@ -91,10 +91,9 @@ Herda o padrão do AppShellV2 (⌘K palette). Sem atalhos próprios — tela de 
 | Rota | Método | Controller | Observação |
 |---|---|---|---|
 | `backup` | GET | `BackUpController@index` | `Inertia::render('Backup/Index')` |
-| `backup/create` | GET | `@create` | link do Blade legado; sai na Onda 5 |
-| `backup` | POST | `@store` | delega a `create()`; a rota já existia sem o método até a Onda 1 |
+| `backup` | POST | `@store` | pede o backup (fila `backups`) |
 | `backup/download/{file_name}` | GET | `@download` | valida nome + listagem real antes de ler |
-| `backup/{id}/delete` | GET | `@delete` | GET destrutivo do legado; vira `DELETE` na Onda 5 |
+| `backup/{file_name}` | DELETE | `@delete` | recusa o último backup do disco |
 
 ## 9. Multi-tenant + LGPD
 

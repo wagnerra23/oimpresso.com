@@ -163,7 +163,6 @@ describe('UC-VREM-07 · etiquetas do lote na tela', () => {
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => 'blob:x')
     URL.revokeObjectURL = vi.fn()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   it('UC-VREM-07 · até 500 etiquetas baixa direto, em um arquivo', async () => {
@@ -203,7 +202,34 @@ describe('UC-VREM-07 · etiquetas do lote na tela', () => {
     await screen.findByRole('button', { name: 'Imprimir etiquetas' })
 
     await clicarQuandoLivre('Reverter')
+    fireEvent.click(await screen.findByRole('button', { name: 'Reverter preços' }))
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Imprimir etiquetas' })).toBeNull())
+  })
+
+  const chamadasReverter = () => fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/reverter'))
+
+  it('UC-VREM-07 · reverter pede confirmação com o nome do lote, e cancelar não muda preço', async () => {
+    responder(1)
+    render(<RemarcacaoIndex categorias={[]} marcas={[]} lotes={[LOTE]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Reverter' }))
+
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('Reverter "Verão"?')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(chamadasReverter()).toHaveLength(0)
+  })
+
+  it('UC-VREM-07 · o histórico guarda quantas peças ficaram de fora da reversão', async () => {
+    fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ revertidos: 4, conflitos: 2 }) }))
+    render(<RemarcacaoIndex categorias={[]} marcas={[]} lotes={[LOTE, { ...LOTE, id: 6, nome: 'Inverno', status: 'revertida', conflitos: 1 }]} />)
+    expect(screen.getByText('revertida · 1 conflito')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reverter' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Reverter preços' }))
+
+    expect(await screen.findByText('revertida · 2 conflitos')).toBeTruthy()
+    expect(chamadasReverter()).toHaveLength(1)
   })
 })

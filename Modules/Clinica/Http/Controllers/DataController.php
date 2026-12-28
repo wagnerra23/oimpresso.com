@@ -58,6 +58,10 @@ class DataController extends Controller
             if ($user->can('clinica.equipe')) {
                 $menu->url(url('/clinica/equipe'), 'Equipe', ['icon' => 'fa fa-users', 'active' => request()->is('clinica/equipe'), 'group' => 'espaco_clinica']);
             }
+            // Números, dinheiro e cadastros. A recepção chega às telas dela pela Agenda, sem item novo no menu.
+            if (GestaoController::gere($user)) {
+                $menu->url(url('/clinica/gestao'), 'Gestão', ['icon' => 'fa fa-chart-bar', 'active' => request()->is('clinica/gestao*'), 'group' => 'espaco_clinica']);
+            }
         });
     }
 }

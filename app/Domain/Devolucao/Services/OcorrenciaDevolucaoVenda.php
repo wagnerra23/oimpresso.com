@@ -218,6 +218,7 @@ final class OcorrenciaDevolucaoVenda
             if ($linha === null) {
                 throw new SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
             }
+            $this->recusarPecaDeKit($linha);
             $resolucao = (string) ($item['resolucao'] ?? DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
             if ($resolucao === '' || $resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_NAO_ENTRA) {
                 continue;
@@ -229,7 +230,7 @@ final class OcorrenciaDevolucaoVenda
             $partes[$id] = ($partes[$id] ?? 0) + 1;
             $causa = isset($item['causa']) && $item['causa'] !== '' ? (string) $item['causa'] : null;
             if ($causa !== null && ! array_key_exists($causa, DevolucaoOcorrenciaItem::CAUSAS)) {
-                throw new SellReturnExceedsSold('Causa inválida: Produção, Arte, Comercial, Transporte ou Cliente.');
+                throw new SellReturnExceedsSold('Causa inválida: '.implode(', ', DevolucaoOcorrenciaItem::CAUSAS).'.');
             }
 
             $multiplicador = $this->multiplicador($businessId, $linha);
@@ -486,6 +487,10 @@ final class OcorrenciaDevolucaoVenda
                 throw new SellReturnExceedsSold("A ocorrência {$ocorrencia->numero} não está aguardando o recebimento.");
             }
             $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+            // UC-EST-80: a venda pode ter sido cancelada enquanto a mercadoria não chegava.
+            if (DB::table('transactions')->where('business_id', $businessId)->where('id', $venda->id)->lockForUpdate()->value('status') === 'cancelled') {
+                throw new SellReturnExceedsSold('Esta venda foi cancelada e a mercadoria já voltou ao estoque. Cancele a devolução.');
+            }
             $linhas = $this->linhasDaVenda($businessId, (int) $venda->id);
 
             $this->moverAcumulado($businessId, $venda, $ocorrencia, $linhas, +1);
@@ -652,6 +657,7 @@ final class OcorrenciaDevolucaoVenda
                 if ($diferenca <= self::EPS_QTD) {
                     continue;
                 }
+                $this->recusarPecaDeKit($linha);
                 $saldo = (float) $linha->quantity - $atual - ($reservado[(int) $linhaId] ?? 0.0);
                 if ($diferenca > $saldo + self::EPS_QTD) {
                     throw new SellReturnExceedsSold(
@@ -794,6 +800,10 @@ final class OcorrenciaDevolucaoVenda
         $this->notaDeCredito->travarCancelamento($businessId, $ocorrencia);
         $this->refacao->desfazer($businessId, $ocorrencia);
         if ($ocorrencia->contaNoAcumulado()) {
+            // O cancelamento já devolveu ao estoque só o que faltava: tirar esta parte agora contaria a peça a menos.
+            if ($temDevolver && $venda->getAttribute('status') === 'cancelled') {
+                throw new SellReturnExceedsSold("A venda {$venda->invoice_no} foi cancelada depois desta devolução, e as peças já estão no estoque. A devolução não pode mais ser cancelada nem excluída.");
+            }
             if ($temDevolver && $this->transactionUtil->vendaTemNfeDeDevolucao($businessId, (int) $venda->id)) {
                 throw new SellReturnExceedsSold(
                     "A ocorrência {$ocorrencia->numero} não pode ser cancelada: a venda tem NF-e de devolução valendo. "
@@ -861,7 +871,75 @@ final class OcorrenciaDevolucaoVenda
             // @phpstan-ignore argument.type, argument.type, argument.type
             $this->transactionUtil->updateQuantitySoldFromSellLine($linha, $depois, $antes, false);
             $this->productUtil->updateProductQuantity($venda->location_id, $linha->product_id, $linha->variation_id, $depois, $antes, null, false);
+
+            $this->moverPecasDoKit($venda, $linha, $linhas, $depois - $antes);
         }
+    }
+
+    /**
+     * UC-EST-21: o kit não tem saldo próprio; quem volta ao estoque são as peças, na proporção do
+     * kit que voltou. A quantidade devolvida de cada peça acompanha (o cancelamento da venda e a
+     * conferência de estoque leem dela), sempre entre zero e o vendido.
+     *
+     * @param  Collection<int, TransactionSellLine>  $linhas
+     */
+    private function moverPecasDoKit(Transaction $venda, TransactionSellLine $kit, Collection $linhas, float $diferencaDoKit): void
+    {
+        if ((float) $kit->quantity <= 0.0) {
+            return;
+        }
+        foreach ($linhas as $peca) {
+            if ((int) $peca->parent_sell_line_id !== (int) $kit->id || ! self::ehPecaDeKit($peca)) {
+                continue;
+            }
+            $antes = (float) $peca->quantity_returned;
+            $depois = round($antes + $diferencaDoKit * (float) $peca->quantity / (float) $kit->quantity, 4);
+            $depois = min(max(0.0, $depois), (float) $peca->quantity);
+            if (abs($depois - $antes) <= self::EPS_QTD) {
+                continue;
+            }
+            $peca->quantity_returned = $depois;
+            $peca->save();
+            // @phpstan-ignore argument.type, argument.type, argument.type
+            $this->transactionUtil->updateQuantitySoldFromSellLine($peca, $depois, $antes, false);
+            $this->productUtil->updateProductQuantity($venda->location_id, $peca->product_id, $peca->variation_id, $depois, $antes, null, false);
+        }
+    }
+
+    /** Linha de componente de kit: volta junto com o kit, sem valor próprio a devolver. */
+    public static function ehPecaDeKit(TransactionSellLine $linha): bool
+    {
+        return ! empty($linha->parent_sell_line_id) && (string) $linha->getAttribute('children_type') === 'combo';
+    }
+
+    private function recusarPecaDeKit(TransactionSellLine $linha): void
+    {
+        if (self::ehPecaDeKit($linha)) {
+            throw new SellReturnExceedsSold('Esta linha é peça de um kit e volta junto com ele: devolva o kit.');
+        }
+    }
+
+    /**
+     * Quanto de cada peça de kit foi devolvido por conta própria (antes de UC-EST-21 a peça era
+     * devolvida como linha solta, com valor). O que veio junto com o kit não entra: já está no kit.
+     *
+     * @return array<int, float> sell_line_id => quantidade na unidade base
+     */
+    public function devolvidoComoLinhaPropria(int $businessId, int $vendaId): array
+    {
+        return array_map('floatval', DB::table('devolucao_ocorrencia_itens as i')
+            ->join('devolucao_ocorrencias as o', 'o.id', '=', 'i.ocorrencia_id')
+            ->where('i.business_id', $businessId)
+            ->where('o.business_id', $businessId)
+            ->where('o.area', DevolucaoOcorrencia::AREA_VENDA)
+            ->where('o.origem_transaction_id', $vendaId)
+            ->whereNotNull('o.efetivada_em')
+            ->whereNull('o.cancelada_em')
+            ->where('i.resolucao', DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER)
+            ->whereNotNull('i.transaction_sell_line_id')
+            ->groupBy('i.transaction_sell_line_id')
+            ->pluck(DB::raw('SUM(i.quantidade)'), 'i.transaction_sell_line_id')
+            ->all());
     }
 
     /**
@@ -891,6 +969,7 @@ final class OcorrenciaDevolucaoVenda
                     $pagamentos = $acumulador->payment_lines()->get();
                     foreach ($pagamentos as $pagamento) {
                         event(new TransactionPaymentDeleted($pagamento));
+                        app(\App\Services\Sells\TurnoDoCaixa::class)->desfazerReembolso($pagamento, $userId);
                     }
                     $acumulador->delete();
                 }
@@ -954,7 +1033,7 @@ final class OcorrenciaDevolucaoVenda
         if ($business->enable_rp == 1 && ! empty($venda->rp_earned)) {
             if (! $this->transactionUtil->isRewardExpired($venda->transaction_date, $businessId)) {
                 $diferenca = (float) $venda->final_total - (float) $acumulador->final_total;
-                $novos = $this->transactionUtil->calculateRewardPoints($businessId, $diferenca);
+                $novos = $this->transactionUtil->calculateRewardPoints($businessId, $diferenca, (int) $venda->contact_id, $venda);
                 $this->transactionUtil->updateCustomerRewardPoints($venda->contact_id, $novos, $venda->rp_earned);
                 $venda->rp_earned = $novos;
                 $venda->save();
@@ -1148,7 +1227,7 @@ final class OcorrenciaDevolucaoVenda
             'transaction_sell_line_id' => $linha->id,
             'quantidade' => round($quantidadeBase, 4),
             'sub_unit_id' => $linha->sub_unit_id,
-            'preco_unitario' => round((float) $linha->unit_price_inc_tax, 4),
+            'preco_unitario' => round((float) $linha->unit_price_inc_tax * app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha), 4),
             'total' => round($total, 4),
             'motivo' => $motivo,
             'destino_location_id' => $destinoLocalId,
@@ -1302,6 +1381,8 @@ final class OcorrenciaDevolucaoVenda
             $naSubUnidade = $this->transactionUtil->recalculateSellLineTotals($businessId, clone $linha);
             $preco = (float) $naSubUnidade->unit_price_inc_tax;
         }
+        // UC-VLOJ-69: peça com desconto na linha volta pelo que foi pago (chave `troca_pelo_valor_pago`).
+        $preco *= app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha);
 
         return round($preco, $precisao);
     }

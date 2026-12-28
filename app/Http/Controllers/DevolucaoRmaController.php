@@ -78,6 +78,10 @@ class DevolucaoRmaController extends Controller
             $itens[] = ['ocorrencia_item_id' => (int) $i['ocorrencia_item_id'], 'quantidade' => (float) $i['quantidade']];
         }
         $observacao = isset($v['observacao']) ? (string) $v['observacao'] : null;
+        foreach (DB::table('devolucao_ocorrencia_itens as i')->join('devolucao_ocorrencias as o', 'o.id', '=', 'i.ocorrencia_id')->join('transactions as v', 'v.id', '=', 'o.origem_transaction_id')
+            ->where('i.business_id', $businessId)->whereIn('i.id', array_column($itens, 'ocorrencia_item_id'))->selectRaw('COALESCE(i.destino_location_id, v.location_id) as loja')->distinct()->pluck('loja') as $loja) {
+            app(\App\Services\Loja\LojaDoUsuario::class)->exigir($businessId, 'RMA', $loja); // UC-VLOJ-776
+        }
 
         return $this->responder(
             fn () => $this->rmas->abrir($businessId, (int) $v['fornecedor_id'], $itens, $observacao, (int) auth()->id()),
@@ -364,6 +368,10 @@ class DevolucaoRmaController extends Controller
         $this->exigirTabela();
         if (! DB::table('devolucao_rmas')->where('business_id', $businessId)->where('id', $id)->exists()) {
             abort(404);
+        }
+        // UC-VLOJ-776: um RMA é de um local só, e mexe no estoque dele.
+        if (! request()->isMethod('get')) {
+            app(\App\Services\Loja\LojaDoUsuario::class)->exigir($businessId, 'RMA', DB::table('devolucao_rma_itens')->where('rma_id', $id)->whereNotNull('location_id')->value('location_id'));
         }
     }
 }

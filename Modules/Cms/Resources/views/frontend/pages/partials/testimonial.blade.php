@@ -31,7 +31,7 @@
                                 </div>
                             </div>
                             <div class="testimonial-card-1__paragraph mb-3">
-                                {!!$testimonial->content!!}
+                                {!! \App\Util\HtmlSanitizer::clean($testimonial->content) !!}
                             </div>
                             <span class="testimonial-card-1__quote-symbol">
                                 <i class="fas fa-quote-left"></i>

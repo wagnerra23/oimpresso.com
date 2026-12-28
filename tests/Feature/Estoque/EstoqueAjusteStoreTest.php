@@ -124,6 +124,21 @@ it('UC-AJCRT-03 · ajuste salvo no formato da tela React baixa 3 do local (10 �
     expect((int) $linha->product_id)->toBe($produto->productId);
 });
 
+it('UC-AJCRT-03 · avaria baixa o material como perda anormal e guarda o motivo escrito', function () {
+    $local = EstoqueFixture::locationId($this->biz, '-AJ-' . uniqid());
+    $produto = ($this->produtoComSaldo)($local);
+
+    ($this->exigirSucesso)(($this->salvar)([
+        'location_id' => $local, 'ref_no' => '', 'transaction_date' => '2026-10-11 09:30',
+        'adjustment_type' => 'abnormal', 'additional_notes' => 'Bobina molhada na chuva',
+        'total_amount_recovered' => '0', 'final_total' => 32, 'products' => [($this->item)($produto, '4', '8')],
+    ]));
+
+    $ajuste = ($this->ultimoAjuste)($local);
+    expect($ajuste->adjustment_type)->toBe('abnormal')->and($ajuste->additional_notes)->toBe('Bobina molhada na chuva')
+        ->and(EstoqueFixture::currentStock($produto, 0, $local))->toBe(6.0, 'local: 10 - 4');
+});
+
 it('UC-AJCRT-03 · o MESMO cenário salvo no formato da Blade dá o mesmo saldo (segundo caminho)', function () {
     $local = EstoqueFixture::locationId($this->biz, '-AJ-' . uniqid());
     $produto = ($this->produtoComSaldo)($local);

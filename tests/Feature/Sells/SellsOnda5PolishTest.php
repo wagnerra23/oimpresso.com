@@ -119,7 +119,7 @@ it('Index.tsx Top vendedor mostra name real ou estados explícitos', function ()
     expect($source)
         ->toContain('const topSeller = props.coworkAggregates?.topSeller')
         ->toContain('topSeller ? topSeller.name')
-        ->toContain('fmtShort(topSeller.total)')
+        ->toContain('valorDoDia(topSeller.total)')
         ->toContain("'sem commission_agent atribuído este mês'");
 });
 

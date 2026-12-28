@@ -7,6 +7,7 @@
 //     que a rotina não mediu (null) aparece "não medido", nunca como zero;
 //   - o Módulo mostra estado/versão/migrações medidos e leva às confirmações do InstallController.
 import { useMemo, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -29,14 +30,12 @@ const GRUPOS = [
   { id: 'financeiro', label: 'Financeiro e relatórios' },
   { id: 'pessoas', label: 'Pessoas, ponto e conta' },
   { id: 'crm', label: 'CRM', desc: 'Prefixo próprio: connector/api/crm' },
-  { id: 'ff', label: 'Field Force' },
   { id: 'outros', label: 'Outras rotas' },
 ] as const;
 
 function grupoDe(e: Endpoint): string {
   const [classe = '', metodo = ''] = e.acao.split('@');
   if (e.rota.startsWith('crm/')) return 'crm';
-  if (e.rota.startsWith('field-force')) return 'ff';
   if (DELPHI.includes(classe)) return 'delphi';
   if (['SellController', 'CashRegisterController'].includes(classe)) return 'vendas';
   if (classe === 'ExpenseController' || (classe === 'CommonResourceController' && FINANCEIRO_COMUM.includes(metodo))) return 'financeiro';
@@ -76,6 +75,7 @@ export function DocsAba({ endpoints }: { endpoints: Endpoint[] }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm">Campos, exemplos de resposta e o arquivo para o Postman estão na <Link href="/connector/documentacao" className="underline">documentação para quem integra</Link>, que o administrador de cada empresa também abre.</p>
       <div data-contract="docs-como-entra" className="grid gap-3 md:grid-cols-2">
         <section className={card}>
           <h3 className="mb-2 font-semibold">Como um app externo entra</h3>

@@ -10,8 +10,9 @@
 // Nenhuma conta é feita aqui: tudo vem montado por regra do servidor (ConferenciaDeCobrancas).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Inline, Stack } from '@/Components/layout';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
@@ -162,14 +163,7 @@ export default function MotorConferencia({ titulos, totais, geral, conferidos, p
   const dono = pode.papel === 'dono';
 
   return (
-    <AppShellV2
-      title="Conferir cobranças"
-      breadcrumbItems={
-        dono
-          ? [{ label: 'Jana' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Conferir cobranças' }]
-          : [{ label: 'Financeiro', href: '/financeiro/unificado' }, { label: 'Conferir cobranças' }]
-      }
-    >
+    <>
       <div className="mx-auto max-w-4xl p-4">
         <PageHeader
           title="Conferir cobranças"
@@ -296,6 +290,23 @@ export default function MotorConferencia({ titulos, totais, geral, conferidos, p
           </p>
         )}
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+MotorConferencia.layout = (page: ReactNode) => {
+  const { pode = PODE_DONO } = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2
+      title="Conferir cobranças"
+      breadcrumbItems={
+        pode.papel === 'dono'
+          ? [{ label: 'Jana' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Conferir cobranças' }]
+          : [{ label: 'Financeiro', href: '/financeiro/unificado' }, { label: 'Conferir cobranças' }]
+      }
+    >
+      {page}
+    </AppShellV2>
+  );
+};

@@ -5,6 +5,7 @@ namespace Modules\Ponto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -67,8 +68,11 @@ class ColaboradorController extends Controller
         $paginated->getCollection()->transform(fn ($c) => [
             'id'              => $c->id,
             'matricula'       => $c->matricula,
-            'cpf'             => $c->cpf,
-            'pis'             => $c->pis,
+            // Lista é tela de varredura: CPF e PIS saem REDIGIDOS do servidor (UC-COLIDX-03,
+            // LGPD Art. 46). A máscara só no front deixava o documento inteiro no payload
+            // Inertia, legível no DevTools. Inteiros só no form de edição (`edit`).
+            'cpf'             => self::redigirDigitos($c->cpf),
+            'pis'             => self::redigirDigitos($c->pis),
             'nome'            => trim(optional($c->user)->first_name . ' ' . optional($c->user)->last_name) ?: '—',
             'email'           => optional($c->user)->email,
             'escala'          => optional($c->escalaAtual)->nome,
@@ -84,6 +88,25 @@ class ColaboradorController extends Controller
             'situacao'      => $situacao,
             'ordem'         => $ordem,
         ]);
+    }
+
+    /**
+     * Mesmo formato do `redigirDigitos` do front (`Lib/format-br.ts`): só os 3 últimos dígitos
+     * visíveis, o resto vira `•`. Valor mais curto que a janela é escondido inteiro. Sem dígito
+     * devolve null — a tela lê null como "PIS não cadastrado".
+     */
+    public static function redigirDigitos(?string $valor, int $visiveis = 3): ?string
+    {
+        $d = preg_replace('/\D/', '', (string) $valor);
+        if ($d === '' || $d === null) {
+            return null;
+        }
+        $n = strlen($d);
+        if ($n <= $visiveis) {
+            return str_repeat('•', $n);
+        }
+
+        return str_repeat('•', $n - $visiveis) . substr($d, -$visiveis);
     }
 
     /** Ordens aceitas na lista (whitelist). `admissao` = mais recentes primeiro. */
@@ -107,6 +130,7 @@ class ColaboradorController extends Controller
                 'admissao'        => optional($colaborador->admissao)->format('Y-m-d'),
                 'desligamento'    => optional($colaborador->desligamento)->format('Y-m-d'),
                 'escala_atual_id' => $colaborador->escala_atual_id,
+                'escala_inicio'   => optional($colaborador->escala_inicio)->format('Y-m-d'),
             ],
             'escalas' => Escala::where('business_id', $businessId)
                 ->orderBy('nome')
@@ -127,11 +151,20 @@ class ColaboradorController extends Controller
     {
         $colaborador = Colaborador::findOrFail($id);
 
+        $businessId = (int) (session('business.id') ?: $request->user()->business_id);
+
         $validated = $request->validate([
             'matricula'       => 'nullable|string|max:30',
             'pis'             => 'nullable|string|max:14',
             'cpf'             => 'nullable|string|max:14',
-            'escala_atual_id' => 'nullable|exists:ponto_escalas,id',
+            // ADR 0093 (Tier 0): escala só do empregador da sessão. O select da tela já vem
+            // escopado, mas um PUT montado com id de escala alheia passava (UC-COLEDT-04).
+            'escala_atual_id' => [
+                'nullable',
+                Rule::exists('ponto_escalas', 'id')->where('business_id', $businessId),
+            ],
+            // Só a 12x36 usa: é dele que se contam os dias de trabalho e de folga.
+            'escala_inicio'   => 'nullable|date',
             'controla_ponto'  => 'boolean',
             'usa_banco_horas' => 'boolean',
             'admissao'        => 'required|date',

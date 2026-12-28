@@ -242,9 +242,9 @@ class ClientFeedback extends Model
         }
 
         // SUPERADMIN: qualificação pode rodar via CLI/job sem session — resolve o
-        // Contact vinculado (relação FK do próprio feedback, mesmo business) pra
-        // checar type. Lookup pela relação contact_id, sem leak cross-tenant. ADR 0093.
-        $contact = $this->contact()->withoutGlobalScopes()->first();
+        // Contact vinculado pra checar type. Sem o scope, a empresa vai explícita: contact_id
+        // gravado antes da validação no capture pode apontar pra outro business. ADR 0093.
+        $contact = $this->contact()->withoutGlobalScopes()->where('business_id', $this->business_id)->first();
         if (! $contact) {
             return [
                 'ok' => false,

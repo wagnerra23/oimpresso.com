@@ -1,9 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { CalendarDays, CircleCheck, ListChecks, PackageCheck, Ruler, ShoppingBag, Sparkles, Wallet, type LucideIcon } from 'lucide-react';
 
 interface Feature {
   title: string;
   description: string;
-  icon: string;
+  icon: string | LucideIcon;
 }
 
 interface CmsPageMeta {
@@ -21,44 +22,66 @@ interface FeatureGridProps {
   page?: CmsPage | null;
 }
 
+// O cadastro do CMS guarda o ícone como emoji; a tela desenha o traço equivalente, nunca o emoji.
+// As chaves são o código do caractere salvo no banco. O que não está aqui aparece como foi cadastrado.
+const ICONES: Record<string, LucideIcon> = {
+  '\u{1F4D0}': Ruler,
+  '\u{2705}': CircleCheck,
+  '\u{1F3ED}': ListChecks,
+  '\u{1F4C5}': CalendarDays,
+  '\u{1F6D2}': ShoppingBag,
+  '\u{1F4E6}': PackageCheck,
+  '\u{1F4B3}': Wallet,
+  '\u{2728}': Sparkles,
+};
+
+function IconeDoDestaque({ icon }: { icon: string | LucideIcon }) {
+  const Icone = typeof icon === 'string' ? ICONES[icon] : icon;
+  return Icone ? (
+    <Icone aria-hidden className="size-6 text-primary" strokeWidth={1.75} />
+  ) : (
+    <span aria-hidden className="text-2xl leading-none">{icon as string}</span>
+  );
+}
+
 const FALLBACK_FEATURES: Feature[] = [
   {
-    icon: '📐',
+    icon: Ruler,
     title: 'Orçamento por m²',
     description: 'O preço sai pela medida, com o material e o acabamento do seu catálogo.',
   },
   {
-    icon: '✅',
+    icon: CircleCheck,
     title: 'Aprovação pelo link',
     description: 'O cliente abre o link no celular e aprova, sem senha.',
   },
   {
-    icon: '🏭',
+    icon: ListChecks,
     title: 'Ordem de serviço por etapas',
     description: 'Da arte à instalação, um clique por etapa.',
   },
   {
-    icon: '📅',
+    icon: CalendarDays,
     title: 'Agenda de instalação',
     description: 'Marque o instalador e abra a instalação pela ordem de serviço.',
   },
   {
-    icon: '🛒',
+    icon: ShoppingBag,
     title: 'Venda de balcão',
     description: 'Vários itens, desconto e pagamento em dinheiro e cartão na mesma venda.',
   },
   {
-    icon: '📦',
+    icon: PackageCheck,
     title: 'Compras',
     description: 'Lance a compra de material já recebida, com filial e fornecedor.',
   },
   {
-    icon: '💳',
+    icon: Wallet,
     title: 'Contas a receber',
     description: 'Veja quem está devendo e dê baixa em 2 cliques.',
   },
   {
-    icon: '✨',
+    icon: Sparkles,
     title: 'Jana, sua funcionária virtual',
     description: 'Ela traz as decisões do dia; você aprova ou recusa.',
   },
@@ -75,7 +98,7 @@ interface Destaques {
  * fase 2b): `{ title, description, content: [{ icon, title, description }] }`.
  *
  * Ícone em classe FontAwesome (`fas fa-cloud`, herança do seed do UltimatePOS) não é emoji:
- * desenhado aqui viraria o TEXTO "fas fa-cloud". Cai no ✨.
+ * desenhado aqui viraria o TEXTO "fas fa-cloud". Cai no Sparkles.
  */
 function extractDestaques(page?: CmsPage | null): Destaques | null {
   const meta = page?.pageMeta ?? page?.page_meta ?? null;
@@ -88,11 +111,15 @@ function extractDestaques(page?: CmsPage | null): Destaques | null {
       .map((c) => ({
         title: c.title as string,
         description: c.description ?? '',
-        icon: !c.icon || c.icon.includes('fa-') ? '✨' : c.icon,
+        icon: !c.icon || (typeof c.icon === 'string' && c.icon.includes('fa-')) ? Sparkles : c.icon,
       }));
+    // Ignora apenas o exemplo de desconto da campanha anterior, sem mudar o cadastro.
+    const campanhaAntiga = j.title?.trim() === 'O cliente pediu 10% de desconto. Vale fechar?'
+      && j.description?.trim().startsWith('Em um pedido de ')
+      && j.description.includes('custos variáveis, a margem de contribuição cai');
     return {
-      titulo: j.title?.trim() || null,
-      descricao: j.description?.trim() || null,
+      titulo: campanhaAntiga ? null : j.title?.trim() || null,
+      descricao: campanhaAntiga ? null : j.description?.trim() || null,
       itens: itens.length > 0 ? itens : null,
     };
   } catch {
@@ -112,7 +139,7 @@ function extractFeaturesFromMeta(page?: CmsPage | null): Feature[] | null {
     if (!match || !match[1] || !match[2]) continue;
     const idx = parseInt(match[1], 10);
     const field = match[2] as 'title' | 'description' | 'icon';
-    features[idx] = features[idx] ?? { title: '', description: '', icon: '✨' };
+    features[idx] = features[idx] ?? { title: '', description: '', icon: Sparkles };
     (features[idx] as any)[field] = item.meta_value ?? '';
   }
   const compact = features.filter((f) => f && f.title);
@@ -125,46 +152,41 @@ export default function FeatureGrid({ page }: FeatureGridProps) {
   const features = destaques?.itens ?? extractFeaturesFromMeta(page) ?? FALLBACK_FEATURES;
 
   return (
-    <section id="recursos" className="py-20 sm:py-28">
+    <section id="recursos" className="scroll-mt-16 py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Tudo num lugar
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        <div className="max-w-3xl">
+          <h2 className="text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
             {destaques?.titulo ?? 'Do orçamento à instalação, num lugar só.'}
           </h2>
-          <p className="mt-4 text-base text-muted-foreground">
+          <p className="mt-5 text-lg text-muted-foreground">
             {destaques?.descricao ??
               'O pedido segue da medida ao recebimento sem trocar de sistema.'}
           </p>
         </div>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((feature, idx) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{
-                duration: reduceMotion ? 0 : 0.45,
-                delay: reduceMotion ? 0 : idx * 0.06,
-              }}
-              className="group relative rounded-xl border border-border bg-card p-6 transition-all hover:border-primary/50 hover:shadow-lg"
-            >
-              <div
-                className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-2xl"
-                aria-hidden
+        <div className="mt-14 overflow-hidden rounded-xl border border-border">
+          {/* As células passam 1px da moldura: a borda de cada uma vira divisória, sem linha dupla. */}
+          <div className="-mb-px -mr-px grid sm:grid-cols-2 lg:grid-cols-4">
+            {features.map((feature, idx) => (
+              <motion.div
+                key={feature.title}
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.45,
+                  delay: reduceMotion ? 0 : idx * 0.06,
+                }}
+                className="border-b border-r border-border bg-card p-7 transition-colors hover:bg-muted/40"
               >
-                {feature.icon}
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-foreground">{feature.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {feature.description}
-              </p>
-            </motion.div>
-          ))}
+                <IconeDoDestaque icon={feature.icon} />
+                <h3 className="mt-6 text-base font-semibold text-foreground">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {feature.description}
+                </p>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

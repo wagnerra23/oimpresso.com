@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-PSHOW-01, UC-PSHOW-02, UC-PSHOW-03, UC-PSHOW-06 (resources/js/Pages/Produto/Show.casos.md)
+// Cobre UC-PSHOW-01, UC-PSHOW-02, UC-PSHOW-03, UC-PSHOW-04, UC-PSHOW-06, UC-PSHOW-10 (resources/js/Pages/Produto/Show.casos.md)
 // — G-2 rastreabilidade caso↔teste.
 
 use App\User;
@@ -273,4 +273,49 @@ it('UC-PSHOW-09 · GET de página inteira abre a ficha React; o XHR legado segue
         ->get("/products/{$produto->productId}")
         ->assertOk()
         ->assertViewIs('product.show');
+});
+
+// =============================================================================
+// UC-PSHOW-10 e UC-PSHOW-04 — a ficha entrega o saldo de cada local (a mesma soma da coluna Estoque da
+//   lista) e o nome da variação com o eixo. Antes a coluna "Estoque atual" nunca recebia valor.
+// =============================================================================
+
+it('UC-PSHOW-10 · a aba Estoque entrega o saldo do local mesmo sem endereço cadastrado, e a variação diz o eixo', function () {
+    $bizId = (int) $this->business->id;
+    \Illuminate\Support\Facades\Gate::before(fn ($u, $ability) => $ability === 'access_all_locations' ? true : null);
+    $produto = EstoqueFixture::variableProduct($bizId, 2);
+    $locationId = EstoqueFixture::locationId($bizId);
+    EstoqueFixture::setStock($produto, 0, $locationId, 7.5);
+    EstoqueFixture::setStock($produto, 1, $locationId, 2.0);
+
+    $pagina = json_decode($this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => produtoShowInertiaVersion(),
+        'X-Inertia-Partial-Component' => 'Produto/Show',
+        'X-Inertia-Partial-Data' => 'rackDetails,variations',
+    ])->get("/products/{$produto->productId}")->assertStatus(200)->getContent(), true);
+
+    $nome = (string) DB::table('business_locations')->where('id', $locationId)->value('name');
+    $linha = collect($pagina['props']['rackDetails'])->firstWhere('location_name', $nome);
+    expect($linha)->not->toBeNull();
+    // 7,5 + 2 = 9,5; a segunda conta é a soma direta da tabela de saldo.
+    expect((float) $linha['current_stock'])->toBe(9.5);
+    expect((float) $linha['current_stock'])->toBe(EstoqueFixture::totalStock($produto));
+
+    $variacao = $produto->variations[0];
+    $eixo = (string) DB::table('product_variations')->where('id', $variacao['product_variation_id'])->value('name');
+    $valor = (string) DB::table('variations')->where('id', $variacao['variation_id'])->value('name');
+    expect(collect($pagina['props']['variations'])->pluck('name')->all())->toContain("{$eixo} - {$valor}");
+});
+
+it('UC-PSHOW-10 · a descrição gravada pelo editor antigo chega como texto, sem as marcas de HTML', function () {
+    $produto = EstoqueFixture::singleProduct((int) $this->business->id);
+    DB::table('products')->where('id', $produto->productId)
+        ->update(['product_description' => '<p>Malha &amp; algod&atilde;o</p><ul><li>P</li></ul>']);
+
+    $pagina = json_decode($this->withHeaders([
+        'X-Inertia' => 'true', 'X-Inertia-Version' => produtoShowInertiaVersion(),
+    ])->get("/products/{$produto->productId}")->assertStatus(200)->getContent(), true);
+
+    expect($pagina['props']['product']['productDescription'])->toBe("Malha & algodão\nP");
 });

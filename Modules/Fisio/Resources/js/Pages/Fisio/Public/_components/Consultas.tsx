@@ -10,6 +10,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import { MOTIVO_SEM_AGENDA, erroDe, pedir, podeChegar, quando, type AgendaPortal, type ConsultaPortal } from './agendaPortal';
 
 const ROTULO: Record<ConsultaPortal['status'], [string, 'success' | 'warning' | 'info' | 'danger' | 'neutral']> = {
@@ -24,7 +25,7 @@ const ROTULO: Record<ConsultaPortal['status'], [string, 'success' | 'warning' | 
 
 /** Bloco da data do protótipo: dia da semana curto + dia do mês em mono. */
 function DataBloco({ iso }: { iso: string }) {
-  const d = new Date(iso);
+  const d = relogioDaEmpresa(iso);
   return (
     <span className="flex w-[50px] shrink-0 flex-col rounded-lg bg-primary/10 py-1 text-center text-primary" aria-hidden="true">
       <span className="text-xs">{d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span>
@@ -33,7 +34,7 @@ function DataBloco({ iso }: { iso: string }) {
   );
 }
 
-const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const hora = (iso: string) => relogioDaEmpresa(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 export function TelaConsultas({ token, onAgendar }: {
   token: string;

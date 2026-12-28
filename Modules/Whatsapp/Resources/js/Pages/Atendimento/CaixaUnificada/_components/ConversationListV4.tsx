@@ -49,12 +49,13 @@ import {
   slaWaitedMin,
   slaWaitedShort,
   SLA_META,
+  telefoneDe,
 } from './helpers';
 import { useInboxFavs } from './useInboxFavs';
 import ChannelHealthBanner from './ChannelHealthBanner';
 
 type InboundAging = '6h' | '12h' | '24h' | '48h' | '7d' | null;
-type OrderBy = 'last_message' | 'inbound';
+type OrderBy = 'last_message' | 'inbound' | 'espera';
 
 interface Props {
   conversations: Paginated<CaixaUnifConversation>;
@@ -204,6 +205,17 @@ export default function ConversationListV4({
   }
 
   // Tri-estado within24h: null → true → false → null
+  // Pede a lista até a próxima leva inteira: a atualização de 5 em 5 segundos mantém o que já abriu.
+  const [abrindoMais, setAbrindoMais] = useState(false);
+  function mostrarMais() {
+    setAbrindoMais(true);
+    router.get(
+      route('atendimento.caixa-unificada.index'),
+      buildQuery({ mais: Math.floor(conversations.data.length / 50) + 1, thread: selectedId ?? undefined }),
+      { preserveScroll: true, preserveState: true, only: ['conversations'], replace: true, onFinish: () => setAbrindoMais(false) },
+    );
+  }
+
   function cycleWithin24h() {
     const next = within24h === null ? true : within24h === true ? false : null;
     applyFilter({ within24h: next === null ? undefined : next ? '1' : '0' });
@@ -440,9 +452,15 @@ export default function ConversationListV4({
                     onClick={() => applyFilter({ order_by: undefined })}
                   />
                   <OptionRow
-                    label="Último recebido (inbound)"
+                    label="Último recebido"
                     active={orderBy === 'inbound'}
                     onClick={() => applyFilter({ order_by: 'inbound' })}
+                  />
+                  <OptionRow
+                    label="Quem espera há mais tempo"
+                    active={orderBy === 'espera'}
+                    onClick={() => applyFilter({ order_by: 'espera' })}
+                    testId="caixa-unif-ordem-espera"
                   />
                 </FilterSection>
 
@@ -614,7 +632,7 @@ export default function ConversationListV4({
                     isSel && 'text-primary',
                     isGhost && 'text-muted-foreground',
                   )}>
-                    <span className="truncate">{conv.contact_name || conv.customer_external_id}</span>
+                    <span className="truncate">{conv.contact_name || telefoneDe(conv) || 'Sem nome'}</span>
                     {conv.preview_only && (
                       <span
                         className="inline-flex text-[9px] font-medium text-muted-foreground bg-muted border rounded-full px-1.5 flex-shrink-0"
@@ -680,6 +698,13 @@ export default function ConversationListV4({
               </li>
             );
           })}
+          {conversations.total > conversations.data.length && (
+            <li className="p-1.5 text-center">
+              <button type="button" onClick={mostrarMais} disabled={abrindoMais} className="rounded border bg-card px-3 py-1.5 text-[11.5px] text-muted-foreground hover:text-foreground disabled:opacity-45" data-testid="caixa-unif-mostrar-mais">
+                {abrindoMais ? 'Buscando…' : `Mostrar mais (${conversations.data.length} de ${conversations.total})`}
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {/* Leitor de tela: anuncia quando o total de não lidas muda (conversa nova entrando). */}

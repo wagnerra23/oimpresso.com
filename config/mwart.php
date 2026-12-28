@@ -179,6 +179,9 @@ return [
     // do C1 sem incidente. Nasceram desligadas no C0; o default do _BIZ agora é '1'. C4 (todas
     // as empresas) segue esperando o aviso do [W] à ROTA LIVRE. Um `.env` com
     // MWART_<TELA>=false ainda desliga; MWART_<TELA>_BIZ sobrescreve a lista.
+    // Desde 2026-12-25 as duas têm também a flag por empresa (App\Support\Mwart::FLAG_POR_TELA):
+    // `useV2VendasListaPos` e `useV2VendasRemessas`, sem regra = nada muda. É por ela que se liga
+    // uma empresa nova, sem mexer no .env; `?classico=1` abre a tela antiga.
 
     // SellPosController@index → Sells/Pos/Index
     'vendas_pos_index' => [

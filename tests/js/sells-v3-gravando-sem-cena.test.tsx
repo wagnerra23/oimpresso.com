@@ -191,20 +191,21 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     expect(screen.queryByText(/Ainda não gravada/)).toBeNull();
   });
 
-  it('UC-V407 · gravando, o detalhe do item não traz NCM, CFOP nem alíquota fixos e diz por quê', () => {
+  it('UC-V407 · gravando, o detalhe do item não traz NCM, CFOP nem alíquota fixos: a Tributação é a do cadastro, só para conferir', () => {
     render(<SellsCreateV3 businessId={1} cena={cenaGravando} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: /Impostos/ }));
 
-    expect(screen.getByText('Na nova venda, o detalhe mostra só o que é gravado')).toBeTruthy();
-    // Sem a aba Tributação não há caminho até ela. É este assert que separa os dois modos: o NCM
-    // ausente sozinho passaria também numa aba que não fosse a Tributação. Desde o UC-V433 o
-    // detalhe gravando tem Geral, Produção e Observação.
+    // Desde 2026-12-22 a aba existe gravando, mas só lê o cadastro do produto (decisão [W]
+    // 2026-11-19, #11191: a venda avisa a natureza dos itens e leva ao atalho de correção).
     const abas = screen.getByRole('tablist', { name: 'Detalhe do item' });
-    expect(within(abas).queryByRole('tab', { name: /Tributação/ })).toBeNull();
+    expect(within(abas).getByRole('tab', { name: /Tributação/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Só para conferir: a tributação vem do cadastro do produto')).toBeTruthy();
+    // Os valores da cena não aparecem e nada se edita nem se confirma.
     expect(screen.queryByDisplayValue('39199090')).toBeNull();
     expect(screen.queryByDisplayValue('5102')).toBeNull();
     expect(screen.queryByText('Confirmar item')).toBeNull();
     expect(screen.queryByText(/pendência/)).toBeNull();
+    expect(within(screen.getByRole('dialog')).queryAllByRole('textbox')).toHaveLength(0);
   });
 
   it('UC-V407 · controle: sem a gravação, o detalhe do item segue com a aba Tributação da cena', () => {

@@ -19,7 +19,7 @@
                     class="article-block__header-img w-100">
                 </div>
             @endif
-            {!!$page->content!!}
+            {!! \App\Util\HtmlSanitizer::clean($page->content) !!}
         </div>
     </div>
 </div>

@@ -11,26 +11,26 @@ screen: Associacoes/Associadas
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 81
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 81   # nota antes do lote de usabilidade de 2026-12-24
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
-graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 10 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: brand_confidence 70."
-dimensoes: { performance_perceived: 85, error_recovery: 75, a11y_wcag: 82, mobile_fit: 80, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 76 }
+source: leitura-codigo-rubrica-associacoes-2026-12-24-lote-usabilidade
+graded_at: "2026-12-24"
+resumo: 'Aviso com "Tentar de novo" quando a lista não chega, recusa do Argus na tela e KPIs de filtro no KpiCard do DS. Nota 81→82 (rubrica por leitura do código entregue, sem render em produção); brand_confidence 70 segue preso ao gate visual [W].'
+dimensoes: { performance_perceived: 85, error_recovery: 80, a11y_wcag: 82, mobile_fit: 80, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "Associadas.tsx:664,688 <Deferred> com Skeleton"
-  error_recovery: "Associadas.tsx:352 onError → setErro; :333 erro mostrado"
+  error_recovery: 'Associadas.tsx: carga que falha vira aviso com "Tentar de novo" (DeferredComErro) em vez de esqueleto para sempre; recusa do "lançado no Argus" (erro `argus`) aparece em ErroDaAcao, antes muda'
   a11y_wcag: "Associadas.tsx:187,243,296,308,364,442"
   mobile_fit: "Associadas.tsx: 14 alvos min-h-11; :239,264,275 grids responsivas"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Associadas.tsx:623 VazioPrimeiraVez \"Nenhum associado ainda\"; :189 CommandEmpty explica o que fazer"
   information_hierarchy: "Associadas.tsx:637 AssociacaoHeader"
-  internal_consistency: "Associadas.tsx:612 <button> cru de filtro (com aria-pressed); Associadas.tsx:637"
+  internal_consistency: 'Associadas.tsx: KPIs de filtro usam o botão do próprio KpiCard (foco visível, aria-pressed), sem <button> cru por fora'
   brand_confidence: "Associadas.charter.md: status draft — gate visual [W] não fechado"
-  preflight_conformance: "charter (draft) + casos.md ao lado; 7 âncoras data-contract; hand-roll: Associadas.tsx:612 <button> cru de filtro (com aria-pressed)"
+  preflight_conformance: 'charter (draft) + casos.md ao lado; 7 âncoras data-contract; sem hand-roll de filtro'
 gaps:
   - dim: "Brand-confidence"
     best_of_class: "Linear: tela promovida a live só depois da aprovação visual"

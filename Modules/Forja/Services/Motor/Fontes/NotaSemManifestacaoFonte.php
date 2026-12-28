@@ -102,6 +102,7 @@ final class NotaSemManifestacaoFonte implements FonteDeTarefas
                 'so_propoe'      => 'O dono manifesta na tela de notas recebidas. O motor não transmite nada à SEFAZ.',
                 'origem'         => 'NF-e recebidas (sinal '.self::SINAL.')',
             ],
+            semControle: true,
         )];
     }
 

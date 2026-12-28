@@ -2,8 +2,13 @@
 
 namespace Modules\Connector\Entities;
 
+use App\Business;
 use App\Concerns\HasBusinessScope;
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\RegrasDaEmpresa;
+use App\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Destino de webhook de saída de uma empresa (US-CONN-021). O segredo assina cada entrega
@@ -16,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<int, string>|null $eventos
  * @property bool $ativo
  * @property int|null $created_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property-read Business|null $empresa
  */
 class WebhookDestino extends Model
 {
@@ -32,6 +39,19 @@ class WebhookDestino extends Model
         'eventos' => 'array',
         'ativo' => 'boolean',
     ];
+
+    /** @return BelongsTo<Business, $this> */
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Business::class, 'business_id');
+    }
+
+    /** A plataforma sempre; o administrador da empresa, com `avisos_proprios` liberado para ela. */
+    public static function podeGerir(?User $pessoa, int $businessId): bool
+    {
+        return $pessoa !== null && $businessId > 0 && ($pessoa->can('superadmin')
+            || (app(RegrasDaEmpresa::class)->vale('avisos_proprios', $businessId) && app(ProtecaoDeConta::class)->administra($pessoa, $businessId)));
+    }
 
     public function assina(string $evento): bool
     {

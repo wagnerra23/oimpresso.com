@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Cliente;
 
 use App\Rules\BR\CpfCnpj;
+use App\Rules\SenhaNova;
+use App\Services\Acesso\RegrasDaEmpresa;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -80,7 +82,7 @@ class StoreContactRequest extends FormRequest
             'type' => ['nullable', 'string', 'in:customer,supplier,both,lead'],
             'tax_number' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:120'],
-            'mobile' => ['nullable', 'string', 'max:50'],
+            'mobile' => ['nullable', 'string', 'max:50', ...$this->semRepetir()],
             'landline' => ['nullable', 'string', 'max:50'],
             'alternate_number' => ['nullable', 'string', 'max:50'],
             'first_name' => ['nullable', 'string', 'max:255'],
@@ -101,7 +103,42 @@ class StoreContactRequest extends FormRequest
             'dob' => ['nullable', 'string', 'max:32'],
             'pay_term_number' => ['nullable', 'integer'],
             'pay_term_type' => ['nullable', 'string', 'in:days,months'],
+            ...$this->senhasDasPessoasDeContato(),
         ];
+    }
+
+    /**
+     * Empresa que ligou "Não repetir contato" (Vendas): o cadastro completo e o rápido, de qualquer tela,
+     * seguem a mesma regra do lead. Fornecedor fica de fora. Desligado, nada muda.
+     *
+     * @return array<int, mixed>
+     */
+    private function semRepetir(): array
+    {
+        $biz = $this->hasSession() ? (int) $this->session()->get('user.business_id') : 0;
+        if ($biz <= 0 || $this->input('type') === 'supplier' || ! class_exists(\Modules\Crm\Rules\ContatoNaoRepetido::class)
+            || ! app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->ligado($biz, 'contato_sem_repetir')) {
+            return [];
+        }
+
+        return ['required_without_all:email,landline,alternate_number', new \Modules\Crm\Rules\ContatoNaoRepetido($this)];
+    }
+
+    /** @return array<string, array<int, mixed>> só para a pessoa de contato que vai entrar no portal */
+    private function senhasDasPessoasDeContato(): array
+    {
+        $regras = [];
+        if (! app(RegrasDaEmpresa::class)->vale('senha_em_todo_cadastro', (int) $this->session()->get('user.business_id'))) {
+            return $regras;
+        }
+        foreach ((array) $this->input('contact_persons', []) as $i => $pessoa) {
+            if (is_array($pessoa) && ! empty($pessoa['first_name']) && ! empty($pessoa['allow_login'])) {
+                $regras["contact_persons.{$i}.password"] = ['bail', 'required', 'string', 'max:255',
+                    new SenhaNova($pessoa['username'] ?? null, $pessoa['email'] ?? null, (int) $this->session()->get('user.business_id'))];
+            }
+        }
+
+        return $regras;
     }
 
     /**
@@ -112,6 +149,7 @@ class StoreContactRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'mobile.required_without_all' => 'Informe um telefone ou um e-mail.',
             'cpf_cnpj' => 'O CPF/CNPJ informado não é válido (verificação mod-11 SEFAZ).',
             'indicador_ie.in' => 'Indicador IE deve ser 1 (contribuinte), 2 (isento) ou 9 (não contribuinte).',
             'regime.in' => 'Regime tributário deve ser: simples, presumido, real ou mei.',

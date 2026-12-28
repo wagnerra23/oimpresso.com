@@ -8,7 +8,7 @@
         <div class="modal-body">
             <div class="form-group">
                 {!! Form::label('edit_discount_date', __( 'lang_v1.date' ) . ':*') !!}
-                  {!! Form::text('date', @format_datetime($discount->transaction_date), ['class' => 'form-control', 'required', 'placeholder' => __( 'lang_v1.date' ), 'id' => 'edit_discount_date']); !!}
+                  {!! Form::text('date', app(\App\Utils\Util::class)->format_date_no_shift($discount->transaction_date, true), ['class' => 'form-control', 'required', 'placeholder' => __( 'lang_v1.date' ), 'id' => 'edit_discount_date']); !!}
             </div>
 
             <div class="form-group">

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Channel;
+use Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento;
 
 /**
  * Observabilidade D9.a (ADR 0155): aggregation diária envolto em
@@ -111,16 +112,12 @@ class MetricsAggregator
         Carbon $end,
         ?int $channelId,
     ): array {
-        // Conversations opened — created_at na janela do dia
-        $convOpenedQuery = DB::table('conversations')
-            ->where('business_id', $businessId)
-            ->whereBetween('created_at', [$start, $end]);
-
-        // Conversations resolved — updated_at na janela do dia E status=resolved
-        $convResolvedQuery = DB::table('conversations')
-            ->where('business_id', $businessId)
-            ->where('status', 'resolved')
-            ->whereBetween('updated_at', [$start, $end]);
+        // Por atendimento (cada vez que o cliente volta); conversa sem registro segue a conta antiga.
+        $convOpenedQuery = $this->semRegistro(DB::table('conversations')->where('conversations.business_id', $businessId))
+            ->whereBetween('conversations.created_at', [$start, $end]);
+        $convResolvedQuery = $this->semRegistro(DB::table('conversations')->where('conversations.business_id', $businessId))
+            ->where('conversations.status', 'resolved')
+            ->whereBetween('conversations.updated_at', [$start, $end]);
 
         // Messages — created_at na janela do dia
         $msgInboundQuery = DB::table('messages')
@@ -140,8 +137,8 @@ class MetricsAggregator
 
         // Filtro per-canal (via conversation_id join) quando $channelId != null
         if ($channelId !== null) {
-            $convOpenedQuery->where('channel_id', $channelId);
-            $convResolvedQuery->where('channel_id', $channelId);
+            $convOpenedQuery->where('conversations.channel_id', $channelId);
+            $convResolvedQuery->where('conversations.channel_id', $channelId);
 
             // Messages → join via conversation_id pra filtrar por canal
             $convIdsSubquery = DB::table('conversations')
@@ -155,8 +152,8 @@ class MetricsAggregator
         }
 
         return [
-            'conversations_opened' => (int) $convOpenedQuery->count(),
-            'conversations_resolved' => (int) $convResolvedQuery->count(),
+            'conversations_opened' => (int) $convOpenedQuery->count() + $this->atendimentos($businessId, 'aberto_em', $start, $end, $channelId)->count(),
+            'conversations_resolved' => (int) $convResolvedQuery->count() + $this->atendimentos($businessId, 'resolvido_em', $start, $end, $channelId)->count(),
             'messages_inbound' => (int) $msgInboundQuery->count(),
             'messages_outbound' => (int) $msgOutboundQuery->count(),
             'avg_first_response_seconds' => $this->computeAvgFirstResponse(
@@ -188,7 +185,10 @@ class MetricsAggregator
         Carbon $end,
         ?int $channelId,
     ): ?int {
-        $convQuery = DB::table('conversations as c')
+        $deltas = $this->atendimentos($businessId, 'aberto_em', $start, $end, $channelId)->whereNotNull('primeira_resposta_em')->get(['aberto_em', 'primeira_resposta_em'])
+            ->map(fn (object $a) => (int) Carbon::parse($a->primeira_resposta_em)->diffInSeconds(Carbon::parse($a->aberto_em), true))->all();
+
+        $convQuery = $this->semRegistro(DB::table('conversations as c'), 'c')
             ->where('c.business_id', $businessId)
             ->whereBetween('c.created_at', [$start, $end]);
 
@@ -200,11 +200,6 @@ class MetricsAggregator
             ->select('c.id', 'c.created_at')
             ->get();
 
-        if ($rows->isEmpty()) {
-            return null;
-        }
-
-        $deltas = [];
         foreach ($rows as $row) {
             // 1ª resposta humana (outbound, sender_kind != 'bot')
             $firstResponseAt = DB::table('messages')
@@ -248,7 +243,10 @@ class MetricsAggregator
         Carbon $end,
         ?int $channelId,
     ): ?int {
-        $query = DB::table('conversations')
+        $deltas = $this->atendimentos($businessId, 'resolvido_em', $start, $end, $channelId)->get(['aberto_em', 'resolvido_em', 'segundos_esperando_cliente'])
+            ->map(fn (object $a) => max(0, (int) Carbon::parse($a->resolvido_em)->diffInSeconds(Carbon::parse($a->aberto_em), true) - (int) $a->segundos_esperando_cliente))->all();
+
+        $query = $this->semRegistro(DB::table('conversations'))
             ->where('business_id', $businessId)
             ->where('status', 'resolved')
             ->whereBetween('updated_at', [$start, $end]);
@@ -259,11 +257,6 @@ class MetricsAggregator
 
         $rows = $query->select('created_at', 'updated_at')->get();
 
-        if ($rows->isEmpty()) {
-            return null;
-        }
-
-        $deltas = [];
         foreach ($rows as $row) {
             $delta = Carbon::parse($row->updated_at)->diffInSeconds(
                 Carbon::parse($row->created_at),
@@ -277,5 +270,17 @@ class MetricsAggregator
         }
 
         return (int) round(array_sum($deltas) / count($deltas));
+    }
+
+    /** Conversas de antes do registro de atendimento (US-WA-335), que só têm a data da própria conversa. */
+    private function semRegistro(\Illuminate\Database\Query\Builder $q, string $tabela = 'conversations'): \Illuminate\Database\Query\Builder
+    {
+        return ! CicloDoAtendimento::pronto() ? $q : $q->whereNotExists(fn ($e) => $e->selectRaw('1')->from('whatsapp_atendimentos')->whereColumn('whatsapp_atendimentos.conversation_id', $tabela.'.id'));
+    }
+
+    private function atendimentos(int $businessId, string $data, Carbon $start, Carbon $end, ?int $channelId): \Illuminate\Database\Query\Builder
+    {
+        return ! CicloDoAtendimento::pronto() ? DB::table('conversations')->whereRaw('1 = 0') : DB::table('whatsapp_atendimentos')->where('business_id', $businessId)
+            ->whereBetween($data, [$start, $end])->when($channelId !== null, fn ($q) => $q->where('channel_id', $channelId));
     }
 }

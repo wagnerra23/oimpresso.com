@@ -7,6 +7,7 @@ use App\Utils\ModuleUtil;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -144,7 +145,8 @@ class EssentialsHolidayController extends Controller
             'name'        => 'required|string|max:255',
             'start_date'  => 'required',
             'end_date'    => 'required',
-            'location_id' => 'nullable|integer|exists:business_locations,id',
+            // Lote 2.2 (D12): mesma regra do StoreHolidayRequest — só loja da empresa.
+            'location_id' => ['nullable', 'integer', Rule::exists('business_locations', 'id')->where('business_id', $this->currentBusinessId())],
             'note'        => 'nullable|string|max:2000',
         ]);
 

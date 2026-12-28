@@ -21,7 +21,7 @@ use Modules\Jana\Entities\Mcp\McpTask;
  *
  * **Sem dado fantasma, e a régua é explícita:** o sparkline só existe onde a série É a
  * história da própria métrica (chamadas/dia, movimentações/dia, devs/dia — todas com
- * `ts`/`occurred_at` reais). "Checks verdes" não tem histórico persistido em lugar
+ * `ts`/`occurred_at` reais). "Testes certos" não tem histórico persistido em lugar
  * nenhum, então vem SEM série — em vez de uma linha inventada. Série rotulada como
  * histórico de outra grandeza seria medir a propriedade errada (§5 2026-07-16).
  *
@@ -41,6 +41,21 @@ class ForjaSaudeService
     private const AGING_FRESCO = 3;
 
     private const AGING_ATENCAO = 7;
+
+    /** Nome simples de cada etapa, para a tela. As chaves são as do quadro. */
+    private const NOME_FASE = [
+        'F0' => 'Pedido', 'F1' => 'Desenho', 'F1.5' => 'Revisão', 'F2' => 'Aprovar',
+        'F3' => 'Fazer', 'F3.5' => 'Leitura', 'F4' => 'Publicar',
+    ];
+
+    /** Trecho do nome técnico do teste => [nome simples, o que ele confere]. */
+    private const NOME_TESTE = [
+        'mcp_tokens' => ['Senhas de acesso', 'o cadastro das senhas das ferramentas existe'],
+        'Audit log' => ['Registro de uso', 'tudo o que as ferramentas fazem fica anotado'],
+        'Brief recente' => ['Resumo do dia', 'foi feito nas últimas 24 horas'],
+        'Tokens sem orphan' => ['Senha com dono', 'toda senha pertence a uma pessoa'],
+        'Custo médio' => ['Gasto do Claude', 'a média por dia está dentro do limite'],
+    ];
 
     public function __construct(
         private ScorecardBuilderService $scorecard,
@@ -94,40 +109,40 @@ class ForjaSaudeService
 
         return [
             [
-                'label' => 'Chamadas MCP',
+                'label' => 'Uso das ferramentas',
                 'valor' => (string) $chamadas,
                 'lim' => self::JANELA_DIAS.'d',
-                'nota' => 'tools chamadas pelo time e pelos agentes',
+                'nota' => 'vezes que a equipe e o Claude consultaram o sistema',
                 'estado' => $chamadas > 0 ? 'ok' : 'warn',
                 'hue' => $chamadas > 0 ? 150 : 68,
                 'serie' => $this->normaliza($this->serieChamadas()),
                 'drill' => '/team-mcp/scorecard',
             ],
             [
-                'label' => 'Movimentações',
+                'label' => 'Tarefas movidas',
                 'valor' => (string) $movimentacoes,
                 'lim' => self::JANELA_DIAS.'d',
-                'nota' => 'eventos de task no período (o loop andando)',
+                'nota' => 'mudanças nas tarefas da equipe',
                 'estado' => $movimentacoes > 0 ? 'ok' : 'warn',
                 'hue' => 295,
                 'serie' => $this->normaliza($eventos),
                 'drill' => '/forja/trabalho',
             ],
             [
-                'label' => 'Devs ativos',
+                'label' => 'Pessoas ativas',
                 'valor' => (string) $devs,
                 'lim' => self::JANELA_DIAS.'d',
-                'nota' => 'contas distintas com chamada no período',
+                'nota' => 'contas que usaram as ferramentas',
                 'estado' => $devs > 0 ? 'ok' : 'warn',
                 'hue' => $devs > 0 ? 150 : 68,
                 'serie' => $this->normaliza($this->serieDevs()),
                 'drill' => '/team-mcp/scorecard',
             ],
             [
-                'label' => 'Checks verdes',
-                'valor' => $verdes.'/'.$totalChecks,
-                'lim' => 'meta '.$totalChecks.'/'.$totalChecks,
-                'nota' => 'saúde do MCP — sem histórico persistido, logo sem série',
+                'label' => 'Testes certos',
+                'valor' => (string) $verdes,
+                'lim' => 'de '.$totalChecks,
+                'nota' => 'a lista está no fim desta tela',
                 'estado' => $totalChecks > 0 && $verdes === $totalChecks ? 'ok' : 'warn',
                 'hue' => 150,
                 // Sem série DE PROPÓSITO: nenhuma tabela guarda o histórico dos checks.
@@ -154,7 +169,7 @@ class ForjaSaudeService
         // `array_map` sobre uma list já devolve list — o PHPStan reprova a redundância.
         return array_map(static fn (array $f): array => [
             'id' => (string) $f['key'],
-            'label' => (string) $f['label'],
+            'label' => self::NOME_FASE[$f['key']] ?? (string) $f['label'],
             'n' => count($f['cards']),
             'hue' => $hues[$f['key']] ?? 250,
         ], $this->quadro->build($projectId)['fases']);
@@ -196,8 +211,9 @@ class ForjaSaudeService
     }
 
     /**
-     * Checks do scorecard no vocabulário visual da lista de gates do protótipo.
-     * `fase` recebe o detalhe do check (é o slot de texto secundário da linha).
+     * Testes do scorecard em linguagem simples (protótipo `forja-saude.jsx`): `id` é o
+     * nome, `fase` a explicação. O detalhe técnico, que inclui custo em reais, fica no
+     * `/team-mcp/scorecard`; teste sem nome simples mostra o nome original, nunca some.
      *
      * @param  list<array{name:string,ok:bool,detail:string}>  $checks
      * @return list<array{id:string,fase:string,estado:string,rotulo:string}>
@@ -205,12 +221,23 @@ class ForjaSaudeService
     private function checks(array $checks): array
     {
         // `array_map` sobre a list de checks já devolve list — `array_values()` seria no-op.
-        return array_map(static fn (array $c): array => [
-            'id' => (string) $c['name'],
-            'fase' => (string) $c['detail'],
-            'estado' => $c['ok'] ? 'green' : 'red',
-            'rotulo' => $c['ok'] ? 'verde' : 'vermelho',
-        ], $checks);
+        return array_map(static function (array $c): array {
+            [$nome, $nota] = [(string) $c['name'], ''];
+
+            foreach (self::NOME_TESTE as $trecho => $simples) {
+                if (str_contains((string) $c['name'], $trecho)) {
+                    [$nome, $nota] = $simples;
+                    break;
+                }
+            }
+
+            return [
+                'id' => $nome,
+                'fase' => $nota,
+                'estado' => $c['ok'] ? 'green' : 'red',
+                'rotulo' => $c['ok'] ? 'Certo' : 'Falhou',
+            ];
+        }, $checks);
     }
 
     /**

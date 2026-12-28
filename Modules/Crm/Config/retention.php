@@ -20,7 +20,7 @@ declare(strict_types=1);
  * Override per-business via `crm_business_settings.retention_overrides` JSON (TODO).
  *
  * **Status atual (2026-05-16):** declaração canônica. Jobs `crm:retention-purge`
- * que aplicam efetivamente a política ficam em backlog pra próxima onda Governance.
+ * que aplicam a política às demais entidades ficam em backlog. Contato que não virou cliente: `crm:esquecer-contatos`.
  * Esta config É a fonte da verdade pra auditoria LGPD (sub-item D7.c).
  *
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md

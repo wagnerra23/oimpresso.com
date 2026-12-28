@@ -13,6 +13,7 @@ use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
+use Modules\PaymentGateway\Exceptions\EmissaoSemRespostaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
@@ -60,8 +61,9 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
             vencimento: new \DateTimeImmutable($dados['vencimento']),
             descricao: (string) $dados['descricao'],
             idempotencyKey: $chave,
-            origemType: 'sale',
-            origemId: (int) $dados['origem_id'],
+            // UC-VLOJ-372: o Pix do caixa nasce antes da venda (`avulsa`, sem origem).
+            origemType: $dados['origem_type'] ?? 'sale',
+            origemId: isset($dados['origem_id']) ? (int) $dados['origem_id'] : null,
             meta: [
                 'payer_name' => $dados['pagador']['nome'] ?? null,
                 'payer_cpf_cnpj' => $dados['pagador']['documento'] ?? null,
@@ -72,12 +74,21 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
 
         try {
             $gw = $this->gateway->for($account);
-            $res = $dados['metodo'] === 'pix' ? $gw->emitirPix($input, 'cobv') : $gw->emitirBoleto($input);
+            $res = $dados['metodo'] === 'pix' ? $gw->emitirPix($input, ! empty($dados['imediato']) ? 'cob' : 'cobv') : $gw->emitirBoleto($input);
         } catch (CredentialMisconfiguredException | DriverNotSupportedException $e) {
             $this->marcarErro($businessId, $chave);
             throw new FalhaCobranca('sem_configuracao', 'O gateway de cobrança não está configurado para isso.', $e);
+        } catch (EmissaoSemRespostaException $e) {
+            throw new FalhaCobranca('ja_existe', $e->getMessage(), $e);
         } catch (GatewayUnavailableException $e) {
-            $this->marcarErro($businessId, $chave);
+            // Boleto sem resposta segue `pending`: ele pode ter saído, e a próxima tentativa confere no banco.
+            // O Pix sem resposta não chegou a ninguém: pode ser pedido de novo.
+            if ($dados['metodo'] === 'pix') {
+                $this->marcarErro($businessId, $chave);
+            } elseif ($e->recusado()) {
+                throw new FalhaCobranca('pagador_invalido', 'O banco recusou o boleto'
+                    .($e->motivo !== null ? ': '.rtrim($e->motivo, '. ') : '').'. Corrija e gere de novo.', $e);
+            }
             throw new FalhaCobranca('provedor_indisponivel', 'O banco não respondeu. Tente de novo em instantes.', $e);
         } catch (InvalidPayerException $e) {
             $this->marcarErro($businessId, $chave);
@@ -93,10 +104,18 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         return (int) $res->cobrancaId;
     }
 
-    public function consultar(int $businessId, int $cobrancaId): void
+    /**
+     * $incluirCancelada: o aviso do banco pergunta também pela cobrança cancelada, porque ela pode
+     * ter sido paga (vira pendência no Financeiro). A consulta do app não muda.
+     */
+    public function consultar(int $businessId, int $cobrancaId, bool $incluirCancelada = false): void
     {
         $cobranca = $this->cobranca($businessId, $cobrancaId);
-        if (! in_array($cobranca->getAttribute('status'), ['pending', 'emitida', 'vencida'], true)) {
+        $consultaveis = ['pending', 'emitida', 'vencida'];
+        if ($incluirCancelada) {
+            $consultaveis[] = 'cancelada';
+        }
+        if (! in_array($cobranca->getAttribute('status'), $consultaveis, true)) {
             return;
         }
         try {

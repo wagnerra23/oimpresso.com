@@ -250,9 +250,12 @@ class KbAnswerService
      */
     public function synthesize(string $pergunta, string $fontes, int $maxCitacoes = 5): string
     {
+        // L1 auditoria Jana (P5.4): pergunta e trechos vão ao provedor externo.
+        $redactor = app(\App\Support\Privacy\PiiRedactor::class);
+
         $agent = new KbAnswerAgent(
-            pergunta: $pergunta,
-            fontes: $fontes,
+            pergunta: $redactor->redact($pergunta),
+            fontes: $redactor->redact($fontes),
             maxCitacoes: $maxCitacoes,
         );
 

@@ -39,6 +39,13 @@ interface CaixaRow {
   fin_titulo_status: string | null;
   fin_titulo_valor: number | null;
   integracao_status: 'lancado' | 'pendente' | 'nao_aplicavel';
+  /** US-FIN-099 — só vem na empresa que ligou a conferência; valores em reais. */
+  conferencia?: {
+    formas: { forma: string; esperado: number; contado: number; diferenca: number }[];
+    justificativa: string | null;
+    conferido_por: string | null;
+    pode_aprovar: boolean;
+  } | null;
 }
 
 interface Stats {
@@ -52,6 +59,7 @@ interface Props {
   stats: Stats;
   filters: { status: string | null; limit: number };
   links: { pos_create: string; cash_register_legacy: string };
+  conferencia?: boolean;
 }
 
 function fmtMoney(v: number): string {
@@ -76,7 +84,35 @@ function StatusTurno({ status }: { status: 'open' | 'close' }) {
     : <Badge variant="neutral">Fechado</Badge>;
 }
 
-function Caixa({ caixas, stats, filters, links }: Props) {
+// US-FIN-099 — sobra ou falta do fechamento, por forma, e o "conferi" de outra pessoa. Só mostra: a diferença vem pronta.
+const NOME_FORMA: Record<string, string> = { cash: 'dinheiro', card: 'cartão', cheque: 'cheque', bank_transfer: 'transferência', other: 'outros' };
+
+function Conferencia({ turno }: { turno: CaixaRow }) {
+  const c = turno.conferencia;
+  if (!c) return <span className="text-muted-foreground">—</span>;
+  const comDiferenca = c.formas.filter((f) => f.diferenca !== 0);
+  return (
+    <>
+      {comDiferenca.length === 0
+        ? <span className="text-success">Bateu</span>
+        : comDiferenca.map((f) => (
+          <span key={f.forma} className={`block whitespace-nowrap ${f.diferenca < 0 ? 'text-destructive' : 'text-warning-fg'}`}>
+            {f.diferenca < 0 ? 'Falta' : 'Sobra'} {fmtMoney(Math.abs(f.diferenca))} em {NOME_FORMA[f.forma] ?? f.forma}
+          </span>
+        ))}
+      {c.justificativa && <span className="block text-muted-foreground">{c.justificativa}</span>}
+      {c.conferido_por
+        ? <span className="block text-muted-foreground">Conferido por {c.conferido_por}</span>
+        : c.pode_aprovar && (
+          <Button type="button" size="sm" variant="outline" className="mt-1 h-7 text-xs" onClick={() => router.post(`/financeiro/caixa/${turno.id}/aprovar`, {}, { preserveScroll: true })}>
+            Conferi
+          </Button>
+        )}
+    </>
+  );
+}
+
+function Caixa({ caixas, stats, filters, links, conferencia = false }: Props) {
   const saldoAtual = useMemo(
     () => caixas.reduce((acc, c) => acc + (c.total_credit - c.total_debit), 0),
     [caixas]
@@ -235,6 +271,7 @@ function Caixa({ caixas, stats, filters, links }: Props) {
                 <th scope="col" className="px-4 py-2 font-medium text-right">Entradas</th>
                 <th scope="col" className="px-4 py-2 font-medium text-right">Saídas</th>
                 <th scope="col" className="px-4 py-2 font-medium text-right">Fechou em</th>
+                {conferencia && <th scope="col" className="px-4 py-2 font-medium">Conferência</th>}
                 <th scope="col" className="px-4 py-2 font-medium">Financeiro</th>
               </tr>
             </thead>
@@ -261,6 +298,7 @@ function Caixa({ caixas, stats, filters, links }: Props) {
                     <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium">
                       {c.status === 'open' ? '—' : fmtMoney(c.closing_amount)}
                     </td>
+                    {conferencia && <td className="px-4 py-3 text-xs"><Conferencia turno={c} /></td>}
                     {/* ADR 0183 PR C — status integração ponte fin_titulos */}
                     <td className="px-4 py-3">
                       {c.integracao_status === 'lancado' && c.fin_titulo_id && (

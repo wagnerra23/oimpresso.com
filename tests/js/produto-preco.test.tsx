@@ -38,6 +38,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: unk
 import ProdutoCreate from '@/Pages/Produto/Create'
 import {
   aliquotaDoImposto,
+  arredondar,
   camposDePreco,
   margemDe,
   mudarCompra,
@@ -66,10 +67,12 @@ describe('UC-PCAD-09 · precos.ts — a conta do Blade', () => {
     expect(camposDePreco(mudarCompra(precoInicial(10), 84.75), 0).single_dsp).toBe('93,23')
   })
 
-  it('a conta é exata como a do Blade, não em `number` (123,45 + 10% = 135,79)', () => {
-    // 135,795 exato vira o double 135,79499… no Decimal.toNumber() do Blade, que grava 135,79.
-    // Em `number`, 123,45 + 12,345 dá 135,79500000000002 e sairia 135,80.
-    expect(camposDePreco(mudarCompra(precoInicial(10), 123.45), 0).single_dsp).toBe('135,79')
+  it('a conta é exata, não em `number` (123,45 + 10% = 135,795 → 135,80)', () => {
+    // 123,45 + 10% dá 135,795 exato. Até 2026-12-22 o arredondamento era o do Blade
+    // (`Math.round(v * 100)` no double 135,79499…) e gravava 135,79. Desde o UC-PCAD-37 o meio
+    // centavo sobe, como na conta à mão: 135,80. A conta continua exata: em `number`,
+    // 123,45 + 12,345 dá 135,79500000000002, e é por sorte que também sairia 135,80.
+    expect(camposDePreco(mudarCompra(precoInicial(10), 123.45), 0).single_dsp).toBe('135,8')
   })
 
   it('mudar a venda refaz o lucro; mudar o lucro refaz a venda', () => {
@@ -143,5 +146,36 @@ describe('UC-PCAD-09 · Novo produto — o preço sai da tela', () => {
       single_dsp: '125',
       single_dsp_inc_tax: '125',
     })
+  })
+})
+
+// UC-PCAD-37 (Create.casos.md): o meio centavo arredonda para cima, como na conta à mão.
+// Antes, `Math.round(v * 100) / 100` dava 1,00 para 1,005 (1,005 em double é 1,00499…).
+// Medido em 2026-12-22 numa grade de 1.000.000 de pares compra × margem: 6.869 sobem 1 centavo,
+// todos iguais à conta à mão (Decimal ROUND_HALF_UP); o resto fica igual ao Blade.
+describe('UC-PCAD-37 · meio centavo', () => {
+  it('UC-PCAD-37 · 1,005 vira 1,01, e não 1,00', () => {
+    expect(arredondar(1.005)).toBe(1.01)
+    expect(arredondar(0.145)).toBe(0.15)
+    expect(arredondar(1.025)).toBe(1.03)
+  })
+
+  it('UC-PCAD-37 · compra 0,67 com 50% de lucro envia venda 1,01', () => {
+    const p = mudarMargem(mudarCompra(precoInicial(0), 0.67), 50)
+    expect(camposDePreco(p, 0).single_dsp).toBe('1,01')
+  })
+
+  it('UC-PCAD-37 · fora do meio centavo nada muda', () => {
+    expect(arredondar(1.004)).toBe(1)
+    expect(arredondar(1.006)).toBe(1.01)
+    expect(arredondar(100.005)).toBe(100.01)
+    expect(arredondar(5)).toBe(5)
+    expect(arredondar(12.3)).toBe(12.3)
+    expect(arredondar(1249999999.9875)).toBe(1249999999.99)
+  })
+
+  it('UC-PCAD-37 · meio centavo negativo se afasta do zero', () => {
+    expect(arredondar(-1.005)).toBe(-1.01)
+    expect(arredondar(-1.004)).toBe(-1)
   })
 })

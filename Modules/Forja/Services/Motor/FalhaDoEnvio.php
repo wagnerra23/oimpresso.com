@@ -32,6 +32,7 @@ class FalhaDoEnvio
         'sem_canal'                => 'a empresa não tem número de WhatsApp de saída ligado',
         'sem_celular'              => 'não há celular no cadastro',
         'sem_consentimento'        => 'a pessoa pediu para não receber mensagens',
+        'trava_de_envio'           => 'o envio automático a clientes está pausado no sistema',
         'contato_de_outra_empresa' => 'o contato não está no cadastro desta empresa',
         'falha_envio'              => 'o WhatsApp não aceitou a mensagem',
         'falha no envio'           => 'o WhatsApp não aceitou a mensagem',

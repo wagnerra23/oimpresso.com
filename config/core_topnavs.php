@@ -99,15 +99,15 @@ return [
     // mora em Modules/Forja (absorção, não módulo novo).
     // Ref: memory/requisitos/TeamMcp/forja-cockpit-visual-comparison.md
     'Forja' => [
-        'label' => 'Forja',
+        'label' => 'Equipe',
         'icon'  => 'Hammer',
         'items' => [
-            // 2026-12-12 · ADR 0496 — só o motor e a mesa, na mesma ordem das abas da Jana
-            // (`ghosts` do DataController dela, que o ForjaHub mostra: UC-FORJA-14). Trabalho, Saúde, MCP, Changelog e Integrador saíram do topo;
-            // as rotas seguem vivas. Motor sem `can`: a tela é do dono da empresa e o
-            // controller checa Admin#<empresa>; o time vê pelo mesmo caminho.
-            ['label' => 'Decisões do dia', 'href' => '/forja/motor',      'icon' => 'Target'],
-            ['label' => 'Aprovações',      'href' => '/forja/aprovacoes', 'icon' => 'Gavel', 'can' => 'jana.mcp.usage.all'],
+            // ADR 0507 — as abas da Equipe, na mesma ordem de
+            // VozDoCliente\DataController::abasDaEquipe() (UC-FORJA-14 cruza as duas listas).
+            ['label' => 'Lista', 'href' => '/forja/trabalho', 'icon' => 'ListTodo', 'can' => 'jana.mcp.usage.all'],
+            ['label' => 'Quadro', 'href' => '/forja/trabalho?visao=quadro', 'icon' => 'KanbanSquare', 'can' => 'jana.mcp.usage.all'],
+            ['label' => 'Planejamento', 'href' => '/forja/roadmap-gantt', 'icon' => 'GanttChart', 'can' => 'jana.mcp.tasks.read'],
+            ['label' => 'Entregas', 'href' => '/forja/changelog', 'icon' => 'History', 'can' => 'jana.mcp.usage.all'],
         ],
     ],
 ];

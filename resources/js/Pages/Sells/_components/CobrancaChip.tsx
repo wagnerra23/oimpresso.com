@@ -1,9 +1,10 @@
 // CobrancaChip.tsx — chip footer drawer Sells com 5 estados (paid/pending/overdue/error/none)
-// Port literal pg-vendas-integration.jsx Cowork F1.5 (score 93/100) aprovado [W] 2026-05-19.
+// Button do DS desde 2026-12-22: mesmo tamanho dos botões vizinhos e cor que acompanha o tema.
 // ADR 0144 + ADR 0170 PaymentGateway.
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { Button } from '@/Components/ui/button';
 import CobrancaDrawer from './CobrancaDrawer';
 import { hojeLocal } from './visaoSalva';
 
@@ -56,58 +57,58 @@ export default function CobrancaChip({ venda, state }: Props) {
   return (
     <>
       {state.kind === 'none' && (
-        <button
-          className="vd-cob-chip vd-cob-chip-pending"
+        <Button
+          size="sm" variant="outline"
           onClick={() => setDrawerOpen(true)}
-          title="Emitir boleto, PIX ou cartão direto desta venda · ADR 0144 PaymentGateway"
+          title="Emitir boleto ou Pix desta venda"
           aria-label="Emitir cobrança"
         >
           <Plus className="h-3 w-3" />Emitir cobrança
-        </button>
+        </Button>
       )}
 
       {state.kind === 'paid' && state.cob && (
-        <button
-          className="vd-cob-chip vd-cob-chip-paid"
+        <Button
+          size="sm" variant="outline" className="text-success-fg"
           onClick={() => setDrawerOpen(true)}
           title={`Cobrança #${state.cob.id} paga em ${fmtDateBR(state.cob.paga_em?.slice(0, 10) ?? null)} via ${state.cob.gateway}`}
         >
-          <span className="vd-cob-dot vd-cob-dot-paid" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
           Cobrança #{state.cob.id} paga
-        </button>
+        </Button>
       )}
 
       {state.kind === 'pending' && state.cob && (
-        <button
-          className="vd-cob-chip vd-cob-chip-pending"
+        <Button
+          size="sm" variant="outline"
           onClick={() => setDrawerOpen(true)}
           title={`Cobrança #${state.cob.id} emitida · vence ${fmtDateBR(state.cob.vencimento)} via ${state.cob.gateway}`}
         >
-          <span className="vd-cob-dot vd-cob-dot-pending" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-info" />
           Cobrança #{state.cob.id} · vence {fmtDateBR(state.cob.vencimento)}
-        </button>
+        </Button>
       )}
 
       {state.kind === 'overdue' && state.cob && (
-        <button
-          className="vd-cob-chip vd-cob-chip-overdue"
+        <Button
+          size="sm" variant="outline" className="text-destructive-fg"
           onClick={() => setDrawerOpen(true)}
           title={`Cobrança #${state.cob.id} vencida há ${-daysFrom(state.cob.vencimento)}d`}
         >
-          <span className="vd-cob-dot vd-cob-dot-overdue" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-destructive" />
           Cobrança #{state.cob.id} vencida · {-daysFrom(state.cob.vencimento)}d
-        </button>
+        </Button>
       )}
 
       {state.kind === 'error' && state.cob && (
-        <button
-          className="vd-cob-chip vd-cob-chip-error"
+        <Button
+          size="sm" variant="outline" className="text-destructive-fg"
           onClick={() => setDrawerOpen(true)}
           title={state.cob.erro_msg || 'Erro de emissão'}
         >
-          <span className="vd-cob-dot vd-cob-dot-error" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-destructive" />
           Cobrança erro · {(state.cob.erro_msg || 'falha').slice(0, 32)}{(state.cob.erro_msg?.length || 0) > 32 ? '…' : ''}
-        </button>
+        </Button>
       )}
 
       {drawerOpen && (

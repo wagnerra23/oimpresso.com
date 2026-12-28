@@ -39,7 +39,6 @@ class TelasNavegacaoTest extends PontoTestCase
     {
         return [
             'Dashboard'                => ['/ponto', 'Ponto/Dashboard/Index'],
-            'Welcome React'            => ['/ponto/react', 'Ponto/Welcome'],
             'Relatórios'               => ['/ponto/relatorios', 'Ponto/Relatorios/Index'],
             'Aprovações'               => ['/ponto/aprovacoes', 'Ponto/Aprovacoes/Index'],
             'Intercorrências index'    => ['/ponto/intercorrencias', 'Ponto/Intercorrencias/Index'],

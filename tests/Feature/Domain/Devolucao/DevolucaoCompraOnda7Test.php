@@ -324,8 +324,14 @@ function dc7Gaveta(object $t, int $ocorrenciaId): array
 /** NF-e de devolução de compra da ocorrência (o que o emissor gravaria). */
 function dc7Nota(object $t, int $ocorrenciaId, string $status, ?int $bizId = null): NfeEmissao
 {
+    $empresa = $bizId ?? $t->bizId;
+    // São 900 números para muitas notas: sorteia de novo quando o número já saiu, em vez de cair na chave única.
+    do {
+        $numero = random_int(995000, 995899);
+    } while (DB::table('nfe_emissoes')->where(['business_id' => $empresa, 'modelo' => '55', 'serie' => '1', 'numero' => $numero])->exists());
+
     return NfeEmissao::create([
-        'business_id' => $bizId ?? $t->bizId, 'modelo' => '55', 'serie' => '1', 'numero' => random_int(995000, 995899), 'status' => $status, 'valor_total' => 200,
+        'business_id' => $empresa, 'modelo' => '55', 'serie' => '1', 'numero' => $numero, 'status' => $status, 'valor_total' => 200,
         'metadata' => ['devolucao' => ['area' => 'compra', 'ocorrencia_id' => $ocorrenciaId, 'compra_id' => $t->c['compra'], 'linhas' => [$t->c['linha'] => 16.0], 'itens' => [1 => 16.0]]],
     ]);
 }
@@ -585,6 +591,14 @@ it('UC-DCREG-13 · [V0] abater: parcela a receber de 200,00 para agrupar com a d
         ->and(dc7Extrato($this))->toBe(800.0)
         ->and(dc7Financeiro($this))->toBe(800.0)
         ->and(dc7Gaveta($this, $idB)['financeiro']['agrupamento']['numero'])->toBe($grupo['numero']);
+
+    // A devolução tem linha própria no extrato: a parte da compra que ela cobriu não desconta de novo (UC-SH-21). Na
+    // linha da compra, que não mostra a devolução, os 200,00 contam.
+    $pago = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+    $compra = fn () => \App\Transaction::where('transactions.type', 'purchase')->where('transactions.contact_id', $this->c['fornecedor']);
+    expect($pago->recebidoSoNoFinanceiro($this->bizId, $compra()))->toBe(0.0)
+        ->and($pago->recebidoSoNoFinanceiro($this->bizId, $compra(), true))->toBe(200.0)
+        ->and((float) app(TransactionUtil::class)->getContactDue($this->c['fornecedor'], $this->bizId))->toBe(800.0);
 
     // Agrupada, a devolução não cancela: o Financeiro desfaz o agrupamento antes. Nada muda.
     $antes = [dc7Retrato($this), dc7Extrato($this), dc7Financeiro($this)];

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\PaymentGateway\Http\Controllers\InstallController;
 use Modules\PaymentGateway\Http\Controllers\Settings\CobrancaCnabArquivosController;
+use Modules\PaymentGateway\Http\Controllers\Settings\InterRemessaController;
 use Modules\PaymentGateway\Http\Controllers\Settings\PaymentGatewaysCnabRetornoController;
 use Modules\PaymentGateway\Http\Controllers\Settings\PaymentGatewaysController;
 use Modules\PaymentGateway\Http\Controllers\TefController;
@@ -96,17 +97,6 @@ Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'c
             ->whereNumber('credentialId')
             ->name('payment-gateways.quota');
 
-        // Onda 4f.0 — Fundação CNAB compartilhada (ADR 0170-drivers-separados).
-        // Upload manual de arquivo retorno CNAB (240/400) → Job CnabRetornoProcessor.
-        // Tela: histórico de uploads + form upload.
-        Route::get('payment-gateways/{credentialId}/cnab-retorno', [PaymentGatewaysCnabRetornoController::class, 'index'])
-            ->whereNumber('credentialId')
-            ->name('payment-gateways.cnab-retorno.index');
-
-        Route::post('payment-gateways/{credentialId}/cnab-retorno', [PaymentGatewaysCnabRetornoController::class, 'store'])
-            ->whereNumber('credentialId')
-            ->name('payment-gateways.cnab-retorno.store');
-
         // P-157 — arquivos de um boleto emitido por CNAB: remessa (.rem pro banco) e PDF pro cliente.
         Route::get('payment-gateways/cobrancas/{cobrancaId}/remessa', [CobrancaCnabArquivosController::class, 'remessa'])
             ->whereNumber('cobrancaId')
@@ -117,10 +107,48 @@ Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'c
             ->name('payment-gateways.cobrancas.boleto');
     });
 
+// ─── Arquivos trocados com o banco ───────────────────────────────────────
+// Fora do grupo das configurações desde 2026-12-24 ([W]: a troca de arquivos ganha uma permissão só dela, que ninguém
+// recebe até ele dar). A regra `trocar-arquivos-com-o-banco` (PaymentGatewayServiceProvider) aceita
+// `paymentgateway.arquivos.trocar` ou `business_settings.access`; cadastro e chaves da conta seguem só com a segunda.
+Route::middleware(['web', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'can:trocar-arquivos-com-o-banco'])
+    ->prefix('settings')
+    ->name('settings.')
+    ->group(function () {
+        // Onda 4f.0 — Fundação CNAB compartilhada (ADR 0170-drivers-separados).
+        // Upload manual de arquivo retorno CNAB (240/400) → prévia → confirmação → Job CnabRetornoProcessor.
+        // Tela: histórico de uploads + form upload.
+        Route::get('payment-gateways/{credentialId}/cnab-retorno', [PaymentGatewaysCnabRetornoController::class, 'index'])
+            ->whereNumber('credentialId')
+            ->name('payment-gateways.cnab-retorno.index');
+
+        Route::post('payment-gateways/{credentialId}/cnab-retorno', [PaymentGatewaysCnabRetornoController::class, 'store'])
+            ->whereNumber('credentialId')
+            ->name('payment-gateways.cnab-retorno.store');
+
+        // Auditoria PG 4.3 — o arquivo só é aplicado depois da prévia e desta confirmação.
+        Route::post('payment-gateways/{credentialId}/cnab-retorno/{uploadId}/confirmar', [PaymentGatewaysCnabRetornoController::class, 'confirmar'])
+            ->whereNumber('credentialId')
+            ->whereNumber('uploadId')
+            ->name('payment-gateways.cnab-retorno.confirmar');
+
+        // Inter por arquivo ([W] 2026-12-24): um arquivo de envio com o lote. Gerar não envia ao banco.
+        Route::post('payment-gateways/{credentialId}/remessa', [InterRemessaController::class, 'gerar'])
+            ->whereNumber('credentialId')
+            ->name('payment-gateways.remessa.gerar');
+        Route::get('payment-gateways/{credentialId}/remessa/{nome}', [InterRemessaController::class, 'baixar'])
+            ->whereNumber('credentialId')
+            ->where('nome', 'CI400_001_[0-9]{7}\.REM')
+            ->name('payment-gateways.remessa.baixar');
+    });
+
 // ─── Webhooks (Onda 3) ───────────────────────────────────────────────────
 // SEM 'auth'/'authh' — chamados externamente pelo gateway.
 // HMAC validation chega na Onda 4 quando drivers reais existirem.
-Route::middleware(['web'])
+// Limite por IP só nas rotas de webhook (auditoria 2026-11-19, 3.2): rota pública,
+// sem auth, que consulta credencial a cada chamada. 300/min cabe as rajadas de
+// reenvio dos gateways; settings e TEF não entram.
+Route::middleware(['web', 'throttle:300,1,pg-webhook'])
     ->prefix('paymentgateway/webhooks')
     ->group(function () {
         Route::post('inter/{businessId}', [InterWebhookController::class, 'handle'])
@@ -165,7 +193,7 @@ Route::middleware(['web'])
 // obrigatória (header x-inter-signature) + idempotência por (cred_id, txid)
 // + Job worker enfileirado pra resolver cobranca → titulo.
 // SEM auth — chamado pelo Inter externamente.
-Route::middleware(['web'])
+Route::middleware(['web', 'throttle:300,1,pg-webhook'])
     ->group(function () {
         Route::post('webhooks/inter/{credentialId}', [InterPixWebhookController::class, 'handle'])
             ->whereNumber('credentialId')

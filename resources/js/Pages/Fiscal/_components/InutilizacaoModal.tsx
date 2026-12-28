@@ -25,6 +25,9 @@ interface InutilizacaoModalProps {
   onClose: () => void;
   defaultModelo?: '55' | '65';
   defaultSerie?: string;
+  /** Faixa que a conferência do mês achou (UC-FNFE-121): já vem preenchida, a pessoa confere. */
+  defaultDe?: string;
+  defaultAte?: string;
 }
 
 export default function InutilizacaoModal({
@@ -32,6 +35,8 @@ export default function InutilizacaoModal({
   onClose,
   defaultModelo = '55',
   defaultSerie = '1',
+  defaultDe = '',
+  defaultAte = '',
 }: InutilizacaoModalProps) {
   const [modelo, setModelo] = useState<'55' | '65'>(defaultModelo);
   const [serie, setSerie] = useState(defaultSerie);
@@ -57,13 +62,13 @@ export default function InutilizacaoModal({
     if (open) {
       setModelo(defaultModelo);
       setSerie(defaultSerie);
-      setNumeroDe('');
-      setNumeroAte('');
+      setNumeroDe(defaultDe);
+      setNumeroAte(defaultAte);
       setJustificativa('');
       setConfirmando(false);
       setEntendi(false);
     }
-  }, [open, defaultModelo, defaultSerie]);
+  }, [open, defaultModelo, defaultSerie, defaultDe, defaultAte]);
 
   if (!open) return null;
 
@@ -101,10 +106,13 @@ export default function InutilizacaoModal({
     <div className="fx-drawer-bg" onClick={() => !busy && onClose()}>
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="Inutilizar faixa numérica"
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: 'white',
+          background: 'var(--surface)',
+          color: 'var(--text)',
+          border: '1px solid var(--border)',
           borderRadius: 10,
           padding: 22,
           width: 520,
@@ -208,9 +216,9 @@ export default function InutilizacaoModal({
         <div style={{ fontSize: 11, color: 'var(--fx-text-mute)', margin: '0 0 14px' }}>
           {justificativa.length}/255 ·{' '}
           {justificativa.trim().length < 15
-            ? `faltam ${15 - justificativa.trim().length} chars`
-            : '✅ ok'}
-          {!faixaValida && (numeroDe || numeroAte) && ' · ⚠️ faixa inválida (de ≤ até)'}
+            ? `faltam ${15 - justificativa.trim().length} letras`
+            : 'pronto para enviar'}
+          {!faixaValida && (numeroDe || numeroAte) && ' · o primeiro número precisa ser menor ou igual ao último'}
         </div>
 
         {confirmando && faixaValida && (

@@ -81,8 +81,10 @@ on:
       # E1 site público — /login e /register (core): o arquivo SOB TESTE entra no trigger.
       - 'app/Http/Controllers/Auth/LoginController.php'
       - 'app/Http/Controllers/Auth/RegisterController.php'
+      - 'app/Http/Controllers/Auth/SocialAuthController.php'
       - 'resources/js/Pages/Site/Login.tsx'
       - 'resources/js/Pages/Site/Register.tsx'
+      - 'tests/Feature/Auth/AuthSocialTest.php'
       - 'tests/Feature/Site/SiteAuthContratoTest.php'
       # Thread Crm/03 — a lista de acompanhamentos virou Inertia; o contrato dela roda aqui.
       - 'Modules/Crm/Http/Controllers/ScheduleController.php'
@@ -117,6 +119,22 @@ on:
       - 'Modules/Crm/Console/Commands/RfmCalcularCommand.php'
       - 'app/Contracts/Crm/SegmentacaoRfm.php'
       - 'Modules/Crm/Tests/Feature/CrmRfm*'
+      # Venda e implantação por empresa (US-CRM-099 a 113).
+      - 'Modules/Crm/Http/Controllers/Vendas/**'
+      - 'Modules/Crm/Services/Vendas/**'
+      - 'Modules/Crm/Jobs/**'
+      - 'Modules/Crm/Ai/**'
+      - 'Modules/Crm/Resources/views/vendas/**'
+      - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
+      - 'Modules/Crm/Tests/Feature/Vendas/**'
+      - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+      - 'tests/Feature/MensalidadeDesligadaTest.php'
+      - 'Modules/Whatsapp/Services/Atendimento/**'
+      - 'app/Services/Gestao/**'
+      - 'app/Support/Desenvolvimento/**'
+      - 'tests/js/apoio/crm-vendas.json'
+      - 'Modules/Superadmin/Console/AssinaturasEmDobroCommand.php'
+      - 'Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php'
       # Thread Crm/11 F2 — baseline da Blade de Campanhas antes da tela React.
       - 'Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php'
       # Thread Crm/06 — o form de lead é o Cliente/Create parametrizado.
@@ -160,6 +178,12 @@ on:
       - 'Modules/Crm/Http/Controllers/ClienteIaController.php'
       - 'app/Services/Pessoas/PessoaVendas.php'
       - 'Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php'
+      # Lote L1 (auditoria Crm 2026-12-22) — órfãos portados para o tenant 98.
+      - 'Modules/Crm/Http/Controllers/ClienteVeiculosController.php'
+      - 'Modules/Crm/Policies/**'
+      - 'Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php'
+      - 'Modules/Crm/Tests/Feature/LgpdComplianceTest.php'
+      - 'Modules/Crm/Tests/Feature/SecurityHardeningTest.php'
       # Thread Crm/11 — Campanhas: escopo dos contatos (A1) e a migração da lista.
       - 'Modules/Crm/Http/Controllers/CampaignController.php'
       - 'Modules/Crm/Http/Requests/StoreCampaignRequest.php'
@@ -177,6 +201,8 @@ on:
       # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
       - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
       - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
+      # Lote L1 (auditoria Crm 2026-12-22) — isolamento 98×99 pelas rotas do Crm.
+      - 'Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php'
       # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
       - 'Modules/Producao/**'
       # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -266,6 +292,12 @@ on:
       # US-JURIDICO-001..005 — Juridico (FK, escopo 98×99 e triggers só-inclusão do consentimento e do caso exigem MySQL).
       - 'Modules/Juridico/**'
       - 'resources/js/Pages/Juridico/**'
+      # US-CLIN-010 — tela de gestão, funções por empresa e cliques ao mesmo tempo.
+      - 'resources/js/Pages/Gestao/**'
+      - 'app/Services/Funcoes/**'
+      - 'app/Support/Telas/**'
+      - 'tests/Feature/Concorrencia/**'
+      - 'tests/Support/clique-junto.php'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -291,20 +323,6 @@ jobs:
         shard: [1, 2, 3, 4]
     outputs:
       vert: ${{ steps.changes.outputs.vert }}
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: oimpresso_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=20
 
     steps:
       - uses: actions/checkout@v4
@@ -338,8 +356,10 @@ jobs:
               # E1 site público — contrato de /login e /register (core, fora dos módulos).
               - 'app/Http/Controllers/Auth/LoginController.php'
               - 'app/Http/Controllers/Auth/RegisterController.php'
+              - 'app/Http/Controllers/Auth/SocialAuthController.php'
               - 'resources/js/Pages/Site/Login.tsx'
               - 'resources/js/Pages/Site/Register.tsx'
+              - 'tests/Feature/Auth/AuthSocialTest.php'
               - 'tests/Feature/Site/SiteAuthContratoTest.php'
               # Thread Crm/03 — a lista de acompanhamentos virou Inertia; o contrato dela roda aqui.
               - 'Modules/Crm/Http/Controllers/ScheduleController.php'
@@ -374,6 +394,22 @@ jobs:
               - 'Modules/Crm/Console/Commands/RfmCalcularCommand.php'
               - 'app/Contracts/Crm/SegmentacaoRfm.php'
               - 'Modules/Crm/Tests/Feature/CrmRfm*'
+              # Venda e implantação por empresa (US-CRM-099 a 113).
+              - 'Modules/Crm/Http/Controllers/Vendas/**'
+              - 'Modules/Crm/Services/Vendas/**'
+              - 'Modules/Crm/Jobs/**'
+              - 'Modules/Crm/Ai/**'
+              - 'Modules/Crm/Resources/views/vendas/**'
+              - 'Modules/Crm/Database/Migrations/*_crm_vendas_*'
+              - 'Modules/Crm/Tests/Feature/Vendas/**'
+              - 'tests/Feature/EmpresaDeSoftwareDesligadaTest.php'
+              - 'tests/Feature/MensalidadeDesligadaTest.php'
+              - 'Modules/Whatsapp/Services/Atendimento/**'
+              - 'app/Services/Gestao/**'
+              - 'app/Support/Desenvolvimento/**'
+              - 'tests/js/apoio/crm-vendas.json'
+              - 'Modules/Superadmin/Console/AssinaturasEmDobroCommand.php'
+              - 'Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php'
               # Thread Crm/11 F2 — baseline da Blade de Campanhas antes da tela React.
               - 'Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php'
               # Thread Crm/06 — o form de lead é o Cliente/Create parametrizado.
@@ -416,6 +452,12 @@ jobs:
               - 'Modules/Crm/Http/Controllers/ClienteIaController.php'
               - 'app/Services/Pessoas/PessoaVendas.php'
               - 'Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php'
+              # Lote L1 (auditoria Crm 2026-12-22) — órfãos portados para o tenant 98.
+              - 'Modules/Crm/Http/Controllers/ClienteVeiculosController.php'
+              - 'Modules/Crm/Policies/**'
+              - 'Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php'
+              - 'Modules/Crm/Tests/Feature/LgpdComplianceTest.php'
+              - 'Modules/Crm/Tests/Feature/SecurityHardeningTest.php'
               # Thread Crm/11 — Campanhas: escopo dos contatos (A1) e a migração da lista.
               - 'Modules/Crm/Http/Controllers/CampaignController.php'
               - 'Modules/Crm/Http/Requests/StoreCampaignRequest.php'
@@ -433,6 +475,8 @@ jobs:
               # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
               - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
               - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
+              # Lote L1 (auditoria Crm 2026-12-22) — isolamento 98×99 pelas rotas do Crm.
+              - 'Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php'
               # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
               - 'Modules/Producao/**'
               # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -516,6 +560,12 @@ jobs:
               # US-JURIDICO-001..005 — Juridico.
               - 'Modules/Juridico/**'
               - 'resources/js/Pages/Juridico/**'
+              # US-CLIN-010 — tela de gestão, funções por empresa e cliques ao mesmo tempo.
+              - 'resources/js/Pages/Gestao/**'
+              - 'app/Services/Funcoes/**'
+              - 'app/Support/Telas/**'
+              - 'tests/Feature/Concorrencia/**'
+              - 'tests/Support/clique-junto.php'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -528,8 +578,8 @@ jobs:
         if: steps.changes.outputs.vert == 'false'
         run: echo "✅ Sem mudanças em ComunicacaoVisual/Repair/Vestuario — skip-as-pass (required-ready, ADR 0271 onda 2)."
 
-      # Setup canônico reusável (composite action). O service container MySQL fica
-      # DECLARADO ACIMA no job — composite action não pode declarar services.
+      # Setup canônico reusável (composite action). Ela sobe o MySQL, e só
+      # quando a lane tem o que testar (sem `services:` no job).
       - name: Setup Pest MySQL (PHP + deps + .env + migrate + seed mínimo multi-tenant)
         if: steps.changes.outputs.vert == 'true'
         uses: ./.github/actions/pest-mysql-setup
@@ -1125,6 +1175,7 @@ jobs:
           pest_shard --no-coverage \
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
@@ -1157,6 +1208,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/FronteiraDaRedeD5ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/GestaoDaAssociacaoVidaContratoTest.php \
             Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
             Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php \
@@ -1169,6 +1221,7 @@ jobs:
             Modules/Captacao/Tests/Feature/CaptacaoCatalogoEditaisContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEsquemaContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoExecucaoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
@@ -1180,13 +1233,27 @@ jobs:
             Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
+            Modules/Clinica/Tests/Feature/GestaoDaClinicaContratoTest.php \
             Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
+            Modules/Cms/Tests/Feature/CmsHealthCommandTest.php \
             Modules/Cms/Tests/Feature/CmsPaginaDaJanaTest.php \
             Modules/Cms/Tests/Feature/CmsPaginasRamoMigrationTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
+            Modules/Cms/Tests/Feature/CmsSiteDetailsRotasTest.php \
             Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php \
+            Modules/Cms/Tests/Feature/CmsSiteUnicoContratoTest.php \
+            Modules/Cms/Tests/Feature/ContatoFalhaDeEnvioTest.php \
+            Modules/Cms/Tests/Feature/ContatoNoFunilTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
+            Modules/Cms/Tests/Feature/PaginaPublicadaTest.php \
+            Modules/Cms/Tests/Feature/ImporterWpTest.php \
+            Modules/Cms/Tests/Feature/InicioContatoPublicadoTest.php \
+            Modules/Cms/Tests/Feature/RastreioComAceiteTest.php \
+            Modules/Cms/Tests/Feature/SiteHomeDinamicoTest.php \
+            Modules/Cms/Tests/Feature/SiteHomeTest.php \
+            Modules/Cms/Tests/Feature/SitePageTest.php \
+            Modules/Cms/Tests/Feature/SitePricingDinamicoTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
@@ -1204,6 +1271,23 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoProtocoloContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoProtocoloPublicoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoTelaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/RegrasDePrecoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/VisitaTecnicaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/EnvelopamentoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/ManutencaoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/RedeDeLojasContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/PontosETerceirizadosContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/DadoTortoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/RoboDoWhatsappContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/IaDaRuaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MigrationsTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/MultiTenantTest.php \
@@ -1234,11 +1318,34 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PacoteRotasContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/PainelDaGraficaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/CombinadoMediaEGrandeContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/AutomacaoDaGraficaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PrazoPrometidoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PrepararFaturamentoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/Tier0GuardTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php \
             Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php \
+            Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
+            Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
+            Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
+            tests/Feature/EmpresaDeSoftwareDesligadaTest.php \
+            tests/Feature/MensalidadeDesligadaTest.php \
+            Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/JornadaEmpresaDeSoftwareTest.php \
+            Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php \
+            Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/PropostaPorEmailTest.php \
+            Modules/Crm/Tests/Feature/Vendas/PropostaTest.php \
+            Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php \
+            Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php \
+            Modules/Crm/Tests/Feature/Vendas/TelasTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php \
@@ -1272,6 +1379,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRelatoriosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmRelatoriosPermissaoTest.php \
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
+            Modules/Crm/Tests/Feature/MultiTenantIsolationTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php \
@@ -1304,6 +1412,7 @@ jobs:
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
+            Modules/Fisio/Tests/Feature/JornadaClinicaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
             Modules/Fisio/Tests/Feature/FisioAlertaCheckinReenvioTest.php \
             Modules/Fisio/Tests/Feature/FisioAssistentePesquisaTest.php \
@@ -1388,6 +1497,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioTenantIsolationTest.php \
             Modules/Fisio/Tests/Feature/FisioTranscricaoDocumentoTest.php \
             Modules/Fisio/Tests/Feature/FisioWhatsappJobTest.php \
+            Modules/Fisio/Tests/Feature/GestaoDaFisioterapiaTest.php \
             Modules/Fisio/Tests/Unit/AdesaoCalculatorTest.php \
             Modules/Fisio/Tests/Unit/AgendaDeEnvioTest.php \
             Modules/Fisio/Tests/Unit/AssinaturaPdfTest.php \
@@ -1418,6 +1528,8 @@ jobs:
             Modules/Juridico/Tests/Feature/Escritorio/ProvasOcrContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
+            Modules/Juridico/Tests/Feature/GestaoDoEscritorioContratoTest.php \
+            Modules/Juridico/Tests/Feature/JornadaEscritorioTest.php \
             Modules/Juridico/Tests/Feature/JuridicoAssociadoAppContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCalculoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
@@ -1453,12 +1565,14 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesNfePedidoContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNotificacaoMercadoLivreContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNotificacaoNuvemshopContratoTest.php \
+            Modules/Marketplaces/Tests/Feature/MarketplacesNuvemshopPedidoDeDadosContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesOAuthMercadoLivreContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesOAuthNuvemshopContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidoViraVendaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
+            Modules/Marketplaces/Tests/Feature/MarketplacesTenantIsolationTest.php \
             Modules/Medicina/Tests/Feature/MedicinaAtestadoVerificacaoContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaExamesEncaminhamentoContratoTest.php \
@@ -1486,6 +1600,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
             Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoCalculoDoPlanoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoPlanoAlimentarContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
@@ -1541,21 +1656,40 @@ jobs:
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
+            Modules/Repair/Tests/Feature/FsmEstoqueSujeitoOsContratoTest.php \
+            Modules/Repair/Tests/Feature/JobSheetCamposDaEmpresaTest.php \
             Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php \
             Modules/Repair/Tests/Feature/ProducaoOficinaRefactorTest.php \
             Modules/Repair/Tests/Feature/RepairAbasDoTopoContratoTest.php \
             Modules/Repair/Tests/Feature/RepairDashboardContratoTest.php \
             Modules/Repair/Tests/Feature/RepairDashboardIndicadoresContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php \
             Modules/Repair/Tests/Feature/RepairFormVendaContratoTest.php \
             Modules/Repair/Tests/Feature/RepairIndexContratoTest.php \
             Modules/Repair/Tests/Feature/RepairIndexMwartTest.php \
             Modules/Repair/Tests/Feature/RepairJobSheetIndexContratoTest.php \
             Modules/Repair/Tests/Feature/RepairListResourceDatasTest.php \
+            Modules/Repair/Tests/Feature/RepairRotasAbasVinculosContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairPermissoesCadastrosImpressaoContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairPermissoesBancadaPainelContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairNotificacaoOptInTest.php \
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
+            Modules/Repair/Tests/Feature/JobSheetObserverTest.php \
+            Modules/Repair/Tests/Feature/OsDeGarantiaDaDevolucaoTest.php \
+            Modules/Repair/Tests/Feature/ProducaoOficinaTest.php \
+            Modules/Repair/Tests/Feature/ProducaoOficinaVendaDerivadaExpandedTest.php \
+            Modules/Repair/Tests/Feature/RepairConsumerArquivosTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetAddPartsTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetCreateTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetEditTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6JobSheetShowTest.php \
+            Modules/Repair/Tests/Feature/Wave3B6RepairShowTest.php \
+            tests/Unit/MultiTenant/RepairScopeTest.php \
+            Modules/Repair/Tests/Feature/VendaDaOsFalhaVisivelTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
@@ -1563,11 +1697,16 @@ jobs:
             Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php \
+            Modules/Superadmin/Tests/Feature/AdicionaisDoPlanoContratoTest.php \
             Modules/Superadmin/Tests/Feature/AssinaturaAtivaDeterministaTest.php \
             Modules/Superadmin/Tests/Feature/CrossTenantSuperadminTest.php \
+            Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php \
+            Modules/Superadmin/Tests/Feature/GuardaDosDadosContratoTest.php \
+            Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaPagaUpdateSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaVencidaBloqueaSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/PackageManagerServiceTest.php \
+            Modules/Superadmin/Tests/Feature/PagamentoLiberaBloqueadoContratoTest.php \
             Modules/Superadmin/Tests/Feature/SecurityHardeningTest.php \
             Modules/Superadmin/Tests/Feature/SitePricingContratoTest.php \
             Modules/Superadmin/Tests/Feature/SubscriptionConfirmContratoTest.php \
@@ -1597,12 +1736,14 @@ jobs:
             Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPontuacaoContratoTest.php \
             Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalProntuarioContratoTest.php \
             Modules/Vestuario/Tests/Feature/CurvaDeCompraContratoTest.php \
+            Modules/Vestuario/Tests/Feature/EtiquetaPrecoContratoTest.php \
             Modules/Vestuario/Tests/Feature/RemarcacaoContratoTest.php \
             Modules/Vestuario/Tests/Feature/RemarcacaoTelaContratoTest.php \
             Modules/Vestuario/Tests/Feature/SmokeRoutesVestuarioTest.php \
             Modules/Vestuario/Tests/Feature/VestuarioFkESeederTest.php \
             Modules/Vestuario/Tests/Feature/VestuarioPacoteGateTest.php \
             Modules/Vestuario/Tests/Feature/VestuarioSettingsIsolamentoContratoTest.php \
+            tests/Feature/Auth/AuthSocialTest.php \
             tests/Feature/Site/SiteAuthContratoTest.php \
             tests/Feature/Site/VivaFibroEntradaTest.php \
             tests/Feature/Site/VivaFibroModulosPorDominioTest.php \
@@ -1610,11 +1751,13 @@ jobs:
             tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php \
             tests/Feature/VivaFibro/SomenteLeituraRotasContratoTest.php \
             --colors=always || rc_principal=$?
-          # O FisioPainelTest é um arquivo só: roda apenas no shard 1.
+          # O FisioPainelTest é um arquivo só: roda apenas no shard 1. O CliquesJuntosTest grava de verdade
+          # (quatro processos ao mesmo tempo) e apaga no fim: vem depois de todos, para não esbarrar em ninguém.
           if [ "$SHARD" = "1" ]; then
             vendor/bin/pest --no-coverage \
               --log-junit test-results/pest-verticais-junit-fisio-painel.xml \
               Modules/Fisio/Tests/Feature/FisioPainelTest.php \
+              tests/Feature/Concorrencia/CliquesJuntosTest.php \
               --colors=always || rc_painel=$?
           fi
           echo "Pest principal: exit $rc_principal / Pest FisioPainel: exit $rc_painel"

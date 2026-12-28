@@ -178,7 +178,7 @@ export default function JobSheetCreate({ options, walk_in_customer, default_stat
   };
 
   return (
-    <AppShellV2>
+    <>
       <form onSubmit={(e) => onSubmit(e, 'save')} className="container mx-auto p-4 space-y-4">
         <PageHeader
           leading={<Icon name="plus" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
@@ -430,6 +430,9 @@ export default function JobSheetCreate({ options, walk_in_customer, default_stat
           </div>
         </Deferred>
       </form>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+JobSheetCreate.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

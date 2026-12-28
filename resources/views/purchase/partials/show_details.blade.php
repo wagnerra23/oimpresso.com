@@ -10,7 +10,7 @@
 <div class="modal-body">
   <div class="row">
     <div class="col-sm-12">
-      <p class="pull-right"><b>@lang('messages.date'):</b> {{ @format_date($purchase->transaction_date) }}</p>
+      <p class="pull-right"><b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($purchase->transaction_date, false) }}</p>
     </div>
   </div>
   <div class="row invoice-info">
@@ -69,7 +69,7 @@
 
     <div class="col-sm-4 invoice-col">
       <b>@lang('purchase.ref_no'):</b> #{{ $purchase->ref_no }}<br/>
-      <b>@lang('messages.date'):</b> {{ @format_date($purchase->transaction_date) }}<br/>
+      <b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($purchase->transaction_date, false) }}<br/>
       @if(!empty($purchase->status))
         <b>@lang('purchase.purchase_status'):</b> @if($purchase->type == 'purchase_order'){{$po_statuses[$purchase->status]['label'] ?? ''}} @else {{ __('lang_v1.' . $purchase->status) }} @endif<br>
       @endif

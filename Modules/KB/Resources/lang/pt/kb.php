@@ -10,8 +10,8 @@ return [
 
     'menu' => [
         'adrs'          => 'ADRs',
-        'sessions'      => 'Sessions',
-        'runbooks'      => 'Runbooks',
+        'sessions'      => 'Sessões',
+        'runbooks'      => 'Receitas operacionais',
         'comparativos'  => 'Comparativos',
     ],
 ];

@@ -27,6 +27,7 @@ charter_version: 1
 
 ## Goals — Features (faz)
 - Renderiza Hero, prova social (estatísticas), grade de features, depoimentos e FAQs a partir do CMS, com copy fallback hardcoded quando a prop não hidratou.
+- Página do início despublicada no painel: o texto dela não sai e a tela usa a mesma copy fallback, com 200 (UC-SHOME-05).
 - Apresenta a Jana como funcionária virtual (`JanaSection`, texto fixo com prova em TEXTOS-DE-VENDA §3.4), com link para `/c/page/Jana` e para o contato.
 - Cada seção CMS vem via `Inertia::defer` (per-key: `page`/`testimonials`/`faqs`/`statistics`) e hidrata em segundo turno dentro de `<Deferred>` com fallback shell.
 - CTA final fixo (não-CMS): `Agendar demonstração` e `Tirar uma dúvida` → `/c/contact-us`. Sem depoimento ou número no cadastro, a seção some: o site não inventa cliente nem número.
@@ -55,7 +56,8 @@ charter_version: 1
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ Não faz polling nem revalida conteúdo sozinha após o load.
 - ❌ Não muta nada em `GET` (render puramente read-only).
-- ❌ Não coleta/envia dado do visitante sem ação explícita (CTA leva pra formulário de contato dedicado).
+- ❌ Não coleta/envia dado do visitante sem ação explícita (o formulário de contato ou o aceite de cookies).
+- ❌ Não carrega Analytics, Pixel nem JavaScript livre sem o aceite de cookies do visitante (decisão [W] 2026-12-22). Sem rastreio configurado, nem o aviso aparece.
 
 ---
 

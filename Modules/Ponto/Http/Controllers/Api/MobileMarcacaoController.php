@@ -101,6 +101,7 @@ class MobileMarcacaoController extends Controller
             'accuracy'         => 'required|numeric|min:0|max:5000',
             'device_uuid'      => 'required|string|max:128',
             'timestamp_device' => 'required|string|max:64',
+            'offline'          => 'sometimes|boolean',
         ]);
 
         $payload = array_merge($validated, [
@@ -146,6 +147,9 @@ class MobileMarcacaoController extends Controller
                 'origem'       => (string) $marcacao->origem,
                 // Geofence SINALIZA, nao recusa: a marcacao ja entrou.
                 'revisar'      => $this->foraDoGeofence($marcacao, $businessId),
+                // Retry/duplo toque dentro da janela: devolve a marcação já gravada, sem gravar
+                // outra. Status segue 201 — o app trata igual ao primeiro envio.
+                'repetida'     => ! $marcacao->wasRecentlyCreated,
             ],
         ], 201);
     }
@@ -207,6 +211,7 @@ class MobileMarcacaoController extends Controller
             'limites' => [
                 'accuracy_max' => MobileMarcacaoService::GPS_ACCURACY_MAX_METROS,
                 'drift_max'    => MobileMarcacaoService::TIMESTAMP_DRIFT_MAX_SEG,
+                'aceita_offline' => $colab !== null && (bool) app(\Modules\Ponto\Services\ParametrosDaEmpresa::class)->valor((int) $colab->business_id, 'marcacao.aceita_offline', false),
             ],
         ]);
     }

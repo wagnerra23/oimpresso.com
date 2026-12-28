@@ -232,7 +232,8 @@
 
 /* ── Print mode (ONDA 3 KBPrintSOP) ─── */
 @media print {
-  body * {
+  /* só com a folha da KB aberta: o arquivo segue carregado depois de sair da KB */
+  body:has(.kb-print-sheet) * {
     visibility: hidden;
   }
   .kb-print-sheet,

@@ -133,6 +133,8 @@ final class RegistrarVendaRapida
             throw new VendaRapidaInvalida($campos ?: ['itens' => 'Estoque insuficiente.']);
         }
 
+        app(\App\Services\Sells\TurnoDoCaixa::class)->registrarVenda($tx, (int) $user->id); // UC-SCAIXA-16
+
         $this->transactionUtil->activityLog($tx, 'added', null, ['from_api' => 'app-lojas']);
         $this->notificationUtil->autoSendNotification($bizId, 'new_sale', $tx, $tx->contact);
 

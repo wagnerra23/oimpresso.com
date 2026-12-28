@@ -448,7 +448,7 @@ it('UC-MOTOR-189 · na segunda-feira o resumo traz o resultado da semana passada
     $segunda = resumoMotorMontar(1, '2026-12-14');
     $linhas = explode("\n", $segunda->texto);
     expect($linhas[0])->toBe('Bom dia. Decisões de 14/12/2026.')
-        ->and($linhas[1])->toBe('Na semana passada (07/12 a 13/12), nenhum cartão aprovado teve o resultado medido ainda: sem número para comparar com o grupo de controle.')
+        ->and($linhas[1])->toBe('Na semana passada (07/12 a 13/12), nenhum caso sorteado para o motor teve o resultado medido ainda: sem número para comparar com o grupo de controle.')
         ->and($segunda->numeros)->not->toHaveKey('semana_a_mais');
 
     // Sábado: sem a linha da semana.

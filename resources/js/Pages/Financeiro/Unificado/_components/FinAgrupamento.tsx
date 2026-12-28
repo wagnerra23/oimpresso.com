@@ -25,6 +25,8 @@ export interface AgrupamentoDoTitulo {
   titulo_id: number | null;
   titulo_numero: string | null;
   itens: { titulo_id: number; numero: string; tipo: 'receber' | 'pagar'; valor: number }[];
+  /** Só na renegociação (chave `crediario`): os termos do acordo. */
+  acordo?: { saldo_antigo: number; acrescimo: number; desconto: number; entrada: number; parcelas: number };
 }
 
 export interface ParcelaDeDevolucao {
@@ -38,6 +40,8 @@ export interface ParcelaParaAgrupar {
   numero: string | null;
   kind: 'receivable' | 'payable';
   contraparte: string;
+  /** Cadastro da pessoa: o nome vem com a venda junto e mudaria de uma parcela para outra. */
+  cliente_id?: number | null;
   valor_aberto: number;
 }
 
@@ -58,7 +62,7 @@ export function FinAgruparSheet({
   const receber = selecionadas.filter((p) => p.kind === 'receivable').reduce((s, p) => s + p.valor_aberto, 0);
   const pagar = selecionadas.filter((p) => p.kind === 'payable').reduce((s, p) => s + p.valor_aberto, 0);
   const saldo = receber - pagar;
-  const clientes = new Set(selecionadas.map((p) => p.contraparte));
+  const clientes = new Set(selecionadas.map((p) => p.cliente_id ?? p.contraparte));
   const aviso = selecionadas.length < 2
     ? 'Escolha duas parcelas ou mais.'
     : clientes.size > 1
@@ -155,9 +159,13 @@ export function FinAgrupamentoDoTitulo({
           <Inline gap={1} className="items-start">
             <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <span>
-              {agrupamento.papel === 'origem' ? 'Agrupada em ' : 'Parcela do agrupamento '}
+              {agrupamento.acordo
+                ? agrupamento.papel === 'origem' ? 'Trocada pelo acordo ' : 'Parcela do acordo '
+                : agrupamento.papel === 'origem' ? 'Agrupada em ' : 'Parcela do agrupamento '}
               <span className="font-mono font-semibold">{agrupamento.numero}</span>
-              {agrupamento.titulo_numero
+              {agrupamento.acordo
+                ? ` · ${brl(agrupamento.acordo.saldo_antigo)} + ${brl(agrupamento.acordo.acrescimo)} de juros − ${brl(agrupamento.acordo.desconto)} de desconto − ${brl(agrupamento.acordo.entrada)} de entrada, em ${agrupamento.acordo.parcelas}x`
+                : agrupamento.titulo_numero
                 ? ` · parcela ${agrupamento.titulo_numero} de ${brl(Math.abs(agrupamento.saldo))} ${agrupamento.saldo >= 0 ? 'a receber' : 'a pagar'}`
                 : ' · saldo zero'}
             </span>
@@ -172,6 +180,16 @@ export function FinAgrupamentoDoTitulo({
               </li>
             ))}
           </ul>
+          {agrupamento.acordo && (
+            <Inline gap={2} className="ml-5">
+              <a className="underline underline-offset-2" href={`/financeiro/unificado/acordos/${agrupamento.id}/carne`} target="_blank" rel="noreferrer">
+                Carnê
+              </a>
+              <a className="underline underline-offset-2" href={`/financeiro/unificado/acordos/${agrupamento.id}/promissoria`} target="_blank" rel="noreferrer">
+                Nota promissória
+              </a>
+            </Inline>
+          )}
           {desfazendo ? (
             <Inline gap={1} className="ml-5">
               <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo" className="h-7 text-xs" />
@@ -181,7 +199,7 @@ export function FinAgrupamentoDoTitulo({
             </Inline>
           ) : (
             <Button size="sm" variant="ghost" className="ml-5 h-7 w-fit px-2 text-[12px]" onClick={() => setDesfazendo(true)}>
-              Desfazer agrupamento
+              {agrupamento.acordo ? 'Desfazer acordo' : 'Desfazer agrupamento'}
             </Button>
           )}
         </Stack>

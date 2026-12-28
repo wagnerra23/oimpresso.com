@@ -9,6 +9,7 @@
 // as outras fazem navegação cheia (um <Link> Inertia para página Blade abriria o HTML num modal).
 
 import { router, usePage } from '@inertiajs/react';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import PageHeaderTabs, { type PageHeaderGhost } from '@/Components/shared/PageHeaderTabs';
 
 interface ItemDeMenu { label: string; href?: string; inertia?: boolean; children?: ItemDeMenu[] }
@@ -35,8 +36,9 @@ export default function ConfiguracoesSubNav({ emLinha = false }: { emLinha?: boo
   const rota = window.location.pathname;
   const filhos = acharGrupo(shell?.menu, rota)?.filter((c) => c.href && c.href !== '#') ?? [];
 
+  const noShell = useTudoNoShell(filhos.map((c) => ({ href: caminho(c.href ?? '') })));
   // Sem o grupo no menu (rota fora do AdminSidebarMenu, permissão nenhuma) a tela segue sem abas.
-  if (filhos.length < 2) return null;
+  if (filhos.length < 2 || noShell) return null;
 
   const ghosts: PageHeaderGhost[] = filhos.map((c) => ({ key: caminho(c.href!), label: c.label, href: caminho(c.href!) }));
   const porChave = new Map(filhos.map((c) => [caminho(c.href!), c]));

@@ -3,14 +3,14 @@
   "_doc": "ANCHOR-MAP POR REGIÃO de tela (eixo tela — NÃO o Code Connect do projeto, que é component-registry.json no eixo componente; ver RUNBOOK Fase 1 §Deconflito dos 3 eixos): por PARTE, o bloco do protótipo ↔ arquivo/range da tela viva. Gerado por scripts/design/gerar-map.mjs a partir do gap_fonte — TODO em arquivo/linhas = âncora ainda não preenchida (grep -n real, nunca fabricar). prototipo_sha = sha256:contentHash(normalize) dos arquivos-fonte (ADR 0324 — identidade por CONTEÚDO, não git-sha); invalida o map quando o protótipo re-exportar: a Fase 4 consome via scripts/design/consumir-map.mjs (aborta se stale → regenerar com gerar-map.mjs --atualizar, que preserva o preenchido). Lado VIVO: range de linha é INFORMATIVO (frágil); a âncora verificável é vivo.ancora: true + data-contract=\"<id>\" no .tsx (declarada e ausente = DRIFT). scripts/governance/design-code-map-check.mjs verifica tudo.",
   "tela": "OficinaAuto/ServiceOrders/Show (/oficina-auto/service-orders/{id})",
   "gap_fonte": "memory/requisitos/OficinaAuto/service-orders-show-gap.md",
-  "prototipo_sha": "sha256:4b4490a59ac4",
-  "gerado_em": "2026-09-14",
+  "prototipo_sha": "sha256:23976d28df73",
+  "gerado_em": "2026-12-23",
   "partes": [
     {
       "id": "cabecalho-da-os",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "147-150"
+        "linhas": "106-118"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -25,7 +25,7 @@
       "id": "stepper-de-etapas-no-topo",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "49-63"
+        "linhas": "8-15"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -40,7 +40,7 @@
       "id": "painel-de-acoes-fsm",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "341-343"
+        "linhas": "17-27"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -55,7 +55,7 @@
       "id": "timeline-de-transicoes",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "TODO"
+        "linhas": "144"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -64,13 +64,14 @@
       },
       "status": "pendente-mapeamento",
       "acao": "Decidir. Mesmo caso do painel: o charter promete em §Goals (`Show.charter.md:40`: *\"Timeline append-only de `sale_stage_history` (transição, ator, timestamp, side-effects)\"*) e a tela não tem. Não há equivalente no protótipo — este item vem do charter, não do mockup. Construir ou corrigir o charter, por escrito.",
-      "_acionavel": true
+      "_acionavel": true,
+      "_nota": "O protótipo novo tem a aba Histórico; o antigo não tinha."
     },
     {
       "id": "hero-do-veiculo",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "165-189"
+        "linhas": "109-110"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -85,7 +86,7 @@
       "id": "check-in-de-entrada",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "205-229"
+        "linhas": "135"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -100,7 +101,7 @@
       "id": "inspecao-dvi",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "65-83"
+        "linhas": "140"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -115,7 +116,7 @@
       "id": "itens-da-os",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "248-256"
+        "linhas": "136"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -130,7 +131,7 @@
       "id": "abas-servicos-pecas-busca-com",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "249-257"
+        "linhas": "136"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -145,7 +146,7 @@
       "id": "ciclo-de-peca-e-estoque",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "278"
+        "linhas": "TODO"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -154,13 +155,14 @@
       },
       "status": "pendente-mapeamento",
       "acao": "Nada — 🟡 UC-06 já declarado sem cobertura no charter (*\"ciclo de peça (necessária→cotada→pedida→recebida), reserva e baixa de estoque vinculada à OS\"*). O protótipo mostra só o rótulo estático (\"em estoque\"/\"reservar\", `oficina-os-page.jsx:278`), que é bem menos que o UC-06 pede. ⚠️ Quando sair, é Tier 0 de ESTOQUE. Não é gap novo: é UC conhecido, e o protótipo não o resolve.",
-      "_acionavel": false
+      "_acionavel": false,
+      "_nota": "Não está neste arquivo do protótipo novo; o editor de itens mora em oficina-forms.jsx (ItemsEditor)."
     },
     {
       "id": "gate-de-aprovacao-do-cliente",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "296-317"
+        "linhas": "66-71"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -175,7 +177,7 @@
       "id": "estado-orcamento-enviado-envio-com-registro",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "TODO"
+        "linhas": "68"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -190,7 +192,7 @@
       "id": "resumo-de-valores",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "287-294"
+        "linhas": "126"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -205,7 +207,7 @@
       "id": "split-fiscal-nf-e-nfs-e",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "319-326"
+        "linhas": "76-79"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -220,7 +222,7 @@
       "id": "garantia-de-90-dias",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "324"
+        "linhas": "TODO"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -229,13 +231,14 @@
       },
       "status": "pendente-mapeamento",
       "acao": "Decidir. É uma linha de texto no card fiscal do protótipo (`oficina-os-page.jsx:324`). ⚠️ Não construir como literal: prazo de garantia é regra de negócio por empresa, não constante de tela — se entrar, entra como dado do business. Construir ou rejeitar por escrito.",
-      "_acionavel": true
+      "_acionavel": true,
+      "_nota": "Saiu do protótipo no redesenho."
     },
     {
       "id": "fotos-e-laudo",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "220-230"
+        "linhas": "29-57"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -250,7 +253,7 @@
       "id": "rodape-fixo-com-acoes",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "332-344"
+        "linhas": "148"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -265,7 +268,7 @@
       "id": "seletor-de-vertical",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "152-158"
+        "linhas": "TODO"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -274,13 +277,14 @@
       },
       "status": "pendente-mapeamento",
       "acao": "Nada — importação indevida. O seletor do protótipo (`oficina-os-page.jsx:152-158`) é andaime de demonstração: serve para o mockup mostrar as três verticais na mesma tela, e o próprio protótipo admite (*\"Foco deste protótipo: Oficina\"*, `:244`). No app real a vertical é do business, não um toggle de tela. Não construir.",
-      "_acionavel": false
+      "_acionavel": false,
+      "_nota": "Saiu do protótipo no redesenho."
     },
     {
       "id": "apontamento-de-tempo-qualidade-historico-do-veiculo",
       "prototipo": {
         "arquivo": "prototipo-ui/cowork/Wagner/oficina-os-page.jsx",
-        "linhas": "28"
+        "linhas": "137"
       },
       "vivo": {
         "arquivo": "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
@@ -306,5 +310,6 @@
       "acao": "Nada — vivo à frente.",
       "_acionavel": false
     }
-  ]
+  ],
+  "_nota_redesenho": "2026-12-22 [C]: o protótipo foi redesenhado (PR #13268, aprovado por [W]). As linhas do lado protótipo foram reapontadas para o arquivo novo. Os textos de `acao` e as linhas do lado vivo descrevem a comparação de antes do redesenho, feita contra o protótipo antigo; a forma nova chega às telas em PR próprio, uma tela por vez."
 }

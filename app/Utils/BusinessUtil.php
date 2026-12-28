@@ -55,7 +55,7 @@ class BusinessUtil extends Util
         $customer = [
             'business_id' => $business_id,
             'type' => 'customer',
-            'name' => 'Walk-In Customer',
+            'name' => 'Consumidor final',
             'created_by' => $user_id,
             'is_default' => 1,
             'contact_id' => $contact_id,
@@ -64,7 +64,7 @@ class BusinessUtil extends Util
         Contact::create($customer);
 
         //create default invoice setting for new business
-        InvoiceScheme::create(['name' => 'Default',
+        InvoiceScheme::create(['name' => 'Padrão',
             'scheme_type' => 'blank',
             'prefix' => '',
             'start_number' => 1,
@@ -73,13 +73,13 @@ class BusinessUtil extends Util
             'business_id' => $business_id,
         ]);
         //create default invoice layour for new business
-        InvoiceLayout::create(['name' => 'Default',
+        InvoiceLayout::create(['name' => 'Padrão',
             'header_text' => null,
-            'invoice_no_prefix' => 'Invoice No.',
-            'invoice_heading' => 'Invoice',
+            'invoice_no_prefix' => 'Venda nº',
+            'invoice_heading' => 'Comprovante de venda',
             'sub_total_label' => 'Subtotal',
-            'discount_label' => 'Discount',
-            'tax_label' => 'Tax',
+            'discount_label' => 'Desconto',
+            'tax_label' => 'Imposto',
             'total_label' => 'Total',
             'show_landmark' => 1,
             'show_city' => 1,
@@ -92,16 +92,16 @@ class BusinessUtil extends Util
             'business_id' => $business_id,
             'invoice_heading_not_paid' => '',
             'invoice_heading_paid' => '',
-            'total_due_label' => 'Total Due',
-            'paid_label' => 'Total Paid',
+            'total_due_label' => 'Falta pagar',
+            'paid_label' => 'Total pago',
             'show_payments' => 1,
             'show_customer' => 1,
-            'customer_label' => 'Customer',
-            'table_product_label' => 'Product',
-            'table_qty_label' => 'Quantity',
-            'table_unit_price_label' => 'Unit Price',
+            'customer_label' => 'Cliente',
+            'table_product_label' => 'Produto',
+            'table_qty_label' => 'Quantidade',
+            'table_unit_price_label' => 'Preço unitário',
             'table_subtotal_label' => 'Subtotal',
-            'date_label' => 'Date',
+            'date_label' => 'Data',
         ]);
 
         //create default barcode setting for new business

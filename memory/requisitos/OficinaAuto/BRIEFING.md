@@ -3,7 +3,7 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-12-21"
+updated_at: "2026-12-24"
 distilled_at: "2026-12-21"
 distilled_by: "agente (2026-12-21: capacidades e gaps conferidos no código por amostragem, e re-leitura do que entrou desde 12-06 — #12028, #12049, #12169 e a cobrança da OS; antes, 2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
@@ -31,9 +31,34 @@ Contagens vivas não se restateiam aqui: US e casos em
 SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFICIE.md`.
 
 ## Capacidades
+- **Funções por empresa, todas desligadas** (`RecursosDaOficina`, comando `oficinaauto:recursos`): controle da OS,
+  venda com as peças em linha, orçamento, peças, entrega, garantia, equipe, cobrança dividida, frota, unidades e
+  acompanhamento. O que cada uma muda e como ligar: [`RUNBOOK-recursos-por-empresa.md`](RUNBOOK-recursos-por-empresa.md).
+  Só servidor por enquanto: as telas entram depois da prévia aprovada pelo Wagner.
 - **OS no quadro Kanban** (`ServiceOrders/Board.tsx`, processo FSM `oficina_mecanica_os`, recepção →
   … → entregue). A transição passa por `ExecuteStageActionService`; o `ServiceOrder` usa o trait
   `GuardsFsmTransitions` (#9840), então UPDATE direto em `current_stage_id` é barrado no Model.
+- **Pátio** (a tela do quadro, forma aprovada em 2026-12-22): faixa do que pede ação (atrasadas,
+  esperando o cliente, prontas a receber), colunas por etapa, box ou mecânico, e visões Quadro
+  e Fila. O cartão mostra a conferência da próxima etapa, a resposta do cliente e o pagamento
+  (`Services/SituacaoNoPatio.php`, só leitura); o botão só ganha destaque quando dá para avançar.
+- **Ordens de serviço** (`ServiceOrders/Index.tsx`, 2026-12-22): todas as OS, inclusive as entregues, por
+  situação com contagem, busca, mecânico, páginas de 25 e o total do filtro inteiro
+  (`Services/ListaDeOrdens.php`, só leitura).
+- **Aprovações** (`Aprovacoes.tsx`, 2026-12-22): orçamentos esperando o cliente, quanto somam e há quanto
+  tempo, e as OS em diagnóstico que faltam enviar; reenvia o link, envia o orçamento e segue para as peças
+  (`Services/AprovacoesDaOficina.php`, só leitura). Registrar a resposta pelo cliente ainda não existe.
+- **Aviso na Jana** (2026-12-22): orçamento sem resposta há 3 dias vira cartão que leva à aba Aprovações
+  (`Services/Motor/OrcamentoEsperandoClienteSinal.php`). O cartão só avisa.
+- **Nova OS e Editar OS** (2026-12-24): o mesmo formulário, dentro do módulo. Busca o veículo por placa, modelo
+  ou cliente, avisa a OS já aberta e o último km, pede o relato e já define prazo, mecânico e box
+  (`Services/FormularioDaOs.php`, só leitura). "Urgente" do protótipo não entrou: falta coluna e regra na fila.
+- **Agenda** (`Agenda.tsx`, 2026-12-22): veículos marcados por dia, na mesma tabela do app das lojas; marca,
+  confirma e cancela, e a chegada abre a Nova OS preenchida, que ao ser criada atende a entrada
+  (`Services/AgendaDaOficina.php`). Não avisa o cliente.
+- **Detalhe da OS** (forma aprovada em 2026-12-22): a gaveta e a tela cheia são o mesmo corpo, com os
+  passos até a entrega, o que falta para a próxima etapa e as abas Serviço, Vistoria e fotos,
+  Aprovação e cobrança e Histórico (`Services/EtapasDaOs.php`, só leitura).
 - **Entrega com evidência**: a ação de entregar exige foto do serviço feito (#9660) e, por empresa,
   assinatura do cliente (#9711; liga/desliga em `php artisan oficina:entrega-assinatura`).
 - **DVI (vistoria digital)**: itens, decisão do cliente e foto por item; item reprovado vira linha de
@@ -47,7 +72,10 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - **OS de garantia aberta pela devolução** (#12169): quando a venda devolvida veio de uma OS daqui, os itens
   a refazer abrem uma OS nova, ligada à original (`garantia_de_id`), com itens a valor zero e uma por
   ocorrência (`Services/OsDeGarantiaDaDevolucao.php`).
-- **Veículos** com placa Mercosul e lookup de placa pluggable (`Services/PlacaLookup/*`), no cadastro e
+- **Veículos e ficha** (`Vehicles/Index.tsx` e `Show.tsx`, forma nova em 2026-12-23): quem está na oficina
+  agora (OS aberta), revisão vencida por km ou data, busca por placa, modelo ou cliente; a ficha junta os
+  serviços já feitos, a próxima revisão e o dono (`Services/ListaDeVeiculos.php`, só leitura).
+- **Cadastro de veículo** com placa Mercosul e lookup de placa pluggable (`Services/PlacaLookup/*`), no cadastro e
   também na edição (`Vehicles/_components/useConsultaPlaca.ts`, UC-OVE-04).
 - **Cadastro rápido de veículo dentro da nova OS** (o `QuickAddVehicleSheet` da venda, ADR 0251): o
   veículo novo entra selecionado sem sair do drawer (UC-OCR-09).

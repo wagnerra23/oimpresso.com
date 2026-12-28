@@ -30,7 +30,7 @@ Cadastrar novo veiculo (scaffold V0 US-OFICINA-001) em form simples modo FOCO (s
 ## Goals
 
 - **G1.** PageHeader sem tabs ("Novo veiculo") em modo FOCO + acao `Voltar` ghost.
-- **G2.** Form com 13 campos (vazios, `vehicle_type` default `automovel`) via `useForm` — PARIDADE EXATA com Edit.tsx:
+- **G2.** Form com 16 campos (2026-12-24: entram `contact_id`, `brand` e `model`) (vazios, `vehicle_type` default `automovel`) via `useForm` — PARIDADE EXATA com Edit.tsx:
   - `plate` input (placa principal, uppercase auto, maxLength 10, required)
   - `secondary_plate` input (placa secundaria caminhao + carreta — sub-vertical 4 ADR 0194)
   - `chassis` + `secondary_chassis` inputs (maxLength 30)
@@ -52,7 +52,7 @@ Cadastrar novo veiculo (scaffold V0 US-OFICINA-001) em form simples modo FOCO (s
 - NAO consultar nem armazenar dados do PROPRIETARIO (nome/CPF) na consulta de placa — escopo v2 e SO dados tecnicos do veiculo (decisao Wagner 2026-06-09 — sem PII de terceiro). Owner permanece vinculado manualmente a um Contact em fluxo proprio.
 - NAO persistir resultado da consulta automaticamente — auto-preenche o form e o operador confere/salva (Save unico continua sendo a fonte da verdade).
 - NAO permitir upload de foto do veiculo no Create V0 — Gap futuro via `HasArquivos` trait.
-- NAO vincular contact (dono) inline no Create V0 — relacao tratada em fluxo proprio.
+- NAO cadastrar cliente novo aqui: o dono e escolhido entre os clientes da empresa (UC-OVC-05).
 - NAO setar `business_id` no frontend — Model::creating hook seta automaticamente (Tier 0 [ADR 0093](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)).
 
 ## UX Targets
@@ -85,7 +85,7 @@ Cadastrar novo veiculo (scaffold V0 US-OFICINA-001) em form simples modo FOCO (s
 - [ADR 0137 Modules OficinaAuto qualificada](../../../../../memory/decisions/0137-modules-oficinaauto-qualificada.md)
 - [ADR 0194 Dominio Martinho mecanica pesada](../../../../../memory/decisions/0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada.md)
 - RUNBOOK: `memory/requisitos/OficinaAuto/RUNBOOK-create.md` (compartilhado com ServiceOrders create — pode separar futuro)
-- Charter gemeo: `resources/js/Pages/OficinaAuto/Vehicles/Edit.charter.md` (mesmo conjunto de 13 campos)
+- Charter gemeo: `resources/js/Pages/OficinaAuto/Vehicles/Edit.charter.md` (mesmo conjunto de 16 campos)
 
 @see Modules/OficinaAuto/Http/Controllers/VehicleController.php (action `create` + `store` + `consultaPlaca` v2)
 @see Modules/OficinaAuto/Entities/Vehicle.php (model com business_id scope)

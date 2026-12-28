@@ -16,7 +16,7 @@ import { Deferred, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
-import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, Undo2 } from 'lucide-react';
+import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, PackageCheck, Undo2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -125,6 +125,8 @@ interface Permissions {
   delete: boolean;
   payments: boolean;
   aprovar_preco: boolean;
+  /** US-COM-034: a empresa ligou a conferência da mercadoria. */
+  conferir?: boolean;
   /** Onda 5 (Devolução V3.2): purchase.update, compra recebida e algum item com saldo para devolver. */
   devolver?: boolean;
 }
@@ -133,6 +135,8 @@ interface Props {
   purchase: PurchaseDetail;
   permissions: Permissions;
   precos_propostos?: PrecosPropostosPayload | null;
+  /** Markup da loja em % (chave `markup_na_compra`); null = desligada. */
+  markup_na_compra?: number | null;
 }
 
 // ---------- Helpers ----------
@@ -175,7 +179,7 @@ const PAYMENT_PILL: Record<PaymentStatus, string> = {
 
 // ---------- Página principal ----------
 
-function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
+function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compra = null }: Props) {
   // Confirmação destrutiva pelo AlertDialog do DS (foco preso, Esc cancela, tema respeitado),
   // no lugar do confirm() nativo. Mesmo padrão de Purchase/Index e das listas de Estoque.
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
@@ -209,6 +213,11 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
             <Button variant="outline" size="sm" onClick={() => window.open(`/purchases/print/${purchase.id}`, '_blank')}>
               <Printer className="h-4 w-4 mr-1" /> Imprimir
             </Button>
+            {permissions.conferir && (
+              <Button variant="outline" size="sm" onClick={() => router.visit(`/compras/${purchase.id}/conferencia`)}>
+                <PackageCheck className="h-4 w-4 mr-1" /> Conferir mercadoria
+              </Button>
+            )}
             {permissions.update && (
               <Button variant="outline" size="sm" onClick={() => router.visit(`/purchases/${purchase.id}/edit`)}>
                 <Edit className="h-4 w-4 mr-1" /> Editar
@@ -249,6 +258,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
         </AlertDialogContent>
       </AlertDialog>
 
+      <div className="px-6 pb-8">
       {/* 3 cards: Fornecedor / Empresa / Resumo */}
       <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card>
@@ -371,7 +381,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
 
       {/* Preços propostos pelo recebimento (US-COM-028) — prop deferida */}
       <Deferred data="precos_propostos" fallback={null}>
-        <PrecosPropostos dados={precos_propostos ?? null} podeAprovar={permissions.aprovar_preco} />
+        <PrecosPropostos dados={precos_propostos ?? null} podeAprovar={permissions.aprovar_preco} markup={markup_na_compra === null ? null : { compra: purchase.id, padrao: Number(markup_na_compra) }} />
       </Deferred>
 
       {/* Pagamentos + Totais */}
@@ -448,6 +458,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
           </CardContent>
         </Card>
       )}
+      </div>
     </>
   );
 }

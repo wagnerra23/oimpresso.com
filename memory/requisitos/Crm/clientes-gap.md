@@ -1,5 +1,6 @@
 ---
 id: requisitos-crm-clientes-gap
+superseded_by: memory/requisitos/Cliente/clientes-gap.md   # o gap da tela Cliente/Index mora lá; este arquivo fica como registro da medição de 2026-06-23 (drawer)
 map_json: n/a (a tela Cliente/Index já tem dono com map — memory/requisitos/Cliente/clientes-gap.md + clientes.map.json, ancorado no clientes-page.jsx que o charter declara; um 2º map da mesma tela é régua duplicada — ver bloco 2026-09-06)
 tela: Clientes (Index + Drawer 760px)
 prototipo: prototipo-ui/prototipos/clientes/ # ⚠️ PATH APAGADO em 2026-06-23 (e8b49f4b63, consolidação SSOT em prototipo-ui/cowork/) — é o artefato de 2026-05-22 que ESTA análise leu, preservado aqui como registro do que foi medido. NÃO trocar pelo espelho de hoje sem reler: ver "Por que ainda não há .map.json" abaixo

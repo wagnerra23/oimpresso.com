@@ -53,13 +53,22 @@ class OfxStatementDriver implements BankStatementDriverContract
         // <STMTTRN> ou no fim da lista — cobre arquivo sem a tag de fechamento.
         preg_match_all('#<STMTTRN>(.*?)(?=</STMTTRN>|<STMTTRN>|</BANKTRANLIST>|\z)#is', $texto, $m);
 
+        // Sem FITID a chave sai do conteúdo, e dois Pix iguais no dia têm o mesmo conteúdo: a repetição leva
+        // a ordem dela no arquivo. A 1ª mantém a chave de sempre, e reimportar não duplica (US-FIN-098).
+        $vezes = [];
+
         return collect($m[1])
-            ->map(fn (string $bloco) => $this->parse($bloco))
+            ->map(function (string $bloco) use (&$vezes) {
+                $hash = 'auto-'.md5($bloco);
+                $vezes[$hash] = ($vezes[$hash] ?? 0) + 1;
+
+                return $this->parse($bloco, $vezes[$hash] === 1 ? $hash : $hash.'-'.$vezes[$hash]);
+            })
             ->filter()
             ->values();
     }
 
-    private function parse(string $bloco): ?StatementLineDto
+    private function parse(string $bloco, string $chaveSemFitid): ?StatementLineDto
     {
         $valor = self::valor($this->tag($bloco, 'TRNAMT'));
         $data = $this->tag($bloco, 'DTPOSTED');
@@ -67,7 +76,7 @@ class OfxStatementDriver implements BankStatementDriverContract
             return null;
         }
 
-        $fitid = $this->tag($bloco, 'FITID') ?: 'auto-'.md5($bloco);
+        $fitid = $this->tag($bloco, 'FITID') ?: $chaveSemFitid;
         $descricao = trim(implode(' - ', array_filter([$this->tag($bloco, 'NAME'), $this->tag($bloco, 'MEMO')])));
 
         return new StatementLineDto(

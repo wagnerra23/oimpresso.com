@@ -19,7 +19,8 @@ class InvoiceScheme extends Model
     public static function forDropdown($business_id)
     {
         $dropdown = InvoiceScheme::where('business_id', $business_id)
-                                ->pluck('name', 'id');
+                                ->pluck('name', 'id')
+                                ->map(fn (?string $nome) => $nome === 'Default' ? 'Padrão' : $nome); // nome que o sistema deu às empresas antigas
 
         return $dropdown;
     }

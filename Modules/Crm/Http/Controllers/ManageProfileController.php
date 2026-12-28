@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Contact;
 use App\Media;
 use App\Services\FeatureFlagService;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
@@ -176,8 +177,12 @@ class ManageProfileController extends Controller
             if (! Hash::check($request->input('current_password'), $user->password)) {
                 throw ValidationException::withMessages(['current_password' => __('lang_v1.u_have_entered_wrong_password')]);
             }
+            if ($motivo = app(TrocaDeSenha::class)->recusaPara($user, $request->input('new_password'))) {
+                throw ValidationException::withMessages(['new_password' => $motivo]);
+            }
             $user->password = Hash::make($request->input('new_password'));
             $user->save();
+            app(TrocaDeSenha::class)->depois($user);
 
             return redirect()->back()->with(['status' => ['success' => 1, 'msg' => __('lang_v1.password_updated_successfully')]]);
         }
@@ -186,9 +191,12 @@ class ManageProfileController extends Controller
             $user_id = $request->session()->get('user.id');
             $user = User::where('id', $user_id)->first();
 
-            if (Hash::check($request->input('current_password'), $user->password)) {
+            if ($motivo = app(TrocaDeSenha::class)->recusaPara($user, $request->input('new_password'))) {
+                $output = ['success' => 0, 'msg' => $motivo];
+            } elseif (Hash::check($request->input('current_password'), $user->password)) {
                 $user->password = Hash::make($request->input('new_password'));
                 $user->save();
+                app(TrocaDeSenha::class)->depois($user);
                 $output = ['success' => 1,
                     'msg' => __('lang_v1.password_updated_successfully'),
                 ];

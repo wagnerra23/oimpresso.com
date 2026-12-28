@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Forja/Motor/Index
+path: Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx
+archetype: dashboard
+persona: sem-mapeamento
+nota: 66
+nivel: "Developing"
+baseline_anterior: 66   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Decisões do dia com conta aberta e conversa que cita a fonte. A página junta cerca de 18 blocos, entre decidir e configurar, e a conversa ficou no fim."
+dimensoes: { density: 58, discoverability: 60, speed_to_task: 66, error_recovery: 68, cognitive_load: 42, aesthetic_usability: 70, affordance: 74, brand_confidence: 66, mobile_fit: 68, a11y_wcag: 78, i18n_ptbr: 84, performance_perceived: 54, information_hierarchy: 50, microcopy: 80, internal_consistency: 66, preflight_conformance: 64 }
+evidencias:
+  density: "Index.tsx:451-535 decisões, números, ajustes e conversa na mesma coluna"
+  discoverability: "Index.tsx:535 conversa no fim; Index.tsx:255 perguntas prontas ajudam"
+  speed_to_task: "decide no próprio cartão"
+  error_recovery: "desfazer e pausa; Index.tsx:419-423 erro da pergunta feita no topo aparece no fim da página"
+  cognitive_load: "Index.tsx:451-535 configuração misturada com decisão"
+  aesthetic_usability: "PageHeader e Card do DS"
+  affordance: "Index.tsx:233 e Index.tsx:280 travam enquanto espera a resposta"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:450 coluna única; existe Celular.tsx própria"
+  a11y_wcag: "Index.tsx:314 aria-live, Index.tsx:352 rótulo, Index.tsx:363 role=alert"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "tudo chega de uma vez, sem Deferred"
+  information_hierarchy: "o que decidir hoje disputa com ajustes de envio e memória"
+  microcopy: "conta e fonte em frase comum"
+  internal_consistency: "Index.tsx:481-515 números em Card à mão em vez de KpiCard"
+  preflight_conformance: "charter sem related_prototype; muitos casos citados por teste"
+gaps:
+  - dim: "Cognitive-load"
+    best_of_class: "Superhuman: caixa de decisão separada dos ajustes"
+    fix: "Levar envio, degraus, e-mail, memória e regras para uma aba Ajustes (linhas 451-535)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "Linear Inbox: pendências primeiro"
+    fix: "Decisões no topo e conversa em painel lateral ou aba (linha 535)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "Vercel: blocos carregam em partes"
+    fix: "Deferred nos blocos abaixo da dobra"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Internal-consistency"
+    best_of_class: "KpiCard do sistema"
+    fix: "Trocar os cartões de número à mão (linhas 481-515)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
