@@ -276,7 +276,7 @@ function EsquemasFaturaIndex({ fatura, tipos_numero }: Props) {
           <p className="text-sm">O esquema sai da lista do negócio.</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={confirmarExclusao}>Excluir</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

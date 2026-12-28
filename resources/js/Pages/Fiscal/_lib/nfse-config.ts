@@ -22,6 +22,7 @@ const ROTULOS: Record<string, string> = {
   serie_default: 'Série da DPS',
   cnae: 'CNAE',
   aliquota_simples_nacional: 'Alíquota efetiva do Simples (%)',
+  aliquota_simples_confirmada: 'Confirmação da alíquota do Simples',
   confirmacao: 'Confirmação do ambiente',
   motivo: 'Motivo',
 };

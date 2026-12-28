@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o grupo define o preço que o cliente paga na venda; valor gravado errado ou grupo de outro negócio na lista é incidente.
 owner: wagner
-last_run: "2026-10-05"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Grupos de cliente
