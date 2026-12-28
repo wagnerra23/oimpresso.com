@@ -4724,13 +4724,6 @@
       "desc": ""
     },
     {
-      "id": "component:Essentials/AttendanceController",
-      "type": "component",
-      "module": "Essentials",
-      "name": "AttendanceController",
-      "desc": ""
-    },
-    {
       "id": "component:Essentials/CalendarioDaEmpresaService",
       "type": "component",
       "module": "Essentials",
@@ -4847,13 +4840,6 @@
       "type": "component",
       "module": "Essentials",
       "name": "SalesTargetController",
-      "desc": ""
-    },
-    {
-      "id": "component:Essentials/ShiftController",
-      "type": "component",
-      "module": "Essentials",
-      "name": "ShiftController",
       "desc": ""
     },
     {
@@ -9463,6 +9449,13 @@
       "desc": ""
     },
     {
+      "id": "component:Whatsapp/MidiaParaProvedorController",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "MidiaParaProvedorController",
+      "desc": "o provedor de WhatsApp baixa a mídia que vamos enviar, em GET /atendimento/midia-provedor/{mensagem} (US-WA-072); link assinado que expira, uma mensagem por link. Tier 0: sem auth o global scope é no-op — só serve mídia de saída e só do diretório da empresa dona da mensagem"
+    },
+    {
       "id": "component:Whatsapp/Observers/WhatsappMessageObserver",
       "type": "component",
       "module": "Whatsapp",
@@ -9475,13 +9468,6 @@
       "module": "Whatsapp",
       "name": "Publico/FeedbackFormController",
       "desc": "canal web_form: o CLIENTE reporta direto em /feedback (link assinado 30d), sem o [W] transcrever do inbox. Órgão sensor da ADR 0334; grava na mesma clients_feedbacks do canal whatsapp. Tier 0: sem auth o global scope é no-op — business_id vem do HMAC da URL, nunca do input"
-    },
-    {
-      "id": "component:Whatsapp/Publico/MidiaParaProvedorController",
-      "type": "component",
-      "module": "Whatsapp",
-      "name": "Publico/MidiaParaProvedorController",
-      "desc": "o provedor de WhatsApp baixa a mídia que vamos enviar, em GET /atendimento/midia-provedor/{mensagem} (US-WA-072); link assinado que expira, uma mensagem por link. Tier 0: sem auth o global scope é no-op — só serve mídia de saída e só do diretório da empresa dona da mensagem"
     },
     {
       "id": "component:Whatsapp/Services/BotMenu/AssistenteVirtual + RegistrosDoAssistente, Jobs/ResponderComoAssistenteJob",
@@ -9783,9 +9769,9 @@
       "id": "module:Essentials",
       "type": "module",
       "module": "Essentials",
-      "purpose": "Infraestrutura interna compartilhada herdada do UltimatePOS: HRM sob /hrm/* (folgas, presença, folha, turnos, feriados, metas) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business.",
+      "purpose": "Infraestrutura interna compartilhada herdada do UltimatePOS: RH sob /hrm/* (licenças e tipos de licença, feriados, metas de venda, folha em Blade, vales e descontos) e produtividade sob /essentials/* (tarefas, lembretes, mensagens, documentos, base de conhecimento). Não é vertical vendável; é fundação consumida por todos os business. Presença e escala/turno NÃO são deste módulo: são do Ponto (ADR 0014, emendas 2026-09-24 e 2026-09-29).",
       "trust": "L3",
-      "owner": "wagner",
+      "owner": "W",
       "permission_prefix": "essentials.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/Essentials/SCOPE.md",
@@ -16892,6 +16878,34 @@
     },
     {
       "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "escala e horário contratual (turno) — Modules/Ponto, ponto_escalas (ADR 0014 emenda 2026-09-29, D4)"
+    },
+    {
+      "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "presença, marcação de ponto, espelho e importação de batidas — Modules/Ponto (ADR 0014 emenda 2026-09-24, D1)"
+    },
+    {
+      "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "escala e horário contratual (turno) — Modules/Ponto, ponto_escalas (ADR 0014 emenda 2026-09-29, D4)"
+    },
+    {
+      "from": "module:Essentials",
+      "to": "module:Ponto",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "presença, marcação de ponto, espelho e importação de batidas — Modules/Ponto (ADR 0014 emenda 2026-09-24, D1)"
+    },
+    {
+      "from": "module:Essentials",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -16901,12 +16915,6 @@
       "to": "adr:0080",
       "type": "governedByAdr",
       "source": "related_adrs"
-    },
-    {
-      "from": "module:Essentials",
-      "to": "component:Essentials/AttendanceController",
-      "type": "hasComponent",
-      "source": "contains"
     },
     {
       "from": "module:Essentials",
@@ -17007,12 +17015,6 @@
     {
       "from": "module:Essentials",
       "to": "component:Essentials/SalesTargetController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Essentials",
-      "to": "component:Essentials/ShiftController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -25534,6 +25536,12 @@
     },
     {
       "from": "module:Whatsapp",
+      "to": "component:Whatsapp/MidiaParaProvedorController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
       "to": "component:Whatsapp/Observers/WhatsappMessageObserver",
       "type": "hasComponent",
       "source": "contains"
@@ -25541,12 +25549,6 @@
     {
       "from": "module:Whatsapp",
       "to": "component:Whatsapp/Publico/FeedbackFormController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Whatsapp",
-      "to": "component:Whatsapp/Publico/MidiaParaProvedorController",
       "type": "hasComponent",
       "source": "contains"
     },

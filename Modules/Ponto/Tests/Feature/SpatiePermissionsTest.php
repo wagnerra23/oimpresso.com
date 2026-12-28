@@ -54,6 +54,12 @@ use Spatie\Permission\PermissionRegistrar;
  * $user->can('ponto.colaboradores.manage')" (e idem pras outras tres); varredura
  * contada em 2026-09-04: NENHUM controller do modulo faz essa checagem. Fechar a
  * lacuna muda quem acessa o que em producao — e decisao [W], nao conserto de teste.
+ *
+ * ATUALIZACAO 2026-12-22 — [W] decidiu "Sim, exigir" (auditoria do Ponto, lote 1.1). As
+ * ACOES agora exigem a granular na rota (`can:` em routes.php): decidir aprovacao, gravar
+ * colaborador, criar/editar escala, gerar relatorio, cadastrar REP. Isso e provado em
+ * `PermissoesRotasContratoTest`. As LISTAS que este arquivo mede seguem abertas a
+ * `ponto.access` — o caso `test_limite_*` continua verdadeiro para elas, e so para elas.
  */
 class SpatiePermissionsTest extends PontoTestCase
 {
@@ -189,7 +195,8 @@ class SpatiePermissionsTest extends PontoTestCase
     }
 
     /**
-     * LIMITE HONESTO — as 4 permissions granulares NAO sao gate de rota.
+     * LIMITE HONESTO — as 4 permissions granulares NAO sao gate da rota de LISTA.
+     * (Desde 2026-12-22 sao gate das ACOES — ver PermissoesRotasContratoTest.)
      *
      * Verde afirmando o furo, de proposito: o comportamento esta MEDIDO (CT 100,
      * 2026-09-04 — `can()` false nas quatro e 200 nas quatro rotas) e o SPEC afirma o
