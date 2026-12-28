@@ -1,4 +1,6 @@
-// @covers-us US-AP-016 US-AP-018 US-AP-019
+// @covers-us US-AP-016
+// @covers-us US-AP-018
+// @covers-us US-AP-019
 // Balcão de peças na venda (UC-SUPRI-70 a 77). Servidor: tests/Feature/Estoque/BalcaoDePecasTest.php.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
