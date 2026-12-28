@@ -377,7 +377,36 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** o campo vinha com 3 horas a mais e cada salvamento gravava a soma; a venda da noite ia para o dia seguinte. Listas e recibos seguem a ADR 0066.
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
 
+## UC-SEDIT-42 · O número de série digitado na venda fica guardado e volta na edição `[V0]` `[must]`
+- **Persona:** quem vende aparelho e digita o IMEI no item.
+- **Aceite:** Dado uma venda gravada com o número A1 no item · Quando abro para editar · Então A1 está no campo · E salvar sem mexer mantém, apagar apaga, e a tela aberta antes desta publicação não apaga a observação do item · E, com a regra `numero_de_serie` desligada, nada é ligado nem recusado · E o recibo, com a descrição ligada no modelo, mostra a série como texto.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` + `tests/js/sells-edicao-venda.test.ts` — `UC-SEDIT-42`.
+- **Regressão que defende:** as telas mandavam `imei_number`, nenhum código do servidor lia, e o número sumia sem aviso.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-43 · Com a regra ligada, a venda leva a peça registrada, e a mesma peça não é vendida duas vezes `[V0]` `[must]`
+- **Persona:** a loja que controla peça por peça.
+- **Aceite:** Dado A1 registrado no produto · Quando vendo com A1 · Então a peça aparece como vendida nesta venda · E outra venda com A1 é recusada dizendo em qual venda ela saiu, sem gravar venda nem mexer no saldo · E número não registrado só fica escrito · E peça de outra empresa ou de outro produto nunca é ligada · E o orçamento só liga ao virar venda.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-43`.
+- **Regressão que defende:** a ligação era feita à mão, depois, em Números de série.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-44 · Trocar o número no item troca a peça uma vez, e salvar sem mexer não troca nada `[V0]` `[must]`
+- **Persona:** quem corrige a venda.
+- **Aceite:** Dado um item com A1 e A2 · Quando troco A2 por A3 · Então A2 volta ao estoque e A3 sai · E salvar de novo não muda nada, e o saldo não anda · E mais números que peças é recusado · E peça que voltou e foi para outra venda continua na outra.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-44`.
+- **Regressão que defende:** peça presa a um item que não a tem mais.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
+## UC-SEDIT-45 · Cancelar ou excluir a venda, ou tirar o item, solta a peça uma vez `[V0]` `[must]`
+- **Persona:** quem desfaz a venda.
+- **Aceite:** Dado uma venda com A1 · Quando cancelo, excluo ou tiro o item · Então A1 volta a ficar livre · E desfazer de novo não tira A1 de quem a comprou depois.
+- **Teste:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` — `UC-SEDIT-45`.
+- **Regressão que defende:** a peça ficava como vendida numa venda que não existe mais.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
 ## Trilha do tempo
+- 2026-12-28 · [CC] +UC-SEDIT-42 a 45: o número de série do item é guardado e, com a regra ligada, acompanha a peça. O campo do item mostra a observação gravada e aceita mais de uma linha. UC-SEDIT-01 a 41 não mudam.
 - 2026-12-28 · [CC] +UC-SEDIT-41: a data da venda não muda ao salvar.
 - 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).
 - 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).

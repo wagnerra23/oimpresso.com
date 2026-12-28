@@ -891,12 +891,12 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                         <div className="font-medium">{p.name}</div>
                         {p.sku && <div className="text-xs text-muted-foreground">{p.sku}</div>}
                         {/* PR parking-lot P1 — IMEI/serial inline opcional (paridade Blade legacy). */}
-                        <Input
-                          type="text"
+                        <Textarea
+                          rows={(p.imei_number ?? '').includes('\n') ? 3 : 1}
                           value={p.imei_number ?? ''}
                           onChange={(e) => onUpdateProduct(idx, { imei_number: e.target.value })}
                           placeholder="IMEI / nº série (opcional)"
-                          className="mt-1 h-7 text-xs"
+                          className="mt-1 min-h-7 py-1 text-xs"
                           aria-label={`IMEI ou número de série de ${p.name}`}
                           disabled={!permissions.update}
                         />

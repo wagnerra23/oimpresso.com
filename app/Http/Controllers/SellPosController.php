@@ -3774,6 +3774,13 @@ class SellPosController extends Controller
             $transaction->sub_status = null;
             $transaction->is_quotation = 0;
             $transaction->save();
+            try {
+                app(\App\Services\Suprimentos\SeriesDaVenda::class)->acertar((int) $transaction->id); // US-ESTOQUE-018
+            } catch (\App\Services\Loja\LojaException $e) {
+                DB::rollBack();
+
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            }
 
             // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para sair
             // uma vez só (decisão [W] 2026-11-26).

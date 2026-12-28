@@ -451,3 +451,28 @@ O valor devolvido virava um "a receber" à parte e a compra seguia a pagar intei
 - [x] Conta que sobrou já paga impede o cancelamento, com o motivo.
 - [x] Abatimento em duas ou mais parcelas fecha no centavo, na compra e na venda agrupada (UC-SUPRI-67, US-FIN-096).
 - [x] Devolução em aberto aparece "Em aberto", não "vencido".
+
+### US-ESTOQUE-018 · O número de série digitado na venda fica guardado e acompanha a peça
+
+> owner: wagner · priority: p1 · status: done · type: bug · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/SeriesDaVenda.php` · `app/Utils/TransactionUtil.php` · `app/Observers/ReservaDaVendaObserver.php` · `resources/js/Pages/Sells/_components/edicaoVenda.ts`
+
+**Testado em:** `tests/Feature/Sells/NumeroDeSerieNaVendaTest.php` · `tests/js/sells-edicao-venda.test.ts`
+
+A venda pedia o número de série e o servidor o descartava. Agora ele fica na observação do item (`sell_line_note`), onde o formulário antigo sempre o pediu e de onde sai no recibo; não há coluna nova. Com a regra `numero_de_serie` ligada, a peça registrada em Números de série é ligada ao item vendido. Um item com várias peças leva um número por linha, ou separados por vírgula.
+
+| Situação | Antes | Depois | O que não muda |
+|---|---|---|---|
+| Vender com A1, regra desligada | o número se perde | fica no item e volta na edição | nada é ligado nem recusado |
+| Vender com A1 registrado, regra ligada | A1 segue "Em estoque" | A1 vendida nesta venda | saldo: 10 → 9 |
+| Vender A1 de novo | aceita | recusada, com o número da outra venda | saldo: 9 |
+| Trocar A2 por A3 no item | nada acontece | A2 livre, A3 vendida | saldo |
+| Cancelar, excluir ou tirar o item | peça ligada à mão ficava presa | peça livre, uma vez | o estoque volta uma vez, como antes |
+
+**Aceite:** UC-SEDIT-42 a UC-SEDIT-45 em `resources/js/Pages/Sells/Edit.casos.md`.
+- [x] Com a regra desligada, nada muda além de o número ser guardado.
+- [x] Peça de outra empresa nunca é ligada nem solta.
+- [x] Salvar sem mexer não liga, não solta e não apaga.
+- [ ] Devolução da venda ainda não solta a peça sozinha: use "Voltou" em Números de série.
