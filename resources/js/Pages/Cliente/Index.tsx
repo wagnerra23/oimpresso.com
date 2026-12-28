@@ -2194,8 +2194,12 @@ function ClienteSheet({
   // Reset tab ao abrir contact diferente. Abre na aba pedida pelo chamador
   // (default "Identificação"; menu ⋮ pede "operacoes" pra Extrato). Entrar em
   // Operações já cai na sub-aba Extrato ('ledger').
+  // O cadastro novo que ganhou o id dele é o mesmo cliente: quem já foi para o endereço fica lá (UC-VLOJ-805).
+  const idAnterior = useRef<number | null>(null);
   useEffect(() => {
-    if (open && contactId) {
+    const nasceuAgora = idAnterior.current === CADASTRO_NOVO && (contactId ?? 0) > 0;
+    idAnterior.current = open ? contactId : null;
+    if (open && contactId && !nasceuAgora) {
       setActiveTab(initialTab);
       if (initialTab === 'operacoes') setOpsSubTab('ledger');
       setLiveAnexosCount(null); // novo contact → count do payload até o painel carregar
