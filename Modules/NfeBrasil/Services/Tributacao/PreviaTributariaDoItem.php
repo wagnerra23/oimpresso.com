@@ -61,7 +61,7 @@ final class PreviaTributariaDoItem
         $motor      = app(MotorTributarioService::class);
         $emitente   = $nfe->resolverEmitente($business, $locationId, '55');
         $ufOrigem   = $emitente['uf'];
-        $crtDaNota  = $nfe->crtDaNota($business, $emitente['emit'] ?? []);
+        $crtDaNota  = $nfe->crtDaNota($business, $emitente['emit']);
 
         $contato      = $contactId === null ? null
             : DB::table('contacts')->where('business_id', $businessId)->where('id', $contactId)->first();
