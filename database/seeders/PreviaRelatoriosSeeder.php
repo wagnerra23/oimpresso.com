@@ -1,0 +1,104 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\EstoqueFixture;
+
+/** Só no ramo das fotos: duas lojas fictícias com dois meses de compra, venda, despesa, pagamento e caixa. Não vai ao main. */
+class PreviaRelatoriosSeeder extends Seeder
+{
+    public function run(): void
+    {
+        mt_srand(7);
+        $biz = 1;
+        $ag = ['created_at' => now(), 'updated_at' => now()];
+        DB::table('currencies')->where('code', 'BRL')->update(['thousand_separator' => '.', 'decimal_separator' => ',']);
+        DB::table('business')->where('id', $biz)->update(['name' => 'Gráfica Fictícia', 'currency_id' => DB::table('currencies')->where('code', 'BRL')->value('id'), 'date_format' => 'd/m/Y', 'time_format' => 24, 'custom_labels' => json_encode(['product' => ['custom_field_1' => 'Prateleira']])]);
+        $lojas = [(int) DB::table('business_locations')->where('business_id', $biz)->orderBy('id')->value('id'), EstoqueFixture::locationId($biz, '-B')];
+        DB::table('business_locations')->where('id', $lojas[0])->update(['name' => 'Loja Centro']);
+        DB::table('business_locations')->where('id', $lojas[1])->update(['name' => 'Loja Praia']);
+        $imp = [];
+        foreach ([['ICMS 12%', 12], ['ISS 3%', 3]] as [$n, $a]) {
+            $imp[] = [DB::table('tax_rates')->insertGetId(['business_id' => $biz, 'name' => $n, 'amount' => $a, 'is_tax_group' => 0, 'created_by' => 1] + $ag), $a];
+        }
+        $cat = fn (string $n, int $pai = 0) => DB::table('categories')->insertGetId(['business_id' => $biz, 'name' => $n, 'parent_id' => $pai, 'category_type' => 'product', 'created_by' => 1] + $ag);
+        $impressos = $cat('Impressos'); $adesivos = $cat('Adesivos', $impressos); $brindes = $cat('Brindes');
+        $marca = DB::table('brands')->insertGetId(['business_id' => $biz, 'name' => 'Papel Exemplo', 'created_by' => 1] + $ag);
+
+        $produtos = [];
+        foreach ([['Cartão de visita 300 g, 4x4 cores, verniz total frente (milheiro)', 'CV-300', 62.5, 129.9, 40, $impressos, 0], ['Adesivo vinil brilho 10x10', 'AD-VB10', 0.42, 1.2, 3500, $impressos, $adesivos],
+            ['Banner lona 440 g', 'BN-440', 28, 75, 18, $impressos, 0], ['Caneca branca 325 ml', 'CN-325', 11.9, 34.9, 0, $brindes, 0], ['Panfleto A5 couchê 115 g', 'PF-A5', 0.09, 0.22, 25000, $impressos, 0],
+            ['Chaveiro acrílico', 'CH-ACR', 1.8, 6.5, 320, $brindes, 0], ['Bloco de pedido 50x2', 'BL-502', 7.4, 18.9, -3, $impressos, 0], ['Placa PVC 2 mm', 'PL-PVC2', 34, 98, 12, $impressos, 0]] as [$nome, $sku, $custo, $preco, $qtd, $c, $sub]) {
+            $p = EstoqueFixture::singleProduct($biz);
+            $v = $p->variations[0]['variation_id'];
+            DB::table('products')->where('id', $p->productId)->update(['name' => $nome, 'sku' => $sku, 'category_id' => $c, 'sub_category_id' => $sub ?: null, 'brand_id' => $marca, 'product_custom_field1' => 'Prateleira '.mt_rand(1, 9)]);
+            DB::table('variations')->where('id', $v)->update(['sub_sku' => $sku, 'default_purchase_price' => $custo, 'dpp_inc_tax' => $custo, 'default_sell_price' => $preco, 'sell_price_inc_tax' => $preco]);
+            foreach ($lojas as $i => $l) {
+                EstoqueFixture::setStock($p, 0, $l, $i ? intdiv($qtd, 4) : $qtd);
+                DB::table('product_locations')->insert(['product_id' => $p->productId, 'location_id' => $l]);
+            }
+            $produtos[] = [$p->productId, $v, $custo, $preco, max(1, (int) min(20, abs($qtd) / 2))];
+        }
+        DB::table('units')->where('short_name', 'EST-UN')->update(['actual_name' => 'Unidade', 'short_name' => 'un']);
+        $contato = fn (string $t, string $n) => DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => $t, 'name' => $n, 'mobile' => '0', 'created_by' => 1] + $ag);
+        $clientes = array_map(fn ($n) => $contato('customer', $n), ['Padaria Modelo', 'Escola Aurora Fictícia', 'Mercado Bom Exemplo', 'Clínica Movimento Exemplo', 'Associação de Moradores do Bairro Fictício das Palmeiras', 'Helena Exemplo', 'Auto Peças Modelo', 'Restaurante Dona Exemplo']);
+        $fornecedores = array_map(fn ($n) => $contato('supplier', $n), ['Distribuidora de Papel Exemplo', 'Tintas Modelo', 'Acrílicos Fictícios']);
+        $lotes = [];
+        $seq = 100;
+        $mov = function (string $tipo, int $dias, int $quem) use (&$lotes, &$seq, $biz, $ag, $lojas, $imp, $produtos) {
+            $quando = now()->subDays($dias)->setTime(mt_rand(8, 17), mt_rand(0, 59));
+            $loja = $lojas[mt_rand(0, 3) === 0 ? 1 : 0];
+            [$iid, $aliq] = $imp[mt_rand(0, 1)];
+            $itens = [];
+            foreach ((array) array_rand($produtos, 2) as $k) {
+                [$pid, $vid, $custo, $preco, $q] = $produtos[$k];
+                $itens[] = [$pid, $vid, $tipo === 'purchase' ? $custo : $preco, mt_rand(1, $q) * ($tipo === 'purchase' ? 3 : 1)];
+            }
+            $sub = array_sum(array_map(fn ($i) => $i[2] * $i[3], $itens));
+            $total = round($sub * (1 + $aliq / 100), 2);
+            $n = ++$seq;
+            $sit = ['paid', 'paid', 'partial', 'due'][mt_rand(0, 3)];
+            $t = DB::table('transactions')->insertGetId(['business_id' => $biz, 'location_id' => $loja, 'type' => $tipo, 'status' => $tipo === 'purchase' ? 'received' : 'final', 'payment_status' => $sit, 'contact_id' => $quem,
+                'transaction_date' => $quando, 'total_before_tax' => $sub, 'tax_id' => $iid, 'tax_amount' => $total - $sub, 'final_total' => $total, 'created_by' => 1, 'essentials_duration' => 0,
+                'ref_no' => $tipo === 'purchase' ? 'PO2026/0'.$n : null, 'invoice_no' => $tipo === 'sell' ? '0'.$n : null] + $ag);
+            foreach ($itens as [$pid, $vid, $valor, $q]) {
+                $l = ['transaction_id' => $t, 'product_id' => $pid, 'variation_id' => $vid, 'quantity' => $q, 'item_tax' => 0] + $ag;
+                if ($tipo === 'purchase') {
+                    $lotes[$vid] = DB::table('purchase_lines')->insertGetId($l + ['purchase_price' => $valor, 'purchase_price_inc_tax' => $valor, 'quantity_adjusted' => mt_rand(0, 5) === 0 ? 1 : 0]);
+                } else {
+                    $s = DB::table('transaction_sell_lines')->insertGetId($l + ['unit_price' => $valor, 'unit_price_inc_tax' => $valor, 'unit_price_before_discount' => $valor]);
+                    if (isset($lotes[$vid])) {
+                        DB::table('transaction_sell_lines_purchase_lines')->insert(['sell_line_id' => $s, 'purchase_line_id' => $lotes[$vid], 'quantity' => $q] + $ag);
+                    }
+                }
+            }
+            if ($sit !== 'due') {
+                [$forma, $mais] = [['cash', []], ['card', ['card_transaction_number' => '0000'.$n, 'card_type' => 'credit']], ['cheque', ['cheque_number' => '00'.$n]], ['bank_transfer', ['bank_account_number' => 'exemplo']]][mt_rand(0, 3)];
+                DB::table('transaction_payments')->insert(['transaction_id' => $t, 'business_id' => $biz, 'amount' => $sit === 'paid' ? $total : round($total / 2, 2), 'method' => $forma, 'is_return' => 0, 'paid_on' => $quando,
+                    'payment_for' => $quem, 'payment_ref_no' => ($tipo === 'sell' ? 'SP' : 'PP').'2026/0'.$n, 'created_by' => 1] + $mais + $ag);
+            }
+        };
+        for ($d = 60; $d >= 0; $d--) {
+            if ($d % 3 === 0) {
+                $mov('purchase', $d, $fornecedores[mt_rand(0, 2)]);
+            }
+            $mov('sell', $d, $clientes[mt_rand(0, 7)]);
+            $mov('sell', $d, $clientes[mt_rand(0, 7)]);
+            if ($d % 6 === 0) {
+                $v = mt_rand(8000, 60000) / 100;
+                DB::table('transactions')->insert(['business_id' => $biz, 'location_id' => $lojas[$d % 2], 'type' => 'expense', 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now()->subDays($d), 'total_before_tax' => $v,
+                    'tax_id' => $imp[1][0], 'tax_amount' => round($v * .03, 2), 'final_total' => round($v * 1.03, 2), 'ref_no' => 'EP2026/0'.$d, 'created_by' => 1, 'essentials_duration' => 0] + $ag);
+            }
+            if ($d % 2 === 0) {
+                $abriu = now()->subDays($d)->setTime(8, 0);
+                $c = DB::table('cash_registers')->insertGetId(['business_id' => $biz, 'location_id' => $lojas[$d % 4 ? 0 : 1], 'user_id' => 1, 'status' => $d > 2 ? 'close' : 'open', 'closed_at' => $d > 2 ? $abriu->copy()->setTime(18, 10) : null,
+                    'closing_amount' => $d > 2 ? 850 : 0, 'total_card_slips' => 0, 'total_cheques' => 0, 'created_at' => $abriu, 'updated_at' => now()]);
+                foreach (['cash' => 350, 'card' => 900, 'cheque' => 120, 'bank_transfer' => 410] as $forma => $ate) {
+                    DB::table('cash_register_transactions')->insert(['cash_register_id' => $c, 'amount' => mt_rand(1000, $ate * 100) / 100, 'pay_method' => $forma, 'type' => 'credit', 'transaction_type' => 'sell'] + $ag);
+                }
+            }
+        }
+    }
+}
