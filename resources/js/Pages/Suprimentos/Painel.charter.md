@@ -3,7 +3,7 @@ id: resources-js-pages-suprimentos-painel-charter
 page: /suprimentos/{grupo}/{assunto}
 component: resources/js/Pages/Suprimentos/Painel.tsx
 related_prototype: n/a (herda PT-01 Lista; sem desenho próprio no protótipo)
-related_us: [US-ESTOQUE-012]
+related_us: [US-ESTOQUE-012, US-ESTOQUE-030, US-ESTOQUE-031, US-ESTOQUE-032]
 owner: wagner
 status: draft
 last_validated: "2026-12-24"

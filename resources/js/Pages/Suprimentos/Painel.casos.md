@@ -10,7 +10,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 
 # Casos de Uso & Aceite: Controles de suprimentos
 
-> **Fonte:** [US-ESTOQUE-012](../../../../memory/requisitos/Estoque/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
+> **Fonte:** [US-ESTOQUE-012 e 030 a 032](../../../../memory/requisitos/Estoque/SPEC.md). **Status:** ✅ passa · 🧪 com teste, sem veredito da lane · ⬜ não verificado · ❌ quebrou.
 
 ## UC-SUPRI-01 · Requisição só vira pedido depois que outra pessoa aprova `[must]`
 - **Aceite:** requisição só vira pedido depois que outra pessoa aprova.
@@ -215,4 +215,49 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-120 · A ordem guarda o insumo, a outra só enxerga o que sobrou, e a falta chega ao comprador `[V0]` `[must]`
+- **Aceite:** Dado saldo de 100, a ordem A com 70 e a B com 50, regra `reservar_insumo_da_ordem` ligada · Quando abro as duas · Então a B enxerga 30, faltam 20, a necessidade de compra pede 20, e a B não finaliza com mais de 30.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-121 · Finalizar consome a reserva uma vez, e excluir solta `[V0]` `[must]`
+- **Aceite:** Dado uma ordem com 70 guardados · Quando finalizo, ou repito o pedido · Então o saldo cai 70 uma vez e a reserva vira consumida; excluir devolve ao livre sem mexer no saldo.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-122 · Criar, editar e finalizar pela tela acertam a reserva `[must]`
+- **Aceite:** Dado uma ordem com 70 guardados e outra com 30 · Quando salvo sem mudar · Então nada duplica; aumentando para 80, os 10 a mais vão para o fim da fila; a ordem que nasce finalizada e a venda com reserva respeitam a mesma fila.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-123 · Desligada, a ordem não guarda nada; desligar solta tudo `[must]`
+- **Aceite:** Dado a regra desligada · Quando abro ordens · Então nenhuma reserva nasce e a segunda gasta como sempre; outra empresa não solta nem reserva, e sem a permissão o endereço não existe.
+- **Teste:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-124 · O retalho entra com medida e com a corrida da chapa, e a próxima ordem recebe a sugestão `[V0]` `[must]`
+- **Aceite:** Dado uma chapa de 84,78 kg a 8,00 da corrida C-4471 · Quando guardo um retalho de 1 × 1 m com 23,55 kg · Então ele entra com a mesma corrida, a ordem fica em 489,84 (678,24 − 188,40), e a próxima ordem do mesmo material diz que há retalho.
+- **Teste:** `tests/Feature/Estoque/RetalhoComMedidaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-125 · Corrida que a ordem não usou é recusada, e retalho sem corrida é marcado `[must]`
+- **Aceite:** Dado uma ordem com duas corridas ou dois materiais · Quando não digo qual · Então é recusado; sem corrida no lote, o retalho fica marcado como não servindo para certificado; com a regra desligada, a sobra guarda só o que guardava.
+- **Teste:** `tests/Feature/Estoque/RetalhoComMedidaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-126 · O que está no terceiro aparece com peças e material, e a ordem espera a volta `[must]`
+- **Aceite:** Dado 100 peças com 2.000,00 de material na zincagem, regra `perda_no_terceiro` ligada · Quando abro Feito fora ou Nosso, com terceiros · Então vejo as 100 e o material, e a ordem não finaliza nem é excluída.
+- **Teste:** `tests/Feature/Estoque/PerdaNoTerceiroTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-127 · A peça perdida sai da ordem e o custo se divide pelas que voltaram `[V0]` `[must]`
+- **Aceite:** Dado 100 peças, 485,00 de serviço e 3 perdidas · Quando registro a volta · Então a ordem fica com 97 a 25,62 (2.485 ÷ 97), e não 24,85; se a peça aparece, volta para a ordem; perder todas é recusado.
+- **Teste:** `tests/Feature/Estoque/PerdaNoTerceiroTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-128 · A perda é cobrada uma vez, em contas a receber, sem mexer no custo `[V0]` `[must]`
+- **Aceite:** Dado 3 peças perdidas, com 60,00 de material · Quando cobro duas vezes · Então há um título só; cancelar cancela o título; sem permissão de criar conta a receber a ação não existe; desligada, a perda só fica anotada.
+- **Teste:** `tests/Feature/Estoque/PerdaNoTerceiroTest.php`
 - **Status: 🧪**

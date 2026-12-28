@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Manufacturing\Services;
 
 use App\PurchaseLine;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\Transaction;
 use App\TransactionSellLine;
@@ -30,6 +31,7 @@ final class AndamentoDaOrdem
         private readonly ManufacturingUtil $mfgUtil,
         private readonly RegrasDeSuprimentos $regras,
         private readonly CustoPeloLoteConsumido $custoPeloLote,
+        private readonly ReservaDoInsumoDaOrdem $reserva,
     ) {}
 
     /** @param  float  $quantidade  unidades boas prontas agora, na unidade da ordem */
@@ -49,7 +51,12 @@ final class AndamentoDaOrdem
             }
             app(LiberacaoDaOrdem::class)->exigir($businessId, (int) $ordem->id, (int) $linha->variation_id, $total - $pronta);
             $parte = $total - $pronta < 0.00005 ? $ordem : $this->dividir($businessId, $ordem, $linha, $pronta);
+            // US-ESTOQUE-030: a parte sai do que a ordem inteira guardou, e só depois a reserva encolhe para o que falta.
+            if ($this->reserva->ligada($businessId)) {
+                $this->reserva->conferir($businessId, (int) $ordem->location_id, $this->insumos($businessId, $parte), (int) $ordem->id, (int) $linha->variation_id);
+            }
             $this->finalizar($businessId, $parte);
+            $this->reserva->acertar($businessId, (int) $ordem->id);
 
             return $parte;
         });
@@ -78,7 +85,15 @@ final class AndamentoDaOrdem
                 'unit_price' => $custo, 'unit_price_before_discount' => $custo, 'unit_price_inc_tax' => $custo,
             ])->save();
             $this->recalcular($ordem, $consumo);
+            $this->reserva->acertar($businessId, (int) $ordem->id);
         });
+    }
+
+    /** O que a ordem consome do que controla estoque. @return array<int, float> variação => quantidade */
+    private function insumos(int $businessId, Transaction $ordem): array
+    {
+        return DB::table('transaction_sell_lines as l')->join('products as p', 'p.id', '=', 'l.product_id')->where('p.business_id', $businessId)->where('p.enable_stock', 1)
+            ->where('l.transaction_id', $this->consumo($businessId, $ordem)->id)->groupBy('l.variation_id')->selectRaw('l.variation_id, SUM(l.quantity) as q')->pluck('q', 'variation_id')->map(fn ($q) => (float) $q)->all();
     }
 
     private function rascunho(int $businessId, int $ordemId): Transaction

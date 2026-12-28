@@ -34,7 +34,7 @@ class PainelController extends Controller
     {
         [$c, $lista, $chave, $a] = $this->abrir($request, $grupo, $assunto);
         $verCusto = (bool) $c->usuario->can('view_purchase_price');
-        $colunas = array_filter($a->colunas(), fn ($col) => $verCusto || $col[1] !== 'custo');
+        $colunas = array_filter($a->colunasDaEmpresa($c), fn ($col) => $verCusto || $col[1] !== 'custo');
         $busca = Str::lower(Str::ascii($c->busca));
         $linhas = collect($a->linhas($c))
             ->when($busca !== '', fn ($x) => $x->filter(fn ($l) => str_contains(

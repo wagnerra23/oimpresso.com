@@ -5,7 +5,9 @@ namespace Modules\Manufacturing\Http\Controllers;
 use App\BusinessLocation;
 use App\Exceptions\PurchaseSellMismatch;
 use App\Media;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
+use App\Services\Suprimentos\RetalhosComMedida;
 use App\Transaction;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
@@ -334,6 +336,9 @@ class ProductionController extends Controller
             }
 
             DB::beginTransaction();
+            if ($is_final) {
+                $this->conferirReserva((int) $business_id, (int) $transaction_data['location_id'], $sell_lines, null, (int) $variation_id);
+            }
 
             $transaction = Transaction::create($transaction_data);
             if ($recipe !== null) {
@@ -401,10 +406,14 @@ class ProductionController extends Controller
                 }
             }
 
+            app(ReservaDoInsumoDaOrdem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-030
+            $avisoDaOrdem = $is_final ? '' : app(ReservaDoInsumoDaOrdem::class)->aviso((int) $business_id, (int) $transaction->id)
+                .app(RetalhosComMedida::class)->aviso((int) $business_id, (int) $transaction->id);
+
             DB::commit();
 
             $output = ['success' => 1,
-                'msg' => __('lang_v1.added_success'),
+                'msg' => __('lang_v1.added_success').$avisoDaOrdem,
             ];
         } catch (ModelNotFoundException|ValidationException|HttpExceptionInterface $e) {
             // 404, validação e abort não são falha da ordem: seguem para o handler (UC-OP-15).
@@ -834,6 +843,9 @@ class ProductionController extends Controller
             }
 
             DB::beginTransaction();
+            if ($is_final) {
+                $this->conferirReserva((int) $business_id, (int) ($transaction_data['location_id'] ?? $transaction->location_id), $sell_lines, (int) $transaction->id, (int) $variation_id);
+            }
 
             $transaction->update($transaction_data);
 
@@ -891,10 +903,13 @@ class ProductionController extends Controller
                 }
             }
 
+            app(ReservaDoInsumoDaOrdem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-030
+            $avisoDaOrdem = $is_final ? '' : app(ReservaDoInsumoDaOrdem::class)->aviso((int) $business_id, (int) $transaction->id);
+
             DB::commit();
 
             $output = ['success' => 1,
-                'msg' => __('lang_v1.updated_success'),
+                'msg' => __('lang_v1.updated_success').$avisoDaOrdem,
             ];
         } catch (ModelNotFoundException|ValidationException|HttpExceptionInterface $e) {
             // 404, validação e abort não são falha da ordem: seguem para o handler (UC-OP-15).
@@ -953,6 +968,22 @@ class ProductionController extends Controller
     private function numeroParaCore(float $valor): string
     {
         return number_format($valor, 10, ',', '');
+    }
+
+    /**
+     * US-ESTOQUE-030: finalizar não gasta o insumo guardado para outro pedido. Sem a regra ligada, não faz nada.
+     *
+     * @param  array<int, array<string, mixed>>  $linhas
+     */
+    private function conferirReserva(int $empresa, int $local, array $linhas, ?int $ordemId, int $pronto): void
+    {
+        $precisa = [];
+        foreach ($linhas as $linha) {
+            if (! empty($linha['enable_stock'])) {
+                $precisa[(int) $linha['variation_id']] = ($precisa[(int) $linha['variation_id']] ?? 0.0) + (float) $linha['quantity'] * (float) $linha['base_unit_multiplier'];
+            }
+        }
+        app(ReservaDoInsumoDaOrdem::class)->conferir($empresa, $local, $precisa, $ordemId, $pronto);
     }
 
     /**
@@ -1022,6 +1053,11 @@ class ProductionController extends Controller
                     return ['success' => false, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
                 }
 
+                $motivo = app(LiberacaoDaOrdem::class)->recusaDeExcluir((int) $business_id, (int) $ordem->id);
+                if ($motivo !== null) {
+                    return ['success' => false, 'msg' => $motivo]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+                }
+
                 DB::beginTransaction();
                 // Model a model (não Builder): o `LogsActivity` registra cada exclusão.
                 $vendas = Transaction::where('business_id', $business_id)
@@ -1032,6 +1068,7 @@ class ProductionController extends Controller
                     $venda->delete();
                 }
                 $ordem->delete();
+                app(ReservaDoInsumoDaOrdem::class)->soltar((int) $business_id, (int) $id); // US-ESTOQUE-030
                 DB::commit();
 
                 $output = [
