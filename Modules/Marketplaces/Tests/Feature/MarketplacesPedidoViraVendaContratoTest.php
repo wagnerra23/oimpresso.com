@@ -445,9 +445,9 @@ it('UC-PEDIDO-06 · a NF-e do pedido de kit sai só com o kit, pelo total do ped
     $partes = DB::table('transaction_sell_lines')->where('transaction_id', $tx)->where('children_type', 'combo')->get();
     expect(round((float) $partes->sum(fn ($l) => $l->quantity * $l->unit_price_inc_tax), 2))->toBeGreaterThan(0.0);
 
-    // Controle: a mesma venda sem ser do Mercado Livre segue pelo caminho de antes, com todas as linhas.
+    // A regra do kit vale para toda venda (R-NFE-051): a mesma venda no balcão também sai só com o kit.
     $balcao = Transaction::query()->where('business_id', $this->b98)->findOrFail($tx)->forceFill(['source' => null]);
-    expect(app(NfeService::class)->linhasDaNota($balcao))->toHaveCount(3);
+    expect(app(NfeService::class)->linhasDaNota($balcao))->toHaveCount(1);
 
     // A devolução casa o único item da nota com a linha do kit; com as linhas dos componentes ela seria recusada.
     $devolucao = app(\Modules\NfeBrasil\Services\DevolucaoService::class);

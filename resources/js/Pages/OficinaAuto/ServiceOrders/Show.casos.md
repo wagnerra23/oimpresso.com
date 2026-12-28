@@ -366,6 +366,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Cadência:** rodar ao fim de toda mexida na tela. UC que vira ❌ = regressão → lição + conserto antes de seguir.
 
 ## Trilha do tempo
+- 2026-12-28 · [CC] UC-OSH-45 e UC-OSH-46: cancelar ou excluir solta a peça sem depender de `controle`, e a peça que chega já fica separada. Pest escrito, ainda sem run.
 - 2026-12-22 · [W+CC] Forma nova aprovada pelo [W] no protótipo: gaveta e tela cheia com o mesmo corpo. UC-OSH-24, 25 e 26 reescritos para ela; UC-OSH-30, 31 e 32 novos. Pest escrito, ainda sem run.
 - 2026-12-21 · [W+CC] UC-OSH-28: OS sem cliente não conclui (antes só avisava). Decisão do [W].
 - 2026-12-21 · [CC] UC-OSH-27..29 — a OS mostra a cobrança, a etapa que cobra confirma com valor e cliente, e o isolamento vale na 1ª requisição depois do login. Pest escrito, ainda sem run.
@@ -406,6 +407,18 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 ## UC-OSH-44 · Duas pessoas na mesma OS não desfazem o trabalho uma da outra
 - **Aceite:** Dado duas telas gravando a mesma OS no mesmo instante · Quando uma conclui e a outra cancela, lança item, dá desconto ou separa a peça · Então a segunda espera a primeira e confere como a OS ficou: ou soma certo, ou recebe um aviso para atualizar a página · E a OS cancelada nunca fica com venda em aberto, item não entra calado em OS já cobrada, e a peça sai do estoque uma vez só
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/ConcluirAoMesmoTempoTest.php`
+- **Status: 🧪**
+
+## UC-OSH-45 · Cancelar ou excluir a OS solta a peça separada `[V0]`
+- **Aceite:** Dado a função `pecas` ligada, com ou sem `controle`, e a peça separada · Quando a OS é cancelada (pela etapa ou pela edição) ou excluída · Então a peça volta ao saldo do local de onde saiu, uma vez só · E sem `controle` a cobrança, a situação e o carro ficam como antes · E excluir OS já concluída não devolve a peça usada · E com `pecas` desligada nada muda.
+- **Regressão que defende:** só a função `controle` soltava a peça; sem ela, a peça ficava presa numa OS que não existia mais.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PecaPresaEChegadaTest.php`
+- **Status: 🧪**
+
+## UC-OSH-46 · A peça que chega fica separada para a OS `[V0]` `[T0]`
+- **Aceite:** Dado uma OS aberta e aprovada · Quando marca "Peça chegou", liga uma compra já recebida, ou a compra ligada dá entrada depois · Então a peça é separada para a OS, só até o que há de saldo livre, e repetir não separa em dobro · E antes do sim do cliente, ou com a OS cancelada, nada é separado · E peça sem cadastro, serviço de fora, peça do cliente e produto sem controle de estoque chegam sem reservar nada · E compra de uma empresa não mexe na OS de outra.
+- **Regressão que defende:** a peça encomendada entrava no saldo livre e o balcão podia vendê-la antes de alguém clicar em "Separar peças".
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PecaPresaEChegadaTest.php`
 - **Status: 🧪**
 
 ## UC-OSH-43 · A venda da OS tem número e a OS se explica sozinha

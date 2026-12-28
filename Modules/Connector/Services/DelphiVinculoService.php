@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Connector\Services;
 
+use App\Business;
 use App\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Quem pode gravar equipamento de um negócio pela API do desktop (Tier 0, ADR 0093).
@@ -26,5 +28,34 @@ class DelphiVinculoService
 
         return in_array((int) $user->id, $centrais, true)
             || ($businessId !== null && (int) $user->business_id === $businessId);
+    }
+
+    /**
+     * A máquina já era atendida pelo usuário central antes de a empresa existir no cadastro?
+     *
+     * Enquanto a data do desktop derrubava o cadastro, a chamada era respondida "liberado" e ficava em
+     * `licenca_log` sem máquina e com o negócio do próprio usuário central (o CNPJ não era achado).
+     * Contado em produção em 2026-12-28: 11 empresas, 17 máquinas. Empresa nova de verdade não tem
+     * chamada anterior ao próprio cadastro, então a máquina dela segue nascendo bloqueada.
+     */
+    public function jaTrabalhavaSemCadastro(?User $user, Business $empresa, string $hd): bool
+    {
+        if ($user === null || $hd === '' || $empresa->created_at === null
+            || (int) $user->business_id === (int) $empresa->id || ! $this->permite($user, null)) {
+            return false;
+        }
+
+        // SUPERADMIN: as chamadas sem cadastro só existem no negócio do usuário central.
+        return DB::table('licenca_log')
+            ->where('business_id', $user->business_id)
+            ->where('user_id', $user->id)
+            ->whereNull('licenca_id')
+            ->where('source', 'delphi_middleware')
+            ->where('endpoint', 'connector/api/processa-dados-cliente')
+            ->where('http_status', 200)
+            ->whereBetween('created_at', [$empresa->created_at->copy()->subDays(180), $empresa->created_at->copy()->subSecond()])
+            ->where('metadata->hd', $hd)
+            ->where('metadata->body_format', 'array_tabelas')
+            ->exists();
     }
 }

@@ -452,7 +452,7 @@ class NfeService
         }
 
         // Thread 29 · R-NFE-034: item de serviço (decidido pelo contador) não sai em NF-e/NFC-e.
-        $this->recusarItensDeServico($businessId, $linhas);
+        $this->recusarItensDeServico($businessId, [...$linhas, ...$this->componentesDosKits((int) $tx->id, $linhas)]);
 
         // R-NFE-036: NF-e (55) de venda com cliente identificado sai para ele — documento, IE,
         // endereço e UF. Sem cliente com CPF/CNPJ, e sempre na NFC-e, segue o consumidor anônimo
@@ -998,22 +998,36 @@ class NfeService
     }
 
     /**
-     * As linhas da venda que viram item da nota. Na venda do Mercado Livre o kit sai sozinho, pelo preço do anúncio
-     * (UC-PEDIDO-06): as linhas dos componentes existem para o estoque e repartem o mesmo preço, então com elas o vProd
-     * sairia em dobro, abatido por desconto. Nas outras vendas são as de {@see self::linhasDaVenda()}, sem mudança.
+     * As linhas da venda que viram item da nota (R-NFE-051). O componente de kit (`children_type = combo`) existe para
+     * o estoque e reparte o preço da linha do kit: com ele o vProd sairia em dobro, abatido por desconto. Adicional de
+     * restaurante (`modifier`) é cobrado à parte e continua sendo item.
      *
      * @return list<array<string,mixed>>
      */
     public function linhasDaNota(Transaction $tx): array
     {
         $linhas = $this->linhasDaVenda((int) $tx->business_id, (int) $tx->id);
-        if ($linhas === [] || $tx->getAttribute('source') !== 'mercado_livre') {
+        if ($linhas === []) {
             return $linhas;
         }
         $componentes = DB::table('transaction_sell_lines')->where('transaction_id', $tx->id)
             ->whereNotNull('parent_sell_line_id')->where('children_type', 'combo')->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         return array_values(array_filter($linhas, fn (array $l) => ! in_array($l['sell_line_id'], $componentes, true)));
+    }
+
+    /**
+     * Os produtos de dentro dos kits que estão nestas linhas: não são item da nota, mas kit com serviço dentro
+     * segue recusado (R-NFE-034).
+     *
+     * @param  list<array<string,mixed>> $linhas
+     * @return list<array{product_id:int}>
+     */
+    private function componentesDosKits(int $transactionId, array $linhas): array
+    {
+        return array_values(DB::table('transaction_sell_lines')->where('transaction_id', $transactionId)->where('children_type', 'combo')
+            ->whereIn('parent_sell_line_id', array_filter(array_column($linhas, 'sell_line_id')))
+            ->pluck('product_id')->map(fn ($id) => ['product_id' => (int) $id])->all());
     }
 
     /** CFOP de venda dentro do estado → o par dele fora: [contribuinte, não contribuinte]. */
@@ -1061,9 +1075,9 @@ class NfeService
      * O motor é chamado por item sobre base_i; os totais de imposto são a soma
      * dos itens já arredondados (arredondamento por item, como a SEFAZ valida).
      *
-     * Linha de valor 0 (componente de combo) não vira `det` — NF-e não aceita item zerado.
+     * Linha de valor 0 não vira `det` — NF-e não aceita item zerado. Componente de kit nem chega aqui (`linhasDaNota`).
      *
-     * @param list<array<string,mixed>> $linhas saída de linhasDaVenda()
+     * @param list<array<string,mixed>> $linhas saída de linhasDaNota()
      * @return array{dets:list<array<string,mixed>>,total:array<string,float>,metadata:array<string,mixed>|null}
      */
     public function montarItensNfe(

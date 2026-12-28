@@ -136,6 +136,7 @@ module: OficinaAuto
 
 ## Observers
 
+- [CompraDaOsObserver.php](../../../Modules/OficinaAuto/Observers/CompraDaOsObserver.php)
 - [ServiceOrderItemObserver.php](../../../Modules/OficinaAuto/Observers/ServiceOrderItemObserver.php)
 - [ServiceOrderObserver.php](../../../Modules/OficinaAuto/Observers/ServiceOrderObserver.php)
 - [VehicleObserver.php](../../../Modules/OficinaAuto/Observers/VehicleObserver.php)

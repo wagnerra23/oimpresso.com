@@ -77,6 +77,7 @@ class KnowledgeBaseController extends Controller
         if ($request->filled('parent')) {
             $parent = KnowledgeBase::where('business_id', $businessId)
                 ->findOrFail($request->input('parent'));
+            $this->exigirAcessoAoLivro($parent, $businessId);
         } else {
             $users = $this->dropdownUsers($businessId);
         }
@@ -102,8 +103,12 @@ class KnowledgeBaseController extends Controller
         // `kb_type` do request era gravado como veio, e dava para criar um 4º nível
         // (filho de artigo) ou um livro pendurado em seção. Regra do charter Create.
         $parentId = $validated['parent_id'] ?? null;
-        $kbType = $this->tipoDoFilho($parentId === null ? null
-            : KnowledgeBase::where('business_id', $businessId)->findOrFail($parentId)->kb_type);
+        $pai = $parentId === null ? null
+            : KnowledgeBase::where('business_id', $businessId)->findOrFail($parentId);
+        if ($pai !== null) {
+            $this->exigirAcessoAoLivro($pai, $businessId);
+        }
+        $kbType = $this->tipoDoFilho($pai?->kb_type);
 
         if ($kbType === null) {
             throw ValidationException::withMessages([
@@ -140,6 +145,7 @@ class KnowledgeBaseController extends Controller
         $obj = KnowledgeBase::where('business_id', $businessId)
             ->with(['children', 'children.children', 'users'])
             ->findOrFail($id);
+        $this->exigirAcessoAoLivro($obj, $businessId);
 
         // Descobre qual é o "livro" de topo para renderizar o sidebar
         if ($obj->kb_type === 'knowledge_base') {
@@ -187,6 +193,7 @@ class KnowledgeBaseController extends Controller
         $kb = KnowledgeBase::where('business_id', $businessId)
             ->with(['users:id,first_name,last_name,username'])
             ->findOrFail($id);
+        $this->exigirAcessoAoLivro($kb, $businessId);
 
         $users = [];
         if ($kb->kb_type === 'knowledge_base') {
@@ -222,6 +229,7 @@ class KnowledgeBaseController extends Controller
         ]);
 
         $kb = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
+        $this->exigirAcessoAoLivro($kb, $businessId);
         $kb->update([
             'title'      => $validated['title'],
             'content'    => $validated['content'] ?? null,
@@ -242,8 +250,10 @@ class KnowledgeBaseController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
-        // Quem apaga é quem escreveu ou o administrador, a mesma regra das tarefas.
+        // Quem apaga é quem escreveu ou o administrador, a mesma regra das tarefas,
+        // e antes disso precisa ter acesso ao livro.
         $material = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
+        $this->exigirAcessoAoLivro($material, $businessId);
         abort_unless((int) $material->created_by === (int) auth()->user()->id
             || $request->user()->hasRole('Admin#'.$businessId), 403, 'Unauthorized action.');
         $material->delete();
@@ -290,6 +300,31 @@ class KnowledgeBaseController extends Controller
             'section'        => 'article',
             default          => null,
         };
+    }
+
+    /**
+     * B2 (auditoria 2026-12-22, decisão [W] "Sim, barrar"): quem chega pelo link a um livro,
+     * seção ou artigo segue a regra da lista (`index`): o livro de topo é público, ou eu o
+     * criei, ou estou na lista de acesso dele. O administrador da empresa também abre, como já
+     * abria e como já pode apagar. Seção e artigo não têm visibilidade própria (charter Create,
+     * Non-Goal), então a regra é a do livro de topo.
+     */
+    protected function exigirAcessoAoLivro(KnowledgeBase $no, int $businessId): void
+    {
+        $livro = $no;
+        for ($nivel = 0; $livro->parent_id !== null && $nivel < 3; $nivel++) {
+            $livro = KnowledgeBase::where('business_id', $businessId)->findOrFail($livro->parent_id);
+        }
+
+        $userId = (int) auth()->user()->id;
+        $pode = $livro->share_with === 'public'
+            || (int) $livro->created_by === $userId
+            || $livro->users()->where('user_id', $userId)->exists()
+            || auth()->user()->hasRole('Admin#'.$businessId);
+
+        if (! $pode) {
+            abort(403, 'Unauthorized action.');
+        }
     }
 
     protected function dropdownUsers(int $businessId): array
