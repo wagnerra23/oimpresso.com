@@ -110,14 +110,14 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
   /** O resumo do topo da clássica: outra conta que não a da tabela (as duas já estavam lá), por isso a nota diz o que mede. */
   const blocoDoResumo = (r: Resumo | null) => (
     <Stack gap={2}>
-      <Inline data-contract="resumo" wrap gap={null} align="start" className="gap-6 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:gap-y-3">
+      <Inline data-contract="resumo" wrap gap={null} align="start" className="gap-x-6 gap-y-3">
         {([
           ['Estoque pela compra', r && dinheiro(r.closing_stock_by_pp)],
           ['Estoque pela venda', r && dinheiro(r.closing_stock_by_sp)],
           ['Lucro potencial', r && dinheiro(r.potential_profit)],
           ['Margem', r && `${formatDecimalPtBR(Number(r.profit_margin), 2)}%`],
         ] as const).map(([rotulo, valor]) => (
-          <Stack key={rotulo} gap={null}>
+          <Stack key={rotulo} gap={null} className="max-sm:w-[calc(50%-12px)]">
             <span className="text-xs text-muted-foreground">{rotulo}</span>
             <span className="font-mono text-sm font-semibold tabular-nums whitespace-nowrap">{valor ?? '…'}</span>
           </Stack>
