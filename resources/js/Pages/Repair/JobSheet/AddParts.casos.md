@@ -119,10 +119,12 @@ last_run: "2026-12-23"
 
 ## UC-JSP-12 · A peça reservada sai do estoque uma vez só `[V0]`
 - **Persona:** quem confere o estoque depois que a OS foi concluída, entregue, reaberta ou cancelada.
-- **Aceite:** Dado saldo 10 e uma OS aprovada com 3 peças · Quando concluo a execução · Então o saldo cai a 7. Quando a venda da OS sai (pela entrega ou pelo PDV) · Então o saldo continua 7 e a reserva se encerra. Reabrir volta a 10. Cancelar ou excluir a OS sem venda solta a reserva e devolve o que a execução baixou, uma vez.
-- **Por que é assim:** a baixa que vale é a da venda. O que a execução já tirou volta antes dela, a mesma regra da venda com produção (UC-EST-25). A falta de saldo fica negativa, como no UC-JSP-10.
-- **Limite conhecido:** mudar as peças depois de concluir a execução não baixa a diferença na hora (salvar peça não baixa estoque); quem acerta é a venda.
-- **Teste:** `Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php`, oito testes *"UC-JSP-12: …"*.
+- **Aceite:** Dado saldo 10 e uma OS aprovada com 3 peças · Quando concluo a execução · Então o saldo cai a 7. Quando a venda da OS sai (pela entrega ou pelo PDV) · Então o saldo continua 7 e a reserva se encerra. Reabrir a OS concluída no fluxo mantém 7, porque a peça continua no aparelho; reabrir a que só estava aprovada volta a 10, com 3 reservadas. Cancelar ou excluir a OS sem venda solta a reserva e devolve o que a execução baixou, uma vez.
+- **Venda sem a peça:** a venda da OS devolve só o que ela baixou. Faturar só o serviço mantém 7; vender 1 das 3 também, com 1 pela venda e 2 pela execução. A conta é por peça, não por local.
+- **Ao mesmo tempo:** concluir a execução e vender a OS no mesmo instante também dá 7. Os dois travam a OS antes do saldo; quem chega depois espera e relê.
+- **Por que é assim:** a baixa que vale é a da venda. O que a execução já tirou volta na parte vendida, a mesma regra da venda com produção (UC-EST-25). A falta de saldo fica negativa, como no UC-JSP-10.
+- **Limite conhecido:** mudar as peças depois de concluir a execução não baixa a diferença na hora (salvar peça não baixa estoque); quem acerta é a venda. Faturar só o serviço antes de concluir a execução solta a reserva, e concluir depois não baixa a peça. Tirar a peça de uma venda já fechada, voltá-la a rascunho ou excluí-la devolve a peça ao saldo.
+- **Teste:** `Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php` e `ReservaDaOsAoMesmoTempoTest.php` (pedidos em processos separados), testes *"UC-JSP-12: …"*.
 - **Status: ⬜** _escrito em 2026-12-28; ainda não rodou na lane_
 
 ## UC-JSP-06 · Registrar peças não move o estágio da OS
@@ -150,7 +152,7 @@ last_run: "2026-12-23"
 | 03, 05 | `JobSheetAddPartsContratoTest` | Tier 0 — isolamento (ADR 0093) |
 | 04 | `JobSheetAddPartsContratoTest` | permissão |
 | 05, 08, 09, 10 | `VendaDaOsContratoTest` | valor, estoque e isolamento da venda da OS |
-| 11, 12 | `ReservaDaOsContratoTest` | reserva da peça, da aprovação à venda |
+| 11, 12 | `ReservaDaOsContratoTest`, `ReservaDaOsAoMesmoTempoTest` | reserva da peça, da aprovação à venda |
 
 ## Onde estes casos são provados — e onde **não** são
 

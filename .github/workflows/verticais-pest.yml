@@ -68,6 +68,7 @@ on:
       - 'app/Domain/Fsm/SideEffects/LiberarReserva.php'
       - 'app/Observers/ReservaDaVendaObserver.php'
       - 'app/Services/Sells/ReservaConsumidaDaVenda.php'
+      - 'app/Services/Sells/ReservaDaOsNaVenda.php'
       # UC-COS-31/32 — o aviso de OS do Repair mora no módulo Whatsapp; sem o listener no
       # trigger, mexer nele não rodaria o contrato que o cobre.
       - 'Modules/Whatsapp/Listeners/NotifyRepairCustomer.php'
@@ -352,6 +353,7 @@ jobs:
               - 'app/Domain/Fsm/SideEffects/LiberarReserva.php'
               - 'app/Observers/ReservaDaVendaObserver.php'
               - 'app/Services/Sells/ReservaConsumidaDaVenda.php'
+              - 'app/Services/Sells/ReservaDaOsNaVenda.php'
               - 'Modules/Whatsapp/Listeners/NotifyRepairCustomer.php'
               # UC-COS-12 (MySQL real do RepairConsultaOsRepository) — mesmo motivo do trigger `push`.
               - 'Modules/ConsultaOs/**'
@@ -1701,6 +1703,7 @@ jobs:
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/Repair/Tests/Feature/RepairTenantIsolationTest.php \
+            Modules/Repair/Tests/Feature/ReservaDaOsAoMesmoTempoTest.php \
             Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetObserverTest.php \

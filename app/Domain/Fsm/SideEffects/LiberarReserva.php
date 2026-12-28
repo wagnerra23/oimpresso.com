@@ -22,12 +22,21 @@ use Modules\Repair\Entities\JobSheet;
  * expandido por BomResolver em ReservarEstoque) é liberada. Sem mudança de
  * algoritmo necessária — single source of truth = stock_reservations.
  *
- * OS de assistência (UC-JSP-12): a reserva que "Concluir execução" já baixou volta ao saldo. Vale para
- * a OS cancelada depois de concluída e para a venda da OS, cuja baixa passa a ser a única.
+ * OS de assistência (UC-JSP-12): na OS cancelada ou excluída, a reserva que "Concluir execução" já baixou
+ * volta inteira ao saldo. A venda da OS devolve só o que ela baixou ({@see \App\Services\Sells\ReservaDaOsNaVenda}).
  */
 class LiberarReserva implements SideEffectInterface
 {
     public function execute(Model $subject, array $payload = []): void
+    {
+        $this->soltarAtivas($subject);
+
+        if ($subject instanceof JobSheet) {
+            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->business_id, (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
+        }
+    }
+
+    public function soltarAtivas(Model $subject): void
     {
         // Lote 3.1 Repair: id + tipo do sujeito — cancelar a OS N não solta a reserva da venda N.
         StockReservation::filtrarPorSujeito(StockReservation::query(), $subject)
@@ -36,9 +45,5 @@ class LiberarReserva implements SideEffectInterface
             // venda cancelada (ProducaoServiceProvider) — reabrir a venda para revisão não a solta.
             ->when(Schema::hasColumn('stock_reservations', 'pcp_ordem_id'), fn ($q) => $q->whereNull('pcp_ordem_id'))
             ->update(['status' => StockReservation::STATUS_RELEASED]);
-
-        if ($subject instanceof JobSheet) {
-            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->business_id, (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
-        }
     }
 }

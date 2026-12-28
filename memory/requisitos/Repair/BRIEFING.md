@@ -16,7 +16,7 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - JobSheet (OS) com criação, edição e impressão.
 - Kanban com colunas fixas (Recepção, Diagnóstico, Aguardando peças, Em execução, Pronto) e `repair_statuses` configuráveis por business; drag-and-drop (US-REPAIR-PROD-4, ID do charter `ProducaoOficina/Index.charter.md`, sem US no SPEC).
 - Venda derivada da OS: faturamento pelo POS a partir do JobSheet (`sub_type=repair&job_sheet_id=`), com card `VendaDerivadaCard` no Kanban. Concluir a OS também gera a venda, que soma serviço e peças e baixa o estoque; reabrir devolve as peças (`Services/VendaDaOs.php`, #12936).
-- FSM Pipeline de estágios (`FsmProcessoOsReparoPadraoSeeder`). Aprovar o orçamento reserva as peças da OS; concluir a execução as baixa; a venda da OS, o cancelamento e a exclusão encerram a reserva, e a peça sai uma vez só (UC-JSP-11/12).
+- FSM Pipeline de estágios (`FsmProcessoOsReparoPadraoSeeder`). Aprovar o orçamento reserva as peças da OS; concluir a execução as baixa; a venda da OS, o cancelamento e a exclusão encerram a reserva, e a peça sai uma vez só. A venda devolve só o que ela baixou, e reabrir a OS concluída mantém a peça usada baixada (UC-JSP-11/12).
 - OS de garantia aberta pela devolução de venda (`Services/OsDeGarantiaDaDevolucao.php`, #12169).
 - Telas React ligadas por empresa (flag GrowthBook) ou por `.env`; `?classico=1` abre a tela Blade enquanto a React está em canary (`TelaReactPorEmpresa`, #12699).
 - Vocabulário genérico multi-vertical com personalização por negócio.

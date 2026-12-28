@@ -185,23 +185,22 @@ class JobSheetObserver
                 ->first();
 
             if (! $tx) {
+                // A venda pode ter sido cancelada antes, pela tela de vendas: o ajuste lá embaixo vale do mesmo jeito.
                 Log::info('JobSheetObserver: reverse skip · sem Transaction ativa pra cancelar', [
                     'os_ref' => $osRef,
                     'job_sheet_id' => $jobSheet->id,
                     'business_id' => $jobSheet->business_id,
                 ]);
+            } else {
+                app(VendaDaOs::class)->desfazer($tx);
 
-                return;
+                Log::info('JobSheetObserver: Transaction derivada cancelada (OS reaberta)', [
+                    'transaction_id' => $tx->id,
+                    'os_ref' => $osRef,
+                    'job_sheet_id' => $jobSheet->id,
+                    'business_id' => $jobSheet->business_id,
+                ]);
             }
-
-            app(VendaDaOs::class)->desfazer($tx);
-
-            Log::info('JobSheetObserver: Transaction derivada cancelada (OS reaberta)', [
-                'transaction_id' => $tx->id,
-                'os_ref' => $osRef,
-                'job_sheet_id' => $jobSheet->id,
-                'business_id' => $jobSheet->business_id,
-            ]);
         } catch (VendaNaoCancelavelException $e) {
             // Dinheiro recebido ou nota que não cancela: a venda continua valendo (e o estoque baixado).
             // Concluir de novo não cria outra, porque a venda segue ativa.
@@ -223,9 +222,9 @@ class JobSheetObserver
             return;
         }
 
-        // Cancelada a venda, a OS ainda aprovada no fluxo volta a segurar a peça (UC-JSP-12).
+        // Sem a venda, a OS aprovada no fluxo volta a segurar a peça, e a concluída a mantém baixada (UC-JSP-12).
         try {
-            app(ReservarEstoque::class)->ajustarPelaOs($jobSheet);
+            app(ReservarEstoque::class)->ajustarPelaOs($jobSheet, reaberta: true);
         } catch (\Throwable $e) {
             report($e);
         }

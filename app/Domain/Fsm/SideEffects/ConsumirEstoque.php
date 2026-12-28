@@ -48,6 +48,11 @@ class ConsumirEstoque implements SideEffectInterface
         }
 
         $hasVld = Schema::hasTable('variation_location_details');
+        if ($subject instanceof JobSheet && $hasVld) {
+            // A linha da OS já está travada (ExecuteStageActionService), e a leitura acima veio depois da trava. Agora
+            // os saldos, na ordem do id, como na venda: ver TRAVA em App\Services\Sells\ReservaDaOsNaVenda.
+            app(ProductUtil::class)->travarSaldos($reservations->pluck('variation_id')->all(), $reservations->pluck('location_id')->all());
+        }
         // INV-1 (DOC-RAIZ-ESTOQUE §7): a baixa precisa ser auditável. Quando a tabela
         // activity_log existe (prod), gravamos via modelo Eloquent pra disparar o
         // LogsActivity 'inventory.stock' do VariationLocationDetails — mesma trilha do

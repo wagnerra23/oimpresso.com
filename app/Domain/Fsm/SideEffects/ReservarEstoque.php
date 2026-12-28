@@ -10,6 +10,7 @@ use App\Domain\Inventory\Services\BomResolver;
 use App\Transaction;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use App\Scopes\ScopeByBusiness;
@@ -58,11 +59,16 @@ class ReservarEstoque implements SideEffectInterface
         if ($items === []) {
             $items = $subject instanceof JobSheet ? $this->itensDaOs($subject) : $this->itensDaVenda($subject);
         }
-        $expiresInDays = (int) ($payload['expires_in_days'] ?? 30);
-        $expiresAt = Carbon::now()->addDays($expiresInDays);
-        $businessId = (int) $subject->business_id;
-        $transactionId = $subject->getKey();
+        $this->gravar($subject, $this->porComponente((int) $subject->business_id, $items, $daOs), (int) ($payload['expires_in_days'] ?? 30));
+    }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  bool  $daOs  peças da OS: só entra o que tem saldo próprio
+     * @return array<string, array{product_id:int, variation_id:int, location_id:int, qty:float}>
+     */
+    private function porComponente(int $businessId, array $items, bool $daOs): array
+    {
         // Soma por (produto, variação, local) antes de reservar. Desde a decisão [W] 2026-12-15 (1A)
         // a venda pode ter o mesmo produto em mais de uma linha (a mesma lona em duas medidas), e
         // dois kits podem ter o mesmo componente. Sem somar, a checagem de idempotência abaixo
@@ -103,6 +109,15 @@ class ReservarEstoque implements SideEffectInterface
             $porComponente = array_filter($porComponente, fn (array $c): bool => $comSaldo->has($c['product_id']));
         }
 
+        return $porComponente;
+    }
+
+    /** @param array<string, array{product_id:int, variation_id:int, location_id:int, qty:float}> $porComponente */
+    private function gravar(Model $subject, array $porComponente, int $expiresInDays = 30): void
+    {
+        $businessId = (int) $subject->getAttribute('business_id');
+        $transactionId = $subject->getKey();
+        $expiresAt = Carbon::now()->addDays($expiresInDays);
         $temTipo = StockReservation::temTipoDoSujeito();
         foreach ($porComponente as $componente) {
             $compProductId = $componente['product_id'];
@@ -196,14 +211,20 @@ class ReservarEstoque implements SideEffectInterface
      */
     private function itensDaOs(JobSheet $os): array
     {
-        $os = $os->fresh() ?? $os; // as peças podem ter mudado em outra tela
-        $jaVendida = DB::table('transactions')->where('business_id', $os->business_id)
-            ->where('repair_job_sheet_id', $os->getKey())->where('type', 'sell')->where('status', 'final')
-            ->whereNull('cancelled_at')->exists();
-        if ($jaVendida) {
-            return [];
-        }
+        return $this->vendasAtivas($os)->exists() ? [] : $this->pecasDaOs($os);
+    }
 
+    private function vendasAtivas(JobSheet $os): Builder
+    {
+        return DB::table('transactions as t')->where('t.business_id', $os->business_id)
+            ->where('t.repair_job_sheet_id', $os->getKey())->where('t.type', 'sell')->where('t.status', 'final')
+            ->whereNull('t.cancelled_at');
+    }
+
+    /** @return list<array{product_id:int, variation_id:int, location_id:int, qty:float}> */
+    private function pecasDaOs(JobSheet $os): array
+    {
+        $os = $os->fresh() ?? $os; // as peças podem ter mudado em outra tela
         $conta = app(VendaDaOs::class)->calcular($os);
         if ($conta['local_id'] === null) {
             return [];
@@ -216,19 +237,49 @@ class ReservarEstoque implements SideEffectInterface
     }
 
     /**
+     * O que a OS usa e as vendas ativas dela não baixaram, por variação (UC-JSP-12). A conta é feita na peça
+     * da OS, antes de abrir o kit, porque a linha da venda também é do kit. O local não entra: a venda pode
+     * sair de outro local, e a peça é uma só.
+     *
+     * @return array<int, float>
+     */
+    public function foraDaVenda(JobSheet $os): array
+    {
+        $vendido = $this->vendasAtivas($os)->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')
+            ->whereNull('l.parent_sell_line_id')->groupBy('l.variation_id')
+            ->selectRaw('l.variation_id, SUM(l.quantity) as qtd')->pluck('qtd', 'variation_id');
+
+        $faltam = [];
+        foreach ($this->pecasDaOs($os) as $peca) {
+            $peca['qty'] = round($peca['qty'] - (float) ($vendido[$peca['variation_id']] ?? 0), 4);
+            if ($peca['qty'] > 0) {
+                $faltam[] = $peca;
+            }
+        }
+
+        $porVariacao = [];
+        foreach ($this->porComponente((int) $os->business_id, $faltam, true) as $c) {
+            $porVariacao[$c['variation_id']] = ($porVariacao[$c['variation_id']] ?? 0.0) + $c['qty'];
+        }
+
+        return $porVariacao;
+    }
+
+    /**
      * Refaz a reserva da OS quando as peças ou o local mudam depois da aprovação (UC-JSP-11).
      *
      * Quem decide é o fluxo configurado: só age se a última ação de estoque executada na OS foi a de
      * reservar. OS fora do fluxo, ainda não aprovada, concluída, cancelada ou com o efeito desligado
-     * na ação fica como está.
+     * na ação fica como está. Exceção: a OS concluída no fluxo que é reaberta (`$reaberta`) baixa de novo a
+     * peça que a venda cancelada devolveu, porque ela continua no aparelho (UC-JSP-12).
      */
-    public function ajustarPelaOs(JobSheet $os): void
+    public function ajustarPelaOs(JobSheet $os, bool $reaberta = false): void
     {
         if (empty($os->getAttribute('current_stage_id')) || ! Schema::hasTable('stock_reservations')) {
             return;
         }
 
-        DB::transaction(function () use ($os): void {
+        DB::transaction(function () use ($os, $reaberta): void {
             // Mesma trava do ExecuteStageActionService: não corre junto com concluir ou cancelar.
             DB::table('repair_job_sheets')->where('business_id', $os->business_id)->where('id', $os->getKey())
                 ->lockForUpdate()->value('id');
@@ -241,6 +292,11 @@ class ReservarEstoque implements SideEffectInterface
                 ->where('s.process_id', fn ($q) => $q->select('process_id')->from('sale_process_stages')->where('id', $os->getAttribute('current_stage_id')))
                 ->whereIn('a.side_effect_class', [self::class, ConsumirEstoque::class, LiberarReserva::class])
                 ->orderByDesc('h.id')->first(['a.side_effect_class', 'a.side_effect_payload']);
+            if ($reaberta && $ultima?->side_effect_class === ConsumirEstoque::class) {
+                $this->baixarDeNovo($os);
+
+                return;
+            }
             if ($ultima === null || $ultima->side_effect_class !== self::class) {
                 return;
             }
@@ -249,5 +305,33 @@ class ReservarEstoque implements SideEffectInterface
             $config = json_decode((string) $ultima->side_effect_payload, true);
             $this->execute($os, is_array($config) ? array_diff_key($config, ['items' => 1]) : []);
         });
+    }
+
+    /**
+     * Só a diferença entre o que a OS usa e o que segue baixado pela execução: repetir não baixa de novo.
+     * OS que nunca teve reserva (efeito desligado, ou concluída antes de a reserva existir) não é tocada.
+     */
+    private function baixarDeNovo(JobSheet $os): void
+    {
+        $reservas = fn () => StockReservation::filtrarPorSujeito(DB::table('stock_reservations'), $os);
+        if ($this->vendasAtivas($os)->exists() || ! $reservas()->exists()) {
+            return;
+        }
+        $baixado = $reservas()->where('status', StockReservation::STATUS_CONSUMED)
+            ->groupBy('variation_id')->selectRaw('variation_id, SUM(qty_reserved) as qtd')->pluck('qtd', 'variation_id')
+            ->map(fn ($qtd): float => (float) $qtd)->all();
+
+        $faltam = [];
+        foreach ($this->porComponente((int) $os->business_id, $this->pecasDaOs($os), true) as $chave => $c) {
+            $coberto = min($c['qty'], $baixado[$c['variation_id']] ?? 0.0);
+            $c['qty'] = round($c['qty'] - $coberto, 4);
+            if ($c['qty'] > 0) {
+                $faltam[$chave] = $c;
+            }
+        }
+        if ($faltam !== []) {
+            $this->gravar($os, $faltam);
+            app(ConsumirEstoque::class)->execute($os);
+        }
     }
 }
