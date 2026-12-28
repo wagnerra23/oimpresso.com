@@ -194,7 +194,7 @@ export function SaudeAba({ historico }: { historico: Execucao[] }) {
             <section key={c.k} className={card}>
               <div className="flex items-start justify-between gap-2">
                 <span className="text-xs text-muted-foreground">{c.label}</span>
-                {v !== null && <span className={`text-xs ${v >= c.min ? 'text-success' : 'text-destructive'}`}>{v >= c.min ? 'Dentro do limiar' : 'Abaixo do limiar'}</span>}
+                {v !== null && <span className={`text-xs ${v >= c.min ? 'text-success-fg' : 'text-destructive-fg'}`}>{v >= c.min ? 'Dentro do limiar' : 'Abaixo do limiar'}</span>}
               </div>
               <b className="block text-2xl tabular-nums">{v ?? '—'}</b>
               <p className="font-mono text-xs text-muted-foreground">limiar ≥ {c.min}{v === null ? ' · não medido nesta execução' : ''}</p>

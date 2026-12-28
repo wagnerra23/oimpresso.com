@@ -166,7 +166,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
                 <Button variant="ghost" size="sm" aria-label={`Copiar ${rotulo}`} onClick={() => copiar(valor, rotulo === 'client_id' ? 'client_id copiado.' : 'Segredo copiado.')}><Copy className="size-3.5" /></Button>
               </div>
             ))}
-            <p className="mt-2 text-warning">Esta é a única vez que o segredo aparece. Copie e guarde no app: nenhuma tela mostra esse valor de novo — nem para o administrador. Perdeu, emite outra e exclui esta.</p>
+            <p className="mt-2 text-warning-fg">Esta é a única vez que o segredo aparece. Copie e guarde no app: nenhuma tela mostra esse valor de novo — nem para o administrador. Perdeu, emite outra e exclui esta.</p>
           </div>
         )}
 
@@ -238,7 +238,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
         <AlertDialogContent data-contract="confirm-excluir">
           <AlertDialogHeader><AlertDialogTitle>Excluir este API client?</AlertDialogTitle></AlertDialogHeader>
           <p className="text-sm">O client <b>{excluir?.name}</b> sai da lista e ninguém mais consegue pedir token novo com ele.</p>
-          <p data-contract="confirm-quem-perde" className="text-sm text-warning">{excluir && excluir.tokens.length > 0
+          <p data-contract="confirm-quem-perde" className="text-sm text-warning-fg">{excluir && excluir.tokens.length > 0
             ? `Perdem o acesso na hora: ${nomesQuePerdem(excluir.tokens, excluir.tokens_resto)}. A exclusão revoga os tokens junto.`
             : 'Ninguém deste negócio tem acesso aberto com esta credencial — os tokens que existirem são revogados junto.'}</p>
           <AlertDialogFooter>
@@ -277,7 +277,7 @@ function NovoClient({ open, onClose, nomes }: { open: boolean; onClose: () => vo
           <Input id="cnx-nome" autoFocus value={form.data.name} onChange={(e) => form.setData('name', e.target.value)}
             placeholder="Onde essa credencial vai rodar" aria-invalid={tentou && !!erro ? true : undefined} />
           {((tentou && erro) || form.errors.name) && <p className="text-xs text-destructive">{form.errors.name ?? erro}</p>}
-          {dup && <p className="text-xs text-warning">Já existe um client com esse nome. O sistema aceita duplicado — depois ninguém sabe qual revogar.</p>}
+          {dup && <p className="text-xs text-warning-fg">Já existe um client com esse nome. O sistema aceita duplicado — depois ninguém sabe qual revogar.</p>}
           <dl className="grid grid-cols-[8rem_1fr] gap-1 text-xs">
             <dt className="text-muted-foreground">Redirecionamento</dt><dd className="font-mono">http://localhost</dd>
             <dt className="text-muted-foreground">Tipo</dt><dd>client de senha (o app troca usuário e senha por token)</dd>
