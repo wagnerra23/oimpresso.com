@@ -61,7 +61,7 @@ function funilNegocios(int $formId): \Illuminate\Support\Collection
     return DB::table('crm_deals')->where('metadata->formulario_id', $formId)->get();
 }
 
-it('UC-CAP-08 · o contato do site vira negócio na empresa do formulário, mesmo sem e-mail de aviso', function () {
+it('UC-CAP-11 · o contato do site vira negócio na empresa do formulário, mesmo sem e-mail de aviso', function () {
     funilEnviar()->assertOk()->assertJson(['success' => true]);
 
     $negocios = funilNegocios((int) $this->form->id);
@@ -77,7 +77,7 @@ it('UC-CAP-08 · o contato do site vira negócio na empresa do formulário, mesm
     expect(funilNegocios((int) $this->form->id))->toHaveCount(1);
 });
 
-it('UC-CAP-09 · desligado, nada é gravado e o visitante sabe que não chegou', function (string $caso) {
+it('UC-CAP-12 · desligado, nada é gravado e o visitante sabe que não chegou', function (string $caso) {
     match ($caso) {
         'sem chave' => config(['crm.site_formulario_chave' => '']),
         'chave errada' => config(['crm.site_formulario_chave' => str_repeat('a', 40)]),
@@ -94,7 +94,7 @@ it('UC-CAP-09 · desligado, nada é gravado e o visitante sabe que não chegou',
     expect(Mail::mailer('array')->getSymfonyTransport()->messages())->toHaveCount(1);
 })->with(['sem chave', 'chave errada', 'formulário inativo', 'recurso desligado']);
 
-it('UC-CAP-10 · visitante logado em outra empresa não leva o contato para ela', function () {
+it('UC-CAP-13 · visitante logado em outra empresa não leva o contato para ela', function () {
     $visitante = User::query()->where('business_id', $this->outro)->firstOrFail();
     $antes = DB::table('contacts')->where('business_id', $this->outro)->count();
     $this->actingAs($visitante)->withSession(['user.business_id' => $this->outro]);
@@ -105,7 +105,7 @@ it('UC-CAP-10 · visitante logado em outra empresa não leva o contato para ela'
         ->and(DB::table('contacts')->where('business_id', $this->outro)->count())->toBe($antes);
 });
 
-it('UC-CAP-11 · funil com defeito não derruba o e-mail, e e-mail com defeito não derruba o funil', function () {
+it('UC-CAP-14 · funil com defeito não derruba o e-mail, e e-mail com defeito não derruba o funil', function () {
     CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => 'destino@exemplo.test']);
     config(['mail.default' => 'nao-existe']);
     funilEnviar()->assertOk()->assertJson(['success' => true]);
