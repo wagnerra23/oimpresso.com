@@ -6,6 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: é a tela que emite e corta o acesso dos apps externos (WR Comercial em campo). Segredo vazado na lista ou credencial de outro negócio visível é incidente; credencial instalada que para de autenticar quebra cliente que não pode ser atualizado.
 owner: wagner
 last_run: "2026-12-28"
+revalidacao_2026_12_28: "Trocar sem parar passou a perguntar na janela do sistema (UC-CONN-29); o menu de cada linha diz de qual client é. Teste de navegador novo: tests/Browser/Connector/PainelApiBrowserTest.php. Tabelas na forma do protótipo e exclusão recusada dita na tela (UC-CONN-60)."
 revalidacao_2026_12_25: "Aba Webhooks na tela: UC-CONN-36 a 38 novos. As outras abas não mudam."
 revalidacao_2026_12_23: "Aba Webhooks: UC-CONN-30 a 35 novos. Os casos das outras abas não mudam."
 revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
@@ -172,7 +173,7 @@ Status: 🧪
 
 ## UC-CONN-29 · Trocar a credencial sem parar a integração · `should`
 
-**Dado** uma credencial em uso **Quando** escolho "Trocar sem parar" **Então** nasce outra com as mesmas regras e o segredo
+**Dado** uma credencial em uso **Quando** escolho "Trocar sem parar" e confirmo na janela do sistema **Então** nasce outra com as mesmas regras e o segredo
 aparece uma vez, a antiga segue valendo pelos dias pedidos e depois disso é recusada.
 
 Status: 🧪

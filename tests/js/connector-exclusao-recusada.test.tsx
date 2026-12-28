@@ -29,7 +29,7 @@ const props = {
 } as unknown as React.ComponentProps<typeof Tela>;
 
 const menu = async (item: string) => {
-  fireEvent.keyDown(screen.getByRole('table').querySelector('tbody button')!, { key: 'Enter' });
+  fireEvent.keyDown(screen.getByLabelText('Ações do client App do técnico'), { key: 'Enter' });
   fireEvent.click(await screen.findByText(item));
 };
 const confirmar = async (flash: object) => {

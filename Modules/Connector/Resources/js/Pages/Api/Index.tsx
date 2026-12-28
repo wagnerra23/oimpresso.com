@@ -84,6 +84,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
   const [novo, setNovo] = useState(false);
   const [excluir, setExcluir] = useState<Client | null>(null);
   const [naoExcluiu, setNaoExcluiu] = useState<Client | null>(null);
+  const [trocar, setTrocar] = useState<Client | null>(null);
   const [regras, setRegras] = useState<Client | null>(null);
   const [quemUsa, setQuemUsa] = useState<Client | null>(null);
   const [criada, setCriada] = useState<Credencial | null>(credencial);
@@ -184,7 +185,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
         {lista.length > 0 ? (
           <div className={MOLDURA}><table data-contract="clients-table" className={TABELA}>
             <thead><tr>
-              <th className="py-2">ID</th><th>Nome</th><th>Segredo</th><th className="text-right">Tokens 24 h</th><th>Criado</th><th />
+              <th>ID</th><th>Nome</th><th>Segredo</th><th>Tokens 24 h</th><th>Criado</th><th><span className="sr-only">Ações</span></th>
             </tr></thead>
             <tbody>
               {lista.map((c) => (
@@ -196,12 +197,12 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
                   <td className="tabular-nums">{dataCurta(c.created_at)}</td>
                   <td className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="text-muted-foreground" aria-label="Ações do client"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={`Ações do client ${c.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => setQuemUsa(c)}>Ver quem usa</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => copiar(String(c.id), 'client_id copiado.')}>Copiar o ID do client</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setRegras(c)}>O que ela pode</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => { if (window.confirm(`Criar uma credencial nova com as mesmas regras? A atual (${c.name}) continua valendo por 7 dias, para você trocar no programa sem parar a integração.`)) router.post(`/connector/client/${c.id}/trocar`, { dias: 7 }, { preserveScroll: true }); }}>Trocar sem parar</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setTrocar(c)}>Trocar sem parar</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setNovo(true)}>Emitir credencial nova</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive" onSelect={() => setExcluir(c)}>Excluir client</DropdownMenuItem>
@@ -233,6 +234,17 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
       {regras ? <RegrasDaCredencial key={regras.id} client={regras} areas={areas} onClose={() => setRegras(null)} /> : null}
 
       <NovoClient open={novo} onClose={() => setNovo(false)} nomes={clients.map((c) => c.name)} />
+
+      <AlertDialog open={!!trocar} onOpenChange={(v) => !v && setTrocar(null)}>
+        <AlertDialogContent data-contract="confirm-trocar">
+          <AlertDialogHeader><AlertDialogTitle>Criar uma credencial nova com as mesmas regras?</AlertDialogTitle></AlertDialogHeader>
+          <p className="text-sm">A atual (<b>{trocar?.name}</b>) continua valendo por 7 dias, para você trocar no programa sem parar a integração.</p>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => trocar && router.post(`/connector/client/${trocar.id}/trocar`, { dias: 7 }, { preserveScroll: true })}>Criar credencial nova</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!excluir} onOpenChange={(v) => !v && setExcluir(null)}>
         <AlertDialogContent data-contract="confirm-excluir">
