@@ -5,7 +5,7 @@ irmaos: EscritorioCaso.charter.md (lei) · EscritorioCaso.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
 por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
 related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 ---
@@ -87,6 +87,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - **[BACKLOG]** Conteúdo das abas, uma por onda do lote J2 (US-JURIDICO-015 a 019).
 
 ## Trilha do tempo
+- 2026-12-25 · O quadro do CNIS só aparece no caso previdenciário ou quando já foi lido (UC-JURG-51, em `resources/js/Pages/Gestao/Painel.casos.md`). Testes PHP do módulo rodados neste dia; os de navegador não foram rodados. Nenhum outro UC muda.
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-02 · [CC] UC-ESCAS-03 (painel da Visão geral), US-JURIDICO-014.
 - 2026-12-02 · [CC] UC-ESCAS-04 (ações do J1 no caso do escritório, sem cópia de código), US-JURIDICO-014.

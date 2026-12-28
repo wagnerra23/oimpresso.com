@@ -10,7 +10,7 @@ last_run: "2026-12-25"
 
 # Casos de Uso & Aceite — Segurança
 
-> Testes: [`SegurancaDaEmpresaTest.php`](../../../../tests/Feature/Users/SegurancaDaEmpresaTest.php), [`RegrasPorEmpresaTest.php`](../../../../tests/Feature/Users/RegrasPorEmpresaTest.php) e [`GovernancaDeAcessoTest.php`](../../../../tests/Feature/Users/GovernancaDeAcessoTest.php), lane `acessos-pest.yml` (MySQL).
+> Testes: [`SegurancaDaEmpresaTest.php`](../../../../tests/Feature/Users/SegurancaDaEmpresaTest.php), [`RegrasPorEmpresaTest.php`](../../../../tests/Feature/Users/RegrasPorEmpresaTest.php), [`GovernancaDeAcessoTest.php`](../../../../tests/Feature/Users/GovernancaDeAcessoTest.php) e [`LojaELeituraContratoTest.php`](../../../../tests/Feature/Users/LojaELeituraContratoTest.php), lane `acessos-pest.yml` (MySQL).
 > **Status:** ✅ passa · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
 
 ## UC-SEGU-01 · Só o administrador abre, e as regras são da empresa dele · `[T0]`
@@ -122,7 +122,7 @@ last_run: "2026-12-25"
 - **Status: 🧪**
 
 ## UC-SEGU-28 · Auditoria antiga em arquivo
-- **Aceite:** Dado um prazo definido na plataforma · Quando ele passa · Então o trecho vai para um arquivo compactado fora da pasta pública, relido e contado antes de sair do banco · E sem prazo definido nada sai.
+- **Aceite:** Dado um prazo definido na plataforma · Quando ele passa · Então o trecho vai para um arquivo compactado fora da pasta pública, relido e contado antes de sair do banco · E a conferência refaz a conta dele pelo arquivo: trecho marcado como arquivado sem o arquivo aparece · E sem prazo definido nada sai.
 - **Status: 🧪**
 
 ## UC-SEGU-29 · Cada um só na sua loja · `[T0]`
@@ -131,6 +131,18 @@ last_run: "2026-12-25"
 
 ## UC-SEGU-30 · Saber se o endereço de rede chega certo
 - **Aceite:** Dado o histórico de entradas · Quando o dono da plataforma roda `php artisan acesso:conferir` · Então lê se os endereços são de cada pessoa ou do intermediário da hospedagem, antes de ligar rede permitida · E nada é gravado.
+- **Status: 🧪**
+
+## UC-SEGU-34 · A loja da pessoa nas listas, nas somas e na API · `[T0]`
+- **Aceite:** Dado a regra "Cada um só na sua loja" ligada e alguém de uma loja só · Quando abre a lista de vendas, a ficha do cliente, o histórico da venda, os pagamentos ou o relatório do vendedor · Então vê e soma só a loja dele · E mudar a situação da compra de outra loja é recusado, mesmo com o número no corpo do pedido · E na API a venda, a despesa, o caixa e o lucro seguem a mesma loja · E desligada, ou com acesso a todas as lojas, nada muda.
+- **Status: 🧪**
+
+## UC-SEGU-35 · Liberar loja para outra pessoa · `[T0]`
+- **Aceite:** Dado a regra ligada · Quando alguém libera para um colega uma loja que ele mesmo não acessa, na tela ou no cadastro pela API · Então é recusado com o motivo · E a loja que o colega já tinha pode voltar igual no formulário · E o administrador libera qualquer uma.
+- **Status: 🧪**
+
+## UC-SEGU-36 · Não juntar na mesma função tarefas que convém separar
+- **Aceite:** Dado a regra ligada · Quando alguém cria ou altera uma função que passaria a cadastrar fornecedor e pagar, vender e apagar a venda ou outro par da lista · Então a função não é gravada e a mensagem diz qual par · E a função que já juntava antes continua podendo ser salva · E desligada, só avisa, como antes.
 - **Status: 🧪**
 
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`

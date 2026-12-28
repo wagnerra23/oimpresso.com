@@ -122,6 +122,9 @@ class HandleInertiaRequests extends Middleware
                 // bloqueadas sem aviso). Agora a msg do store chega ao frontend.
                 'success' => function () use ($session) {
                     $msg = $session->get('status.msg');
+                    if ($session->get('status.aviso') === true) {
+                        return null; // gravou ou conferiu, mas pede atenção: sai em `warning`, não em verde
+                    }
                     if ($msg !== null && (bool) $session->get('status.success')) {
                         return $msg; // UltimatePOS: ['success'=>1,'msg'=>...]
                     }
@@ -136,6 +139,9 @@ class HandleInertiaRequests extends Middleware
                     return $session->get('status.error') ?? $session->get('error');
                 },
                 'info'    => fn () => $session->get('status.info')    ?? $session->get('info'),
+                'warning' => fn () => $session->get('status.aviso') === true ? $session->get('status.msg') : $session->get('warning'),
+                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes.
+                'id'      => fn () => $session->get('status.id'),
                 // US-WA-074 (ADR 0142): payload de slash command em notas internas.
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
@@ -157,7 +163,7 @@ class HandleInertiaRequests extends Middleware
                 // instalado (try/catch — não trava render).
                 'nfe_cert_status' => fn () => $user && $businessId ? $this->nfeCertStatus((int) $businessId) : null,
                 // Plano acabando, vencido ou no limite: só para quem administra a empresa.
-                'aviso_do_sistema' => fn () => $user && config('acesso.pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
+                'aviso_do_sistema' => fn () => $user && app(\App\Services\Acesso\RegrasDaPlataforma::class)->vale('pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
                 'aviso_do_plano' => fn () => $user instanceof \App\User && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
                 // US-WA-083: counts reais pros 3 atalhos da Sidebar (Tarefas,
                 // Chat, Atendimento). Antes eram hard-coded mock `{6, 3, 2}` em

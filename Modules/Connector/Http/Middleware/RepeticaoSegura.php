@@ -22,6 +22,8 @@ final class RepeticaoSegura
 {
     public const CABECALHO = 'Idempotency-Key';
 
+    private const PRESA_MINUTOS = 10;
+
     public function handle(Request $request, Closure $next): Response
     {
         $chave = (string) $request->header(self::CABECALHO);
@@ -64,6 +66,11 @@ final class RepeticaoSegura
             return response()->json(['message' => 'Esta chave já foi usada com outros dados. Mande uma chave nova.'], 409);
         }
         $r = $feita?->resposta ? json_decode((string) $feita->resposta, true) : null;
+        if ($r === null && $feita?->updated_at !== null && now()->diffInMinutes($feita->updated_at, true) >= self::PRESA_MINUTOS) {
+            // O servidor parou no meio: pode ter gravado ou não. Repetir por conta própria faria a venda sair duas vezes.
+            return response()->json(['message' => 'A primeira chamada com esta chave foi interrompida e pode ter gravado. Confira se o registro existe; se não existir, mande de novo com uma chave nova.',
+                'interrompida' => true], 409);
+        }
         if ($r === null) {
             return response()->json(['message' => 'A primeira chamada com esta chave ainda está gravando. Tente de novo em instantes.'], 409);
         }

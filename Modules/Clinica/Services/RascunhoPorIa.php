@@ -6,6 +6,7 @@ namespace Modules\Clinica\Services;
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\Support\Privacy\TextoSemPessoas;
 use App\User;
 use DomainException;
@@ -32,7 +33,7 @@ final class RascunhoPorIa
             throw new DomainException('A IA configurada não está na lista das que não usam o conteúdo para treino.');
         }
         $pedido = "Anotações do profissional:\n<anotacoes>\n".$this->semIdentificacao($businessId, $contactId, $anotacoes)."\n</anotacoes>\n\nEscreva o rascunho da evolução seguindo as regras.";
-        $r = app(LimiteDeIa::class)->usar($businessId, 'clinica.ia_evolucao', fn () => $agente->prompt($pedido), (int) $autor->id);
+        $r = app(LimiteDeIa::class)->usar($businessId, 'clinica.ia_evolucao', fn () => IaSemResposta::avisar(fn () => $agente->prompt($pedido)), (int) $autor->id);
         $texto = trim((string) ($r['texto'] ?? ''));
         if ($texto === '') {
             throw new DomainException('Não saiu um rascunho agora. Suas anotações continuam no campo.');

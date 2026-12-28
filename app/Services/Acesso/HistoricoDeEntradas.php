@@ -39,7 +39,7 @@ final class HistoricoDeEntradas
         }
     }
 
-    /** Rede e aparelho que a pessoa nunca usou. Primeira entrada da conta não conta. */
+    /** Aparelho que a pessoa nunca usou, ou o de sempre numa rede distante. Primeira entrada da conta não conta. */
     private function lugarNovo(User $u, Request $request): bool
     {
         if (trim((string) $u->email) === '' || ! app(RegrasDaEmpresa::class)->vale('avisar_lugar_novo', (int) $u->business_id)) {
@@ -50,7 +50,8 @@ final class HistoricoDeEntradas
         // Celular troca de endereço dentro da mesma operadora: mesmo aparelho na mesma faixa é conhecido.
         $faixa = str_contains($ip, ':') ? implode(':', array_slice(explode(':', $ip), 0, 2)).':' : implode('.', array_slice(explode('.', $ip), 0, 2)).'.';
 
-        return (clone $antes)->exists() && ! (clone $antes)->where(fn ($q) => $q->where('ip', $ip)
+        // Entrada antiga, de quando o aparelho não era anotado, vale pela rede.
+        return (clone $antes)->exists() && ! (clone $antes)->where(fn ($q) => $q->where(fn ($m) => $m->where('ip', $ip)->whereNull('aparelho'))
             ->orWhere(fn ($m) => $m->where('aparelho', Aparelhos::nome($request->userAgent()))->where('ip', 'like', $faixa.'%')))->exists();
     }
 
