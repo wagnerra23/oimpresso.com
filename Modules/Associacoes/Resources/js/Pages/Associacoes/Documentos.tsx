@@ -9,7 +9,7 @@
 // envia a ata e confirma os nomes e cargos (a leitura automática da ata fica fora deste lote).
 // Os mesmos documentos alimentam a Prontidão do Painel e as exigências dos projetos da Captação.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Trash2, Upload, UserCog } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
@@ -27,6 +27,10 @@ import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { TIPOS_DOCUMENTO, dataBR, type DocumentoFicha, type Pendencia } from './_components/tipos';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
+import { useAcao } from './_components/useAcao';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import {
   AvisosDeVencimento, BadgeSituacao, CadastrosOficiais, CatalogoDeTipos, ConferirDocumento, FilaDeConferencia, ProntidaoPorEsfera,
   type AConferir, type AvisoVencimento, type CadastroOficial, type Prontidao, type TipoCatalogo,
@@ -80,7 +84,7 @@ function EnviarDocumento({ associacaoId, tipos, tipoInicial, substitui, onClose 
                   <SelectTrigger aria-label="Tipo do documento"><SelectValue placeholder="Escolha" /></SelectTrigger>
                   <SelectContent>{tipos.map((t) => <SafeSelectItem key={t} value={t}>{TIPOS_DOCUMENTO[t] ?? t}</SafeSelectItem>)}</SelectContent>
                 </Select>
-                {form.errors.tipo && <Text size="xs" tone="destructive">{form.errors.tipo}</Text>}
+                {form.errors.tipo && <Text size="xs" tone="destructive" role="alert">{form.errors.tipo}</Text>}
               </Stack>
               <Stack gap={1}>
                 <Label htmlFor="doc-desc">Descrição (opcional)</Label>
@@ -93,7 +97,7 @@ function EnviarDocumento({ associacaoId, tipos, tipoInicial, substitui, onClose 
               <Stack gap={1}>
                 <Label htmlFor="doc-arquivo">Arquivo</Label>
                 <Input id="doc-arquivo" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
-                {form.errors.arquivo && <Text size="xs" tone="destructive">{form.errors.arquivo}</Text>}
+                {form.errors.arquivo && <Text size="xs" tone="destructive" role="alert">{form.errors.arquivo}</Text>}
               </Stack>
             </Stack>
             <SheetFooter>
@@ -142,7 +146,7 @@ function TrocarDiretoria({ associacaoId, atual, cargos, onClose, onEnviarAta }: 
                 </Inline>
               ))}
               <Button type="button" variant="ghost" size="sm" onClick={() => form.setData('membros', [...form.data.membros, { cargo: 'Outro', nome: '' }])}><Plus className="size-4" aria-hidden="true" /> Mais um cargo</Button>
-              {form.errors.membros && <Text size="xs" tone="destructive">{form.errors.membros}</Text>}
+              {form.errors.membros && <Text size="xs" tone="destructive" role="alert">{form.errors.membros}</Text>}
             </Stack>
             <SheetFooter>
               <Button type="submit" disabled={form.processing || !form.data.membros.some((m) => m.nome.trim())}>Confirmar diretoria</Button>
@@ -158,6 +162,8 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
   const [enviando, setEnviando] = useState<string | null>(null);
   const [substitui, setSubstitui] = useState<number | undefined>(undefined);
   const [trocando, setTrocando] = useState(false);
+  const { erro: erroTirar, fecharErro, ocupado, enviar } = useAcao();
+  const { pedir, dialogo } = useConfirmarAcao();
   if (associacao === null) {
     return (
       <div data-screen-label="Associação · Documentos e diretoria">
@@ -170,10 +176,14 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
     );
   }
   const vencendo = documentos.filter((d) => d.vencido || (d.validade && (new Date(`${d.validade}T00:00:00`).getTime() - Date.now()) / 86400000 <= 30)).length;
-  const tirar = (d: DocumentoFicha) => {
-    const motivo = window.prompt('Por que o documento sai da lista? (ele continua guardado)');
-    if (motivo && motivo.trim().length >= 3) router.post(`/associacoes/documentos/${d.id}/tirar`, { motivo: motivo.trim() }, { preserveScroll: true });
-  };
+  const nomeDoc = (d: DocumentoFicha) => d.descricao || TIPOS_DOCUMENTO[d.tipo] || d.tipo;
+  const tirar = (d: DocumentoFicha) => pedir({
+    titulo: `Tirar "${nomeDoc(d)}" da lista?`,
+    descricao: 'O documento sai da lista, mas continua guardado.',
+    rotuloConfirmar: 'Tirar da lista',
+    justificativa: { rotulo: 'Por que ele sai da lista?', minimo: 3, maximo: 255 },
+    onConfirmar: (motivo) => enviar(`/associacoes/documentos/${d.id}/tirar`, { motivo: motivo ?? '' }),
+  });
 
   return (
     <div data-screen-label="Associação · Documentos e diretoria">
@@ -184,6 +194,8 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
         badges={{ documentos: documentos.length }}
         actions={pode_editar ? <Button onClick={() => setEnviando('')}><Upload className="size-4" aria-hidden="true" /> Enviar documento</Button> : undefined}
       />
+      {dialogo}
+      {erroTirar && <div className="px-4 pt-4"><ErroDaAcao mensagem={erroTirar} onFechar={fecharErro} /></div>}
       <Grid cols={3} gap={4} className="p-4">
         <Card className="col-span-3 p-0 lg:col-span-2" data-contract="documentos">
           {documentos.length === 0 ? (
@@ -194,10 +206,10 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
               acao={pode_editar ? <Button onClick={() => setEnviando('')}><Upload className="size-4" aria-hidden="true" /> Enviar documento</Button> : undefined}
             />
           ) : (
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-sm">
               <caption className="sr-only">Documentos da associação</caption>
               <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                <tr><th className="p-3">Documento</th><th className="p-3">Validade</th><th className="p-3">Situação</th><th className="p-3 text-right">Ações</th></tr>
+                <tr><th scope="col" className="p-3">Documento</th><th scope="col" className="p-3">Validade</th><th scope="col" className="p-3">Situação</th><th scope="col" className="p-3 text-right">Ações</th></tr>
               </thead>
               <tbody>
                 {documentos.map((d) => (
@@ -213,16 +225,16 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
                     </td>
                     <td className="p-3">
                       <Inline gap={1} justify="end" wrap>
-                        <Button variant="ghost" size="sm" asChild><a href={d.url} target="_blank" rel="noreferrer">Abrir</a></Button>
+                        <Button variant="ghost" size="sm" asChild><a href={d.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${nomeDoc(d)} (nova aba)`}>Abrir</a></Button>
                         {pode_editar && (d as DocMotor).situacao && <ConferirDocumento id={d.id} situacao={(d as DocMotor).situacao as string} />}
-                        {pode_editar && <Button variant="ghost" size="sm" onClick={() => { setSubstitui(d.id); setEnviando(d.tipo); }}>Versão nova</Button>}
-                        {pode_editar && <Button variant="ghost" size="sm" onClick={() => tirar(d)}>Tirar</Button>}
+                        {pode_editar && <Button variant="ghost" size="sm" aria-label={`Versão nova de ${nomeDoc(d)}`} onClick={() => { setSubstitui(d.id); setEnviando(d.tipo); }}>Versão nova</Button>}
+                        {pode_editar && <Button variant="ghost" size="sm" disabled={ocupado} aria-label={`Tirar ${nomeDoc(d)} da lista`} onClick={() => tirar(d)}>Tirar</Button>}
                       </Inline>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </Card>
         <Card className="col-span-3 p-4 lg:col-span-1" data-contract="diretoria">
@@ -257,18 +269,18 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
       <Grid cols={2} gap={4} className="px-4 pb-4" data-contract="motor-documentos">
         <Stack gap={4} className="col-span-2 lg:col-span-1">
           <AvisosDeVencimento avisos={avisos} />
-          <Deferred data="a_conferir" fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
+          <DeferredComErro data="a_conferir" titulo="Não foi possível carregar os documentos a conferir." fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
             <FilaDeConferencia itens={a_conferir ?? []} podeEditar={pode_editar} />
-          </Deferred>
+          </DeferredComErro>
           <CatalogoDeTipos catalogo={catalogo} />
         </Stack>
         <Stack gap={4} className="col-span-2 lg:col-span-1">
-          <Deferred data="prontidao" fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+          <DeferredComErro data="prontidao" titulo="Não foi possível carregar a prontidão." fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
             <ProntidaoPorEsfera p={prontidao ?? null} />
-          </Deferred>
-          <Deferred data="cadastros_oficiais" fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
+          </DeferredComErro>
+          <DeferredComErro data="cadastros_oficiais" titulo="Não foi possível carregar os cadastros oficiais." fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
             <CadastrosOficiais itens={cadastros_oficiais ?? []} podeEditar={pode_editar} />
-          </Deferred>
+          </DeferredComErro>
         </Stack>
       </Grid>
       {enviando !== null && <EnviarDocumento associacaoId={associacao.id} tipos={tipos} tipoInicial={enviando || undefined} substitui={substitui} onClose={() => { setEnviando(null); setSubstitui(undefined); }} />}

@@ -8,8 +8,8 @@
 // rede nem adesão por código. A plataforma (superadmin) vê se cada associação já tem empresa
 // própria, vincula pelo número da empresa (suporte) ou desfaz o vínculo; criar a empresa é no dossiê.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
-import { type FormEvent } from 'react';
+import { router, useForm } from '@inertiajs/react';
+import { type FormEvent, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -17,6 +17,7 @@ import { Input } from '@/Components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Inline } from '@/Components/layout';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import { useConfirmar, type PedidoDeConfirmacao } from './_components/ConfirmarAcao';
 
 interface FichaEmpresa {
@@ -113,7 +114,7 @@ function LinhaFicha({ f, pedir }: { f: FichaEmpresa; pedir: (p: PedidoDeConfirma
 export default function EmpresasDasAssociacoes({ fichas }: Props) {
   const [pedir, dialogo] = useConfirmar();
   return (
-    <AppShellV2>
+    <>
       <div data-contract="cabecalho">
         <PageHeader title="Empresas das associações" subtitle="Cada associação tem a sua empresa; a plataforma vê só os números" />
       </div>
@@ -122,7 +123,7 @@ export default function EmpresasDasAssociacoes({ fichas }: Props) {
         <Card>
           <CardHeader><CardTitle id="empresas-titulo">Associações</CardTitle></CardHeader>
           <CardContent>
-            <Deferred data="fichas" fallback={<Skeleton className="h-40 w-full" role="status" aria-busy="true" aria-label="Carregando as associações" />}>
+            <DeferredComErro data="fichas" titulo="Não foi possível carregar as associações." fallback={<Skeleton className="h-40 w-full" role="status" aria-busy="true" aria-label="Carregando as associações" />}>
               {(fichas ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Nenhuma associação cadastrada.{' '}
@@ -133,11 +134,14 @@ export default function EmpresasDasAssociacoes({ fichas }: Props) {
                   {(fichas ?? []).map((f) => <LinhaFicha key={f.id} f={f} pedir={pedir} />)}
                 </ul>
               )}
-            </Deferred>
+            </DeferredComErro>
           </CardContent>
         </Card>
       </div>
       {dialogo}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+EmpresasDasAssociacoes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

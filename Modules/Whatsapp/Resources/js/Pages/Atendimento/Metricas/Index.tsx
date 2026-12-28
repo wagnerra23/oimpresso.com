@@ -14,6 +14,7 @@ import { router, Deferred } from '@inertiajs/react';
 import { BarChart3, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -136,7 +137,7 @@ export default function MetricasIndex({
   }
 
   return (
-    <AppShellV2 title="Métricas de atendimento">
+    <>
       <div className="space-y-6">
         <PageHeader
           leading={<BarChart3 className="h-5 w-5 text-primary" aria-hidden="true" />}
@@ -469,6 +470,9 @@ export default function MetricasIndex({
           </Deferred>
         </Card>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+MetricasIndex.layout = (page: ReactNode) => <AppShellV2 title="Métricas de atendimento">{page}</AppShellV2>;

@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor;
 
 use Carbon\CarbonImmutable;
-use Modules\Forja\Entities\Motor\Resultado;
-use Modules\Forja\Entities\Motor\Tarefa;
 
 /**
  * O resultado da semana em uma linha (onda B): quanto o motor trouxe a mais que o grupo de
- * controle na última semana fechada (segunda a domingo), em quantos cartões aprovados.
+ * controle na última semana fechada (segunda a domingo), em quantos casos.
  *
- * Mesma base do RelatorioMensal (`forja_motor_resultados`): tratado = caso do grupo tratado que o
- * dono aprovou (`contou_para_peso`), medido na semana; controle = casos sorteados que ficaram sem
- * a ação. Uma semana tem poucos casos de controle, então a comparação usa o controle dos últimos
+ * Mesma base do RelatorioMensal ({@see CasosComparaveis}): tratado = todo caso que o sorteio deu ao
+ * motor, aprovado ou não, medido na semana; controle = casos sorteados que ficaram sem a ação.
+ * Dinheiro recebido e valor estimado saem em somas separadas ({@see NaturezaDoValor}). Uma semana tem poucos casos de controle, então a comparação usa o controle dos últimos
  * 90 dias até o fim da semana, por tipo de ação:
  *
  *     a mais = Σ por tipo (recuperado dos tratados na semana − tratados × média por caso do controle)
@@ -29,7 +27,7 @@ final class ResultadoDaSemana
     public const DIAS_DE_CONTROLE = 90;
 
     /**
-     * @return array{inicio: string, fim: string, texto: string, suficiente: bool, a_mais: ?float, cartoes: int, sem_base: int}
+     * @return array{inicio: string, fim: string, texto: string, suficiente: bool, a_mais: ?float, a_mais_estimado: ?float, cartoes: int, cartoes_estimados: int, sem_base: int}
      */
     public function calcular(int $businessId, CarbonImmutable $hoje): array
     {
@@ -38,69 +36,41 @@ final class ResultadoDaSemana
         }
         [$inicio, $fim] = self::semanaFechada($hoje);
 
-        $tratados = Resultado::query()
-            ->where('business_id', $businessId)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
-            ->where('contou_para_peso', true)
-            ->whereDate('medido_em', '>=', $inicio->toDateString())
-            ->whereDate('medido_em', '<=', $fim->toDateString())
-            ->orderBy('id')
-            ->get(['id', 'tarefa_id', 'acao_chave', 'rs_recuperado']);
-        $controle = Resultado::query()
-            ->where('business_id', $businessId)
-            ->where('grupo', Tarefa::GRUPO_CONTROLE)
-            ->whereDate('medido_em', '>=', $fim->subDays(self::DIAS_DE_CONTROLE - 1)->toDateString())
-            ->whereDate('medido_em', '<=', $fim->toDateString())
-            ->orderBy('id')
-            ->get(['id', 'tarefa_id', 'acao_chave', 'rs_recuperado']);
+        $tratados = CasosComparaveis::porAcao(CasosComparaveis::ler($businessId, $inicio, $fim));
+        $controle = CasosComparaveis::porAcao(CasosComparaveis::ler($businessId, $fim->subDays(self::DIAS_DE_CONTROLE - 1), $fim));
 
-        $ids = $tratados->pluck('tarefa_id')->merge($controle->pluck('tarefa_id'))->unique()->values()->all();
-        $tipos = $ids === [] ? collect() : Tarefa::query()
-            ->where('business_id', $businessId)
-            ->whereIn('id', $ids)
-            ->pluck('acao_tipo', 'id');
-        $tipo = static fn (Resultado $r): string => (string) ($tipos[$r->tarefa_id] ?? strtok((string) $r->acao_chave, ':'));
-
-        /** @var array<string, array{n: int, rs: float}> $porTipoControle */
-        $porTipoControle = [];
-        foreach ($controle as $r) {
-            $k = $tipo($r);
-            $porTipoControle[$k] ??= ['n' => 0, 'rs' => 0.0];
-            $porTipoControle[$k]['n']++;
-            $porTipoControle[$k]['rs'] += (float) $r->rs_recuperado;
-        }
-        /** @var array<string, array{n: int, rs: float}> $porTipoTratado */
-        $porTipoTratado = [];
-        foreach ($tratados as $r) {
-            $k = $tipo($r);
-            $porTipoTratado[$k] ??= ['n' => 0, 'rs' => 0.0];
-            $porTipoTratado[$k]['n']++;
-            $porTipoTratado[$k]['rs'] += (float) $r->rs_recuperado;
-        }
-
-        $aMais = 0.0;
-        $cartoes = 0;
+        $aMais = [NaturezaDoValor::RECEBIDO => null, NaturezaDoValor::ESTIMADO => null];
+        $casos = [NaturezaDoValor::RECEBIDO => 0, NaturezaDoValor::ESTIMADO => 0];
         $semBase = 0;
-        foreach ($porTipoTratado as $k => $t) {
-            $c = $porTipoControle[$k] ?? ['n' => 0, 'rs' => 0.0];
+        foreach ($tratados as $acao => $g) {
+            $t = $g['tratado'];
+            if ($t['n'] === 0) {
+                continue;
+            }
+            $c = $controle[$acao]['controle'] ?? ['n' => 0, 'rs' => 0.0];
             if ($c['n'] < RelatorioMensal::AMOSTRA_MINIMA) {
                 $semBase += $t['n'];
 
                 continue;
             }
-            $aMais += $t['rs'] - $t['n'] * ($c['rs'] / $c['n']);
-            $cartoes += $t['n'];
+            $n = NaturezaDoValor::de($acao);
+            $aMais[$n] = round(($aMais[$n] ?? 0.0) + $t['rs'] - $t['n'] * ($c['rs'] / $c['n']), 2);
+            $casos[$n] += $t['n'];
         }
-        $suficiente = $cartoes > 0;
-        $aMais = $suficiente ? round($aMais, 2) : null;
+        $recebido = $aMais[NaturezaDoValor::RECEBIDO];
+        $estimado = $aMais[NaturezaDoValor::ESTIMADO];
+        $cartoes = $casos[NaturezaDoValor::RECEBIDO];
+        $cartoesEstimados = $casos[NaturezaDoValor::ESTIMADO];
 
         return [
             'inicio'     => $inicio->toDateString(),
             'fim'        => $fim->toDateString(),
-            'texto'      => self::texto($inicio, $fim, $aMais, $cartoes, $semBase),
-            'suficiente' => $suficiente,
-            'a_mais'     => $aMais,
+            'texto'      => self::texto($inicio, $fim, $recebido, $cartoes, $semBase, $estimado, $cartoesEstimados),
+            'suficiente' => $recebido !== null || $estimado !== null,
+            'a_mais'     => $recebido,
+            'a_mais_estimado' => $estimado,
             'cartoes'    => $cartoes,
+            'cartoes_estimados' => $cartoesEstimados,
             'sem_base'   => $semBase,
         ];
     }
@@ -119,31 +89,45 @@ final class ResultadoDaSemana
     }
 
     /** A linha, montada por regra (pura: a mesma entrada dá o mesmo texto). */
-    public static function texto(CarbonImmutable $inicio, CarbonImmutable $fim, ?float $aMais, int $cartoes, int $semBase): string
+    public static function texto(CarbonImmutable $inicio, CarbonImmutable $fim, ?float $aMais, int $casos, int $semBase, ?float $estimado = null, int $casosEstimados = 0): string
     {
         $semana = 'Na semana passada ('.$inicio->format('d/m').' a '.$fim->format('d/m').')';
-        if ($aMais === null) {
+        if ($aMais === null && $estimado === null) {
             if ($semBase === 0) {
-                return $semana.', nenhum cartão aprovado teve o resultado medido ainda: sem número para comparar com o grupo de controle.';
+                return $semana.', nenhum caso sorteado para o motor teve o resultado medido ainda: sem número para comparar com o grupo de controle.';
             }
 
             return sprintf(
                 '%s, %d %s o resultado medido, mas o grupo de controle ainda é pequeno (menos de %d casos por tipo): sem número confiável ainda.',
-                $semana, $semBase, $semBase === 1 ? 'cartão aprovado teve' : 'cartões aprovados tiveram', RelatorioMensal::AMOSTRA_MINIMA,
+                $semana, $semBase, $semBase === 1 ? 'caso do motor teve' : 'casos do motor tiveram', RelatorioMensal::AMOSTRA_MINIMA,
             );
         }
 
-        $quanto = match (true) {
-            $aMais > 0 => 'trouxe '.self::brl($aMais).' a mais que o grupo de controle',
-            $aMais < 0 => 'trouxe '.self::brl(abs($aMais)).' a menos que o grupo de controle',
-            default    => 'trouxe o mesmo que o grupo de controle',
-        };
-        $linha = sprintf('%s, o motor %s, em %d %s.', $semana, $quanto, $cartoes, $cartoes === 1 ? 'cartão aprovado' : 'cartões aprovados');
+        $linha = $aMais === null
+            ? $semana.', ainda sem dinheiro recebido para comparar com o grupo de controle.'
+            : sprintf('%s, o motor trouxe %s o grupo de controle, em %s.', $semana, self::diferenca($aMais, ' recebidos'), self::contagem($casos));
+        if ($estimado !== null) {
+            $linha .= sprintf(' Em valor estimado, que não é dinheiro em caixa, trouxe %s o controle, em %s.', self::diferenca($estimado, ''), self::contagem($casosEstimados));
+        }
         if ($semBase > 0) {
-            $linha .= sprintf(' %d %s de fora: o grupo de controle desse tipo ainda é pequeno.', $semBase, $semBase === 1 ? 'cartão ficou' : 'cartões ficaram');
+            $linha .= sprintf(' %d %s de fora: o grupo de controle desse tipo ainda é pequeno.', $semBase, $semBase === 1 ? 'caso ficou' : 'casos ficaram');
         }
 
         return $linha;
+    }
+
+    private static function diferenca(float $v, string $oQue): string
+    {
+        return match (true) {
+            $v > 0 => self::brl($v).$oQue.' a mais que',
+            $v < 0 => self::brl(abs($v)).$oQue.' a menos que',
+            default => 'o mesmo que',
+        };
+    }
+
+    private static function contagem(int $n): string
+    {
+        return $n === 1 ? '1 caso' : $n.' casos';
     }
 
     private static function brl(float $v): string

@@ -9,7 +9,7 @@
 // e atas, e a prestação de contas da Captação. A tela só CONTA o que existe — nenhum valor é
 // calculado aqui, nenhum nome de associada e nenhum dado de saúde.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -17,6 +17,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import PesquisasEParcerias, { type Parceria, type PesquisaResultado } from './_components/PesquisasEParcerias';
@@ -37,7 +38,7 @@ function Negativas({ itens }: { itens: NonNullable<Painel['negativas']> }) {
       <Stack gap={3}>
         <Text weight="semibold" id="rel-negativas">Onde os pedidos travaram</Text>
         {itens.length === 0 ? (
-          <Text size="sm" tone="muted">Nenhuma negativa registrada. A associada registra pela área dela; aqui aparecem só os números.</Text>
+          <Text size="sm" tone="muted">Nenhuma negativa registrada. O associado registra pela área dele; aqui aparecem só os números.</Text>
         ) : (
           <Stack gap={0} divider>
             {itens.map((n) => (
@@ -65,11 +66,11 @@ export default function Relatorios({ ano, painel, pode_editar = false, pesquisas
   return (
     <div data-screen-label="Associação · Relatórios">
       <div data-contract="cabecalho">
-        <AssociacaoHeader active="relatorios" title="Relatórios da associação" subtitle={`Ano de ${ano} · só números, sem nome de associada e sem dado de saúde`} />
+        <AssociacaoHeader active="relatorios" title="Relatórios da associação" subtitle={`Ano de ${ano} · só números, sem nome de associado e sem dado de saúde`} />
       </div>
-      <Deferred data="painel" fallback={<Stack gap={3} className="p-4" aria-busy="true" aria-label="Carregando relatórios"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
+      <DeferredComErro data="painel" titulo="Não foi possível carregar os relatórios." className="m-4" fallback={<Stack gap={3} className="p-4" aria-busy="true" aria-label="Carregando relatórios"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
         <Corpo ano={ano} painel={painel as Painel} />
-      </Deferred>
+      </DeferredComErro>
       <PesquisasEParcerias pesquisas={pesquisas} parcerias={parcerias} podeEditar={pode_editar} />
     </div>
   );
@@ -80,7 +81,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
   return (
     <Stack gap={4} className="p-3 sm:p-4">
       <Grid fit="sm" gap={3} data-contract="kpis" role="region" aria-label="Números do ano">
-        <KpiCard label="Associadas" value={String(painel.stats.associadas)} description="ativas" />
+        <KpiCard label="Associados" value={String(painel.stats.associadas)} description="ativos" />
         <KpiCard label="Em dia" value={String(painel.stats.em_dia)} description={painel.stats.atrasadas ? `${painel.stats.atrasadas} em atraso` : undefined} tone="success" />
         <KpiCard label="Assembleias" value={String(painel.stats.assembleias)} description={`em ${ano}`} />
         <KpiCard label="Atividades" value={String(painel.stats.atividades)} description={`em ${ano}`} />
@@ -134,7 +135,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
                 <Badge variant={c.ok ? 'success' : 'warning'}>{c.ok ? 'Ok' : 'Em aberto'}</Badge>
               </Inline>
             ))}
-            <Text size="xs" tone="muted">Para conselho e prefeitura, só números. Lista com nome de associada fica para uso interno da diretoria, e nenhum relatório traz CID, dor ou laudo.</Text>
+            <Text size="xs" tone="muted">Para conselho e prefeitura, só números. Lista com nome de associado fica para uso interno da diretoria, e nenhum relatório traz CID, dor ou laudo.</Text>
           </Stack>
         </Card>
       </Grid>

@@ -10,7 +10,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Stack } from '@/Components/layout';
-import AbasDaPlataforma from '@/Components/shared/AbasDaPlataforma';
+import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 
 interface Resumo {
   convites: { enviados: number; aceitos: number; vencidos: number; abertos: number; taxa_aceite: number };
@@ -32,7 +32,7 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: number | string }) {
 export default function PlataformaIndicacoes({ resumo }: { resumo: Resumo }) {
   return (
     <div data-screen-label="Plataforma · Indicações">
-      <PageHeader title="Indicações" below={<AbasDaPlataforma ativa="indicacoes" />} />
+      <PageHeader title="Indicações" below={<SuperadminTabs />} />
       <Stack gap={4} className="p-4" data-u2-corpo="">
         <p className="text-base text-muted-foreground">Convites dos pacientes, aceites e clínicas — só números.</p>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-contract="numeros">

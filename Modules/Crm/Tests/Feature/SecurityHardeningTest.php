@@ -2,78 +2,35 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Modules\Crm\Entities\Campaign;
 use Modules\Crm\Entities\Proposal;
 use Modules\Crm\Http\Requests\MassDestroyCallLogRequest;
-use Modules\Crm\Http\Requests\StoreCampaignRequest;
-use Modules\Crm\Http\Requests\StoreLeadRequest;
-use Modules\Crm\Http\Requests\StoreProposalRequest;
-use Modules\Crm\Http\Requests\StoreScheduleRequest;
-use Modules\Crm\Http\Requests\UpdateLeadRequest;
-use Modules\Crm\Http\Requests\UpdateScheduleRequest;
 use Modules\Crm\Policies\CampaignPolicy;
 use Modules\Crm\Policies\ProposalPolicy;
 
 uses(Tests\TestCase::class);
 
 /**
- * Wave 15 governance D8 Security — verifica hardening do modulo Crm.
+ * Hardening de segurança do Crm (Wave 15 D8), medido por comportamento.
  *
- * Cenarios:
- *   1. FormRequests existem + estendem FormRequest base
- *   2. Cada FormRequest tem authorize() + rules()
- *   3. Policies Proposal/Campaign registradas via Gate::policy
- *   4. Policy isola cross-tenant (biz=1 vs biz=99) — fail-secure NEGA
- *   5. Rotas sensiveis tem middleware throttle (anti-abuso)
- *   6. Rules() impede payload malicioso (sem first_name no Lead → reject)
+ * Cenários:
+ *   3. Policies Proposal/Campaign resolvidas pelo Gate
+ *   4-6. Policy nega cross-tenant (98 × 99) e permite o mesmo tenant
+ *   7. Cada rota sensível tem throttle (anti-abuso)
+ *   8-10. MassDestroyCallLogRequest normaliza os ids e corta em 500 (anti-DoS)
  *
- * ADR 0093 multi-tenant Tier 0 + ADR 0101 biz=1/99 (NUNCA biz=4 cliente real).
+ * Os cenários 1-2 antigos (class_exists, is_subclass_of, hasMethod) saíram em 2026-12-22:
+ * conferiam só que a classe e o método existiam (auditoria Crm, T-02).
  *
- * @see Modules/Crm/Http/Requests
+ * Tenant 98 × 99 (ADR 0358). NUNCA biz=4. Sem banco: os models não são gravados.
+ *
  * @see Modules/Crm/Policies
  */
 
-const CRM_SEC_BIZ_WAGNER = 1;
+const CRM_SEC_BIZ = 98;
 const CRM_SEC_BIZ_FICTICIO = 99;
-
-it('cenario 1: 7 FormRequests existem e estendem FormRequest base', function () {
-    $requests = [
-        StoreCampaignRequest::class,
-        StoreScheduleRequest::class,
-        UpdateScheduleRequest::class,
-        StoreProposalRequest::class,
-        StoreLeadRequest::class,
-        UpdateLeadRequest::class,
-        MassDestroyCallLogRequest::class,
-    ];
-
-    foreach ($requests as $class) {
-        expect(class_exists($class))->toBeTrue("FormRequest {$class} deve existir");
-        expect(is_subclass_of($class, FormRequest::class))->toBeTrue("{$class} deve estender FormRequest");
-    }
-});
-
-it('cenario 2: cada FormRequest tem authorize() + rules() implementados', function () {
-    $requests = [
-        StoreProposalRequest::class,
-        StoreLeadRequest::class,
-        UpdateLeadRequest::class,
-        MassDestroyCallLogRequest::class,
-    ];
-
-    foreach ($requests as $class) {
-        $reflection = new ReflectionClass($class);
-        expect($reflection->hasMethod('authorize'))->toBeTrue("{$class}::authorize() obrigatorio");
-        expect($reflection->hasMethod('rules'))->toBeTrue("{$class}::rules() obrigatorio");
-
-        // Rules deve retornar array nao-vazio.
-        $instance = new $class();
-        expect($instance->rules())->toBeArray()->not->toBeEmpty();
-    }
-});
 
 it('cenario 3: ProposalPolicy + CampaignPolicy registradas em Gate', function () {
     // Forca boot do CrmServiceProvider — Gate::policy executado em registerPolicies().
@@ -84,15 +41,15 @@ it('cenario 3: ProposalPolicy + CampaignPolicy registradas em Gate', function ()
     expect($campaignPolicy)->toBeInstanceOf(CampaignPolicy::class);
 });
 
-it('cenario 4: Policy nega acesso cross-tenant (biz=1 user vs biz=99 proposal)', function () {
+it('cenario 4: Policy nega acesso cross-tenant (user do 98 vs proposal do 99)', function () {
     $policy = new ProposalPolicy();
 
-    // Usuario biz=1
+    // Usuario do 98
     $userBiz1 = new App\User();
     $userBiz1->id = 1;
-    $userBiz1->business_id = CRM_SEC_BIZ_WAGNER;
+    $userBiz1->business_id = CRM_SEC_BIZ;
 
-    // Proposal biz=99 (outro tenant)
+    // Proposal do 99 (outro tenant)
     $proposalBiz99 = new Proposal();
     $proposalBiz99->id = 1;
     $proposalBiz99->business_id = CRM_SEC_BIZ_FICTICIO;
@@ -103,16 +60,16 @@ it('cenario 4: Policy nega acesso cross-tenant (biz=1 user vs biz=99 proposal)',
     expect($policy->delete($userBiz1, $proposalBiz99))->toBeFalse('Cross-tenant delete DEVE ser negado');
 });
 
-it('cenario 5: Policy permite acesso same-tenant (biz=1 user + biz=1 proposal owner)', function () {
+it('cenario 5: Policy permite acesso same-tenant (user do 98 + proposal do 98, dono)', function () {
     $policy = new ProposalPolicy();
 
     $user = new App\User();
     $user->id = 42;
-    $user->business_id = CRM_SEC_BIZ_WAGNER;
+    $user->business_id = CRM_SEC_BIZ;
 
     $proposal = new Proposal();
     $proposal->id = 1;
-    $proposal->business_id = CRM_SEC_BIZ_WAGNER;
+    $proposal->business_id = CRM_SEC_BIZ;
     $proposal->sent_by = 42; // mesmo user
 
     expect($policy->view($user, $proposal))->toBeTrue('Same-tenant view DEVE ser permitido');
@@ -124,11 +81,11 @@ it('cenario 6: CampaignPolicy nega cross-tenant + permite same-tenant', function
 
     $user = new App\User();
     $user->id = 7;
-    $user->business_id = CRM_SEC_BIZ_WAGNER;
+    $user->business_id = CRM_SEC_BIZ;
 
     $sameBiz = new Campaign();
     $sameBiz->id = 1;
-    $sameBiz->business_id = CRM_SEC_BIZ_WAGNER;
+    $sameBiz->business_id = CRM_SEC_BIZ;
     $sameBiz->created_by = 7;
 
     $crossBiz = new Campaign();
@@ -142,31 +99,21 @@ it('cenario 6: CampaignPolicy nega cross-tenant + permite same-tenant', function
     expect($policy->delete($user, $crossBiz))->toBeFalse('Cross-tenant delete NEGADO');
 });
 
-it('cenario 7: rotas sensiveis tem middleware throttle aplicado', function () {
-    // Forca carga routes/web.php do modulo.
-    $sensitiveRoutes = [
-        'crm/install',
-        'crm/mass-delete-call-log',
-        'crm/send-proposal',
+it('cenario 7: cada rota sensivel tem middleware throttle aplicado', function () {
+    // Cada rota, não "pelo menos uma": a versão anterior passava com 2 das 3 sem throttle.
+    $sensiveis = [
+        'POST crm/install',
+        'POST crm/mass-delete-call-log',
+        'GET crm/send-proposal',
     ];
 
-    $allRoutes = Route::getRoutes();
-    $found = 0;
-
-    foreach ($allRoutes as $route) {
-        $uri = $route->uri();
-        foreach ($sensitiveRoutes as $needle) {
-            if (str_contains($uri, $needle)) {
-                $middlewares = $route->gatherMiddleware();
-                $hasThrottle = collect($middlewares)->contains(fn ($m) => str_starts_with((string) $m, 'throttle:'));
-                if ($hasThrottle) {
-                    $found++;
-                }
-            }
-        }
+    foreach ($sensiveis as $alvo) {
+        [$metodo, $uri] = explode(' ', $alvo);
+        $rota = collect(Route::getRoutes())->first(fn ($r) => $r->uri() === $uri && in_array($metodo, $r->methods(), true));
+        expect($rota)->not->toBeNull("rota {$alvo} não registrada");
+        $throttle = collect($rota->gatherMiddleware())->filter(fn ($m) => str_starts_with((string) $m, 'throttle:'))->values()->all();
+        expect($throttle)->not->toBe([], "rota {$alvo} sem throttle");
     }
-
-    expect($found)->toBeGreaterThanOrEqual(1, 'Pelo menos 1 rota sensivel deve ter middleware throttle (anti-abuso)');
 });
 
 it('cenario 8: MassDestroyCallLogRequest::ids() normaliza CSV legacy e impoe cap anti-DoS', function () {

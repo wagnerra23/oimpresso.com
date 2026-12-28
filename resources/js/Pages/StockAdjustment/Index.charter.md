@@ -27,6 +27,7 @@ mwart_pattern_reuse:
 - R-ADJ-002: adjustment_type ∈ {normal, abnormal}
 - R-ADJ-003: total_amount_recovered ≤ final_total
 - R-ADJ-004: ownership via view_own_purchase
+- R-ADJ-005: o motivo aparece antes da observação, na lista e no "Ver"; o total por motivo é do relatório de ajuste (UC-AJIDX-05)
 
 ## Casos
 [Index.casos.md](Index.casos.md) — achados abertos em §Backlog · UC-AJIDX-01/02.

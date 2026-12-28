@@ -5,7 +5,7 @@
 // (file_name · import_fields[coluna] · group_by · location_id). Refs: ADR 0104 · ADR 0093.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, useForm } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { FormSection, FormGrid } from '@/Components/ui/form-section';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
@@ -79,7 +79,7 @@ export default function ImportSalesPreview({
   }
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Prévia da importação de vendas" />
       <form onSubmit={enviar} className="container mx-auto px-6 py-6 space-y-4">
         <div data-contract="formulario">
@@ -176,6 +176,9 @@ export default function ImportSalesPreview({
           </Stack>
         </div>
       </form>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ImportSalesPreview.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

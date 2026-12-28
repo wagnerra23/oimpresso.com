@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Modules\Financeiro\Models\Advisor;
+use Modules\Financeiro\Services\SenhaDoContador;
 
 /**
  * AdvisorAuthController — login/logout do guard `web-advisor` (Onda 31 #57).
@@ -115,5 +116,23 @@ class AdvisorAuthController extends Controller
         Log::info('Onda 31: advisor logout', ['advisor_id' => $advisorId]);
 
         return redirect('/advisor/login')->with('success', 'Você saiu do portal.');
+    }
+
+    /** GET /advisor/senha/{contador} — só pelo link assinado que foi ao e-mail dele (US-FIN-102). */
+    public function senha(Request $request, int $contador): InertiaResponse
+    {
+        $a = SenhaDoContador::semSenha($contador);
+        abort_if($a === null, 404);
+
+        return Inertia::render('Financeiro/Advisor/Senha', ['nome' => $a->nome, 'enviar' => $request->fullUrl()]);
+    }
+
+    /** POST — cria a senha uma vez. Quem já tem senha não troca por aqui. */
+    public function gravarSenha(Request $request, int $contador): RedirectResponse
+    {
+        $request->validate(['password' => ['required', 'string', 'min:10', 'max:200', 'confirmed']]);
+        abort_unless(SenhaDoContador::criar($contador, Hash::make((string) $request->input('password'))), 404);
+
+        return redirect()->route('advisor.login.show')->with('success', 'Senha criada. Entre com o seu e-mail.');
     }
 }

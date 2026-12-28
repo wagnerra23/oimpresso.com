@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz se o negócio deu lucro; número diferente da Blade, ou movimento de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Lucro e prejuízo
@@ -48,3 +48,14 @@ last_run: "2026-12-14"
 
 ## Backlog
 - [BACKLOG] Abas de lucro por produto, categoria, marca, local, venda, data, cliente e dia, como a Blade.
+
+## UC-RLP-05 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/profit-loss` pelo menu, por favorito com
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
+  clássica", recebo a Blade · E as duas dão os mesmos números por período, por loja e para quem só tem uma loja, que não vê a outra ·
+  E filtro em lista no endereço (`start_date[]`) é ignorado, sem erro ·
+  E sem `profit_loss_report.view` é 403 nas duas.
+- **Só na clássica:** nada.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

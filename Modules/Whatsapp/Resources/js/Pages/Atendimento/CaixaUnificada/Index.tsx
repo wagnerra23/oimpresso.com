@@ -24,6 +24,9 @@
 // Reusa endpoints backend do legacy: POST /atendimento/inbox/{id}/send,
 // PATCH /atendimento/inbox/{id}, etc — sem duplicar contrato.
 
+import { cn } from '@/Lib/utils';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
 import { Centrifuge } from 'centrifuge';
@@ -45,6 +48,8 @@ import BroadcastSheet from './_components/BroadcastSheet';
 import InboxCheatSheet from './_components/InboxCheatSheet';
 import InboxGuiaDialog from './_components/InboxGuiaDialog';
 import InboxMobileTabs, { type MobileView } from './_components/InboxMobileTabs';
+import AvisosEPresenca, { type Aviso, type Presenca } from './_components/AvisosEPresenca';
+import EncerrarDialog from './_components/EncerrarDialog';
 import ChannelsDrawer from './_components/ChannelsDrawer';
 import NewConversationDialog from './_components/NewConversationDialog';
 import QueuesSheet from './_components/QueuesSheet';
@@ -52,6 +57,7 @@ import ConversationListV4 from './_components/ConversationListV4';
 import ConversationThreadV4 from './_components/ConversationThreadV4';
 import ContextSidebarV4 from './_components/ContextSidebarV4';
 import { criarGuardaDeTroca } from './_components/trocaDeConversa';
+import { pedidoDeNovaConversaNaUrl, tirarPedidoDeNovaConversaDaUrl } from './_components/novaConversaNaUrl';
 import type {
   AccountItem,
   AssigneeItem,
@@ -107,7 +113,7 @@ interface Props {
   inboundAging?: '6h' | '12h' | '24h' | '48h' | '7d' | null;
   /** US-WA-323 — flag do disparo real da campanha (US-WA-322). */
   broadcastDisparoHabilitado?: boolean;
-  orderBy?: 'last_message' | 'inbound';
+  orderBy?: 'last_message' | 'inbound' | 'espera';
   activeTagIds?: number[];
   accountFilter: number | null;
   queueFilter: string | null;
@@ -120,6 +126,11 @@ interface Props {
   unhealthyChannels?: UnhealthyChannel[];
   queues: Record<string, QueueConfig>;
   defaultQueue: string;
+  // US-WA-335
+  atendimento?: { ligados: string[]; assuntos: string[]; formularios: Record<string, string[]> };
+  avisos?: Aviso[];
+  minhaPresenca?: Presenca;
+  digitando?: string[];
 }
 
 export default function CaixaUnificadaIndex({
@@ -130,15 +141,18 @@ export default function CaixaUnificadaIndex({
   thread, messages, customerContext, centrifugoConfig, unhealthyChannels,
   queues, defaultQueue: _defaultQueue,
   within24h, unlinked, mediaInbound24h, inboundAging, orderBy, activeTagIds, broadcastDisparoHabilitado = false,
+  atendimento, avisos = [], minhaPresenca = { ausente: false, motivo: null }, digitando = [],
 }: Props) {
   // US-WA-301 — painel Filas (Sheet in-place)
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511)
   const [filasOpen, setFilasOpen] = useState(false);
   // US-WA-304 — drawer Canais e contas (Sheet in-place, charter §5)
   const [canaisOpen, setCanaisOpen] = useState(false);
-  // US-WA-307 — dialog + Nova conversa
-  const [novaConvOpen, setNovaConvOpen] = useState(false);
+  // US-WA-307 — dialog + Nova conversa. `?new=1` (botão "Nova conversa" do menu) já abre (UC-CXU-95).
+  const [novaConvOpen, setNovaConvOpen] = useState(pedidoDeNovaConversaNaUrl);
   // US-WA-306 — broadcast fase 1 (pre-flight + draft; disparo é fase 2 ADR 0268)
   const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [encerrarOpen, setEncerrarOpen] = useState(false);
   // Polish V2 §3 — cheat-sheet "?" de atalhos
   const [cheatOpen, setCheatOpen] = useState(false);
   // Guia (port inbox-cur) — troubleshooters + trilhas de onboarding
@@ -161,9 +175,10 @@ export default function CaixaUnificadaIndex({
     if (!centrifugoConfig) return;
 
     const c = new Centrifuge(centrifugoConfig.wsUrl, { token: centrifugoConfig.token });
-    const sub = c.newSubscription(centrifugoConfig.channel);
 
-    sub.on('publication', (ctx: { data: Record<string, unknown> }) => {
+    // US-WA-069 — o servidor inscreve a conexão nos canais que o token lista (só os liberados
+    // para este usuário). A tela não escolhe canal: escuta o que chegar na conexão.
+    c.on('publication', (ctx: { data: Record<string, unknown> }) => {
       // UC-CXU-24 — troca de conversa em curso: a recarga voltaria com a URL antiga.
       if (!guardaTroca.podeRecarregar()) return;
       // US-WA-308 realtime — saúde de canal: o webhook publica `whatsmeow.*` em
@@ -185,6 +200,10 @@ export default function CaixaUnificadaIndex({
       }
 
       const eventType = ctx.data?.type as string | undefined;
+      if (eventType === 'aviso') {
+        router.reload({ only: ['avisos'] });
+        return;
+      }
       if (eventType !== 'message.received' && eventType !== 'message.sent') return;
       const incomingConvId = ctx.data?.conversation_id as number | undefined;
 
@@ -203,14 +222,12 @@ export default function CaixaUnificadaIndex({
       }
     });
 
-    sub.subscribe();
     c.connect();
 
     return () => {
-      try { sub.unsubscribe(); } catch { /* ignore */ }
       c.disconnect();
     };
-  }, [centrifugoConfig?.token, centrifugoConfig?.channel, centrifugoConfig?.wsUrl, thread?.id]);
+  }, [centrifugoConfig?.token, centrifugoConfig?.wsUrl, thread?.id]);
 
   // Polling fallback 5s — defense in depth (US-WA-066)
   // SEMPRE roda em paralelo ao WSS; cliente real cancelou contrato por msg perdida.
@@ -219,8 +236,8 @@ export default function CaixaUnificadaIndex({
       if (document.visibilityState !== 'visible') return;
       if (!guardaTroca.podeRecarregar()) return; // UC-CXU-24
       const only = thread
-        ? ['messages', 'thread', 'conversations', 'stats', SIDEBAR_COUNTS]
-        : ['conversations', 'stats', SIDEBAR_COUNTS];
+        ? ['messages', 'thread', 'digitando', 'conversations', 'stats', 'avisos', 'minhaPresenca', SIDEBAR_COUNTS]
+        : ['conversations', 'stats', 'avisos', 'minhaPresenca', SIDEBAR_COUNTS];
       router.reload({ only, preserveScroll: true, preserveState: true });
     }, 5000);
     return () => clearInterval(interval);
@@ -264,7 +281,7 @@ export default function CaixaUnificadaIndex({
         preserveState: true,
         // SIDEBAR_COUNTS: o servidor acabou de zerar o unread desta conversa →
         // o número "Atendimento" do menu lateral precisa baixar junto.
-        only: ['thread', 'messages', 'customerContext', SIDEBAR_COUNTS],
+        only: ['thread', 'messages', 'digitando', 'customerContext', SIDEBAR_COUNTS],
         // onFinish roda também quando a visita é interrompida por outro clique:
         // só a troca mais recente libera a guarda e o destaque.
         onFinish: () => {
@@ -277,6 +294,10 @@ export default function CaixaUnificadaIndex({
 
   function resolveThread() {
     if (!thread) return;
+    if ((atendimento?.assuntos.length ?? 0) > 0) {
+      setEncerrarOpen(true);
+      return;
+    }
     router.patch(
       route('atendimento.inbox.update_status', thread.id),
       { status: 'resolved' },
@@ -376,7 +397,7 @@ export default function CaixaUnificadaIndex({
       <Head title="Atendimento" />
 
       {/* Header da página */}
-      <div className="flex items-center justify-between gap-3 shrink-0 px-1" data-contract="atend-header">
+      <div data-ponta-a-ponta className={cn('flex flex-col gap-2 shrink-0 md:flex-row md:items-center md:justify-between md:gap-3', noMenu ? 'px-4 pt-4 md:px-6 md:pt-6' : 'px-3 md:px-1')} data-contract="atend-header">
         {/* Sem ícone-caixa — canon Cowork `os-page-h-l` é só título + subtítulo. */}
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <div className="min-w-0">
@@ -386,7 +407,7 @@ export default function CaixaUnificadaIndex({
                 da mesma âncora (`styles.css` `.os-page-h-l h1`). Não adota o
                 `<PageHeader>` canon: ele traz `pt-6 px-6 pb-3.5` + `min-h-[60px]` + borda,
                 o que mudaria a altura do header de uma tela de altura fixa (3 colunas). */}
-            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate">Atendimento</h1>
+            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate"><TituloDoMenu title="Atendimento" /></h1>
             <p className="text-[12.5px] text-muted-foreground truncate">
               {headerSub}
             </p>
@@ -395,6 +416,12 @@ export default function CaixaUnificadaIndex({
 
         {/* Topnav direita: 5 ações (Templates funcional, 3 placeholders TODO US-WA-XXX) */}
         <div className="flex items-center gap-1.5 flex-wrap">
+          <AvisosEPresenca avisos={avisos} presenca={minhaPresenca} onAbrir={selectThread} />
+          {canManageQueues && (
+            <a href={route('atendimento.painel.index')} className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors" data-testid="caixa-unif-topnav-painel">
+              Painel
+            </a>
+          )}
           {/* Templates — dropdown que agrupa Jana + HSM (rotas existentes) */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -568,6 +595,8 @@ export default function CaixaUnificadaIndex({
               onResolve={resolveThread}
               onOpenContext={() => setCtxDrawerOpen(true)}
               templates={availableTemplates ?? []}
+              digitando={digitando}
+              ligados={atendimento?.ligados ?? []}
             />
           ) : (
             <div className="h-full flex items-center justify-center bg-muted/15">
@@ -593,6 +622,7 @@ export default function CaixaUnificadaIndex({
           queues={queuesAdmin ?? []}
           availableTags={availableTags ?? []}
           canManage={canManageQueues ?? false}
+          equipe={availableAssignees ?? []}
         />
 
         {/* US-WA-304 — drawer Canais e contas (reusa payloads já carregados) */}
@@ -607,7 +637,11 @@ export default function CaixaUnificadaIndex({
         {/* US-WA-307 — + Nova conversa (find-or-create + abre thread) */}
         <NewConversationDialog
           open={novaConvOpen}
-          onOpenChange={setNovaConvOpen}
+          onOpenChange={(aberto) => {
+            setNovaConvOpen(aberto);
+            // Fechou: recarregar a página não deve reabrir o diálogo.
+            if (!aberto) tirarPedidoDeNovaConversaDaUrl();
+          }}
           accounts={availableAccounts ?? []}
         />
 
@@ -649,10 +683,23 @@ export default function CaixaUnificadaIndex({
                 canAssign={canAssign ?? false}
                 open={true}
                 onToggle={() => setCtxDrawerOpen(false)}
+                onAbrir={selectThread}
+                podeApagar={canManageQueues ?? false}
               />
             </Deferred>
           </div>
         </>
+      )}
+
+      {thread && encerrarOpen && (
+        <EncerrarDialog
+          key={thread.id}
+          conversaId={thread.id}
+          open
+          onOpenChange={setEncerrarOpen}
+          assuntos={atendimento?.assuntos ?? []}
+          formularios={atendimento?.formularios ?? {}}
+        />
       )}
 
       {/* Polish V2 §3 — cheat-sheet de atalhos ("?") */}

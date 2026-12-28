@@ -70,6 +70,11 @@ O app abre a Nova OS (tela 07) preenchida com o veículo e o cliente do agendame
 `POST /api/app/os` com `agendamento_id`. Na mesma transação a OS é criada e o agendamento vira
 `atendido` com `os_id`. Regras e erros em [tela-07 §Nova OS](tela-07-ordens-de-servico.md).
 
+## Na web
+
+A aba Agenda (`/oficina-auto/agenda`, `Modules/OficinaAuto/Services/AgendaDaOficina.php`) usa a mesma
+tabela e as mesmas regras. A confirmação da web fica em `confirmado_em` e não vai nesta API.
+
 ## Contrato
 
 `tests/Feature/Sells/AppOficinaAgendaApiContratoTest.php` (lane Sells, tenants 98 × 99): listar, agendar,

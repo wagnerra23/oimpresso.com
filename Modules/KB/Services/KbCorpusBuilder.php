@@ -179,6 +179,10 @@ class KbCorpusBuilder
     /**
      * Itera todos os documentos do corpus pra (re)indexar no Meilisearch.
      *
+     * O índice não sabe quem vai perguntar, então indexa também nó-ponte restrito
+     * (`admin_only`/`scope_required`). A trava UC-KB-02 é aplicada na saída, antes do
+     * prompt: `KbRagService::somenteAcessiveis` corta os hits que o usuário não pode ler.
+     *
      * @return \Generator<int,array<string,mixed>>
      */
     public function streamDocuments(): \Generator

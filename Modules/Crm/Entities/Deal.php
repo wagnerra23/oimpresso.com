@@ -97,6 +97,9 @@ class Deal extends Model
         'utm_campaign',
         'utm_term',
         'utm_content',
+        // US-CRM-100/101/103 — negócio completo, funis próprios e contato novo.
+        'funil_id', 'etapa_desde', 'fechado_em', 'motivo_perda', 'primeiro_retorno_em', 'qualificacao',
+        'indicado_por_id', 'valor_confirmado', 'versao', 'conversa_id',
     ];
 
     public const ORIGEM_MANUAL = 'manual';
@@ -105,6 +108,11 @@ class Deal extends Model
 
     protected $casts = [
         'metadata' => 'array',
+        'qualificacao' => 'array',
+        'valor_confirmado' => 'boolean',
+        'etapa_desde' => 'datetime',
+        'fechado_em' => 'datetime',
+        'primeiro_retorno_em' => 'datetime',
         'data_fechamento_prevista' => 'date',
         'valor_estimado' => 'decimal:2',
     ];

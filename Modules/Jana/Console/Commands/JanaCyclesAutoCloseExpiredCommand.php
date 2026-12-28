@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Console\Commands;
 
+use App\Contracts\Tarefas\FechaCiclo;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +14,7 @@ use Modules\Jana\Entities\Mcp\McpCycle;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskComment;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\EventoDaTarefa;
 
 /**
  * Auto-rollover Linear-style (Gap #5 §4 do COMPARATIVO-MCP-ESTADO-DA-ARTE-2026-05-13).
@@ -89,6 +91,15 @@ class JanaCyclesAutoCloseExpiredCommand extends Command
         ];
 
         foreach ($expired as $cycle) {
+            // Com os ciclos da Equipe ligados, a noite fecha como a pessoa fecharia: nada fica para trás.
+            if (! $dryRun && Recursos::ligado('ciclos')) {
+                $r = app(FechaCiclo::class)->vencido((int) $cycle->id);
+                $report['closed_count']++;
+                $report['rolled_over_count'] += $r['sobraram'];
+                $this->line("  {$cycle->key} fechado: {$r['entregues']} entregues, {$r['sobraram']} levadas adiante.");
+
+                continue;
+            }
             $project = $cycle->project;
             if (! $project) {
                 $this->warn("Cycle id={$cycle->id} sem project. Pulando.");
@@ -209,7 +220,7 @@ class JanaCyclesAutoCloseExpiredCommand extends Command
                         $t->cycle_id = $next->id;
                         $t->save();
 
-                        McpTaskEvent::log(
+                        EventoDaTarefa::log(
                             taskId: $t->task_id,
                             eventType: 'field_updated',
                             from: (string) $oldCycleId,

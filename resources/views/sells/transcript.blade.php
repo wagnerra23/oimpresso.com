@@ -37,7 +37,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Transcript venda #{{ $venda['invoice_no'] ?? '' }}</title>
+    <title>Resumo da venda #{{ $venda['invoice_no'] ?? '' }}</title>
     <style>
         @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
@@ -194,13 +194,13 @@
     {{-- Header brand --}}
     <header class="vd-tr-h">
         <div class="vd-tr-h-l">
-            <h1>{{ $venda['business_name'] ?? 'Oimpresso' }}</h1>
+            <h1>{{ $venda['business_name'] ?? '' }}</h1>
             @if (! empty($venda['business_cnpj']))
                 <small>CNPJ {{ $venda['business_cnpj'] }}</small>
             @endif
         </div>
         <div class="vd-tr-h-r">
-            <h2>Transcript de venda</h2>
+            <h2>Resumo da venda</h2>
             <p>
                 #{{ $venda['invoice_no'] ?? '' }} ·
                 {{ $fmtDate($venda['transaction_date'] ?? '') }} ·
@@ -227,7 +227,7 @@
         </div>
         <div>
             <small>PAGAMENTO</small>
-            <b>{{ $venda['payments'][0]['method'] ?? '—' }}</b>
+            <b>{{ $venda['forma_pagamento'] ?? '—' }}</b>
             <span>{{ $fmt($venda['total_paid'] ?? 0) }} pago</span>
         </div>
         <div>

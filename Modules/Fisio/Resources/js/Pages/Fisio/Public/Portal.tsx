@@ -50,6 +50,8 @@ interface Props {
   lembrar_dias?: number;
   consentimento?: Termo;
   opcionais?: Termo[];
+  /** Telefone da clínica, para quem ainda não autorizou o uso dos dados de saúde. */
+  telefone?: string | null;
   modo?: 'normal' | 'pausa';
   instrucao?: string | null;
   jogo?: Jogo;
@@ -367,7 +369,7 @@ export default function Portal(props: Props) {
   if (etapa === 'consentimento') {
     return (
       <Moldura token={token} titulo="Antes de começar" clinica={clinica}>
-        <EtapaConsentimento base={`/fisio/p/${token}`} clinica={clinica ?? null} versao={props.consentimento?.version ?? null} opcionais={props.opcionais ?? []} />
+        <EtapaConsentimento base={`/fisio/p/${token}`} clinica={clinica ?? null} versao={props.consentimento?.version ?? null} opcionais={props.opcionais ?? []} telefone={props.telefone ?? null} />
       </Moldura>
     );
   }

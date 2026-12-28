@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\KB\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\Privacy\PiiRedactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,8 +34,10 @@ use Modules\KB\Services\KbRagService;
  * Rate limit: 10 perguntas/minuto/user via throttle:kb-ai-ask
  *   (registrar em app/Providers/RouteServiceProvider.php — TODO[Agent A]).
  *
- * Audit: cada chamada grava em mcp_audit_log (append-only). PII redacted antes
- * de log via PiiRedactor (KbRagService já trata).
+ * Audit: cada chamada grava em mcp_audit_log (append-only, retido para sempre). O
+ * trecho da pergunta que vai para lá passa pelo PiiRedactor AQUI, em
+ * {@see self::previewDaPergunta()}: o redactor do KbRagService só cobre o que ele
+ * manda ao LLM, não a string que o controller recebe (auditoria KB 2026-12-22, P7).
  *
  * Multi-tenant Tier 0 (ADR 0093):
  *   - business_id vem de session('user.business_id') — pattern UltimatePOS
@@ -62,6 +65,31 @@ class KbAiController extends Controller
     public const AUDIT_STATUS_OK       = 'ok';
     public const AUDIT_STATUS_DEGRADED = 'error';
     public const AUDIT_ERROR_CODE      = 'kb_rag_degraded';
+
+    /** Tamanho do trecho da pergunta guardado no audit. */
+    public const QUERY_PREVIEW_CHARS = 80;
+
+    /** Gravado no lugar do trecho quando o redactor falha: o texto cru nunca entra. */
+    public const QUERY_PREVIEW_INDISPONIVEL = '[REDACTED:indisponivel]';
+
+    /**
+     * Trecho da pergunta para o `mcp_audit_log`, sem dado pessoal.
+     *
+     * Redige a pergunta INTEIRA e só depois corta: cortar antes deixaria um CPF partido
+     * na marca dos 80 caracteres, e o pedaço que sobra já não casa com o padrão.
+     * Se o redactor falhar, grava o marcador e não o texto (fail-closed), porque o
+     * `mcp_audit_log` é append-only e não há como apagar depois.
+     */
+    public static function previewDaPergunta(string $query): string
+    {
+        try {
+            $redigida = app(PiiRedactor::class)->redact($query);
+        } catch (\Throwable) {
+            return self::QUERY_PREVIEW_INDISPONIVEL;
+        }
+
+        return mb_substr($redigida, 0, self::QUERY_PREVIEW_CHARS);
+    }
 
     public function __construct(
         private readonly KbRagService $rag,
@@ -126,6 +154,7 @@ class KbAiController extends Controller
             businessId: $businessId,
             userId: $userId,
             opts: $opts,
+            user: $request->user(),
         );
 
         $this->auditAsk($request, $result, $businessId, $userId, $validated['query']);
@@ -162,7 +191,7 @@ class KbAiController extends Controller
         $userId     = (int) Auth::id();
 
         try {
-            $result = $this->rag->summarize($slug, $businessId);
+            $result = $this->rag->summarize($slug, $businessId, $request->user());
         } catch (\InvalidArgumentException $e) {
             return response()->json(['error' => 'node não encontrado'], 404);
         }
@@ -283,8 +312,8 @@ class KbAiController extends Controller
                 'ip'               => $request->ip(),
                 'user_agent'       => mb_substr((string) $request->userAgent(), 0, 255),
                 'payload_summary'  => [
-                    // Query é redacted dentro do service antes de log (defense-in-depth)
-                    'query_preview'        => mb_substr($query, 0, 80),
+                    // Sem dado pessoal: ver previewDaPergunta() (o append-only guarda para sempre).
+                    'query_preview'        => self::previewDaPergunta($query),
                     'sources_count'        => count($result->sources),
                     'corpus_version_hash'  => $result->corpusVersionHash,
                     'cache_hit'            => $result->cacheHit,

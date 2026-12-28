@@ -24,6 +24,10 @@
     RewriteCond %{THE_REQUEST} ^[A-Z]{3,9}\ (/[^?\ ]+)/(\?[^\ ]*)?\ HTTP/ [NC]
     RewriteRule ^ %1 [L,R=301,NE]
 
+    # De uploads/ só saem direto as imagens que qualquer visitante vê (produto, logo, site) e o modelo de
+    # importação. O resto passa pelo sistema, que confere quem está pedindo (ArquivoEnviadoController).
+    RewriteRule ^uploads/(?!(img|business_logos|invoice_logos|cms|sample_files)/|(index\.html|logo\.png)$) index.php [L]
+
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f

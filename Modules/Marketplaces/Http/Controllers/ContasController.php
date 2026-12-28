@@ -85,6 +85,7 @@ class ContasController extends Controller
 
     private function voltar(bool $ok, string $msg): RedirectResponse
     {
-        return redirect('/home')->with('status', ['success' => $ok ? 1 : 0, 'msg' => $msg]);
+        // Volta para a tela de onde a conexão saiu, com a mensagem no topo (antes ia para /home).
+        return redirect()->route('marketplaces.pedidos')->with('status', ['success' => $ok ? 1 : 0, 'msg' => $msg]);
     }
 }

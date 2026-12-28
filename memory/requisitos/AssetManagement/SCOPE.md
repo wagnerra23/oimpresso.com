@@ -17,6 +17,7 @@ contains:
   - "DepreciacaoGerencial"
   - "AssetManagementHealthCommand"
   - "GarantiasOrfasCommand"
+  - "VidaDoBemController + VidaDoBem — baixa, mudança de filial, plano e custo de manutenção e conferência pela etiqueta; só na empresa que ligou `vida_do_bem` (US-ASSET-010 e US-ASSET-012)"
 not_contains:
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Tasks Jira-style → Modules/Forja"

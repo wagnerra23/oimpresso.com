@@ -67,7 +67,7 @@ function FuncoesIndex({ funcoes: funcoesProp, editor, pode }: Props) {
   const flash = (usePage().props as { flash?: { success?: string | null; error?: string | null } }).flash;
   const avisoFlash = flash?.error || flash?.success || null;
 
-  const abrirEditor = (funcao: number | 'nova') => router.reload({
+  const abrirEditor = (funcao: number | 'nova' | `copia-${number}`) => router.reload({
     only: ['editor'], data: { funcao },
     onSuccess: () => setDrawerAberto(true),
     onError: () => setAviso('Não foi possível abrir a função.'),
@@ -106,11 +106,12 @@ function FuncoesIndex({ funcoes: funcoesProp, editor, pode }: Props) {
     { id: 'usuarios', header: 'Usuários', meta: { align: 'right', mono: true }, cell: ({ row: { original: f } }) => usuariosTxt(f.usuarios) },
     {
       id: 'acoes', header: '', meta: { align: 'right' },
-      cell: ({ row: { original: f } }) => (f.editavel && (pode.editar || pode.excluir) ? (
+      cell: ({ row: { original: f } }) => (f.editavel && (pode.criar || pode.editar || pode.excluir) ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label={`Ações de ${f.nome}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {pode.editar && <DropdownMenuItem onSelect={() => abrirEditor(f.id)}>Editar permissões</DropdownMenuItem>}
+            {pode.criar && <DropdownMenuItem onSelect={() => abrirEditor(`copia-${f.id}`)}>Copiar função</DropdownMenuItem>}
             {pode.excluir && <DropdownMenuItem className="text-destructive" onSelect={() => setExcluir(f)}>Excluir função</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>

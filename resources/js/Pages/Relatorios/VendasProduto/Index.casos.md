@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto saiu de cada produto e por quanto; número diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Vendas por produto
@@ -43,12 +43,33 @@ last_run: "2026-12-14"
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
-## UC-RVP-05 · As três leituras de vendas por produto ligadas · `should`
-- **Aceite:** Dado esta tela · Então a barra mostra Detalhado (marcado), Agrupado por dia e Com a compra de origem · Quando clico outra leitura · Então vou para a rota dela com `tela=nova` e os mesmos filtros (cliente, grupo, local, categoria, marca, período).
+## UC-RVP-05 · As cinco leituras de vendas por produto ligadas · `should`
+- **Aceite:** Dado esta tela · Então a barra mostra Detalhado (marcado), Com a compra de origem, Agrupado por dia, Por categoria e Por marca · Quando clico outra leitura · Então vou para a rota dela com `tela=nova` e os mesmos filtros (cliente, grupo, local, categoria, marca, período).
 - **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RVP-05`.
 - **Status: 🧪**
 
+## UC-RVP-06 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com vendas dentro e fora do período · Quando abro `/reports/product-sell-report` pelo menu, por favorito com filtros ou por
+  link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
+  clássica", recebo a Blade · E as duas dão os mesmos números por período, com horário, por loja,
+  categoria, marca, cliente e para quem só tem uma loja, que não vê a outra · E sem `purchase_n_sell_report.view` é 403 nas duas.
+- **Só na clássica:** ordenar clicando em qualquer coluna.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVP-07 · Horário dentro do período · `must` `[valor]`
+- **Aceite:** Dado uma venda às 18h30 do último dia · Quando escolho "Das 08:00 às 18:00" · Então ela não entra, nesta e nas outras
+  quatro leituras, com os mesmos números da clássica · E sem as duas datas o horário fica desligado.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php` e `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVP-08 · Campos personalizados, busca, venda e arquivo · `should`
+- **Aceite:** Dado que a empresa nomeou o campo personalizado 1 do produto · Então a coluna aparece com esse nome, na tela e no CSV, e a
+  busca a encontra; sem nome, não aparece, como na clássica · E o nº da venda abre a venda · E desconto e imposto só ocupam coluna quando
+  alguma linha da página os tem; o CSV leva todas.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
-- [BACKLOG] Abas "Detalhado com compra" e "Agrupado", como a Blade.
-- [BACKLOG] Filtro por produto, horário do período e colunas de campo personalizado, como a Blade.
-- [BACKLOG] Nº da venda abrindo a venda, como a Blade.
+- [BACKLOG] Ordenar clicando em qualquer coluna, como a Blade.

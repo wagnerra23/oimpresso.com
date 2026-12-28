@@ -34,6 +34,13 @@ class UpdateTituloRequest extends FormRequest
         return $this->user()?->can('financeiro.dashboard.view') ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('valor_total')) {
+            $this->merge(['valor_total' => ValorDigitado::ler($this->input('valor_total'))]);
+        }
+    }
+
     public function rules(): array
     {
         $businessId = (int) session('user.business_id');
@@ -56,7 +63,7 @@ class UpdateTituloRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'vencimento' => ['required', 'date'],
-            'valor_total' => ['sometimes', 'numeric', 'min:0.01', 'max:9999999999.99'],
+            'valor_total' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
             'forma_pagamento' => ['nullable', Rule::in(Titulo::FORMAS_PAGAMENTO)],
             'conta_bancaria_id' => [
                 'nullable', 'integer',
@@ -71,6 +78,8 @@ class UpdateTituloRequest extends FormRequest
             'categoria_id.exists' => 'Categoria não pertence a este negócio.',
             'plano_conta_id.exists' => 'Plano de contas inválido (inexistente, inativo ou sintético).',
             'vencimento.required' => 'Vencimento obrigatório.',
+            'valor_total.numeric' => ValorDigitado::MENSAGEM,
+            'valor_total.decimal' => ValorDigitado::MENSAGEM,
             'valor_total.min' => 'Valor deve ser positivo.',
             'forma_pagamento.in' => 'Forma de pagamento inválida.',
         ];

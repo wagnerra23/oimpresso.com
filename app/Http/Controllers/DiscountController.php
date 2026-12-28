@@ -95,12 +95,12 @@ class DiscountController extends Controller
                     return $name;
                 })
                 ->editColumn('starts_at', function ($row) {
-                    $starts_at = ! empty($row->starts_at) ? $this->commonUtil->format_date($row->starts_at->toDateTimeString(), true) : '';
+                    $starts_at = ! empty($row->starts_at) ? $this->commonUtil->format_date_no_shift($row->starts_at->toDateTimeString(), true) : '';
 
                     return $starts_at;
                 })
                 ->editColumn('ends_at', function ($row) {
-                    $ends_at = ! empty($row->ends_at) ? $this->commonUtil->format_date($row->ends_at->toDateTimeString(), true) : '';
+                    $ends_at = ! empty($row->ends_at) ? $this->commonUtil->format_date_no_shift($row->ends_at->toDateTimeString(), true) : '';
 
                     return $ends_at;
                 })
@@ -313,8 +313,8 @@ class DiscountController extends Controller
                             ->with(['variations', 'variations.product', 'variations.product_variation'])
                             ->find($id);
 
-            $starts_at = $this->commonUtil->format_date($discount->starts_at->toDateTimeString(), true);
-            $ends_at = $this->commonUtil->format_date($discount->ends_at->toDateTimeString(), true);
+            $starts_at = $this->commonUtil->format_date_no_shift($discount->starts_at->toDateTimeString(), true);
+            $ends_at = $this->commonUtil->format_date_no_shift($discount->ends_at->toDateTimeString(), true);
 
             $categories = Category::where('business_id', $business_id)
                             ->where('parent_id', 0)

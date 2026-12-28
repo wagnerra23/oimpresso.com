@@ -15,9 +15,8 @@ uses(Tests\TestCase::class);
  * Qualquer remoção acidental de rota quebra integrações em prod silenciosamente
  * (route:cache não detecta — rotas inexistentes retornam 404 padrão sem alerta).
  *
- * Estratégia: usar Route::has() OR fazer request sem auth e validar que NÃO é 404.
- * 401/422 = rota existe + middleware funcionando = ✅
- * 404     = rota foi removida silenciosamente = ❌ regressão
+ * Estratégia: Route::has() ou request sem token, que tem de dar 401 exato: 404 é rota removida e
+ * 500 é rota quebrada (o antigo `not->toBe(404)` deixava o 500 passar).
  *
  * @see Modules/Connector/Routes/api.php (definição canônica)
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
@@ -31,32 +30,27 @@ beforeEach(function () {
 
 it('rota GET /connector/api/contactapi (listar contatos) está registrada', function () {
     $r = $this->withHeaders(['Accept' => 'application/json'])->get('/connector/api/contactapi');
-    expect($r->getStatusCode())->not->toBe(404, 'Rota contactapi removida silenciosamente!');
-    expect($r->getStatusCode())->toBeIn([401, 422]);
+    expect($r->getStatusCode())->toBe(401);
 });
 
 it('rota GET /connector/api/product (listar produtos) está registrada', function () {
     $r = $this->withHeaders(['Accept' => 'application/json'])->get('/connector/api/product');
-    expect($r->getStatusCode())->not->toBe(404, 'Rota product removida silenciosamente!');
-    expect($r->getStatusCode())->toBeIn([401, 422]);
+    expect($r->getStatusCode())->toBe(401);
 });
 
 it('rota GET /connector/api/sell (listar vendas/transactions) está registrada', function () {
     $r = $this->withHeaders(['Accept' => 'application/json'])->get('/connector/api/sell');
-    expect($r->getStatusCode())->not->toBe(404, 'Rota sell removida silenciosamente!');
-    expect($r->getStatusCode())->toBeIn([401, 422]);
+    expect($r->getStatusCode())->toBe(401);
 });
 
 it('rota GET /connector/api/business-details está registrada', function () {
     $r = $this->withHeaders(['Accept' => 'application/json'])->get('/connector/api/business-details');
-    expect($r->getStatusCode())->not->toBe(404, 'Rota business-details removida silenciosamente!');
-    expect($r->getStatusCode())->toBeIn([401, 422]);
+    expect($r->getStatusCode())->toBe(401);
 });
 
 it('rota GET /connector/api/taxonomy (categorias) está registrada', function () {
     $r = $this->withHeaders(['Accept' => 'application/json'])->get('/connector/api/taxonomy');
-    expect($r->getStatusCode())->not->toBe(404, 'Rota taxonomy removida silenciosamente!');
-    expect($r->getStatusCode())->toBeIn([401, 422]);
+    expect($r->getStatusCode())->toBe(401);
 });
 
 it('rotas Resource Connector estão todas registradas via Route::has()', function () {
@@ -102,17 +96,15 @@ it('Connector expõe pelo menos 20 rotas /connector/api/*', function () {
 it('rotas de pagamento contactapi-payment e shipping estão registradas', function () {
     // Endpoints transacionais críticos pra integração financeira externa.
     $r1 = $this->withHeaders(['Accept' => 'application/json'])->post('/connector/api/contactapi-payment');
-    expect($r1->getStatusCode())->not->toBe(404);
+    expect($r1->getStatusCode())->toBe(401);
 
     $r2 = $this->withHeaders(['Accept' => 'application/json'])->post('/connector/api/update-shipping-status');
-    expect($r2->getStatusCode())->not->toBe(404);
+    expect($r2->getStatusCode())->toBe(401);
 });
 
 it('endpoint de registro de usuário não é exposto sem auth', function () {
     // user-registration é POST com auth:api. Se cair pra 200 sem token = brecha.
     $r = $this->withHeaders(['Accept' => 'application/json'])
         ->postJson('/connector/api/user-registration', ['username' => 'evil', 'password' => 'x']);
-    expect($r->getStatusCode())->toBeIn([401, 422]);
-    expect($r->getStatusCode())->not->toBe(200, 'user-registration aceitou request sem auth — brecha crítica!');
-    expect($r->getStatusCode())->not->toBe(201);
+    expect($r->getStatusCode())->toBe(401);
 });

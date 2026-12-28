@@ -120,6 +120,7 @@ class DataController extends Controller
                             // Wagner 2026-05-22 P1: +3 ghosts pra zerar órfãs RecurringBilling.
                             ['key' => 'planos',            'label' => 'Planos',         'href' => '/recurring-billing/planos'],
                             ['key' => 'faturas',           'label' => 'Faturas',        'href' => '/recurring-billing/faturas'],
+                            ['key' => 'contratos',         'label' => 'Contratos',      'href' => '/recurring-billing/contratos'],
                             ['key' => 'configuracoes',     'label' => 'Configurações',  'href' => '/recurring-billing/configuracoes'],
                         ],
                     ]

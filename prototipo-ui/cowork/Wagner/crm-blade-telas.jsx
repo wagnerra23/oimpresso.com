@@ -292,7 +292,7 @@ function Modelo({ avisar, onIr }) {
               <Fld label="Assunto" req span={3}><input value={modelo.assunto} onChange={(e) => setModelo({ ...modelo, assunto: e.target.value })} /></Fld>
               <Fld label="Corpo da proposta" span={3}><textarea defaultValue={"Olá, {{contato}}.\n\nSegue nossa proposta comercial para {{servico}}. Valor: {{valor}}.\nValidade de 7 dias. Qualquer dúvida, é só responder este e-mail.\n\nOffice Impresso — comunicação visual"} /></Fld>
               <Fld label="Anexos" span={3}>
-                <div className="pb-tags">{modelo.anexos.map((a) => <span key={a} className="pb-tag"><Ic name="paperclip" size={11} /> {a}<button onClick={() => setModelo({ ...modelo, anexos: modelo.anexos.filter((x) => x !== a) })}>✕</button></span>)}</div>
+                <div className="pb-tags">{modelo.anexos.map((a) => <span key={a} className="pb-tag"><Ic name="paperclip" size={11} /> {a}<button onClick={() => setModelo({ ...modelo, anexos: modelo.anexos.filter((x) => x !== a) })} aria-label={`Remover anexo ${a}`}>✕</button></span>)}</div>
               </Fld>
             </div>
           : <div className="pb-grid c2">
@@ -371,7 +371,7 @@ function Marketplace({ avisar }) {
   const { Widget, Fld, Sel } = UI();
   const { Alert } = DS();
   const { FONTES, USUARIOS } = D();
-  const [m, setM] = useState({ chave: "", email: "", quem: "Wagner Ramos", fonte: "site" });
+  const [m, setM] = useState({ chave: "", email: "", quem: "Rafael Torres", fonte: "site" });
 
   return (
     <>

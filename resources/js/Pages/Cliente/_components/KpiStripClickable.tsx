@@ -175,7 +175,7 @@ export function KpiStripClickable({
     {
       key: 'sem-90',
       label: 'Sem compra 90d',
-      sub: 'risco churn',
+      sub: 'risco de perder',
       icon: Clock,
       tone: 'emerald',
       value: sem90,

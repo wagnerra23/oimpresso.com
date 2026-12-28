@@ -26,9 +26,11 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const papel = vi.hoisted(() => ({ can: { superadmin: true } as Record<string, boolean> }));
 vi.mock('@inertiajs/react', () => ({
   // O FxShell lê o menu (`shell.menu`) para decidir a aba do DAS; sem menu, ela não aparece.
-  usePage: () => ({ props: {} }),
+  // `can` decide quem vê os quadros internos (UC-FEVT-08); os casos abaixo rodam como superadmin.
+  usePage: () => ({ props: { auth: { can: papel.can } } }),
   Head: () => null,
   Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
   router: { visit: vi.fn() },
@@ -65,6 +67,18 @@ describe('UC-FEVT-08 · a tela declara os débitos que os casos.md dela já regi
     expect(esperados.length).toBeGreaterThan(0);
     expect(secao!.querySelectorAll('[data-ancora]')).toHaveLength(esperados.length);
     for (const d of esperados) expect(screen.getByText(d.titulo)).toBeTruthy();
+  });
+
+  it('UC-FEVT-08 · empresa cliente não vê o quadro interno; só o superadmin vê', () => {
+    for (const can of [{}, { superadmin: false }]) {
+      papel.can = can;
+      const { unmount } = renderTela('sped');
+      expect(bloco()).toBeNull();
+      expect(blocoDecisao()).toBeNull();
+      expect(screen.getByText('conteúdo')).toBeTruthy();
+      unmount();
+    }
+    papel.can = { superadmin: true };
   });
 
   it('UC-FEVT-08 · tela sem débito não desenha NÓ NENHUM — nem contêiner, nem mensagem vazia', () => {

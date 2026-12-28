@@ -20,7 +20,7 @@ Renderizar páginas estáticas (sobre, contato, termos, privacidade, política L
 
 - **G1** — Slug-routing case-insensitive — `/c/page/sobre-nos` resolve `title="Sobre Nos"`.
 - **G2** — Carregar `CmsPage::with('pageMeta')` (eager) — meta tags SEO renderizadas no `<Head>` Inertia (title, description, og:image).
-- **G3** — Multi-tenant — `slug` ÚNICO por `business_id`. Test `MultiTenantSlugIsolationTest.php` cobre.
+- **G3** — Site único: as páginas são as mesmas para todos, sem separação por empresa (decisão [W] 2026-12-22). Test `CmsSiteUnicoContratoTest.php` cobre.
 - **G4** — 404 limpo via `abort(404)` quando slug inexistente (não vaza erro 500).
 
 ## Non-Goals
@@ -47,7 +47,7 @@ Renderizar páginas estáticas (sobre, contato, termos, privacidade, política L
 
 ## Métricas de saúde
 
-- Test cobertura: `SitePageTest.php`, `MultiTenantSlugIsolationTest.php`
+- Test cobertura: `SitePageTest.php`, `CmsSiteUnicoContratoTest.php`
 - 404 rate alvo < 2% (alertar via `jana:health-check` se subir — slug typo comum)
 
 ## Histórico
@@ -60,5 +60,5 @@ Renderizar páginas estáticas (sobre, contato, termos, privacidade, política L
 - BRIEFING: `memory/requisitos/Cms/BRIEFING.md`
 - Controller: `Modules/Cms/Http/Controllers/CmsPageController.php@showPage`
 - Component: `Modules/Cms/Resources/js/Pages/Site/Page.tsx` (a criar — atualmente só Blade legacy `cms::frontend.pages.custom_view` em `/c/page/{slug}/old`)
-- Tests: `Modules/Cms/Tests/Feature/SitePageTest.php`, `MultiTenantSlugIsolationTest.php`
+- Tests: `Modules/Cms/Tests/Feature/SitePageTest.php`, `CmsSiteUnicoContratoTest.php`
 - ADRs: 0093 (multi-tenant slug isolation), 0094 (§5 SoC), 0104 (MWART)

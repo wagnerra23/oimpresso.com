@@ -14,7 +14,7 @@ alcance:
   menu_hook: Modules/Fiscal/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: fiscal_module              # superadmin_package
 tier: B
-charter_version: 1
+charter_version: 2
 ---
 
 # Page Charter — Fiscal/Transporte (DRAFT · PT-01 · atrás de flag)
@@ -26,7 +26,7 @@ charter_version: 1
 ## Mission
 
 Montar e guardar o MDF-e da carga própria que sai para fora do município, a partir das NF-e da entrega,
-e o CT-e de quem presta o transporte, sem transmitir nada nesta fatia.
+e o CT-e de quem presta o transporte; com a função ligada na empresa, transmitir os dois e ver o frete contratado.
 
 ## Goals — Features (faz)
 
@@ -35,14 +35,16 @@ e o CT-e de quem presta o transporte, sem transmitir nada nesta fatia.
 - Gaveta "Novo MDF-e": notas da carga, percurso, veículo, condutor e peso bruto. Grava rascunho.
 - Gaveta "Novo CT-e": remetente, destinatário, tomador, CFOP, municípios e carga. Grava rascunho.
 - Valor e peso vão ao servidor com ponto decimal (regra de valor: nunca float ambíguo para o parser pt-BR).
+- Com `mdfe` ou `cte` ligada: transmitir, encerrar, trocar motorista e cancelar, cada um com confirmação; DAMDFE, DACTE e XML.
+- Com `cte_do_frete` ligada: lista dos CT-e em que a empresa aparece, com quem paga e o valor, e a busca na SEFAZ.
 - PT-BR em todo label/placeholder/mensagem.
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Transmitir à SEFAZ, numerar, imprimir DAMDFE/DACTE, encerrar, cancelar ou incluir condutor: fatia de emissão.
+- ❌ Transmitir em produção enquanto `fiscal.transporte_producao` for false: tudo vai para a homologação, na série 800.
 - ❌ Aceitar nota de outra empresa, fora da janela de 30 dias ou já em MDF-e aberto: o servidor recusa.
 - ❌ Somar o peso das notas no navegador: o peso bruto é digitado (a NF-e não guarda o peso hoje).
-- ❌ Emitir CT-e tomado: o frete que a empresa paga chega por XML na aba Manifesto DF-e.
+- ❌ Lançar o frete contratado no financeiro ou no SPED: a tela mostra, quem lança é a pessoa.
 - ❌ Reaproveitar o `CteController` legado (ADR 0444 §3).
 
 ## UX Targets

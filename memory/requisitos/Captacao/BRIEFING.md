@@ -3,7 +3,7 @@ id: requisitos-captacao-briefing
 module: Captacao
 status: em-construcao
 status_nota: "ADR 0452 proposta em 2026-11-14; onda 1 = esqueleto + camada de dados (US-CAPT-001); onda 2 = telas de fontes e projetos (US-CAPT-002); onda 3 = aportes (US-CAPT-003) e emendas parlamentares até o pagamento (US-CAPT-006), 2026-12-01; onda 4 = prestação de contas do MROSC (US-CAPT-004) e onda 5 = aporte virando título no Financeiro, atrás de flag (US-CAPT-005), lote C3 em 2026-12-01."
-updated_at: "2026-12-02"
+updated_at: "2026-12-24"
 ---
 
 # BRIEFING — Captação
@@ -16,6 +16,7 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
 
 ## Estado
 
+- **US-CAPT-020 (2026-12-24):** a execução do projeto (`/captacao/gestao`) cobre remanejamento com aprovação, rateio, frequência, conta própria, resultado, impacto e rascunho por IA, desligados por empresa. Aporte retirado cancela o título, nota repetida é recusada e prestação entregue não recebe despesa.
 - **Decisão:** [ADR 0452](../../decisions/0452-captacao-projetos-de-captacao-de-recursos.md), D1–D8.
 - **Código:** `Modules/Captacao` com instalação 1-clique, pacote `captacao_module` (desligado por
   padrão) e as quatro tabelas `captacao_*` (US-CAPT-001).

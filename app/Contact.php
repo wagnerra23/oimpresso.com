@@ -35,6 +35,12 @@ class Contact extends Authenticatable
                 'mobile',
                 'contact_type',
                 'customer_group_id',
+                // Condição comercial e situação: mudam quanto e como o cliente compra.
+                'type',
+                'credit_limit',
+                'pay_term_number',
+                'pay_term_type',
+                'contact_status',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
@@ -256,6 +262,17 @@ class Contact extends Authenticatable
     public function canReceiveEmailNotification(): bool
     {
         return $this->email_consent !== false;
+    }
+
+    /** O que o cliente aceita receber, para a aba Contato da ficha: tudo, sem_whatsapp, sem_email ou nada. */
+    public function oQueRecebe(): string
+    {
+        return match ([$this->canReceiveWhatsappNotification(), $this->canReceiveEmailNotification()]) {
+            [true, true] => 'tudo',
+            [false, true] => 'sem_whatsapp',
+            [true, false] => 'sem_email',
+            [false, false] => 'nada',
+        };
     }
 
     /**

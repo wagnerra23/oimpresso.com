@@ -108,7 +108,7 @@ final class CatalogoProcessos
             'Retorno do banco → Pago' => ['parcial', 'OnCobrancaPagaCreateFinanceiroTitulo::baixarTituloExistente quita o título quando o pagamento zera o saldo, mas só para o business dono do SaaS (saas_owner_business_id); webhook de boleto Inter/C6/Asaas só grava o evento. Não libera produção, não emite nota (EmitirNFeAoReceberPagamento só ouve o RecurringBilling, com NFEBRASIL_AUTO_EMISSION desligado) e não lança comissão.'],
             'Retorno do banco → Pago parcial' => ['parcial', 'Pelo banco, OnCobrancaPagaCreateFinanceiroTitulo::baixarTituloExistente reduz o valor em aberto e o título segue aberto (mesmas restrições do pagamento total). Na baixa manual, UnificadoController@baixar (POST /financeiro/unificado/{id}/baixar) divide em título quitado + saldo.'],
             'Conciliar extrato' => ['parcial', 'ConciliacaoController@match (POST /financeiro/conciliacao/{lineId}/match) casa a linha do extrato com o título e marca a linha. O título não muda de estado, não se confere se está quitado e nada é lançado no caixa.'],
-            'Renegociar' => ['nao', 'Não existe renegociação: nenhuma ação, alçada ou geração de parcelas novas (só o cancelamento em lote, sem substitutos).'],
+            'Renegociar' => ['parcial', 'Financeiro › Rotinas › Renegociar troca as contas vencidas por parcelas novas, com prévia e desfazer (US-FIN-100). Nasce desligada em cada empresa, e a renegociação não pede aprovação de outra pessoa.'],
             'Baixar' => ['nao', 'Não existe baixa por perda: nenhum motivo, alçada, lançamento de perda ou bloqueio de crédito ligado a ela (o limite de crédito do núcleo é outra coisa).'],
         ],
         'pagar' => [
@@ -156,7 +156,7 @@ final class CatalogoProcessos
         'entrega' => [
             'Agendar' => ['parcial', 'Ação FSM agendar_instalacao (SaleFsmActionController@execute) só muda a etapa e não exige agenda. A agenda de equipe e veículo existe na OS da CV (AgendaInstalacao::agendar recusa horário com conflito), sem tela e sem aviso ao cliente.'],
             'Sair para o campo' => ['parcial', 'Ação FSM iniciar_instalacao só muda a etapa: não confere material e equipe nem avisa o cliente.'],
-            'Confirmar nova data' => ['nao', 'Não existe a etapa Reagendado nem a ação de confirmar nova data; o status de reagendamento de cv_instalacoes não é gravado por nenhum código.'],
+            'Confirmar nova data' => ['parcial', 'Na OS da CV, com a função mudar_instalacao ligada na empresa (nasce desligada), MudancaDaInstalacao põe a instalação em aguardando reagendamento e remarcar confere a janela e avisa o cliente (US-COMVIS-025). Na venda não existe a etapa Reagendado.'],
             'Reagendar' => ['parcial', 'Ação FSM reagendar_instalacao volta para a mesma etapa: não pede motivo, não tem etapa Reagendado e não avisa o cliente.'],
             'Concluir instalação' => ['parcial', 'Ação FSM concluir_instalacao muda a etapa. Foto e assinatura são só colunas de cv_instalacoes, sem quem grave nelas: não são exigidas e não há relatório na OS.'],
             'Fechar' => ['parcial', 'Ação FSM aprovacao_final_cliente muda para entregue. O protocolo só sai em PedidoEntregaController@registrar (venda, no app), e não há pesquisa em 2 dias.'],

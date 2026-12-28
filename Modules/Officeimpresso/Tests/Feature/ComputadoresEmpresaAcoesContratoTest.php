@@ -48,7 +48,6 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    app()->forgetInstance(\App\Services\FeatureFlagService::class);
     foreach ($this->oiAcoesAntes as $id => $colunas) {
         DB::table('business')->where('id', $id)->update($colunas);
     }
@@ -62,7 +61,6 @@ afterEach(function () {
 });
 
 it('UC-EMP-22 · a ficha diz o que o usuário pode fazer: só leitura não vê ação de empresa', function () {
-    oiAcoesFlag();
     $this->actingAs(oiAcoesUser($this, $this->oiAcoesOperadora, ['officeimpresso.access']));
     $this->get('/officeimpresso/computadores')->assertInertia(fn (AssertableInertia $p) => $p
         ->component('Officeimpresso/Empresa/Show')
@@ -81,7 +79,6 @@ it('UC-EMP-22 · a ficha diz o que o usuário pode fazer: só leitura não vê a
 });
 
 it('UC-EMP-16 · bloquear máquina pela ficha exige motivo, registra no histórico e a tabela mostra o novo status', function () {
-    oiAcoesFlag();
     $biz = (int) $this->oiAcoesCliente->id;
     $id = oiAcoesMaquina($this, $biz);
     $this->actingAs(oiAcoesUser($this, $this->oiAcoesOperadora, ['officeimpresso.access', 'officeimpresso.licencas.gerenciar']));
@@ -170,19 +167,6 @@ it('UC-EMP-23 · [T0] usuário de empresa CLIENTE com a permissão não edita ne
 });
 
 // ── Helpers (prefixo oiAcoes — outros arquivos do módulo rodam no mesmo processo) ──
-
-function oiAcoesFlag(): void
-{
-    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
-    {
-        public function __construct() {}
-
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            return $flag === 'useV2OfficeimpressoEmpresa';
-        }
-    });
-}
 
 function oiAcoesMaquina($test, int $businessId): int
 {

@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 ---
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
 
 > ℹ️ **`last_run` 2026-12-18 → 2026-12-21 (G-6).** A tela mudou na main com o [#12889](https://github.com/wagnerra23/oimpresso.com/pull/12889) (a conversa de quem responde por uma área, UC-JUNICA-85). Conferido contra a tela de hoje: este PR acrescenta o UC-JUNICA-86 (Com a equipe), com casos novos no `jana-tela-unica.test.tsx` e no `jana-tela-unica-com-a-equipe.test.tsx`, verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
@@ -882,7 +884,8 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-te
 
 **Aceite:** Nas conversas, acima das anteriores, o grupo **Assuntos** com **Tudo** primeiro e um **+** para criar
 (nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
-Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas e notas (Financeiro ou NF-e). Cada assunto
+Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa), Contas e notas (Financeiro ou NF-e) e Chamados (só o
+superadmin, UC-VOZ-39 em `VozDoCliente/Caixa.casos.md`). Cada assunto
 é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
 fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
@@ -1051,8 +1054,7 @@ o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
 (`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
 `/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
-o superadmin. "Aprovações" (a mesa da equipe, `/forja/aprovacoes`) vem logo depois, só para quem tem
-`jana.mcp.usage.all`: o dono de uma empresa cliente não a vê ([W] 2026-12-22). Decisão [W] 2026-12-17 sobre a
+o superadmin. A mesa da equipe não é aba da Jana: é a aba "Aprovar" de Chamados (ADR 0507). Decisão [W] 2026-12-17 sobre a
 tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
@@ -1191,3 +1193,78 @@ ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
 
 **Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
 a equipe sumir da vista do dono.
+
+## Limite de IA da empresa
+
+Fonte única: `App\Contracts\Ia\LimiteDeIa` (implementação `LimiteDeIaDaJana`). Pedido [W] 2026-12-24: "Limite da ia deve ir
+junto no rodapé do sidebar". O valor é o da franquia do Jana Pro (decisão [W] 2026-12-15). Testes: `LimiteDeIaTest`.
+
+## UC-IALIM-01 — [T0] Uma conta só, por empresa e por mês
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-01 …`)
+
+**Aceite:** O uso é a soma das respostas da Jana nas conversas da empresa com os usos das outras funções com IA, desde o
+dia 1º. Fala da pessoa, mês passado e outra empresa ficam fora. É a mesma conta do rodapé (UC-SB-24) e de Ajustes › Plano.
+
+## UC-IALIM-02 — [T0] No limite, a função com IA não chama a IA e diz por quê
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-02 …`)
+
+**Aceite:** Dado a empresa no limite · Quando usa uma função com IA · Então a IA não é chamada e a tela diz "A sua empresa
+chegou no limite de IA deste mês. A IA volta em 01/02; o resto do sistema funciona normalmente." A empresa vizinha segue. Na
+virada do mês volta. Chamada que falha não gasta o limite.
+
+## UC-IALIM-03 — Sem o Jana Pro, 100 respostas de IA por mês
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-03 …`)
+
+**Aceite:** Empresa sem o Jana Pro usa a IA até 100 respostas no mês (`copiloto.limite_ia.respostas_sem_pro`, decisão de [W] em
+2026-12-24), roda a 100ª e para na seguinte. Se o valor for apagado, função nova com IA não roda e a tela diz que a empresa não
+tem limite definido; a conversa da Jana segue como antes.
+
+## UC-IALIM-04 — No limite, a conversa da Jana avisa e trava o campo
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-04 …`)
+
+**Aceite:** A tela única mostra "Limite de IA do mês atingido" e o campo fica travado; o painel e o app recebem a mesma
+mensagem; o turno não é gravado. Vale a partir de `copiloto.limite_ia.para_conversa_desde` (01/01/2027), para ninguém ser pego
+no meio de dezembro.
+
+## UC-IALIM-05 — Toda chamada grava o gasto da empresa
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-05 …`)
+
+**Aceite:** Cada chamada de agente com empresa grava modelo, tokens e custo em `ai_usage_log`, sem contar uso. Com a conversa
+parada, a chamada nem sai. Rotina da plataforma, sem empresa, passa.
+
+## UC-IALIM-06 — O teto de gasto para a IA mesmo com resposta sobrando
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-06 …`)
+
+**Aceite:** Com `copiloto.limite_ia.gasto_maximo_brl` definido, a empresa que chega nele para. O cliente vê o anel cheio, não o
+valor em reais. Sem o teto, só as respostas contam. O teto foi escolhido por [W] em 2026-12-24 e vale com ou sem o Pro.
+
+**Regressão que defende:** função nova chamando IA paga sem limite, ou uma empresa gastando o limite da outra.
+
+## UC-IALIM-09 — O agente que não diz a empresa conta o gasto para quem o usou
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-09 …`)
+
+**Aceite:** Toda IA chamada por `LimiteDeIa::usar()` soma o gasto da empresa que usou, mesmo quando o agente não guarda a empresa. O
+teto em reais passa a valer também para as leituras da gráfica e da comunicação visual. Continua contando um uso só.
+
+**Regressão que defende:** as leituras gravavam o uso sem o custo, e o teto de [W] nunca parava por elas.
+
+## UC-IALIM-10 — [T0] A Jana nunca responde em branco, e resposta que falhou não gasta o limite
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-10 …`)
+
+**Aceite:** Dado que a IA aceita a pergunta e falha no meio, ou termina sem escrever nada · Quando a resposta acaba · Então a
+conversa mostra "Não consigo responder agora: a IA que eu uso não está respondendo. Tente de novo daqui a pouco.", no lugar do
+espaço vazio, na tela, no painel e no aplicativo · E o que já tinha chegado fica, com o aviso embaixo · E essa resposta não conta
+no limite do mês, nem as que já estavam gravadas em branco ou só com aviso · E nada é apagado da conversa. Se a ferramenta já
+montou um cartão ou um gráfico, ele é a resposta, e a Jana não manda tentar de novo. O gasto em reais segue contando.
+
+**Regressão que defende:** três respostas vazias seguidas, sem aviso, e as três gastando o limite da empresa (visto em 2026-12-28).
+
+## UC-IALIM-11 — [T0] O estado da resposta é gravado com ela
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-11 …`)
+
+**Aceite:** Dado uma resposta da Jana · Quando ela é gravada · Então fica anotado se respondeu ou falhou, por quem respondeu e não
+pelo que o texto diz · E o uso do mês conta por essa anotação · E resposta que é só cartão ou gráfico conta como resposta · E as
+gravadas antes da anotação seguem lidas como no UC-IALIM-10.
+
+**Regressão que defende:** o texto de uma resposta decidir se ela conta.
+

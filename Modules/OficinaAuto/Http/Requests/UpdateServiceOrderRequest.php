@@ -109,7 +109,38 @@ class UpdateServiceOrderRequest extends FormRequest
             'completed_at'        => ['nullable', 'date'],
             'delivered_at'        => ['nullable', 'date'],
             'notes'               => ['nullable', 'string'],
+            // Quem faz e onde. Só gente da própria empresa (Tier 0 ADR 0093); login de cliente não é mecânico.
+            'assigned_user_id'    => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(
+                    fn ($query) => $query->where('user_type', 'user')->where(
+                        'business_id',
+                        (int) (session('user.business_id') ?? session('business.id') ?? 0)
+                    )
+                ),
+            ],
+            'box_label'           => ['sometimes', 'nullable', 'string', 'max:50'],
         ];
+    }
+
+    /** Função `controle`: km menor que o da última visita só passa com confirmação. */
+    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    {
+        $validator->after(function ($v): void {
+            $biz = (int) (session('user.business_id') ?? session('business.id') ?? 0);
+            $km = $this->input('mileage_at_service');
+            if ($km === null || $km === '' || $this->boolean('km_confirmado') || $v->errors()->isNotEmpty()
+                || ! app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado($biz, 'controle')) {
+                return;
+            }
+            $avisos = app(\Modules\OficinaAuto\Services\Recursos\AvisosDaAbertura::class);
+            $ultimo = $avisos->ultimoKm($biz, (int) $this->input('vehicle_id'), $this->route('order')?->id);
+            if ($ultimo !== null && (int) $km < $ultimo) {
+                $v->errors()->add('mileage_at_service', $avisos::textoKm((int) $km, $ultimo));
+            }
+        });
     }
 
     public function messages(): array
@@ -118,6 +149,8 @@ class UpdateServiceOrderRequest extends FormRequest
             'vehicle_id.required' => 'Selecione o veículo da OS.',
             'vehicle_id.exists'   => 'Veículo informado não existe ou não pertence ao seu negócio.',
             'contact_id.exists'   => 'Cliente informado não existe ou não pertence ao seu negócio.',
+            'assigned_user_id.exists' => 'Mecânico informado não existe ou não pertence ao seu negócio.',
+            'box_label.max'       => 'O nome do box vai até 50 letras.',
             'status.required'     => 'Informe o status atual da OS.',
         ];
     }

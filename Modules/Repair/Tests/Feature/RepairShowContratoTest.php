@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Transaction;
 use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
@@ -28,7 +29,7 @@ use Tests\Support\WithSeededTenant;
  * @see resources/js/Pages/Repair/Show.charter.md
  * @see memory/requisitos/Repair/RUNBOOK-repair-show.md
  */
-uses(Tests\TestCase::class, WithSeededTenant::class);
+uses(Tests\TestCase::class, WithSeededTenant::class, DatabaseTransactions::class);
 
 const RSHW_MARCA = 'TEST-CONTRATO-RSHW-';
 
@@ -91,6 +92,20 @@ function rshwSessao(int $businessId, int $userId): void
         'business.id' => $businessId,
         'business.currency_symbol' => 'R$',
         'business' => ['id' => $businessId, 'name' => 'Tenant 98', 'currency_symbol' => 'R$'],
+    ]);
+}
+
+/** Local da empresa adversária: o seed do CI só cria local para a 98. Idempotente. */
+function rshwGarantirLocal(int $businessId): void
+{
+    if (DB::table('business_locations')->where('business_id', $businessId)->exists()) {
+        return;
+    }
+    $esq = DB::table('invoice_schemes')->insertGetId(['business_id' => $businessId, 'name' => 'RSHW esq '.uniqid(), 'scheme_type' => 'blank']);
+    $lay = DB::table('invoice_layouts')->insertGetId(['business_id' => $businessId, 'name' => 'RSHW lay '.uniqid()]);
+    DB::table('business_locations')->insert([
+        'business_id' => $businessId, 'name' => 'RSHW loc '.uniqid(), 'country' => 'Brasil', 'state' => 'SC',
+        'city' => 'Ficticia', 'zip_code' => '00000000', 'invoice_scheme_id' => $esq, 'invoice_layout_id' => $lay, 'is_active' => 1,
     ]);
 }
 
@@ -241,13 +256,14 @@ it('UC-RSHW-05 · "Editar" leva à edição de reparo do POS — e só para vend
     $comum = rshwVenda((int) $biz->id, 'EDITAR-COMUM', ['sub_type' => null]);
     $this->actingAs($usuario)->get('/repair/repair/'.$comum->id.'/edit')->assertNotFound();
 
-    // Venda de reparo de OUTRO business: 404 (Tier 0).
-    $outro = (int) DB::table('business')->where('id', '!=', $biz->id)->orderBy('id')->value('id');
-    if ($outro === 0) {
-        test()->markTestSkipped('Sem 2º business semeado pro adversário cross-tenant.');
-    }
+    // Venda de reparo de OUTRO business: 404 (Tier 0). O adversário é a empresa fictícia 99
+    // (ADR 0358). Antes o caso pulava procurando "um 2º business" que o seed do CI não tem.
+    $outro = (int) $this->seededSupportClientTenant()->id;
+    rshwGarantirLocal($outro);
     $alheia = rshwVenda($outro, 'EDITAR-ALHEIA');
     $this->actingAs($usuario)->get('/repair/repair/'.$alheia->id.'/edit')->assertNotFound();
+    // E a venda alheia segue lá, intacta (a resposta 404 não veio de ela ter sumido).
+    expect(DB::table('transactions')->where('id', $alheia->id)->value('business_id'))->toBe($outro);
 });
 
 it('UC-RSHW-06 · venda de reparo fora do prazo de edição volta pro detalhe — nunca pro PDV (sem loop de redirect)', function () {

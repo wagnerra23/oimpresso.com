@@ -2,7 +2,7 @@
 id: requisitos-backup-briefing
 module: Backup
 status: parcial
-status_nota: "tela React no ar, Blade removido (Onda 5); exclusão ainda por GET"
+status_nota: "tela React no ar, Blade removido (Onda 5)"
 updated_at: "2026-12-22"
 owner: W
 related_adrs:
@@ -32,7 +32,7 @@ Migração Blade → Inertia em ondas, concluída na tela: `/backup` serve só R
 | 1 | segurança do legado: travessia de caminho, `catch` morto, exclusão do último backup, `store()` ausente | mergeada |
 | 2 | `backup:run` sai da requisição — job na fila `backups` + worker próprio no `Kernel` | mergeada |
 | 3 | render Inertia atrás de flag + trio da tela | mergeada |
-| 4-5 | contrato de tela no CI · decommission do Blade | Blade, flag e env removidos; falta trocar o GET de exclusão por `DELETE` |
+| 4-5 | contrato de tela no CI · decommission do Blade | concluída: Blade, flag e env removidos; excluir é `DELETE` e gerar é `POST` (2026-12-22) |
 
 Estado por PR e verdade do momento: `gh pr list --search "backup in:title"`.
 
@@ -57,8 +57,8 @@ Estado por PR e verdade do momento: `gh pr list --search "backup in:title"`.
 
 ## Próxima ação verificável
 
-- **Exclusão por `DELETE`** — `GET backup/{id}/delete` ainda apaga arquivo por link.
-  Evidência de conclusão: a rota GET não existe e a tela exclui com CSRF.
+- **Retenção 7 diários + 4 semanais** — decisão [W] de 2026-08-19 ainda não aplicada; hoje ficam os 5 mais novos.
+  Evidência de conclusão: `config('backup.cleanup.strategy')` deixa de ser `KeepLatestBackups`.
 
 ## Regra de manutenção
 

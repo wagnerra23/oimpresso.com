@@ -62,7 +62,7 @@ class Conversation extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'status', 'assigned_user_id', 'bot_handling',
-                'is_blocked', 'unread_count',
+                'is_blocked', 'unread_count', 'queue_override',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
@@ -79,6 +79,31 @@ class Conversation extends Model
         self::STATUS_RESOLVED,
         self::STATUS_ARCHIVED,
     ];
+
+    /**
+     * O cliente voltou a escrever: na empresa que ligou, a conversa resolvida ou arquivada volta para a fila (UC-CXU-31).
+     * Reação a uma mensagem ("joinha") não é pedido novo e não reabre.
+     */
+    public static function statusQuandoOClienteEscreve(?string $atual, ?string $tipoDaMensagem, bool $reabre): string
+    {
+        $atual = (string) ($atual ?: self::STATUS_OPEN);
+        if (! $reabre || $tipoDaMensagem === 'reaction' || ! in_array($atual, [self::STATUS_RESOLVED, self::STATUS_ARCHIVED], true)) {
+            return $atual;
+        }
+
+        return self::STATUS_OPEN;
+    }
+
+    /** O mesmo, sabendo o texto: só a nota da pesquisa não reabre (UC-CXU-40). */
+    public function situacaoDepoisDe(?string $tipo, ?string $texto, ?int $mensagemId = null): string
+    {
+        $nota = ($tipo ?? 'text') === 'text'
+            && app(\Modules\Whatsapp\Services\Csat\CsatResponseParser::class)->soRespondeAPesquisa((int) $this->business_id, (int) $this->id, $texto, $mensagemId);
+
+        $reabre = ! $nota && app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->reabre((int) $this->business_id, $tipo === 'email');
+
+        return self::statusQuandoOClienteEscreve($this->status, $tipo, $reabre);
+    }
 
     protected $fillable = [
         'business_id', 'channel_id', 'contact_id',

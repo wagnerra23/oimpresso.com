@@ -10,8 +10,9 @@ use Modules\Cms\Entities\CmsPage;
 /**
  * Importa posts e páginas do WordPress officeimpresso.com.br pra cms_pages.
  *
- * Conexão configurada via .env (WP_OFFICEIMPRESSO_DB_*).
- * Idempotente — usa o slug (title slugificado) como chave; rerun não duplica.
+ * Conexão em `cms.wp_officeimpresso` (Config/config.php, .env WP_OFFICEIMPRESSO_DB_*).
+ * Idempotente: a chave é tipo + `Str::slug` do título, calculada do mesmo jeito para o WordPress
+ * e para `cms_pages`; rodar de novo não duplica, nem com acento ou pontuação no título.
  *
  * NÃO rodar em produção sem revisar o conteúdo importado primeiro.
  */
@@ -66,6 +67,14 @@ class ImportWpOfficeImpressoCommand extends Command
         $imported = ['post' => 0, 'page' => 0];
         $skipped = 0;
 
+        // Slug contra slug. Comparar com LOWER(REPLACE(title," ","-")) no SQL não tirava acento nem
+        // pontuação, e o título acentuado entrava de novo a cada execução.
+        $existentes = CmsPage::query()
+            ->whereIn('type', ['blog', 'page'])
+            ->get(['type', 'title'])
+            ->mapWithKeys(fn (CmsPage $p) => [$p->type.'|'.Str::slug((string) $p->title) => true])
+            ->all();
+
         foreach ($rows as $row) {
             $title = trim((string) $row->post_title);
             if ($title === '') {
@@ -73,7 +82,7 @@ class ImportWpOfficeImpressoCommand extends Command
                 continue;
             }
 
-            $slug = Str::lower(Str::slug($title));
+            $slug = Str::slug($title);
             if ($slug === '') {
                 $skipped++;
                 continue;
@@ -81,14 +90,12 @@ class ImportWpOfficeImpressoCommand extends Command
 
             $type = $row->post_type === 'post' ? 'blog' : 'page';
 
-            if (CmsPage::query()
-                ->where('type', $type)
-                ->whereRaw('LOWER(REPLACE(title, " ", "-")) = ?', [$slug])
-                ->exists()
-            ) {
+            $chave = $type.'|'.$slug;
+            if (isset($existentes[$chave])) {
                 $skipped++;
                 continue;
             }
+            $existentes[$chave] = true;
 
             $content = $this->cleanBethemeShortcodes((string) $row->post_content);
             $excerpt = trim((string) $row->post_excerpt);

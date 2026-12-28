@@ -70,6 +70,8 @@ class SellCommissionSplitController extends Controller
             ->whereIn('type', ['sell', 'sales_order'])
             ->findOrFail($id);
 
+        app(\App\Services\Loja\LojaDoUsuario::class)->exigir($businessId, 'comissão da venda', $transaction->location_id); // UC-VLOJ-776
+
         $rawInput = $request->input('commission_split');
 
         // Aceita NULL explícito pra limpar (venda direta sem split).

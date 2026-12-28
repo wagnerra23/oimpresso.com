@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Models;
 
 use App\Concerns\HasBusinessScope;
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -32,6 +33,11 @@ class NfseEmissao extends Model
     use HasBusinessScope;
 
     protected $table = 'nfse_emissoes';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new NotasDaLoja());
+    }
 
     protected $guarded = ['id'];
 

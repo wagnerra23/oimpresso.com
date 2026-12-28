@@ -15,6 +15,7 @@ use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Support\AmbienteDoEmitente;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\NotaDeTeste;
 use NFePHP\Common\Certificate;
 use NFePHP\NFe\Common\Standardize;
 use NFePHP\NFe\Tools;
@@ -161,7 +162,7 @@ class NfeCartaCorrecaoService
         $certData = $this->certificadoService->carregarParaSefaz($businessId);
         $xmlResp = null;
         try {
-            $tools = $this->buildTools($business, $certData, (string) $emissao->modelo);
+            $tools = $this->buildTools($business, $certData, (string) $emissao->modelo, NotaDeTeste::eh($emissao));
             $xmlResp = $tools->sefazCCe($chave, $textoCorrecao, $nSeqEvento);
         } catch (\Throwable $e) {
             Log::error('NfeCartaCorrecaoService.aplicar: falha SEFAZ', [
@@ -253,13 +254,13 @@ class NfeCartaCorrecaoService
             'justificativa' => $textoCorrecao,
             'status'        => $status,
             'cstat_evento'  => $cstat,
-            'payload_json'  => array_merge(['n_seq_evento' => $nSeqEvento], $payload),
+            'payload_json'  => array_merge(['n_seq_evento' => $nSeqEvento], $payload, NotaDeTeste::marca($emissao)),
         ]);
     }
 
-    private function buildTools(object $business, array $certData, string $modelo): Tools
+    private function buildTools(object $business, array $certData, string $modelo, bool $teste = false): Tools
     {
-        $configJson = $this->buildConfig($business);
+        $configJson = $this->buildConfig($business, $teste);
 
         if ($this->toolsFactory !== null) {
             return ($this->toolsFactory)($configJson, $certData);
@@ -276,13 +277,13 @@ class NfeCartaCorrecaoService
      * Antes: `env('NFE_AMBIENTE')` fora do config, `business.state` (coluna que não existe → sempre
      * SP) e `business.cnpj ?? business.tax_number` (o default só-zeros passava, `tax_number` não existe).
      */
-    private function buildConfig(object $business): string
+    private function buildConfig(object $business, bool $teste): string
     {
         $businessId = (int) $business->id;
         $cnpj  = CnpjDoEmitente::obrigatorio($businessId);
         $uf    = $this->resolverUfEmitente($businessId);
         $razao = $business->razao_social ?? $business->name ?? '';
-        $tpAmb = AmbienteDoEmitente::resolver($businessId);
+        $tpAmb = $teste ? NotaDeTeste::HOMOLOGACAO : AmbienteDoEmitente::resolver($businessId);
 
         return (string) json_encode([
             'atualizacao' => now()->format('Y-m-d\TH:i:s'),

@@ -310,6 +310,7 @@ it('UC-MOTOR-440 · título a pagar esperando aprovação vira cartão, lido só
 
     expect($c)->toHaveCount(1)
         ->and($c[0]->acaoTipo)->toBe('aprovar_pagamento')
+        ->and($c[0]->semControle)->toBeTrue() // UC-MOTOR-528
         ->and($c[0]->rsEmJogo)->toBe(1200.0)
         ->and($c[0]->explicacao['titulo_id'])->toBe($pendente)
         ->and($c[0]->explicacao['fornecedor'])->toBe('Papel Teste')

@@ -32,13 +32,14 @@ use Throwable;
  *
  * Exit codes:
  *   0 = tudo inSync (ou modo default/heal sem gate).
- *   1 = --check com drift detectado (CI bloqueia) OU algum reconciler em erro.
+ *   1 = --check com drift detectado (CI bloqueia) OU algum reconciler em erro
+ *       OU --check sem nenhum reconciler disponível (nada medido).
  *
  * Resiliência: se um reconciler lança, captura, marca a linha como erro e segue
  * os demais — nunca derruba o comando inteiro (ADR 0237 / 0230 confiabilidade).
  *
- * Cron sugerido (NÃO editado aqui — app/Console/Kernel.php):
- *   $schedule->command('jana:reconcile --heal')->daily();
+ * Agendado em app/Console/Kernel.php como medidor (--check, sem --heal): curar
+ * escreve e segue decisão do [W]. Ver o bloco "jana:reconcile" no Kernel.
  *
  * @see Modules\Jana\Contracts\Reconciler
  * @see Modules\Jana\Services\Reconcile\ReconcileResult
@@ -103,9 +104,17 @@ class ReconcileCommand extends Command
             ));
 
         if ($reconcilers === []) {
-            // Aqui só chega o caso LEGÍTIMO: nenhum reconciler registrado na config
-            // (sem --only, ou --only vazio). O caso "--only não casou" já abortou acima
-            // com FAILURE. Config vazia = nada a fazer = SUCCESS honesto.
+            // Aqui só chega o caso: nenhum reconciler registrado na config (sem --only,
+            // ou --only vazio). O caso "--only não casou" já abortou acima com FAILURE.
+            // No modo report/heal, config vazia = nada a fazer = SUCCESS honesto.
+            // No --check NÃO: gate que não rodou reconciler nenhum não mediu nada, e
+            // sair 0 seria verde por não-execução (auditoria Jana 2026-12-22, L5).
+            if ($check) {
+                $this->error('--check sem nenhum reconciler disponível em config(copiloto.reconcilers): nada foi medido.');
+
+                return self::FAILURE;
+            }
+
             if ($json) {
                 $this->line($this->encodeJson([]));
             } else {

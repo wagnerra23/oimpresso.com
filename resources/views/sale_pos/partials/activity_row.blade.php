@@ -42,7 +42,7 @@
      </tr>
 @endif
 
-@if(!empty($final_total) && $final_total != $old_final_total)
+@if(!empty($final_total) && $final_total != $old_final_total && ($ve_custo ?? true))
     <tr>
     <th class="width-50">@lang('sale.total'): </th> 
     <td class="width-50 text-left">

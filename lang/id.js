@@ -86,7 +86,7 @@ LANG = {
     'contact_id_already_exists': 'ID Kontak sudah ada',
     'register': 'Daftar',
     'specify_business_name': "Silakan tentukan nama bisnis Anda",
-    'password_min_length': 'Kata sandi minimal harus 4 karakter',
+    'password_min_length': 'Kata sandi minimal harus 8 karakter',
     'password_mismatch': 'Kata sandi tidak cocok',
     'invalid_username': 'Nama pengguna sudah ada atau Pengguna tidak valid',
     'details': 'Detail',

@@ -6,7 +6,7 @@
 // regra exigem fluxos.configurar (POST /fluxos/modelo, PATCH /fluxos/regra e /fluxos/compra).
 
 import '../../../css/cowork-fluxos-bundle.css';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -39,6 +39,7 @@ interface Props {
   fontes: MapaFontes;
   estados_caso: MapaEstadosCaso;
   dominios: Opcao[];
+  ramos: Opcao[];
   empresa: EmpresaModelo | null;
   regras_ligadas: RegrasLigadas;
   regras_compra: RegraCompra[];
@@ -67,7 +68,7 @@ const PERFIL_INICIAL: Perfil = { porte: 'pequena', ativ: 'cv' };
 
 export default function FluxosIndex({
   aba, modelos, encaixe, portes, atividades, casos_total, casos, processos, processos_total, processo,
-  casos_lista, fontes, estados_caso, dominios, empresa, regras_ligadas, regras_compra, opcoes_compra, margem_minima, sinal_minimo, reserva_insumo, aguarda_material, requisicao_estoque_minimo, pode_configurar,
+  casos_lista, fontes, estados_caso, dominios, ramos, empresa, regras_ligadas, regras_compra, opcoes_compra, margem_minima, sinal_minimo, reserva_insumo, aguarda_material, requisicao_estoque_minimo, pode_configurar,
 }: Props) {
   // O perfil começa pelo gravado da empresa (quando "Usar modelo" já gravou); senão, o do protótipo.
   const [perfil, setPerfil] = useState<Perfil>({
@@ -81,7 +82,7 @@ export default function FluxosIndex({
   const mAberto = modelos.find((m) => m.id === aberto) ?? null;
 
   return (
-    <AppShellV2 title="Fluxos e regras" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Fluxos e regras' }]}>
+    <>
       <Head title={`Fluxos e regras · ${rotuloAba}`} />
       <div className="flx-root" data-screen-label={`Fluxos e regras · ${rotuloAba}`}>
         <PageHeader
@@ -146,7 +147,9 @@ export default function FluxosIndex({
               fontes={fontes}
               estados={estados_caso}
               dominios={dominios}
+              ramos={ramos}
               portes={portes}
+              atividades={atividades}
               modelos={modelos}
               emUsoId={emUso?.id ?? null}
             />
@@ -165,6 +168,11 @@ export default function FluxosIndex({
         podeConfigurar={pode_configurar}
         onFechar={() => setAberto(null)}
       />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+FluxosIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Fluxos e regras" breadcrumbItems={[{ label: 'Sistema' }, { label: 'Fluxos e regras' }]}>{page}</AppShellV2>
+);

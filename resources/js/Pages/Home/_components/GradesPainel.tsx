@@ -23,6 +23,8 @@ import DataTable, { type EstadoDaLinha, type PaginatorShape } from '@/Components
 import EmptyState from '@/Components/shared/EmptyState';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import StatusBadge from '@/Components/shared/StatusBadge';
+import { Badge } from '@/Components/ui/badge';
+import { situacaoDoTitulo } from './situacaoDoTitulo';
 import { Button } from '@/Components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -105,7 +107,12 @@ const colunaSituacao = (kind: string): ColumnDef<LinhaDaGrade, unknown> => ({
   id: 'situacao',
   header: 'Situação',
   enableSorting: false, // a âncora não marca esta coluna como sortable
-  cell: ({ row }) => (row.original.situacao ? <StatusBadge kind={kind} value={row.original.situacao} /> : <>—</>),
+  cell: ({ row }) => {
+    const s = row.original.situacao;
+    if (!s) return <>—</>;
+    const dito = kind === 'payment' ? situacaoDoTitulo(s, row.original.state) : s;
+    return dito === 'a_vencer' ? <Badge variant="neutral">A vencer</Badge> : <StatusBadge kind={kind} value={dito} />;
+  },
   meta: { width: 130 },
 });
 

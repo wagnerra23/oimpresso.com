@@ -156,6 +156,31 @@ describe('UC-FNFE-03 · nota cancelada ou inutilizada mostra a própria situaç�
     expect(pilulas()[0]?.getAttribute('title')).toContain(RECUSA);
   });
 
+  it('trocada por outra nota, sem inutilização na SEFAZ: "Substituída", com o aviso; na SEFAZ: "Inutilizada"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ itens: [], eventos: [], auditoria: [], cliente: null }) })));
+    render(<Nfe {...cena([{ ...inutilizada, inutilizadaNaSefaz: false }, { ...inutilizada, id: 12, num: 12, inutilizadaNaSefaz: true }])} />);
+
+    expect(rotulos()).toEqual(['Substituída', 'Inutilizada']);
+    const [aberta, fechada] = pilulas().map((p) => p.getAttribute('title') ?? '');
+    expect(aberta).toContain('não tem registro da inutilização deste número na SEFAZ');
+    expect(aberta).toContain(RECUSA);
+    expect(fechada).not.toContain('não tem registro');
+    // Nenhuma das duas pede "ação" nem conta no topo: a nota já foi refeita.
+    expect(linhas().map((l) => l.querySelector('.fx-timepill'))).toEqual([null, null]);
+
+    fireEvent.click(linhas()[0]!);
+    const gaveta = await screen.findByRole('dialog');
+    expect(gaveta.querySelector('.fx-drawer-status-row .fx-sefaz')?.textContent).toBe('Substituída');
+    expect(gaveta.querySelector('.fx-drawer-hint')?.textContent).toContain('confira com o contador');
+  });
+
+  it('o topo conta as notas da empresa inteira, sem dizer que são do mês', () => {
+    render(<Nfe {...cena([inutilizada])} />);
+
+    expect(document.body.textContent).toContain('Modelos 55 + 65 · 9 notas · 6 pedem ação');
+    expect(document.body.textContent).not.toContain('no mês');
+  });
+
   it('cancelada nunca aparece como autorizada (o cstat gravado continua 100)', () => {
     render(<Nfe {...{ ...cena([cancelada]), sefazCodes: codigos }} />);
 

@@ -27,10 +27,22 @@ class EstoqueMudouParaWoo
         if (! $vld->wasRecentlyCreated && ! $vld->wasChanged('qty_available')) {
             return;
         }
+        self::agendar((int) $vld->product_id);
+    }
 
+    /** Reserva feita ou solta (UC-VLOJ-435). */
+    public static function aoReservar(\App\Events\SaldoLivreMudou $evento): void
+    {
+        foreach ($evento->produtos as $produto) {
+            self::agendar($produto);
+        }
+    }
+
+    private static function agendar(int $productId): void
+    {
         try {
             $produto = DB::table('products')
-                ->where('id', $vld->product_id)
+                ->where('id', $productId)
                 ->whereNotNull('woocommerce_product_id')
                 ->where('woocommerce_disable_sync', 0)
                 ->first(['id', 'business_id']);
@@ -43,7 +55,7 @@ class EstoqueMudouParaWoo
                 ->afterCommit();
         } catch (Throwable $e) {
             Log::warning('woocommerce: falha ao agendar envio de estoque', [
-                'product_id' => (int) $vld->product_id,
+                'product_id' => $productId,
                 'erro' => class_basename($e),
             ]);
         }

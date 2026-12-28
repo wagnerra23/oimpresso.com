@@ -103,11 +103,11 @@ export default function FormAcompanhamento({ id, inicial, opcoes, onFechar, onSa
             <Stack gap={1}>
               <Label>Notificar via</Label>
               <Inline gap={4}>
-                {(['sms', 'mail'] as const).map((k) => (
+                {(['mail'] as const).map((k) => (
                   <Inline key={k} gap={2} align="center" asChild>
                     <label className="text-sm" htmlFor={`aco-via-${k}`}>
                       <Checkbox id={`aco-via-${k}`} checked={v.notify_via[k]} onCheckedChange={(c) => muda({ notify_via: { ...v.notify_via, [k]: !!c } })} />
-                      {k === 'sms' ? 'SMS' : 'E-mail'}
+                      E-mail
                     </label>
                   </Inline>
                 ))}

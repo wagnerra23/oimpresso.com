@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Nutricao\Http\Controllers\AlimentosController;
 use Modules\Nutricao\Http\Controllers\InstallController;
 use Modules\Nutricao\Http\Controllers\PlanoAlimentarController;
 use Modules\Nutricao\Http\Controllers\ProntuarioController;
@@ -37,6 +38,11 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // ── US-NUT-003 · recordatório 24h e plano alimentar por porções (sem TACO até os termos) ──
         Route::post('planos/{id}/recordatorios', [PlanoAlimentarController::class, 'recordatorio'])->whereNumber('id')->name('recordatorios.store');
         Route::post('planos/{id}/planos-alimentares', [PlanoAlimentarController::class, 'prescrever'])->whereNumber('id')->name('planos-alimentares.store');
+
+        // Tabela de alimentos da própria clínica e o cálculo do plano.
+        Route::get('alimentos', [AlimentosController::class, 'index'])->name('alimentos');
+        Route::post('alimentos', [AlimentosController::class, 'importar'])->name('alimentos.importar');
+        Route::get('planos/{id}/calculo', [AlimentosController::class, 'doPlano'])->whereNumber('id')->name('calculo');
 
         // ── US-NUT-004 · diário no app do paciente cruzado com a dor (próximo PR) ──
 

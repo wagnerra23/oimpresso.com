@@ -1,26 +1,17 @@
-// EntryCheckinFields — check-in de entrada da OS (US-OFICINA-038 + US-OFICINA-039).
-// Delta do protótipo Cowork "Nova OS" (oficina-os-page.jsx seção "Check-in do veículo").
-// Compartilhado por Create.tsx e Edit.tsx pra não duplicar (DRY).
-//
-// Captura o estado de entrada que protege oficina e cliente:
-//  - fuel_level_at_entry: nível de combustível 0–100% (barra)
-//  - entry_damages: avarias marcadas na entrada (chips)
-// O "relato do cliente" reusa o campo `notes` existente — não entra aqui.
-
+// EntryCheckinFields — combustível e avarias do grupo "Estado na chegada" (US-OFICINA-038/039),
+// compartilhado pela Nova OS e pela edição. O relato do cliente fica no campo `notes`.
+// Forma: prototipo-ui/cowork/Wagner/oficina-forms.jsx; a avaria escrita à mão é daqui, o protótipo não tem.
 import { useState } from 'react';
-import { Fuel, Plus, X } from 'lucide-react';
-import { Label } from '@/Components/ui/label';
-import { Input } from '@/Components/ui/input';
+import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { niveisPara } from './formulario/combustivel';
+import { ALTURA, Atalho, Campo } from './formulario/partes';
 
-const DAMAGE_PRESETS = [
-  'Risco',
-  'Amassado',
-  'Para-brisa trincado',
-  'Farol quebrado',
-  'Retrovisor',
-  'Pneu careca',
-];
+const COMUNS = ['Risco na lataria', 'Amassado', 'Vidro trincado', 'Farol ou lanterna quebrada', 'Pneu ruim'];
+const NAO_ANOTADO = 'nao';
+const igual = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 interface Props {
   fuelLevel: string;
@@ -30,127 +21,52 @@ interface Props {
   fuelError?: string;
 }
 
-export default function EntryCheckinFields({
-  fuelLevel,
-  damages,
-  onFuelChange,
-  onDamagesChange,
-  fuelError,
-}: Props) {
-  const [draft, setDraft] = useState('');
+export default function EntryCheckinFields({ fuelLevel, damages, onFuelChange, onDamagesChange, fuelError }: Props) {
+  const [outra, setOutra] = useState('');
+  const marcada = (a: string) => damages.some((d) => igual(d, a));
+  // As anotadas à mão (e as de antes, com outros nomes) aparecem marcadas ao lado das comuns.
+  const avarias = [...COMUNS, ...damages.filter((d) => !COMUNS.some((c) => igual(c, d)))];
 
-  const fuelPct = Math.max(0, Math.min(100, Number(fuelLevel) || 0));
-
-  function addDamage(label: string) {
-    const clean = label.trim().slice(0, 80);
-    if (!clean) return;
-    if (damages.some((d) => d.toLowerCase() === clean.toLowerCase())) return;
-    onDamagesChange([...damages, clean]);
-    setDraft('');
-  }
-
-  function removeDamage(index: number) {
-    onDamagesChange(damages.filter((_, i) => i !== index));
-  }
+  const incluir = () => {
+    const texto = outra.trim().slice(0, 80);
+    if (texto && !marcada(texto)) onDamagesChange([...damages, texto]);
+    setOutra('');
+  };
 
   return (
-    <div className="rounded-md border bg-muted/30 p-3 space-y-4">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        Check-in de entrada
-      </p>
-
-      {/* Combustível — US-OFICINA-039 */}
-      <div data-field="fuel_level_at_entry">
-        <Label htmlFor="fuel_level_at_entry" className="flex items-center gap-1.5">
-          <Fuel className="size-3.5" />
-          Combustível na entrada
-        </Label>
-        <div className="flex items-center gap-3 mt-1">
-          <Input
-            id="fuel_level_at_entry"
-            type="number"
-            min={0}
-            max={100}
-            value={fuelLevel}
-            onChange={(e) => onFuelChange(e.target.value)}
-            aria-invalid={!!fuelError}
-            className="w-24"
-            placeholder="%"
-          />
-          <div
-            className="flex-1 h-2 rounded-full bg-muted overflow-hidden"
-            role="progressbar"
-            aria-valuenow={fuelPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div
-              className="h-full bg-primary transition-all"
-              style={{ width: `${fuelPct}%` }}
-            />
-          </div>
-          <span className="text-xs tabular-nums text-muted-foreground w-10 text-right">
-            {fuelLevel === '' ? '—' : `${fuelPct}%`}
-          </span>
-        </div>
-        {fuelError && <p className="text-sm text-destructive mt-1">{fuelError}</p>}
-      </div>
-
-      {/* Avarias na entrada — US-OFICINA-038 */}
-      <div>
-        <Label className="block mb-1">Avarias na entrada</Label>
-        {damages.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-2">
-            {damages.map((d, i) => (
-              <span
-                key={`${d}-${i}`}
-                className="inline-flex items-center gap-1 rounded-full bg-secondary text-secondary-foreground text-xs px-2 py-0.5"
-              >
-                {d}
-                <button
-                  type="button"
-                  onClick={() => removeDamage(i)}
-                  aria-label={`Remover ${d}`}
-                  className="hover:text-destructive"
-                >
-                  <X className="size-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="flex gap-2">
-          <Input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                addDamage(draft);
-              }
-            }}
-            placeholder="Descreva a avaria e tecle Enter…"
-            maxLength={80}
-          />
-          <Button type="button" variant="outline" onClick={() => addDamage(draft)}>
-            <Plus className="size-4" />
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {DAMAGE_PRESETS.filter(
-            (p) => !damages.some((d) => d.toLowerCase() === p.toLowerCase()),
-          ).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => addDamage(p)}
-              className="rounded-full border border-dashed text-xs px-2 py-0.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-            >
-              + {p}
-            </button>
+    <>
+      <Campo id="fuel_level_at_entry" rotulo="Combustível" erro={fuelError}>
+        <Select value={fuelLevel || NAO_ANOTADO} onValueChange={(v) => onFuelChange(v === NAO_ANOTADO ? '' : v)}>
+          <SelectTrigger id="fuel_level_at_entry" className={ALTURA} aria-invalid={!!fuelError}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NAO_ANOTADO}>Não anotado</SelectItem>
+            {niveisPara(fuelLevel).map((n) => <SelectItem key={n.valor} value={n.valor}>{n.nome}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Campo>
+      <Stack gap={2} className="col-span-full">
+        <Inline wrap gap={2} role="group" aria-label="Avarias na chegada" className="gap-1.5">
+          {avarias.map((a) => (
+            <Atalho key={a} aria-pressed={marcada(a)} onClick={() => onDamagesChange(marcada(a) ? damages.filter((d) => !igual(d, a)) : [...damages, a])}>{a}</Atalho>
           ))}
-        </div>
-      </div>
-    </div>
+        </Inline>
+        <Inline gap={2} className="max-w-sm">
+          <Input
+            aria-label="Outra avaria"
+            className={ALTURA}
+            value={outra}
+            maxLength={80}
+            placeholder="Outra avaria"
+            onChange={(e) => setOutra(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.ctrlKey || e.metaKey) return;
+              e.preventDefault();
+              incluir();
+            }}
+          />
+          <Button type="button" variant="outline" size="sm" className="pointer-coarse:min-h-11" disabled={!outra.trim()} onClick={incluir}>Incluir</Button>
+        </Inline>
+      </Stack>
+    </>
   );
 }

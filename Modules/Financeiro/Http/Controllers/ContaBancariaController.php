@@ -8,6 +8,7 @@ use App\Services\Contas\ContasDoNucleo;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -111,6 +112,7 @@ class ContaBancariaController extends Controller
             $v = fn (string $campo) => $row->getAttribute($campo);
             $id = (int) $v('id');
             $cb = $complementos->get($id);
+            $boleto = $cb?->temDadosDeBoleto() ? $cb : null;
             $tipoPai = $v('parent_account_type_name');
             $saldo = (float) $v('balance');
             $cred = $credPorConta->get($id)
@@ -119,7 +121,7 @@ class ContaBancariaController extends Controller
             // Chaves do complemento como o ConfigurarBoletoSheet já lê; null quando a conta não tem complemento.
             return array_merge(
                 array_fill_keys(self::CAMPOS_COMPLEMENTO, null),
-                $cb ? array_intersect_key($cb->toArray(), array_flip(self::CAMPOS_COMPLEMENTO)) : [],
+                $boleto ? array_intersect_key($boleto->toArray(), array_flip(self::CAMPOS_COMPLEMENTO)) : [],
                 [
                     'id' => $id,
                     'name' => $v('name'),
@@ -127,7 +129,7 @@ class ContaBancariaController extends Controller
                     'account_type_id' => $v('account_type_id') ? (int) $v('account_type_id') : null,
                     'note' => $v('note'),
                     'account_details' => array_values((array) ($v('account_details') ?? [])),
-                    'complemento_id' => $cb?->id,
+                    'complemento_id' => $boleto?->id,
                     'tipo' => empty($tipoPai) ? $v('account_type_name') : $tipoPai,
                     'subtipo' => empty($tipoPai) ? null : $v('account_type_name'),
                     // Saldo formatado pelo mesmo num_f da Blade; a tela não soma nem formata valor.
@@ -169,7 +171,9 @@ class ContaBancariaController extends Controller
         $businessId = (int) $request->session()->get('business.id');
         $dados = $this->validarCadastro($request, $businessId, comSaldo: true);
 
-        $contas->criar($businessId, (int) $request->user()->id, $dados, $dados['opening_balance'] ?? null);
+        DB::transaction(fn () => ContaBancaria::garantirDaConta(
+            $contas->criar($businessId, (int) $request->user()->id, $dados, $dados['opening_balance'] ?? null)
+        ));
 
         return back()->with('success', 'Conta criada.');
     }
@@ -177,7 +181,9 @@ class ContaBancariaController extends Controller
     public function atualizar(Request $request, ContasDoNucleo $contas, int $accountId): RedirectResponse
     {
         $businessId = (int) $request->session()->get('business.id');
-        $contas->atualizar($businessId, $accountId, $this->validarCadastro($request, $businessId, comSaldo: false));
+        $dados = $this->validarCadastro($request, $businessId, comSaldo: false);
+        // Conta antiga, criada antes da linha automática, passa a aparecer na baixa quando é salva.
+        DB::transaction(fn () => ContaBancaria::garantirDaConta($contas->atualizar($businessId, $accountId, $dados)));
 
         return back()->with('success', 'Conta atualizada.');
     }

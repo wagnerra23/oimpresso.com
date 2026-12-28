@@ -255,8 +255,8 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
       }
       const json = await r.json();
       // ViaCEP retorna PT-BR (logradouro/complemento/bairro/cidade/uf).
-      // Mapeamos pra canon do schema (PR #1422). `complemento` adicionado
-      // 2026-05-23 (PR #1419) — fecha gap 80% → 100% aderência ViaCEP.
+      // Mapeamos pra canon do schema (PR #1422). A faixa da rua ("até 477/478")
+      // o servidor já tira do `complemento` (FaixaDoCep): só chega o de verdade.
       const novoLogr = (json?.logradouro as string) ?? '';
       const novoComplemento = (json?.complemento as string) ?? '';
       const novoBairro = (json?.bairro as string) ?? '';
@@ -273,7 +273,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
         performSave('address_line_1', novoLogr, addressLine1);
         contactPatch.address_line_1 = novoLogr;
       }
-      // Complemento ViaCEP (ex "lado impar 612 a 1510" SP) — SOBRESCREVE
+      // Complemento de verdade ("Bloco B") — SOBRESCREVE
       // (política feedback-lookup-cnpj-sobrescreve-dados: dado oficial público).
       if (novoComplemento) {
         setAddressLine2(novoComplemento);

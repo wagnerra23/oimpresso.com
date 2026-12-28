@@ -40,3 +40,16 @@ related_adrs:
 | 9 | Coluna "Anexos" (contagem) | ✅ `withCount(media)` | `crm-blade-telas.jsx` | baixa | UC da F3 |
 
 `⬜ F3` = a coluna React é preenchida no PR da F3, que cita o UC de cada linha `alta`.
+
+## Medição produção × protótipo — 2026-12-22 (design-diff, escuro, 1280px)
+
+- **Âncora:** `ancora.mjs Crm/Propostas/Index` → `prototipo-ui/cowork/Wagner/crm-blade-telas.jsx`, rota `crm-propostas` do `app.jsx` (override `governance/design/targets/roles/Crm--Propostas--Index.json`).
+- **Vivo:** staging `345ac23a25`, usuário de teste do tenant 98. Sonda `design-diff --probe` igual nos dois lados (`design-diff-lote.mjs`), `--compare prod design --check` → rc=1. D0: a copy do contrato `crm-propostas.contract.json` casou nos dois lados (a Blade usa os mesmos rótulos), mas no vivo não existe nenhuma seção `data-contract`.
+- **JSONs da sonda** (fora do repo, pasta de notas da sessão `crm-l7-medidas-2026-12-22/Crm--Propostas--Index/`): prod `a261576f0495` · design `3a9e69e4c0c9` (sha256, 12 primeiros). Método e canário: [chamadas-parity.md](chamadas-parity.md#método-e-canário-da-sonda-2026-12-22).
+
+| Item | Veredito | Produção | Protótipo |
+|---|---|---|---|
+| Tela Inertia | **não medido** | staging serve a Blade (`useV2CrmPropostas` desligada) | — |
+| Título (só registro) | — | 32px / 700 (Blade) | 22px / 600 |
+
+Mesmo caso das Campanhas: `SAÚDE render.prod` com as folhas do AdminLTE e nenhuma seção do contrato no vivo.

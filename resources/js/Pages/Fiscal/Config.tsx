@@ -14,9 +14,12 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { PageProps } from '@inertiajs/core';
 import { AlertTriangle, Archive, CheckCircle2, FileText, KeyRound, Loader2, Lock, Mail, PlugZap, Shield, Upload, XCircle } from 'lucide-react';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
+import DadosDaEmpresa, { type Emitente } from './_components/DadosDaEmpresa';
+import FuncoesDaNota, { type FuncoesFiscais } from './_components/FuncoesDaNota';
+import NotasDeTeste, { type RoteiroFiscal } from './_components/NotasDeTeste';
 import FxShell from './_components/FxShell';
 import { situacaoValidade } from './_lib/validade-certificado';
 import { avisoErroNfse, serieDpsInicial } from './_lib/nfse-config';
@@ -103,6 +106,10 @@ interface ConfigProps {
   series?: SerieFiscal[];
   /** Card "Envio de documentos" — leitura real das flags de deploy (ver ConfigController). */
   envioDocumentos?: EnvioDocumentos;
+  /** Funções da nota ligadas pela empresa (FuncoesDoFiscal). */
+  funcoes?: FuncoesFiscais;
+  emitente?: Emitente | null;
+  notasDeTeste?: RoteiroFiscal | null;
   /**
    * Espelho do gate `fiscal.config.ambiente`. Serve pra tela DIZER o motivo do
    * campo travado — quem recusa de verdade é o servidor
@@ -212,7 +219,7 @@ function formatCnpj(raw: string | null): string {
 }
 
 export default function Config({
-  activeTab, certificado, config, painel, series = [], envioDocumentos, podeTrocarAmbiente = false,
+  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, emitente, notasDeTeste, podeTrocarAmbiente = false,
   contador = null, nfse = null,
 }: ConfigProps) {
   // Aba ativa dirigida pela rota (?tab=) — barra canônica navega por href (DS Onda 3).
@@ -265,7 +272,6 @@ export default function Config({
       preserveScroll: true,
       onSuccess: () => {
         if (fileRef.current) fileRef.current.value = '';
-        toast.success('Certificado A1 cadastrado.');
       },
       // Mostra o motivo REAL (arquivo, senha, CNPJ, validade) — o genérico
       // "Verifique o arquivo e a senha" fazia erro de arquivo parecer erro de senha.
@@ -299,7 +305,6 @@ export default function Config({
     ambienteForm.post('/nfe-brasil/configuracao/certificado/ambiente', {
       preserveScroll: true,
       onSuccess: () => {
-        toast.success(`Ambiente alterado para ${destinoLabel}.`);
         ambienteForm.reset('motivo', 'confirmacao');
       },
       // Copy deliberada: a troca que não passou na confirmação NÃO alterou nada.
@@ -339,7 +344,7 @@ export default function Config({
     e.preventDefault();
     rtcForm.post('/nfse/configuracao/classificacao', {
       preserveScroll: true,
-      onSuccess: () => toast.success('Classificação da NFS-e salva.'),
+      onSuccess: () => toast.success('Classificação da NFS-e salva.', { id: 'Classificação da NFS-e salva.' }),
       onError: () => toast.error('Classificação NÃO salva — confira os campos.'),
     });
   };
@@ -386,7 +391,7 @@ export default function Config({
     e.preventDefault();
     envioForm.post('/fiscal/config/envio', {
       preserveScroll: true,
-      onSuccess: () => toast.success('Envio de documentos salvo.'),
+      onSuccess: () => toast.success('Envio de documentos salvo.', { id: 'Envio de documentos salvo.' }),
       onError: (err) => toast.error(err.nfe || err.nfce || 'Não foi possível salvar o envio.'),
     });
   };
@@ -395,7 +400,7 @@ export default function Config({
     e.preventDefault();
     contadorForm.post('/fiscal/config/contador', {
       preserveScroll: true,
-      onSuccess: () => toast.success('Contador salvo.'),
+      onSuccess: () => toast.success('Contador salvo.', { id: 'Contador salvo.' }),
       onError: () => toast.error('Não foi possível salvar. Confira nome e e-mail.'),
     });
   };
@@ -469,7 +474,7 @@ export default function Config({
     : `Sem certificado A1 ativo · ambiente ${painel.ambiente === 1 ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO'}`;
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Fiscal · Certificado & Configuração" />
 
       <FxShell
@@ -555,7 +560,7 @@ export default function Config({
         <div className="fx-cert-grid">
           <section className="fx-cert-card">
             <h3>Certificado digital A1</h3>
-            <p className="lead">Instalado em MemCofre · SEFAZ exige renovação anual.</p>
+            <p className="lead">Guardado com senha no servidor. Vale 12 meses.</p>
 
             {certificado ? (
               <>
@@ -566,10 +571,10 @@ export default function Config({
                       {certificado.cnpjTitular
                         ? formatCnpj(certificado.cnpjTitular)
                         : certificado.cnpjTitularFallback
-                          ? <>{formatCnpj(certificado.cnpjTitularFallback)} <small style={{ opacity: 0.7 }}>(business)</small></>
+                          ? <>{formatCnpj(certificado.cnpjTitularFallback)} <small style={{ opacity: 0.7 }}>(cadastro da empresa)</small></>
                           : 'CNPJ não informado'}
                     </b>
-                    <small>A1 (arquivo .pfx) · MemCofre · senha protegida</small>
+                    <small>A1 (arquivo .pfx) · senha protegida</small>
                     <small>UUID {certificado.uuid.slice(0, 8)}…</small>
                   </div>
                 </div>
@@ -609,10 +614,10 @@ export default function Config({
             <h3>Como funciona o A1</h3>
             <p className="lead">Resumo pra contadora externa.</p>
             <ul className="fx-help-list">
-              <li><b>A1 (arquivo):</b> certificado em <code>.pfx</code> + senha. Fica no servidor (MemCofre). Renova a cada 12 meses.</li>
+              <li><b>A1 (arquivo):</b> certificado em <code>.pfx</code> + senha. Fica guardado no servidor. Renova a cada 12 meses.</li>
               <li><b>Só A1:</b> o sistema aceita o certificado em arquivo (.pfx). O A3 (token ou cartão) não funciona aqui; peça um A1 à sua certificadora.</li>
               <li><b>Vence em &lt; 30 dias?</b> SEFAZ continua aceitando até a data final, mas a emissão deve ser pausada se renovação atrasar.</li>
-              <li><b>Onde fica a senha?</b> sempre em <code>MemCofre</code>, nunca em variável de ambiente.</li>
+              <li><b>Onde fica a senha?</b> criptografada no servidor. Nenhuma tela mostra.</li>
             </ul>
           </section>
         </div>
@@ -702,7 +707,7 @@ export default function Config({
         <section className="fx-cert-card" style={{ marginBottom: 14 }}>
           <h3>Identificação fiscal &amp; numeração</h3>
           <dl className="fx-kv" style={{ gridTemplateColumns: '140px 1fr 140px 1fr' }}>
-            <dt>CNPJ business</dt>
+            <dt>CNPJ da empresa</dt>
             <dd className="fx-mono">{formatCnpj(painel.cnpjBusiness)}</dd>
             <dt>Razão social</dt>
             <dd>{painel.razaoSocial ?? '—'}</dd>
@@ -720,16 +725,16 @@ export default function Config({
             <dd className="fx-mono">{painel.proximoNumero}</dd>
             <dt>Emissão auto</dt>
             <dd>{config?.autoEmissionEnabled ? '✅ Habilitada' : <><Lock className="h-3.5 w-3.5 mr-1 inline align-text-bottom" />Manual</>}</dd>
-            <dt>Tributação default</dt>
+            <dt>Tributação padrão</dt>
             <dd>
               {config && Object.keys(config.tributacaoDefault).length > 0
-                ? <code className="fx-mono" style={{ fontSize: 11 }}>{JSON.stringify(config.tributacaoDefault).slice(0, 120)}</code>
-                : <small>nenhum default</small>}
+                ? 'Definida'
+                : <small>não definida</small>}
             </dd>
           </dl>
           <small style={{ display: 'block', marginTop: 12, color: 'var(--fx-text-mute)' }}>
-            Cascade NCM/CFOP/CSOSN avançado vive em{' '}
-            <a href="/nfe-brasil/tributacao" className="fx-link">/nfe-brasil/tributacao</a>.
+            As regras por NCM, CFOP e CSOSN ficam em{' '}
+            <a href="/nfe-brasil/tributacao" className="fx-link">Tributação</a>.
           </small>
         </section>
         {/* Envio de documentos — 4º card da região `cert-regime` do protótipo
@@ -843,15 +848,18 @@ export default function Config({
             </dd>
           </dl>
           <small style={{ display: 'block', marginTop: 12, color: 'var(--fx-text-mute)' }}>
-            Cada empresa escolhe o seu envio. "Padrão do servidor" segue a chave da instalação,
-            em <code className="fx-mono">Modules/NfeBrasil/Config/config.php</code>.
+            Cada empresa escolhe o seu envio. "Padrão do servidor" segue o que
+            vale para todas as empresas deste servidor.
           </small>
         </section>
+        {emitente && <DadosDaEmpresa emitente={emitente} />}
+        {funcoes && <FuncoesDaNota funcoes={funcoes} />}
         </div>
         )}
 
         {tab === 'ambiente' && (
         <>
+        {notasDeTeste && <NotasDeTeste roteiro={notasDeTeste} />}
         {/* Estado da permissão DITO EM TEXTO — nunca um botão cinza sem motivo.
             Espelha `data-contract="gate-ambiente"` do protótipo. */}
         <div
@@ -1289,17 +1297,14 @@ export default function Config({
           <section className="fx-cert-card">
             <h3>SPED &amp; Livros fiscais</h3>
             <p className="lead">
-              EFD ICMS/IPI · PIS/COFINS · ECF · Conciliação SEFAZ.
-              Gerador completo vive em <a href="/fiscal/sped" className="fx-link">/fiscal/sped</a>.
+              O arquivo do mês é gerado em <a href="/fiscal/sped" className="fx-link">Fiscal › SPED</a>.
             </p>
             <div className="fx-callout" role="region" style={{ marginTop: 12 }}>
               <Archive size={16} />
               <div>
-                <b>Próxima entrega: maio/2026 — prazo 15/06</b>
+                <b>Cada mês é entregue no mês seguinte</b>
                 <small>
-                  Última: 03/2026 protocolada 14/04 (SPED EFD ICMS/IPI).
-                  <br />
-                  ECF anual: prazo julho.
+                  O dia é o do seu estado; confirme com o contador. O sistema gera o arquivo e não registra a entrega.
                 </small>
               </div>
             </div>
@@ -1313,6 +1318,9 @@ export default function Config({
           </section>
         )}
       </FxShell>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Config.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
