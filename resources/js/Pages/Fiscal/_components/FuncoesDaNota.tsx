@@ -52,7 +52,7 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
     e.preventDefault();
     form.post('/fiscal/config/funcoes', {
       preserveScroll: true,
-      onSuccess: () => toast.success('Funções da nota salvas.'),
+      onSuccess: () => toast.success('Funções da nota salvas.', { id: 'Funções da nota salvas.' }),
       onError: (err) => toast.error(Object.values(err)[0] || 'Não foi possível salvar.'),
     });
   };

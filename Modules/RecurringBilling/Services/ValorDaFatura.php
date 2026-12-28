@@ -21,12 +21,15 @@ final class ValorDaFatura
 {
     public function __construct(private readonly FuncoesDaMensalidade $funcoes) {}
 
-    /** Mensalidade por licença: quantidade × preço da faixa. null = a empresa não usa, ou falta número ou preço. */
-    public function porLicenca(Subscription $sub): ?int
+    /**
+     * Mensalidade por licença: quantidade × preço da faixa. null = a empresa não usa, ou falta número ou preço.
+     * `$ligada`: quem confere muitos contratos lê a função uma vez só.
+     */
+    public function porLicenca(Subscription $sub, ?bool $ligada = null): ?int
     {
         $biz = (int) $sub->getAttribute('business_id');
         $qtd = (int) $sub->getAttribute('licencas_contratadas');
-        if ($qtd <= 0 || ! $this->funcoes->ligada($biz, 'licencas')) {
+        if ($qtd <= 0 || ! ($ligada ?? $this->funcoes->ligada($biz, 'licencas'))) {
             return null;
         }
         $preco = $sub->getAttribute('preco_por_licenca_centavos') ?? self::precoDaFaixa((array) ($sub->plan?->getAttribute('metadata')['faixas'] ?? []), $qtd);
@@ -60,7 +63,18 @@ final class ValorDaFatura
         $linhas = [['id' => null, 'tipo' => 'mensalidade', 'descricao' => $descricao, 'centavos' => $mensalidade]];
         $total = $mensalidade;
 
-        $lancamentos = $this->abertos($sub, $vencimento);
+        return self::compor($linhas, $total, $mensalidade, $this->abertos($sub, $vencimento));
+    }
+
+    /**
+     * Soma e abate os lançamentos que valem na fatura.
+     *
+     * @param  list<array{id: int|null, tipo: string, descricao: string, centavos: int}>  $linhas
+     * @param  \Illuminate\Support\Collection<int, Lancamento>  $lancamentos
+     * @return array{total: int, linhas: list<array{id: int|null, tipo: string, descricao: string, centavos: int}>}
+     */
+    public static function compor(array $linhas, int $total, int $mensalidade, \Illuminate\Support\Collection $lancamentos): array
+    {
         foreach ($lancamentos->whereIn('tipo', ['item', 'unico']) as $l) {
             $total += $l->valor_centavos;
             $linhas[] = ['id' => $l->id, 'tipo' => $l->tipo, 'descricao' => $l->descricao, 'centavos' => $l->valor_centavos];
@@ -88,7 +102,7 @@ final class ValorDaFatura
      *
      * @return \Illuminate\Support\Collection<int, Subscription>
      */
-    public function contratosJuntos(Subscription $principal, string $ciclo): \Illuminate\Support\Collection
+    public function contratosJuntos(Subscription $principal): \Illuminate\Support\Collection
     {
         $biz = (int) $principal->getAttribute('business_id');
         if (! $this->funcoes->ligada($biz, 'fatura_unica') || $principal->getAttribute('contrato_principal_id') !== null) {
@@ -97,7 +111,7 @@ final class ValorDaFatura
 
         return Subscription::query()->where('business_id', $biz)->where('contrato_principal_id', $principal->getKey())->where('status', 'active')
             ->whereDate('next_due_date', Carbon::parse($principal->getAttribute('next_due_date'))->toDateString())->with('plan')->orderBy('id')->get()
-            ->filter(fn (Subscription $s) => CicloDaAssinatura::doPlano(CicloDaAssinatura::de($s)) === $ciclo
+            ->filter(fn (Subscription $s) => CicloDaAssinatura::mesmoPrazo($s, $principal)
                 && ! self::acaba($s, Carbon::parse($principal->getAttribute('next_due_date'))))->toBase()->values();
     }
 
@@ -110,7 +124,7 @@ final class ValorDaFatura
     }
 
     /** Este contrato vai na fatura do principal? Só se o principal está vivo e vence junto; senão ele fatura sozinho. */
-    public function vaiNaDoPrincipal(Subscription $sub, string $ciclo): bool
+    public function vaiNaDoPrincipal(Subscription $sub): bool
     {
         $id = $sub->getAttribute('contrato_principal_id');
         if ($id === null || ! $this->funcoes->ligada((int) $sub->getAttribute('business_id'), 'fatura_unica')) {
@@ -118,7 +132,7 @@ final class ValorDaFatura
         }
         $p = Subscription::query()->where('business_id', $sub->getAttribute('business_id'))->where('status', 'active')->with('plan')->find($id);
 
-        return $p !== null && CicloDaAssinatura::doPlano(CicloDaAssinatura::de($p)) === $ciclo
+        return $p !== null && CicloDaAssinatura::mesmoPrazo($p, $sub)
             && Carbon::parse($p->getAttribute('next_due_date'))->isSameDay($vence = Carbon::parse($sub->getAttribute('next_due_date'))) && ! self::acaba($p, $vence);
     }
 
@@ -165,9 +179,12 @@ final class ValorDaFatura
             ->where('subscription_id', $sub->getKey())->whereNull('encerrado_em')->where('aguarda_aprovacao', false)
             ->where(fn ($q) => $q->whereNull('a_partir_de')->orWhereDate('a_partir_de', '<=', $vencimento->toDateString()))
             ->orderBy('id')->get()
-            ->filter(fn (Lancamento $l) => $l->tipo === 'credito'
-                ? $l->consumido_centavos < $l->valor_centavos
-                : ($l->vezes === null || $l->usadas < $l->vezes))
-            ->toBase()->values();
+            ->filter(self::sobra(...))->toBase()->values();
+    }
+
+    /** O lançamento ainda tem o que somar ou abater? */
+    public static function sobra(Lancamento $l): bool
+    {
+        return $l->tipo === 'credito' ? $l->consumido_centavos < $l->valor_centavos : ($l->vezes === null || $l->usadas < $l->vezes);
     }
 }

@@ -26,6 +26,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { PageHeader } from '@/Components/PageHeader';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import SubNav, { type SubNavItem } from '@/Components/shared/SubNav';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Inline, Stack } from '@/Components/layout';
@@ -132,6 +133,13 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
   const [drawer, setDrawer] = useState<Pedido | null>(null);
   const [alternando, setAlternando] = useState<number | null>(null);
   const buscaRef = useRef<HTMLInputElement>(null);
+  // Com o menu por ramo, as seis abas são a segunda linha da barra do lugar, com a contagem; aqui embaixo elas repetiriam.
+  const contagens: Record<AbaViva, unknown[] | null | undefined> = { variacoes, grupos, unidades, categorias, marcas, garantias };
+  const noShell = useTudoNoShell(ORDEM.filter(([v]) => can[v].view).map(([v]) => ({ href: `/units?aba=${v}`, badge: contagens[v]?.length })));
+  useEffect(() => {
+    // `/units` sozinho abre a primeira aba que a pessoa vê: o endereço passa a dizer qual, e a barra marca a certa.
+    if (noShell && !new URLSearchParams(window.location.search).has('aba')) router.replace({ url: `/units?aba=${inicial}`, preserveState: true, preserveScroll: true });
+  }, [noShell, inicial]);
   const cfg = ABA[aba];
   const pode = can[aba];
   const dados = { variacoes, grupos, unidades, categorias, marcas, garantias };
@@ -278,9 +286,9 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
       <Card data-contract="produto-cadastros-widget">
         <CardContent className="p-4">
           <Stack gap={3}>
-          <h2 className="text-sm font-medium">Cadastros de apoio</h2>
+          {!noShell && <h2 className="text-sm font-medium">Cadastros de apoio</h2>}
 
-          <div data-contract="produto-cadastros-abas">
+          {!noShell && <div data-contract="produto-cadastros-abas">
             {/* Protótipo: CliTabs `wrap`, sem rolagem. O SubNav vem com overflow-x-auto e as abas usam -mb-px,
                 o que vaza 1px pra baixo e liga a barra de rolagem; aqui a fileira quebra linha em vez de rolar.
                 Cor das linhas = TabBar do DS: base em --border cheio e aba ativa em --accent cheio. O SubNav aplica
@@ -292,7 +300,7 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
               onChange={(v) => { setAba(v as AbaViva); setBusca(''); setErro(null); }}
               items={ORDEM.map(([value, label]): SubNavItem => ({ value, label, badge: can[value].view ? dados[value]?.length : '—' }))}
             />
-          </div>
+          </div>}
 
           {!pode.view ? (
             <EmptyState icon="lock" title={`Você não vê ${cfg.o}`}
@@ -310,7 +318,7 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
                   </Button>
                 )}
                 {pode.create ? (
-                  botaoEscrita(novo, undefined, cn(SM, PRIMARIO_BTN, 'ml-auto'), 'default')
+                  botaoEscrita(novo, undefined, cn(SM, PRIMARIO_BTN, 'ml-auto', noShell && 'max-md:h-11'), 'default')
                 ) : (
                   <Button className={cn(SM, PRIMARIO_BTN, 'ml-auto')} disabled title={`Seu papel não tem ${cfg.base}.create — quem libera é o administrador, em Papéis.`}>{novo}</Button>
                 )}

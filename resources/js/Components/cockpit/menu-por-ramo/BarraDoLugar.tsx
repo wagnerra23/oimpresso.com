@@ -23,8 +23,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
   const barra = useRef<HTMLElement>(null);
   const regua = useRef<HTMLDivElement>(null);
   const [medida, setMedida] = useState<{ larguras: number[]; espaco: number }>({ larguras: [], espaco: 0 });
-  // A tela que já desenha as próprias abas (Cadastros de apoio) não ganha a segunda linha; a busca segue achando cada uma.
-  const segunda = aba?.abas_na_tela ? [] : aba?.dentro ?? [];
+  const segunda = aba?.dentro ?? [];
   const { ordem, aVista } = repartir(lugar);
   const nomes = ordem.map((t) => `${t.nome}${numeros[t.href] ?? ''}`).join('|');
   // Aba cortada não se lê: mede cada uma e o que não cabe inteiro vai para o Mais. A régua é invisível.
@@ -53,7 +52,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
     ? quantasCabem(larguras, ordem.findIndex((t) => t.href === aba?.href), aVista, espaco, LARGURA_DO_MAIS)
     : aVista;
   // A segunda linha começa pela própria aba quando ela é uma tela e não só a porta da primeira filha.
-  const linha2 = aba && segunda.length > 0 && !segunda.some((s) => s.href === aba.href) ? [{ ...aba, nome: aba.propria ?? 'Todas' }, ...segunda] : segunda;
+  const linha2 = aba && segunda.length > 0 && !aba.abre_filha && !segunda.some((s) => s.href === aba.href) ? [{ ...aba, nome: aba.propria ?? 'Todas' }, ...segunda] : segunda;
   const atual = filha?.href ?? aba?.href;
   const abrirNoClique = (e: React.MouseEvent<HTMLElement>) => {
     const href = linkDoClique(e);
@@ -101,6 +100,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
                     )}
                   >
                     {t.nome}
+                    {numeros[t.href] != null && <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{numeros[t.href]}</span>}
                   </a>
                 </li>
               ))}

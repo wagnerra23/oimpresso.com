@@ -19,7 +19,9 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import SubNav from '@/Components/shared/SubNav';
-import { ondeEstou, procurar, quantasCabem, repartir, tituloDaTela, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
+import { alinharTela, desfazerAlinhamento } from '@/Components/cockpit/menu-por-ramo/alinhar';
+import { lembrarTela, telasRecentes } from '@/Components/cockpit/menu-por-ramo/recentes';
+import { ondeEstou, procurar, quantasCabem, repartir, sugestoes, tituloDaTela, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 
 const t = (nome: string, href: string, extra: Partial<TelaDoMenu> = {}): TelaDoMenu => ({ nome, href, inertia: true, ...extra });
 const MENU: MenuNovo = {
@@ -242,12 +244,12 @@ describe('barra do lugar', () => {
     expect(within(linha).getAllByRole('link').map((a) => a.textContent)).toEqual(['Todas', 'Marcas', 'Garantias']);
     expect(linha.querySelector('[aria-current="page"]')?.textContent).toBe('Marcas');
   });
-  it('UC-SHELL-22 · tela que já desenha as próprias abas não ganha a segunda linha, e a busca segue achando cada uma', () => {
+  it('UC-SHELL-22 · endereço que abre uma das filhas começa a segunda linha por elas, sem Todas, e a busca acha cada uma', () => {
     const novo = structuredClone(MENU);
-    novo.grupos[0]!.lugares[1]!.telas[1]!.abas_na_tela = true;
+    novo.grupos[0]!.lugares[1]!.telas[1]!.abre_filha = true;
     montar('/units?aba=marcas', { novo });
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Cadastros de apoio');
-    expect(screen.queryByRole('list', { name: 'Telas de Cadastros de apoio' })).toBeNull();
+    const linha = screen.getByRole('list', { name: 'Telas de Cadastros de apoio' });
+    expect(within(linha).getAllByRole('link').map((x) => x.textContent)).toEqual(['Marcas', 'Garantias']);
     expect(procurar(novo, 'marcas')[0]?.tela.href).toBe('/units?aba=marcas');
   });
   it('UC-SHELL-22 · a barra secundária da tela some quando tudo dela já está no alto, e fica quando sobra algo', () => {
@@ -350,4 +352,93 @@ describe('menu por ramo na tela antiga', () => {
     barra.remove();
     vi.unstubAllGlobals();
   });
+});
+
+it('UC-SHELL-26 · o título da tela antiga sobe para a faixa com o nome da aba, sem a frase fixa, e o papel segue com ele', async () => {
+  document.body.innerHTML = '<div class="cabecalho-antigo"><div><div><button>Avisos</button></div></div></div><section class="content-header"><h1>Impostos <small>Gerenciar</small><span id="ajuda">?</span></h1></section>';
+  const { tituloNaFaixa } = await import('@/menu-na-tela-antiga');
+  tituloNaFaixa({ title: 'Configurações', suffix: ' · Impostos' });
+  const naFaixa = document.querySelector('.cabecalho-antigo h1')!;
+  expect(naFaixa.textContent).toBe('Configurações · Impostos ?');
+  expect(document.querySelectorAll('#ajuda')).toHaveLength(1);
+  expect(document.querySelector('.content-header')!.className).toContain('secao-sem-titulo');
+  expect(document.querySelector('.content-header h1.visible-print-block')?.textContent).toContain('Impostos');
+  document.body.innerHTML = '';
+});
+
+describe('UC-SHELL-22 · título e blocos na linha das abas', () => {
+  // O jsdom não desenha: a posição sai da margem e do recuo escritos em cada caixa, como o navegador faria com blocos empilhados.
+  const n = (v: string) => Number.parseFloat(v) || 0;
+  let largura = 1156;
+  const caixa = (el: HTMLElement): [number, number] => {
+    if (el.classList.contains('main-body')) return [260, 260 + largura];
+    const pai = el.parentElement;
+    if (!pai) return [0, 0];
+    const [e, d] = caixa(pai);
+    const dentro: [number, number] = [e + n(pai.style.paddingLeft), d - n(pai.style.paddingRight)];
+    const max = n(el.style.maxWidth);
+    const cabe = dentro[1] - dentro[0];
+    if (max > 0 && cabe > max) {
+      const inicio = el.style.marginLeft === '' ? dentro[0] + (cabe - max) / 2 : dentro[0] + n(el.style.marginLeft);
+      return [inicio, inicio + max];
+    }
+    return [dentro[0] + n(el.style.marginLeft), dentro[1] - n(el.style.marginRight)];
+  };
+  beforeEach(() => {
+    largura = 1156;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const [left, right] = caixa(this);
+      return { left, right, width: right - left, top: 0, bottom: 40, height: 40, x: left, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { const [e, d] = caixa(this); return d - e; });
+  });
+  afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
+  const tela = (html: string) => {
+    document.body.innerHTML = `<main class="main-body">${html}</main>`;
+    const corpo = document.querySelector<HTMLElement>('.main-body')!;
+    alinharTela(corpo);
+    const onde = (id: string) => { const el = document.getElementById(id)!; const [e, d] = caixa(el); return [e + n(el.style.paddingLeft) - 260, 260 + largura - d + n(el.style.paddingRight)]; };
+    return { corpo, onde };
+  };
+
+  it('margem que a tela dá em volta: título e blocos vão juntos para 24', () => {
+    const { onde } = tela('<div id="fora" style="padding-left:14px;padding-right:14px"><header id="cab"><h1>A</h1></header><div id="bloco"><p>x</p></div></div>');
+    expect([onde('cab'), onde('bloco')]).toEqual([[24, 24], [24, 24]]);
+  });
+  it('cabeçalho e bloco cada um com o seu recuo: os dois em 24, e a tabela de ponta a ponta fica', () => {
+    const { onde } = tela('<div><header id="cab" style="padding-left:20px;padding-right:20px"><h1>A</h1></header><div id="kpis" style="padding-left:16px;padding-right:16px"></div><table id="lista"></table></div>');
+    expect([onde('cab'), onde('kpis'), onde('lista')]).toEqual([[24, 24], [24, 24], [0, 0]]);
+  });
+  it('cartão guarda o recuo de dentro; painel ao lado e ícone no meio não se mexem', () => {
+    const { onde } = tela('<div style="padding-left:24px;padding-right:24px"><header><h1>A</h1></header><div id="cartao" style="border-left:1px solid #ccc;padding-left:16px"></div><i id="icone" class="mx-auto" style="max-width:40px"></i></div>');
+    expect(onde('cartao')[0]).toBe(40);
+    expect(onde('icone')[0]).toBeGreaterThan(400);
+  });
+  it('caixa centralizada vai para a esquerda, e a que só limitava a tela ocupa a largura', () => {
+    const { onde } = tela('<div id="fora" class="mx-auto" style="max-width:1100px;padding-left:24px;padding-right:24px"><header id="cab"><h1>A</h1></header></div>');
+    expect(onde('cab')).toEqual([24, 24]);
+    cleanup();
+    const form = tela('<div id="fora" class="mx-auto" style="max-width:672px;padding-left:32px"><header id="cab"><h1>A</h1></header></div>');
+    expect(form.onde('cab')[0]).toBe(24);
+    expect(document.getElementById('fora')!.style.maxWidth).toBe('672px');
+  });
+  it('no celular a linha é 16; repetir não muda nada, e desligar devolve a margem da tela', () => {
+    largura = 390;
+    const { corpo, onde } = tela('<div id="fora" style="padding-left:24px;padding-right:24px"><header id="cab"><h1>A</h1></header></div>');
+    expect(onde('cab')).toEqual([16, 16]);
+    const antes = corpo.innerHTML;
+    alinharTela(corpo);
+    expect(corpo.innerHTML).toBe(antes);
+    desfazerAlinhamento();
+    expect(document.getElementById('fora')!.style.paddingLeft).toBe('24px');
+  });
+});
+
+it('UC-SHELL-23 · antes de digitar, as últimas telas abertas sem a de agora, e uma ação por lugar', () => {
+  localStorage.clear();
+  for (const url of ['/cliente', '/sells/drafts', '/units?aba=marcas', '/sells']) lembrarTela(ondeEstou(MENU, url));
+  expect(telasRecentes()).toEqual(['/sells', '/units?aba=marcas', '/sells/drafts', '/cliente']);
+  const { recentes, acoes } = sugestoes(MENU, [...telasRecentes(), '/tela-que-saiu'], '/sells');
+  expect(recentes.map((a) => a.tela.nome)).toEqual(['Marcas', 'Rascunhos', 'Clientes']);
+  expect(acoes.map((a) => a.tela.nome).slice(0, 2)).toEqual(['Novo cliente', 'Nova venda']);
 });

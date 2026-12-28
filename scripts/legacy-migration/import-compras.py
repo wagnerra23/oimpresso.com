@@ -718,6 +718,7 @@ def main() -> int:
 
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+        lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         # Uma tabela só por banco: a dona dos itens. Assim a mesma nota nunca entra duas vezes.
         fonte = args.fonte
         if fonte == "auto":
@@ -783,7 +784,7 @@ def main() -> int:
             where_parts_nfe.append("P.ATIVO = 'S'")
         if delta_active and delta_since is not None:
             where_parts_nfe.append("P.DT_ALTERACAO > ?")
-            params_nfe.append(sc.format_firebird_timestamp(delta_since))
+            params_nfe.append(sc.ler_mudancas_desde(delta_since))
         where_clause_nfe = ("WHERE " + " AND ".join(where_parts_nfe)) if where_parts_nfe else ""
 
         select_nfe = build_adapted_select(cols_existentes_nfe, cols_canonicas, alias="P")
@@ -1007,6 +1008,8 @@ def main() -> int:
                         args.target_business,
                         args.sync_type,
                         rows_processed=stats["nfe_inserts"] + stats["nfe_updates"],
+                        lido_ate=lido_ate,
+                        completa=not args.limit and not stats["nfe_skipped_no_contact"],
                     )
                     con.commit()
                 except Exception as e:

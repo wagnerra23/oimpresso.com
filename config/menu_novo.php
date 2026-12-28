@@ -16,7 +16,7 @@
 |   mais   vai no botão Mais              dentro  segunda linha de abas (endereço null = abre a primeira)
 |   antes  outros nomes para a busca (os do menu de hoje entram sozinhos)
 |   busca  palavras que a pessoa digita e não estão no nome, da mais própria para a menos
-|   abas_na_tela  a tela já desenha as abas de `dentro`: elas só entram na busca
+|   abre_filha  o endereço da mãe abre uma das filhas: a segunda linha começa por elas, sem "Todas"
 |   propria  nome da própria tela na segunda linha (sem ele, "Todas")
 |   caminho  o mesmo endereço sem a consulta também a prova (as abas de uma tela só)
 |   prova  endereço de hoje que a prova   junto   endereço publicado que prova o módulo
@@ -53,7 +53,7 @@ return [
             ['chave' => 'fiscal', 'nome' => 'Fiscal', 'icone' => 'file-text', 'cor' => 175, 'lugares' => ['fiscal']],
             ['chave' => 'estoque', 'nome' => 'Estoque', 'icone' => 'package', 'cor' => 315, 'lugares' => ['compras', 'colecao', 'movimentacoes', 'controle_do_estoque', 'patrimonio']],
             ['chave' => 'pessoas', 'nome' => 'RH', 'icone' => 'users', 'cor' => 88, 'lugares' => ['ponto', 'bater_ponto', 'pessoas_e_folha', 'tarefas']],
-            ['chave' => 'gestao', 'nome' => 'Gestão', 'icone' => 'chart-column', 'cor' => 275, 'lugares' => ['relatorios', 'base_de_conhecimento', 'planilhas']],
+            ['chave' => 'gestao', 'nome' => 'Gestão', 'icone' => 'chart-column', 'cor' => 275, 'lugares' => ['resultados', 'relatorios', 'base_de_conhecimento', 'planilhas']],
             ['chave' => 'rede', 'nome' => 'Associação', 'icone' => 'heart-handshake', 'cor' => 115, 'lugares' => []],
             ['chave' => 'sistema', 'nome' => 'Sistema', 'icone' => 'settings', 'cor' => 245, 'lugares' => ['usuarios', 'configuracoes', 'fluxos', 'auditoria', 'arquivos', 'chamados']],
             ['chave' => 'plataforma', 'nome' => 'Plataforma', 'icone' => 'layers', 'cor' => 245, 'lugares' => []],
@@ -177,13 +177,13 @@ return [
             ['Novo cliente', '/contacts/create', 'junto' => '/contacts?type=all', 'pede' => ['customer.create'], 'busca' => ['cadastrar cliente']],
         ]],
         'produtos' => ['nome' => 'Produtos', 'icone' => 'package', 'telas' => [
-            ['Produtos', '/products'],
+            ['Produtos', '/products', 'busca' => ['estoque']],
             ['Preços', '/update-product-price', 'busca' => ['tabela de preço', 'reajuste', 'aumentar preço']],
             ['Etiquetas', '/labels/show'],
             ['Etiquetas de roupa', '/vestuario/etiquetas'],
             ['Fotos das peças', '/loja/foto-da-peca'],
             ['Ajuda da IA', '/loja/ia'],
-            ['Cadastros de apoio', '/units', 'abas_na_tela' => true, 'dentro' => [
+            ['Cadastros de apoio', '/units', 'abre_filha' => true, 'dentro' => [
                 ['Variações', '/units?aba=variacoes', 'caminho' => true],
                 ['Grupos de preço', '/units?aba=grupos', 'busca' => ['tabela de preço', 'atacado'], 'caminho' => true],
                 ['Unidades', '/units?aba=unidades', 'caminho' => true],
@@ -274,7 +274,7 @@ return [
             ['Clientes para chamar', '/loja/campanhas'],
             ['Preço por quantidade', '/loja/preco-por-quantidade', 'mais' => true],
         ]],
-        'metas_da_loja' => ['nome' => 'Metas e resultados', 'icone' => 'target', 'telas' => [
+        'metas_da_loja' => ['nome' => 'Metas da loja', 'icone' => 'goal', 'telas' => [
             ['Resumo', '/loja/resumo'],
             ['Metas do mês', '/loja/metas'],
             ['Mais vendidas', '/loja/mais-vendidas'],
@@ -542,6 +542,15 @@ return [
             ['Documentos', '/essentials/document'],
             ['Lembretes', '/essentials/reminder'],
         ]],
+        'resultados' => ['nome' => 'Metas e resultados', 'icone' => 'target', 'telas' => [
+            ['Painel', '/gestao/painel', 'busca' => ['indicadores']],
+            ['Metas', '/gestao/metas'],
+            ['Comissão', '/gestao/comissao'],
+            ['Pessoas', '/gestao/pessoas'],
+            ['Lucro por cliente', '/gestao/lucro-por-cliente'],
+            ['Horas por cliente', '/gestao/horas'],
+            ['Resumo para o contador', '/gestao/folha'],
+        ]],
         'relatorios' => ['nome' => 'Relatórios', 'icone' => 'chart-column', 'telas' => [
             ['Financeiro', null, 'dentro' => [
                 ['Lucro e perda', '/reports/profit-loss', 'busca' => ['lucro', 'resultado']],
@@ -596,6 +605,7 @@ return [
             ['Impressoras', '/printers', 'busca' => ['imprimir']],
             ['Código de barras', '/barcodes', 'mais' => true],
             ['Tipos de serviço', '/types-of-service', 'mais' => true],
+            ['Funções da gestão', '/gestao/funcoes', 'mais' => true],
         ]],
         'fluxos' => ['nome' => 'Fluxos e regras', 'icone' => 'workflow', 'telas' => [
             ['Fluxos e regras', '/fluxos'],

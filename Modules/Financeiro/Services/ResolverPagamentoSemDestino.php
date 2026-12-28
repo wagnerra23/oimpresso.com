@@ -43,7 +43,11 @@ final class ResolverPagamentoSemDestino
      */
     public function baixarEmOutroTitulo(int $biz, int $pendenciaId, int $tituloId, ?int $contaInformada, int $userId): array
     {
-        return DB::transaction(function () use ($biz, $pendenciaId, $tituloId, $contaInformada, $userId): array {
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDosTitulos($biz, [$tituloId]);
+
+        return DB::transaction(function () use ($trava, $origens, $biz, $pendenciaId, $tituloId, $contaInformada, $userId): array {
+            array_map(fn (int $conta) => $trava->travarConta($biz, $conta), $origens); // espera o cartão do link antes de olhar o que falta
             $pendencia = $this->pendenciaAberta($biz, $pendenciaId);
             $cobranca = $this->cobranca($biz, $pendencia);
             $contaId = $this->conta($biz, $cobranca, $contaInformada);

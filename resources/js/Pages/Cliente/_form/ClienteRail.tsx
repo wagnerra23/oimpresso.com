@@ -27,6 +27,11 @@ export function ClienteRail<T extends ClienteFormShared>({
   const tipoLabel =
     data.type === "supplier" ? "Fornecedor" : data.type === "both" ? "Cliente e fornecedor" : "Cliente"
 
+  // A NF-e leva o endereço do cliente: sem ele a nota sai incompleta ou é recusada.
+  const endereco = {
+    label: "Endereço, cidade, UF e CEP",
+    done: !!(data.address_line_1?.trim() && data.city?.trim() && data.state?.trim() && data.zip_code?.trim()),
+  }
   const checks = isJuridica
     ? [
         { label: "CNPJ completo", done: docDigits.length === 14 },
@@ -34,10 +39,12 @@ export function ClienteRail<T extends ClienteFormShared>({
         { label: "Inscrição estadual (ou ISENTO)", done: !!data.inscricao_estadual?.trim() },
         { label: "Regime tributário", done: !!data.regime },
         { label: "Indicador de IE", done: !!data.indicador_ie },
+        endereco,
       ]
     : [
         { label: "CPF completo", done: docDigits.length === 11 },
         { label: "Nome", done: !!data.first_name?.trim() },
+        endereco,
       ]
   const doneCount = checks.filter((c) => c.done).length
   const allDone = doneCount === checks.length

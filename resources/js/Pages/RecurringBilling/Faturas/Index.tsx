@@ -337,6 +337,7 @@ function CancelDialog({
           aqui ele volta ao botão "Cancelar" da linha que abriu o diálogo. */}
       <AlertDialogContent
         data-contract="confirm-cancelar"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           origem?.focus();

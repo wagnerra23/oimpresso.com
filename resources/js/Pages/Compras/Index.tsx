@@ -6,6 +6,7 @@
 // Onda E parte 3: acima dos KPIs, o bloco "O gerente aponta" (GET /compras/cartoes-do-gerente): o cartão "repor
 // estoque" dos itens abaixo do mínimo e os "cobrar o fornecedor" dos pedidos de compra atrasados (só o dono vê).
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -282,7 +283,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
           {!noMenuPorRamo && <div className="crumbs">
             ERP · Operação · <b style={{ color: 'var(--cmp-ink-2)' }}>Compras</b>
           </div>}
-          <h1>Compras</h1>
+          <h1><TituloDoMenu title="Compras" /></h1>
           <span className="count">{filteredRows.length} de {totalRows}</span>
           <div className="sp"></div>
           <div className="search">

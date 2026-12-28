@@ -1,5 +1,16 @@
 import * as React from 'react';
-import { useRecuoDoTitulo, useTituloDaTela } from '@/Components/cockpit/menu-por-ramo/menu';
+import { useNomeNoMenu, useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
+import { NomeDaTela } from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
+
+/**
+ * Cabeçalho no celular, com o menu por ramo: botão e link com 44px de toque (etiqueta redonda cresce só na área de toque) e as
+ * ações sempre à esquerda, embaixo do título.
+ */
+const NO_CELULAR = [
+  'max-md:[&_button:not(.rounded-full)]:min-h-11 max-md:[&_a[data-clarity-unmask]]:min-h-11 max-md:[&_a[data-slot=button]]:min-h-11',
+  "max-md:[&_button.rounded-full]:relative max-md:[&_button.rounded-full]:before:absolute max-md:[&_button.rounded-full]:before:inset-x-0 max-md:[&_button.rounded-full]:before:-inset-y-3 max-md:[&_button.rounded-full]:before:content-['']",
+  'max-md:[&_.ml-auto]:ml-0 max-md:[&_.justify-end]:justify-start',
+].join(' ');
 
 /**
  * PageHeader — componente canon do BLOCO 1 (header) das Index do oimpresso.
@@ -148,13 +159,13 @@ export function PageHeader({
 }: PageHeaderProps) {
   // Menu por ramo (ADR 0511): o cabeçalho do alto da tela fala o nome da aba e começa sempre no mesmo ponto.
   const { cabecalho, recuo } = useRecuoDoTitulo<HTMLElement>();
-  const doMenu = useTituloDaTela(title, suffix);
-  const titulo = recuo ? doMenu : { title, suffix };
+  const nomeNoMenu = useNomeNoMenu();
+  const doMenu = recuo ? nomeNoMenu : undefined;
   return (
     <header
       ref={cabecalho}
-      // No celular, com o menu por ramo, todo botão do cabeçalho tem os 44px de toque.
-      className={`border-b overflow-visible${recuo ? ' max-md:[&_button]:min-h-11 max-md:[&_a[data-clarity-unmask]]:min-h-11' : ''} ${className}`.trim()}
+      data-recuo={recuo ? '' : undefined}
+      className={`border-b overflow-visible${recuo ? ` ${NO_CELULAR}` : ''} ${className}`.trim()}
       role="banner"
       style={{ borderBottomColor: 'var(--border)' }}
     >
@@ -198,10 +209,15 @@ export function PageHeader({
           >
             {/* `leading` vive DENTRO do h1 pra acompanhar a linha de base do
                 título — fora dele, um dot de 8px não alinha com 22px de texto. */}
-            {leading}
-            {titulo.title}
-            {titulo.suffix && (
-              <span className="font-semibold text-muted-foreground">{titulo.suffix}</span>
+            {/* Com o menu por ramo, o ícone do lugar já está no menu: no título, umas telas tinham e outras não. */}
+            {doMenu ? <NomeDaTela {...doMenu} /> : (
+              <>
+                {leading}
+                {title}
+                {suffix && (
+                  <span className="font-semibold text-muted-foreground">{suffix}</span>
+                )}
+              </>
             )}
           </h1>
           {subtitle && (

@@ -58,10 +58,11 @@ diferentes. Muitas telas só abriam por endereço ou por dentro de outra. Em 202
    uma barra fixa troca o botão flutuante.
 8. **A tela que ainda responde Blade abre com o mesmo menu**, montado por `resources/js/menu-na-tela-antiga.tsx` com as peças
    do shell, isolado em shadow root para o Bootstrap dela e o estilo do menu não se misturarem. Se o arquivo não carregar, ou
-   faltar no build, o menu de sempre aparece. O cabeçalho antigo fica só com o que o menu não tem (criar, calculadora, lucro
-   do dia, avisos).
-9. **Um cabeçalho só.** O `PageHeader` do alto da tela mede a margem que ela já tem e completa até 24px, e o título fala o
-   lugar e a aba. Com a chave desligada ele não muda em nada.
+   faltar no build, o menu de sempre aparece. O cabeçalho antigo vira uma faixa com o título da tela e o que o menu não tem
+   (criar, calculadora, lucro do dia, avisos).
+9. **Título e blocos na mesma linha das abas.** O shell mede a margem que cada tela já tem e a leva a 24px (16px no celular),
+   sem mexer no arquivo dela (`menu-por-ramo/alinhar.ts`); cartão guarda o recuo de dentro, tabela de ponta a ponta fica. O
+   título fala o lugar e a aba. Com a chave desligada nada disso roda.
 
 ## Consequências
 

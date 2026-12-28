@@ -2358,7 +2358,8 @@
   place-items: center;
 }
 .cockpit .sb--rail .sb-cp-btn .name,
-.cockpit .sb--rail .sb-cp-btn .chev {
+.cockpit .sb--rail .sb-cp-btn .chev,
+.cockpit .sb--rail .sb-cp-btn > svg {
   display: none;
 }
 .cockpit .sb--rail .sb-cp-btn {

@@ -75,6 +75,7 @@ export default function CancelarAssinaturaDialog({ subId, cliente, motivoInicial
     <AlertDialog open onOpenChange={(aberto) => !aberto && !busy && onClose()}>
       <AlertDialogContent
         data-contract="confirm-cancelar-assinatura"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           origem?.focus();

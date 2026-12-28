@@ -24,6 +24,7 @@
 // Reusa endpoints backend do legacy: POST /atendimento/inbox/{id}/send,
 // PATCH /atendimento/inbox/{id}, etc — sem duplicar contrato.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
 import { Centrifuge } from 'centrifuge';
@@ -401,7 +402,7 @@ export default function CaixaUnificadaIndex({
                 da mesma âncora (`styles.css` `.os-page-h-l h1`). Não adota o
                 `<PageHeader>` canon: ele traz `pt-6 px-6 pb-3.5` + `min-h-[60px]` + borda,
                 o que mudaria a altura do header de uma tela de altura fixa (3 colunas). */}
-            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate">Atendimento</h1>
+            <h1 className="font-semibold text-[length:var(--fs-7)] tracking-[-0.015em] leading-tight truncate"><TituloDoMenu title="Atendimento" /></h1>
             <p className="text-[12.5px] text-muted-foreground truncate">
               {headerSub}
             </p>

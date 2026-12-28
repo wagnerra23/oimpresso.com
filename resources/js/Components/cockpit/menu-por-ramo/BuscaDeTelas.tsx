@@ -1,12 +1,13 @@
 // Busca de telas e ações do menu desta pessoa, pelo nome novo ou pelo antigo. Tudo já veio no menu: sem pedido ao servidor.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Users } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
 import { cn } from '@/Lib/utils';
 import { navegarNoShell } from '@/Lib/navegar-no-shell';
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
-import { LETRA_DO_SISTEMA, enderecoDo, procurar, type MenuNovo } from './menu';
+import { LETRA_DO_SISTEMA, enderecoDo, procurar, sugestoes, type Achado, type MenuNovo } from './menu';
+import { telasRecentes } from './recentes';
 
 export default function BuscaDeTelas({ menu, open, onOpenChange, onEquipe, irPara = navegarNoShell, container }: {
   menu: MenuNovo;
@@ -29,6 +30,16 @@ export default function BuscaDeTelas({ menu, open, onOpenChange, onEquipe, irPar
     irPara(href);
   };
   const vazio = texto.trim() === '';
+  const antes = useMemo(() => (open ? sugestoes(menu, telasRecentes(), window.location.pathname + window.location.search) : { recentes: [], acoes: [] }), [open, menu]);
+  const linha = (a: Achado) => (
+    <CommandItem key={`${a.acao ? 'acao' : 'tela'} ${a.tela.href}`} value={`${a.acao ? 'acao' : 'tela'} ${a.tela.href}`} onSelect={() => ir(a.tela.href)} className="min-h-12">
+      <Icon name={a.icone} size={16} aria-hidden="true" style={a.cor === undefined ? undefined : { color: `oklch(0.6 0.13 ${a.cor})` }} />
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{a.tela.nome}</span>
+        <span className="block truncate text-xs text-muted-foreground">{a.caminho}{a.antes && ` · antes: ${a.antes}`}</span>
+      </span>
+    </CommandItem>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,6 +52,12 @@ export default function BuscaDeTelas({ menu, open, onOpenChange, onEquipe, irPar
           <CommandInput value={texto} onValueChange={setTexto} placeholder="Buscar tela ou ação" className="text-base" />
           <CommandList className="max-md:max-h-none md:max-h-[420px]">
             {vazio && (
+              <>
+              {antes.recentes.length > 0 && <CommandGroup heading="Abertas há pouco">{antes.recentes.map(linha)}</CommandGroup>}
+              {antes.acoes.length > 0 && <CommandGroup heading="Criar">{antes.acoes.map(linha)}</CommandGroup>}
+              </>
+            )}
+            {vazio && antes.recentes.length + antes.acoes.length === 0 && (
               <CommandGroup heading="Começar por">
                 {menu.topo.concat(menu.grupos.flatMap((g) => g.lugares)).slice(0, 6).map((l) => (
                   <CommandItem key={l.chave} value={l.chave} onSelect={() => ir(enderecoDo(l))} className="min-h-11">
@@ -53,15 +70,7 @@ export default function BuscaDeTelas({ menu, open, onOpenChange, onEquipe, irPar
             {!vazio && achados.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted-foreground" role="status">Nenhuma tela com esse nome no seu menu.</p>}
             {achados.length > 0 && (
               <CommandGroup heading="Telas e ações">
-                {achados.map((a) => (
-                  <CommandItem key={`${a.acao ? 'acao' : 'tela'} ${a.tela.href}`} value={`${a.acao ? 'acao' : 'tela'} ${a.tela.href}`} onSelect={() => ir(a.tela.href)} className="min-h-12">
-                    <Icon name={a.icone} size={16} aria-hidden="true" style={a.cor === undefined ? undefined : { color: `oklch(0.6 0.13 ${a.cor})` }} />
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{a.tela.nome}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{a.caminho}{a.antes && ` · antes: ${a.antes}`}</span>
-                    </span>
-                  </CommandItem>
-                ))}
+                {achados.map(linha)}
               </CommandGroup>
             )}
             {onEquipe && (

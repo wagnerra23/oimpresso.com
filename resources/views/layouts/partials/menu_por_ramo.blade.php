@@ -17,14 +17,23 @@
     .menu-por-ramo .side-bar, .menu-por-ramo .small-view-button, .menu-por-ramo .side-bar-collapse, .menu-por-ramo .menu-por-ramo-voltar { display: none !important; }
     /* O cabeçalho antigo vira uma faixa fina e clara: o que o menu novo já tem (PDV, reparo, pessoa, data) sai dela, e
        ficam o atalho de criar, a calculadora, o lucro do dia, os avisos e a volta de quem entrou como outra pessoa. */
-    .menu-por-ramo .cabecalho-antigo { background: #fff !important; border-bottom: 1px solid #e7e5e0; }
-    .menu-por-ramo .cabecalho-antigo > div { padding: 4px 16px !important; }
+    .menu-por-ramo .cabecalho-antigo { height: auto !important; min-height: 0 !important; background: #fff !important; border-bottom: 1px solid #e7e5e0; }
+    .menu-por-ramo .cabecalho-antigo > div { padding: 6px 24px !important; }
+    .menu-por-ramo .titulo-na-faixa { flex: 1 1 auto; min-width: 0; margin: 0 !important; padding: 0 !important; overflow: hidden; color: #1c1917; font: 600 22px/1.375 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif !important; letter-spacing: -.015em; white-space: nowrap; text-overflow: ellipsis; }
+    .menu-por-ramo .titulo-na-faixa small { font: 400 13px/1.4 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif !important; letter-spacing: 0; color: #57534e; }
+    .menu-por-ramo .secao-sem-titulo { display: none; }
+    @media screen { .menu-por-ramo .content-header > .visible-print-block { display: none !important; } }
+    @media print { .menu-por-ramo .secao-sem-titulo { display: block; } }
     .menu-por-ramo .cabecalho-antigo > div > div { align-items: center; justify-content: flex-end; min-height: 36px; }
     .menu-por-ramo .cabecalho-antigo .sai-no-menu-novo, .menu-por-ramo .cabecalho-antigo a[href*="sub_type=repair"] { display: none !important; }
     .menu-por-ramo .cabecalho-antigo button:not(.btn), .menu-por-ramo .cabecalho-antigo summary, .menu-por-ramo .cabecalho-antigo .load_notifications { background: transparent !important; color: #57534e !important; box-shadow: none !important; }
     .menu-por-ramo .cabecalho-antigo button:not(.btn):hover, .menu-por-ramo .cabecalho-antigo summary:hover, .menu-por-ramo .cabecalho-antigo .load_notifications:hover { background: #f5f4f1 !important; color: #1c1917 !important; }
     .menu-por-ramo .cabecalho-antigo .fa-info-circle { margin: 0 auto 0 0 !important; color: #57534e !important; }
-    @media (max-width: 768px) { .menu-por-ramo #menu-por-ramo { width: 0; } }
+    @media (max-width: 768px) {
+        .menu-por-ramo #menu-por-ramo { width: 0; }
+        .menu-por-ramo .cabecalho-antigo > div { padding: 6px 16px !important; }
+        .menu-por-ramo .titulo-na-faixa { font-size: 18px !important; }
+    }
     @media print { .menu-por-ramo #menu-por-ramo, #menu-por-ramo-barra { display: none; } }
 </style>
 @php($dadosDoMenu = ['menu' => $menuPorRamo, 'casa' => app(\App\Http\Middleware\HandleInertiaRequests::class)->cockpitShellProps(request(), auth()->user(), session('user.business_id'))])

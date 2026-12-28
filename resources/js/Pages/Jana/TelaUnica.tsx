@@ -6,6 +6,7 @@
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { Head, router } from '@inertiajs/react';
 import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, PanelRightClose, Settings } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -427,7 +428,7 @@ export default function TelaUnica(daTela: Props) {
             <Inline asChild gap={0} justify="center" aria-hidden className="size-6.5 shrink-0 rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
               <span>J</span>
             </Inline>
-            <h1 className="text-[length:var(--fs-5)] font-semibold">Jana</h1>
+            <h1 className="text-[length:var(--fs-5)] font-semibold"><TituloDoMenu title="Jana" /></h1>
             {cabe && (
               <span className="min-w-0 max-w-[34ch] truncate font-medium text-muted-foreground before:mr-2 before:opacity-60 before:content-['/']">
                 {conversa.titulo}
