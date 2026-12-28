@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Services\Atendimento;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
 
 /**
@@ -47,7 +48,9 @@ final class Avisos
             'business_id' => $biz, 'user_id' => (int) $id, 'tipo' => $tipo, 'conversation_id' => $conversaId,
             'texto' => mb_substr($texto, 0, 240), 'created_at' => $agora, 'updated_at' => $agora,
         ])->all());
-        $this->tempoReal->publish("omnichannel:business:{$biz}", ['type' => 'aviso', 'para' => $ids->all(), 'conversation_id' => $conversaId]);
+        foreach ($ids as $id) {
+            $this->tempoReal->publish(CanalDeTempoReal::daPessoa($biz, (int) $id), ['type' => 'aviso', 'conversation_id' => $conversaId]);
+        }
     }
 
     /** `@nome` na nota interna chama o colega. Só gente ativa da empresa que enxerga o canal; o próprio autor não. */

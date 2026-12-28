@@ -1,28 +1,30 @@
 {
   "id": "Repair/DeviceModels/Index",
+  "module": "Repair",
   "source": "repair-page.jsx",
   "target": "resources/js/Pages/Repair/DeviceModels/Index.tsx",
-  "token": "repair",
-  "frescor": "verificado 2026-09-17",
+  "token": "rep-modelos",
+  "lado": "ambos",
   "contrato": null,
   "compare": {
     "rc": 1,
     "veredito": "DIVERGE (bug)",
     "motivo": "",
-    "bugs": 1,
+    "bugs": 2,
     "shell": 0,
-    "sameTheme": false,
+    "drawer": 0,
+    "sameTheme": true,
     "porDim": {
       "D2": {
-        "diverge": 0,
-        "bug": 0,
-        "semDado": 0,
-        "igual": 1
-      },
-      "D4": {
         "diverge": 1,
         "bug": 1,
-        "semDado": 1,
+        "semDado": 0,
+        "igual": 0
+      },
+      "D4": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 2,
         "igual": 0
       },
       "D6": {
@@ -32,39 +34,44 @@
         "igual": 1
       },
       "D8": {
-        "diverge": 0,
-        "bug": 0,
+        "diverge": 1,
+        "bug": 1,
         "semDado": 0,
-        "igual": 1
+        "igual": 0
       },
       "D9": {
         "diverge": 0,
         "bug": 0,
-        "semDado": 0,
-        "igual": 1
+        "semDado": 6,
+        "igual": 0
       },
       "SHELL": {
         "diverge": 0,
         "bug": 0,
         "semDado": 4,
         "igual": 0
+      },
+      "D7": {
+        "diverge": 5,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
       }
     },
     "rows": [
       {
         "dim": "D2",
-        "campo": "layout",
-        "prod": "ok",
-        "design": "ok",
-        "veredito": "IGUAL"
+        "campo": "kpi.count",
+        "prod": 3,
+        "design": 0,
+        "veredito": "DIVERGE (bug)"
       },
       {
         "dim": "D4",
-        "campo": "título font-size",
-        "prod": "24px",
-        "design": "22px",
-        "veredito": "DIVERGE (bug)",
-        "detalhe": "Δ 2px · banda tituloPx ±1px"
+        "campo": "kpi valor font-size",
+        "prod": "22px",
+        "design": "não medido",
+        "veredito": "SEM-DADO"
       },
       {
         "dim": "D6",
@@ -75,23 +82,64 @@
       },
       {
         "dim": "D8",
-        "campo": "kpi align",
-        "prod": "ok",
-        "design": "ok",
-        "veredito": "IGUAL"
+        "campo": "kpi.tag",
+        "prod": "DIV",
+        "design": null,
+        "veredito": "DIVERGE (bug)"
       },
       {
         "dim": "D9",
-        "campo": "texto",
-        "prod": "ok",
-        "design": "ok",
-        "veredito": "IGUAL"
+        "campo": "sb-alcas",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-corpo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-modos",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-reclamar",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-rodape",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-topo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
       },
       {
         "dim": "D4",
         "campo": "linha da tabela",
         "prod": "não medido",
-        "design": "não medido",
+        "design": "ok",
         "veredito": "SEM-DADO",
         "detalhe": "passe `tableRow` em __DD_ROLES nos DOIS lados"
       },
@@ -126,16 +174,58 @@
         "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
         "veredito": "SEM-DADO",
         "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingEsq",
+        "prod": "40px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingDir",
+        "prod": "40px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.maxWidth",
+        "prod": "1280px",
+        "design": "none",
+        "veredito": "DIVERGE (a classificar)"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroEsq",
+        "prod": "40px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroTopo",
+        "prod": "40px",
+        "design": "36px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 4px · área main.main-body × main.main"
       }
     ]
   },
   "veredito": null,
   "motivo": "",
+  "medido": true,
+  "designSha": "61e6bbef5a2346babf4eb1ef907c55e84809c9f616f91f87f9f1e26bff1837c1",
+  "prodSha": "59e7bb8fb2bef43f5f433a108e96f8b6a32a12d7e0ff44646d8b8245287e27c3",
   "meta": {
-    "urlFinal": "https://staging.oimpresso.com/repair/device-models",
+    "urlFinal": "http://127.0.0.1:8000/repair/device-models",
     "componenteInertia": null
   },
-  "medidoEm": "2026-09-18T12:43:30.299Z",
-  "baseUrl": "https://staging.oimpresso.com",
-  "bundle": "6788f6796a6da4d7bcf4153ba2c9fc03404c839e6b6a71896b8d3ca7e27196f3"
+  "medidoEm": "2026-12-22T16:58:32.518Z",
+  "baseUrl": "http://127.0.0.1:8000",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
 }

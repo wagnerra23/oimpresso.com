@@ -3,7 +3,7 @@ id: requisitos-repair-spec
 module: Repair
 owner: wagner
 version: "1.0"
-last_updated: "2026-06-13"
+last_updated: "2026-12-22"
 ---
 
 # Especificação funcional
@@ -13,25 +13,17 @@ last_updated: "2026-06-13"
 > Convenção do ID: `US-REPA-NNN`
 > Campo `implementado_em` linka com a Page React que atende a story.
 
-_[TODO — escrever user stories no formato abaixo.]_
-
-### US-REPA-001 · [TODO — título]
-
-**Como** [papel]  
-**Quero** [ação]  
-**Para** [objetivo de negócio]
-
-**Implementado em:** _pendente_ — US-REPA-001 não escrita (placeholder TODO)
-
-**Definition of Done:**
-- [ ] [critério]
+> `US-REPA-001` era o placeholder do scaffold, nunca escrito. Saiu em 2026-12-22; o ID fica
+> reservado e não é reusado.
 
 ### US-REPA-002 · 3 testes do Wave18 quebram com `base_path()` fora do bootstrap do app
 
-> owner: — · priority: p2 · status: todo · type: story
+> owner: — · priority: p2 · type: story
 > blocked_by: —
 
-**Implementado em:** _pendente_ — o defeito está diagnosticado; o conserto exige rodar no CT 100.
+**Implementado em:** `Modules/Repair/Tests/Feature/Wave18RepairSaturationTest.php` · verificado@dae526b21d (2026-12-22) — consertado no [#6240](https://github.com/wagnerra23/oimpresso.com/pull/6240) (2026-08-25): a raiz do módulo sai de `dirname(__DIR__, 2)`, sem `base_path()`.
+
+**Testado em:** `Modules/Repair/Tests/Feature/Wave18RepairSaturationTest.php` (declara `@covers-us US-REPA-002`), no job `Pest Repair` da `modules-pest.yml`. Medido em 2026-12-22 no [run 51067802212](https://github.com/wagnerra23/oimpresso.com/actions/runs/51067802212): os 6 testes do arquivo passam, entre eles os 3 que falhavam. Medição do CI, não do CT 100.
 
 Achado da sessão 2026-08-05, ao diagnosticar a falha `Pest Repair` no [PR #5327](https://github.com/wagnerra23/oimpresso.com/pull/5327) — que **não tocou** `Modules/Repair/` (zero diff, medido).
 
@@ -46,8 +38,8 @@ Afetados: `D2 Code Quality FormRequests → StartFsmActionRequest existe e tem r
 **Recibo:** [run 31040822015](https://github.com/wagnerra23/oimpresso.com/actions/runs/31040822015) — `Tests: 3 failed, 65 skipped, 80 passed (274 assertions)`.
 
 **Definition of Done:**
-- [ ] Os 3 voltam a verde **no CT 100**, com a causa escrita — e por conserto, não por `skip`.
-- [ ] Se a correção for `uses(TestCase::class)`, conferir se outros describes do mesmo arquivo passavam **por acidente** dependendo do bootstrap ausente.
+- [x] Os 3 voltam a verde, com a causa escrita, por conserto e não por `skip` (#6240; verde no CI em 2026-12-22, ver acima).
+- [x] Não se aplica: a correção não foi `uses(TestCase::class)`. O arquivo segue sem bootar o Laravel, como o docblock declara.
 
 ### US-REPA-003 · Configurar os padrões da folha de OS e o que sai impresso
 
@@ -80,7 +72,7 @@ Escopo derivado do F1 PLAN em [`RUNBOOK-repair-settings.md`](RUNBOOK-repair-sett
 - [x] `casos.md` com UC citado por teste e Status derivado do manifesto (gate G-7).
 - [ ] Smoke autenticado, dark, 1280px, com screenshot — pendente por ambiente (ver charter §Pendências).
 - [ ] Flag `MWART_REPAIR_SETTINGS_INDEX` ligada por [W] após o smoke (F5 CUTOVER).
-- [ ] Header migrado para o canon `@/Components/PageHeader` (ADR 0189/0190) — hoje a tela usa `shared/PageHeader`, como as 6 Pages irmãs do módulo.
+- [x] Header migrado para o canon `@/Components/PageHeader` (ADR 0189/0190): `resources/js/Pages/Repair/Settings/Index.tsx` importa `@/Components/PageHeader` (#6814, conferido em 2026-12-22).
 
 ### US-REPA-004 · Listar e filtrar as ordens de serviço abertas
 
@@ -97,17 +89,17 @@ Escopo derivado do F1 PLAN em [`RUNBOOK-repair-settings.md`](RUNBOOK-repair-sett
 **Quero** ver as ordens de serviço numa lista filtrável por local, status e cliente
 **Para** achar a OS que preciso atender sem abrir uma a uma
 
-**Implementado em:** _parcial_ · `resources/js/Pages/Repair/JobSheet/Index.tsx` · `Modules/Repair/Http/Controllers/JobSheetController.php` · verificado@b33b73f06b (2026-09-05) — a tela renderiza e filtra, mas **não há um único teste automatizado** cobrindo-a (medido: nenhum Pest cita o path; trio sem `casos.md`; nenhum teste Browser). O charter prometia 7 GUARDs que nunca existiram — revogados no mesmo PR desta US.
+**Implementado em:** _parcial_ · `resources/js/Pages/Repair/JobSheet/Index.tsx` · `Modules/Repair/Http/Controllers/JobSheetController.php` · verificado@dae526b21d (2026-12-22) — a tela renderiza e filtra, tem `Index.casos.md` e teste de contrato (abaixo). Falta só o teto de 200 linhas da busca. Em 2026-09-05 não havia teste nem `casos.md`; os dois vieram depois.
 
 **Testado em:** `Modules/Repair/Tests/Feature/RepairJobSheetIndexContratoTest.php` (declara `@covers-us US-REPA-004`) — lane **Verticais · Pest (MySQL)**, allowlist. 6 UCs: gate 403, flag OFF→Blade, flag ON→Inertia com as 3 props, `datatable_url` apontando ao endpoint compartilhado, ramo `ajax` preservado com a flag ON, e isolamento cross-tenant. **Veredito ainda não medido:** Pest é proibido fora do CT 100 ([proibicoes.md](../../proibicoes.md)), então a primeira execução real é a desta lane — os UCs pulam por ambiente em vez de assertar cego, e um `skipped` aqui é ausência de medição, nunca aprovação (LC-13).
 
 **Contrato que a tela não pode quebrar:** a lista vem do **mesmo** endpoint que serve o Blade legado — `route('job-sheet.index')` sob `request()->ajax()`, no `JobSheetController@index`, que é triple-mode (DataTables JSON · Inertia · Blade). O endpoint devolve colunas com **HTML embutido** (`action`, `status`, `estimated_cost`, via `rawColumns`); a Page lê **apenas campos escalares**. Trocar o motor de dados desta tela **não pode** alterar o ramo `ajax`, sob pena de quebrar o Blade de quem não tem a flag.
 
 **Definition of Done:**
-- [ ] `Index.casos.md` com ao menos 1 UC citado por teste (hoje o trio está incompleto — gate `casos-gate` G-2).
-- [ ] Pest de contrato na lane MySQL real, tenant 98, cobrindo filtro por local/status/cliente e isolamento cross-tenant.
-- [ ] Teto de `length: '200'` resolvido: hoje a busca é fixa em 200 linhas sem paginação — inerte enquanto a tabela está vazia, silencioso quando não estiver.
-- [ ] Cor do status: o payload traz `status_color` e a tabela usa `bg-primary` genérico (gap já registrado no scorecard, esforço baixo).
+- [x] `resources/js/Pages/Repair/JobSheet/Index.casos.md` com UC citado por teste (o `screen:files` mostra o trio completo em 2026-12-22).
+- [x] Pest de contrato na lane MySQL real, tenant 98: `RepairJobSheetIndexContratoTest.php`, com isolamento cross-tenant.
+- [ ] Teto de `length: '200'` resolvido: a busca segue fixa em 200 linhas sem paginação (`JobSheet/Index.tsx:108`, conferido em 2026-12-22). Inerte enquanto a tabela está vazia, silencioso quando não estiver.
+- [x] Cor do selo de status na tabela: vem de `status_color` (`JobSheet/Index.tsx:273`).
 ### US-REPA-005 · Manter o catálogo de status e de modelos que as OS usam
 
 > owner: — · priority: p2 · type: story
@@ -175,7 +167,9 @@ Escopo derivado do F1 PLAN em [`RUNBOOK-repair-settings.md`](RUNBOOK-repair-sett
 **Definition of Done:**
 - [x] A folha mostra a situação da cobrança e o caminho até o título; quem não vê contas a receber não vê número nem valor.
 - [x] Outra empresa não abre a OS nem baixa o título.
-- [ ] Decidir se a venda da OS soma as peças e baixa o estoque, e o que fazer com OS sem valor (regra de valor, [W]).
+- [x] A venda da OS soma as peças e baixa o estoque: decisão [W] de 2026-12-21, entregue no [#12936](https://github.com/wagnerra23/oimpresso.com/pull/12936) (`Modules/Repair/Services/VendaDaOs.php`).
+- [ ] O que fazer com OS sem valor: hoje gera título zerado (regra de valor, [W]).
+- [ ] Gatilho da venda (decisão W1, [W]): o código cria a venda quando o **status legado** (`status_id`) vira concluído (`Modules/Repair/Observers/JobSheetObserver.php`); a ADR 0192 descreve o gatilho pela **etapa FSM** (`current_stage_id`). Hoje, avançar a OS até o fim pelo painel FSM não gera venda. Fica registrado como está até o [W] escolher.
 
 ## 4. Regras de negócio (Gherkin)
 
@@ -259,18 +253,17 @@ Então recebe `403 Unauthorized`
 **Implementação:** Controllers checam `$user->can('repair_status.update')`  
 **Testado em:** _lacuna — Modules/Repair/Tests/Feature/PermissionsTest não existe (stub pendente; reconciliação 2026-07-01, cobertura a criar)_
 
-### R-REPA-008 · Throttle endpoint público `/repair-status` (Wave 3 D8.a)
+### R-REPA-008 · Throttle do endpoint público `/repair-status` (obsoleta desde 2026-10-27)
 
-```gherkin
-Dado que `/repair-status` é endpoint PÚBLICO (sem auth) que recebe número OS + telefone últimos dígitos
-Quando um IP faz mais de N requests/minuto
-Então recebe 429 Too Many Requests + log estruturado `repair.public_status.checked`
-```
+> Regra **obsoleta**. O portal antigo (tela Blade + `POST /post-repair-status`) saiu no cutover
+> MWART de 2026-10-27. Hoje `GET /repair-status` só redireciona para `/consulta-os`
+> (`CustomerRepairStatusController::index`), ou responde 404 se o ConsultaOs não estiver ligado.
+> O `throttle:30,1` continua no grupo da rota em `Modules/Repair/Routes/web.php`, mas protege
+> só o redirecionamento.
 
-**Implementação proposta (backlog Wave 4):** middleware `throttle:30,1` no grupo top-level que envolve `Route::get('/repair-status', ...)` e `Route::post('/post-repair-status', ...)` em [Modules/Repair/Routes/web.php](../../../Modules/Repair/Routes/web.php) linhas 3-4. Hoje SEM throttle explícito — apenas throttle global Laravel via `RouteServiceProvider` (60 req/min padrão).
-**Risco:** scraping massivo de OS expõe pattern de numeração + telefone redact incompleto.
-**Ver:** [PII-LGPD.md §"Pontos críticos"](PII-LGPD.md), [OBSERVABILITY.md §"repair_public_status_abuse"](OBSERVABILITY.md).
-**Testado em:** _(pendente — Pest test 31 requests retorna 429)_
+A consulta pública de OS mora no módulo ConsultaOs, que aplica `throttle:30,1` nas rotas de
+busca (`Modules/ConsultaOs/Routes/`). A regra de abuso, e o teste dela, pertencem àquele módulo.
+Conferido em 2026-12-22.
 
 ---
 

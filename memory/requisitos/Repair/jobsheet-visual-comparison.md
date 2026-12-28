@@ -52,3 +52,9 @@ Gate F1.5 visual: aguarda execução `npm run build` + screenshot real em monito
 Veja `Wave3B6JobSheetShowTest.php` (5 testes), `Wave3B6JobSheetEditTest.php` (3 testes), `Wave3B6JobSheetCreateTest.php` (3), `Wave3B6JobSheetAddPartsTest.php` (3), `Wave3B6RepairShowTest.php` (4 testes).
 
 Total: 18 testes Pest novos. Padrão "auto-skip dev env" — não falha CI se dev DB não tem fixtures (UltimatePOS 100+ migrations + triggers não rodam sqlite).
+
+---
+
+## Revalidação 2026-12-22
+
+As abas do recorte, a busca e a cor do status já estão na tela; o filtro por técnico e as colunas prazo/série/custo seguem abertos. Inventário com veredito por linha em [6telas-index-visual-comparison.md §7](6telas-index-visual-comparison.md).

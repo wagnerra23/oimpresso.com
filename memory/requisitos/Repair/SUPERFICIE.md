@@ -164,6 +164,7 @@ module: Repair
 - [Index.tsx](../../../resources/js/Pages/Repair/ProducaoOficina/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Repair/Settings/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/Repair/Show.tsx)
+- [Form.tsx](../../../resources/js/Pages/Repair/Status/Form.tsx)
 - [Index.tsx](../../../resources/js/Pages/Repair/Status/Index.tsx)
 
 ## Componentes / apoio de tela
@@ -186,6 +187,7 @@ module: Repair
 - [Index.charter.md](../../../resources/js/Pages/Repair/ProducaoOficina/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Repair/Settings/Index.charter.md)
 - [Show.charter.md](../../../resources/js/Pages/Repair/Show.charter.md)
+- [Form.charter.md](../../../resources/js/Pages/Repair/Status/Form.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Repair/Status/Index.charter.md)
 
 ## Casos (contrato UC)
@@ -203,6 +205,7 @@ module: Repair
 - [Index.casos.md](../../../resources/js/Pages/Repair/ProducaoOficina/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Repair/Settings/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Repair/Show.casos.md)
+- [Form.casos.md](../../../resources/js/Pages/Repair/Status/Form.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Repair/Status/Index.casos.md)
 
 ## Testes (Pest)
