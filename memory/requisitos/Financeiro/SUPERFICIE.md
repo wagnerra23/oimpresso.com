@@ -304,6 +304,7 @@ module: Financeiro
 
 - [AbaterSobraComoDescontoCommand.php](../../../Modules/Financeiro/Console/Commands/AbaterSobraComoDescontoCommand.php)
 - [AplicarRegraD2Command.php](../../../Modules/Financeiro/Console/Commands/AplicarRegraD2Command.php)
+- [AplicarRegraD9Command.php](../../../Modules/Financeiro/Console/Commands/AplicarRegraD9Command.php)
 - [AvisoDoDiaCommand.php](../../../Modules/Financeiro/Console/Commands/AvisoDoDiaCommand.php)
 - [BackfillExtratoOfxCommand.php](../../../Modules/Financeiro/Console/Commands/BackfillExtratoOfxCommand.php)
 - [BackfillPlanoContaCommand.php](../../../Modules/Financeiro/Console/Commands/BackfillPlanoContaCommand.php)
