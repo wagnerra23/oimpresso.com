@@ -67,6 +67,8 @@ export interface ComercialTabProps {
   sellingPriceGroups?: PriceGroupOption[];
   onSaved?: (field: string, value: unknown) => void;
   disabled?: boolean;
+  /** A empresa escondeu o limite da função de quem está aqui: o campo diz isso no lugar de parecer vazio. */
+  limiteEscondido?: boolean;
 }
 
 const DEBOUNCE_MS = 800;
@@ -125,6 +127,7 @@ export default function ComercialTab({
   sellingPriceGroups = [],
   onSaved,
   disabled = false,
+  limiteEscondido = false,
 }: ComercialTabProps) {
   const [limite, setLimite] = useState<string>(pctToInput(contact.limite_credito));
   const [prazo, setPrazo] = useState<string>(
@@ -321,8 +324,8 @@ export default function ComercialTab({
             variant="cowork"
             id="cm-limite"
             value={limite}
-            placeholder="0"
-            disabled={disabled}
+            placeholder={limiteEscondido ? 'Escondido para a sua função' : '0'}
+            disabled={disabled || limiteEscondido}
             inputMode="decimal"
             onChange={(e) => {
               const prev = limite;
@@ -333,7 +336,7 @@ export default function ComercialTab({
             onBlur={(e) => handleBlurNumber('limite_credito', e.target.value)}
           />
           <FieldStatus
-            hint="Em reais · vazio = sem limite"
+            hint={limiteEscondido ? 'Quem vê o limite pode mudar.' : 'Em reais · vazio = sem limite'}
             saving={savingField === 'limite_credito'}
             saved={savedField === 'limite_credito'}
             backendError={errorField?.field === 'limite_credito' ? errorField.message : null}

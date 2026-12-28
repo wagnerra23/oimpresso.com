@@ -101,7 +101,7 @@ export default function NovoPedido(p: Props) {
           <SheetTitle>{doBalcao ? 'Nova reserva' : 'Novo pedido'}</SheetTitle>
           <SheetDescription>As peças saem do saldo de venda até o cliente buscar, receber ou desistir.</SheetDescription>
         </SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           <Grid fit="sm" gap={3}>
             {escolha('ped-origem', 'De onde veio', f.origem, (v) => mudar({ origem: v }), Object.entries(p.origens))}
             {p.locais.length > 1 && escolha('ped-loja', 'Loja', f.location_id, (v) => { mudar({ location_id: v }); setPecas([]); }, p.locais.map((l) => [String(l.id), l.nome]))}
@@ -151,8 +151,8 @@ export default function NovoPedido(p: Props) {
                   <span className={`text-xs ${passaDoEstoque(x) ? 'text-destructive' : 'text-muted-foreground'}`}>{brl(x.preco)}{x.estoque !== null ? ` · ${x.estoque} na loja` : ''}</span>
                 </Stack>
                 <Inline gap={2}>
-                  <NumericInputPtBR className="w-20 text-right" precision={0} aria-label={`Quantidade de ${x.nome}`} value={x.quantidade} onChange={(q) => setPecas((l) => l.map((y, k) => (k === n ? { ...y, quantidade: q } : y)))} />
-                  <NumericInputPtBR className="w-28 text-right" aria-label={`Preço de ${x.nome}`} value={x.preco} onChange={(q) => setPecas((l) => l.map((y, k) => (k === n ? { ...y, preco: q } : y)))} />
+                  <NumericInputPtBR className="w-20! text-right" precision={0} aria-label={`Quantidade de ${x.nome}`} value={x.quantidade} onChange={(q) => setPecas((l) => l.map((y, k) => (k === n ? { ...y, quantidade: q } : y)))} />
+                  <NumericInputPtBR className="w-28! text-right" aria-label={`Preço de ${x.nome}`} value={x.preco} onChange={(q) => setPecas((l) => l.map((y, k) => (k === n ? { ...y, preco: q } : y)))} />
                   <Button type="button" variant="ghost" size="sm" aria-label={`Tirar ${x.nome}`} onClick={() => setPecas((l) => l.filter((_, k) => k !== n))}>Tirar</Button>
                 </Inline>
               </Inline>

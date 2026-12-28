@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Backup\CopiaDeFora;
 use App\Jobs\RunBackupJob;
 use App\Utils\Util;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -54,7 +55,9 @@ class BackUpController extends Controller
     {
         $diskName = config('backup.backup.destination.disks')[0];
         $pasta = str_replace(chr(92), '/', (string) config('backup.backup.name'));
-        $ehRemoto = ! in_array($diskName, ['local', 'public'], true);
+        $remotos = array_values(array_filter((array) config('backup.backup.destination.disks'), fn ($d) => config("filesystems.disks.{$d}.driver") !== 'local'));
+        $ehRemoto = $remotos !== [];
+        $diskName = $remotos[0] ?? $diskName;
         $podeEscrever = config('app.env') !== 'demo';
 
         return Inertia::render('Backup/Index', [
@@ -62,6 +65,7 @@ class BackUpController extends Controller
                 'disk' => $diskName,
                 'remoto' => $ehRemoto,
                 'pasta' => $ehRemoto ? $pasta : 'public/uploads/'.$pasta,
+                'fora' => CopiaDeFora::estado(),
             ],
             'retencao' => [
                 'estrategia' => class_basename((string) config('backup.cleanup.strategy')),

@@ -137,12 +137,12 @@ class SellController extends Controller
             if (! auth()->user()->can('direct_sell.view')) {
                 $sells->where(function ($q) {
                     if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                        $q->where('transactions.created_by', request()->session()->get('user.id'));
+                        $q->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
 
                     //if user is commission agent display only assigned sells
                     if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                        $q->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                        $q->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
                 });
             }
@@ -365,7 +365,8 @@ class SellController extends Controller
                 $sells->addSelect('transactions.is_recurring', 'transactions.recur_parent_id');
             }
             $sales_order_statuses = Transaction::sales_order_statuses();
-            $datatable = Datatables::of($sells)
+            // O recebido no Financeiro entra no `total_paid` da página inteira de uma vez (UC-SH-21).
+            $datatable = Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $sells))
                 ->addColumn(
                     'action',
                     function ($row) use ($only_shipments, $is_admin, $sale_type) {
@@ -603,8 +604,17 @@ class SellController extends Controller
 
                     return $status;
                 })
-                ->editColumn('so_qty_remaining', '{{@format_quantity($so_qty_remaining)}}')
-                ->setRowAttr([
+                ->editColumn('so_qty_remaining', '{{@format_quantity($so_qty_remaining)}}');
+
+            // UC-REM-10: a tela React de Remessas lê o id da linha (o removeColumn acima o tira do JSON) e a hora como
+            // está gravada, no fuso da empresa (o @format_datetime da coluna Data soma horas). Colunas a mais; o Blade não as lê.
+            if ($only_shipments) {
+                $datatable->setRowId(fn ($row) => $row->id)
+                    ->addColumn('data_hora', fn ($row) => (string) $row->getRawOriginal('transaction_date'))
+                    ->addColumn('documento', fn ($row) => empty($row->document) ? null : asset('uploads/documents/'.rawurlencode($row->document)));
+            }
+
+            $datatable->setRowAttr([
                     'data-href' => function ($row) {
                         if (auth()->user()->can('sell.view') || auth()->user()->can('view_own_sell_only')) {
                             return  action([\App\Http\Controllers\SellController::class, 'show'], [$row->id]);
@@ -727,7 +737,7 @@ class SellController extends Controller
             'cheque' => ['label' => 'Cheque', 'icon' => 'cheque', 'clearing' => 'compensação'],
             'bank_transfer' => ['label' => 'Transferência', 'icon' => 'transfer', 'clearing' => 'D+0'],
             'other' => ['label' => 'Outro', 'icon' => 'other', 'clearing' => '—'],
-            'advance' => ['label' => 'Adiantamento', 'icon' => 'advance', 'clearing' => '—'],
+            'advance' => ['label' => 'Adiantamento (vale ou crédito)', 'icon' => 'advance', 'clearing' => '—'],
         ];
 
         // Agregações do dia: deferidas (RUNBOOK-caixa §3). As 4 props saem do MESMO
@@ -745,7 +755,7 @@ class SellController extends Controller
             abort_unless($daEmpresa && ($lojas === null || in_array($escolhida, $lojas, true)), 404);
             $lojas = $porLoja = [$escolhida];
         } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'conferir_loja_ao_gravar')) {
-            $lojas = null;
+            $lojas = \App\Services\Acesso\LojasPermitidas::de(); // com `conferir_loja`, as da pessoa; sem ela, o dia inteiro
         }
 
         $memoDia = null;
@@ -775,19 +785,56 @@ class SellController extends Controller
             'porOrigem' => \Inertia\Inertia::defer(fn () => $dia()['porOrigem'], 'dia'),
             'totalDia' => \Inertia\Inertia::defer(fn () => $dia()['totalDia'], 'dia'),
             'countDia' => \Inertia\Inertia::defer(fn () => $dia()['countDia'], 'dia'),
+            // UC-SCAIXA-24: a parte do faturado que ficou a prazo, para as formas de pagamento fecharem com o total.
+            'aReceberDia' => \Inertia\Inertia::defer(fn () => $dia()['aReceberDia'], 'dia'),
             // UC-VLOJ-33: fechamento por loja. `optional`: só é calculado quando a tela pede (`only: ['porLoja']`).
             'porLoja' => \Inertia\Inertia::optional(fn () => app(\App\Services\Loja\CaixaPorLoja::class)->doDia($business_id, $dayStart, $dayEnd, $porLoja)),
             'caixaAberto' => fn () => $openCashRegister() !== null,
             'cashRegisterId' => fn () => $openCashRegister()?->id,
             'dateSelected' => $date->format('Y-m-d'),
+            // UC-SCAIXA-25: abrir o turno nesta tela. Só as lojas que a pessoa pode usar, começando pela do último turno dela:
+            // a venda de outra loja não entra no turno (UC-VLOJ-730), então a escolha errada custa caro.
+            'locais' => function () use ($business_id) {
+                $ultima = (int) \App\CashRegister::where('business_id', $business_id)->where('user_id', auth()->user()->id)->whereNotNull('location_id')->orderByDesc('id')->value('location_id');
+
+                return collect(\App\BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()
+                    ->sortBy(fn (array $l) => $l['id'] === $ultima ? 0 : 1)->values()->all();
+            },
             'permissions' => [
                 'view' => true, // Já passou o gate acima
+                'open' => auth()->user()->can('superadmin') || auth()->user()->can('sell.create'),
                 'close' => auth()->user()->can('close_cash_register'),
             ],
             // Thread 07 venda-menu: movimentos do turno aberto. É por turno, não por data
             // (fica fora do `only:` do onChangeDate). Defer: agrega cash_register_transactions.
             'turno' => \Inertia\Inertia::defer(fn () => $this->buildCaixaTurnoPayload($business_id, $openCashRegister(), $payMethodLabels)),
         ]);
+    }
+
+    /** Os dois produtos que só servem para faturar a OS da comunicação visual têm código interno: some da venda. */
+    /** O tamanho e a cor da peça vendida ("P/Preto"); nulo no produto sem grade (UC-VLOJ-791). */
+    private function variacaoDaLinha(\App\TransactionSellLine $linha): ?string
+    {
+        $nome = trim((string) $linha->getRelationValue('variations')?->getAttribute('name'));
+
+        return $nome === '' || $nome === 'DUMMY' ? null : $nome;
+    }
+
+    /**
+     * UC-VLOJ-790 e 797: os recebimentos que a pessoa pode excluir. O do banco, o do extrato, o da folha e o troco ficam de fora. A
+     * rota confere de novo.
+     *
+     * @return list<int>
+     */
+    private function pagamentosQuePodeExcluir(Transaction $venda): array
+    {
+        return (string) $venda->getRawOriginal('status') === 'cancelled' || ! auth()->user()?->can('delete_sell_payment') ? []
+            : app(\App\Services\Sells\ExclusaoDoRecebimento::class)->liberados((int) $venda->business_id, $venda);
+    }
+
+    private function skuParaMostrar(?string $sku): string
+    {
+        return in_array($sku, array_filter((array) config('comunicacao-visual.faturamento'), 'is_string'), true) ? '' : (string) $sku;
     }
 
     /**
@@ -810,6 +857,13 @@ class SellController extends Controller
         // Total/count dia.
         $totalDia = (float) (clone $base)->sum('transactions.final_total');
         $countDia = (int) (clone $base)->count();
+        $aReceberDia = (float) (clone $base)->selectRaw('COALESCE(SUM(GREATEST(transactions.final_total - COALESCE((SELECT SUM(p.amount)'
+            . ' FROM transaction_payments p WHERE p.transaction_id = transactions.id AND p.is_return = 0), 0), 0)), 0) as falta')->value('falta');
+        // O que já entrou pelo Financeiro deixou de ser a receber (UC-SH-19).
+        $peloFinanceiro = $aReceberDia > 0 ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoEDevolvido($business_id, $base) : null;
+        if ($peloFinanceiro !== null) {
+            $aReceberDia = max(0.0, round($aReceberDia - $peloFinanceiro['recebido']['valor'] - $peloFinanceiro['devolvido']['valor'], 2));
+        }
 
         // ── Por forma de pagamento ─────────────────────────────────────────────
         // Agrega via transaction_payments (canonical UPOS — pay_method por linha).
@@ -827,9 +881,11 @@ class SellController extends Controller
             ->groupBy('tp.method')
             ->get();
 
-        $porFormaPagamento = $payRows->map(function ($r) use ($payMethodLabels) {
+        // Forma própria da empresa (Pix, crediário…) com o nome que ela deu, e não "Custom pay 1".
+        $nomesDaEmpresa = $this->transactionUtil->payment_types(null, true, $business_id);
+        $porFormaPagamento = $payRows->map(function ($r) use ($payMethodLabels, $nomesDaEmpresa) {
             $key = (string) $r->method;
-            $meta = $payMethodLabels[$key] ?? ['label' => ucfirst(str_replace('_', ' ', $key)), 'icon' => 'other', 'clearing' => '—'];
+            $meta = $payMethodLabels[$key] ?? ['label' => $nomesDaEmpresa[$key] ?? ucfirst(str_replace('_', ' ', $key)), 'icon' => 'other', 'clearing' => '—'];
 
             return [
                 'key' => $key,
@@ -840,6 +896,14 @@ class SellController extends Controller
                 'total' => (float) $r->tot,
             ];
         })->values()->all();
+
+        // O que não passou pelo pagamento da venda, para as formas mais o a receber darem o faturado (UC-SCAIXA-24).
+        foreach (['recebido' => 'Recebido no Financeiro', 'devolvido' => 'Abatido por devolução'] as $parte => $rotulo) {
+            if (($peloFinanceiro[$parte]['valor'] ?? 0) > 0) {
+                $porFormaPagamento[] = ['key' => 'financeiro_' . $parte, 'label' => $rotulo, 'icon' => 'other', 'clearing' => '—',
+                    'count' => $peloFinanceiro[$parte]['contas'], 'total' => $peloFinanceiro[$parte]['valor']];
+            }
+        }
 
         // ── Por origem (A1 KB-9.75 · ADR 0192) ─────────────────────────────────
         // Agrupa por transactions.source (default 'balcao' retroativo · migration default).
@@ -894,7 +958,27 @@ class SellController extends Controller
             'porOrigem' => $porOrigem,
             'totalDia' => $totalDia,
             'countDia' => $countDia,
+            'aReceberDia' => round($aReceberDia, 2),
         ];
+    }
+
+    /** O nome da forma de pagamento na lista de vendas; vazio = venda sem pagamento. */
+    private function rotuloDaForma(string $metodo, string $referencia = ''): ?string
+    {
+        return match ($metodo) {
+            'cash'         => 'Dinheiro',
+            'card'         => 'Cartão',
+            'bank_transfer'=> 'Transferência',
+            'cheque'       => 'Cheque',
+            'other'        => 'Outro',
+            'custom_pay_1' => 'PIX',
+            'custom_pay_2' => 'Boleto',
+            'custom_pay_3' => 'Crediário',
+            // O mesmo rótulo da tela Caixa; o vale-presente grava como adiantamento, com a referência dele.
+            'advance'      => str_starts_with($referencia, \App\Services\Loja\ValePresente::USO) ? 'Vale-presente' : 'Adiantamento',
+            ''             => null,
+            default        => ucfirst($metodo),
+        };
     }
 
     /**
@@ -917,17 +1001,22 @@ class SellController extends Controller
         $m2 = fn ($v) => round((float) $v, 2);
         $rotulo = fn ($m) => $payMethodLabels[$m]['label'] ?? ($labels[$m] ?? (string) $m);
 
+        // UC-VLOJ-800: vale-presente, sinal e crédito têm linha própria. Dentro da forma, a soma das linhas não chegava ao total.
+        $semVenda = \DB::table('cash_register_transactions')->where('cash_register_id', $reg->id)->whereNull('transaction_id')
+            ->whereIn('transaction_type', ['sell', 'refund'])->groupBy('pay_method', 'transaction_type')
+            ->selectRaw("CONCAT(pay_method, '|', transaction_type) as chave, SUM(amount) as valor")->pluck('valor', 'chave');
         $porForma = [];
         foreach (['cash', 'card', 'cheque', 'bank_transfer', 'other', 'advance', 'custom_pay_1', 'custom_pay_2',
             'custom_pay_3', 'custom_pay_4', 'custom_pay_5', 'custom_pay_6', 'custom_pay_7'] as $m) {
             $linha = [
                 'key' => $m,
                 'label' => $rotulo($m),
-                'vendas' => $m2($d->{"total_{$m}"} ?? 0),
+                'vendas' => $m2((float) ($d->{"total_{$m}"} ?? 0) - (float) ($semVenda["{$m}|sell"] ?? 0)),
                 'despesas' => $m2($d->{"total_{$m}_expense"} ?? 0),
-                'devolucoes' => $m2($d->{"total_{$m}_refund"} ?? 0),
+                'devolucoes' => $m2((float) ($d->{"total_{$m}_refund"} ?? 0) - (float) ($semVenda["{$m}|refund"] ?? 0)),
             ];
-            if ($linha['vendas'] != 0 || $linha['despesas'] != 0 || $linha['devolucoes'] != 0) {
+            // A forma usada só num vale continua na lista (a contagem por forma pede o valor dela); a tabela não a mostra.
+            if ($linha['vendas'] != 0 || $linha['despesas'] != 0 || $linha['devolucoes'] != 0 || isset($semVenda["{$m}|sell"]) || isset($semVenda["{$m}|refund"])) {
                 $porForma[] = $linha;
             }
         }
@@ -947,7 +1036,9 @@ class SellController extends Controller
                 'id' => (int) $r->id,
                 'hora' => $r->created_at ? \Carbon::parse($r->created_at)->format('H:i') : '',
                 'tipo' => (string) $r->transaction_type,
-                'tipoLabel' => $tipos[$r->transaction_type] ?? (string) $r->transaction_type,
+                'tipoLabel' => $r->transaction_id === null && in_array($r->transaction_type, ['sell', 'refund'], true)
+                    ? ($r->transaction_type === 'sell' ? 'Vale, sinal ou crédito' : 'Devolução de vale, sinal ou crédito')
+                    : ($tipos[$r->transaction_type] ?? (string) $r->transaction_type),
                 'formaLabel' => $rotulo($r->pay_method),
                 'sentido' => (string) $r->type, // credit = entra · debit = sai
                 'valor' => $m2($r->amount),
@@ -961,6 +1052,10 @@ class SellController extends Controller
             'local' => $d->location_name,
             'trocoInicial' => $m2($d->cash_in_hand),
             'totalVendas' => $m2($d->total_sale),
+            'semVenda' => $m2($d->total_sem_venda),
+            // UC-VLOJ-800: o pé da tabela é a soma das linhas (totalVendas já vem sem a devolução, e ela saía duas vezes).
+            'somaVendas' => $m2(array_sum(array_column($porForma, 'vendas'))),
+            'somaDevolucoes' => $m2(array_sum(array_column($porForma, 'devolucoes'))),
             'totalDespesas' => $m2($d->total_expense),
             'totalDevolucoes' => $m2($d->total_refund),
             // Conferência física (thread 07, PR 2). Esperado em dinheiro = a MESMA expressão com
@@ -976,6 +1071,9 @@ class SellController extends Controller
             'userId' => (int) $reg->user_id,
             'porForma' => $porForma,
             'movimentos' => $movimentos,
+            // UC-VLOJ-730: o que a pessoa recebeu em venda de outra loja; está gravado, e não é desta gaveta.
+            'foraDoTurno' => array_map(fn (array $f) => ['loja' => $f['loja'], 'forma' => $rotulo($f['forma']), 'valor' => $f['valor']],
+                app(\App\Services\Sells\TurnoDoCaixa::class)->foraDoTurno($reg)),
         ];
     }
 
@@ -1166,6 +1264,8 @@ class SellController extends Controller
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
+            // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
+            'pedidoDoCliente'      => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::campo((int) $business_id) !== null,
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
             'vendaSemInternet'     => \App\Services\Sells\VendaOffline::pelaLoja((int) $business_id),
@@ -1189,7 +1289,8 @@ class SellController extends Controller
             'users'                => $users,
             'permissions'          => [
                 'editDiscount' => true,  // SellController não tem flag separado (pos screen é só SellPosController)
-                'editPrice'    => true,
+                // UC-VLOJ-637: com o limite da vendedora ligado, só digita preço quem tem a permissão (o servidor também recusa).
+                'editPrice'    => app(\App\Services\Sells\AlcadaDaVenda::class)->podeDigitarPreco(auth()->user(), (int) $business_id),
                 'maxDiscount'  => auth()->user()->max_sales_discount_percent,
                 // Mesma regra de StoreContactRequest::authorize para cliente: sem ela, a busca não oferece "Cadastrar".
                 'criarCliente' => auth()->user()->can('customer.create') || auth()->user()->can('customer.view_own'),
@@ -1346,11 +1447,13 @@ class SellController extends Controller
         }
         // Lista de POS: mesma restrição de local do legado (SellController@index AJAX,
         // `permitted_locations`). Só neste modo — o default do Sells/Index não muda.
+        $q->tap(\App\Services\Acesso\LojasPermitidas::limite());
         if ($listaPos) {
             $permittedLocations = auth()->user()->permitted_locations();
             if ($permittedLocations !== 'all') {
                 $q->whereIn('transactions.location_id', $permittedLocations);
             }
+            app(\App\Services\Sells\ListaDoPos::class)->filtrar($q, $request, auth()->user(), $this->businessUtil->is_admin(auth()->user()));
         }
 
         // US-SELL-021 — JOIN nfe_emissoes só quando precisamos da NF_DT_EMISSAO.
@@ -1384,10 +1487,10 @@ class SellController extends Controller
             // Permission scope (mesmo padrão do index() AJAX).
             $q->where(function ($qq) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', request()->session()->get('user.id'));
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
             });
         }
@@ -1444,13 +1547,18 @@ class SellController extends Controller
             "COALESCE(SUM(IF({$semBonif}, (SELECT COALESCE(SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)), 0) FROM transaction_payments as tp WHERE tp.transaction_id = transactions.id), 0)), 0) as sum_total_paid"
         )->first();
         $sumFinalTotal = (float) ($totalsRow->sum_final_total ?? 0);
-        $sumTotalPaid = (float) ($totalsRow->sum_total_paid ?? 0);
+        $sumTotalPaid = (float) ($totalsRow->sum_total_paid ?? 0)
+            + ($sumFinalTotal > (float) ($totalsRow->sum_total_paid ?? 0)
+                ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, (clone $q)->whereRaw($semBonif), true) : 0.0);
         $totals = [
             'count'           => (int) ($totalsRow->count_rows ?? 0),
             'sum_final_total' => $sumFinalTotal,
             'sum_total_paid'  => $sumTotalPaid,
             'sum_due'         => max(0.0, $sumFinalTotal - $sumTotalPaid),
         ];
+        if ($listaPos) { // UC-POS-09: contagem por situação, forma e tipo de serviço no rodapé
+            $totals += app(\App\Services\Sells\ListaDoPos::class)->resumo($q, (int) $business_id);
+        }
 
         // total_paid via subquery — coluna não existe em transactions (UltimatePOS pattern).
         // Ref: TransactionUtil.php:2400 e :2983.
@@ -1503,6 +1611,7 @@ class SellController extends Controller
                 // US-SELL-COWORK — pagamento: método dominante (último registrado) + número de parcelas (count > 0 amount).
                 \DB::raw('(SELECT method FROM transaction_payments tp_m WHERE tp_m.transaction_id = transactions.id AND tp_m.is_return = 0 ORDER BY tp_m.id DESC LIMIT 1) as last_payment_method'),
                 \DB::raw('(SELECT COUNT(*) FROM transaction_payments tp_i WHERE tp_i.transaction_id = transactions.id AND tp_i.is_return = 0 AND tp_i.amount > 0) as installments_count'),
+                \DB::raw('(SELECT COUNT(DISTINCT tp_f.method) FROM transaction_payments tp_f WHERE tp_f.transaction_id = transactions.id AND tp_f.is_return = 0 AND tp_f.amount > 0) as payment_methods_count'),
                 // Indicador "venda com devolução" — restaura a setinha de retorno que existia
                 // no Blade legado (SellController@index → return_exists, fa-undo) e sumiu no
                 // rewrite Cowork #1032 (incidente 2026-07-03, biz=4 ROTA LIVRE). Critério
@@ -1521,6 +1630,7 @@ class SellController extends Controller
                 'transactions.os_ref',
             ], 'page', $page);
         $rows = $paginator->getCollection();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $rows);
 
         // US-NFE-MANUAL — lookup fiscal_status pra mostrar badge na lista (1 query extra).
         // Pega emissão mais recente por TX (autorizada > pendente > rejeitada).
@@ -1570,10 +1680,17 @@ class SellController extends Controller
                 'total' => (float) $d->vendida > 0 && (float) $d->devolvida >= (float) $d->vendida,
             ]]);
 
+        // UC-VLOJ-725: venda paga em mais de uma forma diz todas ("Dinheiro + Vale-presente"), na ordem em que entraram.
+        $variasFormas = $rows->filter(fn ($r) => (int) ($r->installments_count ?? 0) > 1)->pluck('id')->all();
+        $formasByTx = empty($variasFormas) ? collect() : \DB::table('transaction_payments')->whereIn('transaction_id', $variasFormas)
+            ->where('business_id', $business_id)->where('is_return', 0)->where('amount', '>', 0)->orderBy('id')->get(['transaction_id', 'method', 'transaction_no'])
+            ->groupBy('transaction_id')->map(fn ($g) => $g->map(fn ($p) => $this->rotuloDaForma((string) $p->method, (string) $p->transaction_no))->filter()->unique()->values());
+
         $podeDevolver = auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return');
+        $detalhesDoPos = $listaPos ? app(\App\Services\Sells\ListaDoPos::class)->detalhes((int) $business_id, array_map('intval', $txIds)) : collect();
 
         $rows = $rows
-            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $podeDevolver) {
+            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $podeDevolver, $detalhesDoPos, $listaPos) {
                 // Calcula overdue inline (boolean derivado, evita re-query).
                 $overdue = false;
                 $daysToDue = null;
@@ -1584,7 +1701,7 @@ class SellController extends Controller
                     $overdue = $dueDate->isPast();
                     // US-SELL-COWORK — days_to_due signed int (negativo = atraso).
                     // diffInDays(false) preserva sinal. now()->startOfDay() pra evitar drift de horas.
-                    $daysToDue = (int) round(\Carbon\Carbon::now()->startOfDay()->diffInDays($dueDate, false));
+                    $daysToDue = (int) round(\Carbon\Carbon::now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false));
                 }
 
                 // US-SELL-COWORK — sla_kind (fresh/warning/overdue/paid) — espelha vdSlaInfo() do prototype.
@@ -1624,18 +1741,9 @@ class SellController extends Controller
                 }
 
                 // US-SELL-COWORK — payment_method_label PT-BR (UltimatePOS armazena chaves curtas).
-                $paymentMethodLabel = match ((string) ($r->last_payment_method ?? '')) {
-                    'cash'         => 'Dinheiro',
-                    'card'         => 'Cartão',
-                    'bank_transfer'=> 'Transferência',
-                    'cheque'       => 'Cheque',
-                    'other'        => 'Outro',
-                    'custom_pay_1' => 'PIX',
-                    'custom_pay_2' => 'Boleto',
-                    'custom_pay_3' => 'Crediário',
-                    ''             => null,
-                    default        => ucfirst((string) ($r->last_payment_method ?? '')),
-                };
+                $formas = $formasByTx->get($r->id);
+                $variasFormasNaVenda = $formas !== null && $formas->count() > 1;
+                $paymentMethodLabel = $variasFormasNaVenda ? $formas->implode(' + ') : $this->rotuloDaForma((string) ($r->last_payment_method ?? ''));
 
                 // US-SELL-COWORK — items_summary "Produto X · 200un" ou "Produto X (+2 itens)".
                 $itemsSummary = null;
@@ -1704,7 +1812,10 @@ class SellController extends Controller
                     'items_count' => (int) ($r->items_count ?? 0),
 
                     'payment_method_label' => $paymentMethodLabel,
+                    'formas_diferentes' => $variasFormasNaVenda,
                     'installments' => (int) ($r->installments_count ?? 0),
+                    // Pago em mais de uma forma: a lista diz isso, em vez de mostrar só a última.
+                    'payment_methods_count' => (int) ($r->payment_methods_count ?? 0),
 
                     // ADR 0192 — Integração Vendas × Oficina (A1 KB-9.75).
                     // Frontend Sells/Index Onda 3 renderiza VdSource pill (Balcão/Oficina/Online)
@@ -1729,7 +1840,7 @@ class SellController extends Controller
                     'devolucao' => $devolucaoByTx->get($r->id),
                     // P-031 — venda de origem quando esta nasceu de "Duplicar". null = não duplicada.
                     'duplicated_from' => $duplicadaDeByTx->get($r->id),
-                ];
+                ] + ($listaPos ? ['pos' => $detalhesDoPos->get($r->id)] : []);
             });
 
         return response()->json([
@@ -1812,6 +1923,7 @@ class SellController extends Controller
             ->where('type', 'sell')
             ->where('status', 'final')
             ->vendaComumOuBonificacao('sub_type')
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite())
             ->whereIn('id', $ids);
 
         // Permission scope (mesmo padrão do inertiaList — defesa em profundidade).
@@ -1819,10 +1931,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('created_by', $userId);
+                    $qq->whereIn('created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('commission_agent', $userId);
+                    $qq->orWhereIn('commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }
@@ -1937,10 +2049,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', $userId);
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', $userId);
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }
@@ -1958,6 +2070,7 @@ class SellController extends Controller
             ])
             ->orderBy('transactions.transaction_date', 'desc')
             ->get();
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $rows);
 
         $filename = 'vendas-'.date('Y-m-d-His').'.csv';
         $callback = function () use ($rows, $columns, $allColumns) {
@@ -2009,8 +2122,9 @@ class SellController extends Controller
 
         $sale = \App\Transaction::with([
             'contact:id,name,supplier_business_name,mobile,email',
-            'sell_lines:id,transaction_id,product_id,quantity,unit_price_inc_tax,line_discount_amount',
+            'sell_lines:id,transaction_id,product_id,variation_id,quantity,unit_price_inc_tax,line_discount_amount',
             'sell_lines.product:id,name,sku',
+            'sell_lines.variations:id,name,sub_sku',
             'payment_lines:id,transaction_id,amount,method,paid_on,note,is_return',
             'location:id,name',
         ])
@@ -2028,6 +2142,7 @@ class SellController extends Controller
         $totalPaid = $sale->payment_lines->reduce(function ($carry, $p) {
             return $carry + ((bool) ($p->is_return ?? false) ? -1 : 1) * (float) $p->amount;
         }, 0.0);
+        $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $business_id, (int) $sale->id, $totalPaid);
 
         return response()->json([
             'id' => $sale->id,
@@ -2054,10 +2169,14 @@ class SellController extends Controller
                 'email' => $sale->contact->email,
             ] : null,
             'location' => $sale->location ? ['id' => $sale->location->id, 'name' => $sale->location->name] : null,
+            // UC-VSHOW-43: empresa e vendedor no alto do "Resumo" impresso.
+            'empresa_no_papel' => \App\Services\Sells\EmpresaNoPapel::de((int) $business_id, $sale->location_id ? (int) $sale->location_id : null),
+            'vendedor' => \App\User::find((int) $sale->getAttribute('created_by'))?->nome_exibicao ?: null,
             'lines' => $sale->sell_lines->map(fn($l) => [
                 'id' => $l->id,
                 'product_name' => $l->product?->name,
-                'product_sku' => $l->product?->sku,
+                'variacao' => $this->variacaoDaLinha($l), // UC-VLOJ-791
+                'product_sku' => $this->skuParaMostrar($this->variacaoDaLinha($l) === null ? $l->product?->sku : (string) $l->getRelationValue('variations')?->getAttribute('sub_sku')),
                 'quantity' => (float) $l->quantity,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
@@ -2069,7 +2188,9 @@ class SellController extends Controller
                 'method' => $p->method,
                 'paid_on' => $p->paid_on,
                 'note' => $p->note,
+                'troco' => (bool) $p->is_return,
             ])->values(),
+            'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sale),
             'urls' => [
                 'edit' => '/sells/' . $sale->id . '/edit',
                 'print' => '/sells/' . $sale->id . '/print',
@@ -2634,6 +2755,10 @@ class SellController extends Controller
         if (! $sale) {
             return response()->json(['success' => false, 'msg' => 'Venda não encontrada.'], 404);
         }
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'receber pagamento', $sale->location_id); // UC-VLOJ-640
+        if ($lojaAlheia !== null) {
+            return response()->json(['success' => false, 'msg' => $lojaAlheia], 403);
+        }
 
         if ($sale->payment_status === 'paid') {
             return response()->json(['success' => false, 'msg' => 'Venda já está totalmente paga.'], 422);
@@ -2651,13 +2776,37 @@ class SellController extends Controller
         ]);
 
         $dispensar = \App\Services\Loja\CobrancaDoAtraso::dispensa($request, (int) $business_id);
+        $comCredito = $data['method'] === 'advance';
+        // Lidas antes de abrir a transação: a primeira leitura dentro dela fixa a foto do banco (UC-VLOJ-623).
+        \App\Services\Sells\PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
+        $travaCliente = $comCredito || app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id);
+        $limitar = app(\App\Services\Loja\RecebimentoDaDivida::class)->ligada((int) $business_id);
+        if ($comCredito) {
+            app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->vencerDoCliente((int) $business_id, (int) $sale->contact_id);
+        }
 
         try {
             \DB::beginTransaction();
 
+            // UC-VLOJ-623 e 624: dois caixas recebendo a mesma venda entram em fila; o segundo relê e vê que já foi paga.
+            \App\Services\Loja\CobrancaDoAtraso::entrarNaFila($sale, $travaCliente);
+            $sale->refresh();
+            $falta = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->falta((int) $business_id, (int) $sale->id, $sale->final_total);
+            if ($sale->payment_status === 'paid' || $falta <= 0) {
+                throw new \App\Services\Loja\LojaException(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->ondeReceber((int) $business_id, (int) $sale->id)
+                    ?? 'Venda já está totalmente paga.');
+            }
+
             // UC-VLOJ-592: na parcela vencida, o que entrou paga primeiro a multa e os juros da loja.
             $acrescimo = app(\App\Services\Loja\CobrancaDoAtraso::class)->doPagamento($sale, (float) $data['amount'],
                 \Carbon\Carbon::parse($data['paid_on'] ?? null)->toDateString(), $dispensar, $data['note'] ?? null);
+            $principal = (int) round((float) ($acrescimo['amount'] ?? $data['amount']) * 100);
+            if ($limitar && $principal > $falta) { // com o crediário ligado, o que passa não vira dívida negativa: é recusado
+                throw new \App\Services\Loja\LojaException('O valor passa do que falta nesta venda: R$ '.number_format($falta / 100, 2, ',', '.').'.');
+            }
+            if ($comCredito && $principal > (int) round((float) \App\Contact::whereKey($sale->contact_id)->value('balance') * 100)) {
+                throw new \App\Services\Loja\LojaException(__('lang_v1.required_advance_balance_not_available')); // UC-VLOJ-621
+            }
             $ref_count = $this->transactionUtil->setAndGetReferenceCount('sell_payment');
 
             $payment = \App\TransactionPayment::create(($acrescimo ?? []) + [
@@ -2677,7 +2826,7 @@ class SellController extends Controller
             if ($acrescimo !== null) {
                 \App\Services\Loja\CobrancaDoAtraso::marcar($payment);
             }
-            app(\App\Services\Sells\TurnoDoCaixa::class)->registrarRecebimento($payment, $sale); // UC-VLOJ-596
+            app(\App\Services\Sells\DinheiroNaGaveta::class)->daConta($payment, $sale, (int) auth()->id()); // UC-VLOJ-596 e 761
 
             event(new \App\Events\TransactionPaymentAdded($payment, [
                 'transaction_type' => $sale->type,
@@ -2693,6 +2842,7 @@ class SellController extends Controller
             $totalPaid = (float) \DB::table('transaction_payments')
                 ->where('transaction_id', $sale->id)
                 ->sum(\DB::raw('IF(is_return = 0, amount, amount * -1)'));
+            $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $sale->business_id, (int) $sale->id, $totalPaid);
 
             return response()->json([
                 'success'        => true,
@@ -2879,7 +3029,9 @@ class SellController extends Controller
         // Mesmo predicado do `SellPosController` e das listas (§5 2026-09-08).
         // Detail (8 with()-pesados + activities + line_taxes) vai DEFERRED — RUNBOOK-show §3.1.
         if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
-            $totalPaid = (float) collect($sell->payment_lines ?? [])->sum('amount');
+            // O troco sai da conta, como na gaveta; o que entrou pelo Financeiro também é pago.
+            $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $business_id, (int) $sell->id,
+                (float) collect($sell->payment_lines ?? [])->sum(fn ($p) => ($p->is_return ? -1 : 1) * (float) $p->amount));
 
             // US-NFE-MANUAL (espelha index linha 1265): fiscal_status da emissão mais
             // recente desta TX. Usado pelo CTA "Enviar pra faturamento" (VdNextActionPanel)
@@ -2942,17 +3094,22 @@ class SellController extends Controller
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
-                            'product_sku' => optional($line->variations)->sub_sku ?? '',
+                            'variacao' => $this->variacaoDaLinha($line),
+                            'product_sku' => $this->skuParaMostrar(optional($line->variations)->sub_sku),
                             'quantity' => (float) $line->quantity,
                             'unit_price' => (float) $line->unit_price,
                             'discount' => (float) ($line->line_discount_amount ?? 0),
                             'subtotal' => (float) ($line->unit_price_inc_tax * $line->quantity),
                             'tax_amount' => (float) ($line->item_tax * $line->quantity),
                             'unit' => optional(optional($line->product)->unit)->short_name ?? '',
+                            // UC-VSHOW-31: a venda da OS tem um produto só; a nota da linha diz as peças.
+                            'note' => trim((string) $line->sell_line_note) ?: null,
                         ];
                     })->values()->toArray(),
                     // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).
                     'itens_texto' => $this->itensSoTextoDaVenda($sell),
+                    // UC-VSHOW-32: mão de obra, serviço de terceiro e outros valores que somam no total sem ser produto.
+                    'valores_a_parte' => \App\Services\Sells\ValoresAParteDaVenda::de($sell),
                     // UC-FLX-34: custo guardado × custo de hoje no orçamento aberto (nulo fora dele).
                     'custo' => $this->custoDoOrcamento($sell),
                     // US-PROD-024: margem da venda finalizada pelo custo médio do momento da venda (nulo sem flag ou sem view_purchase_price).
@@ -2970,8 +3127,10 @@ class SellController extends Controller
                             'method' => (string) $p->method,
                             'paid_on' => $p->paid_on ? (string) $p->paid_on : null,
                             'note' => $p->note ? (string) $p->note : null,
+                            'troco' => (bool) $p->is_return,
                         ];
                     })->values()->toArray(),
+                    'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sell),
                     'taxes' => [
                         'order_taxes' => $order_taxes,
                         'line_taxes' => $line_taxes,
@@ -2990,6 +3149,8 @@ class SellController extends Controller
                         'status' => $sell->shipping_status ? (string) $sell->shipping_status : null,
                     ],
                     'notes' => $sell->additional_notes ? (string) $sell->additional_notes : null,
+                    // UC-VSHOW-43: quem é a empresa no alto do recibo de 80mm e do orçamento A4.
+                    'empresa_no_papel' => \App\Services\Sells\EmpresaNoPapel::de((int) $sell->business_id, $sell->location_id ? (int) $sell->location_id : null),
                     'sub_type' => $sell->sub_type ? (string) $sell->sub_type : null,
                     'sales_orders' => collect($sales_orders ?? [])->map(fn ($so) => (string) ($so->invoice_no ?? ''))->values()->toArray(),
                     'statuses' => $statuses,
@@ -3318,7 +3479,7 @@ class SellController extends Controller
         }
         $customer_groups = CustomerGroup::forDropdown($business_id);
 
-        $transaction->transaction_date = $this->transactionUtil->format_date($transaction->transaction_date, true);
+        $transaction->transaction_date = $this->transactionUtil->format_date_no_shift($transaction->transaction_date, true);
 
         $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
 
@@ -3459,6 +3620,8 @@ class SellController extends Controller
                         // staff_note (sale.staff_note), commission_agent select responsável,
                         // is_recurring assinatura recorrente, customer_secondary_address (cobrança ≠ entrega).
                         'staff_note' => $transaction->staff_note ? (string) $transaction->staff_note : null,
+                        // UC-FNFE-144: null = a empresa não usa, e a tela não mostra o campo.
+                        'pedido_do_cliente' => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::daVenda($transaction),
                         'commission_agent' => $transaction->commission_agent ? (int) $transaction->commission_agent : null,
                         'is_recurring' => (int) ($transaction->is_recurring ?? 0),
                         'customer_secondary_address' => $transaction->customer_secondary_address ?? '',
@@ -3517,6 +3680,8 @@ class SellController extends Controller
 
             return Inertia::render('Sells/Edit', [
                 'saleId' => (int) $id,
+                // UC-SEDIT-40: volta ao salvar, para avisar quando outra pessoa mudou a venda no meio.
+                'versao' => \App\Support\MesmaVersao::doLancamento((int) $business_id, (int) $id),
                 'headline' => $headline,
                 'form' => Inertia::defer($formPayload),
                 'permissions' => [
@@ -3579,6 +3744,7 @@ class SellController extends Controller
         // `ajax()` sozinho não separa a visita do fetch (§5 2026-09-08). `?classico=1` mantém o Blade.
         if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
             $draftCount = Transaction::where('business_id', $business_id)
+                ->tap(\App\Services\Acesso\LojasPermitidas::limite())
                 ->where('type', 'sell')
                 ->where('status', 'draft')
                 ->whereNull('sub_status')
@@ -3656,6 +3822,7 @@ class SellController extends Controller
         // para todas) — o `.env` pode desligar por empresa sem deploy.
         if (! request()->boolean('classico') && \App\Support\Mwart::telaReact('vendas_cotacoes', (int) $business_id)) {
             $quoteBase = Transaction::where('business_id', $business_id)
+                ->tap(\App\Services\Acesso\LojasPermitidas::limite())
                 ->where('type', 'sell')
                 ->where('status', 'draft')
                 ->where('sub_status', 'quotation');
@@ -4051,6 +4218,10 @@ class SellController extends Controller
                         ->where('type', 'sell')
                         ->queAListaMostraPara(auth()->user()) // UC-SIDX-14: só copia o que a lista mostra
                         ->findorfail($id);
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'copiar venda', $transaction->location_id); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $lojaAlheia]); // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
 
         try {
             $duplicate_transaction_data = [];
@@ -4154,6 +4325,12 @@ class SellController extends Controller
 
         $shipping_statuses = $this->transactionUtil->shipping_statuses();
 
+        $activities = Activity::forSubject($transaction)
+           ->with(['causer', 'subject'])
+           ->where('activity_log.description', 'shipping_edited')
+           ->latest()
+           ->get();
+
         // Thread 02 (venda-menu) — o drawer de Sells/Shipments/Index pede JSON pelo MESMO endpoint.
         // O modal Blade segue recebendo HTML: o jQuery dele manda Accept text/html (wantsJson=false).
         if (request()->wantsJson() && ! request()->header('X-Inertia')) {
@@ -4172,14 +4349,24 @@ class SellController extends Controller
                 'shipping_custom_field_5' => $transaction->shipping_custom_field_5,
                 'shipping_statuses' => $shipping_statuses,
                 'users' => $users,
+                'documentos' => $transaction->media()->with('uploaded_by_user')->where('model_media_type', 'shipping_document')->get()->map(fn ($m) => [
+                    'id' => (int) $m->id,
+                    'nome' => (string) $m->display_name,
+                    'url' => (string) $m->display_url,
+                    'imagem' => (bool) isFileImage($m->display_url),
+                    'por' => trim((string) optional($m->uploaded_by_user)->user_full_name),
+                ])->values(),
+                'pode_excluir_documento' => auth()->user()->can('product.update'), // a permissão do deleteMedia
+                'historico' => $activities->map(fn ($a) => [
+                    'id' => (int) $a->id,
+                    'quando' => $a->created_at->format('Y-m-d H:i'),
+                    'quem' => trim((string) optional($a->causer)->user_full_name),
+                    'de' => ($de = $a->changes['old']['shipping_status'] ?? '') !== '' ? ($shipping_statuses[$de] ?? $de) : null,
+                    'para' => ($para = $a->changes['attributes']['shipping_status'] ?? '') !== '' && $para !== $de ? ($shipping_statuses[$para] ?? $para) : null,
+                    'nota' => is_string($nota = $a->getExtraProperty('update_note')) && $nota !== '' ? $nota : null,
+                ])->values(),
             ]);
         }
-
-        $activities = Activity::forSubject($transaction)
-           ->with(['causer', 'subject'])
-           ->where('activity_log.description', 'shipping_edited')
-           ->latest()
-           ->get();
 
         return view('sell.partials.edit_shipping')
                ->with(compact('transaction', 'shipping_statuses', 'activities', 'users'));
@@ -4189,7 +4376,7 @@ class SellController extends Controller
      * Update shipping.
      *
      * @param  Request  $request, int  $id
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\Response|array<string, mixed>
      */
     public function updateShipping(Request $request, $id)
     {
@@ -4210,6 +4397,10 @@ class SellController extends Controller
 
             $transaction = Transaction::where('business_id', $business_id)
                                 ->findOrFail($id);
+            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'entrega da venda', $id); // UC-VLOJ-641
+            if ($lojaAlheia !== null) {
+                return ['success' => 0, 'msg' => $lojaAlheia];
+            }
 
             $transaction_before = $transaction->replicate();
 
@@ -4267,17 +4458,10 @@ class SellController extends Controller
         // DataTables de index() (only_shipments=true) e a escrita do updateShipping existente.
         // Cutover por empresa no GET comum: flag `mwart.vendas_shipments_index` (nasce desligada).
         if (\App\Support\Mwart::telaReact('vendas_shipments_index', (int) $business_id)) {
-            $custom_labels = json_decode((string) session('business.custom_labels'), true);
-            $shipping_labels = [];
-            for ($i = 1; $i <= 5; $i++) {
-                if (! empty($custom_labels['shipping']['custom_field_'.$i])) {
-                    $shipping_labels['shipping_custom_field_'.$i] = (string) $custom_labels['shipping']['custom_field_'.$i];
-                }
-            }
-
-            return Inertia::render('Sells/Shipments/Index', [
+            return Inertia::render('Sells/Shipments/Index', \App\Services\Sells\ListaDoPos::camposDaRemessa() + [
                 'shippingStatuses' => $shipping_statuses,
-                'customLabels' => $shipping_labels,
+                'colunaGarcom' => $is_service_staff_enabled,
+                'hoje' => now()->format('Y-m-d'), // no fuso da empresa (middleware Timezone)
                 // Sem a lista de clientes: o filtro "Cliente" busca em `shipmentsClientes()` conforme a
                 // pessoa digita. A lista inteira travava o navegador (2026-12-18: 12.880 opções no
                 // Select, 19,7 s de thread presa) e o customersDropdown rodava duas vezes por visita.
@@ -4285,6 +4469,7 @@ class SellController extends Controller
                     'businessLocations' => $business_locations,
                     'salesRepresentative' => $sales_representative,
                     'deliveryPersons' => $delevery_person,
+                    'serviceStaffs' => $service_staffs ?? [], // só com o módulo de garçons ligado
                 ],
                 'permissions' => [
                     'print' => $is_admin || auth()->user()->can('print_invoice'),
@@ -4295,6 +4480,8 @@ class SellController extends Controller
                     'edit' => '/sells/edit-shipping/',
                     'update' => '/sells/update-shipping/',
                     'clientes' => '/shipments/clientes',
+                    'anexar' => '/attach-medias-to-model',
+                    'excluirAnexo' => '/delete-media/',
                 ],
             ]);
         }
@@ -4321,6 +4508,19 @@ class SellController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        return $this->clientesDoFiltro();
+    }
+
+    /** O mesmo filtro "Cliente" na Lista do POS: `GET /sells/pos-clientes?q=`, com a permissão da tela (`SellPosController@index`). */
+    public function posClientes()
+    {
+        abort_unless(auth()->user()->can('sell.view') || auth()->user()->can('sell.create'), 403, 'Unauthorized action.');
+
+        return $this->clientesDoFiltro();
+    }
+
+    private function clientesDoFiltro(): JsonResponse
+    {
         $business_id = (int) request()->session()->get('user.business_id');
         $palavras = preg_split('/[\s\p{Z}]+/u', trim((string) request()->input('q', '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
@@ -4402,6 +4602,10 @@ class SellController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir venda', $id); // UC-VLOJ-641
+                if ($lojaAlheia !== null) {
+                    return ['success' => false, 'msg' => $lojaAlheia];
+                }
 
                 DB::beginTransaction();
 
@@ -4440,7 +4644,7 @@ class SellController extends Controller
             return null;
         }
         $custoMedio = app(\App\Contracts\Compras\CustoMedio::class);
-        if (! $custoMedio->ligado()) {
+        if (! $custoMedio->ligado((int) $sell->business_id)) {
             return null;
         }
 

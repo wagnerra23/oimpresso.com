@@ -3,6 +3,7 @@
 
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
+import { pedir } from '../../_components/recursos/api';
 
 /** Pede a ação do fluxo (ADR 0143). false = recusada, com o motivo já mostrado. */
 export async function mudarEtapa(osId: number, actionKey: string): Promise<boolean> {
@@ -28,21 +29,21 @@ export async function mudarEtapa(osId: number, actionKey: string): Promise<boole
   return false;
 }
 
+export interface AprovacaoEmMaos { os: number; link: string; codigo: string; motivo: string; celular: string | null }
+
 /**
- * Envia (ou reenvia) o link + PIN por WhatsApp. true = o link entrou na fila de envio. O servidor
- * pode gravar o pedido e o link não sair (cliente sem celular, por exemplo): quem conta o que houve
- * é o aviso dele, mostrado pelo app.tsx a partir do flash. Por isso aqui não há aviso de sucesso.
+ * Pede a aprovação do cliente. ok = o pedido foi aceito; `emMaos` traz o link e o código quando o
+ * WhatsApp não manda, para a pessoa mandar. O servidor diz o que houve, e o aviso dele é mostrado aqui.
  */
-export function enviarLinkDeAprovacao(osId: number, only?: string[]): Promise<boolean> {
-  return new Promise((resolve) => {
-    let ok = false;
-    router.post(`/oficina-auto/ordens-servico/${osId}/enviar-aprovacao`, {}, {
-      preserveScroll: true,
-      preserveState: true,
-      ...(only ? { only: [...only, 'flash', 'errors'] } : {}),
-      onSuccess: (pagina) => { ok = !(pagina.props.flash as { error?: string | null } | undefined)?.error; },
-      onError: () => { toast.error('Não foi possível enviar o pedido de aprovação.'); },
-      onFinish: () => resolve(ok),
-    });
-  });
+export async function enviarLinkDeAprovacao(osId: number, only?: string[]): Promise<{ ok: boolean; emMaos: AprovacaoEmMaos | null }> {
+  try {
+    const r = await pedir<{ ok: boolean; msg: string; em_maos: AprovacaoEmMaos | null }>(`ordens-servico/${osId}/enviar-aprovacao`, 'POST');
+    if (r.ok) toast.success(r.msg);
+    else toast.error(r.msg);
+    if (only) router.reload({ only });
+    return { ok: r.ok, emMaos: r.em_maos };
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : 'Não foi possível enviar o pedido de aprovação.');
+    return { ok: false, emMaos: null };
+  }
 }

@@ -5,8 +5,12 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
+
+> **Revalidação `last_run` 2026-12-25: código da cidade na nota (UC-FNFE-141 a 143):** muda só o servidor; a prévia ganha um aviso.
+
+> **Revalidação `last_run` 2026-12-25: venda do Simples para outro estado (UC-FNFE-136 e 137):** muda só o servidor; a tela é a mesma.
 
 > **Revalidação `last_run` 2026-12-24 — Nota sem venda (UC-FNFE-111 a 120):** botão novo, visível só com a função ligada. A decisão de
 > 2026-12-03 (nota de venda só pela venda) continua: aqui só entra operação que não tem venda.
@@ -249,9 +253,28 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-122 | O relatório do mês traz o imposto de cada nota | `[must]` `[fiscal]` | fechamento do contador | `ConferenciaDasNotasTest` | 🧪 |
 | UC-FNFE-124 | Recusa pela inscrição do cliente: mostra o cadastro da SEFAZ e, com o sim, corrige e reenvia | `[must]` `[T0]` | MOC, recusas 210, 232, 233, 234 e 805 | `CorrecaoDaRecusaTest` | 🧪 |
 | UC-FNFE-125 | Não corrige inscrição não habilitada, outra recusa, outra empresa, sem permissão nem com a função desligada | `[must]` `[T0]` | ADR 0093 | `CorrecaoDaRecusaTest` · `fiscal-corrigir-recusa.test.tsx` | 🧪 |
+| UC-FNFE-136 | Empresa do Simples e do MEI vende para pessoa física de outro estado, com o CFOP de fora e sem DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-140 | A nota da cobrança recorrente para outro estado segue a conta da venda | `[must]` `[fiscal]` | R-NFE-050 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-141 | O código da cidade na nota é sempre do estado, mesmo com linha errada na tabela | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
+| UC-FNFE-127 | Exportação sai sem imposto, com o país, o local de embarque e o IBS e a CBS imunes | `[must]` `[fiscal]` | MOC 7.0, grupos E e ZA · LC 214/2025, art. 8º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-128 | Importação é nota de entrada com a declaração, e o ICMS entra na própria base | `[must]` `[fiscal]` | LC 87/1996, art. 13, V e § 1º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-129 | Venda para a Zona Franca desconta o ICMS do preço e zera PIS, Cofins, IBS e CBS | `[must]` `[fiscal]` | Convênio ICM 65/1988 · Resolução do Senado 22/1989 · LC 214/2025, art. 445 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-130 | Compra de produtor rural é nota de entrada com a nota dele referenciada | `[must]` `[fiscal]` | MOC 7.0, grupo BA | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-131 | Em 2027 a exportação é imune, a importação calcula sobre o valor aduaneiro e a Zona Franca mostra o que foi dispensado | `[must]` `[fiscal]` | tabela cClassTrib 410004 e 200022 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-132 | A guia do ICMS de outro estado sai com o imposto que a nota destacou | `[must]` `[fiscal]` | GNRE, leiaute 2.00 | `GuiaEPedidoTest` | 🧪 |
+| UC-FNFE-133 | A gaveta mostra a guia só com a função ligada, e só da própria empresa | `[must]` `[T0]` | função `gnre` · ADR 0093 | `GuiaEPedidoTest` | 🧪 |
+| UC-FNFE-134 | Outro sistema lista, consulta e baixa o XML só das notas da empresa do token | `[must]` `[T0]` | função `api_notas` · ADR 0093 | `OutroSistemaTest` | 🧪 |
+| UC-FNFE-135 | Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma | `[must]` `[T0]` | função `api_notas` | `OutroSistemaTest` | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
 > provados por teste desde 2026-07-27 — nenhum deles declarava, porém, **qual CU do SDD §6 atende**.
@@ -763,6 +786,82 @@ NF-e **Então** a emissão é recusada com "Alíquota interna de RJ não cadastr
 preencher em Tributação."; com a interna, com cliente contribuinte, na mesma UF ou sem cliente, não recusa.
 
 Status: 🧪
+
+## UC-FNFE-136 · Empresa do Simples e do MEI vende para pessoa física de outro estado · `must`
+
+**Dado** uma empresa do Simples (CRT 1) ou MEI (CRT 4) com CFOP 5102 na Configuração padrão e uma venda de 1.000,00
+a uma pessoa física do PR, com ou sem a tabela do estado preenchida **Quando** sai a NF-e **Então** a nota passa no
+leiaute oficial com CFOP 6108 (no MEI, 6102, o único que a SEFAZ aceita), sem o grupo `ICMSUFDest` e com vNF 1.000,00. Para contribuinte o CFOP é 6102. Venda
+dentro do estado, NFC-e e CFOP escolhido na regra ou na operação saem como estão (R-NFE-048; NT 2025.002, regra NA01-20, exceção 12; rejeição 733; NT 2024.001, regra N12a-90, rejeição 337).
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-137 · O DIFAL continua onde é devido · `must`
+
+**Dado** a mesma venda, com o estado marcado pelo contador como cobrador do Simples, ou uma empresa do regime normal
+**Quando** sai a NF-e **Então** o item leva o grupo `ICMSUFDest` com a interestadual do Senado: 12% e 75,00 no produto
+nacional, 4% e 155,00 no importado. No regime normal, sem a interna do destino a nota segue recusada com a saída.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-138 · Item isento ou não tributado para pessoa física de outro estado · `must`
+
+**Dado** um item com CST 40 ou 41, ou CSOSN 103, 300 ou 400, vendido a pessoa física do PR, com a tabela do estado preenchida
+**Quando** sai a NF-e **Então** o item não leva o grupo `ICMSUFDest`, a nota passa no leiaute oficial e o vNF não muda.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-140 · A nota da cobrança recorrente para outro estado · `must`
+
+**Dado** uma fatura recorrente paga de 1.000,00, de cliente de outro estado, com CFOP 5102 na Configuração padrão **Quando** sai a
+NF-e **Então** ela segue a conta da venda: Simples 6108, MEI 6102 e regime normal 6108 com DIFAL de 75,00. Para contribuinte, 6102 e a
+inscrição do cadastro. Dentro do estado a nota sai como antes.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-141 · O código da cidade é sempre do estado · `must`
+
+**Dado** um cliente de Tubarão/SC sem o código no cadastro e, na tabela de cidades, uma linha "TUBARÃO/SC" com 5300109, que não é de SC
+**Quando** sai a NF-e **Então** o cMun é 4218707. A mesma regra vale para a cidade da empresa, a NFS-e, o MDF-e e o CT-e.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-142 · Cidade que não é do estado · `must`
+
+**Dado** um cliente com a cidade Curitiba e o estado SP **Quando** a empresa de SC pede a NF-e **Então** ela para antes de reservar o
+número e diz o que corrigir. **Dado** Curitiba com o estado SC, o mesmo da empresa **Então** a prévia avisa que a nota sai com a cidade da
+empresa. Exterior mantém 9999999.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-143 · Conferir as cidades erradas · `must`
+
+**Dado** linhas da tabela com código de outro estado **Quando** roda `fiscal:conferir-cidades` **Então** mostra as linhas e quantas
+notas saíram assim, por empresa e sem nome de cliente, e nada é gravado. Com `--gravar`, só depois do sim.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-144 · Pedido do cliente na venda · `must`
+
+Com a função "pedido" ligada em Fiscal › Configuração, Nova venda e Editar venda mostram o campo "Pedido do cliente"
+(15 letras ou números, o limite da NF-e). O texto fica na coluna que a empresa escolheu e vai em cada item da nota.
+Tela que não manda o campo não apaga o gravado. Com a função desligada, o campo não aparece e nada é gravado.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-145 · Avisos do cadastro do cliente na prévia · `should`
+
+Cliente sem CPF nem CNPJ: a prévia avisa que a NF-e não sai. Estado por extenso ("Paraná"): avisa qual sigla pôr,
+porque a nota só lê a sigla. O cliente genérico do balcão não recebe o aviso do documento. Só avisa, não bloqueia.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-146 · O mês certo no painel e no SPED · `should`
+
+O painel mostra o mês que o servidor contou. No SPED, os meses anteriores aparecem como "Mês fechado": o sistema não
+registra a entrega, então não diz que entregou. Os quadros de arquivo de exemplo e de validação são só da equipe do sistema.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
 ## UC-FNFE-49 · O ICMS-ST vai na nota e soma no valor total · `must`
 
@@ -1403,7 +1502,7 @@ Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-119 · …`; função `operacoes
 
 Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-120 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
 
-**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; com a função desligada nada disso existe.
+**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; produto posto por engano sai da lista; com a função desligada nada disso existe.
 
 ## UC-FNFE-121 · O sistema acha sozinho os números que pularam · `must`
 
@@ -1457,6 +1556,78 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
 
 **Dado** inscrição baixada ou suspensa, SEFAZ sem resposta, outra recusa ou nota de outra empresa **Então** explica o motivo e nada muda; sem permissão de alterar cliente, 403; com a função desligada, 404 e o quadro some.
 
+## UC-FNFE-127 · Exportação sai sem imposto, com o país, o local de embarque e o IBS e a CBS imunes `[must]` `[fiscal]`
+
+**Dado** a função `operacoes` ligada **Quando** monto uma exportação **Então** a nota sai com o destino no exterior, o local de embarque, ICMS não incidente e a classificação de imunidade, válida no esquema oficial.
+
+- **Contrato:** MOC 7.0, grupos E e ZA · LC 214/2025, art. 8º
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-127 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-128 · Importação é nota de entrada com a declaração, e o ICMS entra na própria base `[must]` `[fiscal]`
+
+**Dado** a declaração de importação e as adições **Então** a base do ICMS soma o valor aduaneiro, os impostos, as despesas e o próprio ICMS, com conta à mão.
+
+- **Contrato:** LC 87/1996, art. 13, V e § 1º
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-128 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-129 · Venda para a Zona Franca desconta o ICMS do preço e zera PIS, Cofins, IBS e CBS `[must]` `[fiscal]`
+
+**Dado** o cliente com Suframa **Então** o ICMS da alíquota interestadual é abatido do preço e aparece como desonerado.
+
+- **Contrato:** Convênio ICM 65/1988 · Resolução do Senado 22/1989 · LC 214/2025, art. 445
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-129 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-130 · Compra de produtor rural é nota de entrada com a nota dele referenciada `[must]` `[fiscal]`
+
+**Dado** a nota de produtor **Então** a nota de entrada leva o número, a série, o modelo e a data dela.
+
+- **Contrato:** MOC 7.0, grupo BA
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-130 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-131 · Em 2027 a exportação é imune, a importação calcula sobre o valor aduaneiro e a Zona Franca mostra o que foi dispensado `[must]` `[fiscal]`
+
+**Dado** uma nota de 2027 **Então** cada operação sai com a classificação própria de IBS e CBS.
+
+- **Contrato:** tabela cClassTrib 410004 e 200022
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-131 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-132 · A guia do ICMS de outro estado sai com o imposto que a nota destacou `[must]` `[fiscal]`
+
+**Dado** uma nota com DIFAL ou ST **Então** o arquivo da GNRE leva o valor do XML, e o fundo de pobreza vai junto ou à parte conforme o estado.
+
+- **Contrato:** GNRE, leiaute 2.00
+- **Teste:** `GuiaEPedidoTest` — `UC-FNFE-132 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-133 · A gaveta mostra a guia só com a função ligada, e só da própria empresa `[must]` `[T0]`
+
+**Dado** a função desligada ou a nota de outra empresa **Então** 404.
+
+- **Contrato:** função `gnre` · ADR 0093
+- **Teste:** `GuiaEPedidoTest` — `UC-FNFE-133 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-134 · Outro sistema lista, consulta e baixa o XML só das notas da empresa do token `[must]` `[T0]`
+
+**Dado** o token de um usuário **Então** `/api/fiscal/notas` responde as notas da empresa dele, com a permissão dele; com a função desligada, 404.
+
+- **Contrato:** função `api_notas` · ADR 0093
+- **Teste:** `OutroSistemaTest` — `UC-FNFE-134 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-135 · Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma `[must]` `[T0]`
+
+**Quando** o outro sistema pede a nota da mesma venda duas vezes **Então** existe uma nota só.
+
+- **Contrato:** função `api_notas`
+- **Teste:** `OutroSistemaTest` — `UC-FNFE-135 · …`.
+- **Status:** 🧪
+
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 
 - **[~~BACKLOG~~ · 🧪 tem teste, NÃO executa · Tier 0] Gate de permissão `fiscal.nfe.view` bloqueia a leitura da lista** — Dado usuário sem `fiscal.nfe.view` nem `superadmin` · Quando faz `GET /fiscal/nfe` · Então 403. **Corrigido em 2026-09-01:** a redação anterior dizia *"nenhum teste o exercita"* e isso era **falso** — o caso existe em [`GatesPermissaoFiscalTest.php:72`](../../../../Modules/Fiscal/Tests/Feature/GatesPermissaoFiscalTest.php), **com controle negativo** em `:79` (superadmin não recebe 403), e ancora `UC-FNFE-08`. O que é verdade é outra coisa, e a distinção importa: o arquivo inteiro **pula** (`:49-55`) em SQLite e sem `nfe_emissoes`, então o caso **não executa** em nenhuma lane de hoje. *Teste ausente* e *teste que não roda* pedem trabalhos diferentes — o primeiro é escrever, o segundo é dar lane ao módulo (o item de maior alavancagem do plano: 15 de 21 arquivos de teste do Fiscal chamam `markTestSkipped`).
@@ -1508,8 +1679,8 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
   que o saldo fiscal vai ficar negativo e oferece emitir a nota de entrada ou ligar a compra à nota do
   fornecedor. A venda continua escolhendo com ou sem nota, como hoje; o sistema não decide pela origem
   da compra. Avisar ou bloquear a emissão é decisão do [W]; a proposta é só avisar. Depende do saldo
-  fiscal (`Produto/Index.casos.md`) e da compra ligada à nota (`Purchase/Create.casos.md`). Pedido da
-  PraMoto.
+  fiscal (`Produto/Index.casos.md`) e da compra ligada à nota (`Purchase/Create.casos.md`). Pedido de
+  cliente.
 
 ## Como rodar a suíte
 1. **Pest:** lane Fiscal no CT 100 (ADR 0062) — comando no §recibo acima. `AcoesContratoTest` roda em

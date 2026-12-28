@@ -38,6 +38,8 @@ interface Colab {
   admissao: string | null;
   desligamento: string | null;
   escala_atual_id: number | null;
+  /** Primeiro dia de trabalho na 12x36: é dele que se contam os dias de trabalho e de folga. */
+  escala_inicio?: string | null;
 }
 
 interface Props {
@@ -52,6 +54,7 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
     cpf:              colaborador.cpf ?? '',
     pis:              colaborador.pis ?? '',
     escala_atual_id:  colaborador.escala_atual_id ?? null,
+    escala_inicio:    colaborador.escala_inicio ?? '',
     controla_ponto:   colaborador.controla_ponto,
     usa_banco_horas:  colaborador.usa_banco_horas,
     admissao:         colaborador.admissao ?? '',
@@ -141,6 +144,14 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
                     </SelectContent>
                   </Select>
                 </div>
+                {escalaEscolhida?.tipo === 'ESCALA_12X36' && (
+                  <div>
+                    <Label htmlFor="escala_inicio">Primeiro dia na 12x36</Label>
+                    <Input id="escala_inicio" type="date" value={form.data.escala_inicio ?? ''} onChange={(e) => form.setData('escala_inicio', e.target.value)} aria-describedby="escala_inicio-ajuda" />
+                    <p id="escala_inicio-ajuda" className="text-xs text-muted-foreground mt-1">Um dia em que trabalhou. A folga e a falta são contadas a partir dele.</p>
+                    {form.errors.escala_inicio && <p className="text-xs text-destructive mt-1">{form.errors.escala_inicio}</p>}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-3 pt-2 border-t border-border">

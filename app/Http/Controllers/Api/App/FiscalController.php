@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\App;
 
 use App\Http\Controllers\Controller;
+use App\Scopes\NotasDaLoja;
 use App\User;
 use App\Utils\ModuleUtil;
 use Carbon\Carbon;
@@ -132,6 +133,7 @@ class FiscalController extends Controller
                 ->whereNull('e.deleted_at')
                 ->whereNull('e.metadata->teste')
                 ->whereIn('e.modelo', ['55', '65'])
+                ->tap(fn (Builder $q) => NotasDaLoja::limitar($q, 'nfe_emissoes', 'e'))
                 ->select([
                     'e.id',
                     DB::raw("CASE e.modelo WHEN '65' THEN 'NFCe' ELSE 'NFe' END as tipo"),
@@ -153,6 +155,7 @@ class FiscalController extends Controller
                 })
                 ->where('s.business_id', $bizId)
                 ->whereNull('s.deleted_at')
+                ->tap(fn (Builder $q) => NotasDaLoja::limitar($q, 'nfse_emissoes', 's'))
                 ->select([
                     's.id',
                     DB::raw("'NFSe' as tipo"),

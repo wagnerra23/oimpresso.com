@@ -6,6 +6,7 @@ namespace Modules\Fisio\Services\Fiscal;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Fisio\Entities\ReciboSaude;
+use Modules\Fisio\Entities\ReciboSaudeDaBaixa;
 use Modules\NFSe\Models\NfseEmissao;
 
 /**
@@ -17,6 +18,8 @@ use Modules\NFSe\Models\NfseEmissao;
  */
 final class FilaFiscalDoDia
 {
+    public function __construct(private readonly RecebidosPeloFinanceiro $financeiro) {}
+
     /**
      * Pagamentos de pacientes no dia, com a marca do Receita Saúde.
      *
@@ -37,23 +40,50 @@ final class FilaFiscalDoDia
         $marcas = ReciboSaude::query()->where('business_id', $businessId)
             ->whereIn('payment_id', $linhas->pluck('id'))->get()->keyBy('payment_id');
 
-        return $linhas->map(function ($l) use ($marcas) {
-            $cpf = preg_replace('/\D/', '', (string) $l->cpf_cnpj);
-            $marca = $marcas->get((int) $l->id);
+        $baixas = $this->financeiro->doDia($businessId, $dia);
+        $marcasDasBaixas = $this->financeiro->marcas($businessId, array_map(fn ($b) => (int) $b->id, $baixas));
 
-            return [
-                'payment_id' => (int) $l->id,
-                'pagador' => $l->name,
-                // A tela leva à aba "Pacote e cobrança" do paciente (US-FISIO-070).
-                'patient_id' => (int) $l->patient_id,
-                'valor' => (string) $l->amount,
-                'cpf_ok' => strlen($cpf) === 11,
-                // Só os 2 últimos dígitos: a tela confere, não exibe o CPF (LGPD art. 6º, III).
-                'cpf_fim' => strlen($cpf) === 11 ? substr($cpf, -2) : null,
-                'status' => $marca?->marca ?? 'pendente',
-                'numero' => $marca?->receipt_number,
-            ];
-        })->values()->all();
+        return array_merge(
+            $linhas->map(fn ($l) => $this->linha($l, $marcas->get((int) $l->id), 'payment_id'))->values()->all(),
+            array_map(fn ($b) => $this->linha($b, $marcasDasBaixas->get((int) $b->id), 'baixa_id'), $baixas),
+        );
+    }
+
+    /** @return array<string, mixed> uma linha da fila; `payment_id` ou `baixa_id` diz de onde veio */
+    private function linha(object $l, ReciboSaude|ReciboSaudeDaBaixa|null $marca, string $chave): array
+    {
+        $cpf = preg_replace('/\D/', '', (string) $l->cpf_cnpj);
+
+        return [
+            'payment_id' => $chave === 'payment_id' ? (int) $l->id : null,
+            'baixa_id' => $chave === 'baixa_id' ? (int) $l->id : null,
+            'pagador' => $l->name,
+            // A tela leva à aba "Pacote e cobrança" do paciente (US-FISIO-070).
+            'patient_id' => (int) $l->patient_id,
+            'valor' => (string) $l->amount,
+            'cpf_ok' => strlen($cpf) === 11,
+            // Só os 2 últimos dígitos: a tela confere, não exibe o CPF (LGPD art. 6º, III).
+            'cpf_fim' => strlen($cpf) === 11 ? substr($cpf, -2) : null,
+            'status' => $marca?->marca ?? 'pendente',
+            'numero' => $marca?->receipt_number,
+        ];
+    }
+
+    public function baixaDePaciente(int $businessId, int $baixaId): bool
+    {
+        return $this->financeiro->existe($businessId, $baixaId);
+    }
+
+    /** As duas marcas, para o que foi recebido pelo Financeiro. "Retificar" sem envio antes: devolve false. */
+    public function marcarBaixa(int $businessId, int $baixaId, string $marca, ?string $numero, int $userId): bool
+    {
+        $quem = ['marca' => $marca, 'marked_by' => $userId, 'marked_at' => now()];
+        if ($marca === ReciboSaude::RETIFICAR) {
+            return ReciboSaudeDaBaixa::query()->where('business_id', $businessId)->where('titulo_baixa_id', $baixaId)->update($quem) > 0;
+        }
+        ReciboSaudeDaBaixa::query()->updateOrCreate(['business_id' => $businessId, 'titulo_baixa_id' => $baixaId], $quem + ['receipt_number' => $numero]);
+
+        return true;
     }
 
     /**

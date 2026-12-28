@@ -86,7 +86,7 @@ class AdvisorViewScope
 
         // 5) Verifica scope JSON do grant — bloqueia se escopo da rota não habilitado.
         // Rotas de relatorios precisam can_view_reports; unificado precisa can_view_unificado.
-        $path = $request->path();
+        $path = $request->decodedPath();
         if (str_contains($path, 'relatorios') && ! $grant->canViewReports()) {
             return response('Escopo do grant não inclui relatórios.', 403);
         }

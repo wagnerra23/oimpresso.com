@@ -4,7 +4,7 @@
  *
  * Fila por empresa e pessoa: quem envia é quem vendeu, com a própria sessão. A fila nunca se apaga sozinha.
  */
-export interface VendaGuardada { uuid: string; vendidaEm: string; payload: Record<string, unknown>; cliente: string; total: number; pecas: number; erro: string | null }
+export interface VendaGuardada { uuid: string; vendidaEm: string; payload: Record<string, unknown>; cliente: string; total: number; pecas: number; erro: string | null; /** A data é a de agora, e não uma escolhida pela pessoa. */ horaAutomatica?: boolean }
 type Linha = Record<string, unknown>;
 
 const FILA = 'oimpresso.sells.fila';
@@ -63,33 +63,45 @@ export function guardarVenda(chave: string, v: Omit<VendaGuardada, 'erro'>): boo
 export const tirarDaFila = (chave: string, uuid: string) => gravarFila(chave, lerFila(chave).filter((v) => v.uuid !== uuid));
 const marcarErro = (chave: string, uuid: string, erro: string) => gravarFila(chave, lerFila(chave).map((v) => (v.uuid === uuid ? { ...v, erro } : v)));
 
-/** Internet de verdade: o navegador diz "online" com o wi-fi ligado e sem rede. Devolve o token novo da sessão. */
-export async function temInternet(espera = 4000): Promise<{ ok: boolean; token: string }> {
-  if (navigator.onLine === false) return { ok: false, token: '' };
+export interface Rede { ok: boolean; token: string; /** Há internet, mas o servidor passou do tempo. */ lento: boolean }
+
+/**
+ * Internet de verdade: o navegador diz "online" com o wi-fi ligado e sem rede. Devolve o token novo da sessão.
+ * Só a rede que falhou é falta de internet; o servidor que demora (UC-VLOJ-712) segue o caminho normal de salvar.
+ */
+export async function temInternet(espera = 4000): Promise<Rede> {
+  if (navigator.onLine === false) return { ok: false, token: '', lento: false };
   const corta = new AbortController();
   const t = setTimeout(() => corta.abort(), espera);
   try {
     const r = await fetch(URL_DO_PING, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store', signal: corta.signal });
     // Respondeu, mesmo que "entre de novo": há internet.
     const j = (await r.json().catch(() => null)) as { token?: string } | null;
-    return { ok: true, token: j?.token ?? '' };
-  } catch { return { ok: false, token: '' }; } finally { clearTimeout(t); }
+    return { ok: true, token: j?.token ?? '', lento: false };
+  } catch { return { ok: corta.signal.aborted, token: '', lento: corta.signal.aborted }; } finally { clearTimeout(t); }
 }
+
+export interface Envio { uuid: string; retrato: string }
+
+/** A chave da venda: salvar de novo a MESMA venda (o servidor demorou e não respondeu) leva a mesma, e ele não grava duas. */
+export const chaveDoEnvio = (ultimo: Envio | null, retrato: string): Envio => (ultimo?.retrato === retrato ? ultimo : { uuid: novoUuid(), retrato });
 
 /** Reenvia uma a uma. Gravada (agora ou antes) sai da fila; recusada fica, com o motivo; sem rede, para e espera. */
 export async function enviarFila(chave: string, soEsta?: string): Promise<{ enviadas: number; falharam: number }> {
   const conta = { enviadas: 0, falharam: 0 };
   const pendentes = lerFila(chave).filter((v) => (soEsta ? v.uuid === soEsta : v.erro === null));
   if (pendentes.length === 0) return conta;
-  const rede = await temInternet();
-  if (!rede.ok) return conta;
+  const rede = await temInternet(20000);
+  if (!rede.ok || rede.lento) return conta;
   if (rede.token === '') { pendentes.forEach((v) => marcarErro(chave, v.uuid, 'Sua sessão terminou. Entre de novo no sistema e envie outra vez.')); return { enviadas: 0, falharam: pendentes.length }; }
   for (const v of pendentes) {
     try {
       const r = await fetch('/pos', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': rede.token },
-        body: JSON.stringify({ ...v.payload, envio_uuid: undefined, offline_uuid: v.uuid, offline_vendida_em: v.vendidaEm }),
+        body: JSON.stringify({ ...v.payload, envio_uuid: undefined, offline_uuid: v.uuid, offline_vendida_em: v.vendidaEm,
+          // Há quanto tempo, e não a que horas: o relógio deste computador pode estar errado ou em outro fuso (UC-VLOJ-713).
+          offline_ha_segundos: v.horaAutomatica ? Math.round((Date.now() - Date.parse(v.vendidaEm)) / 1000) : undefined }),
       });
       const j = (await r.json().catch(() => null)) as { success?: number; msg?: string; message?: string } | null;
       if (r.ok && j?.success === 1) { tirarDaFila(chave, v.uuid); conta.enviadas += 1; } else {

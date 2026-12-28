@@ -60,7 +60,7 @@
             <div class="form-group">
                 {!! Form::label('operation_date', __( 'messages.date' ) .":*") !!}
                 <div class="input-group date">
-                  {!! Form::text('operation_date', @format_datetime($account_transaction->operation_date), ['class' => 'form-control', 'required','placeholder' => __( 'messages.date' ), 'id' => 'od_datetimepicker' ]); !!}
+                  {!! Form::text('operation_date', app(\App\Utils\Util::class)->format_date_no_shift($account_transaction->operation_date, true), ['class' => 'form-control', 'required','placeholder' => __( 'messages.date' ), 'id' => 'od_datetimepicker' ]); !!}
                   <span class="input-group-addon">
                     <span class="glyphicon glyphicon-calendar"></span>
                   </span>

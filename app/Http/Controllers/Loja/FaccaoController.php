@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Loja\EnvioUnico;
 use App\Services\Loja\FaccaoDaLoja;
 use App\Services\Loja\LojaDoUsuario;
+use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,9 @@ class FaccaoController extends Controller
             'aberta' => $ver === 0 ? null : $this->faccao->detalhe($biz, $ver, array_keys($lojas), (bool) $request->user()?->can('view_purchase_price')),
             'lojas' => $lojas,
             'situacoes' => FaccaoDaLoja::SITUACOES,
+            // UC-VLOJ-755: a ficha técnica é da Fabricação. Sem ela no plano, ou sem a permissão, o link daria 403.
+            'fichas' => ['noPlano' => $noPlano = (bool) app(ModuleUtil::class)->hasThePermissionInSubscription($biz, 'manufacturing_module'),
+                'url' => $noPlano && $request->user()?->can('manufacturing.access_recipe') ? '/manufacturing/recipe' : null],
             'faccoes' => DB::table('contacts')->where('business_id', $biz)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')->where('contact_status', 'active')->orderBy('name')->limit(1000)
                 ->get(['id', 'name', 'supplier_business_name'])->map(fn (object $c) => ['id' => (int) $c->id, 'nome' => (string) ($c->supplier_business_name ?: $c->name)])->all(),
         ]);
@@ -54,7 +58,7 @@ class FaccaoController extends Controller
         $biz = $this->exigir($request);
         $d = $request->validate(['location_id' => ['required', Rule::in($this->minhasLojas($biz))],
             'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereIn('type', ['supplier', 'both'])->whereNull('deleted_at')],
-            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('business_id', $biz)], 'prazo' => ['nullable', 'date_format:Y-m-d'], 'observacao' => ['nullable', 'string', 'max:500'],
+            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('business_id', $biz)], 'prazo' => ['nullable', 'date_format:Y-m-d'], 'observacao' => ['nullable', 'string', 'max:500'], 'sem_ficha' => ['nullable', 'boolean'],
             'grade' => ['required', 'array', 'max:200'], 'grade.*.variation_id' => ['required', 'integer', 'distinct'], 'grade.*.quantidade' => ['required', 'integer', 'min:0', 'max:99999'], 'grade.*.mao_de_obra' => ['required', 'numeric', 'min:0', 'max:9999']],
             ['contact_id.*' => 'Escolha a facção (um fornecedor).', 'product_id.*' => 'Escolha a peça.', 'location_id.*' => LojaDoUsuario::MENSAGEM]);
         $grade = [];
@@ -63,7 +67,7 @@ class FaccaoController extends Controller
         }
 
         return app(EnvioUnico::class)->rodar($request, 'faccao.criar', fn () => $this->responder(fn () => ['id' => $this->faccao->criar($biz, ['location_id' => (int) $d['location_id'], 'contact_id' => (int) $d['contact_id'], 'product_id' => (int) $d['product_id'],
-            'prazo' => $d['prazo'] ?? null, 'observacao' => $d['observacao'] ?? null], $grade, (int) $request->user()?->id)]));
+            'prazo' => $d['prazo'] ?? null, 'observacao' => $d['observacao'] ?? null], $grade, (int) $request->user()?->id, (bool) ($d['sem_ficha'] ?? false))]));
     }
 
     public function enviar(Request $request, int $ordem): JsonResponse

@@ -17,7 +17,7 @@ Comercial e coordenador da campanha. Monitor grande.
 ## Objetivo desta página
 
 1. **Onde está cada loja** e se dá para o prazo.
-2. **Trazer as lojas** pela planilha, com os erros à vista.
+2. **Trazer as lojas** pela planilha (há um modelo para baixar), com os erros à vista, ou uma a uma em Nova loja.
 3. **Agir em muitas de uma vez**: medir, liberar, pôr na onda, agendar, cancelar e faturar, com a resposta de cada loja.
 
 Contrato comportamental: [`Campanha.casos.md`](Campanha.casos.md).

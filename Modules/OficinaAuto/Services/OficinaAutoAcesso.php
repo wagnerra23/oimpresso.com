@@ -39,7 +39,7 @@ class OficinaAutoAcesso
             return false;
         }
         /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
-        $assinatura = \Modules\Superadmin\Entities\Subscription::active_subscription($businessId);
+        $assinatura = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($businessId);
 
         return $assinatura !== null && ! empty(((array) $assinatura->package_details)[self::PACOTE]);
     }

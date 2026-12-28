@@ -123,6 +123,7 @@ it('UC-VFMOD-04 por app.vivafibro.com.br as áreas do ERP (Vendas, Estoque) tamb
 
     $this->get('https://app.vivafibro.com.br/sells')->assertRedirect('/linha-cuidado')->assertSessionHas('info');
     $this->getJson('https://app.vivafibro.com.br/products')->assertNotFound();
+    $this->getJson('https://app.vivafibro.com.br/%73ells')->assertNotFound(); // a mesma resposta em outra grafia
     // A visão geral de vendas leva ao início, sem aviso.
     $this->get('https://app.vivafibro.com.br/home')->assertRedirect('/linha-cuidado')->assertSessionMissing('info');
 });

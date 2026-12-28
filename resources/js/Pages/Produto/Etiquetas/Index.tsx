@@ -13,6 +13,7 @@
 // abre /labels/preview com os MESMOS parâmetros que o formulário da Blade enviava.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { router } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -34,6 +35,8 @@ interface Modelo { id: number; nome: string; colunas: number; por_folha: number;
 interface Props {
   linhas: Linha[]; grupos: { id: number; nome: string }[]; modelos: Modelo[];
   negocio: string; usa_lote: boolean; usa_validade: boolean;
+  /** Pode cadastrar modelo de etiqueta (`barcode_settings.access`). */
+  podeCriarModelo?: boolean;
 }
 interface Achado { id: number; text: string; product_id: number; variation_id: number }
 
@@ -53,14 +56,17 @@ const item = (l: Linha): Item => ({
   ...l, qtdTxt: String(l.qtd ?? 1), loteTxt: l.lote ?? '', validadeTxt: l.validade ?? '', embalagem: '', grupo: '0',
 });
 
-export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio, usa_lote, usa_validade }: Props) {
+export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio, usa_lote, usa_validade, podeCriarModelo = false }: Props) {
   const [itens, setItens] = useState<Item[]>(() => linhas.map(item));
   const [busca, setBusca] = useState('');
   const [achados, setAchados] = useState<Achado[]>([]);
   const [campos, setCampos] = useState(() => Object.fromEntries(CAMPOS.map((c) => [c.id,
     { on: ['name', 'variations', 'price', 'business_name'].includes(c.id), size: String(c.size) }])) as Record<CampoId, { on: boolean; size: string }>);
   const [tipo, setTipo] = useState<Tipo>('inclusive');
-  const [modeloId, setModeloId] = useState(String((modelos.find((m) => m.padrao) ?? modelos[0])?.id ?? ''));
+  const [modeloEscolhido, setModeloId] = useState('');
+  const [criando, setCriando] = useState(false);
+  // Vale a escolha da pessoa; sem ela, o padrão da empresa (também quando os modelos acabam de ser criados aqui).
+  const modeloId = modelos.some((m) => String(m.id) === modeloEscolhido) ? modeloEscolhido : String((modelos.find((m) => m.padrao) ?? modelos[0])?.id ?? '');
   const [folhaAtual, setFolhaAtual] = useState(1);
 
   const visiveis = CAMPOS.filter((c) => (c.id !== 'lot_number' || usa_lote) && (c.id !== 'exp_date' || usa_validade));
@@ -218,6 +224,25 @@ export default function ProdutoEtiquetasIndex({ linhas, grupos, modelos, negocio
                 </Select>
               </Stack>
             </Grid>
+            {modelos.length === 0 && (
+              <Stack gap={2} role="alert" align="start" className="rounded-md border border-border bg-muted p-3 text-sm">
+                <b>Sua empresa ainda não tem modelo de etiqueta, por isso não dá para imprimir.</b>
+                {podeCriarModelo ? (
+                  <>
+                    <p>O modelo diz o tamanho da etiqueta e quantas cabem na folha. Podemos criar três prontos: folha A4 com 33 etiquetas e duas bobinas de etiqueta de roupa (3 colunas e 1 coluna).</p>
+                    <Inline gap={2} wrap>
+                      <Button size="sm" disabled={criando} onClick={() => {
+                        setCriando(true);
+                        router.post('/barcodes/modelos-prontos', {}, { preserveState: true, preserveScroll: true, onFinish: () => setCriando(false) });
+                      }}>Criar modelos prontos</Button>
+                      <Button size="sm" variant="outline" asChild><a href="/barcodes">Cadastrar outro tamanho</a></Button>
+                    </Inline>
+                  </>
+                ) : (
+                  <p>Peça a quem cuida das configurações para cadastrar um em Configurações de código de barras.</p>
+                )}
+              </Stack>
+            )}
             <div><Button disabled={!folha.length || !M} onClick={imprimir}>Imprimir {folhas} folha(s)</Button></div>
           </Stack>
         </CardContent>

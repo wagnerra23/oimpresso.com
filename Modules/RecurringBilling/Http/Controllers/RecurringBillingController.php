@@ -2,13 +2,16 @@
 
 namespace Modules\RecurringBilling\Http\Controllers;
 
+use Modules\RecurringBilling\Http\Controllers\Concerns\LeTexto;
 use Modules\RecurringBilling\Http\Controllers\Concerns\ExigePermissaoRb;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Modules\RecurringBilling\Http\Presenters\SubscriptionIndexPresenter;
@@ -23,10 +26,15 @@ use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
+use Modules\RecurringBilling\Services\ContratoDaMensalidade;
+use Modules\RecurringBilling\Services\FuncoesDaMensalidade;
 use Modules\RecurringBilling\Services\MandatoPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\ReceitaMensal;
 use Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana;
 use App\Services\Jana\RascunhosAoLado;
+use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DocumentoDoCliente;
 
 /**
  * Controller principal — Page Cobrança Recorrente (Inertia React).
@@ -40,6 +48,7 @@ use App\Services\Jana\RascunhosAoLado;
  */
 class RecurringBillingController extends Controller
 {
+    use LeTexto;
     use ExigePermissaoRb;
 
     public function __construct(private readonly SubscriptionRepository $subscriptions)
@@ -56,15 +65,15 @@ class RecurringBillingController extends Controller
         $filters = [
             // Filtro em linha (2026-12-10 [W]): status visual multi-select em CSV
             // ("retentando,falhou"); vazio = todas. Normalizado no repositório.
-            'status_visual' => implode(',', SubscriptionRepository::listaStatusVisual($request->string('status', '')->toString())),
+            'status_visual' => implode(',', SubscriptionRepository::listaStatusVisual(self::texto($request, 'status', ''))),
             'plan_id'       => max(0, $request->integer('plan_id')),
-            'when'          => $request->string('when', 'any')->toString(),
-            'busca'         => $request->string('q', '')->toString(),
+            'when'          => self::texto($request, 'when', 'any'),
+            'busca'         => self::texto($request, 'q', ''),
             // F3b (2026-06-29) — preset "Personalizado": intervalo custom de próxima cobrança.
-            'from'          => $request->string('from', '')->toString(),
-            'to'            => $request->string('to', '')->toString(),
+            'from'          => self::texto($request, 'from', ''),
+            'to'            => self::texto($request, 'to', ''),
         ];
-        $tab = $request->string('tab', 'assinaturas')->toString();
+        $tab = self::texto($request, 'tab', 'assinaturas');
 
         return Inertia::render('RecurringBilling/Index', [
             'filters'    => $filters,
@@ -98,10 +107,21 @@ class RecurringBillingController extends Controller
                     $itens->pluck('id')->map(fn ($id) => (int) $id)->all(),
                     $hoje,
                 );
+                [$porPeriodo, $porMes, $proxima] = [ReceitaMensal::porPeriodo($itens), ReceitaMensal::porMes($itens), ReceitaMensal::proximaFatura($itens)];
+                $junto = ReceitaMensal::faturaUnica($itens, $proxima);
 
                 return [
                     'data' => $itens
-                        ->map(fn ($sub) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
+                        ->map(fn ($sub, $k) => SubscriptionIndexPresenter::toDrawerPayload($sub) + [
+                            // O que o contrato cobra com licenças, itens e descontos; `next_value` é só o valor combinado, que se edita.
+                            'cobra' => $porPeriodo[$k] / 100,
+                            // O que a próxima fatura deve cobrar, com o que está lançado para ela; nulo quando não sai fatura.
+                            'proxima_fatura' => $proxima[$k] === null ? null : $proxima[$k] / 100,
+                            // Fatura única: no principal, quantos contratos e o total; na filial, em qual contrato ela sai.
+                            'fatura_junta' => ! isset($junto[$k]) ? null : (isset($junto[$k]['total']) ? ['total' => $junto[$k]['total'] / 100] + $junto[$k] : $junto[$k]),
+                            'teste_ate' => $sub->status === 'trialing' ? $sub->trial_ends_at?->toDateString() ?? $sub->next_due_date?->toDateString() : null,
+                            // O que entra na receita do mês: pausado, cancelado e em teste não trazem nada.
+                            'por_mes' => in_array($sub->status, ['active', 'past_due'], true) ? round($porMes[$k], 2) : 0.0,
                             'historico' => SubscriptionIndexPresenter::historico12Meses($faturas->get($sub->id, collect()), $hoje),
                         ])
                         ->values()
@@ -116,11 +136,13 @@ class RecurringBillingController extends Controller
             }),
 
             'plans' => Inertia::defer(function () use ($businessId) {
+                $testeGratis = app(FuncoesDaMensalidade::class)->ligada($businessId, 'teste_gratis');
+
                 return Plan::query()
                     ->where('business_id', $businessId)
                     ->where('ativo', true)
                     ->orderBy('valor', 'desc')
-                    ->get(['id', 'name', 'valor', 'ciclo', 'descricao_curta', 'fiscal_type'])
+                    ->get(['id', 'name', 'valor', 'ciclo', 'descricao_curta', 'fiscal_type', 'trial_days'])
                     ->map(fn ($p) => [
                         'id'          => $p->id,
                         'name'        => $p->name,
@@ -133,6 +155,8 @@ class RecurringBillingController extends Controller
                             default      => $p->ciclo,
                         },
                         'price'       => (float) $p->valor,
+                        // Só quando a empresa ligou o teste grátis: é o que a gravação vai usar.
+                        'dias_gratis' => $testeGratis ? (int) $p->trial_days : 0,
                         'items'       => $p->descricao_curta,
                         'fiscal_type' => $p->fiscal_type,
                     ])
@@ -154,29 +178,55 @@ class RecurringBillingController extends Controller
         $businessId = (int) session('user.business_id');
         $data = $request->validated();
 
+        // UC-RBSUB-26: o mesmo envio do formulário (clique duplo, tela lenta) não cria dois contratos.
+        $chave = FuncoesDaMensalidade::esquemaPronto() ? ($data['envio_chave'] ?? null) : null;
+        if ($chave !== null && ($ja = Subscription::query()->where('business_id', $businessId)->where('envio_chave', $chave)->first()) !== null) {
+            return redirect()->route('recurring-billing.index')->with('success', sprintf('Assinatura #%d criada.', $ja->id));
+        }
+
         $plan = Plan::query()
             ->where('business_id', $businessId)
             ->whereKey($this->resolvePlanIdFromCiclo($businessId, $data))
             ->first();
 
-        $sub = Subscription::create([
-            'business_id'         => $businessId,
-            'plan_id'             => $plan?->id,
-            'contact_id'          => (int) $data['contact_id'],
-            'status'              => 'active',
-            'start_date'          => Carbon::today()->toDateString(),
-            'next_due_date'       => $data['data_proxima_cobranca'],
-            'billing_anchor_date' => $data['data_proxima_cobranca'],
-            'payment_method'      => $this->mapFormaPagamento($data['forma_pagamento'] ?? 'boleto'),
-            // metadata.nota: só entra quando a assinatura escolhe a própria nota; sem ela, herda do plano.
-            'metadata'            => NotaDaAssinatura::aplicar([
-                'valor'       => $data['valor'],
-                'ciclo'       => $data['ciclo'],
-                'gateway'     => $data['gateway'] ?? 'inter',
-                'descricao'   => $data['descricao'] ?? null,
-                'created_via' => 'recurring-billing.store',
-            ], $data['nota'] ?? null),
-        ]);
+        // UC-RBSUB-27: plano com dias grátis nasce em teste (função `teste_gratis`); a rotina diária passa a cobrar no fim.
+        $fimDoTeste = $plan !== null && (int) $plan->trial_days > 0 && app(FuncoesDaMensalidade::class)->ligada($businessId, 'teste_gratis')
+            ? Carbon::today()->addDays((int) $plan->trial_days)->toDateString() : null;
+        $primeira = $fimDoTeste !== null ? max($fimDoTeste, Carbon::parse($data['data_proxima_cobranca'])->toDateString()) : $data['data_proxima_cobranca'];
+
+        try {
+            $conferido = app(ContratoDaMensalidade::class)->conferirCriacao($businessId, $plan, (int) round((float) $data['valor'] * 100), $data['ciclo']);
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['valor' => $e->getMessage()]);
+        }
+
+        // O contrato e a primeira linha do histórico entram juntos, ou nenhum entra.
+        $sub = DB::transaction(function () use ($businessId, $plan, $data, $fimDoTeste, $primeira, $conferido, $chave, $request): Subscription {
+            $sub = Subscription::create([
+                'business_id'         => $businessId,
+                'plan_id'             => $plan?->id,
+                'contact_id'          => (int) $data['contact_id'],
+                'status'              => $fimDoTeste !== null ? 'trialing' : 'active',
+                'start_date'          => Carbon::today()->toDateString(),
+                'next_due_date'       => $primeira,
+                'billing_anchor_date' => $primeira,
+                'payment_method'      => $this->mapFormaPagamento($data['forma_pagamento'] ?? 'boleto'),
+                // metadata.nota: só entra quando a assinatura escolhe a própria nota; sem ela, herda do plano.
+                'metadata'            => NotaDaAssinatura::aplicar([
+                    'valor'       => $data['valor'],
+                    'ciclo'       => $data['ciclo'],
+                    'gateway'     => $data['gateway'] ?? 'inter',
+                    'descricao'   => $data['descricao'] ?? null,
+                    'created_via' => 'recurring-billing.store',
+                ] + $conferido, $data['nota'] ?? null),
+            ] + ($chave === null ? [] : ['envio_chave' => $chave]) + ($fimDoTeste === null ? [] : ['trial_ends_at' => $fimDoTeste])
+              + Subscription::reajusteDeContratoNovo(Carbon::today()->toDateString()));
+
+            SubscriptionEvent::anotar($sub, sprintf('Contrato criado. %s em %s.', $fimDoTeste !== null ? 'Teste grátis; a primeira cobrança vence' : 'A primeira cobrança vence', Carbon::parse($primeira)->format('d/m/Y')),
+                SubscriptionEvent::KIND_CREATE, (int) $request->user()?->getAuthIdentifier());
+
+            return $sub;
+        });
 
         // UC-JUNICA-83: salvou a mensalidade que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
         if ((int) ($data['rascunho_id'] ?? 0) > 0) {
@@ -196,7 +246,7 @@ class RecurringBillingController extends Controller
      * Cancelamento imediato: status=canceled + canceled_at=now + churn_reason.
      * AuditLog automático via LogsActivity.
      */
-    public function cancelar(CancelSubscriptionRequest $request, int $id, AssinaturaCobrancaService $cobrancas): RedirectResponse|JsonResponse
+    public function cancelar(CancelSubscriptionRequest $request, int $id, AssinaturaCobrancaService $cobrancas, ContratoDaMensalidade $contratos): RedirectResponse|JsonResponse
     {
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('cancel', $sub);
@@ -204,20 +254,14 @@ class RecurringBillingController extends Controller
         if ($sub->status === 'canceled') {
             return $this->respondError($request, 'Assinatura já está cancelada.', 422);
         }
+        try {
+            $r = $contratos->encerrarAgora($sub, $request->string('churn_reason')->toString(), $request->validated('multa'),
+                $request->input('faturas_a_vencer') === 'cancelar', $cobrancas, (int) $request->user()?->getAuthIdentifier());
+        } catch (\DomainException $e) {
+            return $this->respondError($request, $e->getMessage(), 422);
+        }
 
-        $sub->update([
-            'status'       => 'canceled',
-            'canceled_at'  => now(),
-            'churn_reason' => $request->string('churn_reason')->toString(),
-        ]);
-
-        // UC-RBSUB-24: a fatura que já saiu continuava cobrando sem ninguém saber.
-        $faturas = $cobrancas->faturasDoContratoCancelado(
-            (int) $sub->business_id, (int) $sub->id, $request->input('faturas_a_vencer') === 'cancelar',
-        );
-        $msg = sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason).AssinaturaCobrancaService::resumoDasFaturas($faturas);
-
-        return $this->respondOk($request, $msg, ['subscription' => $sub->fresh(), 'faturas_abertas' => $faturas]);
+        return $this->respondOk($request, sprintf('Assinatura #%d cancelada (%s).', $sub->id, $sub->churn_reason).$r['texto'], ['subscription' => $sub->fresh(), 'faturas_abertas' => $r['faturas']]);
     }
 
     /**
@@ -227,7 +271,7 @@ class RecurringBillingController extends Controller
      */
     public function solicitarPixAutomatico(Request $request, int $id, MandatoPixAutomatico $mandatos): RedirectResponse|JsonResponse
     {
-        abort_unless((bool) config('recurringbilling.cobrar_pix_automatico', false), 404);
+        abort_unless(\Modules\RecurringBilling\Services\CobradorPixAutomatico::ligado((int) session('user.business_id')), 404);
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('update', $sub);
 
@@ -256,16 +300,24 @@ class RecurringBillingController extends Controller
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('pause', $sub);
 
-        $sub->update([
-            'status'       => 'paused',
-            'paused_at'    => now(),
-            'paused_until' => $request->date('paused_until'),
-        ]);
+        DB::transaction(function () use ($sub, $request): void {
+            $sub->update([
+                'status'       => 'paused',
+                'paused_at'    => now(),
+                'paused_until' => $request->date('paused_until'),
+            ]);
+            SubscriptionEvent::anotar($sub, 'Pausada'.($sub->paused_until ? ' até '.$sub->paused_until->format('d/m/Y') : '').'. Nenhuma fatura nova sai.', SubscriptionEvent::KIND_STATUS, (int) $request->user()?->getAuthIdentifier());
+        });
 
         $msg = sprintf('Assinatura #%d pausada%s.',
             $sub->id,
             $sub->paused_until ? ' até '.$sub->paused_until->format('d/m/Y') : ' indefinidamente'
         );
+        $voltaSozinha = app(FuncoesDaMensalidade::class)->ligada((int) $sub->business_id, 'volta_da_pausa')
+            || in_array((int) $sub->business_id, array_map('intval', (array) config('recurringbilling_pausas.retomar_business_ids', [])), true);
+        if ($sub->paused_until !== null) {
+            $msg .= $voltaSozinha ? ' Volta sozinha nesse dia.' : ' Ela não volta sozinha: reative no dia, ou ligue "Volta da pausa" em Contratos.';
+        }
 
         return $this->respondOk($request, $msg, ['subscription' => $sub->fresh()]);
     }
@@ -281,7 +333,15 @@ class RecurringBillingController extends Controller
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('resume', $sub);
 
-        $r = $assinaturas->retomar((int) $sub->business_id, (int) $sub->id, $request->boolean('cobrar_parados'));
+        $r = DB::transaction(function () use ($assinaturas, $sub, $request): array {
+            $r = $assinaturas->retomar((int) $sub->business_id, (int) $sub->id, $request->boolean('cobrar_parados'));
+            if ($r['ok'] ?? false) {
+                SubscriptionEvent::anotar($r['subscription'], 'Reativada'.($r['subscription']->status === 'trialing' ? ', ainda no teste grátis' : '').'. Próxima cobrança em '.($r['subscription']->next_due_date?->format('d/m/Y') ?? 'data a definir').'.',
+                    SubscriptionEvent::KIND_STATUS, (int) $request->user()?->getAuthIdentifier());
+            }
+
+            return $r;
+        });
         if (! ($r['ok'] ?? false)) {
             return $this->respondError($request, (string) ($r['error'] ?? 'Não deu para reativar a assinatura.'), (int) ($r['http_status'] ?? 422));
         }
@@ -411,7 +471,7 @@ class RecurringBillingController extends Controller
         Gate::authorize('create', Subscription::class);
 
         $businessId = (int) session('user.business_id');
-        $q = trim((string) $request->input('q', ''));
+        $q = trim(self::texto($request, 'q', ''));
 
         if (mb_strlen($q) < 2) {
             return response()->json(['contacts' => []], 200);
@@ -433,16 +493,16 @@ class RecurringBillingController extends Controller
             })
             ->orderBy('contacts.name')
             ->limit(15)
-            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.email', 'contacts.tax_number']);
+            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.email', ...array_map(fn (string $c) => 'contacts.'.$c, DocumentoDoCliente::colunas())]);
 
         return response()->json([
             'contacts' => $contacts->map(fn ($c) => [
                 'id'         => $c->id,
                 // Achado pelo CPF/CNPJ ou pelo e-mail: sem customer.view, só a confirmação de que existe.
-                'name'       => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number], $c->email) ? $c->name : null,
+                'name'       => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [DocumentoDoCliente::de($c)], $c->email) ? $c->name : null,
                 'mobile'     => $veInteiro ? $c->mobile : \App\Support\Busca\FiltroDePessoa::mascarar($c->mobile),
                 'email'      => $veInteiro ? $c->email : null,
-                'tax_number' => $veInteiro ? $c->tax_number : \App\Support\Busca\FiltroDePessoa::mascarar($c->tax_number, 2),
+                'tax_number' => $veInteiro ? DocumentoDoCliente::de($c) : \App\Support\Busca\FiltroDePessoa::mascarar(DocumentoDoCliente::de($c), 2),
             ])->all(),
         ], 200);
     }
@@ -511,10 +571,17 @@ class RecurringBillingController extends Controller
         if ($mexeNasLicencas) {
             $sub->fresh()->update(['licencas_contratadas' => $licencas]);
         }
+        $depois = $sub->fresh('plan');
+        $aviso = isset($dados['valor']) || isset($dados['ciclo'])
+            ? ' A próxima fatura sai por '.ContratoDaMensalidade::reais(app(ContratoDaMensalidade::class)->mensalidade($depois)).'.' : '';
+        // UC-RBSUB-23: contrato de antes da regra segue o plano. A tela diz isso em vez de deixar parecer que o valor mudou.
+        if ($aviso !== '' && $depois->plan_id !== null && ! app(FuncoesDaMensalidade::class)->cobraPeloContrato($depois)) {
+            $aviso .= ' Este contrato segue o preço do plano: para cobrar pelo valor do contrato, ligue "Valor do contrato" na aba Funções.';
+        }
 
         return $this->respondOk(
             $request,
-            sprintf('Assinatura #%d atualizada.', $sub->id),
+            sprintf('Assinatura #%d atualizada.', $sub->id).$aviso,
             ['subscription' => $sub->fresh()],
         );
     }
@@ -550,7 +617,7 @@ class RecurringBillingController extends Controller
     private function respondOk(Request $request, string $message, array $payload = []): RedirectResponse|JsonResponse
     {
         if (self::querJson($request)) {
-            return response()->json(['ok' => true, 'message' => $message] + $payload);
+            return response()->json(['ok' => true, 'message' => $message, 'msg' => $message] + $payload);
         }
 
         return redirect()->back()->with('success', $message);
@@ -565,7 +632,7 @@ class RecurringBillingController extends Controller
     private function respondError(Request $request, string $message, int $status): RedirectResponse|JsonResponse
     {
         if (self::querJson($request)) {
-            return response()->json(['ok' => false, 'message' => $message], $status);
+            return response()->json(['ok' => false, 'message' => $message, 'msg' => $message], $status);
         }
 
         return redirect()->back()->withErrors(['_error' => $message]);
@@ -643,6 +710,8 @@ class RecurringBillingController extends Controller
             ->where('business_id', $businessId)
             ->where('ciclo', $cicloDb)
             ->where('valor', $data['valor'])
+            // UC-RBSUB-28: plano desativado não recebe contrato novo só porque o preço combinado é igual ao dele.
+            ->where('ativo', true)
             ->value('id');
     }
 }

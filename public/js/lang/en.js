@@ -86,7 +86,7 @@ LANG = {
     'contact_id_already_exists': 'Contact ID alredy exists',
     'register': 'Register',
     'specify_business_name': "Please specify your business name",
-    'password_min_length': 'Password should be minimum 4 characters',
+    'password_min_length': 'Password should be minimum 8 characters',
     'password_mismatch': 'Password Mismatched',
     'invalid_username': 'Invalid username or User already exist',
     'details': 'Details',

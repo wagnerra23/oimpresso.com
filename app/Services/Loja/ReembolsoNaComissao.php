@@ -29,23 +29,22 @@ final class ReembolsoNaComissao
     private const SEM_ENTREGA = ['PD-DV-%', 'CN-DV-%'];
 
     /**
-     * Devolvido por vendedora no período.
+     * Devolvido por venda no período. Quem reparte entre as vendedoras é `RegrasDeComissao::partes`.
      *
      * @param  callable(Builder): mixed  $filtro  filtros da venda, no alias `t` (loja)
-     * @param  int|null  $vendedora  só a parte dela
-     * @return Collection<int|string, float> vendedora => valor
+     * @return Collection<int|string, float> venda => valor
      */
-    public function porVendedora(int $businessId, ?string $de, ?string $ate, callable $filtro, ?int $vendedora = null): Collection
+    public function porVenda(int $businessId, ?string $de, ?string $ate, callable $filtro): Collection
     {
-        $soma = $this->naDevolucao($businessId, $de, $ate, $filtro, $vendedora);
-        foreach ($this->pagoPeloFinanceiro($businessId, $de, $ate, $filtro, $vendedora) as $quem => $valor) {
-            $soma[$quem] = round(($soma[$quem] ?? 0) + $valor, 4);
+        $soma = $this->naDevolucao($businessId, $de, $ate, $filtro);
+        foreach ($this->pagoPeloFinanceiro($businessId, $de, $ate, $filtro) as $venda => $valor) {
+            $soma[$venda] = round(($soma[$venda] ?? 0) + $valor, 4);
         }
 
         return $soma;
     }
 
-    private function naDevolucao(int $businessId, ?string $de, ?string $ate, callable $filtro, ?int $vendedora): Collection
+    private function naDevolucao(int $businessId, ?string $de, ?string $ate, callable $filtro): Collection
     {
         $q = DB::table('transactions as sr')
             ->join('transactions as t', 't.id', '=', 'sr.return_parent_id')
@@ -55,10 +54,10 @@ final class ReembolsoNaComissao
             $q->where(fn ($w) => $w->whereNull('p.transaction_no')->orWhere('p.transaction_no', 'not like', $prefixo));
         }
 
-        return $this->somar($q, 'p.amount', 'p.paid_on', $businessId, $de, $ate, $filtro, $vendedora);
+        return $this->somar($q, 'p.amount', 'p.paid_on', $businessId, $de, $ate, $filtro);
     }
 
-    private function pagoPeloFinanceiro(int $businessId, ?string $de, ?string $ate, callable $filtro, ?int $vendedora): Collection
+    private function pagoPeloFinanceiro(int $businessId, ?string $de, ?string $ate, callable $filtro): Collection
     {
         if (! Schema::hasTable('fin_titulo_baixas') || ! Schema::hasTable('devolucao_ocorrencias')) {
             return collect();
@@ -76,20 +75,17 @@ final class ReembolsoNaComissao
             ->where('ft.origem_chave', 'like', 'devolucao\\_venda%')
             ->where(fn ($w) => $w->whereNull('b.meio_pagamento')->orWhereNotIn('b.meio_pagamento', PagamentoDaVendaPeloFinanceiro::MEIOS_SEM_DINHEIRO));
 
-        return $this->somar($q, 'b.valor_baixa', 'b.data_baixa', $businessId, $de, $ate, $filtro, $vendedora);
+        return $this->somar($q, 'b.valor_baixa', 'b.data_baixa', $businessId, $de, $ate, $filtro);
     }
 
-    private function somar(Builder $q, string $valor, string $data, int $businessId, ?string $de, ?string $ate, callable $filtro, ?int $vendedora): Collection
+    private function somar(Builder $q, string $valor, string $data, int $businessId, ?string $de, ?string $ate, callable $filtro): Collection
     {
-        $divisao = VendaDividida::juntar($q, $businessId);
         $q->where('t.business_id', $businessId)->where('t.type', 'sell')->where('t.status', 'final');
         if (! empty($de) && ! empty($ate)) {
             $q->whereBetween(DB::raw("date({$data})"), [$de, $ate]);
         }
         $filtro($q);
 
-        return $q->when($vendedora !== null, fn ($w) => $w->whereRaw("{$divisao['vendedora']} = ?", [$vendedora]))
-            ->groupByRaw($divisao['vendedora'])->selectRaw("{$divisao['vendedora']} AS vendedora, SUM({$valor} * {$divisao['peso']}) AS total")
-            ->pluck('total', 'vendedora')->map(fn ($v) => (float) $v);
+        return $q->groupBy('t.id')->selectRaw("t.id AS venda, SUM({$valor}) AS total")->pluck('total', 'venda')->map(fn ($v) => (float) $v);
     }
 }

@@ -60,4 +60,15 @@ describe('Mais vendidas e encalhadas', () => {
     fireEvent.click(screen.getByText('Veste diferente'));
     expect(screen.getByText('Nenhuma peça aponta')).toBeTruthy();
   });
+
+  it('UC-VLOJ-807 · o que não tem linha própria aparece em "Outras", sem saldo; sem nada fora, a linha não existe', () => {
+    const v = VENDAS.dados!.vendas!;
+    const vendidas = [{ ...peca, pecas: 29, valor: 2048.33 }];
+    render(<MaisVendidas {...VENDAS} dados={{ vendas: { ...v, vendidas, outras: { pecas: 1, valor: 316.5 }, totais: { ...v.totais, pecas: 30, valor: 2364.83 } }, veste: null }} />);
+    const outras = screen.getByText(/^Outras: serviço/).closest('tr')!;
+    expect((outras.textContent ?? '').replace(/\s/g, ' ')).toContain('1R$ 316,50—');
+    cleanup();
+    render(<MaisVendidas {...VENDAS} dados={{ vendas: { ...v, vendidas, outras: null }, veste: null }} />);
+    expect(screen.queryByText(/^Outras: serviço/)).toBeNull();
+  });
 });

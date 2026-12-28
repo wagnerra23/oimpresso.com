@@ -218,7 +218,7 @@ export default function VdNextActionPanel({
               </div>
               <div className="vd-next-gate">
                 <span className="vd-next-gate-msg">
-                  Emita a nota pra lançar o título no contas a receber.
+                  Falta emitir a nota fiscal desta venda.
                 </span>
                 <button
                   type="button"

@@ -84,6 +84,10 @@ class BotMenuController extends Controller
             ['ativo', 'saudacao', 'opcoes', 'pergunta_nome', 'updated_at'],
         );
 
-        return back()->with('success', $dados['ativo'] ? 'Menu do bot salvo e ligado.' : 'Menu do bot salvo (desligado).');
+        return back()->with('success', match (true) {
+            ! $dados['ativo'] => 'Menu do bot salvo (desligado).',
+            app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->respondeSozinho($businessId, 'respostas_automaticas', $canal->type) => 'Menu do bot salvo e ligado.',
+            default => 'Menu do bot salvo. Ele só responde depois de ligar "O menu responde sozinho" no Painel do atendimento.',
+        });
     }
 }

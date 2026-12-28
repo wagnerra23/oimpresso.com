@@ -222,6 +222,10 @@ jobs:
             tests/js/cv-mudancas-do-combinado.test.tsx \
             tests/js/cv-regras-de-preco.test.tsx \
             tests/js/cv-visita-e-rua.test.tsx \
+            tests/js/cv-rua-consertos.test.tsx \
+            tests/js/cv-ficha-da-os.test.tsx \
+            tests/js/cv-aprovar-e-lista.test.tsx \
+            tests/js/cv-acabamentos-orcamento.test.tsx \
             tests/js/cv-fachada-e-veiculo.test.tsx \
             tests/js/cv-rede-e-atencao.test.tsx \
             tests/js/cv-robo.test.tsx \
@@ -231,6 +235,8 @@ jobs:
             tests/js/cv-os-da-calculadora.test.tsx \
             tests/js/cv-ordens-materiais.test.tsx \
             tests/js/cv-prazo.test.tsx \
+            tests/js/cv-rascunho-jana-orcamento.test.tsx \
+            tests/js/cv-rascunho-jana-prazo.test.tsx \
             tests/js/cv-salvar-confere.test.tsx \
             tests/js/cv-hoje-no-fuso-do-brasil.test.tsx \
             --reporter=default \

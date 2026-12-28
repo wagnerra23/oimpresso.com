@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Fisio\Services;
 
 use App\User;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Fisio\Casts\CorpoClinico;
 use Modules\Fisio\Entities\MedicamentoPaciente;
 use Modules\Fisio\Entities\Patient;
 
@@ -93,10 +95,21 @@ final class MedicamentosDoPaciente
         activity(self::LOG)
             ->performedOn($m)
             ->causedBy($autor)
-            ->withProperties(['patient_id' => (int) $m->patient_id, 'antes' => $antes, 'depois' => array_intersect_key($novos, $antes)])
+            ->withProperties(['patient_id' => (int) $m->patient_id] + $this->valores($m, ['antes' => $antes, 'depois' => array_intersect_key($novos, $antes)]))
             ->log('fisio.medicamento.alterado');
 
         return $m;
+    }
+
+    /**
+     * Com o prontuário cifrado, o histórico guarda o que mudou cifrado também.
+     *
+     * @param  array{antes: array<string, mixed>, depois: array<string, mixed>}  $v
+     * @return array<string, mixed>
+     */
+    private function valores(MedicamentoPaciente $m, array $v): array
+    {
+        return CorpoClinico::cifra($m, $m->getAttributes()) ? ['campos' => array_keys($v['antes']), 'cifrado' => Crypt::encryptString(json_encode($v, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))] : $v;
     }
 
     public function tirar(MedicamentoPaciente $m, User $autor, string $motivo): bool

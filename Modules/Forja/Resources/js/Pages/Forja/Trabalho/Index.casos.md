@@ -4,8 +4,10 @@ casos: Forja · lista única de trabalho · /forja/trabalho
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-25"
 ---
+
+> **`last_run` 2026-12-23 → 2026-12-24.** Com a função ligada, a lista ganhou nova tarefa, gaveta, mudar várias, fila por resultado e planilha (UC-DEV-20 a UC-DEV-40 e UC-DEV-132, em [`Desenvolvimento/Index.casos.md`](../Desenvolvimento/Index.casos.md)). Desligada, a tela é a de antes, e um teste segura isso.
 
 > **`last_run` 2026-10-02 → 2026-12-22.** A tela ganhou o aviso de lista cortada (UC-TRAB-20). Os testes do servidor desta tela rodaram no CT 100 nesta data.
 

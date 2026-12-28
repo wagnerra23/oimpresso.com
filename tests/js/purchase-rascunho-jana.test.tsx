@@ -96,3 +96,47 @@ it('UC-PURCRE-22 · sem rascunho a tela é a de sempre e o Salvar não manda ras
   await waitFor(() => expect(postado).toHaveBeenCalled());
   expect(postado.mock.calls[0][1]).not.toHaveProperty('rascunho');
 });
+
+it('UC-PURCRE-25 · quem compra em outra moeda informa o câmbio: vem o último, o total aparece em reais e zero não salva', async () => {
+  abrir({ rascunho_jana: rascunho([{ product_id: 7, label: 'Lona 440 g', quantidade: 2 }]), cambio: 5.5, currency: { symbol: 'US$', code: 'USD', thousand_separator: ',', decimal_separator: '.', decimal: 2 } });
+  await waitFor(() => expect(urls).toHaveLength(1));
+  const salvar = () => fireEvent.submit(screen.getByRole('button', { name: /Salvar compra/ }).closest('form')!);
+  // O cadastro tem 49,00 em reais: a 5,5 são 8,9091 em dólar; 2 × 8,9091 = 17,82, e 98,00 em reais.
+  await waitFor(() => expect(screen.getAllByText(/US\$ 17,82/).length).toBeGreaterThanOrEqual(3)); // linha, subtotal e total
+  expect(screen.getByText(/R\$\s98,00/)).toBeTruthy();
+  expect(screen.queryByText(/R\$\s17,82/)).toBeNull();
+  const campo = screen.getByLabelText(/Câmbio/);
+  fireEvent.change(campo, { target: { value: '0' } });
+  fireEvent.blur(campo);
+  salvar();
+  expect(postado).not.toHaveBeenCalled();
+  expect(screen.getByText(/Informe o câmbio/)).toBeTruthy();
+  fireEvent.change(campo, { target: { value: '5,25' } });
+  fireEvent.blur(campo);
+  salvar();
+  // 49,00 ÷ 5,25 = 9,3333: o custo do cadastro segue o câmbio digitado, e o que é da tela não vai para o servidor.
+  expect(postado.mock.calls[0]![1]).toMatchObject({ exchange_rate: 5.25, purchases: [{ pp_without_discount: '9,3333', purchase_price_inc_tax: '9,3333' }] });
+  expect(postado.mock.calls[0]![1].purchases[0]).not.toHaveProperty('em_reais');
+});
+
+it('UC-PURCRE-26 · o preço que a pessoa digitou em dólar não muda quando ela corrige o câmbio', async () => {
+  abrir({ rascunho_jana: rascunho([{ product_id: 7, label: 'Lona 440 g', quantidade: 2 }]), cambio: 5.5, currency: { symbol: 'US$', code: 'USD', thousand_separator: ',', decimal_separator: '.', decimal: 2 } });
+  const preco = (await screen.findAllByDisplayValue('8.9091'))[0]!;
+  fireEvent.change(preco, { target: { value: '49' } });
+  // 2 × 49,00 = 98,00 em dólar; a 5,5 são 539,00 e a 5,25 são 514,50.
+  expect(screen.getAllByText(/US\$ 98,00/).length).toBeGreaterThanOrEqual(3);
+  expect(screen.getByText(/R\$\s539,00/)).toBeTruthy();
+  const campo = screen.getByLabelText(/Câmbio/);
+  fireEvent.change(campo, { target: { value: '5,25' } });
+  fireEvent.blur(campo);
+  expect(screen.getAllByText(/US\$ 98,00/).length).toBeGreaterThanOrEqual(3);
+  expect(screen.getByText(/R\$\s514,50/)).toBeTruthy();
+});
+
+it('UC-PURCRE-25 · empresa que compra em reais não vê câmbio e manda 1', async () => {
+  abrir({ rascunho_jana: rascunho([{ product_id: 7, label: 'Lona 440 g', quantidade: 2 }]) });
+  await waitFor(() => expect(urls).toHaveLength(1));
+  expect(screen.queryByLabelText(/Câmbio/)).toBeNull();
+  fireEvent.submit(screen.getByRole('button', { name: /Salvar compra/ }).closest('form')!);
+  expect(postado.mock.calls[0]![1]).toMatchObject({ exchange_rate: 1 });
+});

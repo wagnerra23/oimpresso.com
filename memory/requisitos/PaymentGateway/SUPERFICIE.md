@@ -207,8 +207,10 @@ module: PaymentGateway
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [CartaoNaPaginaDriver.php](../../../Modules/PaymentGateway/Contracts/CartaoNaPaginaDriver.php)
 - [CobrancaRecorrenteDriver.php](../../../Modules/PaymentGateway/Contracts/CobrancaRecorrenteDriver.php)
 - [LocalizaBoletoDriver.php](../../../Modules/PaymentGateway/Contracts/LocalizaBoletoDriver.php)
+- [NegativacaoDriver.php](../../../Modules/PaymentGateway/Contracts/NegativacaoDriver.php)
 - [PaymentDriverContract.php](../../../Modules/PaymentGateway/Contracts/PaymentDriverContract.php)
 - [PaymentGatewayContract.php](../../../Modules/PaymentGateway/Contracts/PaymentGatewayContract.php)
 - [TefDriver.php](../../../Modules/PaymentGateway/Contracts/TefDriver.php)
@@ -233,6 +235,7 @@ module: PaymentGateway
 - [gateway-shared.ts](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/_lib/gateway-shared.ts)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt-BR/paymentgateway.php)
 - [paymentgateway.php](../../../Modules/PaymentGateway/Resources/lang/pt/paymentgateway.php)
+- [PastaDoCertificado.php](../../../Modules/PaymentGateway/Support/PastaDoCertificado.php)
 - [composer.json](../../../Modules/PaymentGateway/composer.json)
 - [module.json](../../../Modules/PaymentGateway/module.json)
 - [SCOPE.md](../../../memory/requisitos/PaymentGateway/SCOPE.md)

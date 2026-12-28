@@ -2547,6 +2547,13 @@
       "desc": ""
     },
     {
+      "id": "component:AssetManagement/VidaDoBemController + VidaDoBem",
+      "type": "component",
+      "module": "AssetManagement",
+      "name": "VidaDoBemController + VidaDoBem",
+      "desc": "baixa, mudança de filial, plano e custo de manutenção e conferência pela etiqueta; só na empresa que ligou `vida_do_bem` (US-ASSET-010 e US-ASSET-012)"
+    },
+    {
       "id": "component:Associacoes/AgregadoDaPlataforma",
       "type": "component",
       "module": "Associacoes",
@@ -2736,6 +2743,20 @@
       "desc": "entrega ao NucleoPaciente, em FHIR, as etapas do pedido da carteirinha e a lista de documentos que o associado libera (ADR 0474 D4)"
     },
     {
+      "id": "component:Associacoes/GestaoAssociativaAcoesController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoAssociativaAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-ASSOC-060"
+    },
+    {
+      "id": "component:Associacoes/GestaoAssociativaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoAssociativaController",
+      "desc": "gestão da associação em /associacoes/gestao: as telas das funções que cada associação liga (categorias, acordo, assembleia, votação, eventos, contas, doações, voluntários) — US-ASSOC-060"
+    },
+    {
       "id": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "component",
       "module": "Associacoes",
@@ -2860,6 +2881,13 @@
       "module": "Associacoes",
       "name": "PortalProfissionaisController",
       "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/PortasDaAssociacaoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortasDaAssociacaoController",
+      "desc": "páginas por link, que abrem sem login, para votação, inscrição em evento, termo do voluntário, conferência de certificado e transparência — US-ASSOC-060"
     },
     {
       "id": "component:Associacoes/ProcessosController",
@@ -3058,6 +3086,13 @@
       "desc": "lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
     },
     {
+      "id": "component:Captacao/GestaoCaptacaoController + ExecucaoDoProjeto",
+      "type": "component",
+      "module": "Captacao",
+      "name": "GestaoCaptacaoController + ExecucaoDoProjeto",
+      "desc": "execução do projeto em /captacao/gestao: remanejamento com aprovação, rateio, frequência, conta própria, resultado e impacto — US-CAPT-020"
+    },
+    {
       "id": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
       "type": "component",
       "module": "Captacao",
@@ -3156,6 +3191,20 @@
       "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
     },
     {
+      "id": "component:Clinica/GestaoAcoesController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "GestaoAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-CLIN-010"
+    },
+    {
+      "id": "component:Clinica/GestaoController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "GestaoController",
+      "desc": "gestão da clínica em /clinica/gestao: as telas das funções que cada clínica liga (agenda, recebimento, repasse, convênio, material, privacidade) — US-CLIN-010"
+    },
+    {
       "id": "component:Clinica/InstallController",
       "type": "component",
       "module": "Clinica",
@@ -3182,6 +3231,13 @@
       "module": "Clinica",
       "name": "PlataformaController + IndicacoesDaPlataforma",
       "desc": "convites, aceites e clínicas ativas, só números — US-CLIN-006"
+    },
+    {
+      "id": "component:Clinica/PortasDoPacienteController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PortasDoPacienteController",
+      "desc": "páginas por link para o paciente: aceitar a vaga, responder a pesquisa e entrar na consulta por vídeo — US-CLIN-010"
     },
     {
       "id": "component:Clinica/RascunhosDeAtendimento + Rascunho",
@@ -3233,6 +3289,13 @@
       "desc": ""
     },
     {
+      "id": "component:Compras/AlcadaDaCompraController",
+      "type": "component",
+      "module": "Compras",
+      "name": "AlcadaDaCompraController",
+      "desc": "limites da alçada do pedido e fila de quem aprova; só na empresa que ligou `alcada_na_compra`"
+    },
+    {
       "id": "component:Compras/AlcadaDoPedido",
       "type": "component",
       "module": "Compras",
@@ -3254,6 +3317,13 @@
       "desc": "falha da agenda ou do job de Compras vira task bloqueada no mcp_tasks, pelo HitlEscalationService do Jana"
     },
     {
+      "id": "component:Compras/CompraPelaNotaController + PreencherCompraPelaNota",
+      "type": "component",
+      "module": "Compras",
+      "name": "CompraPelaNotaController + PreencherCompraPelaNota",
+      "desc": "a nota do fornecedor preenche a tela Nova compra; quem grava é o Salvar da tela; só na empresa que ligou `compra_pela_nota` (US-COM-003)"
+    },
+    {
       "id": "component:Compras/ComprasController + ComprasService",
       "type": "component",
       "module": "Compras",
@@ -3268,11 +3338,32 @@
       "desc": "middleware das rotas operacionais de /compras: pacote compras_module da empresa e, onde pedido, a permissão (compras.view)"
     },
     {
+      "id": "component:Compras/ConferenciaController",
+      "type": "component",
+      "module": "Compras",
+      "name": "ConferenciaController",
+      "desc": "conferência da mercadoria que chegou, com contagem cega opcional; o que falta ou tem defeito sai como devolução ao fornecedor (US-COM-034)"
+    },
+    {
       "id": "component:Compras/CotacaoDeCompra",
       "type": "component",
       "module": "Compras",
       "name": "CotacaoDeCompra",
       "desc": "cotação entre fornecedores: convida, registra respostas, compara e fecha em pedido de compra; sem tela ainda (US-COM-031)"
+    },
+    {
+      "id": "component:Compras/CotacaoPublicaController",
+      "type": "component",
+      "module": "Compras",
+      "name": "CotacaoPublicaController",
+      "desc": "página aberta, sem login, em que o fornecedor responde a cotação pela senha do endereço (US-COM-036)"
+    },
+    {
+      "id": "component:Compras/CotacoesController",
+      "type": "component",
+      "module": "Compras",
+      "name": "CotacoesController",
+      "desc": "tela da cotação entre fornecedores; só na empresa que ligou `cotacao_de_compra` (US-COM-036)"
     },
     {
       "id": "component:Compras/CurvaAbcReposicao",
@@ -3317,6 +3408,13 @@
       "desc": ""
     },
     {
+      "id": "component:Compras/EntradaXmlController",
+      "type": "component",
+      "module": "Compras",
+      "name": "EntradaXmlController",
+      "desc": "entrada pelo XML da nota, conferida linha por linha; só na empresa que ligou `entrada_xml`"
+    },
+    {
       "id": "component:Compras/InspecaoDoRecebimento",
       "type": "component",
       "module": "Compras",
@@ -3359,11 +3457,25 @@
       "desc": "MRP: necessidade por insumo e local somando as reservas das OS e das vendas e o estoque mínimo, com data para pedir pelo prazo do fornecedor; só lê estoque (US-COM-030)"
     },
     {
+      "id": "component:Compras/PrecoDaCompraController",
+      "type": "component",
+      "module": "Compras",
+      "name": "PrecoDaCompraController",
+      "desc": "preço de venda sugerido pelo markup no detalhe da compra; só na empresa que ligou `markup_na_compra`"
+    },
+    {
       "id": "component:Compras/PropostasPrecoController + PropostasDePreco",
       "type": "component",
       "module": "Compras",
       "name": "PropostasPrecoController + PropostasDePreco",
       "desc": "fila de preços propostos no detalhe da compra: lista, aprova (troca o preço de venda da variação) e recusa (US-COM-028 · UC-FLX-17); núcleo lê pela interface PropostasDePreco (app/Contracts/Compras)"
+    },
+    {
+      "id": "component:Compras/QualidadeController",
+      "type": "component",
+      "module": "Compras",
+      "name": "QualidadeController",
+      "desc": "conferência por amostra no recebimento e devolução do reprovado; só na empresa que ligou `qualidade_no_recebimento`"
     },
     {
       "id": "component:Compras/ReconciliacaoCustoMedio + comando compras:custo-medio-reconciliar",
@@ -3385,6 +3497,13 @@
       "module": "Compras",
       "name": "TransactionSellLineCustoObserver",
       "desc": "congela o custo previsto da linha de orçamento no dia (UC-FLX-33 · US-SELL-067)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/\"SaldoController\"  # Saldo de material da gráfica",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "\"SaldoController\"  # Saldo de material da gráfica",
+      "desc": ""
     },
     {
       "id": "component:ComunicacaoVisual/AgendaController",
@@ -3639,6 +3758,13 @@
       "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
     },
     {
+      "id": "component:ComunicacaoVisual/OsArquivoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OsArquivoController",
+      "desc": "/comunicacao-visual/api/os/{os}/arquivos)"
+    },
+    {
       "id": "component:ComunicacaoVisual/OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3748,7 +3874,7 @@
       "type": "component",
       "module": "ComunicacaoVisual",
       "name": "SaldoController + Services/SaldoDaOs",
-      "desc": ""
+      "desc": "/comunicacao-visual/api/os/{os}/saldo, US-COMVIS-081 · UC-CVSDO-01..11)"
     },
     {
       "id": "component:ComunicacaoVisual/Services/AgendaInstalacao",
@@ -3905,6 +4031,13 @@
       "desc": ""
     },
     {
+      "id": "component:Connector/Api/EntradasNaLojaController",
+      "type": "component",
+      "module": "Connector",
+      "name": "Api/EntradasNaLojaController",
+      "desc": ""
+    },
+    {
       "id": "component:Connector/Api/ExpenseController",
       "type": "component",
       "module": "Connector",
@@ -3912,17 +4045,17 @@
       "desc": ""
     },
     {
-      "id": "component:Connector/Api/FieldForce/FieldForceController",
-      "type": "component",
-      "module": "Connector",
-      "name": "Api/FieldForce/FieldForceController",
-      "desc": ""
-    },
-    {
       "id": "component:Connector/Api/LicencaComputadorController",
       "type": "component",
       "module": "Connector",
       "name": "Api/LicencaComputadorController",
+      "desc": ""
+    },
+    {
+      "id": "component:Connector/Api/MensalidadeController",
+      "type": "component",
+      "module": "Connector",
+      "name": "Api/MensalidadeController",
       "desc": ""
     },
     {
@@ -4024,6 +4157,13 @@
       "desc": "monta e enfileira o aviso de venda finalizada (Services/WebhookSaida)"
     },
     {
+      "id": "component:Connector/DocumentacaoController",
+      "type": "component",
+      "module": "Connector",
+      "name": "DocumentacaoController",
+      "desc": "documentação da API para quem integra, com arquivo para o Postman"
+    },
+    {
       "id": "component:Connector/EnviarWebhookSaidaJob",
       "type": "component",
       "module": "Connector",
@@ -4122,6 +4262,13 @@
       "desc": ""
     },
     {
+      "id": "component:Crm/\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "desc": ""
+    },
+    {
       "id": "component:Crm/\"CapturaLeadController\"       # Captura pública de lead com origem/UTM no funil",
       "type": "component",
       "module": "Crm",
@@ -4171,11 +4318,81 @@
       "desc": "múltiplos endereços do cliente (PR1, drift do check-scope)"
     },
     {
+      "id": "component:Crm/\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "desc": ""
+    },
+    {
       "id": "component:Crm/\"FunilController\"            # Funil de vendas em kanban /crm/funil",
       "type": "component",
       "module": "Crm",
       "name": "\"FunilController\"            # Funil de vendas em kanban /crm/funil",
       "desc": "sai da depreciação pela ADR 0441"
+    },
+    {
+      "id": "component:Crm/\"ImplantacaoController\"  # Implantação por fases",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ImplantacaoController\"  # Implantação por fases",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"MigracaoController\"  # Fila de migração",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"MigracaoController\"  # Fila de migração",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"NegocioController\"  # Página do negócio",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"NegocioController\"  # Página do negócio",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"OfertaController\"  # Proposta com itens",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"OfertaController\"  # Proposta com itens",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"OfertaPublicaController\"  # Aceite pelo link",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"OfertaPublicaController\"  # Aceite pelo link",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"VendasApiController\"  # Vendas por integração",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"VendasApiController\"  # Vendas por integração",
+      "desc": ""
+    },
+    {
+      "id": "component:Crm/\"VendasController\"  # Base dos controllers de venda",
+      "type": "component",
+      "module": "Crm",
+      "name": "\"VendasController\"  # Base dos controllers de venda",
+      "desc": ""
     },
     {
       "id": "component:Crm/CallLogController",
@@ -4962,6 +5179,13 @@
       "desc": "sub-página 4 (Manifesto DF-e + prazo 90d)"
     },
     {
+      "id": "component:Fiscal/EmitenteController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "EmitenteController",
+      "desc": "dados da empresa que saem na nota (função cadastro_emitente, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/EventosController",
       "type": "component",
       "module": "Fiscal",
@@ -5004,6 +5228,13 @@
       "desc": "sub-página 3 (NFS-e modelo 56 nacional NT 2024-001)"
     },
     {
+      "id": "component:Fiscal/NotasController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "NotasController",
+      "desc": "(Http/Controllers/Api) notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/NotasDeTesteController",
       "type": "component",
       "module": "Fiscal",
@@ -5025,11 +5256,39 @@
       "desc": "PR #7 ⌘K palette cross-fiscal (US-FISCAL-015 — busca global notas + DF-e)"
     },
     {
+      "id": "component:Fiscal/RascunhosController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "RascunhosController",
+      "desc": "nota em rascunho da condicional e da transferência da loja, transmitida só pelo clique de quem tem fiscal.nfe.acoes (chaves nota_da_condicional e transferencia_com_nota, desligadas por empresa)"
+    },
+    {
+      "id": "component:Fiscal/Services/AvisoDeNota",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/AvisoDeNota",
+      "desc": "aviso a outro sistema quando a nota muda, pelo webhook do Connector (função aviso_nota, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/FiscalPacote",
       "type": "component",
       "module": "Fiscal",
       "name": "Services/FiscalPacote",
       "desc": "leitura do pacote fiscal_module usada pelo FiscalLiberado"
+    },
+    {
+      "id": "component:Fiscal/Services/GuiaDeOutroEstado",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/GuiaDeOutroEstado",
+      "desc": "arquivo da GNRE do DIFAL e da ST que a nota destacou (função gnre, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/Services/NotaContraPedido",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/NotaContraPedido",
+      "desc": "nota do fornecedor contra o pedido de compra, só leitura (função nota_com_pedido, desligada por empresa)"
     },
     {
       "id": "component:Fiscal/Services/NotasUnifiedService",
@@ -5053,11 +5312,25 @@
       "desc": "ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
     },
     {
+      "id": "component:Fiscal/Services/SpedContribuicoesService",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/SpedContribuicoesService",
+      "desc": "EFD-Contribuições do Lucro Presumido (função sped_contribuicoes, desligada por empresa)"
+    },
+    {
+      "id": "component:Fiscal/Services/SpedDasNotasService",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "Services/SpedDasNotasService",
+      "desc": "EFD-ICMS/IPI lida das notas autorizadas, item por item, com compras, ST, DIFAL, IPI e inventário (função sped_das_notas, desligada por empresa)"
+    },
+    {
       "id": "component:Fiscal/Services/SpedIcmsIpiGeneratorService",
       "type": "component",
       "module": "Fiscal",
       "name": "Services/SpedIcmsIpiGeneratorService",
-      "desc": "gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS"
+      "desc": "gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS (esse vai na EFD-Contribuições)"
     },
     {
       "id": "component:Fiscal/Services/SpedReferenciaArquivoService",
@@ -5078,7 +5351,7 @@
       "type": "component",
       "module": "Fiscal",
       "name": "TransporteController",
-      "desc": "MDF-e e CT-e em rascunho, sem transmitir: lista e cria sobre o TransporteRascunhoService do NfeBrasil (US-FISCAL-029), flag useV2FiscalTransporte"
+      "desc": "MDF-e e CT-e: rascunho pela flag useV2FiscalTransporte; transmitir em homologação, encerrar, cancelar, PDF e o CT-e do frete pelas funções mdfe, cte e cte_do_frete da empresa (US-FISCAL-029)"
     },
     {
       "id": "component:Fisio/Agenda: tipos de atendimento, atendimentos, bloqueios, lista de espera e regras do agendamento pelo app",
@@ -5282,6 +5555,13 @@
       "module": "Fisio",
       "name": "Foto ou vídeo curto do exercício próprio da clínica",
       "desc": "servida por rota com checagem de empresa"
+    },
+    {
+      "id": "component:Fisio/GestaoFisioController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "GestaoFisioController",
+      "desc": "funções do Fisio por empresa, avisos e encerramento de pacote e troca de profissional das consultas — US-FISIO-120"
     },
     {
       "id": "component:Fisio/InstallController",
@@ -5576,6 +5856,27 @@
       "module": "Fisio",
       "name": "VendaDoPacoteObserver",
       "desc": "liga a venda do núcleo ao pacote pelo id; venda cancelada tira a sobra do saldo, sem tocar no Financeiro (US-FISIO-022)"
+    },
+    {
+      "id": "component:Forja/\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "desc": ""
+    },
+    {
+      "id": "component:Forja/\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "desc": ""
+    },
+    {
+      "id": "component:Forja/\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "type": "component",
+      "module": "Forja",
+      "name": "\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "desc": ""
     },
     {
       "id": "component:Forja/⚠️ MOVIDO, NÃO FUNDIDO: as abas triagem/backlog/quadro/changelog sobrepõem Triage/Backlog/Board/Activity deste módulo. Fundir = deletar uma implementação = decisão [W], separada desta deprecação",
@@ -6124,6 +6425,13 @@
       "desc": "cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0489), com Services/Calculo e LeitorRemuneracoesCnis"
     },
     {
+      "id": "component:Juridico/EscritorioAcoesController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioAcoesController",
+      "desc": "as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-JURIDICO-030"
+    },
+    {
       "id": "component:Juridico/EscritorioDossieController",
       "type": "component",
       "module": "Juridico",
@@ -6143,6 +6451,13 @@
       "module": "Juridico",
       "name": "EscritorioGestaoController",
       "desc": "plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
+    },
+    {
+      "id": "component:Juridico/EscritorioPainelController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioPainelController",
+      "desc": "gestão do escritório em /juridico/escritorio/gestao: as telas de processo, publicações, prazos, honorários, peças, equipe e unidades — US-JURIDICO-030"
     },
     {
       "id": "component:Juridico/EscritorioProvasController",
@@ -6199,6 +6514,13 @@
       "module": "Juridico",
       "name": "PortalAssociadoController",
       "desc": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+    },
+    {
+      "id": "component:Juridico/PortasDoEscritorioController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "PortasDoEscritorioController",
+      "desc": "páginas por link em /j: acompanhamento do cliente, pré-cadastro e diligência do correspondente — US-JURIDICO-030"
     },
     {
       "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
@@ -6472,6 +6794,13 @@
       "module": "LinhaCuidado",
       "name": "TrilhaController",
       "desc": "trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
+    },
+    {
+      "id": "component:Manufacturing/AndamentoDaOrdemController",
+      "type": "component",
+      "module": "Manufacturing",
+      "name": "AndamentoDaOrdemController",
+      "desc": "terminar uma parte da ordem e trocar um insumo no rascunho; só na empresa que ligou `andamento_da_ordem` (US-ESTOQUE-010)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -7186,6 +7515,13 @@
       "module": "NucleoPaciente",
       "name": "TransferenciaPorConsentimento + Envio",
       "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
+    },
+    {
+      "id": "component:Nutricao/AlimentosController + CalculoDoPlano",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "AlimentosController + CalculoDoPlano",
+      "desc": "tabela de alimentos que a clínica importa e soma do plano por ela — US-NUT-013"
     },
     {
       "id": "component:Nutricao/Antropometria",
@@ -8224,6 +8560,13 @@
       "desc": ""
     },
     {
+      "id": "component:RecurringBilling/ContratosController",
+      "type": "component",
+      "module": "RecurringBilling",
+      "name": "ContratosController",
+      "desc": ""
+    },
+    {
       "id": "component:RecurringBilling/DataController",
       "type": "component",
       "module": "RecurringBilling",
@@ -8256,6 +8599,13 @@
       "type": "component",
       "module": "RecurringBilling",
       "name": "PlanController",
+      "desc": ""
+    },
+    {
+      "id": "component:RecurringBilling/Publico/PortalDaMensalidadeController",
+      "type": "component",
+      "module": "RecurringBilling",
+      "name": "Publico/PortalDaMensalidadeController",
       "desc": ""
     },
     {
@@ -8581,6 +8931,13 @@
       "desc": ""
     },
     {
+      "id": "component:Superadmin/RegrasDaEmpresaController",
+      "type": "component",
+      "module": "Superadmin",
+      "name": "RegrasDaEmpresaController",
+      "desc": ""
+    },
+    {
       "id": "component:Superadmin/SubscriptionController",
       "type": "component",
       "module": "Superadmin",
@@ -8607,6 +8964,13 @@
       "module": "Superadmin",
       "name": "SuperadminSubscriptionsController",
       "desc": ""
+    },
+    {
+      "id": "component:Superadmin/TrocaDePlanoController",
+      "type": "component",
+      "module": "Superadmin",
+      "name": "TrocaDePlanoController",
+      "desc": "conta e pedido de troca de plano em Minha assinatura (regra troca_de_plano, desligada)"
     },
     {
       "id": "component:Superadmin/Usuario360Controller",
@@ -8810,6 +9174,41 @@
       "module": "VozDoCliente",
       "name": "SinalController",
       "desc": "grava o sinal (store), mostra a Entrada (index) e aceita, fecha e reabre o chamado"
+    },
+    {
+      "id": "component:Whatsapp/\"AjudaController\"  # Artigos de ajuda públicos",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"AjudaController\"  # Artigos de ajuda públicos",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "desc": ""
+    },
+    {
+      "id": "component:Whatsapp/\"PainelAtendimentoController\"  # Painel do atendimento",
+      "type": "component",
+      "module": "Whatsapp",
+      "name": "\"PainelAtendimentoController\"  # Painel do atendimento",
+      "desc": ""
     },
     {
       "id": "component:Whatsapp/Admin/BotMenuController",
@@ -13128,6 +13527,12 @@
     },
     {
       "from": "module:AssetManagement",
+      "to": "component:AssetManagement/VidaDoBemController + VidaDoBem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:AssetManagement",
       "to": "api:/asset/*",
       "type": "providesApi",
       "source": "url_prefixes"
@@ -13500,6 +13905,18 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoAssociativaAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoAssociativaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
@@ -13627,6 +14044,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortasDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14044,6 +14467,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/GestaoCaptacaoController + ExecucaoDoProjeto",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
       "type": "hasComponent",
       "source": "contains"
@@ -14189,6 +14618,13 @@
     },
     {
       "from": "module:Clinica",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Título da consulta, da guia e do repasse"
+    },
+    {
+      "from": "module:Clinica",
       "to": "module:LinhaCuidado",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14207,6 +14643,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Tela \\\"Meus profissionais\\\" do paciente"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título da consulta, da guia e do repasse"
     },
     {
       "from": "module:Clinica",
@@ -14266,6 +14709,18 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/GestaoAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/GestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -14285,6 +14740,12 @@
     {
       "from": "module:Clinica",
       "to": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PortasDoPacienteController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14520,6 +14981,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/AlcadaDaCompraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/AlcadaDoPedido",
       "type": "hasComponent",
       "source": "contains"
@@ -14538,6 +15005,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/CompraPelaNotaController + PreencherCompraPelaNota",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/ComprasController + ComprasService",
       "type": "hasComponent",
       "source": "contains"
@@ -14550,7 +15023,25 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/ConferenciaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/CotacaoDeCompra",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/CotacaoPublicaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/CotacoesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14592,6 +15083,12 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/EntradaXmlController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/InspecaoDoRecebimento",
       "type": "hasComponent",
       "source": "contains"
@@ -14628,7 +15125,19 @@
     },
     {
       "from": "module:Compras",
+      "to": "component:Compras/PrecoDaCompraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
       "to": "component:Compras/PropostasPrecoController + PropostasDePreco",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Compras",
+      "to": "component:Compras/QualidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14664,6 +15173,13 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "module:Jana",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Agente de leitura por IA (foto, legenda e edital)"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "module:NfeBrasil",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14689,6 +15205,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Aviso ao cliente por WhatsApp"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Agente de leitura por IA (foto, legenda e edital)"
     },
     {
       "from": "module:ComunicacaoVisual",
@@ -14735,6 +15258,12 @@
       "to": "adr:0121",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/\"SaldoController\"  # Saldo de material da gráfica",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:ComunicacaoVisual",
@@ -14954,6 +15483,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OsArquivoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OsCombinadoController + Services/DuasAprovacoes, DadoVariavel, LaudoDaOs, FaturaPorEntrega, AndamentoDaOs",
       "type": "hasComponent",
       "source": "contains"
@@ -15039,6 +15574,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/RoteiroPadraoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/SaldoController + Services/SaldoDaOs",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15165,6 +15706,13 @@
     },
     {
       "from": "module:Connector",
+      "to": "module:RecurringBilling",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Contrato, fatura e regras da mensalidade"
+    },
+    {
+      "from": "module:Connector",
       "to": "module:Superadmin",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -15230,6 +15778,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Marcação de ponto"
+    },
+    {
+      "from": "module:Connector",
+      "to": "module:RecurringBilling",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Contrato, fatura e regras da mensalidade"
     },
     {
       "from": "module:Connector",
@@ -15336,19 +15891,43 @@
     },
     {
       "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/Api/EntradasNaLojaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
       "to": "component:Connector/Api/ExpenseController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Connector",
-      "to": "component:Connector/Api/FieldForce/FieldForceController",
+      "to": "component:Connector/Api/LicencaComputadorController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Connector",
-      "to": "component:Connector/Api/LicencaComputadorController",
+      "to": "component:Connector/Api/MensalidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15433,6 +16012,12 @@
     {
       "from": "module:Connector",
       "to": "component:Connector/DisparadorWebhookSaida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Connector",
+      "to": "component:Connector/DocumentacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15706,6 +16291,12 @@
     },
     {
       "from": "module:Crm",
+      "to": "component:Crm/\"AjustesDeVendasController\"  # Funções de venda por empresa, tabela e formulário do site",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
       "to": "component:Crm/\"CapturaLeadController\"       # Captura pública de lead com origem/UTM no funil",
       "type": "hasComponent",
       "source": "contains"
@@ -15748,7 +16339,67 @@
     },
     {
       "from": "module:Crm",
+      "to": "component:Crm/\"ContratoController\"  # Contrato da venda, assinado e mensalidade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
       "to": "component:Crm/\"FunilController\"            # Funil de vendas em kanban /crm/funil",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"ImplantacaoController\"  # Implantação por fases",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"ImplantacaoPublicaController\"  # Implantação vista pelo cliente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"MigracaoController\"  # Fila de migração",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"NegocioController\"  # Página do negócio",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"OfertaController\"  # Proposta com itens",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"OfertaPublicaController\"  # Aceite pelo link",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"PainelDeVendasController\"  # Painel e relatórios de venda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"VendasApiController\"  # Vendas por integração",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Crm",
+      "to": "component:Crm/\"VendasController\"  # Base dos controllers de venda",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16668,6 +17319,13 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -16707,6 +17365,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "NFSe federal LC 214/2025"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "module:Connector",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Entrega do aviso a outro sistema: destinos, assinatura e repetição (WebhookDestino e DisparadorWebhookSaida, usados por AvisoDeNota)"
     },
     {
       "from": "module:Fiscal",
@@ -16848,6 +17513,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/EmitenteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/EventosController",
       "type": "hasComponent",
       "source": "contains"
@@ -16884,6 +17555,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/NotasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/NotasDeTesteController",
       "type": "hasComponent",
       "source": "contains"
@@ -16902,7 +17579,31 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/RascunhosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/AvisoDeNota",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/Services/FiscalPacote",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/GuiaDeOutroEstado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/NotaContraPedido",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16921,6 +17622,18 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/Services/Sped/EfdIcmsIpiLeiaute",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/SpedContribuicoesService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/Services/SpedDasNotasService",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17299,6 +18012,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/Foto ou vídeo curto do exercício próprio da clínica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/GestaoFisioController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17735,6 +18454,24 @@
       "to": "adr:0080",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"LadoDoClienteController\"  # Novidades, nota e plano para o cliente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"PainelController\"  # Funções da equipe de desenvolvimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/\"TarefasController\"  # Criar e mudar tarefa pela tela",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Forja",
@@ -19347,6 +20084,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Título dos honorários do caso"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:Jana",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -19371,6 +20115,13 @@
       "to": "module:Direitos",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Título dos honorários do caso"
     },
     {
       "from": "module:Juridico",
@@ -19449,6 +20200,12 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioAcoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/EscritorioDossieController",
       "type": "hasComponent",
       "source": "contains"
@@ -19462,6 +20219,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/EscritorioGestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioPainelController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19510,6 +20273,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/PortalAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/PortasDoEscritorioController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20188,6 +20957,12 @@
       "to": "adr:0448",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Manufacturing",
+      "to": "component:Manufacturing/AndamentoDaOrdemController",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Manufacturing",
@@ -21483,6 +22258,12 @@
       "to": "adr:0461",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/AlimentosController + CalculoDoPlano",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Nutricao",
@@ -23010,6 +23791,13 @@
     },
     {
       "from": "module:RecurringBilling",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Gasto por conta do plano de contas (Titulo e PlanoConta, só lidos para o custo de trazer um cliente)"
+    },
+    {
+      "from": "module:RecurringBilling",
       "to": "module:Forja",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -23059,6 +23847,20 @@
     },
     {
       "from": "module:RecurringBilling",
+      "to": "module:Whatsapp",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Conversas do atendimento (Conversation, só lida para o sinal de cliente sem resposta)"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Gasto por conta do plano de contas (Titulo e PlanoConta, só lidos para o custo de trazer um cliente)"
+    },
+    {
+      "from": "module:RecurringBilling",
       "to": "module:Forja",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -23105,6 +23907,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Pacote e assinatura que liberam os módulos da empresa de cobrança (Package, lido e criado por EmpresaDeCobranca)"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Conversas do atendimento (Conversation, só lida para o sinal de cliente sem resposta)"
     },
     {
       "from": "module:RecurringBilling",
@@ -23127,6 +23936,12 @@
     {
       "from": "module:RecurringBilling",
       "to": "component:RecurringBilling/ConfiguracoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "component:RecurringBilling/ContratosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23157,6 +23972,12 @@
     {
       "from": "module:RecurringBilling",
       "to": "component:RecurringBilling/PlanController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "component:RecurringBilling/Publico/PortalDaMensalidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23854,6 +24675,12 @@
     },
     {
       "from": "module:Superadmin",
+      "to": "component:Superadmin/RegrasDaEmpresaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Superadmin",
       "to": "component:Superadmin/SubscriptionController",
       "type": "hasComponent",
       "source": "contains"
@@ -23873,6 +24700,12 @@
     {
       "from": "module:Superadmin",
       "to": "component:Superadmin/SuperadminSubscriptionsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Superadmin",
+      "to": "component:Superadmin/TrocaDePlanoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -24389,6 +25222,36 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "OS / Kanban de reparo"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"AjudaController\"  # Artigos de ajuda públicos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"CanalEmailWebhookController\"  # E-mail do cliente vira conversa",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"CanalSocialWebhookController\"  # Entrada de canal social",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"ConversaAtendimentoController\"  # Atendimento da conversa",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Whatsapp",
+      "to": "component:Whatsapp/\"PainelAtendimentoController\"  # Painel do atendimento",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Whatsapp",

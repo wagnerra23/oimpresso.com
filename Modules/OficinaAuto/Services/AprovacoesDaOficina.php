@@ -101,6 +101,7 @@ final class AprovacoesDaOficina
                 : ($this->situacao->da($os, $etapa, true, null)['conferencia']['falta'] ?? []),
             // Mesma soma de ServiceOrder::total_items, sobre os itens já carregados.
             'total'        => round((float) $os->items->sum('valor_total'), 2),
+            'tem_itens'    => $os->items->isNotEmpty(),
         ];
     }
 }

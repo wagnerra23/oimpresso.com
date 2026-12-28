@@ -17,6 +17,7 @@ beforeEach(function () {
         $this->markTestSkipped('Schema UltimatePOS MySQL ausente.');
     }
     CaixaDaLoja::semRede();
+    $this->travelTo(now()->setTime(12, 0)); // a fila zera por dia: rodar na virada da meia-noite quebrava o teste
     $empresa = $this->seededTenant();
     $this->biz = (int) $empresa->id;
     $this->vizinha = $this->seededSupportClientTenant();

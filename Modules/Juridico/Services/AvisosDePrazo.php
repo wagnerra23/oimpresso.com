@@ -76,6 +76,7 @@ class AvisosDePrazo
             ->where('business_id', $businessId)
             ->whereNotNull('aviso_associado')
             ->whereNull('cumprido_em')
+            ->whereNull('cancelado_em')
             ->whereDate('vence_em', $dia)
             ->whereIn('caso_id', PedidoAviso::withoutGlobalScopes()->ativos()->where('business_id', $businessId)->select('caso_id')) // SUPERADMIN: idem.
             ->orderBy('id')

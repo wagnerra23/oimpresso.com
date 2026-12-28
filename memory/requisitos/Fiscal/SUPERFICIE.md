@@ -17,6 +17,7 @@ module: Fiscal
 ## Controllers
 
 - [AcoesController.php](../../../Modules/Fiscal/Http/Controllers/AcoesController.php)
+- [NotasController.php](../../../Modules/Fiscal/Http/Controllers/Api/NotasController.php)
 - [CockpitController.php](../../../Modules/Fiscal/Http/Controllers/CockpitController.php)
 - [ConfigController.php](../../../Modules/Fiscal/Http/Controllers/ConfigController.php)
 - [ContabilidadeController.php](../../../Modules/Fiscal/Http/Controllers/ContabilidadeController.php)
@@ -24,6 +25,7 @@ module: Fiscal
 - [DasController.php](../../../Modules/Fiscal/Http/Controllers/DasController.php)
 - [DataController.php](../../../Modules/Fiscal/Http/Controllers/DataController.php)
 - [DfeController.php](../../../Modules/Fiscal/Http/Controllers/DfeController.php)
+- [EmitenteController.php](../../../Modules/Fiscal/Http/Controllers/EmitenteController.php)
 - [EventosController.php](../../../Modules/Fiscal/Http/Controllers/EventosController.php)
 - [InstallController.php](../../../Modules/Fiscal/Http/Controllers/InstallController.php)
 - [NfeCockpitController.php](../../../Modules/Fiscal/Http/Controllers/NfeCockpitController.php)
@@ -31,6 +33,7 @@ module: Fiscal
 - [NotasDeTesteController.php](../../../Modules/Fiscal/Http/Controllers/NotasDeTesteController.php)
 - [OperacoesController.php](../../../Modules/Fiscal/Http/Controllers/OperacoesController.php)
 - [PaletteSearchController.php](../../../Modules/Fiscal/Http/Controllers/PaletteSearchController.php)
+- [RascunhosController.php](../../../Modules/Fiscal/Http/Controllers/RascunhosController.php)
 - [SpedController.php](../../../Modules/Fiscal/Http/Controllers/SpedController.php)
 - [TransporteController.php](../../../Modules/Fiscal/Http/Controllers/TransporteController.php)
 
@@ -40,14 +43,22 @@ module: Fiscal
 
 ## Services
 
+- [AvisoDeNota.php](../../../Modules/Fiscal/Services/AvisoDeNota.php)
 - [ConferenciaDoMesService.php](../../../Modules/Fiscal/Services/ConferenciaDoMesService.php)
 - [ConferenciaSpedService.php](../../../Modules/Fiscal/Services/ConferenciaSpedService.php)
+- [DifalDaCompra.php](../../../Modules/Fiscal/Services/DifalDaCompra.php)
 - [FiscalPacote.php](../../../Modules/Fiscal/Services/FiscalPacote.php)
+- [GuiaDeOutroEstado.php](../../../Modules/Fiscal/Services/GuiaDeOutroEstado.php)
+- [NotaContraPedido.php](../../../Modules/Fiscal/Services/NotaContraPedido.php)
 - [NotaDetalheService.php](../../../Modules/Fiscal/Services/NotaDetalheService.php)
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)
 - [RoteiroDeTeste.php](../../../Modules/Fiscal/Services/RoteiroDeTeste.php)
 - [SefazCstatService.php](../../../Modules/Fiscal/Services/SefazCstatService.php)
 - [EfdIcmsIpiLeiaute.php](../../../Modules/Fiscal/Services/Sped/EfdIcmsIpiLeiaute.php)
+- [InventarioDoAno.php](../../../Modules/Fiscal/Services/Sped/InventarioDoAno.php)
+- [NotaNoSped.php](../../../Modules/Fiscal/Services/Sped/NotaNoSped.php)
+- [SpedContribuicoesService.php](../../../Modules/Fiscal/Services/SpedContribuicoesService.php)
+- [SpedDasNotasService.php](../../../Modules/Fiscal/Services/SpedDasNotasService.php)
 - [SpedIcmsIpiGeneratorService.php](../../../Modules/Fiscal/Services/SpedIcmsIpiGeneratorService.php)
 - [SpedReferenciaArquivoService.php](../../../Modules/Fiscal/Services/SpedReferenciaArquivoService.php)
 
@@ -80,6 +91,7 @@ module: Fiscal
 - [Eventos.tsx](../../../resources/js/Pages/Fiscal/Eventos.tsx)
 - [Nfe.tsx](../../../resources/js/Pages/Fiscal/Nfe.tsx)
 - [Nfse.tsx](../../../resources/js/Pages/Fiscal/Nfse.tsx)
+- [Rascunhos.tsx](../../../resources/js/Pages/Fiscal/Rascunhos.tsx)
 - [Sped.tsx](../../../resources/js/Pages/Fiscal/Sped.tsx)
 - [Transporte.tsx](../../../resources/js/Pages/Fiscal/Transporte.tsx)
 
@@ -90,9 +102,11 @@ module: Fiscal
 - [CmdKPalette.tsx](../../../resources/js/Pages/Fiscal/_components/CmdKPalette.tsx)
 - [ConferirSped.tsx](../../../resources/js/Pages/Fiscal/_components/ConferirSped.tsx)
 - [CorrigirRecusa.tsx](../../../resources/js/Pages/Fiscal/_components/CorrigirRecusa.tsx)
+- [DadosDaEmpresa.tsx](../../../resources/js/Pages/Fiscal/_components/DadosDaEmpresa.tsx)
 - [DebitosConhecidos.tsx](../../../resources/js/Pages/Fiscal/_components/DebitosConhecidos.tsx)
 - [DecisaoPendente.tsx](../../../resources/js/Pages/Fiscal/_components/DecisaoPendente.tsx)
 - [DensidadeToggle.tsx](../../../resources/js/Pages/Fiscal/_components/DensidadeToggle.tsx)
+- [DifalDaCompra.tsx](../../../resources/js/Pages/Fiscal/_components/DifalDaCompra.tsx)
 - [EventosDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/EventosDrawer.tsx)
 - [FuncoesDaNota.tsx](../../../resources/js/Pages/Fiscal/_components/FuncoesDaNota.tsx)
 - [FxShell.tsx](../../../resources/js/Pages/Fiscal/_components/FxShell.tsx)
@@ -100,6 +114,7 @@ module: Fiscal
 - [JanaSugere.tsx](../../../resources/js/Pages/Fiscal/_components/JanaSugere.tsx)
 - [LoteSaidaModal.tsx](../../../resources/js/Pages/Fiscal/_components/LoteSaidaModal.tsx)
 - [NFSeDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NFSeDrawer.tsx)
+- [NotaContraPedido.tsx](../../../resources/js/Pages/Fiscal/_components/NotaContraPedido.tsx)
 - [NotaDeOperacaoModal.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDeOperacaoModal.tsx)
 - [NotaDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawer.tsx)
 - [NotaDrawerDetalhe.tsx](../../../resources/js/Pages/Fiscal/_components/NotaDrawerDetalhe.tsx)
@@ -109,6 +124,8 @@ module: Fiscal
 - [SavedViewsChips.tsx](../../../resources/js/Pages/Fiscal/_components/SavedViewsChips.tsx)
 - [SeloProcedencia.tsx](../../../resources/js/Pages/Fiscal/_components/SeloProcedencia.tsx)
 - [SendToContabilDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/SendToContabilDrawer.tsx)
+- [SpedContribuicoes.tsx](../../../resources/js/Pages/Fiscal/_components/SpedContribuicoes.tsx)
+- [TransporteAcoes.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteAcoes.tsx)
 - [TransporteDrawer.tsx](../../../resources/js/Pages/Fiscal/_components/TransporteDrawer.tsx)
 - [DrawerBase.tsx](../../../resources/js/Pages/Fiscal/_components/_shared/DrawerBase.tsx)
 - [linkify.tsx](../../../resources/js/Pages/Fiscal/_lib/linkify.tsx)
@@ -123,6 +140,7 @@ module: Fiscal
 - [Eventos.charter.md](../../../resources/js/Pages/Fiscal/Eventos.charter.md)
 - [Nfe.charter.md](../../../resources/js/Pages/Fiscal/Nfe.charter.md)
 - [Nfse.charter.md](../../../resources/js/Pages/Fiscal/Nfse.charter.md)
+- [Rascunhos.charter.md](../../../resources/js/Pages/Fiscal/Rascunhos.charter.md)
 - [Sped.charter.md](../../../resources/js/Pages/Fiscal/Sped.charter.md)
 - [Transporte.charter.md](../../../resources/js/Pages/Fiscal/Transporte.charter.md)
 
@@ -135,6 +153,7 @@ module: Fiscal
 - [Eventos.casos.md](../../../resources/js/Pages/Fiscal/Eventos.casos.md)
 - [Nfe.casos.md](../../../resources/js/Pages/Fiscal/Nfe.casos.md)
 - [Nfse.casos.md](../../../resources/js/Pages/Fiscal/Nfse.casos.md)
+- [Rascunhos.casos.md](../../../resources/js/Pages/Fiscal/Rascunhos.casos.md)
 - [Sped.casos.md](../../../resources/js/Pages/Fiscal/Sped.casos.md)
 - [Transporte.casos.md](../../../resources/js/Pages/Fiscal/Transporte.casos.md)
 

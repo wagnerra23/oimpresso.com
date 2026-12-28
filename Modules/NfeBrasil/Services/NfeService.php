@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
+use App\Scopes\NotasDaLoja;
+use Carbon\CarbonImmutable;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
 use App\Support\BR\CasasDecimais;
 use App\Support\BR\Cnpj;
@@ -29,8 +31,10 @@ use Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
+use Modules\NfeBrasil\Services\Tributacao\SimplesNaReforma;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
+use Modules\NfeBrasil\Services\Venda\CidadesDaNota;
 use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
@@ -257,7 +261,41 @@ class NfeService
             'metadata'    => ['origem' => 'fatura'],
         ];
 
+        // R-NFE-050: para fora do estado, a fatura segue a mesma conta da venda (CFOP, DIFAL e indicador de IE do
+        // cadastro). Entra só onde a nota de antes era recusada: CFOP da Configuração padrão (rejeição 733) ou empresa
+        // do regime normal, sem o grupo do DIFAL (rejeição 694).
+        $crt = $this->crtDaNota($business, []);
+        $trocaCfop = $tributo->cfop_do_padrao && self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, false, $crt) !== $tributo->cfop;
+        $faltaDifal = $crt === 3 && ! in_array($tributo->cst, ['40', '41'], true);
+        // O Simples acima do sublimite (CRT 2) fica como está: a nota dele tem conta própria.
+        if ($crt !== 2 && $ufDestino !== $ufOrigem && ($trocaCfop || $faltaDifal)) {
+            $dadosNfe = $this->faturaPelaContaDaVenda($contact, (float) $invoice->valor, $ncmDefault, $motor, $businessId, $ufOrigem, $crt, $dadosNfe) + $dadosNfe;
+        }
+
         return $this->emitir($businessId, $dadosNfe);
+    }
+
+    /**
+     * R-NFE-050 · destinatário, item e total da fatura pela conta da venda.
+     *
+     * @param array<string,mixed> $dadosNfe
+     * @return array{dest:array<string,mixed>, dets:list<array<string,mixed>>, total:array<string,float>}
+     */
+    private function faturaPelaContaDaVenda(object $contato, float $valor, string $ncm, MotorTributarioService $motor, int $businessId, string $ufOrigem, int $crt, array $dadosNfe): array
+    {
+        $dest = $this->destinatarioDoContato($contato, $ufOrigem) ?? $dadosNfe['dest'];
+        $contribuinte = $dest['ind_ie_dest'] === '1';
+        $interna = $this->internaDoSt($businessId, $ufOrigem, $dest['uf'], $contribuinte);
+        $this->garantirInternaDoDifal(true, $ufOrigem, $dest['uf'], $contribuinte, $interna,
+            $motor->simplesSemDifal($businessId, $crt, $ufOrigem, $dest['uf'], 1.0));
+        $item = $dadosNfe['dets'][0];
+        $itens = $this->montarItensNfe(
+            linhas: [['cprod' => $item['cprod'], 'xprod' => $item['xprod'], 'ncm' => $ncm, 'unidade' => 'UN', 'quantidade' => 1.0, 'valor_unitario' => $valor]],
+            valorNota: $valor, frete: 0.0, ncmDefault: $ncm, motor: $motor, businessId: $businessId, ufOrigem: $ufOrigem, ufDestino: $dest['uf'],
+            internaDestino: $interna, destinatarioContribuinte: $contribuinte, crtDaNota: $crt,
+        );
+
+        return ['dest' => $dest, 'dets' => $itens['dets'], 'total' => $itens['total']];
     }
 
     /**
@@ -429,7 +467,11 @@ class NfeService
         // R-NFE-037: venda a não contribuinte de outra UF leva o grupo ICMSUFDest, que exige a
         // alíquota interna do destino (a SEFAZ rejeita a nota sem o grupo). Sem a interna
         // cadastrada a nota é recusada com a saída — nunca sai com DIFAL zero por falta de dado.
-        $this->garantirInternaDoDifal($destReal !== null, $ufOrigem, $ufDestino, $contribuinte, $interna);
+        // R-NFE-048: Simples e MEI não recolhem esse DIFAL, então a nota deles não precisa da interna. Sem o
+        // regime no cadastro (o 1.0 abaixo), segue pedindo a tabela: a regra ainda pode trazer ICMS.
+        $crtDaNota = $this->crtDaNota($business, $emitente['emit']);
+        $this->garantirInternaDoDifal($destReal !== null, $ufOrigem, $ufDestino, $contribuinte, $interna,
+            $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, 1.0, $emitente['crt'] !== null));
 
         // Onda 5: natureza escolhida no lançamento — só as criadas pela tela, de saída normal (ver o método).
         $natureza = $operacaoId === null ? null : $this->naturezaDoLancamento($businessId, $operacaoId, (string) $modelo, $bonificacao);
@@ -450,6 +492,7 @@ class NfeService
             // UC-V425: casas decimais da empresa (Configurações > Empresa).
             casasUnitario:  CasasDecimais::ajusteDoUnitario($business->unit_price_precision ?? null),
             casasQuantidade: isset($business->quantity_precision) ? (int) $business->quantity_precision : null,
+            crtDaNota:      $crtDaNota,
         );
         if ($cfop !== null) {
             $itens['dets'] = self::comCfop($itens['dets'], $cfop);
@@ -769,6 +812,15 @@ class NfeService
         ], fn ($v) => $v !== null);
     }
 
+    /** Grupo que só a biblioteca com o PL_010h tem; sem ela a função nem aparece (FuncoesDoFiscal::disponiveis). */
+    private function grupoDaBibliotecaNova(Make $nfe, string $grupo, object $dados): void
+    {
+        if (! method_exists($nfe, $grupo)) {
+            throw new RuntimeException('A nota do Simples de 2027 espera a versão nova da biblioteca da NF-e.');
+        }
+        $nfe->{$grupo}($dados);
+    }
+
     /** R-NFE-025b · CST de PIS/COFINS que não tributam: o grupo PISNT/COFINSNT não leva base nem valor. */
     private const CST_PIS_COFINS_SEM_TRIBUTO = ['04', '05', '06', '07', '08', '09'];
 
@@ -842,9 +894,9 @@ class NfeService
     }
 
     /** R-NFE-037 · interestadual a não contribuinte sem interna do destino: recusa com a saída. */
-    private function garantirInternaDoDifal(bool $temDestinatario, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?float $interna): void
+    private function garantirInternaDoDifal(bool $temDestinatario, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?float $interna, bool $dispensado = false): void
     {
-        if ($temDestinatario && $ufDestino !== $ufOrigem && $contribuinte === false && $interna === null) {
+        if (! $dispensado && $temDestinatario && $ufDestino !== $ufOrigem && $contribuinte === false && $interna === null) {
             throw AliquotaInternaNaoCadastradaException::para($ufDestino);
         }
     }
@@ -945,6 +997,30 @@ class NfeService
         return $linhas;
     }
 
+    /** CFOP de venda dentro do estado → o par dele fora: [contribuinte, não contribuinte]. */
+    private const CFOP_DE_VENDA_PARA_FORA = ['5101' => ['6101', '6107'], '5102' => ['6102', '6108']];
+
+    /**
+     * R-NFE-048 · a venda a cliente de outra UF leva o CFOP interestadual par do que está na Configuração padrão.
+     *
+     * A Configuração padrão guarda um CFOP só, em geral 5102, e a nota para fora do estado saía com ele: a SEFAZ
+     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). O MEI só tem o 6102 (NT 2024.001, regra N12a-90, rejeição 337).
+     * Os pares são os do Anexo II do Convênio s/nº de 1970;
+     * não contribuinte tem código próprio (6107 e 6108). CFOP fora da lista (o de ST é do contador), ou
+     * escolhido na regra ou na operação, sai como está.
+     */
+    public static function cfopDaVendaParaFora(string $cfop, string $ufOrigem, string $ufDestino, ?bool $contribuinte, ?int $crt = null): string
+    {
+        if (strtoupper($ufOrigem) === strtoupper($ufDestino) || strtoupper($ufDestino) === 'EX') {
+            return $cfop;
+        }
+        if ($crt === 4) {
+            return $cfop === '5102' ? '6102' : $cfop;
+        }
+
+        return self::CFOP_DE_VENDA_PARA_FORA[$cfop][$contribuinte === false ? 1 : 0] ?? $cfop;
+    }
+
     /**
      * Thread 17 · monta `dets` + `total` + `metadata` a partir das linhas (R-NFE-023..025b).
      *
@@ -986,6 +1062,7 @@ class NfeService
         ?int $operacaoId = null,
         ?int $casasUnitario = null,
         ?int $casasQuantidade = null,
+        ?int $crtDaNota = null,
     ): array {
         // R-NFE-024 controle: sem NCM padrão válido não há saída — mesma recusa do
         // R-NFE-022 em emitirParaTransaction (defesa em profundidade, sem DB).
@@ -1084,11 +1161,23 @@ class NfeService
                 ),
             };
 
-            $vprod = $it['vprod_cent'] / 100.0;
             // P-155: no local do regime normal (CRT 3) vale o CST da regra; sem CRT, como antes.
             $codigoIcms = $crtEmitente === 3
                 ? ($tributo->cst ?? $tributo->csosn ?? '102')
                 : ($tributo->csosn ?? $tributo->cst ?? '102');
+
+            // R-NFE-048: a nota do Simples (CRT 1) e do MEI (CRT 4) sai sem o grupo ICMSUFDest.
+            $comDifal = $temDifal && ! $motor->simplesSemDifal($businessId, $crtDaNota, $ufOrigem, $ufDestino, $tributo->aliquota_icms, $crtEmitente !== null)
+                // R-NFE-049: item isento ou não tributado sai sem o grupo (NT 2025.002, NA01-20, exceção 10).
+                && ! ($tributo->aliquota_icms <= 0 && in_array($codigoIcms, ['40', '41', '103', '300', '400'], true));
+            [$pInter, $vDifal] = [$tributo->aliquota_icms, $tributo->valor_difal];
+            if ($comDifal && $pInter <= 0 && in_array($crtDaNota, [1, 4], true)) {
+                // UF que cobra do Simples por lei própria: a regra do Simples não traz alíquota, vale a interestadual do Senado.
+                $pInter = $motor->interestadualDoSenado($contexto, $businessId, $ufOrigem, $ufDestino);
+                $vDifal = max(0.0, round($base * ($internaDestino - $pInter), 2));
+            }
+
+            $vprod = $it['vprod_cent'] / 100.0;
             // R-NFE-025b: PIS/COFINS do item com o CST da regra (helper pisCofinsDoItem).
             // Natureza da tela com "tirar o ICMS da base": a base do PIS/COFINS vem do motor.
             $pis    = $this->pisCofinsDoItem($tributo->cst_pis, $tributo->base_pis ?? $base, $tributo->aliquota_pis, $tributo->valor_pis);
@@ -1104,7 +1193,9 @@ class NfeService
                 'gtin'    => isset($it['gtin']) && $it['gtin'] !== '' ? (string) $it['gtin'] : null,
                 'product_id'   => $it['product_id'] ?? null,
                 'sell_line_id' => $it['sell_line_id'] ?? null,
-                'cfop'    => $tributo->cfop,
+                'cfop'    => $tributo->cfop_do_padrao
+                    ? self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, $destinatarioContribuinte, $crtDaNota)
+                    : $tributo->cfop,
                 'ucm'     => substr((string) $it['unidade'], 0, 6),
                 'qcom'    => (float) $it['quantidade'],
                 'vuncom'  => $it['vuncom'],
@@ -1175,17 +1266,17 @@ class NfeService
                 'nivel_tributacao' => $tributo->nivel_usado,
                 // R-NFE-037: DIFAL da venda a não contribuinte de outra UF (grupo ICMSUFDest).
                 // Os valores são os do motor (R-NFE-017/035); o vNF não muda.
-                'difal' => $temDifal ? [
+                'difal' => $comDifal ? [
                     'vbc'       => $base,
                     'p_interna' => $internaDestino,
-                    'p_inter'   => $tributo->aliquota_icms,
+                    'p_inter'   => $pInter,
                     'p_fcp'     => (float) ($tributo->fcp ?? 0),
                     'v_fcp'     => $tributo->valor_fcp,
-                    'v_difal'   => $tributo->valor_difal,
+                    'v_difal'   => $vDifal,
                 ] : null,
             ];
-            if ($temDifal) {
-                $tot['v_icms_uf_dest'] += $tributo->valor_difal;
+            if ($comDifal) {
+                $tot['v_icms_uf_dest'] += $vDifal;
                 $tot['v_fcp_uf_dest']  += $tributo->valor_fcp;
             }
             if ($tributo->cst_ipi !== null) {
@@ -1441,6 +1532,12 @@ class NfeService
         }
 
         $emitOverride = $dadosNfe['emit'] ?? [];
+        // Cidade errada para aqui, antes de reservar o número da nota.
+        $ufDaEmpresa = $emitOverride['uf'] ?? $this->resolverUF($business);
+        [$codigoDaEmpresa] = $this->cidadeDaEmpresa($business, $emitOverride, $ufDaEmpresa);
+        if ((string) $modelo !== '65') {
+            CidadesDaNota::doCliente((array) $dadosNfe['dest'], $ufDaEmpresa, $codigoDaEmpresa);
+        }
         $serie  = $dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo);
         $numero = isset($dadosNfe['numero']) ? (int) $dadosNfe['numero'] : null;
 
@@ -1590,7 +1687,7 @@ class NfeService
         // Lock na row de business pra serializar emissões concorrentes
         DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
 
-        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')
+        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')->withoutGlobalScope(NotasDaLoja::class) // o número é da empresa toda
             ->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
@@ -2301,6 +2398,10 @@ class NfeService
      */
     private static function leiauteDoXml(string $xml): string
     {
+        if (preg_match('#<(cAtivSN|gTribSN|tpRegimeIBSCBS)[ >]#', $xml) === 1) {
+            return 'PL_010h'; // NT 2026.005
+        }
+
         return preg_match('#<(IBSCBS|IBSCBSTot|DFeReferenciado|tpNFDebito|tpNFCredito|gCompraGov|vItem|vNFTot)[ >]#', $xml) === 1
             ? 'PL_010_V1' : 'PL_009_V4';
     }
@@ -2701,12 +2802,27 @@ class NfeService
      * CRT da nota: o do local, senão o da empresa. O cadastro da empresa só guarda 1, 2 ou 3, e o MEI
      * tem código próprio, o 4 (NT 2024.001): quem escolheu MEI na Tributação sai com ele.
      */
-    private function crtDaNota(object $business, array $emitOverride): int
+    public function crtDaNota(object $business, array $emitOverride): int
     {
         $crt = (int) ($emitOverride['crt'] ?? $business->regime ?? 1);
 
         return $crt === 1 && ! isset($emitOverride['crt'])
             && NfeBusinessConfig::where('business_id', $business->id)->value('regime') === 'mei' ? 4 : $crt;
+    }
+
+    /**
+     * Código do IBGE e nome da cidade da empresa: o do local emissor ou o de `cidades` (business.cidade_id).
+     *
+     * @param array<string,mixed> $emitOverride
+     * @return array{0:string,1:string}
+     */
+    private function cidadeDaEmpresa(object $business, array $emitOverride, string $uf): array
+    {
+        $cidade = DB::table('cidades')->where('id', $business->cidade_id ?? 0)->first();
+        $nome = strtoupper((string) ($emitOverride['municipio'] ?? $cidade?->descricao ?? ''));
+        $codigo = (string) ($emitOverride['cod_municipio'] ?? $cidade?->officeimpresso_codigo ?? CidadesDaNota::SEM_CODIGO);
+
+        return [$nome === '' ? $codigo : CidadesDaNota::daEmpresa($uf, $codigo, $nome), $nome];
     }
 
     /**
@@ -2717,7 +2833,10 @@ class NfeService
         // Legacy → new Make(null) ≡ new Make() (byte-idêntico); full → new Make('PL_010_V1').
         // O mesmo modo governa a serialização do grupo UB (IBS/CBS) nos itens (PR-D).
         // ADR 0442: o CRT decide antes do Make (mesma conta do bloco emit, abaixo).
-        $schemaReforma = $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride))
+        // NT 2026.005: o Simples com a função ligada sai no PL_010h, o único com `gTribSN` e `cAtivSN`.
+        $simples = SimplesNaReforma::naNota((int) $business->id, $this->crtDaNota($business, $emitOverride), $dadosNfe, CarbonImmutable::now());
+        $dadosNfe['dets'] = $simples['dets'] ?? $dadosNfe['dets'];
+        $schemaReforma = ($simples !== null ? 'PL_010h' : $this->schemaReforma($business->id, $this->crtDaNota($business, $emitOverride)))
             ?? (! empty($dadosNfe['teste']) && ! empty($dadosNfe['teste_reforma']) ? 'PL_010_V1' : null);
         // Onda 2 Devolução V3.2 · a referência por item (det/DFeReferenciado, NT 2025.002-RTC VC02-14)
         // só existe no leiaute PL_010: a lib descarta o grupo no PL_009 sem avisar. Nota de devolução
@@ -2738,10 +2857,11 @@ class NfeService
         $ufEmit = $emitOverride['uf'] ?? $this->resolverUF($business);
         $ufCode = \NFePHP\Common\UFList::getCodeByUF($ufEmit);
 
-        // Carrega IBGE do emitente via cidades.officeimpresso_codigo (business.cidade_id FK)
-        $cidadeEmit   = DB::table('cidades')->where('id', $business->cidade_id ?? 0)->first();
-        $codMunEmit   = (string) ($emitOverride['cod_municipio'] ?? $cidadeEmit?->officeimpresso_codigo ?? '9999999');
-        $xMunEmit     = strtoupper((string) ($emitOverride['municipio'] ?? $cidadeEmit?->descricao ?? ''));
+        [$codMunEmit, $xMunEmit] = $this->cidadeDaEmpresa($business, $emitOverride, $ufEmit);
+        if ($xMunEmit === '') {
+            // A biblioteca recusaria com "[xMun] C05 enderEmit"; aqui a recusa diz o que fazer.
+            throw new RuntimeException('Faltam os dados da empresa para emitir a nota: CNPJ, inscrição e endereço. Preencha em Fiscal › Configuração, no quadro "Dados da empresa na nota", ou peça ao suporte.');
+        }
 
         $stdIde            = new \stdClass();
         $stdIde->cUF       = $ufCode;
@@ -2814,6 +2934,11 @@ class NfeService
             $stdRef->refNFe = (string) $dadosNfe['ref_nfe'];
             $nfe->tagrefNFe($stdRef);
         }
+        if (! empty($dadosNfe['ref_nfp'])) {
+            $r = $dadosNfe['ref_nfp']; // nota de produtor rural em papel (modelo 04)
+            $nfe->tagrefNFP((object) ['cUF' => \NFePHP\Common\UFList::getCodeByUF($r['uf']), 'AAMM' => $r['aamm'], 'CNPJ' => $r['cnpj'], 'CPF' => $r['cpf'], 'IE' => $r['ie'],
+                'mod' => '04', 'serie' => $r['serie'], 'nNF' => $r['numero']]);
+        }
 
         // ── emit ─────────────────────────────────────────────────────────────
         $crt        = $this->crtDaNota($business, $emitOverride);
@@ -2823,6 +2948,9 @@ class NfeService
         $stdEmit->xFant = $emitOverride['nome_fantasia'] ?? $business->name ?? '';
         $stdEmit->IE    = preg_replace('/\D/', '', (string) ($emitOverride['ie'] ?? $business->ie ?? ''));
         $stdEmit->CRT   = $crt;
+        if (isset($simples['regime'])) {
+            $stdEmit->tpRegimeIBSCBS = $simples['regime'];
+        }
         $nfe->tagemit($stdEmit);
 
         $stdEnderEmit          = new \stdClass();
@@ -2866,7 +2994,7 @@ class NfeService
                 $stdDest->CNPJ = $doc;
             } elseif (strlen($doc) === 11) {
                 $stdDest->CPF = $doc;
-            } elseif (!empty($dest['id_estrangeiro'])) {
+            } elseif (isset($dest['id_estrangeiro'])) { // vazio quando o país não tem documento
                 $stdDest->idEstrangeiro = (string) $dest['id_estrangeiro'];
             }
             // xNome depois do documento (canon XSD).
@@ -2874,6 +3002,9 @@ class NfeService
             $stdDest->indIEDest = $dest['ind_ie_dest'] ?? '9';
             if (! empty($dest['ie'])) {
                 $stdDest->IE = preg_replace('/\D/', '', (string) $dest['ie']);
+            }
+            if (! empty($dest['isuf'])) {
+                $stdDest->ISUF = (string) $dest['isuf'];
             }
             if (! empty($dest['email'])) {
                 $stdDest->email = $dest['email'];
@@ -2884,16 +3015,7 @@ class NfeService
         // NFC-e leva só o CPF e o nome: o endereço é da entrega em domicílio, que não sai por aqui.
         if (! $isNfce) {
 
-            // cod_municipio destinatário: tenta lookup cidades por UF+nome, fallback emitente
-            $codMunDest = (string) ($dest['cod_municipio'] ?? null);
-            if ($codMunDest === '' || $codMunDest === '9999999' || $codMunDest === null) {
-                $xMunDestRaw = strtoupper(substr((string) ($dest['municipio'] ?? ''), 0, 40));
-                $codMunDest  = (string) (DB::table('cidades')
-                    ->where('uf', strtoupper($dest['uf'] ?? $ufEmit))
-                    ->where('descricao', 'like', $xMunDestRaw . '%')
-                    ->whereNull('deleted_at')
-                    ->value('officeimpresso_codigo') ?? $codMunEmit);
-            }
+            $codMunDest = CidadesDaNota::doCliente($dest, $ufEmit, $codMunEmit);
 
             $stdEnderDest          = new \stdClass();
             $stdEnderDest->xLgr   = $dest['logradouro'] ?? '';
@@ -2903,8 +3025,8 @@ class NfeService
             $stdEnderDest->xMun   = strtoupper((string) ($dest['municipio'] ?? ''));
             $stdEnderDest->UF     = $dest['uf'] ?? 'SP';
             $stdEnderDest->CEP    = preg_replace('/\D/', '', (string) ($dest['cep'] ?? ''));
-            $stdEnderDest->cPais  = '1058';
-            $stdEnderDest->xPais  = 'BRASIL';
+            $stdEnderDest->cPais  = $dest['pais']['codigo'] ?? '1058';
+            $stdEnderDest->xPais  = $dest['pais']['nome'] ?? 'BRASIL';
             $nfe->tagenderDest($stdEnderDest);
         }
 
@@ -2929,7 +3051,7 @@ class NfeService
         $stdICMSTot              = new \stdClass();
         $stdICMSTot->vBC         = $this->fmt($total['v_bc_icms'] ?? 0);
         $stdICMSTot->vICMS       = $this->fmt($total['v_icms'] ?? 0);
-        $stdICMSTot->vICMSDeson  = 0.00;
+        $stdICMSTot->vICMSDeson  = (float) ($total['v_icms_deson'] ?? 0) > 0 ? $this->fmt((float) $total['v_icms_deson']) : 0.00; // Zona Franca
         // R-NFE-037: soma do grupo ICMSUFDest dos itens (0 quando a nota não tem DIFAL, como antes).
         $stdICMSTot->vFCPUFDest  = (float) ($total['v_fcp_uf_dest'] ?? 0) > 0 ? $this->fmt((float) $total['v_fcp_uf_dest']) : 0.00;
         $stdICMSTot->vICMSUFDest = (float) ($total['v_icms_uf_dest'] ?? 0) > 0 ? $this->fmt((float) $total['v_icms_uf_dest']) : 0.00;
@@ -2947,7 +3069,7 @@ class NfeService
         $stdICMSTot->vFrete      = $this->fmt($total['v_frete'] ?? 0);
         $stdICMSTot->vSeg        = 0.00;
         $stdICMSTot->vDesc       = $this->fmt($total['v_desc'] ?? 0);
-        $stdICMSTot->vII         = 0.00;
+        $stdICMSTot->vII         = (float) ($total['v_ii'] ?? 0) > 0 ? $this->fmt((float) $total['v_ii']) : 0.00; // importação
         $stdICMSTot->vIPI        = (float) ($total['v_ipi'] ?? 0) > 0 ? $this->fmt((float) $total['v_ipi']) : 0.00;
         $stdICMSTot->vIPIDevol   = 0.00;
         $stdICMSTot->vPIS        = $this->fmt($total['v_pis'] ?? 0);
@@ -3010,6 +3132,10 @@ class NfeService
             $stdIntermed->CNPJ         = (string) $canal['intermediador']['cnpj'];
             $stdIntermed->idCadIntTran = (string) $canal['intermediador']['id'];
             $nfe->tagIntermed($stdIntermed);
+        }
+
+        if (! empty($dadosNfe['exporta'])) {
+            $nfe->tagexporta((object) ['UFSaidaPais' => $dadosNfe['exporta']['uf'], 'xLocExporta' => $dadosNfe['exporta']['local']]);
         }
 
         // ── infAdic ──────────────────────────────────────────────────────────
@@ -3107,10 +3233,19 @@ class NfeService
         if (($det['vseg'] ?? 0) > 0) {
             $stdProd->vSeg = $this->fmt((float) $det['vseg']);
         }
+        if (! empty($det['ativ_sn'])) {
+            $stdProd->cAtivSN = (string) $det['ativ_sn'];
+        }
         if (! empty($det['xped'])) {
             $stdProd->xPed = (string) $det['xped'];
         }
         $nfe->tagprod($stdProd);
+        if (! empty($det['di'])) {
+            $d = $det['di'];
+            $nfe->tagDI((object) ['item' => $item, 'nDI' => $d['numero'], 'dDI' => $d['data'], 'xLocDesemb' => $d['local'], 'UFDesemb' => $d['uf'], 'dDesemb' => $d['desembaraco'],
+                'tpViaTransp' => $d['via'], 'vAFRMM' => $d['via'] === 1 ? $this->fmt($d['afrmm']) : null, 'tpIntermedio' => 1, 'cExportador' => $d['exportador']]);
+            $nfe->tagadi((object) ['item' => $item, 'nDI' => $d['numero'], 'nAdicao' => $d['adicao'], 'nSeqAdic' => $d['item'], 'cFabricante' => $d['fabricante']]);
+        }
         // Convênio ICMS 142/2018: CEST no item com ST. Sem CEST no cadastro, a tag não vai (como antes)
         // e o aviso fiscal da nota aponta a falta (CoerenciaFiscalDoItem).
         if (! empty($det['cest'])) {
@@ -3222,6 +3357,10 @@ class NfeService
             $nfe->tagIPI($stdIPI);
         }
 
+        if (! empty($det['ii'])) {
+            $nfe->tagII((object) ['item' => $item, 'vBC' => $this->fmt($det['ii']['vbc']), 'vDespAdu' => $this->fmt($det['ii']['despesas']), 'vII' => $this->fmt($det['ii']['vii']), 'vIOF' => $this->fmt(0)]);
+        }
+
         // R-NFE-037: grupo NA (ICMSUFDest) — alíquotas em percentual, partilha 100% para o destino
         // desde 2019 (EC 87/2015, art. 99 do ADCT). Sem a chave, o item sai como antes.
         if (! empty($det['difal'])) {
@@ -3303,6 +3442,18 @@ class NfeService
             }
         }
         $nfe->tagIBSCBS($stdIBSCBS);
+        if (! empty($ibscbs['regular'])) { // o que seria devido sem o benefício (gTribRegular)
+            $r = $ibscbs['regular'];
+            $nfe->tagIBSCBSTribRegular((object) ['item' => $item, 'CSTReg' => $r['cst'], 'cClassTribReg' => $r['classe'],
+                'pAliqEfetRegIBSUF' => $this->fmt($r['p_uf'] * 100, 4), 'vTribRegIBSUF' => $this->fmt((float) $r['v_uf']), 'pAliqEfetRegIBSMun' => $this->fmt($r['p_mun'] * 100, 4),
+                'vTribRegIBSMun' => $this->fmt((float) $r['v_mun']), 'pAliqEfetRegCBS' => $this->fmt($r['p_cbs'] * 100, 4), 'vTribRegCBS' => $this->fmt((float) $r['v_cbs'])]);
+        }
+        if (! empty($det['trib_sn'])) {
+            $this->grupoDaBibliotecaNova($nfe, 'taggTribSN', (object) [
+                'item' => $item, 'pIBSSN' => $this->fmt($det['trib_sn']['p_ibs'], 4), 'vIBSSN' => $this->fmt($det['trib_sn']['v_ibs']),
+                'pCBSSN' => $this->fmt($det['trib_sn']['p_cbs'], 4), 'vCBSSN' => $this->fmt($det['trib_sn']['v_cbs']),
+            ]);
+        }
 
         return true;
     }
@@ -3708,6 +3859,10 @@ class NfeService
     {
         $ufEmit = $emitOverride['uf'] ?? $this->resolverUF($business);
         $ufDest = $dest['uf'] ?? $ufEmit;
+        if ($ufDest === 'EX') {
+            return 3; // operação com o exterior
+        }
+
         return $ufEmit !== $ufDest ? 2 : 1;
     }
 
@@ -3755,7 +3910,7 @@ class NfeService
         }
         $modelo = (string) ($dadosNfe['modelo'] ?? '55');
         $serie  = (string) ($dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo));
-        $ultimo = (int) NfeEmissao::where('business_id', $businessId)
+        $ultimo = (int) NfeEmissao::withoutGlobalScope(NotasDaLoja::class)->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
             ->max('numero');

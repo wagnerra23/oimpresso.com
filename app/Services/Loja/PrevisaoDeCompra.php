@@ -92,7 +92,7 @@ final class PrevisaoDeCompra
     public function pelaParecida(int $biz, array $lojas, int $produto, int $dias, float $ajuste): array
     {
         $chegou = DB::table('purchase_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', $biz)->where('l.product_id', $produto)
-            ->whereIn('t.type', ['purchase', 'opening_stock'])->where('t.status', 'received')->min('t.transaction_date');
+            ->whereIn('t.type', ['purchase', 'opening_stock'])->where('t.status', 'received')->min(DB::raw(ChegadaDaPeca::DIA));
         if ($chegou === null) {
             return ['chegou' => null, 'dias' => 0, 'lojas' => []];
         }
@@ -144,10 +144,10 @@ final class PrevisaoDeCompra
         $inicio = today()->subDays(self::JANELA - 1);
         $mov = [];
         $vendeu = [];
-        $somar = function (string $tabela, array $tipos, string $conta, int $sinal, ?callable $mais = null) use ($lojas, $variacoes, $inicio, &$mov, &$vendeu): void {
+        $somar = function (string $tabela, array $tipos, string $conta, int $sinal, ?callable $mais = null, string $diaDe = 'DATE(t.transaction_date)') use ($lojas, $variacoes, $inicio, &$mov, &$vendeu): void {
             foreach (array_chunk($variacoes, 1000) as $lote) {
-                $q = DB::table("{$tabela} as l")->join('transactions as t', 't.id', '=', 'l.transaction_id')->whereIn('t.location_id', $lojas)->whereIn('l.variation_id', $lote)->whereIn('t.type', $tipos)->where('t.transaction_date', '>=', $inicio);
-                foreach (($mais === null ? $q : $mais($q))->groupBy('t.location_id', 'l.variation_id', DB::raw('DATE(t.transaction_date)'))->selectRaw("t.location_id as loja, l.variation_id as v, DATE(t.transaction_date) as dia, SUM({$conta}) as q")->get() as $r) {
+                $q = DB::table("{$tabela} as l")->join('transactions as t', 't.id', '=', 'l.transaction_id')->whereIn('t.location_id', $lojas)->whereIn('l.variation_id', $lote)->whereIn('t.type', $tipos)->whereRaw("{$diaDe} >= ?", [$inicio->toDateString()]);
+                foreach (($mais === null ? $q : $mais($q))->groupBy('t.location_id', 'l.variation_id', DB::raw($diaDe))->selectRaw("t.location_id as loja, l.variation_id as v, {$diaDe} as dia, SUM({$conta}) as q")->get() as $r) {
                     $k = "{$r->loja}:{$r->v}";
                     $mov[$k][$r->dia] = ($mov[$k][$r->dia] ?? 0.0) + $sinal * (float) $r->q;
                     if ($tipos === ['sell']) {
@@ -159,7 +159,7 @@ final class PrevisaoDeCompra
         // A devolução volta no dia da venda: um dia a mais com peça é erro para menos na previsão, e não para mais.
         $somar('transaction_sell_lines', ['sell'], 'l.quantity - l.quantity_returned', -1, fn ($q) => $q->where('t.status', 'final'));
         $somar('transaction_sell_lines', ['sell_transfer'], 'l.quantity', -1, fn ($q) => $q->where(fn ($w) => $w->where('t.status', 'final')->orWhere('t.sub_status', EstoqueEmTransito::MARCA)));
-        $somar('purchase_lines', ['purchase', 'opening_stock', 'purchase_transfer', 'production_purchase'], 'l.quantity - COALESCE(l.quantity_returned, 0)', 1, fn ($q) => $q->where('t.status', 'received'));
+        $somar('purchase_lines', ['purchase', 'opening_stock', 'purchase_transfer', 'production_purchase'], 'l.quantity - COALESCE(l.quantity_returned, 0)', 1, fn ($q) => $q->where('t.status', 'received'), ChegadaDaPeca::DIA);
         $somar('purchase_lines', ['purchase_return'], 'COALESCE(l.quantity_returned, 0)', -1);
         $somar('stock_adjustment_lines', ['stock_adjustment'], 'l.quantity', -1);
 

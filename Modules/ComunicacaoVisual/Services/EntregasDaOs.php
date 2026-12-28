@@ -43,7 +43,7 @@ final class EntregasDaOs
             $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
                 ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
             if (in_array($os->status_etapa, ['arte', 'concluida', 'cancelada'], true)) {
-                throw new \DomainException($os->status_etapa === 'arte' ? 'A OS ainda está na arte: não há peça para entregar.' : "A OS {$os->numero} está encerrada.");
+                throw new \DomainException($os->status_etapa === 'arte' ? 'A OS ainda está na arte: não há peça para entregar.' : "A ".NumeroDaOs::com($os->numero)." está encerrada.");
             }
             $saldo = $this->saldo($businessId, $osId);
             foreach ($itens as $id => $qtd) {

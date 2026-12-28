@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\Authenticate;
 use App\Media;
 use App\Product;
 use App\User;
 use App\Variation;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -29,14 +29,16 @@ final class ArquivoEnviadoController extends Controller
         abort_if($arquivo !== basename($arquivo) || str_starts_with($arquivo, '.'), 404);
         $pessoa = $request->user();
 
-        // Link que o próprio sistema mandou para fora (LinkDeArquivo) vale até o prazo dele.
-        $pode = in_array($pasta, ['media', 'documents'], true) && $request->hasValidSignature() || match ($pasta) {
-            'media' => $this->media($arquivo, $pessoa),
-            'documents' => $this->documento($arquivo, $pessoa),
-            default => false,
-        };
-        if (! $pode && $pessoa === null) {
-            throw new AuthenticationException(redirectTo: route('login'));
+        // Abrem sem login: foto de vitrine e o link que o próprio sistema mandou para fora (LinkDeArquivo), até o prazo dele.
+        $pode = in_array($pasta, ['media', 'documents'], true) && $request->hasValidSignature() || $pasta === 'media' && $this->vitrine($arquivo);
+        if (! $pode) {
+            // A mesma conferência das telas: conta ativa, sessão valendo e o passo que falta depois da senha.
+            app(Authenticate::class)->handle($request, static fn () => response()->noContent());
+            $pode = match ($pasta) {
+                'media' => $this->media($arquivo, $pessoa),
+                'documents' => $this->documento($arquivo, $pessoa),
+                default => false,
+            };
         }
         $caminho = public_path('uploads/'.$pasta.'/'.$arquivo);
         abort_unless($pode && is_file($caminho), 404);
@@ -51,14 +53,18 @@ final class ArquivoEnviadoController extends Controller
         return $resposta;
     }
 
+    private function vitrine(string $arquivo): bool
+    {
+        return Media::where('file_name', $arquivo)->whereIn('model_type', self::DE_VITRINE)->exists();
+    }
+
     private function media(string $arquivo, ?User $pessoa): bool
     {
-        $donos = Media::where('file_name', $arquivo)->get(['business_id', 'model_type', 'model_id']);
-        if ($donos->contains(fn (Media $m): bool => in_array($m->model_type, self::DE_VITRINE, true))) {
-            return true;
+        if ($pessoa === null) {
+            return false;
         }
-        $da = $donos->where('business_id', $pessoa ? $this->empresa($pessoa) : 0);
-        if ($pessoa === null || $da->isEmpty()) {
+        $da = Media::where('file_name', $arquivo)->where('business_id', $this->empresa($pessoa))->get(['business_id', 'model_type', 'model_id']);
+        if ($da->isEmpty()) {
             return false;
         }
         if (! $this->ehCliente($pessoa)) {

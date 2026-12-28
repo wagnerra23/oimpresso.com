@@ -54,7 +54,11 @@ final class RenegociacaoDeTitulos
         }
         $ids = array_values(array_unique(array_map('intval', $ids)));
 
-        return DB::transaction(function () use ($businessId, $ids, $userId, $termos): array {
+        $trava = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDosTitulos($businessId, $ids);
+
+        return DB::transaction(function () use ($trava, $origens, $businessId, $ids, $userId, $termos): array {
+            array_map(fn (int $conta) => $trava->travarConta($businessId, $conta), $origens); // espera o cartão do link, como no agrupamento
             $velhas = Titulo::where('business_id', $businessId)->whereIn('id', $ids)->orderBy('vencimento')->orderBy('id')->lockForUpdate()->get();
             $this->conferir($velhas, $ids);
             $cent = fn (mixed $v): int => (int) round(((float) $v) * 100);

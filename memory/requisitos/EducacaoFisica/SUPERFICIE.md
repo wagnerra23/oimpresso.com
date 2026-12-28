@@ -90,6 +90,7 @@ module: EducacaoFisica
 
 ## Demais arquivos (manifestos, docs, assets e misc)
 
+- [educacaofisica.php](../../../Modules/EducacaoFisica/Resources/lang/en/educacaofisica.php)
 - [educacaofisica.php](../../../Modules/EducacaoFisica/Resources/lang/pt-BR/educacaofisica.php)
 - [composer.json](../../../Modules/EducacaoFisica/composer.json)
 - [module.json](../../../Modules/EducacaoFisica/module.json)

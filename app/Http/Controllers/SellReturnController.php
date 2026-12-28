@@ -169,7 +169,7 @@ class SellReturnController extends Controller
             $query->whereIn('transactions.location_id', $permitted_locations);
         }
         if (! auth()->user()->can('direct_sell.access') && auth()->user()->can('view_own_sell_only')) {
-            $query->where('transactions.created_by', auth()->user()->id);
+            $query->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(auth()->user()->id));
         }
 
         if ($temNfe && $nota === 'nfe') {
@@ -402,7 +402,7 @@ class SellReturnController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|void
      */
     public function destroy($id)
     {
@@ -413,6 +413,10 @@ class SellReturnController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+                $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir devolução de venda', $id); // UC-VLOJ-641
+                if ($lojaAlheia !== null) {
+                    return ['success' => 0, 'msg' => $lojaAlheia];
+                }
                 //Begin transaction
                 DB::beginTransaction();
 
@@ -581,7 +585,7 @@ class SellReturnController extends Controller
         }
 
         if (! auth()->user()->can('direct_sell.access') && auth()->user()->can('view_own_sell_only')) {
-            $query->where('created_by', auth()->user()->id);
+            $query->whereIn('created_by', \App\Services\Acesso\Alcance::equipe(auth()->user()->id));
         }
 
         $sell = $query->first();
@@ -614,6 +618,13 @@ class SellReturnController extends Controller
             if (! $propria) {
                 abort(403, 'Unauthorized action.');
             }
+        }
+
+        $devolucao = Transaction::where('business_id', $businessId)->where('type', 'sell_return')->whereKey($id)->first(['location_id', 'return_parent_id']);
+        // UC-VLOJ-776: a troca de peça de outra loja (chave própria) segue podendo creditar.
+        if ($devolucao !== null && ! app(\App\Services\Loja\TrocaDeOutraLoja::class)->liberada($businessId, (int) $devolucao->return_parent_id)
+            && ($recusa = app(\App\Services\Loja\LojaDoUsuario::class)->recusa($businessId, 'vale-troca', $devolucao->location_id)) !== null) {
+            return response()->json(['erro' => 'loja', 'mensagem' => $recusa], 403);
         }
 
         try {

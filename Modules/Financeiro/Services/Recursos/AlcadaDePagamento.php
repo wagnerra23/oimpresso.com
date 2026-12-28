@@ -44,7 +44,10 @@ final class AlcadaDePagamento
 
     public function podeAprovar(Titulo $t, int $userId): bool
     {
-        return (int) $t->created_by !== $userId || $this->limite((int) $t->business_id) === null;
+        // Nem quem lançou, nem quem pediu a aprovação, nem quem mudou o valor ou o favorecido, antes ou depois do pedido.
+        $dela = [(int) $t->created_by, (int) ($t->metadata['aprovacao_pedida_por'] ?? 0), ...array_map('intval', (array) ($t->metadata['aprovacao_mudada_por'] ?? []))];
+
+        return ! in_array($userId, $dela, true) || $this->limite((int) $t->business_id) === null;
     }
 
     public static function vigiar(): void
@@ -60,11 +63,32 @@ final class AlcadaDePagamento
             }
         };
         Titulo::creating($conferir);
-        Titulo::updating(fn (Titulo $t) => $t->isDirty('valor_total') && (float) $t->valor_total > (float) $t->getRawOriginal('valor_total') ? $conferir($t) : null);
+        Titulo::updating(function (Titulo $t) use ($conferir): void {
+            if ($t->isDirty('valor_total') && (float) $t->valor_total > (float) $t->getRawOriginal('valor_total')) {
+                $conferir($t);
+            }
+            // Aprovada para uma pessoa não serve para outra.
+            $trocou = $t->isDirty('cliente_id') || ($t->cliente_id === null && $t->isDirty('cliente_descricao'));
+            if (self::$jaSaiu || MesFechado::estaPagando() || $t->tipo !== 'pagar' || ! ($trocou || $t->isDirty('valor_total')) || app(self::class)->limite((int) $t->business_id) === null) {
+                return;
+            }
+            if ($trocou && $t->getAttribute('aprovacao_status') === 'aprovado') {
+                $t->derrubarAprovacao();
+            }
+            if (($quem = (int) auth()->id()) > 0) {
+                $meta = (array) ($t->metadata ?? []);
+                $t->setAttribute('metadata', ['aprovacao_mudada_por' => array_values(array_unique([...array_map('intval', (array) ($meta['aprovacao_mudada_por'] ?? [])), $quem]))] + $meta);
+            }
+        });
 
         // Pagar pela tela de compra ou de despesa não é atalho: vale a mesma aprovação.
-        TransactionPayment::creating(function (TransactionPayment $p): void {
-            if (! $p->transaction_id || auth()->guest()) {
+        $pagando = function (TransactionPayment $p): void {
+            if (auth()->guest()) {
+                return;
+            }
+            if (! $p->transaction_id) {
+                app(self::class)->conferirAdiantamento($p);
+
                 return;
             }
             $t = Transaction::query()->whereKey($p->transaction_id)->first(['id', 'business_id', 'type', 'final_total']);
@@ -76,10 +100,34 @@ final class AlcadaDePagamento
                 ->whereNull('deleted_at')->where('status', '!=', 'cancelado')->pluck('aprovacao_status');
             if ($aprovada->isEmpty() || $aprovada->contains(fn ($s) => $s === 'pendente' || $s === 'rejeitado')) {
                 $recusa = 'Esta conta passa do limite de '.number_format($limite / 100, 2, ',', '.').' e precisa ser aprovada antes de pagar. Salve sem pagamento e peça a aprovação no Financeiro.';
-                session()->flash('error', $recusa);
-
-                throw ValidationException::withMessages(['alcada' => $recusa]);
+                self::recusar($recusa);
             }
-        });
+        };
+        TransactionPayment::creating($pagando);
+        // Subir o valor de um pagamento antigo é pagar mais: vale a mesma aprovação.
+        TransactionPayment::updating(fn (TransactionPayment $p) => (float) $p->amount > (float) $p->getRawOriginal('amount') + 0.004 || $p->isDirty('transaction_id') ? $pagando($p) : null);
+    }
+
+    /** Dinheiro ao fornecedor além do que ele tem a receber não tem conta para aprovar: a partir do limite, somado ao adiantado que ainda não foi usado, lança-se a conta antes. */
+    private function conferirAdiantamento(TransactionPayment $p): void
+    {
+        $biz = (int) $p->business_id;
+        $limite = $p->payment_for === null ? null : $this->limite($biz);
+        if ($limite === null || (string) $p->getAttribute('payment_type') !== 'debit') {
+            return;
+        }
+        $deve = (float) DB::table('transactions as t')->where('t.business_id', $biz)->where('t.contact_id', $p->payment_for)->whereIn('t.type', ['purchase', 'opening_balance'])->where('t.payment_status', '!=', 'paid')
+            ->selectRaw('SUM(GREATEST(t.final_total - COALESCE((SELECT SUM(IF(x.is_return = 1, -x.amount, x.amount)) FROM transaction_payments x WHERE x.transaction_id = t.id), 0), 0)) AS v')->value('v');
+        $adiantado = max(0.0, (float) DB::table('contacts')->where('business_id', $biz)->where('id', $p->payment_for)->value('balance'));
+        if ((int) round(((float) $p->amount + $adiantado - $deve) * 100) >= $limite) {
+            self::recusar('Este adiantamento passa do limite de '.number_format($limite / 100, 2, ',', '.').'. Lance a conta a pagar e peça a aprovação no Financeiro antes de pagar.');
+        }
+    }
+
+    private static function recusar(string $recusa): never
+    {
+        session()->flash('error', $recusa);
+
+        throw ValidationException::withMessages(['alcada' => $recusa]);
     }
 }

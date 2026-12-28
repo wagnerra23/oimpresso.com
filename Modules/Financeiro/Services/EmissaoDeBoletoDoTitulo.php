@@ -95,9 +95,7 @@ final class EmissaoDeBoletoDoTitulo
             return ['ok' => false, 'mensagem' => 'Valor em aberto abaixo do mínimo de R$ 1,00 para boleto.'];
         }
 
-        $atraso = app(RecursosDoFinanceiro::class)->ligado($businessId, 'acrescimos_na_segunda_via')
-            ? app(AcrescimoDoAtraso::class)->calcular($businessId, $valorCentavos, $titulo->vencimento->toDateString())
-            : ['total' => 0, 'dias' => 0];
+        $atraso = app(AcrescimoDoAtraso::class)->seLigado($businessId, $valorCentavos, $titulo->vencimento->toDateString());
 
         $numero = (string) $titulo->getAttribute('numero');
         $descricao = ($numero !== '' ? "Título {$numero}" : 'Cobrança')

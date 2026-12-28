@@ -28,6 +28,7 @@ interface OsDoVeiculo {
   km: number | null;
   /** null = a pessoa não vê ordens de serviço */
   total: number | null;
+  tem_itens?: boolean;
 }
 
 interface Ficha {
@@ -91,7 +92,7 @@ function LinhaDoHistorico({ os, onAbrir }: { os: OsDoVeiculo; onAbrir?: () => vo
       </span>
       <Etapa os={os} />
       <span className="text-right text-sm font-semibold tabular-nums text-foreground">
-        {os.total === null ? null : os.total > 0 ? reais(os.total) : <span className="text-[13px] font-normal text-muted-foreground">{os.aberta ? 'a orçar' : '—'}</span>}
+        {os.total === null ? null : os.total > 0 || os.tem_itens ? reais(os.total) : <span className="text-[13px] font-normal text-muted-foreground">{os.aberta ? 'a orçar' : '—'}</span>}
       </span>
     </>
   );

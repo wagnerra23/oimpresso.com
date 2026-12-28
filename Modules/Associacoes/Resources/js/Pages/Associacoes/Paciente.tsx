@@ -26,6 +26,8 @@ import { ConferenciaDoLaudoCard, PedidosDeDireitoCard, type LaudoConferencia, ty
 import { MensalidadeBadge } from './_components/mensalidade';
 import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
+import { ReceberMensalidade } from './_components/ReceberMensalidade';
+import type { ProximaMensalidade } from './_components/receber-mensalidade';
 import { ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade-formato';
 
 interface Etapa { n: number; titulo: string; dica: string }
@@ -59,7 +61,7 @@ interface Props {
   termos: Termo[];
   saude: { desde: string | null; cid: string | null; dor: { data: string; nota: number }[]; laudo: string | null } | null;
   pode_editar?: boolean;
-  mensalidade?: Mensalidade & { historico: { numero: string; vencimento: string; valor: number; situacao: string }[]; financeiro_url: string };
+  mensalidade?: Mensalidade & { historico: { numero: string; vencimento: string; valor: number; situacao: string }[]; proxima?: ProximaMensalidade | null; financeiro_url: string };
   portal?: { ate: string | null };
   aceite_pendente?: boolean;
   abas?: Abas;
@@ -156,10 +158,12 @@ function CartaoMensalidade({ p }: { p: Props }) {
     setErro(null);
     router.post(url, dados, { preserveScroll: true, onError: (e) => setErro(primeiroErro(e)) });
   };
-  const lote = (acao: 'segunda_via' | 'pagar' | 'suspender') => enviar('/associacoes/mensalidades/lote', { acao, associadas: [a.id] });
+  const [recebendo, setRecebendo] = useState(false);
+  const lote = (acao: 'segunda_via' | 'suspender') => enviar('/associacoes/mensalidades/lote', { acao, associadas: [a.id] });
   return (
     <Card data-contract="mensalidade" id="mensalidade">
       {dialogoConfirmacao}
+      {recebendo && <ReceberMensalidade quem={[{ id: a.id, nome: a.nome || 'esta pessoa', proxima: m.proxima }]} fechar={() => setRecebendo(false)} />}
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <CardTitle className="text-base">Mensalidade</CardTitle>
         <MensalidadeBadge m={m} />
@@ -197,7 +201,7 @@ function CartaoMensalidade({ p }: { p: Props }) {
           )}
           <Button variant="outline" asChild className="min-h-11"><a href={m.financeiro_url}>Ver no Financeiro</a></Button>
           {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
-            <Button variant="outline" className="min-h-11" onClick={() => lote('pagar')}>Marcar como pago</Button>
+            <Button variant="outline" className="min-h-11" onClick={() => setRecebendo(true)}>Marcar como pago</Button>
           )}
           {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
             <Button variant="destructive" className="min-h-11" onClick={() => pedirConfirmacao({

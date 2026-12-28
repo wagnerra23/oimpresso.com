@@ -4,7 +4,7 @@ casos: Jana Conversa · histórico · teclado · acessibilidade · /ia/conversa
 irmaos: Chat.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-chat.md (runbook)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 ---
 
 # Casos de uso — /ia/conversa (Chat da Jana)
@@ -1011,6 +1011,17 @@ responde de novo, e a resposta nova também não é guardada. Resposta montada c
 
 **Pronto quando:** com uma resposta velha guardada para a mesma frase, o pedido recebe a resposta de
 agora nos dois caminhos (tempo real e resposta inteira), e a pergunta comum segue usando a guardada.
+
+## UC-JCHAT-19 — a Jana só responde com o que quem pergunta pode ver
+Status: 🧪 (`Modules/Jana/Tests/Feature/Chat/JanaRespeitaPermissaoTest.php`)
+
+Os números da empresa que a Jana leva para a conversa (faturamento, recebimentos, metas) e cada consulta
+que ela faz seguem a permissão das telas, na empresa que ligar a regra em Segurança (nasce desligada, com a
+lista de quem deixa de receber). Quem não vê o faturamento no painel também não o recebe da
+Jana: ela diz que falta a permissão, sem número nem estimativa. O administrador segue vendo tudo.
+
+**Pronto quando:** sem a permissão o contexto vai sem número e a consulta não é oferecida; com ela, vai
+inteiro; pessoa de outra empresa é tratada como sem permissão; e o resumo diário do sistema não muda.
 
 ---
 

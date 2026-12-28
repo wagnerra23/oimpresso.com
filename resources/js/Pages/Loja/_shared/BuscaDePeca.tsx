@@ -11,12 +11,16 @@ export default function BuscaDePeca({ url, rotulo, porTamanho = false, escolhida
 }) {
   const [termo, setTermo] = useState('');
   const [achadas, setAchadas] = useState<PecaAchada[]>([]);
+  const [visto, setVisto] = useState<{ termo: string; falhou: boolean } | null>(null); // a última busca que respondeu
   useEffect(() => {
     if (termo.trim().length < 2) { setAchadas([]); return undefined; }
     const corta = new AbortController();
     const t = window.setTimeout(() => {
       fetch(`${url}?term=${encodeURIComponent(termo.trim())}`, { headers: { Accept: 'application/json' }, signal: corta.signal })
-        .then((r) => (r.ok ? r.json() : [])).then((l: PecaAchada[]) => setAchadas(porTamanho ? l : l.filter((p, i) => l.findIndex((q) => q.product_id === p.product_id) === i))).catch(() => undefined);
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((l: PecaAchada[]) => {
+          setAchadas(porTamanho ? l : l.filter((p, i) => l.findIndex((q) => q.product_id === p.product_id) === i));
+          setVisto({ termo: termo.trim(), falhou: false });
+        }).catch(() => { if (!corta.signal.aborted) { setAchadas([]); setVisto({ termo: termo.trim(), falhou: true }); } });
     }, 250);
     return () => { window.clearTimeout(t); corta.abort(); };
   }, [termo, url, porTamanho]);
@@ -36,7 +40,9 @@ export default function BuscaDePeca({ url, rotulo, porTamanho = false, escolhida
           ))}
         </ul>
       )}
-      {termo.trim().length >= 2 && achadas.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma peça encontrada.</p>}
+      {termo.trim().length >= 2 && achadas.length === 0 && (
+        <p className="text-xs text-muted-foreground">{visto?.termo !== termo.trim() ? 'Procurando...' : visto.falhou ? 'Não deu para procurar. Tente de novo.' : 'Nenhuma peça encontrada.'}</p>
+      )}
     </Stack>
   );
 }

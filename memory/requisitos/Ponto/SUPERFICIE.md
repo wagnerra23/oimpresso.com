@@ -54,6 +54,8 @@ module: Ponto
 - [AbasContadoresService.php](../../../Modules/Ponto/Services/AbasContadoresService.php)
 - [AejService.php](../../../Modules/Ponto/Services/AejService.php)
 - [AfdParserService.php](../../../Modules/Ponto/Services/AfdParserService.php)
+- [ApuracaoAnterior.php](../../../Modules/Ponto/Services/ApuracaoAnterior.php)
+- [ApuracaoAutomatica.php](../../../Modules/Ponto/Services/ApuracaoAutomatica.php)
 - [ApuracaoService.php](../../../Modules/Ponto/Services/ApuracaoService.php)
 - [BancoHorasService.php](../../../Modules/Ponto/Services/BancoHorasService.php)
 - [ConformidadeService.php](../../../Modules/Ponto/Services/ConformidadeService.php)
@@ -67,6 +69,7 @@ module: Ponto
 - [FilaGestorRepPService.php](../../../Modules/Ponto/Services/FilaGestorRepPService.php)
 - [IntercorrenciaAIClassifier.php](../../../Modules/Ponto/Services/IntercorrenciaAIClassifier.php)
 - [IntercorrenciaService.php](../../../Modules/Ponto/Services/IntercorrenciaService.php)
+- [JornadaDoDia.php](../../../Modules/Ponto/Services/JornadaDoDia.php)
 - [JustificativasDoApp.php](../../../Modules/Ponto/Services/JustificativasDoApp.php)
 - [MarcacaoService.php](../../../Modules/Ponto/Services/MarcacaoService.php)
 - [MobileMarcacaoService.php](../../../Modules/Ponto/Services/MobileMarcacaoService.php)
@@ -76,6 +79,7 @@ module: Ponto
 - [PontoComDivergenciaSinal.php](../../../Modules/Ponto/Services/Motor/PontoComDivergenciaSinal.php)
 - [NsrService.php](../../../Modules/Ponto/Services/NsrService.php)
 - [ParametrosDaEmpresa.php](../../../Modules/Ponto/Services/ParametrosDaEmpresa.php)
+- [PessoasNoPontoService.php](../../../Modules/Ponto/Services/PessoasNoPontoService.php)
 - [PisNaoCadastradoException.php](../../../Modules/Ponto/Services/PisNaoCadastradoException.php)
 - [PresencaDoDiaService.php](../../../Modules/Ponto/Services/PresencaDoDiaService.php)
 - [FcmClient.php](../../../Modules/Ponto/Services/Push/FcmClient.php)
@@ -108,6 +112,7 @@ module: Ponto
 
 - [AfdInspecionarCommand.php](../../../Modules/Ponto/Console/Commands/AfdInspecionarCommand.php)
 - [AnuladasImpactoCommand.php](../../../Modules/Ponto/Console/Commands/AnuladasImpactoCommand.php)
+- [ApurarDiasCommand.php](../../../Modules/Ponto/Console/Commands/ApurarDiasCommand.php)
 - [DemoDadosCommand.php](../../../Modules/Ponto/Console/Commands/DemoDadosCommand.php)
 - [DemoRevisorCommand.php](../../../Modules/Ponto/Console/Commands/DemoRevisorCommand.php)
 - [DemoSmokeCommand.php](../../../Modules/Ponto/Console/Commands/DemoSmokeCommand.php)
@@ -115,6 +120,7 @@ module: Ponto
 - [ImportAfdCommand.php](../../../Modules/Ponto/Console/Commands/ImportAfdCommand.php)
 - [LembretesPushCommand.php](../../../Modules/Ponto/Console/Commands/LembretesPushCommand.php)
 - [PontoHealthCommand.php](../../../Modules/Ponto/Console/Commands/PontoHealthCommand.php)
+- [VencerBancoHorasCommand.php](../../../Modules/Ponto/Console/Commands/VencerBancoHorasCommand.php)
 
 ## Providers
 
@@ -138,6 +144,7 @@ module: Ponto
 - [2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php](../../../Modules/Ponto/Database/Migrations/2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php)
 - [2026_10_26_000001_create_ponto_espelho_ciencias_table.php](../../../Modules/Ponto/Database/Migrations/2026_10_26_000001_create_ponto_espelho_ciencias_table.php)
 - [2026_12_15_000001_create_ponto_configuracoes_table.php](../../../Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php)
+- [2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php](../../../Modules/Ponto/Database/Migrations/2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php)
 
 ## Seeders
 

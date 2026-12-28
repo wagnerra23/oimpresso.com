@@ -79,7 +79,7 @@ final class RegrasDePreco
      * Peça que não se vende por m² (US-COMVIS-066): letra caixa ou parte do veículo.
      * Letra: entre as regras com o mesmo nome da escolhida, vale a de maior altura que a letra alcança.
      *
-     * @return array{preco: null, subtotal: float, origem: string, regra: string}
+     * @return array{preco: null, subtotal: float, origem: string, regra: string, custo: float|null} custo nulo: ninguém disse quanto custa cada uma
      *
      * @throws InvalidArgumentException regra que não existe mais, ou letra menor que a menor da tabela
      */
@@ -93,7 +93,7 @@ final class RegrasDePreco
                 ?? throw new InvalidArgumentException("Item #{$indice}: \"{$r->nome}\" não tem preço para letra de ".self::num($cm).' cm.');
         }
 
-        return ['preco' => null, 'subtotal' => self::dinheiro($qtd * (float) $r->valor), 'origem' => 'peca', 'regra' => (string) $r->nome];
+        return ['preco' => null, 'subtotal' => self::dinheiro($qtd * (float) $r->valor), 'origem' => 'peca', 'regra' => (string) $r->nome, 'custo' => $r->fator === null ? null : self::dinheiro($qtd * (float) $r->fator)];
     }
 
     /**

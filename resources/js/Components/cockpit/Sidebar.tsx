@@ -1730,7 +1730,9 @@ function SidebarUserMenu({
   userMenuItems,
   vibe,
   onVibe,
+  menuPorRamo,
 }: {
+  menuPorRamo?: boolean | null;
   open: boolean;
   onClose: () => void;
   nome: string;
@@ -1854,6 +1856,22 @@ function SidebarUserMenu({
             </a>
           );
         })}
+
+        {/* Menu por ramo (ADR 0511): a chave é da empresa, e só o superadmin liga. */}
+        {menuPorRamo != null && (
+          <button
+            type="button"
+            className="um-item"
+            title="Vale para todas as pessoas desta empresa"
+            onClick={() => {
+              onClose();
+              router.post('/menu-por-ramo', { ligar: !menuPorRamo }, { preserveScroll: true });
+            }}
+          >
+            <Settings size={14} className="ic" />
+            <span className="label text-left">{menuPorRamo ? 'Desligar o menu por ramo' : 'Ligar o menu por ramo'}</span>
+          </button>
+        )}
 
         {/* Superadmin — abre cascata lateral à direita */}
         {hasSuperadmin && (
@@ -2217,11 +2235,14 @@ export function SidebarFooter({
   vibe,
   onVibe,
   recolhido = false,
+  menuPorRamo = null,
 }: {
   nome: string;
   email: string;
   cargo: string;
   iniciais: string;
+  /** Chave do menu por ramo nesta empresa (ADR 0511); nulo para quem não pode ligar. */
+  menuPorRamo?: boolean | null;
   /** Menu recolhido: só o avatar, com o anel de uso em cima. */
   recolhido?: boolean;
   superadminItems: ShellMenuItem[];
@@ -2258,6 +2279,7 @@ export function SidebarFooter({
           userMenuItems={userMenuItems}
           vibe={vibe}
           onVibe={onVibe}
+          menuPorRamo={menuPorRamo}
         />
         <button
           className="sb-user-btn"
@@ -2283,7 +2305,7 @@ export function SidebarFooter({
             {/* Com a Jana, o plano vai na linha de baixo no lugar do cargo (UC-SB-24). Estilo inline:
                 as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. Cor --sb-text,
                 como no protótipo: o --sb-text-dim dava 3,64:1 e o axe do E2E da tela única reprovava a 1440 px. */}
-            <b style={plano ? { display: 'block' } : undefined}>{nome}</b>
+            <b title={nome} style={plano ? { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>{nome}</b>
             {plano ? (
               <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
                 {plano.pro ? 'Jana Pro' : 'Jana'}

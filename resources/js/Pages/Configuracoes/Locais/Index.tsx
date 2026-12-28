@@ -49,7 +49,7 @@ const SECOES: { titulo: string; campos: Campo[] }[] = [
   { titulo: 'Fiscal', campos: [{ k: 'cnpj', rotulo: 'CNPJ' }, { k: 'razao_social', rotulo: 'Razão social' }, { k: 'nome_fantasia', rotulo: 'Nome fantasia' },
     { k: 'inscricao_estadual', rotulo: 'Inscrição estadual' }, { k: 'inscricao_municipal', rotulo: 'Inscrição municipal' }] },
   { titulo: 'Endereço', campos: [{ k: 'landmark', rotulo: 'Ponto de referência' }, { k: 'city', rotulo: 'Cidade', obrigatorio: true },
-    { k: 'zip_code', rotulo: 'CEP', obrigatorio: true, ajuda: 'Até 7 caracteres (o campo do banco é char(7)).' }, { k: 'state', rotulo: 'Estado', obrigatorio: true },
+    { k: 'zip_code', rotulo: 'CEP', obrigatorio: true, ajuda: '88700-000 ou só os 8 números.' }, { k: 'state', rotulo: 'Estado', obrigatorio: true },
     { k: 'country', rotulo: 'País', obrigatorio: true }] },
   { titulo: 'Contato', campos: [{ k: 'mobile', rotulo: 'Celular' }, { k: 'alternate_number', rotulo: 'Outro telefone' }, { k: 'email', rotulo: 'E-mail' }, { k: 'website', rotulo: 'Site' }] },
   { titulo: 'Fatura e preço', campos: [{ k: 'invoice_scheme_id', rotulo: 'Esquema de fatura (PDV)', obrigatorio: true, opcoes: 'esquemas' },
@@ -246,7 +246,7 @@ function LocaisIndex({ locais: locaisProp, opcoes }: Props) {
                             </SelectContent>
                           </Select>
                         ) : (
-                          <Input id={`loc-${c.k}`} value={valor(c.k)} maxLength={c.k === 'zip_code' ? 7 : undefined} onChange={(e) => muda(c.k, e.target.value)} />
+                          <Input id={`loc-${c.k}`} value={valor(c.k)} maxLength={c.k === 'zip_code' ? 10 : undefined} onChange={(e) => muda(c.k, e.target.value)} />
                         )}
                         {c.ajuda && <span className="text-xs text-muted-foreground">{c.ajuda}</span>}
                       </Stack>

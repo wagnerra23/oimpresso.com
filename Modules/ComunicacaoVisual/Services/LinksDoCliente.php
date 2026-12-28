@@ -21,11 +21,29 @@ final class LinksDoCliente
     public function gerar(int $businessId, string $tipo, int $refId, int $dias, ?int $userId): string
     {
         in_array($tipo, self::TIPOS, true) || throw new \LogicException("Tipo de link desconhecido: {$tipo}.");
-        LinkDoCliente::query()->where('comvis_links.business_id', $businessId)->where('tipo', $tipo)->where('ref_id', $refId)->whereNull('respondido_em')->update(['expira_em' => now()]);
+        $this->fechar($businessId, $tipo, $refId);
         $token = Str::random(48);
         LinkDoCliente::create(['business_id' => $businessId, 'tipo' => $tipo, 'ref_id' => $refId, 'token_hash' => hash('sha256', $token), 'expira_em' => now()->addDays($dias), 'user_id' => $userId]);
 
         return url("/cv/{$token}");
+    }
+
+    /** O link aberto deixa de valer. */
+    public function fechar(int $businessId, string $tipo, int $refId): void
+    {
+        $this->abertos($businessId, $tipo, $refId)->update(['expira_em' => now()]);
+    }
+
+    /** O que o link mostra mudou de dia: o que ainda abre continua abrindo até lá. */
+    public function estender(int $businessId, string $tipo, int $refId, \Carbon\CarbonInterface $ate): void
+    {
+        $this->abertos($businessId, $tipo, $refId)->where('expira_em', '>', now())->where('expira_em', '<', $ate)->update(['expira_em' => $ate]);
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<LinkDoCliente> */
+    private function abertos(int $businessId, string $tipo, int $refId): \Illuminate\Database\Eloquent\Builder
+    {
+        return LinkDoCliente::query()->where('comvis_links.business_id', $businessId)->where('tipo', $tipo)->where('ref_id', $refId)->whereNull('respondido_em');
     }
 
     /** Nulo = token que não existe ou venceu. */

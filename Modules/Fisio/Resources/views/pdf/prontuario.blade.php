@@ -21,6 +21,7 @@
     .registro .adendo { color: #5e3d9e; }
     .registro .corpo { padding: 2mm 3mm 0; }
     .registro .corpo table.ficha th { width: 42mm; }
+    .registro .corpo table.ficha td { white-space: pre-line; }
     .registro .corpo table.ficha tr:last-child { border-bottom: none; }
     .registro .assinado { margin: 2mm 3mm 2.5mm; padding-top: 1.5mm; border-top: 0.5pt dashed #c9c7c2; font-size: 7.5pt; color: #58554f; }
     .registro .assinado b { color: #1d1a15; }

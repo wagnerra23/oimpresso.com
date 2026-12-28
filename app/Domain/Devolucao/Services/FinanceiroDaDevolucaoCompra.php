@@ -40,6 +40,9 @@ use Illuminate\Support\Facades\Schema;
  * Por isso só o crédito grava pagamento na devolução: as parcelas do Financeiro já são a verdade.
  * Devolução sem escolha (antes da onda 7 ou com a chave desligada) não muda.
  *
+ * Na empresa que liga `acerto_da_devolucao` (US-ESTOQUE-017), "abater" já agrupa: 300,00 a pagar e 20,00 devolvidos viram
+ * uma conta de 280,00, e cancelar a devolução desfaz.
+ *
  * Tier 0 (ADR 0093): `business_id` explícito em toda leitura e escrita.
  */
 final class FinanceiroDaDevolucaoCompra
@@ -88,7 +91,7 @@ final class FinanceiroDaDevolucaoCompra
      * O que a tela de registro precisa para oferecer as opções: as parcelas a pagar da compra, o
      * saldo com o fornecedor e as formas da conta a receber. Só leitura.
      *
-     * @return array{opcoes: list<array{valor:string, rotulo:string, descricao:string, bloqueio:?string}>, padrao: ?string, parcelas: list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, status:string}>, em_aberto: float, financeiro: bool, saldo_fornecedor: float, formas_receber: list<array{valor:string, rotulo:string}>}
+     * @return array{abate_na_hora: bool, opcoes: list<array{valor:string, rotulo:string, descricao:string, bloqueio:?string}>, padrao: ?string, parcelas: list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, status:string}>, em_aberto: float, financeiro: bool, saldo_fornecedor: float, formas_receber: list<array{valor:string, rotulo:string}>}
      */
     public function situacao(int $businessId, Transaction $compra): array
     {
@@ -96,11 +99,13 @@ final class FinanceiroDaDevolucaoCompra
         $parcelas = $financeiro ? $this->parcelas($businessId, (int) $compra->id) : [];
         $aberto = round(array_sum(array_column($parcelas, 'aberto')), 2);
         $semFinanceiro = $financeiro ? null : 'O Financeiro não está instalado nesta empresa.';
+        $naHora = self::abateNaHora($businessId);
 
         $opcoes = [
             $this->opcao(
                 DevolucaoOcorrencia::FIN_ABATER,
-                'Nasce uma parcela a receber do fornecedor, e o Financeiro a agrupa com a parcela a pagar da compra. A parcela da compra não muda.',
+                $naHora ? 'O valor já sai do que falta pagar desta compra: fica uma conta só, com o que sobra.'
+                    : 'Nasce uma parcela a receber do fornecedor, e o Financeiro a agrupa com a parcela a pagar da compra. A parcela da compra não muda.',
                 $semFinanceiro ?? ($aberto <= self::EPS ? 'A compra não tem parcela a pagar em aberto no Financeiro.' : null)
             ),
             $this->opcao(
@@ -125,6 +130,7 @@ final class FinanceiroDaDevolucaoCompra
         }
 
         return [
+            'abate_na_hora' => $naHora,
             'opcoes' => $opcoes,
             'padrao' => $padrao,
             'parcelas' => $parcelas,
@@ -171,7 +177,8 @@ final class FinanceiroDaDevolucaoCompra
             $dados += ['forma' => $forma, 'vencimento' => $vencimento];
         }
         if ($opcao === DevolucaoOcorrencia::FIN_ABATER) {
-            $dados += ['em_aberto' => $situacao['em_aberto']];
+            // Só escolha nova: a gravada antes de a empresa ligar a regra segue à mão, como na venda (decisão 4).
+            $dados += ['em_aberto' => $situacao['em_aberto']] + ($situacao['abate_na_hora'] ? ['agrupar_sozinho' => true] : []);
         }
 
         $ocorrencia->financeiro_opcao = $opcao;
@@ -208,6 +215,9 @@ final class FinanceiroDaDevolucaoCompra
                         fn (array $p) => $p['numero'],
                         array_filter($this->parcelas($businessId, (int) $compra->id), fn (array $p) => $p['aberto'] > self::EPS)
                     ));
+                    if (! empty($dados['agrupar_sozinho'])) {
+                        $dados = $this->abater($businessId, (int) $compra->id, $titulo['id'], $valor, $userId) + $dados;
+                    }
                     break;
 
                 case DevolucaoOcorrencia::FIN_RECEBER:
@@ -257,7 +267,7 @@ final class FinanceiroDaDevolucaoCompra
             return;
         }
         $this->desfazer($businessId, $ocorrencia);
-        $ocorrencia->financeiro_dados = array_diff_key((array) $ocorrencia->financeiro_dados, ['desfeito_em' => 1, 'valor_aplicado' => 1, 'titulo_numero' => 1, 'agrupar_com' => 1]);
+        $ocorrencia->financeiro_dados = array_diff_key((array) $ocorrencia->financeiro_dados, ['desfeito_em' => 1, 'valor_aplicado' => 1, 'titulo_numero' => 1, 'agrupar_com' => 1, 'agrupado_id' => 1, 'agrupado_em' => 1, 'agrupamento_pendente' => 1]);
         $ocorrencia->financeiro_aplicado_em = null;
         $ocorrencia->save();
     }
@@ -269,6 +279,13 @@ final class FinanceiroDaDevolucaoCompra
             return null;
         }
         if (in_array($ocorrencia->financeiro_opcao, [DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_RECEBER], true) && self::temFinanceiro()) {
+            $grupo = $this->abatimento($businessId, $ocorrencia);
+            if ($grupo !== null) {
+                $pago = (float) DB::table('fin_titulo_baixas')->where('business_id', $businessId)->where('titulo_id', $grupo->titulo_id)->sum('valor_baixa');
+
+                return $pago > self::EPS ? "A conta que ficou depois do abatimento ({$grupo->numero}) já foi paga ou abatida de novo: desfaça isso antes." : null;
+            }
+
             return app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAReceber::class)->bloqueioParaCancelar($businessId, (int) $ocorrencia->id);
         }
         $pagamento = $ocorrencia->financeiro_pagamento_id === null ? null : TransactionPayment::query()
@@ -303,6 +320,12 @@ final class FinanceiroDaDevolucaoCompra
         }
 
         if (in_array($opcao, [DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_RECEBER], true) && self::temFinanceiro()) {
+            $grupo = $this->abatimento($businessId, $ocorrencia);
+            if ($grupo !== null) {
+                // O que o sistema agrupou sozinho, ele desfaz sozinho: a parcela da compra volta ao valor de antes.
+                app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                    ->desfazer($businessId, (int) $grupo->id, (int) (auth()->id() ?? $ocorrencia->created_by), "devolução {$numero} cancelada");
+            }
             app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAReceber::class)
                 ->cancelar($businessId, (int) $ocorrencia->id, "Devolução {$numero} cancelada");
         }
@@ -375,7 +398,46 @@ final class FinanceiroDaDevolucaoCompra
             'titulo' => $titulo,
             'agrupar_com' => $opcao === DevolucaoOcorrencia::FIN_ABATER ? array_values((array) ($dados['agrupar_com'] ?? [])) : [],
             'agrupamento' => $agrupamento,
+            'pendente' => $agrupamento === null ? ($dados['agrupamento_pendente'] ?? null) : null,
         ];
+    }
+
+    /**
+     * Quanto da devolução de cada compra já foi acertado no Financeiro (abatido da conta da compra ou recebido do
+     * fornecedor), em reais. A devolução no núcleo só conhece os pagamentos dela e seguiria "a receber".
+     *
+     * @param  list<int>  $compras
+     * @return array<int, float> compra => acertado
+     */
+    public static function acertado(int $businessId, array $compras): array
+    {
+        if ($compras === [] || ! self::temFinanceiro()) {
+            return [];
+        }
+        $compraDe = DB::table('devolucao_ocorrencias')->where('business_id', $businessId)->where('area', DevolucaoOcorrencia::AREA_COMPRA)
+            ->whereIn('origem_transaction_id', $compras)->whereNotNull('financeiro_titulo_id')->whereNull('cancelada_em')
+            ->pluck('origem_transaction_id', 'financeiro_titulo_id');
+        if ($compraDe->isEmpty()) {
+            return [];
+        }
+        // A baixa em partes separa um pedaço da parcela num título filho: ele é da mesma devolução.
+        $paiDe = $compraDe->keys()->mapWithKeys(fn ($id) => [(int) $id => (int) $id])->all();
+        for ($nivel = 0, $pais = array_keys($paiDe); $nivel < 12 && $pais !== []; $nivel++) {
+            $pais = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->whereIn('titulo_pai_id', $pais)->whereNotIn('id', array_keys($paiDe))
+                ->get(['id', 'titulo_pai_id'])->map(function ($t) use (&$paiDe): int {
+                    $paiDe[(int) $t->id] = $paiDe[(int) $t->titulo_pai_id];
+
+                    return (int) $t->id;
+                })->all();
+        }
+        $saida = [];
+        foreach (DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereIn('titulo_id', array_keys($paiDe))->groupBy('titulo_id')
+            ->selectRaw('titulo_id, SUM(valor_baixa) AS soma')->pluck('soma', 'titulo_id') as $titulo => $soma) {
+            $compra = (int) $compraDe[$paiDe[(int) $titulo]];
+            $saida[$compra] = round(($saida[$compra] ?? 0) + (float) $soma, 2);
+        }
+
+        return $saida;
     }
 
     /**
@@ -395,9 +457,11 @@ final class FinanceiroDaDevolucaoCompra
             ->whereNull('deleted_at');
         $todos = $base()->where('origem', 'compra')->where('origem_id', $compraId)->get();
         $fronteira = $todos->pluck('id')->all();
-        // Restantes de baixa parcial (títulos filhos), até 12 níveis — a mesma cadeia da venda.
+        // Restantes de baixa parcial (títulos filhos), até 12 níveis — a mesma cadeia da venda. E a conta que ficou de um
+        // abatimento anterior: é ela que ainda se deve por esta compra.
         for ($nivel = 0; $nivel < 12 && $fronteira !== []; $nivel++) {
-            $filhos = $base()->whereIn('titulo_pai_id', $fronteira)->whereNotIn('id', $todos->pluck('id')->all())->get();
+            $filhos = $base()->whereNotIn('id', $todos->pluck('id')->all())
+                ->where(fn ($q) => $q->whereIn('titulo_pai_id', $fronteira)->orWhereIn('id', $this->contasDosAbatimentos($businessId, $todos->pluck('id')->all())))->get();
             $todos = $todos->concat($filhos);
             $fronteira = $filhos->pluck('id')->all();
         }
@@ -415,6 +479,72 @@ final class FinanceiroDaDevolucaoCompra
             ])
             ->values()
             ->all();
+    }
+
+    // ── Abater na hora ───────────────────────────────────────────────────────────────────────
+
+    /** A empresa ligou `acerto_da_devolucao`: escolher "abater" já desconta da conta da compra, sem agrupar à mão. */
+    public static function abateNaHora(int $businessId): bool
+    {
+        return app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'acerto_da_devolucao')
+            && class_exists(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class) && \Modules\Financeiro\Services\AgrupamentoDeTitulos::disponivel();
+    }
+
+    /**
+     * Agrupa a parcela da devolução com as da compra, da que vence primeiro em diante, só até cobrir o valor: as outras
+     * não mudam. O mesmo AgrupamentoDeTitulos do botão Agrupar. Se o Financeiro recusar (parcela sem aprovação, por
+     * exemplo), a devolução vale do mesmo jeito e o motivo fica à vista.
+     *
+     * @return array{agrupado_id?:int, agrupado_em?:string, agrupar_com?:list<string>, agrupamento_pendente?:string}
+     */
+    private function abater(int $businessId, int $compraId, int $tituloDaDevolucao, float $valor, int $userId): array
+    {
+        $usadas = [];
+        $falta = $valor;
+        foreach ($this->parcelas($businessId, $compraId) as $p) {
+            if ($p['aberto'] > self::EPS && $falta > self::EPS) {
+                $usadas[] = $p;
+                $falta = round($falta - $p['aberto'], 2);
+            }
+        }
+        if ($usadas === []) {
+            return ['agrupamento_pendente' => 'A compra não tem mais parcela a pagar em aberto.'];
+        }
+        try {
+            $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                ->agrupar($businessId, [...array_column($usadas, 'titulo_id'), $tituloDaDevolucao], $userId);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return ['agrupamento_pendente' => $e->getMessage()];
+        }
+
+        return ['agrupado_id' => (int) $g['agrupamento_id'], 'agrupado_em' => (string) $g['numero'], 'agrupar_com' => array_column($usadas, 'numero')];
+    }
+
+    /** O agrupamento que o sistema fez para esta devolução, se ainda vale. */
+    private function abatimento(int $businessId, DevolucaoOcorrencia $ocorrencia): ?object
+    {
+        $id = (int) (((array) $ocorrencia->financeiro_dados)['agrupado_id'] ?? 0);
+
+        return $id === 0 ? null : DB::table('fin_titulo_agrupamentos')->where('business_id', $businessId)->where('id', $id)->whereNull('desfeito_em')->first();
+    }
+
+    /**
+     * As contas a pagar que nasceram de agrupamentos em que o lado a pagar é todo destas parcelas. Agrupada com a de outra
+     * compra, a conta não é só desta: quem abate é o Financeiro.
+     *
+     * @param  list<int>  $titulos
+     * @return list<int>
+     */
+    private function contasDosAbatimentos(int $businessId, array $titulos): array
+    {
+        if (! Schema::hasTable('fin_titulo_agrupamento_itens')) {
+            return [];
+        }
+
+        return DB::table('fin_titulo_agrupamentos as g')->where('g.business_id', $businessId)->whereNull('g.desfeito_em')->whereNotNull('g.titulo_id')
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('fin_titulo_agrupamento_itens as i')->whereColumn('i.agrupamento_id', 'g.id')->where('i.business_id', $businessId)->whereIn('i.titulo_id', $titulos))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('fin_titulo_agrupamento_itens as o')->whereColumn('o.agrupamento_id', 'g.id')->where('o.business_id', $businessId)->where('o.tipo', 'pagar')->whereNotIn('o.titulo_id', $titulos))
+            ->pluck('g.titulo_id')->map(fn ($id): int => (int) $id)->all();
     }
 
     // ── Peças ────────────────────────────────────────────────────────────────────────────────

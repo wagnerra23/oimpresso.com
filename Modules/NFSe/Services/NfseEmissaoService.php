@@ -23,6 +23,7 @@ use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use App\Scopes\ScopeByBusiness;
 use Modules\NfeBrasil\Services\CertificadoService;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 class NfseEmissaoService
 {
@@ -88,6 +89,13 @@ class NfseEmissaoService
             );
         }
 
+        $declarado = $this->declarado($data, $businessId);
+        $inssIrrf = app(RetencoesNfseService::class)->inssEIrrf(
+            (int) round(((float) $data['valor_servicos']) * 100), (int) round(((float) ($declarado['material_inss'] ?? 0)) * 100),
+            (string) ($declarado['inss'] ?? ''), (string) ($declarado['irrf'] ?? ''), ! empty($data['tomador_cnpj']),
+            (string) NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->value('regime'), // SUPERADMIN: empresa explícita
+        );
+
         // A nota é do serviço padrão da empresa? Só então valem os códigos padrão do leiaute RTC.
         $padrao = $config !== null && (string) $config->lc116_codigo_default === (string) $data['lc116_codigo'];
 
@@ -145,12 +153,33 @@ class NfseEmissaoService
                 ($data['ibscbs_cindop'] ?? null) ?: ($padrao ? $config?->ibscbs_cindop : null),
                 (bool) ($data['atendimento_domiciliar'] ?? false),
             ),
+            retInssCentavos: $inssIrrf['inss'],
+            retIrrfCentavos: $inssIrrf['irrf'],
+            deducaoCentavos: (int) round(((float) ($declarado['material_iss'] ?? 0)) * 100),
+            obra: $declarado['obra'] ?? null,
+            declarado: $declarado === [] ? null : $declarado,
             municipioPrestacao: ($data['municipio_prestacao'] ?? null) ?: null,
             // Da empresa, não da nota: o percentual do Simples é o da faixa dela.
             aliquotaSimplesNacional: $config?->aliquota_simples_nacional !== null
                 ? number_format((float) $config->aliquota_simples_nacional, 2, '.', '')
                 : null,
         );
+    }
+
+    /**
+     * INSS, imposto de renda, material e obra que quem emite marcou. Só com a função da empresa ligada; vazio fica de fora.
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    private function declarado(array $data, int $businessId): array
+    {
+        $so = fn (array $campos): array => array_filter(array_intersect_key($data, array_flip($campos)), fn ($v): bool => ! in_array($v, [null, '', '0', 0, 0.0, []], true));
+        $obra = FuncoesDoFiscal::ligada($businessId, 'nfse_obra') ? $so(['material_iss', 'obra']) : [];
+        $obra['obra'] = DadosDaObra::limpa((array) ($obra['obra'] ?? []));
+        $obra = array_filter($obra);
+
+        return (FuncoesDoFiscal::ligada($businessId, 'nfse_inss_irrf') ? $so(['inss', 'irrf', 'material_inss']) : []) + $obra;
     }
 
     /**
@@ -230,6 +259,10 @@ class NfseEmissaoService
             'valor_ret_pis'    => $payload->retPisCentavos / 100,
             'valor_ret_cofins' => $payload->retCofinsCentavos / 100,
             'valor_ret_csll'   => $payload->retCsllCentavos / 100,
+            'valor_ret_inss'   => $payload->retInssCentavos / 100,
+            'valor_ret_irrf'   => $payload->retIrrfCentavos / 100,
+            'valor_deducoes'   => $payload->deducaoCentavos / 100,
+            'declarado'        => $payload->declarado,
             'transaction_id'  => $payload->transactionId,
         ];
 

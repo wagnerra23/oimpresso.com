@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 export type LinhaRelatorio = {
   acao: string;
   rotulo: string;
+  natureza: 'recebido' | 'estimado';
   tratados: number;
   controle: number;
   taxa_tratado: number | null;
@@ -24,7 +25,8 @@ export type RelatorioMensalDados = {
   mes: string; // AAAA-MM
   texto: string;
   linhas: LinhaRelatorio[];
-  total_atribuivel: number | null;
+  total_atribuivel: number | null; // só dinheiro recebido
+  total_estimado: number | null;
 };
 
 const MESES = [
@@ -71,25 +73,30 @@ export default function RelatorioMensal({ relatorio }: { relatorio: RelatorioMen
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">Relatório de {nomeMes(relatorio.mes)}</CardTitle>
-          <Badge variant={relatorio.total_atribuivel == null ? 'neutral' : 'info'}>
-            {relatorio.total_atribuivel == null
-              ? 'Ganho ainda sem amostra'
-              : `Atribuível ao motor: ${brl(relatorio.total_atribuivel)}`}
-          </Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant={relatorio.total_atribuivel == null ? 'neutral' : 'info'}>
+              {relatorio.total_atribuivel == null
+                ? 'Recebido ainda sem amostra'
+                : `Recebido pelo motor: ${brl(relatorio.total_atribuivel)}`}
+            </Badge>
+            {relatorio.total_estimado != null && (
+              <Badge variant="neutral">Valor estimado: {brl(relatorio.total_estimado)}</Badge>
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {relatorio.linhas.length === 0 ? (
-          <p className="text-muted-foreground">Nenhum caso do motor foi medido neste mês.</p>
+          <p className="text-muted-foreground">Ainda não há caso medido para comparar neste mês.</p>
         ) : (
           <div className="overflow-x-auto">
             <table data-testid="motor-relatorio-tabela" className="w-full text-left text-xs">
               <thead className="text-muted-foreground">
                 <tr>
                   <th className="py-1 pr-2 font-normal">Ação</th>
-                  <th className="py-1 pr-2 text-right font-normal">Tratados</th>
+                  <th className="py-1 pr-2 text-right font-normal">Do motor</th>
                   <th className="py-1 pr-2 text-right font-normal">Controle</th>
-                  <th className="py-1 pr-2 text-right font-normal">Deu certo (tratado × controle)</th>
+                  <th className="py-1 pr-2 text-right font-normal">Deu certo (motor × controle)</th>
                   <th className="py-1 pr-2 text-right font-normal">Ganho por caso</th>
                   <th className="py-1 text-right font-normal">Atribuível</th>
                 </tr>
@@ -97,7 +104,10 @@ export default function RelatorioMensal({ relatorio }: { relatorio: RelatorioMen
               <tbody>
                 {relatorio.linhas.map((l) => (
                   <tr key={l.acao} data-testid={`motor-relatorio-${l.acao}`} className="border-t">
-                    <td className="py-1 pr-2">{l.rotulo}</td>
+                    <td className="py-1 pr-2">
+                      {l.rotulo}
+                      {l.natureza === 'estimado' && <span className="text-muted-foreground"> (valor estimado)</span>}
+                    </td>
                     <td className="py-1 pr-2 text-right">{l.tratados}</td>
                     <td className="py-1 pr-2 text-right">{l.controle}</td>
                     <td className="py-1 pr-2 text-right">

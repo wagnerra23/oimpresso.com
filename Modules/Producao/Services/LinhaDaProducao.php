@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Producao\Services;
 
+use App\Scopes\NotasDaLoja;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -98,7 +99,7 @@ final class LinhaDaProducao
             return [];
         }
         $d = $dia->toDateString();
-        $etapas = DB::table('pcp_programacoes')->where('business_id', $businessId)->where('status', '!=', 'cancelada')
+        $etapas = DB::table('pcp_programacoes')->tap(fn ($q) => NotasDaLoja::limitarDaProducao($q, $businessId))->where('business_id', $businessId)->where('status', '!=', 'cancelada')
             ->whereIn('posto_id', $postoIds)->whereBetween('inicio_previsto', [$d.' 00:00:00', $d.' 23:59:59'])
             ->orderBy('inicio_previsto')->orderBy('id')
             ->get(['id', 'os_tipo', 'os_id', 'posto_id', 'nome', 'status', 'user_id', 'inicio_previsto', 'fim_previsto']);

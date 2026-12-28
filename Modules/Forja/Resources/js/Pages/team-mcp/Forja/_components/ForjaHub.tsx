@@ -9,7 +9,7 @@ import { Link, usePage } from '@inertiajs/react';
 // e só o import no componente compartilhado garante o CSS em Aprovações, Trabalho, Gantt,
 // Scorecard e CcSessions.
 import '../../../../../../../../resources/css/cowork-forja-bundle.css';
-import { Bell, Plus, Search } from 'lucide-react';
+import { Bell, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import SubNav from '@/Components/shared/SubNav';
 import SuperadminTabs from '@/Components/shared/SuperadminTabs';
@@ -36,12 +36,18 @@ export default function ForjaHub({
   active,
   triagemCount,
   pendencias,
+  novaTarefa,
+  ajustes = false,
 }: {
   active: string;
   /** quantas tarefas ainda não têm dono — número no sino */
   triagemCount?: number;
   /** o que espera decisão — número em "Aprovar" */
   pendencias?: number;
+  /** Abre a janela "Nova tarefa" na própria lista (US-FORJA-030); sem ela, o botão leva à triagem. */
+  novaTarefa?: () => void;
+  /** Só o dono vê a porta dos Ajustes, onde se liga cada função. */
+  ajustes?: boolean;
 }) {
   // A contagem também desce como prop DA PÁGINA em todo controller do hub (Onda 1 do export, §3.1).
   // A prop explícita VENCE: `Aprovacoes/Index` passa o número que ela mesma mostra.
@@ -87,12 +93,22 @@ export default function ForjaHub({
               </Button>
             )}
 
-            <Button asChild size="sm">
-              <Link href="/forja/triagem" data-testid="forja-novo-issue">
-                <Plus aria-hidden />
-                Nova tarefa
-              </Link>
-            </Button>
+            {ajustes && (
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/forja/desenvolvimento/ajustes" aria-label="Ajustes da equipe" title="Ajustes da equipe" data-testid="forja-ajustes"><SlidersHorizontal aria-hidden /></Link>
+              </Button>
+            )}
+
+            {novaTarefa ? (
+              <Button size="sm" onClick={novaTarefa} data-testid="forja-nova-tarefa"><Plus aria-hidden />Nova tarefa</Button>
+            ) : (
+              <Button asChild size="sm">
+                <Link href="/forja/triagem" data-testid="forja-novo-issue">
+                  <Plus aria-hidden />
+                  Nova tarefa
+                </Link>
+              </Button>
+            )}
           </>
         }
         below={abas.length > 0 && (

@@ -404,8 +404,8 @@ export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey
   if (items.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        Nenhuma transição registrada ainda. Quando ações FSM forem executadas
-        (aprovar orçamento, iniciar produção, faturar, etc), aparecem aqui.
+        Nada registrado ainda. O que for feito nesta venda (aprovar, produzir,
+        faturar, receber) aparece aqui.
       </p>
     );
   }

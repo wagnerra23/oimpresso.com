@@ -30,6 +30,7 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 
 ## Goals
 - Lançar compra manual rápida (filial, fornecedor, itens, totais).
+- Cadastrar da própria busca o fornecedor que não existe, com a permissão `supplier.create` (UC-VLOJ-757).
 - **Modo grade (US-COM-005):** produto `variable` → matriz tam×cor → 1 POST único de N `purchase_lines` (1 célula = 1 `variation_id`).
 - **Receber um pedido (onda E parte 3):** `?pedido={id}` (botão "Receber" da lista de pedidos) entra com o fornecedor e a
   filial do pedido aberto da empresa e traz as linhas que faltam (prop `pedido_inicial`, UC-PURCRE-20).

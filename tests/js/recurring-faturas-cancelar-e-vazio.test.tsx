@@ -190,3 +190,37 @@ describe('UC-RBFAT-16 · na tela, a chave do boleto desligada (o padrão) não m
     expect(screen.getByRole('button', { name: 'Copiar linha digitável da fatura F-98-5' })).toBeTruthy();
   });
 });
+
+describe('fatura encerrada — UC-RBFAT-40 · UC-RBFAT-41', () => {
+  const linhas = [
+    fatura({ id: 1, numero_documento: 'F-98-1', is_overdue: true, status: 'overdue' }),
+    fatura({ id: 2, numero_documento: 'F-98-2' }),
+    fatura({ id: 3, numero_documento: 'F-98-3', status: 'paid', pago_em: '2031-05-01', is_cancelavel: false }),
+  ];
+  const tela = (encerrar?: Array<'perda' | 'devolucao'>) =>
+    render(<FaturasIndex filters={filtrosVazios} kpis={kpis} invoices={pagina(linhas)} encerrar={encerrar} />);
+
+  it('UC-RBFAT-40 · "Dar como perda" só na vencida, e só com a função ligada; envia o motivo', async () => {
+    const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ msg: 'ok' }) });
+    vi.stubGlobal('fetch', f);
+    tela();
+    expect(screen.queryByRole('button', { name: /Dar como perda/ })).toBeNull();
+    cleanup();
+    tela(['perda']);
+    expect(screen.getAllByRole('button', { name: /Dar como perda a fatura/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Dar como perda a fatura F-98-1' }));
+    fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'Empresa fechou' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dar como perda' }));
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    expect(String(f.mock.calls[0]![0])).toContain('contratos/faturas/1/perda');
+    expect(JSON.parse(String(f.mock.calls[0]![1].body))).toMatchObject({ motivo: 'Empresa fechou' });
+  });
+
+  it('UC-RBFAT-41 · "Devolver" só na paga, e só com a função ligada', () => {
+    tela(['devolucao']);
+    expect(screen.getAllByRole('button', { name: /Devolver o valor da fatura/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Devolver o valor da fatura F-98-3' }));
+    expect(screen.getByText(/Nenhum dinheiro sai agora/)).toBeTruthy();
+    expect(screen.getByLabelText(/Quanto devolver/)).toBeTruthy();
+  });
+});

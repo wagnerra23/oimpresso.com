@@ -19,7 +19,7 @@ mandou. Quer conferir o que vai pagar e responder sem criar conta.
 
 1. **Conferir** — empresa, número do orçamento, validade, cada item (descrição, medida, quantidade,
    valor) e os totais, com os números gravados no orçamento.
-2. **Aceitar** — um botão; o orçamento vira OS na gráfica.
+2. **Aceitar** — o nome de quem aceita e uma confirmação com o total; o orçamento vira OS na gráfica e o nome fica no aceite (UC-CVACEP-12). Antes de aceitar, a página diz prazo, sinal e parcelas, quando combinados (UC-CVACEP-13); depois, o que falta para o trabalho começar (UC-CVACEP-14).
 3. **Pedir ajuste** — um texto obrigatório dizendo o que mudar; o orçamento volta para a gráfica.
 4. **Saber quando não dá** — link vencido, já usado, orçamento fora da validade ou indisponível
    mostram o motivo e não mostram os botões. Link fechado porque a gráfica editou o orçamento aparece como vencido.
@@ -37,4 +37,4 @@ Contrato comportamental: [`AceitePublico.casos.md`](AceitePublico.casos.md).
 
 ## Fora desta versão
 
-PDF do orçamento e envio pelo WhatsApp (PRs seguintes da US-COMVIS-023).
+Envio automático pelo WhatsApp. O PDF já sai pelo próprio link (UC-CVACEP-08).

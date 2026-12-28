@@ -3,7 +3,7 @@
  * visível (UC-CVCEL-04..06 · US-COMVIS-007 · UC-PCV-25).
  *
  * Âncora: charter da Instalação ("o item fica marcado quando a API grava"; "quando a API recusa … o alerta
- * 'Não enviado' mostra a mensagem dela"). A mensagem de recusa abaixo é a que ComprovanteInstalacao devolve
+ * 'Não gravado' mostra a mensagem dela"). A mensagem de recusa abaixo é a que ComprovanteInstalacao devolve
  * para instalação concluída (InstalacaoComprovanteContratoTest UC-CVINST-14), escrita à mão.
  *
  * O quadro de assinatura desenha em <canvas>, que o jsdom não tem: aqui ele é trocado por um botão que entrega
@@ -81,14 +81,14 @@ describe('Instalação CV · foto do comprovante', () => {
     expect(init.method).toBe('POST');
     expect((init.body as FormData).get('tipo')).toBe('foto_antes');
     expect((init.body as FormData).get('arquivo')).toBe(arquivo);
-    expect(screen.queryByText('Não enviado')).toBeNull();
+    expect(screen.queryByText('Não gravado')).toBeNull();
   });
 
-  it('UC-CVCEL-04 · 422 vira o alerta "Não enviado" com a mensagem da API, e nada recarrega', async () => {
+  it('UC-CVCEL-04 · 422 vira o alerta "Não gravado" com a mensagem da API, e nada recarrega', async () => {
     responde(422, { message: 'A instalação está concluída e não recebe mais comprovante.' });
     escolherFotoAntes();
 
-    const titulo = await screen.findByText('Não enviado');
+    const titulo = await screen.findByText('Não gravado');
     const caixa = titulo.closest('[data-contract="erro"]');
     expect(caixa?.textContent).toContain('A instalação está concluída e não recebe mais comprovante.');
     expect(reload).not.toHaveBeenCalled();

@@ -55,7 +55,7 @@ export default function ImportarExtrato({ canal, nomeDoCanal, campos, obrigatori
           <SheetTitle>Importar extrato: {nomeDoCanal}</SheetTitle>
           <SheetDescription>Baixe o extrato de repasses no painel do canal, em CSV ou Excel. Nada é lançado no Financeiro.</SheetDescription>
         </SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           <Stack gap={1} align="stretch">
             <Label htmlFor="rep-arquivo">Arquivo do extrato</Label>
             <Input id="rep-arquivo" type="file" accept=".csv,.txt,.xlsx,.xls" onChange={(e) => { const a = e.target.files?.[0] ?? null; setArquivo(a); setLido(null); if (a) void ler(a); }} />
@@ -64,7 +64,7 @@ export default function ImportarExtrato({ canal, nomeDoCanal, campos, obrigatori
             <>
               <Stack gap={1} align="stretch">
                 <Label htmlFor="rep-linha">Os títulos das colunas estão na linha</Label>
-                <Input id="rep-linha" inputMode="numeric" className="w-24" value={linha} onChange={(e) => setLinha(e.target.value.replace(/\D/g, ''))} onBlur={() => { if (arquivo && linha && linha !== String(lido.linha)) void ler(arquivo, linha); }} />
+                <Input id="rep-linha" inputMode="numeric" className="w-24!" value={linha} onChange={(e) => setLinha(e.target.value.replace(/\D/g, ''))} onBlur={() => { if (arquivo && linha && linha !== String(lido.linha)) void ler(arquivo, linha); }} />
               </Stack>
               <Grid fit="sm" gap={3}>
                 {Object.entries(campos).map(([campo, nome]) => (

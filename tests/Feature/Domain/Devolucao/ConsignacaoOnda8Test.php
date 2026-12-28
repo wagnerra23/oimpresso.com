@@ -539,6 +539,28 @@ it('UC-CONS-03 · com a chave VENDAS_CONSIGNACAO desligada tudo responde 404 e N
     expect(cs8Retrato($this))->toBe($this->antes);
 });
 
+/** CONTA À MÃO: saem 20 com a revendedora; enquanto estão com ela a regra não desliga. Voltando as 20, desliga e a tela some. */
+it('UC-VLOJ-812 · a loja liga a consignação em Regras da loja, só para ela, e não desliga com peça na rua', function () {
+    config(['sells.consignacao.ligada' => false, 'sells.consignacao.business_ids' => []]);
+    $regras = app(\App\Services\Loja\RegrasDaLoja::class);
+    $regra = 'consignacao_com_revendedora';
+    expect($regras->ligada($this->bizId, $regra))->toBeFalse();
+    $regras->definir($this->outroBizId, $regra, true); // só a vizinha ligou
+    $this->withHeaders(cs8Inertia())->get('/vendas/consignacoes')->assertNotFound();
+    cs8Remessa($this)->assertNotFound();
+
+    $regras->definir($this->bizId, $regra, true);
+    $lista = $this->withHeaders(cs8Inertia())->get('/vendas/consignacoes')->assertOk()->json('props');
+    expect(json_encode($lista))->not->toContain('"id":'.$this->remessaOutro.',');
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    $this->withHeaders(cs8Inertia())->get('/sell-return/create')->assertOk()->assertJsonPath('props.consignacao', true);
+
+    expect(fn () => $regras->definir($this->bizId, $regra, false))->toThrow(\App\Services\Loja\LojaException::class, 'há 1 consignação com a revendedora');
+    cs8Acerto($this, $id, 0, 20)->assertOk();
+    $regras->definir($this->bizId, $regra, false);
+    $this->withHeaders(cs8Inertia())->get('/vendas/consignacoes')->assertNotFound();
+});
+
 it('UC-SRCRE-12 · Nova devolução › filtro Consignação lista as remessas com unidades em poder e leva ao acerto', function () {
     $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
 

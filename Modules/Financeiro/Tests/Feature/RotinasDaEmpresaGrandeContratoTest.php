@@ -83,7 +83,7 @@ it('US-FIN-101 · quem deve: por pessoa e por cobrador, com índice de atraso e 
         ->and(rgResumo($this, 'devedores', ['por' => 'pessoa']))->toMatchArray(['Total vencido' => 'R$ 500,00', 'Total em aberto' => 'R$ 600,00', 'Índice de atraso' => '83,3%']);
 
     $cobrador = rgOutro($this);
-    DB::table('users')->where('id', $cobrador->id)->update(['first_name' => 'Cobra RG']);
+    DB::table('users')->where('id', $cobrador->id)->update(['first_name' => 'Cobra RG', 'last_name' => null]);
     rfFazer($this, 'definir-cobrador', ['cobrador' => $cobrador->id, 'meta' => 400, 'clientes' => [$bia]])->assertSessionHas('success');
     DB::table('fin_titulos')->where('id', $daBia)->update(['valor_aberto' => 100, 'status' => 'parcial']);
     rgBaixa($this, $daBia, 100, '2031-04-15');
@@ -365,15 +365,18 @@ it('US-FIN-101 · grupo: só soma quem aceitou, e tira o que uma cobra da outra'
     expect(rgResumo($this, 'resultado-do-grupo', ['mes' => '2031-04'])['Resultado'])->toBe('R$ 1.200,00');
 });
 
-it('US-FIN-101 · cliente atrasado só compra à vista, e a venda paga na hora passa', function () {
+it('US-FIN-101 · cliente atrasado só compra à vista, e a venda paga na hora passa: a regra única é a `bloqueio_por_atraso`', function () {
     $c = rgContato($this, 'customer', 'Atrasado RG');
     rfTitulo($this, 'receber', 40, ['cliente_id' => $c, 'vencimento' => '2031-03-31']); // 15 dias
-    $recusa = fn (array $x = []) => app(App\Services\Sells\ClienteEmAtraso::class)->recusa($this->biz, $x + ['status' => 'final', 'contact_id' => $c, 'final_total' => '100', 'payment' => [['amount' => '0']]]);
+    $regra = fn (?int $dias) => app(App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'bloqueio_por_atraso', $dias);
+    $recusa = fn (array $x = [], ?int $biz = null) => app(App\Services\Loja\BloqueioPorAtraso::class)->recusa($biz ?? $this->biz, $x + ['status' => 'final', 'contact_id' => $c, 'final_total' => '100', 'payment' => [['amount' => '0', 'method' => 'cash']]]);
+    $this->como();
     expect($recusa())->toBeNull();
-    rfLigar($this, 'bloqueio_atraso');
-    rfFazer($this, 'bloqueio-por-atraso', ['dias' => 15])->assertSessionHas('success');
-    expect($recusa())->toContain('15 dias')->and($recusa(['payment' => [['amount' => '100']]]))->toBeNull()->and($recusa(['status' => 'draft']))->toBeNull()
-        ->and(app(App\Services\Sells\ClienteEmAtraso::class)->recusa($this->viz, ['status' => 'final', 'contact_id' => $c, 'final_total' => '100']))->toBeNull();
-    rfFazer($this, 'bloqueio-por-atraso', ['dias' => 16])->assertSessionHas('success');
+    $regra(14);
+    expect($recusa())->toContain('15 dias')->and($recusa(['payment' => [['amount' => '100', 'method' => 'cash']]]))->toBeNull()->and($recusa(['status' => 'draft']))->toBeNull()
+        ->and($recusa([], $this->viz))->toBeNull();
+    $regra(15);
     expect($recusa())->toBeNull();
+    expect(RecursosDoFinanceiro::CATALOGO)->not->toHaveKey('bloqueio_atraso'); // uma regra só para a mesma coisa
 });
+

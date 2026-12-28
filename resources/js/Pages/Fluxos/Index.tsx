@@ -39,6 +39,7 @@ interface Props {
   fontes: MapaFontes;
   estados_caso: MapaEstadosCaso;
   dominios: Opcao[];
+  ramos: Opcao[];
   empresa: EmpresaModelo | null;
   regras_ligadas: RegrasLigadas;
   regras_compra: RegraCompra[];
@@ -67,7 +68,7 @@ const PERFIL_INICIAL: Perfil = { porte: 'pequena', ativ: 'cv' };
 
 export default function FluxosIndex({
   aba, modelos, encaixe, portes, atividades, casos_total, casos, processos, processos_total, processo,
-  casos_lista, fontes, estados_caso, dominios, empresa, regras_ligadas, regras_compra, opcoes_compra, margem_minima, sinal_minimo, reserva_insumo, aguarda_material, requisicao_estoque_minimo, pode_configurar,
+  casos_lista, fontes, estados_caso, dominios, ramos, empresa, regras_ligadas, regras_compra, opcoes_compra, margem_minima, sinal_minimo, reserva_insumo, aguarda_material, requisicao_estoque_minimo, pode_configurar,
 }: Props) {
   // O perfil começa pelo gravado da empresa (quando "Usar modelo" já gravou); senão, o do protótipo.
   const [perfil, setPerfil] = useState<Perfil>({
@@ -146,6 +147,7 @@ export default function FluxosIndex({
               fontes={fontes}
               estados={estados_caso}
               dominios={dominios}
+              ramos={ramos}
               portes={portes}
               atividades={atividades}
               modelos={modelos}

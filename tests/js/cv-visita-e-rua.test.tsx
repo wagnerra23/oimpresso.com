@@ -173,22 +173,24 @@ describe('Equipe de rua', () => {
 
   it('UC-CVRUA-15 · chegar, análise de risco assinada e serviço a mais com o link', async () => {
     responde(200, {});
-    render(<NoLocal id={5} campo={campo} pode />);
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar chegada' }));
-    await waitFor(() => expect(reload).toHaveBeenCalled());
-    expect(chamada()[1]).toBe('/comunicacao-visual/api/instalacoes/5/chegar');
-    fireEvent.click(screen.getByRole('button', { name: 'Análise de risco' }));
+    const { rerender } = render(<NoLocal id={5} campo={campo} pode />);
+    expect(screen.getByRole('button', { name: 'Registrar chegada' })).toHaveProperty('disabled', true); // a análise vem antes
+    fireEvent.click(screen.getByRole('button', { name: 'Fazer a análise de risco' }));
     expect(screen.getByRole('button', { name: 'Assinar análise' })).toHaveProperty('disabled', true);
     fireEvent.click(screen.getByText('Área embaixo isolada'));
     fireEvent.change(screen.getByLabelText('Responsável que conferiu'), { target: { value: 'Ana' } });
     fireEvent.click(screen.getByRole('button', { name: 'Assinar análise' }));
-    await waitFor(() => expect(chamada(1)[2]).toEqual({ tipo: 'risco', descricao: 'Análise de risco do dia', dados: { itens: ['Área embaixo isolada'], assinado_por: 'Ana' } }));
+    await waitFor(() => expect(chamada()[2]).toEqual({ tipo: 'risco', descricao: 'Análise de risco do dia', dados: { itens: ['Área embaixo isolada'], assinado_por: 'Ana' } }));
+    rerender(<NoLocal id={5} campo={{ ...campo, risco_hoje: true }} pode />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Registrar chegada' })).toHaveProperty('disabled', false));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar chegada' }));
+    await waitFor(() => expect(chamada(1)[1]).toBe('/comunicacao-visual/api/instalacoes/5/chegar'));
     responde(201, { link: 'https://x/extra-cv/abc' });
     fireEvent.click(await screen.findByRole('button', { name: 'Serviço a mais' }));
     fireEvent.change(screen.getByLabelText('O que o cliente pediu'), { target: { value: 'Trocar disjuntor' } });
     fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '1.120,50' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gerar link' }));
-    expect(((await screen.findByLabelText('Link do serviço a mais')) as HTMLInputElement).value).toBe('https://x/extra-cv/abc');
+    expect(((await screen.findByLabelText('Link para o cliente aceitar')) as HTMLInputElement).value).toBe('https://x/extra-cv/abc');
     expect(chamada()[2]).toEqual({ descricao: 'Trocar disjuntor', valor: 1120.5 });
   });
 
@@ -221,5 +223,5 @@ describe('Equipe de rua', () => {
     expect(dias.map((d) => document.querySelector(`[data-celula="1:${d.iso}"] [data-instalacao]`) !== null)).toEqual([true, true, true, false]);
   });
 
-  it('número brasileiro', () => { expect(['4,5', '4.5', '1.120,50', '1.200', '0,75'].map(medidaDigitada)).toEqual([4.5, 4.5, 1120.5, 1200, 0.75]); });
+  it('número brasileiro', () => { expect(['4,5', '4.5', '1.120,50', '1.200', '0,75', '0.125', '1200,50'].map(medidaDigitada)).toEqual([4.5, 4.5, 1120.5, 1200, 0.75, 0.125, 1200.5]); });
 });

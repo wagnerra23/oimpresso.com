@@ -106,6 +106,7 @@ final class CriarClinica
         $contato = Contact::create([
             'business_id' => $biz,
             'type' => 'customer',
+            'contact_type' => 'person',
             'name' => mb_substr(trim($nome), 0, 191),
             'created_by' => $userId,
             'contact_id' => $this->businessUtil->generateReferenceNumber('contacts', $ref, $biz),

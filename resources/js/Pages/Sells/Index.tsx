@@ -54,12 +54,14 @@ import SellsDateFilter, {
   type DateFilterPreset,
 } from './_components/SellsDateFilter';
 import SellsTabsVisao, { type SellsVisao } from './_components/SellsTabsVisao';
+import { valorDoDia } from './_components/valorDoDia';
 import SellsTabelaUnificada, {
   type ColumnId,
   type SaleRow as UnifiedSaleRow,
 } from './_components/SellsTabelaUnificada';
 import SellsTotalBar from './_components/SellsTotalBar';
 import SellsCheatSheet, { SELLS_INDEX_SHORTCUTS } from './_components/SellsCheatSheet';
+import { enderecoDaOs } from './_components/enderecoDaOs';
 // Insights Jana SAIU desta tela (Jana V2 canon). Até 2026-05 era tab embutida aqui via
 // `viewMode === 'insights'` + SellsInsightsView — componente hoje deletado. O destino foi
 // /ia/dashboard, que a onda 3 da US-COPI-148 (2026-08-07) tornou 301 → /ia.
@@ -195,11 +197,6 @@ export interface SellsIndexPageProps {
 // ──────────────────────────────────────────────────────────────
 // HELPERS — formatação + storage
 // ──────────────────────────────────────────────────────────────
-const fmt = (n: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
-
-const fmtShort = (n: number) =>
-  n >= 1000 ? 'R$ ' + (n / 1000).toFixed(1).replace('.', ',') + 'k' : fmt(n);
 
 const fmtDateDM = (iso: string | null) => {
   if (!iso) return '—';
@@ -258,7 +255,7 @@ function slaLabel(kind: SlaKind, days: number | null): string {
   if (kind === 'paid') return 'paga';
   if (kind === 'overdue') return `estourado · ${Math.abs(days ?? 0)}d`;
   if (kind === 'warning') return `atrasando · ${days ?? 0}d`;
-  return days != null ? `vence ${days}d` : 'fresco';
+  return days != null ? `vence ${days}d` : 'em dia';
 }
 // slaShort (rótulo curto da pílula de prazo) mora em _components/prazoPagamento.ts.
 
@@ -1145,7 +1142,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 <>
                   <strong>{kpiToday.count}</strong> {kpiToday.count === 1 ? 'venda' : 'vendas'} hoje
                   {' · '}
-                  <strong>{fmtShort(kpiToday.total)}</strong> faturado
+                  <strong>{valorDoDia(kpiToday.total)}</strong> faturado
                   {' · '}
                   {slaCounts.overdue > 0 ? (
                     <>
@@ -1219,7 +1216,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 <small className="vd-kpi-tag"> · todas origens</small>
               )}
             </span>
-            <span className="os-kpi-value">{fmtShort(kpiToday.total)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiToday.total)}</span>
             <span
               className={
                 'os-kpi-sub ' +
@@ -1243,19 +1240,19 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 {kpiTodayBySource.balcao > 0 && (
                   <div className="vd-kpi-b balcao">
                     <small>● Balcão</small>
-                    <b>{fmtShort(kpiTodayBySource.balcao)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.balcao)}</b>
                   </div>
                 )}
                 {kpiTodayBySource.oficina > 0 && (
                   <div className="vd-kpi-b oficina">
                     <small>● Oficina</small>
-                    <b>{fmtShort(kpiTodayBySource.oficina)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.oficina)}</b>
                   </div>
                 )}
                 {kpiTodayBySource.online > 0 && (
                   <div className="vd-kpi-b online">
                     <small>● Online</small>
-                    <b>{fmtShort(kpiTodayBySource.online)}</b>
+                    <b>{valorDoDia(kpiTodayBySource.online)}</b>
                   </div>
                 )}
               </div>
@@ -1268,7 +1265,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           {/* Ticket médio (delta WoW real US-SELL-COWORK-R5) */}
           <div className="os-kpi">
             <span className="os-kpi-label">Ticket médio</span>
-            <span className="os-kpi-value">{fmtShort(kpiToday.ticket)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiToday.ticket)}</span>
             <span
               className={
                 'os-kpi-sub ' +
@@ -1289,7 +1286,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           {/* A receber */}
           <div className="os-kpi">
             <span className="os-kpi-label">A receber</span>
-            <span className="os-kpi-value">{fmtShort(kpiAReceber)}</span>
+            <span className="os-kpi-value">{valorDoDia(kpiAReceber)}</span>
             <span className="os-kpi-sub vd-sla-counts">
               {slaCounts.overdue > 0 && (
                 <span className="vd-sla-mini overdue">
@@ -1306,7 +1303,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               {slaCounts.fresh > 0 && (
                 <span className="vd-sla-mini fresh">
                   <span className="ic">●</span>
-                  {`${slaCounts.fresh} fresco${slaCounts.fresh > 1 ? 's' : ''}`}
+                  {`${slaCounts.fresh} em dia`}
                 </span>
               )}
             </span>
@@ -1333,7 +1330,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
             <div className="os-kpi">
               <span className="os-kpi-label">Pagos hoje</span>
               <span className="os-kpi-value">
-                {fmtShort(
+                {valorDoDia(
                   rows
                     .filter((r) => r.payment_status === 'paid' && r.transaction_date?.slice(0, 10) === todayIso)
                     .reduce((s, r) => s + r.total_paid, 0)
@@ -1372,7 +1369,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               <span className="os-kpi-value">{topSeller ? topSeller.name : '—'}</span>
               <span className="os-kpi-sub">
                 {topSeller
-                  ? `${fmtShort(topSeller.total)} no mês`
+                  ? `${valorDoDia(topSeller.total)} no mês`
                   : props.coworkAggregates
                     ? 'sem commission_agent atribuído este mês'
                     : 'carregando…'}
@@ -1386,8 +1383,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           <div className="os-kpi" title="PIX hoje · share % do faturamento do dia">
             <span className="os-kpi-label">PIX hoje</span>
             <span className="os-kpi-value">
-              {fmtShort(pixHoje)}
-              <small> / {fmtShort(faturadoHoje)}</small>
+              {valorDoDia(pixHoje)}
+              <small> / {valorDoDia(faturadoHoje)}</small>
             </span>
             <span className="os-kpi-sub">
               {!props.coworkAggregates
@@ -1691,16 +1688,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           onRowClick={(id, ri) => { setFocusIdx(ri); setOpenSaleId(id); }}
           onPaySuccess={() => setRefetchToken((t) => t + 1)}
           onPickOs={(osRef) => {
-            // Cross-módulo Onda 3 + extensão ServiceOrderObserver 2026-05-25:
-            // Roteia por prefix do os_ref pra evitar levar SO-NNNN pra Repair
-            // (que só conhece JobSheet · resultaria em kanban vazio).
-            //   OS-{id}  → Modules/Repair/JobSheet         → /repair/producao-oficina
-            //   SO-{id}  → Modules/OficinaAuto/ServiceOrder → /oficina-auto/ordens-servico/board (ADR 0265)
-            const isOficinaAuto = osRef.startsWith('SO-');
-            const targetPath = isOficinaAuto
-              ? '/oficina-auto/ordens-servico/board'
-              : '/repair/producao-oficina';
-            window.location.href = `${targetPath}?os=${encodeURIComponent(osRef)}`;
+            window.location.href = enderecoDaOs(osRef);
           }}
         />
 
