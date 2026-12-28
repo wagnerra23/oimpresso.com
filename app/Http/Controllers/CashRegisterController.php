@@ -44,7 +44,7 @@ class CashRegisterController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse
      */
     public function create()
     {
@@ -54,6 +54,11 @@ class CashRegisterController extends Controller
         //Check if there is a open register, if yes then redirect to POS screen.
         if ($this->cashRegisterUtil->countOpenedRegister() != 0) {
             return redirect()->action([\App\Http\Controllers\SellPosController::class, 'create'], ['sub_type' => $sub_type]);
+        }
+        // UC-SCAIXA-25: quem vê o Caixa do dia abre o turno nele. O reparo (`sub_type`) segue na tela antiga.
+        $user = auth()->user();
+        if (empty($sub_type) && ($user->can('direct_sell.view') || $user->can('view_own_sell_only') || $user->can('view_commission_agent_sell'))) {
+            return redirect('/vendas/caixa');
         }
         $business_id = request()->session()->get('user.business_id');
         $business_locations = BusinessLocation::forDropdown($business_id);
@@ -75,6 +80,11 @@ class CashRegisterController extends Controller
             || ($this->moduleUtil->hasThePermissionInSubscription($request->session()->get('user.business_id'), 'repair_module') && $user->can('repair.create')),
             403, 'Unauthorized action.');
 
+        $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $request->session()->get('user.business_id'), 'abrir caixa', \App\Services\Sells\TurnoDoCaixa::lojaAoAbrir((int) $request->session()->get('user.business_id'), $request->input('location_id'))); // UC-VLOJ-776
+        if ($lojaAlheia !== null) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => $lojaAlheia]); // @phpstan-ignore return.type (o mesmo formato das outras respostas desta ação)
+        }
+
         //like:repair
         $sub_type = request()->get('sub_type');
 
@@ -95,7 +105,7 @@ class CashRegisterController extends Controller
                 'business_id' => $business_id,
                 'user_id' => $user_id,
                 'status' => 'open',
-                'location_id' => $request->input('location_id'),
+                'location_id' => \App\Services\Sells\TurnoDoCaixa::lojaAoAbrir((int) $business_id, $request->input('location_id')), // UC-VLOJ-733
                 'created_at' => \Carbon::now()->format('Y-m-d H:i:00'),
             ]);
             if ($ja_aberto === null && ! empty($initial_amount)) {

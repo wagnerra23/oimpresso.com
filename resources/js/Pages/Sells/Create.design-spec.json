@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "171093dd6",
+  "measured_against_sha": "d5b81483c",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -43,6 +43,7 @@
       "ResgatePontos (./_components/ResgatePontos)",
       "SaidaDeOutraLoja (./_components/SaidaDeOutraLoja)",
       "ValesPresente (./_components/ValesPresente)",
+      "acompanharOTotal (./_components/porOQueFalta)",
       "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDaFaixa (./_components/pedidoPorGrade)",
       "camposDeSubtipo (./_components/subtipoVenda)",
@@ -50,6 +51,7 @@
       "camposDosDescontosDaLoja (./_components/descontosDaLoja)",
       "camposDosVales (./_components/valesPresente)",
       "chaveDaFila (./_components/semInternet)",
+      "chaveDoEnvio (./_components/semInternet)",
       "creditoAbatido (./_components/adiantamentoSugerido)",
       "creditoDoCliente (./_components/adiantamentoSugerido)",
       "dropdownEntries (./_components/dropdownEntries)",
@@ -57,13 +59,16 @@
       "guardarVenda (./_components/semInternet)",
       "impedimento (./_components/semInternet)",
       "linhaDoCredito (./_components/adiantamentoSugerido)",
+      "linhaDoQueFalta (./_components/porOQueFalta)",
       "novoUuid (./_components/semInternet)",
       "pagoComVales (./_components/valesPresente)",
+      "porOQueFalta (./_components/porOQueFalta)",
       "precoDaBusca (./_components/precoDaBusca)",
       "refazerFaixas (./_components/pedidoPorGrade)",
       "saldoVisto (./_components/saldoVisto)",
       "temInternet (./_components/semInternet)",
       "type DescontosDaLojaProps (./_components/descontosDaLoja)",
+      "type Envio (./_components/semInternet)",
       "type Faixa (./_components/pedidoPorGrade)",
       "type LinhaDaVenda (./_components/pedidoPorGrade)",
       "type ModoDaSaida (./_components/SaidaDeOutraLoja)",
@@ -90,7 +95,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 47,
+    "local_components": 52,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

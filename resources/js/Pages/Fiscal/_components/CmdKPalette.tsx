@@ -370,7 +370,7 @@ export default function CmdKPalette() {
           }}
         >
           <span><kbd>↑↓</kbd> navegar · <kbd>⏎</kbd> abrir · <kbd>esc</kbd> fechar</span>
-          <span>multi-tenant scope · top 5 por categoria</span>
+          <span>Até 5 resultados por tipo</span>
         </footer>
       </div>
     </div>

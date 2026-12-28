@@ -116,7 +116,7 @@ export function Teste({ apresentacao }: { apresentacao: string }) {
       <CardHeader><CardTitle>Testar a conversa</CardTitle></CardHeader>
       <CardContent><Stack gap={3}>
         <p className="text-sm text-muted-foreground">Escreva como se fosse o cliente. Nada é enviado. Cada resposta usa o limite de IA do mês.</p>
-        <Stack gap={1}><Label htmlFor="robo-telefone">Telefone do cliente, para testar o andamento</Label><Input id="robo-telefone" inputMode="tel" maxLength={30} className="max-w-56" value={telefone} onChange={(e) => setTelefone(e.target.value)} /></Stack>
+        <Stack gap={1}><Label htmlFor="robo-telefone">Telefone do cliente, para testar o andamento</Label><Input id="robo-telefone" inputMode="tel" maxLength={30} className="max-w-56!" value={telefone} onChange={(e) => setTelefone(e.target.value)} /></Stack>
         <Stack gap={2} role="log" aria-label="Conversa de teste" className="min-h-40 rounded-md bg-muted p-3">
           {falas.length === 0 && <p className="text-sm text-muted-foreground">Ex.: quanto fica uma lona de 3 por 1?</p>}
           {falas.map((f, i) => (
@@ -130,7 +130,7 @@ export function Teste({ apresentacao }: { apresentacao: string }) {
         <Recusa erro={erro} />
         {acabou ? <div><Button type="button" size="sm" variant="outline" onClick={() => setFalas([])}>Começar outra conversa</Button></div> : (
           <form onSubmit={(e) => { e.preventDefault(); void mandar(); }}>
-            <Inline gap={2}><Input aria-label="Mensagem do cliente" maxLength={1000} className="flex-1" value={texto} onChange={(e) => setTexto(e.target.value)} /><Button type="submit" size="sm" disabled={lendo || parada || texto.trim() === ''}>Mandar</Button></Inline>
+            <Inline gap={2}><Input aria-label="Mensagem do cliente" maxLength={1000} className="flex-1 w-auto!" value={texto} onChange={(e) => setTexto(e.target.value)} /><Button type="submit" size="sm" disabled={lendo || parada || texto.trim() === ''}>Mandar</Button></Inline>
           </form>
         )}
         {parada && <p className="text-sm text-muted-foreground">Sem IA disponível neste mês.</p>}

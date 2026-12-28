@@ -41,6 +41,7 @@ module: Cms
 - [CmsPage.php](../../../Modules/Cms/Entities/CmsPage.php)
 - [CmsPageMeta.php](../../../Modules/Cms/Entities/CmsPageMeta.php)
 - [CmsSiteDetail.php](../../../Modules/Cms/Entities/CmsSiteDetail.php)
+- [RegistraCamposAlterados.php](../../../Modules/Cms/Entities/Concerns/RegistraCamposAlterados.php)
 
 ## Console / Commands
 

@@ -34,7 +34,7 @@ final class Renegociar extends Rotina
 
     public function previa(int $biz, array $d, User $quem): array
     {
-        [$titulos, $acrescimo, $valores, $datas] = $this->conta($biz, $d);
+        [$titulos, $acrescimo, $valores, $datas] = $this->conta($biz, $d, $quem);
         $divida = $titulos->sum(fn (Titulo $t) => self::centavos($t->valor_aberto));
 
         return $this->quadro(['Parcela', 'Vencimento', 'Valor'],
@@ -45,7 +45,7 @@ final class Renegociar extends Rotina
 
     public function fazer(int $biz, array $d, User $quem): string
     {
-        [$titulos, $acrescimo, $valores, $datas] = $this->conta($biz, $d);
+        [$titulos, $acrescimo, $valores, $datas] = $this->conta($biz, $d, $quem);
         $cliente = (int) $titulos->first()->cliente_id;
         $pessoa = (string) $titulos->first()->cliente_descricao;
         $ids = $titulos->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -68,7 +68,7 @@ final class Renegociar extends Rotina
     }
 
     /** @return array{0: Collection<int, Titulo>, 1: int, 2: list<int>, 3: list<\Carbon\CarbonImmutable>} */
-    private function conta(int $biz, array $d): array
+    private function conta(int $biz, array $d, User $quem): array
     {
         $titulos = $this->abertos($biz, $d['titulos'] ?? [], 'receber');
         if ($titulos->pluck('cliente_id')->unique()->count() !== 1 || ! $titulos->first()->cliente_id) {
@@ -86,6 +86,7 @@ final class Renegociar extends Rotina
         if ($primeiro->lt(now()->startOfDay())) {
             throw new \DomainException('O primeiro vencimento precisa ser de hoje em diante.');
         }
+        self::semPerderAtraso($titulos, $primeiro->toDateString(), $quem, 'Esta renegociação', $acrescimo);
         $total = $titulos->sum(fn (Titulo $t) => self::centavos($t->valor_aberto)) + $acrescimo;
         if ($total < $n) {
             throw new \DomainException('Parcelas demais para este valor.');

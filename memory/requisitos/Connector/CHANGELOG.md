@@ -6,6 +6,10 @@
 
 - O painel ganha a aba Webhooks: destinos da empresa ativa, cadastro com a escolha do que cada um recebe, desativar e os últimos 20 avisos. O segredo aparece uma vez e fica até fechar (US-CONN-021).
 
+## 2026-12-24 — Rotas de field-force removidas
+
+- `GET field-force`, `POST field-force/create` e `POST field-force/update-visit-status/{id}` saem da API e passam a responder 404. Antes respondiam sempre 403: o módulo FieldForce nunca existiu neste repositório. A aba Documentação perde o grupo vazio.
+
 ## 2026-12-24 — A API exige as permissões da tela
 
 - Venda, devolução, entrega, despesa, caixa, contato e usuário pela API passam a exigir a mesma permissão da tela; sem ela, 403. **Quem integra precisa de um usuário com essas permissões.**

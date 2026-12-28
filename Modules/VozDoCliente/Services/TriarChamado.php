@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\VozDoCliente\Services;
 
+use App\Contracts\Tarefas\EsqueceQuemPediu;
 use App\Scopes\ScopeByBusiness;
+use App\Support\Privacy\PiiRedactor;
 use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
+use Modules\Jana\Services\TaskRegistry\RegrasDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Entities\SinalMovimento;
@@ -26,7 +30,7 @@ final class TriarChamado
     public const SEVERIDADE_URGENTE = 4;
 
     /** Projeto das tarefas de chamado; o número é o do chamado. */
-    public const PROJETO = 'CHAM';
+    public const PROJETO = EsperaDoDono::PROJETO_CHAMADO;
 
     /** Motivos de fechamento oferecidos na tela. */
     public const MOTIVOS = [
@@ -70,7 +74,8 @@ final class TriarChamado
             // Toda a equipe vê a tarefa: ela leva o número do chamado e a tela, nunca o texto, o
             // autor ou a empresa (pessoa identificada, LGPD Art. 7º).
             $tela = $chamado->getAttribute('tela');
-            $tarefa = $this->tarefas->create([
+            // Quem tria tem permissão própria (`vozdocliente.triar`); o papel na Equipe não entra aqui.
+            $tarefa = RegrasDaTarefa::comoSistema(fn (): array => $this->tarefas->create([
                 'project'       => self::PROJETO,
                 'identifier'    => $this->numero($chamado),
                 'title'         => $titulo,
@@ -82,10 +87,10 @@ final class TriarChamado
                 'priority'      => (int) $chamado->severidade >= self::SEVERIDADE_URGENTE ? 'p1' : 'p2',
                 'owner'         => $comClaude ? 'claude' : null,
                 'author'        => $this->autor($quem),
-            ])['task_id'];
+            ]))['task_id'];
             if ($chamado->modulo_sugerido) {
                 // Depois de criar: na criação, `module` com SPEC no git geraria uma US em vez da tarefa.
-                $this->tarefas->update($tarefa, ['module' => $chamado->modulo_sugerido], $this->autor($quem));
+                RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa, ['module' => $chamado->modulo_sugerido], $this->autor($quem)));
             }
 
             $chamado->status = Sinal::STATUS_TRIADO;
@@ -271,9 +276,9 @@ final class TriarChamado
                 return "Chamado {$chamadoId} concluído. Quem relatou recebe a resposta.";
             }
             if ($texto !== '') {
-                $this->tarefas->comment($tarefa->task_id, $texto, $this->autor($quem));
+                RegrasDaTarefa::comoSistema(fn () => $this->tarefas->comment($tarefa->task_id, $texto, $this->autor($quem)));
             }
-            $this->tarefas->update($tarefa->task_id, ['status' => $comecar ? 'todo' : 'doing'], $this->autor($quem));
+            RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, ['status' => $comecar ? 'todo' : 'doing'], $this->autor($quem)));
 
             return $comecar ? "Chamado {$chamadoId} liberado para começar." : "Ajuste pedido no chamado {$chamadoId}. Volta aqui quando ficar pronto.";
         });
@@ -335,14 +340,14 @@ final class TriarChamado
 
         $campos = is_array($tarefa->custom_fields) ? $tarefa->custom_fields : [];
         foreach ($this->caminho($tarefa->status, $destino) as $situacao) {
-            $this->tarefas->update($tarefa->task_id, match ($situacao) {
+            RegrasDaTarefa::comoSistema(fn () => $this->tarefas->update($tarefa->task_id, match ($situacao) {
                 'done' => ['acceptance_ref' => "Chamado {$chamado->id}", 'status' => 'done'],
                 'cancelled' => [
                     'custom_fields' => [McpTask::REFUSAL_REASON_KEY => mb_substr($porque, 0, 500)] + $campos,
                     'status' => 'cancelled',
                 ],
                 default => ['status' => $situacao],
-            }, $this->autor($quem));
+            }, $this->autor($quem)));
         }
     }
 
@@ -397,6 +402,41 @@ final class TriarChamado
         }
 
         return $chamado;
+    }
+
+    /**
+     * Quem relatou pediu para apagar os dados dele (LGPD). Some quem foi, e o nome, o e-mail, o telefone e o
+     * documento escritos no texto e na conversa; o relato fica, sem dizer de quem é. Não tem volta.
+     */
+    public function esquecerQuemRelatou(int $chamadoId): void
+    {
+        DB::transaction(function () use ($chamadoId): void {
+            // SUPERADMIN: o pedido vale para o chamado de qualquer empresa; o controller confere quem pede.
+            $chamado = Sinal::withoutGlobalScope('business_id')->lockForUpdate()->findOrFail($chamadoId);
+            if ($chamado->status !== Sinal::STATUS_FECHADO) {
+                throw new DomainException('Conclua o chamado antes: quem relatou ainda espera a resposta.');
+            }
+            $nome = trim((string) $chamado->autor_nome);
+            $limpar = static function (?string $t) use ($nome): ?string {
+                if ($t === null) {
+                    return null;
+                }
+                $t = $nome === '' ? $t : (string) preg_replace('/(?<!\pL)' . preg_quote($nome, '/') . '(?!\pL)/iu', '[nome]', $t);
+
+                return strtr(app(PiiRedactor::class)->redact($t), ['[REDACTED:EMAIL]' => '[e-mail]', '[REDACTED:PHONE]' => '[telefone]',
+                    '[REDACTED:CPF]' => '[documento]', '[REDACTED:CNPJ]' => '[documento]', '[REDACTED:CEP]' => '[CEP]']);
+            };
+            foreach (SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)->where('sinal_id', $chamado->id)->get() as $m) {
+                $dela = in_array($m->acao, [SinalMovimento::RESPONDEU, SinalMovimento::VOLTOU], true);
+                $m->forceFill(['motivo' => $limpar($m->motivo)] + ($dela ? ['user_id' => null, 'autor_nome' => null] : []))->save();
+            }
+            // O repetido leva a tarefa do original.
+            $tarefa = $chamado->triado_para_us ?? Sinal::withoutGlobalScope('business_id')->where('id', $chamado->getAttribute('igual_a'))->value('triado_para_us');
+            if ($tarefa !== null) {
+                app(EsqueceQuemPediu::class)->daTarefa((string) $tarefa, $chamado->user_id === null ? null : (int) $chamado->user_id, $limpar);
+            }
+            $chamado->forceFill(['user_id' => null, 'autor_nome' => null, 'texto' => $limpar($chamado->texto), 'resposta' => $limpar($chamado->getAttribute('resposta')), 'tem_novidade' => false])->save();
+        });
     }
 
     private function gravar(Sinal $chamado, ?User $quem, string $acao, ?string $motivo, bool $soltar = false): void

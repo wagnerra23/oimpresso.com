@@ -43,6 +43,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import '../../../css/fiscal-cockpit.css';
 
 interface Kpis {
+  /** Mês contado, "2026-12". Ausente só em número guardado antes desta versão. */
+  mes?: string;
   emitidas: number;
   autorizadas: number;
   autorizadasPct: number;
@@ -363,9 +365,15 @@ export default function Cockpit({
   // vendas (decisão do dono). Os três itens levavam às listas, não a uma emissão.
 
   const totalRej = kpis.rejeitadas + (alerts.filter((a) => a.level === 'crit').length);
-  // O período ainda é literal (vem assim desde a Onda 1). Uma constante só, para o crumb e o
-  // rodapé dos KPIs não discordarem entre si — o protótipo usa o mesmo período nos dois.
-  const periodo = { titulo: 'Maio 2026', curto: 'maio/2026' };
+  // O mês que o servidor contou (CockpitController). Uma constante só, para o título e o rodapé
+  // dos números não discordarem entre si.
+  const [anoDoMes, mesDoAno] = (kpis.mes ?? '').split('-').map(Number);
+  const nomeDoMes = anoDoMes && mesDoAno
+    ? new Date(anoDoMes, mesDoAno - 1, 1).toLocaleDateString('pt-BR', { month: 'long' }) : 'mês atual';
+  const periodo = {
+    titulo: `${nomeDoMes.charAt(0).toUpperCase()}${nomeDoMes.slice(1)}${anoDoMes ? ` ${anoDoMes}` : ''}`,
+    curto: anoDoMes ? `${nomeDoMes}/${anoDoMes}` : nomeDoMes,
+  };
   const crumb = `${periodo.titulo} · ${kpis.emitidas} notas · ${totalRej} requerem ação`;
 
   // KPI "Certif. A1" — `certificadoValidadeDias` é NEGATIVO quando o cert já venceu.

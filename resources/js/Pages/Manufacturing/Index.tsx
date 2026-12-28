@@ -8,6 +8,7 @@
 // (scoped por business_id — Tier 0 ADR 0093). Filtros (location/data/finalizadas)
 // via Inertia partial reload. CTA aponta pra rota legacy de create existente.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
@@ -25,6 +26,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import StatusBadge from '@/Components/shared/StatusBadge';
 import FabricacaoAbas from './_components/FabricacaoAbas';
 import { BOTAO_PRIMARIO_SM, KPI_FILTRO, KPI_LEITURA } from './_components/Gaveta';
+import type { AcoesDaOrdem } from './_components/AndamentoDaOrdem';
 import OrdemDrawer, { type OrdemDetalhe } from './_components/OrdemDrawer';
 import { CAMPO_DATA, ROTULO_CAMPO, ROTULO_CHECKBOX, isDataCompleta } from './_lib/filtros';
 import { ROTA_NOVA_ORDEM } from './_lib/ordem';
@@ -83,6 +85,8 @@ interface Props {
   recipes_count?: number;
   /** Detalhe da ordem aberta no painel (`?ordem=ID`, prop optional — só vem quando pedida). */
   ordem_detalhe?: OrdemDetalhe | null;
+  /** US-ESTOQUE-007 e 010: o que a empresa ligou para a ordem em andamento. */
+  acoes_da_ordem?: AcoesDaOrdem;
 }
 
 const ROUTE = '/manufacturing/production';
@@ -209,7 +213,7 @@ const COLUNAS: ColumnDef<Production, unknown>[] = [
   },
 ];
 
-function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, business_locations = {}, filters = {}, recipes_count, ordem_detalhe }: Props) {
+function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, business_locations = {}, filters = {}, recipes_count, ordem_detalhe, acoes_da_ordem }: Props) {
   const [start, setStart] = useState<string>(filters.start_date ?? '');
   const [end, setEnd] = useState<string>(filters.end_date ?? '');
   // Painel da ordem (UC-OP-07): o cabeçalho abre na hora com o que a linha já sabe; o detalhe
@@ -302,7 +306,7 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
           Copiar a copy literal poria uma afirmação FALSA na tela — o rodapé já diz a verdade. */}
       <div className="os-page-h" data-contract="cabecalho">
         <div className="os-page-h-l">
-          <h1>Produção</h1>
+          <h1><TituloDoMenu title="Produção" /></h1>
           <p>
             {recipes_count === undefined ? (
               'Ordens de produção do módulo de Fabricação.'
@@ -563,7 +567,16 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
         )}
       </div>
 
-      <OrdemDrawer ordem={aberta} detalhe={detalheAberto} onClose={() => setAberta(null)} />
+      <OrdemDrawer
+        ordem={aberta}
+        detalhe={detalheAberto}
+        onClose={() => setAberta(null)}
+        acoes={acoes_da_ordem}
+        onMudou={() => {
+          setAberta(null);
+          router.reload({ only: DADOS_DA_LISTA });
+        }}
+      />
     </div>
   );
 }

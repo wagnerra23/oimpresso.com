@@ -124,8 +124,22 @@ final class AceiteDoOrcamento
             'aceita_parte' => $aceitaParte,
             'opcoes' => ($abertas = app(OpcoesDaProposta::class)->abertas($biz, $orc->opcao_grupo === null ? null : (int) $orc->opcao_grupo)),
             'opcao_id' => $abertas === [] ? null : (int) $orc->id,
+            'proximos' => $link->decisao === 'aceito' ? $this->proximosPassos($biz, (int) $orc->id) : null,
             'pede_nome' => app(CombinadoComCliente::class)->pedeNome($biz, $orc->contato_id === null ? null : (int) $orc->contato_id),
         ];
+    }
+
+    /** O que a OS espera do cliente para começar (UC-CVACEP-14). @return array{arte: bool, sinal: array{pct: float, valor: float}|null}|null null = nada */
+    private function proximosPassos(int $biz, int $orcamentoId): ?array
+    {
+        $os = DB::table('comvis_os')->where('business_id', $biz)->where('orcamento_id', $orcamentoId)->whereNull('deleted_at')->where('status_etapa', 'arte')->value('id');
+        $l = $os === null ? null : app(LiberacaoDaOs::class)->daOs($biz, (int) $os);
+        if ($l === null || $l['falta'] === []) {
+            return null;
+        }
+
+        return ['arte' => in_array('arte', $l['falta'], true),
+            'sinal' => in_array('sinal', $l['falta'], true) ? ['pct' => $l['sinal']['pct'], 'valor' => round((float) $l['sinal']['exigido'] - (float) $l['sinal']['pago'], 2)] : null];
     }
 
     /**

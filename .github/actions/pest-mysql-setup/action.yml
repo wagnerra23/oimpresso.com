@@ -155,6 +155,12 @@ runs:
       shell: bash
       run: php artisan migrate --force
 
+    - name: Chaves do Passport
+      # O checkout não traz storage/oauth-*.key. Sem elas, teste que entra pela API do aplicativo só passa
+      # quando outro, que cria as chaves, roda antes: com a ordem sorteada, a lane falhava de vez em quando.
+      shell: bash
+      run: php artisan passport:keys --force
+
     - name: Seed mínimo (biz=1 fixture completa + biz=2 Tier 0 cross-tenant)
       # DummyBusinessSeeder é stale (insere colunas removidas do schema real, ex
       # contacts.first_name). Em vez dele, semeamos o MÍNIMO que os testes precisam

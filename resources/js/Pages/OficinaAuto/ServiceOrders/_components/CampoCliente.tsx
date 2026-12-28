@@ -14,25 +14,31 @@ import QuickAddCustomerSheet from '@/Pages/Sells/_components/QuickAddCustomerShe
 export interface ClienteOpcao {
   id: number;
   name: string;
+  /** Só quando há outro cliente com o mesmo nome: cidade e fim do celular. */
+  detalhe?: string;
 }
 
 interface Props {
   clientes: ClienteOpcao[];
   valor: string;
   erro?: string;
+  /** O que dizer quando ninguém foi escolhido; sem isto, o aviso da OS. */
+  dica?: string;
+  /** No cadastro do veículo o campo segue a forma dos vizinhos. */
+  noCadastro?: boolean;
   onEscolher: (id: string) => void;
   /** Cliente cadastrado aqui mesmo: quem chama o põe na lista. Sem isto, o botão não aparece. */
   onNovo?: (c: ClienteOpcao) => void;
 }
 
-export default function CampoCliente({ clientes, valor, erro, onEscolher, onNovo }: Props) {
+export default function CampoCliente({ clientes, valor, erro, dica = 'Sem cliente, concluir o serviço não gera cobrança.', noCadastro = false, onEscolher, onNovo }: Props) {
   const [aberto, setAberto] = useState(false);
   const [cadastrando, setCadastrando] = useState(false);
   const escolhido = clientes.find((c) => String(c.id) === valor);
 
   return (
     <div data-field="contact_id">
-      <Label htmlFor="contact_id" variant="shadcn" className="mb-[5px] text-[12.5px]">Cliente</Label>
+      {noCadastro ? <Label htmlFor="contact_id">Cliente</Label> : <Label htmlFor="contact_id" variant="shadcn" className="mb-[5px] text-[12.5px]">Cliente</Label>}
       <Popover open={aberto} onOpenChange={setAberto}>
         <PopoverTrigger asChild>
           <Button
@@ -42,10 +48,11 @@ export default function CampoCliente({ clientes, valor, erro, onEscolher, onNovo
             role="combobox"
             aria-expanded={aberto}
             aria-invalid={!!erro}
-            className="w-full justify-between font-normal"
+            size={noCadastro ? 'sm' : 'default'}
+            className={cn('w-full justify-between font-normal', noCadastro && 'h-[30px]')}
           >
             <span className={cn(!escolhido && 'text-muted-foreground')}>
-              {escolhido ? escolhido.name : 'Selecione o cliente…'}
+              {escolhido ? [escolhido.name, escolhido.detalhe].filter(Boolean).join(' · ') : 'Selecione o cliente…'}
             </span>
             <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
           </Button>
@@ -59,14 +66,17 @@ export default function CampoCliente({ clientes, valor, erro, onEscolher, onNovo
                 {clientes.map((c) => (
                   <CommandItem
                     key={c.id}
-                    value={`${c.name} ${c.id}`}
+                    value={`${c.name} ${c.detalhe ?? ''} ${c.id}`}
                     onSelect={() => {
                       onEscolher(String(c.id));
                       setAberto(false);
                     }}
                   >
                     <Check className={cn('mr-2 size-4', valor === String(c.id) ? 'opacity-100' : 'opacity-0')} />
-                    {c.name}
+                    <span className="min-w-0 break-words">
+                      {c.name}
+                      {c.detalhe ? <span className="block text-xs text-muted-foreground">{c.detalhe}</span> : null}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -78,7 +88,7 @@ export default function CampoCliente({ clientes, valor, erro, onEscolher, onNovo
         <p className="text-sm text-destructive mt-1">{erro}</p>
       ) : (
         !escolhido && (
-          <p className="text-xs text-muted-foreground mt-1">Sem cliente, concluir o serviço não gera cobrança.</p>
+          <p className="text-xs text-muted-foreground mt-1">{dica}</p>
         )
       )}
       {onNovo ? (

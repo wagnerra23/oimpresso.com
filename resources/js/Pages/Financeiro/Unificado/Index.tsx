@@ -35,7 +35,10 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { PageHeader } from '@/Components/PageHeader';
+import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
+import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
 import { Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -94,6 +97,7 @@ import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 import { faltaDaParcial, semMarcaDaOrigem, titulos } from './_lib/nomes';
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
+import { imprimirRecibo } from './_lib/recibo';
 import FinLinkDePagamento from './_components/FinLinkDePagamento';
 
 // ---------- Tipos ----------
@@ -804,60 +808,6 @@ function CopyVal({ text, children, mono = false }: { text: string; children?: Re
       </span>
     </button>
   );
-}
-
-// FA-5 P5/S3 — saída no mundo real: recibo imprimível com identidade Oimpresso
-// (iframe oculto · Georgia 12pt · valor 24pt mono · "documento sem valor fiscal").
-// Client-side: o módulo Financeiro não tem rota server-side de recibo (verificado FA-5).
-function printReciboTitulo(t: Lancamento) {
-  const isIn = t.kind === 'receivable';
-  const settled = t.status === 'recebido' || t.status === 'pago';
-  const fmtLong = (iso: string | null | undefined) => {
-    if (!iso) return '—';
-    const [y, m, d] = iso.split('-');
-    const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    return `${parseInt(d ?? '1', 10)} de ${MES[parseInt(m ?? '1', 10) - 1] ?? ''} de ${y}`;
-  };
-  const esc = (s: string | null | undefined) =>
-    String(s ?? '—').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string));
-  const f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  document.body.appendChild(f);
-  const d = f.contentDocument;
-  if (!d) { f.remove(); return; }
-  const ident = esc(t.numero || String(t.id));
-  const titulo = settled ? 'Recibo' : isIn ? 'Cobrança' : 'Aviso de pagamento';
-  const sinal = (t.valor ?? 0) === 0 ? '' : isIn ? '+ ' : '− ';
-  d.open();
-  d.write(
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${ident}</title>` +
-    `<style>body{font:12pt/1.5 Georgia,serif;color:#111;margin:48px}` +
-    `.brand{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:12px}` +
-    `.brand b{font-size:16pt;letter-spacing:.04em}.brand span{font-size:10pt;color:#555}` +
-    `h1{font-size:13pt;margin:24px 0 4px;text-transform:uppercase;letter-spacing:.08em}` +
-    `.valor{font-size:24pt;font-family:ui-monospace,monospace;margin:8px 0 20px}` +
-    `table{width:100%;border-collapse:collapse;font-size:11pt}` +
-    `td{padding:6px 0;border-bottom:1px solid #ddd;vertical-align:top}td:first-child{color:#555;width:170px}` +
-    `.foot{margin-top:36px;font-size:9pt;color:#777}</style></head><body>` +
-    `<div class="brand"><b>OIMPRESSO</b><span>Comunicação Visual</span></div>` +
-    `<h1>${titulo} · ${ident}</h1>` +
-    `<div class="valor">${sinal}${esc(brl(t.valor ?? 0))}</div>` +
-    `<table>` +
-    `<tr><td>Descrição</td><td>${esc(t.descricao)}</td></tr>` +
-    `<tr><td>Contraparte</td><td>${esc(t.contraparte)}</td></tr>` +
-    `<tr><td>Categoria</td><td>${esc(t.categoria)}${t.canal ? ' · ' + esc(t.canal) : ''}</td></tr>` +
-    `<tr><td>${settled ? 'Liquidado em' : 'Vencimento'}</td><td>${fmtLong(settled ? t.liquidacao : t.vencimento)}</td></tr>` +
-    (settled && t.acrescimo_recebido ? `<tr><td>Multa e juros</td><td>${esc(brl(t.acrescimo_recebido))} (total ${isIn ? 'recebido' : 'pago'} ${esc(brl((t.valor ?? 0) + t.acrescimo_recebido))})</td></tr>` : '') +
-    (t.nfe_numero ? `<tr><td>Nota fiscal</td><td>${esc(t.nfe_numero)}</td></tr>` : '') +
-    `</table>` +
-    `<div class="foot">Emitido pelo Oimpresso ERP · documento sem valor fiscal.</div>` +
-    `</body></html>`,
-  );
-  d.close();
-  window.setTimeout(() => {
-    try { f.contentWindow?.focus(); f.contentWindow?.print(); } catch { /* print bloqueado */ }
-    window.setTimeout(() => f.remove(), 800);
-  }, 60);
 }
 
 // FA-5 — Vínculos: chips estruturados derivados dos MESMOS tokens do FinCrossLinkify
@@ -1635,6 +1585,20 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
     return { count: pagination?.total ?? lancamentos.length, entrada: pagination?.entrada ?? entrada, saida: pagination?.saida ?? saida };
   }, [lancamentos, pagination]);
 
+  const noMenuPorRamo = useAbasNoShell();
+  const acoesDaTela: PageHeaderOverflowItem[] = [
+    { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
+    { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
+    { key: 'fechamento', label: 'Fechamento',      icon: <CheckSquare size={13} />, onClick: () => setChecklistOpen(true),                               title: 'Trilha de 12 passos do fechamento mensal' },
+    { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
+    { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
+    { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
+    // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
+    ...(lentesVisiveis.includes('receber') ? [
+      { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
+    ] : []),
+  ];
+
   return (
     <div className="fin-curadoria">
       {/* Wave 4 (2026-06-18): migrado pra <PageHeader> canon v3.8 (ADR 0189/0190),
@@ -1646,7 +1610,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         suffix=" · Visão unificada"
         subtitle={<>{periodLabel}{businessName ? ` · ${businessName}` : ''} · caixa unificado</>}
       >
-        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto" data-contract="header-acoes">
+        <div className={`flex-shrink-0 flex items-center gap-1.5 ml-auto${noMenuPorRamo ? ' max-md:shrink max-md:flex-wrap max-md:ml-0' : ''}`} data-contract="header-acoes">
           {/* US-FIN-029 (2026-06-10) — segmented 3 lentes (Caixa · A receber · A pagar),
               direção [W] 2026-05-31 (charter v14 + MWART unificado-3-lentes). Camada 1
               do filtro grosso; chips lifecycle refinam DENTRO da lente. Pattern visual =
@@ -1679,6 +1643,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               </button>
             ))}
           </div>}
+          <AcoesDaTela itens={acoesDaTela} />
           {/* Primary "+ Novo título" — canto direito, roxo do canon var(--accent)
               (ADR 0190 — .os-btn.primary universal roxo 295, supersede hue 145 financas ADR 0182).
               Wagner 2026-05-21: Unificado é caso especial — mostra ambos receivable+
@@ -1709,7 +1674,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                   color: 'oklch(0.99 0 0)',
                 }}
               >
-                <Plus size={13} /> Novo título <ChevronDown size={11} />
+                <Plus size={13} /> {noMenuPorRamo ? 'Novo lançamento' : 'Novo título'} <ChevronDown size={11} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
@@ -1737,21 +1702,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       {/* Smoke dark 2026-07-07 [W]: linha do subnav em cor CHEIA do token (proto
           ph-nav border-bottom: 1px var(--border), financeiro.css:1823) — o /60
           praticamente sumia no dark. */}
-      <FinanceiroAbas
-          active="unificado"
-          extraOverflowItems={[
-            { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
-            { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
-            { key: 'fechamento', label: 'Fechamento',      icon: <CheckSquare size={13} />, onClick: () => setChecklistOpen(true),                               title: 'Trilha de 12 passos do fechamento mensal' },
-            { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
-            { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
-            { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
-            // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
-            ...(lentesVisiveis.includes('receber') ? [
-              { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
-            ] : []),
-          ]}
-        />
+      <FinanceiroAbas active="unificado" extraOverflowItems={acoesDaTela} />
 
       <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} permitidas={lentesVisiveis} />
 
@@ -2720,12 +2671,12 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       <span className="ml-1">Ver NFe</span>
                     </Button>
                   )}
-                  {/* FA-5 P5/S3 — recibo imprimível com identidade Oimpresso (client-side iframe;
+                  {/* FA-5 P5/S3 — recibo imprimível com o nome da empresa (client-side iframe;
                       o módulo não tem rota server-side de recibo — verificado FA-5).
                       UC-FBT-17 (2026-12-11): só com pagamento, e ícone de recibo (não impressora),
                       para não ser confundido com imprimir boleto. */}
                   {mostraRecibo(selected) && (
-                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => printReciboTitulo(selected)} data-contract="fin-recibo">
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => imprimirRecibo(selected, pageProps.business?.name)} data-contract="fin-recibo">
                       <Receipt className="h-4 w-4" aria-hidden />
                       <span className="ml-1">Recibo</span>
                     </Button>

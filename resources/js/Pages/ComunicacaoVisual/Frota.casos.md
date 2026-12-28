@@ -5,7 +5,7 @@ irmaos: Frota.charter.md (lei) · Frota.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: cliente com 30 carros pergunta quantos faltam, e a resposta estava em 30 fichas.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 

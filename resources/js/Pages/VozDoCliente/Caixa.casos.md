@@ -5,7 +5,7 @@ irmaos: Caixa.charter.md (lei) · Caixa.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-24"
 revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e Pest verdes em banco MySQL de teste; veredito do CI pendente"
 ---
 
@@ -231,6 +231,12 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Aceite:** Então saúde do sistema, MCP, integrador, acesso ao MCP e sessões aparecem em Manutenção, só para quem abre cada tela.
 - **Teste:** `UC-VOZ-40` em `ConversaContratoTest.php`.
 - **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
+- **Status: 🧪**
+
+## UC-VOZ-41 · Prazo do chamado pela gravidade
+- **Aceite:** Dado a empresa que ligou o prazo no Painel do atendimento · Então o chamado da Entrada mostra até quando responder, pela gravidade, e marca o que passou · Sem ligar, ou sem horas para aquela gravidade, nada muda.
+- **Teste:** `UC-VOZ-41` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** US-WA-335 (revisão do atendimento de 2026-12-24).
 - **Status: 🧪**
 
 ## Sem teste ainda

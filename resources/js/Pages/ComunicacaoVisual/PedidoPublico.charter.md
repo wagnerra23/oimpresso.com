@@ -18,7 +18,7 @@ Quem quer comprar da gráfica, no celular ou no computador, pelo link do site de
 
 1. **Escolher e medir** — produto da lista da gráfica, largura, altura e quantidade.
 2. **Ver o preço na hora** — por item e no total, sempre calculado no servidor.
-3. **Pedir** — com nome e telefone; a gráfica confere antes de produzir.
+3. **Pedir** — com nome e telefone; a gráfica confere antes de produzir. A página avisa o que é à parte e, no fim, repete os itens e o total (UC-CVPED-05).
 
 Contrato comportamental: [`PedidoPublico.casos.md`](PedidoPublico.casos.md).
 

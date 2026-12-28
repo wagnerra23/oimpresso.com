@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\RecurringBilling\Http\Requests\Concerns\BarraSemPermissao;
 use Illuminate\Validation\Rule;
 
 /**
@@ -14,9 +15,11 @@ use Illuminate\Validation\Rule;
  */
 class CancelSubscriptionRequest extends FormRequest
 {
+    use BarraSemPermissao;
+
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->pode('recurringbilling.subscriptions.cancel');
     }
 
     public function rules(): array
@@ -33,6 +36,8 @@ class CancelSubscriptionRequest extends FormRequest
             'observacao' => ['nullable', 'string', 'max:500'],
             // UC-RBSUB-24: o que fazer com a fatura que já saiu e ainda vai vencer. Sem dizer, ela fica.
             'faturas_a_vencer' => ['nullable', 'string', Rule::in(['cancelar', 'manter'])],
+            // UC-RBCTR-13: havendo multa de fidelidade, quem cancela decide.
+            'multa' => ['nullable', 'string', Rule::in(['cobrar', 'dispensar'])],
         ];
     }
 

@@ -43,6 +43,9 @@ final class HistoricoDaOs
                 $linhas->push([$nova->created_at, $nova->user_id, 'Medida: '.$m->descricao, $medida($m), $medida($nova), 'medida']);
             }
         }
+        foreach ($medidas->whereNotNull('retirada_em') as $m) {
+            $linhas->push([$m->retirada_em, $m->retirada_por, 'Medida: '.$m->descricao, $medida($m), "retirada: {$m->retirada_motivo}", 'medida']);
+        }
         $nomes = DB::table('users')->where('business_id', $businessId)->whereIn('id', $linhas->pluck(1)->filter()->unique())->get(['id', 'first_name', 'last_name'])->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
         $equipe = fn (array $ids) => DB::table('users')->where('business_id', $businessId)->whereIn('id', $ids)->orderBy('first_name')->pluck('first_name')->implode(', ');
         $texto = fn ($v, string $campo) => match (true) {

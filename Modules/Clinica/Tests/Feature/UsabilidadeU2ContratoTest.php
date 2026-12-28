@@ -125,7 +125,8 @@ function u2Assinatura(int $biz, array $detalhes): void
 // ─── U2-01 · cada público vê só o seu menu, no máximo 6 itens; cada nível da clínica, o menu certo ───
 
 dataset('u2_menu_por_nivel', [
-    'Responsável técnico' => ['responsavel_tecnico', ['Hoje', 'Pacientes', 'Agenda', 'Equipe']],
+    'Responsável técnico' => ['responsavel_tecnico', ['Hoje', 'Pacientes', 'Agenda', 'Equipe', 'Gestão']],
+    'Gestor' => ['gestor', ['Hoje', 'Pacientes', 'Agenda', 'Gestão']],
     'Profissional' => ['profissional', ['Hoje', 'Pacientes', 'Agenda']],
     'Supervisionado' => ['supervisionado', ['Hoje', 'Pacientes']],
     'Recepção' => ['recepcao', ['Hoje', 'Pacientes', 'Agenda']],

@@ -157,16 +157,21 @@ describe('cliente aceita parte', () => {
   it('UC-CVACEP-09 · desmarcar muda o total e o aceite leva as peças e o valor visto', () => {
     render(<AceitePublico token="t" orcamento={orcamento} feito={null} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Quero: Adesivo' }));
-    expect(screen.getByText(/297,50/)).toBeTruthy();
+    expect(screen.getAllByText(/297,50/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Aceitar 1 de 2 peças' }));
-    expect(postar).toHaveBeenCalledWith('/orcamento-cv/t/aceitar', { itens: [11], total_visto: 297.5 });
+    expect(contrato('quem-aprova')?.textContent).toMatch(/1 de 2 peças do orçamento ORC-1.*297,50/);
+    fireEvent.change(screen.getByLabelText('Seu nome completo'), { target: { value: 'Ana' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar o aceite' }));
+    expect(postar).toHaveBeenCalledWith('/orcamento-cv/t/aceitar', { itens: [11], total_visto: 297.5, quem: 'Ana' });
   });
 
   it('UC-CVACEP-10 · sem a função, a página é a de sempre e o aceite vai sem peças', () => {
     render(<AceitePublico token="t" orcamento={{ ...orcamento, aceita_parte: false }} feito={null} />);
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Aceitar orçamento' }));
-    expect(postar).toHaveBeenCalledWith('/orcamento-cv/t/aceitar', {});
+    fireEvent.change(screen.getByLabelText('Seu nome completo'), { target: { value: 'Ana' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar o aceite' }));
+    expect(postar).toHaveBeenCalledWith('/orcamento-cv/t/aceitar', { quem: 'Ana' });
   });
 });
 

@@ -35,7 +35,7 @@ final class ReservaConsumidaDaVenda
         foreach ($q->lockForUpdate()->get() as $r) {
             $enable = DB::table('products')->where('id', $r->product_id)->value('enable_stock');
             if ($enable !== null && (int) $enable === 1) {
-                $vld = VariationLocationDetails::where('variation_id', $r->variation_id)->where('location_id', $r->location_id)->first();
+                $vld = VariationLocationDetails::where('variation_id', $r->variation_id)->where('location_id', $r->location_id)->lockForUpdate()->first();
                 if ($vld !== null) {
                     $vld->qty_available = (float) $vld->qty_available + (float) $r->qty_reserved;
                     $vld->save(); // trilha inventory.stock (INV-1)

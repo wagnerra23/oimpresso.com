@@ -39,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
         // ADR 0453 — job com $businessId roda com essa empresa no ContextoEmpresa (fila e síncrono).
         \Illuminate\Support\Facades\Bus::pipeThrough([\App\Tenancy\DefinirContextoEmpresaDoJob::class]);
 
+        // UC-SEGU-38 · quem não vê o documento, o limite ou o salário também não troca, por nenhum caminho.
+        \App\Contact::updating(fn (\App\Contact $c) => \App\Services\Acesso\CamposSensiveis::segurar($c));
+        \App\User::updating(fn (\App\User $u) => \App\Services\Acesso\CamposSensiveis::segurar($u));
+
+        // UC-SITU-04 · com a regra da plataforma ligada, as empresas se revezam na fila do banco; desligada, é a fila de sempre.
+        $this->callAfterResolving('queue', fn ($fila) => $fila->addConnector('database', fn () => new \App\Services\Fila\ConectorDaFila($this->app['db'])));
+        \Illuminate\Queue\Queue::createPayloadUsing(fn ($conexao, $fila, array $pacote): array => \App\Services\Fila\FilaEmRodizio::marca($pacote['data']['command'] ?? null));
+
         /*
          * VISREG — congela o relógio do PHP DO PROCESSO QUE SERVE O REQUEST.
          *
@@ -233,6 +241,7 @@ class AppServiceProvider extends ServiceProvider
         // está vazia (ex: /superadmin não passa pelo SetSessionData middleware →
         // session('business.date_format') === null → Carbon::format(null) TypeError).
         // Hotfix superadmin 500: 2026-05-21.
+        // O formato é lido ao MOSTRAR, nunca aqui fora: a view compilada fica guardada e serve a todas as empresas.
         Blade::directive('format_date', function ($date) {
             if (! empty($date)) {
                 return "\Carbon::createFromTimestamp(strtotime($date))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')))";
@@ -243,12 +252,7 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::directive('format_time', function ($date) {
             if (! empty($date)) {
-                $time_format = 'h:i A';
-                if (session('business.time_format') == 24) {
-                    $time_format = 'H:i';
-                }
-
-                return "\Carbon::createFromTimestamp(strtotime($date))->format('$time_format')";
+                return "\Carbon::createFromTimestamp(strtotime($date))->format((session('business.time_format') == 24 ? 'H:i' : 'h:i A'))";
             } else {
                 return null;
             }
@@ -256,12 +260,7 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::directive('format_datetime', function ($date) {
             if (! empty($date)) {
-                $time_format = 'h:i A';
-                if (session('business.time_format') == 24) {
-                    $time_format = 'H:i';
-                }
-
-                return "\Carbon::createFromTimestamp(strtotime($date))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . '$time_format')";
+                return "\Carbon::createFromTimestamp(strtotime($date))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . (session('business.time_format') == 24 ? 'H:i' : 'h:i A'))";
             } else {
                 return null;
             }
@@ -271,12 +270,7 @@ class AppServiceProvider extends ServiceProvider
         // Use em campos pre-preenchidos com NOW (ex: paid_on no payment_row_form).
         // Ver feedback_format_now_local_e_default_datetime na auto-memoria.
         Blade::directive('format_now_local', function () {
-            $time_format = 'h:i A';
-            if (session('business.time_format') == 24) {
-                $time_format = 'H:i';
-            }
-
-            return "\Carbon::now()->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . '$time_format')";
+            return "\Carbon::now()->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')) . ' ' . (session('business.time_format') == 24 ? 'H:i' : 'h:i A'))";
         });
 
         //Blade directive to format currency.
@@ -300,6 +294,9 @@ class AppServiceProvider extends ServiceProvider
         // automaticamente baseado no contexto (web user / agent IA / system / api).
         // Ref: ADR 0127 §princípio 3 (causer dual)
         Activity::observe(ActivityCauserKindObserver::class);
+        foreach (\App\Observers\ExclusaoNaTrilhaObserver::CADASTROS as $cadastro) {
+            $cadastro::observe(\App\Observers\ExclusaoNaTrilhaObserver::class);
+        }
 
         // UC-DRAFT-05: orçamento abaixo da margem mínima da empresa só vira venda com
         // `sell.aprovar_margem_baixa`. Sem margem configurada, não age.
@@ -313,6 +310,14 @@ class AppServiceProvider extends ServiceProvider
 
         // UC-VLOJ-212: venda cancelada ou excluída devolve o uso do cupom. Ver BeneficiosDaVendaObserver.
         \App\Transaction::observe(\App\Observers\BeneficiosDaVendaObserver::class);
+        // US-ESTOQUE-012: trilha dos documentos de compra, só na empresa que ligou.
+        \App\Transaction::observe(\App\Observers\TrilhaDeComprasObserver::class);
+        // US-ESTOQUE-014: mês fechado pela empresa não muda, seja qual for a tela, a importação ou a API.
+        $this->app->scoped(\App\Services\Suprimentos\PeriodoDoEstoque::class);
+        // US-ESTOQUE-016: a regra da empresa é lida uma vez por pedido, não uma por linha da lista.
+        $this->app->scoped(\App\Services\Suprimentos\DataDoDocumento::class);
+        \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t));
+        \App\Transaction::deleting(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t, true));
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes
@@ -329,6 +334,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        // Versões dos módulos: uma leitura por pedido, refeita depois de qualquer escrita em `system`.
+        $this->app->scoped(\App\System::VERSOES, fn () => array_change_key_case(\App\System::query()->where('key', 'like', '%\\_version')->pluck('value', 'key')->all()));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\QueryExecuted::class, function ($q): void {
+            if ($this->app->resolved(\App\System::VERSOES) && preg_match('/^\s*(insert|update|delete|replace|truncate)\b.{0,40}`?system`?\b/i', $q->sql) === 1) {
+                $this->app->forgetInstance(\App\System::VERSOES);
+            }
+        });
+
+        // Um por pedido: quem substitui quem é lido uma vez só.
+        $this->app->scoped(\App\Services\Acesso\Substituicao::class);
+
         // Why: Laravel auto-deteta `resources/lang/` se existir, senao `lang/`
         // (Foundation\Application::bindPathsInContainer). Como o servidor mantem
         // `resources/lang/` legado do UltimatePOS pre-Laravel 9 + tambem `lang/`,
@@ -345,11 +361,20 @@ class AppServiceProvider extends ServiceProvider
         // sem sobrescrever a do módulo, qualquer que seja a ordem dos providers.
         $this->app->bindIf(\App\Contracts\Tarefas\TarefasEssentials::class, \App\Contracts\Tarefas\Nulo\SemTarefasEssentials::class);
         $this->app->bindIf(\App\Contracts\Tarefas\JustificativasPonto::class, \App\Contracts\Tarefas\Nulo\SemJustificativasPonto::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\PedidosDoCliente::class, \App\Contracts\Tarefas\Nulo\SemPedidosDoCliente::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\AvisoDoSistema::class, \App\Contracts\Tarefas\Nulo\SemAvisoDoSistema::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\EsqueceQuemPediu::class, \App\Contracts\Tarefas\Nulo\NadaAEsquecer::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\LiberacaoPorEtapas::class, \App\Contracts\Tarefas\Nulo\NadaLiberado::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\FechaCiclo::class, \App\Contracts\Tarefas\Nulo\SemCiclos::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\PapeisDaEquipe::class, \App\Contracts\Tarefas\Nulo\TodosOsPapeis::class);
+        $this->app->bindIf(\App\Contracts\Tarefas\ProgramaInstalado::class, \App\Contracts\Tarefas\Nulo\SemProgramaInstalado::class);
         // Busca de CEP do app das lojas: o Crm registra a implementação real; sem ele, nunca acha.
         $this->app->bindIf(\App\Contracts\Enderecos\BuscaCep::class, \App\Contracts\Enderecos\Nulo\SemBuscaCep::class);
         // Fila do gestor do REP-P (tela 39) e chat com a Jana (tela 25) do app: o Ponto e a Jana
         // registram a implementação real; sem o módulo, nada a ver.
         $this->app->bindIf(\App\Contracts\Ponto\FilaGestorPonto::class, \App\Contracts\Ponto\Nulo\SemFilaGestorPonto::class);
+        $this->app->bindIf(\App\Contracts\Ponto\PessoasNoPonto::class, \App\Contracts\Ponto\Nulo\NinguemNoPonto::class);
+        $this->app->bindIf(\App\Contracts\Rh\LicencasDaEquipe::class, \App\Contracts\Rh\Nulo\SemLicencas::class);
         $this->app->bindIf(\App\Contracts\Chat\ChatAssistente::class, \App\Contracts\Chat\Nulo\SemChatAssistente::class);
         // Cobrança pelo app (tela 15): o PaymentGateway registra a implementação real; sem ele,
         // gerar/consultar/cancelar respondem 503 sem_configuracao.
@@ -360,13 +385,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Situação da cobrança na folha da OS: quem responde é o Financeiro.
         $this->app->bindIf(\App\Contracts\Financeiro\CobrancaDasVendas::class, \App\Contracts\Financeiro\Nulo\SemCobrancaDasVendas::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\RecebidoAntesDaVenda::class, \App\Contracts\Financeiro\Nulo\SemRecebidoAntesDaVenda::class);
         $this->app->bindIf(\App\Contracts\Financeiro\ReceitaAvulsa::class, \App\Contracts\Financeiro\Nulo\SemReceitaAvulsa::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\ContaAReceberDaOrigem::class, \App\Contracts\Financeiro\Nulo\SemContaAReceber::class);
+        $this->app->bindIf(\App\Contracts\Financeiro\RecebeParcelaDoAcordo::class, \App\Contracts\Financeiro\Nulo\SemParcelaDeAcordo::class);
         // Anexos da OS pelo app (P2, tela 03): o módulo Arquivos registra a implementação real;
         // sem ele, o envio responde 503 sem_configuracao e o conteúdo, 404.
         $this->app->bindIf(\App\Contracts\Arquivos\AnexosDoApp::class, \App\Contracts\Arquivos\Nulo\SemAnexosDoApp::class);
         // Área `atendimento` do Início do app (tela 41): o Whatsapp registra a implementação real;
         // sem ele, a área não aparece.
         $this->app->bindIf(\App\Contracts\Atendimento\AtendimentoDoApp::class, \App\Contracts\Atendimento\Nulo\SemAtendimentoDoApp::class);
+        // Nota em rascunho da condicional e da transferência (UC-VLOJ-650 a 669): o NfeBrasil registra a implementação
+        // real; sem ele, a tela diz o que falta e nada é preparado.
+        $this->app->bindIf(\App\Contracts\Fiscal\RascunhosDeNota::class, \App\Contracts\Fiscal\Nulo\SemRascunhosDeNota::class);
         // Etapa do laudo (E1 · ADR 0478): o Associacoes registra a implementação real; sem ele,
         // nada avança. Quem chama (Fisio, ServicoSocial) resolve sempre, sem `bound()`.
         $this->app->bindIf(\App\Contracts\Saude\EtapaDoLaudo::class, \App\Contracts\Saude\Nulo\SemEtapaDoLaudo::class);
@@ -380,6 +411,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\ArtefatoDaConversa::class, \App\Contracts\Motor\Nulo\SemArtefatoDaConversa::class);
         // Trabalhos longos do mês para Ajustes › Plano da Jana (UC-JUNICA-49): sem a Forja, nenhum.
         $this->app->bindIf(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \App\Contracts\Motor\Nulo\SemTrabalhosLongosDoMes::class);
+        // Atendimento (US-WA-335): artigos vêm do módulo KB e chamados do VozDoCliente; sem eles, a caixa segue sem.
+        $this->app->bindIf(\App\Contracts\Artigos\ArtigosDaBase::class, \App\Contracts\Artigos\Nulo\SemArtigos::class);
+        $this->app->bindIf(\App\Contracts\Chamados\ChamadoDoAtendimento::class, \App\Contracts\Chamados\Nulo\SemChamados::class);
+        $this->app->bindIf(\App\Contracts\Chamados\PrazoDoChamado::class, \App\Contracts\Chamados\Nulo\SemPrazo::class);
         // Limite de IA da empresa (UC-IALIM-01): a Jana registra a implementação real; sem ela, a IA paga não roda.
         $this->app->bindIf(\App\Contracts\Ia\LimiteDeIa::class, \App\Contracts\Ia\Nulo\SemLimiteDeIa::class);
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
@@ -395,6 +430,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
         // ADR 0501: o cliente, a venda e o produto, que são do núcleo, abrem ao lado da conversa da Jana.
         $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // US-FIN-105 (M43): provisão de férias e décimo terceiro no resultado do mês; vazio com a função desligada.
+        $this->app->tag([\App\Services\Gestao\ProvisaoNoResultado::class], \App\Contracts\Financeiro\LinhasDoResultado::TAG);
         // UC-JUNICA-34/36: a Jana preenche a quantidade de um item da venda; a pessoa salva na edição ao lado.
         $this->app->tag([\App\Services\Jana\ItemDaVendaAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
         // UC-JUNICA-36 (estoque): a compra nova que a Jana preencheu abre ao lado; a pessoa confere e salva na tela de compra.

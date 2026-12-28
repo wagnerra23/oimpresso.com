@@ -146,6 +146,8 @@ install -m 644 infra/cron/backup-externo /etc/cron.d/backup-externo
 **O que isto não cobre:**
 - O zip não tem senha. No CT 100 só root lê, mas quem levar o disco lê tudo. `BACKUP_ARCHIVE_PASSWORD`
   no `.env` de produção resolve nos dois lugares; com ele ligado, `conferir_zip` precisa da senha.
-- Se o CT 100 parar, a cópia para e o alerta também, porque quem avisa é ele.
+- Se o CT 100 parar, ele não avisa. Quem percebe é a produção: `servir.sh` anota em `storage/app/copia-de-fora.txt`
+  o último zip levado inteiro, e `php artisan backup:de-fora` (todo dia às 09:05) avisa a equipe no sino quando a
+  anotação passa de 26 horas. A tela `/backup` mostra a mesma data. Não precisa instalar nada: vai no deploy.
 - Sem a `APP_KEY` guardada fora da Hostinger (§2), o texto clínico cifrado não abre.
 - Restauração a partir da cópia: banco e anexos testados em 2026-12-14; o que falta está no §3.

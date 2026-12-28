@@ -29,6 +29,9 @@ use Inertia\Response;
  */
 class EssentialsSettingsController extends Controller
 {
+    /** Chaves da presença web, que cedeu ao Ponto: salvar a tela limpa o resto delas. */
+    private const APOSENTADAS = ['grace_before_checkin', 'grace_after_checkin', 'grace_before_checkout', 'grace_after_checkout', 'is_location_required'];
+
     protected ModuleUtil $moduleUtil;
 
     public function __construct(ModuleUtil $moduleUtil)
@@ -51,6 +54,13 @@ class EssentialsSettingsController extends Controller
                 'payroll_ref_no_prefix'                         => $settings['payroll_ref_no_prefix'] ?? '',
                 'essentials_todos_prefix'                       => $settings['essentials_todos_prefix'] ?? '',
                 'calculate_sales_target_commission_without_tax' => ! empty($settings['calculate_sales_target_commission_without_tax']),
+                'licenca_sem_sobrepor'                          => ! empty($settings['licenca_sem_sobrepor']),
+                'licenca_por_outra_pessoa'                      => ! empty($settings['licenca_por_outra_pessoa']),
+                'folha_uma_por_mes'                             => ! empty($settings['folha_uma_por_mes']),
+                'folha_sem_quem_saiu'                           => ! empty($settings['folha_sem_quem_saiu']),
+                'folha_licenca_aprovada'                        => ! empty($settings['folha_licenca_aprovada']),
+                'ferias_regras_clt'                             => ! empty($settings['ferias_regras_clt']),
+                'limite_ausentes_setor'                         => (int) ($settings['limite_ausentes_setor'] ?? 0),
             ],
         ]);
     }
@@ -66,13 +76,23 @@ class EssentialsSettingsController extends Controller
             'payroll_ref_no_prefix'                         => 'nullable|string|max:32',
             'essentials_todos_prefix'                       => 'nullable|string|max:32',
             'calculate_sales_target_commission_without_tax' => 'boolean',
+            // Nascem desligadas (Modules\Essentials\Services\RegrasDaLicenca).
+            'licenca_sem_sobrepor'                          => 'sometimes|boolean',
+            'licenca_por_outra_pessoa'                      => 'sometimes|boolean',
+            'folha_uma_por_mes'                             => 'sometimes|boolean',
+            'folha_sem_quem_saiu'                           => 'sometimes|boolean',
+            'folha_licenca_aprovada'                        => 'sometimes|boolean',
+            'ferias_regras_clt'                             => 'sometimes|boolean',
+            'limite_ausentes_setor'                         => 'sometimes|integer|between:0,99',
         ]);
 
         // Normaliza flag para int (compat com código legado que lê `? 1 : 0`)
         $validated['calculate_sales_target_commission_without_tax'] = ! empty($validated['calculate_sales_target_commission_without_tax']) ? 1 : 0;
 
         $business = Business::findOrFail($businessId);
-        $business->essentials_settings = json_encode($validated);
+        // Soma ao que já está gravado: outra tela pode ter guardado uma chave que esta não mostra.
+        $gravado = json_decode((string) $business->getAttribute('essentials_settings'), true);
+        $business->essentials_settings = json_encode($validated + array_diff_key(is_array($gravado) ? $gravado : [], array_flip(self::APOSENTADAS)));
         $business->save();
 
         // Reflete na sessão para que ToDoController e outros leiam sem

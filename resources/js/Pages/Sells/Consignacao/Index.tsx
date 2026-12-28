@@ -32,6 +32,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { linkWhatsApp } from '@/Lib/whatsapp';
 import { buscar, enviar, fmtBRL, ESTADOS } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
+import NotasDaCondicional, { NotasVencendo, type CondicionalVencendo } from './_components/NotasDaCondicional';
 import {
   ESTADOS_REMESSA,
   fmtQtdC,
@@ -66,6 +67,8 @@ interface Props {
   vendedoras?: Local[];
   prazo_padrao?: string;
   hoje?: string;
+  /** Com a chave `nota_da_condicional`: o ICMS suspenso perto dos 60 dias (UC-VLOJ-654). */
+  notasVencendo?: CondicionalVencendo[];
 }
 
 interface ProdutoAchado {
@@ -177,7 +180,7 @@ function Gaveta({ detalhe, permissions, tipo, onFechar }: { detalhe: DetalheReme
     setMotivo('');
   }, [detalhe?.remessa.id]);
 
-  const recarregar = () => router.reload({ only: ['detalhe', 'remessas', 'kpis', 'abas'] });
+  const recarregar = () => router.reload({ only: ['detalhe', 'remessas', 'kpis', 'abas', 'notasVencendo'] });
 
   const cancelarAcerto = async (id: number) => {
     setEnviando(true);
@@ -321,6 +324,7 @@ function Gaveta({ detalhe, permissions, tipo, onFechar }: { detalhe: DetalheReme
                   </Stack>
                 )}
               </div>
+              {detalhe.fiscal && <NotasDaCondicional id={r.id} base={tx.base} fiscal={detalhe.fiscal} podePreparar={permissions.criar} pronto={recarregar} />}
               {r.lembrete && <Lembrete texto={r.lembrete} celular={r.celular} />}
             </Stack>
 
@@ -383,6 +387,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
   const [buscaRev, setBuscaRev] = useState('');
   const [revendedores, setRevendedores] = useState<Revendedor[]>([]);
   const [revendedor, setRevendedor] = useState<Revendedor | null>(null);
+  const [buscaVista, setBuscaVista] = useState<string | null>(null); // a última busca de pessoa que respondeu
   const [rota, setRota] = useState('');
   const [comNota, setComNota] = useState(false);
   const [observacao, setObservacao] = useState('');
@@ -399,6 +404,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
     const t = setTimeout(async () => {
       const r = await buscar<{ revendedores: Revendedor[] }>(`${tx.base}/${tx.buscaDePessoas}?q=${encodeURIComponent(buscaRev)}`);
       setRevendedores(r.dados?.revendedores ?? []);
+      setBuscaVista(buscaRev);
     }, 250);
     return () => clearTimeout(t);
   }, [buscaRev, aberta, tx]);
@@ -503,7 +509,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
                         {c.cidade ? <span className="text-muted-foreground"> · {c.cidade}</span> : null}
                       </button>
                     ))}
-                    {revendedores.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">Nenhum cliente com esse nome.</p>}
+                    {revendedores.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">{buscaVista === buscaRev ? 'Nenhum cliente com esse nome.' : 'Procurando...'}</p>}
                   </div>
                 </>
               )}
@@ -550,7 +556,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
               ) : (
                 <Stack gap={1}>
                   <Label htmlFor="rota">Rota</Label>
-                  <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota Livre · Sul catarinense" maxLength={120} />
+                  <Input id="rota" value={rota} onChange={(e) => setRota(e.target.value)} placeholder="Ex.: Rota do litoral" maxLength={120} />
                 </Stack>
               )}
             </Stack>
@@ -654,7 +660,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
 // ──────────────────────────────────────────────────────────────
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
-export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalhe, locais, permissions, tipo, vencidas = 0, vendedoras, prazo_padrao, hoje }: Props) {
+export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalhe, locais, permissions, tipo, vencidas = 0, vendedoras, prazo_padrao, hoje, notasVencendo }: Props) {
   const tx = textosDe(tipo);
   const condicional = tipo === 'condicional';
   const colunas = useMemo(() => colunasDe(tx, condicional), [tx, condicional]);
@@ -693,6 +699,8 @@ export default function ConsignacaoIndex({ filtros, abas, kpis, remessas, detalh
         <KpiCard label={condicional ? 'Valor fora' : 'Valor em poder'} value={fmtBRL(kpis.valor_em_poder)} description={condicional ? 'pelo valor da saída' : 'pelo preço combinado'} />
         {!condicional && <KpiCard label="Acertado no mês" value={fmtBRL(kpis.acertado_mes)} description="vendido nos acertos" />}
       </Grid>
+
+      {notasVencendo && notasVencendo.length > 0 && <NotasVencendo lista={notasVencendo} abrir={abrir} />}
 
       <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
         <nav aria-label="Filtrar por estado" data-contract="abas">

@@ -30,11 +30,17 @@ final class Devedores extends Consulta
         $hoje = now()->toDateString();
         $grupo = match ($por) {
             'pessoa' => "COALESCE(CONCAT('c', t.cliente_id), t.cliente_descricao, 'Sem nome')",
-            'loja' => 'COALESCE(l.name, \'Sem loja\')',
-            'vendedor' => "COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), 'Sem vendedor')",
-            'cobrador' => "COALESCE(cu.first_name, 'Sem cobrador')",
+            'loja' => 'COALESCE(l.id, 0)',
+            'vendedor' => 'COALESCE(u.id, 0)',
+            'cobrador' => 'COALESCE(cu.id, 0)',
         };
-        $rotulo = $por === 'pessoa' ? "MAX(COALESCE(t.cliente_descricao, 'Sem nome'))" : "MAX({$grupo})";
+        $pessoa = fn (string $u, string $sem) => "MAX(COALESCE(NULLIF(TRIM(CONCAT(COALESCE({$u}.first_name, ''), ' ', COALESCE({$u}.last_name, ''))), ''), '{$sem}'))";
+        $rotulo = match ($por) {
+            'pessoa' => "MAX(COALESCE(t.cliente_descricao, 'Sem nome'))",
+            'loja' => "MAX(COALESCE(l.name, 'Sem loja'))",
+            'vendedor' => $pessoa('u', 'Sem vendedor'),
+            'cobrador' => $pessoa('cu', 'Sem cobrador'),
+        };
         $linhas = DB::table('fin_titulos as t')
             // A parcela e o pedaço pago em partes guardam a venda no pai.
             ->leftJoin('fin_titulos as pai', fn ($j) => $j->on('pai.id', '=', 't.titulo_pai_id')->on('pai.business_id', '=', 't.business_id'))
@@ -43,7 +49,7 @@ final class Devedores extends Consulta
             ->leftJoin('fin_cobradores as k', fn ($j) => $j->on('k.cliente_id', '=', 't.cliente_id')->on('k.business_id', '=', 't.business_id'))->leftJoin('users as cu', 'cu.id', '=', 'k.user_id')
             ->where('t.business_id', $biz)->where('t.tipo', 'receber')->whereIn('t.status', ['aberto', 'parcial'])->whereNull('t.deleted_at')->where('t.valor_aberto', '>=', 0.01)
             ->groupByRaw($grupo)
-            ->selectRaw("{$rotulo} AS nome, SUM(t.valor_aberto) AS aberto, SUM(IF(t.vencimento < ?, t.valor_aberto, 0)) AS vencido, SUM(t.vencimento < ?) AS contas, MAX(DATEDIFF(?, t.vencimento)) AS dias", [$hoje, $hoje, $hoje])
+            ->selectRaw("{$grupo} AS quem, {$rotulo} AS nome, SUM(t.valor_aberto) AS aberto, SUM(IF(t.vencimento < ?, t.valor_aberto, 0)) AS vencido, SUM(t.vencimento < ?) AS contas, MAX(DATEDIFF(?, t.vencimento)) AS dias", [$hoje, $hoje, $hoje])
             ->get()->sortByDesc(fn ($l) => (float) $l->vencido)->values();
         $aberto = $linhas->sum(fn ($l) => self::centavos($l->aberto));
         $vencido = $linhas->sum(fn ($l) => self::centavos($l->vencido));
@@ -52,24 +58,23 @@ final class Devedores extends Consulta
 
         return $this->quadro([self::POR[$por], 'Vencido', 'Contas vencidas', 'Maior atraso', 'Em aberto', 'Índice de atraso', ...($extra === null ? [] : ['Recebido no mês', 'Meta'])],
             $linhas->map(fn ($l) => [(string) $l->nome, self::reais(self::centavos($l->vencido)), (string) $l->contas, $l->dias > 0 ? $l->dias.($l->dias == 1 ? ' dia' : ' dias') : 'Em dia',
-                self::reais(self::centavos($l->aberto)), $pct(self::centavos($l->vencido), self::centavos($l->aberto)), ...($extra === null ? [] : ($extra[(string) $l->nome] ?? ['R$ 0,00', 'Sem meta']))])->all(),
+                self::reais(self::centavos($l->aberto)), $pct(self::centavos($l->vencido), self::centavos($l->aberto)), ...($extra === null ? [] : ($extra[(int) $l->quem] ?? ['R$ 0,00', 'Sem meta']))])->all(),
             [['Total vencido', self::reais($vencido)], ['Total em aberto', self::reais($aberto)], ['Índice de atraso', $pct($vencido, $aberto)]]);
     }
 
-    /** @return array<string, array{0: string, 1: string}> cobrador => recebido no mês dos clientes dele, e a meta */
+    /** @return array<int, array{0: string, 1: string}> cobrador => recebido no mês dos clientes dele, e a meta */
     private function metas(int $biz): array
     {
         $recebido = $this->dinheiro($biz, now()->startOfMonth()->toDateString(), now()->toDateString())->where('t.tipo', 'receber')
             ->join('fin_cobradores as k', fn ($j) => $j->on('k.cliente_id', '=', 't.cliente_id')->on('k.business_id', '=', 't.business_id'))
             ->groupBy('k.user_id')->selectRaw('k.user_id, '.self::DINHEIRO.' AS soma')->pluck('soma', 'user_id');
 
-        return DB::table('fin_cobradores as k')->join('users as u', 'u.id', '=', 'k.user_id')->where('k.business_id', $biz)->groupBy('k.user_id', 'u.first_name')
-            ->selectRaw('k.user_id, u.first_name, MAX(k.meta) AS meta')->get()
+        return DB::table('fin_cobradores as k')->where('k.business_id', $biz)->groupBy('k.user_id')->selectRaw('k.user_id, MAX(k.meta) AS meta')->get()
             ->mapWithKeys(function ($k) use ($recebido) {
                 $r = self::centavos($recebido[$k->user_id] ?? 0);
                 $m = self::centavos($k->meta);
 
-                return [(string) $k->first_name => [self::reais($r), $m > 0 ? self::reais($m).' ('.number_format($r / $m * 100, 0, ',', '.').'%)' : 'Sem meta']];
+                return [(int) $k->user_id => [self::reais($r), $m > 0 ? self::reais($m).' ('.number_format($r / $m * 100, 0, ',', '.').'%)' : 'Sem meta']];
             })->all();
     }
 }

@@ -6,6 +6,9 @@
 // Onda E parte 3: acima dos KPIs, o bloco "O gerente aponta" (GET /compras/cartoes-do-gerente): o cartão "repor
 // estoque" dos itens abaixo do mínimo e os "cobrar o fornecedor" dos pedidos de compra atrasados (só o dono vê).
 
+import { cn } from '@/Lib/utils';
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -271,16 +274,17 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
   }, [rows, localFilter]);
 
   const totalRows = rows?.meta.total ?? 0;
+  const noMenuPorRamo = useAbasNoShell(); // o menu e as abas já dizem onde a pessoa está
 
   return (
     <div className="compras-root" data-screen-label="01 Compras">
-      <div className="cmp-main">
+      <div className={cn('cmp-main', noMenuPorRamo && 'max-md:grid-cols-[minmax(0,1fr)]')}>
         {/* HEAD */}
-        <header className="hd" data-contract="compras-cabecalho">
-          <div className="crumbs">
+        <header className={cn('hd', noMenuPorRamo && 'max-md:flex-wrap max-md:[&_.search]:w-full max-md:[&_.search]:order-last max-md:[&_.count]:whitespace-nowrap max-md:[&_.sp]:hidden')} data-contract="compras-cabecalho">
+          {!noMenuPorRamo && <div className="crumbs">
             ERP · Operação · <b style={{ color: 'var(--cmp-ink-2)' }}>Compras</b>
-          </div>
-          <h1>Compras</h1>
+          </div>}
+          <h1><TituloDoMenu title="Compras" /></h1>
           <span className="count">{filteredRows.length} de {totalRows}</span>
           <div className="sp"></div>
           <div className="search">
@@ -444,8 +448,9 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
 }
 
 function KpisGrid({ k }: { k: Kpis }) {
+  const noMenuPorRamo = useAbasNoShell();
   return (
-    <div className="kpis" data-contract="compras-kpis">
+    <div className={cn('kpis', noMenuPorRamo && 'max-md:grid-cols-2!')} data-contract="compras-kpis">
       <div className="kpi warn">
         <small>A pagar</small>
         <b>{k.aberto}</b>

@@ -52,7 +52,7 @@ final class PagadorDoBoleto
 
                 $doCadastro = [
                     'payer_name'     => $get('supplier_business_name') !== '' ? $get('supplier_business_name') : $get('name'),
-                    'payer_cpf_cnpj' => (string) preg_replace('/\D/', '', $get('tax_number')),
+                    'payer_cpf_cnpj' => (string) preg_replace('/\D/', '', $get('tax_number') ?: $get('cpf_cnpj')), // o cadastro em página inteira grava só o segundo
                     'payer_email'    => $get('email'),
                     'payer_address'  => $endereco,
                     'payer_district' => $get('neighborhood'),

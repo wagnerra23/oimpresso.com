@@ -132,10 +132,11 @@ describe('Veículos · ficha', () => {
   });
 
   it('UC-OVS-01 · cada OS traz serviço, número e valor, e abre na gaveta', () => {
-    ficha({ historico: [os({ total: 1234.5, km: 5000 }), os({ id: 102, aberta: true, servico: null })] });
-    const [a, b] = Array.from(screen.getByTestId('historico-os').querySelectorAll('li'));
+    ficha({ historico: [os({ total: 1234.5, km: 5000 }), os({ id: 102, aberta: true, servico: null }), os({ id: 103, aberta: true, tem_itens: true })] });
+    const [a, b, c] = Array.from(screen.getByTestId('historico-os').querySelectorAll('li'));
     expect(a?.textContent).toMatch(/Freio traseiro.*OS #101 · 5\.000 km.*1\.234,50/);
     expect(b?.textContent).toContain('a orçar');
+    expect(c?.textContent).toMatch(/R\$\s0,00/); // retorno em garantia
     fireEvent.click(within(a!).getByRole('button'));
     expect(screen.getByRole('dialog').textContent).toContain('101');
   });

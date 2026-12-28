@@ -40,6 +40,7 @@ Avançar a etapa não muda `valor_total`. Três funções por empresa, desligada
 - `liberar_producao`: `arte → producao` só com arte aprovada e sinal pago. O percentual fica no `config_json` (`sinal_pct`); o do cadastro do cliente vale antes. O sinal só é exigido com `saldo_da_os` ligada.
 - `baixa_estoque`: o material sai ao terminar o apontamento e, o que faltar, na entrega. Se a baixa da entrega falhar, a OS conclui e o motivo vai para o log. Conferir: `select * from comvis_consumos where os_id = ?`.
 - `faturar_os`: só superadmin. Ligar cria os produtos CV-MATERIAL e CV-SERVICO. Vale da próxima entrega em diante; nada é cobrado para trás.
+- `faturar_por_loja`: só superadmin, espera a regra do contador (em nome de quem cobrar). Sem ela, a OS da loja de uma campanha nunca vira venda, mesmo com `faturar_os` ligada.
 
 Desligar qualquer uma volta ao comportamento de antes, sem apagar dado.
 

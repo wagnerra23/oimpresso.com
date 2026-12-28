@@ -25,6 +25,9 @@ class LimiteDeIaDaJana implements LimiteDeIa
 {
     public const CHAMADA_INTERNA = 'llm';
 
+    /** @var list<int> a empresa de cada `usar()` em andamento: o agente que não diz de quem é a chamada herda a de quem o chamou */
+    private static array $emUso = [];
+
     public function __construct(private readonly PlanoDaJana $plano, private readonly RegistroDeUsoDeIa $registro) {}
 
     public function estado(int $businessId): array
@@ -48,11 +51,21 @@ class LimiteDeIaDaJana implements LimiteDeIa
         if ($estado['parada']) {
             throw new LimiteDeIaAtingido($estado);
         }
-        $resposta = $chamada();
+        self::$emUso[] = $businessId;
+        try {
+            $resposta = $chamada();
+        } finally {
+            array_pop(self::$emUso);
+        }
         $this->registrar($businessId, $funcao, 'uso', userId: $userId);
         Cache::forget(self::chaveDoRodape($businessId));
 
         return $resposta;
+    }
+
+    public static function empresaEmUso(): ?int
+    {
+        return self::$emUso === [] ? null : self::$emUso[array_key_last(self::$emUso)];
     }
 
     /** Uma linha em `ai_usage_log`. Falhar aqui não derruba a resposta que a IA já deu. */

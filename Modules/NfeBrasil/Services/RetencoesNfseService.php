@@ -48,8 +48,9 @@ use Illuminate\Support\Facades\DB;
  * ele lista. Qual item da LC 116 cai na lista não está cadastrado no ERP, então
  * quem chama declara; não há palpite aqui.
  *
- * Fora daqui (declarado): IRRF (depende de tabela item × alíquota que o ERP não
- * tem), INSS 11% (cessão de mão de obra), a exceção do DARF via Siafi do § 3º
+ * INSS e imposto de renda ficam em `inssEIrrf()`, com a alíquota que quem emite declara.
+ *
+ * Fora daqui (declarado): a exceção do DARF via Siafi do § 3º
  * (só órgão público federal) e o art. 30 § 2º (tomador optante não é obrigado
  * a reter — o regime do TOMADOR não está no cadastro de contato).
  */
@@ -121,6 +122,51 @@ final class RetencoesNfseService
             ->value('regime');
 
         return $this->calcular($valorServicosCentavos, $tomadorPj, $regime, $servicoSujeito);
+    }
+
+    /**
+     * INSS na cessão de mão de obra e na empreitada, e imposto de renda no serviço de empresa para empresa. Quem emite diz
+     * que o serviço está na lista da lei e com qual alíquota; aqui fica a conta e a dispensa.
+     *
+     * INSS (Lei 8.212/1991, art. 31; IN RFB 2.110/2022, arts. 110 a 119): 11% do valor bruto, ou 3,5% de quem paga a
+     * contribuição sobre a receita (Lei 12.546/2011). O material discriminado na nota sai da base (art. 116). Não retém
+     * abaixo de dez reais (art. 115, I). No Simples só vale para o Anexo IV (LC 123/2006, art. 18, § 5º-C).
+     *
+     * Imposto de renda (RIR/2018, art. 714: 1,5% nos serviços profissionais; art. 716: 1% em limpeza, conservação,
+     * segurança, vigilância e locação de mão de obra). Não retém até dez reais (Lei 9.430/1996, art. 67) nem de optante
+     * do Simples (IN RFB 765/2007).
+     *
+     * @param  string  $inss  '' | '11' | '3.5'
+     * @param  string  $irrf  '' | '1.5' | '1'
+     * @return array{inss: int, irrf: int, avisos: list<string>} centavos
+     */
+    public function inssEIrrf(int $valorServicosCentavos, int $materialCentavos, string $inss, string $irrf, bool $tomadorPj, ?string $regimePrestador): array
+    {
+        $r = ['inss' => 0, 'irrf' => 0, 'avisos' => []];
+        if (! $tomadorPj || $valorServicosCentavos <= 0) {
+            return $r;
+        }
+        $bp = ['11' => 1100, '3.5' => 350, '1.5' => 150, '1' => 100];
+        if (in_array($inss, ['11', '3.5'], true)) {
+            $r['inss'] = self::aplicar(max(0, $valorServicosCentavos - $materialCentavos), $bp[$inss]);
+            if ($r['inss'] < self::DISPENSA_CENTAVOS) {
+                $r['inss'] = 0;
+                $r['avisos'][] = 'INSS não retido: o valor ficou abaixo de dez reais (IN RFB 2.110/2022, art. 115, I).';
+            }
+        }
+        if (in_array($irrf, ['1.5', '1'], true)) {
+            if (in_array($regimePrestador, self::REGIMES_SIMPLES, true)) {
+                $r['avisos'][] = 'Imposto de renda não retido: a empresa é do Simples (IN RFB 765/2007).';
+            } else {
+                $r['irrf'] = self::aplicar($valorServicosCentavos, $bp[$irrf]);
+                if ($r['irrf'] <= self::DISPENSA_CENTAVOS) {
+                    $r['irrf'] = 0;
+                    $r['avisos'][] = 'Imposto de renda não retido: o valor não passou de dez reais (Lei 9.430/1996, art. 67).';
+                }
+            }
+        }
+
+        return $r;
     }
 
     /** Arredonda meio centavo para cima (valor positivo): 97,5 → 98. */

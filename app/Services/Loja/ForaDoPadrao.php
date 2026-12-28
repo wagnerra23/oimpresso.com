@@ -204,14 +204,19 @@ final class ForaDoPadrao
      */
     private function comDesconto(int $biz, array $lojas, array $periodo): Builder
     {
-        $linhas = DB::table('transaction_sell_lines')->whereNull('parent_sell_line_id')->groupBy('transaction_id')
-            ->selectRaw('transaction_id, SUM(quantity * unit_price_before_discount) as cheio, SUM(quantity * unit_price) as cobrado');
+        // UC-VLOJ-741: a linha cujo desconto é o da promoção cadastrada (a mesma prova do PromocaoNoCaixa::descontoEhDaPromocao)
+        // sai pelo preço da loja. Promoção já apagada: vale a marca que a venda guardou.
+        $daPromocao = 'x.discount_id IS NOT NULL AND (d.id IS NULL OR (x.line_discount_type = d.discount_type AND ABS(x.line_discount_amount - d.discount_amount) < 0.005))';
+        $linhas = DB::table('transaction_sell_lines as x')->join('transactions as xt', 'xt.id', '=', 'x.transaction_id')->leftJoin('discounts as d', 'd.id', '=', 'x.discount_id')
+            ->where('xt.business_id', $biz)->whereIn('xt.location_id', $lojas)->whereBetween('xt.transaction_date', $periodo)->whereNull('x.parent_sell_line_id')->groupBy('x.transaction_id')
+            ->selectRaw("x.transaction_id, SUM(x.quantity * x.unit_price_before_discount) as cheio, SUM(x.quantity * x.unit_price) as cobrado,
+                SUM(IF({$daPromocao}, x.quantity * GREATEST(x.unit_price_before_discount - x.unit_price, 0), 0)) as promocao");
         $cupom = '(SELECT COALESCE(SUM(c.desconto), 0) FROM sell_coupon_usos c WHERE c.transaction_id = t.id)';
-        $leve = '(SELECT COALESCE(SUM(p.desconto), 0) FROM leve_pague_vendas p WHERE p.transaction_id = t.id)';
+        $leve = '(SELECT COALESCE(SUM(p.desconto + COALESCE(p.promocao, 0)), 0) FROM leve_pague_vendas p WHERE p.transaction_id = t.id)';
 
         return DB::table('transactions as t')->joinSub($linhas, 'i', 'i.transaction_id', '=', 't.id')->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')
             ->whereNull('t.sub_type')->whereIn('t.location_id', $lojas)->whereBetween('t.transaction_date', $periodo)
-            ->selectRaw("GREATEST(i.cheio, i.cobrado) as bruto, GREATEST(i.cheio - i.cobrado, 0) + IF(t.discount_type = 'percentage', t.total_before_tax * t.discount_amount / 100, COALESCE(t.discount_amount, 0)) - {$cupom} - {$leve} as desconto");
+            ->selectRaw("GREATEST(i.cheio, i.cobrado) as bruto, GREATEST(i.cheio - i.cobrado, 0) + IF(t.discount_type = 'percentage', t.total_before_tax * t.discount_amount / 100, COALESCE(t.discount_amount, 0)) - i.promocao - {$cupom} - {$leve} as desconto");
     }
 
     /** @param  array{0: Carbon, 1: Carbon}  $periodo */

@@ -202,36 +202,23 @@ class CalculoRecurringBillingTest extends TestCase
     // =========================================================================
 
     /**
-     * DIVERGÊNCIA #1 — anchor dia-31: NoOverflow (A, o JOB que fatura) vs Overflow (B, edição).
+     * ANCHOR DIA-31 — A (o JOB que fatura) e B (o contrato que nasce) dão a mesma data.
      *
-     *   A avancarCiclo('2026-01-31','monthly')        → FICA em fevereiro (dia 28).
-     *   B calcularProximoVencimento('2026-01-31','mensal') → TRANSBORDA pra março.
-     *
-     * FONTE DE VERDADE do anchor real é A (InvoiceGeneratorService — é ele que gera a
-     * cobrança). O path de edição (B/C) faz Overflow e "pula" o mês do vencimento.
-     * Unificar = mudança de data de cobrança em prod → US separada sob REGRA MESTRE.
+     * Eram divergentes: B transbordava para março e o contrato criado em 31/01 ficava sem a fatura de
+     * fevereiro. Unificado em US-RB-079 (UC-RBSUB-31), pela regra de A. Só alcança contrato novo:
+     * nenhuma data gravada muda.
      */
     #[Test]
-    public function divergencia_anchor_31_noOverflow_vs_overflow(): void
+    public function anchor_31_noOverflow_nos_dois_caminhos(): void
     {
         $a = $this->avancarCiclo('2026-01-31', 'monthly');                 // NoOverflow
-        $b = $this->calcularProximoVencimento('2026-01-31', 'mensal');     // Overflow
+        $b = $this->calcularProximoVencimento('2026-01-31', 'mensal');
 
         // A caracterização de A: NoOverflow gruda no último dia de fevereiro.
         $this->assertSame('2026-02-28', $a, 'A (avancarCiclo) deveria grudar em fev-28 (NoOverflow).');
         $this->assertSame(2, Carbon::parse($a)->month, 'A tem que FICAR em fevereiro.');
 
-        // A caracterização de B: Overflow empurra pra FORA de fevereiro (março).
-        $this->assertSame(3, Carbon::parse($b)->month, 'B (calcularProximoVencimento) deveria transbordar pra março (Overflow).');
-
-        // O discriminador: enquanto A e B divergirem, o teste tem poder de pegar a regressão.
-        // Se convergirem (alguém alinhar Overflow↔NoOverflow), este assert quebra = RED consciente
-        // → sinal pra abrir a US de unificação sob REGRA MESTRE.
-        $this->assertNotSame(
-            $a,
-            $b,
-            'A e B convergiram no anchor dia-31 — decisão de unificação NÃO passou pela REGRA MESTRE?'
-        );
+        $this->assertSame($a, $b, 'O contrato criado em 31/01 pularia a fatura de fevereiro.');
     }
 
     /**

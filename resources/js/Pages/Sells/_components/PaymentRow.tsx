@@ -6,7 +6,8 @@
 // 2026-05-17 — P1-2 dossier responsivo:
 //   - Mobile-first: stack vertical em card claro <md, grid horizontal md+ (paridade atual).
 //   - Touch targets 44px+ em mobile (h-11) / 36px desktop (h-9 default Input).
-//   - Cartão: 7 campos colapsam em <details> "Detalhes do cartão" SEMPRE em mobile
+//   - Cartão: só o que a loja confere na maquininha (final, NSU e tipo). Número inteiro, validade e CVV
+//     saíram: a loja não pode guardar isso. Os campos colapsam em <details> "Detalhes do cartão" SEMPRE em mobile
 //     (anti-avalanche) e expandido em desktop (paridade atual).
 //   - A11y: aria-label nos inputs + role="alert" nos erros + htmlFor já existia.
 //   - Prop nova `errors` SEPARADA da interface Payment (não-breaking) — opcional.
@@ -74,15 +75,6 @@ const CARD_TYPES = [
   ['other', 'Outro'],
 ] as const;
 
-const CARD_MONTHS = Array.from({ length: 12 }, (_, i) => {
-  const m = String(i + 1).padStart(2, '0');
-  return [m, m] as [string, string];
-});
-
-const CARD_YEARS = Array.from({ length: 10 }, (_, i) => {
-  const y = String(new Date().getFullYear() + i);
-  return [y, y] as [string, string];
-});
 
 // Classes utilitárias (consolidadas pra reuso Wave 2):
 //
@@ -145,12 +137,8 @@ export default function PaymentRow({
     accountId: `payment-${index}-account_id`,
     note: `payment-${index}-note`,
     cardNumber: `payment-${index}-card_number`,
-    cardHolder: `payment-${index}-card_holder_name`,
     cardTx: `payment-${index}-card_transaction_number`,
     cardType: `payment-${index}-card_type`,
-    cardMonth: `payment-${index}-card_month`,
-    cardYear: `payment-${index}-card_year`,
-    cardSecurity: `payment-${index}-card_security`,
     chequeNumber: `payment-${index}-cheque_number`,
     bankAccount: `payment-${index}-bank_account_number`,
     txNo: `payment-${index}-transaction_no`,
@@ -294,12 +282,12 @@ export default function PaymentRow({
           </summary>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 px-3 pb-3 md:px-0 md:pb-0 md:pt-1 md:border-t md:border-border/60">
             <div className="space-y-1.5">
-              <Label htmlFor={id.cardNumber} className="text-xs">Nº do cartão</Label>
+              <Label htmlFor={id.cardNumber} className="text-xs">Final do cartão</Label>
               <Input
                 id={id.cardNumber}
                 value={payment.card_number ?? ''}
-                onChange={(e) => onChange(index, 'card_number', e.target.value)}
-                placeholder="**** **** **** ****"
+                onChange={(e) => onChange(index, 'card_number', e.target.value.replace(/\D/g, '').slice(-4))}
+                placeholder="4 últimos dígitos"
                 className={`${INPUT_TOUCH_CLASS} text-sm`}
                 inputMode="numeric"
                 aria-invalid={errors?.card_number ? true : undefined}
@@ -308,19 +296,7 @@ export default function PaymentRow({
               <FieldError msg={errors?.card_number} id={id.err('card_number')} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={id.cardHolder} className="text-xs">Nome no cartão</Label>
-              <Input
-                id={id.cardHolder}
-                value={payment.card_holder_name ?? ''}
-                onChange={(e) => onChange(index, 'card_holder_name', e.target.value)}
-                className={`${INPUT_TOUCH_CLASS} text-sm`}
-                aria-invalid={errors?.card_holder_name ? true : undefined}
-                aria-describedby={errors?.card_holder_name ? id.err('card_holder_name') : undefined}
-              />
-              <FieldError msg={errors?.card_holder_name} id={id.err('card_holder_name')} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={id.cardTx} className="text-xs">Nº transação</Label>
+              <Label htmlFor={id.cardTx} className="text-xs">Nº da transação (NSU)</Label>
               <Input
                 id={id.cardTx}
                 value={payment.card_transaction_number ?? ''}
@@ -345,56 +321,6 @@ export default function PaymentRow({
                 </SelectContent>
               </Select>
               <FieldError msg={errors?.card_type} id={id.err('card_type')} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Validade</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <Select
-                  value={payment.card_month ?? ''}
-                  onValueChange={(v) => onChange(index, 'card_month', v)}
-                >
-                  <SelectTrigger
-                    id={id.cardMonth}
-                    className={SELECT_TRIGGER_TOUCH_CLASS}
-                    aria-label="Mês de validade"
-                  >
-                    <SelectValue placeholder="Mês" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CARD_MONTHS.map(([v]) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={payment.card_year ?? ''}
-                  onValueChange={(v) => onChange(index, 'card_year', v)}
-                >
-                  <SelectTrigger
-                    id={id.cardYear}
-                    className={SELECT_TRIGGER_TOUCH_CLASS}
-                    aria-label="Ano de validade"
-                  >
-                    <SelectValue placeholder="Ano" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CARD_YEARS.map(([v]) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={id.cardSecurity} className="text-xs">CVV</Label>
-              <Input
-                id={id.cardSecurity}
-                value={payment.card_security ?? ''}
-                onChange={(e) => onChange(index, 'card_security', e.target.value)}
-                placeholder="***"
-                maxLength={4}
-                inputMode="numeric"
-                className={`${INPUT_TOUCH_CLASS} text-sm w-full md:w-20`}
-                aria-invalid={errors?.card_security ? true : undefined}
-                aria-describedby={errors?.card_security ? id.err('card_security') : undefined}
-              />
-              <FieldError msg={errors?.card_security} id={id.err('card_security')} />
             </div>
           </div>
         </details>

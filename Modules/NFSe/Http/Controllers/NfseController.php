@@ -179,6 +179,8 @@ class NfseController extends Controller
 
         return Inertia::render('Nfse/Emitir', [
             'abasFiscal' => $this->abasDoFiscal(),
+            // Só abre o cartão de INSS, imposto de renda e obra a quem ligou a função.
+            'funcoes' => array_values(array_intersect(['nfse_inss_irrf', 'nfse_obra'], FuncoesDoFiscal::ligadas((int) $businessId))),
             'config'   => $config ? [
                 'lc116_codigo_default' => $config->lc116_codigo_default,
                 'aliquota_iss'         => $config->aliquota_iss,

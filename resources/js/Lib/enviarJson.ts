@@ -4,6 +4,8 @@ import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 export type RespostaJson<T> = { ok: true; dados: T; erros: Record<string, never> } | { ok: false; dados: null; erros: Record<string, string> };
 
 const FALHOU = 'Não deu para salvar. Confira a internet e tente de novo.';
+/** Durante a publicação de uma versão o servidor responde 503: nada foi gravado, e a internet da loja está boa. */
+export const ATUALIZANDO = 'O sistema está sendo atualizado, tente de novo em instantes.';
 
 /**
  * Clique duplo e reenvio. Enquanto um envio está no caminho, outro igual espera a mesma resposta. Se a rede caiu ou o
@@ -44,6 +46,7 @@ async function enviar<T>(url: string, corpo: Record<string, unknown> | FormData,
     });
     const json = (await r.json().catch(() => null)) as (T & { errors?: Record<string, string[]>; message?: string }) | null;
     if (r.ok) return [{ ok: true, dados: json as T, erros: {} }, true];
+    if (r.status === 503 && !json?.errors) return [{ ok: false, dados: null, erros: { geral: ATUALIZANDO } }, false];
     const erros = Object.fromEntries(Object.entries(json?.errors ?? {}).map(([campo, l]) => [campo, l[0] ?? '']));
     if (Object.keys(erros).length > 0) return [{ ok: false, dados: null, erros }, r.status < 500];
     // Mensagem do servidor só quando ele recusou de propósito (4xx com texto); o resto é falha.

@@ -34,7 +34,7 @@ final class ChequeRecebido extends Rotina
 
     public function previa(int $biz, array $d, User $quem): array
     {
-        [$t, $c] = $this->conta($biz, $d);
+        [$t, $c] = $this->conta($biz, $d, $quem);
 
         return $this->quadro(['Conta', 'Cheque', 'Quem assinou', 'Bom para', 'Valor'], [[(string) $t->cliente_descricao, "{$c['banco']} {$c['numero']}", $c['emitente'], self::dia($c['bom_para']),
             self::reais(self::centavos($t->valor_aberto))]], [], ['A conta só é baixada no depósito.']);
@@ -42,7 +42,7 @@ final class ChequeRecebido extends Rotina
 
     public function fazer(int $biz, array $d, User $quem): string
     {
-        [$t, $c] = $this->conta($biz, $d);
+        [$t, $c] = $this->conta($biz, $d, $quem);
         DB::table('fin_cheques')->insert($c + ['business_id' => $biz, 'titulo_id' => $t->id, 'valor' => $t->valor_aberto, 'situacao' => 'em_maos', 'created_by' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
         $t->fill(['forma_pagamento' => 'cheque', 'vencimento' => $c['bom_para'], 'updated_by' => $quem->id])->save();
 
@@ -50,7 +50,7 @@ final class ChequeRecebido extends Rotina
     }
 
     /** @return array{0: \Modules\Financeiro\Models\Titulo, 1: array{banco: string, numero: string, emitente: string, bom_para: string}} */
-    private function conta(int $biz, array $d): array
+    private function conta(int $biz, array $d, User $quem): array
     {
         $t = $this->abertos($biz, [$d['titulo'] ?? 0], 'receber')->first();
         $c = array_map(fn (string $campo) => mb_substr(trim((string) ($d[$campo] ?? '')), 0, 100), ['banco' => 'banco', 'numero' => 'numero', 'emitente' => 'emitente']);
@@ -61,6 +61,9 @@ final class ChequeRecebido extends Rotina
             throw new \DomainException('Este cheque já está registrado.');
         }
 
-        return [$t, $c + ['bom_para' => self::data($d, 'bom_para')->toDateString()]];
+        $bomPara = self::data($d, 'bom_para')->toDateString();
+        self::semPerderAtraso([$t], $bomPara, $quem, 'Guardar um cheque para essa data');
+
+        return [$t, $c + ['bom_para' => $bomPara]];
     }
 }

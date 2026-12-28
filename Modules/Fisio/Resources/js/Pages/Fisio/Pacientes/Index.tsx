@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
+import Paginas, { type PaginaAtual } from '@/Components/shared/Paginas';
 import LinkDoPaciente from '@/Components/shared/LinkDoPaciente';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Badge } from '@/Components/ui/badge';
@@ -42,6 +43,7 @@ interface Props {
   condicoes: string[];
   pode_editar: boolean;
   pacientes?: Paciente[];
+  paginacao?: PaginaAtual;
   profissionais?: Profissional[];
   /** US-FISIO-025: uso do plano grátis; null fora dele. */
   plano_gratis?: { limite: number; ativos: number } | null;
@@ -200,7 +202,7 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-export default function PacientesIndex({ filtros, condicoes, pode_editar, pacientes, profissionais, plano_gratis, dossie }: Props) {
+export default function PacientesIndex({ filtros, condicoes, pode_editar, pacientes, paginacao, profissionais, plano_gratis, dossie }: Props) {
   const noLimite = plano_gratis != null && plano_gratis.ativos >= plano_gratis.limite;
   const [q, setQ] = useState(filtros.q);
   // ?novo=1 vem do atalho "Novo paciente" do menu do Fisio (primary do DataController).
@@ -242,6 +244,7 @@ export default function PacientesIndex({ filtros, condicoes, pode_editar, pacien
         </Deferred>
         <Deferred data="pacientes" fallback={<Skeleton className="h-40 w-full" />}>
           <Lista pacientes={pacientes ?? []} q={filtros.q} dossie={dossie ?? false} />
+          <Paginas de={paginacao} rotulo="pacientes" />
         </Deferred>
       </div>
       {criando && <NovoPaciente condicoes={condicoes} onClose={() => setCriando(false)} />}

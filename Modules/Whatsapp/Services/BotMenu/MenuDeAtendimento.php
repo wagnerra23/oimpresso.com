@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Atendimento\EnvioAutomatico;
 use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
@@ -47,7 +48,7 @@ final class MenuDeAtendimento
         $biz = (int) $inbound->business_id;
         $menu = DB::table('whatsapp_bot_menus')
             ->where('business_id', $biz)->where('channel_id', (int) $conversa->channel_id)->where('ativo', true)->first();
-        if ($menu === null || ! app(TravaDeEnvioAoCliente::class)->permite((string) $conversa->customer_external_id, 'whatsapp.bot_menu', $biz)) {
+        if ($menu === null || ! app(TravaDeEnvioAoCliente::class)->permite($conversa->getAttribute('phone_e164') ?: (string) $conversa->customer_external_id, 'whatsapp.bot_menu', $biz)) {
             return;
         }
         $canal = $this->canal($conversa);
@@ -151,6 +152,9 @@ final class MenuDeAtendimento
     /** Grava e manda como robô; se o envio falha, a conversa segue na fila humana. Devolve a mensagem gravada. */
     public function responder(Conversation $conversa, Channel $canal, string $texto): ?Message
     {
+        if (EnvioAutomatico::demais($conversa)) {
+            return null;
+        }
         try {
             $msg = Message::query()->create([
                 'business_id' => $conversa->business_id,

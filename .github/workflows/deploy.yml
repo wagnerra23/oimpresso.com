@@ -68,6 +68,11 @@ jobs:
     # Desligar: apagar a variável.
     runs-on: ${{ fromJSON(github.run_attempt == 1 && vars.DEPLOY_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 20
+    env:
+      # O limite padrão do Node é metade da memória da máquina. Na reservada dava 1,8 GB,
+      # e o build das telas precisa de pouco mais que isso: parou 2 de 4 deploys em 2026-12-25.
+      # Pico medido com 2560: 3,1 GB.
+      NODE_OPTIONS: --max-old-space-size=2560
     outputs:
       frontend_changed: ${{ steps.diff.outputs.frontend_changed }}
       # runtime_changed=false → o push NÃO tocou nada que roda em produção.
@@ -474,6 +479,10 @@ jobs:
         # espera até o build chegou a 34 min, com 13 deploys ocupando ~83 min de slot.
         # Também derruba o disco retido de ~17 GB (5 × 3,4) para ~2,9 GB.
         #
+        #   • `public/build-inertia/assets` (2026-12-25) — junta os assets de todos os deploys de 3
+        #     dias; o tar tinha ido a 1,4 GB e 5 a 9 min. O build os refaz, e a volta automática
+        #     não lê este arquivo: usa ~/deploy-volta (passo "Guarda o ponto de volta").
+        #
         # ⚠️ O path do spatie é literal aqui. Se `config/backup.php` `name` ou o root do
         # disco `local` mudarem, esta exclusão para de casar e o tar volta a 5 min —
         # degrada devagar, não quebra.
@@ -488,11 +497,25 @@ jobs:
               --exclude='storage/logs' \
               --exclude='.git' \
               --exclude='public/uploads/UltimatePOS' \
+              --exclude='public/build-inertia/assets' \
+              --exclude='public/.deploy_incoming' \
               . 2>&1 | tail -3 &&
             ls -lh ~/backup-predeploy-${TS}.tar.gz &&
             echo '=== rotação: removendo snapshots além dos 5 mais recentes ===' &&
             ls -t ~/backup-predeploy-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -v || true
           "
+
+      - name: Acrescenta os assets novos com o site aberto
+        # Os artefatos chegam prontos do job build: build-inertia/ (com manifest) e css/. tar-pipe
+        # usa só tar+ssh (sem rsync no servidor). Falhar aqui para o deploy com o site intacto:
+        # o índice no ar continua sendo o anterior. Fases e motivo: scripts/deploy/bundles-remoto.sh.
+        run: |
+          set -euo pipefail
+          test -d artifact/build-inertia
+          test -d artifact/css
+          tar -C artifact -czf - build-inertia css \
+            | /tmp/ssh_exec.sh "cd $RDIR/public && rm -rf .deploy_incoming && mkdir .deploy_incoming && tar -C .deploy_incoming -xzf - && echo UPLOAD_OK"
+          /tmp/ssh_exec.sh "cd $RDIR && bash -s -- acrescenta" < _repo/scripts/deploy/bundles-remoto.sh
 
       - name: Maintenance mode ON
         id: maint_on
@@ -531,7 +554,7 @@ jobs:
         # ⚠️ Aqui havia um reset contra o tip vivo (`origin/main`), e era a causa MEDIDA
         # de produção servir CÓDIGO NOVO com ASSETS ANTIGOS. O job `build` faz checkout
         # de ${{ github.sha }} (o commit que disparou a run) e é DESSE commit que saem os
-        # bundles publicados no passo "Publicar bundles buildados no runner". Apontar o
+        # bundles publicados nos passos "Acrescenta os assets novos" e "Troca o índice". Apontar o
         # fonte pro tip publicava um par descasado — fonte de um commit, bundle de outro.
         # Como o Inertia resolve a página pelo manifest, o browser recebia o JS antigo
         # enquanto o PHP novo já mandava as props novas.
@@ -688,47 +711,12 @@ jobs:
         if: ${{ inputs.extra_artisan != '' }}
         run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan ${{ inputs.extra_artisan }} 2>&1 | tail -30"
 
-      - name: Publicar bundles buildados no runner (tar/ssh → swap atômico)
-        # Substitui o build-no-Hostinger (causa raiz dos hashes stale). Os artefatos
-        # chegam prontos do JOB build: build-inertia/ (dir Inertia com manifest) +
-        # css/ (só tailwind.css do build legado). tar-pipe usa só tar+ssh (sem
-        # dependência de rsync no servidor). css é COPIADO por cima (public/css é
-        # gitignored e só recebe build, então não há arquivo estático pra preservar).
-        #
-        # ⚠️ build-inertia MESCLA, não troca (mudado 2026-08-12). O swap de diretório
-        # (`mv build-inertia build-inertia.old`) tirava do ar TODOS os assets antigos
-        # de uma vez. As páginas são chunks lazy (`import.meta.glob('./Pages/**')` no
-        # app.tsx), então quem estava com o sistema aberto tinha o manifest ANTIGO na
-        # memória: a próxima navegação pedia um chunk cujo hash mudou → 404 →
-        # "Failed to fetch dynamically imported module" → tela morta até dar F5.
-        # Isso quebrava a sessão de quem trabalha DEPOIS da janela de maintenance —
-        # por isso não adiantava só encurtar o 503. Mesclando, o chunk antigo continua
-        # servido e a sessão aberta sobrevive ao deploy.
-        run: |
-          set -euo pipefail
-          test -d artifact/build-inertia
-          test -d artifact/css
-          tar -C artifact -czf - build-inertia css \
-            | /tmp/ssh_exec.sh "cd $RDIR/public && rm -rf .deploy_incoming && mkdir .deploy_incoming && tar -C .deploy_incoming -xzf - && echo UPLOAD_OK && ls .deploy_incoming"
-          /tmp/ssh_exec.sh "
-            cd $RDIR/public &&
-            if [ -d .deploy_incoming/build-inertia ]; then
-              mkdir -p build-inertia &&
-              { [ -f build-inertia/manifest.json ] && cp -a build-inertia/manifest.json build-inertia/manifest.anterior.json || true; } &&
-              cp -af .deploy_incoming/build-inertia/. build-inertia/ &&
-              PODADOS=\$(find build-inertia/assets -type f -mtime +3 -print -delete 2>/dev/null | wc -l) &&
-              rm -rf build-inertia.old &&
-              echo \"merged build-inertia (chunks mortos ha +3d podados: \$PODADOS)\"
-            fi &&
-            if [ -d .deploy_incoming/css ]; then
-              mkdir -p css
-              cp -af .deploy_incoming/css/. css/
-              echo 'published css'
-            fi &&
-            rm -rf .deploy_incoming &&
-            echo '=== manifest inertia ===' &&
-            head -c 200 build-inertia/manifest.json 2>/dev/null; echo
-          "
+      - name: Troca o índice dos bundles e o css (os assets já estão lá)
+        # Os assets chegaram antes do maintenance ("Acrescenta os assets novos"). Aqui só mudam os
+        # arquivos sem hash no nome. As páginas são chunks lazy, então os assets antigos continuam
+        # na pasta: quem estava com o sistema aberto ainda os pede depois do deploy. Trocar o
+        # diretório inteiro quebrava essas sessões ("Failed to fetch dynamically imported module").
+        run: /tmp/ssh_exec.sh "cd $RDIR && bash -s -- troca" < _repo/scripts/deploy/bundles-remoto.sh
 
       - name: Garante token de OPcache reset no servidor (self-heal — fora do git/webroot)
         # Endpoint _ops_opcache_reset.php lê o token deste arquivo (ADR 0269) porque script
@@ -1053,6 +1041,12 @@ jobs:
         run: |
           echo "::error::Smoke test FAILED — ver step 'Tail laravel.log' acima pra causa raiz."
           exit 1
+
+      - name: Poda os assets sem uso há mais de 3 dias
+        # Fora do maintenance: varrer a pasta é o que mais demora. Falhar não reprova o deploy.
+        if: steps.smoke.outputs.smoke_failed != 'true'
+        continue-on-error: true
+        run: /tmp/ssh_exec.sh "cd $RDIR && bash -s -- poda" < _repo/scripts/deploy/bundles-remoto.sh
 
       - name: Verify Laravel version deployed
         run: /tmp/ssh_exec.sh "cd $RDIR && php artisan --version"

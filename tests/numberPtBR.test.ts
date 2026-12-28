@@ -104,6 +104,8 @@ describe('parseDecimalPtBR — heurística do ponto (decimal en-US vs milhar pt-
     ['1.234', 1234], // 3 dígitos → milhar
     ['3.500', 3500], // 3 dígitos → milhar (R$ [redacted Tier 0] = três mil e quinhentos)
     ['1.234.567', 1234567], // múltiplos pontos → milhar
+    ['0.125', 0.125], // milhar não começa com zero: 12,5 cm não é 125 m
+    ['.125', 0.125],
   ])('parse(%j) === %j', (input, expected) => {
     expect(parseDecimalPtBR(input as string)).toBe(expected);
   });

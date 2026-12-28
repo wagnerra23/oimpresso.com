@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +36,7 @@ final class LucroDaGrafica
             ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'o.orcamento_id')->on('orc.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')->on('c.business_id', '=', 'orc.business_id'))
             ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'o.vendedor_id')->on('u.business_id', '=', 'o.business_id'))
+            ->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))
             ->where('o.business_id', $businessId)->whereNull('o.deleted_at')->where('o.status_etapa', 'concluida')
             ->whereBetween('o.data_conclusao', [$mes->copy()->startOfMonth()->toDateString(), $mes->copy()->endOfMonth()->toDateString()])
             ->orderBy('o.id')->orderBy('i.id')

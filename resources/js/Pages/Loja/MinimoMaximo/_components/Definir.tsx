@@ -84,8 +84,8 @@ function Grade({ grade, lojas }: { grade: GradeDoProduto; lojas: Loja[] }) {
                   return (
                     <td key={l.id} className="px-[10px] py-[5px]">
                       <Inline gap={1}>
-                        <Input className="w-16 text-right" inputMode="decimal" placeholder="mín." aria-label={`Mínimo de ${linha.grade} em ${l.nome}`} value={r[k]?.minimo ?? ''} onChange={(e) => mudar(k, 'minimo', e.target.value)} />
-                        <Input className="w-16 text-right" inputMode="decimal" placeholder="máx." aria-label={`Máximo de ${linha.grade} em ${l.nome}`} value={r[k]?.maximo ?? ''} onChange={(e) => mudar(k, 'maximo', e.target.value)} />
+                        <Input className="w-16! text-right" inputMode="decimal" placeholder="mín." aria-label={`Mínimo de ${linha.grade} em ${l.nome}`} value={r[k]?.minimo ?? ''} onChange={(e) => mudar(k, 'minimo', e.target.value)} />
+                        <Input className="w-16! text-right" inputMode="decimal" placeholder="máx." aria-label={`Máximo de ${linha.grade} em ${l.nome}`} value={r[k]?.maximo ?? ''} onChange={(e) => mudar(k, 'maximo', e.target.value)} />
                       </Inline>
                       {c && <span className="text-[11px] text-muted-foreground">tem {peca(c.saldo)} · vendeu {peca(c.vendeu)} em 30 dias</span>}
                     </td>

@@ -220,7 +220,7 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
         <Deferred data="rows" fallback={
           <div className="fx-empty">
             <b>Carregando NFS-e…</b>
-            <small>Buscando emissões no banco · multi-tenant scope ativo</small>
+            <small>Buscando as notas emitidas</small>
           </div>
         }>
           {dataRows.length === 0 ? (

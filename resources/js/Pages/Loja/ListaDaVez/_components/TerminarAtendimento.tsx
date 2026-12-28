@@ -38,7 +38,8 @@ export default function TerminarAtendimento({ quem, vendas, motivos, erro, ocupa
   }, [termo, faltou, peca]);
 
   // As vendas dela primeiro: quase sempre é a última que ela fez.
-  const ordenadas = [...vendas].sort((a, b) => Number(b.vendedora === quem?.user_id) - Number(a.vendedora === quem?.user_id));
+  // Venda lançada antes de ela começar a atender é de outra cliente (UC-VLOJ-722).
+  const ordenadas = vendas.filter((v) => !quem || !v.lancada || v.lancada >= quem.desde).sort((a, b) => Number(b.vendedora === quem?.user_id) - Number(a.vendedora === quem?.user_id));
   const opcao = (valor: string, texto: string) => (
     <Inline key={valor} gap={2}><RadioGroupItem id={`fim-${valor}`} value={valor} /><Label htmlFor={`fim-${valor}`}>{texto}</Label></Inline>
   );
@@ -53,7 +54,8 @@ export default function TerminarAtendimento({ quem, vendas, motivos, erro, ocupa
         <Stack gap={4} align="stretch" className="px-4">
           <RadioGroup aria-label="Como terminou" value={escolha} onValueChange={setEscolha}>
             <p className="text-sm font-medium">Vendeu</p>
-            {ordenadas.map((v) => opcao(String(v.id), `Venda ${v.numero}, ${v.hora}, ${brl(v.total)}`))}
+            {ordenadas.map((v) => opcao(String(v.id), `${v.numero && v.numero !== '0' ? `Venda ${v.numero}` : 'Venda sem número'}, ${v.hora}, ${brl(v.total)}`))}
+            {quem && ordenadas.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma venda desta loja desde {quem.desde.slice(11, 16)}.</p>}
             {opcao(DEPOIS, 'Vendeu, e a venda não está nesta lista')}
             <p className="mt-2 text-sm font-medium">Não vendeu</p>
             {Object.entries(motivos).map(([k, nome]) => opcao(NAO + k, nome))}

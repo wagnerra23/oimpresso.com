@@ -15,6 +15,7 @@ import { QuadroAssinatura } from '@/Components/shared/QuadroAssinatura';
 import { Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, ComoChegar } from './_components/campo';
 import { ate3Casas, brl, ddmm, dataDoIso, hora } from './_lib/campo';
+import { comPrefixo } from './_components/rotulos';
 
 interface Foto { origem: string; id: number }
 interface Peca { descricao: string; largura_m: number; altura_m: number; quantidade: number }
@@ -29,7 +30,7 @@ export type PropsLink = { token: string; empresa: string; respondido: boolean } 
 
 // O cliente da rede vê em palavras dele; "sem medida" e "visita marcada" são a mesma coisa para ele.
 const ETAPA: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
-  aberta: ['Em preparação', 'neutral'], a_medir: ['Em preparação', 'neutral'], medida: ['Em preparação', 'neutral'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'info'], instalada: ['Instalada', 'success'], problema: ['Com problema', 'destructive'], cancelada: ['Cancelada', 'neutral'],
+  aberta: ['Em preparação', 'neutral'], a_liberar: ['Em preparação', 'neutral'], a_medir: ['Em preparação', 'neutral'], medida: ['Em preparação', 'neutral'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'info'], instalada: ['Instalada', 'success'], problema: ['Com problema', 'destructive'], cancelada: ['Cancelada', 'neutral'],
 };
 
 export default function LinkPublico(p: PropsLink) {
@@ -160,7 +161,7 @@ function Servico({ d, token, respondido }: { d: DoParceiro; token: string; respo
   const nomes: Record<string, string> = { foto_antes: 'foto antes', foto_depois: 'foto depois', assinatura: 'assinatura do cliente' };
   return (
     <>
-      <Titulo>OS {c.os_numero}</Titulo>
+      <Titulo>{comPrefixo(c.os_numero)}</Titulo>
       <Caixa>
         <p className="font-medium">{c.cliente}</p>
         {c.inicio && c.fim && <p className="text-sm">{dataDoIso(c.inicio)}, das {hora(c.inicio)} às {hora(c.fim)}</p>}

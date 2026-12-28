@@ -126,7 +126,7 @@ it('UC-FCKP-08 · todo `goto` de alerta é um id de navegação que a tela sabe 
     $ids = $mIds[1];
 
     expect($gotos)->not->toBeEmpty('computeAlerts deixou de emitir `goto` — o regex ou o contrato mudou');
-    expect($ids)->toHaveCount(10, 'paginas-fiscais.tsx deve manter as 10 sub-páginas do Fiscal (a Tributação mora em /nfe-brasil/tributacao; MDF-e · CT-e e o DAS só aparecem com a flag da empresa)');
+    expect($ids)->toHaveCount(11, 'paginas-fiscais.tsx deve manter as 11 sub-páginas do Fiscal (a Tributação mora em /nfe-brasil/tributacao; MDF-e · CT-e, o DAS e as Notas a transmitir só aparecem com a chave da empresa)');
 
     foreach ($gotos as $goto) {
         expect($ids)->toContain($goto);
@@ -138,7 +138,7 @@ it('UC-FCKP-08 · a url de cada destino de alerta é uma rota registrada do Fisc
     $tsx = file_get_contents(base_path('resources/js/Pages/Fiscal/_lib/paginas-fiscais.tsx'));
     preg_match_all("/id:\s*'([a-z_]+)'.*?url:\s*'([^']+)'/s", $tsx, $m, PREG_SET_ORDER);
 
-    expect($m)->toHaveCount(10);
+    expect($m)->toHaveCount(11);
 
     $uris = collect(app('router')->getRoutes()->getRoutes())
         ->map(fn ($r) => '/'.ltrim($r->uri(), '/'))

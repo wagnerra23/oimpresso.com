@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\PaymentGateway\Services;
 
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Domain\Fsm\Support\FsmAuthorizationFlag;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Titulo;
@@ -59,7 +60,10 @@ class ReconciliarCobrancaService
         \DateTimeImmutable $pagaEm,
         string $formaPagamento = 'pix',
     ): bool {
-        return DB::transaction(function () use ($cobranca, $businessId, $valorPagoCentavos, $pagaEm, $formaPagamento): bool {
+        $financeiro = app(PagamentoDaVendaPeloFinanceiro::class);
+        $venda = $financeiro->vendaDaCobranca($businessId, $cobranca->getAttribute('origem_type'), $cobranca->getAttribute('origem_id'));
+
+        return DB::transaction(function () use ($cobranca, $businessId, $valorPagoCentavos, $pagaEm, $formaPagamento, $financeiro, $venda): bool {
             // SUPERADMIN: chamado por job/command sem sessão; relê a cobrança filtrando pelo business_id explícito do caller.
             $travada = Cobranca::withoutGlobalScopes()
                 ->where('business_id', $businessId)
@@ -75,6 +79,12 @@ class ReconciliarCobrancaService
                 $cobranca->setRawAttributes($travada->getAttributes(), true);
 
                 return false;
+            }
+
+            // US-FIN-103: a venda trava antes de qualquer leitura comum. Quem está recebendo em dinheiro termina primeiro, e o
+            // "quanto falta" já conta com ele; sem isso a venda de 100 ficava com 200.
+            if ($venda !== null) {
+                $financeiro->travar($businessId, $venda);
             }
 
             $estavaCancelada = $travada->getAttribute('status') === 'cancelada';

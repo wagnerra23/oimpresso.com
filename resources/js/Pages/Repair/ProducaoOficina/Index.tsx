@@ -11,6 +11,8 @@
 //   alimentada por business.repair_settings.slots[]). Default conservador
 //   (B1..B4 + E1..E2) preserva UX atual quando biz não configurou ainda.
 
+import { PageHeader } from '@/Components/PageHeader';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { router, Link } from '@inertiajs/react';
@@ -218,6 +220,8 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
     };
   }, [filteredColumns]);
 
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511)
+
   const clearFilters = () => {
     setSlotFilters(Object.fromEntries(slot_config.map((g) => [g.key, 'all'])));
   };
@@ -226,9 +230,9 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
     <div className="flex flex-col h-full text-foreground">
       {/* Barra de abas do módulo: a mesma lista do sidebar ([W] 2026-11-06, RUNBOOK-producao-oficina
           §F1). A tela não tem PageHeader; a barra ocupa uma faixa própria acima dos filtros. */}
-      <div className="bg-card border-b border-border px-6 pt-2 flex-shrink-0">
+      {noMenu ? <div className="flex-shrink-0"><PageHeader title="Bancada" /></div> : <div className="bg-card border-b border-border px-6 pt-2 flex-shrink-0">
         <ModuleTabs modulo="Assistência técnica" />
-      </div>
+      </div>}
       {/* Filter bar — dinâmica conforme slot_config */}
       <div className="bg-card border-b border-border px-6 py-3 flex items-center gap-6 sticky top-0 z-10 flex-wrap">
         {slot_config.map((group, idx) => (

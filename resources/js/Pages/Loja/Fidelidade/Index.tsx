@@ -35,11 +35,11 @@ function Niveis({ niveis, por }: { niveis: Nivel[]; por: number }) {
     <Stack gap={3} align="stretch">
       {lista.map((n, i) => (
         <Inline key={i} gap={2} wrap className="text-sm" data-contract="nivel">
-          <Input aria-label={`Nome do nível ${i + 1}`} className="w-32" maxLength={40} value={n.nome} onChange={(e) => muda(i, { nome: e.target.value })} />
+          <Input aria-label={`Nome do nível ${i + 1}`} className="w-32!" maxLength={40} value={n.nome} onChange={(e) => muda(i, { nome: e.target.value })} />
           <span>a partir de R$</span>
-          <NumericInputPtBR aria-label={`Comprado para o nível ${i + 1}, em reais`} className="w-32" precision={2} value={n.minimo} onChange={(v) => muda(i, { minimo: v })} />
+          <NumericInputPtBR aria-label={`Comprado para o nível ${i + 1}, em reais`} className="w-32!" precision={2} value={n.minimo} onChange={(v) => muda(i, { minimo: v })} />
           <span>multiplica os pontos por</span>
-          <NumericInputPtBR aria-label={`Multiplicador do nível ${i + 1}`} className="w-20" precision={2} value={n.multiplicador} onChange={(v) => muda(i, { multiplicador: v })} />
+          <NumericInputPtBR aria-label={`Multiplicador do nível ${i + 1}`} className="w-20!" precision={2} value={n.multiplicador} onChange={(v) => muda(i, { multiplicador: v })} />
           {por > 0 && <span className="text-muted-foreground">(venda de {brl(100)} dá {qtd(Math.floor(Math.round((100 / por) * n.multiplicador * 1e6) / 1e6))} pontos)</span>}
           <Button size="sm" variant="ghost" aria-label={`Tirar o nível ${n.nome || i + 1}`} onClick={() => { setAviso(null); setLista(lista.filter((_, j) => j !== i)); }}>Tirar</Button>
         </Inline>
@@ -85,7 +85,7 @@ export default function Fidelidade({ niveis, meses, busca, pontos, podeMudar, cl
                     { titulo: 'Cliente', ver: (c) => c.nome },
                     { titulo: 'Nível', ver: (c) => (c.nivel ? <Badge variant="secondary">{c.nivel}</Badge> : 'Sem nível') },
                     { titulo: 'Comprado', numero: true, ver: (c) => brl(c.comprado) },
-                    { titulo: 'Falta para subir', numero: true, ver: (c) => (c.falta === null ? 'Já está no último' : `${brl(c.falta)} para ${c.proximo}`) },
+                    { titulo: 'Falta para subir', numero: true, ver: (c) => (c.falta === null ? (c.nivel ? 'Já está no último' : 'Crie os níveis primeiro') : `${brl(c.falta)} para ${c.proximo}`) },
                     { titulo: 'Pontos', numero: true, ver: (c) => qtd(c.pontos) },
                   ]} />
                 )}

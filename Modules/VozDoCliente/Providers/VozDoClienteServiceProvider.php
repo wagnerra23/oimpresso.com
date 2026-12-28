@@ -2,11 +2,13 @@
 
 namespace Modules\VozDoCliente\Providers;
 
+use App\Contracts\Tarefas\PedidosDoCliente;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\VozDoCliente\Console\Commands\HabilitarVozDoClienteCommand;
 use Modules\VozDoCliente\Listeners\AcompanharTarefaDoChamado;
+use Modules\VozDoCliente\Services\PedidosPorTarefa;
 
 class VozDoClienteServiceProvider extends ServiceProvider
 {
@@ -18,6 +20,7 @@ class VozDoClienteServiceProvider extends ServiceProvider
         $this->registerCommands();
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         Event::listen('eloquent.updated: ' . McpTask::class, AcompanharTarefaDoChamado::class);
+        \Modules\VozDoCliente\Entities\Sinal::updated([\Modules\VozDoCliente\Services\ChamadoPeloAtendimento::class, 'aoGravar']);
     }
 
     protected function registerCommands(): void
@@ -32,6 +35,9 @@ class VozDoClienteServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(\App\Contracts\Chamados\ChamadoDoAtendimento::class, \Modules\VozDoCliente\Services\ChamadoPeloAtendimento::class);
+        // A Equipe sabe quantos clientes esperam por uma tarefa, sem ler o relato.
+        $this->app->bind(PedidosDoCliente::class, PedidosPorTarefa::class);
     }
 
     protected function registerConfig(): void

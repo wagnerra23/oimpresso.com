@@ -62,7 +62,9 @@ final class FormularioDaOs
             $fora === null ?: $lista->push($fora);
         }
 
-        return $lista;
+        $quemEQuem = $this->opcoes->quemEQuem($businessId, array_values($lista->map(fn (Contact $c) => ['id' => (int) $c->getKey(), 'nome' => (string) $c->getAttribute('name')])->all()));
+
+        return $lista->each(fn (Contact $c) => isset($quemEQuem[$c->getKey()]) ? $c->setAttribute('detalhe', $quemEQuem[$c->getKey()]) : null);
     }
 
     /**

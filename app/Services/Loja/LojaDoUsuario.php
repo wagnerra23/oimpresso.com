@@ -47,6 +47,12 @@ final class LojaDoUsuario
         return null;
     }
 
+    /** Pela venda, compra ou devolução já gravada: a loja é a dela, não a que veio no pedido. */
+    public function recusaDaConta(int $businessId, string $operacao, mixed $conta): ?string
+    {
+        return $this->recusa($businessId, $operacao, \App\Transaction::where('business_id', $businessId)->whereKey($conta)->value('location_id'));
+    }
+
     /** O mesmo, para as rotas que recusam com 403. */
     public function exigir(int $businessId, string $operacao, mixed ...$lojas): void
     {
