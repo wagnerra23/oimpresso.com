@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Domain\Fsm\Models\StockReservation;
 use App\VariationLocationDetails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -30,6 +31,9 @@ final class ReservaConsumidaDaVenda
             ->where('business_id', $businessId)->where('transaction_id', $transactionId)->where('status', 'consumed');
         if (Schema::hasColumn('stock_reservations', 'pcp_ordem_id')) {
             $q->whereNull('pcp_ordem_id'); // insumo da OS é baixado pelo apontamento, não pela reserva
+        }
+        if (StockReservation::temTipoDoSujeito()) {
+            $q->whereNull('subject_type'); // só reserva de venda: OS e ordem de produção com o mesmo id ficam (lote 3.1 Repair)
         }
         $n = 0;
         foreach ($q->lockForUpdate()->get() as $r) {

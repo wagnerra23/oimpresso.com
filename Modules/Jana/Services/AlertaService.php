@@ -83,6 +83,7 @@ class AlertaService
             }
 
             event(new CopilotoDesvioDetectado(
+                business_id: $meta->business_id !== null ? (int) $meta->business_id : null,
                 meta_id:    $meta->id,
                 desvio_pct: round($c['desvio_pct'], 2),
                 severidade: $c['severidade'],

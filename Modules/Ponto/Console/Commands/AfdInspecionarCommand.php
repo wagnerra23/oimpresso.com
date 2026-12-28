@@ -134,7 +134,7 @@ class AfdInspecionarCommand extends Command
                 return [null, null, null];
             }
             return [
-                Storage::path($importacao->arquivo_path),
+                $importacao->caminhoAbsoluto(),
                 $importacao->business_id,
                 "importação #{$importacao->id} ({$importacao->nome_arquivo})",
             ];

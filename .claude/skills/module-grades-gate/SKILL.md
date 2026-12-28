@@ -1,7 +1,6 @@
 ---
 name: module-grades-gate
-description: >
-  ⚰️ APOSENTADA (ADR 0399, 2026-09-15) — NÃO ATIVAR: o gate, o baseline e o comando `module:grade` foram deletados; aplicar as labels não destrava nada. Se aparecer "/module-grades-gate" ou o CI `Module Grades Gate (anti-regressão)`, é referência histórica.
+description: "⚰️ APOSENTADA (ADR 0399, 2026-09-15) — NÃO ATIVAR: o gate, o baseline e o comando `module:grade` foram deletados; aplicar as labels não destrava nada. Se aparecer '/module-grades-gate' ou o CI `Module Grades Gate (anti-regressão)`."
 updated_at: 2026-05-16
 version: 1.1.0
 related_adrs:
@@ -256,3 +255,9 @@ E falha o job (exit 1) se houver regressão sem override OU módulo novo sem apr
 > Texto integral da `description` até 2026-12-10, movido para cá quando ela foi encurtada (P6 do diagnóstico `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`): a listagem de skills tem orçamento, e descriptions longas empurravam as outras para fora. Os gatilhos literais seguem na description.
 
 ⚰️ APOSENTADA (ADR 0399, 2026-09-15) — NÃO ATIVAR: o gate, o baseline e o comando `module:grade` foram deletados; aplicar as labels não destrava nada. Descrição histórica: ATIVAR quando user pedir "checar grades antes de PR", "rodar gate de notas local", "atualizar baseline module-grade", "como override regressão grades", "adicionar módulo novo gate CI", "reconciliar baseline module-grades", "/module-grades-gate", OU quando o CI `Module Grades Gate (anti-regressão)` falhar num PR (regressão OU módulo novo sem aprovação). Workflow CI bloqueia merge em DOIS cenários (Wave 2 endurecimento): (1) nota de QUALQUER módulo diminuir vs `governance/module-grades-baseline.json`; (2) módulo NOVO entrando na rubrica sem label de aprovação. Skill explica como rodar local, atualizar baseline conscientemente, aplicar override por label, e reconciliar drift de renames (ex `PontoWr2`→`Ponto`). Tier C (slash command).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+⚰️ APOSENTADA (ADR 0399, 2026-09-15) — NÃO ATIVAR: o gate, o baseline e o comando `module:grade` foram deletados; aplicar as labels não destrava nada. Se aparecer "/module-grades-gate" ou o CI `Module Grades Gate (anti-regressão)`, é referência histórica.

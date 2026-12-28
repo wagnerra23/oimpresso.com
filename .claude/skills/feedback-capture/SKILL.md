@@ -1,6 +1,6 @@
 ---
 name: feedback-capture
-description: ATIVAR quando Wagner colar feedback de cliente real OU disser "Daniela reclamou X", "Larissa pediu Y", "Kamila falou que Z", "Jair quer W", "via WhatsApp <pessoa> reportou", "/feedback ..." OU mencionar reclamação/pedido alteração/sugestão de cliente real do oimpresso. Estrutura captura em 7 campos canônicos (canal, persona, literal, JTBD, workaround, severity NN/g 0-4, frequência) + grava append-only em memory/clientes/<cliente>/feedback/YYYY-MM-DD-<slug>.md + atualiza persona.fricoes + atualiza charter.fricoes_conhecidas + cria MCP task quando severity ≥ 3. Skill Tier B auto-trigger. Refs ADR UI-0016, ADR 0105.
+description: "ATIVAR quando Wagner colar feedback de cliente real OU disser 'Daniela reclamou X', 'Larissa pediu Y', 'Kamila falou que Z', 'Jair quer W', 'via WhatsApp <pessoa> reportou'."
 tier: B
 ---
 
@@ -177,3 +177,9 @@ Retorna ID da task pra preencher campo `task_mcp_id` do YAML.
 - `design-deep-analysis` — usa fricoes_conhecidas no carregamento
 - `personas-resolve` — Tier A que carrega persona em Edit/Write
 - `incident-done-checklist` (Bloco D) — gêmeo runtime: erro de OPERAÇÃO da Jana → ledger `memory/requisitos/Jana/LICOES-OPERACAO.md` (não este skill)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner colar feedback de cliente real OU disser "Daniela reclamou X", "Larissa pediu Y", "Kamila falou que Z", "Jair quer W", "via WhatsApp <pessoa> reportou", "/feedback ..." OU mencionar reclamação/pedido alteração/sugestão de cliente real do oimpresso. Estrutura captura em 7 campos canônicos (canal, persona, literal, JTBD, workaround, severity NN/g 0-4, frequência) + grava append-only em memory/clientes/<cliente>/feedback/YYYY-MM-DD-<slug>.md + atualiza persona.fricoes + atualiza charter.fricoes_conhecidas + cria MCP task quando severity ≥ 3. Skill Tier B auto-trigger. Refs ADR UI-0016, ADR 0105.

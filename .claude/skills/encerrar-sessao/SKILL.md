@@ -1,7 +1,6 @@
 ---
 name: encerrar-sessao
-description: >
-  BLOQUEADOR — ATIVAR SEMPRE que user disser "encerrar sessão", "fim de sessão", "vamos parar", "continua depois", "salvar tudo", "salve as memórias", "ciclos", "outra sessão", "vai pra MCP continua depois", "tchau", "obrigado", "valeu", "fim", "fechar", "encerrar", "tá bom", "beleza", "show", "perfeito", "depois eu vejo", "fica pra depois", "baixa prioridade". TAMBÉM ativar quando agente cogitar terminar trabalho produtivo (≥3 PRs mergeados na sessão OR ≥1 ADR proposto OR ≥4h trabalho). Carrega o R12 do PROTOCOLO no momento do fechamento.
+description: "Use quando o usuário encerrar ('fim de sessão', 'vamos parar', 'salvar tudo', 'continua depois', 'tchau', 'valeu') ou antes de terminar trabalho relevante: grava tasks no MCP, handoff e session log."
 trust_level: L2
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -182,3 +181,9 @@ ROI: cada R12 cumprido = ~10-20k tokens economizados na próxima sessão (vs re-
 > Texto integral da `description` até 2026-12-10, movido para cá quando ela foi encurtada (P6 do diagnóstico `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`): a listagem de skills tem orçamento, e descriptions longas empurravam as outras para fora. Os gatilhos literais seguem na description.
 
 BLOQUEADOR — ATIVAR SEMPRE que user disser "encerrar sessão", "fim de sessão", "vamos parar", "continua depois", "salvar tudo", "salve as memórias", "ciclos", "outra sessão", "vai pra MCP continua depois", "tchau", "obrigado", "valeu", "fim", "fechar", "encerrar", "tá bom", "beleza", "show", "perfeito", "depois eu vejo", "fica pra depois", "baixa prioridade". TAMBÉM ativar quando agente cogitar terminar trabalho produtivo (≥3 PRs mergeados na sessão OR ≥1 ADR proposto OR ≥4h trabalho). Skill canônica que CARREGA conteúdo R12 PROTOCOLO inline NO MOMENTO do trigger (vs Tier A always-on que carrega no SessionStart e perde em sessão longa). Origem 2026-05-28 Wagner — sessão Larissa 17 PRs faltou cumprir R12 passo 3 porque conteúdo saiu do contexto após 200+ turnos. Wagner palavras textuais "mas não está funcionando porque? se existe mas não funciona ta errado. como colocar para funcionar? qual momento tem que ser ativado?". Solução: ativação lazy via description-match no momento exato vs eager always-on. Pareada com hook UserPromptSubmit `force-r12-closing-signal.mjs` (defesa em depth).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+BLOQUEADOR — ATIVAR SEMPRE que user disser "encerrar sessão", "fim de sessão", "vamos parar", "continua depois", "salvar tudo", "salve as memórias", "ciclos", "outra sessão", "vai pra MCP continua depois", "tchau", "obrigado", "valeu", "fim", "fechar", "encerrar", "tá bom", "beleza", "show", "perfeito", "depois eu vejo", "fica pra depois", "baixa prioridade". TAMBÉM ativar quando agente cogitar terminar trabalho produtivo (≥3 PRs mergeados na sessão OR ≥1 ADR proposto OR ≥4h trabalho). Carrega o R12 do PROTOCOLO no momento do fechamento.

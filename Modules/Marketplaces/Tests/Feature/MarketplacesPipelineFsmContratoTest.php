@@ -7,6 +7,7 @@ use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
 use App\Domain\Fsm\Models\SaleProcess;
 use App\Domain\Fsm\Models\SaleProcessStage;
 use App\Domain\Fsm\Models\SaleStageAction;
+use App\Domain\Fsm\Policies\StageActionPolicy;
 use App\Domain\Fsm\Services\ExecuteStageActionService;
 use App\Scopes\ScopeByBusiness;
 use App\Transaction;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Marketplaces\Database\Seeders\FsmProcessoVendaMarketplaceSeeder;
 use Modules\Marketplaces\Services\IniciarPipelineMarketplace;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
@@ -23,7 +25,8 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 /**
  * Contrato do processo FSM "Venda de marketplace" (US-MKT-007 · ADR 0439 D2 · ADR 0143):
  * seed idempotente por empresa, toda ação crítica com papel da própria empresa, a venda entra no
- * estágio inicial pelo caminho auditado, e a transição só anda com o papel certo.
+ * estágio inicial pelo caminho auditado, e a transição só anda com o papel certo ou, para enviar e
+ * entregar, com a permissão `marketplaces.access` (nenhum fluxo atribui os papéis a usuário).
  * Tenant 98 contra 99 (ADR 0358). SKIP em SQLite.
  */
 beforeEach(function () {
@@ -85,7 +88,7 @@ it('US-MKT-007 · a venda entra no estágio inicial do processo da própria empr
         ->and(DB::table('sale_stage_history')->where('transaction_id', $venda->id)->whereNull('action_id')->where('to_stage_id', $inicial->id)->count())->toBe(1);
 });
 
-it('US-MKT-007 · marcar como enviado só anda com o papel da empresa; sem ele é recusado', function () {
+it('US-MKT-007 · marcar como enviado sem papel nem permissão é recusado; com o papel da empresa anda', function () {
     $venda = mktVendaCrua($this->b98);
     app(IniciarPipelineMarketplace::class)->iniciar($venda, (int) $venda->created_by, 'mercado_livre:TESTE');
     $venda = Transaction::withoutGlobalScopes()->find($venda->id);
@@ -103,4 +106,44 @@ it('US-MKT-007 · marcar como enviado só anda com o papel da empresa; sem ele �
     app(ExecuteStageActionService::class)->execute($venda, 'marcar_enviado', $semPapel->fresh());
 
     expect(SaleProcessStage::query()->find(Transaction::withoutGlobalScopes()->find($venda->id)->current_stage_id)->key)->toBe('enviado');
+});
+
+it('US-MKT-007 · quem tem marketplaces.access, sem papel do processo, marca como enviado e confirma a entrega', function () {
+    $venda = mktVendaCrua($this->b98);
+    app(IniciarPipelineMarketplace::class)->iniciar($venda, (int) $venda->created_by, 'mercado_livre:TESTE');
+    $venda = Transaction::withoutGlobalScopes()->find($venda->id);
+
+    Permission::firstOrCreate(['name' => 'marketplaces.access', 'guard_name' => 'web']);
+    $usuario = User::query()->findOrFail((int) $venda->created_by);
+    $usuario->syncRoles([]);
+    $usuario->syncPermissions(['marketplaces.access']);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $usuario = $usuario->fresh();
+
+    expect(app(StageActionPolicy::class)->canExecute($usuario, $venda, 'marcar_enviado'))->toBeTrue();
+    app(ExecuteStageActionService::class)->execute($venda, 'marcar_enviado', $usuario);
+    $venda = Transaction::withoutGlobalScopes()->find($venda->id);
+    expect(SaleProcessStage::query()->find($venda->current_stage_id)->key)->toBe('enviado');
+
+    app(ExecuteStageActionService::class)->execute($venda, 'confirmar_entrega', $usuario);
+    expect(SaleProcessStage::query()->find(Transaction::withoutGlobalScopes()->find($venda->id)->current_stage_id)->key)->toBe('entregue')
+        ->and(DB::table('sale_stage_history')->where('transaction_id', $venda->id)->whereNotNull('action_id')->where('user_id', $usuario->id)->count())->toBe(2);
+});
+
+it('US-MKT-007 · marketplaces.access não cancela o pedido: cancelar segue só com o papel de gerente', function () {
+    $venda = mktVendaCrua($this->b98);
+    app(IniciarPipelineMarketplace::class)->iniciar($venda, (int) $venda->created_by, 'mercado_livre:TESTE');
+    $venda = Transaction::withoutGlobalScopes()->find($venda->id);
+
+    Permission::firstOrCreate(['name' => 'marketplaces.access', 'guard_name' => 'web']);
+    $usuario = User::query()->findOrFail((int) $venda->created_by);
+    $usuario->syncRoles([]);
+    $usuario->syncPermissions(['marketplaces.access']);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $usuario = $usuario->fresh();
+
+    expect(app(StageActionPolicy::class)->canExecute($usuario, $venda, 'cancelar_pedido'))->toBeFalse()
+        ->and(fn () => app(ExecuteStageActionService::class)->execute($venda, 'cancelar_pedido', $usuario))
+        ->toThrow(UnauthorizedActionException::class);
+    expect(SaleProcessStage::query()->find(Transaction::withoutGlobalScopes()->find($venda->id)->current_stage_id)->key)->toBe('pedido_recebido');
 });
