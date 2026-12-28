@@ -160,7 +160,7 @@ it('SellController@sheetData total_paid via payment_lines reduce com is_return (
 
 it('SellController@sheetData payment_lines eager load inclui is_return (campos minimal)', function () {
     $source = readSellController();
-    expect($source)->toContain('payment_lines:id,transaction_id,amount,method,paid_on,note,is_return');
+    expect($source)->toContain('payment_lines:id,transaction_id,amount,method,transaction_no,paid_on,note,is_return');
 });
 
 it('SellController@sheetData abort 404 quando venda não existe (UX defensiva)', function () {

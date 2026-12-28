@@ -962,25 +962,6 @@ class SellController extends Controller
         ];
     }
 
-    /** O nome da forma de pagamento na lista de vendas; vazio = venda sem pagamento. */
-    private function rotuloDaForma(string $metodo, string $referencia = ''): ?string
-    {
-        return match ($metodo) {
-            'cash'         => 'Dinheiro',
-            'card'         => 'Cartão',
-            'bank_transfer'=> 'Transferência',
-            'cheque'       => 'Cheque',
-            'other'        => 'Outro',
-            'custom_pay_1' => 'PIX',
-            'custom_pay_2' => 'Boleto',
-            'custom_pay_3' => 'Crediário',
-            // O mesmo rótulo da tela Caixa; o vale-presente grava como adiantamento, com a referência dele.
-            'advance'      => str_starts_with($referencia, \App\Services\Loja\ValePresente::USO) ? 'Vale-presente' : 'Adiantamento',
-            ''             => null,
-            default        => ucfirst($metodo),
-        };
-    }
-
     /**
      * Movimentos + totais do turno aberto (thread 07 venda-menu · UC-SCAIXA-10..12).
      *
@@ -1680,17 +1661,21 @@ class SellController extends Controller
                 'total' => (float) $d->vendida > 0 && (float) $d->devolvida >= (float) $d->vendida,
             ]]);
 
+        // UC-SH-25: o que entrou só pelo Financeiro também tem forma. Uma leitura para a página inteira.
+        $pagasIds = $rows->whereIn('payment_status', ['paid', 'partial'])->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $peloFinanceiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebimentosForaDaVenda((int) $business_id, $pagasIds);
+
         // UC-VLOJ-725: venda paga em mais de uma forma diz todas ("Dinheiro + Vale-presente"), na ordem em que entraram.
-        $variasFormas = $rows->filter(fn ($r) => (int) ($r->installments_count ?? 0) > 1)->pluck('id')->all();
+        $variasFormas = $rows->filter(fn ($r) => (int) ($r->installments_count ?? 0) > 1 || (int) ($r->installments_count ?? 0) === 1 && isset($peloFinanceiro[(int) $r->id]))->pluck('id')->all();
         $formasByTx = empty($variasFormas) ? collect() : \DB::table('transaction_payments')->whereIn('transaction_id', $variasFormas)
             ->where('business_id', $business_id)->where('is_return', 0)->where('amount', '>', 0)->orderBy('id')->get(['transaction_id', 'method', 'transaction_no'])
-            ->groupBy('transaction_id')->map(fn ($g) => $g->map(fn ($p) => $this->rotuloDaForma((string) $p->method, (string) $p->transaction_no))->filter()->unique()->values());
+            ->groupBy('transaction_id')->map(fn ($g) => $g->map(fn ($p) => \App\Services\Sells\FormaDePagamento::forma((string) $p->method, (string) $p->transaction_no))->filter()->unique()->values());
 
         $podeDevolver = auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return');
         $detalhesDoPos = $listaPos ? app(\App\Services\Sells\ListaDoPos::class)->detalhes((int) $business_id, array_map('intval', $txIds)) : collect();
 
         $rows = $rows
-            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $podeDevolver, $detalhesDoPos, $listaPos) {
+            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $peloFinanceiro, $podeDevolver, $detalhesDoPos, $listaPos) {
                 // Calcula overdue inline (boolean derivado, evita re-query).
                 $overdue = false;
                 $daysToDue = null;
@@ -1741,9 +1726,12 @@ class SellController extends Controller
                 }
 
                 // US-SELL-COWORK — payment_method_label PT-BR (UltimatePOS armazena chaves curtas).
-                $formas = $formasByTx->get($r->id);
-                $variasFormasNaVenda = $formas !== null && $formas->count() > 1;
-                $paymentMethodLabel = $variasFormasNaVenda ? $formas->implode(' + ') : $this->rotuloDaForma((string) ($r->last_payment_method ?? ''));
+                $noFinanceiro = $peloFinanceiro[(int) $r->id] ?? [];
+                $formas = $formasByTx->get($r->id, collect())
+                    ->concat(array_map(fn (array $b) => \App\Services\Sells\FormaDePagamento::formaDoFinanceiro($b['meio']), $noFinanceiro))->filter()->unique()->values();
+                $variasFormasNaVenda = $formas->count() > 1;
+                $paymentMethodLabel = $variasFormasNaVenda ? $formas->implode(' + ')
+                    : (\App\Services\Sells\FormaDePagamento::forma((string) ($r->last_payment_method ?? '')) ?? $formas->first());
 
                 // US-SELL-COWORK — items_summary "Produto X · 200un" ou "Produto X (+2 itens)".
                 $itemsSummary = null;
@@ -1813,7 +1801,7 @@ class SellController extends Controller
 
                     'payment_method_label' => $paymentMethodLabel,
                     'formas_diferentes' => $variasFormasNaVenda,
-                    'installments' => (int) ($r->installments_count ?? 0),
+                    'installments' => (int) ($r->installments_count ?? 0) + count($noFinanceiro),
                     // Pago em mais de uma forma: a lista diz isso, em vez de mostrar só a última.
                     'payment_methods_count' => (int) ($r->payment_methods_count ?? 0),
 
@@ -2125,7 +2113,7 @@ class SellController extends Controller
             'sell_lines:id,transaction_id,product_id,variation_id,quantity,unit_price_inc_tax,line_discount_amount',
             'sell_lines.product:id,name,sku',
             'sell_lines.variations:id,name,sub_sku',
-            'payment_lines:id,transaction_id,amount,method,paid_on,note,is_return',
+            'payment_lines:id,transaction_id,amount,method,transaction_no,paid_on,note,is_return',
             'location:id,name',
         ])
             ->where('business_id', $business_id)
@@ -2143,6 +2131,7 @@ class SellController extends Controller
             return $carry + ((bool) ($p->is_return ?? false) ? -1 : 1) * (float) $p->amount;
         }, 0.0);
         $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $business_id, (int) $sale->id, $totalPaid);
+        $pagamento = $this->comoFoiPaga($sale);
 
         return response()->json([
             'id' => $sale->id,
@@ -2182,10 +2171,16 @@ class SellController extends Controller
                 'discount' => (float) $l->line_discount_amount,
                 'subtotal' => (float) $l->quantity * (float) $l->unit_price_inc_tax - (float) $l->line_discount_amount,
             ])->values(),
+            // Lista própria: estas baixas não são pagamento da venda, e somar as duas contaria em dobro.
+            'forma_pagamento' => $pagamento['forma_pagamento'],
+            'recebimentos_financeiro' => $pagamento['recebimentos_financeiro'],
+            // "Criar OS" só para quem trabalha com ordem de serviço.
+            'os_liberada' => app(\App\Services\Sells\OrdemDeServicoNaVenda::class)->aparece((int) $business_id),
             'payments' => $sale->payment_lines->map(fn($p) => [
                 'id' => $p->id,
                 'amount' => (float) $p->amount,
                 'method' => $p->method,
+                'forma' => \App\Services\Sells\FormaDePagamento::forma((string) $p->method, (string) $p->transaction_no, $pagamento['nomes']),
                 'paid_on' => $p->paid_on,
                 'note' => $p->note,
                 'troco' => (bool) $p->is_return,
@@ -2226,6 +2221,27 @@ class SellController extends Controller
             // fiscal do drawer receberia 403 e mostraria o erro em toda venda; o drawer esconde.
             'fiscal_liberado' => $this->fiscalLiberado($business_id),
         ]);
+    }
+
+    /**
+     * Como a venda foi paga, para a gaveta e a página da venda: as formas pelo nome e o que entrou pelo Financeiro.
+     *
+     * @return array{forma_pagamento: ?string, nomes: array<string, string>, recebimentos_financeiro: list<array{id: int, data: string, forma: string, forma_de_pagar: bool, valor: float}>}
+     */
+    private function comoFoiPaga(Transaction $venda): array
+    {
+        $empresaId = (int) $venda->business_id;
+        $forma = app(\App\Services\Sells\FormaDePagamento::class);
+        $nomes = $forma->nomesDaEmpresa($empresaId);
+        $recebimentos = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+            ->recebimentosForaDaVenda($empresaId, [(int) $venda->id])[(int) $venda->id] ?? [];
+
+        return [
+            'forma_pagamento' => $forma->formas($venda->getRelationValue('payment_lines') ?? [], $recebimentos, $nomes),
+            'nomes' => $nomes,
+            'recebimentos_financeiro' => array_map(fn (array $r) => ['id' => $r['id'], 'data' => $r['data'],
+                'forma' => $forma::nomeDoMeio($r['meio']), 'forma_de_pagar' => $forma::formaDoFinanceiro($r['meio']) !== null, 'valor' => $r['valor']], $recebimentos),
+        ];
     }
 
     /**
@@ -3085,12 +3101,19 @@ class SellController extends Controller
                 'prazo_prometido' => (\Illuminate\Support\Facades\Schema::hasColumn('transactions', 'due_date') && $sell->getRawOriginal('due_date'))
                     ? substr((string) $sell->getRawOriginal('due_date'), 0, 10)
                     : null,
+                // UC-VSHOW-35: venda só de serviço não oferece NF-e de mercadoria.
+                'so_servico' => app(\App\Services\Sells\ServicoNaVenda::class)->soServico((int) $business_id, (int) $sell->id),
             ];
 
             // Detail payload já calculado acima — encapsular pra defer.
             $detailPayload = function () use ($sell, $taxes, $payment_types, $order_taxes, $pos_settings, $shipping_statuses, $shipping_status_colors, $is_warranty_enabled, $activities, $statuses, $status_color_in_activity, $sales_orders, $line_taxes) {
+                $pagamento = $this->comoFoiPaga($sell);
+                $servicos = app(\App\Services\Sells\ServicoNaVenda::class)->produtos((int) $sell->business_id, collect($sell->sell_lines)->pluck('product_id')->all());
+
                 return [
-                    'lines' => collect($sell->sell_lines)->map(function ($line) {
+                    // Lista própria: estas baixas não são pagamento da venda, e somar as duas contaria em dobro.
+                    'recebimentos_financeiro' => $pagamento['recebimentos_financeiro'],
+                    'lines' => collect($sell->sell_lines)->map(function ($line) use ($servicos) {
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
@@ -3101,7 +3124,8 @@ class SellController extends Controller
                             'discount' => (float) ($line->line_discount_amount ?? 0),
                             'subtotal' => (float) ($line->unit_price_inc_tax * $line->quantity),
                             'tax_amount' => (float) ($line->item_tax * $line->quantity),
-                            'unit' => optional(optional($line->product)->unit)->short_name ?? '',
+                            // Serviço não se conta em peças: "1 Pc(s)" de mão de obra não diz nada.
+                            'unit' => isset($servicos[(int) $line->product_id]) ? '' : (optional(optional($line->product)->unit)->short_name ?? ''),
                             // UC-VSHOW-31: a venda da OS tem um produto só; a nota da linha diz as peças.
                             'note' => trim((string) $line->sell_line_note) ?: null,
                         ];
@@ -3120,11 +3144,12 @@ class SellController extends Controller
                     'pesquisa' => $this->pesquisaDaEntrega($sell),
                     // UC-FLX-04: quando o cliente abriu o link público do orçamento (nulo fora de orçamento).
                     'acesso' => $this->acessoDoOrcamento($sell),
-                    'payments' => collect($sell->payment_lines ?? [])->map(function ($p) {
+                    'payments' => collect($sell->payment_lines ?? [])->map(function ($p) use ($pagamento) {
                         return [
                             'id' => (int) $p->id,
                             'amount' => (float) $p->amount,
                             'method' => (string) $p->method,
+                            'forma' => \App\Services\Sells\FormaDePagamento::forma((string) $p->method, (string) $p->transaction_no, $pagamento['nomes']),
                             'paid_on' => $p->paid_on ? (string) $p->paid_on : null,
                             'note' => $p->note ? (string) $p->note : null,
                             'troco' => (bool) $p->is_return,

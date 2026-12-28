@@ -698,6 +698,7 @@ jobs:
             tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
+            tests/Feature/Sells/SellsTelaDaVendaContratoTest.php \
             tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php \
             tests/Feature/Sells/PagamentoPeloLinkContratoTest.php \
             tests/Feature/Sells/LinkDePagamentoJuntoTest.php \

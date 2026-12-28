@@ -1,0 +1,258 @@
+<?php
+// @covers-us US-SELL-084
+
+declare(strict_types=1);
+// Cobre UC-SH-25, UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34 a UC-VSHOW-36 (Show.casos.md).
+
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\Services\Sells\SellsCockpitAggregator;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Tests\Support\EstoqueFixture;
+use Tests\Support\EstoqueProduto;
+use Tests\Support\WithSeededTenant;
+
+/**
+ * O que a venda diz de si na tela e no PDF: a forma de pagamento (também a recebida pelo Financeiro), quem vendeu, o que
+ * é serviço e o que se repete no histórico.
+ *
+ * ⚠️ Eixo VALOR: nada é gravado por estas telas; a soma do PIX de hoje é conferida à mão em cada caso.
+ * Tenants: 98 (canônico) × 99 (vizinha), as duas fictícias (ADR 0358). Lane: sells-pest.yml (MySQL).
+ */
+uses(DatabaseTransactions::class, WithSeededTenant::class);
+
+beforeEach(function () {
+    if (! EstoqueFixture::schemaReady() || ! Schema::hasTable('fin_titulo_baixas')) {
+        $this->markTestSkipped('Requer MySQL com o schema do núcleo e do Financeiro.');
+    }
+    $this->biz = (int) $this->seededTenant()->id;
+    $this->vizinha = (int) $this->seededSupportClientTenant()->id;
+    expect([$this->biz, $this->vizinha])->toBe([98, 99]);
+    $this->loja = EstoqueFixture::locationId($this->biz, '-FLH');
+    $this->quem = $this->usuarioComPermissoes(['direct_sell.view', 'sell.view', 'sale.history.view', 'access_all_locations'], $this->seededTenant());
+    DB::table('users')->where('id', $this->quem->id)->update(['first_name' => 'Ana', 'last_name' => 'Lima']);
+
+    $this->venda = fn (float $total = 60.0, array $mais = []): int => (int) DB::table('transactions')->insertGetId($mais + [
+        'business_id' => $this->biz, 'location_id' => $this->loja, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'paid', 'is_direct_sale' => 1,
+        'invoice_no' => 'FLH-'.uniqid(), 'transaction_date' => now(), 'total_before_tax' => $total, 'final_total' => $total,
+        'created_by' => $this->quem->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $this->titulo = fn (int $venda, float $total = 60.0, array $mais = []): int => (int) DB::table('fin_titulos')->insertGetId($mais + [
+        'business_id' => $this->biz, 'numero' => 'FLH-'.uniqid(), 'tipo' => 'receber', 'status' => 'quitado', 'valor_total' => $total, 'valor_aberto' => 0,
+        'moeda' => 'BRL', 'emissao' => now()->toDateString(), 'vencimento' => now()->toDateString(), 'competencia_mes' => now()->format('Y-m'),
+        'origem' => 'venda', 'origem_id' => $venda, 'created_by' => $this->quem->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $this->baixa = fn (int $titulo, float $valor, array $mais = []): int => (int) DB::table('fin_titulo_baixas')->insertGetId($mais + [
+        'business_id' => $this->biz, 'titulo_id' => $titulo, 'valor_baixa' => $valor, 'data_baixa' => now()->toDateString(), 'meio_pagamento' => 'pix',
+        'idempotency_key' => (string) Str::uuid(), 'created_by' => $this->quem->id,
+    ]);
+    $this->pagamento = fn (int $venda, float $valor, string $forma, array $mais = []): int => (int) DB::table('transaction_payments')->insertGetId($mais + [
+        'business_id' => $this->biz, 'transaction_id' => $venda, 'amount' => $valor, 'method' => $forma, 'is_return' => 0, 'paid_on' => now(),
+        'created_by' => $this->quem->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $this->linha = function (int $venda, EstoqueProduto $p, float $valor = 60.0): void {
+        DB::table('transaction_sell_lines')->insert(['transaction_id' => $venda, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'],
+            'quantity' => 1, 'quantity_returned' => 0, 'unit_price' => $valor, 'unit_price_inc_tax' => $valor, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    };
+    $this->entrar = fn () => $this->actingAs($this->quem)
+        ->withSession(['user.business_id' => $this->biz, 'business.id' => $this->biz, 'user.id' => $this->quem->id]);
+    $this->pagina = function (int $venda, string $parte = 'detail'): array {
+        $versao = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+        return ($this->entrar)()->get("/sells/{$venda}", ['X-Inertia' => 'true', 'X-Inertia-Version' => $versao,
+            'X-Inertia-Partial-Component' => 'Sells/Show', 'X-Inertia-Partial-Data' => $parte])->assertOk()->json("props.{$parte}");
+    };
+    $this->gaveta = fn (int $venda): array => ($this->entrar)()->getJson("/sells/{$venda}/sheet-data")->assertOk()->json();
+    $this->naLista = function (int $venda): array {
+        $numero = DB::table('transactions')->where('id', $venda)->value('invoice_no');
+
+        return collect(($this->entrar)()->getJson('/sells-list-json?q='.$numero)->assertOk()->json('data'))->firstWhere('invoice_no', $numero);
+    };
+    $this->pix = fn (): float => (float) app(SellsCockpitAggregator::class)->buildCoworkAggregates($this->biz)['pixHojeTotal'];
+});
+
+// ── UC-SH-25 · PIX hoje e coluna Pagamento ───────────────────────────────────
+
+it('UC-SH-25 · o PIX recebido pelo Financeiro entra no "PIX hoje" e na coluna Pagamento, uma vez só', function () {
+    $antes = ($this->pix)();
+    $soFinanceiro = ($this->venda)();
+    ($this->baixa)(($this->titulo)($soFinanceiro), 60);
+    $osDois = ($this->venda)();
+    ($this->pagamento)($osDois, 20, 'cash');
+    ($this->baixa)(($this->titulo)($osDois), 40);
+    // Pago na venda: o Financeiro espelha o pagamento numa baixa com o id dele. Conta uma vez.
+    $naVenda = ($this->venda)(30);
+    ($this->baixa)(($this->titulo)($naVenda, 30), 30, ['transaction_payment_id' => ($this->pagamento)($naVenda, 30, 'custom_pay_1')]);
+    // 60 (só no Financeiro) + 40 (resto no Financeiro) + 30 (na venda) = 130; os 20 em dinheiro ficam fora.
+    expect(round(($this->pix)() - $antes, 2))->toBe(130.0);
+
+    expect(($this->naLista)($soFinanceiro))->toMatchArray(['payment_method_label' => 'PIX', 'formas_diferentes' => false, 'installments' => 1])
+        ->and(($this->naLista)($osDois))->toMatchArray(['payment_method_label' => 'Dinheiro + PIX', 'formas_diferentes' => true, 'installments' => 2])
+        ->and(($this->naLista)($naVenda))->toMatchArray(['payment_method_label' => 'PIX', 'installments' => 1]);
+});
+
+it('UC-SH-25 · boleto que já lançou o pagamento na venda, baixa desfeita, perda e venda de ontem não somam', function () {
+    $antes = ($this->pix)();
+    $boleto = ($this->venda)();
+    ($this->pagamento)($boleto, 60, 'custom_pay_1', ['transaction_no' => 'PG-TIT-987654']);
+    ($this->baixa)(($this->titulo)($boleto), 60, ['cobranca_id' => 987654]);
+    $desfeita = ($this->venda)(60, ['payment_status' => 'partial']);
+    $t = ($this->titulo)($desfeita);
+    ($this->baixa)($t, -25, ['estorno_de_id' => ($this->baixa)($t, 25)]);
+    ($this->baixa)($t, 10, ['meio_pagamento' => 'perda']);
+    ($this->baixa)(($this->titulo)(($this->venda)(60, ['transaction_date' => now()->subDay()])), 60);
+    $vizinha = ($this->venda)(60, ['business_id' => $this->vizinha, 'location_id' => null]);
+    ($this->baixa)(($this->titulo)($vizinha, 60, ['business_id' => $this->vizinha]), 60, ['business_id' => $this->vizinha]);
+
+    expect(round(($this->pix)() - $antes, 2))->toBe(60.0)
+        ->and(($this->naLista)($boleto))->toMatchArray(['payment_method_label' => 'PIX', 'installments' => 1])
+        ->and(app(PagamentoDaVendaPeloFinanceiro::class)->recebimentosForaDaVenda($this->biz, [$boleto, $desfeita, $vizinha]))->toBe([]);
+});
+
+it('UC-SH-25 · a lista lê as formas da página inteira de uma vez, sem consulta por linha', function () {
+    $vendas = [];
+    for ($i = 0; $i < 6; $i++) {
+        $vendas[] = $v = ($this->venda)();
+        ($this->baixa)(($this->titulo)($v), 60);
+    }
+    $consultas = function (array $ids): int {
+        $n = 0;
+        $conta = true;
+        DB::listen(function () use (&$n, &$conta) {
+            $n += (int) $conta;
+        });
+        expect(app(PagamentoDaVendaPeloFinanceiro::class)->recebimentosForaDaVenda($this->biz, $ids))->toHaveCount(count($ids));
+        $conta = false;
+
+        return $n;
+    };
+    $consultas([$vendas[0]]); // aquece o que se lê uma vez só
+
+    expect($consultas($vendas))->toBe($consultas([$vendas[0]]));
+});
+
+// ── UC-VSHOW-34 e UC-SH-26 · recebimentos, vendedor e formas ─────────────────
+
+it('UC-VSHOW-34 · a página lista a baixa do Financeiro à parte, também a parcial, e não a mistura com os pagamentos', function () {
+    $venda = ($this->venda)();
+    ($this->pagamento)($venda, 15, 'custom_pay_2');
+    $titulo = ($this->titulo)($venda, 20, ['status' => 'aberto', 'valor_aberto' => 20]);
+    // A baixa parcial separa um título novo, quitado, ligado ao original.
+    ($this->baixa)(($this->titulo)($venda, 25, ['origem' => 'manual', 'origem_id' => null, 'titulo_pai_id' => $titulo]), 25, ['meio_pagamento' => 'boleto', 'data_baixa' => '2026-12-20']);
+    ($this->baixa)($titulo, -5, ['estorno_de_id' => ($this->baixa)($titulo, 5)]);
+    DB::table('business')->where('id', $this->biz)->update(['custom_labels' => json_encode(['payments' => ['custom_pay_2' => 'Vale da casa']])]);
+
+    foreach ([($this->pagina)($venda), ($this->gaveta)($venda)] as $tela) {
+        expect(collect($tela['recebimentos_financeiro'])->map(fn ($r) => [$r['data'], $r['forma'], (float) $r['valor']])->all())->toBe([['2026-12-20', 'Boleto', 25.0]])
+            ->and($tela['payments'])->toHaveCount(1)
+            ->and($tela['payments'][0]['forma'])->toBe('Vale da casa')
+            ->and($tela['recebimentos_financeiro'][0]['forma_de_pagar'])->toBeTrue();
+    }
+    expect(($this->gaveta)($venda)['forma_pagamento'])->toBe('Vale da casa + Boleto');
+
+    // O desconto dado na baixa fica na lista, mas não é forma de pagar.
+    ($this->baixa)($titulo, 2, ['meio_pagamento' => 'desconto']);
+    $gaveta = ($this->gaveta)($venda);
+    expect(array_column($gaveta['recebimentos_financeiro'], 'forma_de_pagar', 'forma'))->toBe(['Boleto' => true, 'Desconto' => false])
+        ->and($gaveta['forma_pagamento'])->toBe('Vale da casa + Boleto');
+});
+
+it('UC-SH-26 · o PDF do resumo leva o pago de verdade, o vendedor, a empresa e a forma pelo nome', function () {
+    $venda = ($this->venda)();
+    ($this->pagamento)($venda, 30, 'custom_pay_1');
+    ($this->pagamento)($venda, 10, 'cash', ['is_return' => 1]);
+    ($this->baixa)(($this->titulo)($venda), 60, ['meio_pagamento' => 'cartao_credito']);
+    DB::table('business')->where('id', $this->biz)->update(['name' => 'Gráfica Fictícia']);
+    $montar = new ReflectionMethod(\App\Http\Controllers\SellTranscriptPdfController::class, 'buildPayload');
+    $dados = $montar->invoke(app(\App\Http\Controllers\SellTranscriptPdfController::class), \App\Transaction::findOrFail($venda));
+
+    expect($dados['total_paid'])->toBe(60.0)
+        ->and($dados['seller_name'])->toBe('Ana Lima')
+        ->and($dados['business_name'])->toBe('Gráfica Fictícia')
+        ->and($dados['forma_pagamento'])->toBe('PIX + Cartão de crédito')
+        ->and($dados['payments'][0]['paid_on'])->toBe(now()->toDateString());
+    expect(view('sells.transcript', ['venda' => $dados])->render())->toContain('Gráfica Fictícia')->toContain('Ana Lima')->toContain('PIX + Cartão de crédito')
+        ->not->toContain('custom_pay_1');
+});
+
+// ── UC-VSHOW-35 · serviço ────────────────────────────────────────────────────
+
+it('UC-VSHOW-35 · venda só de serviço esconde a NF-e e a unidade; com mercadoria nada muda', function () {
+    $peca = EstoqueFixture::singleProduct($this->biz);
+    $servico = EstoqueFixture::singleProduct($this->biz);
+    DB::table('products')->where('id', $servico->productId)->update(['tipo_item' => 'servico']);
+    $unidade = (string) DB::table('units')->where('id', $peca->unitId)->value('short_name');
+    expect($unidade)->not->toBe('');
+    $com = function (EstoqueProduto ...$itens): array {
+        $v = ($this->venda)(60 * count($itens));
+        foreach ($itens as $p) {
+            ($this->linha)($v, $p);
+        }
+
+        return [($this->pagina)($v, 'headline')['so_servico'], array_column(($this->pagina)($v)['lines'], 'unit')];
+    };
+
+    expect($com($servico))->toBe([true, ['']])
+        ->and($com($peca))->toBe([false, [$unidade]])
+        ->and($com($servico, $peca))->toBe([false, ['', $unidade]]);
+
+    // O contador manda no cadastro: se ele disse mercadoria, é mercadoria; se disse serviço, é serviço.
+    DB::table('nfe_naturezas_produto')->insert([
+        ['business_id' => $this->biz, 'product_id' => $servico->productId, 'natureza' => 'mercadoria', 'created_at' => now(), 'updated_at' => now()],
+        ['business_id' => $this->biz, 'product_id' => $peca->productId, 'natureza' => 'servico', 'created_at' => now(), 'updated_at' => now()],
+    ]);
+    expect($com($servico))->toBe([false, [$unidade]])->and($com($peca))->toBe([true, ['']]);
+
+    // Sem item nenhum não há o que concluir.
+    expect($com())->toBe([false, []]);
+});
+
+// ── UC-SH-28 · Criar OS ──────────────────────────────────────────────────────
+
+it('UC-SH-28 · "Criar OS" segue o plano da empresa e, na dúvida, aparece', function () {
+    $venda = ($this->venda)();
+    DB::table('subscriptions')->where('business_id', $this->biz)->delete();
+    DB::table('service_orders')->where('business_id', $this->biz)->update(['transaction_id' => null]);
+    $com = function (array $pacote) use ($venda): bool {
+        DB::table('subscriptions')->where('business_id', $this->biz)->delete();
+        DB::table('subscriptions')->insert(['business_id' => $this->biz, 'package_id' => 0, 'package_price' => 0, 'start_date' => now()->subDay()->toDateString(),
+            'end_date' => now()->addDay()->toDateString(), 'package_details' => json_encode($pacote), 'created_id' => $this->quem->id, 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
+
+        return ($this->gaveta)($venda)['os_liberada'];
+    };
+
+    expect(($this->gaveta)($venda)['os_liberada'])->toBeTrue(); // sem licença para ler: como era
+    foreach (['oficina_auto_module', 'producao_module', 'comunicacao_visual_module', 'repair_module', 'manufacturing_module'] as $pacote) {
+        expect($com(['name' => 'Plano', $pacote => 1]))->toBeTrue($pacote);
+    }
+    expect($com(['name' => 'Plano', 'vestuario_module' => 1, 'producao_module' => 0]))->toBeFalse();
+    // Já criou OS por uma venda: continua vendo, mesmo que o plano tenha mudado.
+    $veiculo = DB::table('vehicles')->insertGetId(['business_id' => $this->biz, 'plate' => 'FLH'.random_int(1000, 9999), 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('service_orders')->insert(['business_id' => $this->biz, 'vehicle_id' => $veiculo, 'transaction_id' => $venda, 'status' => 'aberta', 'created_at' => now(), 'updated_at' => now()]);
+    expect($com(['name' => 'Plano', 'vestuario_module' => 1]))->toBeTrue();
+});
+
+// ── UC-VSHOW-36 · histórico ──────────────────────────────────────────────────
+
+it('UC-VSHOW-36 · registros iguais da mesma gravação viram uma linha, e nada some do banco', function () {
+    $venda = ($this->venda)();
+    $outra = $this->usuarioComPermissoes(['sale.history.view'], $this->seededTenant());
+    DB::table('activity_log')->where('subject_id', $venda)->delete();
+    $hora = now()->startOfHour()->subHour();
+    foreach ([['updated', 0, $this->quem->id], ['updated', 1, $this->quem->id], ['updated', 3, $this->quem->id], ['updated', 3, $outra->id], ['updated', 60, $this->quem->id], ['payment_edited', 60, $this->quem->id]] as [$o, $s, $q]) {
+        DB::table('activity_log')->insert(['log_name' => 'sales.transaction', 'description' => $o, 'subject_id' => $venda, 'subject_type' => \App\Transaction::class, 'causer_id' => $q,
+            'causer_type' => \App\User::class, 'business_id' => $this->biz, 'properties' => '[]', 'created_at' => $hora->copy()->addSeconds($s), 'updated_at' => now()]);
+    }
+    // Dois pagamentos iguais no mesmo instante são dois pagamentos.
+    ($this->pagamento)($venda, 30, 'cash');
+    ($this->pagamento)($venda, 30, 'cash');
+
+    $eventos = collect(($this->entrar)()->getJson("/api/sells/{$venda}/timeline-unified")->assertOk()->json('events'));
+    $linhas = $eventos->where('type', 'activity')->map(fn ($e) => [$e['title'], $e['user']['id'], $e['payload']['registros'] ?? 1])->values()->all();
+
+    expect($linhas)->toEqualCanonicalizing([['Venda alterada', $this->quem->id, 3], ['Venda alterada', $outra->id, 1], ['Venda alterada', $this->quem->id, 1], ['Pagamento alterado', $this->quem->id, 1]])
+        ->and($eventos->where('type', 'payment'))->toHaveCount(2)
+        ->and(DB::table('activity_log')->where('subject_id', $venda)->where('subject_type', \App\Transaction::class)->count())->toBe(6);
+});

@@ -28,6 +28,7 @@
   z-index: 61;
 }
 .vd-transcript-print,
+.vd-transcript-pdf,
 .vd-transcript-close {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 6px 12px;
@@ -38,7 +39,9 @@
   cursor: pointer;
   color: oklch(0.22 0.01 80);
 }
-.vd-transcript-print:hover { background: oklch(0.96 0 0); }
+.vd-transcript-pdf { text-decoration: none; }
+.vd-transcript-print:hover,
+.vd-transcript-pdf:hover { background: oklch(0.96 0 0); }
 .vd-transcript-close { padding: 6px 8px; }
 .vd-transcript-close:hover { background: oklch(0.95 0.04 25); color: oklch(0.50 0.18 25); }
 

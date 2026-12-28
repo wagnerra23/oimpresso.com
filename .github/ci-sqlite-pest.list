@@ -229,6 +229,7 @@ Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
 tests/Feature/Form
 tests/Feature/Shell/MolduraAoLadoTest.php
+tests/Feature/Middleware/AvisoComIdentidadeTest.php
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php
 Modules/Jana/Tests/Feature/TaskRegistry/FsmTransitionGuardTest.php

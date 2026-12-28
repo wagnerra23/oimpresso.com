@@ -431,11 +431,12 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       return (
         <td key={id} className="vd-pay">
           <div className="vd-pay-top">
-            {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). */}
+            {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). Paga sem forma conhecida é a que
+                entrou por uma parcela de agrupamento: o lugar de ver é o Financeiro. */}
             {v.payment_method_label ? (
               <span>{!v.formas_diferentes && (v.payment_methods_count ?? 0) > 1 ? `${v.payment_method_label} e mais ${(v.payment_methods_count ?? 0) - 1}` : v.payment_method_label}</span>
             ) : v.total_paid > 0 ? (
-              <span>—</span>
+              <span>No Financeiro</span>
             ) : (
               <span className="vd-pay-none">Sem pagamento</span>
             )}
