@@ -23,6 +23,7 @@ use Modules\Jana\Services\ContextSnapshotService;
 use Modules\Jana\Services\SuggestionEngine;
 use Modules\Jana\Services\Telemetry\LangfuseClient;
 use Modules\Jana\Services\Telemetry\TraceContext;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Chat é o entry-point do módulo (ver adr/arq/0002).
@@ -621,7 +622,7 @@ class ChatController extends Controller
                             'type' => 'error',
                             'message' => 'Não foi possível concluir a resposta.',
                         ]);
-                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : '_(erro)_';
+                        $textoCompleto = $textoCompleto !== '' ? $textoCompleto : RespostaQueFalhou::ERRO_NO_FLUXO;
                     }
 
                     $outcome = $path === 'brief'
@@ -641,7 +642,7 @@ class ChatController extends Controller
                     $result = $cancelled
                         ? 'cancelled'
                         : ($controllerError !== null
-                            ? ($textoCompleto !== '_(erro)_' ? 'partial_error' : 'error')
+                            ? ($textoCompleto !== RespostaQueFalhou::ERRO_NO_FLUXO ? 'partial_error' : 'error')
                             : $adapterStatus);
 
                     // Persiste a resposta parcial inclusive no abandono: o que

@@ -1248,3 +1248,14 @@ teto em reais passa a valer também para as leituras da gráfica e da comunicaç
 
 **Regressão que defende:** as leituras gravavam o uso sem o custo, e o teto de [W] nunca parava por elas.
 
+## UC-IALIM-10 — [T0] A Jana nunca responde em branco, e resposta que falhou não gasta o limite
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-10 …`)
+
+**Aceite:** Dado que a IA aceita a pergunta e falha no meio, ou termina sem escrever nada · Quando a resposta acaba · Então a
+conversa mostra "Não consigo responder agora: a IA que eu uso não está respondendo. Tente de novo daqui a pouco.", no lugar do
+espaço vazio, na tela, no painel e no aplicativo · E o que já tinha chegado fica, com o aviso embaixo · E essa resposta não conta
+no limite do mês, nem as que já estavam gravadas em branco ou só com aviso · E nada é apagado da conversa. Se a ferramenta já
+montou um cartão ou um gráfico, ele é a resposta, e a Jana não manda tentar de novo. O gasto em reais segue contando.
+
+**Regressão que defende:** três respostas vazias seguidas, sem aviso, e as três gastando o limite da empresa (visto em 2026-12-28).
+
