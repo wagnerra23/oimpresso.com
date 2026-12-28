@@ -15,7 +15,7 @@ vi.mock('@inertiajs/react', () => ({
 import FuncoesDaNota from '@/Pages/Fiscal/_components/FuncoesDaNota';
 
 describe('Funções da nota', () => {
-  it('UC-FCFG-36 · anexo e receita de 12 meses aparecem com a função desligada, e salvar não liga nada', () => {
+  it('UC-FCFG-37 · anexo e receita de 12 meses aparecem com a função desligada, e salvar não liga nada', () => {
     render(<FuncoesDaNota funcoes={{
       lista: [{ chave: 'simples_2027', texto: 'Simples 2027', ligada: false }], tributosPct: 0, pedidoCampo: 'ref_no', autorizados: [],
       simplesAnexo: 'I', simplesRbt12: 0, spedAtividade: 'revenda', spedCodReceita: '', spedSaldoCredor: 0, difalCompraBase: 'dupla',

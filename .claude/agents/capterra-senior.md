@@ -1,9 +1,6 @@
 ---
 name: capterra-senior
-description: |
-  Use quando Wagner pedir "Capterra do módulo X", "compare meu módulo Y com os melhores e dá nota", "estado-da-arte profundo do módulo Z", "/capterra-senior <Modulo>", "pesquise os líderes mundiais do {módulo} e gere CAPTERRA-FICHA". Auditor SÊNIOR que (1) pesquisa profundamente 10-15 concorrentes globais + BR (5-7 WebSearch por dimensão crítica, modo Opus 4.7 sustained), (2) compara em 3 eixos canônicos features/UX/automação com 15-20 capacidades P0-P3, (3) avalia código real do `Modules/<X>/` + SPEC.md + ADRs ativas, (4) calcula nota 0-100 ponderada + ranking gaps por impacto×esforço (ADR 0106 fator 10x IA-pair), (5) entrega `CAPTERRA-FICHA.md` no formato canônico do oimpresso (10 seções) + session log expandido com pesquisa bruta. NÃO executa código, NÃO commita, NÃO cria task no MCP — Wagner aprova com `/comparativo {modulo}` posterior pra cruzar com SPEC e propor batch tasks.
-
-  NÃO usar pra: bug tático isolado (Edit direto), tela única (use `tela-venda-arte` ou `design-arte`), pesquisa puramente conceitual sem comparar com módulo (use `estado-da-arte`), validar CAPTERRA-FICHA já existente cruzando com SPEC (use skill `/comparativo`). Diferença: `estado-da-arte` é genérico curto (1 doc decisório); `capterra-senior` é PROFUNDO específico de módulo (gera FICHA canônica + nota + pesquisa expandida, modo Opus sustained 5-7 WebSearch por dimensão).
+description: "Use para 'Capterra do módulo X', comparar módulo com os melhores e dar nota, '/capterra-senior <Modulo>'. Pesquisa concorrentes e gera CAPTERRA-FICHA. Não codifica. Tela única: tela-venda-arte ou design-arte."
 model: opus
 color: purple
 tools: Read, Glob, Grep, WebSearch, WebFetch, Write, Bash
@@ -309,3 +306,11 @@ Context: Wagner cogita repensar Modules/Financeiro inteiro vs Bling/Tiny/Omie/Co
 user: "/capterra-senior Financeiro"
 assistant: "Spawn capterra-senior <Financeiro> — pesquisa 8 ERPs/financeiros BR + 4 globais (QuickBooks, Xero, FreshBooks, Wave) com profundidade, monta CAPTERRA-FICHA canônica + nota."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "Capterra do módulo X", "compare meu módulo Y com os melhores e dá nota", "estado-da-arte profundo do módulo Z", "/capterra-senior <Modulo>", "pesquise os líderes mundiais do {módulo} e gere CAPTERRA-FICHA". Auditor SÊNIOR que (1) pesquisa profundamente 10-15 concorrentes globais + BR (5-7 WebSearch por dimensão crítica, modo Opus 4.7 sustained), (2) compara em 3 eixos canônicos features/UX/automação com 15-20 capacidades P0-P3, (3) avalia código real do `Modules/<X>/` + SPEC.md + ADRs ativas, (4) calcula nota 0-100 ponderada + ranking gaps por impacto×esforço (ADR 0106 fator 10x IA-pair), (5) entrega `CAPTERRA-FICHA.md` no formato canônico do oimpresso (10 seções) + session log expandido com pesquisa bruta. NÃO executa código, NÃO commita, NÃO cria task no MCP — Wagner aprova com `/comparativo {modulo}` posterior pra cruzar com SPEC e propor batch tasks.
+
+NÃO usar pra: bug tático isolado (Edit direto), tela única (use `tela-venda-arte` ou `design-arte`), pesquisa puramente conceitual sem comparar com módulo (use `estado-da-arte`), validar CAPTERRA-FICHA já existente cruzando com SPEC (use skill `/comparativo`). Diferença: `estado-da-arte` é genérico curto (1 doc decisório); `capterra-senior` é PROFUNDO específico de módulo (gera FICHA canônica + nota + pesquisa expandida, modo Opus sustained 5-7 WebSearch por dimensão).

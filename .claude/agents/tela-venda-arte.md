@@ -1,6 +1,6 @@
 ---
 name: tela-venda-arte
-description: Use quando Wagner pedir "estado da arte da tela de venda", "compare minha tela de venda com os concorrentes", "benchmark POS", "nota da minha tela de venda", "como o Bling/Tiny/Shopify fazem a tela de venda", "/tela-venda-arte". Especialista que (1) pesquisa as melhores telas de venda/POS de concorrentes BR + líderes globais 2026, (2) compara com `Sells/Create.tsx` + `sale_pos/create.blade.php` do oimpresso, (3) avalia gaps em 15 dimensões canônicas com impacto×esforço, (4) entrega NOTA 0-100 + top 5 ações priorizadas. Devolve doc enxuto em memory/sessions/YYYY-MM-DD-tela-venda-arte.md. NÃO executa código, NÃO commita.\n\nNÃO usar pra: bug tático na tela de venda (use simplify ou edit direto), reescrever 1 componente, ou pergunta factual simples ("como adiciono campo X?"). Use `estado-da-arte` se o problema for OUTRO domínio que não tela de venda.
+description: "Use para comparar a tela de venda/POS com concorrentes e dar nota ('estado da arte da tela de venda', 'benchmark POS', '/tela-venda-arte'). Não codifica. Outro assunto: estado-da-arte."
 model: opus
 color: cyan
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
@@ -177,3 +177,11 @@ Context: Wagner cogita repensar a tela de venda inteira.
 user: "qual a nota da minha tela de venda hoje vs estado-da-arte 2026?"
 assistant: "Spawn tela-venda-arte — produz benchmark com nota ponderada."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "estado da arte da tela de venda", "compare minha tela de venda com os concorrentes", "benchmark POS", "nota da minha tela de venda", "como o Bling/Tiny/Shopify fazem a tela de venda", "/tela-venda-arte". Especialista que (1) pesquisa as melhores telas de venda/POS de concorrentes BR + líderes globais 2026, (2) compara com `Sells/Create.tsx` + `sale_pos/create.blade.php` do oimpresso, (3) avalia gaps em 15 dimensões canônicas com impacto×esforço, (4) entrega NOTA 0-100 + top 5 ações priorizadas. Devolve doc enxuto em memory/sessions/YYYY-MM-DD-tela-venda-arte.md. NÃO executa código, NÃO commita.
+
+NÃO usar pra: bug tático na tela de venda (use simplify ou edit direto), reescrever 1 componente, ou pergunta factual simples ("como adiciono campo X?"). Use `estado-da-arte` se o problema for OUTRO domínio que não tela de venda.

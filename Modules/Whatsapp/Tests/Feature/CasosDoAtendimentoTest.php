@@ -105,7 +105,7 @@ beforeEach(function () {
     };
 });
 
-const ATD_TUDO = ['whatsapp.access', 'whatsapp.send', 'whatsapp.view-all-phones', 'whatsapp.settings.manage'];
+const ATD_TUDO = ['whatsapp.access', 'whatsapp.send', 'whatsapp.assign', 'whatsapp.view-all-phones', 'whatsapp.settings.manage'];
 
 it('UC-CXU-30 · conversa comprida abre nas mensagens mais novas', function () {
     ($this->entrar)(ATD_TUDO);
@@ -634,6 +634,19 @@ it('UC-CXU-60 · passar de nível leva o motivo e só vai para quem enxerga o ca
     expect($nota->body)->toContain('Precisa do banco')->and((int) ($this->ler)($c)->assigned_user_id)->toBe((int) $especialista->id)->and((int) ($this->atendimento)($c)->nivel)->toBe(2)
         ->and(($this->saidas)($c))->toHaveCount(1); // só a nota: nada foi ao cliente
     Http::assertNothingSent();
+});
+
+it('UC-CXU-60 · sem permissão de atribuir, passa de nível deixando na fila, mas não escolhe quem recebe', function () {
+    $especialista = ($this->entrar)(['whatsapp.access'], $this->suporte->id);
+    ($this->entrar)(['whatsapp.access', 'whatsapp.send'], $this->suporte->id);
+    $c = ($this->conversa)();
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'banco corrompido');
+
+    $this->postJson(route('atendimento.conversa.nivel', $c), ['nivel' => 2, 'motivo' => 'Precisa do banco', 'responsavel_id' => $especialista->id])->assertForbidden();
+    expect((int) ($this->atendimento)($c)->nivel)->toBe(1)->and(($this->ler)($c)->assigned_user_id)->toBeNull();
+
+    $this->postJson(route('atendimento.conversa.nivel', $c), ['nivel' => 2, 'motivo' => 'Precisa do banco'])->assertOk();
+    expect((int) ($this->atendimento)($c)->nivel)->toBe(2)->and(($this->ler)($c)->assigned_user_id)->toBeNull();
 });
 
 it('UC-CXU-61 · cartão e senha aparecem escondidos, e número de pedido não', function () {

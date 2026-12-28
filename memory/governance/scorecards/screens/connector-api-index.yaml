@@ -1,0 +1,46 @@
+# Scorecard screen-grade 16-dim — auditoria do Connector, lote L6.
+# NOTA DE LEITURA DE CÓDIGO (.tsx + charter + casos + controller). Os números da tela aberta vêm do
+# teste de navegador (tests/Browser/Connector/PainelApiBrowserTest.php) e da medição contra o protótipo.
+# Primeira medição: baseline_anterior = a própria nota. Ratchet: a nota não cai sem aprovação [W].
+screen: Api/Index
+path: Modules/Connector/Resources/js/Pages/Api/Index.tsx
+archetype: list
+persona: wagner
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: connector-l6-2026-12-28
+graded_at: "2026-12-28"
+metodo: "leitura de codigo (tsx+charter+casos+controller) — sem smoke em producao"
+preflight:
+  charter: Modules/Connector/Resources/js/Pages/Api/Index.charter.md (status live)
+  casos: Modules/Connector/Resources/js/Pages/Api/Index.casos.md
+  controller: Modules/Connector/Http/Controllers/ClientController.php (index)
+  prototipo: prototipo-ui/cowork/Wagner/connector-page.jsx
+  persona_fonte: memory/requisitos/_DesignSystem/personas-por-modulo.yml (superadmin → primary wagner)
+resumo: "Diz a consequência antes de cada ação e nunca mostra o segredo de novo. Exclusão que o servidor não confirma fica dita na tela, com Tentar de novo. Perde na troca recusada, que só vira aviso passageiro."
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 84, error_recovery: 78, cognitive_load: 78, aesthetic_usability: 76, affordance: 80, brand_confidence: 80, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 78, performance_perceived: 76, information_hierarchy: 80, microcopy: 88, internal_consistency: 84, preflight_conformance: 84 }
+evidencia:
+  density: "Index.tsx, clients-table — nome, regras e uso em 30 dias na mesma célula; 6 colunas"
+  discoverability: "Index.tsx, toolbar — busca e criar à vista, atalhos n e / escritos ao lado"
+  speed_to_task: "Index.tsx, efeito de keydown — n abre a criação, / leva à busca"
+  error_recovery: "Index.tsx, falha-excluir — aviso fixo com Tentar de novo (UC-CONN-60); troca recusada só vira aviso global que some"
+  cognitive_load: "5 abas com assuntos distintos; a aba vem da URL"
+  aesthetic_usability: "KpiGrid, KpiCard, EmptyState e PageHeader do DS"
+  affordance: "Index.tsx, clients-table — menu com aria-label que diz o client"
+  brand_confidence: "só componentes de @/Components; confirmações no AlertDialog do DS, nenhuma do navegador"
+  mobile_fit: "_components/tabela.ts — a tabela rola dentro da própria moldura; a aba Webhooks já cabe no celular (UC-CONN-38)"
+  a11y_wcag: "cabeçalho da coluna de ações com texto para leitor de tela; copiar é anunciado; texto de aviso com contraste conferido pelo axe"
+  i18n_ptbr: "textos em PT-BR; 'API client' e 'endpoint' ficam em inglês"
+  performance_perceived: "ClientController::index — sem defer, de propósito e comentado: poucas linhas e a credencial vem do flash"
+  information_hierarchy: "aviso → KPIs → busca → credencial criada → tabela, ancorados por data-contract"
+  microcopy: "Index.tsx, confirm-quem-perde — cita quem perde o acesso; vazio explica o que é um API client"
+  internal_consistency: "copiar avisa nas duas abas; as 3 abas com tabela usam a mesma forma"
+  preflight_conformance: "charter live, trio completo, contrato de tela e tokens do DS"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Dashboard: ação recusada mostra o motivo no lugar e oferece tentar de novo"
+    fix: "Levar o aviso fixo de falha-excluir também à troca recusada"
+    esforco: baixo
+    origin: connector-l6-2026-12-28
