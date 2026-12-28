@@ -165,3 +165,14 @@ A mensagem pronta usa o primeiro nome de quem decide ou da pessoa do cadastro; q
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDPRO-24 · a mensagem pronta não chama empresa pelo primeiro nome, e prefere quem decide`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-25 · Depois do aceite, o sistema para de perguntar se o cliente viu a proposta · `must`
+
+**Dado** um negócio aberto com a proposta aceita, **quando** o vendedor olha a mensagem pronta ou a lista de negócios parados, **então** a mensagem
+combina o começo e a sugestão é marcar como ganho; sem aceite, a mensagem e a sugestão da etapa continuam as mesmas.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDPRO-25 · com a proposta aceita, a mensagem e a sugestão combinam o começo`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.

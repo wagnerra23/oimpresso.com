@@ -181,3 +181,16 @@ it('UC-VDAJU-07 · sem o CRM no pacote, as telas de Vendas só deixam de abrir p
     $pacote(['crm_module' => 1]);
     expect($abertas())->toBe($telas);
 });
+
+it('UC-VDPRO-25 · com a proposta aceita, a mensagem e a sugestão combinam o começo', function () {
+    vdLigar(['negocio_completo', 'fechamento']);
+    $u = vdPessoa('ana');
+    $n = vdNegocio($u);
+    [$o] = vdPropostaEnviada($u, $n);
+    DB::table('crm_deals')->where('id', $n)->update(['stage' => 'proposta', 'etapa_desde' => now()->subDays(30)]);
+    $atencao = app(\Modules\Crm\Services\Vendas\AtencaoDeVendas::class);
+    $ve = fn () => [$atencao->mensagem(98, DB::table('crm_deals')->where('id', $n)->first()), collect($atencao->parados(98, null))->firstWhere('id', $n)['sugestao']];
+    expect($ve()[0])->toContain('Conseguiu olhar a proposta')->and($ve()[1])->toBe('Ligar e perguntar o que falta para decidir');
+    $this->actingAs($u)->post("/crm/ofertas/{$o}/aceite", ['opcao' => 1, 'nome' => 'Joana Lima', 'como' => 'telefone'])->assertSessionHasNoErrors();
+    expect($ve()[0])->toContain('Qual é o melhor dia para a gente começar?')->and($ve()[1])->toBe('Proposta aceita: combinar o começo e marcar como ganho');
+});
