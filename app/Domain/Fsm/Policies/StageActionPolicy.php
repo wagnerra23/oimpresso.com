@@ -85,7 +85,7 @@ class StageActionPolicy
 
         $permission = self::SUBJECT_UPDATE_PERMISSION[get_class($subject)] ?? null;
         if ($permission === null && $action !== null) {
-            $processo = (string) ($action->stage?->process?->key ?? '');
+            $processo = (string) ($action->stage?->getRelationValue('process')?->getAttribute('key') ?? '');
             $permission = self::PROCESS_ACTION_PERMISSION[$processo][$action->key] ?? null;
         }
         if ($permission === null) {
