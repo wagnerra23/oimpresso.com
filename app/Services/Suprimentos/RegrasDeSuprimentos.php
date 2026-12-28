@@ -42,6 +42,7 @@ final class RegrasDeSuprimentos
         'contagem_aprovada_por_outro' => 'Quem abriu a contagem não pode aprovar o ajuste dela.',
         'vence_primeiro_sai_primeiro' => 'Venda, perda e produção usam primeiro o lote que vence antes.',
         'periodo_fechado_ate' => 'O que mexe no estoque com data até a do valor (AAAAMMDD) não é lançado, mudado nem excluído: compra, venda, devolução, ajuste, transferência, estoque inicial e ordem.',
+        'fechar_o_mes' => 'A própria empresa fecha o mês do estoque na tela, vendo antes o que está pendente, e reabre com motivo. Desligar solta o que ela fechou; a data da plataforma continua valendo.',
         'encerrar_pedido' => 'O pedido de compra pode ser encerrado com saldo que o fornecedor não vai entregar.',
         'andamento_da_ordem' => 'Na ordem em rascunho dá para terminar uma parte e trocar um insumo por outro.',
         'reabrir_ordem_finalizada' => 'A ordem de fabricação finalizada pode ser reaberta: o produto sai e os insumos voltam.',

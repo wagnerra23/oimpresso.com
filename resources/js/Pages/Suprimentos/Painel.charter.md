@@ -3,7 +3,7 @@ id: resources-js-pages-suprimentos-painel-charter
 page: /suprimentos/{grupo}/{assunto}
 component: resources/js/Pages/Suprimentos/Painel.tsx
 related_prototype: n/a (herda PT-01 Lista; sem desenho próprio no protótipo)
-related_us: [US-ESTOQUE-012]
+related_us: [US-ESTOQUE-012, US-ESTOQUE-080]
 owner: wagner
 status: draft
 last_validated: "2026-12-24"
@@ -31,3 +31,5 @@ Um lugar só, com a mesma cara, para os controles que a empresa média e a grand
 
 ## Permissões e chave
 Cada assunto diz a permissão de ver e a de mudar (`Assunto`), nas filiais do usuário. Custo só para quem tem `view_purchase_price`. Todos nascem desligados, em `RegrasDeSuprimentos`.
+
+Fechar o mês (`custos/fechamento`, US-ESTOQUE-080): `estoque.fechar_mes` fecha e `estoque.reabrir_mes` reabre; uma não dá a outra, e nenhuma entra sozinha nos papéis.

@@ -216,3 +216,38 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
 - **Status: 🧪**
+
+## UC-SUPRI-220 · Fechar o mês nasce desligado, pede permissão própria e vale só para a empresa `[must]`
+- **Aceite:** Dado a regra `fechar_o_mes` · Quando desligada · Então a tela não existe e nada é recusado; ligada, só abre com `estoque.fechar_mes` ou `estoque.reabrir_mes`, quem só fecha não reabre, quem só vê uma filial não fecha, e o mês da outra empresa não muda.
+- **Teste:** `tests/Feature/Estoque/FecharOMesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-221 · Antes de fechar, a tela mostra o que falta `[must]`
+- **Aceite:** Dado compra por receber, venda em rascunho e contagem aberta no mês · Quando mando fechar · Então vejo a lista, só fecho com pendência se confirmar o que vi, e a lista fica guardada com o fechamento.
+- **Teste:** `tests/Feature/Estoque/FecharOMesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-222 · A diferença para o contador aparece antes de fechar `[V0]` `[must]`
+- **Aceite:** Dado estoque de 50.000 e contador com 48.500 · Quando abro Fechar o mês · Então a tela mostra 1.500 e pede a explicação; explicada, deixa de ser pendência.
+- **Teste:** `tests/Feature/Estoque/FecharOMesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-223 · No mês fechado nada do estoque muda; pagar e devolver com a data de hoje entram `[V0]` `[must]`
+- **Aceite:** Dado o mês passado fechado · Quando lanço ajuste ou compra no dia 25, mudo o valor da compra ou cancelo a venda · Então é recusado com o motivo e o saldo não muda; ajuste de hoje, pagamento da compra e devolução de hoje entram.
+- **Teste:** `tests/Feature/Estoque/FecharOMesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-224 · Só fecha mês que terminou, e uma vez só `[must]`
+- **Aceite:** Dado o mês corrente ou futuro · Quando mando fechar · Então é recusado; fechar de novo um mês já fechado não grava outra linha.
+- **Teste:** `tests/Feature/Estoque/FecharOMesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-225 · Reabrir pede motivo e fica no histórico, que só cresce `[must]`
+- **Aceite:** Dado o mês fechado · Quando reabro com motivo · Então o mês e os seguintes abrem, os anteriores seguem fechados, e fica quem, quando e por quê; o banco recusa mudar ou apagar a linha.
+- **Teste:** `tests/Feature/Estoque/FecharOMesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-226 · A data da plataforma continua valendo `[must]`
+- **Aceite:** Dado o mês fechado também pela plataforma · Quando a empresa tenta reabrir · Então é recusado; vale sempre a maior das duas datas.
+- **Teste:** `tests/Feature/Estoque/FecharOMesTest.php`
+- **Status: 🧪**

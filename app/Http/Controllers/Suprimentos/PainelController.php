@@ -43,7 +43,7 @@ class PainelController extends Controller
         if ($request->boolean('planilha')) {
             return $this->planilha($a->titulo(), $colunas, $linhas->all());
         }
-        $mudar = (bool) $c->usuario->can($a->permissaoDeMudar());
+        $mudar = $a->podeMudar($c->usuario);
 
         return Inertia::render('Suprimentos/Painel', [
             'grupo' => ['chave' => $grupo, 'titulo' => Catalogo::GRUPOS[$grupo][0]],
@@ -83,7 +83,7 @@ class PainelController extends Controller
         $lista = $this->catalogo->doGrupo($empresa, $grupo, $usuario);
         $chave = $assunto ?? array_key_first($lista);
         abort_if($chave === null || ! isset($lista[$chave]), 404);
-        abort_if($mudar && ! $usuario->can($lista[$chave]->permissaoDeMudar()), 403);
+        abort_if($mudar && ! $lista[$chave]->podeMudar($usuario), 403);
 
         $busca = $request->query('busca');
 
