@@ -3940,8 +3940,10 @@ class SellPosController extends Controller
      */
     private function variacoesDaVenda(Transaction $venda): array
     {
-        return $venda->sell_lines->pluck('variation_id')
-            ->merge($venda->sell_lines->flatMap(fn ($l) => $l->product->type === 'combo' ? array_column((array) $l->variations->combo_variations, 'variation_id') : []))
+        $linhas = $venda->getRelationValue('sell_lines');
+
+        return $linhas->pluck('variation_id')
+            ->merge($linhas->flatMap(fn ($l) => $l->product->type === 'combo' ? array_column((array) $l->variations->combo_variations, 'variation_id') : []))
             ->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
     }
 
