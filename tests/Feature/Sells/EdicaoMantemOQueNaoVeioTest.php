@@ -17,6 +17,8 @@ use Tests\Support\TokenPassport;
 /**
  * Abrir e salvar a venda sem mexer não muda NENHUMA coluna da venda nem do item: a linha inteira do banco é comparada,
  * não uma lista de campos, para o próximo campo novo já nascer coberto. Empresa 98, vizinha 99 (ADR 0358).
+ *
+ * @covers-us US-ESTOQUE-016
  */
 uses(DatabaseTransactions::class);
 
