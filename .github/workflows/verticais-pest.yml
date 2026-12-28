@@ -92,7 +92,11 @@ on:
       - 'Modules/Crm/Http/Controllers/ScheduleLogController.php'
       - 'Modules/Crm/Http/Requests/*ScheduleRequest.php'
       - 'Modules/Crm/Resources/js/Pages/**'
-      - 'Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php'
+      - 'Modules/Crm/Tests/Feature/CrmAcompanhamentos*'
+      - 'Modules/Crm/Console/**'
+      - 'Modules/Crm/Http/Controllers/ClienteLookupController.php'
+      - 'Modules/Crm/Http/Controllers/ClienteAuditoriaController.php'
+      - 'Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php'
       # US-CRM-094 — chamado de garantia com SLA (estende o acompanhamento).
       - 'Modules/Crm/Services/ChamadoGarantiaService.php'
       - 'Modules/Crm/Entities/SlaPolitica.php'
@@ -368,7 +372,11 @@ jobs:
               - 'Modules/Crm/Http/Controllers/ScheduleLogController.php'
               - 'Modules/Crm/Http/Requests/*ScheduleRequest.php'
               - 'Modules/Crm/Resources/js/Pages/**'
-              - 'Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php'
+              - 'Modules/Crm/Tests/Feature/CrmAcompanhamentos*'
+              - 'Modules/Crm/Console/**'
+              - 'Modules/Crm/Http/Controllers/ClienteLookupController.php'
+              - 'Modules/Crm/Http/Controllers/ClienteAuditoriaController.php'
+              - 'Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php'
               - 'Modules/Crm/Services/ChamadoGarantiaService.php'
               - 'Modules/Crm/Entities/SlaPolitica.php'
               - 'Modules/Crm/Tests/Feature/CrmChamadoGarantiaSlaContratoTest.php'
@@ -683,12 +691,11 @@ jobs:
         #     JobSheetController.php:1139. E UC-JSP-05: peça de outro negócio APARECE na
         #     lista da OS (Tier 0, ADR 0093). Consertar mexe no caminho de gravação de
         #     peças ⇒ REGRA MESTRE valor/estoque.
-        #   · Edit (1 de 8) — UC-JSE-02: editar OS de outro negócio devolve 302, não 404.
-        #     O irmão "não lê nem altera OS de outro negócio" PASSA: o dado está
-        #     protegido, o que diverge é a forma da resposta.
+        #   · Edit — ENTROU 2026-12-28: UC-JSE-02 resolvido (decisão [W]: editar OS de outro
+        #     negócio responde 404; o `findOrFail` saiu do try em JobSheetController@update).
         #   · Create — ENTROU 2026-12-21: UC-JSC-03 resolvido (`save` aceito na validação, a
         #     Page React envia o botão escolhido via transform). Era o que travava a T19 do E2E.
-        # Os outros 2 voltam a esta lista quando [W] decidir cada um — não antes, porque vermelho
+        # O AddParts volta a esta lista quando [W] decidir — não antes, porque vermelho
         # permanente em lane advisory só ensina o time a ignorá-la.
         # ENTRAM 2026-09-05 — Repair/DeviceModelsContratoTest + Repair/RepairStatusContratoTest:
         # o contrato executável das 4 telas de cadastro do Repair (DeviceModels Index/Create/Edit
@@ -1329,6 +1336,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php \
             Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php \
+            Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php \
             Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
             Modules/Crm/Tests/Feature/LgpdComplianceTest.php \
             Modules/Crm/Tests/Feature/SecurityHardeningTest.php \
@@ -1348,6 +1356,8 @@ jobs:
             Modules/Crm/Tests/Feature/Vendas/TelasTest.php \
             Modules/Crm/Tests/Feature/CrmAbasDoTopoContratoTest.php \
             Modules/Crm/Tests/Feature/CrmAcompanhamentosContratoTest.php \
+            Modules/Crm/Tests/Feature/CrmAcompanhamentosCronsTest.php \
+            Modules/Crm/Tests/Feature/CrmAcompanhamentosLembreteTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasBaselineTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasContatosEscopoTest.php \
             Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php \
@@ -1659,6 +1669,7 @@ jobs:
             Modules/Repair/Tests/Feature/FsmEstoqueSujeitoOsContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetCamposDaEmpresaTest.php \
             Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
+            Modules/Repair/Tests/Feature/JobSheetEditContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php \
             Modules/Repair/Tests/Feature/ProducaoOficinaRefactorTest.php \
             Modules/Repair/Tests/Feature/RepairAbasDoTopoContratoTest.php \
@@ -1677,6 +1688,7 @@ jobs:
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
+            Modules/Repair/Tests/Feature/RepairTenantIsolationTest.php \
             Modules/Repair/Tests/Feature/VendaDaOsContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetObserverTest.php \
             Modules/Repair/Tests/Feature/OsDeGarantiaDaDevolucaoTest.php \

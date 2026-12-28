@@ -207,6 +207,21 @@ class NfseEmissaoService
     }
 
     /**
+     * Última trava da alíquota provisória: a empresa pode ter entrado no Simples já em produção,
+     * sem passar pela tela que pede a confirmação (NfseConfiguracaoController). Homologação passa.
+     */
+    private function exigirAliquotaConfirmada(NfseEmissaoPayload $payload, NfseProviderConfig $config): void
+    {
+        if ($payload->ambiente === 'producao' && $payload->regimePrestador === 'simples'
+            && $config->aliquota_simples_confirmada_em === null) {
+            throw new NfseException(
+                'A alíquota do Simples ainda é provisória. Confirme o valor com o contador em Fiscal › Configuração › NFS-e e envie a nota de novo.',
+                'ALIQUOTA_SN_PROVISORIA',
+            );
+        }
+    }
+
+    /**
      * Emite uma NFSe com idempotência, retry e log de erros.
      *
      * @throws NfseException se a emissão falhar após todas as tentativas
@@ -296,6 +311,7 @@ class NfseEmissaoService
         try {
             $config = $this->getConfig($payload->businessId);
             $this->validarCertificado($payload->businessId);
+            $this->exigirAliquotaConfirmada($payload, $config);
         } catch (NfseException $e) {
             $this->marcarErro($emissao, $e);
             throw $e;

@@ -978,7 +978,7 @@ class UnificadoController extends Controller
 
     /**
      * POST /financeiro/unificado/{id}/baixar
-     * 1-clique: marca como recebido/pago com data=hoje, conta=primeira ativa do tenant.
+     * 1-clique: marca como recebido/pago com data=hoje, conta=a combinada no título ou, sem ela, a primeira ativa do tenant.
      * Lógica inline.
      */
     public function baixar(Request $request, int $id): RedirectResponse
@@ -1018,13 +1018,19 @@ class UnificadoController extends Controller
             return back()->with('error', $bloqueio);
         }
 
-        // Conta de destino: escolhida pelo usuário (validada no business — anti
-        // cross-tenant) OU auto-pick legacy (default quando baixa rápida sem body).
+        // Conta de destino: escolhida pelo usuário (validada no business — anti cross-tenant); sem escolha (gaveta da
+        // venda), a combinada no título (UC-V436); sem ela, a primeira da empresa.
+        $combinada = (int) $titulo->conta_bancaria_id;
         if ($request->filled('conta_bancaria_id')) {
             $conta = $this->contasDaPessoa($businessId)
                 ->find((int) $request->input('conta_bancaria_id'));
             if (! $conta) {
                 return back()->with('error', 'Conta bancária inválida (não pertence a este negócio).');
+            }
+        } elseif ($combinada > 0 && ContaBancaria::where('business_id', $businessId)->whereKey($combinada)->exists()) {
+            $conta = $this->contasDaPessoa($businessId)->find($combinada);
+            if (! $conta) {
+                return back()->with('error', 'A conta combinada neste título é reservada a outras pessoas. Peça a quem usa essa conta para receber ou pagar.');
             }
         } else {
             $conta = $this->contasDaPessoa($businessId)
