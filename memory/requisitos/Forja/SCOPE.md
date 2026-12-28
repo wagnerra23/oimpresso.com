@@ -102,7 +102,7 @@ url_prefixes:
   # (futuro) /project/* da Fase 3.9 saiu em 2026-12-22: o rename não tem ADR que o feche ou cancele, e a
   # ADR 0507 (proposta) dá ao módulo o nome Chamados para a pessoa. Ver §Pendências.
   - /api/cc/*
-  - /api/mcp/* (co-provido por Modules/Jana — Mcp::web em Modules/Jana/Http/routes.php:478, dentro de if (config('mcp.tools_exposed')), so com MCP_TOOLS_EXPOSED=true)
+  - /api/mcp/* (co-provido por Modules/Jana — Mcp::web em Modules/Jana/Http/routes.php:499, dentro de if (config('mcp.tools_exposed')), so com MCP_TOOLS_EXPOSED=true)
 db_tables_owned:
   - mcp_jira_projects
   - mcp_epics
@@ -197,7 +197,7 @@ drift_alerts: []
 
 Três coisas moram aqui hoje, e o frontmatter `contains` é o inventário de cada uma:
 
-1. **Trabalho do time interno** no modelo Jira (Project → Epic → Cycle → Story → Subtask, ADR 0070): Mesa de Aprovações, `/forja/trabalho`, Roadmap quarter e Gantt. Pela ADR 0507 (proposta, PR #12994 aberto em 2026-12-22) a pessoa passa a ver isto como o módulo **Chamados**, com as abas Entrada · Aprovar · Em andamento · Concluídos · Planejamento · Técnico. Os nomes no código seguem `forja.*` e `jana.mcp.*`.
+1. **Trabalho do time interno** no modelo Jira (Project → Epic → Cycle → Story → Subtask, ADR 0070): Mesa de Aprovações, `/forja/trabalho`, Roadmap quarter e Gantt. Pela ADR 0507 (proposta; o PR #12994 entrou no `main` em 2026-12-23) a pessoa passa a ver isto como o módulo **Chamados**, com as abas Entrada · Aprovar · Em andamento · Concluídos · Planejamento · Técnico. Os nomes no código seguem `forja.*` e `jana.mcp.*`.
 2. **Motor de decisão do dono** de cada empresa (ADR 0496). A [ADR 0501](../../decisions/0501-jana-modulo-nucleo-todo-modulo-se-conecta.md) (aceita em 2026-12-14) manda o motor sair da Forja para a Jana; em 2026-12-22 isso **não foi executado**.
 3. **Infraestrutura do MCP** da plataforma: tokens, `/api/mcp`, `/api/cc`, Daily Brief, handoff e Admin do MCP.
 
@@ -273,4 +273,4 @@ Admin/ProjectsController absorvido do ADS. URL `/ads/admin/projects` mantida.
 
 - **v1.0.0** (2026-05-05) — SCOPE.md inicial. 1 controller pendente de migração + rename Project pendente Fase 3.8/3.9.
 - **v1.1.0** (2026-05-06) — Fase 3.7 PR-1: Admin/ProjectsController absorvido. drift_alerts vazio. Rename Project pendente Fase 3.8/3.9.
-- **v1.2.0** (2026-12-22) — auditoria do módulo (lote Documentos): missão, triggers e `purpose` sem as telas mortas; `permission_prefix` corrigido; ponteiro do `Mcp::web` corrigido (`Modules/Jana/Http/routes.php:478`); dependências medidas e consumidores declarados no corpo; sobreposição do cockpit marcada como decidida; rename Project e Fase 3.8 saem do caminho (o que fica pendente está no SPEC).
+- **v1.2.0** (2026-12-22) — auditoria do módulo (lote Documentos): missão, triggers e `purpose` sem as telas mortas; `permission_prefix` corrigido; ponteiro do `Mcp::web` corrigido (`Modules/Jana/Http/routes.php:499`); dependências medidas e consumidores declarados no corpo; sobreposição do cockpit marcada como decidida; rename Project e Fase 3.8 saem do caminho (o que fica pendente está no SPEC).

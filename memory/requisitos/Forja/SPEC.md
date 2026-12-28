@@ -438,7 +438,7 @@ As duas saídas, sem terceira via:
 > item marcado abaixo) e parte do código existe: `/forja/trabalho` (`TrabalhoController` +
 > `TrabalhoService`) funde as três listas, e a Onda 11 apagou as telas `/project-mgmt/*`. Falta tirar os
 > resíduos do cockpit: `team-mcp/Forja/Cockpit.tsx` ainda importa `_components/ForjaBacklog`,
-> `ForjaQuadro` e `ForjaTriage` (ADR 0367, onda 3). Com a ADR 0507 (proposta, PR #12994) o cockpit vira
+> `ForjaQuadro` e `ForjaTriage` (ADR 0367, onda 3). Com a ADR 0507 (proposta; o PR #12994 entrou no `main` em 2026-12-23) o cockpit vira
 > abas de Chamados, e isso muda o que sobra para remover.
 
 **A decisão já está registrada e tem dono — não recopio aqui.** Ver
@@ -504,7 +504,7 @@ bloqueando o merge de quem for atender a US. O caminho é **oportunístico**:
 > **Estado em 2026-12-22 (era `proposto` com os 6 itens em aberto):** a tela existe e os 6 itens
 > abaixo conferem no código. Fica em `review`, e não `done`, porque o `AprovacoesMesaTest.php` cita os
 > UC-APROV mas não declara `@covers-us US-FORJA-010`, e o gate de entrada do `anchor-lint` exige isso
-> para aceitar a âncora. Pôr a anotação no teste é do lote "Testes e lanes". Com a ADR 0507 (proposta, PR #12994) esta tela vira a aba **Aprovar** de
+> para aceitar a âncora. Pôr a anotação no teste é do lote "Testes e lanes". Com a ADR 0507 (proposta; o PR #12994 entrou no `main` em 2026-12-23) esta tela vira a aba **Aprovar** de
 > Chamados; a rota `/forja/aprovacoes` continua.
 
 ⛔ **É SUPERFÍCIE DE MECANISMO EXISTENTE — proibido criar um 2º funil.**
@@ -942,7 +942,7 @@ de fechamento (PMG-009) e a de planejamento (PMG-010) não existem.
 `target_quarter`) e o Gantt (`/forja/roadmap-gantt`, tarefas por data, com reprogramação). Convivem
 pela ADR 0367 D7.
 
-**O caminho do chamado (ADR 0495, emendada pela ADR 0507 — proposta, PR #12994 aberto em 2026-12-22).**
+**O caminho do chamado (ADR 0495, emendada pela ADR 0507 — proposta; o código do PR #12994 entrou no `main` em 2026-12-23).**
 O dono deste lado é o módulo `VozDoCliente` (`memory/requisitos/VozDoCliente/SPEC.md`, US-VOZDOCLIENTE-004):
 
 1. Cada canal abre o chamado pelo contrato `AbrirChamado` (`Modules/VozDoCliente/Services/AbrirChamado.php`); o chamado cai na **Entrada**.
@@ -952,8 +952,8 @@ O dono deste lado é o módulo `VozDoCliente` (`memory/requisitos/VozDoCliente/S
 
 Pela ADR 0507 a pessoa vê um módulo só, **Chamados**, com seis abas: **Entrada · Aprovar · Em andamento ·
 Concluídos · Planejamento · Técnico** (Técnico só para o superadmin). As rotas e permissões seguem
-`forja.*` e `jana.mcp.*`, e os módulos `VozDoCliente` e `Forja` continuam separados no código. Até o
-#12994 entrar no `main`, nada disso está em produção.
+`forja.*` e `jana.mcp.*`, e os módulos `VozDoCliente` e `Forja` continuam separados no código. O
+#12994 entrou no `main` em 2026-12-23; a ADR 0507 continua `proposto`.
 
 **O motor de decisão** (US-FORJA-012..018) é um fluxo à parte, do dono de cada empresa: sinal →
 cartão → decisão do dono (recibo com o hash do texto visto) → execução → resultado medido contra o
@@ -972,7 +972,7 @@ Registro do estado; mudar o status de qualquer ADR abaixo é decisão [W].
 | [0402](../../decisions/0402-denominador-de-tela-inclui-pages-de-modulo.md) + errata [0403](../../decisions/0403-errata-0402-denominador-ja-inclui-pages-de-modulo.md) | proposto desde 2026-09-16 | paradas |
 | [0385](../../decisions/0385-sidebar-alinhado-ao-prototipo-diferenca-em-tres-categorias.md) — sidebar | proposto desde 2026-08-28 | parada; a ADR 0507 tira o item Forja do menu |
 | Rename Forja → Project, Fase 3.9 ([0079](../../decisions/0079-constituicao-oimpresso-7-camadas-governanca.md), [0088](../../decisions/0088-module-rename-php-only.md)) | 0079 `superseded`, 0088 aceito | a premissa "esperar a Fase 3.8" já não vale (`Modules/Project` não existe) e nenhuma ADR fecha ou cancela o rename; a ADR 0507 dá ao módulo o nome Chamados para a pessoa |
-| `BRIEFING.md` da Forja | — | desatualizado (números de 2026-08, sem o motor). Reescrever **depois do merge do #12994**, que é o dono dele e do `SUPERFICIE.md` agora |
+| `BRIEFING.md` da Forja | — | desatualizado (números de 2026-08, sem o motor). Reescrever agora que o #12994 entrou (2026-12-23); ele mexeu no `BRIEFING.md` e no `SUPERFICIE.md`, então parta da versão do `main` |
 
 ## Status
 
