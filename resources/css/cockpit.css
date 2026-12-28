@@ -2645,3 +2645,13 @@
    Mora no shell porque o padrão de índice é do Shell: /contacts, /products/unificado e
    as próximas listagens consomem os mesmos. Racional completo na linha 2026-08-19 do
    `resources/js/Pages/Produto/Unificado/Index.charter.md`. */
+
+/* Menu por ramo no celular (ADR 0511): no cabeçalho do alto, botão e link com 44px de toque e as ações à esquerda, embaixo do
+   título. Etiqueta redonda ("Atualizado 21:00") cresce só na área de toque. */
+@media (max-width: 767px) {
+  .cockpit [data-no-alto] :is(button, a):not(.rounded-full, p *) { min-height: 44px; }
+  .cockpit [data-no-alto] button.rounded-full { position: relative; }
+  .cockpit [data-no-alto] button.rounded-full::before { content: ""; position: absolute; inset: -12px 0; }
+  .cockpit [data-no-alto] .ml-auto { margin-left: 0; }
+  .cockpit [data-no-alto] .justify-end { justify-content: flex-start; }
+}
