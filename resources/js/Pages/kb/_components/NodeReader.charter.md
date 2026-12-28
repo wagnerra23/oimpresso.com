@@ -77,7 +77,7 @@ CRUD de `kb_nodes` (artigos editáveis Larissa Cowork + leitura de bridges canô
 
 - Middleware `auth` + `can:jana.mcp.memory.manage` (dívida técnica — rename pra `kb.write`/`kb.softdelete` em PR Spatie separado)
 - KbNodeObserver::updating() cria snapshot em `kb_node_versions` ANTES de aplicar `save()`
-- `KbArticleService::applyFilters(Builder, Request)` centraliza filter logic (thin extraction)
+- `KbArticleService::buildListQuery(Request)` centraliza filter logic (thin extraction) — _a v1 citava `applyFilters`, que não existe_
 - `BelongsToBusinessTrait` no model KbNode → `business_id` global scope (ADR 0093)
 - `Auth::id()` injeta `author_user_id` no `store()`
 
@@ -89,7 +89,7 @@ CRUD de `kb_nodes` (artigos editáveis Larissa Cowork + leitura de bridges canô
 - NÃO chama Brain B no save (IA fica em ação explícita)
 - NÃO acessa node de outro `business_id` (Tier 0 — `firstOrFail()` retorna 404 cross-tenant)
 - NÃO loga PII em audit (sanitizer obrigatório no Observer)
-- NÃO indexa em Meilisearch síncrono no save (Job assíncrono via Observer::saved)
+- NÃO indexa em Meilisearch síncrono no save — _fato 2026-12-22: não há `Observer::saved` (o `KbNodeObserver` só tem `saving` e `updating`); a reindexação é o comando `kb:reindex`_
 - NÃO permite Bypass de `is_editable` via mass-assignment (`$fillable` whitelist explícito)
 
 ## Métricas vivas (Pest GUARD pendente)
