@@ -108,7 +108,7 @@ final class CatalogoProcessos
             'Retorno do banco → Pago' => ['parcial', 'OnCobrancaPagaCreateFinanceiroTitulo::baixarTituloExistente quita o título quando o pagamento zera o saldo, mas só para o business dono do SaaS (saas_owner_business_id); webhook de boleto Inter/C6/Asaas só grava o evento. Não libera produção, não emite nota (EmitirNFeAoReceberPagamento só ouve o RecurringBilling, com NFEBRASIL_AUTO_EMISSION desligado) e não lança comissão.'],
             'Retorno do banco → Pago parcial' => ['parcial', 'Pelo banco, OnCobrancaPagaCreateFinanceiroTitulo::baixarTituloExistente reduz o valor em aberto e o título segue aberto (mesmas restrições do pagamento total). Na baixa manual, UnificadoController@baixar (POST /financeiro/unificado/{id}/baixar) divide em título quitado + saldo.'],
             'Conciliar extrato' => ['parcial', 'ConciliacaoController@match (POST /financeiro/conciliacao/{lineId}/match) casa a linha do extrato com o título e marca a linha. O título não muda de estado, não se confere se está quitado e nada é lançado no caixa.'],
-            'Renegociar' => ['nao', 'Não existe renegociação: nenhuma ação, alçada ou geração de parcelas novas (só o cancelamento em lote, sem substitutos).'],
+            'Renegociar' => ['parcial', 'Financeiro › Rotinas › Renegociar troca as contas vencidas por parcelas novas, com prévia e desfazer (US-FIN-100). Nasce desligada em cada empresa, e a renegociação não pede aprovação de outra pessoa.'],
             'Baixar' => ['nao', 'Não existe baixa por perda: nenhum motivo, alçada, lançamento de perda ou bloqueio de crédito ligado a ela (o limite de crédito do núcleo é outra coisa).'],
         ],
         'pagar' => [

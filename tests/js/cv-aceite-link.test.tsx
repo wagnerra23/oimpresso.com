@@ -1,5 +1,5 @@
 /**
- * Calculadora da CV — "Enviar no WhatsApp" gera o link para o cliente aceitar (UC-CVACE-03 · US-COMVIS-023).
+ * Calculadora da CV — "Link para o cliente" gera o link para o cliente aceitar (UC-CVACE-03 · US-COMVIS-023).
  *
  * Âncora: SPEC US-COMVIS-023 ("operador gera o link de um orçamento salvo; o orçamento passa a enviado") +
  * charter do Index (3e). A resposta da API abaixo é a forma que OrcamentoAceiteController::gerar devolve,
@@ -54,7 +54,7 @@ describe('Calculadora CV · link para o cliente', () => {
     }) as unknown as typeof fetch;
     render(<Index podeCriar bizName="Gráfica Teste" orcamento={orcamento('rascunho')} recentes={[]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Enviar no WhatsApp/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Link para o cliente/ }));
 
     const campo = (await screen.findByLabelText(/Link para o cliente aceitar o ORC-2026-00005/)) as HTMLInputElement;
     expect(campo.value).toBe(URL_LINK);
@@ -76,12 +76,14 @@ describe('Calculadora CV · link para o cliente', () => {
       .mockResolvedValueOnce(resposta(200, { id: 5, numero: 'ORC-2026-00005', status: 'enviado' })) as unknown as typeof fetch;
     render(<Index podeCriar bizName="Gráfica Teste" orcamento={orcamento('rascunho')} recentes={[]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Enviar no WhatsApp/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Link para o cliente/ }));
     await screen.findByLabelText(/Link para o cliente aceitar o ORC-2026-00005/);
 
     fireEvent.change(screen.getByLabelText('Largura em metros'), { target: { value: '4' } });
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Salvar alterações/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
+    const salvar = await screen.findByRole('button', { name: /Salvar alterações/ });
+    await waitFor(() => expect((salvar as HTMLButtonElement).disabled).toBe(false)); // fica travado até a conferência voltar
+    fireEvent.click(salvar);
 
     await waitFor(() => expect(screen.queryByLabelText(/Link para o cliente aceitar/)).toBeNull());
     const [url, init] = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[2];
@@ -92,7 +94,7 @@ describe('Calculadora CV · link para o cliente', () => {
   it('UC-CVACE-03 · controle: orçamento já aprovado não oferece o link', () => {
     render(<Index podeCriar orcamento={orcamento('aprovado')} recentes={[]} />);
 
-    expect(screen.queryByRole('button', { name: /Enviar no WhatsApp/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Link para o cliente/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Aprovar e criar OS/ })).not.toBeNull();
   });
 });

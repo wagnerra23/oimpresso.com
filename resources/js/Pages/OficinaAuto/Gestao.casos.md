@@ -5,7 +5,7 @@ irmaos: Gestao.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 related_us: [US-OFICINA-050]
 related_cu: [CU-OFI-15]
 ---
@@ -82,4 +82,9 @@ related_cu: [CU-OFI-15]
 ## UC-OGE-14 · Km e horas da frota, da planilha ou do rastreador
 - **Aceite:** Quando cola as linhas da planilha do cliente, ou o sistema dele manda no endereço assinado · Então a manutenção vencida é refeita com esses números · E linha com placa de outro cliente, número errado ou fora de ordem fica de fora, dizendo qual.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php` + `tests/js/oficina-recursos.test.tsx`
+- **Status: 🧪**
+
+## UC-OGE-15 · Serviço pronto e planos de manutenção à vista
+- **Aceite:** Dado um serviço pronto com peça · Então a busca da peça tem espaço próprio ao lado do tipo e da lixeira, e traz o preço · E a Frota lista todos os planos de manutenção, os vencidos primeiro, com o intervalo de cada um e a opção de tirar da lista.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php` + `tests/js/oficina-percurso-demonstracao.test.tsx`
 - **Status: 🧪**

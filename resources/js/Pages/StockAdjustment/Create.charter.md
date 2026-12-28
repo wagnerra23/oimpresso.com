@@ -27,6 +27,7 @@ mwart_pattern_reuse:
 - R-ADJ-002: adjustment_type ∈ {normal, abnormal}
 - R-ADJ-003: total_amount_recovered ≤ final_total — conferida **só no cliente** (botão desabilitado); `store()` não valida (medido 2026-10-06, ver casos §Backlog)
 - R-ADJ-004: purchase.create obrigatória
+- R-ADJ-005: motivo opcional ∈ {perda, furto, avaria, uso interno, outro} (`transactions.motivo_do_ajuste`); não muda valor nem estoque (UC-AJCRT-07)
 
 ## Casos
 [Create.casos.md](Create.casos.md) — UC-AJCRT-01/02 (permissão e filiais do próprio business).

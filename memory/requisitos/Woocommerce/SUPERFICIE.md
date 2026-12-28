@@ -14,55 +14,53 @@ module: Woocommerce
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Woocommerce/**` + `resources/js/Pages/Woocommerce/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 110 arquivos em 19 papéis.
-
-## Controllers — 4
+## Controllers
 
 - [DataController.php](../../../Modules/Woocommerce/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Woocommerce/Http/Controllers/InstallController.php)
 - [WoocommerceController.php](../../../Modules/Woocommerce/Http/Controllers/WoocommerceController.php)
 - [WoocommerceWebhookController.php](../../../Modules/Woocommerce/Http/Controllers/WoocommerceWebhookController.php)
 
-## Requests (validação) — 2
+## Requests (validação)
 
 - [MapTaxRatesRequest.php](../../../Modules/Woocommerce/Http/Requests/MapTaxRatesRequest.php)
 - [UpdateApiSettingsRequest.php](../../../Modules/Woocommerce/Http/Requests/UpdateApiSettingsRequest.php)
 
-## Services — 3
+## Services
 
 - [WoocommerceAuthorizationService.php](../../../Modules/Woocommerce/Services/WoocommerceAuthorizationService.php)
 - [WoocommerceResetService.php](../../../Modules/Woocommerce/Services/WoocommerceResetService.php)
 - [WoocommerceSyncService.php](../../../Modules/Woocommerce/Services/WoocommerceSyncService.php)
 
-## Models / Entities — 1
+## Models / Entities
 
 - [WoocommerceSyncLog.php](../../../Modules/Woocommerce/Entities/WoocommerceSyncLog.php)
 
-## Jobs — 1
+## Jobs
 
 - [EnviarEstoqueWooJob.php](../../../Modules/Woocommerce/Jobs/EnviarEstoqueWooJob.php)
 
-## Events / Listeners — 1
+## Events / Listeners
 
 - [EstoqueMudouParaWoo.php](../../../Modules/Woocommerce/Listeners/EstoqueMudouParaWoo.php)
 
-## Console / Commands — 3
+## Console / Commands
 
 - [WoocommerceHealthCommand.php](../../../Modules/Woocommerce/Console/Commands/WoocommerceHealthCommand.php)
 - [WooCommerceSyncOrder.php](../../../Modules/Woocommerce/Console/WooCommerceSyncOrder.php)
 - [WoocommerceSyncProducts.php](../../../Modules/Woocommerce/Console/WoocommerceSyncProducts.php)
 
-## Providers — 2
+## Providers
 
 - [RouteServiceProvider.php](../../../Modules/Woocommerce/Providers/RouteServiceProvider.php)
 - [WoocommerceServiceProvider.php](../../../Modules/Woocommerce/Providers/WoocommerceServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Woocommerce/Routes/api.php)
 - [web.php](../../../Modules/Woocommerce/Routes/web.php)
 
-## Migrations (schema) — 13
+## Migrations (schema)
 
 - [2018_10_10_110400_add_module_version_to_system_table.php](../../../Modules/Woocommerce/Database/Migrations/2018_10_10_110400_add_module_version_to_system_table.php)
 - [2018_10_10_122845_add_woocommerce_api_settings_to_business_table.php](../../../Modules/Woocommerce/Database/Migrations/2018_10_10_122845_add_woocommerce_api_settings_to_business_table.php)
@@ -78,17 +76,17 @@ module: Woocommerce
 - [2020_09_07_124952_add_woocommerce_skipped_orders_fields_to_business_table.php](../../../Modules/Woocommerce/Database/Migrations/2020_09_07_124952_add_woocommerce_skipped_orders_fields_to_business_table.php)
 - [2021_02_16_190608_add_woocommerce_module_indexing.php](../../../Modules/Woocommerce/Database/Migrations/2021_02_16_190608_add_woocommerce_module_indexing.php)
 
-## Seeders — 2
+## Seeders
 
 - [AddDummySyncLogTableSeeder.php](../../../Modules/Woocommerce/Database/Seeders/AddDummySyncLogTableSeeder.php)
 - [WoocommerceDatabaseSeeder.php](../../../Modules/Woocommerce/Database/Seeders/WoocommerceDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Woocommerce/Config/config.php)
 - [retention.php](../../../Modules/Woocommerce/Config/retention.php)
 
-## Views (Blade) — 13
+## Views (Blade)
 
 - [master.blade.php](../../../Modules/Woocommerce/Resources/views/layouts/master.blade.php)
 - [nav.blade.php](../../../Modules/Woocommerce/Resources/views/layouts/nav.blade.php)
@@ -104,36 +102,36 @@ module: Woocommerce
 - [webhook_settings.blade.php](../../../Modules/Woocommerce/Resources/views/woocommerce/partials/webhook_settings.blade.php)
 - [sync_log.blade.php](../../../Modules/Woocommerce/Resources/views/woocommerce/sync_log.blade.php)
 
-## Telas (Inertia/React) — 3
+## Telas (Inertia/React)
 
 - [Index.tsx](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Configuracao/Index.tsx)
 - [Index.tsx](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Log/Index.tsx)
 - [Index.tsx](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Painel/Index.tsx)
 
-## Componentes / apoio de tela — 3
+## Componentes / apoio de tela
 
 - [MapaImpostos.tsx](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/_components/MapaImpostos.tsx)
 - [SincronizarLoja.tsx](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/_components/SincronizarLoja.tsx)
 - [WoocommerceAbas.tsx](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/_components/WoocommerceAbas.tsx)
 
-## Charters (lei da tela) — 3
+## Charters (lei da tela)
 
 - [Index.charter.md](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Configuracao/Index.charter.md)
 - [Index.charter.md](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Log/Index.charter.md)
 - [Index.charter.md](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Painel/Index.charter.md)
 
-## Casos (contrato UC) — 3
+## Casos (contrato UC)
 
 - [Index.casos.md](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Configuracao/Index.casos.md)
 - [Index.casos.md](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Log/Index.casos.md)
 - [Index.casos.md](../../../Modules/Woocommerce/Resources/js/Pages/Woocommerce/Painel/Index.casos.md)
 
-## Testes (Pest) — 16
+## Testes (Pest)
 
-- 16 em [Modules/Woocommerce/Tests/Feature/](../../../Modules/Woocommerce/Tests/Feature)
+- [Modules/Woocommerce/Tests/Feature/](../../../Modules/Woocommerce/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 33
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/Woocommerce/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Woocommerce/Console/.gitkeep)

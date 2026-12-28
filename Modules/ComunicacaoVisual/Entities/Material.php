@@ -38,6 +38,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float|null  $chapa_altura_m
  * @property float|null  $preco_aplicacao_m2 cliente traz o material: preço só da impressão ou aplicação
  * @property int|null    $garantia_meses
+ * @property int|null    $secagem_horas
  * @property int|null    $product_id        produto em m² que a Venda V3 lança por este material
  * @property bool        $ativo
  * @property string|null $observacoes
@@ -82,6 +83,7 @@ class Material extends Model
         'chapa_altura_m',
         'preco_aplicacao_m2',
         'garantia_meses',
+        'secagem_horas',
         'product_id',
         'ativo',
         'observacoes',
@@ -101,6 +103,7 @@ class Material extends Model
         'chapa_altura_m'    => 'decimal:3',
         'preco_aplicacao_m2' => 'decimal:2',
         'garantia_meses'    => 'integer',
+        'secagem_horas'     => 'integer',
         'product_id'        => 'integer',
         'ativo'             => 'boolean',
     ];

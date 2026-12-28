@@ -127,10 +127,7 @@ class DataController extends Controller
 
         //   /fiscal/transporte → TransporteController::index → fiscal.access + flag da empresa
         //     (US-FISCAL-029; desligada → 404, então a aba também some)
-        $ver_transporte = (bool) app(FeatureFlagService::class)->isOn(
-            TransporteController::FLAG,
-            ['business_id' => (int) session('user.business_id')]
-        );
+        $ver_transporte = TransporteController::ligadoPara((int) session('user.business_id'));
 
         $ver_sped = $pode('fiscal.sped.export');
 
@@ -149,6 +146,8 @@ class DataController extends Controller
             $ver_notas ? ['key' => 'nfe', 'label' => 'NF-e · NFC-e', 'href' => '/fiscal/nfe'] : null,
             $ver_nfse ? ['key' => 'nfse', 'label' => 'NFS-e', 'href' => '/fiscal/nfse'] : null,
             $ver_transporte ? ['key' => 'transporte', 'label' => 'MDF-e · CT-e', 'href' => '/fiscal/transporte'] : null,
+            //   /fiscal/rascunhos → RascunhosController → fiscal.nfe.view + chave da loja (desligada → 404)
+            $ver_notas && RascunhosController::ligada((int) session('user.business_id')) ? ['key' => 'rascunhos', 'label' => 'Notas a transmitir', 'href' => '/fiscal/rascunhos'] : null,
             //   /fiscal/eventos → EventosController → fiscal.nfe.view
             $ver_notas ? ['key' => 'fiscal_eventos', 'label' => 'Eventos', 'href' => '/fiscal/eventos'] : null,
             $ver_dfe ? ['key' => 'dfe', 'label' => 'Manifesto DF-e', 'href' => '/fiscal/dfe'] : null,

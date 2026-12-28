@@ -27,6 +27,7 @@ import {
 import StatusBadge from '@/Components/shared/StatusBadge';
 
 import NfseMoldura from './_components/NfseMoldura';
+import SubstituirNfse from './_components/SubstituirNfse';
 
 interface NfseDetail {
   id: number;
@@ -63,6 +64,8 @@ interface Props {
   ambiente?: 'homologacao' | 'producao' | null;
   /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
   abasFiscal?: boolean;
+  /** Função `substituir_nfse` ligada, nota emitida e quem vê pode emitir e cancelar. */
+  podeSubstituir?: boolean;
 }
 
 const brl = (v: number | null) =>
@@ -79,7 +82,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: Props) {
+export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false, podeSubstituir = false }: Props) {
   const podeCancelar = nfse.status === 'emitida';
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelForm = useForm({ motivo: '' });
@@ -237,6 +240,8 @@ export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: 
                   Nova emissão
                 </Button>
               )}
+
+              {podeSubstituir && <SubstituirNfse id={nfse.id} descricao={nfse.descricao} valor={nfse.valor_servicos} />}
 
               {podeCancelar && (
                 <AlertDialog

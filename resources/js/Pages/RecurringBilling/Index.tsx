@@ -20,7 +20,11 @@ import { notaDeGravada, notaParaPayload, notaValida, type NotaGravada } from './
 import { formDoRascunho, type RascunhoAssinatura } from './_components/rascunhoAssinatura';
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
-import { ticketMedio, precisamDeAcao } from './_components/kpis';
+import { assinaturasAtivas, ticketMedio, precisamDeAcao } from './_components/kpis';
+import ContratoBloco from './_components/ContratoBloco';
+import AcaoDoContratoDialog from './_components/AcaoDoContratoDialog';
+import CancelarAssinaturaDialog from './_components/CancelarAssinaturaDialog';
+import type { Acao } from './_components/contrato';
 import HistoricoPagamentos from './_components/HistoricoPagamentos';
 import type { HistoricoMes } from './_components/historico';
 import { Segmented } from '@/Components/ui/segmented';
@@ -66,7 +70,7 @@ import { hojeLocal } from '@/Lib/datetime-br';
 // TIPOS — espelham SubscriptionIndexPresenter (PHP)
 // ────────────────────────────────────────────────────────────────
 
-type VisualStatus = 'em_dia' | 'retentando' | 'falhou' | 'pausada' | 'cancelada';
+type VisualStatus = 'em_dia' | 'atrasada' | 'retentando' | 'falhou' | 'pausada' | 'cancelada';
 type PaymentMethod = 'pix' | 'boleto' | 'card';
 type FiscalType = 'nfe' | 'nfse' | 'none';
 type Tab = 'assinaturas' | 'planos' | 'faturas' | 'configuracoes';
@@ -93,6 +97,10 @@ interface Kpis {
   failed_count: number;
   retrying_count: number;
   active_count: number;
+  /** Pagam alguma coisa: fora teste grátis e cortesia. Divide o ticket médio. */
+  paying_count: number;
+  /** Em teste grátis: contam nas ativas, mas ainda não pagam. */
+  trialing_count: number;
   paused_count: number;
   total_ltv: number;
   /** Contagem por status visual pros chips do filtro (carteira inteira). */
@@ -113,6 +121,16 @@ interface SubRow {
   retry_max: number;
   next_at: string | null;
   next_value: number;
+  /** O que o contrato cobra a cada período, com licenças, itens e descontos. `next_value` é o valor combinado, que se edita. */
+  cobra: number;
+  /** Quanto a próxima fatura deve cobrar, com o que está lançado para ela. Nulo: não sai fatura. */
+  proxima_fatura: number | null;
+  /** Fatura única: no principal, quantos contratos vão nela e o total; na filial, em qual contrato ela sai. */
+  fatura_junta?: { contratos: number; total: number } | { principal: number } | null;
+  /** Fim do teste grátis, só de quem está nele. */
+  teste_ate: string | null;
+  /** Quanto entra na receita do mês, com itens e descontos: anual vale 1/12; pausado, cancelado e teste, zero. */
+  por_mes: number;
   os: string | null;
   is_pinned: boolean;
   paid: number;
@@ -156,6 +174,8 @@ interface PlanRow {
   price: number;
   items: string | null;
   fiscal_type: FiscalType;
+  /** Dias de teste grátis que a nova assinatura vai ter; zero quando a empresa não usa. */
+  dias_gratis: number;
 }
 
 interface PageProps {
@@ -233,6 +253,11 @@ const STATUS_STYLES: Record<VisualStatus, { label: string; classes: string; dot:
     classes: 'bg-success-soft text-success-fg ring-success/30',
     dot: 'bg-success',
   },
+  atrasada: {
+    label: 'em atraso',
+    classes: 'bg-destructive-soft text-destructive-fg ring-destructive/30',
+    dot: 'bg-destructive',
+  },
   retentando: {
     label: 'retentando',
     classes: 'bg-warning-soft text-warning-fg ring-warning/30',
@@ -290,8 +315,11 @@ function Avatar({ name, size = 28 }: { name: string; size?: number }) {
   );
 }
 
-function StatusBadge({ status, retry, retryMax }: { status: VisualStatus; retry?: number | null; retryMax?: number }) {
+function StatusBadge({ status, retry, retryMax, emTeste = false }: { status: VisualStatus; retry?: number | null; retryMax?: number; emTeste?: boolean }) {
   const s = STATUS_STYLES[status];
+  if (emTeste && status === 'em_dia') {
+    return <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground ring-1 ring-border">em teste</span>;
+  }
   if (status === 'retentando' && retry != null) {
     const max = retryMax || 3;
     return (
@@ -464,9 +492,7 @@ export default function RecurringBillingIndex(props: PageProps) {
     return filtered.find((s) => s.id === activeId) ?? filtered[0] ?? null;
   }, [filtered, activeId]);
 
-  const filteredMrr = filtered
-    .filter((s) => s.status !== 'cancelada')
-    .reduce((acc, s) => acc + (s.next_value || 0), 0);
+  const filteredMrr = filtered.reduce((acc, s) => acc + (s.por_mes || 0), 0);
 
   // Onda 18 v9,75 — atalhos teclado completos (depois de filtered+active calculados).
   useEffect(() => {
@@ -533,6 +559,7 @@ export default function RecurringBillingIndex(props: PageProps) {
   // Chips multi-select (nenhum marcado = todas). Tom = cor semântica do status.
   const STATUS_FILTERS: Array<{ key: VisualStatus; label: string; tom: ChipTom }> = [
     { key: 'em_dia', label: 'Em dia', tom: 'success' },
+    { key: 'atrasada', label: 'Em atraso', tom: 'destructive' },
     { key: 'retentando', label: 'Retentando', tom: 'warning' },
     { key: 'falhou', label: 'Falharam', tom: 'destructive' },
     { key: 'pausada', label: 'Pausadas', tom: 'muted' },
@@ -570,7 +597,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 {kpis ? (
                   <>
-                    {kpis.active_count} ATIVAS · MRR {BRL(kpis.mrr)} · CHURN {kpis.churn_rate}%
+                    {kpis.active_count - kpis.trialing_count} ATIVAS{kpis.trialing_count > 0 ? ` · ${kpis.trialing_count} EM TESTE` : ''} · MRR {BRL(kpis.mrr)} · CHURN {kpis.churn_rate}%
                   </>
                 ) : (
                   'carregando…'
@@ -606,7 +633,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               <KpiCard
                 label="MRR · receita recorrente"
                 value={BRL(kpis.mrr)}
-                delta={`${kpis.active_count} ${kpis.active_count === 1 ? 'assinatura ativa' : 'assinaturas ativas'} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.active_count))}`}
+                delta={`${assinaturasAtivas(kpis.active_count, kpis.trialing_count)} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.paying_count))}`}
                 hero
               />
               <KpiCard
@@ -649,6 +676,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               <span className="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                 Próxima cobrança
               </span>
+              <div className="max-w-full overflow-x-auto">
               <Segmented
                 value={whenFilter}
                 onValueChange={(v) => {
@@ -658,6 +686,7 @@ export default function RecurringBillingIndex(props: PageProps) {
                 options={WHEN_FILTERS.map((f) => ({ value: f.key, label: f.label }))}
                 aria-label="Próxima cobrança"
               />
+              </div>
               {/* F3b (2026-06-29 · [W]) — "Personalizado" revela o intervalo na própria linha. */}
               {whenFilter === 'custom' && (
                 <Inline gap={2}>
@@ -836,11 +865,11 @@ export default function RecurringBillingIndex(props: PageProps) {
                             </div>
                           </div>
                           <div className="flex flex-col items-end gap-1">
-                            <StatusBadge status={s.status} retry={s.retry} retryMax={s.retry_max} />
+                            <StatusBadge status={s.status} retry={s.retry} retryMax={s.retry_max} emTeste={s.teste_ate !== null} />
                             {s.status !== 'cancelada' && s.status !== 'pausada' && (
                               <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-foreground">
                                 <MethodIcon method={s.method} size={11} />
-                                {BRL(s.next_value)}
+                                {BRL(s.proxima_fatura ?? s.cobra)}
                               </span>
                             )}
                           </div>
@@ -961,6 +990,12 @@ function postAction(url: string, payload: Record<string, unknown> = {}, confirmM
   });
 }
 
+/** UC-RBCTR-57 — pausar dizendo até quando. */
+const PAUSAR: Acao = {
+  chave: 'pausar', titulo: 'Pausar a assinatura', confirmar: 'Pausar', texto: 'Enquanto estiver pausada, nenhuma fatura nova sai. Os meses parados não são cobrados depois.',
+  campos: [{ nome: 'paused_until', rotulo: 'Volta em', tipo: 'data', dica: 'Vazio, fica pausada até alguém reativar.' }],
+};
+
 type TroubleId = 'boleto-recusado' | 'cartao-expirado' | 'cliente-sumiu' | 'suspensao';
 function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t: TroubleId | null) => void; onEdit?: (sub: SubRow) => void }) {
   const fiscalLabels: Record<FiscalType, { label: string; long: string }> = {
@@ -980,8 +1015,27 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           : 'boleto-recusado'
       : null;
 
+  // UC-RBSUB-24: o diálogo pergunta também o que fazer com a fatura que já saiu.
+  const [cancelando, setCancelando] = useState<{ motivo: string; origem: HTMLElement | null } | null>(null);
+  const [pausando, setPausando] = useState(false);
+  // O histórico se atualiza junto quando algo muda no contrato.
+  const [mudancas, setMudancas] = useState(0);
+  const abrirCancelamento = (motivo: string) => setCancelando({ motivo, origem: document.activeElement as HTMLElement | null });
+
   return (
     <div className="space-y-4">
+      {cancelando && (
+        <CancelarAssinaturaDialog
+          subId={sub.id}
+          cliente={sub.client}
+          motivoInicial={cancelando.motivo}
+          origem={cancelando.origem}
+          onClose={() => setCancelando(null)}
+        />
+      )}
+      {pausando && (
+        <AcaoDoContratoDialog acao={PAUSAR} url={`${sub.id}/pausar`} onClose={() => setPausando(false)} onFeito={() => router.reload({ only: ['subscriptions', 'kpis'] })} />
+      )}
       {/* Header — Onda 13 v9,75 add botão PDF (print extrato) */}
       <div className="flex items-start gap-3 border-b border-border pb-3">
         <Avatar name={sub.client} size={40} />
@@ -997,12 +1051,12 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
         >
           PDF
         </button>
-        <StatusBadge status={sub.status} retry={sub.retry} retryMax={sub.retry_max} />
+        <StatusBadge status={sub.status} retry={sub.retry} retryMax={sub.retry_max} emTeste={sub.teste_ate !== null} />
       </div>
 
       {/* Card próxima cobrança */}
       {sub.status !== 'cancelada' && (
-        <div className={`rounded-lg p-3 ${
+        <div data-contract="proxima-cobranca" className={`rounded-lg p-3 ${
           sub.status === 'falhou'
             ? 'bg-destructive-soft ring-1 ring-destructive/30'
             : sub.status === 'retentando'
@@ -1014,14 +1068,22 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           </div>
           <div className="mt-1 flex items-end justify-between">
             <div>
-              <div className="text-lg font-bold text-foreground">{nextLabel(sub.next_at)}</div>
+              <div className="text-lg font-bold text-foreground">{sub.proxima_fatura === null ? 'Nenhuma fatura prevista' : sub.proxima_fatura === 0 ? 'Nada a cobrar' : nextLabel(sub.next_at)}</div>
               <div className="text-xs text-foreground">
-                {nextDateBR(sub.next_at)} · ciclo {sub.plan_cycle}
+                {sub.proxima_fatura !== null ? `${nextDateBR(sub.next_at)} · ciclo ${sub.plan_cycle}` : sub.status === 'pausada' ? 'A assinatura está pausada.' : 'O contrato acaba antes da próxima data.'}
               </div>
+              {sub.proxima_fatura === 0 && !sub.fatura_junta && <div className="text-xs text-foreground">O desconto cobre a próxima fatura inteira.</div>}
+              {sub.fatura_junta && (
+                <div className="text-xs text-foreground">
+                  {'total' in sub.fatura_junta
+                    ? `Fatura única: ${sub.fatura_junta.contratos} contratos. Deste, ${BRL(sub.proxima_fatura ?? 0)}.`
+                    : `Sai na fatura do contrato #${sub.fatura_junta.principal}.`}
+                </div>
+              )}
             </div>
             <div className="text-right">
               <div className="font-mono text-base font-semibold tabular-nums text-foreground">
-                {BRL(sub.next_value)}
+                {sub.proxima_fatura === null ? '' : BRL(sub.fatura_junta && 'total' in sub.fatura_junta ? sub.fatura_junta.total : sub.proxima_fatura)}
               </div>
               <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-foreground">
                 <MethodIcon method={sub.method} size={10} />
@@ -1046,11 +1108,11 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
         <dd className={`font-mono tabular-nums ${sub.missed > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
           {sub.missed}
         </dd>
-        <dt className="text-muted-foreground">LTV acumulado</dt>
+        <dt className="text-muted-foreground">Já pagou, no total</dt>
         <dd className="font-mono tabular-nums text-foreground">{BRL(sub.ltv)}</dd>
         <dt className="text-muted-foreground">Contato</dt>
         <dd className="truncate text-foreground">
-          {sub.contact.name} · <span className="font-mono">{sub.contact.phone}</span>
+          {sub.contact.name}{sub.contact.phone && sub.contact.phone !== '—' && <> · <span className="font-mono">{sub.contact.phone}</span></>}
         </dd>
         {sub.os && (
           <>
@@ -1073,6 +1135,9 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
           <p className="mt-1 text-xs text-foreground">{sub.note.body}</p>
         </div>
       )}
+
+      {/* US-RB-072 — só aparece na empresa com alguma função do contrato ligada. */}
+      <ContratoBloco subId={sub.id} onMudou={() => { setMudancas((n) => n + 1); router.reload({ only: ['subscriptions', 'kpis'] }); }} />
 
       {/* Bloco Fiscal */}
       <div className="rounded-lg border border-border p-3">
@@ -1118,7 +1183,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
       <HistoricoPagamentos historico={sub.historico} />
 
       {/* Onda 16/19 v9,75 — Timeline append-only + input nota persistente. */}
-      <SubscriptionTimeline subId={sub.id} subStatus={sub.status} />
+      <SubscriptionTimeline subId={sub.id} subStatus={sub.status} mudancas={mudancas} />
 
       {/* Onda 15 v9,75 — JanaPanel IA Sugerir/Resumir/Perguntar (fallback graceful sem IA real) */}
       {sub.status !== 'cancelada' && <JanaPanel sub={sub} />}
@@ -1133,21 +1198,18 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
               onClick={() => onEdit(sub)}
             />
           )}
-          {sub.status === 'em_dia' && (
+          {(sub.status === 'em_dia' || sub.status === 'atrasada') && (
             <>
               <ActionBtn
                 icon={Pause}
                 label="Pausar"
                 hint="P"
-                onClick={() => postAction(`/recurring-billing/${sub.id}/pausar`, {}, 'Pausar esta assinatura?')}
+                onClick={() => setPausando(true)}
               />
               <ActionBtn
                 icon={XCircle}
                 label="Cancelar"
-                onClick={() => {
-                  const motivo = window.prompt('Motivo do cancelamento (preço / loja fechou / inadimplência / trocou fornecedor / outro):', 'outro');
-                  if (motivo) postAction(`/recurring-billing/${sub.id}/cancelar`, { churn_reason: motivo });
-                }}
+                onClick={() => abrirCancelamento(sub.status === 'atrasada' ? 'inadimplência' : 'outro')}
               />
             </>
           )}
@@ -1157,7 +1219,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
                 icon={Pause}
                 label="Pausar"
                 hint="P"
-                onClick={() => postAction(`/recurring-billing/${sub.id}/pausar`, {}, 'Pausar enquanto resolve inadimplência?')}
+                onClick={() => setPausando(true)}
               />
               {suggestedTrouble && onTrouble && (
                 <ActionBtn
@@ -1170,12 +1232,16 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
               <ActionBtn
                 icon={XCircle}
                 label="Cancelar"
-                onClick={() => {
-                  const motivo = window.prompt('Motivo do cancelamento:', 'inadimplência');
-                  if (motivo) postAction(`/recurring-billing/${sub.id}/cancelar`, { churn_reason: motivo });
-                }}
+                onClick={() => abrirCancelamento('inadimplência')}
               />
             </>
+          )}
+          {sub.status === 'pausada' && (
+            <ActionBtn
+              icon={XCircle}
+              label="Cancelar"
+              onClick={() => abrirCancelamento('outro')}
+            />
           )}
           {sub.status === 'pausada' && (
             <ActionBtn
@@ -1206,7 +1272,7 @@ interface TimelineEvent {
   body: string;
   occurred_at: string;
 }
-function SubscriptionTimeline({ subId, subStatus }: { subId: number; subStatus: VisualStatus }) {
+function SubscriptionTimeline({ subId, subStatus, mudancas }: { subId: number; subStatus: VisualStatus; mudancas: number }) {
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [noteText, setNoteText] = useState('');
@@ -1227,7 +1293,7 @@ function SubscriptionTimeline({ subId, subStatus }: { subId: number; subStatus: 
     return () => {
       cancel = true;
     };
-  }, [subId]);
+  }, [subId, subStatus, mudancas]);
 
   function submitNote() {
     if (!noteText.trim() || submitting) return;
@@ -1475,6 +1541,8 @@ function NewSubscriptionDrawer({
 
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // UC-RBSUB-26: uma chave por formulário aberto. Repetir o envio (clique duplo, conexão lenta) não cria outro contrato.
+  const [envioChave] = useState(() => crypto.randomUUID());
 
   // Debounce da busca de cliente.
   useEffect(() => {
@@ -1545,6 +1613,7 @@ function NewSubscriptionDrawer({
       nota: notaParaPayload(nota),
       // Fecha o rascunho da Jana ao salvar (o store só fecha o rascunho aberto desta pessoa).
       rascunho_id: rascunho?.id ?? null,
+      envio_chave: envioChave,
     };
     router.post(
       '/recurring-billing',
@@ -1565,6 +1634,7 @@ function NewSubscriptionDrawer({
   }
 
   const canSubmit = contactId !== null && valor !== '' && Number(valor) > 0 && !!dataProxima && notaValida(nota);
+  const diasGratis = plans.find((pl) => String(pl.id) === planId)?.dias_gratis ?? 0;
   const planoFiscal = plans.find((pl) => String(pl.id) === planId)?.fiscal_type ?? null;
 
   return (
@@ -1612,7 +1682,7 @@ function NewSubscriptionDrawer({
               {contactId && (
                 <FieldSuccess className="mt-1">Cliente selecionado: {contactLabel}</FieldSuccess>
               )}
-              {openDropdown && (searching || hits.length > 0) && (
+              {openDropdown && contactId === null && (searching || hits.length > 0 || query.trim().length >= 2) && (
                 <div className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border bg-popover shadow-lg">
                   {searching && <div className="px-3 py-2 text-xs text-muted-foreground">Buscando…</div>}
                   {!searching &&
@@ -1630,7 +1700,7 @@ function NewSubscriptionDrawer({
                       </button>
                     ))}
                   {!searching && hits.length === 0 && query.trim().length >= 2 && (
-                    <div className="px-3 py-2 text-xs text-muted-foreground">{avisoBusca ?? 'Nenhum cliente encontrado.'}</div>
+                    <div className="px-3 py-2 text-xs text-muted-foreground">{avisoBusca ?? 'Nenhum cliente encontrado. Cadastre em Clientes e volte aqui.'}</div>
                   )}
                 </div>
               )}
@@ -1707,6 +1777,9 @@ function NewSubscriptionDrawer({
                 min={todayStr}
                 onChange={(e) => setDataProxima(e.target.value)}
               />
+              {diasGratis > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">Este plano tem {diasGratis} dias grátis. A assinatura começa em teste, e a primeira cobrança só sai depois dele.</p>
+              )}
               <FieldError>{errors.data_proxima_cobranca}</FieldError>
             </div>
 

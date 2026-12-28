@@ -20,6 +20,8 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 
 import NfseMoldura from './_components/NfseMoldura';
+import RetencoesEObra from './_components/RetencoesEObra';
+import { retencoesDeclaradas } from './_components/retencoesDeclaradas';
 
 interface Config {
   lc116_codigo_default: string | null;
@@ -52,6 +54,8 @@ interface Props {
   desdobrosNacionais?: Record<string, { codigo: string; descricao: string }[]>;
   /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
   abasFiscal?: boolean;
+  /** Funções da empresa que mudam este formulário: `nfse_inss_irrf` e `nfse_obra`. */
+  funcoes?: string[];
 }
 
 /** "07.10" e "7.10" viram "7.10", a chave da tabela de desdobros. */
@@ -66,7 +70,7 @@ const brl = (v: number) =>
 /** Campos do formulário na ordem em que aparecem — resumo de erros e foco no primeiro. */
 const CAMPOS_NA_ORDEM = [
   'competencia', 'tomador_nome', 'tomador_cnpj', 'tomador_cpf', 'tomador_email',
-  'descricao', 'lc116_codigo', 'ctrib_nac', 'valor_servicos', 'aliquota_iss',
+  'descricao', 'lc116_codigo', 'ctrib_nac', 'valor_servicos', 'aliquota_iss', 'municipio_prestacao',
 ] as const;
 
 const ROTULO_CAMPO: Record<(typeof CAMPOS_NA_ORDEM)[number], string> = {
@@ -74,6 +78,7 @@ const ROTULO_CAMPO: Record<(typeof CAMPOS_NA_ORDEM)[number], string> = {
   tomador_cpf: 'CPF', tomador_email: 'E-mail', descricao: 'Descrição',
   lc116_codigo: 'Código LC 116/2003', ctrib_nac: 'Desdobro nacional do serviço',
   valor_servicos: 'Valor dos serviços', aliquota_iss: 'Alíquota ISS',
+  municipio_prestacao: 'Cidade do serviço',
 };
 
 function focarCampo(id: string) {
@@ -83,7 +88,7 @@ function focarCampo(id: string) {
   el.focus({ preventScroll: true });
 }
 
-export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, abasFiscal = false }: Props) {
+export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, abasFiscal = false, funcoes = [] }: Props) {
   const today = new Date();
   const mesAtual = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 
@@ -103,6 +108,12 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
     retencao_federal_sujeito: false as boolean,
     atendimento_domiciliar: false as boolean,
     ctrib_nac:      '',
+    municipio_prestacao: '',
+    inss: '',
+    irrf: '',
+    material_inss: '',
+    material_iss: '',
+    obra: { cno: '', cep: '', endereco: '', numero: '', bairro: '' },
     transaction_id: venda?.transaction_id ?? null as number | null,
   });
 
@@ -110,8 +121,9 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
 
   const valorNum  = parseFloat(data.valor_servicos) || 0;
   const aliqNum   = parseFloat(data.aliquota_iss)   || 0;
-  const valorIss  = valorNum * aliqNum;
-  const valorLiq  = data.iss_retido ? valorNum - valorIss : valorNum;
+  const valorIss  = (valorNum - (funcoes.includes('nfse_obra') ? parseFloat(data.material_iss) || 0 : 0)) * aliqNum;
+  const retido    = funcoes.includes('nfse_inss_irrf') && data.tomador_cnpj ? retencoesDeclaradas(valorNum, data) : { inss: 0, irrf: 0 };
+  const valorLiq  = (data.iss_retido ? valorNum - valorIss : valorNum) - retido.inss - retido.irrf;
 
   const certAlerta = config && !config.cert_valido;
   const semConfig  = !config;
@@ -168,8 +180,15 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
             <AlertCircle size={16} className="shrink-0 mt-0.5" />
             <div>
               {semConfig
-                ? 'Módulo NFSe não configurado para esta empresa. Entre em contato com o administrador.'
+                ? 'Falta configurar a NFS-e desta empresa: a cidade, o regime e o certificado.'
                 : 'Certificado digital expirado ou ausente. Envie o certificado A1 em Fiscal › Configuração › Certificado (o mesmo da NF-e).'}
+              {semConfig && (
+                <div className="mt-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => router.visit('/fiscal/config?tab=ambiente')}>
+                    Configurar a NFS-e
+                  </Button>
+                </div>
+              )}
               {!semConfig && certAlerta && (
                 <div className="mt-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => router.visit('/fiscal/config?tab=cert')}>
@@ -418,6 +437,18 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                   </div>
                 </div>
 
+                <div>
+                  <Label htmlFor="municipio_prestacao" className="text-xs">Cidade do serviço, se não for a da empresa</Label>
+                  <Input
+                    id="municipio_prestacao"
+                    value={data.municipio_prestacao}
+                    onChange={(e) => setData('municipio_prestacao', e.target.value)}
+                    placeholder="Florianópolis/SC"
+                    className="mt-1"
+                  />
+                  {errors.municipio_prestacao && <p className="text-xs text-destructive mt-1">{errors.municipio_prestacao}</p>}
+                </div>
+
                 <div className="flex items-center gap-3 pt-1">
                   <Switch
                     id="iss_retido"
@@ -466,6 +497,10 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                     </p>
                   </div>
                 </Inline>
+
+                {funcoes.length > 0 && (
+                  <RetencoesEObra funcoes={funcoes} data={data} setData={setData} errors={errors as Record<string, string | undefined>} />
+                )}
 
                 {/* Resumo financeiro */}
                 {valorNum > 0 && (

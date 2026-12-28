@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-04, UC-SEDIT-21 (resources/js/Pages/Sells),
+// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-04, UC-SEDIT-21 a UC-SEDIT-23 (resources/js/Pages/Sells),
 // UC-IMPV-12, UC-FUNI-30, UC-VAPI-01 e UC-VAPI-02.
 
 declare(strict_types=1);
@@ -327,6 +327,70 @@ it('UC-VCAN-19 · cancelar venda recebida pelo Financeiro é recusado até estor
     expect(DB::table('transactions')->where('id', $v['id'])->value('status'))->toBe('final');
     expect(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado');
     expect(qavSaldo($this, $v['p']))->toBe(7.0);
+});
+
+/** Paga a venda pela rota da tela de pagamentos, para o turno, a conta e o log nascerem como na vida real. */
+function qavPagar($t, int $venda, float $valor, string $forma, ?int $conta = null): void
+{
+    qavAjax($t)->post('/payments', ['transaction_id' => $venda, 'amount' => number_format($valor, 2, ',', ''), 'method' => $forma,
+        'paid_on' => now()->format('d/m/Y H:i'), 'account_id' => $conta, 'note' => '']);
+    qavSessao($t, $t->user);
+}
+
+/** Pagamentos, situação e o que ficou na conta bancária da venda. */
+function qavRecebido(int $venda): array
+{
+    $pagos = DB::table('transaction_payments')->where('transaction_id', $venda)->orderBy('id')->pluck('amount', 'id')->map(fn ($x) => (float) $x)->all();
+
+    return ['pagos' => $pagos, 'situacao' => DB::table('transactions')->where('id', $venda)->value('payment_status'),
+        'na_conta' => (float) DB::table('account_transactions')->where('transaction_id', $venda)->whereNull('deleted_at')->sum('amount')];
+}
+
+it('UC-SEDIT-22 · salvar a edição não apaga os pagamentos: um, vários com conta bancária, ou parte de uma venda a prazo', function (array $pagos, string $situacao) {
+    // 3 × 20,00 = 60,00. A tela Editar não manda `payment`; só a observação muda.
+    $v = qavVenda($this, 3, 20);
+    $conta = (int) DB::table('accounts')->insertGetId(['business_id' => $this->biz, 'name' => 'Conta QAV', 'account_number' => '1', 'created_by' => $this->user->id,
+        'created_at' => now(), 'updated_at' => now()]);
+    foreach ($pagos as [$valor, $forma]) {
+        qavPagar($this, $v['id'], $valor, $forma, $forma === 'cash' ? null : $conta);
+    }
+    $antes = qavRecebido($v['id']);
+    expect([array_values($antes['pagos']), $antes['situacao']])->toBe([array_column($pagos, 0), $situacao]);
+    $titulo = fn () => DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $v['id'])->get(['id', 'status', 'valor_aberto'])->toArray();
+    $tituloAntes = $titulo();
+
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'final', null, [], ['staff_note' => 'endereço conferido']))->assertSessionHasNoErrors();
+
+    expect((int) data_get(session('status'), 'success', 0))->toBe(1)
+        ->and(DB::table('transactions')->where('id', $v['id'])->value('staff_note'))->toBe('endereço conferido')
+        ->and(qavRecebido($v['id']))->toBe($antes)->and($titulo())->toEqual($tituloAntes);
+    $this->artisan('sells:pagamentos-apagados', ['--business' => [$this->biz], '--json' => true])->doesntExpectOutputToContain((string) DB::table('transactions')->where('id', $v['id'])->value('invoice_no'));
+})->with([
+    'paga em dinheiro' => [[[60.0, 'cash']], 'paid'],
+    'dinheiro e cartão na conta' => [[[25.0, 'cash'], [35.0, 'card']], 'paid'],
+    'a prazo, com 20,00 recebidos' => [[[20.0, 'card']], 'partial'],
+]);
+
+it('UC-SEDIT-23 · a medida acha a venda que perdeu pagamento, não a que teve o pagamento excluído pela tela, e não grava nada', function () {
+    [$perdeu, $excluida] = [qavVenda($this, 3, 20), qavVenda($this, 3, 20)];
+    foreach ([$perdeu, $excluida] as $v) {
+        qavPagar($this, $v['id'], 60, 'cash');
+    }
+    DB::table('transaction_payments')->where('transaction_id', $perdeu['id'])->delete(); // em bloco, como a edição fazia
+    DB::table('transactions')->where('id', $perdeu['id'])->update(['payment_status' => 'due']);
+    App\TransactionPayment::where('transaction_id', $excluida['id'])->firstOrFail()->delete();
+    $numero = fn (array $v) => (string) DB::table('transactions')->where('id', $v['id'])->value('invoice_no');
+    $retrato = fn () => [DB::table('transaction_payments')->count(), DB::table('activity_log')->count(), (string) DB::table('transactions')->max('updated_at')];
+    $antes = $retrato();
+
+    Illuminate\Support\Facades\Artisan::call('sells:pagamentos-apagados', ['--business' => [$this->biz], '--json' => true]);
+    $r = json_decode(Illuminate\Support\Facades\Artisan::output(), true);
+    $achada = collect($r['vendas'])->firstWhere('venda', $numero($perdeu));
+    expect($achada)->toMatchArray(['empresa' => $this->biz, 'pagamentos_apagados' => 1, 'valor_apagado' => 60, 'situacao_hoje' => 'due'])
+        ->and(collect($r['vendas'])->pluck('venda'))->not->toContain($numero($excluida))->and($retrato())->toBe($antes);
+    // Outra empresa não vê a venda desta.
+    Illuminate\Support\Facades\Artisan::call('sells:pagamentos-apagados', ['--business' => [99], '--json' => true]);
+    expect(json_decode(Illuminate\Support\Facades\Artisan::output(), true)['vendas'])->toBe([]);
 });
 
 it('UC-SEDIT-21 · venda cancelada não volta a valer pela edição', function () {

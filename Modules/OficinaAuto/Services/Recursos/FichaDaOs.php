@@ -76,8 +76,11 @@ final class FichaDaOs
 
     private function gravar(string $tabela, array $chave, array $dados): void
     {
-        $novo = DB::table($tabela)->where($chave)->doesntExist();
-        DB::table($tabela)->updateOrInsert($chave, $dados + ['updated_at' => now()] + ($novo ? ['created_at' => now()] : []));
+        $dados += ['updated_at' => now()];
+        // Duas telas criando a mesma ficha: a segunda atualiza a que a primeira criou, em vez de dar erro.
+        if (DB::table($tabela)->where($chave)->exists() || DB::table($tabela)->insertOrIgnore($chave + $dados + ['created_at' => now()]) === 0) {
+            DB::table($tabela)->where($chave)->update($dados);
+        }
     }
 
     private function vazia(string $tabela): object

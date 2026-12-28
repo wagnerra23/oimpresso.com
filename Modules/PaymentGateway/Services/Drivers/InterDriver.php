@@ -9,7 +9,6 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Modules\PaymentGateway\Contracts\LocalizaBoletoDriver;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
@@ -25,6 +24,7 @@ use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HttpClientFactory;
+use Modules\PaymentGateway\Support\PastaDoCertificado;
 
 /**
  * Driver Banco Inter — API Cobrança v3 (OAuth2 + mTLS em prod).
@@ -315,12 +315,15 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
             );
         }
 
-        $idDevolucao = (string) ($cobranca->refund_idempotency_key ?? 'devolucao-' . substr(md5($extId . microtime()), 0, 20));
-        $valorReais = $valorCentavos !== null
-            ? number_format($valorCentavos / 100, 2, '.', '')
-            : null;
+        // Sem valor informado a devolução é do que o cliente pagou. O banco não aceita 0,00, e ele não é "tudo".
+        $valorCentavos ??= (int) ($cobranca->valor_pago_centavos ?? $cobranca->valor_centavos ?? 0);
+        if ($valorCentavos <= 0) {
+            throw new InvalidPayerException('Cobrança sem valor pago conhecido: informe quanto devolver no Inter');
+        }
 
-        $payload = ['valor' => $valorReais ?? '0.00'];
+        $idDevolucao = (string) ($cobranca->refund_idempotency_key ?? 'devolucao-' . substr(md5($extId . microtime()), 0, 20));
+
+        $payload = ['valor' => number_format($valorCentavos / 100, 2, '.', '')];
         if ($motivo !== '') {
             $payload['descricao'] = substr($motivo, 0, 140);
         }
@@ -337,6 +340,11 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
 
     public function consultar(object $cobranca, object $cred): CobrancaStatus
     {
+        // O txid do Pix não existe na API de boleto: perguntar lá responde sempre "não encontrada".
+        if (in_array((string) ($cobranca->tipo ?? ''), ['pix_cob', 'pix_cobv'], true)) {
+            return $this->consultarPixCob($cobranca, $cred);
+        }
+
         $this->assertCredential($cred);
         $nossoNumero = (string) ($cobranca->gateway_external_id ?? '');
         if ($nossoNumero === '') {
@@ -722,15 +730,14 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
     private function mtlsOptions(PaymentGatewayCredential $cred): array
     {
         $config = $this->config($cred);
-        $dir = $this->certDir($cred);
         $opts = [];
 
-        $crt = $this->resolveCertFile($config['certificado_crt'] ?? null, $config['certificado_crt_b64'] ?? null, $dir);
+        $crt = $this->resolveCertFile($config['certificado_crt'] ?? null, $config['certificado_crt_b64'] ?? null, $cred);
         if ($crt !== null) {
             $opts['cert'] = $crt;
         }
 
-        $key = $this->resolveCertFile($config['certificado_key'] ?? null, $config['certificado_key_b64'] ?? null, $dir);
+        $key = $this->resolveCertFile($config['certificado_key'] ?? null, $config['certificado_key_b64'] ?? null, $cred);
         if ($key !== null) {
             $opts['ssl_key'] = $key;
         }
@@ -739,33 +746,15 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
     }
 
     /**
-     * Pasta onde a tela grava o certificado desta credencial (mesmo caminho de
-     * PaymentGatewaysController::storeCertFiles). Null se ainda não existe.
-     */
-    private function certDir(PaymentGatewayCredential $cred): ?string
-    {
-        if (empty($cred->business_id) || empty($cred->id)) {
-            return null;
-        }
-
-        $dir = realpath(Storage::disk('local')->path(
-            'payment-gateway/' . (int) $cred->business_id . '/' . (int) $cred->id
-        ));
-
-        return ($dir !== false && is_dir($dir)) ? $dir : null;
-    }
-
-    /**
      * Resolve um arquivo de cert utilizável: caminho existente dentro da pasta da
      * credencial OU materializa o PEM a partir do base64 inline (cacheado por
      * hash do conteúdo). Caminho existente fora da pasta lança exceção.
      */
-    private function resolveCertFile(?string $path, ?string $b64, ?string $allowedDir): ?string
+    private function resolveCertFile(?string $path, ?string $b64, PaymentGatewayCredential $cred): ?string
     {
         if (! empty($path) && is_file($path)) {
-            $real = realpath($path);
-            if ($real === false || $allowedDir === null
-                || ! str_starts_with($real, $allowedDir . DIRECTORY_SEPARATOR)) {
+            $real = PastaDoCertificado::daCredencial($cred, $path);
+            if ($real === null) {
                 throw new CredentialMisconfiguredException(
                     'Certificado mTLS do Inter fora da pasta desta credencial. Envie o certificado de novo pela tela de gateways.'
                 );

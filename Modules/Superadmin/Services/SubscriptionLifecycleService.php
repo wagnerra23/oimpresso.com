@@ -56,16 +56,20 @@ class SubscriptionLifecycleService
      * @param  array<string, mixed>  $extras  só as chaves de CAMPOS_EXTRAS_APROVACAO.
      * @return bool  true se transição efetuada; false se status incompatível.
      */
-    public function approve(Subscription $subscription, ?Carbon $startDate = null, ?Carbon $endDate = null, array $extras = []): bool
+    public function approve(Subscription $subscription, ?Carbon $startDate = null, ?Carbon $endDate = null, array $extras = [], bool $pagou = false): bool
     {
-        return OtelHelper::spanBiz('superadmin.subscription.approve', function () use ($subscription, $startDate, $endDate, $extras): bool {
-            if ($subscription->status !== 'waiting' && $subscription->status !== 'waiting_approval') {
+        return OtelHelper::spanBiz('superadmin.subscription.approve', function () use ($subscription, $startDate, $endDate, $extras, $pagou): bool {
+            // `declined` é também quem foi bloqueado por atraso: se o dinheiro entrou, volta (UC-SAASS-19). Pela tela, não.
+            $aceitos = $pagou ? ['waiting', 'waiting_approval', 'declined'] : ['waiting', 'waiting_approval'];
+            if (! in_array($subscription->status, $aceitos, true)) {
                 return false;
             }
 
             $startDate = $startDate ?? now();
 
             return DB::transaction(function () use ($subscription, $startDate, $endDate, $extras) {
+                // Troca de plano: começa hoje, um período inteiro, e encerra o plano que foi trocado.
+                [$startDate, $endDate] = app(TrocaDePlano::class)->aplicar($subscription) ?? [$startDate, $endDate];
                 if ($endDate === null) {
                     $packageDetails = (array) ($subscription->package_details ?? []);
                     $intervalType = $packageDetails['interval'] ?? 'months';
@@ -149,7 +153,13 @@ class SubscriptionLifecycleService
             }
 
             return DB::transaction(function () use ($subscription, $reason, $nota) {
+                $valia = $subscription->status === 'approved';
                 $subscription->status = 'cancelled';
+                // O período já pago continua valendo (LicencaDaEmpresa). Por falta de pagamento o acesso sai na hora, e a
+                // que já estava bloqueada ou esperando pagamento não volta a valer por ter sido cancelada.
+                if ($valia && $reason !== 'inadimplencia' && LicencaDaEmpresa::temColuna('cancelada_em')) {
+                    $subscription->setAttribute('cancelada_em', now()->toDateString());
+                }
 
                 // O motivo passa a ser PERSISTIDO (SA-O1b, decisão [W] 2026-08-19). Antes ele
                 // era recebido e descartado — o gráfico de motivos do F1 não tinha de onde sair.

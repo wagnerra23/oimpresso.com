@@ -14,8 +14,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Entities\Acabamento;
 use Modules\ComunicacaoVisual\Entities\Material;
+use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\CatalogoInicial;
 use Modules\ComunicacaoVisual\Services\CatalogoPronto;
+use Modules\ComunicacaoVisual\Services\MaterialComEstoque;
 
 /**
  * US-COMVIS-002 — catálogo de materiais e acabamentos da empresa (auditoria de uso 2026-12-06, lacuna B2).
@@ -25,6 +27,7 @@ use Modules\ComunicacaoVisual\Services\CatalogoPronto;
  *   PUT  /comunicacao-visual/api/materiais/{id}                  → { material }
  *   POST /comunicacao-visual/api/acabamentos                     → 201 { acabamento }
  *   PUT  /comunicacao-visual/api/acabamentos/{id}                → { acabamento }
+ *   POST /comunicacao-visual/api/materiais/{id}/controlar-estoque → { product_id } (UC-CVMAT-07, exige `product.update`)
  *   POST /comunicacao-visual/api/materiais/catalogo-pronto       → { materiais, acabamentos, produtos, sem_produto, motivo }
  *
  * Quem cuida do catálogo: `comvis.material.manage` ou superadmin. Nada se apaga: material ou
@@ -40,11 +43,13 @@ use Modules\ComunicacaoVisual\Services\CatalogoPronto;
  */
 class CatalogoController extends Controller
 {
+    use ExigeRecurso;
+
     public const UNIDADES = ['m2', 'unidade', 'metro_linear'];
 
     public const TIPOS_ACABAMENTO = ['m_linear', 'unitario', 'm2', 'fixo'];
 
-    public function __construct(private readonly CatalogoInicial $catalogoInicial, private readonly CatalogoPronto $catalogoPronto) {}
+    public function __construct(private readonly CatalogoInicial $catalogoInicial, private readonly CatalogoPronto $catalogoPronto, private readonly MaterialComEstoque $estoque) {}
 
     public function index(): Response
     {
@@ -56,14 +61,17 @@ class CatalogoController extends Controller
             'materiais' => Inertia::defer(function () use ($biz) {
                 $lista = Material::query()->where('comvis_materiais.business_id', $biz)
                     ->orderByDesc('ativo')->orderBy('categoria')->orderBy('nome')->get();
-                $produtos = $this->nomesDosProdutos($biz, $lista->pluck('product_id')->filter()->all());
+                $ids = $lista->pluck('product_id')->filter()->map(fn ($id) => (int) $id)->values()->all();
+                $produtos = $this->nomesDosProdutos($biz, $ids);
+                $saldos = $this->estoque->saldos($biz, $ids);
 
-                return $lista->map(fn (Material $m) => $this->formatoMaterial($m, $produtos))->values();
+                return $lista->map(fn (Material $m) => $this->formatoMaterial($m, $produtos) + ['estoque_m2' => $m->product_id === null ? null : ($saldos[(int) $m->product_id] ?? null)])->values();
             }),
             'acabamentos' => Inertia::defer(fn () => Acabamento::query()
                 ->where('cv_acabamentos.business_id', $biz)
                 ->orderByDesc('ativo')->orderBy('nome')
                 ->get()->map(fn (Acabamento $a) => $this->formatoAcabamento($a))->values()),
+            'podeEstoque' => ['controlar' => $this->pode(['product.update']), 'lancar' => $this->pode(['product.opening_stock'])],
             'regrasDePreco' => RegraDePrecoController::paraTela($biz, false),
             'funcoes' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->paraTela($biz),
             'sugestao' => Inertia::defer(fn () => $this->catalogoPronto->sugestao($biz) + ['podeCriarProduto' => $this->podeCriarProduto()]),
@@ -106,6 +114,15 @@ class CatalogoController extends Controller
         $acabamento->update($this->validarAcabamento($request, $biz, (int) $acabamento->id));
 
         return response()->json(['acabamento' => $this->formatoAcabamento($acabamento->refresh())]);
+    }
+
+    /** UC-CVMAT-07: liga o controle de estoque do produto do material. É alçada do cadastro de produtos também. */
+    public function controlarEstoque(int $id): JsonResponse
+    {
+        $biz = $this->empresa();
+        $this->exigirPermissao(['product.update']);
+
+        return $this->tentar(fn () => ['product_id' => $this->estoque->ligar($biz, $id)]);
     }
 
     /** Catálogo pronto (UC-CVCAT-02/04): cria o que a pessoa confirmou, só na empresa da sessão. */
@@ -155,6 +172,7 @@ class CatalogoController extends Controller
             'chapa_altura_m' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:999', 'required_with:chapa_largura_m'],
             'preco_aplicacao_m2' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999'],
             'garantia_meses' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:240'],
+            'secagem_horas' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:720'],
             'product_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'ativo' => [$novo ? 'prohibited' : 'sometimes', 'boolean'],
             'observacoes' => ['sometimes', 'nullable', 'string', 'max:2000'],
@@ -296,6 +314,7 @@ class CatalogoController extends Controller
             'chapa_altura_m' => $num($m->chapa_altura_m),
             'preco_aplicacao_m2' => $num($m->preco_aplicacao_m2),
             'garantia_meses' => $m->garantia_meses === null ? null : (int) $m->garantia_meses,
+            'secagem_horas' => $m->secagem_horas === null ? null : (int) $m->secagem_horas,
             'product_id' => $produtoId,
             'produto' => $produtoId === null ? null : ($produtos[$produtoId] ?? null),
             'ativo' => (bool) $m->ativo,

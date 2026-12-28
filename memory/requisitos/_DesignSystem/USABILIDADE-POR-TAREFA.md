@@ -62,7 +62,7 @@ O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez
 ## 3. Resultados medidos no CI
 
 **Nota 0–10 (critério explícito, calculado do JSON):** começa em 10 e perde
-- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha; T7 = 1: o cliente clica "Aceitar orçamento");
+- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha; T7 = 2: o cliente clica "Aceitar orçamento", escreve o nome e confirma, desde 2026-12-25, UC-CVACEP-12);
 - **1,0 por contorno** (navegação que a tela não oferece);
 - **0,5 por erro de console** (máx. 1,5);
 - **0,5 por defeito de atrito** registrado no passo (campo que recusa entrada pt-BR, fluxo que perde contexto, botão sem ação…), quando não já contado em clique ou contorno;
@@ -89,36 +89,36 @@ Recibo: run [`47699864526`](https://github.com/wagnerra23/oimpresso.com/actions/
 
 | Tarefa | Nota atual | Meta | Falta | Cliques (meta) | Tempo máquina | Tendência (últimas 5) |
 |---|---|---|---|---|---|---|
-| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,4 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,5 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
 | T2 | **10** | 9,75 | ✓ | 2 (2) | 0,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T3 | **6,75** | 9,75 | 3 | 21 (16) | 12,9 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
-| T4 | **9,75** | 9,75 | ✓ | 5 (4) | 1,9 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T5 | **9,75** | 9,75 | ✓ | 4 (3) | 8,9 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T3 | **6,75** | 9,75 | 3 | 21 (16) | 15,1 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
+| T4 | **9,75** | 9,75 | ✓ | 5 (4) | 2,5 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T5 | **9,75** | 9,75 | ✓ | 4 (3) | 4,8 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
 | T6 | **10** | 9,75 | ✓ | 1 (1) | 0,9 s | → 10 → 10 → 10 → 10 → 10 |
-| T7 | **10** | 9,75 | ✓ | 1 (1) | 2,3 s | → 10 → 10 → 10 → 10 → 10 |
-| T8 | **10** | 9,75 | ✓ | 8 (8) | 1,9 s | → 10 → 10 → 10 → 10 → 10 |
-| T9 | **10** | 9,75 | ✓ | 2 (2) | 1,4 s | → 10 → 10 → 10 → 10 → 10 |
+| T7 | **9,75** | 9,75 | ✓ | 2 (1) | 2,4 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T8 | **9,75** | 9,75 | ✓ | 9 (8) | 3,2 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T9 | **10** | 9,75 | ✓ | 2 (2) | 1,6 s | → 10 → 10 → 10 → 10 → 10 |
 | T10 | **10** | 9,75 | ✓ | 2 (2) | 1,4 s | → 10 → 10 → 10 → 10 → 10 |
-| T11 | **10** | 9,75 | ✓ | 4 (4) | 3 s | → 10 → 10 → 10 → 10 → 10 |
-| T12 | **10** | 9,75 | ✓ | 5 (5) | 3,7 s | → 10 → 10 → 10 → 10 → 10 |
-| T13 | **10** | 9,75 | ✓ | 6 (8) | 5,5 s | → 10 → 10 → 10 → 10 → 10 |
+| T11 | **10** | 9,75 | ✓ | 4 (4) | 3,2 s | → 10 → 10 → 10 → 10 → 10 |
+| T12 | **10** | 9,75 | ✓ | 5 (5) | 4,4 s | → 10 → 10 → 10 → 10 → 10 |
+| T13 | **10** | 9,75 | ✓ | 6 (8) | 5,7 s | → 10 → 10 → 10 → 10 → 10 |
 | T14 | **10** | 9,75 | ✓ | 0 (1) | 0,1 s | → 10 → 10 → 10 → 10 → 10 |
 | T15 | **10** | 9,75 | ✓ | 1 (1) | 0,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T16 | **10** | 9,75 | ✓ | 5 (5) | 5,3 s | → 10 → 10 → 10 → 10 → 10 |
-| T17 | **9,5** | 9,75 | 0,25 | 4 (4) | 7,4 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
-| T18 | **9,25** | 9,75 | 0,5 | 5 (4) | 14,4 s | → 9,25 → 9,25 → 9,25 → 9,25 → 9,25 |
-| T19 | **9** | 9,75 | 0,75 | 17 (17) | 26,3 s | → 9 → 9 → 9 → 9 → 9 |
-| T20 | **5,5** | 9,75 | 4,25 | 6 (7) | 27,4 s | → 5,5 → 5,5 → 5,5 → 5,5 → 5,5 |
-| T21 | **10** | 9,75 | ✓ | 6 (6) | 7,1 s | → 10 → 10 → 10 → 10 → 10 |
-| T22 | **10** | 9,75 | ✓ | 2 (2) | 1,6 s | → 10 → 10 → 10 → 10 → 10 |
-| T23 | **10** | 9,75 | ✓ | 5 (5) | 6,8 s | → 10 → 10 → 10 → 10 → 10 |
-| T24 | **10** | 9,75 | ✓ | 10 (10) | 9 s | → 10 → 10 → 10 → 10 → 10 |
-| T25 | **10** | 9,75 | ✓ | 7 (7) | 5,7 s | → 10 → 10 → 10 → 10 → 10 |
-| T26 | **10** | 9,75 | ✓ | 3 (3) | 3,7 s | → 10 → 10 → 10 → 10 → 10 |
-| T27 | **9,75** | 9,75 | ✓ | 5 (4) | 8,3 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T28 | **10** | 9,75 | ✓ | 5 (5) | 5,9 s | → 10 → 10 → 10 → 10 → 10 |
+| T16 | **10** | 9,75 | ✓ | 5 (5) | 6,6 s | → 10 → 10 → 10 → 10 → 10 |
+| T17 | **9,5** | 9,75 | 0,25 | 4 (4) | 7,7 s | ↑ 9,5 → 9,5 → 9 → 9 → 9,5 |
+| T18 | **9,25** | 9,75 | 0,5 | 5 (4) | 15,2 s | → 9,25 → 9,25 → 9,25 → 9,25 → 9,25 |
+| T19 | **9** | 9,75 | 0,75 | 17 (17) | 27 s | → 9 → 9 → 9 → 9 → 9 |
+| T20 | **5,5** | 9,75 | 4,25 | 6 (7) | 28,8 s | → 5,5 → 5,5 → 5,5 → 5,5 → 5,5 |
+| T21 | **10** | 9,75 | ✓ | 6 (6) | 7,8 s | → 10 → 10 → 10 → 10 → 10 |
+| T22 | **10** | 9,75 | ✓ | 2 (2) | 1,9 s | → 10 → 10 → 10 → 10 → 10 |
+| T23 | **10** | 9,75 | ✓ | 5 (5) | 7,2 s | → 10 → 10 → 10 → 10 → 10 |
+| T24 | **10** | 9,75 | ✓ | 10 (10) | 10,8 s | → 10 → 10 → 10 → 10 → 10 |
+| T25 | **10** | 9,75 | ✓ | 7 (7) | 6,4 s | → 10 → 10 → 10 → 10 → 10 |
+| T26 | **10** | 9,75 | ✓ | 3 (3) | 4,3 s | → 10 → 10 → 10 → 10 → 10 |
+| T27 | **9,75** | 9,75 | ✓ | 5 (4) | 10 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T28 | **10** | 9,75 | ✓ | 5 (5) | 6,7 s | → 10 → 10 → 10 → 10 → 10 |
 
-Última execução registrada: 2026-12-24T16:53:34Z · `cd4e8120be` · run 51628972616 (push) · 400 execução(ões) na série. Distância somada até 9,75: 9.
+Última execução registrada: 2026-12-27T15:38:13Z · `a14e630c53` · run 52131478894 (schedule) · 400 execução(ões) na série. Distância somada até 9,75: 9.
 
 Série completa: [`governance/usabilidade-historico.json`](../../../governance/usabilidade-historico.json). Atualizada todo dia pelo workflow `usabilidade-historico-publish.yml` com as execuções do `e2e-gate` no `main` (push e agendamento).
 
@@ -249,7 +249,7 @@ que a tela mostra (o WhatsApp da prova, `PRODUCAO_ARTE_WHATSAPP`, é desligado p
 
 | # | Persona | Tarefa | Meta (cliques) | Fonte da meta | Resultado |
 |---|---|---|---|---|---|
-| T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 8 — material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | **10** · 8 cliques |
+| T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 9 — cliente 1 + material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | **10** · 8 cliques |
 | T9 | Produção / PCP (1280) + cliente no celular | reenviar o link da prova pela fila do Painel e o cliente aprovar a arte sem login | 2 — reenviar 1 + aprovar 1 | `Producao/Painel/Index.casos.md` UC-PCART-07 + `Producao/Apontamento/Index.casos.md` UC-PCART-01 | **10** · 2 |
 | T10 | Operador (1280) | iniciar e concluir a etapa de Impressão que a arte liberou | 2 — iniciar 1 + concluir 1 | `Producao/Apontamento/Index.casos.md` UC-PCV-19 + UC-PCV-21 | **10** · 2 |
 | T11 | PCP (1280) | levar a OS da arte até a instalação, uma etapa por vez | 4 — uma etapa por clique: Produção → Acabamento → Pronta para entrega → Instalação | `ComunicacaoVisual/Ordens.casos.md` UC-CVOSL-02 | **10** · 4 |

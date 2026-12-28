@@ -201,6 +201,21 @@ it('UC-RBPA-04 · cobrança cancelada encerra a tentativa: a seguinte usa chave 
         ->and($cob[1]->idempotency_key)->toBe("rb-cobr-{$fatura}-2");
 });
 
+it('UC-RBPA-16 · depois de três recusas seguidas para de tentar e avisa que chegou ao limite', function () {
+    paCredencial($this->b98);
+    $sub = paAssinatura($this->b98, 5);
+    Http::fake(['*/oauth/token' => Http::response(['access_token' => 'tk'], 200), '*/v2/cobr/*' => Http::response(['erro' => 'recusada'], 500)]);
+    foreach (range(1, 3) as $_) {
+        app(CobradorPixAutomatico::class)->cobrar($this->b98, PA_HOJE);
+    }
+
+    $quarta = app(CobradorPixAutomatico::class)->cobrar($this->b98, PA_HOJE);
+
+    expect(paCobrancas($sub)->pluck('status')->all())->toBe(['erro', 'erro', 'erro'])
+        ->and(collect($quarta)->pluck('acao')->all())->toBe(['limite_de_tentativas'])
+        ->and(collect(Http::recorded())->filter(fn ($par) => $par[0]->method() === 'PUT'))->toHaveCount(3);
+});
+
 it('UC-RBPA-05 · dry-run lista o que seria cobrado e não grava nem chama o banco', function () {
     paCredencial($this->b98);
     $sub = paAssinatura($this->b98, 5);

@@ -278,7 +278,7 @@ it('UC-CRMLD-10 · atribuído, fonte e estágio de outro negócio não entram no
     $estagioVizinho = leadCategoria(LEAD_OUTRO, 'life_stage', 'Estagio vizinho', $vizinho);
 
     $this->actingAs($user)->post(LEAD_ROTA, [
-        'first_name' => 'Lead cruzado '.LEAD_TAG,
+        'first_name' => 'Lead cruzado '.LEAD_TAG, 'mobile' => '48900001010', // sem telefone nem e-mail o lead é recusado (UC-CRMLD-19)
         'crm_source' => (string) $fonteVizinha, 'crm_life_stage' => (string) $estagioVizinho,
         'user_id' => [(string) $vizinho->id],
     ], leadInertia())->assertRedirect(LEAD_ROTA);

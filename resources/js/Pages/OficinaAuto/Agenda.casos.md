@@ -18,7 +18,7 @@ related_cu: [CU-OFI-20, CU-OFI-15]
 
 ## UC-OAG-01 · Ver quem chega em cada dia
 - **Persona:** balcão da oficina, começando o dia.
-- **Aceite:** Dado entradas marcadas · Então cada dia diz quantos veículos tem e a lista vem por hora · E o que já virou OS ou foi cancelado não aparece · E quem não veio fica em "Não vieram", com o dia, por 30 dias.
+- **Aceite:** Dado entradas marcadas · Então cada dia diz quantos veículos tem e a lista vem por hora · E o que já virou OS ou foi cancelado não aparece · E quem não veio fica em "Não vieram", com o dia, por 30 dias. · E carro com placa e sem marca nem modelo aparece como "Veículo", nunca como "Sem veículo".
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/AgendaDaOficinaTest.php` + `tests/js/oficina-agenda.test.tsx` + `tests/Browser/OficinaAuto/OficinaAutoTelasBrowserTest.php`
 - **Status: 🧪**
 

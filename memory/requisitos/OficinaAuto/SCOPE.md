@@ -20,6 +20,7 @@ contains:
   - "Recursos/OsRecursosController — ações sobre a OS: reabrir, encerrar, aprovar no balcão, desconto, retorno, etapa, seguradora, frota, unidade e link."
   - "Recursos/ItemRecursosController — ficha do item: origem, custo, prazo, garantia, mecânico, tempo, casco e defeito."
   - "Recursos/GestaoOficinaController — listas, relatórios e ajustes: avisos da abertura, serviços prontos, encomendas, lotação, produtividade, frota e unidades."
+  - "Recursos/FuncoesPorEmpresaController — tela da plataforma `/oficina-auto/funcoes` (só superadmin): liga e desliga as funções por empresa e recusa a que travaria OS em andamento (AntesDeLigar)."
   - "Public/AcompanhamentoController — links assinados (HMAC, 60 dias) para o cliente acompanhar a OS e para o gestor ver a frota dele. SEM login; a empresa vem da assinatura."
   - "Automacao/AutomacaoController — função `automacao`, sem IA: mensagens prontas, resumo do dia, fora do normal, manutenção prevista, horários livres e pedidos de horário."
   - "Automacao/AssistenteController — função `ia`: devolve sugestão para a pessoa conferir (ditado, serviços, causas, vistoria, foto, textos, pergunta e resumo da frota). Não grava na OS."

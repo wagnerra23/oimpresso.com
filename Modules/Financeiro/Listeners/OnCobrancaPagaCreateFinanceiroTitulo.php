@@ -15,6 +15,7 @@ use Modules\Financeiro\Services\CobrancaNoFinanceiro;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 use Modules\PaymentGateway\Events\CobrancaPaga;
+use Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Services\DescontoPontualidade;
 
@@ -31,6 +32,8 @@ use Modules\PaymentGateway\Services\DescontoPontualidade;
  *     baixa iam parar na empresa 1.
  *     Cobranças de tenants emitidas para clientes finais deles entram em
  *     ondas separadas (Sells/Invoice listener — fora de escopo aqui).
+ *   - Cobrança de venda (`sale`): não cria título. A conta da venda já existe e o pagamento lançado na
+ *     venda a baixa (LancarPagamentoDaCobrancaNaVenda).
  *   - Origem 'manual' (enum fin_titulos não inclui 'paymentgateway' — não
  *     mexer no enum agora pra não migrar prod). metadata.source preserva trail.
  *
@@ -91,6 +94,12 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             return;
         }
 
+        // Cobrança de uma venda: a conta dela já existe e é baixada pelo pagamento que o retorno lança na venda,
+        // como nas outras empresas. Um PG- aqui contaria o mesmo dinheiro em duas contas.
+        if (app(LancarPagamentoDaCobrancaNaVenda::class)->cuidaDe($cobranca)) {
+            return;
+        }
+
         // SUPERADMIN: listener sem sessão; o business_id vem explícito do evento.
         $tituloExistente = Titulo::withoutGlobalScopes()->where('business_id', $biz)
             ->where('origem', 'manual')
@@ -104,11 +113,16 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         $contaBancariaId = $this->resolveContaBancaria($cobranca, $biz);
 
         DB::transaction(function () use ($event, $cobranca, $contaBancariaId, $biz, $autor): void {
-            $valor = $cobranca->valor_centavos / 100;
-            $pagoCentavos = (int) ($cobranca->valor_pago_centavos ?? $cobranca->valor_centavos);
-            $valorPago = $pagoCentavos / 100;
+            $valorCentavos = (int) $cobranca->valor_centavos;
+            $valor = $valorCentavos / 100;
+            $pagoCentavos = (int) ($cobranca->valor_pago_centavos ?? $valorCentavos);
             $pagaEm = $event->pagaEm;
-            $desconto = $this->descontoReconhecido($cobranca, (int) $cobranca->valor_centavos, $pagoCentavos, $pagaEm) / 100;
+            $descontoCentavos = $this->descontoReconhecido($cobranca, $valorCentavos, $pagoCentavos, $pagaEm);
+            // Mesma conta da baixa do boleto do título: o principal vai até o valor da cobrança, o que passou é
+            // juros, e o que faltou fica em aberto.
+            $principalCentavos = min($valorCentavos, $pagoCentavos + $descontoCentavos);
+            $jurosCentavos = $pagoCentavos + $descontoCentavos - $principalCentavos;
+            $abertoCentavos = $contaBancariaId ? $valorCentavos - $principalCentavos : $valorCentavos;
             $clienteDescricao = $cobranca->payer_name
                 ?? ($cobranca->descricao !== '' ? $cobranca->descricao : null);
 
@@ -117,11 +131,15 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
                 'business_id'        => $biz,
                 'numero'             => 'PG-' . $event->cobrancaId,
                 'tipo'               => 'receber',
-                'status'             => $contaBancariaId ? 'quitado' : 'aberto',
+                'status'             => match (true) {
+                    ! $contaBancariaId => 'aberto',
+                    $abertoCentavos === 0 => 'quitado',
+                    default => 'parcial',
+                },
                 'cliente_id'         => $cobranca->contact_id,
                 'cliente_descricao'  => $clienteDescricao,
                 'valor_total'        => $valor,
-                'valor_aberto'       => $contaBancariaId ? 0 : $valor,
+                'valor_aberto'       => $abertoCentavos / 100,
                 'moeda'              => 'BRL',
                 'emissao'            => $cobranca->created_at?->toDateString() ?? $pagaEm->format('Y-m-d'),
                 'vencimento'         => $cobranca->vencimento->toDateString(),
@@ -161,10 +179,10 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
                 // valor_baixa é o principal abatido; o recebido é valor_baixa + juros + multa − desconto
                 // (Dashboard, Relatórios, Impostos, ExportacaoContabilService). Com desconto de pontualidade
                 // o cliente pagou menos que o principal: o desconto entra à parte, não no valor_baixa.
-                'valor_baixa'        => round($valorPago + $desconto, 2),
-                'juros'              => 0,
+                'valor_baixa'        => $principalCentavos / 100,
+                'juros'              => $jurosCentavos / 100,
                 'multa'              => 0,
-                'desconto'           => $desconto,
+                'desconto'           => $descontoCentavos / 100,
                 'data_baixa'         => $pagaEm->format('Y-m-d'),
                 'meio_pagamento'     => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),
                 'idempotency_key'    => $this->buildIdempotencyKey($event->cobrancaId),
@@ -215,9 +233,22 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
      */
     private function baixarTituloExistente(CobrancaPaga $event, Cobranca $cobranca, int $biz, int $autor): void
     {
+        // Pix e boleto da mesma conta podem ser pagos juntos: o segundo aviso espera a trava do título e lê o que
+        // sobrou depois do primeiro. Ler antes da trava baixaria a mesma conta duas vezes.
+        $baixou = DB::transaction(fn (): bool => $this->baixarComTrava($event, $cobranca, $biz, $autor));
+
+        if ($baixou) {
+            $this->pagarAVenda($event);
+        }
+    }
+
+    /** @return bool o título tem a baixa desta cobrança (feita agora ou num aviso anterior) */
+    private function baixarComTrava(CobrancaPaga $event, Cobranca $cobranca, int $biz, int $autor): bool
+    {
         // SUPERADMIN: listener sem sessão; o business_id vem explícito (dono do SaaS ou o da cobrança).
         $titulo = Titulo::withoutGlobalScopes()->where('business_id', $biz)
             ->where('id', $cobranca->origem_id)
+            ->lockForUpdate()
             ->first();
 
         if (!$titulo) {
@@ -227,7 +258,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             ]);
             $this->registrarSemDestino($event, $cobranca, $biz, null, PagamentoSemDestino::MOTIVO_TITULO_NAO_ENCONTRADO);
 
-            return;
+            return false;
         }
 
         // A idempotência vem ANTES do status: o aviso repetido de uma cobrança que já quitou este
@@ -235,15 +266,14 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         $idemKey = $this->buildIdempotencyKey($event->cobrancaId);
         // SUPERADMIN: idem acima — escopo pelo business_id explícito.
         if (TituloBaixa::withoutGlobalScopes()->where('business_id', $biz)->where('idempotency_key', $idemKey)->exists()) {
-            $this->pagarAVenda($event); // UC-COB-14: idempotente — completa a venda se faltou
-            return; // idempotência — baixa já registrada
+            return true; // baixa já registrada; UC-COB-14: quem chama completa a venda se faltou
         }
 
         // UC-FBT-18: parte já recebida no celular. O título do boleto ficou quitado com a parte, e o que falta está no
         // restante: é ele que o banco pagou.
         if ($titulo->status === 'quitado' && ($resto = app(CobrancaAbertaDoTitulo::class)->restanteAberto($biz, (int) $titulo->id)) !== null) {
             // SUPERADMIN: idem — o id saiu de uma busca pelo business_id do evento.
-            $titulo = Titulo::withoutGlobalScopes()->where('business_id', $biz)->findOrFail($resto);
+            $titulo = Titulo::withoutGlobalScopes()->where('business_id', $biz)->lockForUpdate()->findOrFail($resto);
         }
 
         if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
@@ -253,7 +283,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
                 ? PagamentoSemDestino::MOTIVO_TITULO_QUITADO
                 : PagamentoSemDestino::MOTIVO_TITULO_CANCELADO);
 
-            return;
+            return false;
         }
 
         $contaBancariaId = $this->resolveContaBancaria($cobranca, $biz);
@@ -271,7 +301,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
                 'titulo_id'   => $titulo->id,
             ]);
 
-            return;
+            return false;
         }
 
         // Tudo em centavos. Recebido = principal + juros − desconto (regra do valor_baixa, ver acima).
@@ -282,45 +312,48 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         // US-FIN-088: o principal nunca passa do aberto; o que o cliente pagou acima do valor do BOLETO é juros
         // (pago depois do vencimento), como no título migrado (UC-FBOL-02). O que passou só do aberto é dinheiro do
         // cliente: parte do título já tinha sido recebida, ou o valor caiu, depois da emissão (UC-FBT-18).
-        $quitadoCentavos = $pagoCentavos + $descontoCentavos;
+        // UC-VLOJ-629: a cobrança do link já saiu com a multa e os juros da loja; eles vão às colunas deles, e o resto segue igual.
+        ['multa' => $multaDaLoja, 'juros' => $jurosDaLoja] = CobrancaAbertaDoTitulo::acrescimo($cobranca);
+        if ($multaDaLoja + $jurosDaLoja >= $pagoCentavos) {
+            $multaDaLoja = $jurosDaLoja = 0; // pagou menos que o acréscimo: tudo abate a dívida, e a pessoa confere
+        }
+        $quitadoCentavos = $pagoCentavos - $multaDaLoja - $jurosDaLoja + $descontoCentavos;
         $principalCentavos = min($abertoCentavos, $quitadoCentavos);
-        $jurosCentavos = min($quitadoCentavos - $principalCentavos, max(0, $quitadoCentavos - (int) $cobranca->valor_centavos));
+        $jurosCentavos = min($quitadoCentavos - $principalCentavos, max(0, $quitadoCentavos - $cobranca->principalCentavos()));
         $sobraCentavos = $quitadoCentavos - $principalCentavos - $jurosCentavos;
 
-        DB::transaction(function () use ($titulo, $contaBancariaId, $abertoCentavos, $principalCentavos, $jurosCentavos, $descontoCentavos, $sobraCentavos, $pagaEm, $event, $cobranca, $idemKey, $biz, $autor): void {
-            TituloBaixa::create([
-                'business_id'       => $biz,
-                'titulo_id'         => $titulo->id,
-                'conta_bancaria_id' => $contaBancariaId,
-                'valor_baixa'       => $principalCentavos / 100,
-                'juros'             => $jurosCentavos / 100,
-                'multa'             => 0,
-                'desconto'          => $descontoCentavos / 100,
-                'data_baixa'        => $pagaEm->format('Y-m-d'),
-                'meio_pagamento'    => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),
-                'idempotency_key'   => $idemKey,
-                'cobranca_id'       => $event->cobrancaId, // US-FIN-086: rastro baixa → cobrança
-                'observacoes'       => 'Auto-baixa boleto drawer · cobrança #' . $event->cobrancaId,
-                'created_by'        => $autor,
-            ]);
+        TituloBaixa::create([
+            'business_id'       => $biz,
+            'titulo_id'         => $titulo->id,
+            'conta_bancaria_id' => $contaBancariaId,
+            'valor_baixa'       => $principalCentavos / 100,
+            'juros'             => ($jurosCentavos + $jurosDaLoja) / 100,
+            'multa'             => $multaDaLoja / 100,
+            'desconto'          => $descontoCentavos / 100,
+            'data_baixa'        => $pagaEm->format('Y-m-d'),
+            'meio_pagamento'    => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),
+            'idempotency_key'   => $idemKey,
+            'cobranca_id'       => $event->cobrancaId, // US-FIN-086: rastro baixa → cobrança
+            'observacoes'       => 'Auto-baixa boleto drawer · cobrança #' . $event->cobrancaId,
+            'created_by'        => $autor,
+        ]);
 
-            $titulo->valor_aberto = ($abertoCentavos - $principalCentavos) / 100;
-            if ($abertoCentavos - $principalCentavos === 0) {
-                $titulo->status = 'quitado';
-            }
-            $titulo->metadata = array_merge($titulo->metadata ?? [], [
-                'boleto_pago' => [
-                    'cobranca_id' => $event->cobrancaId,
-                    'paga_em'     => $pagaEm->format('Y-m-d'),
-                ],
-            ]);
-            $titulo->save();
-            if ($sobraCentavos > 0) {
-                $this->registrarSemDestino($event, $cobranca, $biz, (int) $titulo->id, PagamentoSemDestino::MOTIVO_PAGO_A_MAIS, $sobraCentavos);
-            }
-        });
+        $titulo->valor_aberto = ($abertoCentavos - $principalCentavos) / 100;
+        if ($abertoCentavos - $principalCentavos === 0) {
+            $titulo->status = 'quitado';
+        }
+        $titulo->metadata = array_merge($titulo->metadata ?? [], [
+            'boleto_pago' => [
+                'cobranca_id' => $event->cobrancaId,
+                'paga_em'     => $pagaEm->format('Y-m-d'),
+            ],
+        ]);
+        $titulo->save();
+        if ($sobraCentavos > 0) {
+            $this->registrarSemDestino($event, $cobranca, $biz, (int) $titulo->id, PagamentoSemDestino::MOTIVO_PAGO_A_MAIS, $sobraCentavos);
+        }
 
-        $this->pagarAVenda($event);
+        return true;
     }
 
     /**
@@ -334,7 +367,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         // Quando a baixa caiu no restante, lançar o pagamento do banco na venda não caberia na parte que o título do
         // boleto tem hoje: a venda guarda só a situação (UC-SH-19).
         if (! $this->foiParaORestante($event)) {
-            app(\Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda::class)->depoisDaBaixaDoTitulo($event);
+            app(LancarPagamentoDaCobrancaNaVenda::class)->depoisDaBaixaDoTitulo($event);
         }
         if ($event->origemId) {
             app(PagamentoDaVendaPeloFinanceiro::class)->sincronizarDoTitulo($event->businessId, $event->origemId);

@@ -5,7 +5,7 @@ irmaos: Atividades.charter.md (lei) · Atividades.tsx (tela)
 tecnica: Caso de uso = narrativa de quem registra as atividades + critério de aceite verificável (Dado/Quando/Então)
 por_que: atividade sem lista não entra na prestação de contas; atividade de outra empresa ou projeto alheio no relatório é vazamento e erro de prestação.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o trio nasce com a US-ASSOC-035. O veredito entra quando a lane MySQL rodar AssociacoesAtividadesContratoTest."
 related_us: [US-ASSOC-035, US-ASSOC-011, US-ASSOC-012]
 ---
@@ -99,6 +99,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 
 ## Histórico
 
+- 2026-12-25 · Só textos: a tela diz "associado" em toda parte, como o menu, e "1 realizada" no singular. Testes PHP do módulo e de tela (vitest) rodados neste dia; os de navegador não foram rodados. Nenhum UC muda.
 - 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": UC-ASSOCA-11 novo; bloco que não carrega mostra aviso com "Tentar de novo". Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda D: presença pelo celular (UC-ASSOCA-08) e relatório do mês com a meta do plano de trabalho (UC-ASSOCA-09).

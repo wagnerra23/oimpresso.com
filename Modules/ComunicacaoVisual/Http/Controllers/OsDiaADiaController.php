@@ -10,6 +10,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\EsperaDoCliente;
+use Modules\ComunicacaoVisual\Services\LiberacaoDaOs;
 use Modules\ComunicacaoVisual\Services\PecasDoCliente;
 use Modules\ComunicacaoVisual\Services\RetalhosDaGrafica;
 
@@ -50,6 +51,29 @@ class OsDiaADiaController extends Controller
         return $this->tentar(fn () => $espera->alterarArte($biz, $os, $oQue, (int) auth()->id()), 201);
     }
 
+    public function aprovarArte(Request $request, int $os, LiberacaoDaOs $liberacao): JsonResponse
+    {
+        $biz = $this->entrar('liberar_producao', self::MUDAR);
+        $d = $request->validate(['quem' => ['required', 'string', 'max:120'], 'fora' => ['nullable', 'string', 'max:200'], 'ciente' => ['nullable', 'boolean']], ['quem.required' => 'Diga quem do cliente aprovou a arte.']);
+
+        return $this->tentar(function () use ($liberacao, $biz, $os, $d) {
+            $liberacao->aprovarArte($biz, $os, (string) $d['quem'], (int) auth()->id(), $d['fora'] ?? null, (bool) ($d['ciente'] ?? false));
+
+            return $liberacao->daOs($biz, $os);
+        });
+    }
+
+    public function reabrirArte(int $os, LiberacaoDaOs $liberacao): JsonResponse
+    {
+        $biz = $this->entrar('liberar_producao', self::MUDAR);
+
+        return $this->tentar(function () use ($liberacao, $biz, $os) {
+            $liberacao->reabrirArte($biz, $os, (int) auth()->id());
+
+            return $liberacao->daOs($biz, $os);
+        });
+    }
+
     public function guardarRetalho(Request $request, RetalhosDaGrafica $retalhos): JsonResponse
     {
         $biz = $this->entrar('retalhos', self::MUDAR);
@@ -64,7 +88,14 @@ class OsDiaADiaController extends Controller
         $biz = $this->entrar('retalhos', self::MUDAR);
         $os = $request->validate(['os_id' => ['nullable', 'integer', 'min:1']])['os_id'] ?? null;
 
-        return $this->tentar(fn () => ['id' => $retalhos->baixar($biz, $id, $os === null ? null : (int) $os)->id]);
+        return $this->tentar(fn () => ['id' => $retalhos->baixar($biz, $id, $os === null ? null : (int) $os, (int) auth()->id())->id]);
+    }
+
+    public function desfazerRetalho(int $id, RetalhosDaGrafica $retalhos): JsonResponse
+    {
+        $biz = $this->entrar('retalhos', self::MUDAR);
+
+        return $this->tentar(fn () => ['id' => $retalhos->desfazerUso($biz, $id, (int) auth()->id())->id]);
     }
 
     public function receberPeca(Request $request, int $os, PecasDoCliente $pecas): JsonResponse

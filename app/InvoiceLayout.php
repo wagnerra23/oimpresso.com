@@ -38,12 +38,13 @@ class InvoiceLayout extends Model
      * Return list of invoice layouts for a business
      *
      * @param  int  $business_id
-     * @return array
+     * @return \Illuminate\Support\Collection
      */
     public static function forDropdown($business_id)
     {
         $layouts = InvoiceLayout::where('business_id', $business_id)
-                    ->pluck('name', 'id');
+                    ->pluck('name', 'id')
+                    ->map(fn (?string $nome) => $nome === 'Default' ? 'Padrão' : $nome); // nome que o sistema deu às empresas antigas
 
         return $layouts;
     }

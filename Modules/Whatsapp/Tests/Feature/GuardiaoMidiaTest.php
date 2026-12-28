@@ -41,6 +41,7 @@ beforeEach(function () {
     }
 
     Storage::fake('public');
+    Storage::fake('whatsapp_midia');
     config([
         'whatsapp.baileys.daemon_url' => 'https://daemon.test',
         'whatsapp.baileys.api_key' => 'test-api-key',

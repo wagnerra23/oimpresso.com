@@ -12,7 +12,7 @@ use Modules\ComunicacaoVisual\Entities\Os;
 
 /**
  * O que depende do cliente (US-COMVIS-035): a OS para enquanto falta arte aprovada, sinal ou material, e o prazo
- * prometido anda os mesmos dias quando ela volta. Mais de DIAS_LIMITE dias parada, a ficha pede para rever o preço.
+ * prometido, o da OS e o de cada peça, anda os mesmos dias quando ela volta. Mais de DIAS_LIMITE dias parada, a ficha pede para rever o preço.
  * Também conta as alterações de arte: acima do limite da regra de preço, cada uma guarda um valor a cobrar, que entra
  * na venda da OS como serviço. Tier 0 (ADR 0093): filtra o `$businessId`.
  */
@@ -52,6 +52,10 @@ final class EsperaDoCliente
             $depois = $antes === null ? null : Carbon::parse($antes)->addDays($dias)->toDateString();
             $motivo = self::MOTIVOS[(string) $os->parada_motivo] ?? self::MOTIVOS['outro'];
             $os->forceFill(['parada_desde' => null, 'parada_motivo' => null, 'data_prazo' => $depois])->save();
+            if ($dias > 0) { // a peça com prazo próprio anda os mesmos dias, senão a fila a mostra atrasada
+                DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $osId)->whereNotNull('data_prazo')
+                    ->update(['data_prazo' => DB::raw("DATE_ADD(data_prazo, INTERVAL {$dias} DAY)"), 'updated_at' => now()]);
+            }
             $this->registrar($os, 'retomada', sprintf('%s: %d %s parada', $motivo, $dias, $dias === 1 ? 'dia' : 'dias'),
                 ['dias' => $dias, 'prazo_de' => $antes, 'prazo_para' => $depois], $userId);
 
@@ -73,6 +77,10 @@ final class EsperaDoCliente
             $valor = $regra !== null && $numero > $regra['limite'] ? $regra['valor'] : 0.0;
             $this->registrar($os, 'alteracao_arte', trim($oQue), ['numero' => $numero, 'limite' => $regra['limite'] ?? null], $userId, $valor);
 
+            if (in_array($os->status_etapa, ['arte', 'producao'], true) && $os->arte_aprovada_em !== null) { // a arte mudou: o cliente aprova de novo
+                app(LiberacaoDaOs::class)->reabrirArte($businessId, $osId, $userId);
+            }
+
             return ['numero' => $numero, 'limite' => $regra['limite'] ?? null, 'valor_cobrar' => $valor];
         });
     }
@@ -87,7 +95,7 @@ final class EsperaDoCliente
         $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
             ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$os->numero} está encerrada.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." está encerrada.");
         }
 
         return $os;

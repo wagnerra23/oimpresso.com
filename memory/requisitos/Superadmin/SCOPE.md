@@ -13,6 +13,8 @@ contains:
   - "PesaPalController"
   - "PricingController"
   - "SubscriptionController"
+  - "TrocaDePlanoController — conta e pedido de troca de plano em Minha assinatura (regra troca_de_plano, desligada)"
+  - "RegrasDaEmpresaController"
   - "SuperadminController"
   - "SuperadminSettingsController"
   - "SuperadminSubscriptionsController"

@@ -7,6 +7,7 @@ namespace Modules\RecurringBilling\Console\Commands;
 use App\Business;
 use App\Contracts\Financeiro\AntecedenciaDoLembrete;
 use Illuminate\Console\Command;
+use Modules\RecurringBilling\Services\AssinaturaService;
 use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
 
@@ -18,6 +19,9 @@ use Modules\RecurringBilling\Services\InvoiceGeneratorService;
  *      da subscription, numero_documento RB-{id}-{YYYY-MM}).
  *   2. Avança Subscription.next_due_date += ciclo do plan.
  *   3. Logga SubscriptionEvent kind=event-charge na timeline.
+ *
+ * Antes disso, reativa as "pausadas até" uma data que já chegou, só nas empresas de
+ * `recurringbilling_pausas.retomar_business_ids` (US-FIN-097; `--dry-run` não reativa).
  *
  * Idempotente — SKIP se já existe Invoice mesma competência (YYYY-MM)
  * pra essa subscription (status != canceled).
@@ -53,7 +57,7 @@ class GenerateInvoicesCommand extends Command
 
     protected $description = 'Gera rb_invoices das rb_subscriptions ativas com next_due_date <= hoje (US-RB-003).';
 
-    public function handle(InvoiceGeneratorService $service): int
+    public function handle(InvoiceGeneratorService $service, AssinaturaService $assinaturas): int
     {
         $businessOpt = $this->option('business');
         $date        = $this->option('date');
@@ -72,6 +76,10 @@ class GenerateInvoicesCommand extends Command
         $rows = [];
 
         foreach ($bizIds as $bizId) {
+            // Antes de gerar: a pausa que terminou hoje já conta para a fatura de hoje. Desligada por padrão.
+            if (! $dryRun) {
+                $totals['errors'] += $assinaturas->retomarVencidas($bizId)['erros'];
+            }
             // US-FIN-071: com lembrete antes do vencimento, a fatura (e o título) nasce a tempo dele.
             $leadDays = $leadOpt !== null && $leadOpt !== '' ? (int) $leadOpt : max($this->antecedenciaDaRegua($bizId), $this->antecedenciaDoBoleto($bizId));
             $stats = $service->run($bizId, $date !== null && $date !== '' ? (string) $date : null, $dryRun, $leadDays);

@@ -159,12 +159,19 @@ class Titulo extends Model
         if ($this->getAttribute('aprovacao_status') !== 'aprovado') {
             return;
         }
+        $this->pedirAprovacao(auth()->id() === null ? null : (int) auth()->id());
+    }
+
+    /** Volta a esperar aprovação e guarda quem pediu: com a alçada ligada, essa pessoa não aprova. Não grava. */
+    public function pedirAprovacao(?int $userId): self
+    {
         // forceFill: as colunas de aprovação ficam fora do $fillable de propósito.
-        $this->forceFill([
+        return $this->forceFill([
             'aprovacao_status' => 'pendente',
             'aprovado_by' => null,
             'aprovado_at' => null,
             'aprovacao_motivo' => null,
+            'metadata' => array_filter(['aprovacao_pedida_por' => $userId]) + (array) ($this->metadata ?? []),
         ]);
     }
 

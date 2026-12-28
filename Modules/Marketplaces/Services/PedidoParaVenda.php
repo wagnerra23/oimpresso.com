@@ -6,6 +6,8 @@ namespace Modules\Marketplaces\Services;
 
 use App\Business;
 use App\BusinessLocation;
+use App\Services\Loja\RegrasDaLoja;
+use App\Services\Loja\SaldoDoCanal;
 use App\Utils\ContactUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -31,7 +33,8 @@ use Throwable;
  *    a venda não é criada). São os dois caminhos independentes do mesmo número;
  *  - sem pagamento lançado: o Mercado Pago só libera o dinheiro dias depois (D6 da ADR 0439), então a
  *    venda nasce "a receber" e a baixa entra na conciliação (US-MKT-015);
- *  - frete e taxa do ML não entram na venda (ficam no pedido do marketplace);
+ *  - frete e taxa do ML não entram na venda; o frete fica no pedido do marketplace, e a taxa ainda
+ *    não é gravada (ver `custosDoMl`);
  *  - nunca baixa "um produto qualquer": anúncio sem variação num produto com várias, ou SKU em
  *    mais de um cadastro, recusa o pedido com o motivo (o pedido fica sem venda);
  *  - a data da venda é a do pedido no ML, convertida para o fuso da empresa.
@@ -97,6 +100,56 @@ class PedidoParaVenda
         return ['linhas' => $linhas, 'total' => round($total, 2)];
     }
 
+    /**
+     * Frete do Mercado Livre lido do próprio pedido, para `mkt_orders` (não entra na venda).
+     * `shipping_cost` = soma de `payments[].shipping_cost` (frete pago pelo comprador).
+     * ⚠️ Formato ainda não conferido contra uma resposta real do ML. Campo ausente não vira zero:
+     * a chave simplesmente não é devolvida e a coluna fica como estava.
+     *
+     * A taxa (`order_items[].sale_fee` → `total_fee`) NÃO é gravada (decisão [W] 2026-12-28): falta
+     * conferir num pedido real com 2+ unidades se ela vem por unidade ou por linha. A conferência de
+     * repasse usa `total_fee` como comissão certa, e um valor dobrado acusaria diferença que não existe.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array{shipping_cost?: float}
+     */
+    public function custosDoMl(array $raw): array
+    {
+        $custos = [];
+
+        $frete = null;
+        foreach ((array) ($raw['payments'] ?? []) as $pagamento) {
+            if (isset($pagamento['shipping_cost']) && is_numeric($pagamento['shipping_cost'])) {
+                $frete = ($frete ?? 0.0) + round((float) $pagamento['shipping_cost'], 2);
+            }
+        }
+        if ($frete !== null) {
+            $custos['shipping_cost'] = round($frete, 2);
+        }
+
+        return $custos;
+    }
+
+    /**
+     * Cupom/desconto que o ML informa fora do `unit_price` (`coupon.amount` do pedido, ou
+     * `payments[].coupon_amount`). Só entra no motivo da recusa: não muda o total da venda.
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    private function descontoForaDoPreco(array $raw): float
+    {
+        $cupom = is_numeric($raw['coupon']['amount'] ?? null) ? (float) $raw['coupon']['amount'] : 0.0;
+        if ($cupom <= 0) {
+            foreach ((array) ($raw['payments'] ?? []) as $pagamento) {
+                if (is_numeric($pagamento['coupon_amount'] ?? null)) {
+                    $cupom += (float) $pagamento['coupon_amount'];
+                }
+            }
+        }
+
+        return round($cupom, 2);
+    }
+
     /** Converte o pedido. Devolve self::OK ou o motivo de não ter criado a venda. */
     public function converter(PedidoMarketplace $pedido): string
     {
@@ -114,6 +167,12 @@ class PedidoParaVenda
                     return 'pedido ainda não está pago no Mercado Livre';
                 }
 
+                // O frete do ML fica no pedido (não na venda), mesmo quando a venda é recusada abaixo.
+                $custos = $this->custosDoMl((array) $travado->raw_payload);
+                if ($custos !== []) {
+                    $travado->forceFill($custos)->save();
+                }
+
                 // SUPERADMIN: roda dentro de job sem sessão; business_id explícito na consulta.
                 $conta = ContaVendedor::withoutGlobalScopes()->where('business_id', $businessId)->where('id', $travado->account_id)->first();
                 $local = $conta?->location_id
@@ -129,7 +188,10 @@ class PedidoParaVenda
                 }
                 $totalMl = round((float) $travado->total_amount, 2);
                 if (abs($mapa['total'] - $totalMl) > 0.01) {
-                    return "total das linhas ({$mapa['total']}) não bate com o total do Mercado Livre ({$totalMl})";
+                    $desconto = $this->descontoForaDoPreco((array) $travado->raw_payload);
+
+                    return "total das linhas ({$mapa['total']}) não bate com o total do Mercado Livre ({$totalMl})"
+                        .($desconto > 0 ? ": o pedido tem cupom ou desconto de {$desconto} fora do preço unitário, e a regra para esse desconto ainda não foi decidida" : '');
                 }
 
                 $business = Business::query()->findOrFail($businessId);
@@ -221,6 +283,11 @@ class PedidoParaVenda
                 $id = $anuncio->variation_id;
                 if (! $id) {
                     $ids = Variation::query()->where('product_id', $anuncio->product_id)->orderBy('id')->limit(2)->pluck('id');
+                    if ($ids->count() > 1 && $sku !== '' && app(RegrasDaLoja::class)->ligada($businessId, SaldoDoCanal::CHAVE_ML)) {
+                        // UC-VLOJ-438: anúncio com tamanhos: o SKU do pedido diz qual, só entre os deste produto. Desligada, recusa como antes.
+                        $doSku = Variation::query()->where('product_id', $anuncio->product_id)->where('sub_sku', $sku)->limit(2)->pluck('id');
+                        $ids = $doSku->count() === 1 ? $doSku : $ids;
+                    }
                     if ($ids->count() > 1) {
                         return "anúncio {$itemId} está ligado a um produto com mais de uma variação: escolha a variação no anúncio";
                     }

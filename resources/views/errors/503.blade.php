@@ -125,7 +125,7 @@
     <div class="cartao">
       <p class="selo">oimpresso</p>
       <h1>Estamos atualizando o sistema</h1>
-      <p>Isso costuma levar cerca de um minuto. A página volta sozinha assim que terminar &mdash; você não precisa fazer nada.</p>
+      <p>Isso costuma levar cerca de dois minutos. A página volta sozinha assim que terminar &mdash; você não precisa fazer nada.</p>
 
       <div class="destaque">
         <p><strong>O que você digitou está salvo.</strong> Não feche esta aba: ao voltar, o sistema oferece o rascunho da venda para você continuar de onde parou.</p>

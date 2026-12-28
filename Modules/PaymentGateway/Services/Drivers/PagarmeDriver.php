@@ -240,9 +240,12 @@ class PagarmeDriver implements PaymentDriverContract
         }
 
         $data = $response->json() ?? [];
+        // Pago a menor: o banco não aceita outro pagamento no mesmo boleto, então o que entrou é tudo o que
+        // vai entrar. Conta como paga pelo valor recebido, e a baixa parcial deixa o resto em aberto.
+        $pagoAMenor = strtolower((string) ($data['status'] ?? '')) === 'underpaid' && (int) ($data['paid_amount'] ?? 0) > 0;
 
         return new CobrancaStatus(
-            status: $this->mapStatus((string) ($data['status'] ?? '')),
+            status: $pagoAMenor ? 'paga' : $this->mapStatus((string) ($data['status'] ?? '')),
             pagaEm: ! empty($data['paid_at']) ? new \DateTimeImmutable($data['paid_at']) : null,
             valorPagoCentavos: isset($data['paid_amount']) ? (int) $data['paid_amount'] : null,
             formaPagamento: $this->mapPaymentMethod((string) ($data['payment_method'] ?? '')),

@@ -1,5 +1,6 @@
 # 08 — Handoff (índice)
 
+- [2026-12-24 19:00 BRT — **Gestão da fila: oito aprovados + lote de telas**](handoffs/2026-12-24-1900-gestao-fila-merges-lote-telas.md) (18 PRs no main, entre eles #13356 #13406 #13408 · falta smoke em produção, depende do login do [W] · crédito da OpenAI · Oficina Revisões e cadastro de veículo por fazer)
 - [2026-12-23 12:08 BRT — **Financeiro: baixas de pagamento parcial e desconto concedido**](handoffs/2026-12-23-1208-financeiro-baixas-parcial-desconto-concedido.md) (#12904 #13299 #13241 no main · 13 vendas corrigidas · abatimento das 7 vendas espera o [W] no issue #13315 · token do MCP desta máquina rejeitado)
 - [2026-12-22 13:38 BRT — **/fiscal/nfe: Cobrança na gaveta aberta, smokes pendentes**](handoffs/2026-12-22-1338-fiscal-nfe-cobranca-gaveta-pendencias.md) (#12920 #12753 #12850 no main · #12972 espera aprovação [W] · faltam smokes em produção · 11 PRs do 'hoje' fechados sem merge, conferir)
 - [2026-12-22 11:29 BRT — **Venda V3: entregador e parcelas no main, pendências**](handoffs/2026-12-22-1129-venda-v3-entregador-parcelas-pendencias.md) (#12874 #12697 #12891 #12885 no main · falta smoke biz=1 nos dois temas · GTIN/EAN no cadastro é decisão do [L] · garantia adiada · limpeza da máquina do [L])

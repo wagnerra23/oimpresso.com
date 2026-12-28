@@ -230,7 +230,7 @@ final class OcorrenciaDevolucaoVenda
             $partes[$id] = ($partes[$id] ?? 0) + 1;
             $causa = isset($item['causa']) && $item['causa'] !== '' ? (string) $item['causa'] : null;
             if ($causa !== null && ! array_key_exists($causa, DevolucaoOcorrenciaItem::CAUSAS)) {
-                throw new SellReturnExceedsSold('Causa inválida: Produção, Arte, Comercial, Transporte ou Cliente.');
+                throw new SellReturnExceedsSold('Causa inválida: '.implode(', ', DevolucaoOcorrenciaItem::CAUSAS).'.');
             }
 
             $multiplicador = $this->multiplicador($businessId, $linha);
@@ -487,6 +487,10 @@ final class OcorrenciaDevolucaoVenda
                 throw new SellReturnExceedsSold("A ocorrência {$ocorrencia->numero} não está aguardando o recebimento.");
             }
             $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+            // UC-EST-80: a venda pode ter sido cancelada enquanto a mercadoria não chegava.
+            if (DB::table('transactions')->where('business_id', $businessId)->where('id', $venda->id)->lockForUpdate()->value('status') === 'cancelled') {
+                throw new SellReturnExceedsSold('Esta venda foi cancelada e a mercadoria já voltou ao estoque. Cancele a devolução.');
+            }
             $linhas = $this->linhasDaVenda($businessId, (int) $venda->id);
 
             $this->moverAcumulado($businessId, $venda, $ocorrencia, $linhas, +1);
@@ -796,6 +800,10 @@ final class OcorrenciaDevolucaoVenda
         $this->notaDeCredito->travarCancelamento($businessId, $ocorrencia);
         $this->refacao->desfazer($businessId, $ocorrencia);
         if ($ocorrencia->contaNoAcumulado()) {
+            // O cancelamento já devolveu ao estoque só o que faltava: tirar esta parte agora contaria a peça a menos.
+            if ($temDevolver && $venda->getAttribute('status') === 'cancelled') {
+                throw new SellReturnExceedsSold("A venda {$venda->invoice_no} foi cancelada depois desta devolução, e as peças já estão no estoque. A devolução não pode mais ser cancelada nem excluída.");
+            }
             if ($temDevolver && $this->transactionUtil->vendaTemNfeDeDevolucao($businessId, (int) $venda->id)) {
                 throw new SellReturnExceedsSold(
                     "A ocorrência {$ocorrencia->numero} não pode ser cancelada: a venda tem NF-e de devolução valendo. "
@@ -1025,7 +1033,7 @@ final class OcorrenciaDevolucaoVenda
         if ($business->enable_rp == 1 && ! empty($venda->rp_earned)) {
             if (! $this->transactionUtil->isRewardExpired($venda->transaction_date, $businessId)) {
                 $diferenca = (float) $venda->final_total - (float) $acumulador->final_total;
-                $novos = $this->transactionUtil->calculateRewardPoints($businessId, $diferenca);
+                $novos = $this->transactionUtil->calculateRewardPoints($businessId, $diferenca, (int) $venda->contact_id, $venda);
                 $this->transactionUtil->updateCustomerRewardPoints($venda->contact_id, $novos, $venda->rp_earned);
                 $venda->rp_earned = $novos;
                 $venda->save();
@@ -1219,7 +1227,7 @@ final class OcorrenciaDevolucaoVenda
             'transaction_sell_line_id' => $linha->id,
             'quantidade' => round($quantidadeBase, 4),
             'sub_unit_id' => $linha->sub_unit_id,
-            'preco_unitario' => round((float) $linha->unit_price_inc_tax, 4),
+            'preco_unitario' => round((float) $linha->unit_price_inc_tax * app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha), 4),
             'total' => round($total, 4),
             'motivo' => $motivo,
             'destino_location_id' => $destinoLocalId,
@@ -1373,6 +1381,8 @@ final class OcorrenciaDevolucaoVenda
             $naSubUnidade = $this->transactionUtil->recalculateSellLineTotals($businessId, clone $linha);
             $preco = (float) $naSubUnidade->unit_price_inc_tax;
         }
+        // UC-VLOJ-69: peça com desconto na linha volta pelo que foi pago (chave `troca_pelo_valor_pago`).
+        $preco *= app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha);
 
         return round($preco, $precisao);
     }

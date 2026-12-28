@@ -62,6 +62,10 @@ class JobSheetObserver
         if (! $jobSheet->wasChanged('status_id')) {
             return;
         }
+        // Ajuste de peça da loja (UC-VLOJ-360): quem cobra, ou não, é App\Services\Loja\AjustesDaLoja, na entrega.
+        if ($jobSheet->getAttribute('loja_linha_id') !== null) {
+            return;
+        }
 
         // Lookup do novo RepairStatus + check terminal.
         $newStatus = RepairStatus::where('business_id', $jobSheet->business_id)

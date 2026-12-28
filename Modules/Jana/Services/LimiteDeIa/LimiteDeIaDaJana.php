@@ -11,6 +11,7 @@ use App\Support\Plataforma\RegistroDeUsoDeIa;
 use Illuminate\Support\Facades\Cache;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Quanto de IA a empresa usou no mês e o limite dela (UC-IALIM-01..06).
@@ -24,6 +25,9 @@ use Modules\Jana\Entities\Mensagem;
 class LimiteDeIaDaJana implements LimiteDeIa
 {
     public const CHAMADA_INTERNA = 'llm';
+
+    /** @var list<int> a empresa de cada `usar()` em andamento: o agente que não diz de quem é a chamada herda a de quem o chamou */
+    private static array $emUso = [];
 
     public function __construct(private readonly PlanoDaJana $plano, private readonly RegistroDeUsoDeIa $registro) {}
 
@@ -48,11 +52,21 @@ class LimiteDeIaDaJana implements LimiteDeIa
         if ($estado['parada']) {
             throw new LimiteDeIaAtingido($estado);
         }
-        $resposta = $chamada();
+        self::$emUso[] = $businessId;
+        try {
+            $resposta = $chamada();
+        } finally {
+            array_pop(self::$emUso);
+        }
         $this->registrar($businessId, $funcao, 'uso', userId: $userId);
         Cache::forget(self::chaveDoRodape($businessId));
 
         return $resposta;
+    }
+
+    public static function empresaEmUso(): ?int
+    {
+        return self::$emUso === [] ? null : self::$emUso[array_key_last(self::$emUso)];
     }
 
     /** Uma linha em `ai_usage_log`. Falhar aqui não derruba a resposta que a IA já deu. */
@@ -65,13 +79,13 @@ class LimiteDeIaDaJana implements LimiteDeIa
         ]);
     }
 
-    /** Desde o dia 1º: respostas da Jana mais os usos das outras funções. */
+    /** Desde o dia 1º: respostas da Jana, menos as que falharam (UC-IALIM-10), mais os usos das outras funções. */
     public function respostasNoMes(int $businessId): int
     {
-        $daJana = Mensagem::query()
+        $daJana = RespostaQueFalhou::tirarDe(Mensagem::query()
             ->where('role', 'assistant')
             ->where('created_at', '>=', now()->startOfMonth())
-            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
+            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id')))
             ->count();
 
         return $daJana + $this->registro->usosNoMes($businessId, self::CHAMADA_INTERNA);

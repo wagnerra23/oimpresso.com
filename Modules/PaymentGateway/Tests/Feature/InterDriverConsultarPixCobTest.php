@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Modules\PaymentGateway\Support\PastaDoCertificado;
 use Modules\PaymentGateway\Dto\CobrancaStatus;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
@@ -346,4 +348,18 @@ it('maybeDecrypt decifra Crypt e passa valor plano direto', function () {
     expect($ref->invoke($driver, Crypt::encryptString('segredo')))->toBe('segredo');
     expect($ref->invoke($driver, 'ja-plano'))->toBe('ja-plano');
     expect($ref->invoke($driver, ''))->toBe('');
+});
+
+it('certificado novo fica no disco próprio, o antigo segue valendo onde está, e excluir limpa os dois', function () {
+    Storage::fake('local');
+    Storage::fake(PastaDoCertificado::DISCO);
+    $cred = interCredStub([], 98, 7);
+    $novo = PastaDoCertificado::guardar($cred, UploadedFile::fake()->createWithContent('meu.pem', 'novo'), 'cert');
+    $antigo = interCertNaPasta(98, 7, 'key.key', 'antigo');
+
+    expect(realpath($novo))->toStartWith((string) realpath(Storage::disk(PastaDoCertificado::DISCO)->path('')))
+        ->and(interMtls(interCredStub(['certificado_crt' => $novo, 'certificado_key' => $antigo], 98, 7)))->toBe(['cert' => realpath($novo), 'ssl_key' => $antigo])
+        ->and(PastaDoCertificado::daCredencial(interCredStub([], 99, 7), $novo))->toBeNull();
+    PastaDoCertificado::apagar($cred);
+    expect(is_file($novo))->toBeFalse()->and(is_file($antigo))->toBeFalse();
 });

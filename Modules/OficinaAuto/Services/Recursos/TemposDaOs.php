@@ -44,6 +44,13 @@ final class TemposDaOs
         }
     }
 
+    /** OS concluída ou cancelada, ou item retirado: o relógio esquecido para junto e libera o mecânico. Motivo nulo = terminou. */
+    public function fechar(int $businessId, int $osId, ?string $motivo, ?int $itemId = null): void
+    {
+        DB::table('oficina_os_tempos')->where('business_id', $businessId)->where('service_order_id', $osId)->when($itemId !== null, fn ($q) => $q->where('item_id', $itemId))
+            ->whereNull('fim')->update(['fim' => now(), 'motivo_pausa' => $motivo, 'concluido' => $motivo === null, 'updated_at' => now()]);
+    }
+
     public function aberto(int $businessId, int $userId): ?object
     {
         return DB::table('oficina_os_tempos')->where('business_id', $businessId)->where('user_id', $userId)->whereNull('fim')->first();

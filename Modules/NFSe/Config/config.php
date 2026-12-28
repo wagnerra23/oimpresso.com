@@ -56,4 +56,14 @@ return [
      * produção é decisão [W]. Ligado, vai sempre, mesmo para quem recusou avisos (D5).
      */
     'email_ao_tomador' => (bool) env('NFSE_EMAIL_AO_TOMADOR', false),
+
+    /*
+     * IBS e CBS na NFS-e de ME e EPP do Simples, pela competência da nota: Ato Conjunto RFB/CGIBS nº 4/2026,
+     * art. 1º, § 1º, na redação do nº 7/2026. Os quatro subitens e as plataformas digitais ficam para março.
+     */
+    'ibscbs_simples' => [
+        'desde' => '2027-01-01',
+        'depois' => '2027-03-01',
+        'subitens_depois' => ['1.03', '1.05', '1.09', '16.01'],
+    ],
 ];

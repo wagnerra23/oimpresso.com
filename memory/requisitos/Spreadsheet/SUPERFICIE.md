@@ -14,15 +14,13 @@ module: Spreadsheet
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Spreadsheet/**` + `resources/js/Pages/Spreadsheet/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 82 arquivos em 16 papéis.
-
-## Controllers — 3
+## Controllers
 
 - [DataController.php](../../../Modules/Spreadsheet/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Spreadsheet/Http/Controllers/InstallController.php)
 - [SpreadsheetController.php](../../../Modules/Spreadsheet/Http/Controllers/SpreadsheetController.php)
 
-## Requests (validação) — 5
+## Requests (validação)
 
 - [MoveToFolderRequest.php](../../../Modules/Spreadsheet/Http/Requests/MoveToFolderRequest.php)
 - [ShareSpreadsheetRequest.php](../../../Modules/Spreadsheet/Http/Requests/ShareSpreadsheetRequest.php)
@@ -30,70 +28,70 @@ module: Spreadsheet
 - [StoreSpreadsheetRequest.php](../../../Modules/Spreadsheet/Http/Requests/StoreSpreadsheetRequest.php)
 - [UpdateSpreadsheetRequest.php](../../../Modules/Spreadsheet/Http/Requests/UpdateSpreadsheetRequest.php)
 
-## Services — 1
+## Services
 
 - [SpreadsheetService.php](../../../Modules/Spreadsheet/Services/SpreadsheetService.php)
 
-## Models / Entities — 2
+## Models / Entities
 
 - [Spreadsheet.php](../../../Modules/Spreadsheet/Entities/Spreadsheet.php)
 - [SpreadsheetShare.php](../../../Modules/Spreadsheet/Entities/SpreadsheetShare.php)
 
-## Console / Commands — 1
+## Console / Commands
 
 - [SpreadsheetHealthCommand.php](../../../Modules/Spreadsheet/Console/Commands/SpreadsheetHealthCommand.php)
 
-## Providers — 2
+## Providers
 
 - [RouteServiceProvider.php](../../../Modules/Spreadsheet/Providers/RouteServiceProvider.php)
 - [SpreadsheetServiceProvider.php](../../../Modules/Spreadsheet/Providers/SpreadsheetServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/Spreadsheet/Routes/api.php)
 - [web.php](../../../Modules/Spreadsheet/Routes/web.php)
 
-## Migrations (schema) — 4
+## Migrations (schema)
 
 - [2020_12_23_125610_add_spreadsheet_version_to_system_table.php](../../../Modules/Spreadsheet/Database/Migrations/2020_12_23_125610_add_spreadsheet_version_to_system_table.php)
 - [2020_12_23_153255_create_spreadsheets_table.php](../../../Modules/Spreadsheet/Database/Migrations/2020_12_23_153255_create_spreadsheets_table.php)
 - [2021_03_12_175416_create_spreadsheet_shares_table.php](../../../Modules/Spreadsheet/Database/Migrations/2021_03_12_175416_create_spreadsheet_shares_table.php)
 - [2023_01_16_124948_add_folder_id_column_to_sheet_spreadsheets_table.php](../../../Modules/Spreadsheet/Database/Migrations/2023_01_16_124948_add_folder_id_column_to_sheet_spreadsheets_table.php)
 
-## Seeders — 1
+## Seeders
 
 - [SpreadsheetDatabaseSeeder.php](../../../Modules/Spreadsheet/Database/Seeders/SpreadsheetDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/Spreadsheet/Config/config.php)
 - [retention.php](../../../Modules/Spreadsheet/Config/retention.php)
 
-## Telas (Inertia/React) — 2
+## Telas (Inertia/React)
 
 - [Editor.tsx](../../../resources/js/Pages/Spreadsheet/Editor.tsx)
 - [Index.tsx](../../../resources/js/Pages/Spreadsheet/Index.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela
 
 - [AcoesPlanilha.tsx](../../../resources/js/Pages/Spreadsheet/_components/AcoesPlanilha.tsx)
 
-## Charters (lei da tela) — 2
+## Charters (lei da tela)
 
 - [Editor.charter.md](../../../resources/js/Pages/Spreadsheet/Editor.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Spreadsheet/Index.charter.md)
 
-## Casos (contrato UC) — 2
+## Casos (contrato UC)
 
 - [Editor.casos.md](../../../resources/js/Pages/Spreadsheet/Editor.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Spreadsheet/Index.casos.md)
 
-## Testes (Pest) — 15
+## Testes (Pest)
 
-- 15 em [Modules/Spreadsheet/Tests/Feature/](../../../Modules/Spreadsheet/Tests/Feature)
+- [Modules/Spreadsheet/Tests/Feature/](../../../Modules/Spreadsheet/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 37
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/Spreadsheet/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Spreadsheet/Console/.gitkeep)

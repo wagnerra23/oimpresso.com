@@ -167,11 +167,10 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
   });
 
   await m.passo('preencher a OS e criar', async () => {
-    const veiculo = page.getByRole('combobox').filter({ hasText: new RegExp(placa, 'i') });
+    const veiculo = page.getByRole('button', { name: new RegExp(`Trocar o veículo ${placa}`, 'i') });
     if ((await veiculo.count()) === 0) {
-      await m.clicar(page.getByRole('combobox').filter({ hasText: /Selecione um veículo/i }));
-      await m.digitar(page.getByPlaceholder(/Buscar por placa ou tipo/i), 'busca de veículo', placa);
-      await m.clicar(page.getByRole('option', { name: new RegExp(placa, 'i') }).first());
+      await m.digitar(page.getByLabel(/Buscar por placa, modelo ou cliente/i), 'busca de veículo', placa);
+      await m.clicar(page.getByRole('list', { name: 'Veículos encontrados' }).getByRole('button', { name: new RegExp(placa, 'i') }).first());
     } else {
       m.achado('T3: vindo do veículo, a OS já abre com o veículo escolhido.');
     }
@@ -183,8 +182,8 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       await m.digitar(page.getByPlaceholder(/Buscar cliente/i), 'busca de cliente', 'Walk');
       await m.clicar(page.getByRole('option', { name: /Walk-In/i }).first());
     }
-    await m.digitar(page.getByLabel(/Defeito \/ Observações/i), 'defeito', 'Vazamento no cilindro da caçamba');
-    await m.clicar(page.getByRole('button', { name: /Criar OS/i }));
+    await m.digitar(page.locator('#notes'), 'defeito', 'Vazamento no cilindro da caçamba');
+    await m.clicar(page.getByRole('button', { name: /Abrir OS/i }));
     await expect(page).toHaveURL(/\/oficina-auto\/ordens-servico\/\d+$/, { timeout: 20_000 });
   });
 
@@ -240,8 +239,11 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       await m.clicar(iniciar);
       await expect(avancar).toBeVisible({ timeout: 30_000 });
     }
+    await expect(async () => {
+      expect((await avancar.isEnabled()) || (await override.isVisible())).toBe(true); // a tela terminou de reler
+    }).toPass({ timeout: 30_000 });
     await m.clicar((await avancar.isEnabled()) ? avancar : override);
-    await expect(page.getByText(/Etapa avançada/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/A OS mudou de etapa/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await finalizar(m);
@@ -281,8 +283,8 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
     // de salvar ainda vier desligado (o atrito antigo, que fica registrado como achado).
     const salvar = page.getByRole('button', { name: /Salvar orçamento/i });
     if ((await salvar.count()) > 0 && (await salvar.isDisabled())) {
-      m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir no servidor" — clique a mais obrigatório.');
-      await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+      m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir" — clique a mais obrigatório.');
+      await m.clicar(page.getByRole('button', { name: /^Conferir$/i }));
       await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
     }
   });
@@ -455,7 +457,7 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 // T7 — prova a promessa de venda "aprovado, vira OS sem redigitar" (memory/requisitos/Cms/
 // TEXTOS-DE-VENDA.md, comunicação visual Micro). Fonte: AceitePublico.casos.md UC-CVACEP-03.
-// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (meta 1 clique).
+// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (aceitar, nome e confirmar: UC-CVACEP-12).
 // Depois, fora da medição, confere que a OS nasceu na lista de Ordens do vendedor.
 test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (ComunicacaoVisual)', async ({ page, browser }) => {
   // Lista de OS do vendedor ANTES do aceite (fora da medição: só conta quantas há).
@@ -477,6 +479,8 @@ test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (Comunic
 
     await m.passo('aceitar o orçamento', async () => {
       await m.clicar(pc.getByRole('button', { name: /Aceitar orçamento/i }));
+      await m.digitar(pc.getByLabel('Seu nome completo'), 'nome de quem aceita', 'Cliente da Padaria');
+      await m.clicar(pc.getByRole('button', { name: 'Confirmar o aceite' }));
       await expect(pc.locator('[data-contract="feito"]')).toBeVisible({ timeout: 20_000 });
     });
 
@@ -528,6 +532,13 @@ test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado
   await expect(page.getByLabel('Material').first()).toBeVisible({ timeout: 20_000 });
   m.iniciar();
 
+  await m.passo('escolher o cliente', async () => {
+    // UC-CVOS-12: sem cliente, "Aprovar e criar OS" fica travado.
+    await m.digitar(page.getByLabel('Buscar cliente'), 'cliente', 'Walk');
+    // Pela lista da busca: a tela tem <select>, e a primeira opção dele fica escondida.
+    await m.clicar(page.getByRole('listbox').getByRole('option').first());
+  });
+
   await m.passo('escolher o vinil e as medidas', async () => {
     const material = page.getByLabel('Material').first();
     const opcao = await material.locator('option', { hasText: /Vinil Adesivo/i }).first().getAttribute('value');
@@ -556,7 +567,7 @@ test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado
   });
 
   await m.passo('conferir no servidor', async () => {
-    await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+    await m.clicar(page.getByRole('button', { name: /^Conferir$/i }));
     await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
@@ -655,8 +666,8 @@ test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (Comunica
   if (!osT8) m.achado('T11: a T8 não deixou o número da OS — usada a primeira OS que pode ir para a Produção.');
   const etapas: Array<[string, string]> = [
     ['Mandar para Produção', 'Mandar para Acabamento'],
-    ['Mandar para Acabamento', 'Mandar para Pronta para entrega'],
-    ['Mandar para Pronta para entrega', 'Mandar para Instalação'],
+    ['Mandar para Acabamento', 'Marcar pronta para entrega'],
+    ['Marcar pronta para entrega', 'Mandar para Instalação'],
     ['Mandar para Instalação', 'Marcar entregue'],
   ];
   for (const [botao, proximo] of etapas) {
@@ -776,7 +787,7 @@ test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Comp
   });
 
   await m.passo('item: vinil em rolo, 5 unidades', async () => {
-    await m.teclar(page.getByPlaceholder(/Buscar produto pra abrir a grade/i), 'busca de produto', 'Vinil adesivo');
+    await m.teclar(page.getByPlaceholder(/Buscar produto pelo nome ou código/i), 'busca de produto', 'Vinil adesivo');
     await m.clicar(page.getByRole('option', { name: /Vinil adesivo branco/i }).first());
     const linha = page.locator('[data-contract="purchase-itens"] tbody tr').first();
     await expect(linha).toBeVisible({ timeout: 20_000 });

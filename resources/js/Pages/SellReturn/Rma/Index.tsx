@@ -26,6 +26,7 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataBr as fmtData, hojeLocal } from '@/Lib/datetime-br';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { enviar, fmtBRL } from '../Ocorrencias/_components/ocorrencia';
 
@@ -180,7 +181,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
     setMotivo('');
   }, [detalhe?.id, detalhe?.acoes.substituir]);
 
-  const valorNumero = Number(valor.replace(/\./g, '').replace(',', '.'));
+  const valorNumero = parseDecimalPtBR(valor);
   const valorOk = Number.isFinite(valorNumero) && valorNumero > 0;
   const podeConfirmar =
     resultado === 'creditado' ? valorOk && vencimento >= hojeLocal() : resultado === 'substituido' ? !!detalhe?.acoes.substituir : true;

@@ -426,7 +426,7 @@ class LicencaComputadorController extends Controller
 
         // O docblock legado de active_subscription() devolve um tipo inexistente; o real é first().
         /** @var Subscription|null $active */
-        $active = Subscription::active_subscription($empresaId);
+        $active = \Modules\Superadmin\Services\LicencaDaEmpresa::vigente($empresaId);
         $licencas = app(LicencasContratadas::class)->paraEmpresa($empresaId);
 
         return [

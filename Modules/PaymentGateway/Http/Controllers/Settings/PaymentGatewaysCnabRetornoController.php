@@ -17,6 +17,7 @@ use Modules\PaymentGateway\Models\CnabRetornoUpload;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Cnab\CnabRetornoLeitura;
 use Modules\PaymentGateway\Services\Cnab\Inter\InterLoteRemessa;
+use Modules\PaymentGateway\Services\Cnab\Inter\InterPassoDoDia;
 
 /**
  * Upload + histórico de arquivos de RETORNO CNAB por credencial.
@@ -27,8 +28,8 @@ use Modules\PaymentGateway\Services\Cnab\Inter\InterLoteRemessa;
  *   - POST: recebe arquivo, valida, salva em Storage e abre a prévia. NÃO aplica nada
  *   - POST {uploadId}/confirmar: marca a confirmação uma vez só e dispatch Job
  *
- * Permissão: `business_settings.access`, exigida no grupo de rotas (`can:` em
- * Routes/web.php). Granular `paymentgateway.cnab_retorno.upload` é decisão B1 do [W].
+ * Permissão: `paymentgateway.arquivos.trocar` ou `business_settings.access`, exigida no grupo
+ * de rotas (`can:trocar-arquivos-com-o-banco` em Routes/web.php — [W] 2026-12-24).
  *
  * Multi-tenant Tier 0 IRREVOGÁVEL: lookup PaymentGatewayCredential SEMPRE
  * filtra business_id da sessão (HasBusinessScope automático + validação extra).
@@ -64,6 +65,9 @@ class PaymentGatewaysCnabRetornoController extends Controller
             $aConfirmar = null; // já aplicado: a prévia recalculada agora diria "nada muda"
         }
 
+        $inter = (new CnabRetornoLeitura())->interPorArquivo($cred);
+        $passos = app(InterPassoDoDia::class);
+
         return Inertia::render('Settings/PaymentGateways/CnabRetorno', [
             'credential' => [
                 'id'           => $cred->id,
@@ -77,13 +81,20 @@ class PaymentGatewaysCnabRetornoController extends Controller
                 'arquivo_nome_original' => $aConfirmar->arquivo_nome_original,
             ],
             'previa' => $aConfirmar === null ? null : Inertia::defer(
-                fn () => (new CnabRetornoLeitura())->previa($cred, $aConfirmar->arquivo_path),
+                function () use ($cred, $aConfirmar, $inter, $passos): array {
+                    $previa = (new CnabRetornoLeitura())->previa($cred, $aConfirmar->arquivo_path);
+
+                    return $inter ? $passos->completarPrevia($cred, $previa) : $previa;
+                },
                 'previa',
             ),
             // Só o Inter por arquivo tem arquivo de envio com o lote; nos outros a remessa nasce com cada boleto.
-            'remessa' => (new CnabRetornoLeitura())->interPorArquivo($cred)
+            'remessa' => $inter
                 ? app(InterLoteRemessa::class)->aguardando($cred) + ['arquivos' => app(InterLoteRemessa::class)->arquivos($cred)]
                 : null,
+            // Com os passos do dia, a página vira a tela guiada "Arquivos do Inter".
+            'passos' => $inter ? $passos->resumo($cred) : null,
+            'hoje' => now()->toDateString(),
             'uploads' => Inertia::defer(fn () => $this->listarUploads($cred->id, $businessId)),
             'limites' => [
                 'tamanho_max_kb' => self::TAMANHO_MAX_KB,

@@ -3,7 +3,7 @@ id: resources-js-pages-comunicacao-visual-index-charter
 page: /comunicacao-visual
 component: resources/js/Pages/ComunicacaoVisual/Index.tsx
 bundle_source: prototipo-ui/cowork/Wagner/comunicacao-visual-page.jsx  # 2026-09-06 [C]: porte REVERSO do vivo no Cowork (shell: "Telas que existiam no vivo e faltavam no Cowork") — fonte de bundle, não design aprovado (§5 2026-08-28)
-related_us: [US-COMVIS-001, US-COMVIS-003, US-COMVIS-020, US-COMVIS-021, US-COMVIS-022, US-COMVIS-023, US-COMVIS-030, US-COMVIS-032, US-COMVIS-033]
+related_us: [US-COMVIS-001, US-COMVIS-003, US-COMVIS-020, US-COMVIS-021, US-COMVIS-022, US-COMVIS-023, US-COMVIS-030, US-COMVIS-032, US-COMVIS-033, US-COMVIS-043, US-COMVIS-044, US-COMVIS-052, US-COMVIS-053, US-COMVIS-059, US-COMVIS-061]
 related_us_nota: "2026-09-06 [C]: a tela É a calculadora por m² (US-COMVIS-001 · P0) — declarado ao tocar o charter (charter-us-lint no-new-lie)"
 related_prototype: "n/a — ferramenta bespoke (calculadora de m²) construida do Design System; arquetipo unico no repo (so 1 tela do tipo), sem padrao de tela dedicado"
 status: draft
@@ -24,11 +24,11 @@ Calculadora de orçamento por m² do vertical ComVis (US-COMVIS-001 · P0). É o
 1. **Peças do orçamento** — linhas com material (catálogo do business), descrição, largura × altura × qtd e R$/m²; área e subtotal por peça calculados na hora.
 1b. **Acabamentos por peça** (BRIEFING I2, 2026-12-11) — cada peça escolhe acabamentos do catálogo da empresa (ilhós, bainha, solda), com metros ou quantidade opcionais; a prévia soma pela mesma base do servidor e, ao conferir, a peça mostra a área cobrada e a emenda que o servidor acrescentou (UC-CVACB-01, 03, 05).
 2. **Ajustes gerais** — Instalação, Entrega, Outros acréscimos e Desconto, cada um no seu campo em R$ (UC-CVACB-02). Até 2026-12-11 instalação e entrega não tinham campo e iam misturadas num campo manual.
-3. **Prévia × oficial** — o total da tela é prévia; o botão "Conferir no servidor" chama `POST /comunicacao-visual/api/calcular` e o valor do servidor é o oficial (UC-CV-01).
+3. **Prévia × oficial** — o total da tela é prévia; o botão "Conferir" chama `POST /comunicacao-visual/api/calcular` e o valor do servidor é o oficial (UC-CV-01).
 3b. **Salvar e reabrir** (US-COMVIS-021) — "Salvar orçamento" sempre passa pela conferência: sem ela na tela, o próprio clique confere antes e só grava se passou (UC-CVSAL-07); a URL ganha `?orcamento={id}` e o cartão "Orçamentos salvos" reabre qualquer um. Reaberto e alterado, "Salvar alterações" regrava o mesmo número; aprovado/recusado/expirado não muda mais (UC-CVSAL-01..07).
-3c. **Aprovar e criar OS** (US-COMVIS-020 · UC-FLX-01) — orçamento gravado e igual à tela troca "Salvar" por "Aprovar e criar OS"; o segundo clique confirma. A OS sai com o total gravado; o reaberto mostra o número dela (UC-CVOS-08).
-3d. **Arquivos do orçamento** (US-COMVIS-020) — com o orçamento salvo, "Anexar arquivo" grava a arte/foto em `media`; ao aprovar vai para a OS. Depois da OS não se anexa nem remove (UC-CVARQ-01..06).
-3e. **Mandar ao cliente** (US-COMVIS-023) — orçamento gravado, igual à tela e ainda não aprovado mostra "Enviar no WhatsApp": gera o link de aceite (7 dias, uma resposta) e oferece "Copiar link" e "Abrir no WhatsApp" (o WhatsApp do próprio vendedor, com a mensagem pronta; nada sai do sistema). O orçamento passa a enviado (UC-CVACE-03). Salvar uma alteração fecha o link e tira ele da tela (UC-CVACE-04).
+3c. **Aprovar e criar OS** (US-COMVIS-020 · UC-FLX-01) — orçamento gravado e igual à tela troca "Salvar" por "Aprovar e criar OS"; o segundo clique confirma. A OS sai com o total gravado; o reaberto mostra o número dela (UC-CVOS-08), com link para abrir. Sem cliente, ou faltando a aprovação interna, o botão fica travado e a tela diz o motivo (UC-CVOS-12). Numa versão nova o botão é "Aprovar e mudar a OS" (UC-CVOS-13).
+3d. **Arquivos do orçamento** (US-COMVIS-020) — com o orçamento salvo, "Anexar arquivo" grava a arte/foto em `media`; ao aprovar vai para a OS. Depois da OS não se anexa nem remove (UC-CVARQ-01..06). Até 50 MB por arquivo, um envio por arquivo (UC-CVARQ-08).
+3e. **Mandar ao cliente** (US-COMVIS-023) — orçamento gravado, igual à tela e ainda não aprovado mostra "Link para o cliente": gera o link de aceite (7 dias, uma resposta) e oferece "Copiar link" e "Abrir no WhatsApp" (o WhatsApp do próprio vendedor, com a mensagem pronta; nada sai do sistema). O orçamento passa a enviado (UC-CVACE-03). Salvar uma alteração fecha o link e tira ele da tela (UC-CVACE-04).
 3f. **Roteiro da produção** (US-COMVIS-003, decisão [W] 2026-10-26) — para quem cuida do catálogo, o cartão escolhe o roteiro padrão com que toda OS nasce no quadro do PCP (UC-CVOS-11).
 3h. **PDF do orçamento** (BRIEFING I3, 2026-12-11) — orçamento salvo e sem mudança pendente mostra "Baixar PDF"; o mesmo PDF o cliente baixa pela página do link (UC-CVPDF-01/02).
 3g. **Custo e margem por peça** (US-COMVIS-022 · UC-FLX-03) — ao conferir, quem gerencia materiais vê custo e margem de cada peça e do orçamento (peças menos desconto). Peça sem custo cadastrado fica sem margem. Preço e total não mudam (UC-CVMRG-01..06).
@@ -36,6 +36,7 @@ Calculadora de orçamento por m² do vertical ComVis (US-COMVIS-001 · P0). É o
 
 Contrato comportamental: [`Index.casos.md`](Index.casos.md).
 
+- A lista de orçamentos salvos mostra um cartão por orçamento, com cliente, opção, versão e OS, e busca por cliente ou número no servidor (UC-CVSAL-11).
 - Na lista de orçamentos salvos, com a função ligada: Repetir (preço de hoje, com antes e depois) e Perdido, com motivo (UC-CVVER-01, 05). Ao abrir a versão nova de um pedido, a tela diz de qual OS ela é (UC-CVVER-02)
 
 - Com "Regras de preço" ligada (UC-CVREG-01..14): preço da tabela ou da regra por peça, material do cliente, dificuldade e impressão, urgência, instalação por componente e "Começar de um modelo". Com a função ligada a tela confere sozinha e mostra só a conta do servidor; desligada, nada muda.

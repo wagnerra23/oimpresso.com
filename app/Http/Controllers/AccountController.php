@@ -681,6 +681,15 @@ class AccountController extends Controller
             $from = $request->input('from_account');
             $to = $request->input('to_account');
             $note = $request->input('note');
+            DB::beginTransaction();
+
+            // As duas contas vêm do pedido: as duas têm de ser da empresa, abertas e diferentes.
+            Account::where('business_id', $business_id)->NotClosed()->findOrFail($from);
+            Account::where('business_id', $business_id)->NotClosed()->findOrFail($to);
+            if ((int) $from === (int) $to) {
+                throw new \InvalidArgumentException('Transferência com a mesma conta na origem e no destino.');
+            }
+
             if (! empty($amount)) {
                 $debit_data = [
                     'amount' => $amount,
@@ -693,7 +702,6 @@ class AccountController extends Controller
                     'operation_date' => $this->commonUtil->uf_date($request->input('operation_date'), true),
                 ];
 
-                DB::beginTransaction();
                 $debit = AccountTransaction::createAccountTransaction($debit_data);
 
                 $credit_data = [
@@ -714,9 +722,9 @@ class AccountController extends Controller
                 $debit->save();
 
                 Media::uploadMedia($business_id, $debit, $request, 'document');
-
-                DB::commit();
             }
+
+            DB::commit();
 
             $output = ['success' => true,
                 'msg' => __('account.fund_transfered_success'),
@@ -780,8 +788,11 @@ class AccountController extends Controller
             $account_id = $request->input('account_id');
             $note = $request->input('note');
 
+            DB::beginTransaction();
+
             $account = Account::where('business_id', $business_id)
                             ->findOrFail($account_id);
+            Account::exigirDaEmpresa($request->input('from_account'), $business_id);
 
             if (! empty($amount)) {
                 $credit_data = [
@@ -809,6 +820,8 @@ class AccountController extends Controller
                     $credit->save();
                 }
             }
+
+            DB::commit();
 
             $output = ['success' => true,
                 'msg' => __('account.deposited_successfully'),
@@ -1308,10 +1321,13 @@ class AccountController extends Controller
                 $transfer_transaction->operation_date = $account_transaction->operation_date;
                 $transfer_transaction->note = $account_transaction->note;
 
+                // A outra perna também recebe conta do pedido: mesma conferência da primeira.
                 if ($account_transaction->sub_type == 'deposit') {
+                    Account::where('business_id', $business_id)->findOrFail($request->input('from_account'));
                     $transfer_transaction->account_id = $request->input('from_account');
                 }
                 if ($account_transaction->sub_type == 'fund_transfer') {
+                    Account::where('business_id', $business_id)->findOrFail($request->input('to_account'));
                     $transfer_transaction->account_id = $request->input('to_account');
                 }
 

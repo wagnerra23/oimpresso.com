@@ -243,3 +243,26 @@ it('UC-CVREG-13 regra que não fecha é recusada com a mensagem', function (arra
     [['tipo' => 'urgencia', 'modo' => 'fixo'], 'modo'], [['tipo' => 'faixa_m2', 'modo' => 'preco'], 'material_id'],
     [['tipo' => 'preparo', 'modo' => 'fixo', 'vale_de' => '2026-10-10', 'vale_ate' => '2026-10-01'], 'vale_ate'], [['tipo' => 'inventado', 'modo' => 'fixo'], 'tipo'],
 ]);
+
+it('UC-CVREG-21 garantia é em meses e prazo de atendimento em horas: só número inteiro, e volta como foi digitado', function () {
+    ($this->ligar)();
+    foreach ([['garantia_parte', 'meses inteiros'], ['prazo_chamado', 'horas inteiras']] as [$tipo, $aviso]) {
+        foreach ([0, 1.5] as $valor) {
+            expect(($this->api)('POST', 'regras-de-preco', ['tipo' => $tipo, 'nome' => 'x', 'modo' => 'fixo', 'valor' => $valor])->assertStatus(422)->json('errors.valor.0'))->toContain($aviso);
+        }
+        expect((float) ($this->api)('POST', 'regras-de-preco', ['tipo' => $tipo, 'nome' => 'x', 'modo' => 'fixo', 'valor' => 12])->assertSuccessful()->json('regra.valor'))->toBe(12.0);
+    }
+});
+
+it('UC-CVREG-16 [V0] o reaberto traz o total gravado, e quem produz não vê a linha que é só preço', function () {
+    ($this->ligar)();
+    ($this->regra)('pedido_minimo', 'fixo', 400);
+    $r = ($this->regra)('impressao', 'm2', 20);
+    // À mão: 1 m² a 50,00 = 50,00; + 1 m² × 20,00 da impressão = 70,00; mínimo 400,00 completa com 330,00.
+    expect(($this->salvar)([($this->peca)(1, 1, 1, ['regras' => [$r]])]))->toBe([400.0, 400.0]);
+    $tela = \Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController::paraTela($this->biz->id, $this->id);
+    expect([$tela['subtotal'], $tela['total_acabamentos'], $tela['total'], $tela['itens'][0]['subtotal']])->toBe([50.0, 350.0, 400.0, 50.0]);
+
+    $json = DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->id)->value('acabamentos_json');
+    expect(\Modules\ComunicacaoVisual\Services\FichaDaOs::nomesDosAcabamentos($json))->toBe(['Regra impressao']);
+});

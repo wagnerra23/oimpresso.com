@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Services\AvisoDeNota;
+use Modules\NfeBrasil\Services\Emitente\CadastroDoEmitente;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\ModoContingencia;
@@ -137,6 +140,9 @@ class ConfigController extends Controller
                 'nfcePadrao'   => (bool) config('nfebrasil.email_danfe_nfce_on_autorizada', false),
                 'temConfig'    => (bool) $config,
             ],
+            'funcoes' => $this->funcoesPayload($businessId),
+            'emitente' => CadastroDoEmitente::ler($businessId),
+            'notasDeTeste' => NotasDeTesteController::payload($businessId),
             // Contador da empresa (playbook Fiscal thread 15c). Null = não cadastrado.
             'contador' => $this->contadorPayload($businessId),
             // NFS-e: ambiente + prestador (nfse_provider_configs), editados em
@@ -197,6 +203,78 @@ class ConfigController extends Controller
         $config->save();
 
         return back()->with('status', ['success' => 1, 'msg' => 'Envio de documentos salvo.']);
+    }
+
+    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>,simplesAnexo:string,simplesRbt12:float,spedAtividade:string,spedCodReceita:string,spedSaldoCredor:float,difalCompraBase:string,aviso:array{url:string,segredo:string}} */
+    private function funcoesPayload(int $businessId): array
+    {
+        $ligadas = FuncoesDoFiscal::ligadas($businessId);
+        $ajustes = FuncoesDoFiscal::ajustes($businessId);
+
+        return [
+            'lista' => array_map(
+                fn (string $chave, string $texto) => ['chave' => $chave, 'texto' => $texto, 'ligada' => in_array($chave, $ligadas, true)],
+                array_keys(FuncoesDoFiscal::disponiveis()),
+                FuncoesDoFiscal::disponiveis(),
+            ),
+            'tributosPct' => (float) $ajustes['tributos_pct'],
+            'pedidoCampo' => (string) $ajustes['pedido_campo'],
+            'autorizados' => $ajustes['autorizados'],
+            'simplesAnexo' => (string) $ajustes['simples_anexo'],
+            'simplesRbt12' => (float) $ajustes['simples_rbt12'],
+            'spedAtividade' => (string) $ajustes['sped_atividade'],
+            'spedCodReceita' => (string) $ajustes['sped_cod_receita'],
+            'spedSaldoCredor' => (float) $ajustes['sped_saldo_credor'],
+            'difalCompraBase' => (string) $ajustes['difal_compra_base'],
+            'aviso' => AvisoDeNota::destino($businessId),
+        ];
+    }
+
+    /** POST /fiscal/config/funcoes — liga e desliga as funções da nota da empresa da sessão. */
+    public function salvarFuncoes(Request $request): RedirectResponse
+    {
+        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('fiscal.config.edit')) {
+            abort(403, 'Sem permissão fiscal.config.edit');
+        }
+        $dados = $request->validate([
+            'ligadas'      => ['present', 'array'],
+            'ligadas.*'    => ['string', 'in:' . implode(',', array_keys(FuncoesDoFiscal::disponiveis()))],
+            'tributos_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'pedido_campo' => ['nullable', 'string', 'in:' . implode(',', FuncoesDoFiscal::CAMPOS_DO_PEDIDO)],
+            'autorizados'  => ['nullable', 'string', 'max:300'],
+            'simples_anexo' => ['nullable', 'string', 'in:I,II'],
+            'simples_rbt12' => ['nullable', 'numeric', 'min:0', 'max:4800000'],
+            'sped_atividade' => ['nullable', 'string', 'in:revenda,industria'],
+            'sped_cod_receita' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z.\-]*$/'],
+            'sped_saldo_credor' => ['nullable', 'numeric', 'min:0'],
+            'difal_compra_base' => ['nullable', 'string', 'in:dupla,unica'],
+            'aviso_url' => ['nullable', 'string', 'max:500'],
+        ]);
+        $businessId = (int) $request->session()->get('business.id');
+        try {
+            AvisoDeNota::apontar($businessId, in_array('aviso_nota', $dados['ligadas'], true), (string) ($dados['aviso_url'] ?? ''), (int) $request->user()->id);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['aviso_url' => $e->getMessage()]);
+        }
+        try {
+            FuncoesDoFiscal::definir($businessId, $dados['ligadas'], array_filter([
+                'tributos_pct' => (float) ($dados['tributos_pct'] ?? 0),
+                'pedido_campo' => $dados['pedido_campo'] ?? null,
+                'simples_anexo' => $dados['simples_anexo'] ?? null,
+                'simples_rbt12' => (float) ($dados['simples_rbt12'] ?? 0),
+                'sped_atividade' => $dados['sped_atividade'] ?? null,
+                'sped_cod_receita' => (string) ($dados['sped_cod_receita'] ?? ''),
+                'sped_saldo_credor' => (float) ($dados['sped_saldo_credor'] ?? 0),
+                'difal_compra_base' => $dados['difal_compra_base'] ?? null,
+                'autorizados'  => preg_split('/[,;\s]+/', (string) ($dados['autorizados'] ?? ''), -1, PREG_SPLIT_NO_EMPTY),
+            ], fn ($v) => $v !== null));
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['autorizados' => $e->getMessage()]);
+        }
+        activity('fiscal.config')->causedBy($request->user())
+            ->withProperties(['business_id' => $businessId, 'ligadas' => $dados['ligadas']])->log('funcoes.salvas');
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Funções da nota salvas.']);
     }
 
     /**
@@ -294,6 +372,7 @@ class ConfigController extends Controller
             ? DB::table('nfe_emissoes')
                 ->where('business_id', $businessId)
                 ->whereIn('modelo', ['55', '65'])
+                ->whereNull('metadata->teste')
                 ->groupBy('modelo', 'serie')
                 ->get([
                     'modelo', 'serie',
@@ -388,7 +467,8 @@ class ConfigController extends Controller
             'cnpjBusiness'   => $cnpjBusinessSession ?: ($business->cnpj ?? null),
             'razaoSocial'    => $business->name ?? null,
             'regime'         => $config?->regime,
-            'ncmPadrao'      => $business->ncm_padrao ?? null,
+            // A mesma ordem da emissão (NfeService): o padrão do Fiscal, depois o antigo do cadastro.
+            'ncmPadrao'      => $tributacao['ncm_default'] ?? $business->ncm_padrao ?? null,
             'serieNfe'       => $serie,
             'ultimoNumero'   => $ultimo,
             'proximoNumero'  => $ultimo + 1,

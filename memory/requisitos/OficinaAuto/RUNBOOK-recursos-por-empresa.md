@@ -41,6 +41,11 @@ Pedido do Wagner em 2026-12-24: casos de uso de oficina pequena, média e grande
 - `service_orders` e `oficina_service_order_items` não ganharam coluna: o que é novo mora em `oficina_os_fichas` e `oficina_os_item_fichas`.
 - A comissão é só controle: não lança pagamento.
 - Nenhuma mensagem sai sozinha. O aviso de pronto é no clique; a pesquisa depende do ajuste `pesquisa` e do comando com `--pesquisar`.
+- Item cobrado numa etapa não muda: a diferença entra como outro item.
+- Reabrir mantém o complemento da seguradora; a glosa é repetida na nova conclusão.
+- Concluir ou cancelar a OS para o relógio de quem esqueceu ligado.
+- Cliente com prazo no cadastro leva o carro sem liberação do gerente.
+- Histórico de outro sistema: `oficina:trazer-historico --business=N --planilha=arquivo.csv` confere; com `--commit`, grava. Traz cliente, carro e OS, e não cria venda.
 - Venda com dinheiro recebido ou nota emitida não é desfeita: a mensagem diz o que resolver antes.
 
 ## Desfazer

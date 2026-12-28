@@ -41,8 +41,22 @@ class DisparadorWebhookSaida
 
     public const VENDA_FINALIZADA = 'venda.finalizada';
 
+    /** Conversa do atendimento começou, voltou, mudou de situação ou de responsável (`o_que`). */
+    public const CONVERSA_SITUACAO = 'conversa.situacao';
+
+    /** Registros novos da auditoria da empresa, em lote (`auditoria:enviar`). */
+    public const AUDITORIA_LOTE = 'auditoria.lote';
+
+    /** Quem dispara é o Fiscal (`AvisoDeNota`), a cada nota que muda de situação. */
+    public const NOTAS = ['nota.autorizada', 'nota.recusada', 'nota.cancelada', 'nfse.autorizada', 'nfse.recusada', 'nfse.cancelada'];
+
+    public const CONTRATO_CRIADO = 'contrato.criado';
+    public const CONTRATO_CANCELADO = 'contrato.cancelado';
+    public const FATURA_GERADA = 'fatura.gerada';
+    public const FATURA_PAGA = 'fatura.paga';
+
     /** Eventos que esta versão emite. Destino só pode assinar estes. */
-    public const EVENTOS = [self::VENDA_FINALIZADA];
+    public const EVENTOS = [self::VENDA_FINALIZADA, self::CONVERSA_SITUACAO, self::CONTRATO_CRIADO, self::CONTRATO_CANCELADO, self::FATURA_GERADA, self::FATURA_PAGA, ...self::NOTAS, self::AUDITORIA_LOTE];
 
     /**
      * @param  array<string, mixed>  $dados
@@ -97,6 +111,34 @@ class DisparadorWebhookSaida
         }
 
         return $criadas;
+    }
+
+    /**
+     * Manda de novo um aviso que esgotou as tentativas, com o mesmo identificador, para o outro sistema não
+     * contar duas vezes. A troca de situação vai na própria consulta: dois cliques juntos enviam uma vez só.
+     *
+     * @return string|null o motivo de não enviar; null = foi para a fila
+     */
+    public function reenviar(int $businessId, int $entregaId): ?string
+    {
+        // SUPERADMIN: pode rodar em fila/CLI sem sessão — business_id vai explícito em toda consulta.
+        $entrega = WebhookEntrega::withoutGlobalScopes()->where('business_id', $businessId)->find($entregaId);
+        if ($entrega === null) {
+            return 'Aviso não encontrado nesta empresa.';
+        }
+        // SUPERADMIN: mesma razão acima.
+        if (! WebhookDestino::withoutGlobalScopes()->where('business_id', $businessId)->whereKey($entrega->destino_id)->where('ativo', true)->exists()) {
+            return 'O destino deste aviso está desativado. Cadastre o endereço de novo para voltar a avisar.';
+        }
+        // SUPERADMIN: mesma razão acima.
+        $mudou = WebhookEntrega::withoutGlobalScopes()->where('business_id', $businessId)->whereKey($entregaId)
+            ->where('status', WebhookEntrega::FALHOU)->update(['status' => WebhookEntrega::PENDENTE, 'ultimo_erro' => null]);
+        if ($mudou === 0) {
+            return 'Só dá para enviar de novo o aviso que não foi entregue.';
+        }
+        $this->enfileirarDepoisDoCommit($entrega->refresh());
+
+        return null;
     }
 
     /**

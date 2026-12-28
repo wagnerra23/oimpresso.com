@@ -6,8 +6,10 @@ namespace Modules\OficinaAuto\Observers;
 
 use App\Transaction;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * ServiceOrderObserver — Auto-faturar OS OficinaAuto → Venda derivada quando status terminal.
@@ -54,6 +56,7 @@ class ServiceOrderObserver
     /** Funções por empresa (RecursosDaOficina): com tudo desligado, estes ganchos não fazem nada. */
     public function updating(ServiceOrder $so): void
     {
+        UmaPorVez::antesDeGravar($so);
         $this->ganchos->antesDeSalvar($so);
     }
 
@@ -83,7 +86,7 @@ class ServiceOrderObserver
             \Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob::dispatch(
                 (int) $so->business_id,
                 (int) $so->id,
-            );
+            )->afterCommit(); // a OS pode estar sendo gravada numa transação: o envio lê o que ficou valendo
             // continua processando — não bloqueia outras transições subsequentes
         }
 
@@ -93,12 +96,20 @@ class ServiceOrderObserver
             $this->ganchos->aoAprovar($so);
         }
 
-        if ($so->status !== 'concluida') {
-            return;
+        if ($so->status === 'concluida') {
+            DB::transaction(fn () => $this->gerarVenda($so));
         }
+    }
 
-        // Idempotência (a): skip se já tem transaction_id linkado.
-        if ($so->transaction_id !== null) {
+    /** Uma venda por OS, também quando várias telas concluem no mesmo instante. */
+    private function gerarVenda(ServiceOrder $so): void
+    {
+        // Idempotência (a): a venda já ligada, lida com a OS travada até a venda desta tela ficar gravada.
+        $jaLigada = ServiceOrder::query()->where('business_id', $so->business_id)->whereKey($so->id)->lockForUpdate()->value('transaction_id');
+        if ($so->transaction_id !== null || $jaLigada !== null) {
+            $so->transaction_id ??= $jaLigada;
+            $so->syncOriginalAttribute('transaction_id');
+
             return;
         }
 

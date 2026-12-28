@@ -50,6 +50,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $origem_tipo
  * @property int|null $os_alterada_id
  * @property string|null $motivo_perda
+ * @property string|null $por_conta_cliente
+ * @property string|null $opcao_grupo
+ * @property string|null $opcao_nome
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md US-COMVIS-001
  */

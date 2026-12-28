@@ -38,6 +38,8 @@ import { StrictMode } from 'react';
 import { configureEcho } from '@laravel/echo-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { showFlashToast, type PaginaComFlash } from '@/Lib/flashToast';
+import { motivoDaRecusa } from '@/Lib/recusaDoServidor';
 
 configureEcho({
     broadcaster: 'reverb',
@@ -53,31 +55,6 @@ const appName = import.meta.env.VITE_APP_NAME || 'OI Impresso';
 // (PurchaseSellMismatch/estoque) falhavam em SILÊNCIO porque a msg do backend não
 // chegava em toast nenhum. Agora todo controller que faz ->with('status', [...])
 // ou ->with('error'/'success', ...) avisa o usuário automaticamente.
-interface FlashBag {
-  success?: unknown;
-  error?: unknown;
-  info?: unknown;
-}
-let lastFlashKey = '';
-function showFlashToast(page?: { url?: string; props?: { flash?: FlashBag } }): void {
-  const flash = page?.props?.flash;
-  if (!flash) return;
-  const error = typeof flash.error === 'string' ? flash.error : null;
-  const success = typeof flash.success === 'string' ? flash.success : null;
-  const info = typeof flash.info === 'string' ? flash.info : null;
-  if (!error && !success && !info) return;
-  // Dedupe: não repete o mesmo alerta pro mesmo estado de página.
-  const key = `${page?.url ?? ''}|${error ?? ''}|${success ?? ''}|${info ?? ''}`;
-  if (key === lastFlashKey) return;
-  lastFlashKey = key;
-  if (error) {
-    toast.error(error, { duration: 8000 });
-  } else if (success) {
-    toast.success(success);
-  } else if (info) {
-    toast.info(info);
-  }
-}
 if (typeof window !== 'undefined') {
   router.on('success', (event) => showFlashToast(event.detail.page));
 }
@@ -199,7 +176,7 @@ createInertiaApp({
 
     // Flash presente já no primeiro carregamento (redirect full-page) — o
     // router.on('success') só cobre visitas Inertia subsequentes.
-    showFlashToast((props as { initialPage?: { url?: string; props?: { flash?: FlashBag } } }).initialPage);
+    showFlashToast((props as { initialPage?: PaginaComFlash }).initialPage);
   },
   progress: {
     color: '#4f46e5',
@@ -320,7 +297,7 @@ if (typeof window !== 'undefined') {
     };
 
     type EventoHttpInertia = {
-        detail?: { response?: { status?: number } };
+        detail?: { response?: { status?: number; data?: unknown } };
         preventDefault?: () => void;
     };
 
@@ -340,6 +317,14 @@ if (typeof window !== 'undefined') {
         'httpException',
         aoReceber503,
     );
+
+    // Recusa com motivo: mostra o motivo e deixa a pessoa onde estava, no lugar da janela de erro do sistema.
+    (router.on as unknown as (nome: string, cb: (e: EventoHttpInertia) => void) => void)('httpException', (evento) => {
+        const motivo = motivoDaRecusa(evento?.detail?.response);
+        if (motivo === null) return;
+        evento.preventDefault?.();
+        toast.error(motivo);
+    });
 }
 
 // ── PWA Service Worker registration (US-FIN-036, Onda 30) ─────────────────

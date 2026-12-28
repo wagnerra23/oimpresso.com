@@ -33,6 +33,9 @@ final class GanchosDaOs
         $etapa = $os->isDirty('current_stage_id') ? $this->chaveDaEtapa($os->current_stage_id) : null;
         $deEtapa = $os->isDirty('current_stage_id') ? $this->chaveDaEtapa($os->getOriginal('current_stage_id')) : null;
         $situacao = $os->isDirty('status') ? (string) $os->status : null;
+        if ((in_array($situacao, ['concluida', 'cancelada'], true) || in_array($etapa, self::CANCELADO, true)) && $this->ligado($os, 'equipe')) {
+            app(TemposDaOs::class)->fechar((int) $os->business_id, (int) $os->id, $situacao === 'concluida' ? null : 'OS cancelada');
+        }
 
         if ((in_array($etapa, self::CANCELADO, true) || $situacao === 'cancelada') && $this->ligado($os, 'controle')) {
             app(DesfazerCobrancaDaOs::class)->executar($os, 'OS cancelada');
@@ -95,6 +98,9 @@ final class GanchosDaOs
     {
         if (! $this->ligado($os, 'venda') && ! $this->ligado($os, 'cobranca')) {
             return false;
+        }
+        if (app(FichaDaOs::class)->itens($os)->isEmpty()) {
+            return true; // nada lançado: não nasce venda de 0,00
         }
         DB::transaction(function () use ($os, $dados): void {
             $dados += $this->ligado($os, 'frota') ? app(FrotaDaOficina::class)->dadosDaVenda($os) : [];

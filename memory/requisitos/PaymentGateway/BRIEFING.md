@@ -3,7 +3,7 @@ id: requisitos-payment-gateway-briefing
 module: PaymentGateway
 status: parcial
 status_nota: "em uso interno na empresa dona do SaaS e com drivers novos (C6, BB, Cora, Sicredi) ainda sem cobrança real confirmada aqui"
-updated_at: "2026-12-22"
+updated_at: "2026-12-24"
 ---
 
 # BRIEFING — PaymentGateway
@@ -19,6 +19,7 @@ O caminho completo de "cobrança emitida" até "venda e título baixados" está 
 ## Capacidades
 - **Drivers de API:** Inter, Asaas, C6, Banco do Brasil, Cora, Sicredi, Sicoob, Pagar.me e Pix Automático do BCB (`Services/Drivers/`). C6, BB, Cora e Sicredi foram escritos ou refeitos em dezembro de 2026 pela API oficial de cada banco.
 - **CNAB:** remessa e PDF do boleto, e leitura do retorno, por banco (`Services/Cnab/Drivers/`).
+- **Inter por arquivo:** um arquivo leva o lote do dia, e a tela "Arquivos do Inter" abre no passo de hoje (enviar, trazer a confirmação, trazer os pagamentos). Quem troca arquivos tem permissão própria (US-PG-016).
 - **Aviso do banco dá baixa sozinho:** aviso autêntico faz o sistema perguntar ao banco e gravar o valor e a data que o banco informa. O nome do evento não decide nada (`ConferirCobrancaDoAvisoJob`, UC-COB-13).
 - **Avisos recusados sem prova de origem:** cada gateway tem a sua validação e, sem segredo cadastrado, a resposta é `401` (`WebhookProcessor::validateSignature`). C6, Cora e Sicredi não assinam os avisos; neles vale o identificador ou o token da URL, e o aviso serve só de gatilho.
 - **Baixa única:** a cobrança é travada no banco antes de ser marcada; dois avisos juntos geram um `CobrancaPaga` só.

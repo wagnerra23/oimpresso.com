@@ -17,6 +17,7 @@ use Modules\NfeBrasil\Models\NfeLocalEmissor;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Support\AmbienteDoEmitente;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\NotaDeTeste;
 use NFePHP\Common\Certificate;
 use NFePHP\NFe\Tools;
 use RuntimeException;
@@ -216,7 +217,7 @@ class NfeInutilizacaoService
         int $numeroDe,
         int $numeroAte,
     ): void {
-        $ocupada = NfeEmissao::withTrashed()
+        $ocupada = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')
             ->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
@@ -254,7 +255,7 @@ class NfeInutilizacaoService
             'status' => $status,
             'cstat' => $cstat,
             'autorizada_em' => $status === 'autorizado' ? now() : null,
-            'payload_json' => $payload,
+            'payload_json' => $payload + (NotaDeTeste::serie($businessId, $modelo, $serie) ? ['teste' => true] : []),
         ]);
     }
 
@@ -313,7 +314,8 @@ class NfeInutilizacaoService
 
         return (string) json_encode([
             'atualizacao' => date('Y-m-d H:i:s'),
-            'tpAmb' => AmbienteDoEmitente::resolver($businessId), // business.ambiente, igual à emissão
+            // business.ambiente, igual à emissão; a série só de teste vai sempre para a homologação
+            'tpAmb' => NotaDeTeste::serie($businessId, $modelo, $serie) ? NotaDeTeste::HOMOLOGACAO : AmbienteDoEmitente::resolver($businessId),
             'razaosocial' => $business->name ?? '',
             'siglaUF' => $emitente['uf'],
             'cnpj' => $emitente['cnpj'],

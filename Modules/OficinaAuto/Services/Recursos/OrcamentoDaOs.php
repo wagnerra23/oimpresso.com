@@ -203,11 +203,11 @@ final class OrcamentoDaOs
     {
         return DB::transaction(function () use ($os, $valor, $motivo, $gerente): float {
             $this->desfazerDesconto($os);
-            $itens = $this->ficha->itens($os)->filter(fn ($p) => (float) $p->item->valor_total > 0)->values();
+            $itens = $this->ficha->itens($os)->filter(fn ($p) => (float) $p->item->valor_total > 0 && $p->ficha->cobrado_em === null)->values(); // o que já foi cobrado numa etapa não muda
             $total = round((float) $itens->sum(fn ($p) => (float) $p->item->valor_total), 2);
             $valor = round($valor, 2);
             if ($valor < 0 || $valor > $total) {
-                throw new RegraDaOficina('O desconto não pode passar do total da OS.');
+                throw new RegraDaOficina('O desconto não pode passar do que falta cobrar desta OS.');
             }
             $limite = (float) $this->recursos->ajuste((int) $os->business_id, 'desconto_max_pct');
             if ($total > 0 && $valor > round($total * $limite / 100, 2) && ! $gerente) {
@@ -233,7 +233,7 @@ final class OrcamentoDaOs
     {
         $ultimo = $this->ficha->eventos((int) $os->business_id, ['service_order_id' => (int) $os->id, 'tipo' => 'desconto'])->last();
         foreach ($ultimo->dados['itens'] ?? [] as $id => $v) {
-            $item = $this->ficha->itens($os)->first(fn ($p) => (int) $p->item->id === (int) $id)?->item;
+            $item = $this->ficha->itens($os)->first(fn ($p) => (int) $p->item->id === (int) $id && $p->ficha->cobrado_em === null)?->item;
             // Item com preço mexido depois do desconto fica como está: o valor novo é o que vale.
             if ($item !== null && abs((float) $item->valor_total - (float) $v['para']) < 0.005) {
                 $this->gravarTotal($item, (float) $v['de']);
@@ -247,6 +247,9 @@ final class OrcamentoDaOs
         $ajustes = $this->recursos->ajustes((int) $os->business_id);
         $itens = $this->ficha->itens($os)->pluck('item');
         $linha = $itens->firstWhere('notes', self::CONSUMO);
+        if ($linha !== null && $this->ficha->item($linha)->cobrado_em !== null) {
+            return (float) $linha->valor_total;
+        }
         $base = (float) $itens->filter(fn ($i) => $i->tipo === ServiceOrderItem::TIPO_MAO_OBRA && $i->notes !== self::CONSUMO)->sum(fn ($i) => (float) $i->valor_total);
         $valor = round($base * (float) $ajustes['consumo_pct'] / 100, 2);
         $valor = (float) $ajustes['consumo_teto'] > 0 ? min($valor, (float) $ajustes['consumo_teto']) : $valor;

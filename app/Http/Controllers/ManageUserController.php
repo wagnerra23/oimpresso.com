@@ -3,6 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\BusinessLocation;
+use App\Services\Acesso\NomeReservado;
+use App\Services\Acesso\ProtecaoDeConta;
+use App\Services\Acesso\RegistroDeAcesso;
+use App\Services\Acesso\RegrasDaEmpresa;
+use App\Services\Acesso\TrocaDeSenha;
 use App\User;
 use App\Utils\ModuleUtil;
 use DB;
@@ -129,7 +134,14 @@ class ManageUserController extends Controller
         if ($json && ($erro = $this->erroDeValidacao($request, null))) {
             return response()->json(['success' => false, 'msg' => $erro], 422);
         }
+        if ($motivo = $this->recusaDaSenha($request, null, $business_id)) {
+            return $this->recusar($json, $motivo);
+        }
         $this->recusarFuncaoDeFora($business_id, $request->input('role'));
+        if ($motivo = $this->protecao()->darFuncao(auth()->user(), null, (int) $request->input('role'), $business_id)
+            ?? $this->protecao()->ampliarLojas(auth()->user(), null, \App\Services\Acesso\ProtecaoDeConta::lojasDoPedido($request), (int) $business_id)) {
+            return $this->recusar($json, $motivo);
+        }
         $this->filtrarContatosDoNegocio($business_id, $request);
         $this->moduleUtil->recusarIdDeFora($business_id, 'business_locations', $request->input('location_permissions'));
 
@@ -253,6 +265,11 @@ class ManageUserController extends Controller
             return redirect('/users?editar='.(int) $user->id);
         }
 
+        // Com a Ficha das pessoas ligada, quem abre o salário de outra pessoa fica anotado.
+        if ($this->anotaSalario($business_id) && ! $this->escondeSalario($business_id) && $this->rhAtivo($business_id) && (int) $user->id !== (int) auth()->id()) {
+            app(\App\Services\Gestao\Pessoas::class)->anotarLeitura(auth()->user(), (int) $user->id, 'salario');
+        }
+
         return response()->json([
             'usuario' => $this->dadosDoFormulario($business_id, $user),
             'opcoes' => $this->opcoesDoFormulario($business_id, $user),
@@ -279,11 +296,24 @@ class ManageUserController extends Controller
         $negocio = (int) request()->session()->get('user.business_id');
         $editado = User::where('business_id', $negocio)->findOrFail($id);
         $json = $request->wantsJson();
+        if ($this->foraDoFormato($request)) {
+            return $this->recusar($json, 'Os dados vieram fora do formato.');
+        }
         if ($json && ($erro = $this->erroDeValidacao($request, $editado))) {
             return response()->json(['success' => false, 'msg' => $erro], 422);
         }
+        if ($motivo = $this->recusaDaSenha($request, $editado, $negocio)) {
+            return $this->recusar($json, $motivo);
+        }
         if ($request->exists('role')) {
             $this->recusarFuncaoDeFora($negocio, $request->input('role'), $editado);
+        }
+        $ganhaLogin = ! $editado->allow_login && $request->exists('allow_login') && $this->ligado($request->input('allow_login'));
+        if ($ganhaLogin && ! $this->moduleUtil->isQuotaAvailable('users', $negocio)) {
+            return $this->recusar($json, 'O plano da empresa não permite mais usuários.');
+        }
+        if ($motivo = $this->motivoParaNaoSalvar($request, $editado, $negocio)) {
+            return $this->recusar($json, $motivo);
         }
         $this->filtrarContatosDoNegocio($negocio, $request);
         $this->moduleUtil->recusarIdDeFora($negocio, 'business_locations', $request->input('location_permissions'));
@@ -353,7 +383,18 @@ class ManageUserController extends Controller
             }
 
             $user = User::where('business_id', $negocio)->findOrFail($id);
+            $perdeOAcesso = ($user_data['status'] ?? 'active') !== 'active'
+                || ! ($user_data['allow_login'] ?? 1)
+                || ($request->exists('role') && (int) $request->input('role') !== (int) optional($user->roles->first())->id);
+            if ($perdeOAcesso && ($motivo = $this->protecao()->ultimoAdministrador($user, $negocio))) {
+                throw new \Exception($motivo);
+            }
+            $registro = app(RegistroDeAcesso::class);
+            $acessoAntes = $registro->daPessoa($user);
             $user->update($user_data);
+            if (! empty($user_data['password'])) {
+                app(TrocaDeSenha::class)->depois($user);
+            }
 
             if ($request->exists('role')) {
                 $role_id = $request->input('role');
@@ -392,9 +433,14 @@ class ManageUserController extends Controller
             }
 
             $this->preservarCamposDeModulo($user, $request);
+            $salario = $editado->getAttribute('essentials_salary');
             $this->moduleUtil->getModuleData('afterModelSaved', ['event' => 'user_saved', 'model_instance' => $user]);
+            if ($this->anotaSalario($negocio)) {
+                app(\App\Services\Gestao\Pessoas::class)->salarioMudou(auth()->user(), (int) $user->id, (float) $salario, (float) DB::table('users')->where('business_id', $negocio)->where('id', $user->id)->value('essentials_salary'));
+            }
 
             $this->moduleUtil->activityLog($user, 'edited', null, ['name' => $user->user_full_name]);
+            $registro->mudou($user, 'acesso_alterado', $acessoAntes, $registro->daPessoa($user), $negocio);
 
             event(new UserCreatedOrModified($user, 'updated'));
 
@@ -424,6 +470,84 @@ class ManageUserController extends Controller
         return redirect('users')->with('status', $output);
     }
 
+    private function protecao(): ProtecaoDeConta
+    {
+        return app(ProtecaoDeConta::class);
+    }
+
+    /** Campo de texto que chega como lista, ou lista de lojas e contatos com lista dentro. */
+    private function foraDoFormato(Request $request): bool
+    {
+        foreach ([...self::CAMPOS_TEXTO, 'username', 'password', 'role', 'dob', 'service_staff_pin', 'cmmsn_percent', 'max_sales_discount_percent', 'is_active', 'allow_login'] as $campo) {
+            if (is_array($request->input($campo))) {
+                return true;
+            }
+        }
+        foreach (['location_permissions', 'selected_contact_ids'] as $lista) {
+            if ($request->filled($lista) && (! is_array($request->input($lista)) || array_filter($request->input($lista), 'is_array') !== [])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function recusar(bool $json, string $motivo)
+    {
+        return $json
+            ? response()->json(['success' => false, 'msg' => $motivo], 422)
+            : redirect('users')->with('status', ['success' => 0, 'msg' => $motivo]);
+    }
+
+    /**
+     * O que mexe no acesso (senha, e-mail, usuário, login, situação, PIN, função e lojas) passa pela
+     * ProtecaoDeConta. O resto do cadastro segue livre para quem edita usuários, e o formulário
+     * inteiro pode voltar igual: só conta o que mudou.
+     */
+    private function motivoParaNaoSalvar(Request $request, User $editado, int $negocio): ?string
+    {
+        $autor = auth()->user();
+        $protecao = $this->protecao();
+
+        $mudou = $request->filled('password') || $request->filled('service_staff_pin')
+            || ($request->exists('email') && (string) $request->input('email') !== (string) $editado->email)
+            || ($request->exists('username') && $editado->allow_login && ! $this->mesmoUsuario($editado, $request->input('username')))
+            || ($request->exists('is_active') && $this->ligado($request->input('is_active')) !== ($editado->status === 'active'))
+            || ($request->exists('allow_login') && $this->ligado($request->input('allow_login')) !== (bool) $editado->allow_login)
+            || ($request->exists('role') && (int) $request->input('role') !== (int) optional($editado->roles->first())->id);
+        if ($mudou && ($motivo = $protecao->mexerNoAcesso($autor, $editado, $negocio))) {
+            return $motivo;
+        }
+
+        if ((int) $autor->id === (int) $editado->id && ! $protecao->administra($autor, $negocio)
+            && app(RegrasDaEmpresa::class)->vale('proprio_limite', $negocio) && $this->aumentaOProprioLimite($request, $editado)) {
+            return 'Peça a um administrador da empresa para aumentar o seu limite de desconto ou a sua comissão.';
+        }
+
+        if ($request->exists('role') && ($motivo = $protecao->darFuncao($autor, $editado, (int) $request->input('role'), $negocio))) {
+            return $motivo;
+        }
+
+        return $protecao->ampliarLojas($autor, $editado, \App\Services\Acesso\ProtecaoDeConta::lojasDoPedido($request), $negocio);
+    }
+
+    /** O formulário pode mandar o usuário inteiro ou sem o final da empresa. */
+    private function mesmoUsuario(User $editado, mixed $enviado): bool
+    {
+        $enviado = mb_strtolower((string) $enviado);
+
+        return $enviado !== '' && in_array(mb_strtolower((string) $editado->username), [$enviado, $enviado.mb_strtolower((string) $this->moduleUtil->getUsernameExtension())], true);
+    }
+
+    private function aumentaOProprioLimite(Request $request, User $editado): bool
+    {
+        $teto = $editado->getAttribute('max_sales_discount_percent');
+        $novo = $this->paraNumero($request->input('max_sales_discount_percent'));
+
+        return ($request->exists('max_sales_discount_percent') && $teto !== null && ($novo === null || (float) $novo > (float) $teto))
+            || ($request->exists('cmmsn_percent') && (float) ($this->paraNumero($request->input('cmmsn_percent')) ?? 0) > (float) $editado->getAttribute('cmmsn_percent'));
+    }
+
     /** Campos de texto que o update grava como vierem. */
     private const CAMPOS_TEXTO = ['surname', 'first_name', 'last_name', 'email', 'marital_status',
         'blood_group', 'contact_number', 'fb_link', 'twitter_link', 'social_media_1',
@@ -447,7 +571,7 @@ class ManageUserController extends Controller
 
         $faltando = [];
         foreach (self::CAMPOS_RH as $campo) {
-            if (! $request->exists($campo)) {
+            if (! $request->exists($campo) || ($campo === 'essentials_salary' && $this->escondeSalario((int) $user->business_id))) {
                 $faltando[$campo] = $user->getAttribute($campo);
             }
         }
@@ -486,6 +610,18 @@ class ManageUserController extends Controller
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor) ? $valor : $this->moduleUtil->uf_date($valor);
     }
 
+    /** Senha escolhida por quem cuida dos usuários segue a mesma regra da que a pessoa escolhe. */
+    private function recusaDaSenha(Request $request, ?User $editado, int $negocio): ?string
+    {
+        $login = $request->exists('allow_login') ? $this->ligado($request->input('allow_login')) : (bool) $editado?->allow_login;
+        if (! $login || ! $request->filled('password')) {
+            return null;
+        }
+        $pessoa = $editado ?? (new User)->forceFill(['business_id' => $negocio, 'username' => $request->input('username'), 'email' => $request->input('email')]);
+
+        return app(TrocaDeSenha::class)->recusaPara($pessoa, $request->input('password'));
+    }
+
     /**
      * Validação do drawer (só nos pedidos JSON). Devolve a primeira mensagem ou null.
      * No update cada regra só vale para o campo que veio.
@@ -501,7 +637,7 @@ class ManageUserController extends Controller
             'first_name' => $req.'|string|max:255',
             'email' => $req.'|email|max:255',
             'role' => $req,
-            'password' => ($ganhaLogin ? 'required' : 'nullable').'|string|min:5|confirmed',
+            'password' => ($ganhaLogin ? 'required' : 'nullable').'|string|min:'.TrocaDeSenha::MINIMO.'|confirmed',
             'username' => 'nullable|string|min:5|max:100',
             'cmmsn_percent' => 'nullable',
         ], [
@@ -510,7 +646,7 @@ class ManageUserController extends Controller
             'email.email' => 'O e-mail não é válido.',
             'role.required' => 'Escolha a função.',
             'password.required' => 'Defina a senha de quem vai entrar no sistema.',
-            'password.min' => 'A senha precisa de pelo menos 5 caracteres.',
+            'password.min' => TrocaDeSenha::recusa(),
             'password.confirmed' => 'A confirmação não bate com a senha.',
             'username.min' => 'O usuário precisa de pelo menos 5 caracteres.',
         ]);
@@ -533,11 +669,12 @@ class ManageUserController extends Controller
             if ($ext !== '' && ! str_ends_with($usuario, $ext)) {
                 $usuario .= $ext;
             }
-            $existe = User::where('username', $usuario)
-                ->when($editado, fn ($q) => $q->where('id', '!=', $editado->id))
-                ->exists();
+            $existe = NomeReservado::e($usuario) && $usuario !== optional($editado)->username
+                || User::where('username', $usuario)
+                    ->when($editado, fn ($q) => $q->where('id', '!=', $editado->id))
+                    ->exists();
             if ($existe) {
-                return 'Este usuário de acesso já está em uso. Escolha outro.';
+                return NomeReservado::recusa();
             }
         }
 
@@ -565,6 +702,7 @@ class ManageUserController extends Controller
                 'cargos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_designation')),
                 'locais' => $paraLista(BusinessLocation::forDropdown($business_id, false, [], true, false)),
                 'componentes' => $paraLista(\Modules\Essentials\Entities\EssentialsAllowanceAndDeduction::forDropdown($business_id)),
+                'salario_oculto' => $this->escondeSalario($business_id),
             ];
         }
 
@@ -585,6 +723,21 @@ class ManageUserController extends Controller
             ],
             'rh' => $rh,
         ];
+    }
+
+    /**
+     * Com a Ficha das pessoas ligada, o salário só aparece e só muda por quem vê a folha. Nas outras
+     * empresas o cadastro continua como está.
+     */
+    private function escondeSalario(int $business_id): bool
+    {
+        return ! auth()->user()->can('essentials.view_all_payroll') && $this->anotaSalario($business_id);
+    }
+
+    /** A empresa ligou a Ficha das pessoas: o salário tem dono, histórico e registro de quem viu. */
+    private function anotaSalario(int $business_id): bool
+    {
+        return Schema::hasColumn('users', 'essentials_salary') && app(\App\Services\Gestao\FuncoesDaGestao::class)->ligada($business_id, 'pessoas');
     }
 
     private function rhAtivo(int $business_id): bool
@@ -623,7 +776,7 @@ class ManageUserController extends Controller
                 'essentials_department_id' => (string) ($u->getAttribute('essentials_department_id') ?? ''),
                 'essentials_designation_id' => (string) ($u->getAttribute('essentials_designation_id') ?? ''),
                 'location_id' => (string) ($u->getAttribute('location_id') ?? ''),
-                'essentials_salary' => $u->getAttribute('essentials_salary') !== null ? (string) (float) $u->getAttribute('essentials_salary') : '',
+                'essentials_salary' => $u->getAttribute('essentials_salary') !== null && ! $this->escondeSalario($business_id) ? (string) (float) $u->getAttribute('essentials_salary') : '',
                 'essentials_pay_period' => (string) ($u->getAttribute('essentials_pay_period') ?? ''),
                 'pay_components' => \Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::where('user_id', $u->id)
                     ->pluck('allowance_deduction_id')->map(fn ($i) => (int) $i)->all(),
@@ -687,9 +840,19 @@ class ManageUserController extends Controller
                     return response()->json(['success' => false, 'msg' => $motivo], 422);
                 }
 
-                $this->moduleUtil->activityLog($user, 'deleted', null, ['name' => $user->user_full_name, 'id' => $user->id]);
+                $motivo = $this->protecao()->mexerNoAcesso(auth()->user(), $user, (int) $business_id)
+                    ?? DB::transaction(function () use ($user, $business_id) {
+                        if ($motivo = $this->protecao()->ultimoAdministrador($user, (int) $business_id)) {
+                            return $motivo;
+                        }
+                        $this->moduleUtil->activityLog($user, 'deleted', null, ['name' => $user->user_full_name, 'id' => $user->id]);
+                        $user->delete();
 
-                $user->delete();
+                        return null;
+                    });
+                if ($motivo !== null) {
+                    return response()->json(['success' => false, 'msg' => $motivo], 422);
+                }
                 event(new UserCreatedOrModified($user, 'deleted'));
 
                 $output = ['success' => true,
@@ -843,9 +1006,13 @@ class ManageUserController extends Controller
         $alvo = User::find($id);
         if ($alvo !== null && auth()->user()->can('superadmin') && (int) $id !== (int) session('previous_user_id')
             && (int) $alvo->business_id !== (int) auth()->user()->business_id) {
+            if (app(\App\Services\Acesso\LiberacaoDoSuporte::class)->fechada((int) $alvo->business_id)) {
+                abort(403, 'Esta empresa autoriza cada entrada do suporte. Peça ao administrador dela que libere em Segurança, na aba Suporte.');
+            }
+            $motivo = request()->validate(['motivo' => 'required|string|min:3|max:200'], ['motivo.*' => 'Escreva o motivo do acesso.'])['motivo'];
             app(\App\Services\Support\SupportAuditService::class)->recordImpersonation(
                 auth()->user(), (int) $alvo->business_id, (int) $alvo->id,
-                request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255),
+                request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255), $motivo,
             );
         }
 
@@ -858,7 +1025,7 @@ class ManageUserController extends Controller
         // Marca SEMPRE que a conta foi aberta pela plataforma (com ou sem save_current): troca de
         // associação/empresa e aceite de convite ficam barrados nesta sessão (EmpresasDoProfissional).
         if ($eraSuperadmin && (int) $id !== (int) $user_id) {
-            session(['acesso_plataforma_por' => (int) $user_id]);
+            session(['acesso_plataforma_por' => (int) $user_id, 'acesso_plataforma_desde' => now()->getTimestamp()]);
         }
 
         Auth::loginUsingId($id);

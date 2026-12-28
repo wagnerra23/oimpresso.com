@@ -258,10 +258,13 @@ it('consultar: pago no gateway vira pago (reconciliação do webhook); cancelar 
 
     $this->postJson("/api/app/pagamentos/{$id}/cancelar", ['motivo' => 'cliente desistiu'])->assertStatus(409)->assertJsonPath('erro', 'nao_cancelavel');
 
-    // Paga no gateway NÃO baixa a venda (o saldo segue 350): cobrar de novo seria em dobro → 409.
+    // US-FIN-097: paga no gateway baixa a venda também na empresa dona do SaaS (antes ela seguia devendo 350).
+    // Cobrar de novo é recusado porque não há mais saldo.
+    expect((float) DB::table('transaction_payments')->where('transaction_id', $this->venda)->where('transaction_no', 'PG-COB-'.$id)->sum('amount'))->toBe(350.0)
+        ->and(DB::table('transactions')->where('id', $this->venda)->value('payment_status'))->toBe('paid');
     $box->input = null;
     $this->postJson('/api/app/pagamentos', ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => 'pix', 'vencimento_dias' => 3])
-        ->assertStatus(409)->assertJsonPath('erro', 'ja_existe')->assertJsonPath('item.id', $id)->assertJsonPath('item.status', 'pago');
+        ->assertStatus(422)->assertJsonPath('campos.referencia', 'Este documento não tem saldo em aberto.');
     expect($box->input)->toBeNull();
 
     $aberta = DB::table('cobrancas')->insertGetId([

@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento de cobrar é durável — a assinatura que fatura hoje tem que faturar depois do refactor.
 owner: wagner
-last_run: "2026-12-24"
-last_run_ci: "2026-12-20 (PR histórico real + tela estreita + 5 testes HTTP) — Pest EXECUTADO no CT 100 (oimpresso-staging, MySQL): CarteiraIndexHttpContratoTest + RecurringBillingTenantIsolationTest + FiltroEmLinhaContratoTest + Wave4PresenterIndexTest = 24 passed (184 assertions); depois da correção de tipo, CarteiraIndexHttpContratoTest 8 passed (63 assertions). vitest recurring-billing-historico-e-tela-estreita 8 passed. ---- REGISTRO ANTERIOR: 2026-12-20 (PR lista acessível + Ctrl+K, screen-qa) — vitest EXECUTADO local: tests/js/recurring-billing-index-a11y.test.tsx 11 passed (UC-RBSUB-15), também depois do ajuste do cartão MRR no tema escuro; contra a Page anterior 10 de 11 falham. Pest da lane NÃO executado neste PR (só CT 100/CI); o Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-12-10. 2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da esquerda e viraram duas linhas acima da lista; situacao multi-select e filtro por plano no servidor, cobertos pelos UC-RBSUB-10/11 novos (FiltroEmLinhaContratoTest na lane recurringbilling-pest MySQL). Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da nova assinatura passa por FiltroDePessoa + LimiteDeBusca: o nome pode vir null para quem acha por CPF/CNPJ/e-mail sem ver clientes (o drawer mostra Cliente encontrado) e o 429 do limite por minuto vira aviso em vez de nenhum cliente. Lane verticais-pest MySQL run 47133924769 no head dc2068f6d1: 2486 passed, 1 falha alheia (UC-ASSOC-05, falha também na main). Nenhum UC deste arquivo asserta o texto do dropdown; Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: as abas com contador a direita do titulo sairam; a navegacao entre as 4 vistas vira a faixa RecurringBillingSubNav abaixo do titulo, derivada dos ghosts do sidebar (mesmos destinos /recurring-billing, /planos, /faturas, /configuracoes). Zero linha de controller, presenter ou query. Nenhum UC asserta as abas; os de status, tenant, drawer, cartao e Pix leem o mesmo payload. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-10-26 (PR #9870, Pix Automatico BCB) — a tela ganhou o bloco Pix Automatico no drawer (PixAutomaticoBloco, so com o recurso ligado), coberto pelo UC-RBPA-14 deste arquivo; MandatoPixAutomaticoContratoTest rodou no CT 100 MySQL no head combinado da pilha (29 passed, 104 assertions, com os testes de webhook, cobranca e driver) e o vitest do bloco deu 6 passed. Os demais UCs nao tocam o drawer de mandato. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-11. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: 2026-08-28 (PR desta sessão) — REVALIDAÇÃO ANALÍTICA, suíte NÃO executada. Por quê: Pest só roda no CT 100 (proibição Ti..."
+last_run: "2026-12-25"
+last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO em MySQL 8 e vitest EXECUTADO, os dois fora da CI; o Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-20 (PR histórico real + tela estreita + 5 testes HTTP) — Pest EXECUTADO no CT 100 (oimpresso-staging, MySQL): CarteiraIndexHttpContratoTest + RecurringBillingTenantIsolationTest + FiltroEmLinhaContratoTest + Wave4PresenterIndexTest = 24 passed (184 assertions); depois da correção de tipo, CarteiraIndexHttpContratoTest 8 passed (63 assertions). vitest recurring-billing-historico-e-tela-estreita 8 passed. ---- REGISTRO ANTERIOR: 2026-12-20 (PR lista acessível + Ctrl+K, screen-qa) — vitest EXECUTADO local: tests/js/recurring-billing-index-a11y.test.tsx 11 passed (UC-RBSUB-15), também depois do ajuste do cartão MRR no tema escuro; contra a Page anterior 10 de 11 falham. Pest da lane NÃO executado neste PR (só CT 100/CI); o Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-12-10. 2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da esquerda e viraram duas linhas acima da lista; situacao multi-select e filtro por plano no servidor, cobertos pelos UC-RBSUB-10/11 novos (FiltroEmLinhaContratoTest na lane recurringbilling-pest MySQL). Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da nova assinatura passa por FiltroDePessoa + LimiteDeBusca: o nome pode vir null para quem acha por CPF/CNPJ/e-mail sem ver clientes (o drawer mostra Cliente encontrado) e o 429 do limite por minuto vira aviso em vez de nenhum cliente. Lane verticais-pest MySQL run 47133924769 no head dc2068f6d1: 2486 passed, 1 falha alheia (UC-ASSOC-05, falha também na main). Nenhum UC deste arquivo asserta o texto do dropdown; Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: as abas com contador a direita do titulo sairam; a navegacao entre as 4 vistas vira a faixa RecurringBillingSubNav abaixo do titulo, derivada dos ghosts do sidebar (mesmos destinos /recurring-billing, /planos, /faturas, /configuracoes). Zero linha de controller, presenter ou query. Nenhum UC asserta as abas; os de status, tenant, drawer, cartao e Pix leem o mesmo payload. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-10-26 (PR #9870, Pix Automatico BCB) — a tela ganhou o bloco Pix Automatico no drawer (PixAutomaticoBloco, so com o recurso ligado), coberto pelo UC-RBPA-14 deste arquivo; MandatoPixAutomaticoContratoTest rodou no CT 100 MySQL no head combinado da pilha (29 passed, 104 assertions, com os testes de webhook, cobranca e driver) e o vitest do bloco deu 6 passed. Os demais UCs nao tocam o drawer de mandato. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-11. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: 2026-08-28 (PR desta sessão) — REVALIDAÇÃO ANALÍTICA, suíte NÃO executada. Por quê: Pest só roda no CT 100 (proibição Ti..."
 ---
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
@@ -513,6 +513,12 @@ fatura guarda o `txid` da cobrança em `gateway_ref` (o mesmo `gateway_external_
 Pix do Inter com esse `txid` deixa só aquela fatura `paid` e dispara 1 `InvoicePaid` com o `numero_documento` dela.
 Status: 🧪
 
+## UC-RBPA-16 · Depois de três recusas seguidas, para de tentar · `must` `[V0]`
+Fonte: US-RB-073. Teste: `CobrarPixAutomaticoContratoTest`.
+**Dado** uma fatura recusada três vezes pelo banco **Quando** o motor roda de novo **Então** não chama o banco, não cria outra
+cobrança e devolve `limite_de_tentativas`. O limite é `recurringbilling.tentativas_maximas`.
+Status: 🧪
+
 ## Cartão recorrente — cartão salvo como token (US-RB-011 · reaberta por [W] 2026-10-27)
 
 > **Tela (2026-11-23, b5 [W] 2026-11-19 "Entra"):** o drawer ganhou o bloco *Cartão recorrente*
@@ -598,6 +604,157 @@ Status: 🧪
   passou.
 - **Teste:** [`AssinaturaNegociadaSchemaRealContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/AssinaturaNegociadaSchemaRealContratoTest.php) — `UC-RBSUB-23`.
 - **Contrato:** US-RB-003 · FIN-004.
+- **Status: 🧪**
+
+## UC-RBSUB-24 · Cancelar a assinatura decide o que fazer com a fatura que já saiu · `must` `[V0]`
+- **Aceite:** Dado um contrato com fatura em aberto, Quando cancelo, Então o diálogo pede o motivo (da lista) e pergunta
+  das faturas que ainda vão vencer: cancelar (marcado) ou manter em cobrança. Cancelar usa o mesmo caminho do botão da
+  tela Faturas (banco e conta a receber). A vencida é dívida e nunca é mexida. A resposta diz quantas saíram e quantas
+  ficaram, também para quem chama sem escolher. A resposta à tela é redirecionamento, não JSON.
+- **Teste:** [`CancelarAssinaturaFaturasContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php)
+  e `tests/js/recurring-cancelar-assinatura.test.tsx` — `UC-RBSUB-24`.
+- **Contrato:** US-RB-070 · US-RB-005.
+- **Regressão que defende:** contrato cancelado continuar cobrando o cliente sem ninguém ser avisado.
+- **Status: 🧪**
+
+## UC-RBSUB-25 · Contrato com fatura vencida não está em dia · `must` `[V0]`
+- **Aceite:** Dado uma fatura em aberto com vencimento passado, Então o contrato aparece como Em atraso na lista e no contador; fatura paga, cancelada ou a vencer não conta.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-25`.
+- **Regressão que defende:** carteira toda verde com cliente devendo.
+- **Status: 🧪**
+
+## UC-RBSUB-26 · Clique duplo não cria dois contratos · `must` `[V0]`
+- **Aceite:** Quando o mesmo formulário chega duas vezes, Então existe um contrato; outro formulário cria outro.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-26`.
+- **Regressão que defende:** cliente cobrado em dobro.
+- **Status: 🧪**
+
+## UC-RBSUB-27 · Dias grátis do plano · `must` `[V0]`
+- **Aceite:** Dado a função Teste grátis ligada na empresa, Quando crio contrato de um plano com dias grátis, Então nasce em teste e a primeira cobrança é no fim dele. Sem a função, nasce ativo, como antes.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-27`.
+- **Regressão que defende:** cobrar durante o teste prometido.
+- **Status: 🧪**
+
+## UC-RBSUB-28 · Valor combinado não gruda em plano desativado · `must` `[V0]`
+- **Aceite:** Quando o valor digitado é igual ao de um plano desativado, Então o contrato fica no valor combinado, sem plano.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-28`.
+- **Regressão que defende:** contrato preso a um plano que saiu de venda.
+- **Status: 🧪**
+
+## UC-RBSUB-29 · Receita mensal sem quem está em teste e com o prazo certo · `must` `[V0]`
+- **Aceite:** Então contrato em teste não soma, e trimestral, semestral, anual e de dias somam a parte de um mês.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-29`.
+- **Regressão que defende:** receita inflada.
+- **Status: 🧪**
+
+## UC-RBSUB-30 · Cancelamento do mês sobre quem estava ativo · `must` `[V0]`
+- **Aceite:** Então o percentual divide quem saiu no mês por quem estava ativo no começo dele, sem contar quem já tinha saído antes.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-30`.
+- **Regressão que defende:** percentual que cai sozinho com o tempo.
+- **Status: 🧪**
+
+## UC-RBSUB-31 · Criado no dia 31 · `must` `[V0]`
+- **Aceite:** Então o próximo vencimento é o último dia do mês seguinte, não o começo do outro.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-31`.
+- **Regressão que defende:** fevereiro sem fatura.
+- **Status: 🧪**
+
+## UC-RBSUB-32 · Receita do mês com licenças, itens e descontos · `must` `[V0]`
+- **Aceite:** Dado contrato com item, desconto de toda fatura, preço por licença, faixa por volume e cortesia de 100%, Quando abro a carteira, Então a receita do cartão é o que cada um cobra trazido para um mês, igual à do painel da plataforma; a cortesia não soma nem divide o ticket médio.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-32`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** cartão mostrando receita maior que a real.
+- **Status: 🧪**
+
+## UC-RBSUB-33 · Teste grátis abandonado não é cancelamento · `must` `[V0]`
+- **Aceite:** Dado testes grátis que desistiram, Quando nenhum pagante saiu, Então a perda do mês é zero. Contrato que começou neste mês não entra na divisão.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-33`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** perda de clientes que não eram clientes.
+- **Status: 🧪**
+
+## UC-RBSUB-34 · Cada linha com o que cobra · `must` `[V0]`
+- **Aceite:** Dado um contrato por licença e um anual, Quando olho a lista, Então a linha mostra o valor cobrado de verdade, a receita filtrada soma o valor por mês, e editar segue partindo do valor combinado.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-34`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** lista com valor diferente da fatura.
+- **Status: 🧪**
+
+## UC-RBSUB-35 · A próxima fatura que a tela mostra é a que sai · `must` `[V0]`
+- **Aceite:** Dado desconto que acaba, item de uma vez, valor combinado para a data e desconto esperando aprovação, Quando abro a carteira, Então o valor da próxima fatura é o mesmo que o gerador grava no dia. Pausado ou de saída antes da data não tem próxima fatura.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-35`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** lateral dizendo um valor e a fatura saindo com outro.
+- **Status: 🧪**
+
+## UC-RBSUB-36 · O cartão Próxima cobrança acha a próxima data · `must` `[V0]`
+- **Aceite:** Dado contratos vencendo daqui a dias, Quando abro a carteira, Então o cartão diz a próxima data com fatura, quanto e quantas, sem contar pausado nem quem sai antes; quem está em teste aparece à parte.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-36`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** "sem cobrança próxima" com a carteira inteira a vencer.
+- **Status: 🧪**
+
+## UC-RBSUB-37 · Criar, pausar e reativar ficam no histórico · `must`
+- **Aceite:** Dado um contrato, Quando crio, pauso ou reativo, Então o histórico guarda quem fez e a data. O formulário recebe os dias grátis do plano só com a função ligada.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-37`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** histórico vazio num contrato que já mudou, e teste grátis que aparece de surpresa.
+- **Status: 🧪**
+
+## UC-RBSUB-38 · Nascer abaixo do plano segue o limite de desconto · `must` `[V0]`
+- **Aceite:** Dado a segunda aprovação ligada, Quando crio um contrato abaixo do limite, Então ele não grava e a tela aponta o caminho do desconto. Sem a função, nada muda.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-38`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** desconto grande dado na criação, sem ninguém aprovar.
+- **Status: 🧪**
+
+## UC-RBSUB-39 · A lateral diz o que vai acontecer · `must`
+- **Aceite:** Dado um contrato pausado, de saída ou em teste, Quando abro o detalhe, Então ele não promete fatura que não sai, mostra "em teste" e deixa cancelar o pausado.
+- **Teste:** [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx) — `UC-RBSUB-39`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** "Próxima cobrança em 26 dias" num contrato que não cobra mais.
+- **Status: 🧪**
+
+## UC-RBSUB-40 · Desconto escondido no prazo · `must` `[V0]`
+- **Aceite:** Dado a segunda aprovação ligada, Quando crio um contrato em prazo diferente do plano, Então a tela compara com o preço do plano trazido para aquele prazo e recusa o que passa do limite, apontando um caminho que a empresa tem.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-40`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** trimestral pelo preço de um mês, sem ninguém aprovar.
+- **Status: 🧪**
+
+## UC-RBSUB-41 · Pausar no teste grátis não encurta o teste · `must` `[V0]`
+- **Aceite:** Dado um contrato em teste, Quando pauso e reativo antes do fim, Então ele continua em teste até o mesmo dia. Depois do fim, volta pagando.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-41`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** receita de quem ainda não paga.
+- **Status: 🧪**
+
+## UC-RBSUB-42 · Contrato de antes mostra o que a fatura cobra · `must` `[V0]`
+- **Aceite:** Dado um contrato antigo cujo plano mudou de preço, numa empresa que não ligou o valor do contrato, Quando abro a carteira ou Planos, Então o valor é o do plano, no prazo do plano, igual à fatura.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-42`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** tela com 100 e fatura com 120.
+- **Status: 🧪**
+
+## UC-RBSUB-43 · Fatura única e fatura coberta por desconto · `must` `[V0]`
+- **Aceite:** Dado contratos que saem numa fatura só, Quando olho o cartão e a lateral, Então conta uma cobrança com o total, e a filial diz em qual contrato sai. Fatura toda coberta por desconto não ocupa o cartão.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) e [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx) — `UC-RBSUB-43`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** duas cobranças anunciadas e uma feita.
+- **Status: 🧪**
+
+## UC-RBSUB-44 · Carteira grande por licença · `must`
+- **Aceite:** Dado muitos contratos por licença, Quando a receita é calculada, Então o número de consultas não cresce com a carteira.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-44`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** tela lenta com mil contratos.
+- **Status: 🧪**
+
+## UC-RBSUB-45 · Contrato de antes com prazo diferente do plano · `must` `[V0]`
+- **Aceite:** Dado um contrato com um prazo gravado e o plano com outro, Quando a fatura sai pelo plano, Então a aba Números, a previsão e a fatura única usam o prazo do plano.
+- **Teste:** [`CarteiraDeContratosContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php) — `UC-RBSUB-45`.
+- **Contrato:** US-RB-077.
+- **Regressão que defende:** anual somado todo mês na previsão, ou cobrado de novo no mês seguinte dentro da fatura da matriz.
 - **Status: 🧪**
 
 ---

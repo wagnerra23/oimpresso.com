@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-FISIO-005
-// Cobre UC-FPS-03, UC-FPS-04, UC-FPS-05, UC-FPS-17 (Fisio/Pacientes/Show.casos.md).
+// Cobre UC-FPS-03, UC-FPS-04, UC-FPS-05, UC-FPS-17, UC-FPS-56 (Fisio/Pacientes/Show.casos.md).
 
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -202,4 +202,38 @@ it('UC-FPS-17 · paciente bloqueado só recebe adendo; avaliação e evolução 
 
     expect(Record::query()->where('patient_id', $this->p->id)->pluck('id')->map('intval')->sort()->values()->all())
         ->toBe([(int) $orig, (int) $adendo]);
+});
+
+// ── UC-FPS-56 · a ficha e a avaliação se completam ────────────────────────────
+
+it('UC-FPS-56 · a avaliação assinada preenche queixa e objetivos vazios da ficha', function () {
+    $this->p->forceFill(['main_complaint' => null, 'goals' => []])->save();
+    $this->postJson("/fisio/pacientes/{$this->p->id}/registros", fprAvaliacao(['body' => ['objetivos' => null]]))->assertStatus(422);
+    expect($this->p->fresh()->main_complaint)->toBeNull(); // recusada: a ficha não muda
+
+    // A evolução não mexe na ficha.
+    $this->postJson("/fisio/pacientes/{$this->p->id}/registros", ['kind' => 'evolucao', 'body' => ['conduta' => 'x', 'resposta_paciente' => 'y']])->assertCreated();
+    expect($this->p->fresh()->main_complaint)->toBeNull();
+
+    $corpo = fprAvaliacao();
+    $corpo['body']['objetivos'] = "Subir a escada sem dor\n\nVoltar a caminhar"; // como a tela manda
+    $this->postJson("/fisio/pacientes/{$this->p->id}/registros", $corpo)->assertCreated();
+    expect($this->p->fresh()->main_complaint)->toBe('Dor lombar há 3 meses')
+        ->and($this->p->fresh()->goals)->toBe(['Subir a escada sem dor', 'Voltar a caminhar']);
+});
+
+it('UC-FPS-56 · o que já está escrito na ficha não é trocado pela avaliação', function () {
+    $this->p->forceFill(['main_complaint' => 'Queixa da ficha', 'goals' => ['Objetivo da ficha']])->save();
+
+    $this->postJson("/fisio/pacientes/{$this->p->id}/registros", fprAvaliacao())->assertCreated();
+
+    expect($this->p->fresh()->main_complaint)->toBe('Queixa da ficha')->and($this->p->fresh()->goals)->toBe(['Objetivo da ficha']);
+});
+
+it('UC-FPS-56 · a ficha diz com qual CREFITO a pessoa assina, e avisa quando falta', function () {
+    $url = "/fisio/pacientes/{$this->p->id}";
+    expect(F::props($this, $this->u98, $url, 'Fisio/Pacientes/Show', 'crefito_perfil'))->toBe([F::CREFITO]);
+
+    app(ConfiguracaoClinica::class)->gravar($this->b98, 'perfil.crefito', ' ', $this->u98->id, $this->u98->id);
+    expect(app(ConfiguracaoClinica::class)->crefitoDe($this->b98, $this->u98->id))->toBeNull(); // em branco vale como não preenchido
 });

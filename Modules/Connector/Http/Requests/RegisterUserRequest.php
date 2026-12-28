@@ -32,7 +32,8 @@ class RegisterUserRequest extends FormRequest
         return [
             'username' => ['unique:users'],
             'email' => ['required', 'unique:users'],
-            'user_type' => ['required'],
+            'user_type' => ['required', 'string'],
+            'password' => ['nullable', 'required_if:allow_login,1,true', 'string', $this->senhaNova()],
             'role' => ['exclude_unless:user_type,user', 'required', 'integer', $this->papelPermitido()],
             'location_permissions' => [$this->daEmpresa('business_locations', 'Filial não encontrada nesta empresa.')],
             'selected_contact_ids' => [$this->daEmpresa('contacts', 'Contato não encontrado nesta empresa.')],
@@ -42,10 +43,22 @@ class RegisterUserRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'password.required_if' => 'Informe a senha de quem vai entrar no sistema.',
             'role.required' => 'Informe o papel do usuário.',
             'role.integer' => 'Papel inválido.',
             'role.exists' => 'Papel não encontrado nesta empresa.',
         ];
+    }
+
+    /** A mesma regra de senha da tela de usuários. */
+    private function senhaNova(): \Closure
+    {
+        return function (string $campo, mixed $senha, \Closure $fail): void {
+            $nova = (new \App\User)->forceFill(['business_id' => Auth::user()?->business_id, 'username' => $this->input('username'), 'email' => $this->input('email')]);
+            if ($motivo = app(\App\Services\Acesso\TrocaDeSenha::class)->recusaPara($nova, $senha)) {
+                $fail($motivo);
+            }
+        };
     }
 
     /** Tier 0 (ADR 0093): a mesma conferência do createUser, aqui para responder 422 com o campo. */

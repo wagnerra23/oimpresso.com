@@ -462,10 +462,10 @@ class Util
             ->where('business_id', $business_id)
             ->first();
         if (! empty($ref)) {
-            $ref->ref_count += 1;
-            $ref->save();
+            // Soma no banco e lê de volta: com o valor lido antes, dois lançamentos juntos saíam com o mesmo número (UC-SUPRI-40).
+            $ref->increment('ref_count');
 
-            return $ref->ref_count;
+            return (int) ReferenceCount::whereKey($ref->getKey())->value('ref_count');
         } else {
             $new_ref = ReferenceCount::create([
                 'ref_type' => $type,
@@ -972,6 +972,11 @@ class Util
                 }
             }
 
+            if (! empty($transaction) && $transaction->type == 'sell') { // a mensagem não cobra o que o Financeiro já recebeu
+                $total_paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
+                    ->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, (float) $total_paid, (float) $transaction->final_total);
+            }
+
             $paid_amount = $this->num_f($total_paid, true, $business->currency);
 
             //Replace paid_amount
@@ -1432,6 +1437,7 @@ class Util
     {
         $query = Contact::where('contacts.id', $contact_id)
             ->join('transactions AS t', 'contacts.id', '=', 't.contact_id')
+            ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t'))
             ->whereIn('t.type', ['sell', 'opening_balance', 'purchase'])
             ->select(
                 DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', final_total, 0)) as total_invoice"),
@@ -1447,6 +1453,15 @@ class Util
 
         $contact_payments = $query->first();
         $due = $contact_payments->total_invoice + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid;
+
+        // Venda ou compra quitada na tela do Financeiro não é mais dívida, embora não tenha linha em `transaction_payments` (UC-SH-21).
+        $empresa = (int) ($business_id ?: Contact::where('id', $contact_id)->value('business_id'));
+        if ($due > 0 && $empresa > 0) {
+            $due = round($due - app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($empresa,
+                \App\Transaction::where('transactions.business_id', $empresa)->where('transactions.contact_id', $contact_id)
+                    ->where(fn ($q) => $q->where('transactions.type', 'purchase')
+                        ->orWhere(fn ($v) => $v->where('transactions.type', 'sell')->where('transactions.status', 'final'))), true), 4);
+        }
 
         return $due;
     }
@@ -1504,6 +1519,14 @@ class Util
                     'msg' => $msg,
                     'icon_class' => $icon_class,
                     'link' => $link,
+                    'read_at' => $notification->read_at,
+                    'created_at' => $notification->created_at->diffForHumans(),
+                ];
+            } elseif ($notification->type === \App\Notifications\AvisoDaLojaNotification::class) {
+                $notifications_data[] = [
+                    'msg' => e($data['mensagem'] ?? ''),
+                    'icon_class' => 'fas fa-store bg-blue',
+                    'link' => url($data['url'] ?? '/home'),
                     'read_at' => $notification->read_at,
                     'created_at' => $notification->created_at->diffForHumans(),
                 ];
@@ -2026,8 +2049,8 @@ class Util
                 break;
 
             case 'last_month':
-                $start = \Carbon::now()->subMonth()->startOfMonth();
-                $end = \Carbon::now()->subMonth()->endOfMonth();
+                $start = \Carbon::now()->subMonthNoOverflow()->startOfMonth();
+                $end = \Carbon::now()->subMonthNoOverflow()->endOfMonth();
                 break;
 
             case 'this_month_last_year':

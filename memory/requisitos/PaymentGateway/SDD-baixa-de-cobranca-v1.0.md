@@ -149,7 +149,7 @@ confirmação enfileira, uma vez por arquivo.
 
 | Ocorrência | Efeito na cobrança | Evento |
 |---|---|---|
-| liquidada | `paga`, com o valor recebido; já paga → nada | `CobrancaPaga` |
+| liquidada | `paga`, com o valor recebido; já paga → nada | `CobrancaPaga`; se estava cancelada, `CobrancaCanceladaPaga` |
 | baixada sem pagamento | `cancelada`; paga ou cancelada → nada | `CobrancaCancelada` |
 | entrada | `emitida`; já paga → nada | `CobrancaVencida`, se o vencimento passou |
 | outras | nada | — |
@@ -189,8 +189,9 @@ origem no evento.
 1. **F4 não passa por `marcarPaga`.** O evento sai depois do commit; em `marcarPaga` sai dentro da transação.
    Se um ouvinte síncrono falha, no F4 a cobrança continua paga; nos outros, a marcação volta.
 2. **F4 não quita o título de `origem = manual` ligado à cobrança**, que `marcarPaga` quita.
-3. **Cobrança cancelada que recebe pagamento:** F1, F3, F5 e F8 não marcam. F2 e F4 marcam como paga, porque
-   só conferem se ela já está paga. Qual é a regra certa é decisão do [W].
+3. **Cobrança cancelada que recebe pagamento** — decidido pelo [W] em 2026-12-23: vira pendência no Financeiro.
+   F1, F2, F4 e F7 gravam o valor na cobrança e disparam `CobrancaCanceladaPaga` no lugar do `CobrancaPaga`; nada é
+   quitado sozinho. F3 e F8 não consultam cobrança cancelada, e F5 (desligado) não a marca.
 4. **Valor pago diferente do cobrado:** cada ouvinte tem a sua regra (5.4). Não há política única.
 
 ## 6. Casos de uso ⚙️+🖐 — agente propõe, **[W] confere**
@@ -273,7 +274,7 @@ Prova, no Financeiro: `BoletoDoTituloPagoContratoTest`, `BoletoDoTituloPagaAVend
 
 | Risco | Efeito | Situação |
 |---|---|---|
-| As quatro divergências do 5.5 | o mesmo pagamento tem efeito diferente conforme o caminho | aberto; itens 3 e 4 pedem decisão do [W] |
+| As quatro divergências do 5.5 | o mesmo pagamento tem efeito diferente conforme o caminho | aberto; item 3 resolvido em 2026-12-23, item 4 pede decisão do [W] |
 | Autenticação do aviso Pix do Inter (US-PG-006) | o aviso pode não ser aceito; o F3 cobre | aberto |
 | F5 usa o valor da cobrança | juros ou desconto se perderiam se fosse ligado | desligado |
 | Fora do Inter não há conferência agendada | aviso perdido de outro banco só se resolve pela consulta manual | aberto |

@@ -8,6 +8,7 @@ import { AlertTriangle, Check, CheckCircle2, Download, FileText, MessageSquare }
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline } from '@/Components/layout';
@@ -25,6 +26,8 @@ interface Item {
   // UC-CVACB-04: acabamentos da peça (ilhós, bainha, emenda...), já somados em valor_acabamentos.
   valor_acabamentos?: number;
   acabamentos?: Array<{ nome: string; valor: number }>;
+  /** Letra caixa ou parte de veículo: preço por peça, sem medida (US-COMVIS-066). */
+  por_peca?: boolean;
 }
 
 interface Orcamento {
@@ -43,6 +46,21 @@ interface Orcamento {
   situacao: 'aberto' | 'decidido' | 'vencido' | 'fora_da_validade' | 'indisponivel';
   decisao: 'aceito' | 'ajuste' | null;
   aceita_parte?: boolean;
+  /** US-COMVIS-067 */
+  por_conta_cliente?: string | null;
+  opcoes?: { id: number; nome: string; total: number }[];
+  opcao_id?: number | null;
+  /** US-COMVIS-043: a empresa do cliente cadastrou quem pode aprovar. */
+  pede_nome?: boolean;
+  entregar_a?: string | null;
+  entregar_endereco?: string | null;
+  pedido_cliente?: string | null;
+  /** UC-CVACEP-13: prazo, sinal e parcelas combinados. */
+  data_prazo?: string | null;
+  sinal_pct?: number;
+  parcelas_dias?: number[];
+  /** UC-CVACEP-14: depois do aceite, o que a OS espera do cliente. */
+  proximos?: { arte: boolean; sinal: { pct: number; valor: number } | null } | null;
 }
 
 interface Props {
@@ -53,6 +71,9 @@ interface Props {
 
 const brl = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 const medida = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+
+/** "30", "30 e 60", "30, 60 e 90". */
+const lista = (n: number[]) => (n.length < 2 ? String(n[0] ?? '') : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`);
 
 const AVISO: Record<Exclude<Orcamento['situacao'], 'aberto'>, string> = {
   decidido: 'Este orçamento já foi respondido por este link.',
@@ -68,6 +89,8 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
   const todas = orcamento.itens.flatMap((i) => (i.id != null ? [i.id] : []));
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<number>>(new Set(todas));
   const ajuste = useForm({ comentario: '' });
+  const [quem, setQuem] = useState('');
+  const [confirmando, setConfirmando] = useState(false);
   const ocupado = aceite.processing || ajuste.processing;
   const aberto = orcamento.situacao === 'aberto' && !feito;
   const escolhe = aberto && !!orcamento.aceita_parte;
@@ -76,18 +99,27 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
   const total = parte?.total ?? orcamento.total;
 
   function aceitar() {
-    aceite.transform(() => (parte ? { itens: [...escolhidas], total_visto: parte.total } : {}));
+    aceite.transform(() => ({ ...(parte ? { itens: [...escolhidas], total_visto: parte.total } : {}), quem: quem.trim() }));
     aceite.post(`/orcamento-cv/${token}/aceitar`, { preserveScroll: true });
   }
 
   const linhas: Array<[string, number]> = [
-    ['Subtotal das peças', parte?.subtotal ?? orcamento.subtotal],
-    ['Acabamentos', parte?.acabamentos ?? orcamento.acabamentos ?? 0],
+    // A soma dos valores mostrados acima: material e acabamento juntos, para o acabamento não parecer cobrado duas vezes.
+    ['Peças com acabamento', (parte?.subtotal ?? orcamento.subtotal) + (parte?.acabamentos ?? orcamento.acabamentos ?? 0)],
     ['Instalação', orcamento.custo_instalacao],
     ['Entrega', orcamento.custo_entrega],
     ['Outros acréscimos', orcamento.extras],
     ['Desconto', -(parte?.desconto ?? orcamento.desconto)],
   ];
+
+  const pctSinal = orcamento.sinal_pct ?? 0;
+  const sinal = Math.round((Math.round(total * 100) * pctSinal) / 100) / 100;
+  const parcelas = orcamento.parcelas_dias ?? [];
+  const condicoes = [
+    orcamento.data_prazo && `Entrega até ${fmtDataBr(orcamento.data_prazo)}.${pctSinal > 0 ? ' Se a arte ou o sinal demorar, o prazo anda os mesmos dias.' : ''}`,
+    pctSinal > 0 && `Sinal de ${medida(pctSinal)}% para começar: ${brl(sinal)}.`,
+    parcelas.length > 0 && `${pctSinal > 0 ? 'O que faltar' : 'Pagamento'} em ${lista(parcelas)} dias depois da entrega.`,
+  ].filter((c): c is string => !!c);
 
   return (
     <Inline align="stretch" justify="center" gap={0} className="min-h-screen bg-muted/30 px-4 py-8">
@@ -100,6 +132,8 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
           </div>
           <p className="text-sm text-muted-foreground">{orcamento.empresa}</p>
           <h1 className="text-xl font-bold">Orçamento {orcamento.numero}</h1>
+          {orcamento.pedido_cliente && <p className="text-sm text-muted-foreground">Seu pedido de compra: {orcamento.pedido_cliente}</p>}
+          {(orcamento.entregar_a || orcamento.entregar_endereco) && <p className="text-sm text-muted-foreground">Entregar a {[orcamento.entregar_a, orcamento.entregar_endereco].filter(Boolean).join(', ')}</p>}
           {orcamento.data_validade && (
             <p className="text-sm text-muted-foreground mt-1">Válido até {fmtDataBr(orcamento.data_validade)}</p>
           )}
@@ -112,7 +146,16 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
             <AlertDescription>{feito}</AlertDescription>
           </Alert>
         )}
-        {!feito && orcamento.situacao !== 'aberto' && (
+        {orcamento.proximos && (
+          <section className="rounded-lg border bg-card p-5 shadow-sm" aria-labelledby="proximos-titulo" data-contract="proximos-passos">
+            <h2 id="proximos-titulo" className="mb-2 font-semibold">Para o trabalho começar</h2>
+            <ul className="list-disc space-y-1 pl-5 text-sm">
+              {orcamento.proximos.arte && <li>Mande a arte para {orcamento.empresa}, ou aprove a que ela vai fazer.</li>}
+              {orcamento.proximos.sinal && <li>Pague o sinal de {medida(orcamento.proximos.sinal.pct)}%: {brl(orcamento.proximos.sinal.valor)}. Combine a forma com {orcamento.empresa}.</li>}
+            </ul>
+          </section>
+        )}
+        {!feito && orcamento.situacao !== 'aberto' && !(orcamento.decisao === 'aceito' && orcamento.proximos) && (
           <Alert variant="destructive" data-contract="indisponivel">
             <AlertTriangle />
             <AlertTitle>Não dá para responder por este link</AlertTitle>
@@ -124,6 +167,20 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
             <AlertTriangle />
             <AlertDescription>{errors.decisao}</AlertDescription>
           </Alert>
+        )}
+
+        {aberto && (orcamento.opcoes?.length ?? 0) > 1 && (
+          <section aria-label="Opções da proposta" data-contract="opcoes" className="space-y-2">
+            <p className="text-sm text-muted-foreground">Esta proposta tem {orcamento.opcoes!.length} opções. Toque para comparar.</p>
+            <Grid cols={1} gap={2} className="sm:grid-cols-3">
+              {orcamento.opcoes!.map((o) => (
+                <Button key={o.id} type="button" variant={o.id === orcamento.opcao_id ? 'default' : 'outline'} aria-pressed={o.id === orcamento.opcao_id} disabled={ocupado} className="h-auto flex-col items-start whitespace-normal py-3 text-left"
+                  onClick={() => { if (o.id !== orcamento.opcao_id) { aceite.transform(() => ({ opcao: o.id })); aceite.post(`/orcamento-cv/${token}/opcao`, { preserveScroll: true, preserveState: false }); } }}>
+                  <span className="font-semibold">{o.nome}</span><span className="tabular-nums">{brl(o.total)}</span>
+                </Button>
+              ))}
+            </Grid>
+          </section>
         )}
 
         <section className="bg-card rounded-lg border shadow-sm p-5" aria-labelledby="itens-titulo" data-contract="itens">
@@ -151,7 +208,7 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
                 <div className={escolhe ? 'min-w-0 flex-1' : 'min-w-0'}>
                   <p className="font-medium break-words">{item.descricao}</p>
                   <p className="text-muted-foreground tabular-nums">
-                    {medida(item.largura_m)} × {medida(item.altura_m)} m · {item.quantidade} un.
+                    {item.por_peca ? '' : `${medida(item.largura_m)} × ${medida(item.altura_m)} m · `}{item.quantidade} un.
                   </p>
                   {(item.acabamentos ?? []).map((a, j) => (
                     <p key={j} className="text-muted-foreground tabular-nums" data-contract="acabamento-item">
@@ -179,17 +236,48 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
           </dl>
         </section>
 
-        {aberto && !pedindoAjuste && (
+        {condicoes.length > 0 && (
+          <section className="bg-card rounded-lg border shadow-sm p-5" aria-labelledby="condicoes-titulo" data-contract="condicoes">
+            <h2 id="condicoes-titulo" className="mb-1 text-sm font-semibold">Prazo e pagamento</h2>
+            <ul className="space-y-1 text-sm">{condicoes.map((c) => <li key={c}>{c}</li>)}</ul>
+          </section>
+        )}
+
+        {orcamento.por_conta_cliente && (
+          <section className="bg-card rounded-lg border shadow-sm p-5" aria-labelledby="conta-titulo" data-contract="por-conta-do-cliente">
+            <h2 id="conta-titulo" className="mb-1 text-sm font-semibold">Fica por sua conta</h2>
+            <p className="whitespace-pre-wrap text-sm">{orcamento.por_conta_cliente}</p>
+          </section>
+        )}
+
+        {aberto && !pedindoAjuste && !confirmando && (
           <Grid cols={2} gap={2} data-contract="acoes">
             <Button type="button" variant="outline" disabled={ocupado} onClick={() => setPedindoAjuste(true)}>
               <MessageSquare className="size-4 mr-1.5" aria-hidden="true" />
               Pedir ajuste
             </Button>
-            <Button type="button" disabled={ocupado || (escolhe && escolhidas.size === 0)} onClick={aceitar}>
+            <Button type="button" disabled={ocupado || (escolhe && escolhidas.size === 0)} onClick={() => setConfirmando(true)}>
               <Check className="size-4 mr-1.5" aria-hidden="true" />
-              {aceite.processing ? 'Enviando…' : parte ? `Aceitar ${escolhidas.size} de ${todas.length} peças` : 'Aceitar orçamento'}
+              {parte ? `Aceitar ${escolhidas.size} de ${todas.length} peças` : 'Aceitar orçamento'}
             </Button>
           </Grid>
+        )}
+
+        {aberto && confirmando && (
+          <form className="space-y-3 rounded-lg border bg-card p-5 shadow-sm" data-contract="quem-aprova" onSubmit={(e) => { e.preventDefault(); aceitar(); }}>
+            <p className="text-sm">
+              Você aceita {parte ? `${escolhidas.size} de ${todas.length} peças do` : 'o'} orçamento {orcamento.numero}, no total de <span className="font-semibold tabular-nums">{brl(total)}</span>. Depois de confirmar, mudança só falando com a gráfica.
+            </p>
+            <div className="space-y-1">
+              <Label htmlFor="quem">Seu nome completo</Label>
+              <Input id="quem" autoComplete="name" autoFocus maxLength={120} value={quem} onChange={(e) => setQuem(e.target.value)} />
+              {orcamento.pede_nome && <p className="text-xs text-muted-foreground">Só pessoas autorizadas pela sua empresa podem aceitar.</p>}
+            </div>
+            <Grid cols={2} gap={2}>
+              <Button type="button" variant="outline" disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</Button>
+              <Button type="submit" disabled={ocupado || quem.trim() === ''}>{aceite.processing ? 'Enviando…' : 'Confirmar o aceite'}</Button>
+            </Grid>
+          </form>
         )}
 
         {aberto && pedindoAjuste && (

@@ -123,6 +123,8 @@ interface Detalhe {
     ref_no: string;
     total_texto: string;
     pago_texto: string;
+    /** Abatido da conta da compra ou recebido pelo Financeiro. */
+    acertado_texto?: string | null;
     devido_texto: string;
     pagamento: string;
     pagamento_rotulo: string;
@@ -290,6 +292,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                       <dd className="text-right font-mono">{detalhe.devolucao_compra.total_texto}</dd>
                       <dt className="text-muted-foreground">Recebido</dt>
                       <dd className="text-right font-mono">{detalhe.devolucao_compra.pago_texto}</dd>
+                      {detalhe.devolucao_compra.acertado_texto && (
+                        <>
+                          <dt className="text-muted-foreground">Acertado no Financeiro</dt>
+                          <dd className="text-right font-mono">{detalhe.devolucao_compra.acertado_texto}</dd>
+                        </>
+                      )}
                       <dt className="text-muted-foreground">A receber</dt>
                       <dd className="text-right font-mono">{detalhe.devolucao_compra.devido_texto}</dd>
                       <dt className="text-muted-foreground">Situação</dt>
@@ -536,7 +544,7 @@ export default function DevolucoesCompraIndex({ filtros, abas, kpis, ocorrencias
       <div data-contract="page-header">
         <PageHeader
           title="Devoluções de compra"
-          subtitle={`${total} devoluções · ${kpis.em_andamento} em andamento · ${kpis.valor_mes_texto} devolvidos no mês`}
+          subtitle={`${total} ${total === 1 ? 'devolução' : 'devoluções'} · ${kpis.em_andamento} em andamento · ${kpis.valor_mes_texto} devolvidos no mês`}
           actions={
             <Inline gap={2}>
               <Button asChild variant="outline">

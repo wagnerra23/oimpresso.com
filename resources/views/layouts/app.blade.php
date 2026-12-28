@@ -50,6 +50,13 @@
             }
         </script>
         @if (!$pos_layout)
+            @php
+                $menuPorRamo = app(\App\Services\ShellMenuBuilder::class)->porRamo(request());
+                // Build sem o arquivo do menu (publicação pela metade): a tela segue com o menu de sempre, em vez de cair.
+                $arquivoDoMenu = $menuPorRamo === null ? null : rescue(fn () => app(\Illuminate\Foundation\Vite::class)(['resources/js/menu-na-tela-antiga.tsx'], 'build-inertia'), null, false);
+                $menuPorRamo = $arquivoDoMenu === null ? null : $menuPorRamo;
+            @endphp
+            @includeWhen($menuPorRamo !== null, 'layouts.partials.menu_por_ramo')
             @include('layouts.partials.sidebar')
         @endif
 
@@ -100,6 +107,9 @@
         <main class="tw-flex tw-flex-col tw-flex-1 tw-h-full tw-min-w-0 tw-bg-gray-100">
 
             @if (!$pos_layout)
+                @if ($menuPorRamo !== null)
+                    <div id="menu-por-ramo-barra" class="no-print"></div>
+                @endif
                 @include('layouts.partials.header')
             @else
                 @include('layouts.partials.header-pos')

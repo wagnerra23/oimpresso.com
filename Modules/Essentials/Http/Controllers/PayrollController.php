@@ -7,6 +7,7 @@ use App\AccountTransaction;
 use App\BusinessLocation;
 use App\Category;
 use App\Events\TransactionPaymentAdded;
+use App\Services\Loja\LojaException;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
@@ -374,6 +375,14 @@ class PayrollController extends Controller
 
                 $total_sales_target_commission = $this->transactionUtil->calc_percentage($total_sales, $total_sales_target_commission_percent);
 
+                // UC-VLOJ-229 (chave `metas_da_loja`): a folha paga o que o painel de metas mostra, líquido de devolução.
+                $metas_da_loja = app(\App\Services\Loja\MetasDaLoja::class);
+                if ($metas_da_loja->ligada((int) $business_id)) {
+                    $vendido = $metas_da_loja->vendidoPor((int) $business_id, (int) $employee->id, \Illuminate\Support\Carbon::parse($start_date),
+                        \Illuminate\Support\Carbon::parse($end_date), ! empty($settings['calculate_sales_target_commission_without_tax']));
+                    $total_sales_target_commission = $metas_da_loja->comissaoPor((int) $employee->id, $vendido)['valor'];
+                }
+
                 if ($total_sales_target_commission > 0) {
                     $payrolls[$employee->id]['allowances']['allowance_names'][] = __('essentials::lang.sales_target_commission');
                     $payrolls[$employee->id]['allowances']['allowance_amounts'][] = $total_sales_target_commission;
@@ -396,6 +405,15 @@ class PayrollController extends Controller
                         $payrolls[$employee->id]['deductions']['deduction_percents'][] = $ad->amount_type == 'percent' ? $ad->amount : 0;
                     }
                 }
+
+                // UC-VLOJ-365: compras da funcionária na loja, a descontar nesta folha (chave `compra_da_funcionaria`).
+                $compras = app(\App\Services\Loja\CompraDaFuncionaria::class)->naFolha((int) $business_id, (int) $employee->id, $end_date->toDateString());
+                if ($compras > 0) {
+                    $payrolls[$employee->id]['deductions']['deduction_names'][] = \App\Services\Loja\CompraDaFuncionaria::LINHA_DA_FOLHA;
+                    $payrolls[$employee->id]['deductions']['deduction_amounts'][] = $compras;
+                    $payrolls[$employee->id]['deductions']['deduction_types'][] = 'fixed';
+                    $payrolls[$employee->id]['deductions']['deduction_percents'][] = 0;
+                }
             }
 
             $action = 'create';
@@ -417,7 +435,7 @@ class PayrollController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  Request  $request
-     * @return Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
@@ -460,6 +478,21 @@ class PayrollController extends Controller
 
             DB::beginTransaction();
 
+            // Uma folha por pessoa e mês, na empresa que ligou a regra. A trava faz o segundo clique esperar o primeiro gravar.
+            User::where('business_id', $business_id)->whereIn('id', $colaboradores)->orderBy('id')->lockForUpdate()->get(['id']);
+            $mes = \Carbon::parse($transaction_date);
+            $ja_tem = app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_uma_por_mes'] && Transaction::where('business_id', $business_id)->where('type', 'payroll')
+                ->whereIn('expense_for', $colaboradores)
+                ->whereDate('transaction_date', '>=', $mes->copy()->startOfMonth()->toDateString())
+                ->whereDate('transaction_date', '<=', $mes->copy()->endOfMonth()->toDateString())
+                ->exists();
+            if ($ja_tem) {
+                DB::rollBack();
+
+                return redirect()->action([\Modules\Essentials\Http\Controllers\PayrollController::class, 'index'])
+                    ->with('status', ['success' => false, 'msg' => __('essentials::lang.payroll_already_added_for_given_user')]);
+            }
+
             $payroll_group = PayrollGroup::create($payroll_group);
             $transaction_ids = [];
             foreach ($payrolls as $key => $payroll) {
@@ -499,6 +532,8 @@ class PayrollController extends Controller
             }
 
             $payroll_group->payrollGroupTransactions()->sync($transaction_ids);
+            // UC-VLOJ-366: a linha "Compras na loja" quita as vendas quando a folha é definitiva.
+            app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $payroll_group->id);
 
             DB::commit();
 
@@ -510,6 +545,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -585,9 +624,10 @@ class PayrollController extends Controller
 
         $month_name = $transaction_date->format('F');
         $year = $transaction_date->format('Y');
-        $allowances = ! empty($payroll->essentials_allowances) ? json_decode($payroll->essentials_allowances, true) : [];
-        $deductions = ! empty($payroll->essentials_deductions) ? json_decode($payroll->essentials_deductions, true) : [];
-        $bank_details = json_decode($payroll->transaction_for->bank_details, true);
+        // Folha sem verba ou sem desconto: a tela lê estas listas direto e abria com erro 500.
+        $allowances = (array) json_decode((string) $payroll->getAttribute('essentials_allowances'), true) + ['allowance_names' => [], 'allowance_amounts' => []];
+        $deductions = (array) json_decode((string) $payroll->getAttribute('essentials_deductions'), true) + ['deduction_names' => [], 'deduction_amounts' => []];
+        $bank_details = json_decode((string) $payroll->transaction_for->bank_details, true);
         $payment_types = $this->moduleUtil->payment_types();
         $final_total_in_words = $this->commonUtil->numToIndianFormat($payroll->final_total);
 
@@ -700,6 +740,10 @@ class PayrollController extends Controller
                                 ->findOrFail($id);
 
             $payroll->update($input);
+            $grupoDaFolha = DB::table('essentials_payroll_group_transactions')->where('transaction_id', $payroll->id)->value('payroll_group_id');
+            if ($grupoDaFolha !== null) {
+                app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $grupoDaFolha);
+            }
 
             $payroll->action = 'updated';
             $payroll->transaction_for->notify(new PayrollNotification($payroll));
@@ -713,6 +757,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -1051,6 +1099,7 @@ class PayrollController extends Controller
                     }
                 }
             }
+            app(\App\Services\Loja\CompraDaFuncionaria::class)->sincronizarFolha((int) $business_id, (int) $payroll_group->id);
             DB::commit();
             $output = ['success' => true,
                 'msg' => __('lang_v1.updated_success'),
@@ -1060,6 +1109,10 @@ class PayrollController extends Controller
             $output = ['success' => false,
                 'msg' => __('essentials::lang.payroll_total_divergente'),
             ];
+        } catch (LojaException $e) {
+            // UC-VLOJ-537: a linha "Compras na loja" passa do que ela deve. Nada é gravado, e a pessoa lê o motivo.
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -1132,6 +1185,7 @@ class PayrollController extends Controller
             $payroll_group_id = $request->input('payroll_group_id');
 
             foreach ($payments as $employee_id => $payment) {
+                $input = []; // sem isto, a conta e o número da transação de uma pessoa passavam para a seguinte
                 $transaction = Transaction::where('business_id', $business_id)->findOrFail($payment['transaction_id']);
                 $transaction_before = $transaction->replicate();
                 if ($transaction->payment_status != 'paid' && ! empty($payment['final_total']) && ! empty($payment['method'])) {
@@ -1319,10 +1373,22 @@ class PayrollController extends Controller
             $query->whereNull('location_id');
         }
 
-        $users = $query->select('id', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
+        // Na empresa que ligou a regra, quem saiu fica só até a folha do mês seguinte ao da saída, para a última folha poder ser
+        // feita. A data vem do desligamento no ponto; sem ela, de quando o cadastro foi desativado.
+        if (app(\Modules\Essentials\Services\RegrasDaLicenca::class)->config((int) $business_id)['folha_sem_quem_saiu']) {
+            $desde = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+            $query->where(function ($q) use ($business_id, $desde) {
+                $q->where('users.status', 'active')->orWhere('users.updated_at', '>=', $desde);
+                if (\Illuminate\Support\Facades\Schema::hasTable('ponto_colaborador_config')) {
+                    $desligados = fn () => DB::table('ponto_colaborador_config')->where('business_id', $business_id)->whereNotNull('desligamento')->select('user_id');
+                    $q->whereNotIn('users.id', $desligados()->where('desligamento', '<', $desde))
+                        ->orWhereIn('users.id', $desligados()->where('desligamento', '>=', $desde));
+                }
+            });
+        }
 
-        $employees = $users->pluck('full_name', 'id')->toArray();
+        $users = $query->select('id', 'status', DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as full_name"))->get();
 
-        return $employees;
+        return $users->mapWithKeys(fn ($u) => [$u->id => $u->getAttribute('full_name').($u->status === 'active' ? '' : ' (desativado)')])->toArray();
     }
 }

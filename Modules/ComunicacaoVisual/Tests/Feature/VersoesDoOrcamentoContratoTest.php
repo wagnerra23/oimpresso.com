@@ -112,6 +112,31 @@ it('UC-CVVER-02 [V0] mudar um pedido aceito cria a versão 2 igual, e a OS só m
         ->and(DB::table('comvis_os_mudancas')->where('os_id', $os->id)->value('tipo'))->toBe('pedido_alterado');
 });
 
+it('UC-CVVER-06 a versão nova já nasce com os arquivos da OS, e aprovar não repete nem apaga o arquivo que a OS usa', function () {
+    $media = fn (string $tipo, int $id) => DB::table('media')->where('business_id', $this->biz->id)->where('model_type', $tipo)->where('model_id', $id)->orderBy('id')->pluck('file_name', 'id')->all();
+    $anexar = fn (string $tipo, int $id, string $nome) => \App\Media::create(['business_id' => $this->biz->id, 'file_name' => $nome, 'model_type' => $tipo, 'model_id' => $id])->id;
+    [$orc, $osT] = [\Modules\ComunicacaoVisual\Entities\Orcamento::class, \Modules\ComunicacaoVisual\Entities\Os::class];
+    $arte = '1_1_arte-'.uniqid().'.pdf';
+    $anexar($orc, $this->orc->id, $arte);
+    [$os] = app(OrcamentoViraOs::class)->aprovar($this->biz->id, $this->orc->id);
+    $anexar($osT, $os->id, '2_2_foto.jpg'); // chegou depois, na OS
+
+    $v2 = (int) ($this->api)('POST', "os/{$os->id}/mudar-pedido")->assertCreated()->json('id');
+    expect(array_values($media($orc, $v2)))->toBe([$arte, '2_2_foto.jpg']);
+    $disco = public_path('uploads/media/'.$arte);
+    is_dir(dirname($disco)) || mkdir(dirname($disco), 0775, true);
+    file_put_contents($disco, 'arte');
+    try {
+        ($this->api)('DELETE', "orcamentos/{$v2}/arquivos/".array_key_first($media($orc, $v2)))->assertOk();
+        expect(is_file($disco))->toBeTrue()->and(array_values($media($orc, $v2)))->toBe(['2_2_foto.jpg']);
+    } finally {
+        @unlink($disco);
+    }
+    $anexar($orc, $v2, '3_3_arte-nova.pdf');
+    ($this->api)('POST', "orcamentos/{$v2}/aprovar")->assertOk();
+    expect(array_values($media($osT, $os->id)))->toBe([$arte, '2_2_foto.jpg', '3_3_arte-nova.pdf']);
+});
+
 it('UC-CVVER-03 a versão nova não pode ter menos do que já foi impresso ou entregue', function () {
     [$os] = app(OrcamentoViraOs::class)->aprovar($this->biz->id, $this->orc->id);
     $v2 = (int) ($this->api)('POST', "os/{$os->id}/mudar-pedido")->json('id');
@@ -138,6 +163,9 @@ it('UC-CVVER-05 orçamento perdido guarda o motivo e fecha o link; o aceito não
     ($this->api)('POST', "orcamentos/{$this->orc->id}/perder", ['motivo' => 'porque sim'])->assertStatus(422);
     ($this->api)('POST', "orcamentos/{$this->orc->id}/perder", ['motivo' => 'preco'])->assertOk();
     expect((array) DB::table('comvis_orcamentos')->where('id', $this->orc->id)->first(['status', 'motivo_perda']))->toBe(['status' => 'recusado', 'motivo_perda' => 'preco']);
+    expect(collect(\Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController::recentes($this->biz->id))->firstWhere('id', $this->orc->id)['motivo_perda'])->toBe('Preço');
+    expect(\Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::motivoDaPerda('outra_opcao'))->toBe('O cliente ficou com outra opção')
+        ->and(\Modules\ComunicacaoVisual\Services\VersoesDoOrcamento::MOTIVOS_DE_PERDA)->not->toHaveKey('outra_opcao'); // quem põe é o sistema
     $this->post("/orcamento-cv/{$token}/aceitar")->assertSessionHasErrors('decisao');
     ($this->api)('POST', "orcamentos/{$this->orc->id}/perder", ['motivo' => 'preco'])->assertStatus(422);
 });

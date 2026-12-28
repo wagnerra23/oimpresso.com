@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
 use Modules\OficinaAuto\Services\Recursos\AcompanhamentoDaOs;
 use Modules\OficinaAuto\Services\Recursos\CicloDaOs;
@@ -25,6 +26,7 @@ use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
 use Modules\OficinaAuto\Services\Recursos\TemposDaOs;
 use Modules\OficinaAuto\Services\Recursos\UnidadesDaOficina;
 use Modules\OficinaAuto\Services\Recursos\ValoresDaOs;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /** Ações das funções por empresa sobre uma OS. */
 class OsRecursosController extends RecursoController
@@ -63,12 +65,12 @@ class OsRecursosController extends RecursoController
             'itens' => array_map(static fn (object $p): array => ['id' => (int) $p->item->id, 'ficha' => $p->ficha], $ficha->itens($order)->all()),
             'eventos' => $eventos->all()];
         isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() ? app(PecasDaOs::class)->lucro($order) : null];
-        isset($on['garantia']) && $dados['garantias'] = app(GarantiaDaOs::class)->daOs($order);
+        isset($on['garantia']) && $dados += ['garantias' => app(GarantiaDaOs::class)->daOs($order), 'retorno_de' => $order->garantia_de_id === null ? null : ['os' => (int) $order->garantia_de_id, 'tipo' => (string) $order->retrabalho_tipo]];
         isset($on['equipe']) && $dados['tempos'] = app(TemposDaOs::class)->previstoContraFeito((int) $order->business_id, (int) $order->id);
         isset($on['frota']) && $dados += ['planos' => app(PlanosDeManutencao::class)->doVeiculo((int) $order->business_id, (int) $order->vehicle_id), 'contestada' => in_array((int) $order->id, app(FrotaDaOficina::class)->contestadas((int) $order->business_id), true),
             'aprovacao' => app(FrotaDaOficina::class)->situacaoDaAprovacao($order), 'parada' => app(FrotaDaOficina::class)->parada($order)];
         isset($on['orcamento']) && $dados['recusados'] = app(OrcamentoDaOs::class)->recusados((int) $order->business_id, (int) $order->vehicle_id)->all();
-        isset($on['entrega']) && $dados['falta_receber'] = $order->itensFechados() ? app(EntregaDaOs::class)->faltaReceber($order) : null;
+        isset($on['entrega']) && $dados['falta_receber'] = $order->itensFechados() && $order->status !== 'cancelada' ? app(EntregaDaOs::class)->faltaReceber($order) : null;
 
         return response()->json($valores->filtrar(json_decode((string) json_encode($dados), true)));
     }
@@ -89,8 +91,9 @@ class OsRecursosController extends RecursoController
             throw new RegraDaOficina('Esta OS já foi cobrada: seguradora, franquia e pedido não mudam mais.');
         }
         $dados === [] ?: $ficha->salvarOs($order, $dados);
+        $passa = (float) ($dados['franquia'] ?? 0) > (float) $order->total_items;
 
-        return $this->ok('Dados salvos.');
+        return $this->ok($passa ? 'Dados salvos. A franquia está maior que o total desta OS: assim ela não conclui.' : 'Dados salvos.');
     }
 
     // ---- controle ----
@@ -163,7 +166,11 @@ class OsRecursosController extends RecursoController
     {
         $this->abertaParaMexer($order);
 
-        return $this->ok('Peças separadas.', ['faltas' => $estoque->separar($order)]);
+        $faltas = $estoque->separar($order);
+        $semCadastro = $order->items()->where('tipo', ServiceOrderItem::TIPO_PECA)->whereNull('product_id')->orderBy('id')->pluck('descricao')->all();
+
+        return $this->ok('Peças separadas.', ['faltas' => $faltas, 'aviso' => $semCadastro === [] ? null
+            : 'Ficou de fora, por não estar ligada ao cadastro: '.implode(', ', $semCadastro).'. Edite o item e escolha a peça.']);
     }
 
     public function cotar(Request $r, ServiceOrder $order, PecasDaOs $pecas): JsonResponse
@@ -235,7 +242,9 @@ class OsRecursosController extends RecursoController
         $d = $r->validate(['itens' => ['required', 'array'], 'itens.*' => ['integer'], 'tipo' => ['required', 'in:garantia,cobravel'],
             'motivo' => ['required', 'string', 'max:255'], 'confirma_vencida' => ['boolean']]);
 
-        return $this->ok('Retorno aberto.', ['os' => $garantia->abrirRetorno($order, array_map(static fn ($id): int => (int) $id, $d['itens']), $d['tipo'], $d['motivo'], (bool) ($d['confirma_vencida'] ?? false))]);
+        $novo = $garantia->abrirRetorno($order, array_map(static fn ($id): int => (int) $id, $d['itens']), $d['tipo'], $d['motivo'], (bool) ($d['confirma_vencida'] ?? false));
+
+        return $this->ok("Retorno aberto na OS #{$novo}.", ['os' => $novo]);
     }
 
     // ---- cobranca ----
@@ -327,10 +336,12 @@ class OsRecursosController extends RecursoController
     private function mudando(ServiceOrder $order, string $msg, callable $mudanca): JsonResponse
     {
         $aprovacao = app(\Modules\OficinaAuto\Services\AprovacaoDosItens::class);
-        $aprovacao->antesDeMudar($order);
-        $extra = $mudanca();
 
-        return $this->ok($msg, $extra + ['precisa_nova_aprovacao' => $aprovacao->depoisDeMudar($order)]);
+        return $this->ok($msg, UmaPorVez::comAbertaTravada($order, function () use ($aprovacao, $order, $mudanca): array {
+            $aprovacao->antesDeMudar($order);
+
+            return $mudanca() + ['precisa_nova_aprovacao' => $aprovacao->depoisDeMudar($order)];
+        }));
     }
 
     private function abertaParaMexer(ServiceOrder $order): void

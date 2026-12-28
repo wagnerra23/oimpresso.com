@@ -200,6 +200,11 @@ export default function SendToContabilDrawer({ open, onClose }: { open: boolean;
               >
                 Baixar pacote (ZIP)
               </Button>
+              {dados && !motivoZip && (
+                <Button asChild {...btnProps('ghost')} data-acao="contabil-relatorio">
+                  <a href={`/fiscal/contabilidade/relatorio?competencia=${dados.competencia}`}>Relatório com impostos (CSV)</a>
+                </Button>
+              )}
             </div>
           </>
         }

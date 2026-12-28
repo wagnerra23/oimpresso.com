@@ -13,7 +13,7 @@ alcance:
   pacote: comunicacao_visual_module              # superadmin_package
 tier: B
 charter_version: 2
-related_us: [US-COMVIS-004, US-COMVIS-007, US-COMVIS-020, US-COMVIS-024, US-COMVIS-025, US-COMVIS-026, US-COMVIS-027, US-COMVIS-028, US-COMVIS-029, US-COMVIS-030, US-COMVIS-034, US-COMVIS-035, US-COMVIS-036, US-COMVIS-037, US-COMVIS-038]
+related_us: [US-COMVIS-004, US-COMVIS-007, US-COMVIS-020, US-COMVIS-024, US-COMVIS-025, US-COMVIS-026, US-COMVIS-027, US-COMVIS-028, US-COMVIS-029, US-COMVIS-030, US-COMVIS-034, US-COMVIS-035, US-COMVIS-036, US-COMVIS-037, US-COMVIS-038, US-COMVIS-043, US-COMVIS-045, US-COMVIS-046, US-COMVIS-048, US-COMVIS-049, US-COMVIS-054, US-COMVIS-060, US-COMVIS-081, US-COMVIS-082, US-COMVIS-083, US-COMVIS-084]
 ---
 
 # Page Charter — ComunicacaoVisual/Ordem (DRAFT · ficha da OS)
@@ -34,24 +34,26 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 ## Goals — Features (faz)
 
 - Cabeçalho: etapa, selo Atrasada, prazo prometido, data da entrega, orçamento de origem (link só para quem vê orçamento) e venda gerada (UC-CVOSF-01, 03, 07)
-- Peças: descrição, material, largura × altura, quantidade, área e o nome dos acabamentos, sem preço (UC-CVOSF-02)
-- Arquivos da OS (a arte e a foto do local que vieram do orçamento ao aprovar) (UC-CVOSF-01)
+- Peças: descrição, material, largura × altura, quantidade, área e os acabamentos com a quantidade, sem preço (UC-CVOSF-02)
+- Arquivos da OS: os que vieram do orçamento ao aprovar (UC-CVOSF-01) e os que chegam depois, com troca e remoção (UC-CVFIC-01)
 - Avançar a etapa com os mesmos botões da lista, pela mesma API (`POST /comunicacao-visual/api/os/{id}/etapa`)
-- Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
+- Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; começar numa OS na etapa Arte já liberada leva para Produção, na empresa que ligou (UC-CVFIC-10); um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
 - Instalação: as instalações da OS com link para a tela de cada uma, e "Agendar instalação", que abre a Agenda com a OS já escolhida (UC-CVOSF-05)
-- Recusa da API aparece no alerta "Não enviado"
+- Recusa da API aparece no alerta "Não gravado"; pergunta da API (saldo em aberto, pendência) aparece numa janela, e a escolha fica no histórico (UC-CVFIC-04, 05)
+- Função ligada e sem uso na OS vira botão em "Se precisar nesta OS" (UC-CVFIC-15)
 - OS entregue e com venda: "Emitir NFS-e" abre a emissão com a parte de serviço da venda, só para quem tem `nfse.emit` (UC-CVOSF-10)
 - Etapa que a Jana preencheu pela conversa: aviso com de → para, Salvar pela mesma API de avançar (com o id do rascunho) e Descartar; vencido só descarta (UC-CVOSF-09)
 
 - Com a função ligada na empresa: remarcar, cancelar e "não deu" na instalação; terceiros; entrega em partes com etiqueta por volume; pendências antes de instalar; mudar o pedido (nova versão do orçamento) e cancelar a OS com o gasto à vista; e o histórico do que mudou (UC-CVMUD-01..15). Nasce tudo desligado
 - Com a função ligada: parar esperando o cliente e voltar com o prazo ajustado, alteração de arte contada, retalho que serve, peça do cliente com estado e devolução, garantia e o aviso da conferência da arte (UC-CVDIA-01..08)
 - Valor a cobrar aparece só para quem vê orçamento, e custo de terceiro só para quem cuida do custo
+- Com as funções ligadas: mostra o que falta para produzir (arte e sinal), registra quem aprovou, e o que saiu do estoque por esta OS
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não mostra preço, custo nem margem (isso fica no orçamento)
-- ❌ Não edita peças nem anexa arquivo: a OS nasce do orçamento aprovado e é fiel a ele. Mudar o pedido abre uma versão nova na calculadora, e a OS só muda quando ela é aceita
-- ❌ Não fatura nem emite nota: a venda mora na Venda V3 e a nota na emissão da NFS-e; a ficha só leva até elas
+- ❌ Não edita peças: a OS nasce do orçamento aprovado e é fiel a ele. Mudar o pedido abre uma versão nova na calculadora, e a OS só muda quando ela é aceita
+- ❌ Não tem botão de faturar nem emite nota: com a função ligada a venda nasce na entrega; ela mora na Venda V3 e a nota na emissão da NFS-e; a ficha só leva até elas
 - ❌ Não substitui o quadro do PCP (Modules/Producao)
 
 ## Alcance

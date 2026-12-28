@@ -26,7 +26,7 @@ class Entrega extends Model
 
     protected $table = 'comvis_entregas';
 
-    protected $fillable = ['business_id', 'os_id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'user_id'];
+    protected $fillable = ['business_id', 'os_id', 'tipo', 'recebido_por', 'volumes', 'observacoes', 'user_id', 'transportadora', 'rastreio'];
 
     protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'volumes' => 'integer'];
 

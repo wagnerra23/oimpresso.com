@@ -28,7 +28,7 @@ final class CicloDaOs
             if (! in_array($os->status, ['concluida', 'entregue'], true)) {
                 throw new RegraDaOficina('Só uma OS concluída ou entregue pode ser reaberta.');
             }
-            $vendas = $this->desfazer->executar($os, 'OS reaberta: '.$motivo);
+            $vendas = $this->desfazer->executar($os, 'OS reaberta: '.$motivo, ficaComplemento: true);
             $os->forceFill(['transaction_id' => null, 'status' => 'em_servico', 'completed_at' => null, 'delivered_at' => null])->save();
             $this->etapa->mover($os, 'em_execucao', $motivo);
             $this->ficha->evento((int) $os->business_id, 'reaberta', ['motivo' => $motivo, 'vendas' => $vendas], (int) $os->id);
@@ -62,7 +62,7 @@ final class CicloDaOs
                 throw new RegraDaOficina('Nada a cobrar: use Cancelar OS.');
             }
             foreach ($itens as $p) {
-                if (! in_array((int) $p->item->id, $cobrar, true)) {
+                if (! in_array((int) $p->item->id, $cobrar, true) && $p->ficha->cobrado_em === null) {
                     app(OrcamentoDaOs::class)->recusar($os, $p->item, $p->ficha, null);
                 }
             }

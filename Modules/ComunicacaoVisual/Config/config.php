@@ -25,6 +25,12 @@ return [
     'protocolo_link_dias' => 7,
 
     /*
+     * Tamanho de cada arquivo de arte, em MB (UC-CVARQ-08). É o teto que o módulo Arquivos e a mídia da Fisio já usam,
+     * abaixo dos 64 MB do public/.user.ini. A tela manda um arquivo por vez. Valor fixo, sem env(): mesma razão acima.
+     */
+    'arte_max_mb' => 50,
+
+    /*
      * B1 da auditoria de uso (2026-12-06): a OS concluída vira UMA venda do core (Services/OsViraVenda).
      * Nasce DESLIGADA; ligar é decisão do [W] depois de ver a tabela antes→depois (regra mestre de valor).
      *

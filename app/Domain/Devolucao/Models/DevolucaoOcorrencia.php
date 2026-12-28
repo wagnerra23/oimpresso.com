@@ -127,6 +127,9 @@ class DevolucaoOcorrencia extends Model
     /** Estorno feito na adquirente do cartão, registrado com o código da autorização. */
     public const FIN_ESTORNO = 'estorno';
 
+    /** O dinheiro volta à cliente na hora, na forma escolhida, e sai do caixa de quem recebeu (chave `devolver_na_hora`). */
+    public const FIN_DEVOLVER = 'devolver';
+
     /** Cobrar normalmente (só venda sem nota): o retorno não mexe no financeiro. */
     public const FIN_COBRAR = 'cobrar';
 
@@ -152,6 +155,7 @@ class DevolucaoOcorrencia extends Model
         self::FIN_VALE => 'Vale-troca (não vence)',
         self::FIN_PARCELA => 'Parcela de devolução a pagar',
         self::FIN_ESTORNO => 'Estorno na adquirente do cartão',
+        self::FIN_DEVOLVER => 'Devolver o dinheiro agora',
     ];
 
     // ── Onda 4 · refação (vale para a ocorrência toda, como no protótipo) ───────────────────

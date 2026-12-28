@@ -120,17 +120,41 @@ it('UC-COB-13 · o nome do evento não decide: se o banco diz que ainda não pag
     Event::assertNotDispatched(CobrancaPaga::class);
 });
 
-it('UC-COB-13 · cobrança já paga ou cancelada: não pergunta ao banco nem dá baixa de novo', function () {
+it('UC-COB-13 · cobrança já paga: não pergunta ao banco nem dá baixa de novo', function () {
     Event::fake([CobrancaPaga::class]);
     $banco = ($this->bancoDiz)(new CobrancaStatus('paga', new \DateTimeImmutable(), 99999, 'pix'));
 
-    foreach (['paga', 'cancelada'] as $status) {
-        $cob = ($this->cobranca)($this->biz, ['status' => $status, 'valor_pago_centavos' => $status === 'paga' ? 10000 : null]);
-        ($this->conferir)($this->biz, ($this->aviso)($this->biz, $cob->id));
-        expect($cob->fresh()->status)->toBe($status);
-    }
+    $cob = ($this->cobranca)($this->biz, ['status' => 'paga', 'valor_pago_centavos' => 10000]);
+    ($this->conferir)($this->biz, ($this->aviso)($this->biz, $cob->id));
 
-    expect($banco->consultas)->toBe(0);
+    expect($cob->fresh()->status)->toBe('paga')
+        ->and((int) $cob->fresh()->valor_pago_centavos)->toBe(10000)
+        ->and($banco->consultas)->toBe(0);
+    Event::assertNotDispatched(CobrancaPaga::class);
+});
+
+it('UC-COB-22 · aviso de cobrança cancelada: se o banco diz paga, vira pendência; se não, nada muda', function () {
+    Event::fake([CobrancaPaga::class]);
+    $pendencias = fn (int $id) => DB::table('fin_pagamentos_sem_destino')->where('cobranca_id', $id)->get();
+
+    // O aviso do próprio cancelamento: o banco confirma e nada acontece.
+    $soCancelada = ($this->cobranca)($this->biz, ['status' => 'cancelada']);
+    ($this->bancoDiz)(new CobrancaStatus('cancelada'));
+    ($this->conferir)($this->biz, ($this->aviso)($this->biz, $soCancelada->id));
+    expect($soCancelada->fresh()->status)->toBe('cancelada')
+        ->and($pendencias((int) $soCancelada->id))->toHaveCount(0);
+
+    // O cliente pagou o boleto que já estava cancelado aqui: 103,50, o que o banco recebeu.
+    $paga = ($this->cobranca)($this->biz, ['status' => 'cancelada']);
+    ($this->bancoDiz)(new CobrancaStatus('paga', new \DateTimeImmutable('2026-12-10 14:30:00'), 10350, 'boleto'));
+    ($this->conferir)($this->biz, ($this->aviso)($this->biz, $paga->id));
+
+    $pend = $pendencias((int) $paga->id);
+    expect((int) $paga->fresh()->valor_pago_centavos)->toBe(10350)
+        ->and($pend)->toHaveCount(1)
+        ->and((int) $pend[0]->business_id)->toBe($this->biz)
+        ->and($pend[0]->motivo)->toBe('cobranca_cancelada')
+        ->and(number_format((float) $pend[0]->valor_pago, 2, '.', ''))->toBe('103.50');
     Event::assertNotDispatched(CobrancaPaga::class);
 });
 

@@ -9,6 +9,17 @@ module: Crm
 purpose: "Pipeline pré-venda herdado do UltimatePOS (leads, follow-ups, campanhas, propostas, call logs) — EM DEPRECAÇÃO por ADR 0301. Hospeda ainda, por acidente histórico, os endpoints JSON do drawer de Cliente (/cliente/*) e o portal do contato (/contact/*), cujo dono real é o ContactController do core."
 migracao_ui: "liberado — decisao [W] 2026-11-03 ('crm pode sim'); cada tela segue o MWART da ADR 0104 e liga por flag so na empresa 1; a captura publica de lead segue desligada ate o [W]"
 contains:
+  - "AjustesDeVendasController"  # Funções de venda por empresa, tabela e formulário do site (US-CRM-103)
+  - "ContratoController"  # Contrato da venda, assinado e mensalidade (US-CRM-107)
+  - "ImplantacaoController"  # Implantação por fases (US-CRM-109)
+  - "ImplantacaoPublicaController"  # Implantação vista pelo cliente (US-CRM-110)
+  - "MigracaoController"  # Fila de migração (US-CRM-112)
+  - "NegocioController"  # Página do negócio (US-CRM-100)
+  - "OfertaController"  # Proposta com itens (US-CRM-104)
+  - "OfertaPublicaController"  # Aceite pelo link (US-CRM-105)
+  - "PainelDeVendasController"  # Painel e relatórios de venda (US-CRM-108)
+  - "VendasApiController"  # Vendas por integração (US-CRM-113)
+  - "VendasController"  # Base dos controllers de venda (US-CRM-100)
   - "CallLogController"
   - "CapturaLeadController"       # Captura pública de lead com origem/UTM no funil (US-CRM-096)
   - "CampaignController"

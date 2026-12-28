@@ -13,6 +13,7 @@ use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Support\CicloDaAssinatura;
+use Modules\RecurringBilling\Support\DiaDoVencimento;
 use Throwable;
 
 /**
@@ -26,7 +27,7 @@ use Throwable;
  *   2. Cria Invoice (status=open, vencimento=next_due_date, valor=plan.valor,
  *      conta_bancaria_id da subscription, numero_documento RB-{id}-{YYYY-MM}).
  *   3. Avança Subscription.next_due_date += ciclo (monthly/quarterly/semiannual/
- *      yearly) usando addMonth*NoOverflow (Carbon — preserva anchor dia 31 → fev).
+ *      yearly), no dia do cliente: 31/01 → 28/02 → 31/03 (`DiaDoVencimento`, US-FIN-097).
  *   4. Logga SubscriptionEvent kind=event-charge pra timeline append-only.
  *
  * Tudo dentro de DB::transaction per-subscription pra atomicidade.
@@ -93,6 +94,12 @@ class InvoiceGeneratorService
 
         foreach ($candidates as $sub) {
             try {
+                // Contrato ligado a um principal: a fatura única do principal, gerada agora há pouco, já pode ter andado a data dele.
+                if ($sub->getAttribute('contrato_principal_id') !== null && $sub->refresh()->next_due_date?->toDateString() > $cutoff) {
+                    $stats['skipped']++;
+
+                    continue;
+                }
                 $stats = $this->processarSubscription($sub, $businessId, $dryRun, $stats);
             } catch (Throwable $e) {
                 $stats['errors']++;
@@ -123,7 +130,9 @@ class InvoiceGeneratorService
             $planCiclo = (string) $plan->getAttribute('ciclo');
             // O valor e o ciclo editados na assinatura vencem os do plano. Desligado por padrão: muda
             // quanto e quando se cobra. Quem muda sai em `rb:conferir-assinaturas`. Ligar é decisão [W].
-            if ((bool) config('fiscal.fatura_usa_valor_da_assinatura', false)) {
+            // Por empresa, a função `valor_do_contrato` faz o mesmo (US-RB-072). Contrato novo já nasce com o próprio preço, e a
+            // reajustada na rotina do Financeiro já teve o sim, com a prévia do valor (US-FIN-100).
+            if (app(FuncoesDaMensalidade::class)->cobraPeloContrato($sub)) {
                 [$planValor, $planCiclo] = self::efetivo($sub);
             }
         } else {
@@ -147,19 +156,44 @@ class InvoiceGeneratorService
             $planNome  = 'Valor negociado da assinatura';
         }
 
+        $porLicenca = app(ValorDaFatura::class)->porLicenca($sub);
+        if ($porLicenca !== null) {
+            $planValor = $porLicenca / 100;
+        }
+
         $vencimento = Carbon::parse($sub->getAttribute('next_due_date'));
         $subId       = (int) $sub->getKey();
 
-        // Idempotência — invoice mesma competência (YYYY-MM) já existe?
+        // US-RB-072: contrato com fim marcado, ou sem renovação, não gera fatura do que passa do fim.
+        if (ValorDaFatura::acaba($sub, $vencimento) || app(ValorDaFatura::class)->vaiNaDoPrincipal($sub)) {
+            $stats['skipped']++;
+
+            return $stats;
+        }
+
+        // Plano "a cada N dias" conta em dias; os outros, em meses, no dia do cliente.
+        $emDias = $planCiclo === 'custom' ? (int) CicloDaAssinatura::dias($sub) : 0;
+
+        // Idempotência — invoice mesma competência (YYYY-MM) já existe? No plano por dias cabem duas no
+        // mesmo mês: ali a competência é o próprio dia.
         $exists = Invoice::query()
             ->where('business_id', $businessId)
             ->where('subscription_id', $subId)
-            ->whereYear('vencimento', $vencimento->year)
-            ->whereMonth('vencimento', $vencimento->month)
+            ->when($emDias > 0,
+                fn ($q) => $q->where(fn ($w) => $w->where('metadata->vencimento_original', $vencimento->toDateString())
+                    ->orWhere(fn ($x) => $x->whereNull('metadata->vencimento_original')->whereDate('vencimento', $vencimento->toDateString()))),
+                // Fatura com o vencimento adiado segue sendo do mês dela (US-RB-072): sem isso, adiar para o mês
+                // seguinte fazia esse mês não ser cobrado.
+                fn ($q) => $q->where(fn ($w) => $w->where('metadata->vencimento_original', 'like', $vencimento->format('Y-m').'-%')
+                    ->orWhere(fn ($x) => $x->whereNull('metadata->vencimento_original')
+                        ->whereYear('vencimento', $vencimento->year)->whereMonth('vencimento', $vencimento->month))))
             ->whereNotIn('status', ['canceled'])
+            ->where(fn ($q) => $q->whereNull('metadata->tipo')->orWhereNotIn('metadata->tipo', ['acordo', 'multa', 'avulsa']))
             ->exists();
 
-        $proximo = $this->avancarCiclo($vencimento, $planCiclo);
+        $proximo = $emDias > 0
+            ? $vencimento->copy()->addDays($emDias)->toDateString()
+            : $this->avancarCiclo($vencimento, $planCiclo, DiaDoVencimento::de($sub));
 
         if ($exists) {
             $stats['skipped']++;
@@ -203,12 +237,39 @@ class InvoiceGeneratorService
             return $stats;
         }
 
+        // Contrato de antes que parou porque o número da fatura deste mês já estava usado: segue parado até alguém mandar voltar.
+        if (app(ContratosParados::class)->parado($sub, $vencimento)) {
+            $stats['skipped']++;
+
+            return $stats;
+        }
+
         if ($dryRun) {
             $stats['generated']++;
 
             return $stats;
         }
-        $numeroDocumento = sprintf('RB-%d-%s', $subId, $vencimento->format('Y-m'));
+        $numeroDocumento = $this->numeroLivre($businessId, sprintf('RB-%d-%s', $subId, $vencimento->format($emDias > 0 ? 'Y-m-d' : 'Y-m')));
+
+        // US-RB-072: a mensalidade mais o que foi lançado no contrato (implantação, desconto, proporcional, crédito).
+        $conta = app(ValorDaFatura::class)->montar($sub, Centavos::de(number_format($planValor, 2, '.', '')), $planNome, $vencimento);
+        $juntos = app(ValorDaFatura::class)->contratosJuntos($sub);
+        foreach ($juntos as $outro) {
+            $dele = app(ValorDaFatura::class)->montar($outro, app(ContratoDaMensalidade::class)->mensalidade($outro),
+                ($outro->plan?->getAttribute('name') ?? 'Mensalidade').' · contrato '.$outro->getKey(), $vencimento);
+            $conta['total'] += $dele['total'];
+            array_push($conta['linhas'], ...array_map(fn (array $l) => $l + ['contrato' => (int) $outro->getKey()], $dele['linhas']));
+        }
+        $mensalidade = $planValor;
+        $planValor = $conta['total'] / 100;
+        $linhas = count($conta['linhas']) > 1 ? $conta['linhas'] : [];
+        if ($linhas !== [] && $conta['total'] === 0) {
+            // Desconto ou crédito cobriu tudo: não há o que cobrar. O ciclo anda e o que foi usado fica usado.
+            $this->cicloSemCobranca($sub, $businessId, $subId, $vencimento, $proximo, $linhas, $juntos);
+            $stats['advanced']++;
+
+            return $stats;
+        }
 
         // Decisão [W] 2026-12-18: cliente que retém IR e/ou PIS/COFINS/CSLL paga o líquido. A fatura
         // guarda o bruto; a retenção fica congelada aqui e é o que boleto/Pix/webhook descontam.
@@ -219,11 +280,12 @@ class InvoiceGeneratorService
             Centavos::de(number_format($planValor, 2, '.', '')),
         );
 
-        DB::transaction(function () use ($sub, $businessId, $subId, $planId, $planValor, $planNome, $planCiclo, $vencimento, $proximo, $numeroDocumento, $retencao): void {
+        DB::transaction(function () use ($sub, $businessId, $subId, $planId, $planValor, $planNome, $planCiclo, $vencimento, $proximo, $numeroDocumento, $retencao, $linhas, $mensalidade, $juntos): void {
             $fatura = Invoice::create([
                 'business_id'       => $businessId,
                 'subscription_id'   => $subId,
-                'contact_id'        => $sub->getAttribute('contact_id'),
+                // Quem paga pode ser outro CNPJ (US-RB-072): a fatura e a conta a receber saem no nome dele.
+                'contact_id'        => $sub->getAttribute('pagador_contact_id') ?? $sub->getAttribute('contact_id'),
                 'numero_documento'  => $numeroDocumento,
                 'valor'             => $planValor,
                 'status'            => 'open',
@@ -237,14 +299,18 @@ class InvoiceGeneratorService
                     'plan_ciclo'    => $planCiclo,
                     'valor_origem'  => $planId === null ? 'assinatura' : 'plano',
                     'us'            => 'US-RB-003',
-                ] + ($retencao === null ? [] : ['retencao' => $retencao]),
+                ] + ($retencao === null ? [] : ['retencao' => $retencao])
+                    + ($linhas === [] ? [] : ['mensalidade' => $mensalidade, 'linhas' => $linhas])
+                    + (($pedido = $sub->getAttribute('pedido_do_cliente')) === null ? [] : ['pedido_do_cliente' => $pedido]),
             ]);
+            app(ValorDaFatura::class)->consumir($businessId, $linhas);
 
             // US-RB-058: a fatura vira título a receber no Financeiro, na mesma transação (flag
             // recurringbilling.titulo_no_financeiro; idempotente pela origem recurring:{fatura}).
             app(TituloDaFatura::class)->lancar($fatura, $planNome);
 
             $sub->update(['next_due_date' => $proximo]);
+            $juntos->each(fn (Subscription $s) => $s->update(['next_due_date' => $proximo]));
 
             SubscriptionEvent::create([
                 'business_id'     => $businessId,
@@ -266,6 +332,41 @@ class InvoiceGeneratorService
         $stats['advanced']++;
 
         return $stats;
+    }
+
+    /** RB-12-2031-01; se essa já foi usada por uma fatura cancelada, RB-12-2031-01-2. */
+    private function numeroLivre(int $businessId, string $numero): string
+    {
+        // Conta as apagadas também: o número delas segue ocupado na UNIQUE do banco.
+        $usados = Invoice::withTrashed()->where('business_id', $businessId)
+            ->where(fn ($q) => $q->where('numero_documento', $numero)->orWhere('numero_documento', 'like', $numero.'-%'))
+            ->pluck('numero_documento')->all();
+        for ($n = 2, $livre = $numero; in_array($livre, $usados, true); $n++) {
+            $livre = "{$numero}-{$n}";
+        }
+
+        return $livre;
+    }
+
+    /** @param  list<array{id: int|null, tipo: string, descricao: string, centavos: int}>  $linhas */
+    private function cicloSemCobranca(Subscription $sub, int $businessId, int $subId, Carbon $vencimento, string $proximo, array $linhas, \Illuminate\Support\Collection $juntos): void
+    {
+        DB::transaction(function () use ($sub, $businessId, $subId, $vencimento, $proximo, $linhas, $juntos): void {
+            $moveu = Subscription::query()->where('business_id', $businessId)->whereKey($subId)
+                ->whereDate('next_due_date', $vencimento->toDateString())->update(['next_due_date' => $proximo]);
+            if ($moveu === 0) {
+                return;
+            }
+            app(ValorDaFatura::class)->consumir($businessId, $linhas);
+            $juntos->each(fn (Subscription $s) => $s->update(['next_due_date' => $proximo]));
+            SubscriptionEvent::create([
+                'business_id' => $businessId, 'subscription_id' => $subId, 'kind' => SubscriptionEvent::KIND_CHARGE,
+                'by_actor' => 'system:rb:generate-invoices', 'occurred_at' => now(),
+                'body' => sprintf('Nada a cobrar em %s: desconto ou crédito cobriu a mensalidade. Próximo ciclo: %s.',
+                    $vencimento->format('d/m/Y'), Carbon::parse($proximo)->format('d/m/Y')),
+            ]);
+            $sub->setAttribute('next_due_date', $proximo);
+        });
     }
 
     /**
@@ -295,13 +396,21 @@ class InvoiceGeneratorService
      */
     public static function efetivo(Subscription $sub): array
     {
-        $meta = (array) ($sub->getAttribute('metadata') ?? []);
-        $valor = is_numeric($meta['valor'] ?? null) && (float) $meta['valor'] > 0
-            ? (float) $meta['valor']
-            : (float) ($sub->plan?->getAttribute('valor') ?? 0);
+        $valor = self::valorDaTela($sub);
+        if (CicloDaAssinatura::dias($sub) !== null) {
+            return [$valor, 'custom'];
+        }
 
-        return [round($valor, 2), CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub))
+        return [$valor, CicloDaAssinatura::doPlano(CicloDaAssinatura::de($sub))
             ?? (string) ($sub->plan?->getAttribute('ciclo') ?? 'monthly')];
+    }
+
+    /** Só o valor de `efetivo`, sem ler função nenhuma da empresa. */
+    public static function valorDaTela(Subscription $sub): float
+    {
+        $valor = ((array) ($sub->getAttribute('metadata') ?? []))['valor'] ?? null;
+
+        return round(is_numeric($valor) && (float) $valor > 0 ? (float) $valor : (float) ($sub->plan?->getAttribute('valor') ?? 0), 2);
     }
 
     /** O ciclo da assinatura (StoreAssinaturaRequest) → o ciclo do plano (rb_plans.ciclo). */
@@ -313,21 +422,13 @@ class InvoiceGeneratorService
     ];
 
     /**
-     * Avança a data conforme o ciclo do plano. Carbon addMonthsNoOverflow
-     * preserva o anchor dia 31 (jan 31 + 1 mês = fev 28, depois fev 28 + 1 = mar 28
-     * — anchor "vira" 28, é o comportamento esperado pra cobrança recorrente real).
+     * Avança a data conforme o ciclo do plano, sem estourar o mês (31/01 + 1 mês = 28/02), e no dia do cliente
+     * quando o mês curto o escondeu (28/02 + 1 mês = 31/03, US-FIN-097).
      *
-     * Enum rb_plans.ciclo: monthly|quarterly|semiannual|yearly|custom
+     * Enum rb_plans.ciclo: monthly|quarterly|semiannual|yearly. O `custom` é contado em dias por quem chama.
      */
-    private function avancarCiclo(Carbon $base, string $ciclo): string
+    private function avancarCiclo(Carbon $base, string $ciclo, ?int $dia = null): string
     {
-        return match ($ciclo) {
-            'monthly'    => $base->copy()->addMonthNoOverflow()->toDateString(),
-            'quarterly'  => $base->copy()->addMonthsNoOverflow(3)->toDateString(),
-            'semiannual' => $base->copy()->addMonthsNoOverflow(6)->toDateString(),
-            'yearly'     => $base->copy()->addYearNoOverflow()->toDateString(),
-            'custom'     => $base->copy()->addMonthNoOverflow()->toDateString(), // fallback monthly
-            default      => $base->copy()->addMonthNoOverflow()->toDateString(),
-        };
+        return CicloDaAssinatura::avancar($base, CicloDaAssinatura::meses($ciclo), $dia)->toDateString();
     }
 }

@@ -18,6 +18,10 @@ use Modules\ComunicacaoVisual\Entities\Concerns\EscopoPorNegocioDaSessao;
  * @property string $tipo
  * @property string $descricao
  * @property \Illuminate\Support\Carbon|null $validade
+ * @property string|null $numero
+ * @property string|null $responsavel
+ * @property string|null $hora_de
+ * @property string|null $hora_ate
  * @property \Illuminate\Support\Carbon|null $resolvida_em
  */
 class PendenciaDaOs extends Model
@@ -28,7 +32,7 @@ class PendenciaDaOs extends Model
 
     protected $table = 'comvis_os_pendencias';
 
-    protected $fillable = ['business_id', 'os_id', 'tipo', 'descricao', 'validade', 'resolvida_em', 'resolvida_por', 'user_id'];
+    protected $fillable = ['business_id', 'os_id', 'tipo', 'descricao', 'validade', 'numero', 'responsavel', 'hora_de', 'hora_ate', 'resolvida_em', 'resolvida_por', 'user_id'];
 
     protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'validade' => 'date', 'resolvida_em' => 'datetime'];
 

@@ -305,6 +305,7 @@ final class ConferenciaDoDinheiro
                 )
                 ->where('b.business_id', $biz)
                 ->where('p.method', '<>', RetencaoNfseTituloService::METODO)
+                ->where('b.meio_pagamento', '<>', TituloBaixa::MEIO_VALE) // US-FIN-104: o vale não é dinheiro novo.
                 ->whereRaw('ABS(ABS(b.valor_baixa) - COALESCE(m.soma, 0)) > ?', [self::EPS])
                 ->when($desde !== null, fn ($q) => $q->where('b.created_at', '>=', $desde))
                 ->selectRaw("'baixa' AS tipo, b.id, ABS(b.valor_baixa) AS esperado, COALESCE(m.soma, 0) AS encontrado")

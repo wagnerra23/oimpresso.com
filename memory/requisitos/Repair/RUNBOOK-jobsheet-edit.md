@@ -8,7 +8,7 @@
 | Item | Estado |
 |---|---|
 | Blade legacy | `Modules/Repair/Resources/views/job_sheet/edit.blade.php` |
-| Inertia branch | `JobSheetController::edit($id)` linha ~565 (NOVO) |
+| Inertia branch | `JobSheetController::edit($id)` linha 710 (conferido em `5adfe4dbe8`, 2026-12-22; o número muda com o arquivo, procure pelo nome do método) |
 | Flag | `MWART_REPAIR_JOB_SHEET_EDIT` |
 
 ## F1 PLAN

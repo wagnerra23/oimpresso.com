@@ -14,48 +14,46 @@ module: ProductCatalogue
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ProductCatalogue/**` + `resources/js/Pages/ProductCatalogue/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 51 arquivos em 14 papéis.
-
-## Controllers — 3
+## Controllers
 
 - [DataController.php](../../../Modules/ProductCatalogue/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/ProductCatalogue/Http/Controllers/InstallController.php)
 - [ProductCatalogueController.php](../../../Modules/ProductCatalogue/Http/Controllers/ProductCatalogueController.php)
 
-## Services — 3
+## Services
 
 - [CatalogueQrService.php](../../../Modules/ProductCatalogue/Services/CatalogueQrService.php)
 - [CatalogueService.php](../../../Modules/ProductCatalogue/Services/CatalogueService.php)
 - [FormatoVitrine.php](../../../Modules/ProductCatalogue/Services/FormatoVitrine.php)
 
-## Console / Commands — 1
+## Console / Commands
 
 - [ProductCatalogueHealthCommand.php](../../../Modules/ProductCatalogue/Console/Commands/ProductCatalogueHealthCommand.php)
 
-## Providers — 2
+## Providers
 
 - [ProductCatalogueServiceProvider.php](../../../Modules/ProductCatalogue/Providers/ProductCatalogueServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/ProductCatalogue/Providers/RouteServiceProvider.php)
 
-## Rotas — 2
+## Rotas
 
 - [api.php](../../../Modules/ProductCatalogue/Routes/api.php)
 - [web.php](../../../Modules/ProductCatalogue/Routes/web.php)
 
-## Migrations (schema) — 1
+## Migrations (schema)
 
 - [2020_09_29_184909_add_product_catalogue_version.php](../../../Modules/ProductCatalogue/Database/Migrations/2020_09_29_184909_add_product_catalogue_version.php)
 
-## Seeders — 1
+## Seeders
 
 - [ProductCatalogueDatabaseSeeder.php](../../../Modules/ProductCatalogue/Database/Seeders/ProductCatalogueDatabaseSeeder.php)
 
-## Config — 2
+## Config
 
 - [config.php](../../../Modules/ProductCatalogue/Config/config.php)
 - [retention.php](../../../Modules/ProductCatalogue/Config/retention.php)
 
-## Views (Blade) — 5
+## Views (Blade)
 
 - [index.blade.php](../../../Modules/ProductCatalogue/Resources/views/catalogue/index.blade.php)
 - [combo_product_details.blade.php](../../../Modules/ProductCatalogue/Resources/views/catalogue/partials/combo_product_details.blade.php)
@@ -63,24 +61,24 @@ module: ProductCatalogue
 - [variable_product_details.blade.php](../../../Modules/ProductCatalogue/Resources/views/catalogue/partials/variable_product_details.blade.php)
 - [show.blade.php](../../../Modules/ProductCatalogue/Resources/views/catalogue/show.blade.php)
 
-## Telas (Inertia/React) — 1
+## Telas (Inertia/React)
 
 - [CatalogueQr.tsx](../../../resources/js/Pages/ProductCatalogue/CatalogueQr.tsx)
 
-## Charters (lei da tela) — 1
+## Charters (lei da tela)
 
 - [CatalogueQr.charter.md](../../../resources/js/Pages/ProductCatalogue/CatalogueQr.charter.md)
 
-## Casos (contrato UC) — 1
+## Casos (contrato UC)
 
 - [CatalogueQr.casos.md](../../../resources/js/Pages/ProductCatalogue/CatalogueQr.casos.md)
 
-## Testes (Pest) — 7
+## Testes (Pest)
 
-- 7 em [Modules/ProductCatalogue/Tests/Feature/](../../../Modules/ProductCatalogue/Tests/Feature)
+- [Modules/ProductCatalogue/Tests/Feature/](../../../Modules/ProductCatalogue/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 21
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitkeep](../../../Modules/ProductCatalogue/Config/.gitkeep)
 - [.gitkeep](../../../Modules/ProductCatalogue/Console/.gitkeep)

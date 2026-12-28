@@ -22,6 +22,7 @@ use App\Services\Sells\PreviaFinanceiraDevolucao;
 use App\Services\Sells\ValeTrocaException;
 use App\Services\Sells\ValeTrocaService;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Loja\TrocaDeOutraLoja;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\TransactionUtil;
@@ -144,7 +145,9 @@ class DevolucaoVendaController extends Controller
 
         $permitidos = auth()->user()->permitted_locations($businessId);
         if ($permitidos !== 'all') {
-            $query->whereIn('v.location_id', $permitidos);
+            // UC-VLOJ-406: a troca da venda de outra loja continua à vista de quem a registrou.
+            $deOutraLoja = app(\App\Services\Loja\RegrasDaLoja::class)->ligada($businessId, TrocaDeOutraLoja::CHAVE);
+            $query->where(fn ($q) => $q->whereIn('v.location_id', $permitidos)->when($deOutraLoja, fn ($w) => $w->orWhere('o.created_by', (int) auth()->id())));
         }
         if ($this->soAsProprias()) {
             $query->where('o.created_by', (int) auth()->id());
@@ -729,6 +732,8 @@ class DevolucaoVendaController extends Controller
             'cliente' => $contato === null ? null : ($contato->supplier_business_name ?: $contato->name),
             'local' => $local,
             'location_id' => (int) $venda->location_id,
+            // UC-VLOJ-405: venda de loja que não é da pessoa; a peça entra na loja dela. Nulo = como sempre.
+            'local_que_recebe' => app(TrocaDeOutraLoja::class)->lojaQueRecebe($businessId, $venda, request()->filled('loja') ? (int) request()->query('loja') : null),
             'imposto' => $imposto === null ? null : ['nome' => (string) $imposto->name, 'percentual' => (float) $imposto->amount],
             // US-VEST-021: vale-troca só para cliente cadastrado; o saldo do Cliente padrão seria de todos.
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $venda->contact_id),
@@ -782,6 +787,9 @@ class DevolucaoVendaController extends Controller
      * Motivos com o depósito que vale HOJE para a empresa ("motivo → depósito", passo 2b).
      * `destino_location_id` nulo = o local da venda.
      *
+     * UC-VLOJ-808: sem regra da empresa, "Defeito de fabricação" sugere Perdas. É só a sugestão das telas, que a pessoa vê e
+     * troca; pedido que chega sem destino segue a regra gravada ou o padrão do motivo, como antes (DestinoDaDevolucao::resolver).
+     *
      * @return list<array{codigo:string, rotulo:string, destino_tipo:string, destino_location_id:int|null, padrao_tipo:string}>
      */
     public static function motivosDaEmpresa(int $businessId): array
@@ -794,7 +802,7 @@ class DevolucaoVendaController extends Controller
         $saida = [];
         foreach (DevolucaoOcorrenciaItem::MOTIVOS as $codigo => $m) {
             $regra = $regras->get($codigo);
-            $tipo = $m['destino_tipo'];
+            $tipo = $padrao = $codigo === 'defeito' ? DevolucaoOcorrenciaItem::DESTINO_PERDA : $m['destino_tipo'];
             $local = null;
             if ($regra !== null) {
                 $tipo = (string) $regra->destino_tipo;
@@ -805,7 +813,7 @@ class DevolucaoVendaController extends Controller
                 'rotulo' => $m['rotulo'],
                 'destino_tipo' => $tipo,
                 'destino_location_id' => $local,
-                'padrao_tipo' => $m['destino_tipo'],
+                'padrao_tipo' => $padrao,
             ];
         }
 
@@ -893,6 +901,7 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
+        $dados['itens'] = $this->naLojaQueRecebe($businessId, $origem, $dados['itens']);
 
         // Onda 5: "Pedir aprovação" salva o rascunho e marca o pedido para quem aprova.
         $pedirAprovacao = $request->boolean('pedir_aprovacao');
@@ -926,6 +935,7 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
+        $dados['itens'] = $this->naLojaQueRecebe($businessId, $origem, $dados['itens']);
         // Onda 4: sem item "Devolver" não há mercadoria a esperar; a ocorrência efetiva na hora.
         $temDevolver = collect($dados['itens'])->contains(fn (array $i) => $i['resolucao'] === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
         $receberAgora = ! $temDevolver || $request->boolean('receber_agora', true);
@@ -1168,7 +1178,7 @@ class DevolucaoVendaController extends Controller
         return $contato !== null && ! (bool) $contato->is_default;
     }
 
-    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
+    /** @return array{id:int, numero:string, total:float, pago:float, acertado_sem_pagar:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
     private function devolucaoDaVendaPorOrigem(int $businessId, int $vendaId): ?array
     {
         $id = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
@@ -1182,7 +1192,7 @@ class DevolucaoVendaController extends Controller
      * foi pago ao cliente e situação do pagamento. Era a linha da lista antiga /sell-return; uma
      * venda tem uma só. A NF-e de devolução é por ocorrência desde a onda 2 (`nfeDaOcorrencia`).
      *
-     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
+     * @return array{id:int, numero:string, total:float, pago:float, acertado_sem_pagar:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
      */
     private function devolucaoDaVenda(int $businessId, int $sellReturnId, int $vendaId): ?array
     {
@@ -1200,12 +1210,18 @@ class DevolucaoVendaController extends Controller
             ->where('transaction_id', $sr->id)
             ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
         $total = (float) $sr->final_total;
+        // UC-VLOJ-792: "Cobrar normalmente" e a parcela a pagar fecham a devolução sem ninguém pagar a cliente.
+        $semPagar = (float) DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $sr->id)->where('method', 'other')
+            ->where(fn ($q) => $q->where('transaction_no', 'like', FinanceiroDaDevolucao::PREFIXOS[DevolucaoOcorrencia::FIN_COBRAR].'%')
+                ->orWhere('transaction_no', 'like', FinanceiroDaDevolucao::PREFIXOS[DevolucaoOcorrencia::FIN_PARCELA].'%'))
+            ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
 
         return [
             'id' => (int) $sr->id,
             'numero' => (string) $sr->invoice_no,
             'total' => round($total, 2),
-            'pago' => round($pago, 2),
+            'pago' => round($pago - $semPagar, 2),
+            'acertado_sem_pagar' => round($semPagar, 2),
             'a_pagar' => round(max(0.0, $total - $pago), 2),
             'situacao' => (string) $sr->payment_status,
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $sr->contact_id),
@@ -1595,6 +1611,7 @@ class DevolucaoVendaController extends Controller
             'financeiro.forma' => ['nullable', 'string', 'in:' . implode(',', array_keys(FinanceiroDaDevolucao::FORMAS_PARCELA))],
             'financeiro.vencimento' => ['nullable', 'date_format:Y-m-d'],
             'financeiro.autorizacao' => ['nullable', 'string', 'max:60'],
+            'financeiro.metodo' => ['nullable', 'string', 'max:30'],
             // Decisão 8: de qual parcela a receber sai o "abater" (padrão: a próxima em aberto).
             'financeiro.parcela_titulo_id' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -1650,9 +1667,24 @@ class DevolucaoVendaController extends Controller
                 'forma' => isset($v['financeiro']['forma']) ? (string) $v['financeiro']['forma'] : null,
                 'vencimento' => isset($v['financeiro']['vencimento']) ? (string) $v['financeiro']['vencimento'] : null,
                 'autorizacao' => isset($v['financeiro']['autorizacao']) ? (string) $v['financeiro']['autorizacao'] : null,
+                'metodo' => isset($v['financeiro']['metodo']) ? (string) $v['financeiro']['metodo'] : null,
                 'parcela_titulo_id' => isset($v['financeiro']['parcela_titulo_id']) ? (int) $v['financeiro']['parcela_titulo_id'] : null,
             ],
         ];
+    }
+
+    /**
+     * UC-VLOJ-405: troca do que foi comprado em outra loja entra no estoque de quem recebeu, nunca no da outra.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     * @return list<array<string, mixed>>
+     */
+    private function naLojaQueRecebe(int $businessId, Transaction $origem, array $itens): array
+    {
+        $loja = app(TrocaDeOutraLoja::class)->lojaQueRecebe($businessId, $origem);
+
+        return $loja === null ? $itens : array_map(fn (array $i) => empty($i['destino_location_id']) && ($i['destino_tipo'] ?? '') !== DevolucaoOcorrenciaItem::DESTINO_PERDA
+            ? ['destino_tipo' => DevolucaoOcorrenciaItem::DESTINO_ESTOQUE, 'destino_location_id' => $loja] + $i : $i, $itens);
     }
 
     /** @param  callable(): DevolucaoOcorrencia  $acao */
@@ -1722,7 +1754,8 @@ class DevolucaoVendaController extends Controller
             ->where('status', 'final')
             ->where('id', $vendaId);
         $permitidos = auth()->user()->permitted_locations($businessId);
-        if ($permitidos !== 'all') {
+        // UC-VLOJ-405: a venda de outra loja que a pessoa achou pelo número (chave `troca_de_outra_loja`).
+        if ($permitidos !== 'all' && ! app(TrocaDeOutraLoja::class)->liberada($businessId, $vendaId)) {
             $query->whereIn('location_id', $permitidos);
         }
 

@@ -88,6 +88,7 @@ interface Venda {
   cliente: string | null;
   local: string | null;
   location_id: number;
+    local_que_recebe?: number | null; // UC-VLOJ-405: a venda é de outra loja; a peça entra nesta
   imposto: { nome: string; percentual: number } | null;
   desconto_sugerido: { tipo: 'fixed' | 'percentage'; valor: number };
   /** O desconto geral da venda (2026-12-23): a devolução devolve o valor pago; ilegível = número gravado fora de 0–100%. */
@@ -263,12 +264,14 @@ function jaVoltou(l: Linha): string | null {
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
 export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas, troca, aprovacao, inspecao }: Props) {
-  const localDaVenda = `loc:${venda.location_id}`;
+  // UC-VLOJ-405: venda de outra loja da rede; a peça entra na loja de quem está recebendo.
+  const recebeAqui = venda.local_que_recebe ?? null;
+  const localDaVenda = `loc:${recebeAqui ?? venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
     if (!m) return localDaVenda;
     if (m.destino_tipo === 'perda') return PERDA;
-    return m.destino_location_id ? `loc:${m.destino_location_id}` : localDaVenda;
+    return m.destino_location_id && recebeAqui === null ? `loc:${m.destino_location_id}` : localDaVenda;
   };
 
   const parteVazia = (linha: number): ParteForm => ({
@@ -355,7 +358,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
       xs.map((x) => {
         if (x.chave !== chave) return x;
         // O motivo sugere o depósito ("motivo → depósito" da empresa); a pessoa pode trocar depois.
-        if (campo === 'motivo') return { ...x, motivo: valor, destino: valor === SEM_MOTIVO ? x.destino : destinoDoMotivo(valor) };
+        // Desistência já diz a causa: foi o cliente. Causa escolhida antes fica.
+        if (campo === 'motivo') {
+          const causa = valor === 'desistencia' && x.causa === SEM_CAUSA ? 'cliente' : x.causa;
+          return { ...x, motivo: valor, causa, destino: valor === SEM_MOTIVO ? x.destino : destinoDoMotivo(valor) };
+        }
         if (campo === 'resolucao') {
           const l = venda.linhas[x.linha]!;
           return comResolucao(x, valor as Resolucao, Math.max(0, l.saldo - ocupadoNaLinha(xs, x.linha, x.chave)));
@@ -584,6 +591,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             forma: escolha.opcao === 'parcela' ? escolha.forma : null,
             vencimento: escolha.opcao === 'parcela' ? escolha.vencimento : null,
             autorizacao: escolha.opcao === 'estorno' ? escolha.autorizacao.trim() : null,
+            metodo: escolha.opcao === 'devolver' ? escolha.metodo : null,
             parcela_titulo_id: escolha.opcao === 'abater' ? escolha.parcela : null,
           }
         : null,
@@ -624,10 +632,12 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     ...locais.map((l) => ({ valor: `loc:${l.id}`, rotulo: l.id === venda.location_id ? `${l.nome} (local da venda)` : l.nome })),
     { valor: PERDA, rotulo: 'Perdas' },
   ];
-  if (!locais.some((l) => l.id === venda.location_id)) {
+  if (recebeAqui === null && !locais.some((l) => l.id === venda.location_id)) {
     opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Local da venda'} (local da venda)` });
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';
+  // UC-VLOJ-808: o laudo "Avariado" leva para Perdas qualquer que seja o depósito; a conferência diz o que vai acontecer.
+  const vaiPara = (x: (typeof aDevolver)[number]) => (inspecionando && laudos[x.l.sell_line_id]?.condicao === 'avariado' ? PERDA : x.f.destino);
   const unidadesARefazer = aRefazer.reduce((s, x) => s + (x.q || 0), 0);
 
   return (
@@ -645,7 +655,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
         />
       </div>
 
-      <Grid gap={4} className="mt-4 lg:grid-cols-[minmax(0,1fr)_336px]">
+      <Grid gap={4} className="mt-4 px-6 pb-8 lg:grid-cols-[minmax(0,1fr)_336px]">
         <Stack gap={3} className="min-w-0">
           <SecaoDevolucao data-contract="venda-origem" passo={1} icone={<FileText />} titulo="Origem da devolução" sub="A venda finalizada que está voltando.">
             <Grid min="sm" gap={4} className="text-sm">
@@ -662,7 +672,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               </Stack>
               <Stack gap={0}>
                 <span className={rotulo}>Entra no estoque de</span>
-                <strong className="break-words">{venda.local ?? '—'}</strong>
+                <strong className="break-words">{(recebeAqui !== null && locais.find((l) => l.id === recebeAqui)?.nome) || (venda.local ?? '—')}</strong>
+                {recebeAqui !== null && venda.local && <span className="text-xs text-muted-foreground">A venda foi feita em {venda.local}</span>}
                 <span className="text-xs text-muted-foreground">Depois segue para o depósito de cada item</span>
               </Stack>
             </Grid>
@@ -851,7 +862,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                           {rs !== 'nao_entra' && (
                             <Stack gap={1}>
                               <Select value={f.motivo} onValueChange={(v) => mudar(f.chave, 'motivo', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56" aria-label={`Motivo de ${l.produto}${sufixo}`}>
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Motivo de ${l.produto}${sufixo}`}>
                                   <SelectValue placeholder="Motivo" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -864,12 +875,12 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 </SelectContent>
                               </Select>
                               <Select value={f.causa} onValueChange={(v) => mudar(f.chave, 'causa', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56" aria-label={`Causa de ${l.produto}${sufixo}`} data-contract="causa">
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} data-contract="causa">
                                   <SelectValue placeholder="Causa (setor)" />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value={SEM_CAUSA} disabled>
-                                    Causa (setor responsável)
+                                    Causa
                                   </SelectItem>
                                   {causas.map((c) => (
                                     <SelectItem key={c.valor} value={c.valor}>
@@ -880,7 +891,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               </Select>
                               {rs === 'devolver' ? (
                                 <Select value={f.destino} onValueChange={(v) => mudar(f.chave, 'destino', v)} disabled={l.saldo <= 0}>
-                                  <SelectTrigger className="h-[35px] w-56" aria-label={`Depósito de ${l.produto}${sufixo}`}>
+                                  <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Depósito de ${l.produto}${sufixo}`}>
                                     <SelectValue placeholder="Depósito" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -989,7 +1000,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 valido && (
                   <AvisoConferencia tom="success" icone={<CircleCheck />} titulo={receberEfetivo ? 'Pronta para concluir.' : 'Pronta para confirmar.'}>
                     {[
-                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(x.f.destino)}`),
+                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(vaiPara(x))}`),
                       ...aRefazer.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → OS de retrabalho`),
                       ...aAbater.map((x) => `${fmtQtd(x.p)}% de abatimento em ${x.l.produto}`),
                     ].join('; ')}
@@ -1022,7 +1033,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   {barradoPeloPrazo ? 'Só o administrador da empresa conclui.' : 'Você é administrador: pode concluir assim mesmo.'}
                 </AvisoConferencia>
               )}
-              {aDevolver.some((x) => x.f.destino === PERDA) && (
+              {aDevolver.some((x) => vaiPara(x) === PERDA) && (
                 <AvisoConferencia tom="info" icone={<Info />} titulo="Item vai para Perdas.">
                   Entra no estoque e sai num ajuste de perda: o estoque vendável não muda e a perda fica registrada.
                 </AvisoConferencia>
@@ -1315,7 +1326,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             )}
             {valido && temValor && !escolhaCompleta(escolha) && (
               <span className="text-xs text-destructive" data-contract="escolha-incompleta">
-                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
+                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'devolver' ? 'Escolha como o dinheiro volta.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
               </span>
             )}
           </Stack>

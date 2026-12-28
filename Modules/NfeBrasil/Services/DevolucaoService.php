@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\Devolucao\EmissaoSemRepetir;
 use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
+use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use RuntimeException;
 
@@ -827,7 +828,8 @@ class DevolucaoService
 
             $ibscbs = $this->filho($this->filho($det, 'imposto'), 'IBSCBS');
             $fracao = fn (string $valor): int => (int) round(self::c($valor) * $vAbatido / $baseOrigem);
-            $vIbs = $fracao($this->texto($ibscbs, 'vIBSUF'));
+            $ibsPartes = IbsCbsDoItem::doXml($ibscbs, $fracao);
+            $vIbs = (int) round(($ibsPartes['v_uf'] + $ibsPartes['v_mun']) * 100);
             $vCbs = $fracao($this->texto($ibscbs, 'vCBS'));
 
             $item = [
@@ -852,10 +854,11 @@ class DevolucaoService
                     'cst'          => $this->texto($ibscbs, 'CST') ?: null,
                     'c_class_trib' => $this->texto($ibscbs, 'cClassTrib') ?: null,
                     'vbc'          => $fracao($this->texto($ibscbs, 'vBC')) / 100.0,
-                    'aliquota_ibs' => (float) $this->texto($ibscbs, 'pIBSUF') / 100.0,
-                    'aliquota_cbs' => (float) $this->texto($ibscbs, 'pCBS') / 100.0,
+                    'aliquota_ibs' => ($ibsPartes['p_uf'] + $ibsPartes['p_mun']) * (1 - $ibsPartes['red']),
+                    'aliquota_cbs' => $ibsPartes['p_cbs'] * (1 - $ibsPartes['red']),
                     'valor_ibs'    => $vIbs / 100.0,
                     'valor_cbs'    => $vCbs / 100.0,
+                    'partes'       => $ibsPartes,
                 ],
             ];
             $dets[] = array_filter($item, fn ($v) => $v !== '');
@@ -1024,7 +1027,8 @@ class DevolucaoService
             [$pisDet, $vPis] = $this->pisCofinsDeEntrada($this->grupo($imposto, 'PIS'), 'PIS', $parte, $comCredito);
             [$cofinsDet, $vCofins] = $this->pisCofinsDeEntrada($this->grupo($imposto, 'COFINS'), 'COFINS', $parte, $comCredito);
 
-            $vIbs = $parte($this->texto($ibscbs, 'vIBSUF'));
+            $ibsPartes = IbsCbsDoItem::doXml($ibscbs, $parte);
+            $vIbs = (int) round(($ibsPartes['v_uf'] + $ibsPartes['v_mun']) * 100);
             $vCbs = $parte($this->texto($ibscbs, 'vCBS'));
 
             // DIFAL da origem, pela mesma fração (alíquotas do XML em percentual; o `det` usa fração).
@@ -1082,10 +1086,11 @@ class DevolucaoService
                     'c_class_trib' => $this->texto($ibscbs, 'cClassTrib') ?: null,
                     'vbc'          => $parte($this->texto($ibscbs, 'vBC')) / 100.0,
                     // O XML guarda percentual; o `det` guarda fração (adicionarItem × 100).
-                    'aliquota_ibs' => (float) $this->texto($ibscbs, 'pIBSUF') / 100.0,
-                    'aliquota_cbs' => (float) $this->texto($ibscbs, 'pCBS') / 100.0,
+                    'aliquota_ibs' => ($ibsPartes['p_uf'] + $ibsPartes['p_mun']) * (1 - $ibsPartes['red']),
+                    'aliquota_cbs' => $ibsPartes['p_cbs'] * (1 - $ibsPartes['red']),
                     'valor_ibs'    => $vIbs / 100.0,
                     'valor_cbs'    => $vCbs / 100.0,
+                    'partes'       => $ibsPartes,
                 ],
             ];
             if ($ipiDevol !== null) {

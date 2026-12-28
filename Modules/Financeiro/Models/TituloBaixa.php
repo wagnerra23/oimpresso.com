@@ -46,11 +46,18 @@ class TituloBaixa extends Model
      */
     public const MEIO_DESCONTO = 'desconto';
 
-    /** Baixas que não entram no caixa: as sem dinheiro + o desconto concedido. */
-    public const MEIOS_FORA_DO_CAIXA = [self::MEIO_COMPENSACAO, self::MEIO_PERDA, self::MEIO_DESCONTO];
+    /**
+     * Pago com o crédito que nasceu de uma devolução (vale-troca do cliente, ou crédito com o fornecedor). O dinheiro
+     * entrou (ou saiu) na venda ou na compra devolvida: contar de novo dobra o recebido (US-FIN-104). Quita o título e a
+     * venda. O adiantamento depositado de verdade não é vale: segue `outro`, como sempre.
+     */
+    public const MEIO_VALE = 'vale';
 
-    /** Baixas que não são recebimento: tiradas por semPerda() (perda + desconto concedido). */
-    public const MEIOS_NAO_RECEBIDOS = [self::MEIO_PERDA, self::MEIO_DESCONTO];
+    /** Baixas que não entram no caixa: as sem dinheiro, o desconto concedido e o vale. */
+    public const MEIOS_FORA_DO_CAIXA = [self::MEIO_COMPENSACAO, self::MEIO_PERDA, self::MEIO_DESCONTO, self::MEIO_VALE];
+
+    /** Baixas que não são recebimento: tiradas por semPerda() (perda, desconto concedido e vale). */
+    public const MEIOS_NAO_RECEBIDOS = [self::MEIO_PERDA, self::MEIO_DESCONTO, self::MEIO_VALE];
 
     /**
      * Restringe a consulta às baixas que movimentaram dinheiro (tira MEIOS_FORA_DO_CAIXA). Serve para

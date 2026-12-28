@@ -36,6 +36,20 @@ return [
             'throw' => false,
         ],
 
+        // Cópias dos dados pedidas pela empresa — fora do webroot: o disco `local` tem raiz public/uploads.
+        'copias_da_empresa' => [
+            'driver' => 'local',
+            'root' => storage_path('app/copias-da-empresa'),
+            'throw' => false,
+        ],
+
+        // Certificado e chave das credenciais de cobrança (PastaDoCertificado).
+        'cobranca' => [
+            'driver' => 'local',
+            'root' => storage_path('app/cobranca'),
+            'throw' => true,
+        ],
+
         // Certificados A1 NFe/NFSe — fora do webroot (US-NFE-041 security)
         'nfe_certs' => [
             'driver' => 'local',
@@ -48,6 +62,14 @@ return [
         'nfe_fiscal' => [
             'driver' => 'local',
             'root' => storage_path('app/nfe-fiscal'),
+            'throw' => false,
+        ],
+
+        // Mídia das conversas do Whatsapp — fora do webroot (US-WA-072). Só sai por rota: a da
+        // Caixa, com login, e a do provedor, com link assinado que expira.
+        'whatsapp_midia' => [
+            'driver' => 'local',
+            'root' => storage_path('app/whatsapp-midia'),
             'throw' => false,
         ],
 

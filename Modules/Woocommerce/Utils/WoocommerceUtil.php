@@ -352,6 +352,8 @@ class WoocommerceUtil extends Util
                         $qty_available = $vld->qty_available;
                     }
                 }
+                // UC-VLOJ-435: a mesma conta do envio automático (chave `estoque_de_seguranca`).
+                $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $first_variation->id, (float) $qty_available);
             }
 
             //Set product category
@@ -742,6 +744,7 @@ class WoocommerceUtil extends Util
                             $qty_available = $vld->qty_available;
                         }
                     }
+                    $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $variation->id, (float) $qty_available); // UC-VLOJ-435
                 }
 
                 if (empty($variation->woocommerce_variation_id)) {
@@ -879,7 +882,10 @@ class WoocommerceUtil extends Util
     public function syncOrders($business_id, $user_id)
     {
         $last_synced = $this->getLastSync($business_id, 'orders', false);
-        $orders = $this->getAllResponse($business_id, 'orders');
+        // Falha da loja LANÇA em vez de virar lista vazia: com [] o log de sync abaixo era gravado
+        // e o max(created_at) dele virava o corte do próximo sync, e os pedidos daquela janela
+        // nunca mais eram importados (lote 0.5 da auditoria 2026-12-22).
+        $orders = $this->getAllResponse($business_id, 'orders', [], true);
 
         $woocommerce_sells = Transaction::where('business_id', $business_id)
                                 ->whereNotNull('woocommerce_order_id')
@@ -1386,10 +1392,13 @@ class WoocommerceUtil extends Util
         $status_before = $sell->status;
 
         DB::beginTransaction();
-        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false);
+        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
+            // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
+            // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
+            [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
 
         //Update Sell lines
-        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false);
+        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], null, null, false);
 
@@ -1507,9 +1516,10 @@ class WoocommerceUtil extends Util
      * @param  int  $business_id
      * @param  string  $endpoint
      * @param  array  $params = []
+     * @param  bool  $lancar_erro  true: falha da API lança WooCommerceError em vez de devolver []
      * @return array
      */
-    public function getAllResponse($business_id, $endpoint, $params = [])
+    public function getAllResponse($business_id, $endpoint, $params = [], $lancar_erro = false)
     {
 
         //woocommerce api client object
@@ -1525,6 +1535,10 @@ class WoocommerceUtil extends Util
             try {
                 $list = $woocommerce->get($endpoint, $params);
             } catch (\Exception $e) {
+                if ($lancar_erro) {
+                    throw new WooCommerceError(__('woocommerce::lang.unable_to_connect'));
+                }
+
                 return [];
             }
             $all_list = array_merge($all_list, $list);

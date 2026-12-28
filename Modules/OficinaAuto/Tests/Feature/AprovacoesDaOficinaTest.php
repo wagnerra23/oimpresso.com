@@ -144,6 +144,7 @@ it('UC-OAS-02 · o valor parado soma só o que está sem resposta, e cada total 
     expect(round($lista['parado'] - $antes, 2))->toEqual(350.35);
     foreach ([$a, $b] as $os) {
         expect($lista['esperando'][$os->id]['total'])->toEqual($os->fresh()->total_items);
+        expect($lista['esperando'][$os->id]['tem_itens'])->toBeTrue();
     }
 });
 

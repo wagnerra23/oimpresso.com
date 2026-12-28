@@ -190,6 +190,453 @@ last_run: "2026-07-02"
 
 ---
 
+## UC-EST-29 · A tela de compra só alcança compra
+- **Fluxo:** excluir e editar (`PurchaseController`) buscam pelo número, pela empresa e pelo tipo.
+- **Aceite:** Dado o número de uma venda da empresa · Quando chega em excluir ou editar compra · Então responde 404 e a venda fica como estava. Controle: excluir a própria compra apaga a compra e tira o saldo.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-30 · Filial, fornecedor e produto são da empresa
+- **Fluxo:** compra, pedido, ajuste e transferência conferem cada código antes de gravar (ADR 0093).
+- **Aceite:** Dado filial, fornecedor ou produto da empresa 99 · Quando a 98 envia o formulário · Então nada é gravado e nenhum saldo muda. Controle: o mesmo pedido, só com dados da 98, grava.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-31 · A quantidade entra e volta exata, com até quatro casas
+- **Fluxo:** compra, recebimento pela troca de situação e exclusão de ajuste movem a quantidade sem arredondar para duas casas.
+- **Aceite:** Dado compra de 2,125 · Então saldo=2,125 e lote=2,125. Dado saldo 10 e ajuste de 2,125 · Quando exclui o ajuste · Então saldo=10. Repetir "recebida" não soma de novo.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-32 · Quantidade maior que zero e custo não negativo
+- **Fluxo:** compra, pedido, requisição, ajuste e transferência.
+- **Aceite:** Dado saldo 10 · Quando envia -3, 0 ou custo -5 · Então nada é gravado e saldo=10.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-33 · O segundo clique não grava de novo
+- **Fluxo:** o envio repetido (mesma pessoa, mesma tela, mesmo conteúdo, até 20 segundos) não chega ao controller.
+- **Aceite:** Dado saldo 10 · Quando o mesmo formulário é enviado duas vezes · Então há um documento e o saldo muda uma vez, em compra, ajuste, transferência e ordem de fabricação. Controle: o envio recusado pode ser refeito na hora.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-34 · A compra não fica abaixo do que já foi devolvido
+- **Fluxo:** editar a compra compara a nova quantidade com a devolvida ao fornecedor.
+- **Aceite:** Dado compra de 5 com 4 devolvidos (saldo 1) · Quando edita para 2 · Então é recusada e saldo=1. Controle: para 4, saldo=0.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-35 · O insumo já usado na fabricação não volta ao fornecedor
+- **Fluxo:** o limite da devolução desconta também o que a fabricação consumiu do lote.
+- **Aceite:** Dado lote de 5 com 4 usados (saldo 1) · Quando devolve 5 · Então é recusada e saldo=1. Controle: devolver 1 deixa saldo=0.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-36 · Excluir a compra reabre o pedido que ela atendia
+- **Fluxo:** excluir a compra devolve a quantidade à linha do pedido e recalcula a situação dele.
+- **Aceite:** Dado pedido de 5 concluído por uma compra de 5 · Quando exclui a compra · Então saldo=0, recebido=0 e o pedido volta a "pedido".
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-37 · O total fecha com os itens
+- **Fluxo:** compra e pedido somam itens, desconto, imposto, frete e despesas no servidor; o ajuste calcula o próprio valor.
+- **Aceite:** Dado 3 x 10 com total 1 · Então compra e pedido são recusados. Dado ajuste de 3 x 10 com total 9999 vindo da tela · Então grava 30. Diferença de um centavo passa.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-38 · A filial é uma das que o usuário pode usar
+- **Fluxo:** a mesma lista de filiais que a tela oferece vale no servidor, na empresa que ligar `conferir_loja_ao_gravar`. Nasce desligada.
+- **Aceite:** Dado usuário só da filial A · Quando envia compra, ajuste ou transferência saindo da filial B · Então, com a chave ligada, nada é gravado; desligada, grava como antes e fica um aviso no registro. Controle: na filial A, a compra grava.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-39 · Situação e itens que a tela não oferece são recusados
+- **Fluxo:** situação fora da lista, formulário sem item e transferência para a própria filial.
+- **Aceite:** Quando chega situação inventada, ajuste ou requisição sem item, ou origem igual ao destino · Então nada é gravado e a compra existente mantém a situação.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/PortaDoMovimentoTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-40 · A conferência de filiais só conta
+- **Fluxo:** `php artisan estoque:conferir-filiais` mostra código da empresa e quantidades, sem nome nem valor.
+- **Aceite:** Dado saldo, compra, fornecedor e produto trocados entre 98 e 99 · Quando roda · Então cada um é contado uma vez e nada é alterado.
+- **Contrato:** US-ESTOQUE-006.
+- **Teste:** `tests/Feature/Estoque/ConferirFiliaisCommandTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-41 · O pedido conclui por linha, e o recebimento respeita o limite de quem ligou a regra
+- **Fluxo:** a situação do pedido olha cada linha; `receber_ate_o_pedido` (desligada) limita o recebido ao pedido mais a tolerância.
+- **Aceite:** Dado pedido de 5 · Quando recebe 7 · Então conclui. Dado outra linha faltando · Então fica parcial. Com a regra em 10% e pedido de 10: 12 é recusado, 11 passa.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-42 · A ordem de fabricação diz qual insumo falta
+- **Fluxo:** a falta de insumo volta à tela com o nome do produto.
+- **Aceite:** Dado insumo=5 e ordem que consome 6 · Então nada é gravado, saldo=5 e a mensagem traz o nome do insumo.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-43 · Concluir a transferência pela situação cobre a venda sem lote do destino, em quem ligou a regra
+- **Fluxo:** com `transferencia_cobre_venda_sem_lote`, a entrada é marcada como recebida antes de casar as vendas sem lote. Desligada, a venda segue sem lote e o custo dela não muda.
+- **Aceite:** Dado destino em -2 por venda sem lote · Quando conclui uma transferência de 4 pela situação · Então destino=2 nos dois casos; só com a regra ligada a venda fica no lote que chegou.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-44 · Compra paga e pedido já recebido só não excluem em quem ligou a regra
+- **Fluxo:** `compra_paga_nao_exclui` e `pedido_recebido_nao_exclui`, desligadas.
+- **Aceite:** Dado compra paga ou pedido com recebimento · Quando exclui · Então, com a regra, é recusada; sem ela, segue como antes.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-45 · Reabrir a ordem finalizada desfaz o estoque
+- **Fluxo:** `POST /manufacturing/production/{id}/reabrir`, só com `reabrir_ordem_finalizada`.
+- **Aceite:** Dado ordem que fez 3 com 6 de insumo (3 e 14) · Quando reabre · Então 0 e 20, lote sem uso e ordem em rascunho; repetir não mexe. Com produto já vendido, recusa.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-46 · O custo do produto pronto pode vir do lote consumido
+- **Fluxo:** `custo_pelo_lote_consumido`, desligada; a prévia compara sem gravar.
+- **Aceite:** Dado lotes de 4 a 10 e 10 a 16, consumo de 8, custo extra 40, 8 boas · Então custo=18 com a regra e 35 sem ela (cadastro a 30). O custo do semiacabado sobe para o produto que o consome.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-47 · Filtro fora do formato não derruba a lista, e o comando liga regra de uma empresa só
+- **Fluxo:** listas de compra, pedido, ajuste e transferência ignoram o filtro inválido.
+- **Aceite:** Quando o endereço traz lista ou data inválida · Então a lista abre. Regra ligada na 98 não vale na 99.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-48 · Mudar o consumo ao finalizar baixa o lote pela quantidade nova
+- **Fluxo:** a ordem relê as linhas de consumo antes de casar com os lotes.
+- **Aceite:** Dado rascunho com consumo de 6 e insumo=20 · Quando finaliza com 8 · Então saldo=12 e uso do lote=8.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+---
+
+## UC-EST-49 · A conferência de custo conta a compra gravada mil vezes maior
+- **Fluxo:** `php artisan compras:custo-mil-vezes-maior` procura custo gravado = custo cheio menos desconto × 1000. Só lê.
+- **Aceite:** Dado custo cheio 22,50 com 5% de desconto gravado como 21375, outro como 21,375 e um item de 25000 sem desconto · Quando roda · Então conta só o primeiro.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/ConferirFiliaisCommandTest.php`.
+- **Status: 🧪**
+
+## UC-EST-50 · O custo do item da nota do fornecedor soma o que ela cobra dele · `[V0]`
+- **Fluxo:** Nova compra › Enviar o XML da nota. Custo = (produtos − desconto + frete, seguro e despesas + IPI e ICMS retido) ÷ (quantidade da nota × conversão).
+- **Aceite:** Dado 10 rolos por 1000, desconto 100, frete 50, IPI 90, ST 60 e 1 rolo = 160 m² · Quando ligo e salvo · Então entram 1600 m² a 0,6875 e a compra fica em 1100, o valor da nota.
+- **Contrato:** US-COM-003.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-51 · A ligação e a conversão ficam lembradas por fornecedor
+- **Aceite:** Dado o item ligado uma vez com conversão 160 · Quando chega outra nota do mesmo fornecedor · Então a linha já vem pronta.
+- **Contrato:** US-COM-003, US-COM-012.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-52 · Código de barras igual só sugere · `[T0]`
+- **Aceite:** Dado um produto com o mesmo código de barras · Quando a nota chega · Então ele é sugerido e nada é ligado; o produto da empresa vizinha não aparece nem liga.
+- **Contrato:** US-COM-012.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-53 · Bonificação entra no estoque sem custo e fora da conta · `[V0]`
+- **Aceite:** Dado um item de bonificação de 40 numa nota de 240 · Quando salvo · Então a compra fica em 200, o item entra no saldo e o custo do cadastro dele não vira zero.
+- **Contrato:** US-COM-003.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-54 · Lote e validade vêm da nota
+- **Aceite:** Dado um item com dois lotes · Quando salvo · Então são duas linhas, cada uma com lote, validade e quantidade.
+- **Contrato:** US-COM-003.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-55 · A nota atende vários pedidos, do mais antigo para o mais novo
+- **Aceite:** Dado pedidos de 4 e de 5 e uma nota de 12 · Quando ligo · Então vão 4 e 5 para os pedidos e 3 ficam sem pedido; ao salvar, os dois concluem.
+- **Contrato:** US-COM-003, US-COM-013.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-56 · Item sem produto não trava a nota (D-20) · `[V0]`
+- **Aceite:** Dado uma nota de 290 com um item de 90 sem produto · Quando salvo · Então a conta é de 290 e só o item ligado entra; ao ligar o outro, ele entra na mesma compra com o custo da nota, uma vez só, sem mudar o total. Enquanto falta ligar, a compra não é editada.
+- **Contrato:** US-COM-003.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-57 · A mesma nota entra uma vez, no fornecedor e na empresa certos · `[T0]`
+- **Aceite:** Nota que já virou compra, fornecedor com outro CNPJ, empresa vizinha ou regra desligada: nada é gravado. Reenviar a nota que ainda não virou compra abre a mesma nota, com o que já foi ligado.
+- **Contrato:** US-COM-003.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-58 · Fornecedor e produto que faltam nascem da nota
+- **Aceite:** Dado CNPJ e item sem cadastro · Quando cadastro pela nota · Então nascem com os dados dela, já ligados; repetir não duplica o fornecedor.
+- **Contrato:** US-COM-003.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-59 · O lote que vence antes sai antes · `[V0]`
+- **Fluxo:** regra `vence_primeiro_sai_primeiro`, desligada por padrão. Vale para venda, perda e produção.
+- **Aceite:** Dado lotes de 5 sem validade, a vencer em 60 e em 10 dias, comprados nessa ordem · Quando baixo 7 · Então saem 5 do que vence em 10 e 2 do de 60; desligada, saem 5 e 2 dos dois mais antigos.
+- **Contrato:** US-ESTOQUE-009.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+## UC-EST-60 · Lote vencido não é usado na venda
+- **Fluxo:** configuração da empresa "parar de vender" o vencido.
+- **Aceite:** Dado um lote vencido e um bom · Quando a venda baixa 4 · Então sai do lote bom.
+- **Contrato:** US-ESTOQUE-009.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+## UC-EST-61 · Período fechado não recebe lançamento · `[V0]`
+- **Fluxo:** regra `periodo_fechado_ate` com a data. Compra, devolução, ajuste, transferência e ordem.
+- **Aceite:** Dado o período fechado até 10 dias atrás · Quando lanço, mudo ou excluo algo de 20 dias atrás · Então é recusado e o saldo não muda; com data de hoje, segue normal.
+- **Contrato:** US-ESTOQUE-009.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+## UC-EST-62 · Encerrar o que o fornecedor não vai entregar
+- **Fluxo:** lista de pedidos › Encerrar, com motivo. Regra `encerrar_pedido`.
+- **Aceite:** Dado um pedido de 10 que recebeu 4 · Quando encerro · Então os 6 deixam de contar como a chegar e o motivo fica na trilha; reabrir devolve os 6.
+- **Contrato:** US-ESTOQUE-009.
+- **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
+- **Status: 🧪**
+
+## UC-EST-63 · A ordem sabe com qual receita nasceu
+- **Fluxo:** Fabricação › Produção › painel da ordem, quadro "Previsto e usado". A versão é guardada sozinha quando a receita ou a ordem é gravada; receita igual não gera versão nova.
+- **Aceite:** Dado uma receita de 2 de insumo por unidade e uma ordem de 10 que usou 23 · Quando a receita passa a 3 · Então a ordem continua com previsto 20 e usado 23. Unidade perdida também conta no previsto. Ao lado, quanto a diferença custou, só para quem vê custo. Ordem de antes desta função não mostra o quadro.
+- **Contrato:** US-ESTOQUE-010.
+- **Teste:** `tests/Feature/Estoque/AndamentoDaOrdemTest.php` e `tests/js/manufacturing-ordem-em-andamento.test.tsx`.
+- **Status: 🧪**
+
+## UC-EST-64 · Terminar uma parte da ordem
+- **Fluxo:** painel da ordem em rascunho › Terminar parte. Regra `andamento_da_ordem`.
+- **Aceite:** Dado uma ordem de 10 com 20 de insumo · Quando termino 4 · Então entram 4, saem 8 de insumo do saldo e do lote, e a ordem segue em rascunho com 6 e 12; custo extra fixo é repartido na mesma proporção. Terminar as 6 fecha a ordem. Mais do que falta, ou sem insumo no estoque: nada é gravado.
+- **Contrato:** US-ESTOQUE-010.
+- **Teste:** `tests/Feature/Estoque/AndamentoDaOrdemTest.php` e `tests/js/manufacturing-ordem-em-andamento.test.tsx`.
+- **Status: 🧪**
+
+## UC-EST-65 · Trocar um insumo só nesta ordem
+- **Fluxo:** painel da ordem em rascunho › botão de troca no insumo. Regra `andamento_da_ordem`.
+- **Aceite:** Dado uma ordem com 20 do insumo A · Quando troco por 15 do B · Então o custo da ordem é refeito com o B, ao terminar quem sai é o B, e a receita continua com o A. O próprio produto da ordem e produto de outra empresa são recusados.
+- **Contrato:** US-ESTOQUE-010.
+- **Teste:** `tests/Feature/Estoque/AndamentoDaOrdemTest.php` e `tests/js/manufacturing-ordem-em-andamento.test.tsx`.
+- **Status: 🧪**
+
+## UC-EST-66 · Duas pessoas vendendo a última peça
+- **Fluxo:** qualquer saída que casa com lote (venda, ajuste, transferência, ordem). Vale sempre, sem regra: é conserto.
+- **Aceite:** Dado 1 peça e duas vendas ao mesmo tempo · Quando a outra grava primeiro · Então a minha é recusada com o aviso de falta, em vez de as duas levarem a mesma peça; na empresa que vende sem saldo, a minha passa sem lote e a baixa da outra não se perde.
+- **Contrato:** US-ESTOQUE-009.
+- **Teste:** `tests/Feature/Estoque/UltimaPecaDisputadaTest.php` (duas conexões de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-67 · O mesmo documento excluído em duas telas
+- **Fluxo:** excluir compra, ajuste, venda, transferência ou devolução ao fornecedor. Vale sempre, sem regra: é conserto.
+- **Aceite:** Dado um documento aberto por duas pessoas · Quando as duas excluem juntas · Então o saldo e o lote andam uma vez; quem chega depois recebe a resposta de documento que não existe mais. Quem espera mais de 15 segundos recebe o aviso, e outro documento não espera ninguém.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-68 · Duas devoluções da mesma compra ao mesmo tempo
+- **Fluxo:** devolver compra pela tela de devolução ao fornecedor.
+- **Aceite:** Dado uma compra de 10 · Quando duas pessoas devolvem 8 juntas · Então o saldo fica 2 e existe uma devolução só, em vez de saldo -6.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-69 · A mesma ordem finalizada em duas telas
+- **Fluxo:** finalizar ordem de fabricação em rascunho.
+- **Aceite:** Dado uma ordem de 10 que usa 20 de insumo · Quando duas pessoas finalizam juntas · Então entram 10 e saem 20, em vez de 20 e 40.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-70 · Duas entradas do mesmo pedido ao mesmo tempo
+- **Fluxo:** lançar compra ligada a pedido de compra.
+- **Aceite:** Dado um pedido de 10 · Quando uma pessoa recebe 4 e outra 6 juntas · Então o pedido fica com 10 recebidos e completo.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (dois processos de verdade; sem o conserto, falha).
+- **Status: 🧪**
+
+## UC-EST-71 · Onde o estoque pode ter andado em dobro
+- **Fluxo:** `php artisan estoque:conferir-dobro [--business=] [--desde=]`. Só lê.
+- **Aceite:** Dado documento excluído duas vezes, devolução gravada duas vezes no mesmo minuto, ordem que gastou o insumo em dobro ou pedido com recebido diferente das entradas · Quando rodo o comando · Então cada um aparece com empresa, quantidade e datas, e nada é alterado. O que não deixou marca no documento (devolução ou ordem gravada em dobro) aparece pelo produto cujo saldo não bate com a soma dos documentos.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php` (um caso de cada sinal e um que não é sinal).
+- **Status: 🧪**
+
+## UC-EST-72 · Transferir não cria nem some valor `[V0]`
+- **Fluxo:** Estoque › Transferências, com a regra `transferencia_pelo_custo_do_lote` ligada na empresa.
+- **Aceite:** Dado 10 a 10,00 e 10 a 20,00 na origem, com o cadastro em 20,00 · Quando transfiro 12 · Então chegam 12 a 11,6667 e o estoque continua valendo 300,00, concluindo na hora ou depois. Sem a regra, vale o custo informado, como sempre foi.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-73 · Quem não vê preço de compra não recebe o custo
+- **Fluxo:** Estoque › Transferências e Ajustes › Novo, por quem não tem `view_purchase_price`, com `custo_so_para_quem_ve` ligada.
+- **Aceite:** Dado um produto de 12,50 · Quando a pessoa transfere 4 ou ajusta 2 · Então a tela não recebe o custo e o servidor grava 50,00 e 25,00. Sem a regra, recebe como sempre recebeu.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-74 · Excluir ajuste ou ordem de filial que não é minha `[T0]`
+- **Fluxo:** Lista de ajustes e de ordens, com `conferir_loja_ao_gravar` ligada.
+- **Aceite:** Dado um ajuste e uma ordem da outra filial · Quando mando excluir · Então os dois são recusados com o motivo e o saldo não anda. Desligada, segue como antes e fica o aviso no registro. Despesa somada no custo só mexe na compra das filiais da pessoa.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-75 · Lote vencido não vira insumo
+- **Fluxo:** Fabricação › Finalizar ordem, com `vencido_nao_entra_na_fabricacao` ligada.
+- **Aceite:** Dado um lote vencido ontem e um que vence hoje · Quando a ordem gasta o insumo · Então sai do que vence hoje; se só houver vencido, a ordem é recusada com o motivo, mesmo na empresa que vende sem estoque.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-76 · Devolver ou corrigir a compra refaz o custo médio `[V0]`
+- **Fluxo:** Compras › Editar e Devolver, com o custo médio móvel ligado.
+- **Aceite:** Dado 10 a 10,00 e 10 a 20,00 (médio 15,00) · Quando corrijo o segundo preço para 30,00 · Então o médio vai a 20,00, mesmo que o total da compra não mude · Quando devolvo as 10 de 30,00 · Então volta a 10,00. Compra de antes da função não entra na conta por ter sido mexida.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-77 · Mês fechado não muda por nenhuma porta `[V0]`
+- **Fluxo:** Qualquer tela, importação ou API, com `periodo_fechado_ate`.
+- **Aceite:** Dado o mês fechado · Quando lanço devolução avulsa, venda, estoque inicial, reabro ordem, guardo sobra ou somo despesa com data nele · Então nada grava e a tela diz até quando está fechado. Recebimento, observação e orçamento antigo seguem livres.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-78 · Material com terceiro ou sem conferência segue no saldo, mas não sai `[V0]`
+- **Fluxo:** Depósito › Nosso, com terceiros (`material_com_terceiro`) e a trava `bloquear_ate_conferir`.
+- **Aceite:** Dado 10 em estoque e 4 no conserto · Quando tento tirar 7 · Então é recusado; 6 saem. Dado uma compra de hoje sem conferência · Quando tento vender ou transferir · Então só sai o que já estava conferido; a perda, por ajuste, sai.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-79 · Prazo por fornecedor na tela, e custo médio por empresa
+- **Fluxo:** Planejamento › Prazo de entrega (`prazo_do_fornecedor`) e Custos › Custo médio (`custo_medio_movel`).
+- **Aceite:** Dado um fornecedor e um produto · Quando gravo 9 dias · Então a reposição e o plano descontam esse prazo, e a lista mostra ao lado o que ele levou de verdade. O custo médio liga em uma empresa sem ligar nas outras.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-80 · Cancelar a venda entra na mesma fila `[V0]`
+- **Fluxo:** Cancelar venda pela tela, pelo app, pela nota ou pela OS, junto com excluir ou devolver; devolução ao fornecedor pela tela nova junto com o formulário antigo.
+- **Aceite:** Dado 10 comprados e 6 vendidos · Quando cancelo a venda e, ao mesmo tempo, excluo a mesma venda ou devolvo 5 dela · Então o saldo volta a 10, em qualquer ordem. Venda cancelada não aceita devolução, nem a que esperava a mercadoria.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`.
+- **Status: 🧪**
+
+## UC-EST-81 · As duas entradas do pedido, excluídas juntas, devolvem tudo a ele
+- **Fluxo:** Compras, Excluir, em duas entradas do mesmo pedido.
+- **Aceite:** Dado um pedido de 10 recebido em 4 e 6 · Quando as duas entradas são excluídas ao mesmo tempo · Então o saldo é zero, o recebido do pedido é zero e ele volta a esperar a mercadoria.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`.
+- **Status: 🧪**
+
+## UC-EST-82 · A nota do fornecedor que não vale não dá entrada
+- **Fluxo:** Nova compra, Pela nota do fornecedor (`compra_pela_nota`), e a entrada por XML da loja.
+- **Aceite:** Dado uma nota que o fornecedor cancelou, ou um arquivo com valor diferente do que a SEFAZ registrou · Quando tento dar entrada · Então é recusado com o motivo. Dado uma compra lançada à mão e ligada depois à nota · Então a nota não volta como item a ligar e a compra segue editável. Os itens da nota são gravados uma vez, mesmo com duas buscas juntas.
+- **Contrato:** US-ESTOQUE-007.
+- **Teste:** `tests/Feature/Estoque/CompraPelaNotaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-83 · Quem não vê custo também não o recebe na lista, no detalhe nem na impressão
+- **Fluxo:** Estoque › Transferências e Ajustes, na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado uma transferência e um ajuste com custo · Quando quem não tem a permissão de ver preço de compra abre a lista, o detalhe ou a edição (a nova e a antiga) ou imprime · Então nem o custo nem o total chegam ao navegador. Quem tem a permissão recebe tudo, e sem a regra nada muda.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-84 · A devolução de uma venda já cancelada não se exclui `[V0]`
+- **Fluxo:** Vendas › Devoluções, Excluir.
+- **Aceite:** Dado 10 comprados, 6 vendidos, 2 devolvidos e a venda cancelada depois · Quando excluo a devolução · Então é recusado com o motivo e o saldo segue 10. A conferência de movimento em dobro e o extrato também dão 10.
+- **Contrato:** US-ESTOQUE-013.
+- **Teste:** `tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php`.
+- **Status: 🧪**
+
+## UC-EST-85 · O imposto do lote viaja com a mercadoria `[V0]`
+- **Fluxo:** Estoque › Transferências, com `transferencia_pelo_custo_do_lote`.
+- **Aceite:** Dado lotes com imposto que somam 330,00 · Quando transfiro parte para outra filial · Então o estoque da empresa segue valendo 330,00 nas consultas.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-86 · A conferência refaz o custo médio, e religar recomeça do que há `[V0]`
+- **Fluxo:** Compras › Conferir recebimento e a regra `custo_medio_movel`.
+- **Aceite:** Dado 10 a 10,00 e 10 a 20,00 · Quando a conferência devolve 5 da segunda compra · Então o custo médio vai de 15,00 a 13,33. Dado a regra desligada durante uma compra · Quando religo · Então o custo médio é o do que há no estoque, não o do dia em que desligou.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-87 · Câmbio zero ou negativo não grava compra `[V0]`
+- **Fluxo:** Compras › Nova e Editar.
+- **Aceite:** Dado uma compra com câmbio 0 ou menor · Quando salvo por qualquer porta · Então é recusada com o motivo e o estoque não muda.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+---
+
 ## UC-INV-02 · INV-2: rascunho/cotação NÃO movimenta
 - **Contrato (§7 INV-2):** só status terminal (`final`/`received`) mexe saldo. Venda em RASCUNHO ou COTAÇÃO não toca `qty_available`.
 - **Aceite:** Dado `qty_available=10` · Quando `adjustProductStockForInvoice` draft→draft (ou quotation) · Então `qty_available=10` (intocado).
@@ -247,3 +694,12 @@ last_run: "2026-07-02"
 - 2026-07-02 · [CC] UC-EST-04 fix — `Vestuario\DevolucaoService::registrarDevolucao` passa a reintegrar estoque (ProductUtil auditável + guard Tier 0). Red-spec ❌ → contrato vivo 🧪. Scaffold não-wired = zero impacto retroativo.
 - 2026-09-04 · [CC] UC-EST-09 — idempotência da transferência (R-XFER-003). Defeito confirmado no CT 100 (origem 7→4 numa repetição; 7→−2 em três) e corrigido nos DOIS caminhos (`updateStatus` e `update`), com 2 controles positivos travando o verde contra vácuo. Produção media ZERO transferências no dia, então o fix é preventivo e não houve backfill.
 - 2026-12-24 · [CC] UC-EST-20 a UC-EST-28: casos da revisão de qualidade de estoque (importação com três casas, kit na devolução, caixa, ajuste e transferência de vários lotes, redução de venda, reserva consumida, histórico só de leitura, venda cancelada).
+- 2026-12-24 · [CC] UC-EST-29 a UC-EST-40: a conferência no servidor antes de mexer no estoque (US-ESTOQUE-006), com o controle positivo ao lado de cada recusa.
+- 2026-12-25 · [CC] UC-EST-72 a UC-EST-79: o custo e o lote que passam de um documento para o outro, filial, mês fechado, material com terceiro e prazo do fornecedor (US-ESTOQUE-014).
+- 2026-12-25 · [CC] UC-EST-83 a UC-EST-87: custo escondido também na impressão, devolução de venda cancelada, imposto do lote, custo médio na conferência e câmbio (terceira avaliação).
+- 2026-12-25 · [CC] UC-EST-80 a UC-EST-82: cancelar a venda na mesma fila, entradas do mesmo pedido e nota que não vale (segunda avaliação).
+- 2026-12-25 · [CC] UC-EST-67 a UC-EST-71: dois pedidos no mesmo documento correm um depois do outro, e o comando que conta os casos antigos (US-ESTOQUE-013).
+- 2026-12-24 · [CC] UC-EST-66: o lote é travado e relido na hora de casar a saída (US-ESTOQUE-009).
+- 2026-12-24 · [CC] UC-EST-63 a UC-EST-65: versão da receita, previsto contra usado, terminar parte e trocar insumo (US-ESTOQUE-010).
+- 2026-12-24 · [CC] UC-EST-50 a UC-EST-62: a nota do fornecedor vira compra (US-COM-003) e as regras da US-ESTOQUE-009.
+- 2026-12-24 · [CC] UC-EST-41 a UC-EST-49: pedido, transferência, ordem de fabricação e listas, e as cinco regras desligadas por empresa (US-ESTOQUE-007).

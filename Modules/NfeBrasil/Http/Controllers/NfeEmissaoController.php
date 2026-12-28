@@ -23,6 +23,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\DanfeService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir;
 
 /**
  * US-NFE-MANUAL · Endpoints pra emissão fiscal manual a partir da UI Sells.
@@ -269,6 +270,24 @@ class NfeEmissaoController extends Controller
             'transaction_id' => $tx,
             'emissoes'       => $emissoes,
         ]);
+    }
+
+    /** GET /nfe-brasil/api/transactions/{tx}/previa?operacao_id= — o XML que a venda geraria e o que conferir antes. Só lê. */
+    public function previa(Request $request, NfeService $nfe, int $tx): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('business.id', 0);
+        $venda = Transaction::where('business_id', $businessId)->find($tx);
+        if (! $venda) {
+            return response()->json(['error' => 'transaction_not_found'], 404);
+        }
+        $avisos = AvisosAntesDeEmitir::de($venda);
+        try {
+            $xml = $nfe->previaDaTransaction($venda, '55', $request->integer('operacao_id') ?: null);
+        } catch (\RuntimeException $e) {
+            return response()->json(['xml' => null, 'avisos' => $avisos, 'message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['xml' => $xml, 'avisos' => $avisos]);
     }
 
     /**

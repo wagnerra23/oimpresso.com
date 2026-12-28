@@ -7,6 +7,7 @@ namespace Modules\OficinaAuto\Http\Controllers\Public;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,6 +17,7 @@ use Modules\OficinaAuto\Entities\Vehicle;
 use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\AprovacaoOsService;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
+use Modules\OficinaAuto\Services\SituacaoNoPatio;
 
 /**
  * AprovacaoOsController — Endpoint público SEM auth pra cliente aprovar/rejeitar OS
@@ -240,11 +242,12 @@ class AprovacaoOsController extends Controller
             ? Vehicle::withoutGlobalScopes()
                 ->where('id', $os->vehicle_id)
                 ->where('business_id', $os->business_id)
-                ->first(['plate', 'vehicle_type'])
+                ->first(['plate', 'vehicle_type', 'brand', 'model'])
             : null;
 
         return [
             'id'                  => $os->id,
+            'oficina'             => DB::table('business')->where('id', $os->business_id)->value('name'),
             'numero'              => (string) $os->id, // V0 — quando US-OFICINA-006 entregar coluna `numero_humano`, trocar
             'order_type'          => $os->order_type,
             'status'              => $os->status,
@@ -253,6 +256,7 @@ class AprovacaoOsController extends Controller
             'vehicle'             => $vehicle ? [
                 'plate'        => $vehicle->plate,
                 'vehicle_type' => $vehicle->vehicle_type,
+                'nome'         => SituacaoNoPatio::nomeDoVeiculo($vehicle),
             ] : null,
         ];
     }

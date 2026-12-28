@@ -25,7 +25,7 @@ class CTeService{
 
 		$this->config = $config;
 		$this->tools = new Tools(json_encode($config), Certificate::readPfx($certificado->certificado, base64_decode($certificado->senha_certificado)));
-		$this->tools->model('57');
+		$this->tools->model(57);
 		
 	}
 
