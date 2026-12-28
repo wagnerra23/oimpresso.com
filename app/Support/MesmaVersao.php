@@ -32,7 +32,7 @@ final class MesmaVersao
     public static function precos(int $productId): array
     {
         return DB::table('variations')->where('product_id', $productId)->whereNull('deleted_at')->orderBy('id')
-            ->get(['id', 'sub_sku', 'default_purchase_price', 'profit_percent', 'default_sell_price', 'sell_price_inc_tax'])
+            ->get(['id', 'sub_sku', 'ean', 'default_purchase_price', 'profit_percent', 'default_sell_price', 'sell_price_inc_tax'])
             ->map(fn ($v) => implode('|', array_map(strval(...), (array) $v)))
             ->push('lojas '.DB::table('product_locations')->where('product_id', $productId)->orderBy('location_id')->pluck('location_id')->implode(','))->all();
     }

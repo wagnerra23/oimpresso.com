@@ -91,7 +91,7 @@ final class ContagemInventarioService
         $porSubSku = DB::table('variations as v')
             ->join('products as p', 'p.id', '=', 'v.product_id')
             ->where('p.business_id', $businessId)->whereNull('v.deleted_at')
-            ->where('v.sub_sku', $codigo)->pluck('v.id');
+            ->where(fn ($q) => $q->where('v.sub_sku', $codigo)->orWhere('v.ean', $codigo))->pluck('v.id');
         if ($porSubSku->count() === 1) {
             return (int) $porSubSku->first();
         }
