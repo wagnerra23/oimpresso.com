@@ -33,7 +33,8 @@ use Throwable;
  *    a venda não é criada). São os dois caminhos independentes do mesmo número;
  *  - sem pagamento lançado: o Mercado Pago só libera o dinheiro dias depois (D6 da ADR 0439), então a
  *    venda nasce "a receber" e a baixa entra na conciliação (US-MKT-015);
- *  - frete e taxa do ML não entram na venda (ficam no pedido do marketplace);
+ *  - frete e taxa do ML não entram na venda; o frete fica no pedido do marketplace, e a taxa ainda
+ *    não é gravada (ver `custosDoMl`);
  *  - nunca baixa "um produto qualquer": anúncio sem variação num produto com várias, ou SKU em
  *    mais de um cadastro, recusa o pedido com o motivo (o pedido fica sem venda);
  *  - a data da venda é a do pedido no ML, convertida para o fuso da empresa.
@@ -100,30 +101,21 @@ class PedidoParaVenda
     }
 
     /**
-     * Frete e taxa do Mercado Livre lidos do próprio pedido, para `mkt_orders` (não entram na venda).
-     * Campos da API de pedidos usados:
-     *  - taxa (`total_fee`): soma de `order_items[].sale_fee` × `order_items[].quantity`
-     *    (`sale_fee` lido como valor POR UNIDADE);
-     *  - frete (`shipping_cost`): soma de `payments[].shipping_cost` (frete pago pelo comprador).
+     * Frete do Mercado Livre lido do próprio pedido, para `mkt_orders` (não entra na venda).
+     * `shipping_cost` = soma de `payments[].shipping_cost` (frete pago pelo comprador).
      * ⚠️ Formato ainda não conferido contra uma resposta real do ML. Campo ausente não vira zero:
      * a chave simplesmente não é devolvida e a coluna fica como estava.
      *
+     * A taxa (`order_items[].sale_fee` → `total_fee`) NÃO é gravada (decisão [W] 2026-12-28): falta
+     * conferir num pedido real com 2+ unidades se ela vem por unidade ou por linha. A conferência de
+     * repasse usa `total_fee` como comissão certa, e um valor dobrado acusaria diferença que não existe.
+     *
      * @param  array<string, mixed>  $raw
-     * @return array{total_fee?: float, shipping_cost?: float}
+     * @return array{shipping_cost?: float}
      */
     public function custosDoMl(array $raw): array
     {
         $custos = [];
-
-        $taxa = null;
-        foreach ((array) ($raw['order_items'] ?? []) as $item) {
-            if (isset($item['sale_fee']) && is_numeric($item['sale_fee'])) {
-                $taxa = ($taxa ?? 0.0) + round((float) $item['sale_fee'] * (float) ($item['quantity'] ?? 0), 2);
-            }
-        }
-        if ($taxa !== null) {
-            $custos['total_fee'] = round($taxa, 2);
-        }
 
         $frete = null;
         foreach ((array) ($raw['payments'] ?? []) as $pagamento) {
@@ -175,7 +167,7 @@ class PedidoParaVenda
                     return 'pedido ainda não está pago no Mercado Livre';
                 }
 
-                // Frete e taxa do ML ficam no pedido (não na venda), mesmo quando a venda é recusada abaixo.
+                // O frete do ML fica no pedido (não na venda), mesmo quando a venda é recusada abaixo.
                 $custos = $this->custosDoMl((array) $travado->raw_payload);
                 if ($custos !== []) {
                     $travado->forceFill($custos)->save();

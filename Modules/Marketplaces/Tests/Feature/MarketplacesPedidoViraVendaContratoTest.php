@@ -22,7 +22,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * ⚠️ Eixo VALOR e ESTOQUE (regra mestre). Dupla prova de cada número:
  *  - valor: (a) `final_total` e a linha gravados na venda e (b) o total escrito à mão no
  *    teste (3 × 12,35 = 37,05), que não sai do mesmo laço do serviço;
- *  - estoque: (a) saldo lido de `variation_location_details` e (b) conta à mão (10 − 2 = 8).
+ *  - estoque: (a) saldo lido de `variation_location_details` e (b) conta à mão (10 − 3 = 7).
  * Vermelho aqui é achado, não teste a "consertar": a correção volta a [W].
  *
  * Decisões [W] 2026-10-26: baixa quando o ML confirma pago; local escolhido na conta.
@@ -106,10 +106,10 @@ it('US-MKT-007 · pedido pago vira venda final com o total do ML e baixa o estoq
     expect(($this->saldo)())->toBe(7.0);
 });
 
-it('US-MKT-007 · frete e taxa do ML ficam no pedido e não mudam o total da venda', function () {
-    // À mão: taxa 4,20 por unidade × 2 = 8,40; frete pago pelo comprador 15,90; venda segue 2 × 49,90 = 99,80.
+it('US-MKT-007 · frete do ML fica no pedido e não muda o total da venda', function () {
+    // À mão: frete pago pelo comprador 15,90; venda segue 2 × 49,90 = 99,80.
     $pedido = ($this->pedido)(['raw_payload' => [
-        'order_items' => [['item' => ['id' => 'MLB-SEM-VINCULO', 'seller_sku' => $this->sku], 'quantity' => 2, 'unit_price' => 49.9, 'sale_fee' => 4.2]],
+        'order_items' => [['item' => ['id' => 'MLB-SEM-VINCULO', 'seller_sku' => $this->sku], 'quantity' => 2, 'unit_price' => 49.9]],
         'payments' => [['shipping_cost' => 15.9]],
     ]]);
 
@@ -117,9 +117,23 @@ it('US-MKT-007 · frete e taxa do ML ficam no pedido e não mudam o total da ven
 
     // SUPERADMIN: releitura direta do pedido gravado.
     $gravado = PedidoMarketplace::withoutGlobalScopes()->find($pedido->id);
-    expect(round((float) $gravado->total_fee, 2))->toBe(8.4)
-        ->and(round((float) $gravado->shipping_cost, 2))->toBe(15.9)
+    expect(round((float) $gravado->shipping_cost, 2))->toBe(15.9)
         ->and(round((float) DB::table('transactions')->where('id', $gravado->transaction_id)->value('final_total'), 2))->toBe(99.8);
+});
+
+it('US-MKT-007 · a taxa do ML (sale_fee) não é gravada: total_fee continua vazio', function () {
+    // Pendente: não se sabe se `sale_fee` vem por unidade ou por linha (decisão [W] 2026-12-28).
+    $pedido = ($this->pedido)(['raw_payload' => [
+        'order_items' => [['item' => ['id' => 'MLB-SEM-VINCULO', 'seller_sku' => $this->sku], 'quantity' => 2, 'unit_price' => 49.9, 'sale_fee' => 4.2]],
+        'payments' => [['shipping_cost' => 15.9]],
+    ]]);
+
+    expect(app(PedidoParaVenda::class)->converter($pedido))->toBe(PedidoParaVenda::OK);
+
+    $gravado = DB::table('mkt_orders')->where('id', $pedido->id)->first();
+    // O frete gravado prova que o trecho dos custos rodou; só a taxa ficou de fora.
+    expect(round((float) $gravado->shipping_cost, 2))->toBe(15.9)
+        ->and($gravado->total_fee)->toBeNull();
 });
 
 it('US-MKT-007 · cupom fora do preço unitário recusa o pedido dizendo o motivo, sem venda nem baixa', function () {
