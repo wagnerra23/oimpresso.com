@@ -40,7 +40,8 @@ O canário pegou: o alinhamento de "Tokens 24 h" (direita no app, esquerda no de
 | "não é exibível" | texto solto | pílula com borda, 10,5px | API clients |
 | "Tokens 24 h" | alinhado à direita | à esquerda | API clients |
 | Método da rota | texto mono 12px | selo colorido 10,5px (leitura e escrita com cor própria) | Documentação |
-| Rota, controller e observação | 12px | 11,5px | Documentação |
+| Rota, controller e observação | 12px | 13px (o CSS pede 11,5px, mas a regra da tabela vence) | Documentação |
+| Botão de menu da linha | cor do texto | cor suave | API clients e Webhooks |
 | Endereço do destino | 12px mono | 13px mono | Webhooks |
 | Moldura da tabela | sem moldura | borda, cantos e cabeçalho com fundo (lido no CSS, a sonda não mede moldura) | 3 abas com tabela |
 
