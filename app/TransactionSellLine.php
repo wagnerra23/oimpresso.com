@@ -57,6 +57,17 @@ class TransactionSellLine extends Model
             ->where('children_type', 'modifier');
     }
 
+    /**
+     * Tira a linha do insumo que um adicional baixou (UC-MODIF-08): serve ao estoque, não é item da venda para quem
+     * lê a lista. As peças do kit continuam.
+     */
+    public function scopeSemInsumoDeAdicional($query)
+    {
+        return $query->whereNotExists(fn ($q) => $q->from('transaction_sell_lines as adicional')
+            ->whereColumn('adicional.id', 'transaction_sell_lines.parent_sell_line_id')
+            ->where('adicional.children_type', 'modifier'));
+    }
+
     public function sell_line_purchase_lines()
     {
         return $this->hasMany(\App\TransactionSellLinesPurchaseLines::class, 'sell_line_id');

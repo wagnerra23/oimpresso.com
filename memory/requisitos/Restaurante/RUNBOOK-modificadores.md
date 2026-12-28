@@ -6,7 +6,7 @@ module: Restaurante
 tela: Restaurante/Modificadores/Index
 owner: W
 status: ativo
-last_validated: "2026-10-13"
+last_validated: "2026-12-28"
 related_adrs:
   - '0104-processo-mwart-canonico-unico-caminho'
   - '0093-multi-tenant-isolation-tier-0'
@@ -31,6 +31,12 @@ clássica. Regra mestre de valor: o preço vai ao servidor como o texto digitado
 Blade; na edição a gaveta mostra o preço do banco sem arredondar (`precoModificador.ts`). O `update` dava 500
 (`updateVariableProductVariations` sem o 3º argumento `$sku_type`) e foi consertado com `'with_out_variation'`, o mesmo
 valor do `store`.
+
+**Desde 2026-12-28 (US-REST-004):** cada opção pode ter um insumo do estoque. Fica em `variations.combo_variations`, no
+formato do kit (`variation_id`, `quantity`, `unit_id`). Na venda, `TransactionUtil::baixarInsumosDosAdicionais` grava o
+insumo como linha filha do adicional (`children_type = combo`, preço zero) e baixa quantidade do adicional × quantidade do
+insumo. Lote, cancelamento, exclusão e devolução tratam a linha como peça de kit. Sem insumo ligado, nada muda. Vale na
+gaveta e na clássica (UC-MODIF-08..13).
 
 ## 1. Objetivo
 

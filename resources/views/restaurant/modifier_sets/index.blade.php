@@ -77,6 +77,60 @@
     <script type="text/javascript">
         $(document).ready(function(){
 
+            var proxima_linha = 1;
+
+            // Insumo que o adicional baixa do estoque: busca, quantidade por adicional e unidade (UC-MODIF-13).
+            function montarInsumos() {
+                $('td.insumo-do-adicional').not('.montado').each(function(){
+                    var td = $(this).addClass('montado');
+                    var campo = td.data('campo');
+                    var atual = td.data('insumo');
+                    var busca = $('<select class="form-control" style="width:100%" aria-label="Insumo"></select>').attr('name', campo + '[variation_id]');
+                    var quantidade = $('<input type="text" class="form-control" inputmode="decimal" placeholder="Quantidade por adicional, ex.: 0,030" aria-label="Quantidade do insumo por adicional">').attr('name', campo + '[quantity]');
+                    var unidade = $('<select class="form-control" aria-label="Unidade do insumo"></select>').attr('name', campo + '[unit_id]');
+                    var mostrarUnidades = function(lista, escolhida) {
+                        unidade.empty();
+                        $.each(lista || [], function(i, u) {
+                            unidade.append($('<option></option>').val(u.id).text(u.nome).prop('selected', u.id == escolhida));
+                        });
+                    };
+                    if (atual) {
+                        busca.append($('<option selected></option>').val(atual.variation_id).text(atual.text));
+                        quantidade.val(atual.quantidade);
+                        mostrarUnidades(atual.unidades, atual.unit_id);
+                    }
+                    td.append(busca, quantidade, unidade);
+                    busca.select2({
+                        allowClear: true,
+                        placeholder: 'Nenhum insumo',
+                        minimumInputLength: 2,
+                        dropdownParent: td.closest('.modal'),
+                        ajax: {
+                            url: '/modules/modifiers/insumos',
+                            dataType: 'json',
+                            delay: 250,
+                            data: function(p) { return { term: p.term }; },
+                            processResults: function(lista) {
+                                return { results: $.map(lista, function(i) { return $.extend({ id: i.variation_id }, i); }) };
+                            }
+                        }
+                    }).on('select2:select', function(e) {
+                        mostrarUnidades(e.params.data.unidades);
+                    }).on('select2:clear', function() {
+                        quantidade.val('');
+                        unidade.empty();
+                    });
+                });
+            }
+            $('div.modifier_modal').on('shown.bs.modal', montarInsumos);
+
+            // Recusa da validação (422): mostra a primeira mensagem, em vez de não acontecer nada.
+            function mostrarErro(xhr) {
+                var erros = (xhr.responseJSON || {}).errors || {};
+                var primeiro = Object.keys(erros)[0];
+                toastr.error(primeiro ? erros[primeiro][0] : LANG.something_went_wrong);
+            }
+
             $(document).on('click', 'button.remove-modifier-row', function(e){
                 $(this).closest('tr').remove();
             });
@@ -98,7 +152,8 @@
                         } else {
                             toastr.error(result.msg);
                         }
-                    }
+                    },
+                    error: mostrarErro
                 });
             });
 
@@ -144,7 +199,8 @@
                                 } else {
                                     toastr.error(result.msg);
                                 }
-                            }
+                            },
+                            error: mostrarErro
                         });
                     });
                 });
@@ -181,7 +237,9 @@
             });
 
             $(document).on('click', 'button.add-modifier-row', function(){
-                $('table#add-modifier-table').append($(this).data('html'));
+                // Índice próprio por linha: nome, preço e insumo da mesma opção chegam juntos ao servidor.
+                $('table#add-modifier-table').append(String($(this).data('html')).replace(/__i__/g, proxima_linha++));
+                montarInsumos();
             });
 
             $(document).on('click', 'button.remove_modifier_product', function(){

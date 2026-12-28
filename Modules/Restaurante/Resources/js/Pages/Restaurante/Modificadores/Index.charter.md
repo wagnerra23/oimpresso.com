@@ -36,6 +36,8 @@ Mostrar os conjuntos de modificadores do negócio, com os modificadores e os pro
 - Abas de Configurações derivadas do menu (`ConfiguracoesSubNav`).
 - Cadastrar, editar e excluir na gaveta (PT-02), cada ação com a permissão do botão da DataTable. O preço só aparece
   na gaveta, como no modal da Blade, e vai ao servidor como o texto digitado (mesma leitura `Util::num_uf`).
+- Ligar a cada opção um insumo do estoque (produto, quantidade e unidade), opcional. A venda baixa o insumo; o preço e o
+  total não mudam. A gaveta só manda o insumo da opção em que alguém mexeu.
 - Tela clássica (`?classico=1`) alcançável para ligar produtos, até essa gaveta existir.
 
 ## Non-Goals
@@ -51,6 +53,7 @@ Mostrar os conjuntos de modificadores do negócio, com os modificadores e os pro
 | R2 | Com a flag desligada, ou com `?classico=1`, a rota devolve a Blade | `ModifierSetsController::index` (`FLAG_V2`) |
 | R3 | Acesso com `product.view` ou `product.create` (#5432) | `ModifierSetsController::index` |
 | R4 | Criar `product.create` · editar `product.update` · excluir `product.delete` | `ModifierSetsController` |
+| R5 | O insumo é da mesma empresa, controla estoque e não é kit nem adicional; opção que não veio no pedido mantém o dela | `ModifierSetsController::insumosDoPedido` |
 
 ## Refs
 

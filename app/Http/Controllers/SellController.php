@@ -2111,7 +2111,7 @@ class SellController extends Controller
 
         $sale = \App\Transaction::with([
             'contact:id,name,supplier_business_name,mobile,email',
-            'sell_lines:id,transaction_id,product_id,variation_id,quantity,unit_price_inc_tax,line_discount_amount',
+            'sell_lines' => fn ($q) => $q->semInsumoDeAdicional()->select(['id', 'transaction_id', 'product_id', 'variation_id', 'quantity', 'unit_price_inc_tax', 'line_discount_amount']), // UC-MODIF-08
             'sell_lines.product:id,name,sku',
             'sell_lines.variations:id,name,sub_sku',
             'payment_lines:id,transaction_id,amount,method,transaction_no,paid_on,note,is_return',
@@ -2532,7 +2532,7 @@ class SellController extends Controller
 
         $sale = \App\Transaction::with([
             'contact:id,name,supplier_business_name',
-            'sell_lines:id,transaction_id,product_id,quantity,unit_price_inc_tax',
+            'sell_lines' => fn ($q) => $q->semInsumoDeAdicional()->select(['id', 'transaction_id', 'product_id', 'quantity', 'unit_price_inc_tax']), // UC-MODIF-08
             'sell_lines.product:id,name',
         ])
             ->where('business_id', $business_id)

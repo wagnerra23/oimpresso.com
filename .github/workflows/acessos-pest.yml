@@ -72,6 +72,7 @@ on:
       - 'Modules/Restaurante/Routes/**'
       - 'tests/Support/RestaurantePacote.php'
       - 'app/Utils/RestaurantUtil.php'
+      - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
       - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
       - 'tests/Feature/Restaurante/**'
       - 'app/Http/Controllers/ContactController.php'
@@ -222,6 +223,7 @@ jobs:
               - 'Modules/Restaurante/Routes/**'
               - 'tests/Support/RestaurantePacote.php'
               - 'app/Utils/RestaurantUtil.php'
+              - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
               - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
               - 'tests/Feature/Restaurante/**'
               - 'app/Http/Controllers/ContactController.php'
