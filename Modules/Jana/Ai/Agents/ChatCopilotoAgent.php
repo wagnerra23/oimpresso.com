@@ -766,9 +766,10 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ->map(fn ($m) => new Message($m->role, $redactor->redact((string) ($m->motor['para_ia'] ?? $m->content))))
             ->all();
 
-        // Injeta summary como system message no início (se existir)
+        // Resumo dos turnos antigos no início (se existir). O laravel/ai só aceita user, assistant e
+        // tool_result: 'system' lança InvalidArgumentException e a conversa inteira ficaria sem resposta.
         if ($summary !== null) {
-            array_unshift($msgs, new Message('system',
+            array_unshift($msgs, new Message('user',
                 "Resumo do histórico anterior desta conversa (turnos antigos comprimidos):\n\n" . $redactor->redact((string) $summary)
             ));
         }
