@@ -27,7 +27,7 @@ vertical (não é módulo de vertical). Separado do `Woocommerce`, que é loja p
   de estoque e total conferido contra o do ML (US-MKT-007, decisões [W] 2026-10-26); a venda nasce
   "a receber" até a conciliação do Mercado Pago. Kit baixa os componentes (na NF-e sai só o kit). Pedido **cancelado** no ML
   desfaz a venda que ainda não foi enviada (estoque e título, uma vez só); enviada, com nota autorizada
-  ou com dinheiro recebido, a venda fica e o pedido mostra o motivo. Se o pedido não traz a situação do
+  ou com dinheiro recebido, a venda fica e o pedido mostra o motivo; quem pode excluir venda (`sell.delete`) cancela à mão. Se o pedido não traz a situação do
   envio, ou traz só `ready_to_ship`, ela é consultada no ML; sem resposta, não cancela e tenta de novo; sem detalhe,
   vira pendência. Anúncio ligado a um tamanho baixa o tamanho do SKU vendido; sem reconhecer a variação, recusa o pedido. O anúncio de kit recebe quantos
   kits o componente mais escasso permite, com a chave `saldo_no_mercado_livre` ligada.
