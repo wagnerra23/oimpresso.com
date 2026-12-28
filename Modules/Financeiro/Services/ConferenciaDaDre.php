@@ -179,10 +179,11 @@ final class ConferenciaDaDre
         }
 
         foreach ($this->importados($biz, $lote) as $t) {
-            if (! isset($donoDe[(int) $t->id])) {
-                $donoDe[(int) $t->id] = (int) $t->transacao_importada;
-                $nivel->push($t);
+            if (isset($donoDe[(int) $t->id])) {
+                continue;
             }
+            $donoDe[(int) $t->id] = (int) $t->transacao_importada;
+            $nivel->push($t);
         }
 
         for ($n = 0; $n < self::NIVEIS && $nivel->isNotEmpty(); $n++) {
@@ -341,7 +342,8 @@ final class ConferenciaDaDre
     {
         [$situacao, $naDre] = $achado;
         $esperado = round((float) $tx->final_total, 2);
-        $o = $operacoes[$tx->type] ?? ['qtd' => 0, 'esperado' => 0.0, 'na_dre' => 0.0, 'falta' => 0.0, 'situacoes' => []];
+        $tipo = (string) $tx->type;
+        $o = $operacoes[$tipo] ?? ['qtd' => 0, 'esperado' => 0.0, 'na_dre' => 0.0, 'falta' => 0.0, 'situacoes' => []];
         $s = $o['situacoes'][$situacao] ?? ['qtd' => 0, 'valor' => 0.0, 'exemplos' => []];
 
         $s['qtd']++;
@@ -354,7 +356,7 @@ final class ConferenciaDaDre
         $o['na_dre'] = round($o['na_dre'] + $naDre, 2);
         $o['falta'] = round($o['esperado'] - $o['na_dre'], 2);
         $o['situacoes'][$situacao] = $s;
-        $operacoes[$tx->type] = $o;
+        $operacoes[$tipo] = $o;
     }
 
     /** @return array<string, array{qtd: int, valor: float, exemplos: list<int>}> só as que existem */
@@ -389,7 +391,7 @@ final class ConferenciaDaDre
      * O fechamento gravado é maior do que as linhas sem conta própria: a venda ganhou conta depois de o caixa fechar. O
      * excesso só é acusado até o valor das vendas com conta, para não chamar de repetido o que veio de outro lugar (sinal).
      *
-     * @return Collection<int, \stdClass>
+     * @return Collection<int, object{id: int, valor: float}&\stdClass>
      */
     private function vendaECaixa(int $biz, string $mes): Collection
     {
