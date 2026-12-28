@@ -62,7 +62,7 @@ const listasDoServidor = {
 }
 
 // As seções na forma do protótipo (produto-blade-forms.jsx, FormProduto), desde 2026-11-04.
-const secoes = ['Dados do produto', 'Configurações', 'Fiscal', 'Impostos e preços']
+const secoes = ['Dados do produto', 'Configurações', 'Fiscal', 'Preços']
 
 describe('opcoesDe', () => {
   it('tira a chave vazia e mantém as outras na ordem', () => {
@@ -92,7 +92,7 @@ describe('Novo produto com as listas do servidor', () => {
     for (const s of secoes) expect(screen.getByText(s)).toBeTruthy()
   })
 
-  it('sem imposto escolhido, o campo mostra "Nenhuma"', () => {
+  it('UC-PCAD-43 · produto novo não mostra o imposto antigo', () => {
     render(
       <ProdutoCreate
         {...(listasDoServidor as never)}
@@ -106,7 +106,7 @@ describe('Novo produto com as listas do servidor', () => {
         enableRacks={false}
       />,
     )
-    expect(document.querySelector('#tax')?.textContent).toContain('Nenhuma')
+    expect(document.querySelector('#tax')).toBeNull()
   })
 })
 
@@ -179,7 +179,7 @@ describe('Editar produto com as listas do servidor', () => {
         permissions={{ opening_stock: false, delete: false }}
       />,
     )
-    for (const s of secoes) expect(screen.getByText(s)).toBeTruthy()
+    for (const s of [...secoes.slice(0, 3), 'Impostos e preços']) expect(screen.getByText(s)).toBeTruthy()
     expect(document.querySelector('#tax')?.textContent).toContain('ICMS 18%')
   })
 })

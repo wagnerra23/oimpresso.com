@@ -170,7 +170,6 @@ const brl = (v: number) =>
 
 function PurchaseCreate({
   business_locations,
-  taxes,
   order_statuses,
   default_purchase_status,
   currency,
@@ -893,7 +892,7 @@ function PurchaseCreate({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card className="gap-2 py-3" data-contract="purchase-descontos">
           <CardHeader className="px-4">
-            <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Descontos / Impostos / Frete</h3>
+            <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Descontos / Frete</h3>
           </CardHeader>
           <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -925,23 +924,6 @@ function PurchaseCreate({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Imposto global</Label>
-                <Select
-                  value={form.data.tax_id || '__none__'}
-                  onValueChange={(v) => form.setData('tax_id', v === '__none__' ? '' : v)}
-                >
-                  <SelectTrigger aria-label="Imposto global" className="mt-1 w-full text-[13px]">
-                    <SelectValue placeholder="Nenhum" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">Nenhum</SelectItem>
-                    {taxes.map((t) => (
-                      <SelectItem key={t.id} value={String(t.id)}>{t.name} ({t.amount}%)</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
               <div>
                 <Label htmlFor="shipping_charges">Frete ({simbolo})</Label>
                 <Input

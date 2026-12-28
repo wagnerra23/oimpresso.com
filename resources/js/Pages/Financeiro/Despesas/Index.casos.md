@@ -87,3 +87,5 @@ last_run: "2026-12-13"
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 - 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: "Limpar filtros", vazio que explica o filtro, erro de exclusão anunciado como alerta e diálogo de excluir com estado e `variant=destructive` do DS. A soma do rodapé (D-DESP-TOTAL) não foi tocada.
+
+- 2026-12-28 · [W+C] sai o campo "Imposto" da Nova despesa (ADR ARQ-0008).

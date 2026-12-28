@@ -855,3 +855,5 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-27).
 - **Regressão que defende:** a tela voltava para reais e a linha ficava com o número em dólar.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+- 2026-12-28 · [W+C] sai o campo "Imposto global"; a compra nova não usa imposto antigo (ADR ARQ-0008).

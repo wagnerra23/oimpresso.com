@@ -2,6 +2,7 @@
 // (produto-blade-forms.jsx): o imposto, se ele já está no preço, o tipo do produto e o preço.
 // O NCM, o CEST e a origem foram para a seção "Fiscal". A conta do preço segue em precos.ts.
 
+import { useState } from 'react';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { SecaoCadastro } from './SecaoCadastro';
@@ -70,14 +71,19 @@ function exemploDoImposto(tipo: 'inclusive' | 'exclusive', aliquota: number, sig
 export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, preco, grade, gradeGravada, composto, metodoCusto, politica }: Props) {
   const novo = modo === 'novo';
   const semImposto = data.tax === '' || data.tax == null;
+  // ADR ARQ-0008: o imposto da nota vem de Fiscal › Tributação. Este campo só aparece no produto que já
+  // tinha imposto ao abrir, para a pessoa poder tirar; fica à vista depois de tirado, até salvar.
+  const [mostraImposto] = useState(!semImposto);
   const nomeImposto = semImposto ? '' : (opcoes.taxes?.[data.tax as number] ?? '');
   const sigla = nomeImposto.split(' ')[0] || 'imposto';
   // A alíquota vem do preço (simples) ou da grade (variável, no Novo ou no Editar); sem nenhum, sem exemplo.
   const aliquota = preco?.aliquota ?? grade?.aliquota ?? gradeGravada?.aliquota;
 
   return (
-    <SecaoCadastro titulo="Impostos e preços" nota={nomeImposto ? `imposto ${nomeImposto}` : undefined}>
+    <SecaoCadastro titulo={mostraImposto ? 'Impostos e preços' : 'Preços'} nota={nomeImposto ? `imposto ${nomeImposto}` : undefined}>
         <Grid cols={3} gap={4}>
+        {mostraImposto && (
+          <>
         <div>
           <Label htmlFor="tax">Imposto aplicável</Label>
           <Select
@@ -130,6 +136,8 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
               </p>
             )}
           </div>
+        )}
+          </>
         )}
         <div>
           <Label htmlFor="type">{novo ? 'Tipo de produto *' : 'Tipo de produto'}</Label>

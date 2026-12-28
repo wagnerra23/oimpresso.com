@@ -406,8 +406,7 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                     {campo('tax_label_2', 'Nome do imposto 2')}
                     {campo('tax_number_2', 'Número do imposto 2')}
                   </Grid>
-                  {ligaCampo('enable_inline_tax', 'Imposto por item', 'escolher o imposto em cada linha da compra e da venda.')}
-                  <p className="pf-nota">Alíquota, CFOP, NCM e CST ficam em NF-e Brasil — aqui só os números que aparecem impressos.</p>
+                  <p className="pf-nota">Aqui ficam só os números que aparecem impressos. Regime, alíquota, CFOP e CST ficam em <a href="/nfe-brasil/tributacao" className="underline">Fiscal › Tributação</a>; o NCM fica no produto.</p>
                 </>
               )}
 
@@ -446,7 +445,6 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                 <>
                   <Grid cols={2} gap={3}>
                     {campo('default_sales_discount', 'Desconto padrão (%)')}
-                    {escolha('default_sales_tax', 'Imposto padrão da venda', opcoes?.impostos, 'Nenhum')}
                     {escolha('sell_price_tax', 'Preço de venda', PRECO_IMPOSTO)}
                     {escolha('item_addition_method', 'Ao repetir um item', ADICAO)}
                     {escolhaPos('amount_rounding_method', 'Arredondamento do total', ARREDONDA, 'Não arredondar')}

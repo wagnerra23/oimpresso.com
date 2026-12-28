@@ -394,3 +394,5 @@ Nenhuma das vias altera linha existente: o efeito é só sobre edições futuras
 - 2026-12-22 · [W+C] **UC-PEDIT-39 (novo):** o Editar passa a exigir nome e unidade e a recusar preço negativo, sub-SKU repetido e valor que o banco cortaria. Medido antes: aceitava todos.
 - 2026-12-22 · [W+C] **UC-PEDIT-38 (estendido):** o Editar recusa o modelo de variação de outra empresa. Medido antes: um valor digitado era gravado dentro do modelo da outra empresa, e um modelo novo pelo nome fazia o Editar inteiro falhar (`business_id` nulo recusado pelo banco). Num produto antigo já ligado a modelo de outra empresa, a variação nova também era gravada nele; agora fica só no produto.
 - 2026-12-24 · [W+C] **UC-VLOJ-160** ([casos da loja](../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md)): coleção e estação no Editar, só com a chave `colecao` da empresa. Desligada, nada aparece, nada é enviado e o gravado fica.
+
+- 2026-12-28 · [W+C] o imposto antigo só aparece no produto que já o tem (UC-PCAD-43) (ADR ARQ-0008).

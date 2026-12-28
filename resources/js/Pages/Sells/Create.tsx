@@ -2152,24 +2152,6 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <FieldError message={errors.invoice_no as string | undefined} />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="tax_rate_id">Imposto do pedido</Label>
-              <Select
-                value={data.tax_rate_id ? String(data.tax_rate_id) : ''}
-                onValueChange={(v) => setData('tax_rate_id', v ? Number(v) : null)}
-              >
-                <SelectTrigger id="tax_rate_id">
-                  <SelectValue placeholder="Sem imposto" />
-                </SelectTrigger>
-                <SelectContent>
-                  {dropdownEntries(props.taxes).map(([id, name]) => (
-                    <SelectItem key={id} value={id}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
 
           {/* Linha colapsável 2: prazo + comissão + price group (cada um só se aplicável) */}

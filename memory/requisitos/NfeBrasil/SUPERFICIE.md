@@ -181,7 +181,6 @@ module: NfeBrasil
 - [EmitirNfceAoFinalizarVenda.php](../../../Modules/NfeBrasil/Listeners/EmitirNfceAoFinalizarVenda.php)
 - [EnviarDanfeNFCePorEmail.php](../../../Modules/NfeBrasil/Listeners/EnviarDanfeNFCePorEmail.php)
 - [EnviarDanfePorEmail.php](../../../Modules/NfeBrasil/Listeners/EnviarDanfePorEmail.php)
-- [SyncFiscalRuleToTaxRate.php](../../../Modules/NfeBrasil/Listeners/SyncFiscalRuleToTaxRate.php)
 
 ## Console / Commands
 

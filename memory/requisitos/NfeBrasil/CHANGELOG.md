@@ -8,6 +8,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Imposto antigo aposentado — 2026-12-28
+
+- O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece
+  em registro que já o tem. A ponte `SyncFiscalRuleToTaxRate` sai. O motor é a única fonte (ADR ARQ-0008, substitui a ARQ-0005).
+
 ### Certificado vindo do Delphi — 2026-12-28
 
 - `php artisan nfe:receber-certificado {empresa}` recebe pela entrada padrão o A1 que o Delphi guarda e grava no cofre. Sem
