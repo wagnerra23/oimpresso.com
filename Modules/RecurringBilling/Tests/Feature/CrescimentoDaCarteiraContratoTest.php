@@ -226,6 +226,28 @@ it('UC-RBCTR-94 · a data combinada que já passou não volta, e a data que outr
     expect($this->contratos()->simularDia($this->biz, $antes->id, 18))->toMatchArray(['para' => '2031-01-18', 'acerto' => 0]);
 });
 
+it('UC-RBCTR-94 · mês já acertado sem fatura no contrato não é cobrado de novo por trocar o dia', function (string $como) {
+    $this->ligar(['proporcional', 'itens', 'fatura_unica', 'vigencia']);
+    $m = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-12']);
+    $s = $this->contrato(['start_date' => '2031-01-10', 'next_due_date' => '2031-01-12', 'plan_id' => $this->plano(['valor' => '40.00'])] + ($como === 'matriz' ? ['contrato_principal_id' => $m->id] : []));
+    if ($como === 'desconto') {
+        $this->contratos()->lancar($this->biz, $s->id, ['tipo' => 'desconto', 'descricao' => 'Primeiro mes ficticio', 'percentual' => 100.0, 'vezes' => 1], $this->usuario);
+    }
+    // Foi ao dia 5 e voltou ao 12 antes de janeiro ser acertado.
+    foreach ([5, 12] as $dia) { $this->contratos()->mudarDia($this->biz, $s->id, $dia); }
+    expect($s->fresh()->next_due_date->toDateString())->toBe('2031-01-12');
+    // A rotina gera antes do vencimento: em 11/01, janeiro já está acertado, e o dia 20 de janeiro ainda não passou.
+    Carbon::setTestNow('2031-01-11 09:00:00');
+    $this->gerar('2031-01-12');
+    expect($this->faturas($s))->toBe([])->and($s->fresh()->next_due_date->toDateString())->toBe('2031-02-12')
+        ->and($this->faturas($m))->toBe([['2031-01-12', $como === 'matriz' ? '140.00' : '100.00']]);
+    expect($this->contratos()->mudarDia($this->biz, $s->id, 20)['para'])->toBe('2031-02-20')
+        ->and($this->contratos()->mudarDia($this->biz, $s->id, 25)['para'])->toBe('2031-02-25')
+        ->and($this->contratos()->mudarDia($this->biz, $s->id, 12)['para'])->toBe('2031-02-12');
+    expect(Artisan::call('rb:regras-novas', ['--business' => $this->biz]))->toBe(0);
+    expect(collect(explode("\n", Artisan::output()))->first(fn ($l) => str_contains($l, 'mais de uma vez')))->toMatch('/\|\s+0\s+\|/');
+})->with(['cobrado na fatura da matriz' => ['matriz'], 'coberto por 100% de desconto' => ['desconto']]);
+
 it('UC-RBCTR-94 · a conferência acha, só lendo, quem ganhou um mês por ir e voltar', function () {
     $meta = fn (int $dia, string $primeira) => ['metadata' => json_encode(['valor' => '100.00', 'ciclo' => 'mensal', 'dia_do_vencimento' => $dia, 'primeira_combinada' => $primeira])];
     $troca = fn (Subscription $s, int $vezes) => collect(range(1, $vezes))->each(fn () => SubscriptionEvent::anotar($s, 'Vencimento passou para o dia 5. Próxima cobrança: 05/02/2031.'));

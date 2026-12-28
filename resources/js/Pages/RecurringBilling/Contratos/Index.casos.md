@@ -611,7 +611,7 @@ last_run_ci: "2026-12-25 (PR #13440, contrato da mensalidade) — Pest EXECUTADO
 - **Status: 🧪**
 
 ## UC-RBCTR-94 · Desfazer a troca do dia não dá um mês · `must` `[V0]`
-- **Aceite:** Dado um contrato que nunca teve fatura, Quando vou a outro dia e volto, uma ou mais vezes e também na virada do ano, Então a primeira cobrança fica na data combinada no começo. Data que já passou não volta. `rb:regras-novas` lista, só lendo, quem ganhou um mês assim.
+- **Aceite:** Dado um contrato que nunca teve fatura, Quando vou a outro dia e volto, uma ou mais vezes e também na virada do ano, Então a primeira cobrança fica na data combinada no começo. Data que já passou não volta, e mês já acertado sem fatura própria (na da matriz, ou coberto por desconto) não é cobrado de novo. `rb:regras-novas` lista, só lendo, quem ganhou um mês assim.
 - **Teste:** [`CrescimentoDaCarteiraContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php) — `UC-RBCTR-94`.
 - **Contrato:** US-RB-077.
 - **Regressão que defende:** do dia 12 para o 5 e de volta ao 12, cobrar só no mês seguinte.

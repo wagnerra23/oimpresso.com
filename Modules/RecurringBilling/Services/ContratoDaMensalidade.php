@@ -269,9 +269,9 @@ final class ContratoDaMensalidade
             return $d->lt($piso) ? CicloDaAssinatura::avancar($d, 1, $dia) : $d;
         };
         // Desfazer: antes da primeira fatura, o dia conta da data combinada no começo, não da que a última troca deixou. Ir e voltar não dá um mês de graça.
-        // Só enquanto a data gravada ainda for a da troca (se outra tela a mudou, vale a gravada) e a data combinada não tiver ficado para trás.
-        $daTroca = $semFatura && $atual->day === min((int) ($sub->metadata['dia_do_vencimento'] ?? 0), $atual->daysInMonth) && $atual->betweenIncluded($primeira, $limite);
-        $novo = $noDia($daTroca ? $primeira : $atual);
+        // Só enquanto a data gravada for a que a própria troca gravou. O mês acertado sem fatura no contrato (cobrado na da matriz, coberto por desconto)
+        // e a data mudada por outra tela já não são dela: aí o dia conta da gravada, senão cobraria o mês de novo.
+        $novo = $noDia($semFatura ? self::antesDaTroca($sub, $atual) : $atual);
         $novo = $novo->lt($piso) ? $noDia($atual) : $novo;
         $dias = (int) $atual->diffInDays($novo, false);
         $cheia = $this->mensalidade($sub);
@@ -287,6 +287,14 @@ final class ContratoDaMensalidade
 
         return ['de' => $atual->toDateString(), 'para' => $novo->toDateString(), 'dias' => $dias,
             'acerto' => ! $antesDaPrimeira && $this->funcoes->ligada($businessId, 'proporcional') ? (int) round($porDia * $dias) : 0] + ($desfaz !== 0 ? ['desfaz' => $desfaz] : []);
+    }
+
+    /** A data que valia antes das trocas de dia, se a gravada ainda for a da última delas; senão, a gravada. */
+    private static function antesDaTroca(Subscription $sub, Carbon $atual): Carbon
+    {
+        $troca = (array) ($sub->metadata['troca_do_dia'] ?? []);
+
+        return ($troca['para'] ?? null) === $atual->toDateString() ? Carbon::parse($troca['de'])->startOfDay() : $atual;
     }
 
     /**
@@ -322,7 +330,7 @@ final class ContratoDaMensalidade
             while ($ancora->daysInMonth < $dia) {
                 $ancora->subMonthNoOverflow();
             }
-            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString(), 'metadata' => ['dia_do_vencimento' => $dia, 'primeira_combinada' => $sub->metadata['primeira_combinada'] ?? $r['de']] + ContratosParados::liberar((array) $sub->metadata)]);
+            $sub->update(['next_due_date' => $r['para'], 'billing_anchor_date' => $ancora->day($dia)->toDateString(), 'metadata' => ['dia_do_vencimento' => $dia, 'troca_do_dia' => ['de' => self::antesDaTroca($sub, Carbon::parse($r['de']))->toDateString(), 'para' => $r['para']], 'primeira_combinada' => $sub->metadata['primeira_combinada'] ?? $r['de']] + ContratosParados::liberar((array) $sub->metadata)]);
             if ($r['acerto'] !== 0) {
                 Lancamento::create(['business_id' => $businessId, 'subscription_id' => $subId, 'tipo' => $r['acerto'] > 0 ? 'unico' : 'credito',
                     'descricao' => sprintf('Mudança do vencimento para o dia %d: %d dias a %s', $dia, abs($r['dias']), $r['dias'] > 0 ? 'mais' : 'menos'),
@@ -472,7 +480,7 @@ final class ContratoDaMensalidade
             $segue = $noTeste && $sub->trial_ends_at->gt(Carbon::today()) && $this->funcoes->ligada($businessId, 'teste_gratis');
             $primeira = $segue ? max($sub->trial_ends_at->toDateString(), Carbon::parse($proximaCobranca)->toDateString()) : $proximaCobranca;
             $sub->update(['status' => $segue ? 'trialing' : 'active', 'canceled_at' => null, 'churn_reason' => null, 'cancelar_em' => null, 'vigencia_fim' => null,
-                'next_due_date' => $primeira, 'billing_anchor_date' => $primeira, 'metadata' => ContratosParados::liberar(ClientesDaCarteira::guardarSaida($sub))]
+                'next_due_date' => $primeira, 'billing_anchor_date' => $primeira, 'metadata' => ContratosParados::liberar(array_diff_key(ClientesDaCarteira::guardarSaida($sub), ['troca_do_dia' => 0]))]
                 + ($noTeste && ! $segue ? ['trial_ends_at' => Carbon::today()->toDateString()] : []));
             $this->registrar($sub, ($segue ? 'Contrato reaberto, ainda no teste grátis' : 'Contrato reaberto').'. Próxima cobrança em '.Carbon::parse($primeira)->format('d/m/Y').'.', SubscriptionEvent::KIND_STATUS, $usuario);
 

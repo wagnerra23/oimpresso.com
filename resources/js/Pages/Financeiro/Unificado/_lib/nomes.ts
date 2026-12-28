@@ -11,6 +11,11 @@ export function semMarcaDaOrigem(contraparte: string, referencias: Record<string
   return texto;
 }
 
+/** Quem paga ou recebe, para mostrar. `contraparte` é o texto gravado, que a gaveta edita: nunca trocar um pelo outro ao salvar. */
+export function quemE(l: { contraparte: string; pessoa?: string | null; referencias?: Record<string, string> | null }): string {
+  return l.pessoa || semMarcaDaOrigem(l.contraparte, l.referencias);
+}
+
 export function titulos(n: number): string {
   return `${n} ${n === 1 ? 'título' : 'títulos'}`;
 }

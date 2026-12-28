@@ -1488,6 +1488,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** "#V-5" para a venda 1001; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-42 · Contraparte mostra a pessoa
+- **Aceite:** Dado uma conta a receber que veio de outro módulo, como a mensalidade · Quando abro a Visão unificada · Então Contraparte traz o nome do cadastro, e não a descrição repetida · E o recibo e o histórico também · E salvar sem mexer não muda o texto gravado.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-42`.
+- **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-FUNI-39 · Receber não zera o saldo previsto
 - **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
