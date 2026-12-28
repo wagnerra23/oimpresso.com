@@ -4610,6 +4610,7 @@
     "memory/requisitos/Relatorios/RUNBOOK-validade.md",
     "memory/requisitos/Relatorios/RUNBOOK-vendas-agrupado.md",
     "memory/requisitos/Relatorios/RUNBOOK-vendas-com-compra.md",
+    "memory/requisitos/Relatorios/RUNBOOK-vendas-por-grupo.md",
     "memory/requisitos/Relatorios/RUNBOOK-vendas-produto.md",
     "memory/requisitos/Relatorios/Relatorios-visual-comparison.md",
     "memory/requisitos/Repair/RUNBOOK-device-models.md",
@@ -4950,12 +4951,12 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4944,
+    "total": 4945,
     "resolved": 3313,
-    "unstamped": 1631,
+    "unstamped": 1632,
     "collisions": 0,
     "by_source": {
-      "unstamped": 1631,
+      "unstamped": 1632,
       "stamped": 1325,
       "derived-adr": 516,
       "derived-handoffs": 645,
