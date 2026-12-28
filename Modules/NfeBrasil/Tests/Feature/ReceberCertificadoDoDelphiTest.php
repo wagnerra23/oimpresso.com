@@ -117,7 +117,7 @@ it('recusa certificado de outro CNPJ e empresa sem CNPJ', function () {
     [$codigo, $saida] = rcdRodar($this->biz, rcdEntrada(rcdPfx('99888777000166')), true); // pii-allowlist (fictício)
     expect($codigo)->toBe(1)->and($saida)->toContain('outro CNPJ');
 
-    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00', 'tax_number_1' => null]);
+    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '00.000.000/0000-00', 'tax_number_1' => null]); // pii-allowlist (padrão da coluna, zerado)
     [$codigo, $saida] = rcdRodar($this->biz, rcdEntrada(rcdPfx()), true);
     expect($codigo)->toBe(1)->and($saida)->toContain('sem CNPJ')
         ->and(rcdAtivos($this->biz))->toBe(0);
