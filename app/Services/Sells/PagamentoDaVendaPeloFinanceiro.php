@@ -641,30 +641,67 @@ final class PagamentoDaVendaPeloFinanceiro
         if ($titulos === [] || $nivel > self::NIVEIS || ! $this->temAgrupamento()) {
             return [];
         }
-        $itens = $this->itensDeGrupoVivo($businessId, $titulos)->get(['i.titulo_id', 'i.tipo', 'i.valor', 'i.agrupamento_id', 'g.titulo_id as parcela']);
+        $itens = $this->itensDeGrupoVivo($businessId, $titulos)->get(['i.id', 'i.titulo_id', 'i.tipo', 'i.valor', 'i.agrupamento_id', 'g.titulo_id as parcela']);
         $saida = [];
         foreach ($itens->groupBy('agrupamento_id') as $grupo => $doGrupo) {
+            // O grupo inteiro, e não só os títulos pedidos: a sobra de centavos cai sempre na mesma conta.
             $lados = DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $grupo)
-                ->groupBy('tipo')->selectRaw('tipo, SUM(valor) AS soma')->pluck('soma', 'tipo')->map(fn ($v) => self::centavos($v));
-            $receber = (int) ($lados['receber'] ?? 0);
-            $pagar = (int) ($lados['pagar'] ?? 0);
+                ->orderBy('id')->get(['id', 'tipo', 'valor'])->groupBy('tipo')->map(fn ($l) => $l->mapWithKeys(fn ($i) => [(int) $i->id => self::centavos($i->valor)])->all());
+            $receber = array_sum($lados['receber'] ?? []);
+            $pagar = array_sum($lados['pagar'] ?? []);
             $maior = max($receber, $pagar);
             $deDevolucao = DB::table('fin_titulo_agrupamento_itens as i')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'i.titulo_id')->on('t.business_id', '=', 'i.business_id'))
                 ->where('i.business_id', $businessId)->where('i.agrupamento_id', $grupo)->where('t.origem_chave', 'like', 'devolucao%')
                 ->groupBy('i.tipo')->selectRaw('i.tipo, SUM(i.valor) AS soma')->pluck('soma', 'tipo')->map(fn ($v) => self::centavos($v));
             $naParcela = $this->recebidoNoGrupo($businessId, (int) $grupo, $doGrupo->first()->parcela, abs($receber - $pagar), $nivel + 1);
-            foreach ($doGrupo as $i) {
-                $valor = self::centavos($i->valor);
-                $ehMaior = ($i->tipo === 'receber' ? $receber : $pagar) === $maior;
-                $parte = fn (int $c): int => $c >= $maior ? $valor : intdiv($valor * max(0, $c), $maior);
-                $doOutroLado = (int) ($deDevolucao[$i->tipo === 'receber' ? 'pagar' : 'receber'] ?? 0);
-                $saida[(int) $i->titulo_id] = [
-                    'no_grupo' => $valor + ($saida[(int) $i->titulo_id]['no_grupo'] ?? 0),
-                    'coberto' => ($ehMaior ? $parte(min($receber, $pagar) + $naParcela['coberto']) : $valor) + ($saida[(int) $i->titulo_id]['coberto'] ?? 0),
-                    'dinheiro' => ($ehMaior ? $parte($naParcela['dinheiro']) : 0) + ($saida[(int) $i->titulo_id]['dinheiro'] ?? 0),
-                    'por_devolucao' => ($ehMaior ? $parte(min($doOutroLado, $receber, $pagar)) : min($valor, intdiv($valor * $doOutroLado, max(1, $maior))))
-                        + ($saida[(int) $i->titulo_id]['por_devolucao'] ?? 0),
+            $partes = [];
+            foreach ($doGrupo->pluck('tipo')->unique() as $tipo) {
+                $ehMaior = ($tipo === 'receber' ? $receber : $pagar) === $maior;
+                $doOutroLado = (int) ($deDevolucao[$tipo === 'receber' ? 'pagar' : 'receber'] ?? 0);
+                $partes[$tipo] = [
+                    'coberto' => self::repartir($lados[$tipo], $ehMaior ? min($receber, $pagar) + $naParcela['coberto'] : $maior, $maior),
+                    'dinheiro' => self::repartir($lados[$tipo], $ehMaior ? $naParcela['dinheiro'] : 0, $maior),
+                    'por_devolucao' => self::repartir($lados[$tipo], $ehMaior ? min($doOutroLado, $receber, $pagar) : $doOutroLado, $maior),
                 ];
+            }
+            foreach ($doGrupo as $i) {
+                $saida[(int) $i->titulo_id] = [
+                    'no_grupo' => self::centavos($i->valor) + ($saida[(int) $i->titulo_id]['no_grupo'] ?? 0),
+                    'coberto' => $partes[$i->tipo]['coberto'][(int) $i->id] + ($saida[(int) $i->titulo_id]['coberto'] ?? 0),
+                    'dinheiro' => $partes[$i->tipo]['dinheiro'][(int) $i->id] + ($saida[(int) $i->titulo_id]['dinheiro'] ?? 0),
+                    'por_devolucao' => $partes[$i->tipo]['por_devolucao'][(int) $i->id] + ($saida[(int) $i->titulo_id]['por_devolucao'] ?? 0),
+                ];
+            }
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Reparte `$parte` de `$todo` entre as contas de um lado do grupo, na proporção de cada uma, sem perder centavo: o que
+     * a divisão deixa sobrar vai um a um, da última conta para trás, e nenhuma passa do próprio valor.
+     *
+     * Exemplo: 120,00 em 3 contas de 100,00 e um lado de 300,00 dá 40,00 a cada; em 33,33 + 33,33 + 33,34 e 55,00 de 100,00,
+     * dá 18,33 + 18,33 + 18,34. Só as partes inteiras somariam 54,99.
+     *
+     * @param  array<int, int>  $valores  item => centavos, na ordem do grupo
+     * @return array<int, int> item => centavos
+     */
+    private static function repartir(array $valores, int $parte, int $todo): array
+    {
+        if ($parte >= $todo) {
+            return $valores;
+        }
+        $parte = max(0, $parte);
+        $saida = array_map(fn (int $v): int => intdiv($v * $parte, $todo), $valores);
+        $sobra = intdiv(array_sum($valores) * $parte, $todo) - array_sum($saida);
+        foreach (array_reverse(array_keys($valores)) as $id) {
+            if ($sobra <= 0) {
+                break;
+            }
+            if ($saida[$id] < $valores[$id]) {
+                $saida[$id]++;
+                $sobra--;
             }
         }
 

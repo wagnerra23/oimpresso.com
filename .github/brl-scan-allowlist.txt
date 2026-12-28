@@ -512,3 +512,12 @@ Excluir o recebimento de R$ 40,00
 ['Total do turno', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00']
 ['Fora das vendas: vale-presente, sinal e crédito', 'R$ 30,00', '']
 Troco de R$ 10,00
+
+# ── Relatórios de venda na tela nova (2026-12-28) ────────────────────────────
+# Valores inventados dos testes (CSV e listas do vendedor). Nenhum é valor de cliente.
+->toContain('Azul royal')->toContain('R$ 10,00')
+"VPP Adesivos";15,00;6,00;"R$ 185,00"
+"VPP Marca 1";17,00;7,00;"R$ 205,00"
+total_paid: '<span data-orig-value="">R$ 0,00</span>'
+getByTestId('lista-rodape-final_total').textContent).toBe('R$ 380.00')
+getByTestId('lista-rodape-total_paid').textContent).toBe('R$ 0.00')

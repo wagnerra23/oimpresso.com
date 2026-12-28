@@ -111,8 +111,8 @@ class PurchaseRequisitionController extends Controller
                     return $html;
                 })
                 ->removeColumn('id')
-                ->editColumn('delivery_date', '@if(!empty($delivery_date)){{@format_datetime($delivery_date)}}@endif')
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('delivery_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->delivery_date))
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('status', function ($row) {
                     $status = '';
                     $order_statuses = $this->purchaseRequisitionStatuses;
@@ -326,17 +326,11 @@ class PurchaseRequisitionController extends Controller
     }
 
     /**
-     * Mesma expressão da diretiva `@format_datetime` (AppServiceProvider), com o shift de fuso preservado de
-     * propósito (ADR 0066). Vazio sai nulo, como o `@if(!empty(...))` da coluna da Blade.
+     * A mesma data da coluna da Blade: a da ADR 0066, ou a hora certa na empresa que ligou (US-ESTOQUE-016). Vazio sai nulo.
      */
     private function formatarDataComoBlade($data): ?string
     {
-        if (empty($data)) {
-            return null;
-        }
-        $hora = session('business.time_format') == 24 ? 'H:i' : 'h:i A';
-
-        return \Carbon::createFromTimestamp(strtotime($data))->format(session('business.date_format', config('constants.default_date_format', 'd/m/Y')).' '.$hora);
+        return \App\Services\Suprimentos\DataDoDocumento::mostrar($data);
     }
 
     /**

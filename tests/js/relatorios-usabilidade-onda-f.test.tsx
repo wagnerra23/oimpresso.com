@@ -149,14 +149,14 @@ describe('Abas à vista', () => {
   });
 });
 
-describe('Vendas por produto · três leituras ligadas', () => {
+describe('Vendas por produto · cinco leituras ligadas', () => {
   const filtros = { customer_id: '7', customer_group_id: '', location_id: '2', category_id: '', brand_id: '', start_date: '2026-12-01', end_date: '2026-12-14' };
   const opcoes = { clientes: [], grupos: [], locais: [], categorias: [], marcas: [] };
   const rodape = { subtotal: 0, por_unidade: [], por_imposto: [] };
   const conferir = (Tela: unknown, props: object, atual: string, outra: string, url: string) => {
     const T = Tela as (p: object) => React.JSX.Element;
     render(<T {...props} />);
-    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
     expect(screen.getByRole('tab', { name: atual }).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByRole('tab', { name: outra }));
     expect(router.get).toHaveBeenCalledWith(url, expect.objectContaining({ tela: 'nova', customer_id: '7', location_id: '2', start_date: '2026-12-01' }));
@@ -262,7 +262,7 @@ describe('Telas que buscam por JSON · erro com "Tentar de novo"', () => {
     render(<SalesRepresentativeIndex vendedores={[]} locais={[]} periodo={{ inicio: '2026-12-01', fim: '2026-12-14' }} base_comissao="invoice_value" moeda={moeda} />);
     await waitFor(() => expect(screen.getByText('Não foi possível carregar o resumo.')).toBeTruthy());
     const antes = fetchMock.mock.calls.length;
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Tentar de novo' })[0]!); // o do resumo; a lista tem o dela
     await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(antes));
   });
 

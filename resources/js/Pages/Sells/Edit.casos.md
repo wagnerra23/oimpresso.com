@@ -370,7 +370,15 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** quem salva por último apagava, sem saber, o que o outro mudou.
 - **Status: 🧪**
 
+## UC-SEDIT-41 · Abrir e salvar a venda não empurra a data `[V0]` `[must]`
+- **Persona:** quem corrige um item da venda de ontem à noite.
+- **Aceite:** Dado uma venda das 22h40 do dia 20 · Quando abro e salvo três vezes sem mexer na data · Então ela continua às 22h40 do dia 20 · E a tela antiga (`?classico=1`) mostra a mesma data.
+- **Teste:** `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` — `UC-SEDIT-41`.
+- **Regressão que defende:** o campo vinha com 3 horas a mais e cada salvamento gravava a soma; a venda da noite ia para o dia seguinte. Listas e recibos seguem a ADR 0066.
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane `sells-pest`)
+
 ## Trilha do tempo
+- 2026-12-28 · [CC] +UC-SEDIT-41: a data da venda não muda ao salvar.
 - 2026-12-25 · [CC] +UC-SEDIT-24, 25 e 26: o servidor mantém o que o envio não traz, o orçamento continua orçamento, e a medida por empresa. `last_run` → 2026-12-25 (G-6).
 - 2026-12-24 · [CC] +UC-CARNED-01 e 02: venda com carnê pede para refazer as parcelas quando o total muda, e a recusa mostra o motivo. Servidor em UC-VLOJ-597 a 603. `last_run` 2026-12-17 → 2026-12-24 (G-6).
 - 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

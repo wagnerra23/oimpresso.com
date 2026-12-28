@@ -91,7 +91,7 @@ class OpeningStockController extends Controller
                     $purchase_lines[$purchase_line->variation_id][$k]['purchase_line_id'] = $purchase_line->id;
                     $purchase_lines[$purchase_line->variation_id][$k]['exp_date'] = $purchase_line->exp_date;
                     $purchase_lines[$purchase_line->variation_id][$k]['lot_number'] = $purchase_line->lot_number;
-                    $purchase_lines[$purchase_line->variation_id][$k]['transaction_date'] = $this->productUtil->format_date($transaction->transaction_date, true);
+                    $purchase_lines[$purchase_line->variation_id][$k]['transaction_date'] = $this->productUtil->format_date_no_shift($transaction->transaction_date, true);
 
                     $purchase_lines[$purchase_line->variation_id][$k]['purchase_line_note'] = $transaction->additional_notes;
                     $purchase_lines[$purchase_line->variation_id][$k]['location_id'] = $transaction->location_id;

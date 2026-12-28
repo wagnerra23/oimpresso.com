@@ -3479,7 +3479,7 @@ class SellController extends Controller
         }
         $customer_groups = CustomerGroup::forDropdown($business_id);
 
-        $transaction->transaction_date = $this->transactionUtil->format_date($transaction->transaction_date, true);
+        $transaction->transaction_date = $this->transactionUtil->format_date_no_shift($transaction->transaction_date, true);
 
         $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
 
