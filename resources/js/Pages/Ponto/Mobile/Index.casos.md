@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Ponto/Mobile/Index
@@ -204,6 +204,7 @@ last_run: "2026-12-24"
 - **[BACKLOG]** Fila do gestor com filtro de origem mobile em Aprovações (passo 3 da thread).
 
 ## Trilha do tempo
+- 2026-12-28 · [W+C] revalidação depois do #13429 (batida sem internet mudou a tela): `RepPMobileContratoTest` e `ponto-offline.test.tsx` rodam no CI do #13267; os casos seguem 🧪 até o manifesto.
 - 2026-12-22 · [W+C] UC-REPP-26/27 — janela de idempotência na marcação e limite de taxa nas rotas do celular e da API (auditoria do Ponto, lote 1.4).
 - 2026-10-26 · UC-REPP-17..22 — ciência do espelho de competência fechada, pela API do app (US-PONTO-020). O botão na tela entrou como UC-REPP-23.
 - 2026-09-29 · [CL] carimbado por criar-tela.mjs e preenchido na thread 06 (PR 2a); UC-REPP-06/07 no PR 2b. Refs: UI-0013 · ADR 0264 G-1/G-2.
