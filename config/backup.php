@@ -344,6 +344,9 @@ return [
         'horas_validade' => (int) env('BACKUP_EXPORTACAO_EMPRESA_HORAS', 24),
     ],
 
+    // Onde quem entrega a cópia para outro servidor anota o último arquivo levado inteiro (scripts/infra/backup-externo-servir.sh).
+    'copia_de_fora' => storage_path('app/copia-de-fora.txt'),
+
     // O combinado para uma parada: quanto de dado se aceita perder e em quanto tempo o sistema volta.
     // `backup:ensaiar --conexao` mede e avisa quando passa.
     'objetivo' => [

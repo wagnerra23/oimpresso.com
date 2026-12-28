@@ -1225,6 +1225,14 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Quem busca a cópia vem às 04:15; se ele parar, só o próprio servidor pode perceber.
+        $schedule->command('backup:de-fora')
+            ->dailyAt('09:05')
+            ->timezone('America/Sao_Paulo')
+            ->name('backup-de-fora-diario')
+            ->withoutOverlapping()
+            ->environments(['live']);
+
         // A cópia da madrugada de domingo passa pela conferência de restauração; falha avisa no sino.
         $schedule->command('backup:ensaiar')
             ->weeklyOn(0, '02:30')

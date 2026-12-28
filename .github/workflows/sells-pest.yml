@@ -688,6 +688,7 @@ jobs:
             tests/Feature/Sells/PrazoDaVendaNaListaTest.php \
             tests/Feature/Sells/SellsShowMargemCustoMedioContratoTest.php \
             tests/Feature/Sells/SellsShowEntregaContratoTest.php \
+            tests/Feature/Sells/EmpresaNoPapelContratoTest.php \
             tests/Feature/Sells/SellsMargemMinimaContratoTest.php \
             tests/Feature/Sells/SellsEmitirCobrancaSaldoContratoTest.php \
             tests/Feature/Sells/SellsEditV3BaseTest.php \

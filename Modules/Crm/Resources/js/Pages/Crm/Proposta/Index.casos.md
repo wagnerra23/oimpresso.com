@@ -155,3 +155,24 @@ Propostas ao mesmo tempo: a empresa é travada antes de escolher o número.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDPRO-23 · propostas ao mesmo tempo: a empresa é travada antes de escolher o número`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-24 · Por qual nome começar a mensagem · `must`
+
+A mensagem pronta usa o primeiro nome de quem decide ou da pessoa do cadastro; quando o cadastro é o nome de uma empresa, começa com "Oi!".
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDPRO-24 · a mensagem pronta não chama empresa pelo primeiro nome, e prefere quem decide`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDPRO-25 · Depois do aceite, o sistema para de perguntar se o cliente viu a proposta · `must`
+
+**Dado** um negócio aberto com a proposta aceita, **quando** o vendedor olha a mensagem pronta ou a lista de negócios parados, **então** a mensagem
+combina o começo e a sugestão é marcar como ganho; sem aceite, a mensagem e a sugestão da etapa continuam as mesmas.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDPRO-25 · com a proposta aceita, a mensagem e a sugestão combinam o começo`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.

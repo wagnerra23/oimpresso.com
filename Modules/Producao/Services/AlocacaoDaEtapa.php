@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Producao\Services;
 
+use App\Scopes\NotasDaLoja;
 use App\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -163,7 +164,7 @@ final class AlocacaoDaEtapa
         $nomes = fn (Collection $ids) => DB::table('users')->where('business_id', $businessId)->whereIn('id', $ids->filter()->unique()->all())
             ->get(['id', 'first_name', 'last_name'])->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
 
-        $etapas = Programacao::query()->where('business_id', $businessId)->where('posto_id', $postoId)
+        $etapas = Programacao::query()->tap(fn ($q) => NotasDaLoja::limitarDaProducao($q, $businessId))->where('business_id', $businessId)->where('posto_id', $postoId)
             ->whereIn('status', ['pendente', 'iniciada'])->orderBy('inicio_previsto')->orderBy('id')->get();
         $quem = $nomes($etapas->pluck('user_id'));
 

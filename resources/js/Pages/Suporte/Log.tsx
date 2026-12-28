@@ -7,6 +7,7 @@
 // update/delete. As colunas "Motivo declarado" e "Duração" do protótipo ficam fora: o
 // schema não grava nenhum dos dois (ver charter §Lacunas).
 
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import { Deferred, Head, Link } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowLeft, Lock } from 'lucide-react';
@@ -80,6 +81,7 @@ const colunas: ColumnDef<LinhaLog>[] = [
 ];
 
 export default function Log({ logs }: Props) {
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511): o lugar e a volta já estão nas abas
   const linhas = logs?.data ?? [];
 
   return (
@@ -87,11 +89,11 @@ export default function Log({ logs }: Props) {
       <Head title="Suporte · log de acessos" />
 
       <div className="p-6 max-w-6xl mx-auto space-y-5">
-        <Inline asChild gap={1} className="w-fit text-sm text-muted-foreground hover:text-foreground">
+        {!noMenu && <Inline asChild gap={1} className="w-fit text-sm text-muted-foreground hover:text-foreground">
           <Link href="/suporte/empresas">
             <ArrowLeft className="size-3.5" aria-hidden /> Suporte · empresas
           </Link>
-        </Inline>
+        </Inline>}
 
         <div data-contract="cabecalho">
           <PageHeader

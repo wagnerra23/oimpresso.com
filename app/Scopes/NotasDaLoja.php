@@ -76,11 +76,22 @@ final class NotasDaLoja implements Scope
         }
     }
 
-    /** Orçamento que ainda não virou ordem é da empresa; o que virou segue a ordem. */
+    /** Etapa ou evento da linha de produção: `os_tipo` diz se a ordem é da gráfica ou da fábrica, e ele segue a ordem. */
+    public static function limitarDaProducao(Consulta $q, int $businessId): void
+    {
+        if (self::lojas() !== null) {
+            $q->where(fn ($q) => $q->whereNotIn('os_tipo', ['comvis_os', 'pcp_ordem'])
+                ->orWhere(fn ($q) => $q->where('os_tipo', 'comvis_os')->whereIn('os_id', self::ordens($businessId)->select('da_loja.id')))
+                ->orWhere(fn ($q) => $q->where('os_tipo', 'pcp_ordem')->whereIn('os_id', DB::table('pcp_ordens as da_fabrica')->where('da_fabrica.business_id', $businessId)
+                    ->tap(fn ($q) => self::limitar($q, 'pcp_ordens', 'da_fabrica'))->select('da_fabrica.id'))));
+        }
+    }
+
+    /** Orçamento que ainda não virou ordem é da empresa; o que virou segue a ordem. Visita sem orçamento continua à vista. */
     public static function limitarOrcamentos(Consulta $q, string $coluna, int $businessId): void
     {
         if (self::lojas() !== null) {
-            $q->where(fn ($q) => $q->whereIn($coluna, self::ordens($businessId)->whereNotNull('da_loja.orcamento_id')->select('da_loja.orcamento_id'))
+            $q->where(fn ($q) => $q->whereNull($coluna)->orWhereIn($coluna, self::ordens($businessId)->whereNotNull('da_loja.orcamento_id')->select('da_loja.orcamento_id'))
                 ->orWhereNotIn($coluna, DB::table('comvis_os')->where('business_id', $businessId)->whereNotNull('orcamento_id')->select('orcamento_id')));
         }
     }

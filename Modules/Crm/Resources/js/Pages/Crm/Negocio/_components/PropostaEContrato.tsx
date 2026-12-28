@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Copy, Download, FileText, Plus, Send } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -8,26 +8,30 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Inline, Stack } from '@/Components/layout';
 import { CRM_BOTAO, CrmCartao, CrmGaveta, CrmMini, CrmPilula, type TomPilula } from '../../_components/CrmBlocos';
 import { crmJson } from '../../_components/crmJson';
-import { Campo } from '../../_components/vendas';
-import { brl, copiar, useEnviar } from '../../_components/vendasUtil';
-import type { Contrato, Proposta } from './tipos';
+import { Campo, Escolha } from '../../_components/vendas';
+import { brl, copiar, opcoesDe, useEnviar } from '../../_components/vendasUtil';
+import { COMO_ACEITOU, type Contrato, type Proposta } from './tipos';
 
 const SITUACAO: Record<string, [string, TomPilula]> = {
   rascunho: ['Rascunho', 'mute'], aprovacao: ['Espera aprovação', 'warn'], liberada: ['Aprovada para mandar', 'info'], enviada: ['Com o cliente', 'info'], aceita: ['Aceita', 'ok'],
   recusada: ['Recusada', 'neg'], vencida: ['Vencida', 'warn'], substituida: ['Versão antiga', 'mute'], cancelada: ['Cancelada', 'mute'], encerrada: ['Encerrada com o negócio', 'mute'],
 };
 
-export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir, aberto }: { negocioId: number; propostas: Proposta[]; podeEditar: boolean; podeGerir: boolean; aberto: boolean }) {
-  const [link, setLink] = useState<{ url: string; texto: string } | null>(null);
+export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir, aberto, eu }: { negocioId: number; propostas: Proposta[]; podeEditar: boolean; podeGerir: boolean; aberto: boolean; eu: number }) {
+  const [link, setLink] = useState<{ url: string; texto: string; outro: boolean } | null>(null);
   const [gerando, setGerando] = useState<number | null>(null);
   const [aprovar, setAprovar] = useState<Proposta | null>(null);
   const [cancelar, setCancelar] = useState<Proposta | null>(null);
+  const [aceitar, setAceitar] = useState<Proposta | null>(null);
+  const [trocar, setTrocar] = useState<Proposta | null>(null);
   const gerar = async (p: Proposta) => {
     setGerando(p.id);
     const r = await crmJson<{ url: string; texto: string }>(`/crm/ofertas/${p.id}/link`, 'POST');
     setGerando(null);
-    if (r.ok && r.dados) setLink(r.dados);
-    else toast.error(r.msg ?? 'Não foi possível gerar o link.');
+    if (r.ok && r.dados) {
+      setLink({ ...r.dados, outro: p.situacao === 'enviada' });
+      router.reload({ only: ['propostas', 'historia', 'ajuda', 'negocio'] }); // a proposta passa a “Com o cliente”
+    } else toast.error(r.msg ?? 'Não foi possível gerar o link.');
   };
   return (
     <CrmCartao data-contract="negocio-propostas" titulo="Propostas"
@@ -42,13 +46,14 @@ export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir
               <Inline justify="between" gap={3} wrap>
                 <span className="min-w-0 flex-1">
                   <Inline gap={2} wrap><span className="text-sm font-medium">{p.titulo}</span><CrmPilula tom={tom}>{rotulo}</CrmPilula></Inline>
-                  <span className="mt-1 block text-xs text-muted-foreground">Nº {p.numero}, versão {p.versao}{p.autor ? ` · ${p.autor}` : ''} · válida até {p.valida_ate}{p.desconto_pct > 0 ? ` · desconto ${p.desconto_pct.toLocaleString('pt-BR')}%` : ''}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">Nº {p.numero}, versão {p.versao}{p.autor ? ` · ${p.autor}` : ''} · válida até {p.valida_ate}{p.desconto_pct > 0 ? ` · maior desconto ${p.desconto_pct.toLocaleString('pt-BR')}%` : ''}</span>
                 </span>
                 <Inline gap={1} wrap>
                   <Button asChild variant="ghost" size="sm" className={CRM_BOTAO}><a href={`/crm/ofertas/${p.id}/pdf`} target="_blank" rel="noreferrer"><FileText aria-hidden /> PDF</a></Button>
                   {podeEditar && aberto && !['aceita', 'substituida'].includes(p.situacao) && <Button asChild variant="ghost" size="sm" className={CRM_BOTAO}><Link href={`/crm/negocios/${negocioId}/proposta/${p.id}`}>{['rascunho', 'aprovacao', 'liberada'].includes(p.situacao) ? 'Editar' : 'Nova versão'}</Link></Button>}
-                  {podeGerir && p.situacao === 'aprovacao' && <Button size="sm" className={CRM_BOTAO} onClick={() => setAprovar(p)}>Decidir desconto</Button>}
-                  {podeEditar && vai && <Button variant="outline" size="sm" className={CRM_BOTAO} disabled={gerando !== null} onClick={() => gerar(p)}><Send aria-hidden /> {gerando === p.id ? 'Gerando…' : 'Mandar ao cliente'}</Button>}
+                  {podeGerir && p.situacao === 'aprovacao' && p.autor_id !== eu && <Button size="sm" className={CRM_BOTAO} onClick={() => setAprovar(p)}>Decidir desconto</Button>}
+                  {podeEditar && vai && <Button variant="outline" size="sm" className={CRM_BOTAO} disabled={gerando !== null} onClick={() => (p.situacao === 'enviada' ? setTrocar(p) : gerar(p))}><Send aria-hidden /> {gerando === p.id ? 'Gerando…' : p.situacao === 'enviada' ? 'Gerar outro link' : 'Mandar ao cliente'}</Button>}
+                  {podeEditar && aberto && vai && <Button variant="outline" size="sm" className={CRM_BOTAO} onClick={() => setAceitar(p)}>Registrar aceite</Button>}
                   {podeEditar && aberto && ['rascunho', 'aprovacao', 'liberada', 'enviada', 'vencida'].includes(p.situacao) && <Button variant="ghost" size="sm" className={CRM_BOTAO} onClick={() => setCancelar(p)}>Cancelar</Button>}
                 </Inline>
               </Inline>
@@ -60,6 +65,9 @@ export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir
                   </Inline>
                 ))}
               </ul>
+              {p.situacao === 'aprovacao' && (p.autor_id === eu || !podeGerir) && (
+                <p className="m-0 mt-1 text-xs text-muted-foreground">Outra pessoa que gerencia vendas precisa aprovar este desconto. Se é você quem decide, aumente o limite em Ajustes de venda e salve a proposta de novo.</p>
+              )}
               {(p.decidida_em || p.motivo || p.situacao === 'enviada' || p.aberturas > 0) && (
                 <p className="m-0 mt-1 text-xs text-muted-foreground">
                   {p.decidida_em ? `${p.situacao === 'aceita' ? 'Aceita' : 'Respondida'} por ${p.decidida_por ?? 'cliente'} em ${p.decidida_em}.` : p.aberturas > 0 ? `O cliente abriu ${p.aberturas} ${p.aberturas > 1 ? 'vezes' : 'vez'}, a última em ${p.ultima_abertura_em}.` : p.situacao === 'enviada' ? 'O cliente ainda não abriu.' : ''}
@@ -75,13 +83,40 @@ export function PropostasDoNegocio({ negocioId, propostas, podeEditar, podeGerir
           rodape={<><Button variant="outline" onClick={() => copiar(link.url, 'Link copiado.')}><Copy aria-hidden /> Só o link</Button><Button onClick={() => copiar(link.texto, 'Texto copiado.')}><Copy aria-hidden /> Copiar o texto</Button></>}>
           <Stack gap={3} className="px-[18px] pb-4">
             <Textarea aria-label="Texto para o cliente" readOnly rows={6} value={link.texto} />
-            <p className="m-0 text-xs text-muted-foreground">O link anterior desta proposta deixou de valer.</p>
+            {link.outro && <p className="m-0 text-xs text-muted-foreground">O link anterior desta proposta deixou de valer.</p>}
+            <a className="text-sm text-primary underline-offset-4 hover:underline" href={link.url} target="_blank" rel="noreferrer">Ver como o cliente vê</a>
           </Stack>
         </CrmGaveta>
       )}
       {aprovar && <DecidirDesconto p={aprovar} onFechar={() => setAprovar(null)} />}
       {cancelar && <CancelarProposta p={cancelar} onFechar={() => setCancelar(null)} />}
+      {aceitar && <RegistrarAceite p={aceitar} onFechar={() => setAceitar(null)} />}
+      {trocar && (
+        <CrmGaveta titulo="Gerar outro link?" subtitulo={`${trocar.titulo}: o link que já foi mandado deixa de abrir.`} onFechar={() => setTrocar(null)}
+          rodape={<><Button variant="outline" onClick={() => setTrocar(null)}>Voltar</Button><Button disabled={gerando !== null} onClick={() => { const p = trocar; setTrocar(null); void gerar(p); }}>Gerar outro link</Button></>}>
+          <p className="m-0 px-[18px] pb-4 text-sm text-muted-foreground">Faça isto só se o cliente perdeu o link. Depois, mande o novo para ele.</p>
+        </CrmGaveta>
+      )}
     </CrmCartao>
+  );
+}
+
+function RegistrarAceite({ p, onFechar }: { p: Proposta; onFechar: () => void }) {
+  const { ocupado, erros, enviar } = useEnviar();
+  const [f, setF] = useState({ opcao: String(p.opcoes[0]?.opcao ?? 1), nome: '', como: '' });
+  const o = p.opcoes.find((x) => String(x.opcao) === f.opcao);
+  const falta = f.nome.trim().length < 3 ? 'Escreva quem aceitou.' : f.como === '' ? 'Diga por onde foi.' : null;
+  return (
+    <CrmGaveta titulo="Registrar aceite" subtitulo="Para o cliente que aceitou fora do link. Fica escrito quem registrou." onFechar={onFechar}
+      rodape={<><Button variant="outline" onClick={onFechar}>Cancelar</Button><Button disabled={ocupado || falta !== null} aria-describedby={falta ? 'ra-falta' : undefined} onClick={() => enviar('post', `/crm/ofertas/${p.id}/aceite`, { opcao: Number(f.opcao), nome: f.nome.trim(), como: f.como }, onFechar)}>{ocupado ? 'Salvando…' : 'Registrar'}</Button></>}>
+      <Stack gap={4} className="px-[18px] pb-4">
+        {p.opcoes.length > 1 && <Campo id="ra-opcao" rotulo="Opção escolhida"><Escolha id="ra-opcao" valor={f.opcao} opcoes={p.opcoes.map((x) => ({ value: String(x.opcao), label: x.nome }))} aoMudar={(v) => setF({ ...f, opcao: v })} /></Campo>}
+        {o && <p className="m-0 rounded-md bg-muted p-3 text-sm tabular-nums">{p.titulo}: {[o.mensal > 0 ? `${brl(o.mensal)} por mês` : null, o.unico > 0 ? `${brl(o.unico)} uma vez` : null].filter(Boolean).join(' + ') || brl(0)}</p>}
+        <Campo id="ra-nome" rotulo="Quem aceitou" erro={erros.nome}><Input id="ra-nome" maxLength={60} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
+        <Campo id="ra-como" rotulo="Por onde" erro={erros.como}><Escolha id="ra-como" valor={f.como} opcoes={opcoesDe(COMO_ACEITOU)} aoMudar={(v) => setF({ ...f, como: v })} /></Campo>
+        {falta && <p id="ra-falta" className="m-0 text-xs text-muted-foreground">{falta}</p>}
+      </Stack>
+    </CrmGaveta>
   );
 }
 

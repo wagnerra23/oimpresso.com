@@ -89,6 +89,7 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
         Route::post('negocios/{id}/proposta/{oferta?}', [V\OfertaController::class, 'salvar'])->whereNumber(['id', 'oferta'])->name('salvar');
         Route::post('ofertas/{id}/link', [V\OfertaController::class, 'link'])->whereNumber('id')->name('link');
         Route::post('ofertas/{id}/aprovar', [V\OfertaController::class, 'aprovar'])->whereNumber('id')->name('aprovar');
+        Route::post('ofertas/{id}/aceite', [V\OfertaController::class, 'aceite'])->whereNumber('id')->name('aceite');
         Route::post('ofertas/{id}/cancelar', [V\OfertaController::class, 'cancelar'])->whereNumber('id')->name('cancelar');
         Route::get('ofertas/{id}/pdf', [V\OfertaController::class, 'pdf'])->whereNumber('id')->name('pdf');
     });

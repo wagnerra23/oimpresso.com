@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use App\Transaction;
 use App\Utils\TransactionUtil;
 use Carbon\CarbonInterface;
@@ -126,7 +127,7 @@ final class Terceirizados
     /** Feitos e ainda não pagos, por terceirizado. @return list<array<string, mixed>> */
     public function listar(int $businessId): array
     {
-        $servicos = DB::table('cv_instalacoes as i')->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'i.parceiro_transacao_id')->on('t.business_id', '=', 'i.business_id'))
+        $servicos = DB::table('cv_instalacoes as i')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'i.os_id', $businessId))->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'i.parceiro_transacao_id')->on('t.business_id', '=', 'i.business_id'))
             ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('i.business_id', $businessId)->whereNotNull('i.parceiro_id')->whereNull('i.deleted_at')->where(fn ($q) => $q->whereNull('t.id')->orWhere('t.payment_status', '!=', 'paid'))
             ->where('i.status', '!=', 'cancelada')->whereNull('i.parceiro_pago_em')->orderBy('i.data_agendada')->get(['i.id', 'i.parceiro_id', 'i.parceiro_valor', 'i.status', 'i.data_agendada', 'i.data_fim', 'i.ida', 'o.numero', 'c.name as cliente', 't.id as despesa_id'])->groupBy('parceiro_id');

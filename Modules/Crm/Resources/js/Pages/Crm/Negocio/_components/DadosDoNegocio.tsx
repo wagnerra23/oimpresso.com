@@ -24,8 +24,8 @@ export function DadosDoNegocio({ n, equipe, podeEditar }: { n: NegocioCompleto; 
         ['Valor', `${brl(n.valor)}${n.valor_confirmado ? ' · confirmado' : ''}`],
         ['Previsão', n.fechamento_previsto ? dataHora(n.fechamento_previsto).slice(0, 10) : 'Sem data'],
         ['Responsável', dono],
-        ['Telefone', n.contato?.telefone ?? 'Sem telefone'],
-        ['E-mail', n.contato?.email ?? 'Sem e-mail'],
+        ['Telefone', n.contato?.telefone || 'Sem telefone'],
+        ['E-mail', n.contato?.email || 'Sem e-mail'],
         ...(n.indicado_por ? [['Indicado por', n.indicado_por]] : []),
       ]} />
       {n.contato && <Link href={`/contacts/${n.contato.id}`} className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline">Abrir o cadastro do cliente</Link>}

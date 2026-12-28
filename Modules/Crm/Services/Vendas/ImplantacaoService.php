@@ -217,6 +217,9 @@ final class ImplantacaoService
         if ($tipo === 'hora' && ((int) ($d['minutos'] ?? 0) < 1 || (int) $d['minutos'] > 1440)) {
             throw new \DomainException('Informe o tempo, de 1 minuto a 24 horas.');
         }
+        if ($tipo === 'hora' && ! empty($d['data']) && Carbon::parse($d['data'])->startOfDay()->gt(today())) {
+            throw new \DomainException('Hora trabalhada é de hoje ou de antes.');
+        }
         if ($tipo === 'satisfacao' && (! is_numeric($d['nota'] ?? null) || (int) $d['nota'] < 0 || (int) $d['nota'] > 10)) {
             throw new \DomainException('A nota vai de 0 a 10.');
         }
@@ -415,14 +418,14 @@ final class ImplantacaoService
         })->all();
     }
 
-    /** @return array{vendidas: float, gastas: float, valor_vendido: float, custo: float, lucro: float} */
+    /** @return array{vendidas: float, gastas: float, valor_vendido: float, custo_da_hora: float, custo: float, lucro: float} */
     public function contaDeHoras(int $businessId, int $id): array
     {
         $i = $this->linha($businessId, $id);
         $gastas = round(((int) DB::table('crm_implantacao_registros')->where('business_id', $businessId)->where('implantacao_id', $id)->where('tipo', 'hora')->sum('minutos')) / 60, 2);
         $custo = round($gastas * (float) $this->ajustes->ler($businessId, 'capacidade')['custo_hora'], 2);
 
-        return ['vendidas' => (float) $i->horas_vendidas, 'gastas' => $gastas, 'valor_vendido' => round((float) $i->valor_vendido, 2), 'custo' => $custo, 'lucro' => round((float) $i->valor_vendido - $custo, 2)];
+        return ['vendidas' => (float) $i->horas_vendidas, 'gastas' => $gastas, 'valor_vendido' => round((float) $i->valor_vendido, 2), 'custo_da_hora' => (float) $this->ajustes->ler($businessId, 'capacidade')['custo_hora'], 'custo' => $custo, 'lucro' => round((float) $i->valor_vendido - $custo, 2)];
     }
 
     /** @return array{limite: int, no_mes: int, cabem: int|null} implantações que começam no mês contra o que a equipe aguenta */

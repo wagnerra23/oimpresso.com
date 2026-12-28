@@ -35,7 +35,7 @@ interface Props {
     id: number; titulo: string; ramo: string; situacao: string; inicio: string; prazo: string | null; prometido: string | null; pausa: { desde: string; de: string; motivo: string } | null; dias_pausada_cliente: number; entrou_em_uso: string | null; aceita_por: string | null;
     concluida_em: string | null; negocio_id: number | null; empresa_id: number | null; primeiros_passos?: boolean; tem_link: boolean; cliente: { id: number; nome: string; telefone: string | null; email: string | null }; responsavel_id: string;
   };
-  tarefas: Tarefa[]; registros: Registro[]; horas: { vendidas: number; gastas: number; valor_vendido: number; custo: number; lucro: number }; rede: Array<{ id: number; titulo: string; situacao: string; rede_de_id: number | null }>;
+  tarefas: Tarefa[]; registros: Registro[]; horas: { vendidas: number; gastas: number; valor_vendido: number; custo_da_hora: number; custo: number; lucro: number }; rede: Array<{ id: number; titulo: string; situacao: string; rede_de_id: number | null }>;
   trilhas: Trilhas; saude?: Saude | null; equipe: Opcao[]; pode_editar: boolean; operadora: boolean; funcoes: Record<string, boolean>;
 }
 type Acao = 'pausar' | 'inicio' | 'em_uso' | 'aceitar_fase' | 'encerrar' | 'cancelar' | 'ligar_empresa';
@@ -129,7 +129,8 @@ export default function ImplantacaoFicha({ implantacao: i, tarefas, registros, h
         <Stack gap={4} className="min-w-0">
           {i.prometido && <CrmCartao data-contract="ficha-prometido" titulo="Prometido na venda"><p className="m-0 whitespace-pre-line text-sm">{i.prometido}</p></CrmCartao>}
           <CrmCartao data-contract="ficha-horas" titulo="Horas">
-            <CrmMini linhas={[['Vendidas', `${horas.vendidas.toLocaleString('pt-BR')} h`], ['Gastas', <span key="g" className={horas.vendidas > 0 && horas.gastas > horas.vendidas ? 'text-destructive' : undefined}>{horas.gastas.toLocaleString('pt-BR')} h</span>], ['Cobrado', brl(horas.valor_vendido)], ['Custo', brl(horas.custo)], ['Sobra', brl(horas.lucro)]]} />
+            <CrmMini linhas={[['Vendidas', `${horas.vendidas.toLocaleString('pt-BR')} h`], ['Gastas', <span key="g" className={horas.vendidas > 0 && horas.gastas > horas.vendidas ? 'text-destructive' : undefined}>{horas.gastas.toLocaleString('pt-BR')} h</span>], ['Vendido', brl(horas.valor_vendido)], ...(horas.custo_da_hora > 0 ? [['Custo das horas', brl(horas.custo)], ['Sobra', brl(horas.lucro)]] : [])]} />
+            {horas.custo_da_hora <= 0 && <p className="m-0 mt-3 text-xs text-muted-foreground">Para ver o custo e a sobra, ponha o custo da hora em Ajustes de venda.</p>}
           </CrmCartao>
           {saude !== null && funcoes.primeiros_90_dias && operadora && (
             <DeferredComErro data="saude" titulo="Não foi possível carregar o uso do cliente." fallback={<Skeleton className="h-40 w-full" />}>

@@ -25,11 +25,11 @@ import { TarefasDoNegocio } from './_components/TarefasDoNegocio';
 import { DadosDoNegocio, PerguntasDoNegocio, PessoasDoNegocio, type PerguntasDoRamo } from './_components/DadosDoNegocio';
 import { ContratoDoNegocio, PropostasDoNegocio } from './_components/PropostaEContrato';
 import { AjudaParaVender, HistoriaDoNegocio, RoteiroDaDemonstracao } from './_components/AjudaEHistoria';
-import type { Ajuda, Contrato, EtapaDoNegocio, Evento, NegocioCompleto, Pessoa, Proposta, Roteiro, Tarefa } from './_components/tipos';
+import type { Ajuda, Contrato, EtapaDoNegocio, Evento, GanhoPrevisto, NegocioCompleto, Pessoa, Proposta, Roteiro, Tarefa } from './_components/tipos';
 
 interface Props {
   negocio: NegocioCompleto; etapas: EtapaDoNegocio[]; motivos: Record<string, string>; tipos_de_tarefa: Record<string, string>; perguntas: PerguntasDoRamo; ramos: Record<string, string>; equipe: Opcao[];
-  pode_editar: boolean; pode_gerir: boolean; funcoes: Record<string, boolean>; historia?: Evento[]; tarefas?: Tarefa[]; pessoas: Pessoa[]; propostas: Proposta[]; contrato: Contrato | null; implantacao_id: number | null; ajuda: Ajuda; roteiro: Roteiro | null;
+  pode_editar: boolean; pode_gerir: boolean; funcoes: Record<string, boolean>; historia?: Evento[]; tarefas?: Tarefa[]; pessoas: Pessoa[]; propostas: Proposta[]; contrato: Contrato | null; implantacao_id: number | null; ajuda: Ajuda; roteiro: Roteiro | null; ganho?: GanhoPrevisto | null; veio_de?: string | null; eu: number;
 }
 
 export default function NegocioIndex(p: Props) {
@@ -77,7 +77,7 @@ export default function NegocioIndex(p: Props) {
           <DeferredComErro data="tarefas" titulo="Não foi possível carregar as tarefas." fallback={<Skeleton className="h-32 w-full" />}>
             <TarefasDoNegocio negocioId={n.id} tarefas={p.tarefas ?? []} tipos={p.tipos_de_tarefa} equipe={p.equipe} responsavelId={n.responsavel_id} podeEditar={p.pode_editar} />
           </DeferredComErro>
-          {funcoes.proposta_com_itens && <PropostasDoNegocio negocioId={n.id} propostas={p.propostas} podeEditar={p.pode_editar} podeGerir={p.pode_gerir} aberto={!terminado} />}
+          {funcoes.proposta_com_itens && <PropostasDoNegocio negocioId={n.id} propostas={p.propostas} podeEditar={p.pode_editar} podeGerir={p.pode_gerir} aberto={!terminado} eu={p.eu} />}
           {p.contrato && <ContratoDoNegocio negocioId={n.id} c={p.contrato} podeEditar={p.pode_editar} podeGerir={p.pode_gerir} comMensalidade={!!funcoes.mensalidade_do_contrato} />}
           <DeferredComErro data="historia" titulo="Não foi possível carregar a história." fallback={<Skeleton className="h-48 w-full" />}>
             <HistoriaDoNegocio negocioId={n.id} historia={p.historia ?? []} etapas={etapas} podeEditar={p.pode_editar} />
@@ -93,18 +93,18 @@ export default function NegocioIndex(p: Props) {
       </div>
 
       {fechar && (
-        <FecharNegocio titulo={n.titulo} ganho={fechar.id === 'ganho'} rotulo={fechar.rotulo} motivos={p.motivos} pedePrometido={!!funcoes.fechamento} ocupado={ocupado}
+        <FecharNegocio titulo={n.titulo} ganho={fechar.id === 'ganho'} rotulo={fechar.rotulo} motivos={p.motivos} pedePrometido={!!funcoes.fechamento} previsto={p.ganho} ocupado={ocupado}
           onFechar={() => setFechar(null)} onConfirmar={(d) => mover(fechar, { motivo: d.motivo, texto: d.razao, prometido: d.prometido })} />
       )}
-      {reabrir && <Reabrir negocioId={n.id} etapas={etapas.filter((e) => !e.terminal)} onFechar={() => setReabrir(false)} />}
+      {reabrir && <Reabrir negocioId={n.id} etapas={etapas.filter((e) => !e.terminal)} veioDe={p.veio_de} onFechar={() => setReabrir(false)} />}
       </CrmCorpo>
     </Stack>
   );
 }
 
-function Reabrir({ negocioId, etapas, onFechar }: { negocioId: number; etapas: EtapaDoNegocio[]; onFechar: () => void }) {
+function Reabrir({ negocioId, etapas, veioDe, onFechar }: { negocioId: number; etapas: EtapaDoNegocio[]; veioDe?: string | null; onFechar: () => void }) {
   const { ocupado, enviar } = useEnviar();
-  const [etapa, setEtapa] = useState(etapas.at(-1)?.id ?? '');
+  const [etapa, setEtapa] = useState((etapas.find((e) => e.id === veioDe) ?? etapas.at(-1))?.id ?? '');
   const [motivo, setMotivo] = useState('');
   return (
     <CrmGaveta titulo="Reabrir negócio" subtitulo="Fica na história quem reabriu e por quê." onFechar={onFechar}

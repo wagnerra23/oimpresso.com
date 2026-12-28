@@ -508,6 +508,7 @@ module: Financeiro
 - [TituloCreateSheet.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/TituloCreateSheet.tsx)
 - [TituloEditSheet.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/TituloEditSheet.tsx)
 - [useFinFavs.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/useFinFavs.tsx)
+- [AcoesDaTela.tsx](../../../resources/js/Pages/Financeiro/_shared/AcoesDaTela.tsx)
 - [FinStatStrip.tsx](../../../resources/js/Pages/Financeiro/_shared/FinStatStrip.tsx)
 - [FinanceiroAbas.tsx](../../../resources/js/Pages/Financeiro/_shared/FinanceiroAbas.tsx)
 - [FinanceiroSubNav.tsx](../../../resources/js/Pages/Financeiro/_shared/FinanceiroSubNav.tsx)

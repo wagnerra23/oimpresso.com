@@ -35,7 +35,10 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { PageHeader } from '@/Components/PageHeader';
+import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
+import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
 import { Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -1582,6 +1585,20 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
     return { count: pagination?.total ?? lancamentos.length, entrada: pagination?.entrada ?? entrada, saida: pagination?.saida ?? saida };
   }, [lancamentos, pagination]);
 
+  const noMenuPorRamo = useAbasNoShell();
+  const acoesDaTela: PageHeaderOverflowItem[] = [
+    { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
+    { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
+    { key: 'fechamento', label: 'Fechamento',      icon: <CheckSquare size={13} />, onClick: () => setChecklistOpen(true),                               title: 'Trilha de 12 passos do fechamento mensal' },
+    { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
+    { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
+    { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
+    // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
+    ...(lentesVisiveis.includes('receber') ? [
+      { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
+    ] : []),
+  ];
+
   return (
     <div className="fin-curadoria">
       {/* Wave 4 (2026-06-18): migrado pra <PageHeader> canon v3.8 (ADR 0189/0190),
@@ -1593,7 +1610,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         suffix=" · Visão unificada"
         subtitle={<>{periodLabel}{businessName ? ` · ${businessName}` : ''} · caixa unificado</>}
       >
-        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto" data-contract="header-acoes">
+        <div className={`flex-shrink-0 flex items-center gap-1.5 ml-auto${noMenuPorRamo ? ' max-md:shrink max-md:flex-wrap max-md:ml-0' : ''}`} data-contract="header-acoes">
           {/* US-FIN-029 (2026-06-10) — segmented 3 lentes (Caixa · A receber · A pagar),
               direção [W] 2026-05-31 (charter v14 + MWART unificado-3-lentes). Camada 1
               do filtro grosso; chips lifecycle refinam DENTRO da lente. Pattern visual =
@@ -1626,6 +1643,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               </button>
             ))}
           </div>}
+          <AcoesDaTela itens={acoesDaTela} />
           {/* Primary "+ Novo título" — canto direito, roxo do canon var(--accent)
               (ADR 0190 — .os-btn.primary universal roxo 295, supersede hue 145 financas ADR 0182).
               Wagner 2026-05-21: Unificado é caso especial — mostra ambos receivable+
@@ -1656,7 +1674,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                   color: 'oklch(0.99 0 0)',
                 }}
               >
-                <Plus size={13} /> Novo título <ChevronDown size={11} />
+                <Plus size={13} /> {noMenuPorRamo ? 'Novo lançamento' : 'Novo título'} <ChevronDown size={11} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
@@ -1684,21 +1702,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       {/* Smoke dark 2026-07-07 [W]: linha do subnav em cor CHEIA do token (proto
           ph-nav border-bottom: 1px var(--border), financeiro.css:1823) — o /60
           praticamente sumia no dark. */}
-      <FinanceiroAbas
-          active="unificado"
-          extraOverflowItems={[
-            { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
-            { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
-            { key: 'fechamento', label: 'Fechamento',      icon: <CheckSquare size={13} />, onClick: () => setChecklistOpen(true),                               title: 'Trilha de 12 passos do fechamento mensal' },
-            { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
-            { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
-            { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
-            // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
-            ...(lentesVisiveis.includes('receber') ? [
-              { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
-            ] : []),
-          ]}
-        />
+      <FinanceiroAbas active="unificado" extraOverflowItems={acoesDaTela} />
 
       <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} permitidas={lentesVisiveis} />
 

@@ -239,7 +239,7 @@ it('UC-VDNEG-16 · a história mostra antes e depois no jeito que se lê, e nome
     $this->actingAs($ana)->patch("/crm/negocios/{$n}", ['versao' => 0, 'valor_estimado' => 1234.5, 'owner_user_id' => $beto->id, 'data_fechamento_prevista' => '2027-01-05', 'qualificacao' => ['porte' => 'media', 'ramo' => 'grafica']])->assertSessionHasNoErrors();
     $ler = fn () => collect(vdProp($ana, "/crm/negocios/{$n}", 'Crm/Negocio/Index', 'historia'))->firstWhere('tipo', 'edicao')['mudancas'];
     $m = collect($ler())->keyBy('campo');
-    expect($m['Valor'])->toMatchArray(['de' => 'R$ 100,00', 'para' => 'R$ 1.234,50'])->and($m['Responsável'])->toMatchArray(['de' => 'Ana', 'para' => 'Beto'])->and($m['Previsão']['para'])->toBe('05/01/2027')->and($m['Tamanho'])->toMatchArray(['de' => 'micro', 'para' => 'media'])->and($m['Ramo']['de'])->toBe('vazio');
+    expect($m['Valor'])->toMatchArray(['de' => 'R$ 100,00', 'para' => 'R$ 1.234,50'])->and($m['Responsável'])->toMatchArray(['de' => 'Ana', 'para' => 'Beto'])->and($m['Previsão']['para'])->toBe('05/01/2027')->and($m['Tamanho'])->toMatchArray(['de' => 'Até 5 pessoas', 'para' => 'De 21 a 100'])->and($m['Ramo']['de'])->toBe('vazio');
     $fora = vdPessoa('eva', biz: 99);
     DB::table('crm_negocio_eventos')->where('deal_id', $n)->where('tipo', 'edicao')->update(['dados' => json_encode(['antes' => ['owner_user_id' => $fora->id], 'depois' => ['owner_user_id' => $ana->id]])]);
     expect($ler()[0]['de'])->toBe('pessoa de fora');
