@@ -191,6 +191,8 @@ final class ConsultaDevolucoesCompra
             ->orderBy('pr.id')
             ->first(['pr.id', 'pr.ref_no', 'pr.final_total', 'pr.payment_status', DB::raw('COALESCE(SUM(tp.amount), 0) as pago')]);
 
+        $acertado = FinanceiroDaDevolucaoCompra::acertado($businessId, [(int) $o->compra_id])[(int) $o->compra_id] ?? 0.0;
+
         $estado = (string) $o->estado;
         $vale = $o->efetivada_em !== null && $o->cancelada_em === null;
         // Onda 7: como a mercadoria sai (e se já saiu) e o acerto no Financeiro.
@@ -235,10 +237,9 @@ final class ConsultaDevolucoesCompra
                 'ref_no' => (string) $acumulador->ref_no,
                 'total_texto' => $this->util->num_f((float) $acumulador->final_total, true),
                 'pago_texto' => $this->util->num_f((float) $acumulador->pago, true),
-                'devido_texto' => $this->util->num_f((float) $acumulador->final_total - (float) $acumulador->pago, true),
-                'pagamento' => (string) $acumulador->payment_status,
-                'pagamento_rotulo' => $acumulador->payment_status === 'paid' ? __('lang_v1.received') : __('lang_v1.'.$acumulador->payment_status),
-            ] : null,
+                'acertado_texto' => $acertado > 0.005 ? $this->util->num_f($acertado, true) : null,
+                'devido_texto' => $this->util->num_f(max(0.0, (float) $acumulador->final_total - (float) $acumulador->pago - $acertado), true),
+            ] + self::situacaoDoAcerto((string) $acumulador->payment_status, (float) $acumulador->final_total - (float) $acumulador->pago, $acertado) : null,
             'expedicao' => $modelo === null || $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO
                 ? null
                 : $this->expedicao($businessId, $modelo, (int) ($o->compra_location_id ?? 0), $pode['editar']),
@@ -310,6 +311,22 @@ final class ConsultaDevolucoesCompra
         }
 
         return $query;
+    }
+
+    /**
+     * A situação da devolução para a tela: a do núcleo, ou "Acertada" quando o Financeiro já cobriu o que faltava.
+     *
+     * @return array{pagamento: string, pagamento_rotulo: string}
+     */
+    public static function situacaoDoAcerto(string $doNucleo, float $devido, float $acertado): array
+    {
+        if ($doNucleo !== 'paid' && $acertado > 0.005) {
+            $falta = $devido - $acertado > 0.005;
+
+            return ['pagamento' => $falta ? 'partial' : 'paid', 'pagamento_rotulo' => $falta ? (string) __('lang_v1.partial') : 'Acertada'];
+        }
+
+        return ['pagamento' => $doNucleo, 'pagamento_rotulo' => (string) ($doNucleo === 'paid' ? __('lang_v1.received') : __('lang_v1.'.$doNucleo))];
     }
 
     private function fornecedor(?string $empresa, ?string $nome): ?string

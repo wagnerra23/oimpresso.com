@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Producao\Services;
 
+use App\Scopes\NotasDaLoja;
 use App\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -69,6 +70,7 @@ final class AlocacaoDaEtapa
                 $duracao = (int) $etapa->inicio_previsto->diffInSeconds($etapa->fim_previsto, true);
                 $mudar['inicio_previsto'] = $novo;
                 $mudar['fim_previsto'] = $novo->copy()->addSeconds($duracao);
+                app(ParadasDaMaquina::class)->conferir($businessId, $posto, $novo, $mudar['fim_previsto']);
             }
             $etapa->forceFill($mudar)->save();
 
@@ -117,6 +119,7 @@ final class AlocacaoDaEtapa
 
             $novoInicio = Carbon::parse($inicio);
             $novoFim = $novoInicio->copy()->addSeconds((int) $etapa->inicio_previsto->diffInSeconds($etapa->fim_previsto, true));
+            app(ParadasDaMaquina::class)->conferir($businessId, (int) $destino->id, $novoInicio, $novoFim);
             $choca = Programacao::query()->where('business_id', $businessId)->where('posto_id', $destino->id)->where('id', '!=', $etapa->id)
                 ->where('status', '!=', 'cancelada')->where('inicio_previsto', '<', $novoFim)->where('fim_previsto', '>', $novoInicio)
                 ->orderBy('inicio_previsto')->first();
@@ -161,7 +164,7 @@ final class AlocacaoDaEtapa
         $nomes = fn (Collection $ids) => DB::table('users')->where('business_id', $businessId)->whereIn('id', $ids->filter()->unique()->all())
             ->get(['id', 'first_name', 'last_name'])->mapWithKeys(fn ($u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)]);
 
-        $etapas = Programacao::query()->where('business_id', $businessId)->where('posto_id', $postoId)
+        $etapas = Programacao::query()->tap(fn ($q) => NotasDaLoja::limitarDaProducao($q, $businessId))->where('business_id', $businessId)->where('posto_id', $postoId)
             ->whereIn('status', ['pendente', 'iniciada'])->orderBy('inicio_previsto')->orderBy('id')->get();
         $quem = $nomes($etapas->pluck('user_id'));
 

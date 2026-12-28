@@ -96,13 +96,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const inField = !!target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-      if (e.key === 'Escape') {
-        if (drawer) { setDrawer(null); e.preventDefault(); }
-        else if (novoOpen) { setNovoOpen(false); e.preventDefault(); }
-        else if (confirmToggle) { setConfirmToggle(null); e.preventDefault(); }
-        else if (cheatOpen) { setCheatOpen(false); e.preventDefault(); }
-        return;
-      }
+      // Esc é da gaveta ou janela de cima (Sheet/Dialog do DS): fecha uma por vez.
       if (inField || drawer || novoOpen || confirmToggle || cheatOpen) return;
       if (e.key === '?') { e.preventDefault(); setCheatOpen(true); }
       else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setNovoOpen(true); }

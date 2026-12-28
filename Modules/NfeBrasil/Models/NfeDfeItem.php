@@ -7,6 +7,7 @@ namespace Modules\NfeBrasil\Models;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Item de NF-e recebida (parsed do XML).
@@ -50,6 +51,18 @@ class NfeDfeItem extends Model
      * @param  list<array<string, mixed>>  $itens
      */
     public static function gravarDaNota(int $businessId, int $dfeRecebidoId, array $itens): void
+    {
+        DB::transaction(function () use ($businessId, $dfeRecebidoId, $itens): void {
+            // A linha da nota é a fila: a busca na SEFAZ e o envio do arquivo juntos gravavam os itens duas vezes (UC-EST-80).
+            NfeDfeRecebido::query()->where('business_id', $businessId)->whereKey($dfeRecebidoId)->lockForUpdate()->first(['id']);
+            if (static::query()->where('business_id', $businessId)->where('dfe_recebido_id', $dfeRecebidoId)->lockForUpdate()->first(['id']) === null) {
+                self::gravarItens($businessId, $dfeRecebidoId, $itens);
+            }
+        });
+    }
+
+    /** @param  list<array<string, mixed>>  $itens */
+    private static function gravarItens(int $businessId, int $dfeRecebidoId, array $itens): void
     {
         foreach ($itens as $item) {
             static::create([

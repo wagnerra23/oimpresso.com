@@ -128,7 +128,8 @@ it('UC-PIDX-08 · as linhas da aba são as da tela de Relatórios → Estoque, c
 
     // Anti-vácuo: as duas linhas do cenário estão lá — comparar listas vazias provaria nada.
     expect($aba['linhas'])->toHaveCount(2);
-    expect($aba['linhas'])->toEqual($tela);
+    // O relatório traz a mais o histórico, os campos personalizados e a fabricação, que não são da aba.
+    expect($aba['linhas'])->toEqual(array_map(fn (array $l) => \Illuminate\Support\Arr::except($l, ['historico_url', 'personalizados', 'fabricado']), $tela));
     expect($aba['mostra_valor'])->toBeTrue();
 });
 

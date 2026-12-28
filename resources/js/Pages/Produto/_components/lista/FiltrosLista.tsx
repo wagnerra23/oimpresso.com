@@ -96,19 +96,18 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
 
   return (
     <section className="pb-widget" data-contract="produto-filtros" aria-label="Filtros">
-      <h3>
+      {/* Recolhido, o painel é só esta linha: a caixa vazia embaixo empurrava a lista (UC-PIDX-60). */}
+      <h3 style={aberto ? undefined : { borderBottom: 0 }}>
         <Search size={13} aria-hidden /> Filtros {!aberto && <span className="n">recolhidos</span>}
+        <Button variant="ghost" size="sm" onClick={alternar} aria-expanded={aberto} style={{ marginLeft: 'auto', letterSpacing: 0 }}>
+          {aberto ? 'Recolher' : 'Expandir'}
+        </Button>
       </h3>
-      <div className="pb-widget-b">
-        <div className="pb-filters-h" style={{ marginBottom: aberto ? 12 : 0 }}>
-          <span className="pb-help">
+      {aberto && (
+        <div className="pb-widget-b">
+          <p className="pb-help" style={{ margin: '0 0 12px' }}>
             Mesmos filtros do índice de produtos: tipo, categoria, unidade, {opcoes.impostos.length > 0 && 'imposto, '}marca, local e situação.
-          </span>
-          <Button variant="ghost" size="sm" onClick={alternar}>
-            {aberto ? 'Recolher' : 'Expandir'}
-          </Button>
-        </div>
-        {aberto && (
+          </p>
           <div className="pb-grid c4">
             <Campo container={container} rotulo="Tipo de produto" valor={filtros.type} opcoes={TIPOS_PRODUTO} vazio="Todos" aoMudar={campo('type')} />
             <Campo container={container} rotulo="Categoria" valor={filtros.category_id} opcoes={opcoes.categorias} vazio="Todas" aoMudar={campo('category_id')} />
@@ -193,8 +192,8 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
               </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

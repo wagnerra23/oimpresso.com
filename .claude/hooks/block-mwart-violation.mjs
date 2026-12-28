@@ -58,7 +58,12 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit']);
 // Pages/<Mod>/<Tela>.tsx com no máx. 1 subpasta intermediária NÃO-underscore, CAPTURADA
 // (Pages/<Mod>/_components/X.tsx NÃO casa → exempt por construção).
-const PAGE_REGEX = /resources\/js\/Pages\/([^/_][^/]*)\/(?:([^/_][^/]*)\/)?([A-Za-z][A-Za-z0-9]*)\.tsx$/;
+// Duas árvores (2026-12-22, auditoria Crm P03): `resources/js/Pages/...` (núcleo) e
+// `Modules/<Mod>/Resources/js/Pages/...` (nWidart — `Resources` com R maiúsculo no repo,
+// aceito nos dois casos). Antes só a 1ª casava e as telas de módulo passavam sem RUNBOOK.
+// Grupo 1 = módulo nWidart (só na 2ª árvore); 2 = namespace sob Pages; 3 = subdir; 4 = tela.
+const PAGE_REGEX = /(?:[Mm]odules\/([^/]+)\/)?[Rr]esources\/js\/Pages\/([^/_][^/]*)\/(?:([^/_][^/]*)\/)?([A-Za-z][A-Za-z0-9]*)\.tsx$/;
+const RAIZ_REGEX = /\/(?:[Mm]odules\/[^/]+\/)?[Rr]esources\/js\/Pages\//;
 const MOD_EXEMPT = new Set(['_showcase', '_components', '_internal']);
 const TELA_EXEMPT = new Set(['App', 'Layout']);
 
@@ -67,16 +72,25 @@ export function toKebab(tela) {
   return String(tela).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 }
 
-/** extrai {modulo, subdir, tela} se o path é uma tela migrável; null se fora de escopo/exempt.
- *  subdir = a subpasta intermediária (ex: ModuleGrades em <Mod>/ModuleGrades/Index.tsx) ou null. */
+/** extrai {modulo, subdir, tela, moduloNwidart} se o path é uma tela migrável; null se fora de escopo/exempt.
+ *  subdir = a subpasta intermediária (ex: ModuleGrades em <Mod>/ModuleGrades/Index.tsx) ou null.
+ *  moduloNwidart = o <Mod> de `Modules/<Mod>/Resources/js/Pages/` (null na árvore do núcleo). */
 export function parsePagePath(filePath) {
   const fwd = String(filePath || '').replace(/\\/g, '/');
   const m = PAGE_REGEX.exec(fwd);
   if (!m) return null;
-  const [, modulo, subdir, tela] = m;
+  const [, moduloNwidart, modulo, subdir, tela] = m;
   if (MOD_EXEMPT.has(modulo.toLowerCase())) return null;
   if (TELA_EXEMPT.has(tela)) return null;
-  return { modulo, subdir: subdir || null, tela };
+  return { modulo, subdir: subdir || null, tela, moduloNwidart: moduloNwidart || null };
+}
+
+/** pastas de `memory/requisitos/` onde o RUNBOOK pode morar, na ordem: o módulo nWidart (dono
+ *  real em `Modules/<Mod>/`) e o namespace sob Pages. Medido 2026-12-22: 13 dos 22 pares
+ *  módulo→namespace divergem (`Cms→Admin|Site`, `Whatsapp→Atendimento`, `Forja→ads|team-mcp`,
+ *  `PaymentGateway→Settings`…), e os namespaces genéricos não têm pasta própria. */
+export function modulosCandidatos(page) {
+  return [...new Set([page.moduloNwidart, page.modulo].filter(Boolean))];
 }
 
 /** lookup case-insensitive: pasta do módulo em memory/requisitos + QUALQUER RUNBOOK-<kebab>.md
@@ -172,7 +186,7 @@ export function charterRunbookExists(filePath, root = process.cwd()) {
 export function raizDoArquivo(filePath, fallback = process.cwd()) {
   const fwd = String(filePath || '').split(String.fromCharCode(92)).join('/');
   if (!/^([A-Za-z]:)?\//.test(fwd)) return fallback;
-  const i = fwd.lastIndexOf('/resources/js/Pages/');
+  const i = fwd.search(RAIZ_REGEX); // 1ª ocorrência: `/Modules/<Mod>/Resources/...` ou `/resources/...`
   if (i <= 0) return fallback;
   const raiz = fwd.slice(0, i);
   return existsSync(join(raiz, 'memory', 'requisitos')) ? raiz : fallback;
@@ -188,18 +202,21 @@ export function decide(toolName, filePath, root = process.cwd()) {
   const candidatos = subdirKebab ? [telaKebab, subdirKebab] : [telaKebab];
   // canônico da tela aninhada = por rota (subdir); flat = por nome (tela).
   const primaryKebab = subdirKebab || telaKebab;
-  const status = runbookStatus(page.modulo, candidatos, root, primaryKebab);
-  if (status === 'ok') return null;
+  const mods = modulosCandidatos(page);
+  const statuses = mods.map((mod) => runbookStatus(mod, candidatos, root, primaryKebab));
+  if (statuses.includes('ok')) return null;
+  const status = statuses.every((s) => s === 'sem-pasta') ? 'sem-pasta' : 'sem-runbook';
+  const modDono = mods[0];
   // resgate por proveniência: charter irmão declara um runbook: cujo arquivo EXISTE (validado).
   if (charterRunbookExists(filePath, root)) return null;
-  const modKebab = toKebab(page.modulo);
-  const runbook = `memory/requisitos/${page.modulo}/RUNBOOK-${primaryKebab}.md`;
+  const modKebab = toKebab(modDono);
+  const runbook = `memory/requisitos/${modDono}/RUNBOOK-${primaryKebab}.md`;
   const comPrefixo = `RUNBOOK-${modKebab}-${primaryKebab}.md (com prefixo do módulo)`;
   const alternativas = subdirKebab
     ? `RUNBOOK-${subdirKebab}.md (por rota), ${comPrefixo} ou RUNBOOK-${telaKebab}.md (por nome), nem 'runbook:' válido em ${page.tela}.charter.md`
     : `RUNBOOK-${telaKebab}.md, ${comPrefixo}, nem 'runbook:' válido em ${page.tela}.charter.md`;
   const causa = status === 'sem-pasta'
-    ? `A pasta 'memory/requisitos/${page.modulo}/' nem existe — F1 (PLAN) nunca rolou.`
+    ? `Nenhuma pasta ${mods.map((m) => `'memory/requisitos/${m}/'`).join(' nem ')} existe — F1 (PLAN) nunca rolou.`
     : `Nenhum candidato encontrado (${alternativas}).`;
   return `[mwart-process] ${toolName} em '${filePath}' BLOQUEADO.
 ADR 0104 §F1 PLAN exige RUNBOOK '${runbook}' antes de F3 FRONTEND (codar a Page). ${causa}

@@ -9,7 +9,7 @@
 | Item | Estado |
 |---|---|
 | Blade legacy | `Modules/Repair/Resources/views/job_sheet/show.blade.php` |
-| Inertia branch | `JobSheetController::show($id)` linha ~526 (NOVO) |
+| Inertia branch | `JobSheetController::show($id)` linha 533 (conferido em `5adfe4dbe8`, 2026-12-22; o número muda com o arquivo, procure pelo nome do método) |
 | Flag | `MWART_REPAIR_JOB_SHEET_SHOW` |
 | Cliente piloto canary | biz=1 |
 

@@ -26,6 +26,9 @@ function efeito(s: SituacaoAcerto, e: EscolhaAcerto, valorTexto: string | null):
   const forma = s.formas_receber.find((f) => f.valor === e.forma)?.rotulo ?? '';
   switch (e.opcao) {
     case 'abater':
+      if (s.abate_na_hora) {
+        return [`Desconto ${de} no que falta pagar desta compra (${s.em_aberto_texto}).`, 'Ao concluir, fica uma conta só, com o que sobra, para pagar no Financeiro. Cancelar a devolução desfaz.'];
+      }
       return [
         `Parcela a receber do fornecedor, ${de}. A parcela da compra não muda.`,
         `No Financeiro, agrupe com o que falta pagar da compra (${s.em_aberto_texto}): o que sobra é o novo valor a pagar.`,

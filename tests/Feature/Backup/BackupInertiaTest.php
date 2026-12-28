@@ -41,10 +41,9 @@ beforeEach(function () {
     config(['backup.backup.destination.disks' => ['local']]);
 
     $this->pasta = str_replace(chr(92), '/', (string) config('backup.backup.name'));
-    // O agendado COMECA 01:30 (hora no nome, gravada pelo spatie) e TERMINA horas depois
-    // (mtime): o par 01:30 -> 04:33 e o medido em producao em 2026-12-22. A `origem` sai da hora
-    // de inicio; a ordem, do mtime. Sem carimbar o mtime, o `put()` cria os dois no mesmo
-    // instante e a ordem fica indefinida (run 33912981922).
+    // A `origem` sai da hora do NOME (inicio, gravada pelo spatie); a ordem, do mtime (fim). Sem
+    // carimbar o mtime, o `put()` cria os dois no mesmo instante e a ordem fica indefinida
+    // (run 33912981922). O 04:33 e so um fim bem depois do inicio: em producao leva ~5 minutos.
     //
     // Carbon (nao strtotime) pra respeitar o timezone do app.
     $arquivos = [
@@ -119,7 +118,7 @@ test('a rota renderiza Backup/Index com as props que a tela consome', function (
     $page = backupPage($this);
 
     expect($page['component'])->toBe('Backup/Index');
-    expect($page['props'])->toHaveKeys(['destino', 'retencao', 'cron', 'pode', 'agendado_ok']);
+    expect($page['props'])->toHaveKeys(['destino', 'retencao', 'cron', 'pode', 'agendado_ok', 'falhou_em']);
     expect($page['props']['retencao']['manter'])->toBe(5);
 });
 
@@ -142,6 +141,23 @@ test('UC-BKP-01 · origem sai da hora em que o backup comecou, nao da hora em qu
     expect($porNome['2026-08-19-01-30-06.zip']['origem'])->toBe('agendado');
     expect($porNome['2026-08-18-15-00-04.zip']['origem'])->toBe('manual');
 });
+
+test('UC-BKP-01 · so e agendado o que comecou ate 15 minutos depois do horario', function (string $hora, string $origem) {
+    $nome = "2026-08-17-{$hora}-00.zip";
+    Storage::disk('local')->put($this->pasta.'/'.$nome, 'zip');
+
+    expect(collect(backupListaDeferida($this))->firstWhere('file_name', $nome)['origem'])->toBe($origem);
+})->with([
+    ['01-29', 'manual'], ['01-30', 'agendado'], ['01-45', 'agendado'], ['01-46', 'manual'], ['13-30', 'manual'],
+]);
+
+test('UC-BKP-01 · o agendado vale por 27 horas', function (int $minutos, bool $emDia) {
+    $caminho = $this->pasta.'/2026-08-17-01-30-00.zip';
+    Storage::disk('local')->put($caminho, 'zip');
+    touch(Storage::disk('local')->path($caminho), time() - $minutos * 60);
+
+    expect(backupPage($this)['props']['agendado_ok'])->toBe($emDia);
+})->with(['26h55' => [27 * 60 - 5, true], '27h05' => [27 * 60 + 5, false]]);
 
 // UC-BKP-02 — ver que o backup esta no mesmo servidor
 test('UC-BKP-02 · destino local marca remoto=false e aponta a pasta dentro de public/uploads', function () {
@@ -171,7 +187,7 @@ test('UC-BKP-12 · /backup abre a tela React sem flag, inclusive com ?classico=1
     }
 });
 
-// UC-BKP-01 — o agendado de 01:30 termina de madrugada (04:33 em producao) e segue "agendado".
+// UC-BKP-01 — a origem nao depende de quanto o backup demorou.
 test('UC-BKP-01 · o agendamento aparece em dia mesmo quando o zip termina horas depois', function () {
     Carbon::setTestNow();
     $inicio = now()->setTime(1, 30, 6);

@@ -43,13 +43,13 @@
                     <div class="col-md-4">
                        <div class="form-group">
                             {!! Form::label('start_datetime', __('crm::lang.start_datetime') . ':*' )!!}
-                            {!! Form::text('start_datetime', !empty($schedule->start_datetime) ? @format_datetime($schedule->start_datetime) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
+                            {!! Form::text('start_datetime', !empty($schedule->start_datetime) ? app(\App\Utils\Util::class)->format_date_no_shift($schedule->start_datetime, true) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
                        </div>
                     </div>
                     <div class="col-md-4">
                        <div class="form-group">
                             {!! Form::label('end_datetime', __('crm::lang.end_datetime') . ':*' )!!}
-                            {!! Form::text('end_datetime', !empty($schedule->end_datetime) ? @format_datetime($schedule->end_datetime) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
+                            {!! Form::text('end_datetime', !empty($schedule->end_datetime) ? app(\App\Utils\Util::class)->format_date_no_shift($schedule->end_datetime, true) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
                        </div>
                     </div>
                 </div>
@@ -95,12 +95,7 @@
                     <div class="allow_notification_elements">
                         <div class="col-md-6">
                             {!! Form::label('notify_via', __('crm::lang.notify_via') .':*') !!} 
-                            <div class="form-group checkbox-inline">
-                                <label>
-                                    {!! Form::checkbox('notify_via[sms]', 1, $schedule->notify_via['sms'], ['class' => 'input-icheck']); !!}
-                                    @lang('crm::lang.sms')
-                                </label>
-                            </div>
+{{-- SMS não é canal do lembrete (auditoria Crm 2026-12-22, I-12): o envio nunca foi escrito. --}}
                             <div class="form-group checkbox-inline">
                                 <label>
                                     {!! Form::checkbox('notify_via[mail]', 1, $schedule->notify_via['mail'], ['class' => 'input-icheck']); !!}

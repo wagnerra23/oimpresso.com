@@ -74,6 +74,20 @@ describe('Backup/Index', () => {
     expect(screen.queryByText(/Backup no mesmo servidor/i)).toBeNull()
   })
 
+  it('UC-BKP-16 · com a cópia levada para fora hoje, diz quando e tira o alerta; velha, o alerta volta com a data', () => {
+    const destino = { disk: 'local', remoto: false, pasta: 'public/uploads/UltimatePOS' }
+    const fora = { quando: '2026-08-19T04:17:00-03:00', arquivo: '2026-08-19-01-30-06.zip' }
+    const { unmount } = render(<BackupIndex {...base} destino={{ ...destino, fora: { ...fora, em_dia: true } }} />)
+    expect(screen.getByText(/A última cópia já está fora deste servidor/)).not.toBeNull()
+    expect(screen.getByText('2026-08-19-01-30-06.zip')).not.toBeNull()
+    expect(screen.queryByText(/Backup no mesmo servidor/i)).toBeNull()
+    unmount()
+
+    render(<BackupIndex {...base} destino={{ ...destino, fora: { ...fora, em_dia: false } }} />)
+    expect(screen.getByText(/Backup no mesmo servidor/i)).not.toBeNull()
+    expect(screen.getByText(/A última cópia levada para fora é de 19\/08\/2026/)).not.toBeNull()
+  })
+
   // O id vai no TÍTULO, não só no docblock: UC citado apenas em comentário satisfaz o G-2 por
   // string-match mas fica INALCANÇÁVEL pelo G-7 (casos-coverage-guard.mjs:195) — nunca poderia
   // virar ✅ provado. É a forma forte da citação, e é de graça.

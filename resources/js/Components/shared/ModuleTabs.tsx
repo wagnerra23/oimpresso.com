@@ -55,16 +55,22 @@ export default function ModuleTabs({ modulo, active, showPrimary, badges, extraO
 
   if (!item?.ghosts?.length) return null;
 
-  const ghosts = badges
-    ? item.ghosts.map((g) => (badges[g.key] != null ? { ...g, badge: badges[g.key] as number } : g))
-    : item.ghosts;
   const rota = pagina.url ?? (typeof window !== 'undefined' ? window.location.pathname : '');
+  // Módulo que divide as telas em áreas (Superadmin): só as abas da área aberta. Área de uma
+  // tela só não tem o que trocar, então não mostra abas.
+  const chaveAtiva = active ?? ghostAtivo(item.ghosts, rota);
+  const area = item.ghosts.find((g) => g.key === chaveAtiva)?.area;
+  const daArea = area ? item.ghosts.filter((g) => g.area === area) : item.ghosts;
+  if (area && daArea.length < 2) return null;
+  const ghosts = badges
+    ? daArea.map((g) => (badges[g.key] != null ? { ...g, badge: badges[g.key] as number } : g))
+    : daArea;
 
   return (
     <PageHeaderTabs
       primary={showPrimary ? item.primary : undefined}
       ghosts={ghosts}
-      activeGhostKey={active ?? ghostAtivo(ghosts, rota) ?? ''}
+      activeGhostKey={chaveAtiva ?? ''}
       group={item.group}
       maxVisible={ghosts.length}
       scrollable

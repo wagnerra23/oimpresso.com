@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Link } from '@inertiajs/react';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
 import { Button } from '@/Components/ui/button';
 import {
@@ -13,6 +13,7 @@ import {
 import { SIDEBAR_GROUP_HUE } from '@/Components/cockpit/shared';
 import { cn } from '@/Lib/utils';
 import { Grid, Inline } from '@/Components/layout';
+import { LETRA_DO_SISTEMA, useAbasNoShell, useAbasQueFaltam } from '@/Components/cockpit/menu-por-ramo/menu';
 
 /**
  * PageHeaderTabs — slot action canônico do PageHeader (ADR 0180, 2026-05-21).
@@ -67,6 +68,8 @@ export interface PageHeaderGhost {
   key: string;
   label: string;
   href: string;
+  /** OPT-IN: item do menu a que a tela pertence; o ModuleTabs mostra só as abas da mesma área. */
+  area?: string;
   /**
    * OPT-IN (fidelidade proto [W] 2026-07-10): nome de ícone lucide (kebab-case,
    * resolvido via `@/Components/Icon`). Sem `icon`, nada muda — telas que não
@@ -152,6 +155,8 @@ interface Props {
    * desktop, rolando até a aba ativa — é o que o protótipo do Ponto faz com as suas abas de área.
    * Sem a prop nada muda: o desktop segue `md:overflow-visible` (que existe pra não recortar o
    * menu `⋯ Mais`). Use só quando todas as abas ficam inline (`maxVisible` ≥ nº de abas).
+   * Quando elas não cabem, uma seta aparece em cada ponta (UC-CVMENU-03, 2026-12-25): a barra de rolagem é
+   * escondida e as últimas abas ficavam cortadas sem nenhum sinal. Cabendo todas, nada muda na barra.
    */
   scrollable?: boolean;
   /**
@@ -169,6 +174,10 @@ interface Props {
    * sem fundo (medido em 2026-11-25, pendência CRM-11) — o CRM passa `false`.
    */
   activeFill?: boolean;
+  /** Texto do botão das abas excedentes. Sem ele, só o ícone `⋯`. */
+  rotuloDoMais?: string;
+  /** Quem abre a aba no clique simples, na barra e no Mais. Sem ele, o `<Link>` do Inertia. */
+  aoAbrir?: (href: string) => void;
   className?: string;
 }
 
@@ -193,9 +202,20 @@ const TAB_DENSITY: Record<'default' | 'compact', { base: string; inactive: strin
   compact: { base: 'px-[14px] text-[13px]', inactive: 'text-[var(--text-dim)] font-medium' },
 };
 
+/** Destino que ainda responde a tela antiga: abre recarregando, na barra e no Mais. `aoAbrir`, quando existe, decide sozinho. */
+function abrirAba(ghost: PageHeaderGhost, e: { defaultPrevented: boolean; button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; preventDefault: () => void }, aoAbrir?: (href: string) => void) {
+  if (!(aoAbrir || ghost.recarrega) || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (aoAbrir) aoAbrir(ghost.href);
+  else window.location.assign(ghost.href);
+}
+
+/** A seta das abas (`w-9`), em px: a mesma altura da aba, alvo de toque de 36px. */
+const LARGURA_DA_SETA = 36;
+
 export default function PageHeaderTabs({
   primary,
-  ghosts = [],
+  ghosts: todas = [],
   activeGhostKey,
   group,
   onGhostChange,
@@ -205,8 +225,14 @@ export default function PageHeaderTabs({
   scrollable = false,
   tone = 'default',
   activeFill = true,
+  rotuloDoMais,
+  aoAbrir,
   className,
 }: Props) {
+  const [maisAberto, setMaisAberto] = React.useState(false);
+  // Menu por ramo (ADR 0511): a aba que a barra do lugar já mostra não se repete aqui.
+  const ghosts = useAbasQueFaltam(todas);
+  const abasNoShell = useAbasNoShell();
   const tomPrototipo = tone === 'prototype';
   const hue = group ? SIDEBAR_GROUP_HUE[group] : undefined;
   const hueStyle = hue !== undefined ? ({ '--gh': hue } as React.CSSProperties) : undefined;
@@ -234,6 +260,10 @@ export default function PageHeaderTabs({
   // ── Keyboard nav (left/right/home/end) ──────────────────────────────
   const tablistRef = React.useRef<HTMLDivElement>(null);
 
+  // De que lado ainda há aba escondida. `null` = todas cabem, e as setas nem entram no DOM.
+  const [escondidas, setEscondidas] = React.useState<{ antes: boolean; depois: boolean } | null>(null);
+  const comSetas = escondidas !== null;
+
   // `scrollable`: traz a aba ativa pra dentro da faixa visível (protótipo do Ponto). Rola só o
   // container da barra — `scrollIntoView` rolaria a página inteira.
   React.useEffect(() => {
@@ -244,7 +274,34 @@ export default function PageHeaderTabs({
     const fora = ativa.offsetLeft < lista.scrollLeft
       || ativa.offsetLeft + ativa.offsetWidth > lista.scrollLeft + lista.clientWidth;
     if (fora) lista.scrollLeft = ativa.offsetLeft - (lista.clientWidth - ativa.offsetWidth) / 2;
-  }, [scrollable, activeGhostKey]);
+  }, [scrollable, activeGhostKey, comSetas]);
+
+  const totalDeAbas = visibleGhosts.length;
+  React.useEffect(() => {
+    const lista = tablistRef.current;
+    if (!scrollable || !lista) return;
+    const medir = () => {
+      const sobra = lista.scrollWidth - lista.clientWidth;
+      setEscondidas((atual) => {
+        // Com as setas na tela a barra perde a largura das duas: elas só saem quando tudo caberia sem elas.
+        if (sobra <= (atual ? 2 * LARGURA_DA_SETA : 0) + 1) return null;
+        const novo = { antes: lista.scrollLeft > 1, depois: lista.scrollLeft < sobra - 1 };
+        return atual && atual.antes === novo.antes && atual.depois === novo.depois ? atual : novo;
+      });
+    };
+    medir();
+    lista.addEventListener('scroll', medir, { passive: true });
+    const vigia = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
+    vigia?.observe(lista);
+    return () => {
+      lista.removeEventListener('scroll', medir);
+      vigia?.disconnect();
+    };
+  }, [scrollable, totalDeAbas]);
+  const correr = (lado: 1 | -1) => {
+    const lista = tablistRef.current;
+    if (lista) lista.scrollTo({ left: lista.scrollLeft + lado * lista.clientWidth * 0.7, behavior: 'smooth' });
+  };
   // `HTMLElement`, não `HTMLAnchorElement`: o `<Link>` do Inertia tipa o evento como genérico
   // (ele pode renderizar outro elemento). Aqui só se usa `e.key` e `preventDefault()`.
   const onKeyDownTab = (e: React.KeyboardEvent<HTMLElement>, idx: number) => {
@@ -302,9 +359,10 @@ export default function PageHeaderTabs({
       {/* O ⋯ Mais fica FORA do tablist: dentro dele, um <button> sem role=tab quebra a regra
           aria-required-children (axe CRITICAL medido na sub-nav do Financeiro, 2026-12-09).
           O par tablist + Mais divide a linha; o tablist encolhe e rola, o Mais fica visível. */}
-      {visibleGhosts.length > 0 && (
+      {(visibleGhosts.length > 0 || (abasNoShell && extraOverflowItems.length > 0)) && (
         <Inline gap={0} className="gap-0.5 min-w-0">
-          <div
+          {escondidas && <SetaDasAbas lado="antes" ativa={escondidas.antes} aoClicar={() => correr(-1)} />}
+          {visibleGhosts.length > 0 && <div
             ref={tablistRef}
             role="tablist"
             aria-label="Visão da página"
@@ -335,10 +393,7 @@ export default function PageHeaderTabs({
                     // O `<Link>` só deixa de interceptar quando o clique já veio com defaultPrevented
                     // (`shouldIntercept` do @inertiajs/core). Clique com Ctrl/Cmd/Shift ou botão do
                     // meio o Inertia já não intercepta: o navegador abre a aba nova sozinho.
-                    if (ghost.recarrega && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-                      e.preventDefault();
-                      window.location.assign(ghost.href);
-                    }
+                    abrirAba(ghost, e, aoAbrir);
                   }}
                   className={cn(
                     // Até 2026-09-23 o `inline-flex` só entrava com `icon`/`badge`, para não mexer
@@ -427,11 +482,13 @@ export default function PageHeaderTabs({
                 </Link>
               );
             })}
-          </div>
+          </div>}
+
+          {escondidas && <SetaDasAbas lado="depois" ativa={escondidas.depois} aoClicar={() => correr(1)} />}
 
           {/* ── Overflow ⋯ Mais (ghosts excedentes + ações extras) — irmão do tablist ── */}
           {(overflowGhosts.length > 0 || extraOverflowItems.length > 0) && (
-            <DropdownMenu>
+            <DropdownMenu open={maisAberto} onOpenChange={setMaisAberto}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
@@ -442,13 +499,13 @@ export default function PageHeaderTabs({
                   )}
                   aria-label={`Mais ${overflowGhosts.length + extraOverflowItems.length} opções`}
                 >
-                  <MoreHorizontal size={16} />
+                  {rotuloDoMais ? <span className="inline-flex items-center gap-1 text-[13px]">{rotuloDoMais}<ChevronDown size={14} aria-hidden /></span> : <MoreHorizontal size={16} />}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-44">
+              <DropdownMenuContent align="end" className={cn('min-w-44', rotuloDoMais && LETRA_DO_SISTEMA)}>
                 {overflowGhosts.map((ghost) => (
                   <DropdownMenuItem key={ghost.key} asChild>
-                    <Link href={ghost.href}>
+                    <Link href={ghost.href} onClick={(e) => { abrirAba(ghost, e, aoAbrir); setMaisAberto(false); }}>
                       {ghost.icon && <Icon name={ghost.icon} size={13} className="mr-2 shrink-0" aria-hidden />}
                       {ghost.label}
                     </Link>
@@ -483,4 +540,23 @@ export default function PageHeaderTabs({
   // min-content e preserva a max-content, então o wrapper segue ocupando a largura disponível.
   // `<Grid cols={1}>` = `grid-cols-1` = `repeat(1, minmax(0, 1fr))` no Tailwind v4.
   return scrollable ? <Grid cols={1} gap={0}>{barra}</Grid> : barra;
+}
+
+/** Seta que corre a barra de abas. Fora do tablist, como o ⋯ Mais: botão dentro dele quebra a regra de ARIA. */
+function SetaDasAbas({ lado, ativa, aoClicar }: { lado: 'antes' | 'depois'; ativa: boolean; aoClicar: () => void }) {
+  const Seta = lado === 'antes' ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      onClick={aoClicar}
+      disabled={!ativa}
+      aria-label={lado === 'antes' ? 'Ver as abas anteriores' : 'Ver mais abas'}
+      className={cn(
+        'inline-flex h-9 w-9 shrink-0 items-center justify-center text-foreground hover:bg-accent disabled:opacity-25 disabled:hover:bg-transparent',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      )}
+    >
+      <Seta size={18} aria-hidden />
+    </button>
+  );
 }

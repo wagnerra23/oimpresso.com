@@ -2,11 +2,14 @@
 
 namespace Modules\Jana\Http\Middleware;
 
+use App\Services\Acesso\SituacaoDoAcesso;
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Modules\Jana\Entities\Mcp\McpAuditLog;
 use Modules\Jana\Entities\Mcp\McpToken;
+use Modules\Jana\Services\Mcp\EquipeDaPlataforma;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,6 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class McpAuthMiddleware
 {
+    /** O que a chave de um cliente alcança. Endpoint novo nasce fechado para ele. */
+    private const ROTAS_DO_CLIENTE = ['api/mcp'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $startedAt = microtime(true);
@@ -48,6 +54,15 @@ class McpAuthMiddleware
             return $this->denied($request, $startedAt, 'user_not_found', "User #{$token->user_id} não encontrado");
         }
 
+        // Situação da conta. Na equipe da plataforma há conta de serviço, que não entra pela tela;
+        // com a chave ligada em Equipe › Ajustes, ela também precisa do login ligado.
+        $motivo = $user instanceof \App\User
+            ? app(SituacaoDoAcesso::class)->motivoDoBloqueio($user, null, ! EquipeDaPlataforma::contem($user) || Recursos::ligado('acesso_por_programa'))
+            : null;
+        if ($motivo !== null) {
+            return $this->denied($request, $startedAt, 'user_blocked', 'O dono desta chave não tem mais acesso ao sistema.');
+        }
+
         // RBAC gate — MEM-MCP-1.d (ADR 0053): user precisa da permission
         // `jana.mcp.use` mesmo com token válido. Sem isso → 403 + audit.
         // Este é o gate GROSSO (acesso ao server). A granularidade fina por
@@ -71,6 +86,18 @@ class McpAuthMiddleware
                 $startedAt,
                 'no_permission',
                 "User não tem permission `jana.mcp.use`. Atribua via Spatie role/permission."
+            );
+        }
+
+        // US-COPI-154: a chave de um cliente só abre o servidor MCP (que recorta as tools em
+        // OimpressoMcpServer::createContext). Os outros endereços deste middleware (brief,
+        // sessões do Claude Code, KB) são da equipe da plataforma.
+        if (! EquipeDaPlataforma::contem($user) && ! $request->is(...self::ROTAS_DO_CLIENTE)) {
+            return $this->denied(
+                $request,
+                $startedAt,
+                'no_permission',
+                'Este endereço é só da equipe do oimpresso.'
             );
         }
 

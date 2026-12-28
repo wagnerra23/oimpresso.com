@@ -24,7 +24,7 @@ import { FieldError } from '@/Components/ui/field-state';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 interface Nota { id: number; numero: string | null; status: string; tomador: string; erro: string | null }
-interface Recibo { payment_id: number; patient_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
+interface Recibo { payment_id: number | null; baixa_id: number | null; patient_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
 interface Lote { tem_cpf: boolean; cpf_fim: string | null; ocupacao: string; registro: string | null }
 interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[]; nfse_fisioterapia?: { estado: 'sem_nfse' | 'pendente' | 'pronta' }; lote?: Lote }
 
@@ -37,6 +37,9 @@ const abaGuardada = (): 'pj' | 'pf' => {
 
 const moeda = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const ROTULO_NOTA: Record<string, string> = { emitida: 'autorizada', erro: 'rejeitada', processando: 'enviando', rascunho: 'rascunho', cancelada: 'cancelada' };
+
+// Recebido na venda ou na tela do Financeiro: cada um tem a sua marca.
+const urlDoRecibo = (r: Recibo) => (r.baixa_id ? `/fisio/fiscal/recibos/baixa/${r.baixa_id}/enviado` : `/fisio/fiscal/recibos/${r.payment_id}/enviado`);
 
 const rotuloRecibo = (r: Recibo) => {
   const numero = r.numero ? ` · ${r.numero}` : '';
@@ -56,7 +59,7 @@ function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boole
       rotuloConfirmar: 'Marcar como enviado',
       justificativa: { rotulo: 'Número do recibo no Receita Saúde (opcional)', minimo: 0, maximo: 60 },
       onConfirmar: (numero) =>
-        router.post(`/fisio/fiscal/recibos/${r.payment_id}/enviado`, { receipt_number: numero || null }, { preserveScroll: true }),
+        router.post(urlDoRecibo(r), { receipt_number: numero || null }, { preserveScroll: true }),
     });
   // Recibo enviado com erro: marca para retificar no Receita Saúde (UC-FFI-06). Não reenvia nada.
   const retificar = (r: Recibo) =>
@@ -66,7 +69,7 @@ function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boole
       rotuloConfirmar: 'Marcar para retificar',
       perigo: true,
       onConfirmar: () =>
-        router.post(`/fisio/fiscal/recibos/${r.payment_id}/enviado`, { marca: 'retificar' }, { preserveScroll: true }),
+        router.post(urlDoRecibo(r), { marca: 'retificar' }, { preserveScroll: true }),
     });
   if (recibos.length === 0) return <p className="text-sm text-muted-foreground">Nenhum pagamento de paciente neste dia.</p>;
   return (
@@ -74,7 +77,7 @@ function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boole
     {dialogo}
     <ul className="divide-y rounded-md border">
       {recibos.map((r) => (
-        <li key={r.payment_id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+        <li key={urlDoRecibo(r)} className="flex flex-wrap items-center gap-3 p-3 text-sm">
           <Link href={`/fisio/pacientes/${r.patient_id}/pacote`} className="min-w-0 flex-1 truncate hover:underline">{r.pagador}</Link>
           <span className="font-mono tabular-nums">{moeda(r.valor)}</span>
           {!r.cpf_ok ? <Badge variant="outline">falta CPF do pagador</Badge>

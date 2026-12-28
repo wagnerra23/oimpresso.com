@@ -18,6 +18,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string                          $situacao
  * @property int                             $marcada_por
  * @property \Illuminate\Support\Carbon|null $cancelada_em
+ * @property int|null                        $sala_id
+ * @property int|null                        $unidade_id
+ * @property int|null                        $servico_id
+ * @property int|null                        $convenio_id
+ * @property string|null                     $serie
+ * @property bool|null                       $falta_avisada
  */
 class Consulta extends Model
 {
@@ -27,9 +33,17 @@ class Consulta extends Model
 
     public const CANCELADA = 'cancelada';
 
+    public const ATENDIDA = 'atendida';
+
+    public const FALTOU = 'faltou';
+
+    /** Ocupam o horário na agenda. */
+    public const OCUPAM = [self::MARCADA, self::ATENDIDA];
+
     protected $table = 'clinica_consultas';
 
-    protected $fillable = ['business_id', 'contact_id', 'profissional_user_id', 'inicio', 'duracao_min', 'situacao', 'marcada_por', 'cancelada_em'];
+    protected $fillable = ['business_id', 'contact_id', 'profissional_user_id', 'inicio', 'duracao_min', 'situacao', 'marcada_por', 'cancelada_em',
+        'sala_id', 'unidade_id', 'servico_id', 'convenio_id', 'serie', 'falta_avisada', 'desfecho_em', 'desfecho_por'];
 
-    protected $casts = ['inicio' => 'datetime', 'cancelada_em' => 'datetime', 'duracao_min' => 'integer'];
+    protected $casts = ['inicio' => 'datetime', 'cancelada_em' => 'datetime', 'desfecho_em' => 'datetime', 'duracao_min' => 'integer', 'falta_avisada' => 'boolean'];
 }

@@ -144,7 +144,8 @@ it('Oficina drawer (estado "adicionando" ABERTO) — probes G2/G3/G4 limpos + co
     $page = visit('/_visreg-login/' . $admin->id . '?to=' . urlencode('/oficina-auto/ordens-servico/board'));
     $page->assertSee('PRBG34');
     $page->click('PRBG34');
-    $page->assertSee('Fotos & Laudo');           // drawer rico montou
+    $page->assertSee('Vistoria e fotos');        // drawer rico montou
+    $page->click('[data-testid="os-aba-vistoria"]');
     $page->click('Adicionar primeiro item');     // estado "adicionando" ABERTO
     // O Select do form nasce com preset (mostra "Motor · óleo + filtro", não o placeholder),
     // então "Sistema a vistoriar" só existe como aria-label — provado por screenshot do run

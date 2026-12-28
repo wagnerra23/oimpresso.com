@@ -51,6 +51,8 @@ return [
             'sistema' => [
                 'users', 'roles', 'user', 'business', 'notification-templates', 'plataforma', 'suporte',
                 'sign-in-as-user',
+                // Acesso da própria pessoa: confirmar o código, trocar a senha vencida, perfil e segurança.
+                'acesso', 'confirmar-senha', 'perfil', 'seguranca', 'minhas-empresas',
             ],
             'inicio' => '/linha-cuidado',
         ],

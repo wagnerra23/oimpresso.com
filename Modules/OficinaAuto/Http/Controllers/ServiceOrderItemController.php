@@ -12,7 +12,9 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Entities\ServiceOrderItem;
 use Modules\OficinaAuto\Http\Requests\StoreServiceOrderItemRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateServiceOrderItemRequest;
+use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * Wave 1.3 US-OFICINA-027 — HTTP layer pra `oficina_service_order_items`.
@@ -37,7 +39,10 @@ use Modules\OficinaAuto\Services\ServiceOrderItemService;
  */
 class ServiceOrderItemController extends Controller
 {
-    public function __construct(private readonly ServiceOrderItemService $service) {}
+    public function __construct(
+        private readonly ServiceOrderItemService $service,
+        private readonly AprovacaoDosItens $aprovacao,
+    ) {}
 
     /**
      * Cria item na OS (peça / mão-de-obra / serviço terceiro).
@@ -49,22 +54,27 @@ class ServiceOrderItemController extends Controller
     {
         // Policy sameTenant — defesa em profundidade (Service ainda rechecará).
         $this->authorize('update', $order);
+        abort_if($order->itensFechados(), 422, UmaPorVez::FECHADA);
 
         $businessId = (int) ($request->user()->business_id ?? 0);
-
+        $item = null;
         try {
-            $item = $this->service->addItem($businessId, $order->id, $request->validated());
+            // UC-OBD-17: item novo depois do sim do cliente pede outro sim. O envio segue no botão da tela.
+            $novoSim = $this->mudando($order, function () use (&$item, $businessId, $order, $request): void {
+                $item = $this->service->addItem($businessId, $order->id, $this->semPrecoDeQuemNaoVe($request->validated()));
+            });
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
         return response()->json([
+            'precisa_nova_aprovacao' => $novoSim,
             'id'             => $item->id,
             'tipo'           => $item->tipo,
             'descricao'      => $item->descricao,
             'quantidade'     => (float) $item->quantidade,
-            'valor_unitario' => (float) $item->valor_unitario,
-            'valor_total'    => (float) $item->valor_total,
+            'valor_unitario' => $this->valores()->podeVer() ? (float) $item->valor_unitario : null,
+            'valor_total'    => $this->valores()->podeVer() ? (float) $item->valor_total : null,
             'product_id'     => $item->product_id,
             'notes'          => $item->notes,
             'created_at'     => $item->created_at?->toIso8601String(),
@@ -81,20 +91,25 @@ class ServiceOrderItemController extends Controller
         ServiceOrderItem $item,
     ): JsonResponse {
         $this->authorize('update', $order);
+        abort_if($order->itensFechados(), 422, UmaPorVez::FECHADA);
 
         // Tier 0 hardening: garante que o item pertence à OS da URL (não só ao biz).
         // Sem isso, biz=164 poderia editar item da OS #1 passando como /ordens-servico/2/items/1.
         abort_unless($item->service_order_id === $order->id, 404);
+        if ($request->filled('versao') && app(\Modules\OficinaAuto\Services\Recursos\RecursosDaOficina::class)->ligado((int) $order->business_id, 'controle')) {
+            app(\Modules\OficinaAuto\Services\Recursos\CicloDaOs::class)->conferirVersao($order, (string) $request->input('versao'));
+        }
 
-        $item->fill($request->validated())->save();
+        $novoSim = $this->mudando($order, fn () => $item->fill($this->semPrecoDeQuemNaoVe($request->validated()))->save());
 
         return response()->json([
+            'precisa_nova_aprovacao' => $novoSim,
             'id'             => $item->id,
             'tipo'           => $item->tipo,
             'descricao'      => $item->descricao,
             'quantidade'     => (float) $item->quantidade,
-            'valor_unitario' => (float) $item->valor_unitario,
-            'valor_total'    => (float) $item->valor_total,
+            'valor_unitario' => $this->valores()->podeVer() ? (float) $item->valor_unitario : null,
+            'valor_total'    => $this->valores()->podeVer() ? (float) $item->valor_total : null,
             'product_id'     => $item->product_id,
             'notes'          => $item->notes,
             'updated_at'     => $item->updated_at?->toIso8601String(),
@@ -107,11 +122,38 @@ class ServiceOrderItemController extends Controller
     public function destroy(Request $request, ServiceOrder $order, ServiceOrderItem $item): JsonResponse
     {
         $this->authorize('update', $order);
+        abort_if($order->itensFechados(), 422, UmaPorVez::FECHADA);
 
         abort_unless($item->service_order_id === $order->id, 404);
 
-        $item->delete();
+        $novoSim = $this->mudando($order, fn () => $item->delete());
 
-        return response()->json(['deleted' => true, 'id' => $item->id]);
+        return response()->json(['deleted' => true, 'id' => $item->id, 'precisa_nova_aprovacao' => $novoSim]);
+    }
+
+    /** Muda o item com a OS travada e aberta. Devolve true quando falta novo sim do cliente. */
+    private function mudando(ServiceOrder $order, \Closure $mudar): bool
+    {
+        return UmaPorVez::comAbertaTravada($order, function () use ($order, $mudar): bool {
+            $this->aprovacao->antesDeMudar($order);
+            $mudar();
+
+            return $this->aprovacao->depoisDeMudar($order);
+        });
+    }
+
+    /**
+     * Quem não vê valores (função `equipe`) não os grava: sem isto, o formulário sem preço zeraria o do item.
+     *
+     * @param array<string,mixed> $dados @return array<string,mixed>
+     */
+    private function semPrecoDeQuemNaoVe(array $dados): array
+    {
+        return $this->valores()->podeVer() ? $dados : array_diff_key($dados, ['valor_unitario' => 1, 'valor_total' => 1]);
+    }
+
+    private function valores(): \Modules\OficinaAuto\Services\Recursos\ValoresDaOs
+    {
+        return app(\Modules\OficinaAuto\Services\Recursos\ValoresDaOs::class);
     }
 }

@@ -52,6 +52,7 @@ final class MensagemAPessoaAcao implements AcaoAPessoa
         'sem_canal'                => 'a empresa não tem número de WhatsApp de saída ligado',
         'sem_celular'              => 'a pessoa não tem celular no cadastro',
         'sem_consentimento'        => 'a pessoa pediu para não receber mensagens',
+        'trava_de_envio'           => 'o envio automático a clientes está pausado no sistema',
         'contato_de_outra_empresa' => 'a pessoa não está no cadastro desta empresa',
         'usuario_de_outra_empresa' => 'a pessoa não está no cadastro desta empresa',
         'mesmo_numero_do_canal'    => 'o celular da pessoa é o próprio número do canal',

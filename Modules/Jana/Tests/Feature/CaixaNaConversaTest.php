@@ -97,6 +97,8 @@ it('UC-JUNICA-73 [T0]: a semana vem com os números da ficha do caixa, iguais à
             'Sai até 21/12' => $reais(120),
             'Dia mais apertado' => '17/12, com '.$reais(10),
             'Saldo em 21/12' => $reais(60),
+            'Total a receber em aberto' => $reais(80),   // 30 + 50
+            'Total a pagar em aberto' => $reais(620),    // 120 + 500: também o que vence depois do prazo
         ])
         ->and($r['registros'])->toBe([['tipo' => 'caixa', 'id' => 7]])
         ->and($r)->not->toHaveKey('abrir');

@@ -5,7 +5,7 @@ irmaos: Entidade.charter.md (lei) · Entidade.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado interno de uma entidade aberto a quem não é superadmin; empresa criada duas vezes; prazo do MROSC prometido antes da hora.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest, PrioridadeDaEntidadeTest e CompletarDossiesContratoTest."
 related_us: [US-ASSOC-030]
 ---
@@ -109,3 +109,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando registro o contato ou salvo a pesquisa sem data · Então a data enviada é 20/12.
 - **Teste:** `tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-ENT-13` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## Histórico
+
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": tabela de documentos rola no celular, cabeçalhos com `scope` e erros anunciados. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).

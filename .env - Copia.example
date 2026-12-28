@@ -205,3 +205,22 @@ INTER_KEY_PATH=storage/certs/inter-pj-sandbox.key     # relativo a storage_path(
 INTER_API_BASE=https://cdpj.partners.bancointer.com.br   # prod (sandbox: https://cdpj-sandbox...)
 INTER_WEBHOOK_HMAC=                    # secret pra validar HMAC SHA-256 do payload webhook
 INTER_PIX_CHAVE=                       # chave PIX recebedora — CNPJ/email/celular
+# === Marketplaces — Mercado Livre e Nuvemshop (Modules/Marketplaces · ADR 0439/0443) ===
+# Um app da PLATAFORMA por marketplace; os tokens de cada vendedor ficam por empresa em
+# mkt_account_credentials, cifrados. Valores reais só no Vaultwarden → .env, NUNCA aqui.
+# A renovação horária de token (marketplaces:renovar-tokens) só agenda com APP_ENV=live:
+# staging com cópia do banco não pode gastar o refresh token (de uso único) da produção.
+MERCADOLIVRE_CLIENT_ID=
+MERCADOLIVRE_CLIENT_SECRET=
+MERCADOLIVRE_REDIRECT_URI=                 # https://<host>/marketplaces/oauth/callback/mercado-livre
+# MERCADOLIVRE_AUTHORIZE_URL=https://auth.mercadolivre.com.br/authorization
+# MERCADOLIVRE_TOKEN_URL=https://api.mercadolibre.com/oauth/token
+MARKETPLACES_NFE_AUTOMATICA=false          # NF-e automática ao marcar enviado; só [W] liga
+MARKETPLACES_CFOP_MESMA_UF=                # sem padrão de propósito: conferir com o contador
+MARKETPLACES_CFOP_OUTRA_UF=
+MARKETPLACES_NUVEMSHOP_ATIVO=false         # liga a integração Nuvemshop inteira; só [W] liga
+NUVEMSHOP_APP_ID=
+NUVEMSHOP_CLIENT_SECRET=                   # também é a chave do HMAC dos webhooks
+# NUVEMSHOP_USER_AGENT="oimpresso ERP (suporte@oimpresso.com)"   # exigido pela Nuvemshop; comentado = padrão do config
+# NUVEMSHOP_AUTHORIZE_URL=https://www.nuvemshop.com.br/apps/{app_id}/authorize
+# NUVEMSHOP_TOKEN_URL=https://www.nuvemshop.com.br/apps/authorize/token

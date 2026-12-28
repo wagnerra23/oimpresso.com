@@ -8,7 +8,7 @@
 // SINALIZA. A tela nunca gera NSR — ele vem na resposta.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { CalendarCheck, Clock, FileText, Info, RefreshCw, UserPlus } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
@@ -38,7 +38,7 @@ interface Props {
   tipos: Array<{ value: string; label: string }>;
   /** `ponto.access` (ou papel admin/rh/gestor): mostra o cabeçalho do módulo. */
   pode_ver_modulo: boolean;
-  limites: { accuracy_max: number; drift_max: number };
+  limites: { accuracy_max: number; drift_max: number; aceita_offline?: boolean };
 }
 
 const TELAS = [
@@ -75,6 +75,17 @@ function deviceUuid(): string {
   }
 }
 
+/** Batida guardada no aparelho enquanto não há internet. A hora é a do aparelho; o gestor confere. */
+interface Guardada { tipo: string; lat: number; lng: number; accuracy: number; device_uuid: string; timestamp_device: string; offline: true }
+const FILA = 'ponto.fila_offline';
+const lerFila = (): Guardada[] => { try { return JSON.parse(window.localStorage.getItem(FILA) ?? '[]') as Guardada[]; } catch { return []; } };
+const gravarFila = (f: Guardada[]) => window.localStorage.setItem(FILA, JSON.stringify(f));
+const enviarBatida = (corpo: object) => fetch('/ponto/mobile/marcar', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+  body: JSON.stringify(corpo),
+});
+
 const rotulo = (tipo: string) => TIPOS.find((t) => t.id === tipo)?.label ?? tipo;
 const tipoSeguinte = (n: number): string => (TIPOS[Math.min(n, 3)] ?? TIPOS[0]).id;
 
@@ -104,6 +115,30 @@ function BaterPonto({ marcacoesIniciais, limites }: { marcacoesIniciais: Marcaca
   };
   useEffect(localizar, []);
 
+  const [fila, setFila] = useState<Guardada[]>(lerFila);
+  const entrou = (m: { id: string; nsr: number; tipo: string; momento: string; revisar: boolean }) =>
+    setMarcacoes((ms) => (ms.some((x) => x.id === m.id) ? ms : [...ms, { id: m.id, nsr: m.nsr, tipo: m.tipo, hora: new Date(m.momento).toTimeString().slice(0, 5), revisar: m.revisar }]));
+  // Sobe na ordem em que foram batidas; sem internet ainda, para e tenta na próxima conexão.
+  const subirFila = async () => {
+    for (const b of lerFila()) {
+      let r: Response;
+      try { r = await enviarBatida(b); } catch { return; }
+      if (r.status >= 500 || r.status === 419 || r.status === 401) return;
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 201) entrou(j.marcacao);
+      else toast.error(j.mensagem ?? 'Uma marcação guardada não foi aceita. Peça o ajuste ao gestor.');
+      const resto = lerFila().filter((x) => x.timestamp_device !== b.timestamp_device);
+      gravarFila(resto);
+      setFila(resto);
+    }
+  };
+  useEffect(() => {
+    void subirFila();
+    window.addEventListener('online', subirFila);
+    return () => window.removeEventListener('online', subirFila);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Espelha a regra do servidor para não deixar tentar — quem decide continua sendo o servidor (422).
   const bloqueio =
     gps.estado === 'buscando' ? 'Buscando sua localização…'
@@ -116,26 +151,31 @@ function BaterPonto({ marcacoesIniciais, limites }: { marcacoesIniciais: Marcaca
     if (gps.estado !== 'ok' || bloqueio || enviando) return;
     setEnviando(true);
     try {
-      const r = await fetch('/ponto/mobile/marcar', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json', Accept: 'application/json',
-          'X-CSRF-TOKEN': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({
-          tipo: form.data.tipo, lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy,
-          device_uuid: deviceUuid(), timestamp_device: new Date().toISOString(),
-        }),
-      });
+      const batida = {
+        tipo: form.data.tipo, lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy,
+        device_uuid: deviceUuid(), timestamp_device: new Date().toISOString(),
+      };
+      let r: Response;
+      try {
+        r = await enviarBatida(batida);
+      } catch {
+        if (!limites.aceita_offline) { toast.error('Sem internet. A marcação não foi registrada.'); return; }
+        const f = [...lerFila(), { ...batida, offline: true as const }];
+        gravarFila(f);
+        setFila(f);
+        form.setData('tipo', tipoSeguinte(marcacoes.length + f.length));
+        toast.success('Sem internet: marcação guardada no aparelho. Ela sobe sozinha e o gestor confere.');
+        return;
+      }
       const j = await r.json().catch(() => ({}));
       if (r.status !== 201) {
         toast.error(j.mensagem ?? 'Não foi possível registrar a marcação.');
         return;
       }
       const m = j.marcacao;
-      setMarcacoes((ms) => [...ms, { id: m.id, nsr: m.nsr, tipo: m.tipo, hora: new Date(m.momento).toTimeString().slice(0, 5), revisar: m.revisar }]);
+      entrou(m);
       form.setData('tipo', tipoSeguinte(marcacoes.length + 1));
-      toast.success(`Marcação registrada · NSR ${m.nsr} · hash ${String(m.hash_trunc).slice(0, 8)}${m.revisar ? ' · fora da área, foi para revisão' : ''}`);
+      toast.success(`Marcação registrada · NSR ${m.nsr} · hash ${String(m.hash_trunc).slice(0, 8)}${m.revisar ? ' · foi para revisão' : ''}`);
     } finally {
       setEnviando(false);
     }
@@ -174,6 +214,7 @@ function BaterPonto({ marcacoesIniciais, limites }: { marcacoesIniciais: Marcaca
         {enviando ? 'Registrando…' : `Bater ponto — ${rotulo(form.data.tipo)}`}
       </Button>
       {bloqueio && <p role="status" className="text-sm text-warning">{bloqueio}</p>}
+      {fila.length > 0 && <p role="status" className="text-sm">{fila.length === 1 ? '1 marcação guardada' : `${fila.length} marcações guardadas`} neste aparelho, esperando internet. Não limpe os dados do navegador.</p>}
 
       <section data-contract="repp-hoje" aria-label="Hoje">
         <h3 className="mb-2 text-sm font-medium">Hoje</h3>
@@ -269,7 +310,7 @@ export default function Mobile({ colaborador, marcacoes_hoje, hoje, mes, totais,
   );
 
   return (
-    <AppShellV2 title="REP-P (celular) · Ponto WR2" breadcrumbItems={[{ label: 'Ponto WR2' }, { label: 'REP-P (celular)' }]}>
+    <>
       {/* Mesmo container das outras telas do Ponto (Escalas, Aprovações, Painel…): sem ele o
           header e o conteúdo ocupavam a largura inteira da janela. */}
       <Stack gap={4} className="ponto-root mx-auto w-full max-w-7xl p-6">
@@ -306,6 +347,11 @@ export default function Mobile({ colaborador, marcacoes_hoje, hoje, mes, totais,
             precisa primeiro saber por que não há o que bater. */}
         {colaborador === null && nota}
       </Stack>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Mobile.layout = (page: ReactNode) => (
+  <AppShellV2 title="REP-P (celular) · Ponto WR2" breadcrumbItems={[{ label: 'Ponto WR2' }, { label: 'REP-P (celular)' }]}>{page}</AppShellV2>
+);

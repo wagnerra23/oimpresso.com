@@ -81,12 +81,16 @@ export default function EditorPosto({ posto, veiculo, usuarios, podeDefinirOpera
     if (!posto) return onClose();
     router.put(`/producao/postos/${posto.id}/motivos`, { tipo: 'pausa', nomes: linhas(pausa) }, {
       preserveScroll: true,
-      onSuccess: () => router.put(`/producao/postos/${posto.id}/motivos`, { tipo: 'refugo', nomes: linhas(refugo) }, { preserveScroll: true, onSuccess: () => void salvarOperadores() }),
+      preserveState: 'errors',
+      onSuccess: () => router.put(`/producao/postos/${posto.id}/motivos`, { tipo: 'refugo', nomes: linhas(refugo) }, { preserveScroll: true, preserveState: 'errors', onSuccess: () => void salvarOperadores() }),
     });
   };
   const salvar = () => {
     form.transform((d) => ({ ...d, custo_hora: String(d.custo_hora).replace(',', '.'), custo_km: String(d.custo_km).replace(',', '.') || null }));
-    const opts = { preserveScroll: true, onSuccess: () => (editaMotivos ? salvarMotivos() : onClose()) };
+    // Sem `preserveState`, o Inertia refaz a página quando o servidor recusa: a gaveta (estado da tela) fechava
+    // e o erro do campo sumia junto, sem gravar nada (custo-hora vazio, medido em prod 2026-12-22). Com
+    // 'errors', a página só é mantida quando volta erro; no sucesso segue recarregando como antes.
+    const opts = { preserveScroll: true, preserveState: 'errors' as const, onSuccess: () => (editaMotivos ? salvarMotivos() : onClose()) };
     if (posto) form.put(`/producao/postos/${posto.id}`, opts);
     else form.post('/producao/postos', opts);
   };

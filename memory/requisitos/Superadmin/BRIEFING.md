@@ -3,7 +3,7 @@ id: requisitos-superadmin-briefing
 module: Superadmin
 status: producao
 status_nota: "backoffice interno do oimpresso + telas de assinatura do cliente (/subscription/*)"
-updated_at: "2026-12-03"
+updated_at: "2026-12-22"
 owner: W
 related_adrs:
   - "0093-multi-tenant-isolation-tier-0"
@@ -18,6 +18,8 @@ related_adrs:
 
 ## O que é
 
+> **2026-12-22 ([W]):** PLATAFORMA tem 8 itens no menu, sem submenu: Visão geral, Clientes, Chamados (com o número dos que esperam triagem), Office Impresso, Site, Associações e clínicas, Manutenção e Forja. As telas irmãs são abas dentro de cada item. O hub `/plataforma` se juntou à Visão geral (`/superadmin`).
+
 Duas coisas no mesmo módulo:
 
 1. **Backoffice da plataforma** (`/superadmin/*`, middleware `superadmin`): o operador do oimpresso cria negócios, gerencia pacotes (planos), aprova/vence/cancela assinaturas, envia comunicados cross-tenant, edita páginas do site público, configura settings globais e abre o raio-X de um usuário (Usuário 360).
@@ -29,7 +31,7 @@ O backoffice é **cross-tenant intencional** ([ADR 0093](../../decisions/0093-mu
 
 | Tela | Rota | Desde |
 |---|---|---|
-| `superadmin/Dashboard/Index` | `/superadmin` | SA-O1 |
+| `superadmin/Dashboard/Index` | `/superadmin` | SA-O1; faixa de números e tendência em português (2026-12-22) |
 | `superadmin/Negocios/Index` (Clientes: Office e online) + drawers Novo cliente e Adicionar assinatura | `/superadmin/business` (e `/plataforma/clientes`, que redireciona) | SA-O2; drawers #8714, #8733 (2026-10-05); lista única em 2026-12-22 |
 | `superadmin/Pacotes/Index` + drawer criar/editar | `/superadmin/packages` | SA-O4c; drawer #8725 (2026-10-05); lista de pacotes e contratos, busca, comparação de módulos e detalhe (2026-12-22) |
 | `superadmin/Assinaturas/Index` (aprovar · vencer · cancelar · vigência) | `/superadmin/superadmin-subscription` | SA-O4a/b |
@@ -48,7 +50,7 @@ Seguem em Blade: o pagamento sem a flag (ou com `?classico=1`), `/pricing/old`, 
 Empresa nova → `BusinessAutoSubscriptionObserver` cria assinatura `waiting` com `trial_end_date` → cron `paymentgateway:emit-trial-expired` (08:00, só `live`) emite PIX Automático no trial vencido → `CobrancaPaga` → `OnCobrancaPagaUpdateSubscription` confere o valor pago contra o preço e aprova pelo `SubscriptionLifecycleService` (lote L2, #11048) → `ModuleUtil::hasThePermissionInSubscription` libera os módulos do `package_details`. Inadimplência: `CobrancaVencida` → `declined` + `officeimpresso_bloqueado`. Detalhe e buracos no SDD do fluxo (lote L6, PR 3).
 
 **Pendências de decisão [W] (abertas em 2026-11-16, comportamento atual descrito, futuro não decidido):**
-- **B1 — trial sem módulos:** `active_subscription()` só conta `approved` (`Subscription.php:111-125`); a assinatura `waiting` do trial não libera módulo por pacote. Inferido do código, não medido em runtime.
+- **B1 — trial sem módulos:** `active_subscription()` só conta `approved` (`Subscription.php:111-125`); a assinatura `waiting` do trial não libera módulo por pacote. Inferido do código, não medido em runtime. **Resolvido para licença nova (US-RB-075):** quem libera módulo pergunta a `LicencaDaEmpresa::vigente`, que aceita o teste até o último dia; a licença de antes só com `SUPERADMIN_TESTE_COM_MODULOS`.
 - **B2 — renovação:** `OnCobrancaPagaUpdateSubscription.php:71` ignora `CobrancaPaga` de assinatura já `approved`; nenhum cron emite a cobrança seguinte.
 - **B3 — expiração:** nenhum processo automático grava `expired`; só a ação "vencer" da tela (`SubscriptionLifecycleService.php:104`). `findOverdueApproved()` não tem chamador fora dos testes.
 

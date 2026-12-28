@@ -1423,7 +1423,7 @@ export default function Index({ filtros, politica, resumo, pode_restaurar, acerv
           )} · ${resumo.cifrados} no cofre cifrado`
 
   return (
-    <AppShellV2>
+    <>
       {/* SEM cor de fundo aqui — de propósito, e isto foi MEDIDO (2026-08-25).
           Minha primeira versão punha `bg-page-cream`, com a justificativa de que "a tela
           nascia branca". Era falso: amostrando o pixel do render (GD, o mesmo motor do
@@ -1607,6 +1607,9 @@ export default function Index({ filtros, politica, resumo, pode_restaurar, acerv
           )}
         </div>
       </div>
-    </AppShellV2>
+    </>
   )
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Index.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

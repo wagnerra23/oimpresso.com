@@ -396,3 +396,34 @@ it('UC-SDUP-12 o rascunho duplicado lista os itens que mudaram de preço', funct
     // A origem não é cópia: lista vazia.
     expect($abrir($this->origemId)->assertOk()->json('props.headline.precos_da_tabela'))->toBe([]);
 });
+
+it('UC-SDUP-13 repetir a venda leva medida, acabamento e arte de cada item, sem prazo nem responsável', function () {
+    if (! Schema::hasTable('sell_line_producao')) {
+        $this->markTestSkipped('Requer a tabela sell_line_producao.');
+    }
+    $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $this->origemId)->value('id');
+    DB::table('sell_line_producao')->insert([
+        'business_id' => $this->bizId, 'transaction_id' => $this->origemId, 'transaction_sell_line_id' => $linha,
+        'pecas' => 3, 'altura' => 1.2, 'largura' => 2.5, 'area' => 9, 'tipo_impressao' => 'Solvente',
+        'acabamento' => 'Ilhós', 'arquivo_arte' => 'fachada.pdf', 'obs_producao' => 'virar a borda',
+        'funcionario_id' => $this->user->id, 'prioridade' => 'urgente', 'prazo_equipe' => '2026-01-10', 'prazo_etapa' => '2026-01-09',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    [, $copia] = ($this->duplicar)($this->origemId);
+    expect($copia)->not->toBeNull();
+    $nova = DB::table('sell_line_producao')->where('transaction_id', $copia->id)->get();
+    $linhaNova = (int) DB::table('transaction_sell_lines')->where('transaction_id', $copia->id)->value('id');
+
+    expect($nova)->toHaveCount(1);
+    expect((int) $nova[0]->transaction_sell_line_id)->toBe($linhaNova)
+        ->and((int) $nova[0]->business_id)->toBe($this->bizId)
+        ->and([(float) $nova[0]->altura, (float) $nova[0]->largura, (float) $nova[0]->area, (int) $nova[0]->pecas])->toBe([1.2, 2.5, 9.0, 3])
+        ->and([$nova[0]->tipo_impressao, $nova[0]->acabamento, $nova[0]->arquivo_arte, $nova[0]->obs_producao])
+        ->toBe(['Solvente', 'Ilhós', 'fachada.pdf', 'virar a borda']);
+    // Prazo, prioridade e responsável são do pedido antigo.
+    expect([$nova[0]->funcionario_id, $nova[0]->prioridade, $nova[0]->prazo_equipe, $nova[0]->prazo_etapa])->toBe([null, null, null, null]);
+    // A origem segue com a dela, e o valor da cópia não muda (UC-SDUP-02).
+    expect(DB::table('sell_line_producao')->where('transaction_id', $this->origemId)->count())->toBe(1);
+    expect((float) $copia->final_total)->toBe(60.0);
+});

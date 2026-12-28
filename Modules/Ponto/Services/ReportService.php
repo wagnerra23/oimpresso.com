@@ -3,7 +3,7 @@
 namespace Modules\Ponto\Services;
 
 use App\Util\OtelHelper;
-use Barryvdh\DomPDF\Facade as PDF;
+use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Carbon\Carbon;
 use Modules\Ponto\Entities\ApuracaoDia;
 use Modules\Ponto\Entities\Colaborador;
@@ -64,6 +64,8 @@ class ReportService
             $marcacoes = Marcacao::where('colaborador_config_id', $colaborador->id)
                 ->whereBetween('momento', [$inicio->toDateTimeString(), $fim->copy()->endOfDay()->toDateTimeString()])
                 ->whereNotIn('origem', [Marcacao::ORIGEM_ANULACAO])
+                // O PDF mostra as mesmas batidas do espelho na tela (UC-ESPSH-03).
+                ->whereNotIn('id', Marcacao::idsAnuladas((int) $colaborador->business_id))
                 ->orderBy('momento')
                 ->get()
                 ->groupBy(function ($m) {

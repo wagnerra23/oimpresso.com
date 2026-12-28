@@ -36,6 +36,12 @@ class NfeInutilizacao extends Model
         'payload_json'   => 'array',
     ];
 
+    /** A do roteiro de teste (`NotaDeTeste`) não aparece em tela nem relatório. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('sem_teste', fn ($q) => $q->whereNull($q->qualifyColumn('payload_json') . '->teste'));
+    }
+
     public function quantidadeNumeros(): int
     {
         return ($this->numero_ate - $this->numero_de) + 1;

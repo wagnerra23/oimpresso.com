@@ -7,7 +7,6 @@ namespace Modules\Jana\Services\TaskRegistry;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
 
 /**
  * HitlEscalationService — o elo que faltava entre DETECTAR e DECIDIR.
@@ -136,7 +135,7 @@ final class HitlEscalationService
                 'priority' => $this->prioridadeValida($prioridade),
             ]);
 
-            McpTaskEvent::log($taskId, 'status_changed', $estavaEm, 'blocked', $origem, 'HITL reaberto: o problema voltou depois de resolvido');
+            EventoDaTarefa::log($taskId, 'status_changed', $estavaEm, 'blocked', $origem, 'HITL reaberto: o problema voltou depois de resolvido');
 
             Log::channel('single')->warning('hitl.escalation.reaberta_episodio_novo', [
                 'task_id' => $taskId,
@@ -175,7 +174,7 @@ final class HitlEscalationService
             'priority' => $this->prioridadeValida($prioridade),
         ]);
 
-        McpTaskEvent::log($taskId, 'updated', null, null, $origem, 'HITL re-escalado (pendência persiste)');
+        EventoDaTarefa::log($taskId, 'updated', null, null, $origem, 'HITL re-escalado (pendência persiste)');
 
         return $task->refresh();
     }
@@ -202,7 +201,7 @@ final class HitlEscalationService
             'parsed_at' => now(),
         ]);
 
-        McpTaskEvent::log($taskId, 'created', null, 'blocked', $origem, 'HITL escalado por sentinela');
+        EventoDaTarefa::log($taskId, 'created', null, 'blocked', $origem, 'HITL escalado por sentinela');
 
         Log::channel('single')->warning('hitl.escalation.criada', [
             'task_id' => $taskId,

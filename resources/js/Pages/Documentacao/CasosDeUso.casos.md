@@ -4,7 +4,7 @@ irmaos: CasosDeUso.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que está na documentação tem que ser o que o catálogo diz hoje, não o que alguém copiou.
 owner: wagner
-last_run: "2026-10-20"
+last_run: "2026-12-22"
 ---
 
 # Casos de Uso & Aceite — Documentacao/CasosDeUso

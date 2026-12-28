@@ -53,6 +53,7 @@ final class AceiteDoOrcamento
             if (DB::table('comvis_os')->where('business_id', $businessId)->where('orcamento_id', $orcamentoId)->exists()) {
                 throw new \DomainException('Este orçamento já virou OS.');
             }
+            app(DuasAprovacoes::class)->conferir($businessId, Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)->whereKey($orcamentoId)->firstOrFail()); // US-COMVIS-044
 
             $agora = now();
             $this->fecharLinksAbertos($businessId, $orcamentoId);
@@ -109,17 +110,67 @@ final class AceiteDoOrcamento
             return null;
         }
 
+        $aceitaParte = ($orc->os_alterada_id ?? null) === null && count($documento['itens']) > 1
+            && app(RecursosDaGrafica::class)->ligado($biz, 'aceite_parcial');
+        if ($aceitaParte) { // o cliente marca as peças: a página precisa do id de cada uma
+            $ids = DB::table('comvis_orcamento_itens')->where('business_id', $biz)->where('orcamento_id', $orc->id)
+                ->orderBy('ordem')->orderBy('id')->pluck('id')->all();
+            $documento['itens'] = array_map(fn (array $i, $id) => $i + ['id' => (int) $id], $documento['itens'], $ids);
+        }
+
         return $documento + [
             'situacao' => $this->situacao($link, $orc),
             'decisao'  => $link->decisao,
+            'aceita_parte' => $aceitaParte,
+            'opcoes' => ($abertas = app(OpcoesDaProposta::class)->abertas($biz, $orc->opcao_grupo === null ? null : (int) $orc->opcao_grupo)),
+            'opcao_id' => $abertas === [] ? null : (int) $orc->id,
+            'proximos' => $link->decisao === 'aceito' ? $this->proximosPassos($biz, (int) $orc->id) : null,
+            'pede_nome' => app(CombinadoComCliente::class)->pedeNome($biz, $orc->contato_id === null ? null : (int) $orc->contato_id),
         ];
     }
 
+    /** O que a OS espera do cliente para começar (UC-CVACEP-14). @return array{arte: bool, sinal: array{pct: float, valor: float}|null}|null null = nada */
+    private function proximosPassos(int $biz, int $orcamentoId): ?array
+    {
+        $os = DB::table('comvis_os')->where('business_id', $biz)->where('orcamento_id', $orcamentoId)->whereNull('deleted_at')->where('status_etapa', 'arte')->value('id');
+        $l = $os === null ? null : app(LiberacaoDaOs::class)->daOs($biz, (int) $os);
+        if ($l === null || $l['falta'] === []) {
+            return null;
+        }
+
+        return ['arte' => in_array('arte', $l['falta'], true),
+            'sinal' => in_array('sinal', $l['falta'], true) ? ['pct' => $l['sinal']['pct'], 'valor' => round((float) $l['sinal']['exigido'] - (float) $l['sinal']['pago'], 2)] : null];
+    }
+
     /**
+     * O cliente quer ver outra opção da mesma proposta (US-COMVIS-067): o link passa a apontar para ela.
+     *
+     * @throws \DomainException opção que não é desta proposta ou não está mais aberta
+     */
+    public function trocarOpcao(string $token, int $orcamentoId): void
+    {
+        DB::transaction(function () use ($token, $orcamentoId) {
+            $link = $this->link($token) ?? throw new \DomainException('Este link não existe.');
+            $biz = (int) $link->business_id;
+            $orc = DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $link->orcamento_id)->lockForUpdate()->first();
+            if ($orc === null || $this->situacao($link, $orc) !== 'aberto' || $orc->opcao_grupo === null
+                || ! in_array($orcamentoId, array_column(app(OpcoesDaProposta::class)->abertas($biz, (int) $orc->opcao_grupo), 'id'), true)) {
+                throw new \DomainException('Esta opção não está mais disponível.');
+            }
+            DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $orcamentoId)->where('status', 'rascunho')->update(['status' => 'enviado', 'updated_at' => now()]);
+            DB::table('comvis_orcamento_aceites')->where('business_id', $biz)->where('id', $link->id)->update(['orcamento_id' => $orcamentoId, 'updated_at' => now()]);
+        });
+    }
+
+    /**
+     * `$itens` (ids) = o cliente aceitou só essas peças (US-COMVIS-030, função "aceite_parcial" ligada): o resto vira
+     * outro orçamento em aberto. `$totalVisto` é o valor que a página mostrou; se não for o do servidor, nada é gravado.
+     *
+     * @param  list<int>|null  $itens
      * @return array{decisao: string, os_numero: string|null}
      * @throws \DomainException o cliente não pode decidir por este link
      */
-    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null): array
+    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null, ?array $itens = null, ?string $totalVisto = null, ?string $quem = null): array
     {
         if (! in_array($decisao, ['aceito', 'ajuste'], true)) {
             throw new \DomainException('Escolha aceitar ou pedir ajuste.');
@@ -129,7 +180,7 @@ final class AceiteDoOrcamento
             throw new \DomainException('Conte o que precisa mudar no orçamento.');
         }
 
-        return DB::transaction(function () use ($token, $decisao, $comentario, $ip, $userAgent) {
+        return DB::transaction(function () use ($token, $decisao, $comentario, $ip, $userAgent, $itens, $totalVisto, $quem) {
             $achado = $this->link($token);
             if ($achado === null) {
                 throw new \DomainException('Este link não existe.');
@@ -155,6 +206,12 @@ final class AceiteDoOrcamento
             $retrato = $this->retrato($biz, $orc);
             $osNumero = null;
             if ($decisao === 'aceito') {
+                // US-COMVIS-043: com pessoas autorizadas cadastradas, só o nome de uma delas aprova; fica no retrato.
+                app(CombinadoComCliente::class)->conferirQuemAprova($biz, $orc->contato_id === null ? null : (int) $orc->contato_id, $quem);
+                $retrato['aprovado_por'] = $quem === null ? null : mb_substr(trim($quem), 0, 120);
+                if ($itens !== null) {
+                    $retrato['resto_orcamento_id'] = $this->aceitarParte($biz, $orc, $itens, $totalVisto);
+                }
                 [$os] = $this->viraOs->aprovar($biz, (int) $orc->id, null);
                 $osNumero = $os->numero;
             } else {
@@ -170,6 +227,26 @@ final class AceiteDoOrcamento
 
             return ['decisao' => $decisao, 'os_numero' => $osNumero];
         });
+    }
+
+    /** @param list<int> $itens @return int|null orçamento com o que ficou de fora (null = aceitou tudo) */
+    private function aceitarParte(int $biz, object $orc, array $itens, ?string $totalVisto): ?int
+    {
+        $todos = DB::table('comvis_orcamento_itens')->where('business_id', $biz)->where('orcamento_id', $orc->id)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $itens = array_values(array_unique(array_map('intval', $itens)));
+        if (array_diff($todos, $itens) === [] && count($itens) === count($todos)) {
+            return null;
+        }
+        if (! app(RecursosDaGrafica::class)->ligado($biz, 'aceite_parcial') || $orc->os_alterada_id !== null) {
+            throw new \DomainException('Este orçamento só pode ser aceito inteiro.');
+        }
+        $resto = app(VersoesDoOrcamento::class)->separar($biz, (int) $orc->id, $itens);
+        $total = (string) DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $orc->id)->value('total');
+        if ($totalVisto === null || abs((float) $totalVisto - (float) $total) >= 0.005) {
+            throw new \DomainException('O valor mudou. Abra o link de novo, confira e aceite.'); // desfaz a separação
+        }
+
+        return (int) $resto->id;
     }
 
     /**

@@ -30,13 +30,13 @@
                     <div class="col-md-4">
                        <div class="form-group">
                             {!! Form::label('start_datetime', __('crm::lang.start_datetime') . ':*' )!!}
-                            {!! Form::text('start_datetime', !empty($schedule_log->start_datetime) ? @format_datetime($schedule_log->start_datetime) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
+                            {!! Form::text('start_datetime', !empty($schedule_log->start_datetime) ? app(\App\Utils\Util::class)->format_date_no_shift($schedule_log->start_datetime, true) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
                        </div>
                     </div>
                     <div class="col-md-4">
                        <div class="form-group">
                             {!! Form::label('end_datetime', __('crm::lang.end_datetime') . ':*' )!!}
-                            {!! Form::text('end_datetime', !empty($schedule_log->end_datetime) ? @format_datetime($schedule_log->end_datetime) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
+                            {!! Form::text('end_datetime', !empty($schedule_log->end_datetime) ? app(\App\Utils\Util::class)->format_date_no_shift($schedule_log->end_datetime, true) : '', ['class' => 'form-control datetimepicker', 'required', 'readonly']) !!}
                        </div>
                     </div>
                 </div>

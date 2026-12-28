@@ -99,6 +99,7 @@ final class FuroDeCaixaFonte implements FonteDeTarefas
                 'maiores_pagar'         => $p['maiores_pagar'],
                 'maiores_receber'       => $p['maiores_receber'],
             ],
+            semControle: true,
         );
         $c->assunto = 'empresa:caixa';
 

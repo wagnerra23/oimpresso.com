@@ -1,0 +1,51 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/Quadro/Index
+path: Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.tsx
+archetype: board
+persona: nao-resolvida
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Quadro com filtro na URL, menu alternativo ao arraste e simulação em lote. Seguram a nota: sucesso e recusa de mover têm o mesmo aviso neutro, sem anúncio nem desfazer, e o arraste não serve ao toque."
+dimensoes: { performance_perceived: 82, error_recovery: 68, a11y_wcag: 70, mobile_fit: 62, i18n_ptbr: 86, microcopy: 76, information_hierarchy: 78, internal_consistency: 76, brand_confidence: 70, preflight_conformance: 80 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "QuadroController.php:60-62 defer; Index.tsx:218 <Deferred>"
+  error_recovery: "Index.tsx:133-135,186 recusa de mover sai no mesmo Alert neutro do sucesso; sem desfazer"
+  a11y_wcag: "Index.tsx:137-154 menu alternativo ao arraste; faltas: :186 aviso sem tom de erro; :190-192 papel de lista em section"
+  mobile_fit: "Index.tsx:76 alvo de 28px; arraste nativo não funciona no toque"
+  i18n_ptbr: "Index.tsx:180 \"marcada(s)\""
+  microcopy: "Index.tsx:178-184 simulação explica o efeito"
+  information_hierarchy: "Index.tsx:103-109 filtros acima das colunas"
+  internal_consistency: "Index.tsx:71-72 cartão com link e painel"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo producao-cv-page.jsx + casos.md; tests/js/producao-quadro-painel-ficha; ProducaoQuadroContratoTest.php"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Trello/Linear: mover mostra Desfazer; recusa em vermelho"
+    fix: "Separar sucesso e recusa em Index.tsx:133-135,186 (variant e role=alert) e oferecer Desfazer"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Trello no celular: mover pelo menu com alvo grande"
+    fix: "Menu de 44px no toque (Index.tsx:76) e indicação de que há mais colunas ao lado"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "i18n (PT-BR)"
+    best_of_class: "Intl.PluralRules"
+    fix: "Trocar \"marcada(s)\" por singular e plural reais (Index.tsx:180)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: troca de aba sem recarregar a página"
+    fix: "_components/ProducaoAbas.tsx:20 usa window.location.assign entre abas; trocar por router.visit do Inertia"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

@@ -676,19 +676,20 @@ it('UC-PROGRA-06 · o payload não carrega tenant nem segredo', function () {
     expect(array_keys($e['ondas']['D0']['tasks'][0]))->toBe(['id', 'balde']);
 });
 
-it('UC-CASOS-01 · a tela de casos de uso entrega TODOS os casos do catálogo, lidos de CasosDoPrototipo', function () {
+it('UC-CASOS-01 · a tela de casos de uso entrega TODOS os casos do catálogo, os do protótipo e os dos ramos', function () {
     ['component' => $componente, 'props' => $p] = docInertiaProps(
         (new App\Http\Controllers\DocumentacaoController)
             ->casos(Illuminate\Http\Request::create('/documentacao/casos-de-uso'))
     );
 
-    $catalogo = App\Domain\Fsm\Modelos\CasosDoPrototipo::CASOS;
+    $catalogo = App\Domain\Fsm\Modelos\CatalogoModelos::casos();
 
     expect($componente)->toBe('Documentacao/CasosDeUso');
     expect($catalogo)->not->toBeEmpty();
     // A contagem vem da mesma constante: caso novo no catálogo aparece sem tocar PHP nem TSX.
     expect($p['casos'])->toHaveCount(count($catalogo));
-    expect(array_column($p['casos'], 'id'))->toBe(array_column($catalogo, 0));
+    expect(array_column($p['casos'], 'id'))->toBe(array_column($catalogo, 'id'));
+    expect(array_column($p['casos'], 'id'))->toContain('UC-FLX-01', 'UC-FLX-103');
     expect($p['atual'])->toBeNull();
 });
 
@@ -708,9 +709,9 @@ it('UC-CASOS-03 · a tela NAO carrega id, título nem estado de caso escritos à
     // Bite-test: colar qualquer título do catálogo no TSX quebra este caso.
     $tsx = file_get_contents(base_path('resources/js/Pages/Documentacao/CasosDeUso.tsx'));
 
-    foreach (App\Domain\Fsm\Modelos\CasosDoPrototipo::CASOS as $caso) {
-        expect($tsx)->not->toContain($caso[0]);   // UC-FLX-NN
-        expect($tsx)->not->toContain($caso[1]);   // título
+    foreach (App\Domain\Fsm\Modelos\CatalogoModelos::casos() as $caso) {
+        expect($tsx)->not->toContain($caso['id']);   // UC-FLX-NN
+        expect($tsx)->not->toContain($caso['titulo']);
     }
 });
 

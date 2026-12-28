@@ -7,7 +7,7 @@ related_visual_comparison: memory/requisitos/OficinaAuto/oficina-os-nova-prototi
 visual_source: oficina-os-page.jsx
 owner: wagner
 status: live
-last_validated: "2026-11-05"
+last_validated: "2026-12-22"
 parent_module: OficinaAuto
 related_us: [US-OFICINA-006, US-OFICINA-035, US-OFICINA-038, US-OFICINA-014, US-OFICINA-017, US-OFICINA-018, US-OFICINA-027, US-OFICINA-037, US-OFICINA-040, US-OFICINA-041, US-OFICINA-042]
 related_adrs:
@@ -21,7 +21,7 @@ related_adrs:
   - 0192-auto-faturar-os-venda-jobsheet-observer
   - 0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada
 tier: A
-charter_version: 4
+charter_version: 5
 ---
 
 # Page Charter — /oficina-auto/service-orders/{id}
@@ -35,6 +35,10 @@ charter_version: 4
 > erradicada pela ADR 0265. Non-Goals e UX Anti-patterns **não foram alterados** — só o [W]
 > preenche; as divergências medidas estão anotadas logo antes de cada seção.
 
+> **v5 · 2026-12-22.** Forma nova aprovada pelo [W] no protótipo. A gaveta (Pátio, Fila, lista) e
+> esta página passaram a ser o **mesmo corpo**, `ServiceOrderRichBody`. Goals reescritos para ela;
+> a referência é o `Detalhe` do `oficina-os-page.jsx` da versão aprovada.
+
 ## Mission
 
 Tela única-fonte-da-verdade sobre 1 OS — mecânico/atendente acompanha estado FSM, próximas ações disponíveis, histórico append-only de transições, valor acumulado (locação ativa).
@@ -43,28 +47,30 @@ Tela única-fonte-da-verdade sobre 1 OS — mecânico/atendente acompanha estado
 
 ## Goals — Features (faz)
 
-Conferido em `Show.tsx` e `ServiceOrderController@show` (2026-11-05):
+Conferido em `Show.tsx`, `ServiceOrderRichSheet.tsx` e `ServiceOrderController@show` (2026-12-22):
 
-- `PageHeader` com o número da OS e ações Voltar, Editar e Imprimir (A4 via `printServiceOrder`, US-OFICINA-037).
-- Resumo da OS: veículo, cliente, tipo, datas e check-in de entrada (combustível, avarias).
-- **Etapa FSM**: `ServiceOrderStagePipeline` (onde a OS está) + `ServiceOrderFsmActionPanel` (avançar
-  etapa, o mesmo painel do drawer do quadro — `ExecuteStageActionService`, RBAC e confirmação nas
-  críticas). _Até 2026-12-06 as ações ficavam só no drawer do quadro; ligadas aqui pelo achado do
-  teste por tarefa (UC-OSH-26)._ A linha do tempo segue no drawer do quadro.
-- **Cobrança** (`CobrancaOficina`, na página e na gaveta do quadro): valor e link para o título que a
-  conclusão gerou, ou o motivo de não haver um (UC-OSH-27). Só leitura: não cobra nem dá baixa aqui.
-- **Etapa que cobra pede confirmação** com valor e cliente vindos do servidor (`PrevisaoDaCobranca`),
-  no checklist da gaveta e no painel (UC-OSH-28).
-- **Gate de aprovação do cliente**: `ApprovalGateCard` (US-OFICINA-041).
-- **Vistoria → orçamento**: `DviBudgetSection` (US-OFICINA-035/040).
-- **Itens da OS** inline (peça, mão de obra, serviço) com editar/excluir por linha e
-  `ServiceOrderItemFormSheet` para adicionar (US-OFICINA-027).
-- **Split fiscal presentacional**: `FiscalSplitCard` (US-OFICINA-042; não emite documento).
+- **Um detalhe, três lugares**: gaveta, coluna da Fila e esta página usam `ServiceOrderRichBody` e o
+  mesmo payload (`payloadDoDetalhe`). A gaveta tem "Tela cheia"; a página volta para Ordens de serviço.
+- **Topo**: placa, veículo, cliente; Conversar (com telefone), Imprimir (A4, US-OFICINA-037) e Editar;
+  prazo, box, responsável, km e total. Prazo vencido aparece só na OS aberta.
+- **Passos** (`PassosDaOs`, dados de `Services/EtapasDaOs.php`): o caminho até a entrega, com o que
+  passou, onde está e o que falta. Só leitura.
+- **Próximo passo** (`ServiceOrderStageGate`): diz o que falta e traz o botão com o nome da ação,
+  desligado enquanto falta algo. Gerente libera com registro na trilha. Quem não atualiza a OS lê a
+  conferência, sem botão. As demais ações da etapa ficam em `ServiceOrderFsmActionPanel`.
+- **Serviço**: o que o cliente relatou, peças e mão de obra (`PecasEServicos`: adicionar, editar,
+  excluir com confirmação, US-OFICINA-027) e como o veículo chegou (combustível, avarias, km).
+- **Vistoria e fotos**: `DviInlineEditor` com semáforo e "Levar ao orçamento" uma vez por item
+  (US-OFICINA-035/040), e fotos do laudo (`LaudoPhotoSection`).
+- **Aprovação e cobrança** (`AbaAprovacao`): pedido e resposta do cliente (`ApprovalGateCard`,
+  US-OFICINA-041), cobrança com o link do título (`CobrancaOficina`, só leitura, UC-OSH-27), venda
+  gerada e divisão entre peça e serviço (`FiscalSplitCard`, US-OFICINA-042; não emite documento).
+- **Histórico** (`ServiceOrderTimeline`): abertura, cada etapa com quem e quando, conclusão e entrega.
+- **Etapa que cobra pede confirmação** com valor e cliente vindos do servidor (UC-OSH-28).
 - Multi-tenant Tier 0: OS de outra empresa → 404; a venda derivada só vem se for da mesma
   empresa (#10146, UC-OSH-11).
-- **Entrega (foto + assinatura)**: a regra é do servidor (`StageGateEvaluator`, ação `entregar`);
-  os casos UC-OSH-12..22 estão no `Show.casos.md`, mas a interface (checklist + quadro de
-  assinatura) é montada no drawer do quadro. Ver o RUNBOOK da tela.
+- **Entrega (foto + assinatura)**: a regra é do servidor (`StageGateEvaluator`, ação `entregar`,
+  UC-OSH-12..22). O checklist e o quadro de assinatura ficam no próximo passo, na gaveta e aqui.
 
 ## Non-Goals — Features (NÃO faz)
 
@@ -99,7 +105,7 @@ Conferido em `Show.tsx` e `ServiceOrderController@show` (2026-11-05):
 ## Tests anti-regressão
 
 `Modules/OficinaAuto/Tests/Feature/`: `ServiceOrderCrudTest`, `ServiceOrderItemHttpIntegrationTest`,
-`ServiceOrderPrintTest`, `ServiceOrderStagePipelineTest`, `ServiceOrderEntregaFotoTest`,
+`ServiceOrderPrintTest`, `DetalheDaOsTest`, `CobrancaDaOsContratoTest`, `ServiceOrderStagePipelineTest`, `ServiceOrderEntregaFotoTest`,
 `ServiceOrderEntregaAssinaturaTest`, `FsmTransitionTest`. Casos: [`Show.casos.md`](Show.casos.md).
 
 ## Refs
@@ -115,7 +121,7 @@ Conferido em `Show.tsx` e `ServiceOrderController@show` (2026-11-05):
 > Casos de Uso ("A tela precisa:") amarrados a GUARD Pest `uc-<id>` via [`scripts/design/audit/uc-registry.json`](../../../../../scripts/design/audit/uc-registry.json).
 > ✅ presente+travado (some o elemento = build vermelho) · 🟡 gap (acende no `protocol_freshness`, advisory).
 
-- ✅ **UC-03** (`uc-03`) — vistoria digital (DVI) por item com foto + mapeamento achado→item de orçamento (`DviBudgetSection`).
+- ✅ **UC-03** (`uc-03`) — vistoria digital (DVI) por item com foto + mapeamento achado→item de orçamento (`DviInlineEditor`).
 - ✅ **UC-05** (`uc-05`) — gate de aprovação: aprovação item a item, recusados, parcial, estado "Aprovada" (`ApprovalGateCard`).
 - ✅ **UC-09** (`uc-09`) — split fiscal: soma peças = NF-e, soma serviços = NFS-e (a tela prepara; emissão é listener) (`FiscalSplitCard`).
 - 🟡 **UC-04** — estado explícito "Orçamento enviado" + agrupar itens por seção + envio com registro. _(sem cobertura)_

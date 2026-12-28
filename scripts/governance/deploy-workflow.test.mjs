@@ -14,6 +14,7 @@ export function lacunas(texto) {
     ['build produz artefato e falha quando ele falta', /uses:\s*actions\/upload-artifact@v4[\s\S]{0,800}?name:\s*vite-build[\s\S]{0,800}?if-no-files-found:\s*error/],
     ['deploy depende do build', /\n  deploy:\s*[\s\S]{0,180}?needs:\s*build/],
     ['deploy baixa exatamente o artefato do build', /uses:\s*actions\/download-artifact@v4[\s\S]{0,160}?name:\s*vite-build/],
+    ['artefato incompleto para antes de tocar no servidor', /name:\s*Artefato inteiro, ou para aqui[^\n]*[\s\S]{0,240}?build-inertia\/manifest\.json[\s\S]{0,60}?css\/tailwind\.css[\s\S]{0,240}?exit 1[\s\S]*?name:\s*Setup SSH[\s\S]*?name:\s*Maintenance mode ON/],
     ['publicação fixa o SHA do run', /git reset --hard \$\{\{ github\.sha \}\}/],
     ['maintenance tem saída normal', /name:\s*Maintenance mode OFF[\s\S]{0,180}?php artisan up/],
     ['failsafe executa mesmo após falha', /name:\s*Failsafe[^\n]*[\s\S]{0,2200}?if:\s*always\(\)/],
@@ -41,6 +42,9 @@ check('BITE: deploy solto do build é detectado', lacunas(semDependencia).includ
 
 const smokeMudo = workflow.replace(/(name:\s*Falha smoke[^\n]*[\s\S]{0,300}?)exit 1/, '$1echo ignorado');
 check('BITE: smoke que registra erro mas retorna verde é detectado', lacunas(smokeMudo).includes('smoke vermelho encerra com falha'));
+
+const artefatoSemTrava = workflow.replace(/(name:\s*Artefato inteiro, ou para aqui[^\n]*[\s\S]{0,400}?)exit 1/, '$1true');
+check('BITE: seguir com o artefato incompleto é detectado (deploy #7338)', lacunas(artefatoSemTrava).includes('artefato incompleto para antes de tocar no servidor'));
 
 const shaMovel = workflow.replaceAll('git reset --hard ${{ github.sha }}', 'git reset --hard origin/main');
 check('BITE: publicar tip móvel em vez do SHA medido é detectado', lacunas(shaMovel).includes('publicação fixa o SHA do run'));
@@ -86,5 +90,5 @@ check('BITE: sem a exceção, um merge só de casos.md volta a não publicar', !
 const ordemTrocada = ['**', '**.casos.md', ...(padroes || []).filter(p => p !== '**' && p !== '**.casos.md')];
 check('BITE: com a exceção antes do !**.md, ela não vale', !publica(ordemTrocada, 'resources/js/Pages/Fiscal/Nfse.casos.md'));
 
-console.log(fails ? `\n${fails} falha(s)` : '\nOK — contrato do deploy tem RELEASE e sete mutações que mordem.');
+console.log(fails ? `\n${fails} falha(s)` : '\nOK — contrato do deploy tem RELEASE e oito mutações que mordem.');
 process.exit(fails ? 1 : 0);

@@ -9,7 +9,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
@@ -134,7 +134,7 @@ export default function ApontamentoIndex({ operador, etapas, motivos = [], motiv
     detalhe="Se estiver sem internet, o que você já apontou fica guardado no celular e entra quando a rede voltar." />;
 
   return (
-    <AppShellV2 title="Apontamento · Produção" breadcrumbItems={[{ label: 'Produção' }, { label: 'Apontamento' }]}>
+    <>
       <div className="pcv-root">
         <div className="pcv-ph"><PageHeader title="Apontamento" subtitle={operador.nome} /></div>
         <div className="pcv-body">
@@ -166,7 +166,7 @@ export default function ApontamentoIndex({ operador, etapas, motivos = [], motiv
           </section>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
 
@@ -336,3 +336,8 @@ function MinhasEtapas({ onIniciar, ocupado }: { onIniciar: (id: number) => void;
     </ul>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ApontamentoIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Apontamento · Produção" breadcrumbItems={[{ label: 'Produção' }, { label: 'Apontamento' }]}>{page}</AppShellV2>
+);

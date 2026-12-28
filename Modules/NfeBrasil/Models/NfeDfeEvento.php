@@ -30,6 +30,9 @@ class NfeDfeEvento extends Model
     public const TIPO_DESCONHECIMENTO = '210220';
     public const TIPO_NAO_REALIZADA = '210240';
 
+    /** Cancelamento feito pelo fornecedor: chega pela distribuição, nunca é enviado por aqui (UC-FDFE-20). */
+    public const TIPO_CANCELADA_PELO_FORNECEDOR = '110111';
+
     public const TIPOS = [
         self::TIPO_CIENCIA,
         self::TIPO_CONFIRMACAO,

@@ -1,0 +1,29 @@
+{
+  "_nota": "Contrato de tela (US-CRM-109). As âncoras data-contract estão no .tsx; a copy literal é decisão [W] e nasce vazia.",
+  "tela": "Crm/Implantacoes/Index",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md",
+  "alvo": [
+    "Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Index.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "implantacoes-numeros",
+      "copy": []
+    },
+    {
+      "id": "implantacoes-contatos",
+      "copy": []
+    },
+    {
+      "id": "implantacoes-filtros",
+      "copy": []
+    },
+    {
+      "id": "implantacoes-lista",
+      "copy": []
+    }
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — vazia de propósito; copy literal é decisão [W]."
+  ]
+}

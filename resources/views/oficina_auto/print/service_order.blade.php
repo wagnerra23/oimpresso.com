@@ -434,6 +434,15 @@
     @else
         <div class="os-items-empty">Nenhum item lançado nesta OS.</div>
     @endif
+    {{-- Funções por empresa (RecursosDaOficina): sem função ligada, $extras vem vazio e a folha é a de sempre. --}}
+    @foreach ($extras ?? [] as $titulo => $linhas)
+        <div class="os-items-title">{{ $titulo }}</div>
+        <ul style="margin:0 0 8px 16px;padding:0;font-size:11px;">
+            @foreach ($linhas as $linha)
+                <li>{{ $linha }}</li>
+            @endforeach
+        </ul>
+    @endforeach
 
     {{-- ════════════════════════════════════════════════════════════════
          Zone 4a — Observações

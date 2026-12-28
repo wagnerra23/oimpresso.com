@@ -211,7 +211,7 @@ it('UC-RBSUB-08 · D5 — Customer Journey completo (9 passos)', function () {
     $retomar = $service->retomar(1, $sub->id);
     expect($retomar['ok'])->toBeTrue();
     expect($retomar['subscription']->status)->toBe('active');
-    expect($retomar['subscription']->next_due_date->toDateString())->toBe('2026-04-15');
+    expect($retomar['subscription']->next_due_date->toDateString())->toBe('2026-03-15'); // o dia do cliente; fevereiro, na pausa, não é cobrado
     Carbon::setTestNow();
 
     // ───────── Passo 5: atualizar ciclo pra anual ─────────

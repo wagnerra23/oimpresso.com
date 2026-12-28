@@ -119,4 +119,4 @@ Antes de D1 a D7: acesso ao banco Firebird da Extreme (cópia recente) e um dry-
 | W4 | Quanto do histórico trazer | clientes, produtos e títulos em aberto; vendas antigas depois |
 | W5 | Tipo de origem do Delphi no produto (#12549) | não guardar, para fechar o D2 |
 | W6 | Data da virada e tempo com os dois sistemas ligados | começar por um vendedor e um tipo de serviço, 2 semanas em paralelo |
-| W7 | Nota do trabalho impresso: NF-e, NFS-e ou as duas | resposta do contador da Extreme; até lá, emissão desligada |
+| W7 | Nota do trabalho impresso: NF-e, NFS-e ou as duas | decidido em 2026-12-28: vale o que ela já emite no Delphi (`extract-nfse.py` e `extract-regras-fiscais.py`); falta ler o banco dela |

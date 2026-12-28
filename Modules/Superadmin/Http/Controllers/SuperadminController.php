@@ -3,6 +3,7 @@
 namespace Modules\Superadmin\Http\Controllers;
 
 use App\Business;
+use App\Services\Plataforma\PainelDaPlataforma;
 use App\Util\OtelHelper;
 use Carbon;
 use Illuminate\Http\Request;
@@ -65,6 +66,12 @@ class SuperadminController extends Controller
                 ),
                 'recentes' => Inertia::defer(
                     fn () => $this->recentesPayload()
+                ),
+                // Contagens de todos os clientes (ADR 0469). Grupo próprio: passa por cada empresa,
+                // então não segura os cards acima.
+                'plataforma' => Inertia::defer(
+                    fn () => app(PainelDaPlataforma::class)->resumo(),
+                    'plataforma'
                 ),
             ]);
         }, ['component' => 'superadmin.dashboard.index']);

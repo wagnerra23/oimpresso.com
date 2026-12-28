@@ -23,12 +23,13 @@ use Modules\PaymentGateway\Services\ReconciliarCobrancaService;
  * pagas — via GET /pix/v2/cob/{txid} — e reconcilia.
  *
  * Fluxo por credencial Inter ativa:
- *   1. Lista Cobrancas tipo pix_cob/pix_cobv ainda 'emitida' na janela de N dias
+ *   1. Lista as cobranças Pix ainda pagáveis ('emitida' ou 'vencida'): as criadas nos últimos N dias e,
+ *      das com vencimento (pix_cobv), as que o banco ainda aceita, até 30 dias depois do vencimento + N
  *   2. Pra cada uma, consulta o status no Inter (InterDriver::consultarPixCob)
  *   3. Se status='paga' → ReconciliarCobrancaService::marcarPaga (mesma lógica
  *      do webhook: marca paga + quita título + dispara CobrancaPaga)
  *
- * Idempotência: só processa status='emitida' (já-pagas saem da query). A
+ * Idempotência: só processa cobrança pagável (já-pagas saem da query). A
  * reconciliação em si é idempotente (listener Financeiro checa origem_id).
  *
  * Multi-tenant Tier 0 (ADR 0093): console sem session() → withoutGlobalScopes +
@@ -49,6 +50,12 @@ class InterReconcilePixCommand extends Command
                             {--days=7 : Janela de cobranças emitidas a verificar (dias atrás)}
                             {--limit=200 : Máximo de cobranças consultadas por credencial}
                             {--dry-run : Só lista o que reconciliaria, sem marcar paga}';
+
+    /** O Pix com vencimento segue pagável por este prazo depois dele: o padrão que o InterDriver manda ao banco. */
+    private const VALIDADE_APOS_VENCIMENTO_DIAS = 30;
+
+    /** De quanto em quanto o agendamento roda (Kernel): decide qual página a rodada pergunta. */
+    private const INTERVALO_SEGUNDOS = 600;
 
     protected $description = 'Polling de reconciliação: consulta o Inter pelas cobranças PIX emitidas e marca as pagas (fallback do webhook)';
 
@@ -87,23 +94,28 @@ class InterReconcilePixCommand extends Command
 
         foreach ($creds as $cred) {
             // SUPERADMIN: CLI sem sessão; lista cobranças PIX emitidas filtrando pelo business_id da credencial sendo reconciliada.
-            $cobrancas = Cobranca::query()
+            $pagaveis = Cobranca::query()
                 ->withoutGlobalScopes()
                 ->where('business_id', $cred->business_id)
                 ->where('payment_gateway_credential_id', $cred->id)
                 ->whereIn('tipo', ['pix_cob', 'pix_cobv'])
-                ->where('status', 'emitida')
-                ->where('created_at', '>=', now()->subDays($days))
-                ->orderBy('id')
-                ->limit($limit)
-                ->get();
+                ->whereIn('status', ['emitida', 'vencida'])
+                ->where(fn ($q) => $q->where('created_at', '>=', now()->subDays($days))
+                    ->orWhere(fn ($q) => $q->where('tipo', 'pix_cobv')
+                        ->whereDate('vencimento', '>=', now()->subDays(self::VALIDADE_APOS_VENCIMENTO_DIAS + $days)->toDateString())));
+
+            // Mais cobranças que o limite: cada rodada pergunta uma página. Sempre a primeira deixaria as novas
+            // sem conferência enquanto as antigas não fossem pagas.
+            $paginas = max(1, (int) ceil($pagaveis->count() / $limit));
+            $pagina = $paginas === 1 ? 0 : intdiv(now()->getTimestamp(), self::INTERVALO_SEGUNDOS) % $paginas;
+            $cobrancas = $pagaveis->orderBy('id')->offset($pagina * $limit)->limit($limit)->get();
 
             if ($cobrancas->isEmpty()) {
                 continue;
             }
 
             $this->line(sprintf(
-                'Credencial #%d biz=%d (%s): %d cobrança(s) PIX emitida(s) na janela %dd.',
+                'Credencial #%d biz=%d (%s): %d cobrança(s) PIX a conferir (criadas há até %dd, ou com vencimento ainda no prazo).',
                 $cred->id,
                 $cred->business_id,
                 $cred->ambiente,

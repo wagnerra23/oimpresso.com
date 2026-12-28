@@ -47,6 +47,10 @@ pedidos, webhooks) no desenho do alvo da A1, **sem que as chaves da loja cheguem
 - `updateSettings` grava `$request->except('_token')` inteiro como o JSON e copia os 4 segredos de webhook para as
   colunas. Campo de segredo enviado vazio **apaga** o segredo salvo.
 - Grupos de preço vêm de `SellingPriceGroup` do negócio; locais, de `BusinessLocation::forDropdown` do negócio.
+- **Mudou no lote 1.3 da auditoria (2026-12-22):** a Blade não recebe mais nenhum dos 6 segredos (campos senha
+  vazios, com aviso "preenchido") e o form manda `manter_segredos=1`, então campo em branco **mantém** o salvo, como
+  na tela nova. `Business::$hidden` passou a incluir os 4 segredos de webhook. O que está acima descreve a Blade de
+  antes.
 
 ## 4. Passo-a-passo
 
@@ -62,7 +66,7 @@ pedidos, webhooks) no desenho do alvo da A1, **sem que as chaves da loja cheguem
 
 - Nenhum dos 6 segredos (consumer key, consumer secret, 4 de webhook) vai em prop, nem com parte do valor: a tela
   recebe só se cada um está preenchido.
-- Trocar é escrever um valor novo; deixar vazio mantém. A tela nova não apaga segredo (a Blade apaga).
+- Trocar é escrever um valor novo; deixar vazio mantém. Desde o lote 1.3 a Blade também não apaga nem mostra segredo.
 - Nada de segredo em log: o `updateSettings` só loga a exceção.
 
 ## 6–8. Tokens · estados · responsividade

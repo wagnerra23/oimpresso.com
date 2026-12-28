@@ -5,7 +5,7 @@
 // só a prop `estado` enquanto o job anda — sem rota nova. Refs: ADR 0104 (MWART) · ADR 0093.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Download, Search, Trash2, Upload } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from '@/Pages/Sells/_components/AbasVendas';
@@ -118,7 +118,7 @@ export default function ImportSalesIndex({ campos, lotes, estado, limiteSincrono
   ];
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Importação de vendas" />
       {/* Cabeçalho de ponta a ponta e corpo com o respiro das outras telas de Vendas (sem o
           `container mx-auto`, que estreitava e centralizava a tela em monitor largo). */}
@@ -284,6 +284,9 @@ export default function ImportSalesIndex({ campos, lotes, estado, limiteSincrono
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+ImportSalesIndex.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

@@ -64,10 +64,13 @@ interface Props {
   onPrev: () => void;
   onNext: () => void;
   onToggleFav: () => void;
-  onVoteHelpful: () => void;
-  onVoteOutdated: () => void;
-  onReverify: () => void;
-  onAttachToOS: () => void;
+  /** Sem handler = sem backend: o botão não aparece (charter §6, nunca sucesso falso). */
+  onVoteHelpful?: () => void;
+  onVoteOutdated?: () => void;
+  onReverify?: () => void;
+  /** true enquanto o POST de re-verificar está em voo. */
+  reverifying?: boolean;
+  onAttachToOS?: () => void;
   onSummarizeAI: () => void;
   onPresent: () => void;
   onPrint: () => void;
@@ -98,6 +101,7 @@ export default function NodeReader({
   onVoteHelpful,
   onVoteOutdated,
   onReverify,
+  reverifying,
   onAttachToOS,
   onSummarizeAI,
   onPresent,
@@ -405,6 +409,7 @@ export default function NodeReader({
 
       {/* Footer actions */}
       <footer className="border-t border-border px-5 py-3 flex flex-wrap items-center gap-2 bg-muted/20">
+        {onVoteHelpful && (
         <button
           type="button"
           onClick={onVoteHelpful}
@@ -414,6 +419,8 @@ export default function NodeReader({
           <ThumbsUp size={12} /> Útil{' '}
           <span className="font-mono text-muted-foreground">{node.helpful_count}</span>
         </button>
+        )}
+        {onVoteOutdated && (
         <button
           type="button"
           onClick={onVoteOutdated}
@@ -423,6 +430,7 @@ export default function NodeReader({
           <AlertTriangle size={12} /> Desatualizado{' '}
           <span className="font-mono text-muted-foreground">{node.outdated_votes}</span>
         </button>
+        )}
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {canAiAsk && (
@@ -435,14 +443,18 @@ export default function NodeReader({
               <Sparkles size={12} /> Resumir IA
             </button>
           )}
+          {onReverify && (
           <button
             type="button"
             onClick={onReverify}
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted"
+            disabled={reverifying}
+            aria-busy={reverifying || undefined}
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50"
             title="Confirmar que continua válido"
           >
-            <CheckCircle2 size={12} /> Re-verificar
+            <CheckCircle2 size={12} /> {reverifying ? 'Re-verificando…' : 'Re-verificar'}
           </button>
+          )}
           <button
             type="button"
             onClick={onHistory}
@@ -451,6 +463,7 @@ export default function NodeReader({
           >
             <History size={12} /> Histórico
           </button>
+          {onAttachToOS && (
           <button
             type="button"
             onClick={onAttachToOS}
@@ -459,6 +472,7 @@ export default function NodeReader({
           >
             <LinkIcon size={12} /> Anexar a OS
           </button>
+          )}
           <button
             type="button"
             onClick={onPresent}

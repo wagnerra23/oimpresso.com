@@ -5,7 +5,7 @@ module: OficinaAuto
 tela: OficinaAuto/ServiceOrders/Board
 owner: W
 status: ativo
-last_validated: "2026-06-02"
+last_validated: "2026-12-22"
 related_adrs:
   - 0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada
   - 0143-fsm-pipeline-live-prod-marco-2026-05-12
@@ -16,13 +16,13 @@ preconditions:
   - "Migration order_type enum estendido com 'mecanica'"
   - "Pelo menos 1 OS order_type='mecanica' com pipeline iniciado (current_stage_id em etapa do board)"
 steps:
-  - "Acessar /oficina-auto/ordens-servico/board (ou botão Quadro na Lista de OS)"
+  - "Acessar /oficina-auto/ordens-servico/board (aba Pátio)"
   - "Arrastar card entre colunas → confirmar no diálogo → FSM executa a transição"
   - "Clicar card → drawer ServiceOrderRichSheet (FsmActionPanel + DVI + fotos)"
   - "OS sem pipeline aparece na coluna Recepção (in_pipeline=false) — abrir e iniciar pipeline"
 ---
 
-# RUNBOOK — Quadro (Kanban) de OS de Mecânica
+# RUNBOOK — Pátio (quadro de OS de mecânica)
 
 > **Tipo:** RUNBOOK MWART/Cowork-port (ADR 0104 §F1 + ADR 0114). Port do protótipo
 > Cowork "oficina-page.jsx" (o wow da homologação Kamila), confirmado [W] 2026-06-02.
@@ -56,9 +56,13 @@ nunca um UPDATE direto.
 | Peça | Arquivo |
 |---|---|
 | Página | `resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx` |
-| Card (mods [W]) | `…/ServiceOrders/_components/board/ServiceOrderKanbanCard.tsx` |
+| Cartão | `…/ServiceOrders/_components/board/ServiceOrderKanbanCard.tsx` |
 | Coluna data-driven | `…/ServiceOrders/_components/board/ServiceOrderKanbanColumn.tsx` |
-| Tons por etapa | `…/ServiceOrders/_components/board/boardTone.ts` |
+| Cor do ponto da etapa | `…/ServiceOrders/_components/board/boardTone.ts` |
+| Prazo, aviso e faixa "Agora" | `…/ServiceOrders/_components/board/patio.ts` |
+| Transições oferecidas | `…/ServiceOrders/_components/board/etapas.ts` |
+| Fila | `…/ServiceOrders/_components/board/BoardFila.tsx` |
+| Conferência, aprovação e pagamento do cartão | `Modules/OficinaAuto/Services/SituacaoNoPatio.php` |
 | Controller | `Modules/OficinaAuto/Http/Controllers/ServiceOrderController@board` |
 | Rota | `GET /oficina-auto/ordens-servico/board` (name `oficinaauto.orders.board`) |
 | Processo FSM | `Modules/OficinaAuto/Database/Seeders/OficinaAutoFsmSeeder@seedMecanicaOsProcess` |
@@ -67,28 +71,30 @@ nunca um UPDATE direto.
 
 ## 3. Contrato de dados (props)
 
-```ts
-columns: { key, name, color, cards: ServiceOrderCardData[], count }[]
-kpis:    { total, aguardando_aprovacao, aguardando_pecas, em_execucao, pronto_retirada, atrasadas }
-process_seeded: boolean   // false → EmptyProcessState (rodar seeder)
-filters: { q: string }
-```
+O tipo é a fonte: `ServiceOrderCardData` (`ServiceOrderKanbanCard.tsx`) e `Props` (`Board.tsx`).
+`process_seeded: false` mostra o aviso de quadro não configurado (rodar o seeder).
 
-`ServiceOrderCardData`: `id, number, in_pipeline, plate, vehicle_type, cliente_nome,
-thumb_url, dvi_done, dvi_total, dvi_critico, valor, mechanic_name/initials,
-entered_at, expected_completion, is_overdue, notes, urls{show,edit}`.
+Campos que o `SituacaoNoPatio` acrescenta ao cartão:
 
-## 4. Modificações [W]-aceitas implementadas
+| Campo | Vem de | Quando é `null` |
+|---|---|---|
+| `veiculo` | marca e modelo do veículo; sem eles, o tipo em português | OS sem veículo |
+| `conferencia {feitos,total,falta[]}` | `StageGateEvaluator`, só itens que o sistema confere | etapa sem regra (Recepção, Aguardando peças) ou OS fora do fluxo |
+| `aprovacao` | `ServiceOrder::approval_state` | fora de Aguardando aprovação |
+| `cobranca {situacao,aberto}` | contrato `CobrancaDasVendas` (Financeiro; respeita a permissão de contas a receber) | fora de Pronto p/ retirar, ou OS sem venda |
 
-1. **Foto real no card** (`thumb_url` = 1ª foto de item DVI via Arquivos). Sem foto →
-   thumb escondido (ícone câmera discreto sinaliza ação; **sem placeholder de texto**).
-2. **Contador DVI x/y** com ícone de checklist (`ClipboardCheck`, não cadeado) +
-   tooltip ("x de y itens decididos pelo cliente · N críticos"). `x` = itens com
-   `client_decision` approved/rejected; `y` = total. Esconde se total=0.
-3. **Densidade @1280** via `@container/board` (Tailwind v4 nativo) — KPIs compactos
-   como base, expandem em telas largas. **Não usa @media** (lição Financeiro F3).
-4. **"N OS"** (não "boxes") + colunas **Aguardando aprovação** (âmbar · OK do cliente)
-   distinta de **Aguardando peças** (violeta · peça física).
+O `kpis` continua no payload; a tela não o mostra mais ("valor em curso" vai para Ordens de serviço).
+
+## 4. Forma aprovada ([W] 2026-12-22)
+
+Protótipo `prototipo-ui/cowork/Wagner/oficina-page.jsx` §Patio e `oficina-fila.jsx`. Diferenças de
+propósito em relação a ele:
+
+1. **"Com a peça no balcão" fora da faixa**: não há dado de chegada de peça por OS.
+2. **Lista** saiu do Pátio: a aba Ordens de serviço tem tela própria ([`RUNBOOK-index.md`](RUNBOOK-index.md)).
+3. **Abas**: Revisões entra quando tiver rota.
+4. **Ocupação dos boxes** no título de Em execução e **item crítico da vistoria** no cartão: já
+   existiam em produção e foram mantidos.
 
 ## 5. Como rodar / validar (smoke)
 
@@ -122,6 +128,6 @@ transição grava `sale_stage_history` (auditável). data-testid: `so-card-{id}`
 
 - OS `order_type='mecanica'` **sem** `current_stage_id` cai na coluna Recepção com
   `in_pipeline=false` (drag desabilitado) — abrir o card e iniciar o pipeline.
-- `STAGE_TRANSITIONS` no `Board.tsx` espelha o seeder; se mudar etapas no seeder,
+- `STAGE_TRANSITIONS` em `etapas.ts` e `ACAO_DA_ETAPA` no `SituacaoNoPatio` espelham o seeder; se mudar etapas no seeder,
   atualizar o mapa (ou migrar pra derivação dinâmica de `/fsm/actions` — follow-up).
 - Deploy prod + emissão fiscal real → **espera [W]** (build é reversível/autônomo CI).

@@ -2,10 +2,12 @@
 
 > Lei sobre o charter é o charter; isto é o contrato de teste. `UC-VOZ-01`…`UC-VOZ-12`.
 
+> **Chamados:** Voz do Cliente está virando o módulo Chamados (Aceitar/Fechar/Reabrir). A triagem descrita aqui é anterior a isso; a decisão fica na ADR 0507, ainda a escrever.
+
 | ID | Cenário | Esperado |
 | --- | --- | --- |
 | UC-VOZ-01 | Caixa com 8 relatos | tabela cronológica (mais novo primeiro), KPIs = 3 pendentes / 2 triados / 3 fechados |
-| UC-VOZ-02 | Nenhum relato | vazio com a copy do blade: "Nenhum relato ainda…" — sem KPI e sem filtro |
+| UC-VOZ-02 | Nenhum relato | vazio com a copy de produção: "Nenhum relato ainda." — sem KPI e sem filtro |
 | UC-VOZ-03 | Filtro "Pendentes" | só `status=pending`; contador do chip bate com a lista |
 | UC-VOZ-04 | Filtro sem resultado | vazio "Nada nesta situação." (não o vazio de primeira vez) |
 | UC-VOZ-05 | Relato pendente + gravidade alta | linha marcada como urgente (trilha à esquerda) |

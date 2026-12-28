@@ -38,13 +38,13 @@ export function PeriodoRelatorio({
   };
 
   return (
-    <Inline wrap align="end" gap={3}>
-      <Stack gap={1}>
+    <Inline wrap align="end" gap={3} className="max-sm:w-full">
+      <Stack gap={1} className="max-sm:w-full print:hidden">
         <span className={rotuloDS}>Período</span>
         <div
           role="group"
           aria-label="Período"
-          className="inline-flex h-[30px] items-center gap-0.5 rounded-[9px] border border-[var(--border)] bg-[var(--bg-2)] p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,.05)]"
+          className="inline-flex h-[30px] max-sm:w-full max-sm:*:flex-1 items-center gap-0.5 rounded-[9px] border border-[var(--border)] bg-[var(--bg-2)] p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,.05)]"
         >
           {ATALHOS.map((a) => {
             const on = ativo === a.id;
@@ -69,11 +69,11 @@ export function PeriodoRelatorio({
           })}
         </div>
       </Stack>
-      <Stack gap={1} className="w-[152px]">
+      <Stack gap={1} className="w-[152px] max-sm:w-[calc(50%-6px)]">
         <span className={rotuloDS}>De</span>
         <Input type="date" aria-label="Início" value={rascunho.inicio} onChange={(e) => mudar('inicio', e.target.value)} />
       </Stack>
-      <Stack gap={1} className="w-[152px]">
+      <Stack gap={1} className="w-[152px] max-sm:w-[calc(50%-6px)]">
         <span className={rotuloDS}>Até</span>
         <Input type="date" aria-label="Fim" value={rascunho.fim} onChange={(e) => mudar('fim', e.target.value)} />
       </Stack>

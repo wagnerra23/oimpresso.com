@@ -23,7 +23,7 @@ use Modules\ComunicacaoVisual\Entities\Material;
  *   subtotal_item = area_cobrada_m2 × preco_unitario_m2   (round 2 casas PHP_ROUND_HALF_UP)
  *   subtotal = SUM(item.subtotal)
  *   acabamentos = SUM(item.valor_acabamentos)   (ver acabamentosDoItem)
- *   total    = subtotal - desconto + extras + acabamentos + custo_instalacao + custo_entrega
+ *   total    = subtotal - desconto + extras + acabamentos + custo_instalacao + custo_entrega   (nunca abaixo de zero: recusa)
  *
  * Resolução de preço:
  *   1. input.preco_unitario_m2 (override do operador)
@@ -101,10 +101,24 @@ class OrcamentoCalculator
         $subtotalGeral    = 0.0;
         $acabamentosGeral = 0.0;
 
+        // US-COMVIS-032: null = função desligada, e a conta é a de sempre.
+        $regras = RegrasDePreco::daEmpresa($businessId);
+        $contatoId = isset($payload['contato_id']) ? (int) $payload['contato_id'] : null;
+        $urgenciaId = $regras !== null && ! empty($payload['regra_urgencia_id']) ? (int) $payload['regra_urgencia_id'] : null;
         foreach ($payload['itens'] as $indice => $item) {
-            $itensCalculados[] = $calculado = $this->calcularItem($item, $indice, $businessId);
+            $itensCalculados[] = $calculado = $this->calcularItem($item, $indice, $businessId, $regras, $contatoId, $urgenciaId);
             $subtotalGeral    += $calculado['subtotal'];
             $acabamentosGeral += $calculado['valor_acabamentos'];
+        }
+        $complemento = $regras?->complemento(round($subtotalGeral + $acabamentosGeral, 2, PHP_ROUND_HALF_UP));
+        if ($complemento !== null) {
+            $itensCalculados[0]['acabamentos'][] = $complemento;
+            $itensCalculados[0]['valor_acabamentos'] = round($itensCalculados[0]['valor_acabamentos'] + $complemento['valor'], 2, PHP_ROUND_HALF_UP);
+            $acabamentosGeral += $complemento['valor'];
+        }
+        $instalacao = $regras !== null && ! empty($payload['instalacao']) ? $regras->instalacao($payload['instalacao']) : null;
+        if ($instalacao !== null) {
+            $custoInstalacao = $instalacao['total']; // os componentes mandam no valor digitado
         }
 
         $subtotalGeral    = round($subtotalGeral, 2, PHP_ROUND_HALF_UP);
@@ -114,6 +128,10 @@ class OrcamentoCalculator
             2,
             PHP_ROUND_HALF_UP
         );
+        // Desconto (ou ajuste negativo) maior que o pedido deixaria o cliente com valor a receber: recusado em todo caminho.
+        if ($total < 0) {
+            throw new InvalidArgumentException('O desconto ficou maior que o orçamento, em R$ '.number_format(-$total, 2, ',', '.').'. Diminua o desconto.');
+        }
 
         return [
             'data_emissao'    => $payload['data_emissao'],
@@ -134,7 +152,13 @@ class OrcamentoCalculator
             'custo_entrega'   => $custoEntrega,
             'total'           => $total,
             'itens'           => $itensCalculados,
-        ];
+        ] + (array_key_exists('por_conta_cliente', $payload) ? ['por_conta_cliente' => $payload['por_conta_cliente']] : []) + ($regras === null ? [] : [
+            'regra_urgencia_id' => $urgenciaId,
+            'instalacao'        => $instalacao,
+            'margem_minima'     => $regras->margemMinima(),
+            'avisos'            => array_values(array_filter(array_map(
+                fn (array $i) => RegrasDePreco::aviso((string) $i['descricao'], $i['largura_m'], $i['altura_m']), $itensCalculados))),
+        ]);
     }
 
     /**
@@ -145,7 +169,7 @@ class OrcamentoCalculator
      * @return array  Item com area_m2, preco_unitario_m2 e subtotal calculados
      * @throws InvalidArgumentException Se dimensão inválida ou preço não resolvível
      */
-    private function calcularItem(array $item, int $indice, ?int $businessId): array
+    private function calcularItem(array $item, int $indice, ?int $businessId, ?RegrasDePreco $regrasDePreco = null, ?int $contatoId = null, ?int $urgenciaId = null): array
     {
         $largura  = (float) ($item['largura_m'] ?? 0);
         $altura   = (float) ($item['altura_m']  ?? 0);
@@ -173,7 +197,18 @@ class OrcamentoCalculator
         $areaMeta = round($largura * $altura * $qtd, 3, PHP_ROUND_HALF_UP);
 
         // Resolução de preco_unitario_m2: input override > material > throw
-        $precoUnitario = $this->resolverPreco($item, $indice);
+        // US-COMVIS-032: `preco_automatico` = ninguém digitou o preço; valem contrato, faixa e tabela.
+        $automatico = $regrasDePreco !== null && ! empty($item['preco_automatico']) && ! empty($item['material_id']);
+        if ($automatico) {
+            unset($item['preco_unitario_m2']);
+        }
+        $doCliente = $regrasDePreco !== null && ! empty($item['material_do_cliente']) && ! empty($item['material_id']);
+        // US-COMVIS-066: letra caixa e parte de veículo têm preço por peça, sem m².
+        $porPeca = $regrasDePreco !== null && ! empty($item['regra_peca_id']) ? $regrasDePreco->porPeca($indice, (int) $item['regra_peca_id'], $altura, $qtd) : null;
+        $precoUnitario = $porPeca !== null ? 0.0 : ($doCliente ? $this->precoDeAplicacao($item, $indice, $businessId) : $this->resolverPreco($item, $indice));
+        $daRegra = $porPeca ?? ($automatico && ! $doCliente
+            ? $regrasDePreco->preco((int) $item['material_id'], $contatoId, $areaMeta, $qtd, $precoUnitario) : null);
+        $precoUnitario = $daRegra['preco'] ?? $precoUnitario;
 
         // US-COMVIS-001: mínimo cobrado POR PEÇA (`comvis_materiais.minimo_m2`). A peça menor que o
         // mínimo é cobrada pelo mínimo; `area_m2` segue sendo a área física (base do custo).
@@ -189,13 +224,35 @@ class OrcamentoCalculator
             ? $areaMeta
             : round(($peca ?? $largura * $altura) * (1 + ($perda ?? 0) / 100) * $qtd, 3, PHP_ROUND_HALF_UP);
 
+        // Material vendido em chapa cobra as chapas inteiras que a peça gasta (US-COMVIS-032); o cliente que traz o
+        // material paga a área da peça, sem mínimo, perda nem chapa.
+        $chapas = $regrasDePreco !== null && $porPeca === null && ! $doCliente && $regras['chapa_l'] !== null && $regras['chapa_a'] !== null
+            ? RegrasDePreco::chapas($largura, $altura, $qtd, $regras['chapa_l'], $regras['chapa_a']) : null;
+        if ($chapas !== null) {
+            $areaCobrada = round($chapas * $regras['chapa_l'] * $regras['chapa_a'], 3, PHP_ROUND_HALF_UP);
+        } elseif ($doCliente || $porPeca !== null) {
+            $areaCobrada = $areaMeta;
+        }
+
         // subtotal = area_cobrada_m2 × preco_unitario_m2 (2 casas decimais)
         $subtotalItem = round($areaCobrada * $precoUnitario, 2, PHP_ROUND_HALF_UP);
+        if (($daRegra['subtotal'] ?? null) !== null) { // preço por peça: o do m² fica só como referência
+            $subtotalItem = $daRegra['subtotal'];
+            $precoUnitario = round($subtotalItem / $areaCobrada, 2, PHP_ROUND_HALF_UP);
+        }
 
         $acabamentos = $this->acabamentosDoItem($businessId, $item, $indice, $largura, $altura, $qtd, $areaMeta);
-        $emenda = $this->emendaDoItem($regras, $largura, $altura, $qtd);
+        $emenda = $doCliente || $porPeca !== null ? null : $this->emendaDoItem($regras, $largura, $altura, $qtd);
         if ($emenda !== null) {
             $acabamentos[] = $emenda;
+        }
+        if ($regrasDePreco !== null) {
+            $escolhidas = array_map('intval', is_array($item['regras'] ?? null) ? $item['regras'] : []);
+            $acabamentos = array_merge($acabamentos, $regrasDePreco->linhasDaPeca($indice, isset($item['material_id']) ? (int) $item['material_id'] : null, $escolhidas, $areaMeta, $subtotalItem, $largura, $altura, $qtd));
+            $urgencia = $regrasDePreco->urgencia($urgenciaId, round($subtotalItem + array_sum(array_column($acabamentos, 'valor')), 2, PHP_ROUND_HALF_UP));
+            if ($urgencia !== null) {
+                $acabamentos[] = $urgencia;
+            }
         }
         $valorAcabamentos = round(array_sum(array_column($acabamentos, 'valor')), 2, PHP_ROUND_HALF_UP);
 
@@ -220,7 +277,15 @@ class OrcamentoCalculator
             // preço, no subtotal nem no total do cliente.
             'posto_id'         => isset($item['posto_id']) ? (int) $item['posto_id'] : null,
             'horas_maquina'    => isset($item['horas_maquina']) ? round((float) $item['horas_maquina'], 2, PHP_ROUND_HALF_UP) : null,
-        ];
+        ] + (empty($item['medida_estimada']) ? [] : ['medida_estimada' => true]) + ($regrasDePreco === null ? [] : [
+            'preco_origem'        => $daRegra['origem'] ?? ($automatico ? 'tabela' : 'manual'),
+            'regra_do_preco'      => $daRegra['regra'] ?? null,
+            'material_do_cliente' => $doCliente,
+            'regra_peca_id'       => $porPeca === null ? null : (int) $item['regra_peca_id'],
+            'custo_da_peca'       => $porPeca['custo'] ?? null, // só para o custo previsto; não vai para a tela
+            'chapas'              => $chapas,
+            'sobra_m2'            => $chapas === null ? null : round($areaCobrada - $areaMeta, 3, PHP_ROUND_HALF_UP),
+        ]);
     }
 
     /**
@@ -272,17 +337,28 @@ class OrcamentoCalculator
         );
     }
 
+    /** Preço do m² quando o cliente traz o material (US-COMVIS-032): só a impressão ou a aplicação. */
+    private function precoDeAplicacao(array $item, int $indice, ?int $businessId): float
+    {
+        $m = DB::table('comvis_materiais')->where('business_id', $businessId)->where('id', (int) $item['material_id'])->whereNull('deleted_at')->first(['nome', 'preco_aplicacao_m2']);
+        if ($m === null || (float) $m->preco_aplicacao_m2 <= 0) {
+            throw new InvalidArgumentException("Item #{$indice}: cadastre em Materiais o preço de aplicação".($m === null ? '' : " de {$m->nome}").' para o cliente que traz o material.');
+        }
+
+        return round((float) $m->preco_aplicacao_m2, 2, PHP_ROUND_HALF_UP);
+    }
+
     /**
      * Regras de preço do material do item: mínimo por peça, perda %, largura da bobina e preço do
      * metro de solda. Cada uma é null quando vazia ou zero (sem material, sem empresa conhecida,
      * ou material de outra empresa: tudo null). Tier 0: filtra pelo `$businessId` explícito, sem
      * depender do escopo da sessão (o app chama sem sessão).
      *
-     * @return array{minimo_m2: ?float, perda_pct: ?float, largura_bobina_m: ?float, preco_solda_m: ?float}
+     * @return array{minimo_m2: ?float, perda_pct: ?float, largura_bobina_m: ?float, preco_solda_m: ?float, chapa_l: ?float, chapa_a: ?float}
      */
     private function regrasDoMaterial(?int $businessId, array $item): array
     {
-        $vazio = ['minimo_m2' => null, 'perda_pct' => null, 'largura_bobina_m' => null, 'preco_solda_m' => null];
+        $vazio = ['minimo_m2' => null, 'perda_pct' => null, 'largura_bobina_m' => null, 'preco_solda_m' => null, 'chapa_l' => null, 'chapa_a' => null];
         if ($businessId === null || empty($item['material_id'])) {
             return $vazio;
         }
@@ -290,7 +366,7 @@ class OrcamentoCalculator
             ->where('business_id', $businessId)
             ->where('id', (int) $item['material_id'])
             ->whereNull('deleted_at')
-            ->first(['minimo_m2', 'perda_pct', 'largura_bobina_m', 'preco_solda_m']);
+            ->first();
         if ($m === null) {
             return $vazio;
         }
@@ -301,6 +377,8 @@ class OrcamentoCalculator
             'perda_pct'        => $valor($m->perda_pct, 2),
             'largura_bobina_m' => $valor($m->largura_bobina_m, 3),
             'preco_solda_m'    => $valor($m->preco_solda_m, 2),
+            'chapa_l'          => $valor($m->chapa_largura_m ?? null, 3),
+            'chapa_a'          => $valor($m->chapa_altura_m ?? null, 3),
         ];
     }
 

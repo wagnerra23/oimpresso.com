@@ -9,6 +9,7 @@ use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Modules\NfeBrasil\Models\NfeDfeEvento;
 use Modules\NfeBrasil\Models\NfeDfeItem;
 use Modules\NfeBrasil\Models\NfeDfeNsuState;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
@@ -235,6 +236,9 @@ class DistribuicaoDfeService
      */
     private function persistirDoc(int $businessId, array $doc): bool
     {
+        if (str_starts_with($doc['schema'], 'resEvento') || str_starts_with($doc['schema'], 'procEventoNFe')) {
+            return $this->persistirCancelamento($businessId, $doc);
+        }
         // Apenas resNFe (resumo) e procNFe (NF-e completa) são interessantes
         if (! str_starts_with($doc['schema'], 'resNFe') && ! str_starts_with($doc['schema'], 'procNFe')) {
             return false;
@@ -275,7 +279,15 @@ class DistribuicaoDfeService
             ->where('chave_44', $extracted['chave_44'])
             ->first();
         if ($existente) {
-            return false;
+            // O resumo chega primeiro; depois da ciência a SEFAZ manda a nota completa com a mesma chave.
+            // Antes ela era descartada e a nota ficava para sempre sem itens (UC-FDFE-21).
+            if (($extracted['itens'] ?? []) === [] || NfeDfeItem::where('business_id', $businessId)->where('dfe_recebido_id', $existente->id)->exists()) {
+                return false;
+            }
+            $existente->update(['xml_path' => $this->salvarXml($businessId, $extracted['chave_44'], $doc['xml'])]);
+            NfeDfeItem::gravarDaNota($businessId, $existente->id, $extracted['itens']);
+
+            return true;
         }
 
         $xmlPath = $this->salvarXml($businessId, $extracted['chave_44'], $doc['xml']);
@@ -302,6 +314,33 @@ class DistribuicaoDfeService
         NfeDfeItem::gravarDaNota($businessId, $recebido->id, $extracted['itens'] ?? []);
 
         return true;
+    }
+
+    /**
+     * O fornecedor cancelou uma nota que já chegou: fica registrado na nota, uma vez só.
+     *
+     * @param array{nsu:int,schema:string,xml:string} $doc
+     */
+    private function persistirCancelamento(int $businessId, array $doc): bool
+    {
+        $dom = new \DOMDocument();
+        if (! @$dom->loadXML($doc['xml'], LIBXML_NONET)) {
+            return false;
+        }
+        if ($this->tagValue($dom->documentElement, 'tpEvento') !== NfeDfeEvento::TIPO_CANCELADA_PELO_FORNECEDOR) {
+            return false;
+        }
+        $nota = NfeDfeRecebido::where('business_id', $businessId)->where('chave_44', (string) $this->tagValue($dom->documentElement, 'chNFe'))->first();
+        if ($nota === null) {
+            return false;
+        }
+        $evento = NfeDfeEvento::firstOrCreate(
+            ['business_id' => $businessId, 'dfe_recebido_id' => $nota->id, 'tipo' => NfeDfeEvento::TIPO_CANCELADA_PELO_FORNECEDOR],
+            ['status' => 'autorizado', 'cstat_evento' => '135', 'nseq_evento' => 1, 'justificativa' => $this->tagValue($dom->documentElement, 'xJust'),
+                'payload_json' => ['nsu' => $doc['nsu'], 'em' => $this->tagValue($dom->documentElement, 'dhEvento')]],
+        );
+
+        return $evento->wasRecentlyCreated;
     }
 
     /**

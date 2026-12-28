@@ -16,6 +16,7 @@
 // O cartão "Permissões (simulação)" do protótipo NÃO entra — é ferramenta do próprio
 // protótipo, sem equivalente real na app (SPEC.md DoD exclui explicitamente).
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -72,7 +73,7 @@ export default function Settings({
     <div className="mfg-root" data-screen-label="Fabricação · Configurações">
       <div className="os-page-h" data-contract="cabecalho">
         <div className="os-page-h-l">
-          <h1>Fabricação</h1>
+          <h1><TituloDoMenu title="Fabricação" /></h1>
           <p>Configurações do módulo</p>
         </div>
       </div>

@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
+use Modules\Woocommerce\Http\Requests\UpdateApiSettingsRequest;
 use Modules\Woocommerce\Repositories\WoocommerceSyncLogRepository;
 use Modules\Woocommerce\Services\WoocommerceAuthorizationService;
 use Modules\Woocommerce\Services\WoocommerceResetService;
@@ -255,8 +256,8 @@ class WoocommerceController extends Controller
         $this->authService->ensureAcao($business_id, 'woocommerce.access_woocommerce_api_settings');
 
         // Thread woocommerce/playbook/02: com a flag ligada a configuração é a tela React. Tier 0: os 6 segredos
-        // (consumer key/secret e os 4 de webhook) não vão em prop — a Blade os entrega em claro, a tela nova só sabe
-        // se cada um está preenchido.
+        // (consumer key/secret e os 4 de webhook) não vão em prop — nem na tela nova nem na Blade (lote 1.3): as duas só
+        // sabem se cada um está preenchido.
         if ($this->usaTelaNova($business_id)) {
             return Inertia::render('Woocommerce/Configuracao/Index', $this->propsDaConfiguracao($business_id));
         }
@@ -284,7 +285,8 @@ class WoocommerceController extends Controller
         }
 
         if (! empty($business->woocommerce_api_settings)) {
-            $default_settings = json_decode($business->woocommerce_api_settings, true);
+            $padrao = $default_settings;
+            $default_settings = (array) json_decode($business->woocommerce_api_settings, true);
             if (empty($default_settings['product_fields_for_create'])) {
                 $default_settings['product_fields_for_create'] = [];
             }
@@ -292,6 +294,20 @@ class WoocommerceController extends Controller
             if (empty($default_settings['product_fields_for_update'])) {
                 $default_settings['product_fields_for_update'] = [];
             }
+
+            // JSON salvo sem algum campo (ex.: location_id) usa o padrão, em vez de derrubar a Blade com erro 500.
+            $default_settings += $padrao;
+        }
+
+        // Lote 1.3 (auditoria 2026-12-22, S7): a Blade não recebe mais os segredos, só se cada um está preenchido. O form
+        // manda `manter_segredos`, então salvar com o campo em branco mantém o valor (o mesmo da tela React).
+        $segredos_preenchidos = [];
+        foreach (self::SEGREDOS_DO_JSON as $k) {
+            $segredos_preenchidos[$k] = ! empty($default_settings[$k]);
+            $default_settings[$k] = '';
+        }
+        foreach (self::SEGREDOS_DE_WEBHOOK as $k) {
+            $segredos_preenchidos[$k] = ! empty($business?->getAttribute($k)); // demonstração zera o $business
         }
 
         $locations = BusinessLocation::forDropdown($business_id);
@@ -302,7 +318,7 @@ class WoocommerceController extends Controller
         $shipping_statuses = $this->moduleUtil->shipping_statuses();
 
         return view('woocommerce::woocommerce.api_settings')
-                ->with(compact('default_settings', 'locations', 'price_groups', 'module_version', 'cron_job_command', 'business', 'shipping_statuses'));
+                ->with(compact('default_settings', 'locations', 'price_groups', 'module_version', 'cron_job_command', 'segredos_preenchidos', 'shipping_statuses'));
     }
 
     /** Segredo guardado no JSON `woocommerce_api_settings`. */
@@ -409,10 +425,11 @@ class WoocommerceController extends Controller
      *
      * @return Response
      */
-    public function updateSettings(Request $request)
+    public function updateSettings(UpdateApiSettingsRequest $request)
     {
+        // Permissão (access_woocommerce_api_settings) e validação ficam no FormRequest: local e grupo de preço só da
+        // empresa da sessão, e só os campos conhecidos chegam aqui.
         $business_id = (int) request()->session()->get('business.id');
-        $this->authService->ensureAcao($business_id, 'woocommerce.access_woocommerce_api_settings');
 
         $notAllowed = $this->woocommerceUtil->notAllowedInDemo();
         if (! empty($notAllowed)) {
@@ -420,12 +437,12 @@ class WoocommerceController extends Controller
         }
 
         try {
-            $input = $request->except('_token');
+            $input = $request->validated();
 
             // Só a tela React manda o marcador: lá o campo de segredo vem vazio quando não se quer trocar, porque a
             // página nunca recebeu o valor. Sem ele (Blade), vazio continua apagando, como sempre foi.
+            unset($input['manter_segredos']);
             if ($request->boolean('manter_segredos')) {
-                unset($input['manter_segredos']);
                 $input = $this->manterSegredosVazios($business_id, $input);
             }
 
@@ -435,11 +452,11 @@ class WoocommerceController extends Controller
             $input['shipping_statuses'] = ! empty($input['shipping_statuses']) ? $input['shipping_statuses'] : [];
 
             $business = Business::find($business_id);
-            $business->woocommerce_api_settings = json_encode($input);
-            $business->woocommerce_wh_oc_secret = $input['woocommerce_wh_oc_secret'];
-            $business->woocommerce_wh_ou_secret = $input['woocommerce_wh_ou_secret'];
-            $business->woocommerce_wh_od_secret = $input['woocommerce_wh_od_secret'];
-            $business->woocommerce_wh_or_secret = $input['woocommerce_wh_or_secret'];
+            // Os segredos de webhook moram nas colunas próprias; não vão mais duplicados no JSON.
+            $business->woocommerce_api_settings = json_encode(array_diff_key($input, array_flip(self::SEGREDOS_DE_WEBHOOK)));
+            foreach (self::SEGREDOS_DE_WEBHOOK as $k) {
+                $business->{$k} = $input[$k] ?? null;
+            }
             $business->save();
 
             $output = ['success' => 1,
@@ -693,7 +710,7 @@ class WoocommerceController extends Controller
 
     /**
      * Tipos de log que o usuário vê — uma fonte só para o DataTables da Blade e a tela React.
-     * Lista vazia (nenhuma das 3 permissões) não filtra: comportamento de antes, preservado (RUNBOOK-log §3).
+     * Lista vazia (nenhuma das 3 permissões) não vê nenhum tipo (lote 1.2 da auditoria; antes via todos).
      *
      * @return list<string>
      */
@@ -799,7 +816,7 @@ class WoocommerceController extends Controller
 
         if (request()->ajax()) {
             // D4 — Repository encapsula scope business_id.
-            $log = $this->logRepo->detalhe($business_id, (int) $id);
+            $log = $this->logRepo->detalhe($business_id, (int) $id, $this->tiposDeLogPermitidos(), (bool) auth()->user()->can('superadmin'));
             $log_details = $log ? json_decode($log->details) : null;
 
             return view('woocommerce::woocommerce.partials.log_details')
@@ -815,7 +832,8 @@ class WoocommerceController extends Controller
     public function resetCategories()
     {
         $business_id = (int) request()->session()->get('business.id');
-        $this->authService->ensureModulo($business_id);
+        // Reiniciar zera o vínculo de todas as categorias: exige a mesma permissão de quem as sincroniza (lote 1.2, S8).
+        $this->authService->ensureAcao($business_id, 'woocommerce.syc_categories');
 
         if (request()->ajax()) {
             $user_id = (int) request()->session()->get('user.id');
@@ -833,7 +851,8 @@ class WoocommerceController extends Controller
     public function resetProducts()
     {
         $business_id = (int) request()->session()->get('business.id');
-        $this->authService->ensureModulo($business_id);
+        // Reiniciar zera o vínculo de todos os produtos: exige a mesma permissão de quem os sincroniza (lote 1.2, S8).
+        $this->authService->ensureAcao($business_id, 'woocommerce.sync_products');
 
         if (request()->ajax()) {
             $user_id = (int) request()->session()->get('user.id');

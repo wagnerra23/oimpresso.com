@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { Grid } from '@/Components/layout';
 
 interface Faq {
   question?: string;
@@ -58,18 +59,16 @@ export default function Faqs({ faqs }: FaqsProps) {
   const list = normalizeFaqs(faqs);
 
   return (
-    <section id="faqs" className="py-20 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Perguntas frequentes
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+    <section id="faqs" className="scroll-mt-16 border-t border-border py-20 sm:py-28">
+      <Grid gap={10} className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid-cols-3 lg:gap-16 lg:px-8">
+        <div>
+          <p className="text-sm font-medium text-primary">Perguntas frequentes</p>
+          <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Tudo o que você precisa saber antes de começar
           </h2>
         </div>
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-2">
+        <div className="divide-y divide-border border-y border-border lg:col-span-2">
           {list.map((faq, idx) => (
             <motion.div
               key={`${faq.question}-${idx}`}
@@ -80,16 +79,16 @@ export default function Faqs({ faqs }: FaqsProps) {
                 duration: reduceMotion ? 0 : 0.4,
                 delay: reduceMotion ? 0 : idx * 0.05,
               }}
-              className="rounded-xl border border-border bg-card p-6"
+              className="grid gap-2 py-7 sm:grid-cols-2 sm:gap-8"
             >
               <h3 className="text-base font-semibold text-foreground">{faq.question}</h3>
               {faq.answer && (
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{faq.answer}</p>
+                <p className="text-base leading-relaxed text-muted-foreground">{faq.answer}</p>
               )}
             </motion.div>
           ))}
         </div>
-      </div>
+      </Grid>
     </section>
   );
 }

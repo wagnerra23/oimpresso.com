@@ -227,7 +227,11 @@ def chave_legada(row: dict) -> tuple[str, str | None]:
     codigo = norm(row.get("CODIGO"))
     if not codigo:
         raise ValueError("PESSOAS sem CODIGO")
-    return f"{LEGACY_PREFIX_SEM_DOC}{codigo}"[:32], None
+    return chave_sem_documento(codigo), None
+
+
+def chave_sem_documento(codigo) -> str:
+    return f"{LEGACY_PREFIX_SEM_DOC}{norm(codigo)}"[:32]
 
 
 def tipo_tela(doc: str | None, tipo_delphi) -> str:
@@ -492,6 +496,9 @@ def main() -> int:
     p.add_argument("--selftest", action="store_true")
     p.add_argument("--alias", help="alias do Delphi no registry (HKCU)")
     p.add_argument("--firebird-path", help="caminho do banco, quando a máquina não tem o alias")
+    p.add_argument("--codempresa", type=int, default=None,
+                   help="só os contatos desta CODEMPRESA do Delphi, mais os que as vendas e os títulos dela "
+                        "usam (banco com mais de uma empresa)")
     p.add_argument("--target-business", type=int)
     p.add_argument("--so-mensalistas", action="store_true",
                    help="só quem paga mensalidade: UNIÃO de quem tem o papel Mensalista no Delphi "
@@ -505,7 +512,8 @@ def main() -> int:
     p.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     p.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     p.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    p.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    p.add_argument("--created-by", type=int, default=int(os.environ["CREATED_BY"]) if os.environ.get("CREATED_BY", "").strip() else None,
+                   help="usuário que assina a carga; tem de ser da empresa alvo (padrão: o mais antigo dela)")
     p.add_argument("--confirm", action="store_true")
     p.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = p.parse_args()
@@ -539,6 +547,11 @@ def main() -> int:
             print("[ERRO] PESSOAS sem a coluna CODIGO — versão de banco desconhecida", file=sys.stderr)
             return 4
         sel = ", ".join(f"P.{c}" if c in presentes else f"CAST(NULL AS VARCHAR(1)) AS {c}" for c in COLS_PESSOAS)
+        if args.codempresa is not None:
+            if "CODEMPRESA" not in presentes:
+                print("[ERRO] --codempresa: PESSOAS não tem a coluna CODEMPRESA nesta versão", file=sys.stderr)
+                return 4
+            sel += ", P.CODEMPRESA"
 
         cidade_join, cidade_sel = "", "CAST(NULL AS VARCHAR(1)) AS CIDADE_NOME"
         try:
@@ -557,6 +570,13 @@ def main() -> int:
             linhas.append(dict(zip(nomes, t)))
         cur.close()
 
+        documentos_empresa: set[str] = set()
+        if args.codempresa is not None:
+            from lib.codempresa import documentos_da_empresa
+            documentos_empresa = documentos_da_empresa(fb, args.codempresa)
+            print(f"  CODEMPRESA Delphi: {args.codempresa} · {len(documentos_empresa)} documentos usados "
+                  "pelas vendas e títulos dela")
+
         if args.so_mensalistas:
             marcas = _marcas_titulo_mensalidade(fb, date.today())
             for row in linhas:
@@ -573,6 +593,13 @@ def main() -> int:
     vistos = set()
     for row in linhas:
         stats["pessoas_lidas"] += 1
+        if args.codempresa is not None:
+            from lib.codempresa import contato_da_empresa
+            motivo = contato_da_empresa(row, args.codempresa, documentos_empresa)
+            if motivo is None:
+                stats["skip:outra_empresa" if row.get("CODEMPRESA") is not None else "skip:sem_empresa"] += 1
+                continue
+            stats[f"empresa:{motivo}"] += 1
         tp = papel(row, args.so_mensalistas)
         if tp.startswith("skip:"):
             stats[tp] += 1
@@ -594,7 +621,7 @@ def main() -> int:
         stats[f"tipo:{data['type']}"] += 1
         stats["sem_documento" if data["tax_number"] is None else "com_documento"] += 1
         stats[f"status:{data['contact_status']}"] += 1
-        registros.append(data)
+        registros.append((row.get("CODIGO"), data))
 
     con = None
     if args.target in ("local", "prod"):
@@ -605,10 +632,18 @@ def main() -> int:
             password=args.mysql_password, database=args.mysql_database, charset="utf8mb4",
             cursorclass=pymysql.cursors.DictCursor, autocommit=False,
         )
+        from lib.usuario import UsuarioForaDaEmpresa, usuario_da_empresa
+        with con.cursor() as ucur:
+            try:
+                args.created_by = usuario_da_empresa(ucur, args.target_business, args.created_by)
+            except UsuarioForaDaEmpresa as e:
+                print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                return 2
+            print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
 
     audit = []
     try:
-        for data in registros:
+        for codigo, data in registros:
             chave = redigir_chave(data["legacy_id"])
             if con is None:
                 cols = [c for c, v in data.items() if v is not None]
@@ -618,7 +653,7 @@ def main() -> int:
                     + ", ".join(sql_value(chave) if c == "legacy_id"
                                 else "'[PII]'" if c in CAMPOS_PII and data[c]
                                 else sql_value(data[c]) for c in cols)
-                    + f", {args.created_by}, NOW(), NOW());"
+                    + f", {args.created_by if args.created_by is not None else 'NULL'}, NOW(), NOW());"
                 )
                 audit.append({"chave": chave, "acao": "insert_ou_existente", "tipo": data["type"]})
                 continue
@@ -629,12 +664,37 @@ def main() -> int:
                         "ORDER BY legacy_id=%s DESC LIMIT 1",
                         (args.target_business, data["legacy_id"], data["tax_number"], data["legacy_id"]),
                     )
+                    existente = w.fetchone()
+                    # Entrou sem documento (PES:<CODIGO>) e ganhou um no Delphi: é a mesma pessoa, não um
+                    # cadastro novo. Se os dois já existem (carga antiga), a carga só avisa: juntar é da equipe.
+                    w.execute(
+                        "SELECT id, type, tax_number FROM contacts WHERE business_id=%s AND legacy_id=%s LIMIT 1",
+                        (args.target_business, chave_sem_documento(codigo)),
+                    )
+                    sem_doc = w.fetchone()
+                    if sem_doc and existente:
+                        stats["conferir:cadastro_em_dobro"] += 1
+                        audit.append({"chave": chave, "acao": "conferir_em_dobro", "ids": [existente["id"], sem_doc["id"]]})
+                    elif sem_doc:
+                        existente = sem_doc
+                        digitado = documento_valido(sem_doc["tax_number"])
+                        if digitado and digitado != data["tax_number"]:  # alguém digitou outro documento no oimpresso
+                            stats["conferir:documento_diferente"] += 1
+                            audit.append({"chave": chave, "acao": "conferir_documento", "id": sem_doc["id"]})
+                        else:
+                            w.execute(
+                                "UPDATE contacts SET legacy_id=%s, tax_number=%s, cpf_cnpj=COALESCE(NULLIF(cpf_cnpj, ''), %s), "
+                                "updated_at=NOW() WHERE id=%s AND business_id=%s",
+                                (data["legacy_id"], data["tax_number"], data["cpf_cnpj"], sem_doc["id"], args.target_business),
+                            )
+                            stats["ganhou_documento"] += 1
+                            audit.append({"chave": chave, "acao": "ganhou_documento", "id": sem_doc["id"]})
                 else:
                     w.execute(
                         "SELECT id, type FROM contacts WHERE business_id=%s AND legacy_id=%s LIMIT 1",
                         (args.target_business, data["legacy_id"]),
                     )
-                existente = w.fetchone()
+                    existente = w.fetchone()
                 if existente:
                     novo = tipo_combinado(existente["type"], data["type"])
                     if novo != existente["type"]:

@@ -254,6 +254,7 @@ it('UC-MOTOR-12 · projeção de 30 dias com saldo negativo vira uma revisão de
 
     expect(cvfChaves($c))->toBe(['empresa']);
     expect($c[0]->acaoTipo)->toBe('revisar_furo_caixa');
+    expect($c[0]->semControle)->toBeTrue(); // UC-MOTOR-528
     expect($c[0]->rsEmJogo)->toBe(3000.0);
     expect($c[0]->titulo)->toContain('3.000,00')->toContain('15/12');
     expect($c[0]->explicacao['saldo_inicial'])->toBe(1000.0);
@@ -390,6 +391,7 @@ it('UC-MOTOR-18 · faturamento do mês no vermelho contra a meta vira uma revis�
 
     expect(cvfChaves($c))->toBe(['empresa']);
     expect($c[0]->acaoTipo)->toBe('revisar_vendas_mes');
+    expect($c[0]->semControle)->toBeTrue(); // UC-MOTOR-528
     expect($c[0]->explicacao['regua'])->toBe('meta');
     expect($c[0]->explicacao['esperado'])->toBe(11000.0); // 31 mil × 11/31 dias
     expect($c[0]->explicacao['farol'])->toBe('vermelho');

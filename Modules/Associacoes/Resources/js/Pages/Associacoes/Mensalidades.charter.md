@@ -33,6 +33,7 @@ Saber quem está em dia e quem deve, e agir em lote, lendo e escrevendo no Finan
 - Gerar as mensalidades do mês para as ativas — UC-ASSOCM-01.
 - Lote: marcar como pago (baixa no Financeiro), suspender (pausa na Cobrança Recorrente), 2ª via (aviso: canal não ligado) e exportar CSV — UC-ASSOCM-02..05.
 - Só a empresa da sessão; gravar exige `associacoes.editar` — UC-ASSOCM-06.
+- "Marcar como pago" abre um diálogo com a forma de pagamento e baixa só o que venceu e a mensalidade deste mês. A do mês que vem só entra por "Receber adiantado", com o título exato; o segundo clique não acha mais nada — UC-ASSOCM-02 e UC-ASSOCV-07.
 - "Marcar como pago" baixa na "Conta que recebe" da regra da mensalidade (Painel) — UC-ASSOCM-07.
 - Vazios (canvas AssocVazios): sem conta bancária no Financeiro, sem associada ativa e busca sem resultado, cada um com o próximo passo — UC-ASSOCM-08.
 - No celular (390px) a grade vira cartões.

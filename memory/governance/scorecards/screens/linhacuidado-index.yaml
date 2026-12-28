@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: LinhaCuidado/Index
+path: resources/js/Pages/LinhaCuidado/Index.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 71
+nivel: "Advanced"
+baseline_anterior: 71   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Lista enxuta de planos, que respeita quem pode ver o quê. A busca do paciente no plano novo é o ponto fraco: não diz quando não achou e o botão Criar fica desligado sem motivo."
+dimensoes: { density: 74, discoverability: 66, speed_to_task: 66, error_recovery: 66, cognitive_load: 78, aesthetic_usability: 76, affordance: 62, brand_confidence: 66, mobile_fit: 64, a11y_wcag: 80, i18n_ptbr: 80, performance_perceived: 76, information_hierarchy: 72, microcopy: 74, internal_consistency: 80, preflight_conformance: 62 }
+evidencias:
+  density: "Index.tsx:185-192 sete colunas do DataTable"
+  discoverability: "Index.tsx:178 só busca; sem filtro por situação"
+  speed_to_task: "Index.tsx:91-95 escolher paciente pede digitar, clicar em Buscar e marcar"
+  error_recovery: "Index.tsx:121-137 erro em cada campo; Index.tsx:102-103 busca sem resultado repete \"Busque o paciente pelo nome\""
+  cognitive_load: "uma lista e uma gaveta curta"
+  aesthetic_usability: "Sheet, DataTable e Badge do DS"
+  affordance: "Index.tsx:140 criar desligado sem dizer que falta o paciente"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:185 tabela de sete colunas rola; Index.tsx:85 gaveta ocupa a tela"
+  a11y_wcag: "Index.tsx:92 e Index.tsx:177 role=search, Index.tsx:100 fieldset, Index.tsx:188 legenda"
+  i18n_ptbr: "Index.tsx:55-61 rótulos em pt-BR; \"Basal\" é termo técnico"
+  performance_perceived: "Index.tsx:184 Deferred com esqueleto; Index.tsx:158 abrir a gaveta espera o servidor sem sinal"
+  information_hierarchy: "paciente e título juntos; metas vencidas não aparecem"
+  microcopy: "Index.tsx:165 subtítulo diz o alcance de quem vê; Index.tsx:172 diz o que instalar"
+  internal_consistency: "primitivos de layout e DataTable"
+  preflight_conformance: "charter sem protótipo próprio (herda PT-01); 1 caso ainda sem veredito"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Linear: \"nenhum resultado para X\""
+    fix: "Vazio da busca com o termo e o caminho para cadastrar no Fisio (linhas 102-103)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "botão que explica"
+    fix: "Escrever \"escolha o paciente\" ao lado do Criar plano (linha 140)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "Command: busca enquanto digita"
+    fix: "Buscar paciente com espera curta, sem botão (linhas 74-77)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Epic: filtros por situação"
+    fix: "Filtro por situação e coluna de metas vencidas"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

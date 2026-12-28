@@ -105,7 +105,7 @@ it('assinatura inválida devolve 401 e não grava evento', function () {
 
     ($this->enviar)('sha256=' . hash_hmac('sha256', $this->corpo, 'outro-segredo'))
         ->assertStatus(401)
-        ->assertJsonPath('error', 'signature_invalid');
+        ->assertJsonPath('error', 'unauthorized');
 
     expect(($this->eventosPagarme)())->toBe($antes);
 });
@@ -116,7 +116,7 @@ it('sem cabeçalho de assinatura devolve 401 e não grava evento', function () {
 
     ($this->enviar)(null)
         ->assertStatus(401)
-        ->assertJsonPath('error', 'signature_invalid');
+        ->assertJsonPath('error', 'unauthorized');
 
     expect(($this->eventosPagarme)())->toBe($antes);
 });
@@ -127,7 +127,7 @@ it('credencial sem webhook_secret devolve 401 mesmo com assinatura calculada', f
 
     ($this->enviar)('sha256=' . hash_hmac('sha256', $this->corpo, ''))
         ->assertStatus(401)
-        ->assertJsonPath('error', 'signature_invalid');
+        ->assertJsonPath('error', 'unauthorized');
 
     expect(($this->eventosPagarme)())->toBe($antes);
 });

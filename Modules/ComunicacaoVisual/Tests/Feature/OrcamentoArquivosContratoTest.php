@@ -96,6 +96,21 @@ it('UC-CVARQ-02 · formato que a gráfica não usa é recusado e nada é gravado
     expect(cvarqDoOrcamento($this->orc->id))->toHaveCount(0);
 });
 
+it('UC-CVARQ-08 · arte grande de gráfica entra até 50 MB, e a recusa diz o limite', function () {
+    $envio = fn (string $nome, int $kb) => cvarqChamar($this, 'store', ['request' => cvarqEnvio([UploadedFile::fake()->create($nome, $kb)]), 'id' => $this->orc->id]);
+    foreach (['fachada.tif' => 12 * 1024, 'logo.cdr' => 30 * 1024, 'arte.psd' => 50 * 1024] as $nome => $kb) {
+        expect($envio($nome, $kb)->getStatusCode())->toBe(201);
+    }
+    try {
+        $envio('enorme.pdf', 50 * 1024 + 1);
+        $this->fail('Acima de 50 MB deveria ser recusado.');
+    } catch (ValidationException $e) {
+        expect($e->getMessage())->toContain('no máximo 50 MB');
+    }
+    expect(cvarqDoOrcamento($this->orc->id))->toHaveCount(3)
+        ->and((int) config('constants.document_size_limit'))->toBe(5000000); // o resto do sistema não muda
+});
+
 it('UC-CVARQ-07 · SVG é recusado no upload, em qualquer caixa, e nada vai para o disco', function () {
     // O arquivo fica em public/uploads/media, mesma origem do sistema: SVG com script rodaria com a sessão de quem abre.
     foreach (['arte.svg', 'LOGO.SVG'] as $nome) {

@@ -13,8 +13,10 @@
 // Multi-tenant safe: só renderiza o que recebe via props (não toca queries).
 
 import { useEffect, useMemo } from 'react';
+import { comNomeDaOrigem } from '../_lib/nomes';
 
 interface LancamentoLite {
+  referencias?: Record<string, string> | null;
   id: number;
   kind?: 'receivable' | 'payable';
   descricao: string;
@@ -147,7 +149,7 @@ export function FinTranscriptPDF({
               <tr key={r.id}>
                 <td className="mono">{r.vencimento_label || r.vencimento}</td>
                 <td>
-                  <b>{r.descricao}</b>
+                  <b>{comNomeDaOrigem(r.descricao, r.referencias)}</b>
                   {r.nfe_numero && <span className="fin-transcript-nfe"> · NF-e {r.nfe_numero}</span>}
                 </td>
                 <td>

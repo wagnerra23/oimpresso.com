@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: ComunicacaoVisual/Ordem
+path: resources/js/Pages/ComunicacaoVisual/Ordem.tsx
+archetype: detail
+persona: sem-mapeamento
+nota: 66
+nivel: "Developing"
+baseline_anterior: 66   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Ficha completa da OS, com arte, apontamento e instalação no mesmo lugar. Pesa pelo tamanho: até doze cartões sem índice, etapa que avança com um clique e aviso de erro no topo, fora da vista."
+dimensoes: { density: 66, discoverability: 66, speed_to_task: 66, error_recovery: 54, cognitive_load: 54, aesthetic_usability: 74, affordance: 64, brand_confidence: 64, mobile_fit: 66, a11y_wcag: 72, i18n_ptbr: 82, performance_perceived: 54, information_hierarchy: 58, microcopy: 76, internal_consistency: 74, preflight_conformance: 64 }
+evidencias:
+  density: "até 12 cartões numa coluna"
+  discoverability: "sem índice nem abas; Ordem.tsx:215-218 voltar no topo"
+  speed_to_task: "tudo na mesma página, mas achar o bloco exige rolar"
+  error_recovery: "Ordem.tsx:285-296 avança e marca entregue sem confirmar nem desfazer; Ordem.tsx:222-227 erro longe da ação"
+  cognitive_load: "doze blocos com o mesmo peso"
+  aesthetic_usability: "Card e PageHeader do DS"
+  affordance: "recusa explicada; Ordem.tsx:678 peça escolhida não volta para \"OS inteira\""
+  brand_confidence: "Ordem.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Ordem.tsx:250 e Ordem.tsx:630 grades se ajustam; página muito longa no celular"
+  a11y_wcag: "ícones ocultos e regiões com título; erro no topo não recebe foco"
+  i18n_ptbr: "Ordem.tsx:123 metragem em pt-BR"
+  performance_perceived: "Ordem.tsx:192 cada ação recarrega tudo; sem Deferred"
+  information_hierarchy: "o próximo passo se perde entre os cartões"
+  microcopy: "recusa e atraso em frase comum"
+  internal_consistency: "mesmos blocos da lista de OS"
+  preflight_conformance: "charter sem protótipo próprio; casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Linear: mudança de etapa traz Desfazer"
+    fix: "Confirmar Marcar entregue e dar Desfazer nas demais (linhas 285-296)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "Jira: abas e painel lateral com o estado"
+    fix: "Abas Resumo, Arte, Produção e Instalação, com a etapa fixa"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "foco no erro"
+    fix: "Mostrar o erro junto do botão usado (linhas 222-227)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Performance-percebida"
+    best_of_class: "GitHub: painéis carregam separados"
+    fix: "Deferred em arquivos, histórico e apontamentos (linha 192)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

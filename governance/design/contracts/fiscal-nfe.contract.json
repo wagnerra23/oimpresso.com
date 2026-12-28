@@ -21,7 +21,7 @@
       "copy": [
         "Todas",
         "Pra resolver hoje",
-        "Janela 24h aberta",
+        "Dá para cancelar",
         "Aguardando SEFAZ",
         "Só balcão (NFC-e)",
         "Filtro manual"
@@ -32,7 +32,7 @@
     "fiscal-nfe-filters",
     "visoes-salvas"
   ],
-  "_nota_visoes": "2026-12-17 (UC-FNFE-90): a seção visoes-salvas tem a copy do PROTÓTIPO (fiscal-data.jsx FX_SAVED_VIEWS, sem 'Só serviço (NFS-e)'), não da tela viva. A fiscal-nfe-filters passou a ser a barra de busca + caixas de tipo e de situação; 'Autorizadas' mora na caixa de situação, como no protótipo.",
+  "_nota_visoes": "2026-12-17 (UC-FNFE-90): a seção visoes-salvas tem a copy do PROTÓTIPO (fiscal-data.jsx FX_SAVED_VIEWS, sem 'Só serviço (NFS-e)'), não da tela viva. A fiscal-nfe-filters passou a ser a barra de busca + caixas de tipo e de situação; 'Autorizadas' mora na caixa de situação, como no protótipo. 2026-12-24: 'Janela 24h aberta' virou 'Dá para cancelar', porque o prazo é o do estado (30 minutos na NFC-e, 24 horas ou mais na NF-e) e o rótulo do protótipo prometia 24 horas para todos.",
   "_resolvido": [
     "Select 'Filtrar por tipo' (2026-12-01) e radiogroup de densidade existem na tela; a pendência [W] #1 (PR-C1) fechou construindo os dois."
   ]

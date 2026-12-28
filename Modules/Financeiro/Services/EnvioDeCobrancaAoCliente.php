@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services;
 
 use App\Contact;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Financeiro\Mail\CobrancaAoClienteMail;
 use Modules\PaymentGateway\Models\Cobranca;
+use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
 
 /**
  * Manda a cobrança ao cliente e grava cada tentativa em `fin_cobranca_envios` — US-RB-060/061/062.
@@ -46,6 +48,18 @@ class EnvioDeCobrancaAoCliente
      */
     public function enviar(Cobranca $cobranca, ?Contact $contato, array $canais, string $origem, ?int $userId = null): array
     {
+        // 2ª via é uma pessoa que manda: a trava do envio automático não a barra.
+        return $origem === self::ORIGEM_MANUAL
+            ? app(TravaDeEnvioAoCliente::class)->foraDaTrava(fn () => $this->mandar($cobranca, $contato, $canais, $origem, $userId))
+            : $this->mandar($cobranca, $contato, $canais, $origem, $userId);
+    }
+
+    /**
+     * @param  list<string>  $canais
+     * @return array<string, array{status: string, motivo: ?string}>
+     */
+    private function mandar(Cobranca $cobranca, ?Contact $contato, array $canais, string $origem, ?int $userId): array
+    {
         $biz = (int) $cobranca->getAttribute('business_id');
         $cobrancaId = (int) $cobranca->getKey();
         $texto = $contato !== null ? $this->texto($cobranca, $contato) : '';
@@ -74,9 +88,12 @@ class EnvioDeCobrancaAoCliente
                 $id = (int) DB::table('fin_cobranca_envios')->insertGetId($linha);
             }
 
-            [$status, $motivo] = $canal === 'whatsapp'
-                ? $this->canais->whatsapp($biz, $contato, $texto)
-                : $this->email($cobranca, $contato, $texto);
+            // 2ª via pedida antes de o banco devolver o boleto: não há com o que pagar.
+            [$status, $motivo] = match (true) {
+                BoletoInterPorArquivo::esperaOBanco($cobranca) => ['nao_enviado', EsperaDoBanco::SEM_LINHA],
+                $canal === 'whatsapp' => $this->canais->whatsapp($biz, $contato, $texto),
+                default => $this->email($cobranca, $contato, $texto),
+            };
             if ($canal === 'whatsapp') {
                 $whatsappFalhou = $status !== 'enviado';
             } elseif ($soSeFalhar && $status === 'enviado') {
@@ -123,6 +140,10 @@ class EnvioDeCobrancaAoCliente
         $email = trim((string) $contato->email);
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['nao_enviado', 'sem_email'];
+        }
+
+        if (! app(TravaDeEnvioAoCliente::class)->permite($email, 'financeiro.cobranca_ao_cliente', (int) $cobranca->getAttribute('business_id'))) {
+            return ['nao_enviado', TravaDeEnvioAoCliente::MOTIVO];
         }
 
         try {

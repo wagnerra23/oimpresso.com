@@ -33,11 +33,9 @@ beforeEach(function () {
 });
 
 it('computadores renderiza com status 200', function () {
-    // Cutover [W] 2026-10-13: useV2OfficeimpressoEmpresa vem ligada; `?legacy=1` mantém este
-    // smoke na Blade, que é o que o assertSee abaixo mede.
-    $r = $this->get('/officeimpresso/computadores?legacy=1');
+    $r = $this->get('/officeimpresso/computadores');
     expect($r->getStatusCode())->toBe(200);
-    $r->assertSee('Licen', false); // substring "Licenças"
+    $r->assertSee('Officeimpresso\/Empresa\/Show', false);
 });
 
 it('licenca_computador index renderiza com status 200', function () {
@@ -46,9 +44,8 @@ it('licenca_computador index renderiza com status 200', function () {
     $r->assertSee('Computadores Cadastrados', false);
 });
 
-it('licenca_computador/create renderiza com status 200', function () {
-    $r = $this->get('/officeimpresso/licenca_computador/create');
-    expect($r->getStatusCode())->toBe(200);
+it('licenca_computador/create leva à lista', function () {
+    $this->get('/officeimpresso/licenca_computador/create')->assertRedirect('/officeimpresso/licenca_computador');
 });
 
 it('businessall renderiza pra superadmin com status 200', function () {

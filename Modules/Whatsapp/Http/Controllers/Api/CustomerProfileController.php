@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\CustomerMemory;
 use Modules\Whatsapp\Jobs\RebuildCustomerMemoryJob;
-use Modules\Whatsapp\Services\Acesso\AcessoAoCanal;
+use Modules\Whatsapp\Services\Atendimento\AcessoAoCanal;
 use Modules\Whatsapp\Services\CustomerMemory\CustomerMemoryRebuilder;
 
 /**
@@ -60,14 +60,13 @@ class CustomerProfileController extends Controller
             return response()->json(['error' => 'invalid_external_id'], 422);
         }
 
-        $userId = (int) (session('user.id') ?? auth()->id() ?? 0);
-        $conversas = DB::table('conversations')
-            ->where('business_id', $businessId)
-            ->whereIn('customer_external_id', [$extId, '+' . $extId]);
-        AcessoAoCanal::limitar($conversas, $businessId, $userId);
+        $pessoa = $request->user() ?? auth()->user();
+        abort_if($pessoa === null, 403);
+        $conversas = DB::table('conversations')->whereIn('customer_external_id', [$extId, '+' . $extId]);
+        AcessoAoCanal::limitar($conversas, $pessoa, $businessId);
 
         // Antes de ler a memória e de agendar a reconstrução dela.
-        if (! AcessoAoCanal::veTodos() && ! (clone $conversas)->exists()) {
+        if (! $pessoa->can('whatsapp.view-all-phones') && ! (clone $conversas)->exists()) {
             abort(403, 'Sem acesso às conversas deste cliente.');
         }
 
@@ -127,7 +126,7 @@ class CustomerProfileController extends Controller
                 'id', 'channel_id', 'status', 'last_message_at',
                 'last_message_preview', 'last_message_direction', 'unread_count',
                 'created_at',
-            ]);
+            ])->each(fn (object $c) => $c->last_message_preview = \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::paraTela($businessId, $c->last_message_preview));
 
         return response()->json([
             'state' => 'ok',

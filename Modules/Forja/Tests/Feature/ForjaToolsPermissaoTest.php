@@ -88,7 +88,8 @@ function tpermSessao(User $user)
 }
 
 it('UC-TOOLS-03 — sem forja.tools.execute, executar tool dá 403 e nada é auditado', function () {
-    $semPermissao = tpermUsuario([]);
+    // Com a permissão da plataforma (porta da tela): o 403 vem do abort_unless da ação.
+    $semPermissao = tpermUsuario(['jana.mcp.usage.all']);
     $antes = DB::table('mcp_tool_executions')->max('id') ?? 0;
 
     tpermSessao($semPermissao)
@@ -99,7 +100,7 @@ it('UC-TOOLS-03 — sem forja.tools.execute, executar tool dá 403 e nada é aud
 
     // Controle positivo: com a permissão, a MESMA chamada passa e audita — o 403 acima
     // não vem de outra camada (rota, middleware, tool inexistente).
-    tpermSessao(tpermUsuario(['forja.tools.execute']))
+    tpermSessao(tpermUsuario(['jana.mcp.usage.all', 'forja.tools.execute']))
         ->postJson('/ads/admin/tools/'.TPERM_TOOL.'/execute', ['input' => []])
         ->assertOk()
         ->assertJsonPath('ok', true);
@@ -108,7 +109,7 @@ it('UC-TOOLS-03 — sem forja.tools.execute, executar tool dá 403 e nada é aud
 });
 
 it('UC-TOOLS-05 — o autor da execução é o usuário logado, nunca "wagner" fixo', function () {
-    $user = tpermUsuario(['forja.tools.execute']);
+    $user = tpermUsuario(['jana.mcp.usage.all', 'forja.tools.execute']);
     $antes = DB::table('mcp_tool_executions')->max('id') ?? 0;
 
     tpermSessao($user)
@@ -134,7 +135,7 @@ it('UC-TOOLS-04 — o audit da tela é da empresa da sessão: execução do 99 n
     $id98 = $linha($biz98, 'uc_tperm_audit_98');
     $id99 = $linha($biz99, 'uc_tperm_audit_99');
 
-    $user = tpermUsuario([], $this->seededTenant());
+    $user = tpermUsuario(['jana.mcp.usage.all'], $this->seededTenant());
     $inicial = tpermSessao($user)->get('/ads/admin/tools');
     expect($inicial->status())->toBe(200);
 
@@ -169,7 +170,8 @@ it('UC-TOOLS-04 — o audit da tela é da empresa da sessão: execução do 99 n
 it('UC-TSCOPE-04 — sem forja.team_scopes.manage, conceder e revogar dão 403; com ela, o autor é o logado', function () {
     $biz = $this->seededTenant();
     $dev = tpermUsuario([], $biz);
-    $semPermissao = tpermUsuario([], $biz);
+    // Com a permissão da plataforma (porta da tela): o 403 vem do abort_unless da ação.
+    $semPermissao = tpermUsuario(['jana.mcp.usage.all'], $biz);
 
     $dados = ['user_id' => $dev->id, 'module' => 'Compras', 'can_read' => true, 'can_write' => true];
 
@@ -177,7 +179,7 @@ it('UC-TSCOPE-04 — sem forja.team_scopes.manage, conceder e revogar dão 403; 
     expect(DB::table('mcp_user_module_access')->where('user_id', $dev->id)->count())->toBe(0);
 
     // Com a permissão: concede, e o autor gravado é quem concedeu.
-    $operador = tpermUsuario(['forja.team_scopes.manage'], $biz);
+    $operador = tpermUsuario(['jana.mcp.usage.all', 'forja.team_scopes.manage'], $biz);
     tpermSessao($operador)->post('/ads/admin/team-scopes/grant', $dados)->assertSessionHasNoErrors();
 
     $acesso = DB::table('mcp_user_module_access')->where('user_id', $dev->id)->where('module', 'Compras')->first();

@@ -13,13 +13,16 @@ export function ncmDoCadastro(valor: string | null | undefined): string {
   return digitos === '0' ? '' : digitos;
 }
 
-/** O aviso embaixo do campo. Nenhum quando o NCM tem os 8 dígitos. */
+/** O aviso embaixo do campo. Nenhum quando o NCM tem os 8 dígitos e não é só zeros. */
 export function avisoNcm(ncm: string): string | null {
   if (ncm === '') {
     return 'Sem NCM a nota fiscal de mercadoria não sai. Dá para salvar e preencher depois.';
   }
   if (ncm.length < 8) {
     return 'O NCM tem 8 dígitos.';
+  }
+  if (ncm === '00000000') {
+    return 'O NCM tem 8 dígitos e não pode ser 0000.00.00.';
   }
   return null;
 }

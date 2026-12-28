@@ -32,6 +32,8 @@ use Modules\PaymentGateway\Http\Controllers\Settings\CobrancaCnabArquivosControl
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Repositories\CobrancaQuery;
+use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
+use Modules\PaymentGateway\Services\Cnab\Inter\InterPassoDoDia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
@@ -92,13 +94,34 @@ class CobrancaController extends Controller
             'accounts' => $this->listarContasDestino($businessId),
             'gateways' => $query->gateways($businessId),
 
+            // Só para quem pode trocar arquivos com o banco: a faixa do dia e o atalho da tela guiada do Inter.
+            'podeTrocarArquivos' => (bool) $request->user()?->can('trocar-arquivos-com-o-banco'),
+
             // Defer props caras (Inertia::defer DEFAULT — RUNBOOK pattern)
             'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros, $hoje)),
             'kpis' => Inertia::defer(fn () => $query->kpis($businessId, $hoje)),
             'funil' => Inertia::defer(fn () => $query->funil($businessId, $hoje)),
             // US-FIN-089: boleto pago que não teve título aberto para baixar — o financeiro decide.
             'pagamentosSemDestino' => Inertia::defer(fn () => app(PagamentosSemDestinoAbertos::class)->listar($businessId)),
+            // UC-COB-24: o passo de hoje na troca de arquivos com o Inter, uma linha por conta.
+            'arquivosInter' => Inertia::defer(fn () => $request->user()?->can('trocar-arquivos-com-o-banco')
+                ? $this->passosDoInter($businessId)
+                : []),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function passosDoInter(int $businessId): array
+    {
+        return PaymentGatewayCredential::query()
+            ->where('business_id', $businessId)
+            ->where('gateway_key', BoletoInterPorArquivo::GATEWAY)
+            ->where('ativo', true)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PaymentGatewayCredential $c) => app(InterPassoDoDia::class)->resumo($c))
+            ->values()
+            ->all();
     }
 
     /**
@@ -190,8 +213,8 @@ class CobrancaController extends Controller
      */
     private function listarContasDestino(int $businessId): array
     {
-        $contas = ContaBancaria::query()
-            ->where('business_id', $businessId)
+        $contas = app(\Modules\Financeiro\Services\Recursos\ContasReservadas::class)->semReservadas(ContaBancaria::query()
+            ->where('business_id', $businessId), $businessId, auth()->user())
             ->whereNull('deleted_at')
             ->with('account:id,name')
             ->orderBy('id')
@@ -362,6 +385,7 @@ class CobrancaController extends Controller
             'card_holder_name' => 'required|string|max:100',
             'card_exp_month' => 'required|string|size:2',
             'card_exp_year' => 'required|string|size:4',
+            'parcelas' => 'nullable|integer|min:1|max:12',
         ]);
 
         if (empty($validated['contact_id']) && empty($validated['payer_name'])) {
@@ -380,6 +404,11 @@ class CobrancaController extends Controller
         $coreAccount = Account::query()->find($account->account_id);
         if (! $coreAccount) {
             return back()->withErrors(['account_id' => 'Conta bancária core inválida.']);
+        }
+
+        // Só o Pagar.me recebe o número de parcelas; nos outros a venda sairia à vista sem ninguém notar.
+        if ((int) ($validated['parcelas'] ?? 1) > 1 && $account->credencialGateway()?->gateway_key !== 'pagarme') {
+            return back()->withErrors(['parcelas' => 'A conta escolhida só cobra no cartão à vista. Escolha uma conta do Pagar.me para parcelar.']);
         }
 
         $token = new CardToken(
@@ -432,7 +461,8 @@ class CobrancaController extends Controller
                 'payer_name'     => $validated['payer_name'] ?? null,
                 'payer_cpf_cnpj' => $validated['payer_cpf_cnpj'] ?? null,
                 'payer_email'    => $validated['payer_email'] ?? null,
-            ],
+                'installments'   => (int) ($validated['parcelas'] ?? 1),
+            ] + \Modules\Financeiro\Services\Recursos\DivisaoDoRecebimento::meta($businessId),
         );
     }
 }
