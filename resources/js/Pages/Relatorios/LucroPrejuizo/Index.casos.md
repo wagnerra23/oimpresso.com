@@ -53,6 +53,7 @@ last_run: "2026-12-14"
 - **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/profit-loss` pelo menu, por favorito com
   filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
   clássica", recebo a Blade · E as duas dão os mesmos números por período, por loja e para quem só tem uma loja, que não vê a outra ·
+  E filtro em lista no endereço (`start_date[]`) é ignorado, sem erro ·
   E sem `profit_loss_report.view` é 403 nas duas.
 - **Só na clássica:** nada.
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.

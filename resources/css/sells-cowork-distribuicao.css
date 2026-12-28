@@ -216,8 +216,8 @@
     width: 100% !important;
     min-height: auto !important;
   }
-  /* esconde tudo do app fora do transcript */
-  body > *:not(.vd-transcript-bd) { display: none !important; }
+  /* esconde tudo do app fora do transcript, só com ele aberto: sem o :has, toda tela do sistema imprimia em branco */
+  body:has(> .vd-transcript-bd) > *:not(.vd-transcript-bd) { display: none !important; }
 }
 
 /* ── Presentation Mode fullscreen 4 slides ── */

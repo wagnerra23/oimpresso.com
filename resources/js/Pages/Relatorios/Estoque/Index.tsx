@@ -90,7 +90,9 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
 
   const th = 'px-[10px] py-[7px] font-semibold';
   const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
-  const colunas = 5 + (mostra_preco ? 1 : 0) + 1 + (mostra_valor ? 3 : 0) + 3 + personalizados.length + (mostra_fabricacao ? 1 : 0);
+  // Sem produto com variação na página, a coluna só ocuparia espaço.
+  const temVariacao = linhas.some(l => l.variacao);
+  const colunas = (temVariacao ? 5 : 4) + (mostra_preco ? 1 : 0) + 1 + (mostra_valor ? 3 : 0) + 3 + personalizados.length + (mostra_fabricacao ? 1 : 0);
   const totais: { rotulo: string; valor: string; testid?: string }[] = [
     { rotulo: 'Estoque', valor: qtd(rodape.estoque) },
     ...(mostra_valor
@@ -107,7 +109,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
 
   /** O resumo do topo da clássica: vale para os filtros, não só para a página. */
   const blocoDoResumo = (r: Resumo | null) => (
-    <Inline data-contract="resumo" wrap gap={null} align="start" className="gap-6">
+    <Inline data-contract="resumo" wrap gap={null} align="start" className="gap-6 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:gap-y-3">
       {([
         ['Estoque pela compra', r && dinheiro(r.closing_stock_by_pp)],
         ['Estoque pela venda', r && dinheiro(r.closing_stock_by_sp)],
@@ -129,13 +131,13 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {subcategorias.length > 0 ? filtro('Subcategoria', 'Todas as subcategorias', subcategorias, 'sub_category_id') : null}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
-          <CampoFiltro rotulo="Buscar produto" largura="w-64">
+          <CampoFiltro rotulo="Buscar produto" largura={filtros.q ? 'w-64' : 'w-64 print:hidden'}>
             <Input
               type="search" aria-label="Buscar por nome ou SKU" aria-describedby="estoque-busca-dica" placeholder="Nome ou SKU"
               value={busca}
@@ -143,7 +145,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
               onBlur={aplicarBusca}
               onKeyDown={e => { if (e.key === 'Enter') aplicarBusca(); }}
             />
-            <span id="estoque-busca-dica" className="text-[11px] text-muted-foreground">Enter para buscar em todas as páginas</span>
+            <span id="estoque-busca-dica" className="text-[11px] text-muted-foreground print:hidden">Enter para buscar em todas as páginas</span>
           </CampoFiltro>
           {mostra_fabricacao ? (
             <CampoFiltro rotulo="Fabricação" largura="w-52">
@@ -158,7 +160,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
           ) : null}
         </Inline>
 
-        <Inline justify="between" align="start" wrap gap={2}>
+        <Inline justify="between" align="start" wrap gap={null} className="gap-x-2 gap-y-3">
           {mostra_valor ? <Deferred data="resumo" fallback={blocoDoResumo(null)}>{blocoDoResumo(resumo ?? null)}</Deferred> : <span />}
           <RelatoriosAcoes url="/reports/stock-report" filtros={filtros} />
         </Inline>
@@ -172,7 +174,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
               <tr>
                 <RelatoriosColunaOrdenavel rotulo="SKU" coluna="sku" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} />
                 <RelatoriosColunaOrdenavel rotulo="Produto" coluna="produto" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} />
-                <th scope="col" className={`${th} text-left`}>Variação</th>
+                {temVariacao ? <th scope="col" className={`${th} text-left`}>Variação</th> : null}
                 <th scope="col" className={`${th} text-left`}>Categoria</th>
                 <th scope="col" className={`${th} text-left`}>Local</th>
                 {mostra_preco ? <th scope="col" className={`${th} text-right whitespace-nowrap`}>Preço de venda</th> : null}
@@ -196,17 +198,17 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
                 <LinhaVazia colSpan={colunas} texto={filtros.q ? `Nenhum produto com "${filtros.q}" no nome ou no SKU.` : 'Nenhum produto com os filtros escolhidos.'} dica={filtros.q ? 'Confira a grafia ou apague a busca.' : 'Tire algum filtro para ver mais produtos.'} />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.local}-${i}`} className={l.alerta ? 'border-t bg-destructive/10' : 'border-t'}>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
-                  <td className="px-[10px] py-[5px]">
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
+                  <td className="min-w-56 px-[10px] py-[5px]">
                     {l.historico_url
                       ? <a href={l.historico_url} className="text-primary underline-offset-2 hover:underline" title={`Histórico de estoque de ${l.produto}`}>{l.produto}</a>
                       : l.produto}
                     {/* O fundo vermelho sozinho não diz o porquê (nem para quem não distingue cor): selo com texto. */}
                     {l.alerta ? <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">abaixo do mínimo</Badge> : null}
                   </td>
-                  <td className="px-[10px] py-[5px]">{l.variacao}</td>
+                  {temVariacao ? <td className="px-[10px] py-[5px]">{l.variacao}</td> : null}
                   <td className="px-[10px] py-[5px]">{l.categoria}</td>
-                  <td className="px-[10px] py-[5px]">{l.local}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.local}</td>
                   {mostra_preco ? <td className={num}>{dinheiro(l.preco)}</td> : null}
                   <td className={num}>{l.estoque === null ? '--' : qtd(l.estoque, l.unidade)}</td>
                   {mostra_valor ? (
@@ -219,7 +221,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
                   <td className={num}>{qtd(l.vendido, l.unidade)}</td>
                   <td className={num}>{qtd(l.transferido, l.unidade)}</td>
                   <td className={num}>{qtd(l.ajustado, l.unidade)}</td>
-                  {personalizados.map(p => <td key={p.indice} className="px-[10px] py-[5px]">{l.personalizados?.[p.indice] ?? ''}</td>)}
+                  {personalizados.map(p => <td key={p.indice} className="min-w-28 px-[10px] py-[5px]">{l.personalizados?.[p.indice] ?? ''}</td>)}
                   {mostra_fabricacao ? <td className={num}>{qtd(l.fabricado ?? 0, l.unidade)}</td> : null}
                 </tr>
               ))}

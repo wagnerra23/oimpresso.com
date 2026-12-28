@@ -347,6 +347,13 @@ test('UC-RCX-06 caixa — "Fechar caixa" só no caixa aberto e só para quem pod
     expect($linha()['fechar_url'])->toBeNull();
 });
 
+test('UC-RLP-05 · filtro em lista no endereço é ignorado, não derruba o relatório', function (string $rota) {
+    $lista = '?'.http_build_query(array_fill_keys(['start_date', 'end_date', 'location_id', 'supplier_id', 'contact_id', 'contact_type', 'customer_group_id', 'payment_types',
+        'user_id', 'status', 'category_id', 'sub_category_id', 'brand_id', 'unit_id', 'only_mfg_products', 'variation_id', 'q', 'ordem', 'direcao', 'page', 'formato', 'tipo'], ['x']));
+    $this->flushHeaders()->get("/reports/{$rota}{$lista}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('filtros'));
+    $this->flushHeaders()->withHeaders($this->inertia)->get("/reports/{$rota}{$lista}")->assertOk();
+})->with(['profit-loss', 'stock-report', 'tax-report', 'customer-supplier', 'product-purchase-report', 'purchase-payment-report', 'sell-payment-report', 'register-report']);
+
 test('Vendas por produto segue na clássica até ter as abas por categoria e por marca', function () {
     $this->flushHeaders()->get('/reports/product-sell-report')->assertOk()->assertViewIs('report.product_sell_report');
 });
