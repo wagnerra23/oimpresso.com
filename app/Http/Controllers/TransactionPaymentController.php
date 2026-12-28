@@ -405,6 +405,10 @@ class TransactionPaymentController extends Controller
             if ($recusa !== null) {
                 throw new PagamentoNaoAceito($recusa);
             }
+            $recusa = app(\App\Services\Sells\ExclusaoDoRecebimento::class)->recusaAoEditar((int) $business_id, $payment, (float) $inputs['amount'], (string) $inputs['method']);
+            if ($recusa !== null) { // UC-VLOJ-811
+                throw new PagamentoNaoAceito($recusa);
+            }
             $antigo = (int) round(((float) $payment->amount) * 100);
             $this->conferirValor($inputs['amount'], $payment->is_return
                 ? PHP_INT_MAX

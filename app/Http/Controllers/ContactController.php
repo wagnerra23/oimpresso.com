@@ -670,6 +670,9 @@ class ContactController extends Controller
             // Daniela @ Martinho: ve placas no drawer apenas se OficinaAuto
             // ativo. biz=4 Larissa vestuario nao ve (graceful default false).
             'oficinaauto_enabled' => (bool) $this->moduleUtil->isModuleInstalled('OficinaAuto'),
+            // UC-VLOJ-806: a loja que usa os tamanhos os vê também na cliente gravada como pessoa jurídica (a venda não grava o tipo).
+            'tamanhosDaCliente' => app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'tamanho_da_cliente')
+                || app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'campanhas_da_loja'),
         ]);
     }
 
@@ -1215,8 +1218,11 @@ class ContactController extends Controller
             $valorAberto = $row ? round((float) $row->valor_aberto - ($jaRecebido[(int) $contact->id] ?? 0.0), 2) : 0.0;
             // Coluna calculada na consulta (SUM … AS valor_total), lida pelo getAttribute.
             $valorTotal = $row ? (float) $row->getAttribute('valor_total') : 0.0;
-            $lastOsAt = $row ? $row->last_os_at : null;
-            $lastPurchaseAt = $row ? $row->last_purchase_at : null;
+            // UC-VLOJ-802: com o fuso da empresa (o da requisição). Sem ele o navegador lia a hora como a da máquina, e a
+            // compra de 2 minutos aparecia "há 3h" em computador com outro fuso.
+            $comFuso = fn (?string $data) => $data === null ? null : \Illuminate\Support\Carbon::parse($data)->toIso8601String();
+            $lastOsAt = $comFuso($row?->last_os_at);
+            $lastPurchaseAt = $comFuso($row?->last_purchase_at);
             $status = $atrasadas > 0 ? 'late' : ($abertas > 0 ? 'active' : 'idle');
 
             // Wave G — saldo devedor convenção CRM (positivo = cliente nos deve).

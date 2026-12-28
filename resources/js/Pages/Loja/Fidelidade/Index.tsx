@@ -85,7 +85,7 @@ export default function Fidelidade({ niveis, meses, busca, pontos, podeMudar, cl
                     { titulo: 'Cliente', ver: (c) => c.nome },
                     { titulo: 'Nível', ver: (c) => (c.nivel ? <Badge variant="secondary">{c.nivel}</Badge> : 'Sem nível') },
                     { titulo: 'Comprado', numero: true, ver: (c) => brl(c.comprado) },
-                    { titulo: 'Falta para subir', numero: true, ver: (c) => (c.falta === null ? 'Já está no último' : `${brl(c.falta)} para ${c.proximo}`) },
+                    { titulo: 'Falta para subir', numero: true, ver: (c) => (c.falta === null ? (c.nivel ? 'Já está no último' : 'Crie os níveis primeiro') : `${brl(c.falta)} para ${c.proximo}`) },
                     { titulo: 'Pontos', numero: true, ver: (c) => qtd(c.pontos) },
                   ]} />
                 )}

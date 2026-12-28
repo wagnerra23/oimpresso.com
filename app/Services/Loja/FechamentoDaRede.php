@@ -57,12 +57,15 @@ final class FechamentoDaRede
             $voltaram = round((float) ($devolvido[$id] ?? 0), 2);
             $v = ['vendas' => (int) ($vendas[$id]->n ?? 0), 'total' => round((float) ($vendas[$id]->total ?? 0) - $voltaram, 2)];
             $f = $fechados[$id] ?? null;
+            $entrou = round((float) ($recebido[$id] ?? 0) - (float) ($voltou[$id] ?? 0), 2);
             $saida[] = ['id' => $id, 'loja' => $nome, 'vendas' => $v['vendas'], 'total' => $v['total'], 'devolvido' => $voltaram,
-                'recebido' => round((float) ($recebido[$id] ?? 0) - (float) ($voltou[$id] ?? 0), 2),
+                'recebido' => $entrou,
+                'devolvido_sem_dinheiro' => max(0.0, round($voltaram - (float) ($voltou[$id] ?? 0), 2)), // abatida ou acertada à parte: por isso vendido − recebido não é o que falta
                 'pendencias' => $pendencias[$id] ?? [],
                 'fechado' => $f === null ? null : ['quem' => $f->first_name, 'quando' => (string) $f->updated_at, 'observacao' => $f->observacao, 'total' => round((float) $f->total, 2),
                     'mudou' => (int) $f->vendas !== $v['vendas'] || abs((float) $f->total - $v['total']) > self::EPS
-                        || count($pendencias[$id] ?? []) > (int) $f->pendencias]]; // recebimento excluído depois da assinatura vira "sem receber"
+                        || count($pendencias[$id] ?? []) > (int) $f->pendencias
+                        || ($f->recebido !== null && $entrou < (float) $f->recebido - self::EPS)]]; // recebimento excluído depois da assinatura; o que entra depois é o prazo sendo pago
         }
 
         return $saida;
@@ -79,7 +82,7 @@ final class FechamentoDaRede
             throw new LojaException('A loja ainda tem pendência. Resolva ou escreva o motivo para fechar assim mesmo.');
         }
         $chave = ['business_id' => $biz, 'location_id' => $loja, 'dia' => $dia->toDateString()];
-        $dados = ['vendas' => $linha['vendas'], 'total' => $linha['total'], 'pendencias' => count($linha['pendencias']), 'observacao' => $observacao, 'fechado_por' => $userId, 'updated_at' => now()];
+        $dados = ['vendas' => $linha['vendas'], 'total' => $linha['total'], 'recebido' => $linha['recebido'], 'pendencias' => count($linha['pendencias']), 'observacao' => $observacao, 'fechado_por' => $userId, 'updated_at' => now()];
         if (DB::table('loja_fechamentos')->where($chave)->update($dados) === 0) {
             DB::table('loja_fechamentos')->insertOrIgnore($chave + $dados + ['created_at' => now()]);
         }

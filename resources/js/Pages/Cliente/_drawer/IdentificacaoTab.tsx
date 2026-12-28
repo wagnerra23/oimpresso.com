@@ -91,6 +91,14 @@ export interface IdentificacaoTabProps {
    * (vazio); PATCH /endereco salvava DB mas React state não atualizava.
    */
   onContactUpdated?: (patched: Record<string, unknown>) => void;
+  /**
+   * UC-VLOJ-805 — cadastro novo (`contact.id` 0 ou menor) ainda não existe no servidor: nada é gravado até haver um nome.
+   * `onCriar` cria com o nome e devolve o id, ou o motivo da recusa; `onCriado` avisa, e o resto do que foi digitado é gravado em seguida.
+   */
+  onCriar?: (nome: string) => Promise<{ id: number } | { erro: string }>;
+  onCriado?: (id: number, campos: Record<string, unknown>) => void;
+  /** A loja usa os tamanhos da cliente: aparecem também em pessoa jurídica (UC-VLOJ-806). */
+  tamanhosSempre?: boolean;
   disabled?: boolean;
 }
 
@@ -109,6 +117,9 @@ export default function IdentificacaoTab({
   onSaved,
   onCnpjEnderecoPersisted,
   onContactUpdated,
+  onCriar,
+  onCriado,
+  tamanhosSempre = false,
   disabled = false,
 }: IdentificacaoTabProps) {
   // ── State local (optimistic UI — atualiza ANTES do fetch) ────────────
@@ -135,9 +146,17 @@ export default function IdentificacaoTab({
 
   const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const previousValuesRef = useRef<Record<string, unknown>>({});
+  // UC-VLOJ-805 — id no servidor (0 ou menor = ainda não criado), o que espera por ele e a criação em andamento.
+  const idRef = useRef(contact.id);
+  const esperando = useRef<Record<string, unknown>>({});
+  const criando = useRef<Promise<number> | null>(null);
 
   // Resincroniza quando muda de contato (drawer reabre com outro id)
   useEffect(() => {
+    // O cadastro que acabou de nascer aqui: o que está na tela é o mais novo, e a pessoa pode estar digitando.
+    if (idRef.current === contact.id) return;
+    idRef.current = contact.id;
+    esperando.current = {};
     setTipo(tipoInicial(contact));
     setNome(contact.name ?? '');
     setFantasia(contact.fantasia ?? '');
@@ -179,11 +198,16 @@ export default function IdentificacaoTab({
   const performSave = useCallback(
     async (field: string, value: unknown, previousValue: unknown) => {
       if (disabled) return;
+      if (idRef.current <= 0) {
+        esperando.current[field] = value;
+        if (field === 'nome' && String(value ?? '').trim() !== '') await criarComNome();
+        return;
+      }
       setSavingField(field);
       setErrorField(null);
 
       try {
-        const r = await fetch(`/cliente/${contact.id}/identificacao`, {
+        const r = await fetch(`/cliente/${idRef.current}/identificacao`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -224,8 +248,40 @@ export default function IdentificacaoTab({
         setSavingField((current) => (current === field ? null : current));
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- criarComNome só usa refs e as props desta renderização
     [contact.id, disabled, onSaved]
   );
+
+  /** Cria o cadastro com o nome, uma vez só, e grava o que esperava por ele. Devolve o id (0 = não criou). */
+  const criarComNome = (): Promise<number> => {
+    if (idRef.current > 0) return Promise.resolve(idRef.current);
+    if (criando.current) return criando.current;
+    const nomeDigitado = String(esperando.current.nome ?? '').trim();
+    if (nomeDigitado === '' || !onCriar) return Promise.resolve(0);
+    setSavingField('nome');
+    setErrorField(null);
+    criando.current = onCriar(nomeDigitado)
+      .then(async (r) => {
+        if ('erro' in r) {
+          setErrorField({ field: 'nome', message: r.erro });
+          return 0;
+        }
+        idRef.current = r.id;
+        const campos = esperando.current;
+        esperando.current = {};
+        setSavedField('nome');
+        onCriado?.(r.id, campos);
+        for (const [campo, valor] of Object.entries(campos)) {
+          if (campo !== 'nome' || String(valor).trim() !== nomeDigitado) await performSave(campo, valor, null);
+        }
+        return r.id;
+      })
+      .finally(() => {
+        criando.current = null;
+        setSavingField((atual) => (atual === 'nome' ? null : atual));
+      });
+    return criando.current;
+  };
 
   const rollbackField = useCallback((field: string, previousValue: unknown) => {
     if (field === 'tipo') setTipo((previousValue as 'PF' | 'PJ') ?? 'PJ');
@@ -247,6 +303,8 @@ export default function IdentificacaoTab({
       }
       previousValuesRef.current[field] = previousValue;
       debounceTimersRef.current[field] = setTimeout(() => {
+        // Parada no meio do nome não cria cadastro: ele nasce ao sair do campo (UC-VLOJ-805).
+        if (idRef.current <= 0) { esperando.current[field] = value; return; }
         performSave(field, value, previousValuesRef.current[field]);
       }, DEBOUNCE_MS);
     },
@@ -434,7 +492,9 @@ export default function IdentificacaoTab({
       const nomeFinal = (sefazData?.nome as string) || novoNome;
       if (nomeFinal) {
         setNome(nomeFinal);
-        performSave('nome', nomeFinal, nome);
+        // No cadastro novo é aqui que ele nasce: endereço e contato, abaixo, precisam do id.
+        const gravando = performSave('nome', nomeFinal, nome);
+        if (idRef.current <= 0) await gravando;
       }
       // Fantasia: só BrasilAPI tem.
       if (novaFantasia) {
@@ -464,9 +524,9 @@ export default function IdentificacaoTab({
       if (cityCode) enderecoCandidato.city_code = cityCode;
 
       let enderecoPreenchido = false;
-      if (Object.keys(enderecoCandidato).length > 0) {
+      if (Object.keys(enderecoCandidato).length > 0 && idRef.current > 0) {
         try {
-          const re = await fetch(`/cliente/${contact.id}/endereco`, {
+          const re = await fetch(`/cliente/${idRef.current}/endereco`, {
             method: 'PATCH',
             headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify(enderecoCandidato),
@@ -486,9 +546,9 @@ export default function IdentificacaoTab({
       if (novoMobile && !(contact.mobile ?? contact.tel)) contatoCandidato.mobile = novoMobile;
 
       let contatoPreenchido = false;
-      if (Object.keys(contatoCandidato).length > 0) {
+      if (Object.keys(contatoCandidato).length > 0 && idRef.current > 0) {
         try {
-          const rc = await fetch(`/cliente/${contact.id}/contato`, {
+          const rc = await fetch(`/cliente/${idRef.current}/contato`, {
             method: 'PATCH',
             headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify(contatoCandidato),
@@ -514,8 +574,8 @@ export default function IdentificacaoTab({
         if (sefazData.situacao_label != null) sefazPersist.sefaz_cad_sit = sefazData.situacao_label;
         if (sefazData.ind_cred_nfe != null) sefazPersist.sefaz_cad_ind_cred_nfe = sefazData.ind_cred_nfe;
         if (sefazData.consultado_em != null) sefazPersist.sefaz_cad_consultado_em = sefazData.consultado_em;
-        if (Object.keys(sefazPersist).length > 0) {
-          fetch(`/cliente/${contact.id}/identificacao`, {
+        if (Object.keys(sefazPersist).length > 0 && idRef.current > 0) {
+          fetch(`/cliente/${idRef.current}/identificacao`, {
             method: 'PATCH',
             headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify(sefazPersist),
@@ -691,6 +751,7 @@ export default function IdentificacaoTab({
             saving={savingField === 'nome'}
             saved={savedField === 'nome'}
             backendError={errorField?.field === 'nome' ? errorField.message : null}
+            hint={contact.id <= 0 ? 'O cadastro é criado quando você preenche o nome.' : null}
           />
         </div>
 
@@ -952,7 +1013,7 @@ export default function IdentificacaoTab({
           />
         </div>
       </Grid>
-      {tipo === 'PF' && (
+      {(tipo === 'PF' || tamanhosSempre) && (
         <TamanhosDaCliente
           contact={contact} disabled={disabled} salvar={(campo, valor) => void performSave(campo, valor, null)}
           aviso={(campo) => <FieldStatus saving={savingField === campo} saved={savedField === campo} backendError={errorField?.field === campo ? errorField.message : null} />}
