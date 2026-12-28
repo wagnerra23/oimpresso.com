@@ -170,8 +170,6 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
               : null}
           />
         )}
-
-        <ListasDoVendedor vendedor={vendedor} local={local} inicio={inicio} fim={fim} comPagamentos={base_comissao === 'payment_received'} dinheiro={dinheiro} />
       </Stack>
     </>
   );
