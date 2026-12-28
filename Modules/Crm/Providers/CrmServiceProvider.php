@@ -104,6 +104,9 @@ class CrmServiceProvider extends ServiceProvider
         // US-FIN-071 · UC-FLX-29: a régua de cobrança do Financeiro cria a tarefa do vendedor por aqui.
         $this->app->bind(\App\Contracts\Crm\AgendaDeTarefas::class, \Modules\Crm\Services\AgendaDeTarefasDoCrm::class);
 
+        // US-CRM-096: o contato do site do oimpresso entra no funil (desligado sem a chave do formulário).
+        $this->app->bind(\App\Contracts\Crm\RecebeContatoDoSite::class, \Modules\Crm\Services\ContatoDoSiteNoFunil::class);
+
         // US-CRM-098: segmentação RFM para a campanha e a régua do WhatsApp.
         $this->app->bind(\App\Contracts\Crm\SegmentacaoRfm::class, \Modules\Crm\Services\Fidelidade\SegmentacaoRfmDoCrm::class);
 

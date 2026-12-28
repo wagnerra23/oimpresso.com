@@ -5,6 +5,11 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 
 ## [Não publicado]
 
+### 2026-12-28 (contato do site)
+
+- **ADD** O contato do site entra no funil do CRM quando `CRM_SITE_FORMULARIO_CHAVE` está configurada (US-CRM-096). Nasce desligado.
+- **FIX** Sem destinatário, ou com o endereço de fábrica, o visitante lia "recebemos" e o contato se perdia. Agora lê que não foi.
+
 ### Auditoria 2026-12-22 (trilha de auditoria)
 
 - **FIX** Criar, editar e excluir página e mudar configuração do site passam a gravar no `activity_log` quem fez, quando e quais campos mudaram. Antes nada era gravado. O texto, o e-mail e o telefone não entram: só o nome do campo.

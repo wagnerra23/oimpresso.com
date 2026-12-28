@@ -91,6 +91,7 @@ module: Crm
 - [CapturaDeLead.php](../../../Modules/Crm/Services/CapturaDeLead.php)
 - [ChamadoGarantiaService.php](../../../Modules/Crm/Services/ChamadoGarantiaService.php)
 - [ContactBookingService.php](../../../Modules/Crm/Services/ContactBookingService.php)
+- [ContatoDoSiteNoFunil.php](../../../Modules/Crm/Services/ContatoDoSiteNoFunil.php)
 - [ContatoRepetido.php](../../../Modules/Crm/Services/ContatoRepetido.php)
 - [CrmLeadService.php](../../../Modules/Crm/Services/CrmLeadService.php)
 - [DealPipelineService.php](../../../Modules/Crm/Services/DealPipelineService.php)
