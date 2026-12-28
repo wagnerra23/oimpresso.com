@@ -65,6 +65,9 @@ export interface ProductSearchResult {
   lot_number?: string;
 }
 
+/** Serviço e item sem controle de estoque não dizem "0 em estoque". Sem o campo, mostra como antes. */
+const controlaEstoque = (p: ProductSearchResult) => Number(p.enable_stock ?? 1) !== 0;
+
 interface Props {
   locationId: number | null;
   // Grupo de preço da venda. Com ele, `/products/list` devolve `variation_group_price`
@@ -728,7 +731,7 @@ export default function ProductSearchAutocomplete({
                     <span className="text-xs text-muted-foreground">
                       SKU {skuLabel}
                       {firstVar.lot_number && <> · lote {firstVar.lot_number}</>}
-                      {firstVar.qty_available !== undefined && (
+                      {controlaEstoque(firstVar) && firstVar.qty_available !== undefined && (
                         <> · {emEstoque(firstVar.qty_available, firstVar.unit)}</>
                       )}
                     </span>
@@ -831,7 +834,7 @@ export default function ProductSearchAutocomplete({
                             <span className="text-xs text-muted-foreground">
                               SKU {v.sub_sku ?? v.sku}
                               {v.lot_number && <> · lote {v.lot_number}</>}
-                              {v.qty_available !== undefined && (
+                              {controlaEstoque(v) && v.qty_available !== undefined && (
                                 <> · {emEstoque(v.qty_available, v.unit)}</>
                               )}
                             </span>

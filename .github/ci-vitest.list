@@ -292,4 +292,5 @@ tests/ponto-offline.test.tsx
 # Venda que nasceu de uma OS — valores à parte e o link da OS (UC-VSHOW-32)
 tests/js/sells-venda-da-oficina.test.tsx
 tests/js/sells-tela-da-venda.test.tsx
+tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx

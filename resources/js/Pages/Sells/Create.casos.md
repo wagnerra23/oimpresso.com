@@ -1076,6 +1076,12 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Regressão que defende:** guardar o cartão do cliente; mensagem de recusa que fica depois do acerto.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-S15 · Serviço não diz "0 em estoque", e a venda não mostra nome interno
+- **Fonte:** ensaio da demonstração da empresa de software, 28/12/2026: "0 Pc(s) em estoque" num serviço e "Implantação — DUMMY" na linha da venda.
+- **Aceite:** Dado um item que não controla estoque · Quando busco e ponho na venda · Então a busca não fala de estoque e a linha traz só o nome dele; o produto com estoque zerado continua dizendo "0 em estoque", e o tamanho ou a cor continuam na linha.
+- **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` — `UC-S15`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.
 
 ## UC-SDLJ-01 · Chaves desligadas, venda de sempre

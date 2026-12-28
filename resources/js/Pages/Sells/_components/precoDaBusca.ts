@@ -24,3 +24,8 @@ export function precoDaBusca(linha: LinhaDeBusca, fallback = 0): number {
   }
   return Number(linha.selling_price ?? fallback);
 }
+
+/** O tamanho ou a cor para mostrar na linha. 'DUMMY' é o nome interno da variação única do produto simples. */
+export function variacaoDaBusca(variacao: string | null | undefined): string | null {
+  return variacao && variacao !== 'DUMMY' ? variacao : null;
+}

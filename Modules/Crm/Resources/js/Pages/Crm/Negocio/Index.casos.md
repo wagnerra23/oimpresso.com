@@ -345,3 +345,15 @@ A história mostra "Gráfica" e "Até 5 pessoas", e não o código guardado.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDNEG-19 · a história escreve a resposta como a tela mostra, e não o código`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-20 · Proposta mandada leva o negócio junto · `must`
+
+**Dado** um negócio em Lead ou Qualificado, **quando** o vendedor gera o link da proposta pela primeira vez, **então** o negócio vai para Proposta e o valor
+passa a ser o da primeira opção; quem já está adiante não volta, valor confirmado à mão não muda e gerar outro link não mexe em nada. Se a etapa
+exige um campo que falta, o negócio fica onde está e a proposta vai mesmo assim.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDNEG-20 · mandar a proposta leva o negócio para Proposta, com o valor dela`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
