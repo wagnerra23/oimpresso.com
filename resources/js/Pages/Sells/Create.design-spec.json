@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "d7756a2989",
+  "measured_against_sha": "3276078ad7",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -49,7 +49,6 @@
       "camposDaFaixa (./_components/pedidoPorGrade)",
       "camposDeSubtipo (./_components/subtipoVenda)",
       "camposDoCrediario (./_components/crediario)",
-      "camposDoIcmsSt (./_components/icmsSt)",
       "camposDosDescontosDaLoja (./_components/descontosDaLoja)",
       "camposDosVales (./_components/valesPresente)",
       "chaveDaFila (./_components/semInternet)",
@@ -82,13 +81,14 @@
       "type ValeNaVenda (./_components/valesPresente)",
       "useDescontosDaLoja (./_components/descontosDaLoja)",
       "useGradeNaTroca (./_components/pedidoPorGrade)",
-      "useIcmsSt (./_components/icmsSt)",
       "variacaoDaBusca (./_components/precoDaBusca)"
     ]
   },
   "hooks": [
+    "camposDoIcmsSt",
     "useAuth",
-    "useBusiness"
+    "useBusiness",
+    "useIcmsSt"
   ],
   "violations": {
     "raw_oklch": 0,
@@ -100,7 +100,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 57,
+    "local_components": 55,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

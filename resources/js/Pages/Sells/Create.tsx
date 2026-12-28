@@ -86,7 +86,7 @@ import { CampoDoCupom, LinhasDosDescontosDaLoja } from './_components/DescontosD
 import PedidoPorGrade from './_components/PedidoPorGrade';
 import { camposDaFaixa, refazerFaixas, useGradeNaTroca, type Faixa, type LinhaDaVenda } from './_components/pedidoPorGrade';
 import { camposDosDescontosDaLoja, useDescontosDaLoja, type DescontosDaLojaProps } from './_components/descontosDaLoja';
-import { camposDoIcmsSt, useIcmsSt } from './_components/icmsSt';
+import { camposDoIcmsSt, useIcmsSt } from '@/Hooks/useIcmsSt';
 import { LinhaDoIcmsSt } from './_components/LinhaDoIcmsSt';
 import ValesPresente from './_components/ValesPresente';
 import LiberarDesconto from './_components/LiberarDesconto';

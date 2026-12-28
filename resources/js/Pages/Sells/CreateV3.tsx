@@ -105,8 +105,7 @@ import {
   type TabelaDePreco,
 } from './_components/v3/tabela-preco-dominio';
 import type { CatalogoPorMedida, Composicao } from './_components/v3/grafica-dominio';
-import { useIcmsSt } from './_components/icmsSt';
-import { LinhaDoIcmsSt } from './_components/LinhaDoIcmsSt';
+import { useIcmsSt } from '@/Hooks/useIcmsSt';
 import { OrcamentoSalvo, type EnvioDoOrcamento } from './_components/v3/OrcamentoSalvo';
 import { buscarClientes, criarCliente } from './_components/v3/cliente-gravacao-api';
 import {
@@ -1507,7 +1506,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               <Res l="Acréscimo" v={vAcr ? `+ ${fmtBR(vAcr)}` : fmtBR(0)} tom={vAcr ? 'warning' : undefined} />
               <Res l="Frete" v={fmtBR(vFrete)} />
               {icmsSt.valor > 0 && <Res l="ICMS-ST" v={`+ ${fmtBR(icmsSt.valor)}`} />}
-              {icmsSt.erro && <LinhaDoIcmsSt valor={0} erro formatar={fmtBR} />}
+              {icmsSt.erro && (
+                <p role="alert" className="text-warning-fg">
+                  Não deu para calcular o ICMS-ST. Se esta venda tiver, ela não grava e o sistema diz o valor.
+                </p>
+              )}
               {arredondamento !== 0 && (
                 <Res l="Arredondamento" v={`${arredondamento > 0 ? '+ ' : '− '}${fmtBR(Math.abs(arredondamento))}`} />
               )}
