@@ -1,6 +1,7 @@
 ---
 page: /hrm/holiday
 component: resources/js/Pages/Essentials/Holidays/Index.tsx
+related_prototype: prototipo-ui/cowork/Wagner/hrm-page.jsx#Feriados (:358-451) — vista hrm-feriados
 bundle_source: hrm-page.jsx
 owner: wagner
 status: draft

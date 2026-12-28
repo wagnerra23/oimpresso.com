@@ -16,6 +16,7 @@ use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Drivers\RespostaDeEnvioWuzapi;
 use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 
 /**
@@ -95,6 +96,7 @@ class SendMediaJob implements ShouldQueue
             return;
         }
 
+        /** @var Channel $channel */
         $channel = $conversation->channel;
 
         // M3 fix 2026-05-28: aceita Baileys OU Whatsmeow. Dispatch por type:
@@ -204,18 +206,15 @@ class SendMediaJob implements ShouldQueue
         }
 
         $respJson = $response->json();
-        // Normaliza por tipo. Baileys {message_id, status} vs WuzAPI {Id, Details}.
-        $providerMsgId = $isWhatsmeow
-            ? ($respJson['Id'] ?? $respJson['Data']['Id'] ?? null)
-            : ($respJson['message_id'] ?? null);
-        $newStatus = $isWhatsmeow
-            ? (($respJson['Details'] ?? '') === 'Sent' ? 'sent' : ($respJson['Details'] ?? 'sent'))
-            : ($respJson['status'] ?? 'sent');
-
-        $message->forceFill([
-            'status' => $newStatus,
-            'provider_message_id' => $providerMsgId,
-        ])->save();
+        // Normaliza por tipo. Baileys {message_id, status} vs WuzAPI {code, data: {Details, Id}, success}.
+        if ($isWhatsmeow) {
+            RespostaDeEnvioWuzapi::gravarEnviada($message, $channel, RespostaDeEnvioWuzapi::id($respJson, $payload['Id']));
+        } else {
+            $message->forceFill([
+                'status' => $respJson['status'] ?? 'sent',
+                'provider_message_id' => $respJson['message_id'] ?? null,
+            ])->save();
+        }
 
         Log::info('[send_media] dispatched', [
             'message_id' => $message->id,

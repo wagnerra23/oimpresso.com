@@ -746,6 +746,19 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Nfse/NfseTelasRenderTest.php
 
+      # ── E2E DE RENDER + AXE — Essentials (3 telas) (NASCE ADVISORY) ────────────────
+      # Buraco medido em 2026-12-22 (auditoria do Essentials, D20): nenhuma das 17 telas de
+      # resources/js/Pages/Essentials tinha teste de render, de navegador ou de axe, e os 4
+      # e2e do módulo são `test.fixme`. Prova no DOM a 1280 Painel, Licenças e Tarefas (as
+      # mais usadas): âncoras `data-contract` depois do Deferred, sem estado de falha, e axe
+      # CRITICAL nas 3. Não grava nada e não captura imagem. ADVISORY no nascimento: Pest
+      # Browser é CI-only e não pôde rodar antes do PR. Promoção = remover o
+      # `continue-on-error` depois de 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de render + axe · Essentials (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-essentials
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Essentials/EssentialsTelasRenderTest.php
       # ── E2E DE RENDER + AXE — KB /kb (Index.v2) (NASCE ADVISORY) ────────────────
       # Lote 1 da auditoria KB (2026-12-22): UC-KBV2-02/08/10/11/12/15 no navegador,
       # com axe. Promover é flip [W].
@@ -1182,6 +1195,17 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Woocommerce/TelasWoocommerceBrowserTest.php
 
+      # ── E2E DE COMPORTAMENTO + AXE — Connector, painel da API (NASCE ADVISORY) ──
+      # Auditoria do Connector 2026-12-22, lote L6: as 5 abas a 1280 e 1440, claro e escuro, sem
+      # erro de JS, sem rolagem lateral e sem axe crítica ou séria; e a credencial do começo ao fim
+      # (criar, segredo uma vez, quem usa, trocar, excluir). Tenant 98 (ADR 0358); sem pixel
+      # (ADR 0445). Promover = 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de comportamento + axe · Connector, painel da API (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-connector
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Connector/PainelApiBrowserTest.php
+
       # ── E2E DE COMPORTAMENTO + AXE — Fisio/Portal, portal do paciente (NASCE ADVISORY) ──
       # Auditoria do Fisio 2026-11-05, d18 / lote 9: nenhuma tela do Fisio abria num browser
       # nem passava por axe. Link válido pede PIN sem dado clínico, link adulterado = "Link
@@ -1317,6 +1341,7 @@ jobs:
           A_RB: ${{ steps.e2e-recurringbilling.outcome }}
           A_CRM_COMERCIAL: ${{ steps.e2e-crm-comercial.outcome }}
           A_WOO: ${{ steps.e2e-woocommerce.outcome }}
+          A_CONNECTOR: ${{ steps.e2e-connector.outcome }}
         run: |
           resumo="$(mktemp)"
           {
@@ -1382,6 +1407,7 @@ jobs:
           registrar "E2E de comportamento + axe · RecurringBilling (6 telas)" "$A_RB"
           registrar "E2E de comportamento + axe · Crm, telas do dia a dia" "$A_CRM_COMERCIAL"
           registrar "E2E de comportamento + axe · Woocommerce (3 telas)" "$A_WOO"
+          registrar "E2E de comportamento + axe · Connector, painel da API" "$A_CONNECTOR"
 
           {
             echo ""

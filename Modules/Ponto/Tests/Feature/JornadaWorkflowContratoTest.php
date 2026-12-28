@@ -220,6 +220,40 @@ it('UC-PAPR-01 · Rejeitar exige motivo registrado', function () {
 });
 
 /**
+ * Contrato: CU-PONTO-06 + auditoria do Ponto 2026-12-22 (lote 1.3).
+ * O mínimo de 5 caracteres e a trava de estado existiam só no front; um POST direto gravava
+ * rejeição com motivo "x" e rejeitava intercorrência já aprovada, por baixo da apuração.
+ */
+it('UC-PAPR-10 · Rejeitar recusa motivo curto e intercorrência que não está pendente', function () {
+    $this->actAsAdmin();
+    jornadaPrecisaDeSchema();
+
+    $pendente = jornadaCriarIntercorrencia((int) $this->business->id, (int) $this->admin->id);
+    $aprovada = jornadaCriarIntercorrencia((int) $this->business->id, (int) $this->admin->id, [
+        'estado' => Intercorrencia::ESTADO_APROVADA,
+    ]);
+
+    // (a) motivo com menos de 5 caracteres → erro de validação, estado intacto.
+    $this->from('/ponto/aprovacoes')
+        ->post("/ponto/aprovacoes/{$pendente}/rejeitar", ['motivo' => 'abc'])
+        ->assertSessionHasErrors('motivo');
+    $this->assertSame(Intercorrencia::ESTADO_PENDENTE, jornadaLerCru($pendente)->estado,
+        'Motivo curto não pode rejeitar — o colaborador lê esse motivo.');
+
+    // (b) intercorrência já aprovada → 422, estado intacto.
+    $this->post("/ponto/aprovacoes/{$aprovada}/rejeitar", ['motivo' => 'Motivo suficiente aqui.'])
+        ->assertStatus(422);
+    $this->assertSame(Intercorrencia::ESTADO_APROVADA, jornadaLerCru($aprovada)->estado,
+        'Intercorrência aprovada não pode virar rejeitada por POST direto.');
+
+    // (c) controle: pendente com motivo válido rejeita — prova que (a) e (b) não são 422 de tudo.
+    $this->from('/ponto/aprovacoes')
+        ->post("/ponto/aprovacoes/{$pendente}/rejeitar", ['motivo' => 'Atestado ilegível.'])
+        ->assertSessionHasNoErrors();
+    $this->assertSame(Intercorrencia::ESTADO_REJEITADA, jornadaLerCru($pendente)->estado);
+});
+
+/**
  * Contrato: CU-PONTO-07 (SDD §6.5) + US-PONTO-007 + ADR 0093.
  * O lote recebe LISTA DE IDS do cliente — o vetor mais fácil de forjar do módulo.
  * Hoje a defesa é única (global scope); este UC é o alarme (SDD §9 D-5).

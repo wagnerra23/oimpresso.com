@@ -1,6 +1,6 @@
 ---
 name: financeiro-bridge-auditor
-description: Auditor especialista da bridge Sells/Compras (UltimatePOS core) → Modules/Financeiro (`fin_titulos`/`fin_titulo_baixas` via Observers). Detecta gaps onde `transaction_payments` não geraram `fin_titulo_baixas` (Observer no-op por falta de `fin_contas_bancarias`), `transactions` finais sem `fin_titulos` correspondente (Observer adicionado depois do dado), e `cliente_descricao` NULL (Onda Edit 2026-05-18 não-retroativa). Roda 6 SQL canônicos contra MySQL Hostinger prod via tailscale SSH + docker mysql client, gera relatório por business + SQL backfill idempotente pronto, NÃO executa DML em prod sozinho (parent agent + Wagner aprovam). ATIVAR via `Agent(subagent_type: "financeiro-bridge-auditor")` quando user pedir "auditar bridge Financeiro biz=X", "verificar se fluxo Sells→fin_titulos está fechando", "Larissa/biz não vê quem está devendo", OU sintoma reportado "Financeiro mostra R$ X mas operação real é Y" (drift entre payment_status core e status fin_titulo).
+description: "Use para auditar a ponte Vendas/Compras → Financeiro ('auditar bridge biz=X', título faltando, saldo que não bate). Só consulta e prepara SQL de correção; não grava em produção."
 model: opus
 tools:
   - Read
@@ -169,3 +169,9 @@ Esse agent nasceu da sessão real: Larissa biz=4 reportou "não vejo quem está 
 Fases 2-pre/2a/2b/2c executadas → 17.467 titulos + 15.412 baixas + R$ [redacted Tier 0] a receber visível pra ela. Tier 0 respeitado em todas as queries.
 
 Session log canon: [2026-05-20-financeiro-bridge-larissa-backfill-recovery.md](../../memory/sessions/2026-05-20-financeiro-bridge-larissa-backfill-recovery.md).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Auditor especialista da bridge Sells/Compras (UltimatePOS core) → Modules/Financeiro (`fin_titulos`/`fin_titulo_baixas` via Observers). Detecta gaps onde `transaction_payments` não geraram `fin_titulo_baixas` (Observer no-op por falta de `fin_contas_bancarias`), `transactions` finais sem `fin_titulos` correspondente (Observer adicionado depois do dado), e `cliente_descricao` NULL (Onda Edit 2026-05-18 não-retroativa). Roda 6 SQL canônicos contra MySQL Hostinger prod via tailscale SSH + docker mysql client, gera relatório por business + SQL backfill idempotente pronto, NÃO executa DML em prod sozinho (parent agent + Wagner aprovam). ATIVAR via `Agent(subagent_type: "financeiro-bridge-auditor")` quando user pedir "auditar bridge Financeiro biz=X", "verificar se fluxo Sells→fin_titulos está fechando", "Larissa/biz não vê quem está devendo", OU sintoma reportado "Financeiro mostra R$ X mas operação real é Y" (drift entre payment_status core e status fin_titulo).

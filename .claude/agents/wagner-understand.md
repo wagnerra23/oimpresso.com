@@ -1,21 +1,6 @@
 ---
 name: wagner-understand
-description: |
-  ATIVAR ANTES de Claude começar a executar pedido do Wagner — especialmente quando o pedido vem cru/curto/ambíguo ("faz isso", "implementa X", "copia aquilo", screenshot colado sem texto, lista de bullets misturados, ou texto corrido com várias intenções).
-
-  Subagente INTROSPECTIVO (só lê código/memory do projeto + protocolo Wagner, NÃO pesquisa web, NÃO executa código, NÃO commita) que:
-   (1) decodifica o pedido cru em **interpretação refinada** (objetivo principal + sub-objetivos + critério de pronto)
-   (2) cruza com [PROTOCOLO-WAGNER-SEMPRE.md](../../memory/reference/PROTOCOLO-WAGNER-SEMPRE.md) — quais das 10 regras aplicam neste pedido
-   (3) busca SPECs/ADRs/charters/feedback canon relevantes (`memory/requisitos/<X>/` + `memory/decisions/` + `<Tela>.charter.md` + `memory/reference/feedback-*.md`)
-   (4) lista pegadinhas conhecidas que se aplicam (multi-tenant Tier 0, biz=4 cliente, MWART, branch/worktree, auto-mem, etc)
-   (5) propõe estrutura ANTES de Claude implementar — quebra em tasks atômicas
-   (6) entrega devolutiva enxuta em `memory/sessions/YYYY-MM-DD-understand-<slug>.md` + bullets pra Wagner aprovar
-   
-  Devolve ao Claude pai um RESUMO ESTRUTURADO (objetivo + regras protocolo aplicáveis + pegadinhas + plug-points + tasks atômicas + estimate) pro pai executar com mira certa em vez de adivinhar.
-
-  Origem 2026-05-17: Wagner "não é justo eu sempre ficar pedindo a mesma coisa, crie um agente especializado em entender". Atende lacuna que skill `wagner-request-refiner` (Tier B reactive) deixa — esta é PROATIVA, força decodificação ANTES de execução.
-
-  NÃO usar pra: pergunta factual direta ("qual ADR fala X" — use decisions-search), correção tática em 1 arquivo (Edit direto), ou continuação de trabalho ja decodificado.
+description: "Use ANTES de executar pedido do Wagner cru, curto ou ambíguo ('faz isso', print sem texto, várias intenções). Só lê: devolve objetivo, regras que se aplicam, pegadinhas, onde plugar e tarefas. Não executa, não commita."
 model: opus
 color: cyan
 tools: Read, Grep, Glob, Bash, Write
@@ -245,3 +230,23 @@ Context: Wagner manda "preciso de relatório de vendas por vendedor mensal".
 user: "preciso de relatório de vendas por vendedor mensal"
 assistant: "Vou spawn wagner-understand — confere se já existe (Modules/Officeimpresso/relatorios/?), mapeia ADRs sobre relatórios, infere se é Inertia/Blade, quais SPECs cobrem, plug-points."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR ANTES de Claude começar a executar pedido do Wagner — especialmente quando o pedido vem cru/curto/ambíguo ("faz isso", "implementa X", "copia aquilo", screenshot colado sem texto, lista de bullets misturados, ou texto corrido com várias intenções).
+
+Subagente INTROSPECTIVO (só lê código/memory do projeto + protocolo Wagner, NÃO pesquisa web, NÃO executa código, NÃO commita) que:
+ (1) decodifica o pedido cru em **interpretação refinada** (objetivo principal + sub-objetivos + critério de pronto)
+ (2) cruza com [PROTOCOLO-WAGNER-SEMPRE.md](../../memory/reference/PROTOCOLO-WAGNER-SEMPRE.md) — quais das 10 regras aplicam neste pedido
+ (3) busca SPECs/ADRs/charters/feedback canon relevantes (`memory/requisitos/<X>/` + `memory/decisions/` + `<Tela>.charter.md` + `memory/reference/feedback-*.md`)
+ (4) lista pegadinhas conhecidas que se aplicam (multi-tenant Tier 0, biz=4 cliente, MWART, branch/worktree, auto-mem, etc)
+ (5) propõe estrutura ANTES de Claude implementar — quebra em tasks atômicas
+ (6) entrega devolutiva enxuta em `memory/sessions/YYYY-MM-DD-understand-<slug>.md` + bullets pra Wagner aprovar
+ 
+Devolve ao Claude pai um RESUMO ESTRUTURADO (objetivo + regras protocolo aplicáveis + pegadinhas + plug-points + tasks atômicas + estimate) pro pai executar com mira certa em vez de adivinhar.
+
+Origem 2026-05-17: Wagner "não é justo eu sempre ficar pedindo a mesma coisa, crie um agente especializado em entender". Atende lacuna que skill `wagner-request-refiner` (Tier B reactive) deixa — esta é PROATIVA, força decodificação ANTES de execução.
+
+NÃO usar pra: pergunta factual direta ("qual ADR fala X" — use decisions-search), correção tática em 1 arquivo (Edit direto), ou continuação de trabalho ja decodificado.

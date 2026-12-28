@@ -18,6 +18,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Inline, Stack } from '@/Components/layout';
 import EmptyState from '@/Components/shared/EmptyState';
+import { MOLDURA, TABELA } from './tabela';
 
 export interface Destino { id: number; empresa: string; url: string; avisa: string[]; ativo: boolean; criado: string | null; ultimo_aviso: string | null }
 export interface Aviso { id: number; quando: string | null; aviso: string; url: string; situacao: 'pendente' | 'entregue' | 'falhou'; detalhe: string; tentativas: number; pode_reenviar?: boolean }
@@ -30,8 +31,6 @@ type Empresa = { id: number; nome: string };
 const SITUACAO = {
   entregue: { nome: 'Entregue', cor: 'success' }, pendente: { nome: 'Aguardando', cor: 'warning' }, falhou: { nome: 'Não entregue', cor: 'danger' },
 } as const;
-const TABELA = 'w-full text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0';
-const CABECALHO = 'border-b text-left text-xs text-muted-foreground';
 // No celular ficam as colunas que decidem; o resto desce para baixo do endereço.
 const SO_NO_LARGO = 'hidden md:table-cell';
 // Endereço longo quebra nas barras e hífens; `break-all` partia as palavras do texto em volta.
@@ -72,13 +71,13 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
               </div>
               <Button onClick={() => setNovo(true)}>Cadastrar destino</Button>
             </Inline>
-            <table className={`mt-2 ${TABELA}`}>
-              <thead><tr className={CABECALHO}>
+            <div className={`mt-2 ${MOLDURA}`}><table className={TABELA}>
+              <thead><tr>
                 <th>Endereço</th><th className={SO_NO_LARGO}>Avisa quando</th><th className={SO_NO_LARGO}>Situação</th><th className={SO_NO_LARGO}>Último aviso</th><th className={SO_NO_LARGO}>Criado</th><th><span className="sr-only">Ações</span></th>
               </tr></thead>
               <tbody>{destinos.map((d) => (
-                <tr key={d.id} className="border-b">
-                  <td><span className={`${QUEBRA} font-mono text-xs`}>{d.url}</span>
+                <tr key={d.id}>
+                  <td><span className={`${QUEBRA} font-mono`}>{d.url}</span>
                     <p className="mt-1 text-xs text-muted-foreground md:hidden">{d.avisa.join(', ')} · {d.ultimo_aviso ? `último aviso ${d.ultimo_aviso}` : 'nenhum aviso ainda'}</p>
                     <Badge className="mt-1.5 md:hidden" variant={d.ativo ? 'success' : 'neutral'}>{d.ativo ? 'Ativo' : 'Desativado'}</Badge></td>
                   <td className={SO_NO_LARGO}>{d.avisa.join(', ')}</td>
@@ -87,12 +86,12 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
                   <td className={`${SO_NO_LARGO} tabular-nums`}>{d.criado}</td>
                   <td className="text-right">{d.ativo && (
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="-my-1.5" aria-label={`Ações do destino ${d.url}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="-my-1.5 text-muted-foreground" aria-label={`Ações do destino ${d.url}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end"><DropdownMenuItem className="text-destructive" onSelect={() => setDesativar(d)}>Desativar destino</DropdownMenuItem></DropdownMenuContent>
                     </DropdownMenu>
                   )}</td>
                 </tr>))}</tbody>
-            </table>
+            </table></div>
           </section>
 
           <section data-contract="webhook-entregas" aria-labelledby="wh-avisos">
@@ -106,18 +105,18 @@ export function WebhooksAba({ dados, eventos, empresa, demo, segredo, onFecharSe
             </Inline>
             <p className="text-xs text-muted-foreground">{historico ? `${avisos.length} de ${historico.total}, do mais novo para o mais antigo.` : 'Os 20 mais recentes.'} Quando o outro sistema não responde, o envio é repetido até 5 vezes, em cerca de uma hora e meia.</p>
             {avisos.length === 0 ? <p className="mt-2 text-sm">{historico?.so_falhas ? 'Nenhum aviso sem entrega.' : 'Nenhum aviso enviado ainda. O primeiro sai na próxima vez que algo escolhido acontecer.'}</p> : (
-              <table className={`mt-2 ${TABELA}`}>
-                <thead><tr className={CABECALHO}><th className={SO_NO_LARGO}>Quando</th><th className="w-1/2 max-md:pl-0! md:w-auto">Aviso</th><th className={SO_NO_LARGO}>Destino</th><th>Resultado</th><th className={SO_NO_LARGO}>Tentativas</th></tr></thead>
+              <div className={`mt-2 ${MOLDURA}`}><table className={TABELA}>
+                <thead><tr><th className={SO_NO_LARGO}>Quando</th><th className="w-1/2 md:w-auto">Aviso</th><th className={SO_NO_LARGO}>Destino</th><th>Resultado</th><th className={SO_NO_LARGO}>Tentativas</th></tr></thead>
                 <tbody>{avisos.map((a) => (
-                  <tr key={a.id} className="border-b">
+                  <tr key={a.id}>
                     <td className={`${SO_NO_LARGO} whitespace-nowrap tabular-nums`}>{a.quando}</td>
-                    <td className="max-md:pl-0!">{a.aviso}<p className={`mt-1 ${QUEBRA} text-xs text-muted-foreground md:hidden`}>{a.quando} · {a.url}</p></td>
-                    <td className={SO_NO_LARGO}><span className={`${QUEBRA} font-mono text-xs`}>{a.url}</span></td>
+                    <td>{a.aviso}<p className={`mt-1 ${QUEBRA} text-xs text-muted-foreground md:hidden`}>{a.quando} · {a.url}</p></td>
+                    <td className={SO_NO_LARGO}><span className={`${QUEBRA} font-mono`}>{a.url}</span></td>
                     <td><Badge variant={SITUACAO[a.situacao].cor}>{SITUACAO[a.situacao].nome}</Badge><p className="mt-1 text-xs text-muted-foreground">{a.detalhe}<span className="md:hidden"> · {a.tentativas > 5 ? a.tentativas : `${a.tentativas} de 5`}</span></p>
                       {a.pode_reenviar && <Button variant="link" size="sm" className="h-auto p-0" disabled={enviando !== null} aria-label={`Enviar de novo: ${a.aviso}`} onClick={() => reenviar(a.id)}>{enviando === a.id ? 'Enviando…' : 'Enviar de novo'}</Button>}</td>
                     <td className={`${SO_NO_LARGO} tabular-nums`}>{a.tentativas > 5 ? a.tentativas : `${a.tentativas} de 5`}</td>
                   </tr>))}</tbody>
-              </table>
+              </table></div>
             )}
             {historico?.proximo && <Button className="mt-2" variant="ghost" size="sm" onClick={() => ver(historico.so_falhas, historico.proximo as number)}>Ver mais antigos</Button>}
           </section>

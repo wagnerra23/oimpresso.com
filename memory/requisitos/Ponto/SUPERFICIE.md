@@ -111,6 +111,7 @@ module: Ponto
 ## Console / Commands
 
 - [AfdInspecionarCommand.php](../../../Modules/Ponto/Console/Commands/AfdInspecionarCommand.php)
+- [AfdMoverPrivadoCommand.php](../../../Modules/Ponto/Console/Commands/AfdMoverPrivadoCommand.php)
 - [AnuladasImpactoCommand.php](../../../Modules/Ponto/Console/Commands/AnuladasImpactoCommand.php)
 - [ApurarDiasCommand.php](../../../Modules/Ponto/Console/Commands/ApurarDiasCommand.php)
 - [DemoDadosCommand.php](../../../Modules/Ponto/Console/Commands/DemoDadosCommand.php)
@@ -187,7 +188,6 @@ module: Ponto
 - [Exclusao.tsx](../../../resources/js/Pages/Ponto/Publico/Exclusao.tsx)
 - [Privacidade.tsx](../../../resources/js/Pages/Ponto/Publico/Privacidade.tsx)
 - [Index.tsx](../../../resources/js/Pages/Ponto/Relatorios/Index.tsx)
-- [Welcome.tsx](../../../resources/js/Pages/Ponto/Welcome.tsx)
 
 ## Componentes / apoio de tela
 
@@ -233,7 +233,6 @@ module: Ponto
 - [Exclusao.charter.md](../../../resources/js/Pages/Ponto/Publico/Exclusao.charter.md)
 - [Privacidade.charter.md](../../../resources/js/Pages/Ponto/Publico/Privacidade.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Ponto/Relatorios/Index.charter.md)
-- [Welcome.charter.md](../../../resources/js/Pages/Ponto/Welcome.charter.md)
 
 ## Casos (contrato UC)
 
@@ -262,7 +261,6 @@ module: Ponto
 - [Exclusao.casos.md](../../../resources/js/Pages/Ponto/Publico/Exclusao.casos.md)
 - [Privacidade.casos.md](../../../resources/js/Pages/Ponto/Publico/Privacidade.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Ponto/Relatorios/Index.casos.md)
-- [Welcome.casos.md](../../../resources/js/Pages/Ponto/Welcome.casos.md)
 
 ## Testes (Pest)
 

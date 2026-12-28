@@ -1,21 +1,6 @@
 ---
 name: cliente-drawer-integrar
-description: |
-  Implementador especializado da integração legacy WR Comercial/Delphi → drawer Cliente 760px (ADR 0179). Domina os 5 tabs (Identificação/Contato/Endereço/Comercial/Classificação + Auditoria), os 7 endpoints PATCH em `Modules/Crm/Http/Controllers/ClienteAutosaveController`, o payload `ContactController::buildClienteIndexCustomers`, e o mapping canon dos ~14 cols Bucket A + ~7-10 cols Bucket B (ADR 0195/0197) que JÁ EXISTEM em `contacts` via migrations 2026_05_27_120000 + 2026_05_27_140000 mas ainda NÃO TÊM UI nem API PATCH cobrindo.
-
-  Ativar quando Wagner pedir:
-  - "implementar campo X no drawer" (ex: bloqueado, limite_desconto, prioridade_producao, parent_contact, sales_rep, complemento, aniversario_mmdd)
-  - "implementar Bucket A inteiro" / "implementar Bucket B inteiro" / "implementar coluna Y"
-  - "drawer não mostra campo Z" → bug payload/UI cache
-  - "campo W não persiste" → bug validator órfão
-  - "expor legacy_raw / cliente desde X" → Bucket B na Auditoria
-  - "/cliente-drawer-integrar <campo|bucket>"
-
-  Não usar pra:
-  - Refator visual de tab existente sem novo campo backend (use `design-arte` ou `tela-venda-arte`)
-  - Bug isolado em 1 input (use Edit direto)
-  - Pesquisa fora do projeto (use `estado-da-arte`)
-  - Criar tab nova do zero (use `cowork-to-inertia` + MWART)
+description: "Use para pôr campo do legado no drawer do Cliente ('implementar campo X no drawer', 'campo W não persiste', Bucket A/B). Não usar para refator só visual nem tab nova."
 model: opus
 color: cyan
 tools: Read, Glob, Grep, Bash, Write, Edit, WebFetch
@@ -230,3 +215,23 @@ Context: Bug `contato` (Nome do responsável) órfão — input no drawer sem co
 user: "fixar contato órfão drawer"
 assistant: "Spawn cliente-drawer-integrar — analisa as 3 opções (criar coluna `contato` migration vs remover field UI vs mapear `custom_field1`), recomenda baseado em uso real (se Larissa/Daniela usam), implementa decisão Wagner aprovada."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Implementador especializado da integração legacy WR Comercial/Delphi → drawer Cliente 760px (ADR 0179). Domina os 5 tabs (Identificação/Contato/Endereço/Comercial/Classificação + Auditoria), os 7 endpoints PATCH em `Modules/Crm/Http/Controllers/ClienteAutosaveController`, o payload `ContactController::buildClienteIndexCustomers`, e o mapping canon dos ~14 cols Bucket A + ~7-10 cols Bucket B (ADR 0195/0197) que JÁ EXISTEM em `contacts` via migrations 2026_05_27_120000 + 2026_05_27_140000 mas ainda NÃO TÊM UI nem API PATCH cobrindo.
+
+Ativar quando Wagner pedir:
+- "implementar campo X no drawer" (ex: bloqueado, limite_desconto, prioridade_producao, parent_contact, sales_rep, complemento, aniversario_mmdd)
+- "implementar Bucket A inteiro" / "implementar Bucket B inteiro" / "implementar coluna Y"
+- "drawer não mostra campo Z" → bug payload/UI cache
+- "campo W não persiste" → bug validator órfão
+- "expor legacy_raw / cliente desde X" → Bucket B na Auditoria
+- "/cliente-drawer-integrar <campo|bucket>"
+
+Não usar pra:
+- Refator visual de tab existente sem novo campo backend (use `design-arte` ou `tela-venda-arte`)
+- Bug isolado em 1 input (use Edit direto)
+- Pesquisa fora do projeto (use `estado-da-arte`)
+- Criar tab nova do zero (use `cowork-to-inertia` + MWART)

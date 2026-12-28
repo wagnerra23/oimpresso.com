@@ -1,6 +1,6 @@
 ---
 name: pre-decisao-git-first
-description: ATIVAR ANTES de interromper o Wagner com uma dúvida durante o desenvolvimento — sempre que for usar AskUserQuestion, escrever "não sei se...", "qual você prefere...", "devo usar X ou Y?", "onde fica...", "como o projeto faz...", "isso já existe?", OU sentir vontade de parar e perguntar no meio de uma atividade. Força resolver a dúvida PRIMEIRO no que o projeto já decidiu — git history, PRs (abertos e fechados), código existente, ADRs/SPECs/handoffs canon — antes de gastar o turno do Wagner. Só pergunta ao humano DEPOIS de esgotar a busca, e aí junto com o resumo do que já checou. Separa "dúvida de fato/precedente" (resolve sozinho no git) de "decisão subjetiva de negócio" (essa continua indo pro Wagner). Tier B auto-trigger. Refs ADR 0070 (git canônico), ADR 0094 (§Princípio 1 context-as-product + §7 transparência), skill mcp-first, skill wagner-request-refiner.
+description: "Use ANTES de interromper o Wagner com dúvida ('devo usar X ou Y?', 'onde fica', 'isso já existe?'): resolva primeiro no git, PRs, código e ADRs."
 tier: B
 trigger: description-matching
 parent_adr: "0095"
@@ -138,3 +138,9 @@ Opção A: … · Opção B: … — qual seguir?
 - [ADR 0061 — Conhecimento canônico git+MCP, zero auto-mem](../../../memory/decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md)
 - [ADR 0095 — Skills tiers convenção interna](../../../memory/decisions/0095-skills-tiers-convencao-interna.md)
 - [PROTOCOLO-WAGNER-SEMPRE.md](../../../memory/reference/PROTOCOLO-WAGNER-SEMPRE.md) (R10 aprovação humana — o que git NÃO substitui)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR ANTES de interromper o Wagner com uma dúvida durante o desenvolvimento — sempre que for usar AskUserQuestion, escrever "não sei se...", "qual você prefere...", "devo usar X ou Y?", "onde fica...", "como o projeto faz...", "isso já existe?", OU sentir vontade de parar e perguntar no meio de uma atividade. Força resolver a dúvida PRIMEIRO no que o projeto já decidiu — git history, PRs (abertos e fechados), código existente, ADRs/SPECs/handoffs canon — antes de gastar o turno do Wagner. Só pergunta ao humano DEPOIS de esgotar a busca, e aí junto com o resumo do que já checou. Separa "dúvida de fato/precedente" (resolve sozinho no git) de "decisão subjetiva de negócio" (essa continua indo pro Wagner). Tier B auto-trigger. Refs ADR 0070 (git canônico), ADR 0094 (§Princípio 1 context-as-product + §7 transparência), skill mcp-first, skill wagner-request-refiner.

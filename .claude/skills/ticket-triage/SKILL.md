@@ -1,7 +1,7 @@
 ---
 name: ticket-triage
 mission: "Enriquecer cada ticket/conversa de atendimento com contexto financeiro+chat+giro do cliente, calcular score ponderado e devolver prioridade P1-P4 + sugestão de ação. Substitui triagem humana repetitiva por output JSON estruturado pronto pra fila."
-description: ATIVAR quando user pedir "analise esse ticket", "triage", "vale a pena atender X?", "qual a prioridade", "esse cliente é importante?", "score do ticket", "/triage", "/ticket-triage", "enriquecer ticket", OU quando uma conversa do `/atendimento/inbox` for aberta pela 1ª vez (futuro hook). Roda 3 fontes em paralelo (financeiro UltimatePOS + WhatsApp histórico + giro operacional) + 5 regras determinísticas + LLM pra sentimento/categoria. Devolve JSON contrato fixo com score 0-100, prioridade P1-P4, risco_churn, vale_a_pena, sugestao_acao, sla_sugerido_horas, escalar_para. Trust L1 — APENAS análise, NÃO escreve em DB (operador decide aplicar).
+description: "ATIVAR quando user pedir 'analise esse ticket', 'triage', 'vale a pena atender X?', 'qual a prioridade', 'esse cliente é importante?', 'score do ticket', '/triage', '/ticket-triage', 'enriquecer ticket'."
 type: process-skill
 status: active
 version: 0.1.0
@@ -367,3 +367,9 @@ Skill semver. Bump versão quando:
 - **US-WA-063** Tags classificadoras (já existe — pode receber `P1`/`P2`/`P3`/`P4`)
 - **`Modules/Repair/`** se ticket_type=repair (já tem RepairOrder + status FSM)
 - **Texto original Wagner 2026-05-11** (Claude.ai conversation que inspirou esta skill)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "analise esse ticket", "triage", "vale a pena atender X?", "qual a prioridade", "esse cliente é importante?", "score do ticket", "/triage", "/ticket-triage", "enriquecer ticket", OU quando uma conversa do `/atendimento/inbox` for aberta pela 1ª vez (futuro hook). Roda 3 fontes em paralelo (financeiro UltimatePOS + WhatsApp histórico + giro operacional) + 5 regras determinísticas + LLM pra sentimento/categoria. Devolve JSON contrato fixo com score 0-100, prioridade P1-P4, risco_churn, vale_a_pena, sugestao_acao, sla_sugerido_horas, escalar_para. Trust L1 — APENAS análise, NÃO escreve em DB (operador decide aplicar).

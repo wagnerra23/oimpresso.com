@@ -6,30 +6,52 @@ use Carbon\Carbon;
 use Modules\Ponto\Entities\ApuracaoDia;
 use Modules\Ponto\Services\ApuracaoService;
 use Modules\Ponto\Services\BancoHorasService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * Testes unitários das regras CLT do ApuracaoService.
+ * Testes das regras CLT do ApuracaoService que operam sobre ApuracaoDia em memória.
  *
- * Cobertura:
- *   - Art. 58 §1º — tolerância de 5min por marcação, 10min diária
- *   - Art. 59 — limite de HE (2h/dia)
- *   - Art. 66 — interjornada de 11h
- *   - Art. 71 — intrajornada mínima de 60min quando jornada > 6h
- *   - Art. 73 — adicional noturno (22h-5h)
+ * Cobertura (o que este arquivo PROVA):
+ *   - Art. 58 §1º — tolerância de 5min por marcação (aplicarRegraTolerancia)
+ *   - Art. 59 — soma diurna + noturna do excedente de HE (aplicarRegraHoraExtra)
+ *   - Art. 71 — intrajornada mínima de 60min quando jornada > 6h (aplicarRegraIntrajornada)
+ *   - divisão diurno/noturno da janela 22h-5h (dividirDiurnoNoturno)
  *
- * Notas: estes testes exercem os métodos de regra diretamente sobre ApuracaoDia
- * em memória, sem tocar o banco. Para testes de integração com DB, criar
- * arquivo separado com RefreshDatabase.
+ * NÃO cobre (precisam de marcações gravadas; vão para um teste Feature, lote 3.2 da auditoria
+ * do Ponto de 2026-12-22):
+ *   - Art. 66 — interjornada de 11h (aplicarRegraInterjornada lê a saída de ontem no banco)
+ *   - Art. 73 — adicional noturno do dia (aplicarRegraAdicionalNoturno)
+ *   - Art. 59 — aviso `he_acima_limite` acima de 2h
+ * O docblock anterior listava Art. 66 e Art. 73 como cobertos; nenhum caso aqui os exercia.
+ *
+ * Não é teste sem banco: os parâmetros vêm de ParametrosDaEmpresa, que lê
+ * `ponto_configuracoes` da empresa e só cai no `config('pontowr2.clt.*')` quando ela nunca
+ * ajustou. Por isso o ApuracaoDia é do tenant fictício 98 (ADR 0358), e o setUp apaga os
+ * ajustes dele dentro da transação do teste (revertida no fim): o caso mede o padrão do
+ * sistema, não o que outra execução gravou no banco persistente do CT 100.
  */
 class ApuracaoServiceTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** Tenant fictício de teste (ADR 0358). Nunca biz=1 nem biz=4. */
+    private const BIZ = 98;
+
     /** @var ApuracaoService */
     protected $service;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Apaga os ajustes da empresa só dentro desta transação: o caso mede o padrão.
+        if (Schema::hasTable('ponto_configuracoes')) {
+            DB::table('ponto_configuracoes')->where('business_id', self::BIZ)->delete();
+        }
+
         $this->service = new ApuracaoService(new BancoHorasService());
     }
 
@@ -154,7 +176,7 @@ class ApuracaoServiceTest extends TestCase
     protected function novaApuracaoBase()
     {
         $a = new ApuracaoDia([
-            'business_id'           => 1,
+            'business_id'           => self::BIZ,
             'colaborador_config_id' => 1,
             'data'                  => '2026-04-15',
         ]);

@@ -1,7 +1,6 @@
 ---
 name: validador-modulo
-description: >
-  ATIVAR quando Wagner pedir "valida o módulo X inteiro", "confere a estrutura de <Mod> ligada ao protótipo", "passe adversarial do módulo <Mod>", "valida todos os arquivos de <Mod>", "/validador-modulo <Mod>", OU antes de fechar uma onda de um módulo. Valida o módulo inteiro contra o protótipo (charters, âncoras, casos, baselines e coerência charter↔código com prova file:line) usando os donos existentes. Dispara `.claude/workflows/validador-modulo-prototipo.js`.
+description: "ATIVAR quando Wagner pedir 'valida o módulo X inteiro', 'confere a estrutura de <Mod> ligada ao protótipo', 'passe adversarial do módulo <Mod>', 'valida todos os arquivos de <Mod>', '/validador-modulo <Mod>'."
 tier: B
 status: active
 version: "1.0"
@@ -87,3 +86,9 @@ exigida — o vetor Fiscal/Cockpit). Entrega achados ranqueados que ATERRISSAM
 nos donos existentes (UC no casos.md sob casos-gate G-2, errata de charter,
 teste na allowlist do pest-lane). ZERO gate/verde-vermelho próprio (anti-§5).
 Dispara o workflow versionado `.claude/workflows/validador-modulo-prototipo.js`.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner pedir "valida o módulo X inteiro", "confere a estrutura de <Mod> ligada ao protótipo", "passe adversarial do módulo <Mod>", "valida todos os arquivos de <Mod>", "/validador-modulo <Mod>", OU antes de fechar uma onda de um módulo. Valida o módulo inteiro contra o protótipo (charters, âncoras, casos, baselines e coerência charter↔código com prova file:line) usando os donos existentes. Dispara `.claude/workflows/validador-modulo-prototipo.js`.

@@ -1,6 +1,6 @@
 ---
 owner: W
-last_validated: "2026-08-28"
+last_validated: "2026-12-22"
 slug: ponto-runbook-configuracoes
 title: "Ponto — Runbook das Configurações (/ponto/configuracoes · Configuracoes/Index + Configuracoes/Reps)"
 type: runbook
@@ -25,8 +25,18 @@ date: 2026-08-27
 
 ## 1. O que é a tela
 
-Painel **read-only** dos parâmetros vigentes do módulo de ponto. O gestor consulta como a
-apuração está parametrizada — não altera nada por aqui.
+Painel dos parâmetros vigentes do módulo de ponto. O gestor consulta como a apuração está
+parametrizada e, desde 2026-12-15, **ajusta para a própria empresa** os blocos CLT e Banco de Horas.
+
+> **Atualização 2026-12-22 — o painel deixou de ser só leitura** (US-PONTO-022, D-CFG-POR-BUSINESS,
+> [W] 2026-12-15). O diálogo `Configuracoes/_components/EditarParametros.tsx` grava em
+> `ponto_configuracoes` via `PUT /ponto/configuracoes` (`can:ponto.configuracoes.manage`).
+> Quem resolve o valor é `ParametrosDaEmpresa`: o valor da empresa, senão o padrão do config, com o
+> mesmo valor-reserva que o código já usava. Cada campo tem faixa legal (CLT Art. 58 §1º, 66, 71, 73)
+> e fora dela nada grava; gravar o valor do padrão apaga o ajuste. O ajuste vale para as próximas
+> apurações; dia já apurado só muda se for reapurado. REPs, AFD, eSocial e IA seguem do sistema.
+> Contrato: `UC-CFGIDX-04..07` em `Configuracoes/Index.casos.md`, teste `ConfiguracaoPorEmpresaContratoTest`.
+> A descrição do `@index` logo abaixo (lê `config('pontowr2')` sem `business_id`) é a de 2026-08-27.
 
 | Rota | Componente | Controller |
 |---|---|---|
