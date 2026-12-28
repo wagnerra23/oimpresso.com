@@ -5,7 +5,7 @@ irmaos: Documentacao.charter.md (lei) · Documentacao.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: sem ela, cada integração começa com um pedido de ajuda e termina em tentativa e erro.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Documentação da API
