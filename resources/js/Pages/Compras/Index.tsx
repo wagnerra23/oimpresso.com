@@ -448,6 +448,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
 }
 
 function KpisGrid({ k }: { k: Kpis }) {
+  const noMenuPorRamo = useAbasNoShell();
   return (
     <div className={cn('kpis', noMenuPorRamo && 'max-md:grid-cols-2!')} data-contract="compras-kpis">
       <div className="kpi warn">
