@@ -37,6 +37,8 @@ use Throwable;
  *    não é gravada (ver `custosDoMl`);
  *  - nunca baixa "um produto qualquer": anúncio sem variação num produto com várias, ou SKU em
  *    mais de um cadastro, recusa o pedido com o motivo (o pedido fica sem venda);
+ *  - kit (`type = combo`) grava as linhas dos componentes e baixa cada um deles, como a venda do balcão;
+ *    kit sem composição recusa o pedido, em vez de vender sem baixar nada;
  *  - a data da venda é a do pedido no ML, convertida para o fuso da empresa.
  *
  * Cliente: consumidor final da empresa (o ML esconde os dados do comprador). Tudo numa transação de
@@ -51,6 +53,7 @@ class PedidoParaVenda
         private ProductUtil $productUtil,
         private ContactUtil $contactUtil,
         private IniciarPipelineMarketplace $pipeline,
+        private ComposicaoDoKit $composicao,
     ) {
     }
 
@@ -81,7 +84,22 @@ class PedidoParaVenda
                 return "item {$itemId} sem anúncio vinculado nem SKU conhecido";
             }
 
-            $linhas[] = [
+            // UC-PEDIDO-06: `product_type` e `combo` são as chaves que a venda do balcão manda; com elas o
+            // createOrUpdateSellLines grava as linhas filhas. Quantidade de cada componente já vezes os kits.
+            $kit = [];
+            if (ComposicaoDoKit::ehKit($variacao->product)) {
+                $componentes = $this->composicao->porUnidade($businessId, $variacao);
+                if (is_string($componentes)) {
+                    return $componentes;
+                }
+                $kit = ['product_type' => 'combo', 'combo' => array_map(fn (array $c) => [
+                    'product_id' => $c['product_id'],
+                    'variation_id' => $c['variation_id'],
+                    'quantity' => $c['quantity'] * $qtd,
+                ], $componentes)];
+            }
+
+            $linhas[] = $kit + [
                 'product_id' => (int) $variacao->product_id,
                 'variation_id' => (int) $variacao->id,
                 'quantity' => $qtd,
@@ -225,6 +243,9 @@ class PedidoParaVenda
                 foreach ($mapa['linhas'] as $l) {
                     if ($l['enable_stock']) {
                         $this->productUtil->decreaseProductQuantity($l['product_id'], $l['variation_id'], (int) $local->id, $l['quantity']);
+                    }
+                    if (isset($l['combo'])) {
+                        $this->productUtil->decreaseProductQuantityCombo($l['combo'], (int) $local->id);
                     }
                 }
                 $this->transactionUtil->mapPurchaseSell([

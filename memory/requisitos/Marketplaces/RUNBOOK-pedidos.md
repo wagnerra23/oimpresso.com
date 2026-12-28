@@ -62,7 +62,10 @@ conectada joga as vendas — sem local escolhido, o pedido não vira venda.
 ## 10. Pegadinhas
 
 - O `select` de local grava na hora (PATCH com `only: ['contas']`); usuário sem `marketplaces.account.connect` vê o select desabilitado e o servidor recusa com 403.
-- Pedido sem venda não guarda o motivo: a tela só diz "Ainda não virou venda". O motivo está no log (`marketplaces: pedido não virou venda`).
+- O motivo da pendência (`mkt_orders.falha_motivo`) aparece embaixo da venda (UC-PEDIDO-08). Só guarda a última: uma etapa que falha depois troca o texto. Pedido esperando pagamento não é pendência e só fica no log.
+- Pedido cancelado no ML com venda já enviada, nota autorizada ou dinheiro recebido não é desfeito sozinho. Resolva pela venda (cancelar ou devolver); a pendência some no próximo aviso do ML para aquele pedido.
+- Motivo "situação do envio não é conhecida": o ML devolveu um status fora da lista do `CancelarVendaDoPedido`. Confira o envio lá; se for status novo, acrescente à lista `ENVIO_SAIU` com teste.
+- Motivo "não deu para consultar se a mercadoria já saiu": a consulta `GET /shipments/{id}` falhou. O job tenta até 3 vezes; se o motivo continuar, confira a conexão da conta e resolva pela venda.
 
 ## 11. ADR de origem
 

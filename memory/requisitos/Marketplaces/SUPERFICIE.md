@@ -30,6 +30,8 @@ module: Marketplaces
 
 ## Services
 
+- [CancelarVendaDoPedido.php](../../../Modules/Marketplaces/Services/CancelarVendaDoPedido.php)
+- [ComposicaoDoKit.php](../../../Modules/Marketplaces/Services/ComposicaoDoKit.php)
 - [ContasVendedor.php](../../../Modules/Marketplaces/Services/ContasVendedor.php)
 - [FalhaDoPedido.php](../../../Modules/Marketplaces/Services/FalhaDoPedido.php)
 - [CfopDoPedido.php](../../../Modules/Marketplaces/Services/Fiscal/CfopDoPedido.php)

@@ -418,7 +418,7 @@ class NfeService
         // NCM do produto, e o motor chamado POR ITEM. Venda sem linha legível cai no
         // item genérico de antes (fase 2A) — mesmo XML de hoje, com log.
         $motor  = $this->motor ?? app(MotorTributarioService::class);
-        $linhas = $this->linhasDaVenda($businessId, (int) $tx->id);
+        $linhas = $this->linhasDaNota($tx);
         if ($linhas === []) {
             Log::warning('nfe_itens_ausentes', ['business_id' => $businessId, 'transaction_id' => $tx->id]);
             $linhas = [[
@@ -995,6 +995,25 @@ class NfeService
         }
 
         return $linhas;
+    }
+
+    /**
+     * As linhas da venda que viram item da nota. Na venda do Mercado Livre o kit sai sozinho, pelo preço do anúncio
+     * (UC-PEDIDO-06): as linhas dos componentes existem para o estoque e repartem o mesmo preço, então com elas o vProd
+     * sairia em dobro, abatido por desconto. Nas outras vendas são as de {@see self::linhasDaVenda()}, sem mudança.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function linhasDaNota(Transaction $tx): array
+    {
+        $linhas = $this->linhasDaVenda((int) $tx->business_id, (int) $tx->id);
+        if ($linhas === [] || $tx->getAttribute('source') !== 'mercado_livre') {
+            return $linhas;
+        }
+        $componentes = DB::table('transaction_sell_lines')->where('transaction_id', $tx->id)
+            ->whereNotNull('parent_sell_line_id')->where('children_type', 'combo')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return array_values(array_filter($linhas, fn (array $l) => ! in_array($l['sell_line_id'], $componentes, true)));
     }
 
     /** CFOP de venda dentro do estado → o par dele fora: [contribuinte, não contribuinte]. */

@@ -35,6 +35,7 @@ escolher em que local de venda cada conta conectada joga as vendas (US-MKT-008 �
 ## Goals — Features (faz)
 
 - Lista os pedidos do marketplace da empresa: número, marketplace, data, situação no marketplace, total e a venda gerada (link)
+- Mostra, embaixo da venda, o motivo da pendência do pedido: não virou venda, a nota não saiu ou a venda do pedido cancelado não pôde ser desfeita (UC-PEDIDO-08)
 - Filtra por número do pedido e por "com venda / ainda sem venda"
 - Mostra as contas conectadas e o local de venda de cada uma; quem tem `marketplaces.account.connect` escolhe o local ali mesmo (decisão [W] 2026-10-26)
 - Botão "Conectar Mercado Livre" para quem pode conectar contas
