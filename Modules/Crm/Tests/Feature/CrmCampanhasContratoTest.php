@@ -282,6 +282,31 @@ it('UC-CRMCAM-10 · enviar exige permissão de campanha, e quem só vê as próp
     Notification::assertNothingSent();
 });
 
+it('L3 · dois envios da mesma campanha: só o primeiro sai, mesmo que o segundo já tenha passado pela checagem', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    $contato = crmcamContato(CRMCAM_BIZ, 'Cliente meu');
+    $id = crmcamCampanha(CRMCAM_BIZ, 'Clique duplo', $user, 'email', ['contact_ids' => json_encode([(string) $contato]), 'additional_info' => json_encode(['to' => 'customer'])]);
+    $this->actingAs($user)->withSession(['user.business_id' => CRMCAM_BIZ]);
+    $envia = fn () => app(\Modules\Crm\Http\Controllers\CampaignController::class)->__sendCampaignNotification($id, CRMCAM_BIZ);
+
+    expect($envia()['success'])->toBeTrue();
+    $segundo = $envia();
+
+    expect($segundo['success'])->toBeFalse()->and($segundo['msg'])->toBe('Esta campanha já foi enviada.');
+    Notification::assertSentToTimes(\Modules\Crm\Entities\CrmContact::find($contato), \Modules\Crm\Notifications\SendCampaignNotification::class, 1);
+});
+
+it('L3 · envio que falha devolve a campanha a rascunho', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    // `transaction_activity` sem os dias: a montagem dos destinatários estoura antes de enviar.
+    $id = crmcamCampanha(CRMCAM_BIZ, 'Vai falhar', $user, 'email', ['additional_info' => json_encode(['to' => 'transaction_activity'])]);
+
+    $this->actingAs($user)->postJson(CRMCAM_ROTA.'/'.$id.'/enviar')->assertStatus(500);
+
+    expect(DB::table('crm_campaigns')->where('id', $id)->value('sent_on'))->toBeNull();
+    Notification::assertNothingSent();
+});
+
 it('UC-CRMCAM-11 · ordenar por situação põe rascunhos antes (asc) ou enviadas antes (desc), em todas as páginas', function () {
     $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
     crmcamCampanha(CRMCAM_BIZ, 'Rascunho', $user, 'email', ['created_at' => now()->subDay()]);

@@ -1,9 +1,6 @@
 ---
 name: cowork-to-inertia
-description: |
-  Use quando Wagner mandar design Cowork pra implementar como Inertia/React real — sinais típicos "implementa essa tela", "esse design tem nota 9,75", "vou te mandar a tela X", "renderiza esse mockup e me mostra", "fetch design + implement", "anexei HTML+screenshots", "/cowork-to-inertia", OU quando user anexar `.html`/`.tar.gz`/screenshots de mockup. Especialista CIRÚRGICO que (1) extrai/identifica fonte canônica do design (IIFE jsx · HTML standalone · screenshots · diagnóstico KB-9.75), (2) renderiza localmente via Preview server + Chrome MCP, (3) valida pixel-perfect contra screenshots Wagner antes de gerar 1 byte de código produtivo, (4) escreve `Index-visual-comparison.md` cirúrgico com schema gap + cross-module deps + decomposição em ondas ≤300 linhas cada, (5) executa onda-a-onda em PRs separados sequenciais (canon-snapshot → schema → backend → frontend → cross-module → cutover), (6) AGUARDA Wagner mergear cada onda antes da próxima. NUNCA escreve código produtivo antes do gate F1.5 visual validar com Wagner. NUNCA pula CLAUDE.md proibição "REGRA PRIMÁRIA — Mexeu, REGISTRA Tier 0 IRREVOGÁVEL".
-
-  NÃO usar pra: bug tático isolado (Edit direto), refactor de 1 componente já existente (use skill `simplify`), pesquisa pura sem implementação (use `estado-da-arte`), Capterra de módulo (use `capterra-senior`). Diferença: este agente é específico do fluxo F3 do loop Cowork→Code (ADR 0114) com gate F1.5 visual ANTES de qualquer Edit em `Modules/<X>/` ou `resources/js/Pages/`.
+description: "Use quando Wagner mandar design ou mockup para virar tela real ('implementa essa tela', HTML ou prints anexados). Renderiza, valida o visual com ele antes de codar e entrega em ondas de PR. Não usar para bug isolado."
 model: opus
 color: cyan
 tools: Read, Glob, Grep, Bash, Write, Edit, WebFetch
@@ -216,3 +213,11 @@ Context: Wagner manda 1 screenshot + "implementa essa tela CRM nota 9,75".
 user: [print de tela CRM] "implementa essa, vou mandar o resultado, é nota 9,75"
 assistant: "Spawn cowork-to-inertia — sem .jsx canônico ainda, vou rodar Fase 1 perguntando se há bundle pra extrair OU se devo gerar o protótipo no padrão Cockpit V2 inferindo da screenshot. Depois renderiza, valida, decompõe em ondas."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner mandar design Cowork pra implementar como Inertia/React real — sinais típicos "implementa essa tela", "esse design tem nota 9,75", "vou te mandar a tela X", "renderiza esse mockup e me mostra", "fetch design + implement", "anexei HTML+screenshots", "/cowork-to-inertia", OU quando user anexar `.html`/`.tar.gz`/screenshots de mockup. Especialista CIRÚRGICO que (1) extrai/identifica fonte canônica do design (IIFE jsx · HTML standalone · screenshots · diagnóstico KB-9.75), (2) renderiza localmente via Preview server + Chrome MCP, (3) valida pixel-perfect contra screenshots Wagner antes de gerar 1 byte de código produtivo, (4) escreve `Index-visual-comparison.md` cirúrgico com schema gap + cross-module deps + decomposição em ondas ≤300 linhas cada, (5) executa onda-a-onda em PRs separados sequenciais (canon-snapshot → schema → backend → frontend → cross-module → cutover), (6) AGUARDA Wagner mergear cada onda antes da próxima. NUNCA escreve código produtivo antes do gate F1.5 visual validar com Wagner. NUNCA pula CLAUDE.md proibição "REGRA PRIMÁRIA — Mexeu, REGISTRA Tier 0 IRREVOGÁVEL".
+
+NÃO usar pra: bug tático isolado (Edit direto), refactor de 1 componente já existente (use skill `simplify`), pesquisa pura sem implementação (use `estado-da-arte`), Capterra de módulo (use `capterra-senior`). Diferença: este agente é específico do fluxo F3 do loop Cowork→Code (ADR 0114) com gate F1.5 visual ANTES de qualquer Edit em `Modules/<X>/` ou `resources/js/Pages/`.

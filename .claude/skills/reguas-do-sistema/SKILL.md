@@ -1,16 +1,6 @@
 ---
 name: reguas-do-sistema
-description: >
-  ATIVAR quando Wagner pedir "grade de réguas", "onde sou fraco vs mercado",
-  "quais ideias estão acima do mercado", "reaplique a grade", "compare meu
-  processo/IA OS com os melhores", OU em cadência: ao fechar uma leva de chips
-  da grade anterior, trimestralmente, ou quando o mapa-dos-níveis ganhar
-  sucessora. É o irmão do `capterra-senior` apontado pro PROCESSO/IA OS (não
-  pra um módulo de produto): pesquisa quem põe a barra 2026 por dimensão,
-  REFUTA toda claim de superioridade própria, VERIFICA cada fraqueza contra o
-  repo VIVO antes de dar nota (lição 7/9 de 2026-07-09), e entrega grade com
-  evidência + chips prontos + rejeitados→proibições §5. Dispara o workflow
-  versionado `.claude/workflows/reguas-do-sistema.js`.
+description: "ATIVAR quando Wagner pedir 'grade de réguas', 'onde sou fraco vs mercado', 'quais ideias estão acima do mercado', 'reaplique a grade', 'compare meu processo/IA OS com os melhores', OU em cadência: ao fechar uma leva de chips da grade anterior."
 tier: B
 status: active
 version: "1.1"
@@ -200,3 +190,9 @@ prosa) e lápide §5 2026-07-16 (artefato aponta pro dono, não restateia).
 
 **Dono da regra:** [`.claude/workflows/reguas-do-sistema.js`](../../workflows/reguas-do-sistema.js)
 (fase Grade + Persistir) · **lei:** [ADR 0353](../../../memory/decisions/0353-maquina-evolucao-reguas-looping.md).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner pedir "grade de réguas", "onde sou fraco vs mercado", "quais ideias estão acima do mercado", "reaplique a grade", "compare meu processo/IA OS com os melhores", OU em cadência: ao fechar uma leva de chips da grade anterior, trimestralmente, ou quando o mapa-dos-níveis ganhar sucessora. É o irmão do `capterra-senior` apontado pro PROCESSO/IA OS (não pra um módulo de produto): pesquisa quem põe a barra 2026 por dimensão, REFUTA toda claim de superioridade própria, VERIFICA cada fraqueza contra o repo VIVO antes de dar nota (lição 7/9 de 2026-07-09), e entrega grade com evidência + chips prontos + rejeitados→proibições §5. Dispara o workflow versionado `.claude/workflows/reguas-do-sistema.js`.

@@ -25,7 +25,10 @@ Ver ADR proposta [`memory/decisions/proposals/claude-rules-path-scoped.md`](../.
 | `commands.md` | `app/Console/Commands/**/*.php`, `Modules/**/Console/**/*.php` | `--detail` em vez de `--verbose` |
 | `reuse-check.md` | `resources/js/{Components,Lib,Hooks}/**`, `Modules/**/{Services,Entities,Models}/**/*.php` | `reuse:check` antes de criar símbolo (anti-duplicação · MANUAL #5) |
 | `components.md` | `resources/js/Components/**`, `resources/js/Pages/**/_components/**` | Árvore canônica (UI-0013 → pastas) + onde criar componente + catracas ativas |
-| `licoes-rejeitadas.md` | `scripts/governance/**`, `.claude/hooks/**`, `.claude/skills/**`, `.github/workflows/**` e afins | Ler o limite da lápide §5 antes de propor mecanismo novo (o boot só traz o título, ADR 0492) |
+| `licoes-rejeitadas.md` | `scripts/governance/**`, `.claude/hooks/**`, `.claude/skills/**`, `.github/workflows/**` e afins | Ler o limite da lápide §5 antes de propor mecanismo novo (índice em `memory/proibicoes-essencial.md`) |
+| `fonte-de-design.md` | telas, componentes, CSS, `prototipo-ui/`, charter, casos | Fonte de design e Constituição UI (saiu do `CLAUDE.md`, ADR 0512) |
+| `propor-mudanca.md` | `CLAUDE.md`, ADRs, SPEC, rules, skills, agents | Como mudar regra, ADR, skill ou SPEC (saiu do `CLAUDE.md`, ADR 0512) |
+| `proibicoes-*.md` | ver `SECOES` em `scripts/governance/sec5-derive.mjs` | **Geradas** do `memory/proibicoes.md`, uma por seção. Não editar à mão |
 
 ## Convenções internas oimpresso
 
