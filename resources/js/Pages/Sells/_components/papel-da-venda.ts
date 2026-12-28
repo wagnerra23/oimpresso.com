@@ -35,7 +35,7 @@ const FORMA: Record<string, string> = {
 
 export const nomeDaForma = (metodo: string): string => FORMA[metodo] ?? metodo;
 
-/** Pix R$ 100,00 + Dinheiro R$ 50,00: uma linha por forma, já sem o troco. */
+/** Uma linha por forma de pagamento, já sem o troco. */
 export function pagamentosDoPapel(pagamentos: { amount: number; method: string; troco?: boolean }[]): { forma: string; valor: number }[] {
   const porForma = new Map<string, number>();
   for (const p of pagamentos) {

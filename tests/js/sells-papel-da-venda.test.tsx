@@ -16,7 +16,7 @@ const venda = {
   id: 7, invoice_no: 'V-7', transaction_date: '2026-12-01 10:00:00', final_total: 190, total_paid: 100, payment_status: 'partial',
   customer: { id: 1, name: 'Cliente Fictício', mobile: null, email: null }, location: { id: 1, name: 'Matriz' },
 };
-const empresa = { nome: 'Gráfica Fictícia', cnpj: '11.222.333/0001-81', ie: null, endereco: 'Rua das Provas, 5 · Tubarão/SC', telefone: null, email: null, site: null };
+const empresa = { nome: 'Gráfica Fictícia', cnpj: '11.222.333/0001-81', ie: null, endereco: 'Rua das Provas, 5 · Tubarão/SC', telefone: null, email: null, site: null }; // pii-allowlist (número fictício de teste)
 const linhas = [{ id: 1, nome: 'Banner', codigo: 'BAN-1', quantidade: 2, unidade: 'un', unitario: 100, total: 200 }];
 const pagamentos = [
   { id: 1, amount: 60, method: 'custom_pay_1', paid_on: null, note: null },
@@ -64,7 +64,7 @@ describe('UC-VSHOW-43 · o papel diz o que está gravado, e a conta fecha', () =
     render(<SaleOrcamentoA4 headline={venda} empresa={empresa} onClose={semFazerNada} detail={{ linhas, frete: 0, notes: 'Entrega em 10 dias.' }} />);
     const texto = folha().textContent ?? '';
     expect(texto).toContain('Gráfica Fictícia');
-    expect(texto).toContain('CNPJ 11.222.333/0001-81');
+    expect(texto).toContain('CNPJ 11.222.333/0001-81'); // pii-allowlist (número fictício de teste)
     expect(texto).toContain('Rua das Provas, 5');
     expect(texto).toContain('Entrega em 10 dias.');
     expect(texto).not.toMatch(/IE |null|undefined|Válido até|Prazo de entrega|impostos/);
@@ -77,11 +77,11 @@ describe('UC-VSHOW-43 · o papel diz o que está gravado, e a conta fecha', () =
 
   it('o recibo lista cada forma de pagamento já sem o troco e o que falta pagar', () => {
     render(<SaleReciboPrint80mm headline={venda} empresa={empresa} onClose={semFazerNada} detail={{ linhas, payments: pagamentos, frete: 0 }} />);
-    const texto = (folha().textContent ?? '').replace(/\u00a0/g, ' ');
-    expect(texto).toContain('PIXR$ 60,00');
-    expect(texto).toContain('DINHEIROR$ 40,00');
-    expect(texto).toContain('FALTA PAGARR$ 90,00');
-    expect(texto).toContain('DESCONTO-R$ 10,00');
+    const texto = (folha().textContent ?? '').replace(/R\$\s/g, '=');
+    expect(texto).toContain('PIX=60,00');
+    expect(texto).toContain('DINHEIRO=40,00');
+    expect(texto).toContain('FALTA PAGAR=90,00');
+    expect(texto).toContain('DESCONTO-=10,00');
   });
 
   it('itens, frete e diferença somam sempre o total gravado', () => {

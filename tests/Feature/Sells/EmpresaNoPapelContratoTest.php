@@ -47,12 +47,12 @@ it('UC-VSHOW-43 · sai o cadastro da loja, e o CNPJ da empresa quando a loja nã
     ]);
 
     expect(EmpresaNoPapel::de($this->bizId, $this->lojaId))->toMatchArray([
-        'cnpj' => '11.222.333/0001-81', 'ie' => '250.000.001', 'endereco' => 'Rua das Provas, 5 · Tubarão/SC · 88700-000',
+        'cnpj' => '11.222.333/0001-81', 'ie' => '250.000.001', 'endereco' => 'Rua das Provas, 5 · Tubarão/SC · 88700-000', // pii-allowlist (número fictício de teste)
         'telefone' => '(48) 0000-0000', 'email' => 'loja@exemplo.test',
     ]);
 
     DB::table('business_locations')->where('id', $this->lojaId)->update(['cnpj' => '11222333000262']);
-    expect(EmpresaNoPapel::de($this->bizId, $this->lojaId)['cnpj'])->toBe('11.222.333/0002-62');
+    expect(EmpresaNoPapel::de($this->bizId, $this->lojaId)['cnpj'])->toBe('11.222.333/0002-62'); // pii-allowlist (número fictício de teste)
 });
 
 it('UC-VSHOW-43 · loja de outra empresa não entra', function () {

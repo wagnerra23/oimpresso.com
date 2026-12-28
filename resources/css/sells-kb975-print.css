@@ -631,6 +631,8 @@
   .vd-folha :is(tr, .vd-orc-sign, .vd-tr-sigs, .vd-rcp-item) { break-inside: avoid; }
   /* sem isto o navegador repete o total no pé de cada folha */
   .vd-folha tfoot { display: table-row-group; }
+  /* sem isto a marca perde o fundo no papel e sobram duas letras cinza */
+  .vd-folha .vd-orc-logo { print-color-adjust: exact; }
 
   /* página com nome: o tamanho vale só para esta folha, não para as outras telas do sistema */
   .vd-folha--a4 { page: vd-a4; }
