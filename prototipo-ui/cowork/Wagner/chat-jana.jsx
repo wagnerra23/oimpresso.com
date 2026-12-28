@@ -53,11 +53,11 @@ function JcIcon({ name, className, s }) {
   );
 }
 
-// ─── Dados mock (estrutura do Martinho Caçambas — adaptável por empresa) ───
+// ─── Dados mock (empresa fictícia Caçambas Modelo — adaptável por empresa) ───
 function getJanaData(company) {
   return {
     person: { name: "Jana", role: "Analista IA", initial: "J" },
-    biz: { code: "biz=164", version: "v1404 legacy migrado" },
+    biz: { code: "biz=98", version: "dados de exemplo" },
     updatedAt: "09:42",
     today: "14/maio/2026",
     brief: {
@@ -71,9 +71,9 @@ function getJanaData(company) {
           ["normal", " · investigar sazonalidade ou causa estrutural)."]
         ]},
         { kind:"text", body:[
-          ["danger", "R$ 4.535.636"],
-          ["normal", " em 4.255 títulos vencidos (excluído lixo de saldos virtuais e parcelas agrupadas). "],
-          ["strong", "Top 20 clientes concentram R$ 2.142k (~47%)"],
+          ["danger", "R$ 1.200.000"],
+          ["normal", " em 1.000 títulos vencidos (excluído lixo de saldos virtuais e parcelas agrupadas). "],
+          ["strong", "Top 20 clientes concentram R$ 564k (~47%)"],
           ["normal", " da inadimplência."]
         ]},
         { kind:"action", icon:"target", body:[
@@ -93,30 +93,30 @@ function getJanaData(company) {
     },
     kpis: [
       { label:"Receita mês",       value:"R$ 47k",   delta:"-68% vs mai/25", deltaCls:"down", icon:"coins" },
-      { label:"A receber vencido", value:"R$ 4,5M",  deltaCls:"red big",     icon:"alert",
-        sub:"4.255 títulos · 76% inadimplência", emphasize:true },
+      { label:"A receber vencido", value:"R$ 1,2M",  deltaCls:"red big",     icon:"alert",
+        sub:"1.000 títulos · 76% inadimplência", emphasize:true },
       { label:"Ticket médio",      value:"R$ 1.890", delta:"-22% em 4m",     deltaCls:"down", icon:"trendDown" },
     ],
     analises: [
       { id:"inad", title:"Inadimplência", sub:"Top 20 devedores", pill:{ tone:"crit", label:"CRÍTICO" }, icon:"alert",
         kind:"buckets",
-        big:{ value:"R$ 4.535.636", color:"danger" },
+        big:{ value:"R$ 1.200.000", color:"danger" },
         buckets:[
-          { label:"0–30d",   bar:18, val:"R$ 1.1M", color:"var(--warn)" },
-          { label:"30–90d",  bar:14, val:"R$ 818k", color:"color-mix(in oklch, var(--warn) 70%, var(--neg))" },
-          { label:"90–365d", bar:31, val:"R$ 1.8M", color:"var(--neg)" },
-          { label:">365d",   bar:13, val:"R$ 770k", color:"var(--text-3)" },
+          { label:"0–30d",   bar:20, val:"R$ 300k", color:"var(--warn)" },
+          { label:"30–90d",  bar:13, val:"R$ 200k", color:"color-mix(in oklch, var(--warn) 70%, var(--neg))" },
+          { label:"90–365d", bar:33, val:"R$ 500k", color:"var(--neg)" },
+          { label:">365d",   bar:13, val:"R$ 200k", color:"var(--text-3)" },
         ],
-        footer:"Top 1: VARGAS LEANDRO R$ 385k (246 parcelas)" },
+        footer:"Top 1: COMERCIAL EXEMPLO R$ 100k (200 parcelas)" },
       { id:"fat", title:"Faturamento", sub:"Curva 24 meses", pill:{ tone:"warn", label:"QUEDA" }, icon:"chart",
         kind:"sparkline",
-        big:{ value:"R$ 107M", color:"ok" },
+        big:{ value:"R$ 20M", color:"ok" },
         spark:[1.0, 0.95, 1.05, 1.10, 1.15, 1.18, 1.16, 1.12, 1.08, 1.05, 1.10, 1.15, 1.18, 1.19, 1.14, 1.08, 1.02, 0.95, 0.92, 0.87, 0.82, 0.74, 0.62, 0.55],
         sparkRange:["mai/24","mai/26"],
-        footer:"Melhor mês: nov/24 R$ 1.19M · Pico sazonal: out-fev" },
+        footer:"Melhor mês: nov/24 R$ 1M · Pico sazonal: out-fev" },
       { id:"conc", title:"Concentração", sub:"Top clientes Pareto", pill:{ tone:"ok", label:"OK" }, icon:"target",
         kind:"bars",
-        big:{ value:"8.856 clientes" },
+        big:{ value:"2.000 clientes" },
         bars:[
           { label:"Top 10",  bar:24, pct:"24%" },
           { label:"Top 50",  bar:55, pct:"55%" },
@@ -127,9 +127,9 @@ function getJanaData(company) {
         kind:"list",
         big:{ value:"8 clientes" },
         list:[
-          { left:"CONSTRUFERRO IND.", right:"LTV R$ 87k · 124d" },
-          { left:"EXTREMA SOLDAS",    right:"LTV R$ 71k · 98d"  },
-          { left:"CAPITAL CARGAS",    right:"LTV R$ 62k · 112d" },
+          { left:"FERRAGENS ALFA", right:"LTV R$ 87k · 124d" },
+          { left:"SOLDAS BETA",       right:"LTV R$ 71k · 98d"  },
+          { left:"CARGAS GAMA",       right:"LTV R$ 62k · 112d" },
         ],
         footer:"Cohort 2024: retenção 35% (target 60%) · drift alto" },
       // Métodos de pagamento — o 5o card REAL da produção (useJanaConfig.ts:39 +
@@ -148,7 +148,7 @@ function getJanaData(company) {
           { label:"Cartão",   bar:11, pct:"11%" },
           { label:"Boleto",   bar:6,  pct:"6%"  },
         ],
-        footer:"Cheque ainda é 18% do recebido — a rotina de depósito da Larissa é terça e quinta" },
+        footer:"Cheque ainda é 18% do recebido — a rotina de depósito da Carla é terça e quinta" },
     ],
     acoes: [
       { id:"a1", icon:"mail",  tone:"rose", title:"Régua de cobrança · 8 clientes >90d sem contato",
@@ -157,8 +157,8 @@ function getJanaData(company) {
       { id:"a2", icon:"heart", tone:"violet", title:"Reativação · 8 clientes \"ouro\" inativos",
         sub:"LTV combinado R$ 612k · oferta de retorno personalizada",
         cta:{ label:"Revisar proposta", tone:"violet" } },
-      { id:"a4", icon:"trash", tone:"grey", title:"Limpeza · 2.470 títulos candidatos a baixa",
-        sub:"R$ 770k incobráveis >365d · liberar dashboard",
+      { id:"a4", icon:"trash", tone:"grey", title:"Limpeza · 400 títulos candidatos a baixa",
+        sub:"R$ 200k incobráveis >365d · liberar dashboard",
         cta:{ label:"Revisar recorte", tone:"dark" } },
     ],
     // Empty state — prompts iniciais
@@ -170,7 +170,7 @@ function getJanaData(company) {
     // Conversa demonstrando os 4 kinds (markdown/tool_use/data_table/action_card)
     seed: [
       { from:"user", kind:"text", text:"Por que a receita caiu 68% em maio?" },
-      { from:"jana", kind:"tool_use", tool:"faturamento_mensal", detail:"24 meses · biz=164" },
+      { from:"jana", kind:"tool_use", tool:"faturamento_mensal", detail:"24 meses · biz=98" },
       { from:"jana", kind:"markdown", body:[
         "A queda é **estrutural, não sazonal**. Três fatores explicam ~85% do -68%:",
         "• **Mix de produto** mudou — caçambas pequenas/curtas substituíram as grandes, derrubando o ticket de R$ 2.430 → R$ 1.890 [1].",
@@ -607,8 +607,8 @@ function ConverseComJana({ data }) {
     if (/deve|inadimpl|vencid|cobran|receber/.test(t)) {
       linhas = [
         "Puxei os títulos em aberto antes de responder:",
-        "• **R$ 4.535.636** vencidos em 4.255 títulos — mas o **top 20 concentra 47%** [1].",
-        "• Acima de 365 dias há R$ 770k: isso é baixa, não cobrança.",
+        "• **R$ 1.200.000** vencidos em 1.000 títulos — mas o **top 20 concentra 47%** [1].",
+        "• Acima de 365 dias há R$ 200k: isso é baixa, não cobrança.",
       ];
       fontes = [{ n:1, label:"Top 20 devedores · base atual", href:"#top20" }];
     } else if (/ticket|margem|preço|preco|m³|m3/.test(t)) {

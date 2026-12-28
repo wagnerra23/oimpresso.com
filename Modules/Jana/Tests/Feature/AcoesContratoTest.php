@@ -38,7 +38,10 @@ function acoesBootstrap(): array
 
     try {
         Permission::findOrCreate('jana.access', 'web');
-        $user->givePermissionTo('jana.access');
+        // Aprovar ganhou permissão própria (auditoria Jana 2026-12-22, P4.2); os casos de
+        // aprovar daqui medem o contrato da ação, não a trava — essa é do JanaPermissoesEscritaTest.
+        Permission::findOrCreate('jana.acoes.aprovar', 'web');
+        $user->givePermissionTo('jana.access', 'jana.acoes.aprovar');
     } catch (\Throwable $e) {
         test()->markTestSkipped('Não foi possível garantir a permission jana.access: '.$e->getMessage());
     }
