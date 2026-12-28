@@ -60,6 +60,8 @@ related_adrs:
 url_prefixes:
   - /fiscal/*
 drift_alerts: []
+db_tables_owned:
+  - fiscal_sped_entregues
 ---
 
 # Modules/Fiscal
