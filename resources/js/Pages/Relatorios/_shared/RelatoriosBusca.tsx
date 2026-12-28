@@ -22,7 +22,7 @@ export function RelatoriosBusca({ rotulo, dica, valor, buscar }: { rotulo: strin
         onBlur={aplicar}
         onKeyDown={e => { if (e.key === 'Enter') aplicar(); }}
       />
-      <span id={id} className="text-[11px] text-muted-foreground">Enter para buscar em todas as páginas</span>
+      <span id={id} className="text-[11px] text-muted-foreground print:hidden">Enter para buscar em todas as páginas</span>
     </CampoFiltro>
   );
 }

@@ -69,7 +69,7 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
           {filtro('Tipo de contato', 'Todos', TIPOS, 'contact_type')}
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
@@ -98,7 +98,7 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
                 <LinhaVazia colSpan={1 + COLUNAS.length} texto="Nenhum contato com movimento no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
-                  <td className="px-[10px] py-[5px]"><a href={`/contacts/${l.id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a ficha de ${l.nome}`}>{l.nome}</a></td>
+                  <td className="min-w-44 px-[10px] py-[5px]"><a href={`/contacts/${l.id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a ficha de ${l.nome}`}>{l.nome}</a></td>
                   {COLUNAS.map(([c]) => <td key={c} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l[c])}</td>)}
                 </tr>
               ))}

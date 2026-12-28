@@ -70,7 +70,7 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Fornecedor', 'Todos os fornecedores', fornecedores, 'supplier_id')}
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
@@ -105,9 +105,9 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
                 <LinhaVazia colSpan={9} texto="Nenhuma compra no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.compra}-${l.sku}-${i}`} className="border-t">
-                  <td className="px-[10px] py-[5px]">{l.produto}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
-                  <td className="px-[10px] py-[5px]">{l.fornecedor}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
+                  <td className="min-w-40 px-[10px] py-[5px]">{l.fornecedor}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">
                     {l.compra_id
                       ? <a href={`/purchases/${l.compra_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a compra ${l.compra}`}>{l.compra}</a>

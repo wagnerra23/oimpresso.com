@@ -5,6 +5,7 @@
  * ordem e a busca pedem ao servidor com os parâmetros certos, que o CSV leva os filtros e que os links abrem
  * a venda, a compra e o fechamento do caixa.
  */
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -192,5 +193,24 @@ describe('Tela nova por padrão (2026-12-25)', () => {
     expect(buscar).not.toHaveBeenCalled();
     fireEvent.keyDown(campo, { key: 'Enter' });
     expect(buscar).toHaveBeenCalledWith('V-9');
+  });
+
+  it('UC-RCX-07 · forma personalizada sem movimento não ocupa coluna; as outras ficam', () => {
+    const base = { aberto_em: '02/10/2031 10:01', fechado_em: '', local: 'L', usuario: 'Sr. Fulano · f@example.test', aberto: true, comprovantes_cartao: 0, cheques: 0, total: 10, fechamento_url: null };
+    render(<CaixaIndex {...({
+      linhas: [{ ...base, id: 5, valores: { cash: 0, custom_pay_1: 10, custom_pay_2: 0 } }], rodape: { total: 10 },
+      formas: [{ chave: 'cash', rotulo: 'Dinheiro' }, { chave: 'custom_pay_1', rotulo: 'Vale' }, { chave: 'custom_pay_2', rotulo: 'Permuta' }],
+      paginacao, filtros: { user_id: '', status: '', start_date: '', end_date: '' }, usuarios: [], moeda,
+    } as never)} />);
+    expect(screen.getByRole('columnheader', { name: 'Dinheiro' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Vale' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Permuta' })).toBeNull();
+    expect(screen.getByText('f@example.test')).toBeTruthy();
+  });
+
+  it('UC-RLP-05 · nenhum CSS do sistema esconde a página inteira ao imprimir sem dizer em que tela', () => {
+    const soltas = readdirSync('resources/css').filter(f => f.endsWith('.css'))
+      .flatMap(f => (readFileSync(`resources/css/${f}`, 'utf8').match(/^[ \t]*body\s*(?:>\s*)?\*[^{]*\{/gm) ?? []).map(r => `${f}: ${r.trim()}`));
+    expect(soltas).toEqual([]);
   });
 });
