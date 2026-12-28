@@ -1070,7 +1070,8 @@ class SellPosController extends Controller
                     $receipt = $this->receiptContent($business_id, $input['location_id'], $transaction->id, null, false, true, $invoice_layout_id);
                 }
 
-                $output = ['success' => 1, 'msg' => $msg, 'receipt' => $receipt];
+                // UC-SEDIT-48. A venda feita sem internet responde como antes.
+                $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => $msg, 'receipt' => $receipt], $offlineUuid ? null : app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
 
                 if (!empty($whatsapp_link)) {
                     $output['whatsapp_link'] = $whatsapp_link;
@@ -1180,6 +1181,17 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
         }
+    }
+
+    /**
+     * UC-SEDIT-48 · junta à mensagem o aviso do número não registrado; `aviso` faz a tela mostrar em amarelo.
+     *
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed>
+     */
+    private function comAvisoDaSerie(array $output, ?string $aviso): array
+    {
+        return $aviso === null ? $output : ['msg' => rtrim((string) $output['msg'], '. ').'. '.$aviso, 'aviso' => true] + $output;
     }
 
     /**
@@ -1726,6 +1738,13 @@ class SellPosController extends Controller
             return null;
         }
 
+        // UC-SEDIT-46: daqui para baixo os itens não são gravados. Número mudado é recusado, não ignorado.
+        if (app(\App\Services\Suprimentos\SeriesDaVenda::class)->mudaNoPedido($business_id, $id, (array) $input['products'])) {
+            $output = ['success' => 0, 'msg' => 'Nada foi salvo: o número de série e a observação do item não mudam nesta venda. '.$estado['motivo']];
+
+            return $is_direct_sale ? back()->with('status', $output) : $output;
+        }
+
         $livres = array_intersect_key($input, array_flip(\App\Services\Sells\TravaDaVenda::CAMPOS_LIVRES));
         if (array_key_exists('sale_note', $input)) {
             // O form Blade manda a observação como sale_note (a tela Inertia já foi normalizada no update).
@@ -2129,6 +2148,7 @@ class SellPosController extends Controller
                         $this->transactionUtil->insumosDoPedido((int) $business_id, $input['products'], (int) $transaction->id)))), (int) $transaction->id) : []; // UC-MODIF-16: com o insumo do adicional
 
                 //Update Sell lines
+                $itensAntes = app(\App\Services\Suprimentos\SeriesDaVenda::class)->itens((int) $transaction->id);
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, manter_ausentes: $manterAusentes);
 
                 // Venda V3 reaberta (US-SELL-081 · UC-V419/V420): medidas e produção de cada linha, na
@@ -2272,6 +2292,8 @@ class SellPosController extends Controller
                     return redirect()->to($url . '?print_on_load=true');
                 }
 
+                $avisoDaSerie = app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id, $itensAntes, $status_before === 'final'); // UC-SEDIT-48
+
                 $msg = __('lang_v1.updated_success');
                 $receipt = '';
                 $can_print_invoice = auth()->user()->can('print_invoice');
@@ -2295,7 +2317,7 @@ class SellPosController extends Controller
                     }
                 }
 
-                $output = ['success' => 1, 'msg' => $msg, 'receipt' => $receipt];
+                $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => $msg, 'receipt' => $receipt], $avisoDaSerie);
 
                 if (!empty($whatsapp_link)) {
                     $output['whatsapp_link'] = $whatsapp_link;
@@ -3782,6 +3804,13 @@ class SellPosController extends Controller
             $transaction->save();
             // UC-MODIF-17: salvar pode ter refeito as linhas de insumo; as carregadas lá em cima são as de antes.
             $transaction->load(['sell_lines', 'sell_lines.product', 'sell_lines.variations']);
+            try {
+                app(\App\Services\Suprimentos\SeriesDaVenda::class)->acertar((int) $transaction->id); // US-ESTOQUE-018
+            } catch (\App\Services\Loja\LojaException $e) {
+                DB::rollBack();
+
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
+            }
 
             // UC-EST-25: o que a produção já baixou pela reserva volta antes da baixa da venda, para sair
             // uma vez só (decisão [W] 2026-11-26).
@@ -3866,7 +3895,8 @@ class SellPosController extends Controller
 
             DB::commit();
 
-            $output = ['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])];
+            $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])],
+                app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
         } catch (Exception $e) {
             DB::rollBack();
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());

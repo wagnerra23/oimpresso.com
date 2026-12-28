@@ -6,6 +6,7 @@ namespace Modules\Fiscal\Services;
 
 use App\Contact;
 use App\Contracts\Financeiro\CobrancaDasVendas;
+use App\Transaction;
 use App\User;
 use DOMDocument;
 use DOMElement;
@@ -68,7 +69,7 @@ class NotaDetalheService
 
     /**
      * Itens do XML da nota quando ele existe (é o documento fiscal); senão, as linhas da venda
-     * pelo mesmo caminho e a mesma conta do emissor (`linhasDaVenda` + vProd = round(q × vUn, 2),
+     * pelo mesmo caminho e a mesma conta do emissor (`linhasDaNota` + vProd = round(q × vUn, 2),
      * `NfeService::montarItensNfe`), pulando a linha de valor zero como ele pula.
      *
      * @return array{0: list<array<string,mixed>>, 1: string|null}
@@ -87,8 +88,9 @@ class NotaDetalheService
             return [[], null];
         }
 
+        $venda = Transaction::query()->where('business_id', $nota->business_id)->where('id', $nota->transaction_id)->first();
         $itens = [];
-        foreach ($this->nfeService->linhasDaVenda((int) $nota->business_id, (int) $nota->transaction_id) as $l) {
+        foreach ($venda === null ? [] : $this->nfeService->linhasDaNota($venda) as $l) {
             $qtd = (float) $l['quantidade'];
             $cent = (int) round($qtd * round((float) $l['valor_unitario'], 10) * 100);
             if ($qtd <= 0 || $cent <= 0) {

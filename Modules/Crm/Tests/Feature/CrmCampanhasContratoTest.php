@@ -307,6 +307,39 @@ it('L3 · envio que falha devolve a campanha a rascunho', function () {
     Notification::assertNothingSent();
 });
 
+/** Envia uma campanha com a conta de e-mail `$conta` na empresa e devolve por onde o e-mail sairia. */
+function crmcamEnviaCom(?array $conta): string
+{
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    $contato = crmcamContato(CRMCAM_BIZ, 'Cliente conta');
+    $id = crmcamCampanha(CRMCAM_BIZ, 'Pela conta', $user, 'email', ['contact_ids' => json_encode([(string) $contato]), 'additional_info' => json_encode(['to' => 'customer'])]);
+    $antes = DB::table('business')->where('id', CRMCAM_BIZ)->value('email_settings');
+    DB::table('business')->where('id', CRMCAM_BIZ)->update(['email_settings' => $conta === null ? null : json_encode($conta)]);
+    try {
+        test()->actingAs($user)->postJson(CRMCAM_ROTA.'/'.$id.'/enviar')->assertOk();
+    } finally {
+        DB::table('business')->where('id', CRMCAM_BIZ)->update(['email_settings' => $antes]);
+    }
+    Notification::assertSentTo(\Modules\Crm\Entities\CrmContact::find($contato), \Modules\Crm\Notifications\SendCampaignNotification::class);
+
+    return (string) (new \Illuminate\Mail\MailManager(app()))->mailer()->getSymfonyTransport();
+}
+
+it('UC-CRMCAM-14 · a campanha sai pela conta de e-mail da empresa', function () {
+    $saida = crmcamEnviaCom(['mail_host' => 'smtp.empresa98.test', 'mail_port' => '465', 'mail_username' => 'u', 'mail_password' => 'p', 'mail_encryption' => 'ssl', 'mail_from_address' => 'contato@empresa98.test', 'mail_from_name' => 'Empresa 98']);
+
+    expect($saida)->toContain('smtp.empresa98.test');
+    expect(config('mail.from.address'))->toBe('contato@empresa98.test');
+});
+
+it('UC-CRMCAM-14 · empresa sem conta de e-mail continua enviando pela do sistema', function () {
+    $doSistema = (string) (new \Illuminate\Mail\MailManager(app()))->mailer()->getSymfonyTransport();
+    $remetente = config('mail.from.address');
+
+    expect(crmcamEnviaCom(null))->toBe($doSistema);
+    expect(config('mail.from.address'))->toBe($remetente);
+});
+
 it('UC-CRMCAM-11 · ordenar por situação põe rascunhos antes (asc) ou enviadas antes (desc), em todas as páginas', function () {
     $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
     crmcamCampanha(CRMCAM_BIZ, 'Rascunho', $user, 'email', ['created_at' => now()->subDay()]);

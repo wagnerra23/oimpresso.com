@@ -211,6 +211,7 @@ const MENU = [
     { id: "compras", icon: "archive", label: "Compras", ghosts: [
       { id: "cmp-pedidos",     icon: "orders", label: "Pedidos de compra" },
       { id: "cmp-requisicoes", icon: "doc",    label: "Requisições de compra" },
+      { id: "cmp-cotacoes",    icon: "scale",  label: "Cotações" },
       { id: "cmp-devolucoes",  icon: "truck",  label: "Devoluções de compra" },
       { id: "cmp-grade",       icon: "grid",   label: "Grade matrix (tam × cor)" },
       { id: "cmp-reposicao",   icon: "chart",  label: "Reposição e curva ABC" },

@@ -16,7 +16,7 @@ use Modules\OficinaAuto\Services\ServiceOrderItemService;
  */
 final class GanchosDaOs
 {
-    private const CANCELADO = ['cancelado', 'cancelada'];
+    public const CANCELADO = ['cancelado', 'cancelada'];
 
     public function __construct(private readonly RecursosDaOficina $recursos) {}
 
@@ -46,7 +46,12 @@ final class GanchosDaOs
             return;
         }
 
-        $aprovou = $deEtapa === 'aguardando_aprovacao' && in_array($etapa, ['aguardando_pecas', 'em_execucao'], true);
+        // Sem `controle`, a cobrança e a situação ficam como estão: só a peça separada volta ao saldo.
+        if ((in_array($etapa, self::CANCELADO, true) || $situacao === 'cancelada') && $this->ligado($os, 'pecas')) {
+            app(EstoqueDaOs::class)->soltar($os);
+        }
+
+        $aprovou = $deEtapa === 'aguardando_aprovacao' && in_array($etapa, EstoqueDaOs::ETAPAS_APROVADAS, true);
         if ($aprovou && $this->ligado($os, 'frota')) {
             app(FrotaDaOficina::class)->conferirAprovacao($os);
         }
@@ -78,6 +83,10 @@ final class GanchosDaOs
     public function antesDeExcluir(ServiceOrder $os): void
     {
         if (! $this->ligado($os, 'controle')) {
+            if ($this->ligado($os, 'pecas')) {
+                app(EstoqueDaOs::class)->soltar($os);
+            }
+
             return;
         }
         foreach (DesfazerCobrancaDaOs::vendasDaOs($os) as $venda) {

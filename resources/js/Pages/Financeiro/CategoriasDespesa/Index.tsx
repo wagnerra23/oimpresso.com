@@ -182,7 +182,7 @@ function CategoriasDespesaIndex({ categorias }: Props) {
           <p className="text-sm text-muted-foreground">As subcategorias dela saem junto. As despesas lançadas continuam no lugar.</p>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={confirmarExclusao}>Excluir categoria</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={confirmarExclusao}>Excluir categoria</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -132,3 +132,26 @@ describe('UC-SEDIT-20 · kit e adicional', () => {
     });
   });
 });
+
+// UC-SEDIT-42 (Sells/Edit.casos.md) · @covers-us US-ESTOQUE-018 — o número de série mora na observação do item. O lado do servidor é
+// tests/Feature/Sells/NumeroDeSerieNaVendaTest.php.
+describe('UC-SEDIT-42 · número de série do item', () => {
+  const gravada = { transaction_sell_lines_id: 7, product_id: 1, variation_id: 2, quantity_ordered: '2', unit_price_before_discount: '10', sell_price_inc_tax: '10', sell_line_note: 'A1\nA2' };
+
+  it('o que está gravado volta no campo, e sem mexer a observação não vai no envio', () => {
+    const l = linhaDoBanco(gravada);
+    expect(l.imei_number).toBe('A1\nA2');
+    expect(linhaParaEnvio(l)).not.toHaveProperty('sell_line_note');
+    // Com anexo o navegador troca a quebra de linha: o que a pessoa não mudou não vai.
+    expect(linhaParaEnvio(l)).not.toHaveProperty('imei_number');
+  });
+
+  it('trocar ou apagar manda a observação inteira; item novo manda só o número', () => {
+    const l = linhaDoBanco(gravada);
+    expect(linhaParaEnvio({ ...l, imei_number: 'A3' })).toMatchObject({ sell_line_note: 'A3' });
+    expect(linhaParaEnvio({ ...l, imei_number: '' })).toMatchObject({ sell_line_note: '' });
+    const { nota_gravada: _, ...nova } = linhaDoBanco({ product_id: 1 });
+    expect(linhaParaEnvio({ ...nova, sell_line_id: null, imei_number: 'B1' })).toMatchObject({ imei_number: 'B1' });
+    expect(linhaParaEnvio({ ...nova, sell_line_id: null, imei_number: 'B1' })).not.toHaveProperty('sell_line_note');
+  });
+});

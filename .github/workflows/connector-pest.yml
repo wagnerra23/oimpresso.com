@@ -173,6 +173,7 @@ jobs:
             Modules/Connector/Tests/Feature/ConnectorOpenApiConfigContratoTest.php \
             Modules/Connector/Tests/Feature/ConnectorWebhookSaidaContratoTest.php \
             Modules/Connector/Tests/Feature/CustomerJourneyTest.php \
+            Modules/Connector/Tests/Feature/DelphiCadastroNovoTest.php \
             Modules/Connector/Tests/Feature/DelphiEquipamentoVinculoTenantTest.php \
             Modules/Connector/Tests/Feature/DocumentacaoDaApiContratoTest.php \
             Modules/Connector/Tests/Feature/EscritaFinanceiraIdsTenantTest.php \

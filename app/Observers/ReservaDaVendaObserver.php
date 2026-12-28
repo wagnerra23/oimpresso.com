@@ -39,9 +39,20 @@ final class ReservaDaVendaObserver
         if (in_array((string) $tx->getAttribute('status'), ['final', 'cancelled'], true)) {
             $this->encerrar($tx);
         }
+        if ((string) $tx->getAttribute('status') !== 'final') {
+            app(\App\Services\Suprimentos\SeriesDaVenda::class)->soltar((int) $tx->id); // US-ESTOQUE-018
+        }
         if ((string) $tx->getAttribute('status') === 'cancelled') {
             app(\App\Services\Loja\SeparacaoDaLoja::class)->vendaDesfeita($tx); // UC-VLOJ-411
             \App\Services\Loja\PixNoCaixa::soltar((int) $tx->business_id, (int) $tx->id, true); // UC-VLOJ-541
+        }
+    }
+
+    /** Antes de excluir: depois, os itens já saíram junto com a venda e não há por onde achar a peça. */
+    public function deleting(Transaction $tx): void
+    {
+        if ($tx->type === 'sell') {
+            app(\App\Services\Suprimentos\SeriesDaVenda::class)->soltar((int) $tx->id); // US-ESTOQUE-018
         }
     }
 

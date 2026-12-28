@@ -429,6 +429,9 @@ class TransactionUtil extends Util
         $adicionais_antes = []; // id da linha do adicional => quantidade antes desta edição
         //Tier 0 (ADR 0093): linha de pedido e linha editada só valem se forem desta empresa
         $business_id = is_object($transaction) ? $transaction->business_id : Transaction::where('id', $transaction)->value('business_id');
+        // US-ESTOQUE-018: os itens como estavam, para ligar e soltar só o número de série que mudou.
+        $series = app(\App\Services\Suprimentos\SeriesDaVenda::class);
+        $itens_antes = $series->itens((int) (is_object($transaction) ? $transaction->id : $transaction));
         foreach ($products as $product) {
             $multiplier = 1;
             if (isset($product['sub_unit_id']) && $product['sub_unit_id'] == $product['product_unit_id']) {
@@ -477,6 +480,7 @@ class TransactionUtil extends Util
                     }
                 }
             } else {
+                $product = \App\Services\Suprimentos\SeriesDaVenda::textoDoItem($product);
                 $products_modified_combo[] = $product;
 
                 //calculate unit price and unit price before discount
@@ -625,6 +629,8 @@ class TransactionUtil extends Util
             $transaction->sell_lines()->saveMany($modifiers_formatted);
             $this->baixarInsumosDosAdicionais($transaction, $modifiers_formatted, $adicionais_antes, $products, $location_id, $status_before);
         }
+
+        $series->acertar((int) $transaction->id, $itens_antes, $status_before === 'final');
 
         if ($return_deleted) {
             return $deleted_lines;
@@ -937,7 +943,7 @@ class TransactionUtil extends Util
      *
      * @param  array  $product
      * @param  int  $location_id
-     * @return bool
+     * @return list<mixed> ids das linhas que ficam na venda
      */
     public function editSellLine($product, $location_id, $status_before, $multiplier = 1, $uf_data = true, $business_id = null, bool $manter_ausentes = false)
     {
@@ -953,6 +959,7 @@ class TransactionUtil extends Util
             abort(404);
         }
 
+        $product = \App\Services\Suprimentos\SeriesDaVenda::textoDoItem($product, $sell_line->sell_line_note);
         $old_qty = $sell_line->quantity;
         $edit_ids[] = $product['transaction_sell_lines_id'];
         //Adjust quanity
@@ -1057,6 +1064,11 @@ class TransactionUtil extends Util
 
                 //Update purchase order line quantity received
                 $this->updateSalesOrderLine($line->so_line_id, 0, $line->quantity);
+            }
+
+            // US-ESTOQUE-018: o item que sai da venda não segura a peça.
+            foreach ($sell_lines->groupBy('transaction_id') as $venda_id => $da_venda) {
+                app(\App\Services\Suprimentos\SeriesDaVenda::class)->soltar((int) $venda_id, $da_venda->pluck('id')->all());
             }
 
             //unset so_line_id if set
@@ -2581,7 +2593,7 @@ class TransactionUtil extends Util
                 $line_array['cat_code'] = ! empty($cat->short_code) ? $cat->short_code : '';
             }
             if ($il->show_sale_description == 1) {
-                $line_array['sell_line_note'] = ! empty($line->sell_line_note) ? nl2br($line->sell_line_note) : '';
+                $line_array['sell_line_note'] = ! empty($line->sell_line_note) ? nl2br(e($line->sell_line_note)) : '';
             }
             if ($is_lot_number_enabled == 1 && $il->show_lot == 1) {
                 $line_array['lot_number'] = ! empty($line->lot_details->lot_number) ? $line->lot_details->lot_number : null;
@@ -2640,7 +2652,7 @@ class TransactionUtil extends Util
                         $modifier_line_array['cat_code'] = ! empty($cat->short_code) ? $cat->short_code : '';
                     }
                     if ($il->show_sale_description == 1) {
-                        $modifier_line_array['sell_line_note'] = ! empty($line->sell_line_note) ? nl2br($line->sell_line_note) : '';
+                        $modifier_line_array['sell_line_note'] = ! empty($line->sell_line_note) ? nl2br(e($line->sell_line_note)) : '';
                     }
 
                     $line_array['modifiers'][] = $modifier_line_array;

@@ -25132,12 +25132,6 @@ parameters:
 			path: app/Utils/TransactionUtil.php
 
 		-
-			message: '#^Method App\\Utils\\TransactionUtil\:\:editSellLine\(\) should return bool but returns list\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Utils/TransactionUtil.php
-
-		-
 			message: '#^Method App\\Utils\\TransactionUtil\:\:getExpenseReport\(\) has invalid return type App\\Utils\\Obj\.$#'
 			identifier: class.notFound
 			count: 1
@@ -25417,12 +25411,6 @@ parameters:
 			message: '#^Parameter \#2 \$transaction_lines of method App\\Utils\\TransactionUtil\:\:mapPurchaseSell\(\) expects array, stdClass given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Utils/TransactionUtil.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, bool given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Utils/TransactionUtil.php
 
 		-
