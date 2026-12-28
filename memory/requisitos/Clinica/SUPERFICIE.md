@@ -144,6 +144,7 @@ module: Clinica
 - [RegistroProfissional.php](../../../Modules/Clinica/Contracts/RegistroProfissional.php)
 - [api.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/api.ts)
 - [celular.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/celular.ts)
+- [ufs.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/ufs.ts)
 - [composer.json](../../../Modules/Clinica/composer.json)
 - [module.json](../../../Modules/Clinica/module.json)
 - [SCOPE.md](../../../memory/requisitos/Clinica/SCOPE.md)
