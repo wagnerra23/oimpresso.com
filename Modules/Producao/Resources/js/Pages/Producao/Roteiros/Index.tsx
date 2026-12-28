@@ -16,7 +16,7 @@ import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
-import { Info, Pencil, Plus, Star } from 'lucide-react';
+import { Info, Pencil, Plus, Power, Star } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
@@ -81,6 +81,27 @@ function BotaoPadrao({ r }: { r: Roteiro }) {
   );
 }
 
+/**
+ * Desativar/reativar o roteiro (UC-PCROT-17). Não há apagar: as OS guardam o roteiro que seguiram.
+ * Inativo não gera OS nem entra no prazo; os produtos ligados ficam ligados para reativar sem religar.
+ */
+function BotaoAtivo({ r }: { r: Roteiro }) {
+  const [salvando, setSalvando] = useState(false);
+  const ativo = r.ativo !== false;
+  const alternar = () => {
+    if (ativo && !confirm(`Desativar o roteiro ${r.nome}? Ele deixa de gerar OS; os produtos ligados ficam sem roteiro até você reativar.`)) return;
+    router.put(`/producao/roteiros/${r.id}/ativo`, { ativo: !ativo }, {
+      preserveScroll: true, onStart: () => setSalvando(true), onFinish: () => setSalvando(false),
+    });
+  };
+  return (
+    <Button size="sm" variant="outline" disabled={salvando} onClick={alternar} data-contract="producao-roteiro-ativo">
+      <Power className="size-3.5" aria-hidden="true" />
+      {ativo ? 'Desativar' : 'Reativar'}
+    </Button>
+  );
+}
+
 function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }) {
   const [sel, setSel] = useState<number | null>(roteiros[0]?.id ?? null);
   const [editando, setEditando] = useState<Roteiro | 'novo' | null>(null);
@@ -94,7 +115,8 @@ function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }
           <Fragment key={f}><span className="pcv-eyebrow pcv-rot-fam">{f}</span>
             {roteiros.filter((x) => x.familia === f).map((x) => (
               <button key={x.id} type="button" aria-current={r?.id === x.id ? 'true' : undefined} onClick={() => setSel(x.id)}>
-                <b>{x.nome}{x.padrao && <Badge variant="secondary" className="ml-1.5 align-middle text-[10px]">padrão</Badge>}</b>
+                <b>{x.nome}{x.padrao && <Badge variant="secondary" className="ml-1.5 align-middle text-[10px]">padrão</Badge>}
+                  {x.ativo === false && <Badge variant="outline" className="ml-1.5 align-middle text-[10px]">inativo</Badge>}</b>
                 <small>{x.etapas.some(ehParalelo) ? 'com etapas em paralelo' : 'em sequência'}</small>
               </button>
             ))}
@@ -108,9 +130,12 @@ function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }
             <Stack gap={3} asChild><CardContent className="p-4">
               <Inline gap={3} align="start" wrap>
                 <div className="min-w-0 flex-1"><h2 className="pcv-h2">{r.nome}</h2>
-                  <p className="pcv-help">{r.familia} · vira as etapas da OS quando o orçamento é aprovado
-                    {r.padrao ? ' · também vale para o produto que não tem roteiro ligado' : ''}</p></div>
-                <BotaoPadrao r={r} />
+                  <p className="pcv-help">{r.ativo === false
+                    ? `${r.familia} · desativado: não gera OS nem entra no prazo, e os produtos ligados contam como sem roteiro`
+                    : <>{r.familia} · vira as etapas da OS quando o orçamento é aprovado
+                      {r.padrao ? ' · também vale para o produto que não tem roteiro ligado' : ''}</>}</p></div>
+                {r.ativo !== false && <BotaoPadrao r={r} />}
+                <BotaoAtivo r={r} />
                 <Button size="sm" variant="outline" onClick={() => setEditando(r)}><Pencil className="size-3.5" aria-hidden="true" /> Ajustar roteiro</Button>
               </Inline>
               <Fluxo r={r} postos={postos} />

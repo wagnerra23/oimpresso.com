@@ -257,7 +257,8 @@ Contado em `origin/main` `5c7e0fb280` (2026-11-18). Os números se refazem com o
 
 ### US-OI-017 — F5: cutover das 3 telas da Onda 2 e sunset dos Blades
 **Como** dono do módulo, **quero** os Blades removidos depois da prova, **pra** não manter dois caminhos.
-**Implementado em:** _pendente_ — 2 das 3 telas tiveram cutover (Licenças 2026-10-06, #8783; Empresas 2026-10-27, #10035). Falta a ficha da empresa: a flag `useV2OfficeimpressoEmpresa` está ligada, mas a flag e o Blade `licenca_computador/computadores` seguem no repo.
+**Implementado em:** `Modules/Officeimpresso/Http/Controllers/LicencaComputadorController.php` — as 3 telas sem flag e sem Blade: Licenças 2026-10-06 (#8783), Empresas 2026-10-27 (#10035), ficha da empresa 2026-12-22 ([W], junto com o formulário de cadastro manual, que exigia a tabela inexistente `licenca`).
+**Testado em:** `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` · `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresasIndexContratoTest.php` · `Modules/Officeimpresso/Tests/Feature/LicencasIndexContratoTest.php`
 **Aceite:**
 - `blocked_by`: US-OI-010, US-OI-013, US-OI-016
 - **Uma US só pras três telas:** as rotas se linkam entre si (a lista leva à ficha, as duas levam ao log), então flag ligada em metade da onda faz o suporte trocar de shell no meio da navegação

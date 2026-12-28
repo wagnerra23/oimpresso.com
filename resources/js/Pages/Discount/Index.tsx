@@ -349,7 +349,7 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
   );
 
   return (
-    <AppShellV2>
+    <>
       <Head title="Descontos" />
       {/* Cabeçalho de ponta a ponta e corpo com o respiro das outras telas de Vendas (sem o
           `container mx-auto`, que estreitava e centralizava a tela em monitor largo). */}
@@ -503,6 +503,9 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+DiscountIndex.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

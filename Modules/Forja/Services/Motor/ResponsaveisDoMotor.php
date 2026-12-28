@@ -46,12 +46,12 @@ final class ResponsaveisDoMotor
 
     /** O que cada área traz, para o dono saber o que está passando (Ajustes › Quem responde). */
     public const DESCRICOES = [
-        'financeiro' => 'Cobrança, lembrete de vencimento, extrato e furo de caixa',
+        'financeiro' => 'Cobrança, lembrete de vencimento, boleto da mensalidade, extrato e furo de caixa',
         'fiscal'     => 'Nota recusada, manifestação, certificado e NFS-e da mensalidade',
         'producao'   => 'OS atrasada, arte esperando o cliente, instalação e refugo',
         'compras'    => 'Fornecedor atrasado e reposição de estoque',
         'comercial'  => 'Orçamento parado, cliente sumido, WhatsApp e e-mail sem resposta',
-        'pessoas'    => 'Ponto e férias',
+        'pessoas'    => 'Ponto, férias e licenças',
     ];
 
     /**
@@ -65,6 +65,7 @@ final class ResponsaveisDoMotor
         'lembrar_titulo_grande'       => 'financeiro',
         'conciliar_extrato'           => 'financeiro',
         'revisar_furo_caixa'          => 'financeiro',
+        'resolver_boleto_mensalidade' => 'financeiro',
         'corrigir_nfe_rejeitada'      => 'fiscal',
         'manifestar_nota_recebida'    => 'fiscal',
         'renovar_certificado'         => 'fiscal',
@@ -76,6 +77,7 @@ final class ResponsaveisDoMotor
         'cobrar_fornecedor_atraso'    => 'compras',
         'repor_estoque'               => 'compras',
         'lembrar_orcamento'           => 'comercial',
+        'cobrar_aprovacao_oficina'    => 'comercial',
         'reativar_cliente'            => 'comercial',
         'retomar_negocio'             => 'comercial',
         'responder_whatsapp'          => 'comercial',
@@ -83,6 +85,9 @@ final class ResponsaveisDoMotor
         'atender_cliente_insatisfeito' => 'comercial',
         'ajustar_ponto'               => 'pessoas',
         'programar_ferias'            => 'pessoas',
+        'decidir_intercorrencia'      => 'pessoas',
+        'decidir_marcacao_celular'    => 'pessoas',
+        'decidir_licenca'             => 'pessoas',
         'aprovar_pagamento'           => self::DONO,
         'pagar_conta_vencendo'        => self::DONO,
         'revisar_preco_produto'       => self::DONO,

@@ -8,12 +8,15 @@ migration_priority: baixa (grande, fazer por último ou dividir)
 risk: alto
 areas: [Call Log, Campaign, Contact Booking, Contact Login, Core, Lead, Ledger, Manage Profile, Marketplace, Order Request, Proposal, Proposal Template, Purchase, Report, Schedule, Schedule Log, Sell, Settings]
 last_generated: 2026-04-22
+# Contagens medidas à mão em 2026-12-22 (find/grep na árvore). Elas envelhecem: a lista viva de
+# arquivos do módulo é `node scripts/governance/module-surface.mjs Crm` (→ SUPERFICIE.md), e a
+# de telas é `npm run screen-coverage:report`.
 scale:
-  routes: 52
-  controllers: 21
-  views: 68
-  entities: 11
-  permissions: 13
+  routes: 82          # 81 em Routes/web.php + 1 em Routes/api.php (linhas Route::verbo/resource)
+  controllers: 29
+  views: 64           # .blade.php em Resources/views
+  pages_inertia: 15   # Modules/Crm/Resources/js/Pages, sem _components (+ 8 em resources/js/Pages/Cliente)
+  entities: 14
 ---
 
 

@@ -297,3 +297,49 @@ it('E1 · ADR 0478 · eco fromMe de mensagem sigilosa nos webhooks (Baileys hist
         ->and($wmeow->body)->toContain('PIN ••••')->not->toContain('5172')
         ->and((string) $wmeow->payload)->not->toContain('5172');
 });
+
+// Trava do envio automático a cliente (config/envio_cliente.php · [W] 2026-12-23).
+it('trava ligada · aviso automático a número de fora não grava mensagem, não abre conversa e não enfileira', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true, 'handles_billing' => true, 'handles_repair_status' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887777', true);
+
+    foreach (NotificadorClienteWhatsapp::EVENTOS as $evento) {
+        expect($this->notificador->notificar($this->biz->id, $cliente, $evento, 'x'))->toBe(ResultadoNotificacao::BarradoPelaTrava);
+    }
+    expect(app(\App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp::class)->avisarCobranca($this->biz->id, $cliente, 'x'))
+        ->toBe(['enviado' => false, 'motivo' => 'trava_de_envio']);
+    expect(notifMensagens($this->biz->id))->toHaveCount(0)
+        ->and(DB::table('conversations')->where('business_id', $this->biz->id)->where('contact_id', $cliente)->count())->toBe(0);
+    Bus::assertNotDispatched(DespacharMensagemDoSistemaJob::class);
+
+    // Desligar a trava não solta o que foi barrado: não ficou nada na fila nem na conversa.
+    config(['envio_cliente.trava_ligada' => false]);
+    expect(notifMensagens($this->biz->id))->toHaveCount(0);
+    Bus::assertNotDispatched(DespacharMensagemDoSistemaJob::class);
+});
+
+it('trava ligada · só o número da lista recebe', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => ['5548988887777']]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $nosso = notifContato($this->biz->id, $this->criador->id, '(48) 98888-7777', true);
+    $deFora = notifContato($this->biz->id, $this->criador->id, '(48) 98888-7778', true);
+
+    expect($this->notificador->notificar($this->biz->id, $deFora, 'outbound_default', 'x'))->toBe(ResultadoNotificacao::BarradoPelaTrava)
+        ->and($this->notificador->notificar($this->biz->id, $nosso, 'outbound_default', 'x'))->toBe(ResultadoNotificacao::Enviado);
+    Bus::assertDispatchedTimes(DespacharMensagemDoSistemaJob::class, 1);
+});
+
+it('trava ligada · código de acesso, aviso a dono ou funcionário e as exceções do [W] seguem saindo', function () {
+    config(['envio_cliente.trava_ligada' => true, 'envio_cliente.destinos_permitidos' => []]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '(48) 98888-7003', null);
+    Bus::fake([DespacharMensagemDoSistemaJob::class, \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob::class]);
+
+    expect($this->notificador->notificarSigiloso($this->biz->id, $cliente, 'outbound_default', 'PIN 4821', 'PIN ••••'))->toBe(ResultadoNotificacao::Enviado)
+        ->and($this->notificador->notificarNumero($this->biz->id, '48998767003', 'Dono Fictício', 'Aviso ao dono.'))->toBe(ResultadoNotificacao::Enviado);
+    // Lembrete de saúde, perícia e prazo: chega pelo contrato, dentro de foraDaTrava().
+    $r = app(\App\Services\Envio\TravaDeEnvioAoCliente::class)->foraDaTrava(
+        fn () => app(\App\Contracts\Atendimento\AvisaClienteWhatsapp::class)->avisar($this->biz->id, $cliente, 'Sua perícia é amanhã.'));
+    expect($r)->toBe(['enviado' => true, 'motivo' => null]);
+});

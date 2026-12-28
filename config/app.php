@@ -284,12 +284,13 @@ return [
     | seeders de demo NÃO podem mais gravar nele. O alvo canônico de demo é o
     | `test_business_id` (99). `protected_business_ids` são tenants REAIS que os
     | seeders de demo devem RECUSAR (fail-safe anti-poluição de dado real).
+    | A 247 é a WR2 Cobrança, que recebe os dados reais da 1 no `empresa:migrar`.
     |
     */
     'test_business_id' => (int) env('TEST_BUSINESS_ID', 99),
 
     'protected_business_ids' => array_values(array_filter(array_map(
         'intval',
-        explode(',', (string) env('PROTECTED_BUSINESS_IDS', '1,4'))
+        explode(',', (string) env('PROTECTED_BUSINESS_IDS', '1,4,247'))
     ))),
 ];

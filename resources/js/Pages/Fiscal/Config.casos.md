@@ -5,10 +5,13 @@ irmaos: Config.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-21"
-last_run_ci: "revalidado em 2026-12-21: a tela ganhou a alíquota do Simples da NFS-e (UC-FCFG-22, #12848), a série RPS que abre com 1 e o aviso de erro no topo do card (UC-FCFG-23, #12870); os outros UC não mudaram. UC-FCFG-01 a 20, 22 e 23 passaram no Pest do #12870 (runs 50825455359 e 50825455834); UC-FCFG-21 e a parte de vitest do 23, em vitest local. Anterior: revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
+last_run: "2026-12-28"
+last_run_ci: "2026-12-28: confirmação da alíquota do Simples no card NFS-e (UC-FCFG-36); os outros casos não mudam. 2026-12-25: quadro Dados da empresa na nota (UC-FCFG-30 a 35); os outros casos não mudam. 2026-12-24: card Funções da nota (UC-FCFG-24) e Notas de teste na SEFAZ (UC-FCFG-25 a 28). Anterior: revalidado em 2026-12-21: a tela ganhou a alíquota do Simples da NFS-e (UC-FCFG-22, #12848), a série RPS que abre com 1 e o aviso de erro no topo do card (UC-FCFG-23, #12870); os outros UC não mudaram. UC-FCFG-01 a 20, 22 e 23 passaram no Pest do #12870 (runs 50825455359 e 50825455834); UC-FCFG-21 e a parte de vitest do 23, em vitest local. Anterior: revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
 related_us: [US-FISCAL-009]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-24 (G-6), por leitura do diff do .tsx: o layout virou persistente (#13277) e o menu fica montado entre telas; o conteúdo da tela é o mesmo. Nenhum UC desta tela muda
+de texto ou de status. Os casos novos do QA são do servidor e nascem com teste próprio. -->
 
 > **Revalidação `last_run` 2026-12-02 — botões "Cadastrar contador" e "Salvar envio" no tamanho do protótipo:**
 > trocaram `size="sm"` (14px) pela variante `cowork-primary` (12,5px, a mesma dos outros botões da tela).
@@ -92,6 +95,13 @@ related_us: [US-FISCAL-009]
 | UC-FCFG-21 | a validade do certificado diz "vence hoje" no dia e "EXPIRADO" só depois; o texto do A3 é direto | `[must]` | auditoria 2026-12-11 M7/M8 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FCFG-22 | a alíquota efetiva do Simples da NFS-e (ME/EPP) grava na empresa da sessão e chega à emissão | `[must]` `[T0]` | decisão [W] 2026-12-21 | `NfseConfiguracaoContratoTest` | 🧪 |
 | UC-FCFG-23 | a configuração NFS-e antiga com série "RPS" abre com "1" e salva; erro de validação aparece no topo do card | `[must]` `[T0]` | nota de teste WR2 Cobrança 2026-12-21 | `NfseConfiguracaoContratoTest` · `fiscal-config-nfse-serie.test.ts` | 🧪 |
+| UC-FCFG-24 | as funções da nota ligam e desligam só na empresa da sessão, e nascem desligadas | `[must]` `[T0]` | CU-FISC-12 | `FuncoesDaNotaTest` | 🧪 |
+| UC-FCFG-25 | o roteiro de notas de teste vai inteiro para a homologação, com a empresa em produção, sem mexer em numeração, estoque ou cliente | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
+| UC-FCFG-26 | a trava recusa, antes de enviar, conexão ou XML de produção, nota de venda e série em uso | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
+| UC-FCFG-27 | nota de teste não aparece em lista, total, SPED nem numeração | `[must]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
+| UC-FCFG-28 | o card só existe com a função ligada e a permissão do ambiente; o passo mostra a resposta da SEFAZ | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` · `fiscal-notas-de-teste.test.tsx` | 🧪 |
+| UC-FCFG-29 | Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só | `[must]` `[T0]` | função `aviso_nota` · LGPD, art. 6º | `OutroSistemaTest` | 🧪 |
+| UC-FCFG-36 | a alíquota provisória do Simples não vai para produção; só a confirmada com o contador | `[must]` `[T0]` | decisão [W] 2026-12-28 | `NfseConfiguracaoContratoTest` · `fiscal-aliquota-do-simples` | 🧪 |
 
 ---
 
@@ -363,7 +373,7 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 
 **Dado** uma empresa com notas emitidas em duas séries e uma vizinha com notas em outra
 **Quando** ela abre a aba Séries
-**Então** vê cada série com o próximo número que o emissor daria (maior número emitido + 1, contando notas excluídas, e na série padrão também o contador `business.ultimo_numero_nfe`), quantas notas já saíram nela e onde ela vale (empresa ou local emissor); as séries da vizinha não aparecem, e o dado de demonstração (filial inventada, série 9 com 9013) não existe mais.
+**Então** vê cada série com o próximo número que o emissor daria (maior número emitido + 1, contando notas excluídas, e na série padrão também o contador do modelo: `business.ultimo_numero_nfe`; na NFC-e, `ultimo_numero_nfce` quando `NFEBRASIL_NFCE_CONTADOR_PROPRIO` está ligada), quantas notas já saíram nela e onde ela vale (empresa ou local emissor); as séries da vizinha não aparecem, e o dado de demonstração (filial inventada, série 9 com 9013) não existe mais.
 
 - **Por que existe:** decisão [W] de 2026-08-24 (registrada em `cowork-inbox/fiscal/Config.divergencia.md`: "Séries → leitura real, filial inventada removida"), feita em 2026-11-19.
 - **Fonte:** `ConfigController::seriesFiscais`, que espelha `NfeService::proximoNumeroLocked` sem o lock e as séries de `nfe_locais_emissores`.
@@ -397,6 +407,14 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 
 ---
 
+## UC-FCFG-29 — Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só `[must]` `[T0]`
+
+**Dado** o endereço da empresa e a função ligada **Quando** a nota é autorizada, recusada ou cancelada **Então** o aviso sai assinado, sem dado do cliente, e não repete.
+
+- **Contrato:** função `aviso_nota` · LGPD, art. 6º
+- **Teste:** `OutroSistemaTest` — `UC-FCFG-29 · …`.
+- **Status:** 🧪
+
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
 - [~~BACKLOG~~ · feito em 2026-11-19 → UC-FCFG-17] ~~A validade do certificado aparece com três tons de urgência~~ — vencido, perto de vencer (até 30 dias) e tranquilo. _O cálculo existe no Controller; sem teste dos limiares._
@@ -423,7 +441,7 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
   natureza, guardada por empresa. A apuração do DAS pelo Anexo (US-FISCAL-030, PR #10021), quando
   existir, entra como sugestão e conferência; se vale a DAS digitada ou a calculada é decisão do [W]
   (a proposta é a DAS). Hoje o Financeiro estima o DAS com 6% fixo (`ImpostosController::DAS_RATE`).
-  Pedido da Art Laser; US-PROD-032.
+  Pedido de cliente; US-PROD-032.
 
 ## Como rodar a suíte
 
@@ -481,6 +499,102 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 - **Teste:** `Modules/NFSe/Tests/Feature/NfseConfiguracaoContratoTest.php` — `it('UC-FCFG-23 · config com a série antiga "RPS" abre com "1" e salvar o card passa')` · `tests/js/fiscal-config-nfse-serie.test.ts`.
 - **Status:** 🧪 veredito das lanes `PHP / Pest (NFSe · MySQL)` e vitest.
 
+## UC-FCFG-24 — As funções da nota ligam por empresa `[must]` `[T0]`
+
+**Dado** a aba *Certificado e regime*, card **Funções da nota** **Quando** quem tem `fiscal.config.edit` liga uma função
+**Então** ela vale só na empresa da sessão; sem a permissão, 403; função que não existe e documento de tamanho errado são
+recusados. Tudo nasce desligado. O comando `fiscal:funcoes {empresa}` mostra, liga e desliga o mesmo.
+
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/FuncoesDaNotaTest.php` — `UC-FCFG-24 · …` e `UC-FNFE-105 · com tudo desligado …`.
+- **Status: 🧪**
+
+## UC-FCFG-25 — O roteiro de notas de teste só vai à homologação `[must]` `[T0]`
+
+**Dado** uma empresa em **produção** com a função `notas_de_teste` ligada **Quando** os 16 passos do roteiro rodam (serviço,
+NF-e no estado, fora do estado e a prazo, carta de correção, devolução, cancelamento, inutilização, NFC-e com e sem CPF,
+cancelamento, NFC-e emitida sem internet, NF-e e NFC-e com CBS e IBS em destaque, NFS-e na produção restrita nacional e o cancelamento dela) **Então** toda conexão e todo XML saem com ambiente 2, na série 889, válidos no
+esquema oficial; o último número da empresa, o estoque e os avisos ao cliente não mudam. A NFS-e de teste não é gravada como nota.
+
+- **Uso:** `php artisan fiscal:notas-de-teste {empresa}` ou o card da aba *Certificado e regime*.
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-25 · …`, com SEFAZ simulada.
+- **Status: 🧪**
+
+## UC-FCFG-26 — A trava segura a nota de verdade `[must]` `[T0]`
+
+**Dado** uma nota de teste **Quando** a conexão ou o XML assinado não forem de homologação, ou o endereço da NFS-e de teste for o de produção, **Então** nada é enviado. Quem
+chama não escolhe ambiente, série nem número; nota de teste não sai de venda; empresa que usa a série 889 nas notas dela é recusada.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-26 · …`.
+- **Status: 🧪**
+
+## UC-FCFG-27 — Nota de teste não se mistura com as de verdade `[must]`
+
+**Dado** notas de teste autorizadas **Então** elas, os eventos e a faixa inutilizada delas não aparecem em lista, total do mês,
+SPED, resumo do dia nem na sequência de números.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-27 · …`.
+- **Status: 🧪**
+
+## UC-FCFG-28 — Quem pode rodar, e o que a tela mostra `[must]` `[T0]`
+
+**Dado** a função desligada **Então** o card não aparece e a rota responde 404; sem `fiscal.config.ambiente`, 403. **Quando** o
+roteiro roda, cada passo mostra a resposta da SEFAZ; se ela não responder, os outros não são tentados.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php` — `UC-FCFG-28 · …` · `tests/js/fiscal-notas-de-teste.test.tsx`.
+- **Status: 🧪**
+
+## UC-FCFG-30 — Sem os dados da empresa, a nota não sai e a recusa diz o que falta `[must]`
+
+**Dado** uma empresa criada só no online, com certificado, regime e NCM **Quando** ela emite NF-e ou NFC-e sem CNPJ e endereço
+próprios **Então** nada é enviado, e a mensagem manda preencher *Dados da empresa na nota*.
+
+- **Teste:** `Modules/Fiscal/Tests/Feature/EmitenteDaEmpresaTest.php` — `UC-FCFG-30 · …`, com SEFAZ simulada.
+- **Status: 🧪**
+
+## UC-FCFG-31 — A empresa preenche os próprios dados, e a nota sai com eles `[must]` `[T0]`
+
+**Dado** a função `cadastro_emitente` ligada **Quando** quem tem `fiscal.config.edit` digita o CNPJ, busca o resto e salva
+**Então** a NF-e e a NFC-e saem com CNPJ, razão social, inscrição, endereço e cidade dela. Buscar só preenche; quem grava é o salvar.
+A cidade sai do CEP, com o código do IBGE.
+
+- **Teste:** `EmitenteDaEmpresaTest.php` — `UC-FCFG-31 · …` · `tests/js/fiscal-dados-da-empresa.test.tsx`.
+- **Status: 🧪**
+
+## UC-FCFG-32 — Quem usa o programa instalado só vê `[must]` `[T0]`
+
+**Dado** uma empresa que recebe o cadastro do programa instalado **Quando** ela abre o quadro ou alguém tenta gravar **Então** os
+dados aparecem sem edição, a gravação é recusada e nada muda.
+
+- **Teste:** `EmitenteDaEmpresaTest.php` — `UC-FCFG-32 · …` · `tests/js/fiscal-dados-da-empresa.test.tsx`.
+- **Status: 🧪**
+
+## UC-FCFG-33 — Desligado por empresa e só na própria empresa `[must]` `[T0]`
+
+**Dado** a função desligada **Quando** alguém abre ou grava **Então** o quadro não aparece e a gravação responde 404; sem a permissão,
+403; a empresa é sempre a da sessão.
+
+- **Teste:** `EmitenteDaEmpresaTest.php` — `UC-FCFG-33 · …`.
+- **Status: 🧪**
+
+## UC-FCFG-34 — Dado que a SEFAZ recusaria não é gravado `[must]`
+
+**Dado** o quadro **Quando** o CNPJ é inválido, tem letras ou é diferente do certificado, falta a inscrição, o CEP não existe ou é de
+outro estado, ou a empresa que já emitiu troca de CNPJ **Então** nada é gravado e o campo diz por quê. "Já emitiu" vale para toda
+NF-e, NFC-e e NFS-e que não foi recusada, inclusive em contingência ou no meio do envio. Estado da loja por extenso vira a sigla; o que
+não dá para reconhecer é recusado, nunca trocado. CNPJ que está em outra empresa do sistema gera aviso, sem dizer qual.
+
+- **Teste:** `EmitenteDaEmpresaTest.php` — `UC-FCFG-34 · …`.
+- **Status: 🧪**
+
+## UC-FCFG-35 — O regime da nota acompanha o da Tributação `[must]`
+
+**Dado** a função ligada **Quando** a empresa escolhe Lucro Presumido ou Real na Tributação **Então** a nota sai como regime normal.
+O Simples acima do limite do estado é mantido, e com a função desligada nada muda. Salvar só o endereço, ou gravar a Tributação pela
+primeira vez com "Simples", não rebaixa quem já está no regime normal: isso só acontece quando a pessoa troca o regime.
+
+- **Teste:** `EmitenteDaEmpresaTest.php` — `UC-FCFG-35 · …`.
+- **Status: 🧪**
+
 ## Trilha do tempo
 
 - 2026-12-21 · [W+C] `UC-FCFG-23` — série "RPS" da configuração NFS-e antiga abre como "1"; aviso de erro no topo do card. UC-FCFG-13/22 relidos: a regra de validação do POST não mudou.
@@ -512,3 +626,14 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
   o 4º card, **Envio de documentos**, com `UC-FCFG-05`. **Nenhum teste re-executado** (Pest = CT 100).
 - 2026-07-27 · [CC] `sdd-from-source` (Onda 1 / S2): **3 UC** derivados do §6 do SDD; 2 herdam testes existentes, 1 nasce com teste novo. Os 5 itens de backlog que citavam a feature flag do SPED foram **movidos** para a tela dona (`Sped`) em vez de duplicados. Divergência charter × código registrada, **não** resolvida (intenção é de [W]).
 - 2026-10-29 · [W+C] Pedido P-155 "Dois CNPJs com regimes diferentes na mesma conta" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
+
+## UC-FCFG-36 — A alíquota provisória do Simples não vai para produção `[must]` `[T0]`
+
+**Dado** uma empresa ME/EPP do Simples com a alíquota efetiva gravada sem a confirmação do contador
+**Quando** alguém troca a NFS-e para produção, ou muda o número com a empresa já em produção
+**Então** o servidor recusa, diz que a alíquota é provisória e nada grava. Com "Confirmada pelo contador" marcada, grava com a data, e quem confirmou fica no registro de atividades. Mudar o número desmarca a confirmação. Homologação aceita a provisória.
+
+- **Por que existe:** a alíquota de teste gravada em homologação seguiria para a nota real na troca de ambiente. [W] 2026-12-28: "Fazer a trava". O que já estava gravado nasce sem confirmação.
+- **Última trava:** a emissão em produção também recusa a provisória antes de chamar a Sefin (empresa que entrou no Simples depois de já estar em produção). MEI e não optante não usam o campo e não são afetados.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseConfiguracaoContratoTest.php` — `UC-FCFG-36 · …` (2 casos) · `tests/js/fiscal-aliquota-do-simples.test.tsx`.
+- **Status:** 🧪 veredito da lane `PHP / Pest (NFSe · MySQL)`.

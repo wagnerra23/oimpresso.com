@@ -47,9 +47,17 @@
  *   node scripts/governance/sec5-derive.mjs --write     # regrava o §5 derivado
  *   node scripts/governance/sec5-derive.mjs --audit     # diagnóstico: bullets de limite != 1
  *   node scripts/governance/sec5-derive.mjs --migrate   # one-shot: extrai a fonte do §5 atual
+ *   node scripts/governance/sec5-derive.mjs --secao <nome>  # imprime UMA seção do proibicoes.md
  *   node scripts/governance/sec5-derive.mjs --selftest
+ *
+ * ── REGRAS POR PASTA (ADR 0512) ─────────────────────────────────────────────────────
+ * O `CLAUDE.md` deixou de importar o `proibicoes-essencial.md`. Cada seção do
+ * `proibicoes.md` fora do §5 tem um destino em `SECOES`: ou vira `.claude/rules/
+ * proibicoes-<nome>.md` (texto literal, abre ao tocar a pasta), ou fica sob demanda,
+ * nomeada no índice do `CLAUDE.md`. Seção sem destino reprova o `--check`: é o que
+ * impede uma regra nova de nascer sem ninguém a carregar.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,7 +68,84 @@ const REPO_ROOT = process.env.SEC5_ROOT
 const PROIBICOES = join(REPO_ROOT, 'memory', 'proibicoes.md');
 const FONTE = join(REPO_ROOT, 'memory', 'licoes-rejeitadas.md');
 const ESSENCIAL = join(REPO_ROOT, 'memory', 'proibicoes-essencial.md');
+const RULES_DIR = join(REPO_ROOT, '.claude', 'rules');
+const CLAUDE_MD = join(REPO_ROOT, 'CLAUDE.md');
 const NL = String.fromCharCode(10);
+
+const PHP = ['Modules/**/*.php', 'app/**/*.php'];
+const TELA = ['resources/js/Pages/**', 'Modules/**/Resources/js/**'];
+
+/**
+ * Destino de cada seção `## ` do proibicoes.md fora do §5 (ADR 0512).
+ *   paths  → gera `.claude/rules/proibicoes-<nome>.md`, que abre ao tocar esses arquivos.
+ *   rule   → já existe rule escrita à mão com o essencial da seção; não duplica.
+ *   nenhum → sob demanda: `--secao <nome>`.
+ * Todo `nome` tem de aparecer no índice do CLAUDE.md.
+ */
+export const SECOES = [
+  { nome: 'regra-zero', re: /^## REGRA ZERO/ },
+  { nome: 'registra', re: /^## REGRA PRIMÁRIA/, paths: [...PHP, '**/Database/Migrations/*.php', 'database/migrations/**'] },
+  { nome: 'valor-estoque', re: /^## REGRA MESTRE/, rule: 'calculo-valor-estoque.md' },
+  { nome: 'precedencia', re: /^## REGRA DE PRECEDÊNCIA/, paths: [...TELA, '**/*.charter.md', '**/*.casos.md', 'memory/requisitos/**/SPEC.md'] },
+  { nome: 'ambiente', re: /^## Ambiente/, paths: ['scripts/infra/**', '.github/workflows/**', 'composer.json', 'config/mcp.php', '**/*.ps1'] },
+  { nome: 'codigo', re: /^## Código/, paths: [...PHP, 'database/migrations/**'] },
+  { nome: 'gap-hostinger', re: /^## Tier 0 gaps/ },
+  { nome: 'design-cowork', re: /^## Design System \/ Pacote Cowork/, paths: ['resources/css/**', 'prototipo-ui/**'] },
+  { nome: 'memoria', re: /^## Memória\/governança/, paths: ['memory/**', '.claude/rules/**', '.claude/skills/**'] },
+  { nome: 'comportamento', re: /^## Comportamento Claude/ },
+  { nome: 'mwart', re: /^## Processo MWART/, paths: [...TELA, 'resources/views/**'] },
+  { nome: 'multi-tenant', re: /^## Multi-tenant Tier 0/, paths: [...PHP, '**/Database/Migrations/*.php', 'database/migrations/**'] },
+  { nome: 'fsm', re: /^## FSM Pipeline/, paths: ['app/Domain/Fsm/**', 'app/Transaction.php', 'database/seeders/Fsm*', 'Modules/{Repair,OficinaAuto,ComunicacaoVisual,NfeBrasil,Producao}/**/*.php', 'resources/js/Pages/Sells/**'] },
+  { nome: 'claim', re: /^## Claim sem evidência/, paths: ['.htaccess', 'public/.htaccess', 'app/Http/Middleware/**', 'app/Http/Kernel.php', 'app/Providers/**', 'routes/**', 'Modules/**/Routes/**', 'bootstrap/app.php', ...TELA] },
+  { nome: 'sempre', re: /^## Sempre fazer/, paths: [...PHP, 'scripts/governance/**', '.claude/hooks/**'] },
+];
+
+/** Seções `## ` do proibicoes.md, sem o §5. @returns {{ head: string, texto: string }[]} */
+export function secoesForaDoSec5(proibicoesTexto) {
+  const linhas = proibicoesTexto.split(NL);
+  const out = [];
+  for (let i = 0; i < linhas.length; i++) {
+    if (!/^## /.test(linhas[i])) continue;
+    let e = i + 1;
+    while (e < linhas.length && !/^## /.test(linhas[e])) e++;
+    if (!/^##\s+Ideias avaliadas e DESCARTADAS/i.test(linhas[i])) out.push({ head: linhas[i], texto: linhas.slice(i, e).join(NL).trim() });
+    i = e - 1;
+  }
+  return out;
+}
+
+/** Link relativo a `memory/` → relativo a `.claude/rules/`. */
+export function relinkar(texto) {
+  return texto.replace(/\]\((?!https?:|#|\/)([^)\s]+)\)/g, (_, alvo) => {
+    const raiz = join('memory', alvo).split('\\').join('/');
+    return raiz.startsWith('.claude/rules/') ? `](${raiz.slice('.claude/rules/'.length)})`
+      : raiz.startsWith('.claude/') ? `](../${raiz.slice('.claude/'.length)})` : `](../../${raiz})`;
+  });
+}
+
+/**
+ * Monta as rules por pasta e aponta o que ficou sem destino.
+ * @returns {{ arquivos: Map<string, string>, erros: string[] }}
+ */
+export function regrasPorPasta(proibicoesTexto, claudeMd, secoes = SECOES) {
+  const arquivos = new Map();
+  const erros = [];
+  const usadas = new Set();
+  for (const s of secoesForaDoSec5(proibicoesTexto)) {
+    const d = secoes.filter((x) => x.re.test(s.head));
+    if (d.length !== 1) { erros.push(`seção com ${d.length} destinos em SECOES (tem de ser 1): "${s.head.slice(0, 80)}"`); continue; }
+    usadas.add(d[0].nome);
+    if (!claudeMd.includes('`' + d[0].nome + '`')) erros.push(`seção \`${d[0].nome}\` ausente do índice do CLAUDE.md`);
+    if (!d[0].paths) continue;
+    arquivos.set(`proibicoes-${d[0].nome}.md`, [
+      '---', 'paths:', ...d[0].paths.map((p) => `  - ${JSON.stringify(p)}`), '---', '',
+      `<!-- GERADO por scripts/governance/sec5-derive.mjs --write — NÃO EDITE. Fonte: memory/proibicoes.md (ADR 0512). -->`, '',
+      relinkar(s.texto), '',
+    ].join(NL));
+  }
+  for (const x of secoes) if (!usadas.has(x.nome)) erros.push(`destino \`${x.nome}\` não casa com nenhuma seção do proibicoes.md`);
+  return { arquivos, erros };
+}
 
 const H_SEC5 = /^##\s+Ideias avaliadas e DESCARTADAS/i;
 const H_LAPIDE = /^### 20\d\d-\d\d-\d\d/;
@@ -206,7 +291,7 @@ function trimBordas(arr) {
 /**
  * Versão de BOOT do proibicoes.md (ADR 0492): o arquivo inteiro com a região §5
  * trocada pelo preâmbulo + um ÍNDICE de uma linha por lápide (data — título).
- * É o que o `CLAUDE.md` importa; o §5 com os limites segue em proibicoes.md e as
+ * Desde a ADR 0512 o `CLAUDE.md` não importa mais este arquivo: manda procurar o tema nele; o §5 com os limites segue em proibicoes.md e as
  * lápides completas em licoes-rejeitadas.md. O índice usa bullets, nunca `### 20xx`,
  * pra nenhum parser de lápide enxergar entradas aqui.
  */
@@ -219,7 +304,7 @@ export function essencial(proibicoesTexto, fonteTexto) {
   const sec = [
     ...trimBordas(preambulo),
     '',
-    `> ⚠️ **Versão de boot (ADR 0492).** Aqui vai só o título de cada lápide (${lapides.length}).`,
+    `> ⚠️ **Versão curta (ADR 0492), sob demanda desde a ADR 0512.** Aqui vai só o título de cada lápide (${lapides.length}).`,
     '> O LIMITE de cada uma (a regra que previne) está em [`memory/proibicoes.md`](proibicoes.md) §5,',
     '> e a lápide completa em [`memory/licoes-rejeitadas.md`](licoes-rejeitadas.md).',
     '> **Antes de propor gate, hook, script, lint ou mecanismo novo, procure o tema neste índice',
@@ -402,6 +487,16 @@ function selftest() {
   t.push(['essencial: seções vizinhas intactas', essLinhas.includes('## Antes') && essLinhas.includes('x') && essLinhas.includes('## Depois') && essLinhas.includes('y')]);
   t.push(['essencial: preserva a doutrina do preâmbulo', ess.includes('doutrina do preâmbulo')]);
   t.push(['essencial: aponta o §5 e a fonte', ess.includes('proibicoes.md') && ess.includes('licoes-rejeitadas.md')]);
+  // regras por pasta (ADR 0512)
+  const PR2 = ['# P', '', '## Alfa', '- ⛔ regra A ([x](decisions/1.md)) ([r](../.claude/rules/y.md))', '', '## Ideias avaliadas e DESCARTADAS — t', '- lápide', '', '## Beta', '- ⛔ regra B', ''].join('\n');
+  const S2 = [{ nome: 'alfa', re: /^## Alfa/, paths: ['app/**'] }, { nome: 'beta', re: /^## Beta/ }];
+  const rp = regrasPorPasta(PR2, 'ver `alfa` e `beta`', S2);
+  const alfa = rp.arquivos.get('proibicoes-alfa.md') || '';
+  t.push(['por pasta: seção com paths vira rule com o texto e o path', alfa.includes('regra A') && alfa.includes('  - "app/**"') && rp.erros.length === 0]);
+  t.push(['por pasta: link é refeito a partir de .claude/rules/', alfa.includes('](../../memory/decisions/1.md)') && alfa.includes('](y.md)')]);
+  t.push(['por pasta: §5 não vira rule', ![...rp.arquivos.values()].some((x) => x.includes('lápide'))]);
+  t.push(['BITE: seção nova sem destino é acusada', regrasPorPasta(PR2 + '\n## Gama\n- ⛔ regra C\n', '`alfa` `beta`', S2).erros.length === 1]);
+  t.push(['BITE: seção fora do índice do CLAUDE.md é acusada', regrasPorPasta(PR2, 'ver `alfa`', S2).erros.length === 1]);
   // BITE do --check: drift é detectado
   t.push(['BITE: --check detecta drift', sec5Atual(ap).trimEnd() !== derivar(FONTE_FIX).replace('não faça A', 'MUTADO').trimEnd()]);
 
@@ -421,6 +516,15 @@ function main() {
     writeFileSync(FONTE, atual, 'utf8');
     const n = partir(atual.split('\n')).lapides.length;
     console.log(`✓ fonte criada: memory/licoes-rejeitadas.md — ${n} lápides, ${atual.length} chars (íntegras).`);
+    return 0;
+  }
+
+  if (arg.includes('--secao')) {
+    const nome = arg[arg.indexOf('--secao') + 1];
+    const d = SECOES.find((x) => x.nome === nome);
+    const s = d && secoesForaDoSec5(readFileSync(PROIBICOES, 'utf8')).find((x) => d.re.test(x.head));
+    if (!s) { console.error(`✗ seção "${nome ?? ''}" não existe. Use: ${SECOES.map((x) => x.nome).join(' · ')}`); return 1; }
+    console.log(s.texto);
     return 0;
   }
 
@@ -456,10 +560,14 @@ function main() {
     writeFileSync(ESSENCIAL, ess, 'utf8');
     console.log(`✓ §5 derivado regravado — ${derivado.length} chars.`);
     console.log(`✓ proibicoes-essencial.md regravado — ${ess.length} chars (de ${novoProib.length}).`);
+    const { arquivos, erros } = regrasPorPasta(novoProib, readFileSync(CLAUDE_MD, 'utf8'));
+    for (const [nome, txt] of arquivos) writeFileSync(join(RULES_DIR, nome), txt, 'utf8');
+    console.log(`✓ ${arquivos.size} rules por pasta regravadas em .claude/rules/.`);
+    if (erros.length) { for (const e of erros) console.error(`  ✗ ${e}`); return 1; }
     return 0;
   }
 
-  // --check (default): DUAS pernas independentes.
+  // --check (default): quatro pernas.
   // (1) não-perda — nenhum limite da fonte some no derivado (o que importa);
   // (2) sincronia — o §5 no disco é exatamente o que o gerador produz (anti-drift).
   const np = conferirNaoPerda(fonteTxt, derivado);
@@ -478,6 +586,15 @@ function main() {
     const noDisco = existsSync(ESSENCIAL) ? readFileSync(ESSENCIAL, 'utf8') : null;
     if (noDisco === esperado) {
       console.log(`  OK — proibicoes-essencial.md em dia (${esperado.length} chars).`);
+      // (4) as rules por pasta são as do proibicoes atual, e toda seção tem destino (ADR 0512)
+      const { arquivos, erros } = regrasPorPasta(proibTxt, readFileSync(CLAUDE_MD, 'utf8'));
+      for (const [nome, txt] of arquivos) {
+        const p = join(RULES_DIR, nome);
+        if (!existsSync(p) || readFileSync(p, 'utf8') !== txt) erros.push(`.claude/rules/${nome} ausente ou drifado — rode --write`);
+      }
+      for (const f of readdirSync(RULES_DIR)) if (/^proibicoes-/.test(f) && !arquivos.has(f)) erros.push(`.claude/rules/${f} não é gerado por nenhuma seção — apague`);
+      if (erros.length) { for (const e of erros) console.error(`  ✗ ${e}`); return 1; }
+      console.log(`  OK — ${arquivos.size} rules por pasta em dia; toda seção tem destino.`);
       return 0;
     }
     console.error(noDisco === null

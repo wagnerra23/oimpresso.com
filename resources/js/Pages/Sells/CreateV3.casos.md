@@ -370,14 +370,21 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 - O botão **Salvar como orçamento** grava o orçamento (UC-V401), sem depender do papel de demonstração; a tela já exige `sell.create` para abrir.
 - Sem a gravação, a situação segue com as etapas da cena e o botão avança em memória.
 
-## UC-V407 · Gravando, o detalhe do item não traz tributação fixa
+## UC-V407 · Gravando, a Tributação do item é a do cadastro, só para conferir
 
-**Status:** 🧪 — `tests/js/sells-v3-gravando-sem-cena.test.tsx`, sem veredito no manifesto ainda.
+**Status:** 🧪 — `tests/js/sells-v3-gravando-sem-cena.test.tsx` + `tests/js/sells-v3-item-gravando.test.tsx` (tela) e `tests/Feature/Sells/SellsCreateV3ImpostosDoItemTest.php` (rota, lane `sells-pest`), sem veredito no manifesto ainda.
 
-- **Dado** a gravação ligada e um item na venda,
-- **Quando** o operador abre **Impostos** ou o detalhe do item,
-- **Então** o painel diz que, na nova venda, o detalhe mostra só o que é gravado: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e fluxo, preço e anexos do item ainda não são gravados. Não há aba Tributação; NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
+- **Dado** a gravação ligada e um item do cadastro na venda,
+- **Quando** o operador abre **Impostos** (ou o detalhe do item e depois a aba Tributação),
+- **Então** a aba **Tributação** mostra, **só para conferir**, o que a nota vai destacar para aquele produto: NCM, CFOP, origem → destino (UF do cliente), base de cálculo e cada imposto com CST/CSOSN, alíquota e valor estimado, mais o total destacado.
+- O número vem de `GET /sells/create-v3/produtos/{id}/impostos`, que não calcula nada próprio: chama a mesma prévia do simulador do Fiscal (`PreviaTributariaDoItem`), que monta o item pela função da emissão da NF-e. A resposta é igual à do simulador para a mesma entrada. Só lê, do business da sessão (produto de outra empresa é 404), com a permissão de quem vende (`sell.create`).
+- Produto sem NCM válido no cadastro aparece como **"produto sem NCM"**: a nota usaria o NCM padrão da empresa. Quando a emissão recusaria o item, a aba diz por quê.
+- Nada se edita nem se confirma: sem campo, sem "Confirmar item", e o link **"Corrigir no cadastro do produto"** abre o cadastro em outra aba. A tributação não se troca na venda (decisão [W] de 2026-11-19, #11191: *a venda avisa a natureza dos itens e leva ao atalho de correção do produto*).
+- A estimativa **não entra no total da venda**; o valor definitivo é o da emissão da nota.
+- NCM `39199090`, CFOP `5102`, CST e alíquota 18 da cena não aparecem. Fluxo, preço e anexos seguem fora do detalhe gravando.
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
+
+_Até 2026-12-22 a aba Tributação ficava escondida gravando. A decisão de 2026-11-19 proibia **trocar** a tributação na venda, não **mostrá-la**: esconder ia além dela e só revelava NCM ou CST errado na rejeição da SEFAZ._
 
 _Desde 2026-12-18 (UC-V433) o detalhe gravando tem as abas Geral, Produção e Observação; até então era só o aviso._
 
@@ -1800,7 +1807,7 @@ Valor: nenhum. Não entra em total, comissão nem estoque.
 
 ## UC-V436 · Gravando, o plano de parcelas vira um título a receber por parcela, com forma e conta de destino
 
-**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda) e, para a conta em que o dinheiro entra, `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (mesma lane). Sem veredito no manifesto ainda.
 
 Âncora: pedido do [L] (21/12/2026) — "conta de destino e tipo de pagamento das parcelas", da fila de ligações da V3; escopo "gravar o plano" escolhido pelo [W] no mesmo dia. Gerador e tabela de parcelas de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (seção `sells-parcelas.jsx`), e a dependência descrita no `RUNBOOK-create-v3.md` §Preparação do fechamento ("gravação atômica do plano no Financeiro, com idempotência, datas/contas reais e dupla prova").
 
@@ -1811,6 +1818,7 @@ Valor: nenhum. Não entra em total, comissão nem estoque.
 - **Então** a parcela RECEBIDA vai como pagamento da venda (Dinheiro ou Cartão de crédito, com a conta do núcleo) e cada parcela A RECEBER vira um título a receber no Financeiro, com valor, vencimento, forma (`Titulo::FORMAS_PAGAMENTO`) e conta: o título da venda leva o pago + a 1ª parcela, e as demais são títulos filhos `n/N`.
 - **E** `[T0]` o servidor confere de novo, em centavos: se não fechar, a venda inteira volta com o motivo; conta de outra empresa recusa; valor com vírgula recusa (incidente `num_uf` de 2026-06-05).
 - **E** pagamento que chega depois (pela tela da venda, ou baixa no título da venda) quita o título da venda e o que passar dele abate as parcelas seguintes, na ordem, sem perder os vencimentos; o estorno devolve o plano. Parcela que já recebeu baixa no Financeiro fica como está. Na venda de 156,23 em 52,08 · 52,08 · 52,07: a 2ª baixada no Financeiro e depois a 1ª paga pela venda deixam aberto só 52,07 (revisão do [L] no #12891).
+- **E** esse dinheiro entra na conta combinada na parcela que ele quita, pelos dois botões da gaveta ("Adicionar" e "Receber"): com a 1ª já paga, vale a conta da 2ª. A conta escolhida na hora vale mais; sem conta combinada, ou com ela excluída, segue a primeira da empresa. O que o banco avisou não muda de conta, o troco sai de onde o pagamento entrou, e conta reservada a outra pessoa recusa o "Receber" em vez de lançar em outra. Achado do smoke de 28/12/2026: os dois botões ignoravam a conta da parcela.
 - **E** se o total da venda mudar depois (edição), o plano deixa de valer: o Financeiro volta ao título único, com o total menos o que as parcelas com baixa já levam, e cancela as parcelas sem baixa — a soma dos títulos vivos é sempre o total da venda.
 - **E** cancelar ou excluir a venda cancela as parcelas junto com o título da venda.
 - **Quando** é orçamento, reabertura de orçamento, parcela recebida em PIX/Boleto, ou à vista somado ao plano passa do total,
@@ -1944,7 +1952,7 @@ Estoque: a baixa segue a quantidade da linha, que é a área cobrada (já era a 
 - **E** tudo vai para a linha e daí em `producao_linhas[]`, e o servidor guarda em `sell_line_producao` (`MedidasDaLinhaV3`). Reaberto o orçamento (UC-V419), os campos voltam como foram gravados.
 - **E** posto ou local de outra empresa não grava (Tier 0); prioridade fora da lista e data inválida também não, e a tela avisa a data inválida antes de enviar.
 - **E** "Requisitar do estoque" é só instrução para a produção: **não reserva nem baixa estoque**. Nada disto sai no documento do cliente.
-- Não estão aqui: "Em produção" (a situação vem das etapas da venda) e "Anexar arquivo" (a venda ainda não guarda arquivo; só o caminho). A OS da produção ainda não copia estes campos: hoje copia só as medidas, a impressão, o local e o funcionário (UC-PCROT-09).
+- Não estão aqui: "Em produção" (a situação vem das etapas da venda) e "Anexar arquivo" (a venda ainda não guarda arquivo; só o caminho). Na empresa com Produção, a OS que nasce da venda aprovada copia estas instruções, menos a observação interna (UC-PCROT-16, em `ProducaoOsDaVendaV3ContratoTest`).
 
 Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o Pest, que o total do orçamento segue 130,00.
 

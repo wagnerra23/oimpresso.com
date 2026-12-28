@@ -48,6 +48,8 @@ const LABEL: Record<CrossKind, string> = {
 interface FinCrossLinkifyProps {
   text: string;
   className?: string;
+  /** Marca → nome que a pessoa conhece ('#V-5' → 'Venda 1001'). Sem entrada, sai a marca. */
+  nomes?: Record<string, string> | null;
 }
 
 function findAllRefs(text: string): RefMatch[] {
@@ -68,7 +70,7 @@ function findAllRefs(text: string): RefMatch[] {
   return refs.sort((a, b) => text.indexOf(a.raw) - text.indexOf(b.raw));
 }
 
-export function FinCrossLinkify({ text, className = '' }: FinCrossLinkifyProps) {
+export function FinCrossLinkify({ text, className = '', nomes }: FinCrossLinkifyProps) {
   if (!text) return null;
   const refs = findAllRefs(text);
   if (refs.length === 0) return <span className={className}>{text}</span>;
@@ -92,9 +94,9 @@ export function FinCrossLinkify({ text, className = '' }: FinCrossLinkifyProps) 
           e.stopPropagation();
           router.visit(ref.href);
         }}
-        title={`Ir para ${LABEL[ref.kind]} ${ref.raw}`}
+        title={`Ir para ${nomes?.[ref.raw] ?? `${LABEL[ref.kind]} ${ref.raw}`}`}
       >
-        {ref.raw}
+        {nomes?.[ref.raw] ?? ref.raw}
       </button>,
     );
     cursor = at + ref.raw.length;

@@ -132,7 +132,7 @@ it('com o caixa, a entrada aparece sem as abas que dariam 403', function () {
 // conciliação e contas; Cobrança é aba do Financeiro, junto da configuração (botão Configurar).
 it('entradas por assunto: Caixa sozinho, Banco e Financeiro com as abas deles', function () {
     fmenuEntrar($this, ['view_cash_register', 'financeiro.dashboard.view', 'financeiro.extrato.view',
-        'financeiro.conciliacao.manage', 'financeiro.contas_bancarias.manage']);
+        'financeiro.conciliacao.manage', 'financeiro.contas_bancarias.manage', 'business_settings.access']);
     $resposta = $this->get('/financeiro/configuracoes/contador');
     $resposta->assertOk();
 
@@ -153,6 +153,36 @@ it('entradas por assunto: Caixa sozinho, Banco e Financeiro com as abas deles', 
         ->and($abas['Financeiro'] ?? [])->toContain('cobranca')
         ->and($abas['Financeiro'] ?? [])->toContain('gateway')
         ->and($abas['Financeiro'] ?? [])->not->toContain('extrato');
+});
+
+it('o gateway de pagamento só aparece para quem abre a tela dele', function () {
+    fmenuEntrar($this, ['financeiro.dashboard.view']);
+    expect(fmenuHrefs($this))->not->toContain('/settings/payment-gateways');
+});
+
+// [W] 2026-12-25 "Sim, levar ao Caixa": o Fechamento do dia da rede de lojas é aba do Caixa, só com a função ligada (UC-VLOJ-794).
+it('o Fechamento do dia entra no Caixa só com a função ligada, e quem só fecha o dia cai direto nele', function () {
+    $caixa = function (): ?array {
+        $menu = (array) data_get($this->get('/financeiro/configuracoes/contador')->assertOk()->viewData('page'), 'props.shell.menu', []);
+
+        return collect($menu)->firstWhere('shortcut', 'G X');
+    };
+    $regra = fn (bool $v) => app(\App\Services\Loja\RegrasDaLoja::class)->definir((int) $this->biz->id, 'fechamento_da_rede', $v);
+
+    $regra(false);
+    fmenuEntrar($this, ['close_cash_register']);
+    expect($caixa())->toBeNull();
+    $regra(true);
+    expect(array_column($caixa()['ghosts'], 'href'))->toBe(['/loja/fechamento'])->and($caixa()['href'])->toEndWith('/loja/fechamento');
+    $this->get('/loja/fechamento')->assertOk();
+
+    fmenuEntrar($this, ['close_cash_register', 'view_cash_register']);
+    expect(array_column($caixa()['ghosts'], 'key'))->toBe(['caixa', 'fechamento'])->and($caixa()['href'])->toEndWith('/financeiro/caixa');
+    fmenuEntrar($this, ['view_cash_register']);
+    expect(array_column($caixa()['ghosts'], 'key'))->toBe(['caixa']);
+    $regra(false);
+    fmenuEntrar($this, ['close_cash_register', 'view_cash_register']);
+    expect(array_column($caixa()['ghosts'], 'key'))->toBe(['caixa']);
 });
 
 it('todo link que o menu mostra abre sem 403', function () {

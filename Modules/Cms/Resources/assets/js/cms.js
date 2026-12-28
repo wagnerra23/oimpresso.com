@@ -120,13 +120,15 @@ window.onscroll = function(e) {
     }
 };
 
-    new Splide("#unique-id-2", {
+var carousel = document.querySelector("#unique-id-2");
+if (carousel && typeof Splide !== "undefined") {
+    new Splide(carousel, {
       type: "loop",
       perPage: 3,
       focus: "center",
       start: 1,
       direction: "ttb",
-      height: document.querySelector("#unique-id-2").getBoundingClientRect().height + "px",
+      height: carousel.getBoundingClientRect().height + "px",
       breakpoints: {
         800: {
           perPage: 2.5,
@@ -141,3 +143,4 @@ window.onscroll = function(e) {
       },
       pagination: !1
     }).mount();
+}

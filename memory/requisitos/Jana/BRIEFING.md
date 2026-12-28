@@ -2,7 +2,7 @@
 id: requisitos-jana-briefing
 module: Jana
 status: producao
-updated_at: "2026-12-16"
+updated_at: "2026-12-22"
 distilled_at: "2026-10-14"
 distilled_by: jana:distill-module-truth
 ---
@@ -19,6 +19,8 @@ O módulo Jana opera como a camada de inteligência artificial do Oimpresso, pro
 - Avaliações regulares (RAGAS) e sistema de telemetria implementados.
 - Telas Inertia em funcionamento: Index, Chat, Memoria, Alertas, Ações, Pro, Plataforma e TelaUnica.
 - Tela única (`/ia/unica`, charter `TelaUnica.charter.md`, casos UC-JUNICA): a conversa fica no centro; a decisão chega como mensagem, uma por vez, com Sim, Editar e Depois, e Ctrl+Enter aprova a que está à vista; "Desfazer" aparece também na conversa; perguntas prontas até a pessoa falar e o aviso de que a IA pode errar; Tarefas em duas listas (Com você, Com a Jana), com "Você deixou para depois" trazendo de volta a decisão adiada "Peça uma tarefa" entregando o pedido à conversa e "Avisos da Jana" com os desvios de meta, cada um com "Perguntar" na conversa, e "Sugestões da Jana" (clientes parados, quem deve, OS atrasadas) com "Pode fazer" que vira tarefa pela conversa; o registro que a decisão usou abre ao lado, em até três abas; no detalhe da tarefa, a janela **Ao vivo** mostra o que a Jana está lendo (só no trabalho longo, o único que lê dados), e o dono **orienta** a Jana (o texto entra nas etapas) e **assume** a tarefa ou a devolve. As peças e as rotas são as do motor da Forja (`/forja/motor`): nada sai para cliente sem o sim.
+- Conectar meu Claude (`/ia/conectar-claude`, em Sistema, US-COPI-155): o dono liga o próprio Claude Desktop, vê as conexões e desliga. Só leitura e só a empresa dele (US-COPI-154).
+- Conexões de IA (`/superadmin/conexoes-ia`, em Plataforma › Manutenção, US-COPI-156): só o superadmin vê quem ligou o Claude em cada empresa, o uso em 30 dias, e corta uma conexão ou todas da empresa.
 
 ## Gaps
 - Aprimoramento necessário na função `context_recall`, que ainda não atende plenamente às expectativas.

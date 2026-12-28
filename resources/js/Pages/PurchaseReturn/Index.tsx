@@ -28,7 +28,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ExternalLink, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -123,6 +123,8 @@ interface Detalhe {
     ref_no: string;
     total_texto: string;
     pago_texto: string;
+    /** Abatido da conta da compra ou recebido pelo Financeiro. */
+    acertado_texto?: string | null;
     devido_texto: string;
     pagamento: string;
     pagamento_rotulo: string;
@@ -290,6 +292,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                       <dd className="text-right font-mono">{detalhe.devolucao_compra.total_texto}</dd>
                       <dt className="text-muted-foreground">Recebido</dt>
                       <dd className="text-right font-mono">{detalhe.devolucao_compra.pago_texto}</dd>
+                      {detalhe.devolucao_compra.acertado_texto && (
+                        <>
+                          <dt className="text-muted-foreground">Acertado no Financeiro</dt>
+                          <dd className="text-right font-mono">{detalhe.devolucao_compra.acertado_texto}</dd>
+                        </>
+                      )}
                       <dt className="text-muted-foreground">A receber</dt>
                       <dd className="text-right font-mono">{detalhe.devolucao_compra.devido_texto}</dd>
                       <dt className="text-muted-foreground">Situação</dt>
@@ -530,13 +538,13 @@ export default function DevolucoesCompraIndex({ filtros, abas, kpis, ocorrencias
   ];
 
   return (
-    <AppShellV2 title="Devoluções de compra" breadcrumbItems={[{ label: 'Compras' }, { label: 'Devoluções' }]}>
+    <>
       <Head title="Devoluções de compra" />
 
       <div data-contract="page-header">
         <PageHeader
           title="Devoluções de compra"
-          subtitle={`${total} devoluções · ${kpis.em_andamento} em andamento · ${kpis.valor_mes_texto} devolvidos no mês`}
+          subtitle={`${total} ${total === 1 ? 'devolução' : 'devoluções'} · ${kpis.em_andamento} em andamento · ${kpis.valor_mes_texto} devolvidos no mês`}
           actions={
             <Inline gap={2}>
               <Button asChild variant="outline">
@@ -615,6 +623,11 @@ export default function DevolucoesCompraIndex({ filtros, abas, kpis, ocorrencias
       </div>
 
       <Gaveta detalhe={detalhe} onFechar={fechar} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+DevolucoesCompraIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="Devoluções de compra" breadcrumbItems={[{ label: 'Compras' }, { label: 'Devoluções' }]}>{page}</AppShellV2>
+);

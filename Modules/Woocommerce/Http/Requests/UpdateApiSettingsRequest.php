@@ -3,55 +3,68 @@
 namespace Modules\Woocommerce\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\Woocommerce\Services\WoocommerceAuthorizationService;
 
 /**
- * UpdateApiSettingsRequest — validação payload de update das credenciais Woocommerce.
+ * Validação do salvar da configuração Woocommerce (POST /woocommerce/update-api-settings), usada pela Blade e pela
+ * tela React. NÃO é o webhook: esse continua com Request cru para preservar a assinatura HMAC.
  *
- * Wave 10 D8 Security — endpoint admin que recebe tokens API + URLs Woocommerce.
- * NÃO é o webhook (esse continua usando Request raw pra preservar signature HMAC).
+ * Multi-tenant Tier 0 (ADR 0093): `business_id` nunca vem do input — é o da sessão. Local e grupo de preço só passam
+ * se forem dessa empresa; antes o input ia cru para o JSON e um `location_id` de outra empresa era gravado.
  *
- * Multi-tenant Tier 0 ([ADR 0093](memory/decisions/0093-multi-tenant-isolation-tier-0.md)):
- * business_id NUNCA aceito do input — resolvido via session no Controller.
- *
- * Authorization: requer permission 'superadmin' OU 'woocommerce_module' subscription.
- * O Controller (WoocommerceController::updateSettings) já tem o gate; aqui só revalida
- * via authorize() pra defesa em profundidade.
+ * Só os campos daqui chegam ao Controller (`validated()`): chave desconhecida não entra mais no JSON.
  */
 class UpdateApiSettingsRequest extends FormRequest
 {
+    public const CAMPOS_DO_PRODUTO = ['name', 'price', 'category', 'quantity', 'weight', 'image', 'description'];
+
     public function authorize(): bool
     {
-        // Auth garantido por middleware 'auth' no group da rota.
-        // Permissão fina (superadmin OR woocommerce_module) é validada no Controller
-        // via $moduleUtil->hasThePermissionInSubscription.
-        return auth()->check();
+        // Mesmo gate que o Controller tinha: superadmin OU (pacote woocommerce_module + permissão). Aborta 403 antes de
+        // validar, para quem não pode não receber mensagem de validação.
+        app(WoocommerceAuthorizationService::class)
+            ->ensureAcao($this->businessId(), 'woocommerce.access_woocommerce_api_settings');
+
+        return true;
     }
 
     public function rules(): array
     {
+        $biz = $this->businessId();
+        $triEstado = ['nullable', Rule::in(['true', 'false', 'none'])];
+        $segredo = ['nullable', 'string', 'max:255'];
+
         return [
-            // URL da loja Woocommerce
-            'woocommerce_app_url'      => ['nullable', 'string', 'max:255', 'url'],
+            'woocommerce_app_url' => ['nullable', 'string', 'max:255', 'url'],
+            'woocommerce_consumer_key' => $segredo,
+            'woocommerce_consumer_secret' => $segredo,
+            'woocommerce_wh_oc_secret' => $segredo,
+            'woocommerce_wh_ou_secret' => $segredo,
+            'woocommerce_wh_od_secret' => $segredo,
+            'woocommerce_wh_or_secret' => $segredo,
 
-            // Consumer key/secret — tokens API (sensíveis, mas validar tamanho)
-            'woocommerce_consumer_key'    => ['nullable', 'string', 'max:255'],
-            'woocommerce_consumer_secret' => ['nullable', 'string', 'max:255'],
+            'location_id' => ['nullable', 'integer', Rule::exists('business_locations', 'id')->where('business_id', $biz)],
+            'default_selling_price_group' => ['nullable', 'integer', Rule::exists('selling_price_groups', 'id')->where('business_id', $biz)],
 
-            // Webhook secrets — HMAC SHA256 keys (cada evento tem secret próprio)
-            'woocommerce_wh_oc_secret' => ['nullable', 'string', 'max:255'],
-            'woocommerce_wh_ou_secret' => ['nullable', 'string', 'max:255'],
-            'woocommerce_wh_od_secret' => ['nullable', 'string', 'max:255'],
-            'woocommerce_wh_or_secret' => ['nullable', 'string', 'max:255'],
+            'enable_auto_sync' => ['nullable', 'boolean'],
+            'default_tax_class' => ['nullable', 'string', 'max:100'],
+            'product_tax_type' => ['nullable', Rule::in(['inc', 'exc'])],
+            'sync_description_as' => ['nullable', Rule::in(['short', 'long', 'both'])],
+            'product_fields_for_create' => ['nullable', 'array'],
+            'product_fields_for_create.*' => [Rule::in(self::CAMPOS_DO_PRODUTO)],
+            'product_fields_for_update' => ['nullable', 'array'],
+            'product_fields_for_update.*' => [Rule::in(self::CAMPOS_DO_PRODUTO)],
+            'manage_stock_for_create' => $triEstado,
+            'in_stock_for_create' => $triEstado,
+            'manage_stock_for_update' => $triEstado,
+            'in_stock_for_update' => $triEstado,
+            'order_statuses' => ['nullable', 'array'],
+            'order_statuses.*' => ['nullable', 'string', 'max:50'],
+            'shipping_statuses' => ['nullable', 'array'],
+            'shipping_statuses.*' => ['nullable', 'string', 'max:50'],
 
-            // Location ID — onde os pedidos sincronizados serão vinculados
-            'location_id'              => ['nullable', 'integer', 'min:1'],
-
-            // Status mapping — strings curtos identificando status interno
-            'order_status_processing' => ['nullable', 'string', 'max:100'],
-            'order_status_completed'  => ['nullable', 'string', 'max:100'],
-            'order_status_on_hold'    => ['nullable', 'string', 'max:100'],
-            'order_status_pending'    => ['nullable', 'string', 'max:100'],
-            'order_status_cancelled'  => ['nullable', 'string', 'max:100'],
+            'manter_segredos' => ['nullable', 'boolean'],
         ];
     }
 
@@ -59,6 +72,13 @@ class UpdateApiSettingsRequest extends FormRequest
     {
         return [
             'woocommerce_app_url.url' => 'A URL da loja Woocommerce precisa ser uma URL válida.',
+            'location_id.exists' => 'O local escolhido não é desta empresa.',
+            'default_selling_price_group.exists' => 'O grupo de preço escolhido não é desta empresa.',
         ];
+    }
+
+    private function businessId(): int
+    {
+        return (int) $this->session()->get('business.id');
     }
 }

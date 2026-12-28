@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Tests\Support\EstoqueFixture;
 
 /**
  * UC-PUREDT-02 — IDOR de escrita cross-tenant em DINHEIRO (Purchase).
@@ -158,12 +159,20 @@ function idorCriarCompra(int $bizId, int $locId, int $userId, float $total): Tra
  */
 function idorPayload(string $refNo, string $valor): array
 {
+    // Um item que fecha com o total: o servidor recusa compra sem item (US-ESTOQUE-006).
+    $produto = EstoqueFixture::singleProduct(98, false);
+
     return [
         'ref_no' => $refNo, 'status' => 'received',
         'transaction_date' => now()->format('m/d/Y H:i'),
         'total_before_tax' => $valor, 'discount_type' => 'fixed', 'discount_amount' => '0',
         'tax_amount' => '0', 'shipping_charges' => '0', 'final_total' => $valor,
-        'exchange_rate' => 1, 'purchases' => [],
+        'exchange_rate' => 1,
+        'purchases' => [[
+            'product_id' => $produto->productId, 'variation_id' => $produto->variationId(), 'quantity' => '1',
+            'pp_without_discount' => $valor, 'discount_percent' => '0', 'purchase_price' => $valor,
+            'purchase_price_inc_tax' => $valor, 'item_tax' => '0', 'purchase_line_tax_id' => '',
+        ]],
     ];
 }
 
@@ -176,20 +185,12 @@ it('UC-PUREDT-02 · cross-tenant — o update do biz=98 não alcança a compra d
     $this->idorLixo[] = $vitima->id;
     $refOriginal = $vitima->ref_no;
 
-    $this->actingAs($this->atacante)->put('/purchases/' . $vitima->id, idorPayload('HACKED', '999999,00'));
+    $resposta = $this->actingAs($this->atacante)
+        ->put('/purchases/' . $vitima->id, idorPayload('HACKED', '999999,00'));
 
-    // NÃO é 404: o `catch (\Exception)` do controller engole o ModelNotFoundException antes
-    // do handler do Laravel e devolve `back()` com erro (medido no CT 100 — status 302).
-    // O que prova o scope é a ORIGEM da recusa: a busca escopada não resolveu.
-    $status = session('status');
-    expect($status['success'] ?? null)->toBe(0, 'O update cross-tenant NÃO pode reportar sucesso.');
-    // `toContain` do Pest é VARIÁDICO — um 2º argumento viraria outra agulha, não mensagem
-    // (medido: o teste falhou procurando a própria mensagem). Daí o str_contains explícito,
-    // que é a forma de manter o diagnóstico acionável.
-    expect(str_contains((string) ($status['msg'] ?? ''), 'No query results for model'))->toBeTrue(
-        'A recusa tem que vir da busca ESCOPADA não resolver — não de uma falha lateral. msg='
-        . json_encode($status['msg'] ?? null)
-    );
+    // 404: a busca escopada fica FORA do try do controller (US-ESTOQUE-006). Antes ela ficava dentro, e o
+    // catch genérico engolia o ModelNotFoundException e devolvia 302 com o texto da exceção na tela.
+    expect($resposta->status())->toBe(404, 'O update cross-tenant tem de responder 404. sessao=' . json_encode(session('status')));
 
     // A prova que importa: o lançamento financeiro da vítima não foi tocado.
     $depois = DB::table('transactions')->where('id', $vitima->id)->first();

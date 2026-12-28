@@ -1,6 +1,6 @@
 ---
 name: doc-projeto-abas
-description: ATIVAR quando o Wagner pedir um documento de projeto no Claude Docs (plano, manual, análise, levantamento, "o que falta", pedidos a órgãos) ou pedir para juntar, organizar, indexar ou dividir em lotes um documento que já existe. Define o padrão "um documento por projeto, em abas" — Índice, Visão geral, Manual, O que ainda falta e uma aba por assunto — e as regras que economizam tokens (nada de documento separado, leitura parcial, uma só sessão edita o documento, lotes em sessões novas). Não vale para documentação que mora no git (SPEC, charter, ADR, BRIEFING).
+description: "ATIVAR quando o Wagner pedir um documento de projeto no Claude Docs (plano, manual, análise, levantamento, 'o que falta', pedidos a órgãos) ou pedir para juntar, organizar, indexar ou dividir em lotes um documento que já existe."
 tier: B
 owner: wagner
 trust_level: L1
@@ -70,3 +70,9 @@ Quando o documento vira trabalho de código:
 
 - Não substitui SPEC, charter, ADR nem BRIEFING: o documento aponta para eles, não os copia.
 - Não leva PII de paciente para o documento (nome, CPF, nascimento) nem valores em R$ para o git.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando o Wagner pedir um documento de projeto no Claude Docs (plano, manual, análise, levantamento, "o que falta", pedidos a órgãos) ou pedir para juntar, organizar, indexar ou dividir em lotes um documento que já existe. Define o padrão "um documento por projeto, em abas" — Índice, Visão geral, Manual, O que ainda falta e uma aba por assunto — e as regras que economizam tokens (nada de documento separado, leitura parcial, uma só sessão edita o documento, lotes em sessões novas). Não vale para documentação que mora no git (SPEC, charter, ADR, BRIEFING).

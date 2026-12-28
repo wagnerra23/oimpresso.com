@@ -71,7 +71,7 @@ A bridge **existe** desde antes (Wagner descobriu em 2026-05-11) mas **só roda 
 Vargas (biz=164) e outros clientes **não populam** as tabelas oimpresso porque rodam build anterior ao fix de 2026-04-24 — só executam `/oauth/token` mas não `RegistrarSistema` (DFM evento `OnAfterLogin` não wired). Recompilar em IDE Delphi + distribuir `.exe` resolve, mas custo operacional alto (precisa atualizar 1 máquina por vez).
 
 ### Backend captura tudo via `log.delphi` middleware
-Middleware aplicado a **todo** `/connector/api/*` (inclui groups CRM + fieldforce), **antes** de `auth:api` → grava até 401. Pra debugar:
+Middleware aplicado a **todo** `/connector/api/*` (inclui o grupo CRM), **antes** de `auth:api` → grava até 401. Pra debugar:
 ```bash
 php artisan officeimpresso:inspect-api --limit=20
 ```

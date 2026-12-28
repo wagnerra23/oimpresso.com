@@ -13,6 +13,7 @@ uses(Tests\TestCase::class);
 
 /**
  * UC-FNFE-88 · Itens, Eventos SEFAZ e Auditoria na gaveta da nota (`GET /fiscal/nfe/{id}/detalhe`).
+ * UC-FNFE-97 · Cobrança da venda da nota, pelo contrato `CobrancaDasVendas`.
  *
  * Tenants fictícios 98 (o da sessão) e 99 (a vizinha), ADR 0358. Nunca biz=4 nem biz=1.
  * Nada aqui fala com a SEFAZ.
@@ -49,6 +50,32 @@ function ndgEvento(int $biz, int $emissaoId, string $justificativa): void
         'justificativa' => $justificativa, 'status' => 'autorizado', 'cstat_evento' => '135',
         'payload_json' => ['n_seq_evento' => 1],
     ]);
+}
+
+/**
+ * Produto com unidade e variação. O seed da lane não cria produto, e sem ele o UC-FNFE-95 se pulava.
+ *
+ * @return array{produto: int, variacao: int, unidade: int}
+ */
+function ndgProduto(int $biz, int $uid): array
+{
+    $quando = ['created_at' => now(), 'updated_at' => now()];
+    $unidade = (int) DB::table('units')->insertGetId($quando + [
+        'business_id' => $biz, 'actual_name' => 'Unidade ' . NDG_TAG, 'short_name' => 'UN',
+        'allow_decimal' => 0, 'created_by' => $uid,
+    ]);
+    $produto = (int) DB::table('products')->insertGetId($quando + [
+        'business_id' => $biz, 'name' => 'Produto ' . NDG_TAG, 'type' => 'single', 'unit_id' => $unidade,
+        'tax_type' => 'exclusive', 'sku' => 'NDG' . uniqid(), 'created_by' => $uid,
+    ]);
+    $grupo = (int) DB::table('product_variations')->insertGetId($quando + [
+        'name' => 'DUMMY', 'product_id' => $produto, 'is_dummy' => 1,
+    ]);
+    $variacao = (int) DB::table('variations')->insertGetId($quando + [
+        'name' => 'DUMMY', 'product_id' => $produto, 'product_variation_id' => $grupo, 'sub_sku' => 'NDG' . uniqid(),
+    ]);
+
+    return ['produto' => $produto, 'variacao' => $variacao, 'unidade' => $unidade];
 }
 
 afterEach(function () {
@@ -132,13 +159,9 @@ it('UC-FNFE-95 · nota recusada traz o cliente da venda e o produto do item; can
 
     $tenant = $this->seededTenant();
     $biz = (int) $tenant->id;
-    $local = (int) DB::table('business_locations')->where('business_id', $biz)->value('id');
-    $uid = (int) DB::table('users')->where('business_id', $biz)->value('id');
-    $produto = DB::table('products')->where('business_id', $biz)->first(['id']);
-    $variacao = $produto ? DB::table('variations')->where('product_id', $produto->id)->value('id') : null;
-    if (! $local || ! $uid || ! $variacao) {
-        $this->markTestSkipped('Empresa de teste sem local, usuário ou produto com variação no seed.');
-    }
+    $usuario = $this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant);
+    $uid = (int) $usuario->id;
+    $cadastro = ndgProduto($biz, $uid);
 
     $contato = (int) DB::table('contacts')->insertGetId([
         'business_id' => $biz, 'type' => 'customer', 'name' => 'Cliente ' . NDG_TAG,
@@ -146,19 +169,19 @@ it('UC-FNFE-95 · nota recusada traz o cliente da venda e o produto do item; can
         'created_by' => $uid, 'created_at' => now(), 'updated_at' => now(),
     ]);
     $venda = (int) DB::table('transactions')->insertGetId([
-        'business_id' => $biz, 'location_id' => $local, 'type' => 'sell', 'status' => 'final',
+        'business_id' => $biz, 'type' => 'sell', 'status' => 'final',
         'payment_status' => 'due', 'contact_id' => $contato, 'transaction_date' => now(),
         'final_total' => 10.00, 'invoice_no' => 'NDG-' . uniqid(), 'created_by' => $uid,
         'created_at' => now(), 'updated_at' => now(),
     ]);
     DB::table('transaction_sell_lines')->insert([
-        'transaction_id' => $venda, 'product_id' => $produto->id, 'variation_id' => $variacao,
+        'transaction_id' => $venda, 'product_id' => $cadastro['produto'], 'variation_id' => $cadastro['variacao'],
         'quantity' => 1, 'unit_price' => 10.00, 'unit_price_inc_tax' => 10.00, 'unit_price_before_discount' => 10.00,
         'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
     try {
-        $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant));
+        $this->actingAs($usuario);
         session(['business.id' => $biz, 'user.business_id' => $biz]);
 
         $denegada = ndgNota($biz, 9481004, ['transaction_id' => $venda]);
@@ -169,15 +192,70 @@ it('UC-FNFE-95 · nota recusada traz o cliente da venda e o produto do item; can
             'id' => $contato, 'nome' => 'Cliente ' . NDG_TAG, 'telefone' => '(48) 99999-0000', 'email' => null,
         ])
             ->and($resposta->json('itensOrigem'))->toBe('venda')
-            ->and($resposta->json('itens.0.produtoId'))->toBe((int) $produto->id);
+            ->and($resposta->json('itens.0.produtoId'))->toBe($cadastro['produto']);
 
-        // controle: a mesma venda numa nota autorizada não carrega contato
-        $autorizada = ndgNota($biz, 9481005, ['transaction_id' => $venda]);
-        $autorizada->update(['status' => 'autorizada', 'cstat' => 100]);
-        $this->getJson('/fiscal/nfe/' . $autorizada->id . '/detalhe')->assertOk()->assertJsonPath('cliente', null);
+        // controle: a mesma nota, autorizada, não carrega contato (o banco só aceita uma nota por venda)
+        $denegada->update(['status' => 'autorizada', 'cstat' => 100]);
+        $this->getJson('/fiscal/nfe/' . $denegada->id . '/detalhe')->assertOk()->assertJsonPath('cliente', null);
     } finally {
         DB::table('transaction_sell_lines')->where('transaction_id', $venda)->delete();
         DB::table('transactions')->where('business_id', $biz)->where('id', $venda)->delete();
+        DB::table('products')->where('business_id', $biz)->where('id', $cadastro['produto'])->delete(); // variação sai em cascata
+        DB::table('units')->where('business_id', $biz)->where('id', $cadastro['unidade'])->delete();
         DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->delete();
+    }
+});
+
+it('UC-FNFE-97 · a gaveta traz a cobrança da venda da nota, só da empresa e sem título importado; sem contas a receber, só "restrita"', function () {
+    ndgExigeBanco($this);
+    if (! Schema::hasTable('fin_titulos') || ! class_exists(\Modules\Financeiro\Services\CobrancaDasVendas::class)) {
+        $this->markTestSkipped('fin_titulos ausente ou Financeiro não carregado.');
+    }
+
+    $tenant = $this->seededTenant();
+    $biz = (int) $tenant->id;
+    $vizinha = (int) $this->seededSupportClientTenant()->id;
+    $uid = (int) DB::table('users')->where('business_id', $biz)->value('id');
+    // Id de venda fictício: a cobrança é lida por `origem_id`, e o título da vizinha usa o mesmo id.
+    $venda = 948100000 + random_int(1, 99999);
+    $vence = now()->addDays(10)->startOfDay();
+
+    $soImportado = $venda + 100000; // venda sem título próprio, só com a coincidência do importado
+    $titulo = fn (int $empresa, string $numero, float $total, float $aberto, ?int $origem = null, ?string $legado = null) => (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $empresa, 'numero' => $numero, 'tipo' => 'receber',
+        'status' => $aberto > 0 ? 'aberto' : 'quitado', 'valor_total' => $total, 'valor_aberto' => $aberto,
+        'moeda' => 'BRL', 'emissao' => now()->toDateString(), 'vencimento' => $vence->toDateString(),
+        'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $origem ?? $venda,
+        'legacy_id' => $legado, 'created_by' => $uid ?: 1, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $ids = [
+        $titulo($biz, 'NDG-' . substr(uniqid(), -8), 100.00, 40.00),
+        $titulo($vizinha, 'NDGV-' . substr(uniqid(), -7), 900.00, 900.00),
+        // importados do sistema antigo: `origem_id` é a linha do arquivo e só coincide com a venda (US-FIN-092)
+        $titulo($biz, 'NDGL-' . substr(uniqid(), -7), 475.00, 475.00, $venda, '1-0-' . random_int(10000, 99999)),
+        $titulo($biz, 'NDGL-' . substr(uniqid(), -7), 500.00, 0.00, $soImportado, '1-1-' . random_int(10000, 99999)),
+    ];
+
+    try {
+        session(['business.id' => $biz, 'user.business_id' => $biz]);
+        $nota = ndgNota($biz, 9481006, ['transaction_id' => $venda]);
+        $semVenda = ndgNota($biz, 9481007);
+        $comImportado = ndgNota($biz, 9481008, ['transaction_id' => $soImportado]);
+
+        $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view', 'financeiro.contas_receber.view'], $tenant));
+        $cobranca = $this->getJson('/fiscal/nfe/' . $nota->id . '/detalhe')->assertOk()->json('cobranca');
+
+        // valor e aberto só do título da empresa: o da vizinha e o importado, com o mesmo id de venda, não somam
+        expect($cobranca)->toMatchArray(['situacao' => 'aberta', 'valor' => 100, 'aberto' => 40, 'vencimento' => $vence->format('d/m/Y')])
+            ->and($cobranca['titulo'])->toStartWith('NDG-')
+            ->and($cobranca['href'])->toContain('/financeiro/unificado?');
+        $this->getJson('/fiscal/nfe/' . $semVenda->id . '/detalhe')->assertOk()->assertJsonPath('cobranca', null);
+        $this->getJson('/fiscal/nfe/' . $comImportado->id . '/detalhe')->assertOk()->assertJsonPath('cobranca', ['situacao' => 'sem_titulo']);
+
+        // controle: sem contas a receber, a mesma nota diz só que há cobrança
+        $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant));
+        $this->getJson('/fiscal/nfe/' . $nota->id . '/detalhe')->assertOk()->assertJsonPath('cobranca', ['situacao' => 'restrita']);
+    } finally {
+        DB::table('fin_titulos')->whereIn('id', $ids)->delete();
     }
 });

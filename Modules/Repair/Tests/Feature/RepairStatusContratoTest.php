@@ -418,3 +418,97 @@ it('visita Inertia (aba do topo) recebe a tela React, não o JSON do DataTables'
     expect($r->json('draw'))->toBeNull();
     expect(rstSoOsMeus($r->json('props.statuses')))->toHaveCount(1);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-RSTIDX-11 / 12 — os botões "Adicionar status" e "Editar" da tela React.
+//
+// Reprodução (auditoria Repair 2026-12-22, lote 0.3): os dois botões são `<Link>` do
+// Inertia, e o navegador manda `X-Inertia` + `X-Requested-With`. `create()` devolvia o
+// fragmento de modal Blade e `edit()`, pelo `ajax()`, também — resposta sem `X-Inertia`,
+// que o cliente Inertia mostra como janela de erro. Os testes abaixo mandam os MESMOS
+// cabeçalhos do navegador (não `Request::create` sem header).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Cabeçalhos que o cliente Inertia manda numa visita (medidos no `index`, teste acima). */
+function rstInertia(): array
+{
+    return [
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+    ];
+}
+
+it('UC-RSTIDX-11 · UC-RSTFRM-01: "Adicionar status" e "Editar" abrem o formulário React, e status de outra empresa dá 404', function () {
+    $biz = $this->seededTenant();
+    $vizinho = $this->seededSupportClientTenant();
+    $user = rstUser((int) $biz->id);
+    rstSessao((int) $biz->id, (int) $user->id);
+
+    $novo = $this->actingAs($user)->withHeaders(rstInertia())->get('/repair/status/create');
+    expect($novo->status())->toBe(200);
+    expect($novo->headers->get('X-Inertia'))->toBe('true');
+    expect($novo->json('component'))->toBe('Repair/Status/Form');
+    expect($novo->json('props.status'))->toBeNull();
+    expect($novo->json('props.tags'))->toContain('{job_sheet_no}');
+
+    $meu = rstStatus((int) $biz->id, 'Recebido', '#A1B2C3', 3);
+    $editar = $this->actingAs($user)->withHeaders(rstInertia())->get("/repair/status/{$meu}/edit");
+    expect($editar->status())->toBe(200);
+    expect($editar->json('component'))->toBe('Repair/Status/Form');
+    expect($editar->json('props.status.id'))->toBe($meu);
+    expect($editar->json('props.status.color'))->toBe('#A1B2C3');
+
+    $deles = rstStatus((int) $vizinho->id, 'Deles', '#123456', 1);
+    $this->actingAs($user)->withHeaders(rstInertia())->get("/repair/status/{$deles}/edit")->assertNotFound();
+
+    // O modal Blade da tela de configurações legada (ajax sem X-Inertia) segue como era.
+    // `flushHeaders`: o `withHeaders` acumula, e o `X-Inertia` das visitas acima iria junto.
+    $blade = $this->flushHeaders()->actingAs($user)->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/repair/status/create');
+    expect($blade->status())->toBe(200);
+    expect($blade->headers->get('X-Inertia'))->toBeNull();
+});
+
+it('UC-RSTIDX-12 · UC-RSTFRM-02: salvar pelo formulário React cria e edita o status e volta para a lista; nome vazio não grava', function () {
+    $biz = $this->seededTenant();
+    $vizinho = $this->seededSupportClientTenant();
+    $user = rstUser((int) $biz->id);
+    rstSessao((int) $biz->id, (int) $user->id);
+
+    $this->actingAs($user)->withHeaders(rstInertia())->post('/repair/status', [
+        'name' => 'Aguardando '.RST_TAG,
+        'color' => '#2563eb',
+        'sort_order' => '4',
+        'is_completed_status' => 1,
+        'whatsapp_template_aviso' => 'waiting_parts',
+        'sms_template' => 'OS {job_sheet_no} aguardando peça',
+    ])->assertRedirect('/repair/status');
+
+    $criado = DB::table('repair_statuses')->where('business_id', $biz->id)->where('name', 'Aguardando '.RST_TAG)->first();
+    expect($criado)->not->toBeNull();
+    expect((int) $criado->sort_order)->toBe(4);
+    expect((int) $criado->is_completed_status)->toBe(1);
+    expect($criado->whatsapp_template_aviso)->toBe('waiting_parts');
+
+    $this->actingAs($user)->withHeaders(rstInertia())->put("/repair/status/{$criado->id}", [
+        'name' => 'Aguardando peça '.RST_TAG,
+        'color' => '#2563eb',
+        'sort_order' => '4',
+        'whatsapp_template_aviso' => '',
+    ])->assertRedirect('/repair/status');
+    $editado = DB::table('repair_statuses')->where('id', $criado->id)->first();
+    expect($editado->name)->toBe('Aguardando peça '.RST_TAG);
+    expect($editado->whatsapp_template_aviso)->toBeNull();
+    expect((int) $editado->is_completed_status)->toBe(0);
+
+    // Nome vazio: o formulário recebe o erro no campo e nada é gravado.
+    $antes = DB::table('repair_statuses')->where('business_id', $biz->id)->count();
+    $this->actingAs($user)->withHeaders(rstInertia())->post('/repair/status', ['name' => ''])
+        ->assertSessionHasErrors('name');
+    expect(DB::table('repair_statuses')->where('business_id', $biz->id)->count())->toBe($antes);
+
+    // Status da outra empresa não muda pelo formulário.
+    $deles = rstStatus((int) $vizinho->id, 'Deles', '#123456', 1);
+    $this->actingAs($user)->withHeaders(rstInertia())->put("/repair/status/{$deles}", ['name' => 'Tomado '.RST_TAG]);
+    expect(DB::table('repair_statuses')->where('id', $deles)->value('name'))->toBe('Deles '.RST_TAG);
+});

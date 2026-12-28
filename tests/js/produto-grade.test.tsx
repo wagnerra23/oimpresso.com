@@ -139,6 +139,11 @@ function digitar(rotulo: string, valor: string) {
   fireEvent.blur(campo)
 }
 
+// A cópia de um produto abre com o SKU em branco (UC-PCAD-38): a prévia do sub-SKU usa o SKU digitado.
+function digitarSku(valor: string) {
+  fireEvent.change(document.querySelector('#sku') as HTMLInputElement, { target: { value: valor } })
+}
+
 function enviar(container: HTMLElement) {
   enviado.payload = null
   fireEvent.submit(container.querySelector('form#produto-create-form') as HTMLFormElement)
@@ -150,6 +155,7 @@ describe('UC-PCAD-32 · Novo produto — a grade na tela', () => {
     // Decisão do [W] em 2026-11-21 (#11263): o texto antigo, "SKU + número da variação", não batia com o
     // que o servidor grava (ProductUtil::generateSubSku junta o SKU com o valor, sem número).
     render(<ProdutoCreate {...props} />)
+    digitarSku('CAM')
 
     escolher('variacao_modelo', 'Cor')
     fireEvent.change(screen.getByLabelText('Valor 1'), { target: { value: 'Azul' } })
@@ -161,6 +167,7 @@ describe('UC-PCAD-32 · Novo produto — a grade na tela', () => {
 
   it('escolhe o modelo, preenche os valores com Enter e envia a grade com os preços', () => {
     const { container } = render(<ProdutoCreate {...props} />)
+    digitarSku('CAM')
 
     escolher('variacao_modelo', 'Cor')
     fireEvent.change(screen.getByLabelText('Valor 1'), { target: { value: 'azul' } })

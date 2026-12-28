@@ -5,7 +5,7 @@ component: Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.tsx
 related_prototype: "prototipo-ui/cowork/Wagner/prototipos/fisio/Agenda.dc.html"
 owner: wagner
 status: draft
-last_validated: "2026-11-05"
+last_validated: "2026-12-24"
 parent_module: Fisio
 related_adrs: [93, 358, 437, 438]
 alcance:
@@ -37,6 +37,7 @@ Mostrar ao fisioterapeuta a semana dele, quem confirmou, quem faltou e quem est�
 - Clicar na sessão (com `fisio.editar`) abre o status permitido, desmarcar com quem desmarcou e, se o paciente está travado por faltas, liberar o app — UC-FAG-05, UC-FAG-06, UC-FAG-08.
 - Pôr e tirar paciente da lista de espera — UC-FAG-07.
 - Só a empresa da sessão; escrita só com `fisio.editar` — UC-FAG-03, UC-FAG-04.
+- Paciente escolhido por busca de nome, sem contar acento, em "Nova sessão" e "Pôr na lista" — UC-FAG-09.
 
 ## Non-Goals — Features (NÃO faz)
 

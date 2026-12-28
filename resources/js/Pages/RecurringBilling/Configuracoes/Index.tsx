@@ -4,6 +4,8 @@
 // Visual canon: prototipo-ui/cowork/Wagner/legado/recurring/recurring-page.jsx (tab Configurações).
 // Refs: ADR 0104 MWART · 0107 visual gate · 0093 multi-tenant Tier 0 · skill inertia-defer-default
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head } from '@inertiajs/react';
 import { Inline } from '@/Components/layout';
@@ -136,6 +138,7 @@ const BANCO_BG: Record<Banco, string> = {
 // ────────────────────────────────────────────────────────────────
 
 export default function ConfiguracoesIndex(props: PageProps) {
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511): o lugar e a volta já estão nas abas
   const { regua_dunning, nfe_auto, webhooks } = props;
   // Onda 23 v9,75 — overlays modal state (Tour 1ª vez + CheatSheet `?`)
   const [showTour, setShowTour] = useState(false);
@@ -181,12 +184,12 @@ export default function ConfiguracoesIndex(props: PageProps) {
         <header className="mb-6" data-contract="cabecalho">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              {!noMenu && <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Settings size={20} />
-              </span>
+              </span>}
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                  Configurações · cobrança recorrente
+                  <TituloDoMenu title="Configurações · cobrança recorrente" />
                 </h1>
                 <div className="mt-0.5 text-sm text-muted-foreground">
                   Gateways de pagamento, régua de dunning, NFe automática e webhooks por gateway.

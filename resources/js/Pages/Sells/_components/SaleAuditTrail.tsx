@@ -212,15 +212,14 @@ export default function SaleAuditTrail({ venda, realApiUrl }: Props): ReactNode 
   //  - com realApiUrl + dados reais OK → real
   //  - com realApiUrl + erro → determinístico (UX preservada)
   //  - com realApiUrl + carregando → skeleton
-  const usingReal = !!realApiUrl && realEntries !== null && !error;
-  const entries = usingReal ? (realEntries as AuditEntry[]) : fallbackEntries;
+  const entries = !!realApiUrl && realEntries !== null && !error ? (realEntries as AuditEntry[]) : fallbackEntries;
 
   if (loading && realApiUrl) {
     return (
       <div className="vd-audit">
         <div className="vd-audit-h">
           <h4>Histórico</h4>
-          <small>carregando auditoria FSM…</small>
+          <small>carregando…</small>
         </div>
         <ul className="vd-audit-list">
           <li className="vd-audit-row vd-audit-skeleton">
@@ -241,8 +240,7 @@ export default function SaleAuditTrail({ venda, realApiUrl }: Props): ReactNode 
       <div className="vd-audit-h">
         <h4>Histórico</h4>
         <small>
-          {entries.length} entrada{entries.length === 1 ? '' : 's'} · auditoria
-          {usingReal ? ' · FSM real' : ''}
+          {entries.length} registro{entries.length === 1 ? '' : 's'}
         </small>
       </div>
       <ul className="vd-audit-list">

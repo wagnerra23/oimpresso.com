@@ -4,7 +4,7 @@ component: resources/js/Pages/Marketplaces/Pedidos.tsx
 owner: wagner
 status: draft
 parent_module: Marketplaces
-related_prototype: n/a (módulo novo sem protótipo; gerado do PT-01 pelo designer-agente (ADR 0282/0438))
+related_prototype: prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx
 alcance:
   rota: /marketplaces/pedidos
   rota_nome: marketplaces.pedidos        # name() da rota — é o que o guard procura
@@ -20,6 +20,12 @@ charter_version: 1
 > Nascida do Padrão de Tela **PT-01 Lista** via `criar-tela.mjs` (UI-0013 — herança
 > de padrão, NÃO bespoke). Golden do arquétipo: [PT-01](../../../../memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md).
 > Preencha os TODO antes de subir de `draft` → `live` (exige screenshot aprovado por Wagner).
+>
+> **Fonte de design (corrigido 2026-12-22):** o protótipo versionado
+> [`marketplaces-pedidos-page.jsx`](../../../../prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx)
+> (27/10/2026, ADR 0443 fatia e) é a âncora desta tela. O `n/a` anterior era verdade quando a tela
+> nasceu do PT-01 (26/10) e deixou de ser no dia seguinte. O protótipo estende a tela viva com a loja
+> Nuvemshop e a coluna Canal — o que ainda não está no `.tsx` é gap a aplicar, não divergência do charter.
 
 ## Mission
 

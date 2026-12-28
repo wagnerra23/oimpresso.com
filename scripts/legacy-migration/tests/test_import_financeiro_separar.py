@@ -143,7 +143,7 @@ class SepararColisao(unittest.TestCase):
         self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"])
         self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "legacy_id"])
         self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
-        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(3, BIZ, None)])
+        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at", "legacy_source", "legacy_id"], [(3, BIZ, None, None, None)])
         self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
         self.oi.tabela("activity_log", colunas_mysql("activity_log"))
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
@@ -653,7 +653,7 @@ class SepararColisao(unittest.TestCase):
 
     def test_baixa_antiga_na_conta_de_outra_empresa_vai_para_a_conta_da_empresa(self):
         # O caso da 164: a carga de 2026-05 gravou as baixas na conta de reserva id=1, de outra empresa.
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (50, {OUTRA}, NULL)")
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE business_id={BIZ}")
         # Título fora de qualquer grupo, com baixa na conta alheia: a separação não o toca.
         fora = self.titulo_antigo("1-90-1-14", "receber", "quitado", 5, 0, "2019-09-09", "90-1")
@@ -686,10 +686,10 @@ class SepararColisao(unittest.TestCase):
     def test_carga_normal_usa_a_menor_conta_ativa_da_empresa_e_ignora_o_mapa_de_contas(self):
         # Conta 1 de outra empresa, 2 desta mas apagada, 3 e 5 desta. O mapa de CODCONTA aponta para
         # accounts.id (outra tabela): se fosse usado, a baixa iria para a 50, da outra empresa.
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (1, {OUTRA}, NULL)")
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (2, {BIZ}, '2026-01-01')")
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (5, {BIZ}, NULL)")
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (1, {OUTRA}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (2, {BIZ}, '2026-01-01')")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (5, {BIZ}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (50, {OUTRA}, NULL)")
         self.oi.con.execute(f"INSERT INTO accounts_legacy_map VALUES ({BIZ}, 'wr-comercial-delphi', '9', 50)")
         self.delphi.con.execute("ALTER TABLE FINANCEIRO ADD COLUMN CODCONTA")
         self.delphi.con.execute("UPDATE FINANCEIRO SET CODCONTA='9'")
@@ -705,7 +705,7 @@ class SepararColisao(unittest.TestCase):
 
     def test_carga_normal_avisa_baixa_ja_gravada_em_conta_alheia_e_nao_a_corrige(self):
         self.gravar()
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (50, {OUTRA}, NULL)")
         # Só as baixas pagas ativas (a carga normal procura a baixa da linha que paga; a estornada e o estorno,
         # da linha cancelada, ela não procura).
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE business_id={BIZ} "
@@ -727,7 +727,7 @@ class SepararColisao(unittest.TestCase):
         mod = carregar()
         self.gravar()
         ricos = self.ricos_do_grupo_7()
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (4, {BIZ}, '2026-01-01')")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (4, {BIZ}, '2026-01-01')")
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=4 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
         self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: conta da baixa"])
 
@@ -1018,7 +1018,7 @@ class SepararColisao(unittest.TestCase):
 
     def test_impressao_cobre_a_conta_das_baixas(self):
         self.mudou_depois_da_aprovacao(lambda: self.oi.con.execute(
-            f"INSERT INTO fin_contas_bancarias VALUES (2, {BIZ}, NULL)"))
+            f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (2, {BIZ}, NULL)"))
 
     def test_impressao_cobre_baixa_nova_no_titulo_antigo(self):
         def baixa_nova():
@@ -1613,7 +1613,7 @@ class SepararColisao(unittest.TestCase):
         mod = carregar()
         self.gravar()
         ricos = self.ricos_do_grupo_7()
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (50, {OUTRA}, NULL)")
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
         self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: conta da baixa"])
 

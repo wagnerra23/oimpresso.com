@@ -66,8 +66,10 @@
 			</strong>
 			<br>
 			<span class="font-12">
+				@if(!empty($job_sheet->businessLocation))
 				{!!$job_sheet->businessLocation->name!!} <br>
 				{!!$job_sheet->businessLocation->location_address!!}
+				@endif
 				@if(!empty($job_sheet->businessLocation->mobile))
 				<br>
 					@lang('business.mobile'): {{$job_sheet->businessLocation->mobile}},

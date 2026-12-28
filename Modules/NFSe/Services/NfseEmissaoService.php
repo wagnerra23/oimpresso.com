@@ -23,6 +23,7 @@ use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use App\Scopes\ScopeByBusiness;
 use Modules\NfeBrasil\Services\CertificadoService;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 class NfseEmissaoService
 {
@@ -88,13 +89,21 @@ class NfseEmissaoService
             );
         }
 
+        $declarado = $this->declarado($data, $businessId);
+        $inssIrrf = app(RetencoesNfseService::class)->inssEIrrf(
+            (int) round(((float) $data['valor_servicos']) * 100), (int) round(((float) ($declarado['material_inss'] ?? 0)) * 100),
+            (string) ($declarado['inss'] ?? ''), (string) ($declarado['irrf'] ?? ''), ! empty($data['tomador_cnpj']),
+            (string) NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->value('regime'), // SUPERADMIN: empresa explícita
+        );
+
         // A nota é do serviço padrão da empresa? Só então valem os códigos padrão do leiaute RTC.
         $padrao = $config !== null && (string) $config->lc116_codigo_default === (string) $data['lc116_codigo'];
 
         return new NfseEmissaoPayload(
             businessId: $businessId,
             rpsNumero: $rpsNumero,
-            competencia: Carbon::createFromFormat('Y-m', $data['competencia']),
+            // `!` zera o dia: sem ele o dia é o de hoje, e no dia 31 um mês de 30 vira o seguinte.
+            competencia: Carbon::createFromFormat('!Y-m', $data['competencia']),
             tomadorNome: $data['tomador_nome'],
             tomadorCnpj: $data['tomador_cnpj'] ?? null,
             tomadorCpf: $data['tomador_cpf'] ?? null,
@@ -144,11 +153,33 @@ class NfseEmissaoService
                 ($data['ibscbs_cindop'] ?? null) ?: ($padrao ? $config?->ibscbs_cindop : null),
                 (bool) ($data['atendimento_domiciliar'] ?? false),
             ),
+            retInssCentavos: $inssIrrf['inss'],
+            retIrrfCentavos: $inssIrrf['irrf'],
+            deducaoCentavos: (int) round(((float) ($declarado['material_iss'] ?? 0)) * 100),
+            obra: $declarado['obra'] ?? null,
+            declarado: $declarado === [] ? null : $declarado,
+            municipioPrestacao: ($data['municipio_prestacao'] ?? null) ?: null,
             // Da empresa, não da nota: o percentual do Simples é o da faixa dela.
             aliquotaSimplesNacional: $config?->aliquota_simples_nacional !== null
                 ? number_format((float) $config->aliquota_simples_nacional, 2, '.', '')
                 : null,
         );
+    }
+
+    /**
+     * INSS, imposto de renda, material e obra que quem emite marcou. Só com a função da empresa ligada; vazio fica de fora.
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    private function declarado(array $data, int $businessId): array
+    {
+        $so = fn (array $campos): array => array_filter(array_intersect_key($data, array_flip($campos)), fn ($v): bool => ! in_array($v, [null, '', '0', 0, 0.0, []], true));
+        $obra = FuncoesDoFiscal::ligada($businessId, 'nfse_obra') ? $so(['material_iss', 'obra']) : [];
+        $obra['obra'] = DadosDaObra::limpa((array) ($obra['obra'] ?? []));
+        $obra = array_filter($obra);
+
+        return (FuncoesDoFiscal::ligada($businessId, 'nfse_inss_irrf') ? $so(['inss', 'irrf', 'material_inss']) : []) + $obra;
     }
 
     /**
@@ -173,6 +204,21 @@ class NfseEmissaoService
         // Sem o certificado: o job é serializado na fila. O envio resolve de novo pelo
         // business_id (lote 2, PR 2.3).
         EmitirNfseJob::dispatch($payload->semCertificado())->onQueue('nfse');
+    }
+
+    /**
+     * Última trava da alíquota provisória: a empresa pode ter entrado no Simples já em produção,
+     * sem passar pela tela que pede a confirmação (NfseConfiguracaoController). Homologação passa.
+     */
+    private function exigirAliquotaConfirmada(NfseEmissaoPayload $payload, NfseProviderConfig $config): void
+    {
+        if ($payload->ambiente === 'producao' && $payload->regimePrestador === 'simples'
+            && $config->aliquota_simples_confirmada_em === null) {
+            throw new NfseException(
+                'A alíquota do Simples ainda é provisória. Confirme o valor com o contador em Fiscal › Configuração › NFS-e e envie a nota de novo.',
+                'ALIQUOTA_SN_PROVISORIA',
+            );
+        }
     }
 
     /**
@@ -203,7 +249,7 @@ class NfseEmissaoService
             ->where('business_id', $payload->businessId)
             ->whereIn('status', ['emitida', 'processando', 'erro'])
             ->latest('id')
-            ->first();
+            ->first() ?? $this->gravadaComChaveAnterior($payload);
 
         if ($existente && ($existente->isEmitida() || ($existente->isPendente() && ! $retomarPendente))) {
             return $existente;
@@ -228,11 +274,16 @@ class NfseEmissaoService
             'valor_ret_pis'    => $payload->retPisCentavos / 100,
             'valor_ret_cofins' => $payload->retCofinsCentavos / 100,
             'valor_ret_csll'   => $payload->retCsllCentavos / 100,
+            'valor_ret_inss'   => $payload->retInssCentavos / 100,
+            'valor_ret_irrf'   => $payload->retIrrfCentavos / 100,
+            'valor_deducoes'   => $payload->deducaoCentavos / 100,
+            'declarado'        => $payload->declarado,
             'transaction_id'  => $payload->transactionId,
         ];
 
         if ($existente === null) {
-            $emissao = NfseEmissao::create($dados + [
+            $this->liberarChaveDaCancelada($payload);
+            $emissao = NfseEmissao::create($dados + ($payload->substituiId === null ? [] : ['substitui_id' => $payload->substituiId]) + [
                 'business_id'     => $payload->businessId,
                 'rps_numero'      => $payload->rpsNumero,
                 'status'          => 'processando',
@@ -260,6 +311,7 @@ class NfseEmissaoService
         try {
             $config = $this->getConfig($payload->businessId);
             $this->validarCertificado($payload->businessId);
+            $this->exigirAliquotaConfirmada($payload, $config);
         } catch (NfseException $e) {
             $this->marcarErro($emissao, $e);
             throw $e;
@@ -268,6 +320,63 @@ class NfseEmissaoService
         $payload = $this->comCertificadoDaEmpresa($payload);
 
         return $this->enviar($emissao, $payload);
+    }
+
+    /** Linha da mesma venda gravada antes de a chave levar a venda (ver `idempotencyKeyAnterior`). */
+    private function gravadaComChaveAnterior(NfseEmissaoPayload $payload): ?NfseEmissao
+    {
+        if ($payload->transactionId === null || $payload->substituiId !== null) {
+            return null;
+        }
+
+        // SUPERADMIN: mesmo contexto da busca acima (job sem sessão, empresa do payload).
+        return NfseEmissao::withoutGlobalScopes()
+            ->where('idempotency_key', $payload->idempotencyKeyAnterior())
+            ->where('business_id', $payload->businessId)
+            ->where('transaction_id', $payload->transactionId)
+            ->whereIn('status', ['emitida', 'processando', 'erro'])
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Nota cancelada não impede emitir a mesma de novo (a prefeitura aceita; é outro documento). A
+     * cancelada fica guardada com o número dela; só a chave muda, porque é UNIQUE e a nota nova
+     * precisa dela para continuar sendo uma só.
+     */
+    private function liberarChaveDaCancelada(NfseEmissaoPayload $payload): void
+    {
+        // SUPERADMIN: job sem sessão; empresa do payload. withTrashed: a UNIQUE vale para excluída também.
+        $cancelada = NfseEmissao::withoutGlobalScopes()
+            ->where('idempotency_key', $payload->idempotencyKey())
+            ->where('business_id', $payload->businessId)
+            ->where('status', 'cancelada')
+            ->first();
+        $cancelada?->update(['idempotency_key' => hash('sha256', "{$payload->idempotencyKey()}|cancelada|{$cancelada->id}")]);
+    }
+
+    /**
+     * Valor das NFS-e que a venda já tem, emitidas ou em processamento. É o que a tela da venda e o
+     * formulário consultam antes de mandar outra.
+     */
+    public function valorJaEmitido(int $businessId, int $transactionId): float
+    {
+        return (float) $this->notasVivas($businessId, $transactionId)->sum('valor_servicos');
+    }
+
+    public function vendaTemNota(int $businessId, int $transactionId): bool
+    {
+        return $this->notasVivas($businessId, $transactionId)->exists();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<NfseEmissao> */
+    private function notasVivas(int $businessId, int $transactionId): \Illuminate\Database\Eloquent\Builder
+    {
+        return NfseEmissao::query()
+            ->where('business_id', $businessId)
+            ->where('transaction_id', $transactionId)
+            // Tudo que não morreu segura a venda, nos dois vocabulários da tabela (memory/dominio/fiscal-faturamento.md).
+            ->whereNotIn('status', ['cancelada', 'erro', 'cancelled', 'rejected']);
     }
 
     /**
@@ -288,6 +397,7 @@ class NfseEmissaoService
             try {
                 $resultado = $this->provider->emitir($payload);
 
+                $this->cancelarSubstituida($emissao);
                 $emissao->update([
                     'status'                    => 'emitida',
                     'numero'                    => $resultado->numero,
@@ -352,6 +462,7 @@ class NfseEmissaoService
         if ($chave !== '') {
             $consulta = $this->provider->consultar($chave);
             if ($consulta->sucesso && ! empty($consulta->numero)) {
+                $this->cancelarSubstituida($emissao);
                 $emissao->update([
                     'status'        => 'emitida',
                     'numero'        => $consulta->numero,
@@ -373,6 +484,19 @@ class NfseEmissaoService
         ]);
 
         return $emissao->fresh();
+    }
+
+    /**
+     * A Sefin cancela a substituída ao autorizar a nova. Antes de a nova virar `emitida`, para o
+     * Financeiro estornar a retenção da antiga e só depois lançar a da nova.
+     */
+    private function cancelarSubstituida(NfseEmissao $nova): void
+    {
+        if (($nova->substitui_id ?? null) !== null) {
+            // SUPERADMIN: job sem sessão; empresa da própria nota.
+            NfseEmissao::withoutGlobalScopes()->where('business_id', $nova->business_id)
+                ->where('id', $nova->substitui_id)->where('status', 'emitida')->first()?->update(['status' => 'cancelada']);
+        }
     }
 
     public function cancelar(NfseEmissao $emissao, string $motivo): void

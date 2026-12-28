@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Forja\Http\Requests\BriefFetchToolRequest;
 use Modules\Forja\Services\BriefGeneratorService;
+use Modules\Jana\Entities\Mcp\McpAuditLog;
 use Throwable;
 
 /**
@@ -19,8 +20,9 @@ use Throwable;
  *
  * Comportamento (ADR 0091):
  *  - Cache 5min em 'brief.current'
- *  - force_refresh=true: gera AGORA (só Wagner, cap 8/dia)
- *  - Audit log em mcp_audit_log
+ *  - force_refresh=true: gera AGORA (só plataforma — `jana.mcp.usage.all` ou
+ *    superadmin —, cap 8/dia)
+ *  - Audit log em mcp_audit_log via McpAuditLog::registrar (hash-chain, ADR 0294)
  *  - Telemetria de skill em mcp_skill_telemetry
  */
 final class BriefFetchController
@@ -37,7 +39,7 @@ final class BriefFetchController
         $forceRefresh = (bool) ($request->validated()['force_refresh'] ?? false);
 
         if ($forceRefresh) {
-            $this->guardForceRefresh($agentId);
+            $this->guardForceRefresh($request);
             try {
                 $this->generator->generateNow();
             } catch (Throwable $e) {
@@ -108,10 +110,21 @@ final class BriefFetchController
         ];
     }
 
-    private function guardForceRefresh(string $agentId): void
+    /**
+     * Regerar o brief é ação da plataforma, não da empresa. Antes a trava era o
+     * header `X-MCP-Agent-Id` conter "wagner" — texto que o próprio cliente manda,
+     * então qualquer token MCP passava. Agora é a permissão do usuário do token:
+     * a mesma que abre a Forja (`jana.mcp.usage.all`, admin_only no catálogo MCP,
+     * fora do bypass do Admin#) ou superadmin.
+     */
+    private function guardForceRefresh(BriefFetchToolRequest $request): void
     {
-        if (! str_contains($agentId, 'wagner')) {
-            abort(403, 'force_refresh restrito a agents do Wagner');
+        $user = $request->user();
+        $podeRegerar = $user !== null
+            && ($user->can('superadmin') || $user->can('jana.mcp.usage.all'));
+
+        if (! $podeRegerar) {
+            abort(403, 'force_refresh restrito à plataforma (permissão jana.mcp.usage.all)');
         }
 
         $todayCount = DB::table('mcp_briefs')
@@ -138,19 +151,30 @@ final class BriefFetchController
         return (int) $now->diffInMinutes($now->copy()->addDay()->setTime(7, 0, 0));
     }
 
+    /**
+     * Grava pela factory canônica (append-only + hash-chain, ADR 0294). O insert cru
+     * anterior mandava `agent_id`/`updated_at` (colunas que não existem) e omitia
+     * `endpoint` (enum NOT NULL): falhava sempre e o catch engolia.
+     */
     private function logAudit(string $agentId, array $brief, bool $forceRefresh): void
     {
+        $user = auth()->user();
+        if ($user === null) {
+            return; // user_id é NOT NULL + FK; sem usuário não há linha a gravar
+        }
+
         try {
-            DB::table('mcp_audit_log')->insert([
-                'request_id' => (string) \Str::uuid(),
+            McpAuditLog::registrar([
+                'user_id' => (int) $user->getAuthIdentifier(),
+                'business_id' => data_get($user, 'business_id'),
+                'endpoint' => 'tools/call',
                 'tool_or_resource' => 'brief-fetch',
-                'agent_id' => $agentId,
-                'user_id' => auth()->id(),
                 'status' => 'ok',
                 'tokens_out' => $brief['token_count'],
-                'cache_read' => ! $forceRefresh,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'payload_summary' => [
+                    'agent_id' => mb_substr($agentId, 0, 120),
+                    'force_refresh' => $forceRefresh,
+                ],
             ]);
         } catch (Throwable $e) {
             \Log::warning('[brief-fetch] audit log falhou: '.$e->getMessage());

@@ -1,0 +1,49 @@
+{
+  "_nota": "Contrato de tela de Sistema › Conectar meu Claude (/ia/conectar-claude). Textos literais da âncora.",
+  "tela": "Jana/ConectarClaude",
+  "fonte": "prototipo-ui/cowork/Wagner/conectar-claude-page.jsx",
+  "alvo": [
+    "resources/js/Pages/Jana/ConectarClaude.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "claude-nova",
+      "copy": [
+        "Nova conexão",
+        "Nome deste computador",
+        "Computador do escritório",
+        "Baixar conexão"
+      ]
+    },
+    {
+      "id": "claude-conexoes",
+      "copy": [
+        "Conexões",
+        "Aguardando a primeira pergunta",
+        "Desligar"
+      ],
+      "estados": [
+        "vazio",
+        "com-conexoes"
+      ]
+    },
+    {
+      "id": "claude-exemplos",
+      "copy": [
+        "Experimente perguntar",
+        "Como está a empresa hoje?",
+        "Quem está me devendo?",
+        "Quais serviços estão atrasados?"
+      ]
+    },
+    {
+      "id": "claude-limites",
+      "copy": [
+        "O que o Claude pode",
+        "Ler os dados da sua empresa",
+        "Alterar, aprovar ou enviar",
+        "Ver outra empresa"
+      ]
+    }
+  ]
+}

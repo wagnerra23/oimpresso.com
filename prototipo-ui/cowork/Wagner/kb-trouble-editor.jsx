@@ -10,6 +10,7 @@ const { useState, useEffect, useMemo, useRef } = React;
 // O editor mostra um fluxograma visual com cards conectados.
 
 function KBTroubleEditor({ initial, onSave, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const [meta, setMeta] = useState(() => initial ? {
     id: initial.id, title: initial.title, equip: initial.equip, hue: initial.hue, when: initial.when,
   } : {
@@ -65,13 +66,13 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-trouble-editor" role="dialog">
+      <div className="kb-modal kb-trouble-editor" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Editor de troubleshoot">
         <header className="kb-modal-h">
           <div>
             <small>{initial ? "Editar troubleshoot" : "Novo troubleshoot"}</small>
             <h3>{meta.title || "Sem título"}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-te-body">
@@ -91,7 +92,7 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
                 <small>Cor (hue)</small>
                 <input type="number" value={meta.hue} onChange={e => setMeta({...meta, hue: e.target.value})}
                        min="0" max="360" step="10"/>
-                <span className="kb-te-hue-preview" style={{ background: `oklch(0.55 0.13 ${meta.hue})` }}/>
+                <span className="kb-te-hue-preview" style={{ background: window.kbTone(meta.hue) }}/>
               </label>
             </div>
             <label>
@@ -112,7 +113,7 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
               {steps.map((step, i) => (
                 <div key={i} className={"kb-te-node" + (editingStep === i ? " editing" : "")}>
                   <div className="kb-te-node-h">
-                    <span className="kb-te-node-n" style={{ background: `oklch(0.94 0.06 ${meta.hue})`, color: `oklch(0.36 0.13 ${meta.hue})` }}>
+                    <span className="kb-te-node-n" style={{ background: window.kbToneSoft(meta.hue), color: window.kbToneText(meta.hue) }}>
                       {i + 1}
                     </span>
                     <input
@@ -122,7 +123,7 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
                       placeholder="Pergunta diagnóstica..."
                       onFocus={() => setEditingStep(i)}/>
                     {steps.length > 1 && (
-                      <button className="kb-te-del" onClick={() => removeStep(i)} title="Remover">×</button>
+                      <button className="kb-te-del" onClick={() => removeStep(i)} title="Remover" aria-label={"Remover passo " + (i + 1)}>×</button>
                     )}
                   </div>
 
@@ -150,8 +151,8 @@ function KBTroubleEditor({ initial, onSave, onClose }) {
           {/* Preview da árvore */}
           <div className="kb-te-preview">
             <small>Preview</small>
-            <div className="kb-te-preview-card" style={{ borderLeftColor: `oklch(0.55 0.13 ${meta.hue})` }}>
-              <small style={{ color: `oklch(0.42 0.13 ${meta.hue})` }}>{meta.equip}</small>
+            <div className="kb-te-preview-card" style={{ borderLeftColor: window.kbTone(meta.hue) }}>
+              <small style={{ color: window.kbToneText(meta.hue) }}>{meta.equip}</small>
               <b>{meta.title || "Sem título"}</b>
               <p>Use quando {meta.when || "—"}.</p>
               <span className="kb-te-preview-n">{steps.length} pergunta{steps.length > 1 ? "s" : ""}</span>
@@ -260,8 +261,10 @@ function useKBVersions() {
 window.useKBVersions = useKBVersions;
 
 function KBVersionsDialog({ articleId, articles, versions, onRestore, onClose }) {
+  const dlgRef = window.useKBDialog(onClose);
   const article = articles.find(a => a.id === articleId);
   const [selected, setSelected] = useState(null);
+  const [confirming, setConfirming] = useState(false);
 
   if (!article) return null;
 
@@ -304,13 +307,13 @@ function KBVersionsDialog({ articleId, articles, versions, onRestore, onClose })
   return (
     <React.Fragment>
       <div className="kb-modal-back" onClick={onClose}/>
-      <div className="kb-modal kb-versions" role="dialog">
+      <div className="kb-modal kb-versions" role="dialog" ref={dlgRef} tabIndex={-1} aria-modal="true" aria-label="Histórico de versões">
         <header className="kb-modal-h">
           <div>
             <small>Histórico do artigo</small>
             <h3>{article.title}</h3>
           </div>
-          <button className="kb-x" onClick={onClose}>×</button>
+          <button className="kb-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
 
         <div className="kb-versions-body">
@@ -363,7 +366,15 @@ function KBVersionsDialog({ articleId, articles, versions, onRestore, onClose })
                       <b>{v.when}</b>
                       <span>por {v.author}</span>
                     </div>
-                    <button className="os-btn primary" onClick={() => onRestore(v.snapshot)}>Restaurar esta versão</button>
+                    {onRestore && (confirming ? (
+                      <span className="kb-conflict-acts">
+                        <small>A versão atual vira histórico.</small>
+                        <button className="os-btn primary" onClick={() => { setConfirming(false); onRestore(v.snapshot); }}>Confirmar restauração</button>
+                        <button className="os-btn ghost" onClick={() => setConfirming(false)}>Cancelar</button>
+                      </span>
+                    ) : (
+                      <button className="os-btn primary" onClick={() => setConfirming(true)}>Restaurar esta versão</button>
+                    ))}
                   </div>
 
                   {v.snapshot.title !== article.title && (

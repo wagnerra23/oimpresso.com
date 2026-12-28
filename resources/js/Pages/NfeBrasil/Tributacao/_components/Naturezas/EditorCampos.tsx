@@ -78,7 +78,9 @@ function Percentual({ id, rotulo, valor, onChange, disabled, ajuda }: {
       <Input id={id} inputMode="decimal" placeholder="0" value={texto} disabled={disabled} className="text-right font-mono"
         onChange={(e) => {
           setTexto(e.target.value);
-          const n = parseFloat(e.target.value.replace(/\./g, '').replace(',', '.'));
+          // Em percentual, ponto sem vírgula é decimal: "18.5" virava 185%.
+          const t = e.target.value;
+          const n = parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
           onChange(Number.isFinite(n) ? n : 0);
         }} />
     </Campo>

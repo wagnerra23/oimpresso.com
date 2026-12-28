@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
+use Modules\ComunicacaoVisual\Services\CampoDaInstalacao;
 use Modules\ComunicacaoVisual\Services\ComprovanteInstalacao;
 use Modules\ComunicacaoVisual\Services\ProtocoloInstalacao;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -24,12 +26,16 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  * Props (todas eager: é uma instalação só, e a tela no celular precisa de tudo no primeiro paint):
  *   - instalacao    OS, cliente, endereço do cliente, início/fim, equipe, veículo e estado
  *   - comprovante   ComprovanteInstalacao::estado (o que já foi colhido e se pode concluir)
- *   - podeRegistrar comvis.os.update_status (ou superadmin) — a API confere de novo
+ *   - servico       peças, medidas, material e arte, sem preço
+ *   - podeVerOs     quem pode abrir a ficha da OS (o atalho some para os outros)
+ *   - podeRegistrar comvis.os.update_status, comvis.campo (só da equipe dele) ou superadmin — a API confere de novo
  *
  * Tier 0 (ADR 0093): business_id vem da sessão; instalação de outra empresa = 404.
  */
 class InstalacaoCampoController extends Controller
 {
+    use ExigeRecurso;
+
     public function __construct(
         private readonly ComprovanteInstalacao $comprovante,
         private readonly ProtocoloInstalacao $protocolo,
@@ -38,9 +44,10 @@ class InstalacaoCampoController extends Controller
     public function show(int $id): Response
     {
         $user = auth()->user();
-        $superadmin = $this->exigirLeitura();
+        $this->exigirCampo($id, 'comvis.os.view');
+        $registra = (bool) ($user?->can('superadmin') || $user?->can('comvis.os.update_status') || $user?->can('comvis.campo'));
 
-        $businessId = (int) (session('user.business_id') ?? session('business.id'));
+        $businessId = $this->biz();
         try {
             $instalacao = $this->comprovante->cabecalho($businessId, $id);
             $comprovante = $this->comprovante->estado($businessId, $id);
@@ -51,14 +58,20 @@ class InstalacaoCampoController extends Controller
         return Inertia::render('ComunicacaoVisual/Instalacao', [
             'instalacao' => $instalacao,
             'comprovante' => $comprovante,
-            'podeRegistrar' => $superadmin || (bool) $user?->can('comvis.os.update_status'),
+            'podeRegistrar' => $registra,
+            // UC-CVCEL-13: quem só tem `comvis.campo` não abre a ficha da OS; o que ele precisa vem aqui, sem preço.
+            'servico' => app(CampoDaInstalacao::class)->servico($businessId, $id),
+            'podeVerOs' => (bool) ($user?->can('superadmin') || $user?->can('comvis.os.view')),
+            'ia' => ($user?->can('superadmin') || $user?->can('comvis.os.update_status')) && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($businessId, 'ia_da_rua'), // US-COMVIS-078
+            // US-COMVIS-064: chegada, saída, ocorrência, material e serviço a mais. Nulo com as funções desligadas.
+            'campo' => app(CampoDaInstalacao::class)->montar($businessId, $id, (bool) ($user?->can('superadmin') || $user?->can('comvis.orcamento.view')), (bool) ($user?->can('superadmin') || $user?->can('comvis.os.update_status'))),
         ]);
     }
 
     public function protocolo(int $id): HttpResponse
     {
-        $this->exigirLeitura();
-        $businessId = (int) (session('user.business_id') ?? session('business.id'));
+        $this->exigirCampo($id, 'comvis.os.view');
+        $businessId = $this->biz();
         try {
             $pdf = $this->protocolo->pdf($businessId, $id);
             $os = $this->comprovante->cabecalho($businessId, $id)['os_numero'] ?? (string) $id;
@@ -69,17 +82,5 @@ class InstalacaoCampoController extends Controller
         }
 
         return $pdf->stream('protocolo-instalacao-'.preg_replace('/[^A-Za-z0-9_-]/', '-', $os).'.pdf');
-    }
-
-    /** 403 sem comvis.os.view nem comvis.os.update_status; devolve se é superadmin. */
-    private function exigirLeitura(): bool
-    {
-        $user = auth()->user();
-        $superadmin = $user !== null && $user->can('superadmin');
-        if (! $superadmin && ! ($user?->can('comvis.os.view') || $user?->can('comvis.os.update_status'))) {
-            abort(403, 'Sem permissão na instalação (comvis.os.view ou comvis.os.update_status).');
-        }
-
-        return $superadmin;
     }
 }

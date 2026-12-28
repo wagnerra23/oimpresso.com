@@ -8,6 +8,8 @@ use App\Utils\ModuleUtil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Essentials\Entities\KnowledgeBase;
@@ -75,6 +77,7 @@ class KnowledgeBaseController extends Controller
         if ($request->filled('parent')) {
             $parent = KnowledgeBase::where('business_id', $businessId)
                 ->findOrFail($request->input('parent'));
+            $this->exigirAcessoAoLivro($parent, $businessId);
         } else {
             $users = $this->dropdownUsers($businessId);
         }
@@ -96,13 +99,30 @@ class KnowledgeBaseController extends Controller
 
         $validated = $request->validated();
 
+        // Lote 2.2 (auditoria 2026-12-22, D21): o tipo sai do pai, nunca do cliente. Antes o
+        // `kb_type` do request era gravado como veio, e dava para criar um 4º nível
+        // (filho de artigo) ou um livro pendurado em seção. Regra do charter Create.
+        $parentId = $validated['parent_id'] ?? null;
+        $pai = $parentId === null ? null
+            : KnowledgeBase::where('business_id', $businessId)->findOrFail($parentId);
+        if ($pai !== null) {
+            $this->exigirAcessoAoLivro($pai, $businessId);
+        }
+        $kbType = $this->tipoDoFilho($pai?->kb_type);
+
+        if ($kbType === null) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'Um artigo não pode ter itens dentro dele.',
+            ]);
+        }
+
         $data = [
             'business_id' => $businessId,
             'created_by'  => $request->user()->id,
             'title'       => $validated['title'],
             'content'     => $validated['content'] ?? null,
-            'kb_type'     => $validated['kb_type'] ?? 'knowledge_base',
-            'parent_id'   => $validated['parent_id'] ?? null,
+            'kb_type'     => $kbType,
+            'parent_id'   => $parentId,
             'share_with'  => $validated['share_with'] ?? null,
         ];
 
@@ -125,6 +145,7 @@ class KnowledgeBaseController extends Controller
         $obj = KnowledgeBase::where('business_id', $businessId)
             ->with(['children', 'children.children', 'users'])
             ->findOrFail($id);
+        $this->exigirAcessoAoLivro($obj, $businessId);
 
         // Descobre qual é o "livro" de topo para renderizar o sidebar
         if ($obj->kb_type === 'knowledge_base') {
@@ -172,6 +193,7 @@ class KnowledgeBaseController extends Controller
         $kb = KnowledgeBase::where('business_id', $businessId)
             ->with(['users:id,first_name,last_name,username'])
             ->findOrFail($id);
+        $this->exigirAcessoAoLivro($kb, $businessId);
 
         $users = [];
         if ($kb->kb_type === 'knowledge_base') {
@@ -202,10 +224,12 @@ class KnowledgeBaseController extends Controller
             'content'    => 'nullable|string',
             'share_with' => 'nullable|in:public,only_with',
             'user_ids'   => 'nullable|array',
-            'user_ids.*' => 'integer|exists:users,id',
+            // Lote 2.1 (auditoria 2026-12-22, D3): só usuário da empresa da sessão.
+            'user_ids.*' => ['integer', Rule::exists('users', 'id')->where('business_id', $businessId)],
         ]);
 
         $kb = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
+        $this->exigirAcessoAoLivro($kb, $businessId);
         $kb->update([
             'title'      => $validated['title'],
             'content'    => $validated['content'] ?? null,
@@ -226,9 +250,13 @@ class KnowledgeBaseController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
-        KnowledgeBase::where('business_id', $businessId)
-            ->where('id', $id)
-            ->delete();
+        // Quem apaga é quem escreveu ou o administrador, a mesma regra das tarefas,
+        // e antes disso precisa ter acesso ao livro.
+        $material = KnowledgeBase::where('business_id', $businessId)->findOrFail($id);
+        $this->exigirAcessoAoLivro($material, $businessId);
+        abort_unless((int) $material->created_by === (int) auth()->user()->id
+            || $request->user()->hasRole('Admin#'.$businessId), 403, 'Unauthorized action.');
+        $material->delete();
 
         return redirect()
             ->route('knowledge-base.index')
@@ -261,6 +289,42 @@ class KnowledgeBaseController extends Controller
                 ])->values()
                 : [],
         ];
+    }
+
+    /** Livro → seção → artigo. Abaixo de artigo não há nível: devolve null. */
+    protected function tipoDoFilho(?string $tipoDoPai): ?string
+    {
+        return match ($tipoDoPai) {
+            null             => 'knowledge_base',
+            'knowledge_base' => 'section',
+            'section'        => 'article',
+            default          => null,
+        };
+    }
+
+    /**
+     * B2 (auditoria 2026-12-22, decisão [W] "Sim, barrar"): quem chega pelo link a um livro,
+     * seção ou artigo segue a regra da lista (`index`): o livro de topo é público, ou eu o
+     * criei, ou estou na lista de acesso dele. O administrador da empresa também abre, como já
+     * abria e como já pode apagar. Seção e artigo não têm visibilidade própria (charter Create,
+     * Non-Goal), então a regra é a do livro de topo.
+     */
+    protected function exigirAcessoAoLivro(KnowledgeBase $no, int $businessId): void
+    {
+        $livro = $no;
+        for ($nivel = 0; $livro->parent_id !== null && $nivel < 3; $nivel++) {
+            $livro = KnowledgeBase::where('business_id', $businessId)->findOrFail($livro->parent_id);
+        }
+
+        $userId = (int) auth()->user()->id;
+        $pode = $livro->share_with === 'public'
+            || (int) $livro->created_by === $userId
+            || $livro->users()->where('user_id', $userId)->exists()
+            || auth()->user()->hasRole('Admin#'.$businessId);
+
+        if (! $pode) {
+            abort(403, 'Unauthorized action.');
+        }
     }
 
     protected function dropdownUsers(int $businessId): array

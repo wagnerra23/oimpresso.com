@@ -170,7 +170,7 @@ a primeira linha da lista era autorizada, e o botão só aparece em nota rejeita
 | Eventos SEFAZ | ausente | **feito** (UC-FNFE-88): sem autor, como na tela Eventos |
 | Auditoria | ausente | **feito** (UC-FNFE-88): registro de alterações da nota |
 | Etapa ("O que pode acontecer daqui") | ausente | **DÍVIDA A FECHAR**: a NF-e não tem etapas no sistema (ADR 0435) e o painel não existe em React |
-| Cobrança | ausente | **DÍVIDA A FECHAR**: falta buscar o título no Financeiro |
+| Cobrança | ausente | **DÍVIDA A FECHAR**: falta buscar o título no Financeiro · **feito em 2026-12-22** (UC-FNFE-97): título, vencimento, situação e valor da venda, pelo contrato `CobrancaDasVendas` |
 | Arquivos · E-mails | ausente | **DÍVIDA A FECHAR**: não há registro de envio de e-mail por nota; download de XML/DANFE é Non-Goal do charter |
 
 Produção mostra a mais os prazos "cancelar em" e "CC-e em" ao lado do selo; o protótipo não mostra.
@@ -396,7 +396,7 @@ Diferenças declaradas, por o dado do protótipo não existir no pacote real:
 |---|---|---|---|
 | total do botão Eventos | todos os eventos da demonstração | eventos e faixas inutilizadas dos últimos 30 dias | é o total que a tela de Eventos abre (janela padrão 30 dias) |
 | competência | fixa no cabeçalho | escolha entre o mês atual e os cinco anteriores, padrão o mês anterior | o pacote ao contador é do mês fechado, como no envio agendado |
-| pré-checagem | inclui DF-e manifestadas e SPED pronto | notas que entram, rejeitadas fora, certificado, contador | DF-e e SPED não vão no pacote; mostrar seria prometer o que ele não leva |
+| pré-checagem | inclui DF-e manifestadas e SPED pronto | notas que entram, notas de teste e rejeitadas fora (as de teste desde 2026-12-23, UC-FNFE-98), certificado, contador | DF-e e SPED não vão no pacote; mostrar seria prometer o que ele não leva |
 | conteúdo | NF-e, NFS-e e eventos | NF-e, NFC-e e canceladas | o pacote (US-NFE-073) leva só XML de NF-e e NFC-e autorizadas e canceladas |
 | histórico | e-mail e download | só e-mail | o download não é registrado; o histórico é o de `nfe_envios_contador` |
 | confirmação | modal do protótipo | mesma forma do `LoteSaidaModal` (inline), com a data do envio anterior quando o mês já foi enviado | o reenvio é pedido explícito |

@@ -14,9 +14,7 @@ module: LinhaCuidado
 >
 > **O que isto é:** o inventário completo das raízes `Modules/LinhaCuidado/**` + `resources/js/Pages/LinhaCuidado/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 104 arquivos em 14 papéis.
-
-## Controllers — 13
+## Controllers
 
 - [AssinaturasController.php](../../../Modules/LinhaCuidado/Http/Controllers/AssinaturasController.php)
 - [DataController.php](../../../Modules/LinhaCuidado/Http/Controllers/DataController.php)
@@ -32,12 +30,12 @@ module: LinhaCuidado
 - [RespostasController.php](../../../Modules/LinhaCuidado/Http/Controllers/RespostasController.php)
 - [TrilhaController.php](../../../Modules/LinhaCuidado/Http/Controllers/TrilhaController.php)
 
-## Middleware — 2
+## Middleware
 
 - [LinhaCuidadoLiberado.php](../../../Modules/LinhaCuidado/Http/Middleware/LinhaCuidadoLiberado.php)
 - [VinculoDoProfissionalVigente.php](../../../Modules/LinhaCuidado/Http/Middleware/VinculoDoProfissionalVigente.php)
 
-## Services — 22
+## Services
 
 - [AlcanceDaLinha.php](../../../Modules/LinhaCuidado/Services/AlcanceDaLinha.php)
 - [AlvosAssinaveis.php](../../../Modules/LinhaCuidado/Services/Assinatura/AlvosAssinaveis.php)
@@ -62,7 +60,7 @@ module: LinhaCuidado
 - [VinculosDoProfissional.php](../../../Modules/LinhaCuidado/Services/Profissional/VinculosDoProfissional.php)
 - [RegistroDeAcesso.php](../../../Modules/LinhaCuidado/Services/RegistroDeAcesso.php)
 
-## Models / Entities — 13
+## Models / Entities
 
 - [Acesso.php](../../../Modules/LinhaCuidado/Entities/Acesso.php)
 - [AssinaturaDocumento.php](../../../Modules/LinhaCuidado/Entities/AssinaturaDocumento.php)
@@ -78,16 +76,16 @@ module: LinhaCuidado
 - [Resposta.php](../../../Modules/LinhaCuidado/Entities/Resposta.php)
 - [VinculoProfissional.php](../../../Modules/LinhaCuidado/Entities/VinculoProfissional.php)
 
-## Providers — 2
+## Providers
 
 - [LinhaCuidadoServiceProvider.php](../../../Modules/LinhaCuidado/Providers/LinhaCuidadoServiceProvider.php)
 - [RouteServiceProvider.php](../../../Modules/LinhaCuidado/Providers/RouteServiceProvider.php)
 
-## Rotas — 1
+## Rotas
 
 - [web.php](../../../Modules/LinhaCuidado/Routes/web.php)
 
-## Migrations (schema) — 6
+## Migrations (schema)
 
 - [2026_12_01_000001_create_linhacuidado_tables.php](../../../Modules/LinhaCuidado/Database/Migrations/2026_12_01_000001_create_linhacuidado_tables.php)
 - [2026_12_03_000001_create_lc_profissionais_tables.php](../../../Modules/LinhaCuidado/Database/Migrations/2026_12_03_000001_create_lc_profissionais_tables.php)
@@ -96,18 +94,18 @@ module: LinhaCuidado
 - [2026_12_08_000003_create_lc_mural_table.php](../../../Modules/LinhaCuidado/Database/Migrations/2026_12_08_000003_create_lc_mural_table.php)
 - [2026_12_08_000004_create_lc_trilha_table.php](../../../Modules/LinhaCuidado/Database/Migrations/2026_12_08_000004_create_lc_trilha_table.php)
 
-## Config — 1
+## Config
 
 - [config.php](../../../Modules/LinhaCuidado/Config/config.php)
 
-## Telas (Inertia/React) — 4
+## Telas (Inertia/React)
 
 - [Dossie.tsx](../../../resources/js/Pages/LinhaCuidado/Dossie.tsx)
 - [Index.tsx](../../../resources/js/Pages/LinhaCuidado/Index.tsx)
 - [Plano.tsx](../../../resources/js/Pages/LinhaCuidado/Plano.tsx)
 - [Profissionais.tsx](../../../resources/js/Pages/LinhaCuidado/Profissionais.tsx)
 
-## Componentes / apoio de tela — 5
+## Componentes / apoio de tela
 
 - [Compartilhar.tsx](../../../resources/js/Pages/LinhaCuidado/_components/Compartilhar.tsx)
 - [GraficoEvolucao.tsx](../../../resources/js/Pages/LinhaCuidado/_components/GraficoEvolucao.tsx)
@@ -115,33 +113,34 @@ module: LinhaCuidado
 - [Mural.tsx](../../../resources/js/Pages/LinhaCuidado/_components/Mural.tsx)
 - [Trilha.tsx](../../../resources/js/Pages/LinhaCuidado/_components/Trilha.tsx)
 
-## Charters (lei da tela) — 4
+## Charters (lei da tela)
 
 - [Dossie.charter.md](../../../resources/js/Pages/LinhaCuidado/Dossie.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/LinhaCuidado/Index.charter.md)
 - [Plano.charter.md](../../../resources/js/Pages/LinhaCuidado/Plano.charter.md)
 - [Profissionais.charter.md](../../../resources/js/Pages/LinhaCuidado/Profissionais.charter.md)
 
-## Casos (contrato UC) — 4
+## Casos (contrato UC)
 
 - [Dossie.casos.md](../../../resources/js/Pages/LinhaCuidado/Dossie.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/LinhaCuidado/Index.casos.md)
 - [Plano.casos.md](../../../resources/js/Pages/LinhaCuidado/Plano.casos.md)
 - [Profissionais.casos.md](../../../resources/js/Pages/LinhaCuidado/Profissionais.casos.md)
 
-## Testes (Pest) — 17
+## Testes (Pest)
 
-- 15 em [Modules/LinhaCuidado/Tests/Feature/](../../../Modules/LinhaCuidado/Tests/Feature)
-- 1 em [Modules/LinhaCuidado/Tests/Support/](../../../Modules/LinhaCuidado/Tests/Support)
-- 1 em [Modules/LinhaCuidado/Tests/Unit/](../../../Modules/LinhaCuidado/Tests/Unit)
+- [Modules/LinhaCuidado/Tests/Feature/](../../../Modules/LinhaCuidado/Tests/Feature)
+- [Modules/LinhaCuidado/Tests/Support/](../../../Modules/LinhaCuidado/Tests/Support)
+- [Modules/LinhaCuidado/Tests/Unit/](../../../Modules/LinhaCuidado/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 10
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [AssinadorIcpBrasil.php](../../../Modules/LinhaCuidado/Contracts/AssinadorIcpBrasil.php)
 - [ConsultaDoConselho.php](../../../Modules/LinhaCuidado/Contracts/ConsultaDoConselho.php)
 - [DocumentoAssinavel.php](../../../Modules/LinhaCuidado/Contracts/DocumentoAssinavel.php)
 - [SecaoDoDossie.php](../../../Modules/LinhaCuidado/Contracts/SecaoDoDossie.php)
+- [linhacuidado.php](../../../Modules/LinhaCuidado/Resources/lang/en/linhacuidado.php)
 - [linhacuidado.php](../../../Modules/LinhaCuidado/Resources/lang/pt-BR/linhacuidado.php)
 - [composer.json](../../../Modules/LinhaCuidado/composer.json)
 - [module.json](../../../Modules/LinhaCuidado/module.json)

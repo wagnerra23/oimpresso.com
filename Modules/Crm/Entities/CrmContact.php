@@ -148,6 +148,9 @@ class CrmContact extends Contact
                 $input['contact_id'] = $commonUtil->generateReferenceNumber('contacts', $ref_count, $input['business_id']);
             }
 
+            // A coluna não aceita nulo, e o campo em branco do formulário chega nulo.
+            $input['mobile'] = (string) ($input['mobile'] ?? '');
+
             $contact = CrmContact::create($input);
 
             $contact->leadUsers()->sync($assigned_to);
@@ -187,6 +190,10 @@ class CrmContact extends Contact
                 });
             }
             $contact = $query->findOrFail($id);
+
+            if (array_key_exists('mobile', $input)) {
+                $input['mobile'] = (string) $input['mobile']; // apagado na tela chega nulo; a coluna não aceita
+            }
 
             $contact->update($input);
 
@@ -231,6 +238,14 @@ class CrmContact extends Contact
                 $q->where('user_id', auth()->user()->id);
             })->orWhere('created_by', auth()->user()->id);
         });
+    }
+
+    /** Fica de fora quem pediu para não receber. Sem resposta gravada, vale a regra de `Contact::canReceive*`. */
+    public function scopeAceitaMensagem($query, string $tipo)
+    {
+        $coluna = $tipo === 'sms' ? 'whatsapp_consent' : 'email_consent';
+
+        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhere($coluna, true));
     }
 
     public function getFullNameWithBusinessAttribute()

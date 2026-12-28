@@ -1,0 +1,59 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Sells/Pos/Index
+path: resources/js/Pages/Sells/Pos/Index.tsx
+archetype: list
+persona: larissa
+nota: 62
+nivel: "Developing"
+baseline_anterior: 62   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Vendas de balcão com total do filtro inteiro vindo do servidor. Usa janela do navegador para excluir e avisar, mostra total zerado quando a carga falha e nenhum dos 8 casos tem veredito."
+dimensoes: { density: 70, discoverability: 64, speed_to_task: 60, error_recovery: 40, cognitive_load: 64, aesthetic_usability: 72, affordance: 60, brand_confidence: 64, mobile_fit: 48, a11y_wcag: 68, i18n_ptbr: 74, performance_perceived: 60, information_hierarchy: 62, microcopy: 66, internal_consistency: 58, preflight_conformance: 54 }
+evidencias:
+  density: "Index.tsx:73-78 treze colunas"
+  discoverability: "Index.tsx:248 linha não abre a venda; Index.tsx:299 \"Ver detalhe\" só no menu"
+  speed_to_task: "Index.tsx:171-175 abrir POS à vista; sem período livre nem forma de pagamento no filtro"
+  error_recovery: "Index.tsx:146 confirm nativo, Index.tsx:154 e Index.tsx:309 alert nativo; Index.tsx:222 erro sem tentar de novo"
+  cognitive_load: "treze colunas no mesmo peso"
+  aesthetic_usability: "StatusBadge e PageHeader do DS"
+  affordance: "Index.tsx:318 \"Adicionar pagamento\" abre o mesmo detalhe"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:227 tabela de treze colunas com rolagem"
+  a11y_wcag: "Index.tsx:231 e Index.tsx:296 rótulos; tabela sem scope nem legenda; carregando não é anunciado (Index.tsx:220)"
+  i18n_ptbr: "Index.tsx:167 \"Lista de POS\" e \"Abrir POS\"; valores em pt-BR"
+  performance_perceived: "Index.tsx:220 texto no lugar da tabela a cada filtro; respostas fora de ordem não são descartadas (Index.tsx:116-141)"
+  information_hierarchy: "Index.tsx:268-273 total só no rodapé, e zerado durante a carga ou a falha"
+  microcopy: "Index.tsx:326 mostra o código interno da permissão"
+  internal_consistency: "Index.tsx:228 tabela à mão e avisos nativos onde a irmã Remessas usa toast"
+  preflight_conformance: "charter com protótipo próprio (venda-blade.jsx), mas os 8 casos seguem sem veredito"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: janela própria com o número da venda"
+    fix: "AlertDialog e toast do DS no lugar de confirm e alert (linhas 146, 154 e 309)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "total só quando existe"
+    fix: "Traço no rodapé durante a carga e em falha, no lugar de zero (linhas 268-273)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Speed-to-task"
+    best_of_class: "a linha abre a venda"
+    fix: "Número da fatura vira botão que abre o detalhe (linha 249)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "caso com veredito"
+    fix: "Provar os 8 casos abertos de Pos/Index.casos.md"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Density"
+    best_of_class: "Linear: escolher colunas"
+    fix: "Recolher Local, Itens e Adicionado por a 1280px (linhas 73-78)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

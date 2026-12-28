@@ -22,6 +22,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { PageHeader } from '@/Components/PageHeader';
 import { plural, tomDaAssinatura } from '../_components/assinatura';
 import SuperadminTabs from '../_components/SuperadminTabs';
+import NumerosDaPlataforma, { type ResumoDaPlataforma } from './_components/NumerosDaPlataforma';
 
 interface Janela {
   inicio: string;
@@ -61,6 +62,7 @@ interface Props {
   mrr?: Mrr;
   tendencia?: PontoTendencia[];
   recentes?: NegocioRecente[];
+  plataforma?: ResumoDaPlataforma;
 }
 
 const PERIODOS = [
@@ -120,7 +122,7 @@ function Cartao({ titulo, extra, children }: { titulo: string; extra?: ReactNode
   );
 }
 
-function SuperadminDashboard({ periodo, janela, statsPeriodo, semAssinatura, mrr, tendencia, recentes }: Props) {
+function SuperadminDashboard({ periodo, janela, statsPeriodo, semAssinatura, mrr, tendencia, recentes, plataforma }: Props) {
   // Partial reload: só os KPIs do período e a janela voltam do servidor. `semAssinatura`,
   // `tendencia` e `recentes` não dependem do período e ficam de fora do `only`.
   const trocarPeriodo = (novo: string) => {
@@ -130,7 +132,7 @@ function SuperadminDashboard({ periodo, janela, statsPeriodo, semAssinatura, mrr
 
   return (
     <div className="pb-8">
-      <PageHeader below={<SuperadminTabs />} title="Superadmin" subtitle="Visão geral da plataforma" />
+      <PageHeader below={<SuperadminTabs />} title="Visão geral" subtitle="Todos os clientes da plataforma" />
 
       <div className="flex flex-wrap items-center gap-3 px-6 pt-4" data-contract="superadmin.dashboard.periodo">
         <div className="flex gap-0.5 rounded-md border bg-muted p-0.5" role="group" aria-label="Período">
@@ -180,6 +182,12 @@ function SuperadminDashboard({ periodo, janela, statsPeriodo, semAssinatura, mrr
       <div className="px-6 pt-4" data-contract="superadmin.dashboard.recentes">
         <Deferred data="recentes" fallback={<Card><CardContent className="p-4"><Skeleton className="h-40 w-full" /></CardContent></Card>}>
           <Recentes recentes={recentes} />
+        </Deferred>
+      </div>
+
+      <div className="px-6 pt-6" data-contract="superadmin.dashboard.plataforma">
+        <Deferred data="plataforma" fallback={<Skeleton className="h-64 w-full" />}>
+          <NumerosDaPlataforma resumo={plataforma} />
         </Deferred>
       </div>
     </div>

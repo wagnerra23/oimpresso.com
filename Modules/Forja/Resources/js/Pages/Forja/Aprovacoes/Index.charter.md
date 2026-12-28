@@ -80,7 +80,7 @@ Saíram da tela o `PageHeader` canon e o `KpiGrid`/`KpiCard`: o protótipo põe 
 canon) vira item da lista de inconsistências, não veto — é exatamente o que a 0388 D-2 decide.
 
 > **2026-12-22 (um topo só, [W]):** o cabeçalho do hub, acima da mesa, passou a ser o `PageHeader`
-> canon com as abas da Jana, igual ao de Decisões do dia (UC-FORJA-21 em `Cockpit.casos.md`). O herói
+> canon do módulo Chamados, em que esta tela é a aba **Aprovar** (ADR 0507, UC-FORJA-21 em `Cockpit.casos.md`). O herói
 > com o número continua sendo desta tela.
 
 ### Tipografia da seção — medida em 2026-09-03 (Onda 6)

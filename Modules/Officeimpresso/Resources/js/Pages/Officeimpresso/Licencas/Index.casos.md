@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela abre o parque de máquinas dos clientes; máquina de outro negócio ou senha no payload é incidente Tier 0.
 owner: wagner
-last_run: "2026-11-19"
+last_run: "2026-12-22"
+revalidacao_2026_12_22: "O botão Cadastrar saiu com o formulário antigo: UC-OILIC-16 foi reescrito. Os outros casos não mudam de veredito."
 ---
 
 # Casos de Uso & Aceite — Licenças de computador (`/officeimpresso/licenca_computador`)
@@ -128,12 +129,12 @@ continua bloqueada. O toggle sem intenção (Blade e tela de Logs) segue funcion
 
 Status: 🧪
 
-## UC-OILIC-16 · Cadastrar leva ao formulário · `should`
+## UC-OILIC-16 · Não há cadastro de máquina à mão · `should`
 
-**Dado** quem tem `officeimpresso.licencas.gerenciar` na empresa operadora **Quando** abre a lista
-**Então** o cabeçalho oferece **Cadastrar**, que abre o formulário `licenca_computador/create` (segue
-Blade, licencas-parity item 23). Quem só tem `officeimpresso.access` não recebe o atalho e o
-formulário recusa (403). O atalho estava na Blade da lista e faltava na tela React até 2026-10-06.
+**Dado** quem tem `officeimpresso.licencas.gerenciar` na empresa operadora **Quando** abre o endereço
+antigo `licenca_computador/create` **Então** cai na lista. Quem só tem `officeimpresso.access` recebe 403.
+O desktop registra a própria máquina no primeiro acesso. O formulário antigo saiu em 2026-12-22 ([W]):
+exigia uma linha da tabela `licenca`, que não existe no banco, então nunca gravou uma máquina.
 
 Status: 🧪
 

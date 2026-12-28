@@ -299,7 +299,7 @@ Skill pareada (cultural, Tier B auto-trigger): [`.claude/skills/smoke-prod-evide
 > **As lápides antigas ficam como estão** (append-only Tier 0): 17 auto-declarações + 1 citação
 > legítima em 2026-09-15. Isto vale para lápide NOVA — não é backfill (§5 2026-07-12).
 
-> ⚠️ **Versão de boot (ADR 0492).** Aqui vai só o título de cada lápide (263).
+> ⚠️ **Versão curta (ADR 0492), sob demanda desde a ADR 0512.** Aqui vai só o título de cada lápide (263).
 > O LIMITE de cada uma (a regra que previne) está em [`memory/proibicoes.md`](proibicoes.md) §5,
 > e a lápide completa em [`memory/licoes-rejeitadas.md`](licoes-rejeitadas.md).
 > **Antes de propor gate, hook, script, lint ou mecanismo novo, procure o tema neste índice

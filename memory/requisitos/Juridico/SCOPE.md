@@ -22,6 +22,9 @@ contains:
   - "EscritorioDossieController — prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
   - "EscritorioGestaoController — plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
   - "EscritorioEncerramentoController — encerrar o caso com resultado e exportar o caso inteiro em .zip, sem apagar nada; EncerramentoDoCaso (US-JURIDICO-021)"
+  - "EscritorioPainelController — gestão do escritório em /juridico/escritorio/gestao: as telas de processo, publicações, prazos, honorários, peças, equipe e unidades — US-JURIDICO-030"
+  - "EscritorioAcoesController — as gravações dessa gestão, uma ação por rota, com permissão e função ligada conferidas — US-JURIDICO-030"
+  - "PortasDoEscritorioController — páginas por link em /j: acompanhamento do cliente, pré-cadastro e diligência do correspondente — US-JURIDICO-030"
 not_contains:
   - "Revisões e cálculo de atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
   - "Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)"
@@ -29,6 +32,7 @@ not_contains:
   - "Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)"
   - "Liquidação de sentença"
   - "Recebimento do pacote FHIR, caixa de entrada e convites do paciente → Modules/NucleoPaciente (Models Recebimento e RecursoFhir, apoio CaixaEntrada, Convites e HistoricoLegivel, e as constantes de pacote e permissão do DataController do dono)"
+  - "Título dos honorários do caso → Modules/Financeiro: o Jurídico só PEDE pelas portas públicas CriaTituloAReceber e RecebeTituloDaOrigem; saldo, baixa e caixa são de lá"
   - "Assinatura e pacote do escritório → Modules/Superadmin (Package, Subscription, RotuloAssinatura e a formatação de moeda do SubscriptionController do dono)"
   - "Aviso de dado oficial do cálculo vencido → Modules/Jana (HitlEscalationService, pendência no brief; usado pelo VerificarDadosDoCalculoCommand)"
 depends_on:

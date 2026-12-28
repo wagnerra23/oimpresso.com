@@ -1,6 +1,6 @@
 ---
 name: criar-modulo
-description: Use ao criar novo módulo Laravel modular (nWidart) no oimpresso — qualquer pasta nova em `Modules/<Nome>/`, ou pedido explícito "criar módulo", "novo módulo", "scaffold módulo". Carrega checklist das 8 peças obrigatórias + 3 rotas admin Install (sem elas botão Install fica sem ação) + padrão `Route::has()` pra link público condicional + pegadinhas. Substitui leitura repetida de ADR 0011 + 0024 + receita ADS/Repair.
+description: "Use ao criar novo módulo Laravel modular (nWidart) no oimpresso — qualquer pasta nova em `Modules/<Nome>/`, ou pedido explícito 'criar módulo', 'novo módulo', 'scaffold módulo'."
 trust_level: L2
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -257,3 +257,9 @@ Depois login superadmin → `/modulos` → clicar **Install** no card do módulo
 - [ADR 0011 — Alinhamento padrão Jana (imitação)](../../memory/decisions/0011-alinhamento-padrao-jana.md)
 - [ADR 0024 — Instalação 1-clique](../../memory/decisions/0024-instalacao-1-clique-modulos.md)
 - [Runbook completo](../../memory/requisitos/Infra/RUNBOOK-criar-modulo.md)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ao criar novo módulo Laravel modular (nWidart) no oimpresso — qualquer pasta nova em `Modules/<Nome>/`, ou pedido explícito "criar módulo", "novo módulo", "scaffold módulo". Carrega checklist das 8 peças obrigatórias + 3 rotas admin Install (sem elas botão Install fica sem ação) + padrão `Route::has()` pra link público condicional + pegadinhas. Substitui leitura repetida de ADR 0011 + 0024 + receita ADS/Repair.

@@ -58,7 +58,7 @@ function mktLogar($t, $user): void
 }
 
 it('US-MKT-002 · catálogo traz o Mercado Livre ativo e Shopee e Amazon cadastrados inativos', function () {
-    $porSlug = Marketplace::query()->whereIn('slug', ['mercado_livre', 'shopee', 'amazon_br'])->pluck('ativo', 'slug')->map(fn ($v) => (bool) $v)->all();
+    $porSlug = Marketplace::query()->whereIn('slug', ['mercado_livre', 'shopee', 'amazon_br'])->orderBy('slug')->pluck('ativo', 'slug')->map(fn ($v) => (bool) $v)->all();
 
     expect($porSlug)->toBe(['amazon_br' => false, 'mercado_livre' => true, 'shopee' => false]);
 });
@@ -94,7 +94,7 @@ it('US-MKT-003 · callback com state de outra sessão não chama o ML nem grava 
         'state' => str_repeat('a', 40), 'business_id' => $this->b98, 'user_id' => $this->u98->id, 'expira_em' => now()->addMinutes(5)->getTimestamp(),
     ]]);
 
-    $this->get('/marketplaces/oauth/callback/mercado-livre?code=CODIGO&state='.str_repeat('b', 40))->assertRedirect('/home');
+    $this->get('/marketplaces/oauth/callback/mercado-livre?code=CODIGO&state='.str_repeat('b', 40))->assertRedirect('/marketplaces/pedidos');
 
     Http::assertNothingSent();
     // SUPERADMIN: confere que nada foi gravado em empresa alguma.
@@ -111,7 +111,7 @@ it('US-MKT-003 · callback válido grava o token cifrado na conta da empresa da 
     foreach ([1, 2] as $_) {
         $state = $this->get('/marketplaces/contas/mercado-livre/conectar')->headers->get('Location');
         parse_str((string) parse_url($state, PHP_URL_QUERY), $q);
-        $this->get('/marketplaces/oauth/callback/mercado-livre?code=CODIGO&state='.$q['state'])->assertRedirect('/home');
+        $this->get('/marketplaces/oauth/callback/mercado-livre?code=CODIGO&state='.$q['state'])->assertRedirect('/marketplaces/pedidos');
     }
 
     Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://ml-falso.example/oauth/token'

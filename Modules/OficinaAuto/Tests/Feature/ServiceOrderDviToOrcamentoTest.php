@@ -102,6 +102,8 @@ it('UC-OSH-07 · converte item DVI em ServiceOrderItem (valor sugerido vira valo
     $item = ServiceOrderItem::withoutGlobalScopes()->where('service_order_id', $os->id)->first();
     expect($item)->not->toBeNull();
     expect((float) $item->valor_total)->toBe(480.0);
+    // O cliente lê este texto: o que foi visto e o serviço, sem o nome da ferramenta da oficina.
+    expect($item->descricao)->toBe($dvi->descricao.': '.$dvi->recomendacao);
 
     // DVI marcado como orçado (metadata.budget_item_id)
     $dvi->refresh();

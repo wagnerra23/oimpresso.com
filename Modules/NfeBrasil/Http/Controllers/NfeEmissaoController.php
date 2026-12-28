@@ -15,6 +15,7 @@ use Modules\Arquivos\Services\ArquivosService;
 use Modules\NfeBrasil\Events\NFCeAutorizada;
 use Modules\NfeBrasil\Events\NFeAutorizada;
 use Modules\NfeBrasil\Exceptions\NcmPadraoAusenteException;
+use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Http\Requests\StoreEmissaoRequest;
 use Modules\NfeBrasil\Listeners\EnviarDanfeNFCePorEmail;
 use Modules\NfeBrasil\Listeners\EnviarDanfePorEmail;
@@ -22,6 +23,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\DanfeService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir;
 
 /**
  * US-NFE-MANUAL · Endpoints pra emissão fiscal manual a partir da UI Sells.
@@ -112,10 +114,20 @@ class NfeEmissaoController extends Controller
         }
 
         try {
+            VendaNaoFechadaException::exigirFechada($transaction);
+
+            // Cancelou só a nota e apertou emitir de novo: a venda segue a mesma e recebe outra nota.
+            // Só aqui, por ato da pessoa; a emissão automática não refaz nota que alguém cancelou.
+            if (NfeEmissao::where('business_id', $businessId)->where('transaction_id', $tx)->where('status', 'cancelada')->exists()) {
+                $this->nfeService->liberarNotaCancelada($businessId, $tx);
+            }
+
             $emissao = $this->nfeService->emitirParaTransaction($transaction, $modelo, $separada, operacaoId: $operacaoId);
         } catch (\Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException $e) {
             // Onda 5: natureza que não serve para esta emissão — recusa explicada, não falha do servidor.
             return response()->json(['error' => 'natureza_invalida', 'message' => $e->getMessage()], 422);
+        } catch (VendaNaoFechadaException $e) {
+            return response()->json(['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage()], 422);
         } catch (NcmPadraoAusenteException $e) {
             // R-NFE-022: bloqueio de configuração, não falha do servidor. Devolve a saída de 1 clique.
             return response()->json([
@@ -258,6 +270,24 @@ class NfeEmissaoController extends Controller
             'transaction_id' => $tx,
             'emissoes'       => $emissoes,
         ]);
+    }
+
+    /** GET /nfe-brasil/api/transactions/{tx}/previa?operacao_id= — o XML que a venda geraria e o que conferir antes. Só lê. */
+    public function previa(Request $request, NfeService $nfe, int $tx): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('business.id', 0);
+        $venda = Transaction::where('business_id', $businessId)->find($tx);
+        if (! $venda) {
+            return response()->json(['error' => 'transaction_not_found'], 404);
+        }
+        $avisos = AvisosAntesDeEmitir::de($venda);
+        try {
+            $xml = $nfe->previaDaTransaction($venda, '55', $request->integer('operacao_id') ?: null);
+        } catch (\RuntimeException $e) {
+            return response()->json(['xml' => null, 'avisos' => $avisos, 'message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['xml' => $xml, 'avisos' => $avisos]);
     }
 
     /**

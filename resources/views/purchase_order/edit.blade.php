@@ -64,7 +64,7 @@
                   <span class="input-group-addon">
                     <i class="fa fa-calendar"></i>
                   </span>
-                  {!! Form::text('transaction_date', @format_datetime($purchase->transaction_date), ['class' => 'form-control', 'readonly', 'required']); !!}
+                  {!! Form::text('transaction_date', app(\App\Utils\Util::class)->format_date_no_shift($purchase->transaction_date, true), ['class' => 'form-control', 'readonly', 'required']); !!}
                 </div>
               </div>
             </div>
@@ -329,7 +329,7 @@
               <div class="col-md-4">
                 <div class="form-group">
                     {!! Form::label('shipping_custom_field_5', $label_5 ) !!}
-                    {!! Form::text('shipping_custom_field_5', $purchase->shipping_custom_field_4, ['class' => 'form-control','placeholder' => $shipping_custom_label_5, 'required' => $is_shipping_custom_field_5_required]); !!}
+                    {!! Form::text('shipping_custom_field_5', $purchase->shipping_custom_field_5, ['class' => 'form-control','placeholder' => $shipping_custom_label_5, 'required' => $is_shipping_custom_field_5_required]); !!}
                 </div>
             </div>
             @endif

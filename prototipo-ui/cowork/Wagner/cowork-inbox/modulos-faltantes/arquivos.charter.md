@@ -2,8 +2,8 @@
 id: resources-js-pages-arquivos-index-charter
 page: /arquivos (Admin Center)
 component: resources/js/Pages/Arquivos/Index.tsx (NÃO EXISTE — proposta F1)
-related_prototype: prototipo-ui/cowork/modulos-faltantes/arquivos-page.jsx
-related_contrato: prototipo-ui/contrato/arquivos.contract.json
+related_prototype: prototipo-ui/cowork/Wagner/arquivos-page.jsx
+related_contrato: governance/design/contracts/arquivos-index.contract.json
 related_casos: arquivos.casos.md
 owner: wagner
 status: draft

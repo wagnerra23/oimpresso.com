@@ -156,12 +156,15 @@ it('UC-COLIDX-01 · buscar por matrícula ou CPF não alcança colaborador de ou
         . '(CU-PONTO-12 · ADR 0093 · LGPD Art. 7º).'
     );
 
-    // O caminho simétrico: busca pela matrícula, procura o CPF.
+    // O caminho simétrico: busca pela matrícula, procura o ID do cadastro alheio.
+    // Até 2026-12-22 este assert procurava o CPF; desde que a lista redige CPF no servidor
+    // (UC-COLIDX-03) o CPF inteiro nunca sai na resposta, e procurá-lo passaria por vácuo.
+    // O id da linha não depende da redação.
     $porMatricula = $this->inertiaGet('/ponto/colaboradores', ['q' => $matriculaAlheia]);
     $porMatricula->assertStatus(200);
-    $this->assertStringNotContainsString(
-        $cpfAlheio,
-        $porMatricula->getContent(),
+    $this->assertNotContains(
+        $vitima['config_id'],
+        collect($porMatricula->json('props.colaboradores.data'))->pluck('id')->all(),
         'Buscar pela matrícula de colaborador de OUTRO empregador não pode trazer o cadastro dele. '
         . 'Atenção ao consertar: o filtro `where(business_id)` do controller NÃO defende esta '
         . 'consulta (ele fica do lado esquerdo de um OR); quem segura é o global scope do trait '
@@ -197,6 +200,38 @@ it('UC-COLIDX-02 · busca que não casa ninguém devolve lista vazia, não a lis
         . 'cadastrado" olhando o primeiro nome que aparecer (charter §Goals: os dois empty '
         . 'states só existem porque a busca de fato filtra).'
     );
+});
+
+it('UC-COLIDX-03 · a lista manda CPF e PIS redigidos no payload, não só na tela', function () {
+    $this->actAsAdmin();
+    colPrecisaDe(['ponto_colaborador_config']);
+
+    // Dados sintéticos, gravados por cima do CPF de hash do helper para ter só dígitos.
+    $cpf = '98765432100';   // pii-allowlist (fixture sintética de teste)
+    $pis = '10987654321';   // pii-allowlist (fixture sintética de teste)
+    $col = colCriarColaborador((int) $this->business->id, 'redacao');
+    DB::table('ponto_colaborador_config')->where('id', $col['config_id'])->update(['cpf' => $cpf, 'pis' => $pis]);
+
+    $resp = $this->inertiaGet('/ponto/colaboradores', ['q' => $col['matricula']]);
+    $resp->assertStatus(200);
+    $linha = collect($resp->json('props.colaboradores.data'))->firstWhere('id', $col['config_id']);
+
+    // Pré-condição anti-vácuo: a linha tem de vir, senão "não vazou" seria verdade por nada.
+    expect($linha)->not->toBeNull('O colaborador da fixture tem de estar na lista.');
+
+    // Ponta positiva: os 3 últimos dígitos, precedidos de redação — o mesmo formato do front.
+    expect($linha['cpf'])->toBe('••••••••100');
+    expect($linha['pis'])->toBe('••••••••321');
+
+    // Ponta negativa: o documento inteiro não aparece em lugar nenhum do payload. A máscara
+    // só no front deixava o CPF legível no DevTools (LGPD Art. 46).
+    $this->assertStringNotContainsString($cpf, $resp->getContent(), 'O CPF inteiro não pode sair no payload da lista.');
+    $this->assertStringNotContainsString($pis, $resp->getContent(), 'O PIS inteiro não pode sair no payload da lista.');
+
+    // O form de edição segue recebendo o documento inteiro (o operador precisa corrigi-lo).
+    $edit = $this->inertiaGet('/ponto/colaboradores/' . $col['config_id'] . '/editar');
+    $edit->assertStatus(200);
+    expect($edit->json('props.colaborador.cpf'))->toBe($cpf);
 });
 
 it('UC-COLIDX-04 · "Sem PIS cadastrado" traz só quem não tem PIS, e nunca de outro empregador', function () {
@@ -322,4 +357,52 @@ it('UC-COLEDT-02 · desligamento anterior à admissão é recusado', function ()
     expect($depois->desligamento)->toBeNull(
         'A tentativa recusada não pode ter gravado o desligamento inválido.'
     );
+});
+
+/**
+ * Tier 0 (ADR 0093) — a escala vem do corpo do PUT. O select da tela já vem escopado, mas o
+ * servidor validava só `exists:ponto_escalas,id`: um PUT montado vinculava o meu colaborador
+ * à escala de outro empregador, e a apuração passava a usar a jornada alheia.
+ * Os dois lados: a minha escala grava (controle), a alheia é recusada e não grava.
+ */
+it('UC-COLEDT-04 · vincular colaborador a escala de outro empregador é recusado', function () {
+    $this->actAsAdmin();
+    colPrecisaDe(['ponto_colaborador_config', 'ponto_escalas']);
+
+    $alheioBiz = $this->garantirBizAlheio();
+    $meu = colCriarColaborador((int) $this->business->id, 'escala');
+
+    $novaEscala = fn (int $biz) => DB::table('ponto_escalas')->insertGetId([
+        'business_id' => $biz,
+        'nome'        => COL_MARCA . '-ESC-' . uniqid(),
+        'tipo'        => 'FIXA',
+        'created_at'  => now(),
+        'updated_at'  => now(),
+    ]);
+    $minhaEscala  = $novaEscala((int) $this->business->id);
+    $escalaAlheia = $novaEscala($alheioBiz);
+
+    try {
+        $corpo = fn (int $escalaId) => [
+            'escala_atual_id' => $escalaId,
+            'admissao'        => '2020-01-01',
+            'controla_ponto'  => true,
+        ];
+
+        // Controle: a minha escala grava.
+        $this->put('/ponto/colaboradores/' . $meu['config_id'], $corpo($minhaEscala))
+            ->assertSessionHasNoErrors();
+        expect((int) DB::table('ponto_colaborador_config')->where('id', $meu['config_id'])->value('escala_atual_id'))
+            ->toBe($minhaEscala, 'Controle: a escala do meu empregador tem de gravar.');
+
+        // A escala alheia é recusada no campo e o vínculo não muda.
+        $this->put('/ponto/colaboradores/' . $meu['config_id'], $corpo($escalaAlheia))
+            ->assertSessionHasErrors('escala_atual_id');
+        expect((int) DB::table('ponto_colaborador_config')->where('id', $meu['config_id'])->value('escala_atual_id'))
+            ->toBe($minhaEscala, 'Escala de outro empregador NÃO pode ser vinculada (ADR 0093).');
+    } finally {
+        DB::table('ponto_colaborador_config')->where('id', $meu['config_id'])->update(['escala_atual_id' => null]);
+        DB::table('ponto_escalas')->whereIn('id', [$minhaEscala, $escalaAlheia])->delete();
+        $this->removerBizAlheio();
+    }
 });

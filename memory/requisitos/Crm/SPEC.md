@@ -4,8 +4,8 @@ module: Crm
 owner: wagner
 alias: crm
 version: "1.0"
-last_updated: "2026-06-13"
-status: rascunho
+last_updated: "2026-12-22"
+status: ativo
 proposal_date: 2026-05-12
 proposed_by: opus-4.7 (discovery + research)
 needs_wagner_approval: true
@@ -21,7 +21,6 @@ related_adrs:
 related_modules: [Whatsapp, Sells (FSM canon), Jana, Repair, RecurringBilling]
 fsm_handoff: lead_won → transactions.current_stage_id = "quote_draft" (US-SELL-033 processo "Venda Com Produção")
 na_justified:
-  D6.a: "Crm é módulo Blade legacy (21 controllers AJAX), sem Inertia::render — Inertia::defer N/A (migração MWART em backlog)."
   D8.b: "Crm Blade tem @csrf padrão preservado — auto-pattern UltimatePOS legacy."
 ---
 
@@ -31,7 +30,9 @@ na_justified:
 
 > Convenção do ID: `US-CRM-NNN`. Campo `implementado_em` linka com a Page React que atende a story.
 
-> ⚠️ **Draft de proposta** — todas as US abaixo são **propostas** que dependem de aprovação Wagner via ADR-mãe (`memory/decisions/proposals/drafts/crm-pre-venda-pipeline.md`). Não criar tasks MCP nem PR sem decisão D1-D5 dessa ADR fechada.
+> ℹ️ **Estado em 2026-12-22:** o módulo já tem 15 controllers com `Inertia::render` (17 chamadas; `grep -rn "Inertia::render" Modules/Crm/Http`). As US-CRM-060 e 062 têm tela React, e as US-CRM-092 a 098 (depois do §9) têm código. Se as demais propostas do §6 seguem, foram substituídas ou caem é decisão do [W] (ADR 0301 × ADR 0441), e este SPEC não a toma.
+
+> ⚠️ **Draft de proposta** — as US dos Blocos A a F do §6 são **propostas** que dependem de aprovação Wagner via ADR-mãe (`memory/decisions/proposals/drafts/crm-pre-venda-pipeline.md`). Não criar tasks MCP nem PR sem decisão D1-D5 dessa ADR fechada.
 
 > 🔍 **Princípio guia**: este SPEC parte do que JÁ EXISTE no Modules/Crm legacy (herdado UltimatePOS, 21 controllers + 11 entities + 26 migrations) e propõe SOMENTE features incrementais. Cada US cita o gap concreto encontrado no §0.
 
@@ -416,6 +417,11 @@ Provider Groq Llama 3 default (custo <$0.001 per call) + fallback Sonnet quando 
 
 **Implementado em:** _parcial_ · `Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php` · `Modules/Whatsapp/Console/Commands/AutoLinkConversationContactsCommand.php` · verificado@176f9bc (2026-07-01) — infra genérica (US-WA-078) já popula whatsapp_conversations.contact_id por match de phone sem filtro de type (linka leads); falta o wiring imediato ao fluxo de criação de lead do Bloco B (dep. US-CRM-012, não construído)
 
+**DoD:**
+1. A conversa de WhatsApp de um contato com `type='lead'` fica com `whatsapp_conversations.contact_id` apontando para ele, só dentro da mesma empresa (ADR 0093).
+2. O vínculo acontece quando o lead é criado pelo fluxo do Bloco B (US-CRM-012), não só no passe em lote do `AutoLinkConversationContactsCommand`.
+3. Um teste declara `@covers-us US-CRM-014` e usa um contato do tipo lead. Hoje nenhum faz isso: os testes do linker (`Modules/Whatsapp/Tests/Feature/AutoLinkContactTest.php`) não criam lead.
+
 ### Bloco C — Handoff Lead → Sells FSM (gap crítico ADR 0143)
 
 #### US-CRM-020 · `ConvertLeadToSaleService` cria Transaction + inicia FSM `quote_draft` · **P0** · 6H
@@ -448,13 +454,22 @@ Substitui `LeadController::convertToCustomer` que só flipa coluna. DoD: cria Tr
 
 #### US-CRM-032 · Dashboard pipeline com forecast (sum valor_estimado per stage) · **P2** · 6H
 
-**Implementado em:** _parcial_ · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Entities/Deal.php` · verificado@176f9bc (2026-07-01) — backend do forecast pronto (`pipelineSummary` = SUM(valor_estimado) por stage + `forecastFechamento` weighted, coberto por `Wave27DealPipelineTest`); falta a tela dashboard e o wiring por rota/controller (service não é chamado por nenhum controller)
+**Implementado em:** _parcial_ · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Entities/Deal.php` · `Modules/Crm/Http/Controllers/FunilController.php` · `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx` · verificado@3fd5961 (2026-12-22) — o `FunilController` chama o `DealPipelineService`, e a tela do Funil (US-CRM-092) mostra o resumo por etapa e a previsão ponderada do mês. A nota de 2026-07-01 ("service não é chamado por nenhum controller") caducou. Falta só o painel de pipeline separado do kanban, se ele ainda for desejado
+
+**Testado em:** `Modules/Crm/Tests/Feature/Wave27DealPipelineTest.php` · `Modules/Crm/Tests/Feature/CrmFunilContratoTest.php` (UC-CRMFN-05)
+
+**DoD:**
+1. `pipelineSummary` soma `valor_estimado` por etapa e `forecastFechamento` pondera pela probabilidade da etapa, só com negócios da empresa (`Modules/Crm/Tests/Feature/Wave27DealPipelineTest.php`).
+2. A soma e a previsão chegam à tela por um controller com permissão: hoje o resumo do Funil, `crm.funil.ver` (UC-CRMFN-05 em `Modules/Crm/Tests/Feature/CrmFunilContratoTest.php`).
+3. Painel de pipeline próprio, fora do kanban: não construído.
 
 ### Bloco E — Captura externa
 
 #### US-CRM-040 · API REST pública `/api/v1/crm/leads` (token `business_uuid` + reCAPTCHA + rate-limit) · **P1** · 6H
 
 **Implementado em:** _pendente_ — rota/controller `/api/v1/crm/leads` inexistentes (US proposta)
+
+> **Sucedida na prática pela [US-CRM-096](#us-crm-096--captura-de-lead-com-origem-e-utm--o-lead-entra-no-funil-já-com-a-origem)** (2026-10-27): a captura pública de lead existe como `POST /api/crm/captura/{chave}` (`Modules/Crm/Routes/api.php`). Ela difere desta proposta em três pontos: a empresa vem da chave do formulário, não de um `business_uuid`; não há reCAPTCHA (o anti-spam é o campo-armadilha `website` e 10 envios por minuto por IP); e o lead vira negócio em `crm_deals`, não `contacts.type='lead'`. A rota `/api/v1/crm/leads` não existe.
 
 #### US-CRM-041 · Form embed JS oimpresso.com captura → POST API · **P2** · 4H
 
@@ -472,7 +487,14 @@ Bloqueador pra escala fora de WR2/ROTA LIVRE — sem isso, lead capturado sem co
 
 #### US-CRM-060 · MWART tela Lead Kanban (atual `crm::lead.index lead_view=kanban`) · **P1** · 12H
 
-**Implementado em:** _pendente_ — tela Blade legacy; sem `resources/js/Pages/Crm/*.tsx` nem charter (migração MWART em backlog)
+**Implementado em:** `Modules/Crm/Resources/js/Pages/Crm/Leads/Index.tsx` · `Modules/Crm/Resources/js/Pages/Crm/Leads/_components/LeadsKanban.tsx` · `Modules/Crm/Http/Controllers/LeadController.php` · verificado@3fd5961 (2026-12-22) — a lista `/crm/leads` abre em Inertia e o kanban vive dentro dela (`?vista=kanban`, prop `kanban`); arrastar o cartão muda o estágio pelo `postLifeStage`. `?classico=1` e `lead_view=kanban` seguem devolvendo a Blade. Charter: `Modules/Crm/Resources/js/Pages/Crm/Leads/Index.charter.md` (status `draft`)
+
+**Testado em:** `Modules/Crm/Tests/Feature/CrmLeadsContratoTest.php` (UC-CRMLD-15/16/17)
+
+**DoD:**
+1. O kanban traz todos os leads do escopo da lista, sem paginação, com o estágio, só quando pedido (UC-CRMLD-15).
+2. Arrastar muda o estágio só de lead que o usuário vê, e só para estágio da própria empresa (UC-CRMLD-16).
+3. Converter alcança só lead visível (UC-CRMLD-17).
 
 5 fases ADR 0104 — esta tela é alta-fricção (drag-drop + ajax patch life_stage). Charter + visual comparison obrigatórios.
 
@@ -482,7 +504,15 @@ Bloqueador pra escala fora de WR2/ROTA LIVRE — sem isso, lead capturado sem co
 
 #### US-CRM-062 · MWART CrmDashboard com Recharts · **P2** · 10H
 
-**Implementado em:** _pendente_ — dashboard Blade legacy; sem Page Inertia/Recharts nem charter (migração MWART em backlog)
+**Implementado em:** _parcial_ · `Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx` · `Modules/Crm/Http/Controllers/CrmDashboardController.php` · verificado@3fd5961 (2026-12-22) — `/crm/dashboard` abre em Inertia (PT-04), com KPIs, tabelas e seletor de período filtrando no servidor; `?classico=1` mantém a Blade. Não há gráfico: o painel não usa Recharts nem outra biblioteca de gráfico. Charter: `Modules/Crm/Resources/js/Pages/Crm/Painel/Index.charter.md`
+
+**Testado em:** `Modules/Crm/Tests/Feature/CrmPainelContratoTest.php` (UC-CRMPAI-01..08)
+
+**DoD:**
+1. O painel responde em Inertia, e os números ("meus leads convertidos", quadro do negócio) contam só a empresa da sessão (UC-CRMPAI-01..03).
+2. Quem não é Admin não recebe o quadro do negócio, e as seções pessoais seguem a permissão (UC-CRMPAI-04/05).
+3. O seletor de período recorta os eventos no servidor (UC-CRMPAI-08).
+4. Gráficos do pipeline: não construídos.
 
 ### Bloco F — Canon migração legacy (gap descoberto 2026-05-27)
 
@@ -612,6 +642,7 @@ E sale_stage_history mantém audit (LGPD Art. 7º permite preservar dados legais
 ## §9 — Histórico
 
 - **2026-05-12** — Draft inicial proposta (opus-4.7 discovery + research). Discovery encontrou 21 controllers + 11 entities + 26 migrations já existentes no Modules/Crm legacy UltimatePOS. 5 gaps principais mapeados: Whatsapp↔CRM desconectado, conversão FSM órfã, sem Jana intencao classifier, sem scoring/SLA/motivo-perda, sem LGPD compliance formal. 21 US propostas em 7 blocos. Aguarda Wagner aprovar ADR-mãe D1-D5 antes de criar tasks MCP.
+- **2026-12-22** — Âncoras alinhadas ao código (auditoria do Crm, lote de documentação): US-CRM-060 e 062 apontam as telas React que já existem; a nota da US-CRM-032 caducou (o `FunilController` chama o service); a US-CRM-040 registra que a 096 a sucede na prática; DoD da 014 e da 032. Frontmatter: `status: ativo` (há US com código em produção) e saiu o `na_justified.D6.a`, que dizia não haver `Inertia::render`. O destino das demais propostas do §6 segue com o [W].
 
 ---
 
@@ -620,7 +651,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 ### US-CRM-092 · Funil de vendas em kanban — negócios por etapa (ADR 0441)
 
-**Implementado em:** `Modules/Crm/Http/Controllers/FunilController.php` · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Routes/web.php`
+**Implementado em:** `Modules/Crm/Http/Controllers/FunilController.php` · `Modules/Crm/Services/DealPipelineService.php` · `Modules/Crm/Routes/web.php` · `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx`
 
 **Testado em:** `Modules/Crm/Tests/Feature/CrmFunilContratoTest.php`
 
@@ -635,7 +666,7 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 3. `POST /crm/funil` exige `crm.funil.editar`: cliente obrigatório e da mesma empresa, valor numérico ≥ 0 arredondado a 2 casas; nasce em Lead com o usuário como responsável.
 4. `PATCH /crm/funil/{id}/etapa` exige `crm.funil.editar`: grava a transição (de, para, razão, quando) pelo `DealPipelineService`; ganho/perdido não mudam de etapa; negócio de outra empresa dá 404.
 5. Resumo (prop deferida) por etapa e previsão ponderada do mês, só com negócios da empresa.
-6. Tela kanban (PT-05) em `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx`, ancorada no protótipo `prototipo-ui/cowork/Felipe/erp-shell-v2/crm-page.jsx` — PR seguinte.
+6. Tela kanban (PT-05) em `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx`, ancorada no protótipo `prototipo-ui/cowork/Felipe/erp-shell-v2/crm-page.jsx` — feita (a tela existe, com charter e casos ao lado).
 
 ### US-CRM-094 · Chamado de garantia com SLA — prazo por tipo, fila, responsável e alerta
 
@@ -661,9 +692,9 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 ### US-CRM-096 · Captura de lead com origem e UTM — o lead entra no funil já com a origem
 
-**Implementado em:** `Modules/Crm/Http/Controllers/CapturaLeadController.php` · `Modules/Crm/Services/CapturaDeLead.php` · `Modules/Crm/Routes/api.php` · `Modules/Crm/Entities/FormularioCaptura.php`
+**Implementado em:** `Modules/Crm/Http/Controllers/CapturaLeadController.php` · `Modules/Crm/Services/CapturaDeLead.php` · `Modules/Crm/Routes/api.php` · `Modules/Crm/Entities/FormularioCaptura.php` · `Modules/Crm/Services/ContatoDoSiteNoFunil.php` · `app/Contracts/Crm/RecebeContatoDoSite.php`
 
-**Testado em:** `Modules/Crm/Tests/Feature/CrmCapturaLeadContratoTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/CrmCapturaLeadContratoTest.php` · `Modules/Cms/Tests/Feature/ContatoNoFunilTest.php`
 
 > owner: — · priority: p2 · estimate: 6h · type: story
 > blocked_by: —
@@ -678,6 +709,9 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 5. Nome e e-mail ou telefone obrigatórios (422 sem gravar).
 6. Anti-spam: campo-armadilha `website` preenchido responde sucesso e não grava; 10 envios por minuto por IP (o 11º recebe 429).
 7. Formulário criado por `php artisan crm:formulario-captura {business_id} {owner_user_id} {nome} [--obrigado=URL]` (responsável tem de ser da mesma empresa). Tela de gestão de formulários e a origem no cartão do funil ficam para o PR seguinte.
+8. O contato do site do oimpresso (`/c/submit-contact-form`) entra pela mesma captura quando `CRM_SITE_FORMULARIO_CHAVE` traz a chave de um formulário ativo e a captura está ligada (geral ou na empresa). Vazia (padrão), segue só o e-mail.
+9. O visitante só lê "recebido" quando o contato chegou ao funil ou ao e-mail. Falha de um caminho não derruba o outro.
+10. Visitante logado em outra empresa não muda a empresa que recebe.
 
 ### US-CRM-098 · Segmentação RFM — recência, frequência e valor por cliente
 
@@ -698,3 +732,282 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 5. Tier 0: o contrato devolve só contatos da empresa pedida (UC-RFM-04).
 6. Público da campanha por segmento: `segmento_rfm` no pré-cálculo do público (`BroadcastController::preflight`), com todos os números contados só dentro do segmento e segmento desconhecido recusado (UC-CXU-11b). Na régua de relacionamento — PR seguinte.
 7. Tela com a distribuição por segmento — PR seguinte, ancorada em protótipo.
+
+### US-CRM-099 · Funções de venda por empresa, tudo desligado por padrão
+
+**Implementado em:** `Modules/Crm/Services/Vendas/RecursosDeVendas.php` · `Modules/Crm/Services/Vendas/AjustesDeVendas.php` · `Modules/Crm/Http/Controllers/Vendas/AjustesDeVendasController.php` · `Modules/Crm/Console/Commands/VendasFuncoesCommand.php` · `Modules/Crm/Resources/js/Pages/Crm/VendasAjustes/Index.tsx` · `Modules/Crm/Database/Migrations/2026_12_24_190000_create_crm_vendas_e_implantacao.php`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` · `Modules/Crm/Tests/Feature/Vendas/TelasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Dezessete funções, uma chave por empresa em `crm_recursos`; sem registro vale desligada, e desligada a rota responde 404 e a tela antiga fica como era.
+2. Só `crm.vendas.gerir` liga e desliga; quem ligou e quando ficam gravados (UC-VDAJU-02).
+3. Desligar não apaga nada do que foi gravado.
+4. Ajuste com pessoa de outra empresa ou número fora da faixa é recusado (ADR 0093).
+5. Junto: consertos do cadastro de empresa (assinatura em dobro, teste que não valia, CNPJ repetido), da importação de clientes e da proposta por e-mail (UC-SANEG-20 a 23, UC-CIMP-02 e 03, UC-CRMPRO-10 a 12).
+
+### US-CRM-100 · Negócio completo: página, história, tarefas, pessoas e motivo da perda
+
+**Implementado em:** `Modules/Crm/Services/Vendas/NegocioService.php` · `Modules/Crm/Services/Vendas/TarefasDoNegocio.php` · `Modules/Crm/Services/Vendas/HistoriaDoNegocio.php` · `Modules/Crm/Http/Controllers/Vendas/NegocioController.php` · `Modules/Crm/Resources/js/Pages/Crm/Negocio/Index.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Editar pede a versão que a pessoa viu; se outra pessoa salvou antes, avisa e não apaga (UC-VDNEG-02).
+2. Perder pede motivo; reabrir pede motivo e fica na história.
+3. Tarefa tem dono e hora; feita duas vezes grava uma.
+4. Passar negócios de quem saiu e mudar vários de uma vez passam pelas mesmas regras.
+5. Planilha do funil respeita a visão de quem baixa, e texto que começa como fórmula vai como texto.
+6. Demonstração tem link da sala, o que o cliente viu, o que faltou e o próximo passo; o roteiro do ramo aparece enquanto ela está marcada.
+7. Qualquer um que edita o negócio pode anotar; a história mostra o valor de antes e o de depois.
+8. Duas pessoas mexendo nas pessoas do negócio: a segunda é avisada, e nada some.
+
+### US-CRM-101 · Funis e etapas da empresa
+
+**Implementado em:** `Modules/Crm/Services/Vendas/FunilDaEmpresa.php` · `Modules/Crm/Http/Controllers/FunilController.php` · `Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Até 12 etapas abertas por funil, com chance, prazo e o que precisa estar preenchido; Ganho e Perdido entram sozinhas.
+2. Pular etapa não pula exigência (UC-VDAJU-04).
+3. Etapa com negócio não some; funil com negócio aberto não encerra.
+4. A previsão usa a chance da etapa da empresa.
+5. Soma e quantidade de cada coluna vêm do banco, para qualquer tamanho de funil (UC-CRMFN-07).
+
+### US-CRM-102 · Cada um vê os seus, equipes e metas
+
+**Implementado em:** `Modules/Crm/Services/Vendas/VisaoDoVendedor.php` · `Modules/Crm/Services/Vendas/RelatoriosDeVendas.php` · `Modules/Crm/Resources/js/Pages/Crm/Vendas/Index.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Vendedor vê os próprios; gerente, os da equipe; `crm.vendas.gerir`, todos. Vale para quadro, página, planilha e números.
+2. Meta por pessoa e mês, com quanto falta, previsão e comissão calculada (não paga nem lança).
+
+### US-CRM-103 · Contato novo: sem repetir, com dono e prazo de retorno
+
+**Implementado em:** `Modules/Crm/Services/Vendas/ContatoNovo.php` · `Modules/Crm/Services/Vendas/PrazoDeRetorno.php` · `Modules/Crm/Services/Vendas/ImportacaoDeLista.php` · `Modules/Crm/Jobs/ImportarListaJob.php` · `Modules/Crm/Services/ContatoRepetido.php` · `Modules/Crm/Services/CapturaDeLead.php`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. O mesmo formulário enviado duas vezes fica um negócio só; telefone escrito de outro jeito é a mesma pessoa.
+2. Rodízio por ramo, região e porte, sem dois contatos ao mesmo tempo caírem na mesma pessoa.
+3. Prazo do primeiro retorno conta só no horário de atendimento.
+4. Conversa do WhatsApp vira negócio com o contato certo; o segundo clique abre o mesmo.
+5. Planilha entra em pedaços na fila, diz quem ficou de fora e por quê, não repete e pode ser desfeita sem tirar quem já foi usado.
+6. O formulário do site é criado e desligado em Ajustes de venda, sem comando no servidor.
+7. A ficha do cliente marca se ele aceita WhatsApp, SMS e e-mail; a campanha respeita.
+
+### US-CRM-104 · Proposta com itens, versões e PDF
+
+**Implementado em:** `Modules/Crm/Services/Vendas/OfertaService.php` · `Modules/Crm/Services/Vendas/OfertaPdf.php` · `Modules/Crm/Http/Controllers/Vendas/OfertaController.php` · `Modules/Crm/Resources/js/Pages/Crm/Proposta/Index.tsx` · `Modules/Crm/Resources/views/vendas/proposta.blade.php`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Itens por mês e de uma vez, por loja, até três opções; a conta é do servidor, em centavos.
+2. Mudar depois de enviada cria versão nova; a antiga fica como foi e o link dela para de valer.
+3. Com "Preço só da tabela", o preço vem dela e só o desconto muda.
+4. Item da tabela sai pelo preço dela: a diferença aparece como desconto.
+5. A proposta pode começar de outra já feita, só entre as que a pessoa pode ver.
+6. Com a tabela ligada, a quantidade é inteira e o nome é o da tabela.
+7. Mudança no rascunho entra na história, e quem salva por cima de outra pessoa é avisado.
+8. Proposta que não vale mais pode ser cancelada; o link passa a dizer isso.
+
+### US-CRM-105 · O cliente aceita ou recusa pelo link
+
+**Implementado em:** `Modules/Crm/Http/Controllers/Vendas/OfertaPublicaController.php` · `Modules/Crm/Services/Vendas/OfertaService.php` · `Modules/Crm/Resources/js/Pages/Crm/PropostaPublica/Index.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Sem login; a empresa vem do token, de que o banco guarda só o resumo; token errado dá 404.
+2. Aceitar pede nome e leitura; guarda o retrato do que foi visto com resumo criptográfico, data, IP e navegador.
+3. Vencida, substituída ou respondida não aceita outra resposta; o segundo clique não grava outra.
+4. Aceite com registro, não assinatura digital com certificado: essa depende de serviço contratado.
+5. Negócio fechado, função desligada ou proposta cancelada: o link não aceita resposta.
+6. A resposta do cliente sempre vira tarefa do responsável.
+7. A prévia que o WhatsApp monta não conta como abertura.
+
+### US-CRM-106 · Aprovação de desconto
+
+**Implementado em:** `Modules/Crm/Services/Vendas/OfertaService.php` · `Modules/Crm/Http/Controllers/Vendas/OfertaController.php`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/PropostaTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Conta o maior desconto de uma linha, para um item caro não esconder o desconto dado em outro.
+2. Acima do limite, a proposta não gera link até ser aprovada; quem fez não aprova.
+3. Acima do segundo limite, duas pessoas diferentes; mudar a proposta pede aprovação de novo.
+4. Quem mudou os valores também não aprova, mesmo sem ter criado a proposta.
+
+### US-CRM-107 · Fechar com contrato, mensalidade e implantação
+
+**Implementado em:** `Modules/Crm/Services/Vendas/FechamentoService.php` · `Modules/Crm/Http/Controllers/Vendas/ContratoController.php` · `Modules/Crm/Resources/views/vendas/contrato.blade.php` · `Modules/Crm/Services/Vendas/AssinaturaDoContrato.php`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/FechamentoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Só é ganho com cliente e proposta aceita ou valor confirmado.
+2. O contrato guarda itens, valores, quem aceitou e o que foi prometido.
+3. A mensalidade nasce só quando alguém pede e escolhe o dia, com o valor aceito, uma vez por contrato (`rb_subscriptions`).
+4. Acréscimo soma no contrato e só muda a cobrança quando alguém confirma o valor que viu.
+5. Reabrir desfaz o que ninguém tocou e recusa se já há cobrança ou tarefa feita.
+6. O contrato assinado no gov.br ou com certificado só é guardado se for o deste negócio e se nada mudou depois da assinatura; a cadeia do certificado se confere no validador do ITI.
+7. Propostas aceitas do mesmo negócio somam no contrato e na mensalidade.
+8. Cancelada a implantação ou a mensalidade, o negócio pode ser reaberto; o que foi feito fica guardado.
+
+### US-CRM-108 · O que pede atenção e regras automáticas
+
+**Implementado em:** `Modules/Crm/Services/Vendas/AtencaoDeVendas.php` · `Modules/Crm/Services/Vendas/RegrasDeVendas.php` · `Modules/Crm/Http/Controllers/Vendas/PainelDeVendasController.php`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/NegocioCompletoTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Hoje, atrasadas, negócios sem próximo passo e propostas para retorno, na ordem do que vale mais.
+2. Regra cria tarefa ou aviso para a equipe, não repete enquanto a primeira está aberta e nunca fala com o cliente.
+3. Mensagem pronta por etapa é texto para copiar.
+
+### US-CRM-109 · Implantação: tarefas, prazos, horas, treinos, riscos e aceite
+
+**Implementado em:** `Modules/Crm/Services/Vendas/ImplantacaoService.php` · `Modules/Crm/Services/Vendas/ModelosDeImplantacao.php` · `Modules/Crm/Services/Vendas/DiasUteis.php` · `Modules/Crm/Http/Controllers/Vendas/ImplantacaoController.php` · `Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Index.tsx` · `Modules/Crm/Resources/js/Pages/Crm/Implantacoes/Ficha.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Modelo por ramo; a empresa pode ter o dela. Tarefa espera a anterior e o prazo conta dias úteis.
+2. Pausa por conta do cliente empurra o prazo; por conta da equipe, não.
+3. Horas gastas contra as vendidas e o que sobrou.
+4. Treino diz quem participou; risco tem dono e data e segura o encerramento; aceite por fase guarda quem aprovou.
+5. Mês cheio avisa antes de aceitar mais uma. Rede de lojas liga as implantações entre si.
+6. Feriado cadastrado no RH da empresa não conta como dia útil.
+7. Reabrir tarefa de fase aceita desfaz o aceite e guarda quem tinha aprovado.
+8. Quem implanta liga os primeiros passos na empresa do cliente pela ficha.
+
+### US-CRM-110 · O cliente acompanha a implantação pelo link
+
+**Implementado em:** `Modules/Crm/Http/Controllers/Vendas/ImplantacaoPublicaController.php` · `Modules/Crm/Services/Vendas/ImplantacaoService.php` · `Modules/Crm/Resources/js/Pages/Crm/ImplantacaoPublica/Index.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Mostra andamento e tarefas; o cliente só marca as dele, com o nome.
+2. Horas, valores, riscos, notas e anotações nunca vão para a página.
+
+### US-CRM-111 · Primeiros 90 dias e saúde do cliente
+
+**Implementado em:** `Modules/Crm/Services/Vendas/SaudeDoCliente.php` · `Modules/Crm/Services/Vendas/ImplantacaoService.php` · `Modules/Crm/Console/Commands/CuidarDosClientesCommand.php` · `Modules/Crm/Resources/js/Pages/Crm/_components/Aulas.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/ImplantacaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Começar a usar marca contatos de 7, 30, 60 e 90 dias e reunião a cada três meses, fora do fim de semana.
+2. Saúde lê só contagens de uso da empresa do cliente, só na empresa que opera o sistema, e diz o porquê.
+3. Cliente em risco vira um contato para o responsável, uma vez.
+4. A aula gravada e as perguntas comuns aparecem para a equipe e no link do cliente.
+
+### US-CRM-112 · Fila de migração do programa instalado
+
+**Implementado em:** `Modules/Crm/Services/Vendas/MigracaoService.php` · `Modules/Crm/Http/Controllers/Vendas/MigracaoController.php` · `Modules/Crm/Resources/js/Pages/Crm/Migracao/Index.tsx`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/MigracaoESaudeTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Só na empresa que opera o sistema, para quem tem acesso às licenças.
+2. Não pula passo: simulada só com totais iguais, limite de viradas por semana, confirmada depois de 30 dias e sem lançamento do lado errado.
+3. Voltar exige o programa antigo liberado, diz o que refazer e para as próximas viradas até alguém liberar.
+4. Não copia dado nem avisa cliente.
+5. Na simulação, o lado novo é contado no sistema; a pessoa só digita o do programa antigo.
+6. Enquanto os dois rodam juntos, a venda do antigo é aceita; depois do prazo, é apontada.
+
+### US-CRM-113 · Relatórios de venda, ajuda da IA e guarda de dados
+
+**Implementado em:** `Modules/Crm/Services/Vendas/RelatoriosDeVendas.php` · `Modules/Crm/Services/Vendas/AjudaDaIa.php` · `Modules/Crm/Ai/Agents/VendaAgent.php` · `Modules/Crm/Console/Commands/EsquecerContatosCommand.php` · `Modules/Crm/Http/Controllers/Vendas/VendasApiController.php` · `Modules/Connector/Routes/api.php`
+
+**Testado em:** `Modules/Crm/Tests/Feature/Vendas/RelatoriosEAutomacaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` · `Modules/Crm/Tests/Feature/Vendas/IntegracaoTest.php` · `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php`
+
+> owner: — · priority: p1 · estimate: 8h · type: story
+> blocked_by: —
+
+**Origem:** lista de casos de venda e implantação da empresa de software, pedida por [W] em 2026-12-24. Respeita a [ADR 0441](../../decisions/0441-funil-de-vendas-sai-da-depreciacao-emenda-0301.md): tudo parte do negócio em `crm_deals`.
+
+**Critérios de aceite:**
+1. Motivos de perda, conversão e tempo por etapa, origem, indicação, primeiro retorno e renovações.
+2. Chance pelo histórico só com 20 casos ou mais.
+3. A IA só roda ligada e dentro do limite da empresa, sem telefone nem e-mail no pedido; o texto é rascunho.
+4. Dados de quem não virou cliente somem no prazo, só com a configuração e o comando em modo de valer.
+5. As ações das telas de venda e implantação respondem também por integração em `/connector/api/crm/*`, com a mesma permissão, função ligada e visão. Ajustes e fila de migração ficam só na tela.
+6. Origem e indicação contam o ganho no dia em que o negócio fechou.
+7. A guarda de dados roda sozinha no dia 1º, só na empresa que ligou.

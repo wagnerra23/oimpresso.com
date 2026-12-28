@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Services;
 
+use App\Services\Funcoes\FuncoesDaEmpresa;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +47,10 @@ final class MensalidadesDaAssociada
 
     public const DIA_PADRAO = 10;
 
+    public const AVISO_ISENTA = 'Associado isento: não há mensalidade para gerar.';
+
+    public const AVISO_SUSPENSA = 'A mensalidade está suspensa. Retome antes de gerar.';
+
     public function __construct(
         private readonly AssinaturaService $assinaturas,
         private readonly InvoiceGeneratorService $faturas,
@@ -55,7 +60,7 @@ final class MensalidadesDaAssociada
     /**
      * Cria (ou reaproveita) plano e assinatura e lança no Financeiro a mensalidade que vence.
      *
-     * @return array{assinatura_id: int, vencimento: string, titulos: int}
+     * @return array{assinatura_id: int, vencimento: string, titulos: int, novos: int}
      */
     public function gerar(Associada $associada): array
     {
@@ -64,10 +69,17 @@ final class MensalidadesDaAssociada
         $associacao = Associacao::query()->where('business_id', $biz)->findOrFail((int) $associada->associacao_id);
 
         if ($associada->situacao !== 'ativa') {
-            throw new DomainException('Associada desligada não gera mensalidade.');
+            throw new DomainException('Associado desligado não gera mensalidade.');
+        }
+        if ($this->suspensa($associada)) {
+            throw new DomainException(self::AVISO_SUSPENSA);
         }
 
-        $valor = round((float) ($associacao->mensalidade_valor ?? 0), 2);
+        // Categoria, isenção e desconto social decidem o valor de cada um.
+        $valor = app(CategoriasEValores::class)->valorDe($associada, $associacao);
+        if ($valor <= 0 && ($associada->categoria_id !== null || $associada->desconto_pct !== null)) {
+            throw new DomainException(self::AVISO_ISENTA);
+        }
         if ($valor <= 0) {
             throw new DomainException('Defina o valor da mensalidade na ficha da associação.');
         }
@@ -76,6 +88,10 @@ final class MensalidadesDaAssociada
         }
 
         return DB::transaction(function () use ($associada, $associacao, $biz, $valor) {
+            // Um pedido por vez na associação: dois "Gerar" ao mesmo tempo não criam dois planos, duas
+            // assinaturas nem dois títulos do mesmo mês. A trava vem antes de qualquer leitura.
+            Associacao::query()->where('business_id', $biz)->whereKey((int) $associacao->id)->lockForUpdate()->first(['id']);
+            $antes = $this->titulosDeMensalidade($biz, [(int) $associada->contact_id])->count();
             $plano = $this->plano($associacao, $valor);
             $assinatura = $this->assinatura($associada, $associacao, $plano, $valor);
 
@@ -94,18 +110,26 @@ final class MensalidadesDaAssociada
 
             $nome = (string) DB::table('contacts')->where('business_id', $biz)->where('id', (int) $associada->contact_id)->value('name');
             $titulos = 0;
+            $aVencer = null;
             Invoice::query()->where('business_id', $biz)->where('subscription_id', (int) $assinatura->id)
                 ->whereIn('status', ['open', 'overdue'])->orderBy('vencimento')->get()
-                ->each(function (Invoice $fatura) use ($associacao, $nome, &$titulos) {
+                ->each(function (Invoice $fatura) use ($associacao, $nome, &$titulos, &$aVencer) {
                     if ($this->lancarTituloDaMensalidadeIgnorandoFlag($fatura, $associacao, $nome) !== null) {
                         $titulos++;
+                    }
+                    $dia = Carbon::parse($fatura->getAttribute('vencimento'))->toDateString();
+                    if ($aVencer === null && $dia >= Carbon::today()->toDateString()) {
+                        $aVencer = $dia;
                     }
                 });
 
             return [
                 'assinatura_id' => (int) $assinatura->id,
-                'vencimento' => Carbon::parse($assinatura->fresh()?->next_due_date ?? $assinatura->next_due_date)->toDateString(),
+                // O que já está em aberto vence antes da próxima cobrança da assinatura.
+                'vencimento' => $aVencer ?? Carbon::parse($assinatura->fresh()?->next_due_date ?? $assinatura->next_due_date)->toDateString(),
                 'titulos' => $titulos,
+                // A Cobrança Recorrente pode ter lançado o título ao gerar a fatura: conta pela diferença.
+                'novos' => max(0, $this->titulosDeMensalidade($biz, [(int) $associada->contact_id])->count() - $antes),
             ];
         });
     }
@@ -217,12 +241,16 @@ final class MensalidadesDaAssociada
     {
         $biz = (int) $associacao->business_id;
         $nome = Str::limit('Mensalidade '.$associacao->nome, 180, '');
+        // Valor igual ao da associação usa o plano dela; valor próprio (categoria ou desconto) usa um
+        // plano por valor, para mudar um associado não mexer na cobrança dos outros.
+        $proprio = round((float) ($associacao->mensalidade_valor ?? 0), 2) !== $valor;
+        $slug = self::PREFIXO_PLANO.$associacao->id.($proprio ? '-v'.(int) round($valor * 100) : '');
         /** @var Plan|null $plano */
-        $plano = Plan::query()->where('business_id', $biz)->where('slug', self::PREFIXO_PLANO.$associacao->id)->first();
+        $plano = Plan::query()->where('business_id', $biz)->where('slug', $slug)->first();
         if ($plano === null) {
             return Plan::query()->create([
                 'business_id' => $biz,
-                'slug' => self::PREFIXO_PLANO.$associacao->id,
+                'slug' => $slug,
                 'name' => $nome,
                 'description' => 'Mensalidade das associadas (ADR 0470). Valor e dia vêm da ficha da associação.',
                 'valor' => $valor,
@@ -233,22 +261,47 @@ final class MensalidadesDaAssociada
             ]);
         }
         // Valor novo na ficha vale para as próximas faturas; fatura já gerada não muda.
-        if (round((float) $plano->valor, 2) !== $valor || $plano->name !== $nome) {
+        $mudouValor = round((float) $plano->valor, 2) !== $valor;
+        if ($mudouValor || $plano->name !== $nome) {
             $plano->forceFill(['valor' => $valor, 'name' => $nome, 'ativo' => true])->save();
+        }
+        if ($mudouValor) {
+            $this->levarValorAosContratos($biz, (int) $plano->id, $valor);
         }
 
         return $plano;
     }
+
+    /** O contrato novo guarda o próprio preço: quando a associação muda o dela, ele muda junto, como quem já era associado. */
+    private function levarValorAosContratos(int $biz, int $planoId, float $valor): void
+    {
+        Subscription::query()->where('business_id', $biz)->where('plan_id', $planoId)->where('status', '!=', 'canceled')
+            ->chunkById(500, function ($contratos) use ($valor): void {
+                foreach ($contratos as $s) {
+                    $meta = (array) $s->metadata;
+                    if (round((float) ($meta['valor'] ?? 0), 2) !== $valor) {
+                        unset($meta['valor_cheio']); // o valor cheio passa a ser este
+                        $s->forceFill(['metadata' => ['valor' => $valor] + $meta])->save();
+                    }
+                }
+            });
+    }
+
     /** Reaproveita a assinatura viva da associada neste plano; senão cria, vencendo no dia da ficha. */
     private function assinatura(Associada $associada, Associacao $associacao, Plan $plano, float $valor): Subscription
     {
         $biz = (int) $associada->business_id;
         /** @var Subscription|null $viva */
-        $viva = Subscription::query()->where('business_id', $biz)->where('plan_id', (int) $plano->id)
+        $viva = Subscription::query()->where('business_id', $biz)->whereIn('plan_id', $this->planosDaAssociacao($biz, (int) $associacao->id))
             ->where('contact_id', (int) $associada->contact_id)
             ->whereIn('status', ['active', 'past_due', 'trialing', 'paused'])
-            ->orderByDesc('id')->first();
+            ->orderByDesc('id')->lockForUpdate()->first();
         if ($viva !== null) {
+            // Mudou a categoria ou o desconto: a mesma assinatura passa para o plano do valor novo.
+            if ((int) $viva->plan_id !== (int) $plano->id) {
+                $viva->forceFill(['plan_id' => (int) $plano->id, 'metadata' => ['valor' => $valor] + (array) $viva->metadata])->save();
+            }
+
             return $viva;
         }
 
@@ -370,18 +423,24 @@ final class MensalidadesDaAssociada
     /**
      * "Marcar como pago": quita no Financeiro os títulos de mensalidade ABERTOS da associada, com uma
      * baixa (`fin_titulo_baixas`) em cada um — o mesmo registro da baixa da Visão Unificada do
-     * Financeiro (quitação total, conta ativa da empresa). Nenhuma marca local: quem diz que está
-     * pago é o Financeiro.
+     * Financeiro (quitação total, conta ativa da empresa). Só o que já venceu ou vence até o fim deste
+     * mês: um segundo clique não acha mais nada e não baixa o mês seguinte. Receber adiantado é escolha
+     * dita na tela, que manda o título exato em $adiantar; repetir o mesmo pedido também não anda para o
+     * próximo. Nenhuma marca local: quem diz que está pago é o Financeiro.
      *
-     * @return array{titulos: int, valor: float}
+     * @param  list<int>  $adiantar  títulos a vencer que a pessoa escolheu receber agora
+     * @return array{titulos: int, valor: float, a_vencer: int}
      */
-    public function pagar(Associada $associada, int $autor, string $meio = 'pix'): array
+    public function pagar(Associada $associada, int $autor, string $meio = 'pix', array $adiantar = []): array
     {
         $biz = (int) $associada->business_id;
         $abertos = $this->titulosDeMensalidade($biz, [(int) $associada->contact_id])
-            ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (float) $t->valor_aberto > 0)->values();
+            ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (float) $t->valor_aberto > 0)
+            ->sortBy(fn ($t) => [(string) $t->vencimento, (int) $t->id])->values();
+        $aVencer = $abertos->reject(fn ($t) => $this->devido($t));
+        $abertos = $abertos->filter(fn ($t) => $this->devido($t) || in_array((int) $t->id, $adiantar, true))->values();
         if ($abertos->isEmpty()) {
-            return ['titulos' => 0, 'valor' => 0.0];
+            return ['titulos' => 0, 'valor' => 0.0, 'a_vencer' => $aVencer->count()];
         }
         // US-ASSOC-032: a baixa cai na "Conta que recebe" da regra da mensalidade; sem ela, a regra
         // antiga (a primeira conta da empresa, a de boleto antes).
@@ -392,7 +451,8 @@ final class MensalidadesDaAssociada
         $conta = (object) ['id' => $contaId];
         $meio = in_array($meio, Titulo::FORMAS_PAGAMENTO, true) ? $meio : 'pix';
         $total = 0.0;
-        DB::transaction(function () use ($abertos, $biz, $conta, $meio, $autor, &$total) {
+        $quitados = 0;
+        DB::transaction(function () use ($abertos, $biz, $conta, $meio, $autor, &$total, &$quitados) {
             foreach ($abertos as $t) {
                 /** @var Titulo $titulo */
                 $titulo = Titulo::query()->where('business_id', $biz)->lockForUpdate()->findOrFail((int) $t->id);
@@ -413,10 +473,35 @@ final class MensalidadesDaAssociada
                 ]);
                 $titulo->forceFill(['valor_aberto' => 0, 'status' => 'quitado', 'updated_by' => $autor])->save();
                 $total += $valor;
+                $quitados++;
             }
         });
 
-        return ['titulos' => $abertos->count(), 'valor' => round($total, 2)];
+        return ['titulos' => $quitados, 'valor' => round($total, 2), 'a_vencer' => 0];
+    }
+
+    /** Venceu ou vence até o fim deste mês. */
+    private function devido(object $titulo): bool
+    {
+        return substr((string) $titulo->vencimento, 0, 10) <= Carbon::today()->endOfMonth()->toDateString();
+    }
+
+    /**
+     * A próxima mensalidade a vencer, só para quem não deve nada: é o que a tela oferece receber adiantado.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $titulos  de uma associada
+     * @return array{id: int, vencimento: string, valor: float}|null
+     */
+    public function adiantavel(\Illuminate\Support\Collection $titulos): ?array
+    {
+        $abertos = $titulos->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (float) $t->valor_aberto > 0)
+            ->sortBy(fn ($t) => [(string) $t->vencimento, (int) $t->id]);
+        $t = $abertos->first();
+        if ($t === null || $this->devido($t)) {
+            return null;
+        }
+
+        return ['id' => (int) $t->id, 'vencimento' => substr((string) $t->vencimento, 0, 10), 'valor' => (float) $t->valor_aberto];
     }
 
     /**
@@ -472,7 +557,7 @@ final class MensalidadesDaAssociada
      * ativa ganha a assinatura da mensalidade na hora. Desligada (ou sem valor), não faz nada (null).
      * Regra recusada (sem Financeiro etc.) sobe como DomainException para quem chamou avisar.
      *
-     * @return array{assinatura_id: int, vencimento: string, titulos: int}|null
+     * @return array{assinatura_id: int, vencimento: string, titulos: int, novos: int}|null
      */
     public function gerarSeAutomatica(Associada $associada): ?array
     {
@@ -497,6 +582,140 @@ final class MensalidadesDaAssociada
         }
 
         return $n;
+    }
+
+    /** "Retomar": volta a cobrar a partir do próximo vencimento. Os meses parados não são cobrados. */
+    public function retomar(Associada $associada): int
+    {
+        if ($associada->situacao !== 'ativa') {
+            throw new DomainException('Associado desligado não retoma a mensalidade.');
+        }
+        $biz = (int) $associada->business_id;
+        $n = 0;
+        foreach ($this->suspensas($biz, [(int) $associada->contact_id]) as $id => $contato) {
+            $r = $this->assinaturas->retomar($biz, (int) $id);
+            if (! empty($r['ok'])) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * Encerra a cobrança de quem saiu: cancela toda assinatura de mensalidade do contato, também a
+     * suspensa. Nenhum título já lançado muda: o que ficou em aberto continua no Financeiro e quem
+     * decide se cobra ou cancela é a diretoria.
+     *
+     * @return array{assinaturas: int, em_aberto: int}
+     */
+    public function encerrar(Associada $associada, string $motivo = 'Desligada da associação'): array
+    {
+        if (! $this->temTabelas()) {
+            return ['assinaturas' => 0, 'em_aberto' => 0];
+        }
+        $biz = (int) $associada->business_id;
+        $contato = (int) $associada->contact_id;
+        $emAberto = $this->titulosDeMensalidade($biz, [$contato])
+            ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (float) $t->valor_aberto > 0)->count();
+        $ids = Subscription::query()->where('business_id', $biz)->where('contact_id', $contato)
+            ->where('status', '!=', 'canceled')
+            ->whereIn('plan_id', $this->planosDeMensalidade($biz))->pluck('id');
+        $n = 0;
+        foreach ($ids as $id) {
+            $r = $this->assinaturas->cancelar($biz, (int) $id, $motivo);
+            if (! empty($r['ok'])) {
+                $n++;
+            }
+        }
+
+        return ['assinaturas' => $n, 'em_aberto' => $emAberto];
+    }
+
+    /** Tem assinatura de mensalidade que ainda gera cobrança? */
+    public function cobrando(Associada $associada): bool
+    {
+        return $this->temTabelas() && Subscription::query()->where('business_id', (int) $associada->business_id)->where('contact_id', (int) $associada->contact_id)
+            ->whereIn('status', ['active', 'past_due', 'trialing'])->whereIn('plan_id', $this->planosDeMensalidade((int) $associada->business_id))->exists();
+    }
+
+    /** A única assinatura de mensalidade da associada está suspensa? */
+    public function suspensa(Associada $associada): bool
+    {
+        return $this->suspensas((int) $associada->business_id, [(int) $associada->contact_id]) !== [];
+    }
+
+    /**
+     * Assinaturas de mensalidade suspensas dos contatos: id da assinatura → contato.
+     *
+     * @param list<int> $contactIds
+     * @return array<int, int>
+     */
+    public function suspensas(int $businessId, array $contactIds): array
+    {
+        if ($contactIds === [] || ! $this->temTabelas()) {
+            return [];
+        }
+        $out = [];
+        $planos = $this->planosDeMensalidade($businessId);
+        foreach (array_chunk($contactIds, 1000) as $lote) {
+            Subscription::query()->where('business_id', $businessId)->where('status', 'paused')
+                ->whereIn('plan_id', $planos)->whereIn('contact_id', $lote)->get(['id', 'contact_id'])
+                ->each(function (Subscription $s) use (&$out) {
+                    $out[(int) $s->id] = (int) $s->contact_id;
+                });
+        }
+
+        return $out;
+    }
+
+    /**
+     * Acerta a cobrança já existente com o valor de hoje (mudou a categoria, o desconto acabou). Isento
+     * para de ser cobrado. Fatura e título já lançados não mudam.
+     *
+     * @return string igual|mudou|encerrou
+     */
+    public function ajustar(Associada $associada): string
+    {
+        if (! $this->temTabelas() || $associada->situacao !== 'ativa') {
+            return 'igual';
+        }
+        $biz = (int) $associada->business_id;
+        $associacao = Associacao::withoutGlobalScopes()->where('business_id', $biz)->findOrFail((int) $associada->associacao_id); // SUPERADMIN: também roda no comando, sem sessão; empresa explícita.
+        $viva = Subscription::query()->where('business_id', $biz)->whereIn('plan_id', $this->planosDaAssociacao($biz, (int) $associacao->id))
+            ->where('contact_id', (int) $associada->contact_id)->whereIn('status', ['active', 'past_due', 'trialing', 'paused'])->latest('id')->first();
+        if ($viva === null) {
+            return 'igual';
+        }
+        $valor = app(CategoriasEValores::class)->valorDe($associada, $associacao);
+        if ($valor <= 0) {
+            if ($associada->categoria_id === null && $associada->desconto_pct === null) {
+                return 'igual'; // a associação ficou sem valor na ficha: não é isenção
+            }
+            $this->encerrar($associada, 'Associado isento');
+
+            return 'encerrou';
+        }
+        $antes = (int) $viva->plan_id;
+        DB::transaction(fn () => $this->assinatura($associada, $associacao, $this->plano($associacao, $valor), $valor));
+
+        return (int) $viva->fresh()?->plan_id === $antes ? 'igual' : 'mudou';
+    }
+
+    /** @return list<int> o plano da associação e os de valor próprio dela */
+    private function planosDaAssociacao(int $businessId, int $associacaoId): array
+    {
+        $slug = self::PREFIXO_PLANO.$associacaoId;
+
+        return Plan::query()->where('business_id', $businessId)->where(fn ($q) => $q->where('slug', $slug)->orWhere('slug', 'like', $slug.'-v%'))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** @return list<int> */
+    private function planosDeMensalidade(int $businessId): array
+    {
+        return Plan::query()->where('business_id', $businessId)->where('slug', 'like', self::PREFIXO_PLANO.'%')
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     private function temTabelas(): bool

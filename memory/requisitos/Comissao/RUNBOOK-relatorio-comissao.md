@@ -34,3 +34,6 @@ Permissão `sales_representative.view` (a da Blade). Base da comissão = `pos_se
 ## 4. Falta para o cutover
 
 As 4 abas de listagem da Blade e a aprovação do screenshot por [W].
+
+**2026-12-28:** a tela nova é o padrão do endereço, com as quatro listas, e a Blade fica em `?classico=1` ([W] "Começar agora"; UC-COM-06).
+Só na clássica: ordenar clicando em qualquer coluna. Apagar a Blade pede 30 dias sem uso dela.

@@ -196,7 +196,7 @@ caminho_banco, dt_ultimo_acesso, bloqueado}` — **9 campos**. Nunca o model (pe
 - [ ] F3: prova de bundle é o **manifest**, não o exit code do build
 - [ ] F4: cada item `alta` da paridade com teste de comportamento citando o UC
 - [ ] F4: smoke 1280 + 1440 **nas duas rotas**
-- [ ] F5: flag ON, observar, remover Blade + flag
+- [x] F5: flag ON em 2026-10-13; Blade e flag removidas em 2026-12-22 ([W])
 
 ## 10. Pegadinhas
 

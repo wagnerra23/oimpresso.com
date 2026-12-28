@@ -5,7 +5,7 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o painel decide quem o fisioterapeuta chama hoje. Número errado de adesão esconde quem vai abandonar; fila de atenção que perde dor alta ou sinal de alerta é risco clínico; paciente de outra clínica no painel é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — US-FISIO-010 (2026-10-18) liga FisioPainelTest, FisioMultiTenantTest e FisioModuloVisibilidadeTest na lane Verticais · MySQL; o veredito é da lane. UC-FPN-05 depende do portal (F::portalPronto → PortalTokenService, US-FISIO-007) e UC-FPN-07 do job de WhatsApp (US-FISIO-009)."
 related_us: [US-FISIO-009, US-FISIO-072]
 ---
@@ -34,6 +34,7 @@ related_us: [US-FISIO-009, US-FISIO-072]
 | UC-FPN-12 | tabela com filtros Todos · Em risco · Alta próxima e colunas Questionário · Financeiro · Próxima, montadas no servidor | should | `FisioPremiumVisualTest` |
 | UC-FPN-13 | fila de atenção pelo teclado: J desce, K sobe, E abre | could | `FisioPremiumVisualTest` |
 | UC-FPN-14 | variação e tendência de cada KPI calculadas no servidor | should | `FisioPremiumVisualTest` |
+| UC-FPN-15 | abaixo de 768px cada paciente vira um cartão com os mesmos dados da linha | should | `fisio-usabilidade-onda3.test.tsx` |
 
 ---
 
@@ -126,7 +127,7 @@ related_us: [US-FISIO-009, US-FISIO-072]
 
 ## UC-FPN-13 · A fila anda pelo teclado · `could`
 - **Persona:** fisioterapeuta resolvendo a fila de manhã.
-- **Aceite:** Com a fila aberta e o foco fora de campo de texto · J marca o próximo item, K o anterior, E abre a ação do item marcado (a ficha do paciente). Dentro de campo de texto as teclas digitam normalmente. A dica "J K navegar · E resolver" aparece no cabeçalho da fila.
+- **Aceite:** Com a fila aberta e o foco fora de campo de texto · J marca o próximo item, K o anterior, E abre a ação do item marcado (a ficha do paciente). O item marcado recebe o foco do teclado, e o leitor de tela anuncia o paciente. Dentro de campo de texto as teclas digitam normalmente. A dica "J K navegar · E resolver" aparece no cabeçalho da fila.
 - **Regressão que defende:** atalho disparando enquanto se digita; fila que só anda com o mouse.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php`
 - **Status: 🧪**
@@ -138,6 +139,12 @@ related_us: [US-FISIO-009, US-FISIO-072]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php`
 - **Status: 🧪**
 
+## UC-FPN-15 · Pacientes ativos na tela estreita · `should`
+- **Aceite:** Abaixo de 768px a tabela dá lugar a um cartão por paciente com adesão, última dor, questionário, próxima sessão e pacote, os mesmos valores e filtros da tabela. De 768px para cima, a tabela do protótipo não muda.
+- **Regressão que defende:** tabela de 860px que obrigava a rolar para o lado no celular e escondia a próxima sessão.
+- **Teste:** `tests/js/fisio-usabilidade-onda3.test.tsx`
+- **Status: 🧪**
+
 ## Backlog (prosa honesta — vira UC quando ganhar teste que o cite)
 
 - `[BACKLOG]` Navegação por teclado na tabela (J/K) — a fila já anda (UC-FPN-13); a tabela não.
@@ -145,6 +152,8 @@ related_us: [US-FISIO-009, US-FISIO-072]
 - `[BACKLOG]` Painel responde em ≤ 800 ms p50 com 300 pacientes — sem medição no CI.
 
 ## Trilha do tempo
+- 2026-12-25 · volta na clínica de demonstração — a hora da sessão passa a ser a da clínica (UC-FAG-10 da Agenda). Casos revalidados com a suíte da Fisio verde: nenhum UC muda.
+- 2026-12-24 · usabilidade, onda 3 — cartões na tela estreita (UC-FPN-15), foco de teclado de verdade em J/K (UC-FPN-13) e aviso com "Tentar de novo" quando uma parte do Painel não carrega. Os demais UCs inalterados: os números continuam vindo do servidor.
 - 2026-12-01 · US-FISIO-072 — padrão premium do protótipo: variação e linha nos KPIs (UC-FPN-14), filtros e colunas Questionário · Financeiro · Próxima (UC-FPN-12), fila por teclado (UC-FPN-13). UC-FPN-05 revalidado: nível e sequência seguem na linha do paciente. UC-FPN-01..11 inalterados.
 - 2026-11-30 · US-FISIO-071 / US-FISIO-025 — Painel no padrão do protótipo com "Prescrever" (UC-FPN-10/11), plano grátis (UC-FPI-22) e NFS-e de fisioterapia (UC-FFI-07). UCs antigos inalterados.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.

@@ -47,7 +47,8 @@ class SellsFinalTotalAuditCommand extends Command
      *
      *   tres-casas  : linha gravada pela Venda V3 com número de 3 casas lido como milhar (1,125 → 1125;
      *                 conserto do num_uf, UC-V423). A linha não bate com o total da venda e bate se o
-     *                 campo suspeito for dividido por 1000. Só lista: sem --apply.
+     *                 campo suspeito for dividido por 1000. Também acusa o desconto % da venda gravado
+     *                 como milhar (5,093% → 5093), que aparece como linha "venda". Só lista: sem --apply.
      */
     protected $signature = 'sells:final-total-audit
         {--business= : ID do business (OBRIGATÓRIO — Tier 0 ADR 0093 scope)}
@@ -536,7 +537,7 @@ class SellsFinalTotalAuditCommand extends Command
                         'venda' => $v->id,
                         'invoice' => $v->invoice_no,
                         'situação' => (int) $v->is_quotation === 1 ? 'orçamento' : $v->status,
-                        'linha' => $achado['linha'],
+                        'linha' => $achado['linha'] === 0 ? 'venda' : $achado['linha'],
                         'campo' => $achado['campo'],
                         'gravado' => self::pt($achado['gravado']),
                         'provável' => self::pt($achado['provavel']),
@@ -567,6 +568,7 @@ class SellsFinalTotalAuditCommand extends Command
      * Devolve null quando as linhas batem com o total (nada a dizer), [] quando não batem e nenhuma
      * divisão por 1000 explica, ou a lista de campos cuja divisão por 1000 faz as linhas baterem.
      * Suspeito = valor inteiro ≥ 1 que não termina em 0 (o JS só manda 3 casas quando a 3ª não é zero).
+     * O desconto percentual da venda entra como `linha` 0 / `discount_amount` quando passa de 100%.
      * Referência = o total da venda (que vem do cliente com 2 casas e grava certo) − frete, com o
      * desconto da venda devolvido. Imposto fica de fora (a V3 grava sem imposto na linha).
      *
@@ -581,6 +583,15 @@ class SellsFinalTotalAuditCommand extends Command
         }
         $total = (float) $venda['final_total'] - (float) ($venda['shipping_charges'] ?? 0);
         $desc = (float) ($venda['discount_amount'] ?? 0);
+        $suspeito = fn ($v) => ($f = (float) $v) >= 1 && floor($f) === $f && fmod($f, 10.0) !== 0.0;
+        // O desconto da VENDA também passava pelo num_uf: 5,093% chegava como "5.093" e gravava 5093.
+        // Percentual acima de 100 não existe, então sem esta checagem a referência ficava nula e a venda
+        // saía da lista calada (84 vendas do biz=4 entre 2026-05-30 e 2026-12-07, todas antes do #12340).
+        $descDaVenda = null;
+        if (($venda['discount_type'] ?? null) === 'percentage' && $desc >= 100 && $suspeito($desc) && $desc / 1000 < 100) {
+            $descDaVenda = ['linha' => 0, 'campo' => 'discount_amount', 'gravado' => $desc, 'provavel' => $desc / 1000];
+            $desc /= 1000;
+        }
         if (($venda['discount_type'] ?? null) === 'percentage') {
             $referencia = $desc < 100 ? $total / (1 - $desc / 100) : null;
         } else {
@@ -598,11 +609,10 @@ class SellsFinalTotalAuditCommand extends Command
 
             return ($l['line_discount_type'] ?? null) === 'fixed' ? $q * ($p - $d) : $q * $p * (1 - $d / 100);
         };
-        $suspeito = fn ($v) => ($f = (float) $v) >= 1 && floor($f) === $f && fmod($f, 10.0) !== 0.0;
 
         $soma = array_sum(array_map($valorDaLinha, $linhas));
         if ($bate($soma)) {
-            return null;
+            return $descDaVenda === null ? null : [$descDaVenda];
         }
 
         // Candidatos: cada campo suspeito pode ou não ter sido lido como milhar (7 peças inteiras é
@@ -650,7 +660,11 @@ class SellsFinalTotalAuditCommand extends Command
             }
         }
 
-        return $melhor[1] ?? [];
+        if ($melhor === null) {
+            return [];
+        }
+
+        return $descDaVenda === null ? $melhor[1] : [$descDaVenda, ...$melhor[1]];
     }
 
     private static function pt(float $v): string

@@ -1,0 +1,61 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Documentacao/Busca
+path: resources/js/Pages/Documentacao/Busca.tsx
+archetype: list
+persona: nao-resolvida
+nota: 71
+nivel: "Advanced"
+baseline_anterior: 71   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Distingue sem termo, sem resultado e indisponível, e grifa o termo. Seguram a nota: com uma letra diz \"nada encontrado\" sem ter buscado, corta a lista sem avisar e cita nome de tabela."
+dimensoes: { performance_perceived: 72, error_recovery: 72, a11y_wcag: 62, mobile_fit: 76, i18n_ptbr: 84, microcopy: 66, information_hierarchy: 70, internal_consistency: 64, brand_confidence: 70, preflight_conformance: 74 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DocumentacaoController.php:567 busca eager, limitada por página"
+  error_recovery: "Busca.tsx:74-112 estados separados; :90-94 uma letra vira \"nada encontrado\""
+  a11y_wcag: "Busca.tsx:98 resultados sem aria-live nem títulos"
+  mobile_fit: "Busca.tsx lista simples"
+  i18n_ptbr: "Busca.tsx textos em PT-BR; \"resultado(s)\""
+  microcopy: "Busca.tsx:78,116-117 cita tabela do banco e índice"
+  information_hierarchy: "Busca.tsx:98 sem título por resultado"
+  internal_consistency: "_components/DocRail.tsx:41-49 campo cru e sem botão"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo documentacao-page.jsx + casos.md"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Algolia DocSearch: diz o mínimo de letras"
+    fix: "Com menos de 2 letras, pedir mais em vez de negar (Busca.tsx:90-94)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Stripe Docs: sem nome de tabela"
+    fix: "Tirar mcp_memory_documents e índice do texto (Busca.tsx:78,116-117)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "GitHub Search: cada resultado é título e o total é anunciado"
+    fix: "role=status no total e h3 por resultado (Busca.tsx:98)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Algolia: filtro por tipo e \"ver mais\""
+    fix: "Filtro por tipo e módulo, e aviso quando a lista for cortada"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "Docs do GitHub: navegação é link de verdade"
+    fix: "DocRail.tsx:54,72 e LenteBar.tsx:27 usam Link as=\"button\": trocar por link com aria-current, para abrir em nova aba e ser lido como navegação"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

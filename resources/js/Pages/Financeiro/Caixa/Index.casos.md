@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-24"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -43,6 +43,7 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 | UC-FCX-05 | Sem `view_cash_register` a tela é 403 | must | `CU-FIN-22` | `CaixaControllerTest` | 🧪 |
 | UC-FCX-06 | Lançar título do caixa fechado: permissão, empresa e sem duplicar | must `[T0]` `[V0]` | ADR 0183 PR C | `CaixaLancarRetroativoContratoTest` | 🧪 |
 | UC-FCX-07 | "Lançar agora" pede confirmação no diálogo do DS e só posta ao confirmar | should | ADR 0183 PR C | `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` | 🧪 |
+| UC-FCX-08 | O título do caixa não repete venda que já tem conta própria nem a abertura | must `[V0]` | ADR 0183 PR C | `TurnoDoCaixaTest` | 🧪 |
 
 ---
 
@@ -97,6 +98,19 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 - **Regressão que defende:** voltar o `confirm()` nativo, ou o clique gravar sem confirmação.
 - **Status: 🧪**
 
+## UC-FCX-08 · O título do caixa leva só o que o Financeiro ainda não tem `[V0]` `[must]`
+- **Âncora:** ADR 0183 PR C + decisão de [W] em 24/12/2026 (a venda da tela passou a entrar no turno).
+- **Aceite:** Dado um turno com abertura de 100,00, uma venda paga de 80,00 e outra com 30,00 pagos e o resto a receber · Quando lanço o caixa fechado · Então o título nasce com 80,00: a abertura é troco e os 30,00 já têm baixa no título da própria venda.
+- **Teste:** `tests/Feature/Sells/TurnoDoCaixaTest.php` — `UC-FCX-08`.
+- **Regressão que defende:** o mesmo dinheiro contado duas vezes no Financeiro.
+- **Status: 🧪**
+
+## UC-FCX-09 · Sobra e falta do fechamento, por forma, e o "conferi" de outra pessoa
+- **Aceite:** Dado a função ligada · Quando o turno é fechado com diferença · Então a lista mostra a sobra ou falta de cada forma e a justificativa · E quem fechou não confere o próprio fechamento.
+- **Teste:** `Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php` — `UC-FCX-09`.
+- **Regressão que defende:** diferença de caixa sem registro.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
@@ -113,6 +127,8 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+
+- 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
 - 2026-07-27 · [CC] **criado** na onda `sdd-from-source` (passo 5 · Onda 2), junto com o primeiro SDD
   do módulo. Os 5 UC derivam do SDD §6.3; o `CaixaControllerTest` (que já existia e **não rodava em
   lane nenhuma**) passa a citar os UC no título e entra na allowlist da `financeiro-pest.yml` —

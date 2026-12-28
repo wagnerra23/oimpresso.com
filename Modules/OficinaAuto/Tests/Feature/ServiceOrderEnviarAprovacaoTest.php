@@ -63,6 +63,8 @@ it('envia aprovação: status vira orcamento e dispara job WhatsApp', function (
     }
 
     $os = apr_criaOs('A', 'aberta');
+    // Orçamento sem item não vai para o cliente (PercursoDaDemonstracaoTest).
+    \Modules\OficinaAuto\Entities\ServiceOrderItem::withoutGlobalScopes()->create(['business_id' => BIZ_APR, 'service_order_id' => $os->id, 'tipo' => 'mao_obra', 'descricao' => 'Revisão', 'quantidade' => 1, 'valor_unitario' => 100]);
 
     $resp = $this->actingAs($user)->post("/oficina-auto/ordens-servico/{$os->id}/enviar-aprovacao");
     $resp->assertRedirect();

@@ -203,3 +203,26 @@ tailscale ssh root@ct100-mcp 'CMD'
 Primeira sessão pede re-auth via URL (Wagner aprova manualmente). Próximos comandos passam direto.
 
 Detalhes em `memory/requisitos/Infra/RUNBOOK-acesso-ct100.md`.
+
+## Protocolo e contexto de execução (saiu do CLAUDE.md em 2026-12-28, ADR 0512)
+
+> ⚠️ **CONTEXTO DE EXECUÇÃO:** Claude aqui roda como **agente desktop (GUI)**, NÃO CLI interativo.
+> - `gh` autenticado, `git push`/`gh pr create`/`gh pr merge` funcionam
+> - SSH com senha digitada, `git rebase -i`, `gh auth login` **não funcionam** (sem stdin)
+> - Browser via `mcp__Claude_in_Chrome__*` (tier full) ou `mcp__computer-use__*` (tier read)
+
+1. `brief-fetch` → estado consolidado (~3k tokens) — auto-trigger via hook `SessionStart` (ADR 0225)
+2. `my-work` → minhas tasks ativas
+3. (S4+) `charter-fetch <page-id>` antes de editar `.tsx` que tenha `.charter.md` ao lado
+5. Trabalhar (ler código, edit, test)
+6. (S5+) `decide(domain, intent, payload)` se mudança custosa
+7. Commit conventional + `Refs: SPRINT-N PASSO M` (skill `commit-discipline` Tier A)
+
+**Resumo de [`memory/how-trabalhar.md`](how-trabalhar.md)** — leia o arquivo quando precisar do detalhe (sai do boot desde 2026-12-10, P4 do diagnóstico de contexto `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`):
+- **MCP antes de filesystem:** `brief-fetch` · `my-work` · `tasks-list`/`tasks-detail` · `decisions-search`/`decisions-fetch` · `sessions-recent` · `memoria-search`.
+- **Mapa de arquivos de uma tela é COMANDO, não arquivo:** `npm run screen-coverage:report` e `npm run casos:report`. Número datado em session log é fóssil: re-rode o comando.
+- **Pedido do [W] chega pelo chat.** Tela nova: `node scripts/governance/criar-tela.mjs`. Pedido que ainda não é UC: `npm run casos:novo`.
+- **Contrato de tela = trio** charter + `casos.md` + teste, ao lado do `.tsx` e linkados entre si. **Ordem de fonte do caso:** (1) SDD `§6 CU`/SPEC/charter → (2) código, só para confirmar → (3) Delphi legado (`ANTI-REGRESSAO-*`) → (4) concorrentes, traduzindo a premissa → (5) sem fonte: **perguntar ao [W]**, nunca inventar.
+- **Agents em paralelo:** áreas isoladas, zero git ops nos agents, o parent consolida.
+- **Ao terminar:** skill `encerrar-sessao` (tasks via MCP, handoff append-only, session log).
+- **SSH** Hostinger (warm-up + retry) e CT 100 (`tailscale ssh root@ct100-mcp`): receitas no arquivo.

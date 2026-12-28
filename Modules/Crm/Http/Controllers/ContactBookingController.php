@@ -103,19 +103,39 @@ class ContactBookingController extends Controller
      * Store a newly created resource in storage.
      *
      * @param  Request  $request
-     * @return Response
+     * @return array<string, mixed>
      */
     public function store(Request $request)
     {
         try {
             if ($request->ajax()) {
-                $business_id = request()->session()->get('user.business_id');
+                $business_id = (int) request()->session()->get('user.business_id');
                 $user_id = request()->session()->get('user.id');
+
+                // S-02 (auditoria Crm 2026-12-22): a reserva do portal é do contato logado, num
+                // local da empresa, e nasce "aguardando". Antes o `contact_id` vinha de campo oculto
+                // e mesa, garçom, correspondente e status eram aceitos como vieram do formulário.
+                $contato = \App\Contact::where('business_id', $business_id)
+                    ->whereKey((int) auth()->user()->crm_contact_id)
+                    ->value('id');
+                $local = BusinessLocation::where('business_id', $business_id)
+                    ->whereKey((int) $request->input('location_id'))
+                    ->value('id');
+                if (empty($contato) || empty($local)) {
+                    return ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+                }
 
                 // Service thin: checagem de conflito + create. Response shape preservada.
                 [, $output] = $this->bookingService->attemptBooking(
-                    $request->input(),
-                    (int) $business_id,
+                    [
+                        'contact_id' => (int) $contato,
+                        'location_id' => (int) $local,
+                        'booking_start' => $request->input('booking_start'),
+                        'booking_end' => $request->input('booking_end'),
+                        'booking_note' => $request->input('booking_note'),
+                        'booking_status' => 'waiting',
+                    ],
+                    $business_id,
                     (int) $user_id,
                 );
             } else {

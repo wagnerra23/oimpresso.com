@@ -9,7 +9,7 @@
 // tempo. Modelos prontos: cadastros oficiais (SIGEF, Transferegov, conselho, utilidade pública) e pedidos
 // de direito (IPVA/ICMS, CNH, INSS, passe livre, cota). Atraso avisa e não trava nada.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Link, router, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { CheckCircle2, CircleDashed, ExternalLink, HeartPulse, Plus, Trash2 } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
@@ -24,10 +24,13 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
 import EmptyState from '@/Components/shared/EmptyState';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import type { TipoCatalogo } from './_components/MotorDeDocumentos';
 import type { PedidoProcesso } from './_components/PedidosEConferencia';
+import { ErroDaAcao } from './_components/ErroDaAcao';
+import { useAcao } from './_components/useAcao';
 
 interface Modelo { id: number; nome: string; categoria: string; descricao: string | null; etapas: { nome: string; prazo_dias: number | null }[]; documentos: string[]; modelo_url: string | null; pronto: boolean }
 interface Linha { id: number; titulo: string; modelo: string | null; situacao: string; etapa: string; atraso: number | null; da_associada: boolean }
@@ -65,7 +68,7 @@ function NovoModelo({ catalogo, categorias, onClose }: { catalogo: TipoCatalogo[
             <Stack gap={1} className="col-span-2 md:col-span-1">
               <Label htmlFor="mod-nome">Nome</Label>
               <Input id="mod-nome" value={form.data.nome} onChange={(e) => form.setData('nome', e.target.value)} />
-              {form.errors.nome && <Text size="xs" tone="destructive">{form.errors.nome}</Text>}
+              {form.errors.nome && <Text size="xs" tone="destructive" role="alert">{form.errors.nome}</Text>}
             </Stack>
             <Stack gap={1} className="col-span-2 md:col-span-1">
               <Label>Tipo</Label>
@@ -89,7 +92,7 @@ function NovoModelo({ catalogo, categorias, onClose }: { catalogo: TipoCatalogo[
               </Inline>
             ))}
             <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => form.setData('etapas', [...form.data.etapas, { nome: '', prazo_dias: '' }])}><Plus className="size-4" aria-hidden="true" /> Mais uma etapa</Button>
-            {form.errors.etapas && <Text size="xs" tone="destructive">{form.errors.etapas}</Text>}
+            {form.errors.etapas && <Text size="xs" tone="destructive" role="alert">{form.errors.etapas}</Text>}
           </Stack>
           <Stack gap={1}>
             <Label>Documentos exigidos</Label>
@@ -107,7 +110,7 @@ function NovoModelo({ catalogo, categorias, onClose }: { catalogo: TipoCatalogo[
           <Stack gap={1}>
             <Label htmlFor="mod-url">Documento de apoio do site (opcional)</Label>
             <Input id="mod-url" placeholder="/uniafibro/modelos/..." value={form.data.modelo_url} onChange={(e) => form.setData('modelo_url', e.target.value)} />
-            {form.errors.modelo_url && <Text size="xs" tone="destructive">{form.errors.modelo_url}</Text>}
+            {form.errors.modelo_url && <Text size="xs" tone="destructive" role="alert">{form.errors.modelo_url}</Text>}
           </Stack>
           <Inline gap={2}>
             <Button type="submit" disabled={form.processing || !form.data.nome.trim()}>Cadastrar</Button>
@@ -121,6 +124,7 @@ function NovoModelo({ catalogo, categorias, onClose }: { catalogo: TipoCatalogo[
 
 function Detalhe({ p, podeEditar }: { p: PedidoProcesso; podeEditar: boolean }) {
   const [nota, setNota] = useState('');
+  const { erro, fecharErro, ocupado, enviar } = useAcao();
   return (
     <Card className="p-4" data-contract="detalhe-processo">
       <Stack gap={3}>
@@ -161,11 +165,12 @@ function Detalhe({ p, podeEditar }: { p: PedidoProcesso; podeEditar: boolean }) 
         </Stack>
         {podeEditar && p.situacao === 'aberto' && (
           <Stack gap={2}>
-            <Textarea aria-label="Anotação" rows={2} placeholder="Anotação (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} />
+            <Textarea aria-label="Anotação" rows={2} maxLength={500} placeholder="Anotação (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} />
             <Inline gap={2} wrap>
-              <Button onClick={() => router.post(`/associacoes/processos/${p.id}/avancar`, { nota }, { preserveScroll: true, onSuccess: () => setNota('') })}>{p.etapa >= p.etapas.length - 1 ? 'Concluir o processo' : 'Concluir esta etapa'}</Button>
-              <Button variant="ghost" disabled={nota.trim().length < 2} onClick={() => router.post(`/associacoes/processos/${p.id}/notas`, { texto: nota }, { preserveScroll: true, onSuccess: () => setNota('') })}>Só anotar</Button>
+              <Button disabled={ocupado} onClick={() => enviar(`/associacoes/processos/${p.id}/avancar`, { nota }, () => setNota(''))}>{p.etapa >= p.etapas.length - 1 ? 'Concluir o processo' : 'Concluir esta etapa'}</Button>
+              <Button variant="ghost" disabled={ocupado || nota.trim().length < 2} onClick={() => enviar(`/associacoes/processos/${p.id}/notas`, { texto: nota }, () => setNota(''))}>Só anotar</Button>
             </Inline>
+            <ErroDaAcao mensagem={erro} onFechar={fecharErro} />
           </Stack>
         )}
       </Stack>
@@ -175,6 +180,7 @@ function Detalhe({ p, podeEditar }: { p: PedidoProcesso; podeEditar: boolean }) 
 
 export default function Processos({ pode_editar, catalogo, categorias, ver, modelos, processos, detalhe }: Props) {
   const [cadastrando, setCadastrando] = useState(false);
+  const { erro, fecharErro, ocupado, enviar } = useAcao();
   return (
     <div data-screen-label="Associação · Processos">
       <div data-contract="cabecalho">
@@ -184,44 +190,45 @@ export default function Processos({ pode_editar, catalogo, categorias, ver, mode
           subtitle="Cada pedido com etapas, prazo e o que falta. Atraso avisa e não trava nada."
           actions={pode_editar ? (
             <Inline gap={2}>
-              <Button variant="outline" onClick={() => router.post('/associacoes/processos/modelos/prontos', {}, { preserveScroll: true })}>Usar os modelos prontos</Button>
+              <Button variant="outline" disabled={ocupado} onClick={() => enviar('/associacoes/processos/modelos/prontos')}>Usar os modelos prontos</Button>
               <Button onClick={() => setCadastrando(true)}><Plus className="size-4" aria-hidden="true" /> Cadastrar processo</Button>
             </Inline>
           ) : undefined}
         />
       </div>
       <Stack gap={4} className="p-4">
+        <ErroDaAcao mensagem={erro} onFechar={fecharErro} />
         {cadastrando && <NovoModelo catalogo={catalogo} categorias={categorias} onClose={() => setCadastrando(false)} />}
         <Grid cols={3} gap={4}>
           <Card className="col-span-3 p-0 lg:col-span-2" data-contract="lista-processos">
-            <Deferred data="processos" fallback={<Skeleton className="h-48 w-full" />}>
+            <DeferredComErro data="processos" titulo="Não foi possível carregar os processos." className="m-4" fallback={<Skeleton className="h-48 w-full" />}>
               {(processos ?? []).length === 0 ? (
                 <EmptyState icon="list-checks" title="Nenhum pedido aberto" description="Cadastre um processo ou use os modelos prontos e comece pelo primeiro pedido." />
               ) : (
-                <table className="w-full text-sm">
+                <div className="overflow-x-auto"><table className="w-full text-sm">
                   <caption className="sr-only">Processos</caption>
                   <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                    <tr><th className="p-3">Pedido</th><th className="p-3">Etapa</th><th className="p-3">Situação</th></tr>
+                    <tr><th scope="col" className="p-3">Pedido</th><th scope="col" className="p-3">Etapa</th><th scope="col" className="p-3">Situação</th></tr>
                   </thead>
                   <tbody>
                     {(processos ?? []).map((l) => (
-                      <tr key={l.id} className={l.id === ver ? 'border-b border-border bg-muted/50' : 'border-b border-border'}>
+                      <tr key={l.id} aria-current={l.id === ver ? 'true' : undefined} className={l.id === ver ? 'border-b border-border bg-muted/50' : 'border-b border-border'}>
                         <td className="p-3"><Link href={`/associacoes/processos?ver=${l.id}`} className="font-medium underline-offset-4 hover:underline">{l.titulo}</Link>{l.da_associada && <Text size="xs" tone="muted">Pedido de uma associada</Text>}</td>
                         <td className="p-3">{l.etapa}</td>
                         <td className="p-3">{l.situacao === 'concluido' ? <Badge variant="success">Concluído</Badge> : l.atraso ? <Badge variant="warning">{l.atraso} dias de atraso</Badge> : <Badge variant="info">Em dia</Badge>}</td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               )}
-            </Deferred>
+            </DeferredComErro>
           </Card>
           <Stack gap={4} className="col-span-3 lg:col-span-1">
-            <Deferred data="detalhe" fallback={ver ? <Skeleton className="h-48 w-full" /> : <span />}>
+            <DeferredComErro data="detalhe" titulo="Não foi possível carregar este processo." fallback={ver ? <Skeleton className="h-48 w-full" /> : <span />}>
               {detalhe ? <Detalhe p={detalhe} podeEditar={pode_editar} /> : <span />}
-            </Deferred>
+            </DeferredComErro>
             <Card className="p-4" data-contract="modelos">
-              <Deferred data="modelos" fallback={<Skeleton className="h-32 w-full" />}>
+              <DeferredComErro data="modelos" titulo="Não foi possível carregar os processos cadastrados." fallback={<Skeleton className="h-32 w-full" />}>
                 <Stack gap={2}>
                   <Text weight="semibold">Processos cadastrados</Text>
                   {(modelos ?? []).length === 0 && <Text size="sm" tone="muted">Nenhum ainda.</Text>}
@@ -232,13 +239,13 @@ export default function Processos({ pode_editar, catalogo, categorias, ver, mode
                           <Text size="sm" weight="medium">{m.nome}</Text>
                           <Text size="xs" tone="muted">{categorias[m.categoria] ?? m.categoria} · {m.etapas.length} etapas</Text>
                         </Stack>
-                        {pode_editar && m.categoria !== 'direito' && <Button variant="ghost" size="sm" onClick={() => router.post('/associacoes/processos', { modelo_id: m.id })}>Abrir</Button>}
+                        {pode_editar && m.categoria !== 'direito' && <Button variant="ghost" size="sm" disabled={ocupado} aria-label={`Abrir um pedido de ${m.nome}`} onClick={() => enviar('/associacoes/processos', { modelo_id: m.id })}>Abrir</Button>}
                       </Inline>
                     ))}
                   </Stack>
                   <Text size="xs" tone="muted">Pedido de direito se abre na ficha da associada, aba Direitos.</Text>
                 </Stack>
-              </Deferred>
+              </DeferredComErro>
             </Card>
           </Stack>
         </Grid>

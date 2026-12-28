@@ -48,17 +48,8 @@ class EssentialsServiceProvider extends ServiceProvider
             // é do Ponto (D1 [W] 2026-09-05; ADR 0014 emenda). Ele fazia uma query em
             // essentials_attendances a cada página renderizada.
 
-            view::composer(['essentials::attendance.clock_in_clock_out_modal',
-            'essentials::attendance.create', ], function ($view) {
-                $util = new \App\Utils\Util();
-                $ip_address = $util->getUserIpAddr();
-
-                $settings = session()->get('business.essentials_settings');
-                $settings = ! empty($settings) ? json_decode($settings, true) : [];
-                $is_location_required = ! empty($settings['is_location_required']) ? true : false;
-
-                $view->with(compact('ip_address', 'is_location_required'));
-            });
+            // O composer de `attendance.clock_in_clock_out_modal`/`attendance.create` saiu com
+            // essas views (Essentials lote 8): só o AttendanceController, removido, as renderizava.
 
         $this->registerScheduleCommands();
     
@@ -97,6 +88,12 @@ class EssentialsServiceProvider extends ServiceProvider
 
         // Feriados e expediente do RH para quem conta dias úteis (prazo da produção, UC-FLX-06).
         $this->app->bind(\App\Contracts\Rh\CalendarioDaEmpresa::class, \Modules\Essentials\Services\CalendarioDaEmpresaService::class);
+
+        // Férias da equipe para o plano de férias da Gestão.
+        $this->app->bind(\App\Contracts\Rh\LicencasDaEquipe::class, \Modules\Essentials\Services\LicencasDaEquipeService::class);
+
+        // Licença esperando decisão vira cartão da Jana (só avisa: nome e período, nunca o motivo).
+        $this->app->tag([\Modules\Essentials\Services\Motor\LicencaPendenteSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**

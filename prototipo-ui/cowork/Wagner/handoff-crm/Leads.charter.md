@@ -1,8 +1,8 @@
 ---
 id: resources-js-pages-crm-leads-charter
 page: /crm/leads
-component: resources/js/Pages/Crm/Leads.tsx
-related_prototype: prototipo-ui/cowork/crm-blade.jsx
+component: Modules/Crm/Resources/js/Pages/Crm/Leads/Index.tsx
+related_prototype: prototipo-ui/cowork/Wagner/crm-blade.jsx
 owner: wagner
 status: draft
 last_validated: "2026-08-24"

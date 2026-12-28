@@ -147,8 +147,8 @@ it('UC-TIPOS-08: tipo de licença cross-tenant: tipo do biz adversário → 404 
 // ── Turno ───────────────────────────────────────────────────────────────────────
 //
 // Desde 2026-09-29 o cadastro de turno do HRM CEDE ao Ponto (D4 [W]; ADR 0014, emenda
-// 2026-09-29): toda rota `/hrm/shift…` é 301 para `/ponto/escalas`. A guarda de exclusão do
-// ShiftController continua no código, mas o HTTP não chega mais nela. O que estes casos provam
+// 2026-09-29): toda rota `/hrm/shift…` é 301 para `/ponto/escalas`. O ShiftController saiu do
+// código (Essentials lote 8) — o HTTP já não chegava nele. O que estes casos provam
 // agora é o contrato da emenda: a rota responde 301 e o dado NÃO é apagado, com ou sem uso e
 // em qualquer tenant (a emenda manda migrar/apagar o dado só em PR próprio, com dupla prova).
 

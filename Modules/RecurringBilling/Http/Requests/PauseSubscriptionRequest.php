@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\RecurringBilling\Http\Requests\Concerns\BarraSemPermissao;
 
 /**
  * FormRequest pra pausar Subscription — Onda 3 v9,75 RecurringBilling.
@@ -13,9 +14,11 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class PauseSubscriptionRequest extends FormRequest
 {
+    use BarraSemPermissao;
+
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->pode('recurringbilling.subscriptions.manage');
     }
 
     public function rules(): array

@@ -186,6 +186,7 @@
             $(this).attr('disabled', true);
             $.ajax({
                 url: "{{action([\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncCategories'])}}",
+                method: "POST",
                 dataType: "json",
                 timeout: 0,
                 success: function(result){
@@ -227,6 +228,7 @@
 
             $.ajax({
                 url: "{{action([\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncOrders'])}}",
+                method: "POST",
                 dataType: "json",
                 timeout: 0,
                 success: function(result){
@@ -289,6 +291,7 @@
                     btn.attr('disabled', true);
                     $.ajax({
                         url: "{{action([\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'resetCategories'])}}",
+                        method: "POST",
                         dataType: "json",
                         success: function(result){
                             if(result.success == true){
@@ -328,6 +331,7 @@
                     btn.attr('disabled', true);
                     $.ajax({
                         url: "{{action([\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'resetProducts'])}}",
+                        method: "POST",
                         dataType: "json",
                         success: function(result){
                             if(result.success == true){
@@ -349,6 +353,7 @@
         var type = btn.data('sync-type');
         $.ajax({
             url: "{{action([\Modules\Woocommerce\Http\Controllers\WoocommerceController::class, 'syncProducts'])}}?type=" + type + "&offset=" + offset,
+            method: "POST",
             dataType: "json",
             timeout: 0,
             success: function(result){

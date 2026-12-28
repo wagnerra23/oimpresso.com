@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor/tarefas
 irmaos: Tarefas.charter.md (lei) · Tarefas.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de uso: /forja/motor/tarefas

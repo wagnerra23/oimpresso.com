@@ -37,9 +37,14 @@ A gráfica vê as OS que nasceram dos orçamentos aprovados e as leva da arte at
 - Lista das OS da empresa: em aberto por padrão, filtro por etapa com contagem, "Todas" (UC-CVOSL-01)
 - Botões só para as etapas que o servidor permite: a próxima, ou direto a "Entregue" quando está pronta para entrega (UC-CVOSL-02, UC-CVOSL-03)
 - Recusa do servidor aparece na tela (UC-CVOSL-04)
+- OS travada (parada, sem arte, sem sinal) leva à ficha em "Resolver", com o motivo (UC-CVFIC-14); entregar com saldo ou pronta com pendência pergunta antes (UC-CVFIC-04, 05)
+- No celular cada OS é um cartão (UC-CVFIC-16)
 - Quem só vê não tem botão (UC-CVOSL-05)
 - O número da OS abre a ficha dela (`/comunicacao-visual/ordens/{id}`, rota `comunicacao-visual.ordem`, [`Ordem.charter.md`](Ordem.charter.md)): peças, arquivos, produção e instalação
 - PT-BR em todo label/placeholder/mensagem
+
+- Com a função "entregas" ligada: dias de espera da peça pronta e a prateleira, a mais antiga primeiro (UC-CVMUD-14)
+- Com a função "espera_cliente" ligada: há quantos dias a OS está parada pelo cliente (UC-CVDIA-01)
 
 ## Non-Goals — Features (NÃO faz)
 

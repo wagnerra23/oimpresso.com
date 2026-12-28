@@ -41,7 +41,13 @@ Por que `Board.tsx` é o arquétipo Kanban:
 | **Board rolável** | `repeat(n, minmax(228px,1fr))` em wrapper `overflow-auto` ([Board.tsx:670-673](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx), [:908-910](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)) — rola X/Y, não estoura viewport | `grid grid-cols-5` fixo ([Index.tsx:249](../../../../resources/js/Pages/Repair/ProducaoOficina/Index.tsx)) — não rola em tablet retrato |
 | **Drag touch** | `@dnd-kit/core` `PointerSensor` (mouse+touch) + `KeyboardSensor` a11y ([KanbanDndProvider.tsx:81-82](../../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/KanbanDndProvider.tsx)) | HTML5 `draggable`/`onDragStart` — não dispara em touch |
 | **Transição validada** | mapping FSM FROM→TO ([Board.tsx:271-302](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)) + `DragConfirmDialog` ([:946](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)) antes do POST | POST direto sem confirmação |
-| **KPI/token** | `BoardKpiCard` com `kpiTone()` semântico + `rounded-lg` + `ring-primary` ([BoardKpiCard.tsx:41-55](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/BoardKpiCard.tsx)) | `bg-blue-*` cru |
+| **KPI/token** | linha de itens clicáveis com `aria-pressed` ([Board.tsx](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)) + cor da etapa num ponto só ([boardTone.ts](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/boardTone.ts)) | `bg-blue-*` cru |
+
+> **2026-12-22 — o golden mudou de forma.** O Pátio da Oficina ([Board.tsx](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx))
+> trocou a faixa de KPIs (`BoardKpiCard`/`kpiTone`, removidos) por uma linha de itens clicáveis, usa o
+> `PageHeader` canônico, colunas de `minmax(186px,1fr)` que rolam por dentro e destaque só na coluna
+> que pode receber o cartão. As transições moram em `_components/board/etapas.ts`. Os números de linha
+> abaixo são da versão anterior; as regras R1 a R9 continuam valendo.
 
 ## Anatomia · 5 slots fixos
 
@@ -49,7 +55,7 @@ Por que `Board.tsx` é o arquétipo Kanban:
 ┌─────────────────────────────────────────────────────────────┐
 │ 1 · Header         h1 + ações de página (Nova OS · imprimir) │
 ├─────────────────────────────────────────────────────────────┤
-│ 2 · KPI strip      BoardKpiCard por estado (container-query) │
+│ 2 · KPI strip      itens clicáveis com contagem                │
 ├─────────────────────────────────────────────────────────────┤
 │ 3 · Toolbar        filtros (box) · busca · toggle de views   │ ← sticky
 ├─────────────────────────────────────────────────────────────┤
@@ -63,7 +69,7 @@ Por que `Board.tsx` é o arquétipo Kanban:
 | Slot | Onde no golden | Faz | Não faz |
 |---|---|---|---|
 | **1 · Header** | [Board.tsx:685-700](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) | h1 + "Nova OS" + imprimir fila. **Drift:** hand-rolled `<header>`, migrar p/ `<PageHeader>` shared | filtros · busca |
-| **2 · KPI strip** | [Board.tsx:707-720](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) (`BoardKpiCard`) | contagem por estado, grid container-query `@[700px]/@[1100px]`, KPI-ativo-como-filtro (`ring-primary`+`aria-pressed`) | navegação |
+| **2 · KPI strip** | [Board.tsx](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) (linha de itens clicáveis) | contagem do que precisa de atenção, item ativo como filtro (`aria-pressed`) | navegação |
 | **3 · Toolbar** | [Board.tsx:723](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) (filtro box `overflow-x-auto`) + barra de views | pills filtro + busca debounce 300ms + toggle Quadro·Lista·Grade·Fila. Sticky | mover card |
 | **4 · Board** | [Board.tsx:908-931](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) + `ServiceOrderKanbanColumn` | colunas minmax roláveis + drag dnd-kit + drop highlight | persistir sem dialog |
 | **5 · Drawer/Dialog** | [Board.tsx:946](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) (`DragConfirmDialog`) + `ServiceOrderRichSheet` | Sheet do card + confirm antes do POST FSM | modal sobre modal |
@@ -81,7 +87,7 @@ Por que `Board.tsx` é o arquétipo Kanban:
 | **R7** | Board rola (`overflow-auto`) com colunas `minmax`, **NÃO** `grid-cols-N` fixo? | [Board.tsx:670-673,908-910](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) |
 | **R8** | Handlers descendentes em `useCallback`/`useMemo` (evita re-render loop — lição PR #717)? | [Board.tsx:330-426](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) (comment [:22](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx)) |
 | **R9** | Busca com debounce (≥300ms) via `router.get` `preserveState`+`preserveScroll`+`replace`, sem visit por keystroke? | `applyBoardFilter` [:361-379](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/Board.tsx) |
-| **R10** | Cor de status/KPI semântica via `kpiTone()`/`tone.dot`/`tone.badge` + `primary` roxo, **NÃO** `blue-*` cru? | [BoardKpiCard.tsx:25,41-55](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/BoardKpiCard.tsx) · [ServiceOrderKanbanColumn.tsx:64,78](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/ServiceOrderKanbanColumn.tsx) |
+| **R10** | Cor de status/KPI vem do mapa único de etapa (`toneForColor().dot`) + `primary` roxo, **NÃO** `blue-*` cru? | [boardTone.ts](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/boardTone.ts) (`toneForColor`) · [ServiceOrderKanbanColumn.tsx](../../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/ServiceOrderKanbanColumn.tsx) |
 | **R11** | Card oferece caminho **sem-drag** (botão/menu "Mover para…") pra quem não arrasta — a11y + monitor 1280px sem touch (persona Larissa)? | ❌ ausente no golden — `KeyboardSensor` existe mas não substitui menu explícito. Ver §Drift item 4 |
 
 **Placar:** 11/11 = canon. O golden marca **~8/11** — passa R1-R7,R9-R10; residual é **tap-target ≥44px não explícito** (persona touch), **header hand-rolled** (não `PageHeader`) e **R11 fallback "Mover para…" ausente**. Ver §Drift.

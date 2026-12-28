@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Fiscal\Services;
 
 use App\Contact;
+use App\Contracts\Financeiro\CobrancaDasVendas;
+use App\Transaction;
 use App\User;
 use DOMDocument;
 use DOMElement;
@@ -14,12 +16,14 @@ use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Spatie\Activitylog\Models\Activity;
 
 /**
  * Itens, Eventos SEFAZ e Auditoria da gaveta da nota (UC-FNFE-88), as três seções do
- * `FxNotaDrawer` do protótipo (fiscal-page.jsx) que a gaveta de produção não tinha.
+ * `FxNotaDrawer` do protótipo (fiscal-page.jsx) que a gaveta de produção não tinha, e a
+ * Cobrança da venda da nota (UC-FNFE-97).
  *
  * Só leitura. Recebe a nota JÁ resolvida pelo escopo da empresa (HasBusinessScope + `where`
  * explícito no controller): eventos e auditoria são filtrados por ela, não por id solto.
@@ -35,7 +39,7 @@ class NotaDetalheService
     }
 
     /**
-     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>, cliente: array<string,mixed>|null}
+     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>, cliente: array<string,mixed>|null, cobranca: array<string,mixed>|null, guias: list<array<string,mixed>>}
      */
     public function detalhe(NfeEmissao $nota): array
     {
@@ -47,12 +51,25 @@ class NotaDetalheService
             'eventos'     => $this->eventos($nota),
             'auditoria'   => $this->auditoria($nota),
             'cliente'     => $this->cliente($nota),
+            'cobranca'    => $this->cobranca($nota),
+            'guias'       => $this->guias($nota),
         ];
+    }
+
+    /** Imposto que a nota deve a outro estado, com a função ligada. @return list<array<string,mixed>> */
+    protected function guias(NfeEmissao $nota): array
+    {
+        if (! FuncoesDoFiscal::ligada((int) $nota->business_id, 'gnre')) {
+            return [];
+        }
+
+        return array_map(fn (array $g): array => ['nome' => "{$g['nome']} de {$g['uf']}", 'valor' => ($g['centavos'] + $g['fundo']) / 100, 'vencimento' => date('d/m/Y', (int) strtotime($g['vencimento'])),
+            'href' => $g['no_portal'] ? "/fiscal/nfe/{$nota->id}/gnre" : null], app(GuiaDeOutroEstado::class)->daNota($nota));
     }
 
     /**
      * Itens do XML da nota quando ele existe (é o documento fiscal); senão, as linhas da venda
-     * pelo mesmo caminho e a mesma conta do emissor (`linhasDaVenda` + vProd = round(q × vUn, 2),
+     * pelo mesmo caminho e a mesma conta do emissor (`linhasDaNota` + vProd = round(q × vUn, 2),
      * `NfeService::montarItensNfe`), pulando a linha de valor zero como ele pula.
      *
      * @return array{0: list<array<string,mixed>>, 1: string|null}
@@ -71,8 +88,9 @@ class NotaDetalheService
             return [[], null];
         }
 
+        $venda = Transaction::query()->where('business_id', $nota->business_id)->where('id', $nota->transaction_id)->first();
         $itens = [];
-        foreach ($this->nfeService->linhasDaVenda((int) $nota->business_id, (int) $nota->transaction_id) as $l) {
+        foreach ($venda === null ? [] : $this->nfeService->linhasDaNota($venda) as $l) {
             $qtd = (float) $l['quantidade'];
             $cent = (int) round($qtd * round((float) $l['valor_unitario'], 10) * 100);
             if ($qtd <= 0 || $cent <= 0) {
@@ -158,6 +176,23 @@ class NotaDetalheService
             'telefone' => $c->canReceiveWhatsappNotification() && trim((string) $c->mobile) !== '' ? trim((string) $c->mobile) : null,
             'email'    => $c->canReceiveEmailNotification() && trim((string) $c->email) !== '' ? trim((string) $c->email) : null,
         ];
+    }
+
+    /**
+     * UC-FNFE-97 · a cobrança da venda da nota, pelo mesmo contrato que a folha da OS usa
+     * (`CobrancaDasVendas`): só leitura, com a empresa da nota na consulta. Quem não vê contas a
+     * receber recebe "restrita", sem número nem valor. Sem o Financeiro, vale o contrato nulo
+     * ("sem_titulo"). Nota sem venda não tem cobrança a mostrar.
+     *
+     * @return array<string,mixed>|null
+     */
+    protected function cobranca(NfeEmissao $nota): ?array
+    {
+        if (! $nota->transaction_id) {
+            return null;
+        }
+
+        return app(CobrancaDasVendas::class)->das(auth()->user(), (int) $nota->business_id, [(int) $nota->transaction_id]);
     }
 
     /**

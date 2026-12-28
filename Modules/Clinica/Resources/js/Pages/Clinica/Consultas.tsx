@@ -9,7 +9,7 @@
 // "tem certeza?": mostra "Desfazer" (princípio 5). Só agenda: nenhum dado clínico nesta tela.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router } from '@inertiajs/react';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CalendarPlus, ChevronLeft, ChevronRight, Undo2, UserPlus, UserRound, X } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Stack } from '@/Components/layout';
@@ -31,6 +31,7 @@ interface Props {
   profissionais: Profissional[];
   pacientes: PacienteOpcao[];
   paciente_escolhido: number | null;
+  paciente_aberto?: PacienteOpcao | null;
 }
 
 const A_DEFINIR = 'a-definir';
@@ -59,10 +60,22 @@ function MarcarConsulta({ dia, profissionais, pacientes, inicial, onMarcada, onF
   const [enviando, setEnviando] = useState(false);
 
   const termo = nome.trim().toLocaleLowerCase('pt-BR');
-  const sugestoes = useMemo(
-    () => (termo.length < 2 ? [] : pacientes.filter((p) => p.nome.toLocaleLowerCase('pt-BR').includes(termo)).slice(0, 5)),
-    [termo, pacientes],
-  );
+  const daTela = termo.length < 2 ? [] : pacientes.filter((p) => p.nome.toLocaleLowerCase('pt-BR').includes(termo)).slice(0, 5);
+  // A tela traz só os 200 primeiros: quem não está nela é procurado no servidor, para não nascer cadastro repetido.
+  const [doServidor, setDoServidor] = useState<PacienteOpcao[]>([]);
+  const procurar = termo.length >= 2 && daTela.length === 0 && pacientes.length >= 200;
+  useEffect(() => {
+    if (!procurar) { setDoServidor([]); return; }
+    const fim = new AbortController();
+    const t = window.setTimeout(() => {
+      fetch(`/clinica/gestao/pacientes.json?q=${encodeURIComponent(termo)}`, { signal: fim.signal, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((l: { valor: string; rotulo: string }[]) => setDoServidor(l.slice(0, 5).map((x) => ({ id: Number(x.valor), nome: x.rotulo, celular_final: null }))))
+        .catch(() => undefined);
+    }, 300);
+    return () => { window.clearTimeout(t); fim.abort(); };
+  }, [termo, procurar]);
+  const sugestoes = daTela.length > 0 ? daTela : doServidor;
   const novo = escolhido === null && termo.length >= 2;
 
   const enviar = async (e: FormEvent) => {
@@ -169,14 +182,14 @@ function MarcarConsulta({ dia, profissionais, pacientes, inicial, onMarcada, onF
   );
 }
 
-export default function ClinicaConsultas({ dia: diaInicial, hoje, consultas: iniciais, profissionais, pacientes, paciente_escolhido }: Props) {
+export default function ClinicaConsultas({ dia: diaInicial, hoje, consultas: iniciais, profissionais, pacientes, paciente_escolhido, paciente_aberto }: Props) {
   const parametros = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const [dia, setDia] = useState(diaInicial);
   const [consultas, setConsultas] = useState(iniciais);
   const [aberto, setAberto] = useState(parametros.has('novo') || paciente_escolhido !== null);
   const [aviso, setAviso] = useState<{ texto: string; desfazer?: number } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const inicial = pacientes.find((p) => p.id === paciente_escolhido) ?? null;
+  const inicial = pacientes.find((p) => p.id === paciente_escolhido) ?? paciente_aberto ?? null;
 
   const irPara = (novoDia: string) => router.get('/clinica/consultas', { dia: novoDia }, { preserveScroll: true });
   const cancelar = async (c: Consulta) => {
@@ -197,7 +210,7 @@ export default function ClinicaConsultas({ dia: diaInicial, hoje, consultas: ini
     <div data-screen-label="Clínica · Agenda">
       <PageHeader
         title="Agenda"
-        actions={!aberto ? <Button className={BOTAO} onClick={() => { setAberto(true); setAviso(null); }}><CalendarPlus className="size-4" aria-hidden="true" /> Marcar consulta</Button> : undefined}
+        actions={!aberto ? <><Button variant="outline" className={BOTAO} asChild><Link href="/clinica/gestao/dia">Atender o dia</Link></Button><Button className={BOTAO} onClick={() => { setAberto(true); setAviso(null); }}><CalendarPlus className="size-4" aria-hidden="true" /> Marcar consulta</Button></> : undefined}
       />
       <Stack gap={4} className="mx-auto w-full max-w-2xl p-4 text-base" data-u2-corpo="">
         {aviso && (

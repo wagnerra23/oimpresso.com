@@ -1,7 +1,7 @@
 ---
 name: screen-grade
 mission: "Substituir avaliação subjetiva de tela por (1) um Pré-Flight resolver que impede a IA de inventar/repetir erro e (2) nota objetiva 0-100 ponderada por persona e Peso Real — o `module-grade` aplicado por tela."
-description: ATIVAR quando user pedir "nota da tela X", "gradear tela Y", "/screen-grade Sells/Create", "qual a maturidade da tela Z", "pré-flight da tela W", "screen-grade", "avaliar a tela de venda", OU ANTES de fazer/migrar/gradear qualquer `resources/js/Pages/<Mod>/<Tela>.tsx` (roda o Pré-Flight resolver pra não inventar token/Model/componente nem repetir anti-padrão F3). Carrega o método SCREEN-GRADE (16 dimensões, níveis Beginner→Champion, score-as-code YAML) + o resolvedor PRE-FLIGHT-TELA (4 blocos: identidade/não-inventar/não-repetir/validar) ancorados na tela-ouro `GOLDEN-REFERENCE.md`. Produz a nota + scorecard YAML + roadmap de gaps. NÃO edita a tela nem cria tasks sem aprovação humana — só resolve pré-requisitos e pontua.
+description: "ATIVAR quando user pedir 'nota da tela X', 'gradear tela Y', '/screen-grade Sells/Create', 'qual a maturidade da tela Z', 'pré-flight da tela W', 'screen-grade', 'avaliar a tela de venda'."
 type: process-skill
 status: active
 version: 1.0.0
@@ -95,3 +95,9 @@ fonte_rtm: []                # cada achado cita a memória de origem (Invariante
 - ⛔ Não pular o Pré-Flight pra "ir direto gradear" — a dimensão 16 mede exatamente isso.
 - ⛔ Não tocar a tela-ouro (`Sells/Create`) nem qualquer Page sem charter + gate visual (zona [`LICOES_F3_FINANCEIRO_REJEITADO.md`](../../../prototipo-ui/LICOES_F3_FINANCEIRO_REJEITADO.md)).
 - ⛔ Smoke sempre **biz=1** (Wagner), nunca biz=4 (ROTA LIVRE / Larissa) — ADR 0101.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "nota da tela X", "gradear tela Y", "/screen-grade Sells/Create", "qual a maturidade da tela Z", "pré-flight da tela W", "screen-grade", "avaliar a tela de venda", OU ANTES de fazer/migrar/gradear qualquer `resources/js/Pages/<Mod>/<Tela>.tsx` (roda o Pré-Flight resolver pra não inventar token/Model/componente nem repetir anti-padrão F3). Carrega o método SCREEN-GRADE (16 dimensões, níveis Beginner→Champion, score-as-code YAML) + o resolvedor PRE-FLIGHT-TELA (4 blocos: identidade/não-inventar/não-repetir/validar) ancorados na tela-ouro `GOLDEN-REFERENCE.md`. Produz a nota + scorecard YAML + roadmap de gaps. NÃO edita a tela nem cria tasks sem aprovação humana — só resolve pré-requisitos e pontua.

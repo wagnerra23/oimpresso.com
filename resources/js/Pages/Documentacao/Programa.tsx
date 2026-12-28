@@ -10,7 +10,7 @@
 // vocabulário próprio desta tela, e ele traduz o balde que o servidor já calculou.
 //
 // Read-only (Non-Goal do charter · UC-PROGRA-04): só navegação — nada aqui grava.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
@@ -162,10 +162,7 @@ export default function Programa({
     .map(([codigo]) => codigo);
 
   return (
-    <AppShellV2
-      title="Programa de documentação"
-      breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Programa' }]}
-    >
+    <>
       <div className="doc-page">
         <div data-contract="cabecalho">
           <PageHeader
@@ -288,6 +285,11 @@ export default function Programa({
           </main>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Programa.layout = (page: ReactNode) => (
+  <AppShellV2 title="Programa de documentação" breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Programa' }]}>{page}</AppShellV2>
+);

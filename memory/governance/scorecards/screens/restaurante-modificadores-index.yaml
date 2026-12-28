@@ -1,0 +1,49 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Restaurante/Modificadores/Index
+path: Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/Index.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 67
+nivel: "Developing"
+baseline_anterior: 67   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Lista de conjuntos com busca que alcança o produto. A ligação com produtos ainda joga a pessoa na tela antiga sem o conjunto escolhido, e a lista de itens não tem corte."
+dimensoes: { density: 62, discoverability: 72, speed_to_task: 58, error_recovery: 72, cognitive_load: 64, aesthetic_usability: 72, affordance: 62, brand_confidence: 62, mobile_fit: 56, a11y_wcag: 76, i18n_ptbr: 78, performance_perceived: 68, information_hierarchy: 68, microcopy: 58, internal_consistency: 68, preflight_conformance: 70 }
+evidencias:
+  density: "Index.tsx:87-93 mostra todos os modificadores e produtos do conjunto, sem limite"
+  discoverability: "Index.tsx:124 busca cobre conjunto, modificador e produto"
+  speed_to_task: "Index.tsx:101 ligar produtos recomeça a procura na tela clássica"
+  error_recovery: "Index.tsx:128 role=alert; exclusão confirmada"
+  cognitive_load: "células longas (Index.tsx:87-93)"
+  aesthetic_usability: "DataTable e PageHeader do DS"
+  affordance: "Index.tsx:101 \"Produtos\" não avisa que sai para a tela antiga"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "tabela com células longas e rolagem horizontal"
+  a11y_wcag: "Index.tsx:98-104 ações com o nome do conjunto"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Index.tsx:130 Deferred com texto, não esqueleto"
+  information_hierarchy: "sem contagem nem resumo acima da lista"
+  microcopy: "Index.tsx:146-151 aviso \"Permissão emprestada\" não diz nada ao usuário"
+  internal_consistency: "metade do fluxo na tela nova e metade na clássica"
+  preflight_conformance: "charter aponta configuracoes-cadastros.jsx; casos citados por teste; tela atrás de flag"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Square: escolhe os produtos no próprio conjunto"
+    fix: "Gaveta para ligar produtos sem sair da tela (linha 101)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Density"
+    best_of_class: "Notion: \"mais 12\" depois dos primeiros"
+    fix: "Mostrar 5 itens e \"ver mais\" (linhas 87-93)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Stripe: diz a regra em uma frase comum"
+    fix: "Reescrever o aviso: \"quem edita produto também edita modificadores\" (linhas 146-151)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

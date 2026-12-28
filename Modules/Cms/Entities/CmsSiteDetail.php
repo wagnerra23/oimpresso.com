@@ -3,12 +3,14 @@
 namespace Modules\Cms\Entities;
 
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cms\Entities\Concerns\RegistraCamposAlterados;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class CmsSiteDetail extends Model
 {
     use LogsActivity;
+    use RegistraCamposAlterados;
 
     /**
      * The attributes that aren't mass assignable.
@@ -30,10 +32,10 @@ class CmsSiteDetail extends Model
      */
     public function getActivitylogOptions(): LogOptions
     {
+        // `site_value` guarda e-mail e telefone: entra só pelo nome do campo.
         return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+            ->logOnly(['site_key'])
+            ->logOnlyDirty();
     }
 
     /**

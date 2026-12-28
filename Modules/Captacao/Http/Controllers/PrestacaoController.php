@@ -131,7 +131,8 @@ class PrestacaoController extends Controller
 
         $this->despesas->lancar($projeto, $dados, $request->file('arquivo'));
 
-        return redirect()->to('/captacao/prestacao?projeto='.$projeto->id)->with('success', 'Despesa lançada com o comprovante.');
+        return redirect()->to('/captacao/prestacao?projeto='.$projeto->id)->with('success', 'Despesa lançada com o comprovante.')
+            ->with('warning', app(\Modules\Captacao\Services\ExecucaoDoProjeto::class)->avisoDeEstouro($projeto, (int) $dados['plano_item_id']));
     }
 
     public function despesaRemover(Request $request, int $despesa): RedirectResponse
@@ -182,6 +183,24 @@ class PrestacaoController extends Controller
         $projeto->forceFill(['prestacao_entregue_em' => $dados['entregue_em']])->save();
 
         return redirect()->to('/captacao/prestacao?projeto='.$projeto->id)->with('success', 'Entrega da prestação de contas registrada.');
+    }
+
+    /** Reabre a prestação entregue, com motivo, para corrigir o que o órgão devolveu. Fica no registro. */
+    public function reabrir(Request $request, int $id): RedirectResponse
+    {
+        $projeto = $this->projeto($request, $id);
+        $this->exigirEdicao($request);
+        $dados = $request->validate(['motivo' => ['required', 'string', 'min:5', 'max:255']], [
+            'motivo.required' => 'Diga por que a prestação volta a abrir.', 'motivo.min' => 'Diga por que a prestação volta a abrir.',
+        ]);
+        if ($projeto->prestacao_entregue_em !== null) {
+            activity('captacao')->performedOn($projeto)->causedBy($request->user())->withProperties([
+                'business_id' => (int) $projeto->business_id, 'entregue_em' => $projeto->prestacao_entregue_em->toDateString(), 'motivo' => $dados['motivo'],
+            ])->log('prestacao_reaberta');
+            $projeto->forceFill(['prestacao_entregue_em' => null])->save();
+        }
+
+        return redirect()->to('/captacao/prestacao?projeto='.$projeto->id)->with('success', 'Prestação de contas reaberta. Registre a entrega de novo quando terminar.');
     }
 
     public function relatorioObjeto(Request $request, int $id, RelatorioPrestacaoPdf $pdf): HttpResponse

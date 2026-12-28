@@ -44,8 +44,8 @@ class PiiRedactor
      */
     private const PATTERNS = [
         'EMAIL' => '/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i',
-        'CNPJ'  => '/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/',
-        'CPF'   => '/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/',
+        'CNPJ'  => '/\b\d{2}[. ]?\d{3}[. ]?\d{3}[\/ ]?\d{4}[- ]?\d{2}\b/',
+        'CPF'   => '/\b\d{3}[. ]?\d{3}[. ]?\d{3}[- ]?\d{2}\b/',
         'CEP'   => '/\b\d{5}-?\d{3}\b/',
         // Telefone BR: opcional +55, opcional DDD (XX), 8-9 dígitos.
         // Os lookarounds `(?<!\d)`/`(?!\d)` são o que impede casar um PEDAÇO de
@@ -56,7 +56,8 @@ class PiiRedactor
         // Pego pelo teste desta emenda em 2026-08-03. O mesmo já quase
         // aconteceu no #5169 com o CPF — lá escapou por sorte, porque o run id
         // começava com `30`, DDD que não existe.
-        'PHONE' => '/(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}-?\d{4}(?!\d)/',
+        // Espaço também separa: "(47) 98888 7777", "47 9 8888 7777" (visto na conversa de clientes, 2026-12-24).
+        'PHONE' => '/(?<!\d)(?:\+?55[ \t.-]?)?\(?\d{2}\)?[\s.-]?(?:9[ .-]?)?\d{4}[ .-]?\d{4}(?!\d)/',
     ];
 
     /**
@@ -109,9 +110,12 @@ class PiiRedactor
         // Formatação é DECLARAÇÃO: quem escreve CPF pontuado ou telefone com DDD entre parênteses
         // está dizendo que aquilo é CPF/telefone. Formato explícito não pede prova —
         // inclusive porque CPF digitado errado ainda é tentativa de PII.
-        if (preg_match('/[.\-()\s\/+]/', $match)) {
+        if (preg_match('/[.\-()\/+]/', $match) || preg_match('/^(?:55 )?\d{2}\s9?\d{8}$/', $match)) {
             return true;
         }
+        // Só espaços separando: pode ser uma linha de tabela ("100 200 300 40"), então vale a mesma prova do dígito cru.
+        $match = (string) preg_replace('/\s/', '', $match);
+        $match = $type === 'PHONE' && strlen($match) > 11 ? substr($match, 2) : $match;
 
         // Daqui pra baixo o match é DÍGITO CRU, e é onde mora a colisão: qualquer
         // número comprido casa. O desempate é a regra de formação de cada tipo.

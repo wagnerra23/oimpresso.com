@@ -7,40 +7,42 @@ namespace Modules\Cms\Console\Commands;
 use App\Util\OtelHelper;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Modules\Cms\Entities\CmsPage;
+use Modules\Cms\Entities\CmsSiteDetail;
+use Modules\Jana\Services\TaskRegistry\HitlEscalationService;
 
 /**
- * Daily health-check do módulo Cms (D9 Observability).
+ * Conferência diária do site público (módulo Cms).
  *
- * Roda 03:30 BRT (após cron geral). Reporta pra log estruturado:
- *   - Schema canônico (`cms_pages` existe)
- *   - Páginas publicadas (cms publicado biz=1)
- *   - Último update recente (< 365 dias — sinal de site abandonado)
+ * Checks (cada um reprova com a base migrada, que é o estado real de produção):
+ *   - home_published:    existe página `type=page`, `layout=home` ligada
+ *   - lead_recipient:    `notifiable_email` preenchido, válido e diferente do valor de fábrica
+ *                        (sem isso o contato do site se perde: ele só sai por e-mail)
+ *   - last_update_age:   última edição há até 365 dias
  *
- * Diferença vs `cms:import-wp-officeimpresso`:
- *   - import é one-shot manual (migração WP)
- *   - health é cron (silencioso, exit 0/1 pra alert)
+ * As tabelas `cms_*` são globais (sem `business_id`): o comando não tem opção de empresa.
  *
- * Multi-tenant Tier 0 (ADR 0093): commands rodam sem sessão HTTP; aceita
- * --business-id pra scope tenant ou roda em modo schema-only (default).
+ * Com `--notify`, a falha vira UMA task `blocked` para o dono em `mcp_tasks`, o canal que o brief
+ * lê, pelo `HitlEscalationService` do Jana. Só o log não serve de aviso: ninguém o lê
+ * (proibicoes.md §5 2026-08-08). A chave é fixa, então a mesma falha amanhã atualiza a mesma task.
  *
  * Uso:
  *   php artisan cms:health
- *   php artisan cms:health --business-id=1
- *   php artisan cms:health --detail (log detalhado por check)
- *   php artisan cms:health --notify (ALERT em log se algo falhou)
- *
- * @see ADR 0155 module-grade-v3 D9 — sinal #3 health endpoint/command
+ *   php artisan cms:health --detail (uma linha por check)
+ *   php artisan cms:health --notify (avisa no brief se algo falhou)
  */
 class CmsHealthCommand extends Command
 {
-    protected $signature = 'cms:health
-                            {--business-id= : Business id pra scope tenant (omitir = schema-only)}
-                            {--detail : Log detalhado por check}
-                            {--notify : Loga ALERT em governance channel se algo falhou}';
+    /** Valor semeado por 2022_09_16_130337_create_default_data_for_cms. */
+    public const EMAIL_DE_FABRICA = 'notifyme@example.com';
 
-    protected $description = 'Health-check diário do módulo Cms (schema + páginas publicadas + drift)';
+    public const CHAVE_HITL = 'CMS-HEALTH';
+
+    protected $signature = 'cms:health
+                            {--detail : Uma linha por check}
+                            {--notify : Abre task no brief se algo falhou}';
+
+    protected $description = 'Conferência diária do site público (home no ar, destinatário dos contatos, idade do conteúdo)';
 
     public function handle(): int
     {
@@ -52,21 +54,15 @@ class CmsHealthCommand extends Command
     private function runChecks(): int
     {
         $checks = [
-            'schema_cms_pages' => $this->checkSchema(),
-            'pages_published'  => $this->checkPagesPublished(),
-            'last_update_age'  => $this->checkLastUpdateAge(),
+            'home_published' => $this->checkHomePublished(),
+            'lead_recipient' => $this->checkLeadRecipient(),
+            'last_update_age' => $this->checkLastUpdateAge(),
         ];
 
         $issues = collect($checks)->filter(fn ($result) => $result['ok'] === false);
         $allOk = $issues->isEmpty();
 
-        $logPayload = [
-            'ok' => $allOk,
-            'biz' => $this->option('business-id'),
-            'checks' => $checks,
-        ];
-
-        Log::channel('single')->info('cms:health', $logPayload);
+        Log::info('cms:health', ['ok' => $allOk, 'checks' => $checks]);
 
         if ($this->option('detail')) {
             foreach ($checks as $name => $result) {
@@ -76,51 +72,68 @@ class CmsHealthCommand extends Command
         }
 
         if ($this->option('notify') && ! $allOk) {
-            $detail = $issues->map(fn ($r, $name) => "{$name}={$r['message']}")->implode(' | ');
-            Log::channel('single')->error("cms:health ALERT — issues: {$detail}");
+            $this->avisar($issues->map(fn ($r, $name) => "- {$name}: {$r['message']}")->implode("\n"));
         }
 
         return $allOk ? self::SUCCESS : self::FAILURE;
     }
 
-    /**
-     * Schema check — tabela canônica cms_pages existe.
-     */
-    private function checkSchema(): array
+    /** Nunca derruba a conferência: se o aviso falhar, fica o erro no log e o exit 1. */
+    private function avisar(string $falhas): void
     {
-        $ok = Schema::hasTable('cms_pages')
-            && Schema::hasColumn('cms_pages', 'title')
-            && Schema::hasColumn('cms_pages', 'is_enabled');
+        Log::error('cms:health ALERT', ['falhas' => $falhas]);
 
-        return [
-            'ok' => $ok,
-            'message' => $ok ? 'cms_pages presente com colunas canônicas' : 'cms_pages ausente ou schema drift',
-        ];
-    }
-
-    /**
-     * Páginas publicadas — espera ao menos 1 página enabled.
-     * Modo schema-only conta global (sem business_id scope; CmsPage não tem
-     * business_id Tier 0 — site público é global).
-     */
-    private function checkPagesPublished(): array
-    {
-        try {
-            $count = CmsPage::where('is_enabled', 1)->count();
-        } catch (\Throwable $e) {
-            return [
-                'ok' => false,
-                'message' => 'erro consultando cms_pages: '.substr($e->getMessage(), 0, 80),
-            ];
+        if (! class_exists(HitlEscalationService::class)) {
+            return;
         }
 
-        $ok = $count >= 1;
+        try {
+            app(HitlEscalationService::class)->escalar(
+                chave: self::CHAVE_HITL,
+                titulo: 'Site público: a conferência diária do Cms falhou',
+                descricao: "O `cms:health` reprovou:\n{$falhas}\n\n"
+                    ."Onde corrigir: /cms/cms-page (páginas) e /cms/site-details (e-mail que recebe os contatos).\n\n"
+                    .'Fechar esta task (done/cancelled) silencia o aviso.',
+                modulo: 'Cms',
+                prioridade: 'p2',
+                origem: 'cms:health',
+            );
+        } catch (\Throwable $e) {
+            Log::error('cms.health.aviso_nao_escalado', ['erro' => $e->getMessage()]);
+        }
+    }
 
-        return [
-            'ok' => $ok,
-            'message' => $ok ? "{$count} páginas publicadas" : 'nenhuma página publicada (site vazio?)',
-            'count' => $count,
-        ];
+    /** A home (`layout=home`) está publicada. Outra página ligada não compensa a home desligada. */
+    private function checkHomePublished(): array
+    {
+        try {
+            $ok = CmsPage::where('type', 'page')->where('layout', 'home')->where('is_enabled', 1)->exists();
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'message' => 'erro consultando cms_pages: '.substr($e->getMessage(), 0, 80)];
+        }
+
+        return ['ok' => $ok, 'message' => $ok ? 'home publicada' : 'nenhuma página com layout home publicada'];
+    }
+
+    /** Quem recebe os contatos do site. A mensagem nunca traz o endereço (LGPD). */
+    private function checkLeadRecipient(): array
+    {
+        try {
+            $email = CmsSiteDetail::getValue('notifiable_email');
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'message' => 'erro lendo notifiable_email: '.substr($e->getMessage(), 0, 80)];
+        }
+
+        $email = is_string($email) ? trim($email) : '';
+
+        $problema = match (true) {
+            $email === '' => 'notifiable_email vazio: os contatos do site se perdem',
+            strcasecmp($email, self::EMAIL_DE_FABRICA) === 0 => 'notifiable_email ainda é o valor de fábrica: os contatos do site se perdem',
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false => 'notifiable_email não é um e-mail válido',
+            default => null,
+        };
+
+        return ['ok' => $problema === null, 'message' => $problema ?? 'destinatário dos contatos configurado'];
     }
 
     /**

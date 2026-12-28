@@ -2,6 +2,7 @@
 
 namespace Modules\Financeiro\Services;
 
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Financeiro\Models\Titulo;
@@ -101,6 +102,95 @@ class RateioService
         });
 
         return $distribuido;
+    }
+
+    /**
+     * US-FIN-096: a baixa em partes separou `$filho` de `$pai`. Cada centro leva a sua fatia do pedaço pago (maior resto,
+     * em centavos) e o pai fica com o que sobrou de cada um: a soma por centro é a de antes. Sem rateio, nada.
+     * O percentual guardado segue o do rateio original. Chamar na transação da baixa, com os valores novos já gravados.
+     */
+    public function separar(Titulo $pai, Titulo $filho): void
+    {
+        $linhas = TituloRateio::query()->where('business_id', $pai->business_id)->where('titulo_id', $pai->id)->orderBy('id')->lockForUpdate()->get();
+        $pesos = $linhas->map(fn (TituloRateio $l) => self::paraInteiro((string) $l->valor, 2))->all();
+        $total = array_sum($pesos);
+        $pago = self::paraInteiro((string) $filho->valor_total, 2);
+        if ($total <= 0 || $pago <= 0 || $pago >= $total) {
+            return;
+        }
+        $partes = array_map(fn (int $p) => intdiv($p * $pago, $total), $pesos);
+        $restos = array_map(fn (int $p) => ($p * $pago) % $total, $pesos);
+        $ordem = array_keys($restos);
+        usort($ordem, fn ($a, $b) => $restos[$b] <=> $restos[$a] ?: $a <=> $b);
+        for ($k = 0, $sobra = $pago - array_sum($partes); $k < $sobra; $k++) {
+            $partes[$ordem[$k]]++;
+        }
+        foreach ($linhas as $i => $linha) {
+            if ($partes[$i] > 0) {
+                TituloRateio::query()->create(['business_id' => $pai->business_id, 'titulo_id' => $filho->id, 'centro_custo_id' => $linha->centro_custo_id,
+                    'percentual' => $linha->percentual, 'valor' => self::deInteiro($partes[$i], 2)]);
+            }
+            $linha->valor = self::deInteiro($pesos[$i] - $partes[$i], 2);
+            $linha->save();
+        }
+    }
+
+    /** O pedaço separado volta para a conta de onde saiu: cada centro recebe a fatia dele. */
+    public function juntar(Titulo $pai, Titulo $filho): void
+    {
+        foreach (TituloRateio::query()->where('business_id', $pai->business_id)->where('titulo_id', $filho->id)->lockForUpdate()->get() as $l) {
+            $do = TituloRateio::query()->where('business_id', $pai->business_id)->where('titulo_id', $pai->id)->where('centro_custo_id', $l->centro_custo_id)->first();
+            if ($do !== null) {
+                $do->valor = self::deInteiro(self::paraInteiro((string) $do->valor, 2) + self::paraInteiro((string) $l->valor, 2), 2);
+                $do->save();
+                $l->delete();
+            }
+        }
+    }
+
+    /**
+     * US-FIN-100: a conta dividida mudou de valor. Cada centro acompanha na mesma proporção e a soma volta a ser o valor
+     * da conta. A baixa em partes não passa aqui: ela separa com `separar()`.
+     */
+    public static function vigiar(): void
+    {
+        Titulo::updated(function (Titulo $t): void {
+            if ($t->wasChanged('valor_total') && ! Recursos\MesFechado::estaPagando() && self::instalado()) {
+                app(self::class)->acompanhar($t);
+            }
+        });
+    }
+
+    private static bool $instalado = false;
+
+    private static function instalado(): bool
+    {
+        $tem = self::$instalado || Schema::hasTable('fin_titulo_rateios');
+        self::$instalado = $tem && DB::connection()->getDriverName() === 'mysql'; // no sqlite dos testes a tabela vai e volta
+
+        return $tem;
+    }
+
+    private function acompanhar(Titulo $t): void
+    {
+        $linhas = TituloRateio::query()->where('business_id', $t->business_id)->where('titulo_id', $t->id)->orderBy('id')->lockForUpdate()->get();
+        $novo = self::paraInteiro((string) $t->valor_total, 2);
+        $pesos = $linhas->map(fn (TituloRateio $l) => self::paraInteiro((string) $l->valor, 2))->all();
+        $total = array_sum($pesos);
+        if ($total <= 0 || $novo <= 0 || $novo === $total) {
+            return;
+        }
+        $partes = array_map(fn (int $p) => intdiv($p * $novo, $total), $pesos);
+        $restos = array_map(fn (int $p) => ($p * $novo) % $total, $pesos);
+        $ordem = array_keys($restos);
+        usort($ordem, fn ($a, $b) => $restos[$b] <=> $restos[$a] ?: $a <=> $b);
+        for ($k = 0, $sobra = $novo - array_sum($partes); $k < $sobra; $k++) {
+            $partes[$ordem[$k]]++;
+        }
+        foreach ($linhas as $i => $l) {
+            $l->valor = self::deInteiro($partes[$i], 2);
+            $l->save();
+        }
     }
 
     private function porPercentual(int $totalCentavos, array $ids, array $linhas): array

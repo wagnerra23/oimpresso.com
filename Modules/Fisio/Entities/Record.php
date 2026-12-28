@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Entities;
 
+use Modules\Fisio\Casts\CorpoClinico;
 use App\Concerns\HasBusinessScope;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
@@ -51,7 +52,7 @@ class Record extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'body' => 'array',
+        'body' => CorpoClinico::class,
         'signed_at' => 'datetime',
     ];
 

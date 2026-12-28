@@ -5,8 +5,35 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-25"
 ---
+
+> **Revalidação `last_run` 2026-12-25: código da cidade na nota (UC-FNFE-141 a 143):** muda só o servidor; a prévia ganha um aviso.
+
+> **Revalidação `last_run` 2026-12-25: venda do Simples para outro estado (UC-FNFE-136 e 137):** muda só o servidor; a tela é a mesma.
+
+> **Revalidação `last_run` 2026-12-24 — Nota sem venda (UC-FNFE-111 a 120):** botão novo, visível só com a função ligada. A decisão de
+> 2026-12-03 (nota de venda só pela venda) continua: aqui só entra operação que não tem venda.
+
+> **Revalidação `last_run` 2026-12-24 — Prazo de cancelar do estado (UC-FNFE-02 e 89) e impresso (UC-FNFE-103 e 104):**
+> na tela mudou só o rótulo, de "Janela 24h aberta" para "Dá para cancelar". O PDF da NFC-e passa a sair no cupom.
+
+> **Revalidação `last_run` 2026-12-23 — nota de teste fora do pacote do contador (UC-FNFE-98):** o pacote levava
+> toda nota autorizada ou cancelada do mês, inclusive as de homologação. O UC-FNFE-37 e o UC-FNFE-94 seguem verdes:
+> as notas de produção entram como antes; a gaveta ganha uma linha de aviso na pré-checagem.
+
+> **Revalidação `last_run` 2026-12-23 — Cobrança sem título importado (UC-FNFE-97):** no smoke de produção, 2 das
+> 4 notas com cobrança mostravam o título de outro cliente, importado do sistema antigo. A consulta passa a
+> ignorar título importado. Os outros casos seguem verdes: só muda quais títulos entram.
+
+> **Revalidação `last_run` 2026-12-23 — Cobrança na gaveta (UC-FNFE-97):** a gaveta ganha a seção
+> "Cobrança" do protótipo, entre Itens e Eventos SEFAZ, lida no Financeiro pelo mesmo contrato da folha da OS.
+> O UC-FNFE-88 segue verde: as outras seções e a busca única do detalhe não mudam.
+
+> **Revalidação `last_run` 2026-12-22 — "Substituída" e o total do topo (UC-FNFE-03):** no smoke de produção, 12
+> notas saíam como "Inutilizada" sem nenhuma inutilização registrada na SEFAZ: eram notas recusadas que a
+> retransmissão trocou por outra. Agora saem como "Substituída", com o aviso. O topo dizia "21 no mês", mas o
+> número conta todas as notas da empresa.
 
 > **Revalidação `last_run` 2026-12-21 — cancelada e inutilizada mostram a própria situação (UC-FNFE-03):** no
 > smoke de produção, 9 notas já inutilizadas saíam em vermelho, com a recusa antiga e a etiqueta "ação": o topo
@@ -31,7 +58,7 @@ last_run: "2026-12-21"
 > agora dentro do botão (o seletor do teste passou de `td.cli > b` para `td.cli b`).
 > **Revalidação `last_run` 2026-12-17 — filtros da lista na forma do protótipo (UC-FNFE-89 e 90):** os
 > chips viraram as visões salvas do protótipo e "Autorizadas" foi para a caixa de situação. O UC-FNFE-66
-> segue o mesmo no aceite (o filtro do servidor não mudou), só troca "chips" por "situação". "Janela 24h"
+> segue o mesmo no aceite (o filtro do servidor não mudou), só troca "chips" por "situação". "Dá para cancelar"
 > passou a filtrar a lista de verdade (UC-FNFE-89); antes só o contador respeitava a janela.
 
 > **Revalidação `last_run` 2026-12-17 — gaveta ganha Itens, Eventos SEFAZ e Auditoria (UC-FNFE-88):**
@@ -162,8 +189,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC | O que defende | Prio | CU (SDD §6) | Teste que o cita | Status |
 |---|---|---|---|---|---|
 | UC-FNFE-01 | a contagem não vaza outro business | `[must]` `[T0]` | CU-FISC-12 | `NfeCockpitMultiTenantTest` | 🧪 |
-| UC-FNFE-02 | janela legal 24h NFC-e / 168h NF-e | `[must]` `[reg]` | CU-FISC-03 | `AcoesContratoTest` | 🧪 |
-| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (4) · `fiscal-nfe-sefaz-pilula.test.tsx` (11) | 🧪 |
+| UC-FNFE-02 | prazo de cancelar do estado e do modelo | `[must]` `[reg]` | CU-FISC-03 | `AcoesContratoTest` | 🧪 |
+| UC-FNFE-03 | o código SEFAZ vira status legível — e nunca "Status" nu | `[must]` | CU-FISC-02 | `NfeCockpitMultiTenantTest` (5) · `fiscal-nfe-sefaz-pilula.test.tsx` (13) | 🧪 |
 | UC-FNFE-04 | cancelar exige motivo de 15 a 255 chars | `[must]` | CU-FISC-08 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-05 | CC-e: texto 15–1000, sequência 1–20 | `[must]` | CU-FISC-09 | `AcoesContratoTest` | 🧪 |
 | UC-FNFE-06 | inutilização valida modelo, faixa e justificativa | `[must]` | CU-FISC-10 | `AcoesContratoTest` | 🧪 |
@@ -192,13 +219,62 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-92 | a busca acha a nota pelo cliente (nome, razão social, CPF/CNPJ) e a lista mostra quem é, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfeBuscaClienteTest` (2) | 🧪 |
 | UC-FNFE-93 | clicar no nome do cliente filtra a lista por ele, exato, só da empresa; o × limpa | `[must]` `[T0]` | protótipo `FxNotasTable` (`onCliente`) · comparação 2026-12-17 | `NfeBuscaClienteTest` (1) · `fiscal-nfe-cliente.test.tsx` (4) | 🧪 |
-| UC-FNFE-89 | "Janela 24h aberta" lista só as autorizadas no prazo de cancelamento, e o contador bate | `[must]` `[reg]` `[T0]` | CU-FISC-03 · comparação 2026-12-17 | `NfeCockpitMultiTenantTest` | 🧪 |
+| UC-FNFE-89 | "Dá para cancelar" lista só as autorizadas no prazo de cancelamento, e o contador bate | `[must]` `[reg]` `[T0]` | CU-FISC-03 · comparação 2026-12-17 | `NfeCockpitMultiTenantTest` | 🧪 |
 | UC-FNFE-90 | os filtros da lista são as visões salvas do protótipo, com "Filtro manual" | `[must]` | protótipo `FX_SAVED_VIEWS` · comparação 2026-11-30 D7 | `fiscal-nfe-visoes.test.tsx` (5) | 🧪 |
 | UC-FNFE-95 | nota recusada: "Jana sugere" segue a tabela oficial da SEFAZ, só com botões que fazem algo; denegada pelo cliente traz o aviso pronto | `[must]` `[fiscal]` `[T0]` | protótipo `SefazActionCard` · tabela de códigos SEFAZ · pedido 2026-12-18 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-jana-sugere.test.tsx` (10) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
+| UC-FNFE-97 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
+| UC-FNFE-98 | nota de teste (homologação) não entra no pacote do contador; a gaveta diz quantas ficaram fora | `[must]` `[T0]` | nota de homologação não tem valor fiscal (GLOSSARY do NfeBrasil) · US-NFE-073 | `EnviarXmlContadorTest` (3) · `ContabilidadeEnvioTest` (1) · `fiscal-nfe-contabil.test.tsx` (1) | 🧪 |
+| UC-FNFE-123 | A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-99 | A soma dos pagamentos fecha sempre com o total da nota | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-100 | A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-101 | A NF-e leva o frete, a transportadora, o veículo e os volumes da venda | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-102 | Pedido de marketplace sai como internet, com quem intermediou | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-103 | A NFC-e autorizada gera o cupom em PDF | `[must]` `[fiscal]` | US-NFE-044 | `DanfeNfceEContingenciaTest` | 🧪 |
+| UC-FNFE-104 | O impresso diz que a nota saiu em contingência | `[must]` `[fiscal]` | US-NFE-044 | `DanfeNfceEContingenciaTest` | 🧪 |
+| UC-FNFE-105 | A NF-e leva a fatura e as parcelas da venda a prazo | `[must]` `[fiscal]` | leiaute 4.00 grupo Y | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-106 | A observação da venda vai na nota | `[must]` `[fiscal]` | leiaute 4.00 grupo Z | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-107 | A nota ao consumidor mostra o valor aproximado dos tributos | `[must]` `[fiscal]` | Lei 12.741/2012 · Decreto 8.264/2014 | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-108 | O pedido de compra do cliente vai em cada item | `[must]` `[fiscal]` | leiaute 4.00 xPed | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-109 | Os autorizados baixam o XML no portal | `[must]` `[fiscal]` | leiaute 4.00 grupo GA | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-110 | A carta de correção avisa o que não pode corrigir | `[must]` `[fiscal]` | Convênio S/N 1970, art. 7º, § 1º-A | `FuncoesDaNotaTest` | 🧪 |
+| UC-FNFE-111 | A remessa para conserto, demonstração e feira sai sem imposto e sem cobrança | `[must]` `[fiscal]` | Convênio S/N 1970, CFOP 5.912 a 5.916 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-112 | O retorno cita a nota de ida e não passa do que ela tem | `[must]` `[fiscal]` | leiaute 4.00 grupo BA | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-113 | A industrialização tem remessa e retorno | `[must]` `[fiscal]` | Convênio S/N 1970, CFOP 5.901 e 5.902 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-114 | A consignação tributa na ida e cobra só o que vendeu | `[must]` `[fiscal]` | Ajuste SINIEF 2/1993 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-115 | A entrega futura cobra na fatura e tributa na remessa | `[must]` `[fiscal]` | Convênio S/N 1970, art. 40 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-116 | A transferência vai para a filial com CNPJ próprio | `[must]` `[fiscal]` | LC 87/1996, art. 12, § 4º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-117 | O complemento leva só a diferença | `[must]` `[fiscal]` | leiaute 4.00 finNFe 2 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-118 | O estorno só sai depois do prazo de cancelar | `[must]` `[fiscal]` | leiaute 4.00 finNFe 3 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-119 | Clicar duas vezes não faz duas notas | `[must]` `[fiscal]` | idempotência | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-120 | A tela confere antes de emitir | `[must]` `[fiscal]` | LGPD e Tier 0 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-121 | O sistema acha sozinho os números que pularam | `[must]` `[fiscal]` | Ajuste SINIEF 7/2005, cláusula 14 | `ConferenciaDasNotasTest` | 🧪 |
+| UC-FNFE-122 | O relatório do mês traz o imposto de cada nota | `[must]` `[fiscal]` | fechamento do contador | `ConferenciaDasNotasTest` | 🧪 |
+| UC-FNFE-124 | Recusa pela inscrição do cliente: mostra o cadastro da SEFAZ e, com o sim, corrige e reenvia | `[must]` `[T0]` | MOC, recusas 210, 232, 233, 234 e 805 | `CorrecaoDaRecusaTest` | 🧪 |
+| UC-FNFE-125 | Não corrige inscrição não habilitada, outra recusa, outra empresa, sem permissão nem com a função desligada | `[must]` `[T0]` | ADR 0093 | `CorrecaoDaRecusaTest` · `fiscal-corrigir-recusa.test.tsx` | 🧪 |
+| UC-FNFE-136 | Empresa do Simples e do MEI vende para pessoa física de outro estado, com o CFOP de fora e sem DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-140 | A nota da cobrança recorrente para outro estado segue a conta da venda | `[must]` `[fiscal]` | R-NFE-050 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-141 | O código da cidade na nota é sempre do estado, mesmo com linha errada na tabela | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
+| UC-FNFE-127 | Exportação sai sem imposto, com o país, o local de embarque e o IBS e a CBS imunes | `[must]` `[fiscal]` | MOC 7.0, grupos E e ZA · LC 214/2025, art. 8º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-128 | Importação é nota de entrada com a declaração, e o ICMS entra na própria base | `[must]` `[fiscal]` | LC 87/1996, art. 13, V e § 1º | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-129 | Venda para a Zona Franca desconta o ICMS do preço e zera PIS, Cofins, IBS e CBS | `[must]` `[fiscal]` | Convênio ICM 65/1988 · Resolução do Senado 22/1989 · LC 214/2025, art. 445 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-130 | Compra de produtor rural é nota de entrada com a nota dele referenciada | `[must]` `[fiscal]` | MOC 7.0, grupo BA | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-131 | Em 2027 a exportação é imune, a importação calcula sobre o valor aduaneiro e a Zona Franca mostra o que foi dispensado | `[must]` `[fiscal]` | tabela cClassTrib 410004 e 200022 | `NotaDeOperacaoTest` | 🧪 |
+| UC-FNFE-132 | A guia do ICMS de outro estado sai com o imposto que a nota destacou | `[must]` `[fiscal]` | GNRE, leiaute 2.00 | `GuiaEPedidoTest` | 🧪 |
+| UC-FNFE-133 | A gaveta mostra a guia só com a função ligada, e só da própria empresa | `[must]` `[T0]` | função `gnre` · ADR 0093 | `GuiaEPedidoTest` | 🧪 |
+| UC-FNFE-134 | Outro sistema lista, consulta e baixa o XML só das notas da empresa do token | `[must]` `[T0]` | função `api_notas` · ADR 0093 | `OutroSistemaTest` | 🧪 |
+| UC-FNFE-135 | Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma | `[must]` `[T0]` | função `api_notas` | `OutroSistemaTest` | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
 > provados por teste desde 2026-07-27 — nenhum deles declarava, porém, **qual CU do SDD §6 atende**.
@@ -244,17 +320,18 @@ enquanto `withoutGlobalScopes` vê 3. Âncora: ADR 0093 + charter anti-hook "nã
 global scope". Teste com os fictícios 98 e 99, nunca biz=4 (ADR 0358).
 **Pronto quando:** a contagem escopada e a não-escopada divergem exatamente nas notas do outro tenant.
 
-## UC-FNFE-02 — A janela legal de cancelamento é 24h na NFC-e e 168h na NF-e
-Status: 🧪 (`AcoesContratoTest::UC-FNFE-02 · isCancelavel do Controller respeita 24h NFC-e vs 168h NF-e` — **passa**)
-Dado nota autorizada · Quando a tela calcula se ainda dá pra cancelar · Então NFC-e (modelo 65) é
-cancelável só até 24h e NF-e (modelo 55) até 168h da emissão; nota não-autorizada nunca é cancelável.
-Âncora: charter Goal 3 + Ajuste SINIEF 07/2005.
-**Pronto quando:** 10h/30h no modelo 65 e 48h/200h no modelo 55 dão true/false/true/false, medidos
-pelo método **do Controller** (não por uma cópia da fórmula dentro do teste).
+## UC-FNFE-02 — O prazo de cancelar é o do estado e do modelo
+Status: 🧪 (`AcoesContratoTest` — `UC-FNFE-02 · …`)
+Dado nota autorizada · Quando a tela calcula se ainda dá pra cancelar · Então vale o prazo de
+`config('nfebrasil.prazo_cancelamento')`: 30 minutos na NFC-e, 24 horas na NF-e e o prazo próprio dos estados que
+têm um (Paraná e Rio Grande do Sul, 168 horas; São Paulo, 480 horas); nota não-autorizada nunca é cancelável.
+Âncora: charter Goal 3 + Ajustes SINIEF 07/2005 e 19/2016.
+**Pronto quando:** o antes e o depois do limite de cada modelo e estado dão true/false, medidos pelo model que a
+tela, a lista e o cancelamento usam (não por uma cópia da fórmula dentro do teste).
 
 ## UC-FNFE-03 — O código SEFAZ vira status legível com o tom certo
-Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 4 casos — **passam** · CT 100, 20 assertions ·
-`fiscal-nfe-sefaz-pilula.test.tsx` 11 casos — **passam** · lane `Fiscal Teclado Gate`)
+Status: 🧪 (`NfeCockpitMultiTenantTest::UC-FNFE-03 · …` 5 casos; os 4 primeiros **passam** no CT 100, 20 assertions ·
+`fiscal-nfe-sefaz-pilula.test.tsx` 13 casos — **passam** · lane `Fiscal Teclado Gate`)
 
 Dado a lista de notas · Quando renderiza a pílula SEFAZ · Então **nenhuma** linha mostra rótulo
 genérico: o cStat conhecido vira o **texto oficial da SEFAZ**, o desconhecido vira o status de
@@ -264,7 +341,12 @@ O tooltip traz o `motivo` que a SEFAZ gravou naquela nota.
 **E** nota `cancelada` ou `inutilizada` mostra a própria situação ("Cancelada", "Inutilizada"), na lista e na
 gaveta, seja qual for o cStat gravado: cancelar e inutilizar só trocam o `status`, então a cancelada segue com
 o 100 ("Autorizado o uso da NF-e") e a inutilizada com o código da recusa. Motivo em vermelho e "ação" só
-aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "requerem ação".
+aparecem em nota rejeitada, denegada ou com erro de envio, o conjunto que o topo conta em "pedem ação".
+
+**E** o status `inutilizada` cobre dois casos, e a tela os separa: com o número numa faixa que a SEFAZ autorizou
+(`nfe_inutilizacoes` `autorizado`, mesma empresa, modelo e série), o selo é "Inutilizada"; sem ela, a nota só foi
+trocada por outra na retransmissão, o selo é "Substituída" e o texto diz que não há registro da inutilização e
+manda conferir com o contador. O total do topo é o da empresa inteira e não se apresenta como "do mês".
 
 **Pronto quando:** o rótulo (`.fx-sefaz .lbl`) nunca é `"Status"` nem vazio, e o texto de cada
 código vem da tabela oficial — não de um apelido escrito à mão.
@@ -594,6 +676,15 @@ mesmo de antes, sem grupo.
 
 Status: 🧪
 
+## UC-FNFE-126 · A nota é conferida no leiaute em que foi montada · `must`
+
+**Dado** um emitente do regime normal, uma devolução do Simples com o item da nota de origem ou uma nota de crédito
+**Quando** a nota é assinada e enviada **Então** a biblioteca confere no leiaute PL_010, o único que tem esses campos, e a
+nota chega à SEFAZ. Antes era conferida no PL_009 e recusada aqui, sem sair do sistema. A venda comum do Simples segue
+conferida no PL_009. Prova em `SerializacaoIbsCbsTest`, com a biblioteca de verdade e só a rede trocada por dublê.
+
+Status: 🧪
+
 ## UC-FNFE-19 · No modo SVC a NF-e vai na hora para a SEFAZ Virtual da UF · `must`
 
 **Dado** a contingência ligada em **SVC-AN** **Quando** sai uma NF-e **Então** o XML traz `<tpEmis>6</tpEmis>`
@@ -695,6 +786,82 @@ NF-e **Então** a emissão é recusada com "Alíquota interna de RJ não cadastr
 preencher em Tributação."; com a interna, com cliente contribuinte, na mesma UF ou sem cliente, não recusa.
 
 Status: 🧪
+
+## UC-FNFE-136 · Empresa do Simples e do MEI vende para pessoa física de outro estado · `must`
+
+**Dado** uma empresa do Simples (CRT 1) ou MEI (CRT 4) com CFOP 5102 na Configuração padrão e uma venda de 1.000,00
+a uma pessoa física do PR, com ou sem a tabela do estado preenchida **Quando** sai a NF-e **Então** a nota passa no
+leiaute oficial com CFOP 6108 (no MEI, 6102, o único que a SEFAZ aceita), sem o grupo `ICMSUFDest` e com vNF 1.000,00. Para contribuinte o CFOP é 6102. Venda
+dentro do estado, NFC-e e CFOP escolhido na regra ou na operação saem como estão (R-NFE-048; NT 2025.002, regra NA01-20, exceção 12; rejeição 733; NT 2024.001, regra N12a-90, rejeição 337).
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-137 · O DIFAL continua onde é devido · `must`
+
+**Dado** a mesma venda, com o estado marcado pelo contador como cobrador do Simples, ou uma empresa do regime normal
+**Quando** sai a NF-e **Então** o item leva o grupo `ICMSUFDest` com a interestadual do Senado: 12% e 75,00 no produto
+nacional, 4% e 155,00 no importado. No regime normal, sem a interna do destino a nota segue recusada com a saída.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-138 · Item isento ou não tributado para pessoa física de outro estado · `must`
+
+**Dado** um item com CST 40 ou 41, ou CSOSN 103, 300 ou 400, vendido a pessoa física do PR, com a tabela do estado preenchida
+**Quando** sai a NF-e **Então** o item não leva o grupo `ICMSUFDest`, a nota passa no leiaute oficial e o vNF não muda.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-140 · A nota da cobrança recorrente para outro estado · `must`
+
+**Dado** uma fatura recorrente paga de 1.000,00, de cliente de outro estado, com CFOP 5102 na Configuração padrão **Quando** sai a
+NF-e **Então** ela segue a conta da venda: Simples 6108, MEI 6102 e regime normal 6108 com DIFAL de 75,00. Para contribuinte, 6102 e a
+inscrição do cadastro. Dentro do estado a nota sai como antes.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-141 · O código da cidade é sempre do estado · `must`
+
+**Dado** um cliente de Tubarão/SC sem o código no cadastro e, na tabela de cidades, uma linha "TUBARÃO/SC" com 5300109, que não é de SC
+**Quando** sai a NF-e **Então** o cMun é 4218707. A mesma regra vale para a cidade da empresa, a NFS-e, o MDF-e e o CT-e.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-142 · Cidade que não é do estado · `must`
+
+**Dado** um cliente com a cidade Curitiba e o estado SP **Quando** a empresa de SC pede a NF-e **Então** ela para antes de reservar o
+número e diz o que corrigir. **Dado** Curitiba com o estado SC, o mesmo da empresa **Então** a prévia avisa que a nota sai com a cidade da
+empresa. Exterior mantém 9999999.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-143 · Conferir as cidades erradas · `must`
+
+**Dado** linhas da tabela com código de outro estado **Quando** roda `fiscal:conferir-cidades` **Então** mostra as linhas e quantas
+notas saíram assim, por empresa e sem nome de cliente, e nada é gravado. Com `--gravar`, só depois do sim.
+
+Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-144 · Pedido do cliente na venda · `must`
+
+Com a função "pedido" ligada em Fiscal › Configuração, Nova venda e Editar venda mostram o campo "Pedido do cliente"
+(15 letras ou números, o limite da NF-e). O texto fica na coluna que a empresa escolheu e vai em cada item da nota.
+Tela que não manda o campo não apaga o gravado. Com a função desligada, o campo não aparece e nada é gravado.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-145 · Avisos do cadastro do cliente na prévia · `should`
+
+Cliente sem CPF nem CNPJ: a prévia avisa que a NF-e não sai. Estado por extenso ("Paraná"): avisa qual sigla pôr,
+porque a nota só lê a sigla. O cliente genérico do balcão não recebe o aviso do documento. Só avisa, não bloqueia.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-146 · O mês certo no painel e no SPED · `should`
+
+O painel mostra o mês que o servidor contou. No SPED, os meses anteriores aparecem como "Mês fechado": o sistema não
+registra a entrega, então não diz que entregou. Os quadros de arquivo de exemplo e de validação são só da equipe do sistema.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
 ## UC-FNFE-49 · O ICMS-ST vai na nota e soma no valor total · `must`
 
@@ -1083,13 +1250,29 @@ nova. O 220 não tem sugestão: é recusa de cancelamento e fica no evento, não
 cliente da venda em nota recusada, da mesma empresa, e sem o celular ou o e-mail cujo canal o cliente
 recusou (LGPD); sem canal, a gaveta diz por quê. Nada é enviado pelo sistema.
 
-## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
+## UC-FNFE-96 · A nota não repete o selo, não mostra botão morto e respeita o tema · `should`
+
+Status: 🧪 (`fiscal-nfe-drawer-status.test.tsx` — `UC-FNFE-96 · …`, 5 casos)
+
+Medido em produção em 2026-12-22: "Baixar XML" e "Baixar DANFE" da gaveta ficavam sempre desligados com a dica
+"em breve", embora a linha da lista já baixasse os dois; o motivo repetia palavra por palavra o selo ao lado; e
+as janelas de Carta de correção, Cancelar, Retransmitir e Inutilizar tinham fundo branco fixo no tema escuro.
+**Dado** uma nota autorizada **Quando** o operador abre a gaveta **Então** "Baixar XML" pede o arquivo daquela
+nota (se o servidor recusar, a frase dele aparece ali) e "Baixar DANFE" abre o PDF. **Dado** uma nota sem
+autorização **Então** os dois botões não aparecem e está escrito "XML e DANFE: só em nota autorizada."
+**Dado** um motivo igual ao selo, sem contar acento e o "Rejeicao:" **Então** ele aparece uma vez só; com
+informação a mais (`[nItem:1]`), continua. As quatro janelas usam o fundo e o texto do tema. Abertas de dentro
+da gaveta, ficam na frente dela (abriam atrás, com o botão coberto). **Dado** o tema escuro **Quando** o operador
+rola a gaveta **Então** o topo fica com o fundo do tema e o título da nota legível (era branco fixo). Na lista,
+Cliente e Status repartem a largura, no lugar de Status fixo em 168px.
+
+## UC-FNFE-89 · "Dá para cancelar" lista só as notas que ainda dá para cancelar · `must` `[T0]`
 
 Status: 🧪 (`NfeCockpitMultiTenantTest` — `UC-FNFE-89 · …`)
 
-**Dado** notas da empresa autorizadas dentro e fora do prazo de cancelamento (24h para NFC-e, 168h para
-NF-e), uma rejeitada e uma autorizada da vizinha **Quando** o operador escolhe a situação "Janela 24h" (ou a
-visão "Janela 24h aberta") **Então** a lista traz só as autorizadas dentro do prazo, da mais nova para a mais
+**Dado** notas da empresa autorizadas dentro e fora do prazo de cancelamento (o do estado e do modelo,
+UC-FNFE-02), uma rejeitada e uma autorizada da vizinha **Quando** o operador escolhe a situação "Dá para cancelar" (ou a
+visão "Dá para cancelar") **Então** a lista traz só as autorizadas dentro do prazo, da mais nova para a mais
 antiga; toda linha listada tem `cancelavel` verdadeiro pela regra da linha; a da vizinha não aparece; e o
 número do chip é o total da lista. Antes de 2026-12-17 o servidor não filtrava essa situação: o contador
 respeitava a janela e a lista vinha inteira.
@@ -1099,7 +1282,7 @@ respeitava a janela e a lista vinha inteira.
 Status: 🧪 (`fiscal-nfe-visoes.test.tsx`, 5 casos)
 
 **Dado** a lista de NF-e/NFC-e **Quando** ela abre **Então** a linha de chips "Visões salvas" mostra, nessa
-ordem, Todas · Pra resolver hoje · Janela 24h aberta · Aguardando SEFAZ · Só balcão (NFC-e), cada uma com o
+ordem, Todas · Pra resolver hoje · Dá para cancelar · Aguardando SEFAZ · Só balcão (NFC-e), cada uma com o
 contador da empresa; acende a visão cujo tipo e situação batem com os filtros; o clique numa visão fixa tipo e
 situação e limpa a busca; tipo ou situação escolhidos nas caixas sem visão igual acendem "Filtro manual" com o
 total da lista; e "Autorizadas" fica na caixa de situação ("Todos status · N"), como no protótipo.
@@ -1180,6 +1363,271 @@ botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixa
 dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
 real".
 
+## UC-FNFE-123 · A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-123 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** a venda paga em mais de uma forma **Então** cada forma sai com o código da SEFAZ e o valor, o troco no campo próprio e o resto a prazo; forma própria da empresa sai com o nome dela.
+
+## UC-FNFE-99 · A soma dos pagamentos fecha sempre com o total da nota · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-99 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** venda separada, paga a mais ou sem pagamento **Então** pagamentos menos troco = total da nota; na separada, cada forma leva a parte proporcional.
+
+## UC-FNFE-100 · A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-100 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** CPF no caixa ou no cadastro **Então** a NFC-e identifica o consumidor; CPF errado, CNPJ e venda sem cliente seguem anônimos; cliente de outra empresa nunca entra.
+
+## UC-FNFE-101 · A NF-e leva o frete, a transportadora, o veículo e os volumes da venda · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-101 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** a entrega preenchida na venda **Então** o XML traz modalidade, transportadora, placa (só dentro do estado) e volumes; frete cobrado sem modalidade sai por conta do remetente; sem entrega, sem frete.
+
+## UC-FNFE-102 · Pedido de marketplace sai como internet, com quem intermediou · `must`
+
+Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-102 · …`, venda gravada, emissão real até o XML e esquema oficial)
+
+**Dado** pedido do Mercado Livre **Então** indPres 2, indIntermed 1 e o CNPJ do intermediador; loja virtual própria, indIntermed 0; balcão segue presencial.
+
+## UC-FNFE-103 · A NFC-e autorizada gera o cupom em PDF · `must`
+
+Status: 🧪 (`DanfeNfceEContingenciaTest` — `UC-FNFE-103 · …`, biblioteca real, XML fictício)
+
+**Dado** uma NFC-e autorizada **Quando** o PDF é pedido (tela, e-mail ou lote) **Então** sai o cupom de 80 mm com os
+itens e a consulta. Antes o serviço usava o DANFE da NF-e, que recusa o modelo 65, e o PDF da NFC-e nunca saía; os
+testes não viam porque usavam dublê no lugar da biblioteca.
+
+## UC-FNFE-104 · O impresso diz que a nota saiu em contingência · `must`
+
+Status: 🧪 (`DanfeNfceEContingenciaTest` — `UC-FNFE-104 · …`)
+
+**Dado** uma NFC-e emitida sem conexão ou uma NF-e pela SEFAZ virtual **Então** o impresso traz o aviso de
+contingência e o motivo; a nota normal não traz.
+
+## UC-FNFE-105 · A NF-e leva a fatura e as parcelas da venda a prazo · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-105 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** 60,00 a prazo em duas parcelas no Financeiro **Então** a nota leva a fatura e as duas, em ordem de vencimento; sem parcela que feche com o a prazo vale o prazo da venda; venda paga não tem fatura. Com a função desligada a nota não muda.
+
+## UC-FNFE-106 · A observação da venda vai na nota · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-106 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** observação com formatação da tela **Então** o texto vai limpo nas informações da nota.
+
+## UC-FNFE-107 · A nota ao consumidor mostra o valor aproximado dos tributos · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-107 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** o percentual do contador **Então** cada item, o total e as informações trazem o valor; no regime normal, sem percentual, soma o imposto da própria nota; nota a contribuinte não leva; sem percentual e sem imposto, não inventa valor.
+
+## UC-FNFE-108 · O pedido de compra do cliente vai em cada item · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-108 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** o campo escolhido pela empresa **Então** o número vai em cada item da NF-e, até 15 letras.
+
+## UC-FNFE-109 · Os autorizados baixam o XML no portal · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-109 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** até 10 CNPJ ou CPF **Então** a NF-e os traz, menos quem já é emitente ou destinatário; documento de tamanho errado é recusado.
+
+## UC-FNFE-110 · A carta de correção avisa o que não pode corrigir · `must`
+
+Status: 🧪 (`FuncoesDaNotaTest` — `UC-FNFE-110 · …`; função desligada por empresa, UC-FCFG-24)
+
+**Dado** texto sobre valor, imposto, quem emite ou recebe, ou data **Quando** envia **Então** volta o aviso e nada vai à SEFAZ; quem confirma segue.
+
+## UC-FNFE-111 · A remessa para conserto, demonstração e feira sai sem imposto e sem cobrança · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-111 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** envio um produto para conserto, demonstração ou feira, **então** a nota sai com o CFOP certo para o estado do destino, sem ICMS, sem pagamento e com IBS e CBS só no código; a natureza cadastrada pela empresa com o mesmo CFOP vence o padrão.
+
+## UC-FNFE-112 · O retorno cita a nota de ida e não passa do que ela tem · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-112 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** recebo de volta parte do que mandei, **então** a nota de entrada cita a de ida, e a soma dos retornos nunca passa da quantidade dela.
+
+## UC-FNFE-113 · A industrialização tem remessa e retorno · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-113 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** mando, devolvo ou recebo de volta mercadoria de industrialização, **então** cada passo sai com o CFOP dele.
+
+## UC-FNFE-114 · A consignação tributa na ida e cobra só o que vendeu · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-114 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** mando em consignação, faturo o vendido e recebo o resto, **então** o ICMS sai na ida e volta no retorno, e a venda cobra sem destacar de novo.
+
+## UC-FNFE-115 · A entrega futura cobra na fatura e tributa na remessa · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-115 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** faturo agora e entrego depois, **então** a fatura cobra sem ICMS, e a remessa destaca sem cobrar de novo.
+
+## UC-FNFE-116 · A transferência vai para a filial com CNPJ próprio · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-116 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** transfiro mercadoria entre filiais, **então** a nota sai com o CNPJ e a inscrição da filial, sem débito de ICMS.
+
+## UC-FNFE-117 · O complemento leva só a diferença · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-117 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** a nota saiu com preço ou ICMS a menor, **então** a nota complementar cita a original e leva só o que faltou.
+
+## UC-FNFE-118 · O estorno só sai depois do prazo de cancelar · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-118 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** perdi o prazo de cancelar, **então** a nota de ajuste volta os mesmos valores com o CFOP inverso, e dentro do prazo a tela manda cancelar.
+
+## UC-FNFE-119 · Clicar duas vezes não faz duas notas · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-119 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** clico duas vezes em emitir, **então** recebo a mesma nota.
+
+## UC-FNFE-120 · A tela confere antes de emitir · `must`
+
+Status: 🧪 (`NotaDeOperacaoTest` — `UC-FNFE-120 · …`; função `operacoes` desligada por empresa, UC-FCFG-24)
+
+**Dado** a função ligada na empresa, **quando** abro "Nota sem venda", **então** busco cliente, produto e nota só da minha empresa, vejo a prévia sem gastar número e só emito com permissão; produto posto por engano sai da lista; com a função desligada nada disso existe.
+
+## UC-FNFE-121 · O sistema acha sozinho os números que pularam · `must`
+
+Status: 🧪 (`ConferenciaDasNotasTest` — `UC-FNFE-121 · …`)
+
+**Quando** abro o pacote da contabilidade, **então** vejo cada faixa sem nota e sem inutilização, por série, e o atalho abre a janela de inutilizar já preenchida.
+
+## UC-FNFE-122 · O relatório do mês traz o imposto de cada nota · `must`
+
+Status: 🧪 (`ConferenciaDasNotasTest` — `UC-FNFE-122 · …`)
+
+**Quando** baixo o relatório do mês, **então** o CSV traz valor, bases e impostos lidos do XML, a cancelada aparece sem somar, e nome de cliente nunca vira fórmula.
+
+## UC-FNFE-97 · A gaveta mostra a cobrança da venda no Financeiro · `must` `[T0]`
+
+Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-97 · …`, 1 caso pela rota HTTP; `fiscal-nfe-drawer-detalhe.test.tsx`, 4 casos)
+
+Até 2026-12-22 a gaveta não tinha a seção "Cobrança" do `FxNotaDrawer` (comparação de 2026-12-17). **Dado** uma
+nota ligada a uma venda com título a receber no Financeiro, e um título da vizinha com o mesmo id de venda
+**Quando** o operador abre a gaveta **Então** a seção "Cobrança", entre Itens e Eventos SEFAZ, mostra o número
+do título com link para ele no Financeiro, o vencimento, a situação ("a receber", "a receber X de Y" quando
+recebida em parte, ou "recebido") e o valor, tudo só da empresa: o título da vizinha não soma. Título
+importado do sistema antigo (`legacy_id`) também não entra: o `origem_id` dele é a linha do arquivo, e coincidia
+com a venda de outro cliente (smoke de 2026-12-23, US-FIN-092). Quem não vê
+contas a receber lê só que a venda tem cobrança, sem número nem valor. Nota sem venda, venda sem título ou de
+valor zero não mostram a seção. A leitura é a do contrato `CobrancaDasVendas`, o mesmo da folha da OS da
+oficina e do reparo; nada aqui cobra nem dá baixa.
+
+## UC-FNFE-98 · Nota de teste não vai ao contador · `must` `[T0]`
+
+Status: 🧪 (`EnviarXmlContadorTest`, 3 casos no serviço; `ContabilidadeEnvioTest`, 1 caso pela rota HTTP; `fiscal-nfe-contabil.test.tsx`, 1 caso)
+
+Até 2026-12-23 o pacote levava toda nota autorizada ou cancelada do mês, sem olhar o ambiente. **Dado** a empresa
+com uma nota de produção, uma autorizada e uma cancelada em homologação no mesmo mês, e uma de homologação da
+vizinha **Quando** o pacote é montado, enviado ou resumido na gaveta **Então** só a de produção entra no ZIP e no
+total, e a pré-checagem avisa "2 notas de teste (homologação) — não entram no pacote", sem contar a da vizinha. Mês
+que só tem nota de teste não gera ZIP nem e-mail, e os botões dizem por quê. Quem decide é o `tpAmb` do XML de cada
+nota: trocar o ambiente da empresa não muda as notas já emitidas. Nota sem XML guardado segue a regra do
+UC-FNFE-37 (contada como sem XML), e XML sem a marca de ambiente continua no pacote, para nenhuma nota sumir em
+silêncio.
+
+## UC-FNFE-124 · A nota recusada pela inscrição do cliente é corrigida e reenviada com um clique · `must` `[T0]`
+
+Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-124 · …`; função `corrigir_recusa` desligada por empresa, UC-FCFG-24)
+
+**Dado** uma nota recusada com 210, 232, 233, 234 ou 805 **Quando** se pede a correção **Então** a gaveta mostra o que muda no cliente, pelo cadastro da SEFAZ do estado dele, e nada é gravado; com o sim, o cliente é corrigido e a nota vai de novo. Se a resposta da SEFAZ mudou desde a prévia, recusa.
+
+## UC-FNFE-125 · A correção não passa do que a SEFAZ confirmou · `must` `[T0]`
+
+Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fiscal-corrigir-recusa.test.tsx`)
+
+**Dado** inscrição baixada ou suspensa, SEFAZ sem resposta, outra recusa ou nota de outra empresa **Então** explica o motivo e nada muda; sem permissão de alterar cliente, 403; com a função desligada, 404 e o quadro some.
+
+## UC-FNFE-127 · Exportação sai sem imposto, com o país, o local de embarque e o IBS e a CBS imunes `[must]` `[fiscal]`
+
+**Dado** a função `operacoes` ligada **Quando** monto uma exportação **Então** a nota sai com o destino no exterior, o local de embarque, ICMS não incidente e a classificação de imunidade, válida no esquema oficial.
+
+- **Contrato:** MOC 7.0, grupos E e ZA · LC 214/2025, art. 8º
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-127 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-128 · Importação é nota de entrada com a declaração, e o ICMS entra na própria base `[must]` `[fiscal]`
+
+**Dado** a declaração de importação e as adições **Então** a base do ICMS soma o valor aduaneiro, os impostos, as despesas e o próprio ICMS, com conta à mão.
+
+- **Contrato:** LC 87/1996, art. 13, V e § 1º
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-128 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-129 · Venda para a Zona Franca desconta o ICMS do preço e zera PIS, Cofins, IBS e CBS `[must]` `[fiscal]`
+
+**Dado** o cliente com Suframa **Então** o ICMS da alíquota interestadual é abatido do preço e aparece como desonerado.
+
+- **Contrato:** Convênio ICM 65/1988 · Resolução do Senado 22/1989 · LC 214/2025, art. 445
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-129 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-130 · Compra de produtor rural é nota de entrada com a nota dele referenciada `[must]` `[fiscal]`
+
+**Dado** a nota de produtor **Então** a nota de entrada leva o número, a série, o modelo e a data dela.
+
+- **Contrato:** MOC 7.0, grupo BA
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-130 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-131 · Em 2027 a exportação é imune, a importação calcula sobre o valor aduaneiro e a Zona Franca mostra o que foi dispensado `[must]` `[fiscal]`
+
+**Dado** uma nota de 2027 **Então** cada operação sai com a classificação própria de IBS e CBS.
+
+- **Contrato:** tabela cClassTrib 410004 e 200022
+- **Teste:** `NotaDeOperacaoTest` — `UC-FNFE-131 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-132 · A guia do ICMS de outro estado sai com o imposto que a nota destacou `[must]` `[fiscal]`
+
+**Dado** uma nota com DIFAL ou ST **Então** o arquivo da GNRE leva o valor do XML, e o fundo de pobreza vai junto ou à parte conforme o estado.
+
+- **Contrato:** GNRE, leiaute 2.00
+- **Teste:** `GuiaEPedidoTest` — `UC-FNFE-132 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-133 · A gaveta mostra a guia só com a função ligada, e só da própria empresa `[must]` `[T0]`
+
+**Dado** a função desligada ou a nota de outra empresa **Então** 404.
+
+- **Contrato:** função `gnre` · ADR 0093
+- **Teste:** `GuiaEPedidoTest` — `UC-FNFE-133 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-134 · Outro sistema lista, consulta e baixa o XML só das notas da empresa do token `[must]` `[T0]`
+
+**Dado** o token de um usuário **Então** `/api/fiscal/notas` responde as notas da empresa dele, com a permissão dele; com a função desligada, 404.
+
+- **Contrato:** função `api_notas` · ADR 0093
+- **Teste:** `OutroSistemaTest` — `UC-FNFE-134 · …`.
+- **Status:** 🧪
+
+## UC-FNFE-135 · Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma `[must]` `[T0]`
+
+**Quando** o outro sistema pede a nota da mesma venda duas vezes **Então** existe uma nota só.
+
+- **Contrato:** função `api_notas`
+- **Teste:** `OutroSistemaTest` — `UC-FNFE-135 · …`.
+- **Status:** 🧪
+
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 
 - **[~~BACKLOG~~ · 🧪 tem teste, NÃO executa · Tier 0] Gate de permissão `fiscal.nfe.view` bloqueia a leitura da lista** — Dado usuário sem `fiscal.nfe.view` nem `superadmin` · Quando faz `GET /fiscal/nfe` · Então 403. **Corrigido em 2026-09-01:** a redação anterior dizia *"nenhum teste o exercita"* e isso era **falso** — o caso existe em [`GatesPermissaoFiscalTest.php:72`](../../../../Modules/Fiscal/Tests/Feature/GatesPermissaoFiscalTest.php), **com controle negativo** em `:79` (superadmin não recebe 403), e ancora `UC-FNFE-08`. O que é verdade é outra coisa, e a distinção importa: o arquivo inteiro **pula** (`:49-55`) em SQLite e sem `nfe_emissoes`, então o caso **não executa** em nenhuma lane de hoje. *Teste ausente* e *teste que não roda* pedem trabalhos diferentes — o primeiro é escrever, o segundo é dar lane ao módulo (o item de maior alavancagem do plano: 15 de 21 arquivos de teste do Fiscal chamam `markTestSkipped`).
@@ -1231,8 +1679,8 @@ real".
   que o saldo fiscal vai ficar negativo e oferece emitir a nota de entrada ou ligar a compra à nota do
   fornecedor. A venda continua escolhendo com ou sem nota, como hoje; o sistema não decide pela origem
   da compra. Avisar ou bloquear a emissão é decisão do [W]; a proposta é só avisar. Depende do saldo
-  fiscal (`Produto/Index.casos.md`) e da compra ligada à nota (`Purchase/Create.casos.md`). Pedido da
-  PraMoto.
+  fiscal (`Produto/Index.casos.md`) e da compra ligada à nota (`Purchase/Create.casos.md`). Pedido de
+  cliente.
 
 ## Como rodar a suíte
 1. **Pest:** lane Fiscal no CT 100 (ADR 0062) — comando no §recibo acima. `AcoesContratoTest` roda em
@@ -1249,7 +1697,7 @@ real".
 - 2026-12-17 · [F+C] Busca por cliente: **+1 UC (92)**. A lista mostra e busca o cliente da venda ligada à
   nota. Os UC anteriores não mudam.
 - 2026-12-17 · [F+C] Filtros da lista: **+2 UC (89, 90)**. Chips trocados pelas visões salvas do protótipo,
-  caixa de situação nova, e a situação "Janela 24h" passa a filtrar a lista no servidor. UC-FNFE-66 só troca
+  caixa de situação nova, e a situação "Dá para cancelar" passa a filtrar a lista no servidor. UC-FNFE-66 só troca
   "chips" por "situação" no texto.
 - 2026-12-17 · [F+C] Gaveta da nota: **+1 UC (88)**. Itens, Eventos SEFAZ e Auditoria, as seções do
   `FxNotaDrawer` do protótipo que faltavam, por `GET /fiscal/nfe/{id}/detalhe`. Os UC anteriores não mudam.
