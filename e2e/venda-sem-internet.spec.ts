@@ -1,11 +1,12 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { foto } from './foto';
+import { redeQueCai } from './rede-que-cai';
 
 // UC-VLOJ-813 · a internet cai com a venda montada: a venda fica guardada, a tela abre de novo ainda sem rede com ela lá, e
 // quando a rede volta entra UMA venda, com a hora em que foi feita, baixando o estoque e entrando no caixa uma vez só.
 // Contrato: memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md.
 //
-// Nada é simulado do lado do servidor: tela, rota e banco são os de verdade. A rede é cortada no navegador (`setOffline`),
+// Nada é simulado do lado do servidor: tela, rota e banco são os de verdade. A rede é cortada de verdade (rede-que-cai.ts),
 // e o relógio do NAVEGADOR anda 7 minutos enquanto ela está fora, para a hora da venda ser diferente da hora do envio.
 //
 // Loja fictícia 88 (VisregVendaSemInternetSeeder). CONTA À MÃO: 10 blusas de 80,00 e caixa aberto com 100,00.
@@ -15,10 +16,17 @@ import { foto } from './foto';
 const PASTA = 'test-results/vendas-grade/sem-internet';
 const FILA = 'oimpresso.sells.fila.88.88001';
 const ESPERA_MIN = 7;
+const rede = redeQueCai(8188, process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000');
 
-test.use({ storageState: { cookies: [], origins: [] }, timezoneId: 'America/Sao_Paulo' });
+test.use({ storageState: { cookies: [], origins: [] }, timezoneId: 'America/Sao_Paulo', baseURL: rede.endereco });
 // Nova tentativa não acha a loja zerada: uma vez só, para a conta valer.
 test.describe.configure({ retries: 0 });
+test.beforeAll(() => rede.voltar());
+test.afterAll(() => rede.cair());
+
+/** O cabo sai da tomada: nada chega ao servidor, e o navegador fica sabendo. */
+const semRede = async (context: BrowserContext) => { await rede.cair(); await context.setOffline(true); };
+const comRede = async (context: BrowserContext) => { await rede.voltar(); await context.setOffline(false); };
 
 const painel = (page: Page) => page.getByTestId('fila-sem-internet');
 const saldoNaBusca = async (page: Page) => {
@@ -31,7 +39,7 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   const page = await context.newPage();
   const erros: string[] = [];
   // Pedido que falha porque a rede está cortada é o que se espera aqui; erro de código, não.
-  context.on('weberror', (e) => { if (!/Failed to fetch|Network ?Error|ERR_INTERNET_DISCONNECTED/i.test(e.error().message)) erros.push(e.error().message); });
+  context.on('weberror', (e) => { if (!/Failed to fetch|Network ?Error|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION_REFUSED/i.test(e.error().message)) erros.push(e.error().message); });
   await page.clock.install();
 
   await page.goto(`/_visreg-login/88001?to=${encodeURIComponent('/sells/create')}`);
@@ -52,7 +60,7 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   await foto(page, `${PASTA}/1-venda-montada.png`);
 
   // 2 · a rede cai e a venda é salva: fica guardada, e a tela diz quantas esperam.
-  await context.setOffline(true);
+  await semRede(context);
   await expect(painel(page).getByRole('alert')).toContainText('Sem internet');
   const vendidaEm = Date.now();
   await page.getByRole('button', { name: 'Salvar venda' }).click();
@@ -65,7 +73,8 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   const outra = await context.newPage();
   await outra.goto('/sells/create');
   await expect(outra.getByRole('heading', { name: 'Adicionar venda' })).toBeVisible({ timeout: 20_000 });
-  await expect(outra.locator('meta[name="oimpresso-copia"]'), 'a tela tem de vir da cópia, e não do servidor').toHaveCount(1);
+  const veio = await outra.evaluate(() => ({ copia: document.querySelector('meta[name="oimpresso-copia"]') !== null, guardiao: navigator.serviceWorker.controller?.scriptURL ?? null, inicio: document.head.innerHTML.slice(0, 120) }));
+  expect(veio.copia, `a tela tem de vir da cópia: ${JSON.stringify(veio)}`).toBe(true);
   await expect(painel(outra)).toContainText('1 venda esperando para enviar');
   await outra.clock.fastForward(ESPERA_MIN * 60_000);
   await expect(painel(outra).getByRole('alert')).toContainText('Sem internet');
@@ -74,7 +83,7 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   expect(JSON.parse(guardada ?? '[]')).toHaveLength(1);
 
   // 4 · a rede volta: envia sozinha.
-  await context.setOffline(false);
+  await comRede(context);
   await expect(painel(outra)).toContainText('1 venda enviada.', { timeout: 30_000 });
   await foto(outra, `${PASTA}/4-enviada.png`);
 
@@ -117,10 +126,10 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
     return velho !== html;
   });
   expect(envelheceu, 'a cópia não traz a data que o teste envelhece').toBe(true);
-  await context.setOffline(true);
+  await semRede(context);
   await outra.goto('/sells/create');
   await expect(outra.getByRole('heading', { name: 'Adicionar venda' })).toBeVisible({ timeout: 20_000 });
-  await context.setOffline(false);
+  await comRede(context);
   await expect(painel(outra)).toHaveCount(0, { timeout: 20_000 });
   await (await saldoNaBusca(outra)).click();
   await outra.getByRole('button', { name: 'Restante em Dinheiro' }).click();
@@ -140,9 +149,9 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   await outra.goto('/logout');
   await expect(outra).toHaveURL(/\/login/);
   await expect.poll(() => outra.evaluate(async () => (await caches.keys()).filter((n) => n.startsWith('oimpresso-venda-')))).toEqual([]);
-  await context.setOffline(true);
-  await expect(outra.goto('/sells/create')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED|ERR_FAILED/);
-  await context.setOffline(false);
+  await semRede(context);
+  await expect(outra.goto('/sells/create')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED|ERR_CONNECTION_REFUSED|ERR_FAILED/);
+  await comRede(context);
 
   expect(erros, 'erro de JavaScript na tela').toEqual([]);
 });
