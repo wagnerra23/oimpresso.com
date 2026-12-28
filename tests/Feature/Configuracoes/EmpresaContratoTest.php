@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-EMP-01, UC-EMP-02, UC-EMP-03, UC-EMP-04, UC-EMP-05, UC-EMP-06, UC-EMP-07, UC-EMP-08, UC-EMP-09, UC-EMP-10, UC-EMP-11, UC-EMP-12, UC-EMP-13, UC-EMP-14, UC-EMP-15, UC-EMP-16, UC-EMP-17 (Configuracoes/Empresa/Index.casos.md).
+// Cobre UC-EMP-01, UC-EMP-02, UC-EMP-03, UC-EMP-04, UC-EMP-05, UC-EMP-06, UC-EMP-07, UC-EMP-08, UC-EMP-09, UC-EMP-10, UC-EMP-11, UC-EMP-12, UC-EMP-13, UC-EMP-14, UC-EMP-15, UC-EMP-16, UC-EMP-17, UC-EMP-20 (Configuracoes/Empresa/Index.casos.md).
 
 use App\Business;
 use App\Http\Controllers\BusinessController;
@@ -619,4 +619,27 @@ test('UC-EMP-17 App das lojas: a aba traz os ajustes do serviço, desmarcar grav
     $corpo['pos_settings']['app_biometria_login'] = '1';
     $this->post('/business/update', empFormData($corpo))->assertSessionHas('status.success', 1);
     expect($ajustes::paraEmpresa($this->business->id)['app_biometria_login'])->toBeTrue();
+});
+
+test('UC-EMP-20 Vendas: ligar "rascunho baixa o insumo pelo cadastro atual" grava a chave e mantém as outras; desligar a remove', function () {
+    $pos = array_merge(app(BusinessUtil::class)->defaultPosSettings(), ['allow_overselling' => '1', 'stripe_secret_key' => 'sk_segredo_98', 'cash_denominations' => '100,50']);
+    DB::table('business')->where('id', $this->business->id)->update(['pos_settings' => json_encode($pos), 'date_format' => 'd/m/Y']);
+    $gravado = fn () => json_decode((string) DB::table('business')->where('id', $this->business->id)->value('pos_settings'), true);
+    $chave = \App\Observers\InsumoDoRascunhoObserver::CHAVE;
+
+    $corpo = empCorpo($this);
+    expect($corpo['pos_settings'])->not->toHaveKey($chave); // ausente = comportamento de sempre
+    $corpo['pos_settings'][$chave] = '1';
+    $this->post('/business/update', empFormData($corpo))->assertSessionHas('status.success', 1);
+    expect($gravado()[$chave] ?? null)->toBe('1');
+    expect(array_intersect_key($gravado(), array_flip(['allow_overselling', 'stripe_secret_key', 'cash_denominations'])))
+        ->toEqual(['allow_overselling' => '1', 'stripe_secret_key' => 'sk_segredo_98', 'cash_denominations' => '100,50']);
+
+    // A Blade substitui pos_settings inteiro: se não desenhasse a chave, salvar por ela a apagaria.
+    $this->flushHeaders()->get('/business/settings?classico=1')->assertOk()->assertSee('pos_settings['.$chave.']', false);
+
+    $corpo = empCorpo($this);
+    unset($corpo['pos_settings'][$chave]);
+    $this->post('/business/update', empFormData($corpo))->assertSessionHas('status.success', 1);
+    expect($gravado())->not->toHaveKey($chave)->toHaveKey('cash_denominations');
 });

@@ -90,6 +90,10 @@
                     var unidade = $('<select class="form-control" aria-label="Unidade do insumo"></select>').attr('name', campo + '[unit_id]');
                     var mostrarUnidades = function(lista, escolhida) {
                         unidade.empty();
+                        // Unidade gravada que saiu do cadastro: fica escolhida, para salvar sem mexer não virar a primeira da lista.
+                        if (escolhida && !$.grep(lista || [], function(u) { return u.id == escolhida; }).length) {
+                            unidade.append($('<option selected></option>').val(escolhida).text('Unidade excluída: escolha outra'));
+                        }
                         $.each(lista || [], function(i, u) {
                             unidade.append($('<option></option>').val(u.id).text(u.nome).prop('selected', u.id == escolhida));
                         });

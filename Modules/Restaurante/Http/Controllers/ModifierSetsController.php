@@ -347,7 +347,7 @@ class ModifierSetsController extends Controller
             'modifier_price.*' => ['required', 'regex:/\d/'],
         ], $this->mensagens());
         $insumos = $this->insumosDoPedido($request, 'modifier_insumo');
-        $insumos_edit = $this->insumosDoPedido($request, 'modifier_insumo_edit');
+        $insumos_edit = $this->insumosDoPedido($request, 'modifier_insumo_edit', (int) $id);
 
         try {
             DB::beginTransaction();
@@ -479,21 +479,22 @@ class ModifierSetsController extends Controller
         $achados = $this->insumosPermitidos((int) $request->session()->get('user.business_id'))
             ->where(fn ($q) => $q->where('variations.sub_sku', 'like', "%{$termo}%")
                 ->orWhereHas('product', fn ($p) => $p->where('name', 'like', "%{$termo}%")->orWhere('sku', 'like', "%{$termo}%")))
-            ->whereHas('product', fn ($q) => $q->active())
+            ->whereHas('product', fn ($q) => $q->where('products.is_inactive', 0))
             ->orderBy('variations.id')->limit(12)->get();
 
         return response()->json($achados->map(fn (Variation $v) => $this->insumoParaTela($v))->values());
     }
 
     /**
-     * O que pode ser insumo: variação de produto desta empresa que controla estoque (adicional e kit não têm saldo).
+     * O que pode ser insumo: variação de produto desta empresa que controla estoque (adicional e kit não têm saldo). O
+     * que já estava ligado (`$gravado`) continua aceito se o produto deixou de controlar estoque depois.
      *
      * @return \Illuminate\Database\Eloquent\Builder<Variation>
      */
-    private function insumosPermitidos(int $business_id)
+    private function insumosPermitidos(int $business_id, ?int $gravado = null)
     {
         return Variation::whereHas('product', fn ($q) => $q->where('business_id', $business_id)
-            ->where('enable_stock', 1)->whereNotIn('type', ['modifier', 'combo']))->with('product');
+            ->where(fn ($p) => $p->where('enable_stock', 1)->when($gravado !== null, fn ($g) => $g->orWhere('variations.id', $gravado)))->whereNotIn('type', ['modifier', 'combo']))->with('product');
     }
 
     /** @return array{variation_id: int, text: string, unidades: list<array{id: int, nome: string}>} */
@@ -519,7 +520,7 @@ class ModifierSetsController extends Controller
     {
         $ligados = Variation::where('product_id', $conjunto->id)->get()
             ->mapWithKeys(fn (Variation $v) => [(int) $v->id => is_array($v->combo_variations) ? ($v->combo_variations[0] ?? null) : null])->filter();
-        // Sem exigir "controla estoque": se o produto deixou de controlar, a tela mostra o insumo e o salvar avisa.
+        // Sem exigir "controla estoque": se o produto deixou de controlar, a tela mostra o insumo, e salvar sem mexer o mantém.
         $achados = Variation::whereHas('product', fn ($q) => $q->where('business_id', $conjunto->business_id))->with('product')
             ->whereIn('id', $ligados->pluck('variation_id')->all())->get()->keyBy('id');
 
@@ -532,13 +533,18 @@ class ModifierSetsController extends Controller
 
     /**
      * Lê o insumo de cada opção do pedido, no formato da composição do kit (`variations.combo_variations`). A opção que não
-     * veio não entra no resultado; a que veio sem insumo volta como null, que desliga.
+     * veio não entra no resultado; a que veio sem insumo volta como null, que desliga. A tela antiga reenvia o insumo
+     * de toda opção: o que voltou igual ao gravado fica como está, sem conferir de novo o cadastro do produto.
      *
+     * @param  int|null  $conjunto  conjunto em edição, quando `$campo` é indexado pelo id da opção
      * @return array<int|string, list<array{variation_id: int, quantity: float, unit_id: int|null}>|null>
      */
-    private function insumosDoPedido(Request $request, string $campo): array
+    private function insumosDoPedido(Request $request, string $campo, ?int $conjunto = null): array
     {
         $business_id = (int) $request->session()->get('user.business_id');
+        $gravados = $conjunto === null ? collect() : Variation::where('product_id', $conjunto)
+            ->whereIn('product_id', Product::where('business_id', $business_id)->where('type', 'modifier')->select('id'))
+            ->get()->mapWithKeys(fn (Variation $v) => [(int) $v->id => is_array($v->combo_variations) ? ($v->combo_variations[0] ?? null) : null]);
         $lidos = [];
         foreach ((array) $request->input($campo, []) as $chave => $insumo) {
             $recusar = fn (string $msg) => throw ValidationException::withMessages(["{$campo}.{$chave}" => $msg]);
@@ -546,7 +552,17 @@ class ModifierSetsController extends Controller
                 $lidos[$chave] = null;
                 continue;
             }
-            $variacao = $this->insumosPermitidos($business_id)->where('id', $insumo['variation_id'])->first()
+            // Só vírgula decimal: "0.030" seria lido como milhar em outras telas, e aqui o erro iria para o estoque.
+            $texto = trim((string) ($insumo['quantity'] ?? ''));
+            $quantidade = preg_match('/^\d{1,8}(,\d{1,4})?$/', $texto) ? (float) str_replace(',', '.', $texto) : 0.0;
+
+            $gravado = $gravados->get((int) $chave);
+            $mesmo_insumo = is_array($gravado) && (int) $gravado['variation_id'] === (int) $insumo['variation_id'];
+            if ($mesmo_insumo && (int) ($gravado['unit_id'] ?? 0) === (int) ($insumo['unit_id'] ?? 0) && round((float) $gravado['quantity'], 4) === round($quantidade, 4)) {
+                $lidos[$chave] = [$gravado];
+                continue;
+            }
+            $variacao = $this->insumosPermitidos($business_id, $mesmo_insumo ? (int) $gravado['variation_id'] : null)->where('id', $insumo['variation_id'])->first()
                 ?? $recusar('Escolha um insumo da sua empresa que controle estoque.');
 
             $unidades = array_column($this->insumoParaTela($variacao)['unidades'], 'id');
@@ -555,9 +571,6 @@ class ModifierSetsController extends Controller
                 $recusar('Escolha uma unidade deste insumo.');
             }
 
-            // Só vírgula decimal: "0.030" seria lido como milhar em outras telas, e aqui o erro iria para o estoque.
-            $texto = trim((string) ($insumo['quantity'] ?? ''));
-            $quantidade = preg_match('/^\d{1,8}(,\d{1,4})?$/', $texto) ? (float) str_replace(',', '.', $texto) : 0.0;
             if (round($quantidade * (float) $this->productUtil->getMultiplierOf2Units($variacao->product->unit_id, $unit_id), 4) <= 0) {
                 $recusar('Informe a quantidade do insumo com vírgula, ex.: 0,030.');
             }

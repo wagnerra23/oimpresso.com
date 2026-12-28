@@ -4293,10 +4293,9 @@ class SellController extends Controller
 
             // Medidas, acabamento e arte de cada item moram em `sell_line_producao`: sem copiar, o pedido
             // repetido chegava à produção sem altura, largura nem arquivo (UC-SDUP-13).
-            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar(
-                $duplicate_transaction,
-                array_combine($transaction->sell_lines->pluck('id')->all(), $linhasNovas->pluck('id')->all()),
-            );
+            $deParaLinhas = array_combine($transaction->sell_lines->pluck('id')->all(), $linhasNovas->pluck('id')->all());
+            app(\App\Services\Sells\ProducaoNaCopiaDaVenda::class)->copiar($duplicate_transaction, $deParaLinhas);
+            TransactionSellLine::religarFilhasDaCopia((int) $duplicate_transaction->id, $deParaLinhas); // UC-MODIF-15
 
             // D-05 — a cópia sai com o preço da tabela de hoje do cliente (item sem preço na
             // tabela, ou cliente sem tabela, fica com o preço da origem).

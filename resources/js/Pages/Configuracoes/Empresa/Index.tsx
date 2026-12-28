@@ -458,6 +458,8 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                     {titulo('Regras da venda')}
                     {ligaPos('enable_msp', 'Respeitar preço mínimo de venda', 'Bloqueia desconto abaixo do MSP do produto.')}
                     {ligaPos('allow_overselling', 'Vender sem estoque', 'Deixa faturar item com saldo negativo — comum em serviço.')}
+                    {modulos.includes('modifiers') && ligaPos('insumo_adicional_pelo_cadastro', 'Rascunho baixa o insumo do adicional pelo cadastro atual',
+                      'Desligado, o rascunho ou orçamento que vira venda baixa a quantidade do dia em que foi salvo.')}
                     {ligaPos('bloquear_venda_preco_zero_app', 'Bloquear venda com preço zero no app', 'O app das lojas não fecha venda com item a R$ 0,00.')}
                     {ligaPos('enable_sales_order', 'Usar pedido de venda', 'Pedido antes da venda, com faturamento parcial.')}
                     {ligaPos('is_pay_term_required', 'Exigir prazo de pagamento', 'Não fecha venda a prazo sem prazo informado.')}

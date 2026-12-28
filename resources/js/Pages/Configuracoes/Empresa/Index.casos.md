@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o salvar é substituição total e mexe em margem e pontos; a tela nova não pode mudar valor gravado nem expor segredo.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Configuração da empresa
@@ -174,7 +174,14 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php` — `UC-EMP-19`.
 - **Status: 🧪**
 
+## UC-EMP-20 · Vendas: rascunho baixa o insumo do adicional pelo cadastro atual · `[dado]` `[estoque]`
+- **Por quê:** cada empresa escolhe quanto do insumo sai quando um rascunho antigo vira venda (decisão do dono, 2026-12-28). O efeito no estoque é o UC-MODIF-17.
+- **Aceite:** Dado a chave ausente (a quantidade do dia, padrão) · Quando ligo e salvo · Então `pos_settings.insumo_adicional_pelo_cadastro` grava `1` e as outras chaves ficam · E desligar remove só ela · E a Blade também a desenha. Na tela React ela só aparece com o módulo Modificadores ligado.
+- **Teste:** `tests/Feature/Configuracoes/EmpresaContratoTest.php` — `UC-EMP-20`.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-28 · [W+C] UC-EMP-20 (insumo do adicional no rascunho, aba Vendas). `last_run` 2026-12-14 → 2026-12-28 por conferência do diff, não por run: o `Index.tsx` só ganhou esse interruptor em "Regras da venda"; UC-EMP-01..19 não tocam nele.
 - 2026-10-21 · [CL] UC-EMP-16 (pesquisa depois da entrega na aba Vendas). `last_run` 2026-10-13 → 2026-10-21 por conferência, não por run novo: o `Index.tsx` só ganhou o bloco da pesquisa dentro da aba Vendas; UC-EMP-01..14 seguem batendo com a tela.
 - 2026-10-26 · [C] UC-EMP-17 (aba App das lojas, 18 de 18 abas da Blade). UC-EMP-01..16 sem mudança.
 - 2026-10-27 · [C] UC-EMP-18 (cutover para todas as empresas, [W]). UC-EMP-02 passa a medir a Blade com a flag OFF explícita.

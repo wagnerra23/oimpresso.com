@@ -124,6 +124,17 @@
                 </div>
             </div>
         </div>
+        {{-- UC-MODIF-17. Sempre desenhada: o salvar substitui pos_settings, e a chave ligada sumiria se não viesse. --}}
+        <div class="col-sm-4">
+            <div class="form-group">
+                <div class="checkbox">
+                    <label>
+                    {!! Form::checkbox('pos_settings[insumo_adicional_pelo_cadastro]', 1, !empty($pos_settings['insumo_adicional_pelo_cadastro']) , [ 'class' => 'input-icheck', 'id' => 'insumo_adicional_pelo_cadastro']); !!} Restaurante: rascunho baixa o insumo do adicional pelo cadastro atual
+                    </label>
+                  @show_tooltip('Desligado, o rascunho ou orçamento que vira venda baixa a quantidade do dia em que foi salvo.')
+                </div>
+            </div>
+        </div>
 
     </div>
     <hr>

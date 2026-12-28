@@ -38,6 +38,15 @@ insumo como linha filha do adicional (`children_type = combo`, preço zero) e ba
 insumo. Lote, cancelamento, exclusão e devolução tratam a linha como peça de kit. Sem insumo ligado, nada muda. Vale na
 gaveta e na clássica (UC-MODIF-08..13).
 
+- **Unidade:** a usada em composição de adicional ou kit não é excluída (`UnitController::destroy`); se já não existe, a
+  venda nova é recusada, sem fator 1 (UC-MODIF-14).
+- **Cópia:** `TransactionSellLine::religarFilhasDaCopia` troca o pai pela linha da cópia (UC-MODIF-15). As cópias feitas
+  antes disso continuam com o pai da original.
+- **Peça guardada:** o insumo entra na conferência da separação, com o saldo lido antes da baixa (UC-MODIF-16).
+- **Rascunho que vira venda:** `pos_settings.insumo_adicional_pelo_cadastro` (Configuração da empresa › Vendas) escolhe o
+  cadastro atual; ausente, vale a quantidade do dia. Quem aplica é o `InsumoDoRascunhoObserver` (UC-MODIF-17).
+- **Margem mínima:** a venda do adicional entra com o custo do insumo (UC-MODIF-18).
+
 ## 1. Objetivo
 
 Listar os conjuntos de modificadores do negócio (conjunto · modificadores · produtos) no desenho do alvo da A1, sem

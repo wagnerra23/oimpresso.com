@@ -73,6 +73,13 @@ on:
       - 'tests/Support/RestaurantePacote.php'
       - 'app/Utils/RestaurantUtil.php'
       - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
+      - 'app/TransactionSellLine.php'  # UC-MODIF-14..18
+      - 'app/Observers/InsumoDoRascunhoObserver.php'  # UC-MODIF-14..18
+      - 'app/Observers/TransactionMargemMinimaObserver.php'  # UC-MODIF-14..18
+      - 'app/Services/Loja/SeparacaoDaLoja.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/UnitController.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/SellPosController.php'  # UC-MODIF-14..18
+      - 'app/Http/Controllers/SellController.php'  # UC-MODIF-14..18
       - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
       - 'tests/Feature/Restaurante/**'
       - 'app/Http/Controllers/ContactController.php'
@@ -224,6 +231,13 @@ jobs:
               - 'tests/Support/RestaurantePacote.php'
               - 'app/Utils/RestaurantUtil.php'
               - 'app/Utils/TransactionUtil.php'  # UC-MODIF-08: o insumo do adicional baixa aqui
+              - 'app/TransactionSellLine.php'  # UC-MODIF-14..18
+              - 'app/Observers/InsumoDoRascunhoObserver.php'  # UC-MODIF-14..18
+              - 'app/Observers/TransactionMargemMinimaObserver.php'  # UC-MODIF-14..18
+              - 'app/Services/Loja/SeparacaoDaLoja.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/UnitController.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/SellPosController.php'  # UC-MODIF-14..18
+              - 'app/Http/Controllers/SellController.php'  # UC-MODIF-14..18
               - 'Modules/Restaurante/Resources/js/Pages/Restaurante/**'
               - 'tests/Feature/Restaurante/**'
               - 'app/Http/Controllers/ContactController.php'

@@ -68,6 +68,21 @@ class TransactionSellLine extends Model
             ->where('adicional.children_type', 'modifier'));
     }
 
+    /**
+     * Na cópia de uma venda, adicional, peça de kit e insumo passam a apontar para a linha pai da própria cópia
+     * (UC-MODIF-15). Com o pai da venda original, devolver o adicional não devolvia o insumo.
+     *
+     * @param  array<int, int>  $linhas  id da linha de origem => id da linha nova
+     */
+    public static function religarFilhasDaCopia(int $copiaId, array $linhas): void
+    {
+        $filhas = static::where('transaction_id', $copiaId)->whereIn('parent_sell_line_id', array_keys($linhas))->get();
+        foreach ($filhas as $filha) {
+            $filha->parent_sell_line_id = $linhas[(int) $filha->parent_sell_line_id];
+            $filha->save();
+        }
+    }
+
     public function sell_line_purchase_lines()
     {
         return $this->hasMany(\App\TransactionSellLinesPurchaseLines::class, 'sell_line_id');

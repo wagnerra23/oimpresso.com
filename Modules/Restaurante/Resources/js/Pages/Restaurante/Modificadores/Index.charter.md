@@ -53,7 +53,7 @@ Mostrar os conjuntos de modificadores do negócio, com os modificadores e os pro
 | R2 | Com a flag desligada, ou com `?classico=1`, a rota devolve a Blade | `ModifierSetsController::index` (`FLAG_V2`) |
 | R3 | Acesso com `product.view` ou `product.create` (#5432) | `ModifierSetsController::index` |
 | R4 | Criar `product.create` · editar `product.update` · excluir `product.delete` | `ModifierSetsController` |
-| R5 | O insumo é da mesma empresa, controla estoque e não é kit nem adicional; opção que não veio no pedido mantém o dela | `ModifierSetsController::insumosDoPedido` |
+| R5 | O insumo é da mesma empresa, controla estoque e não é kit nem adicional; opção que não veio no pedido mantém o dela; o insumo já ligado que deixou de controlar estoque continua aceito | `ModifierSetsController::insumosDoPedido` |
 
 ## Refs
 

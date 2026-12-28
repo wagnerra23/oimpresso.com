@@ -339,14 +339,15 @@ final class SeparacaoDaLoja
      * saldo das peças que têm reserva nesta loja, antes de a venda baixar. Chaves desligadas, ou nada guardado: vazio.
      *
      * @param  list<int>  $variacoes
+     * @param  array<int, float>  $jaLidos  saldo de quem baixou antes desta chamada ({@see antesDosInsumos})
      * @return array<int, array{loja: int, antes: float, guardado: float}> por variação
      */
-    public function guardadas(int $biz, int $loja, array $variacoes, int $venda): array
+    public function guardadas(int $biz, int $loja, array $variacoes, int $venda, array $jaLidos = []): array
     {
-        if ($variacoes === [] || (! $this->ligada($biz) && ! $this->regras->ligada($biz, self::CHAVE_SITE))) {
+        if ($variacoes === [] || ! $this->guardaPecas($biz)) {
             return [];
         }
-        $antes = $this->saldosTravados($loja, $variacoes);
+        $antes = $jaLidos + $this->saldosTravados($loja, $variacoes);
         // Leitura com trava: enxerga a reserva que outro caixa confirmou depois que esta venda começou.
         $guardado = DB::table('stock_reservations')->where('business_id', $biz)->where('location_id', $loja)->whereIn('variation_id', $variacoes)->where('status', StockReservation::STATUS_ACTIVE)
             ->where('transaction_id', '<>', $venda)->sharedLock()->get(['variation_id', 'qty_reserved']);
@@ -358,6 +359,29 @@ final class SeparacaoDaLoja
         }
 
         return $saida;
+    }
+
+    /**
+     * Saldo dos insumos de adicional antes de a gravação das linhas os baixar (UC-MODIF-16). Trava junto as peças do
+     * pedido, para a ordem das travas ser uma só (UC-VLOJ-25).
+     *
+     * @param  list<int>  $insumos
+     * @param  list<int>  $variacoes  as peças do pedido
+     * @return array<int, float>
+     */
+    public function antesDosInsumos(int $biz, int $loja, array $insumos, array $variacoes): array
+    {
+        if ($insumos === [] || ! $this->guardaPecas($biz)) {
+            return [];
+        }
+        $saldos = $this->saldosTravados($loja, array_values(array_unique(array_merge($variacoes, $insumos))));
+
+        return array_intersect_key($saldos, array_flip($insumos)) + array_fill_keys($insumos, 0.0);
+    }
+
+    private function guardaPecas(int $biz): bool
+    {
+        return $this->ligada($biz) || $this->regras->ligada($biz, self::CHAVE_SITE);
     }
 
     /** Depois da baixa: o que sobrou na loja tem de cobrir o que está guardado. @param array<int, array{loja: int, antes: float, guardado: float}> $guardadas */

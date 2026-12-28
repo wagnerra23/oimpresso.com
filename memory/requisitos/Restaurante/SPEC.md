@@ -57,11 +57,12 @@ depois que o cadastro em gaveta estiver no `main` (decisão da coordenação, se
 
 > owner: claude · priority: p1 · status: done · type: story
 
-**Implementado em:** `app/Utils/TransactionUtil.php` · `Modules/Restaurante/Http/Controllers/ModifierSetsController.php` · `Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/_components/EditorConjunto.tsx`
+**Implementado em:** `app/Utils/TransactionUtil.php` · `app/Observers/InsumoDoRascunhoObserver.php` · `Modules/Restaurante/Http/Controllers/ModifierSetsController.php` · `Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/_components/EditorConjunto.tsx`
 
 **Testado em:** `tests/Feature/Restaurante/AdicionalBaixaInsumoContratoTest.php`
 
 **DoD:** o adicional era cobrado e não tirava nada do estoque. Cada opção pode ter um insumo (variação, quantidade e
 unidade); a venda finalizada baixa quantidade do adicional × quantidade do insumo, e editar, tirar, cancelar, excluir e
 devolver acertam o saldo e o lote uma vez só. Rascunho e orçamento não baixam; o total, a nota e o cupom não mudam;
-insumo de outra empresa é recusado. Casos UC-MODIF-08 a UC-MODIF-13.
+insumo de outra empresa é recusado. A cópia da venda, a peça guardada, a margem mínima e a unidade excluída seguem a mesma
+conta, e a empresa escolhe a quantidade do rascunho antigo. Casos UC-MODIF-08 a UC-MODIF-18.
