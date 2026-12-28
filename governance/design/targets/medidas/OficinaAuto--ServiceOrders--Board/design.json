@@ -1,0 +1,175 @@
+{
+  "url": "http://127.0.0.1:43391/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [
+      "oficina-fila.css"
+    ],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 88,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 887,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI 1 WR Seu chamado 83 foi respondido. Ver resposta Ver como o cliente vê Aprovação da OS e pagamento Oficina Auto Imprimir fila Nova OS Pátio 13 Ordens de serviço Aprovações 2 Agenda 2 Veículos Revisões 3 Agora 2 atrasadas 2 esperando o cliente 1 com a peça no balcão 1 prontas a receber Colunas por Etapa Box Mecânico Quadro Fila Recepção 2 FZJ-4F12 # 8822 VW Saveiro 2021 Revisão de 60.000 km e troca de óleo Frota Boa Esperança Amanhã 12h Iniciar diagnóstico RBA-2H78 # 8821 Honda Civic 2019 Barulho nas rodas dianteiras em curva Marcos Aleixo JL Hoje 17h Box 3 Iniciar diagnóstico Diagnóstico 2 QXM-1B33 # 8819 Fiat Strada 2022 Luz de injeção acende e apaga Construtora Lince PS Hoje 18h Elev. 1 Enviar orçamento GHS-8E22 # 8815 Ford Ka 2018 Embreagem patinando em rampa Larissa Nunes DA Atrasada 1 dia Box 2 Enviar orçamento Aguardando aprovação 2 MLK-6J40 # 8812 VW Constellation 24.280 Vazamento no cilindro hidráulico da báscula Transportes Serrana CR Enviado há 3 dias Qua 12h Reenviar link MNT-3T55 # 8807 Renault Sandero 2017 Suspensão dianteira completa Eduardo Pessoa CR Enviado hoje 08:30 Qua 17h Reenviar link Aguardando peças 2 OWD-5R09 # 8810 Toyota Hilux 2020 Troca de pastilhas e disco dianteiro Agropecuária Vale JL Disco dianteiro chega amanhã cedo Amanhã 14h Box 2 Iniciar serviço KKQ-7H44 # 8804 Chevrolet Onix 2023 Filtro de combustível e velas Marina Tavares PS Peças no balcão, pode começar Atrasada 2 dias Box 3 Iniciar serviço Em execução 3 PLT-2C18 # 8801 Hyundai HB20 2019 Substituição da correia dentada Roberto Coelho JL Hoje 19h Elev. 2 Concluir serviço BCY-9G07 # 8799 Jeep Renegade 2021 Alinhamento, balanceamento e dois pneus Patrícia Lemos CR Hoje 18h Box 1 Concluir serviço ZTH-6L91 # 8795 VW Gol 2016 Junta do cabeçote Auto Escola Norte DA Qua 12h Elev. 1 Concluir serviço Pronto para retirar 2 VRP-5K27 # 8788 Nissan Versa 2020 Revisão de 50.000 km Helena Bastos PS A receber R$ 780,00 Pronta há 1 dia Entregar WBL-3D88 # 8786 Fiat Mobi 2019 Bateria e alternador Tiago Ramires JL Pago Pronta há 2 dias Entregar",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 59
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "oklch(0.205 0.009 240)",
+      "border": "oklch(0.7 0.15 295)"
+    },
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "resposta-nova",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "609px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 609
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

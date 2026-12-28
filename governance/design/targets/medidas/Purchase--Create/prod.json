@@ -1,0 +1,226 @@
+{
+  "url": "https://staging.oimpresso.com/purchases/create",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 546,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Nova compra Registrar entrada de mercadoria — fornecedor, itens, totais. Cancelar Salvar compra Dados gerais Filial * Matriz PR12891 (PR12891) Selecione uma filial… Matriz PR12891 (PR12891) Fornecedor * Ref. Nº Data * Status * pendente Recebido pendente Solicitado Itens da compra 0 itens Adicionar por grade (tam × cor) Adicionar item Nenhum item adicionado. Busque um produto acima ou clique em \"Adicionar item\". Descontos / Impostos / Frete Tipo desconto Valor fixo ( Lek ) Valor fixo (Lek) Percentual (%) Valor desconto Imposto global Nenhum Nenhum [NfeBrasil] NCM 11111111 SP->all (3.96%) [NfeBrasil] NCM 11111111 SP->all (3.96%) [NfeBrasil] NCM 11111111 SP->all (3.96%) [NfeBrasil] NCM 11111111 SP->all (396%) [NfeBrasil] NCM 11111111 SP->all (396%) Frete ( Lek ) Totais Subtotal itens R$ 0,00 Desconto - R$ 0,00 Impostos + R$ 0,00 Total final R$ 0,00 Notas adicionais Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 24
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "purchase-dados-gerais",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "purchase-itens",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "purchase-descontos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "purchase-totais",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "purchase-notas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

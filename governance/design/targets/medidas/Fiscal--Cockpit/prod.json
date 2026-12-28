@@ -1,0 +1,420 @@
+{
+  "url": "https://staging.oimpresso.com/fiscal",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 7,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 602,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Notas Fiscais Maio 2026 · 0 notas · 0 requerem ação SEFAZ-SP operacional Procedência ⌘ K Eventos 5 Naturezas de operação Enviar p/ contabilidade Notas fiscais NF-e · NFC-e 1 NFS-e Eventos 5 Manifesto DF-e 3 Certificado Tributação SPED e livros Emitidas 0 maio/2026 Autorizadas 0 0 % Rejeitadas 0 DF-e p/ manifestar 3 prazo 90d Certif. A1 — sem certificado Faturado fiscal R$ 0,00 maio/2026 Fechar mês → 3 DF-e aguardando manifestação Prazo legal: 90 dias da emissão Manifestar Todos os tipos · 1 Todos status · 1 C C R Todas 1 Pra resolver hoje 0 Janela 24h aberta 0 Aguardando SEFAZ 0 Só serviço (NFS-e) 0 Só balcão (NFC-e) 1 Tipo Número Cliente / chave Status Prazo Valor NFC-e 555005 série 1 — — · Status 0 ↳ Recv failure: Connection reset by peer (SOAP) — R$ 90,00 1 – 1 de 1 carregadas 8 por página Anterior 1 / 1 Próxima buscar navegar mais atalhos Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 20,
+    "paddingDir": 20,
+    "maxWidth": null,
+    "respiroEsq": 20,
+    "respiroTopo": 14
+  },
+  "roles": {
+    "kpi": {
+      "count": 6,
+      "tag": "SPAN",
+      "overflowX": false,
+      "items": [
+        {
+          "label": "Emitidas0maio/",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "start",
+          "valueFontPx": 18
+        },
+        {
+          "label": "Autorizadas00%",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "start",
+          "valueFontPx": 18
+        },
+        {
+          "label": "Rejeitadas0",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "start",
+          "valueFontPx": 18
+        },
+        {
+          "label": "DF-e p/ manife",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "start",
+          "valueFontPx": 18
+        },
+        {
+          "label": "Certif. A1—sem",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "start",
+          "valueFontPx": 18
+        },
+        {
+          "label": "Faturado fisca",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "start",
+          "valueFontPx": 18
+        }
+      ]
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": 1,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "procedencia",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-subnav",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-cockpit-kpis",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "alertas-fiscais",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "paginacao-notas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "CHECKBOX",
+        "align": "left",
+        "larguraPct": 3.7,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Tipo",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 7.6,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 10.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Número",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 6.8,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 13.5,
+        "weight": "700",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Cliente / chave",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": "BUTTON",
+        "align": "left",
+        "larguraPct": 46.4,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 13.5,
+        "weight": "700",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Status",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 13.5,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "600",
+        "blocos": 2,
+        "selecao": false,
+        "pill": {
+          "radius": "999px",
+          "borda": true,
+          "bg": "oklch(0.8 0.13 75 / 0.08)",
+          "dot": false
+        }
+      },
+      {
+        "col": 5,
+        "cabecalho": "Prazo",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Valor",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 11,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 1,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

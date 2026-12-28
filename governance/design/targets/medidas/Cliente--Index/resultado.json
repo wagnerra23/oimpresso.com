@@ -1,0 +1,405 @@
+{
+  "id": "Cliente/Index",
+  "module": "Cliente",
+  "source": "clientes-page.jsx",
+  "target": "resources/js/Pages/Cliente/Index.tsx",
+  "token": "clientes",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/cliente-index.contract.json",
+  "compare": {
+    "rc": 1,
+    "veredito": "DIVERGE (bug)",
+    "motivo": "",
+    "bugs": 5,
+    "shell": 0,
+    "drawer": 0,
+    "sameTheme": true,
+    "porDim": {
+      "D2": {
+        "diverge": 12,
+        "bug": 1,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D4": {
+        "diverge": 2,
+        "bug": 2,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D6": {
+        "diverge": 1,
+        "bug": 1,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D8": {
+        "diverge": 1,
+        "bug": 1,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D9": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 12,
+        "igual": 0
+      },
+      "SHELL": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 4,
+        "igual": 0
+      },
+      "D7": {
+        "diverge": 4,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      },
+      "SAÚDE": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      }
+    },
+    "rows": [
+      {
+        "dim": "D2",
+        "campo": "layout",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D4",
+        "campo": "tipografia",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D6",
+        "campo": "cor",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D8",
+        "campo": "kpi align",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D9",
+        "campo": "filtros-busca",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "header-identidade",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "kpis",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "perspectivas-fornecedor-funcionario-representante",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "resposta-nova",
+        "prod": "ausente",
+        "design": "presente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-alcas",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-corpo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-modos",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-reclamar",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-rodape",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-topo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "tabela-linhas",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D2",
+        "campo": "nº de colunas",
+        "prod": 1,
+        "design": 11,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "colunas alinhadas pelo cabeçalho"
+      },
+      {
+        "dim": "D2",
+        "campo": "d1.só no design",
+        "prod": "—",
+        "design": "\"Tipo\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d2.só no design",
+        "prod": "—",
+        "design": "\"Documento\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d3.só no design",
+        "prod": "—",
+        "design": "\"Cidade/UF\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d4.só no design",
+        "prod": "—",
+        "design": "\"Frescor↕\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d5.só no design",
+        "prod": "—",
+        "design": "\"Saldo↕\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d6.só no design",
+        "prod": "—",
+        "design": "\"OS↕\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d7.só no design",
+        "prod": "—",
+        "design": "\"Tags\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d8.só no design",
+        "prod": "—",
+        "design": "\"Última OS\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d9.só no design",
+        "prod": "—",
+        "design": "(sem título)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D2",
+        "campo": "d10.só no design",
+        "prod": "—",
+        "design": "(sem título)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "coluna do design sem par na prod (pareamento pelo cabeçalho)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col0.peso",
+        "prod": 400,
+        "design": 600,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 200 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D8",
+        "campo": "col0.align",
+        "prod": "center",
+        "design": "left",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "o alinhamento é da CÉLULA — classe num filho não alinha o <td> nem o cabeçalho"
+      },
+      {
+        "dim": "D4",
+        "campo": "col0.font-size",
+        "prod": "12px",
+        "design": "11px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 1px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D2",
+        "campo": "col0.blocos de texto",
+        "prod": 1,
+        "design": 4,
+        "veredito": "DIVERGE (dado?)",
+        "detalhe": "pode ser render condicional dirigido por dado — confira a célula antes de tratar como defeito"
+      },
+      {
+        "dim": "D6",
+        "campo": "col0.pílula",
+        "prod": "ausente",
+        "design": "presente",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.atalhoTopo.presenca",
+        "prod": "0 el (.sb-shortcuts .sb-shortcut)",
+        "design": "0 el (.sb-menu > .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.containerMenu.presenca",
+        "prod": "0 el (.sb-menu-grouped)",
+        "design": "1 el (.sb-menu)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.grupoHeader.presenca",
+        "prod": "0 el (.sb-group-h)",
+        "design": "0 el (.sb-group-h)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.itemGrupo.presenca",
+        "prod": "0 el (.sb-item)",
+        "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingEsq",
+        "prod": "48px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingDir",
+        "prod": "48px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroEsq",
+        "prod": "48px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroTopo",
+        "prod": "40px",
+        "design": "12px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 28px · área main.main-body × main.main"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "render.design",
+        "prod": "—",
+        "design": "oficina-fila.css",
+        "veredito": "NÃO MEDI",
+        "detalhe": "1 folha(s) CSS com href e ZERO regras: 404 ou bloqueio. Cor e espaçamento deste lado NÃO são confiáveis"
+      }
+    ]
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "52d60ea08e981b010eb77137555f682262b07511a8a21983579da9f7f0152f2f",
+  "prodSha": "2998245626d685a7f880723ce06a7338ab2eb600b6fb5fff1b11ba064e2d41b0",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/cliente",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-28T08:09:59.708Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

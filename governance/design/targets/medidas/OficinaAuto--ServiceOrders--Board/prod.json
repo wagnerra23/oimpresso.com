@@ -1,0 +1,180 @@
+{
+  "url": "https://staging.oimpresso.com/oficina-auto/ordens-servico/board",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 1025,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.965 0.004 240)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.3 0.008 240)",
+      "oklab(0.235 -0.005 -0.00866025 / 0.4)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Oficina Auto Recepção, diagnóstico, peças, execução e entrega de veículos Imprimir fila Nova OS Recepção 20 veículos aguardando triagem Em diagnóstico 0 0 boxes/elevadores Aguardando peças 0 0 aguardam OK do cliente Em execução 0 boxes ocupados agora Urgentes 0 prazo crítico Valor em curso R$ 800 faturamento previsto 20 OS Quadro Lista Grade Fila Visão Recepção 20 OS-00238 BR · MERCOSUL WLNKB automovel LINKOS-B — OS ativa pré-existente há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00153 BR · MERCOSUL BRD001 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00152 BR · MERCOSUL BRD013 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00151 BR · MERCOSUL BRD012 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00150 BR · MERCOSUL BRD011 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00149 BR · MERCOSUL BRD010 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00148 BR · MERCOSUL BRD050 caminhao 84.220 km há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00147 BR · MERCOSUL BRD030 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00146 BR · MERCOSUL BRD020 caminhao DVI 2 / 3 há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00144 BR · MERCOSUL BRD002 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00143 BR · MERCOSUL BRD043 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00142 BR · MERCOSUL BRD042 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00141 BR · MERCOSUL BRD041 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00140 BR · MERCOSUL BRD040 caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00074 BR · MERCOSUL ITOTC caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00073 R$ 800 BR · MERCOSUL ITOTA caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00072 BR · MERCOSUL ITOTB caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00069 BR · MERCOSUL WGAT5D caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00067 BR · MERCOSUL WGAT5C caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada OS-00066 BR · MERCOSUL WGAT5A caminhao há 2 meses clique pra iniciar o pipeline Sem foto anexada Diagnóstico 0 nenhuma OS Aguardando aprovação 0 nenhuma OS Aguardando peças 0 nenhuma OS Em execução 0 nenhuma OS Pronto p/ retirar 0 nenhuma OS Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 16
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 18,
+      "weight": "600",
+      "color": "oklch(0.965 0.004 240)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

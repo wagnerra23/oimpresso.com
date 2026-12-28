@@ -1,0 +1,377 @@
+{
+  "url": "https://staging.oimpresso.com/fiscal/nfe",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 7,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 545,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C NF-e · NFC-e Modelos 55 + 65 · 1 no mês · 0 requerem ação 0 autorizadas · 0 processando ⌘ K Inutilizar faixa Notas fiscais NF-e · NFC-e NFS-e Eventos Manifesto DF-e Certificado Tributação SPED e livros Todos os tipos · 1 Todos status · 1 C C R Todas 1 Pra resolver hoje 0 Janela 24h aberta 0 Aguardando SEFAZ 0 Só balcão (NFC-e) 1 Tipo Número Cliente / chave Status Prazo Valor NFC-e 555005 série 1 — — Inutilizada — R$ 90,00 1 – 1 de 1 50 por página Anterior 1 / 1 Próxima Débitos conhecidos desta tela Pílula temporal na linha comportamento de UI, sem cobertura Feature nem E2E (a tela não aparece em tests/Browser). Reduzido em 2026-12-18: o mapa \"Jana sugere\" saiu daqui e virou UC-FNFE-95; fica só a pílula temporal. Reduzido em 2026-09-03: a metade \"atalhos J/K + Enter\" saiu deste item e virou UC-FNFE-10, com teste de render que morde (4 mutações provadas). Botão de devolução no drawer da nota (separado do item acima em 2026-11-23) [V0] [E0] — a devolução existe no backend (POST em Fiscal/Routes/web.php) e tem teste, mas nenhuma tela a oferece. Dado uma NF-e autorizada aberta no drawer, Quando o operador escolhe itens e quantidades a devolver, Então a NF-e de devolução é emitida por essa rota. Mexe em valor e estoque: antes→depois e dupla prova antes do merge. Remessa para conserto e o retorno (pedido de 2026-10-23) [E0] — Dado um bem enviado para conserto, Quando emito a remessa, Então a nota fica \"aguardando retorno\" e o bem não sai do estoque como venda; ao registrar a volta, a nota de retorno fica ligada à remessa e o saldo pendente zera. CFOP de exemplo: 5.915 na remessa e 1.916 na volta; o contador confirma. Fonte: UC-TRB-23 do protótipo fiscal (falta). Remessa em garantia (pedido de 2026-10-23) [E0] — Dado a troca de uma peça em garantia, Quando emito a nota, Então ela sai sem cobrança, como remessa em garantia, com referência à NF-e da venda; a peça com defeito que volta entra com a nota de entrada. CFOP do SPEC de Garantia: 5.949 na saída e 1.949 na entrada; o contador confirma. Fonte: SPEC de Garantia §1 e §5 (planejado). Notas da venda para entrega futura (pedido de 2026-10-23) [V0] [E0] — Dado uma venda para entrega futura, Então a nota de simples faturamento e cada nota de remessa ficam ligadas, e a tela mostra o saldo a remeter; remessa acima do faturado é recusada. Fonte: UC-TRB-24 do protótipo fiscal (falta). Emissão recusada antes da SEFAZ por pendência (pedido de 2026-10-23) — Dado uma venda com item sem NCM, natureza fiscal a decidir ou cliente sem os dados do destinatário, Quando a nota é pedida, Então nada é enviado à SEFAZ, nenhum número é usado e a resposta lista as pendências de cada item e do cliente. Fonte: UC-TRB-05 e UC-TRB-16 do protótipo fiscal e UC-FNFSE-12. A lista de pendências traz a saída que o UC-TRB-33 decidido exige (\"o bloqueio nunca é beco sem saída\"): o NCM padrão marcado para revisão. Cancelar a nota e emitir outra na mesma venda (pedido de 2026-10-23) [V0] [E0] — Dado uma venda com NF-e autorizada que precisa ser corrigida, Quando cancelo a nota dentro do prazo, Então valem os efeitos do Cancelar do fluxo de NF-e (o estoque é estornado e o título é cancelado se não estiver pago); Quando emito a nota nova e ela é autorizada, Então valem os efeitos do Retorno 100 (baixa o estoque, se for a regra, e liga ao título), a nota nova fica ligada à mesma venda e a venda mostra as duas, a cancelada com o motivo. Nenhum valor nem estoque fica em dobro ou faltando. Na NFS-e a correção é por substituição, não por cancelar e emitir: a nova NFS-e entra no lugar da anterior, fica vinculada a ela e recalcula o título (fluxo de NFS-e, \"Substituir\"); o cancelamento de NFS-e fica fora da tela da NFS-e (charter). Hoje a emissão só barra nota autorizada ou pendente do mesmo modelo (NfeEmissaoController::emitir), então emitir de novo depois de cancelar já passa; não há caso nem teste que prove o vínculo. Fonte: fluxos-modelos.casos.md (NF-e: Cancelar e Retorno 100; NFS-e: Substituir). Verificado contra as regras do [W] em 2026-10-23. Nota que deixaria o saldo fiscal negativo avisa (pedido de 2026-10-27) — Dado um produto sem nenhuma entrada com nota, Quando emito uma NF-e com ele, Então a tela avisa que o saldo fiscal vai ficar negativo e oferece emitir a nota de entrada ou ligar a compra à nota do fornecedor. A venda continua escolhendo com ou sem nota, como hoje; o sistema não decide pela origem da compra. Avisar ou bloquear a emissão é decisão do [W]; a proposta é só avisar. Depende do saldo fiscal (Produto/Index.casos.md) e da compra ligada à nota (Purchase/Create.casos.md). Pedido da PraMoto. navegar abrir Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 20,
+    "paddingDir": 20,
+    "maxWidth": null,
+    "respiroEsq": 20,
+    "respiroTopo": 14
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": 1,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-subnav",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-nfe-filters",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "visoes-salvas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "paginacao-notas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "debitos-conhecidos",
+        "classes": {
+          "dataIso": 10,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataIso": [
+            "2026-12-18",
+            "2026-09-03",
+            "2026-11-23"
+          ]
+        }
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "CHECKBOX",
+        "align": "left",
+        "larguraPct": 3.7,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Tipo",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 7.4,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 10.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Número",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 7.4,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 13.5,
+        "weight": "700",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Cliente / chave",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 39.9,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 13.5,
+        "weight": "700",
+        "blocos": 3,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Status",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 14.2,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "999px",
+          "borda": true,
+          "bg": "oklch(0.8 0.13 75 / 0.08)",
+          "dot": false
+        }
+      },
+      {
+        "col": 5,
+        "cabecalho": "Prazo",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11.2,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Valor",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 16.1,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 1,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

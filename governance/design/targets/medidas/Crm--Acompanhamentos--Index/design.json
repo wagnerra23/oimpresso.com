@@ -1,0 +1,488 @@
+{
+  "url": "http://127.0.0.1:43391/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [
+      "oficina-fila.css"
+    ],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 88,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 1007,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI 1 WR Seu chamado 83 foi respondido. Ver resposta OFFICEIMPRESSO · matriz · 10 leads · 12 acompanhamentos · 4 propostas · papel: Administrador CRM Acompanhamentos Atualizado 04:41 Administrador Comercial (Bianca) Financeiro (Cláudia) Estado Com dados Carregando Erro Vazio Portal do contato Adicionar lead Painel Leads Acompanhamentos Campanhas Login de contatos Comissões Registro de chamadas Relatórios Modelo de proposta Propostas Marketplace B2B Pedido de ordem Fontes e estágios Configurações Filtros Contato, responsável, status, tipo, período, acompanhamento por e categoria. Recolher Contato Todos Padaria Estrela Clínica Vida Plena João Reis Acme Comércio Ltda TechPro Equipamentos Construtora Vértice Mercado União Posto BR Centro Studio Foco Bar do Zeca Atribuído Todos Bianca Lemos Rafael Torres Cláudia Nunes Marcos Vinícius Status Todos Agendado Aberto Concluído Cancelado Tipo de acompanhamento Todos Ligação Encontro SMS E-mail Intervalo de datas Todos Hoje Últimos 7 dias Últimos 30 dias Acompanhamento por Todos Status do pagamento Pedidos Categoria Todos Prospecção Orçamento Pós-venda Cobrança Instalação Todos os acompanhamentos 12 de 12 Confortável Compacto Recorrente Acompanhamento antecipado Adicionar Acompanhamentos Acompanhamento recorrente Garantia (3) Ação Contato ↕ Início ↕ Fim Status Tipo de acompanhamento Categoria Atribuído a Descrição Informação adicional Título Adicionado por Adicionado em Ações Padaria Estrela 28/12/2026 09:30 28/12/2026 10:00 Agendado Ligação Prospecção Bianca Lemos Confirmar medidas da fachada antes do orçamento. Cliente prefere ligação de manhã. Ligar — medidas da fachada Bianca Lemos 27/12/2026 Ações Acme Comércio Ltda 28/12/2026 16:30 28/12/2026 17:00 Aberto Encontro Orçamento Rafael Torres Apresentar orçamento das 3 lonas 380g. — Reunião — orçamento 3 lonas Rafael Torres 26/12/2026 Ações Mercado União 27/12/2026 11:00 27/12/2026 11:30 Concluído Ligação Orçamento Bianca Lemos Revisão de valores do orçamento COT-2026-0190. Pediu desconto de 6%. Follow-up orçamento Bianca Lemos 24/12/2026 Ações Posto BR Centro 01/01/2027 15:00 01/01/2027 15:30 Agendado Encontro Prospecção Rafael Torres, Marcos Vinícius Visita técnica ao totem do posto. Levar amostra de lona translúcida. Visita — totem Rafael Torres 22/12/2026 Ações Supermercado Bom Dia 25/12/2026 09:00 25/12/2026 09:20 Concluído E-mail Pós-venda Marcos Vinícius Enviar arte final aprovada. — Enviar arte final Marcos Vinícius 23/12/2026 Ações Construtora Vértice 22/12/2026 14:00 22/12/2026 14:30 Cancelado Ligação Prospecção Rafael Torres Cliente remarcou — obra parada. Retomar em 30 dias. Ligar — tapume Rafael Torres 20/12/2026 Ações Via Sul Transportes 29/12/2026 08:30 29/12/2026 09:00 Agendado Ligação Cobrança Cláudia Nunes Boleto POS-2026-0482 com saldo de R$ 1.620,00. — Cobrança — saldo parcial Cláudia Nunes 26/12/2026 Ações Prefeitura de Jaú 31/12/2026 10:00 31/12/2026 11:00 Aberto Encontro Orçamento Rafael Torres Empenho 2026/114 — conferir documentação. Levar certidões. Reunião — empenho Rafael Torres 21/12/2026 Ações Oficina Ferraz 26/12/2026 17:00 26/12/2026 17:15 Concluído SMS Pós-venda Bianca Lemos Aviso de retirada do banner. — Aviso de retirada Bianca Lemos 25/12/2026 Ações TechPro Equipamentos 31/12/2026 10:00 31/12/2026 10:30 Agendado Ligação Prospecção Marcos Vinícius Retomar proposta enviada há 9 dias. Sem resposta no e-mail. Retomar proposta Marcos Vinícius 19/12/2026 Ações Agência Norte 24/12/2026 13:00 24/12/2026 13:30 Concluído Ligação Instalação Bianca Lemos Combinar janela de instalação no shopping. — Agendar instalação Bianca Lemos 22/12/2026 Ações Clínica Vida Plena 30/12/2026 14:00 30/12/2026 14:30 Agendado Encontro Prospecção Marcos Vinícius Levantamento de sinalização interna. — Levantamento no local Marcos Vinícius 27/12/2026 Total: 12 Agendado: 5 · Aberto: 2 · Concluído: 4 · Cancelado: 1 Ligação: 6 · Encontro: 4 · SMS: 1 · E-mail: 1",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 36
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "rgb(255, 255, 255)",
+      "border": "oklch(0.7 0.15 295)"
+    },
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "resposta-nova",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-filtros",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-acompanhamentos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 36,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataBr": [
+            "28/12/2026",
+            "27/12/2026",
+            "26/12/2026"
+          ]
+        }
+      },
+      {
+        "nome": "crm-toolbar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Ação",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": "BUTTON",
+        "align": "left",
+        "larguraPct": 4.2,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "500",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Contato↕",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 9.1,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Início↕",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 6.8,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Fim",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 6.8,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Status",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 5.8,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 10.5,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "999px",
+          "borda": true,
+          "bg": "oklch(0.33 0.09 295)",
+          "dot": false
+        }
+      },
+      {
+        "col": 5,
+        "cabecalho": "Tipo de acompanhamento",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 7.7,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Categoria",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 6.3,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 7,
+        "cabecalho": "Atribuído a",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 8.1,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 8,
+        "cabecalho": "Descrição",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 12.8,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 9,
+        "cabecalho": "Informação adicional",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 10.5,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 10,
+        "cabecalho": "Título",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 9.1,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 11,
+        "cabecalho": "Adicionado por",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 6.8,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 12,
+        "cabecalho": "Adicionado em",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 5.8,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "fixed",
+      "colunasDeclaradas": 0,
+      "linhas": 12,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "609px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 609
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

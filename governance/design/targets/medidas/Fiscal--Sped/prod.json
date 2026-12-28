@@ -1,0 +1,384 @@
+{
+  "url": "https://staging.oimpresso.com/fiscal/sped",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 7,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 687,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C SPED e livros fiscais Apuração mensal · EFD ICMS-IPI · PIS/COFINS em desenvolvimento ⌘ K Ver prévia do TXT Gerar TXT novembro/2026 Notas fiscais NF-e · NFC-e NFS-e Eventos Manifesto DF-e Certificado Tributação SPED e livros Gerador EFD-ICMS/IPI MVP disponível (PR #8) SPED Fiscal (EFD ICMS-IPI) — gerador MVP saídas v3.1.1 disponível (PR #8). PIS/COFINS + Bloco E apuração + entradas em próximas Waves. Próximas Waves: Bloco E (apuração ICMS · saldo mês anterior) · Bloco H (inventário anual) · EFD-Contribuições (PIS/COFINS arquivo separado) · Entradas via DF-e manifestada. Todos 5 Em curso 1 Pronto 1 Entregue 3 Competência 11/2026 — geração bloqueada Ano dentro da faixa aceita — aprovado Ano 2026 está na faixa aceita (2020 até 2026) Competência não é futura — aprovado Competência 11/2026 não está no futuro Competência encerrada — aprovado Competência 11/2026 encerrou em 30/11/2026 — período de apuração completo Trava do gerador liberada — reprovado Trava fiscal.sped_simples_only_lock está ligada: o gerador ainda usa valores de fallback (CST 102, CFOP 5102) que só valem em Simples Nacional sem crédito de ICMS — liberar depende de decisão do responsável Notas autorizadas no período — reprovado Sem notas autorizadas no período Competência Notas Situação Prazo (heurística) Valor autorizado dezembro/2026 competência 12/2026 0 Em curso — R$ 0,00 novembro/2026 competência 11/2026 0 Pronto 15/12/2026 R$ 0,00 outubro/2026 competência 10/2026 0 Entregue 15/11/2026 R$ 0,00 setembro/2026 competência 09/2026 0 Entregue 15/10/2026 R$ 0,00 agosto/2026 competência 08/2026 0 Entregue 15/09/2026 R$ 0,00 Prévia do layout — arquivo de referência Não é a sua competência Estas linhas vêm de , cujo registro 0000 declara o emitente CI TENANT 98 (FICTICIO) . Servem para conferir o formato de cada registro antes de gerar — o arquivo da sua competência só existe depois de gerado, e nunca é exibido aqui. Uma linha por registro distinto — 22 registros das 47 linhas do arquivo de referência. Não é o arquivo encurtado: é a primeira ocorrência de cada registro, na ordem em que o layout as emite. Blocos do arquivo — registros que cada um contém 0 Abertura, identificação e referências 9 linha s C Documentos fiscais I — mercadorias (NF-e) 7 linha s E Apuração do ICMS e do IPI 4 linha s H Inventário físico 2 linha s 9 Controle e encerramento do arquivo 25 linha s Medido no arquivo de referência EFD-ICMS/IPI (CONFAZ v3.1.1, perfil A) — não na sua competência, que só é conhecida depois de gerada. Validação externa Smoke no PVA-EFD (validador CONFAZ) nunca executado Arquivo de referência (golden) existe · 1.794 bytes · 47 linhas SHA-256 da referência e4eeccd4c90ea67a … Apuração do ICMS no arquivo (Bloco E) Apuração de ISS · EFD-Contribuições (PIS/COFINS — arquivo separado) · Conciliação SEFAZ × ERP · Entradas (DF-e manifestada) backlog O arquivo de referência prova estrutura, blocos e contadores. O PVA-EFD é ferramenta externa: enquanto não houver recibo do smoke, nada aqui autoriza chamar o gerador de validado. Livros fiscais Apuração ICMS · Apuração ISS · Conciliação SEFAZ × ERP — em desenvolvimento. Por enquanto, conferir manualmente via relatórios em /financeiro/relatorios. Débitos conhecidos desta tela Span OTel fiscal.sped.gerar grep da string no fonte. Panorama das 5 competências mês, notas autorizadas, valor, status (aberto/pronto/entregue) e prazo. SpedController::index agrega; nenhum teste asserta o payload das 5 competências. (O gate do export deixou de ser só \"tem notas?\" em 2026-09-03: agora são as 4 checagens do UC-FSF1-03 mais a contagem de notas, e as checagens têm teste. O que segue sem teste é a agregação em si.) (O prazo exibido usa dia 15 como heurística; o prazo legal da EFD é fixado por cada UF.) Smoke PVA-EFD homologação CONFAZ importar o TXT no validador oficial sem erro estrutural. (O golden file passou a existir em 2026-09-03 — UC-FSF1-05 —, e ele confere estrutura, blocos e contadores. O que continua sem prova é a importação no PVA-EFD real, que é ferramenta externa; e o golden já expõe dois motivos pelos quais o PVA recusaria hoje: CNPJ/IE vazios e UF fixa. Ver o aviso no UC-FSF1-05.) Entradas (DF-e manifestada), EFD-Contribuições (PIS/COFINS) e saldo credor anterior real no E110 Non-Goals declarados; nenhum código nem teste. buscar tudo NF-e navegar lista todos os atalhos Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 20,
+    "paddingDir": 20,
+    "maxWidth": null,
+    "respiroEsq": 20,
+    "respiroTopo": 14
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "oklch(0.14 0.02 295)",
+      "border": "oklch(0.7 0.15 295)"
+    },
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-subnav",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-sped-status",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "validacao-competencia",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 1,
+          "snakeCru": 1
+        },
+        "exemplos": {
+          "dataBr": [
+            "30/11/2026"
+          ],
+          "snakeCru": [
+            "sped_simples_only_lock"
+          ]
+        }
+      },
+      {
+        "nome": "panorama-sped",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 4,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataBr": [
+            "15/12/2026",
+            "15/11/2026",
+            "15/10/2026"
+          ]
+        }
+      },
+      {
+        "nome": "previa-txt",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "blocos-arquivo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "validacao-externa",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "debitos-conhecidos",
+        "classes": {
+          "dataIso": 2,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataIso": [
+            "2026-09-03"
+          ]
+        }
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Competência",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 47.3,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 13.5,
+        "weight": "700",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Notas",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 9.3,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 13.5,
+        "weight": "700",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Situação",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 13.5,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "999px",
+          "borda": true,
+          "bg": "oklch(0.8 0.13 75 / 0.08)",
+          "dot": false
+        }
+      },
+      {
+        "col": 3,
+        "cabecalho": "Prazo (heurística)",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 13,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Valor autorizado",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 16.9,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 5,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "url": "https://staging.oimpresso.com/fiscal/config",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 7,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 593,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Certificado e configuração fiscal Sem certificado A1 ativo · ambiente HOMOLOGAÇÃO sem cert ativo ⌘ K Notas fiscais NF-e · NFC-e NFS-e Eventos Manifesto DF-e Certificado Tributação SPED e livros Certificado e regime Séries 2 Ambiente e certificado SPED Certificado digital A1 Instalado em MemCofre · SEFAZ exige renovação anual. Nenhum certificado A1 ativo Faça upload abaixo pra começar a emitir. Como funciona o A1 Resumo pra contadora externa. A1 (arquivo): certificado em + senha. Fica no servidor (MemCofre). Renova a cada 12 meses. Só A1: o sistema aceita o certificado em arquivo (.pfx). O A3 (token ou cartão) não funciona aqui; peça um A1 à sua certificadora. Vence em < 30 dias? SEFAZ continua aceitando até a data final, mas a emissão deve ser pausada se renovação atrasar. Onde fica a senha? sempre em , nunca em variável de ambiente. Upload do certificado A1 Sobe o .pfx ou .p12 + senha. Valida CNPJ, criptografa em disco e habilita emissão NF-e/NFC-e. Arquivo .pfx / .p12 * Máximo 100 KB. A3 (token) não é suportado. Senha do certificado * Guardada criptografada · nunca aparece em log. Enviar certificado Identificação fiscal & numeração CNPJ business 00.000.000/0000-00 Razão social CI Biz Regime — Localização Tubarao / SC NCM padrão CFOP / CSOSN — / — Série NFe 1 Próximo número 12 Emissão auto Manual Tributação default nenhum default Cascade NCM/CFOP/CSOSN avançado vive em /nfe-brasil/tributacao . Envio de documentos Quem recebe o DANFE e o XML quando a nota é autorizada. Contador Cadastrar contador Ainda não cadastrado. Ao salvar, o papel \"Contador\" passa a existir para dar a ele, se ele quiser ter usuário. Envio automático ao autorizar NF-e (55) : Ativo Padrão do servidor (ligado) Ligado Desligado NFC-e (65) : Desligado Padrão do servidor (desligado) Ligado Desligado Configure o regime fiscal da empresa para escolher o envio. Até lá vale o padrão do servidor. Cópia pro cliente O destinatário é o e-mail do cliente da própria nota — NF-e pela fatura, NFC-e pela venda. Cliente sem e-mail no cadastro: o envio é registrado no log e pulado, sem afetar a nota, que já está autorizada. Cada empresa escolhe o seu envio. \"Padrão do servidor\" segue a chave da instalação, em . Débitos conhecidos desta tela O perfil do SPED é escolhido por empresa (pedido de 2026-10-23) — Dado uma empresa enquadrada pela SEFAZ do estado no perfil B, Quando marco \"Perfil B\" na configuração fiscal, Então o SPED dela sai com IND_PERFIL B e com os registros que esse perfil exige; empresa sem escolha segue no perfil A. Hoje o gerador escreve sempre o perfil A (Sped.casos.md, UC-FSF1-05). O perfil vem do enquadramento da empresa no estado; o contador informa qual é. Alíquota do Simples do mês, para produto e para serviço (pedido de 2026-10-27) — Dado a DAS de outubro com 8% para venda de produto e 12% para serviço, Quando informo as duas alíquotas com a competência, Então a formação de preço passa a usá-las, e a tela avisa quando a última competência informada é de um mês anterior. Uma alíquota por competência e por natureza, guardada por empresa. A apuração do DAS pelo Anexo (US-FISCAL-030, PR #10021), quando existir, entra como sugestão e conferência; se vale a DAS digitada ou a calculada é decisão do [W] (a proposta é a DAS). Hoje o Financeiro estima o DAS com 6% fixo (ImpostosController::DAS_RATE). Pedido da Art Laser; US-PROD-032. buscar tudo NF-e navegar lista todos os atalhos Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 20,
+    "paddingDir": 20,
+    "maxWidth": null,
+    "respiroEsq": 20,
+    "respiroTopo": 14
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "oklch(0.14 0.02 295)",
+      "border": "oklch(0.7 0.15 295)"
+    },
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-subnav",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-config-abas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-config-cert-regime",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-config-envio",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "debitos-conhecidos",
+        "classes": {
+          "dataIso": 2,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataIso": [
+            "2026-10-23",
+            "2026-10-27"
+          ]
+        }
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

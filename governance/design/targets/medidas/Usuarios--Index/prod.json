@@ -1,0 +1,368 @@
+{
+  "url": "https://staging.oimpresso.com/users",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 2329,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Usuários 89 usuários · 89 ativos · 2 funções Funções Novo usuário Total de usuários 89 Ativos 89 Inativos 0 Funções 2 Todas as funções Todas as situações 89 de 89 Usuários do negócio Usuário Função E-mail Situação AH Mr Aisha Hahn @lonnie.wintheiser_ljhlpzlo — marquis20@example.org Ativo AB Mr Al Bechtelar @sabrina03_8emtn1gq — pagac.richmond@example.net Ativo AU Mr Alisa Upton @sdd-painel-contrato-6b2ae5df685d4 — jeff.dickinson@example.org Ativo AF Mr Ashlynn Fahey @evelyn68_txui9zbz — hazle.cummings@example.org Ativo AK Mr Audreanne Kuphal @glockman_akvebh0n — graciela.champlin@example.com Ativo AR Mr Augustine Reichel @sdd-painel-contrato-6b2ae5df617b0 — kuhic.pasquale@example.net Ativo BD Mr Beatrice Dach @arielle78_lebwoouf — quitzon.yasmin@example.net Ativo BE Mr Beth Eichmann @sdd-painel-contrato-6b2ae62dd8e66 — crooks.merl@example.com Ativo BL Mr Brain Langosh @swiegand_nlgnbiit — zglover@example.org Ativo BS Mr Brandyn Schmeler @sdd-painel-contrato-6b2ae5dd3dc7c — donnie.olson@example.com Ativo BD Mr Brendan Deckow @sdd-painel-contrato-6b2ae629697e5 — isac.bernier@example.net Ativo BW Mr Bridie White @sdd-painel-contrato-6b2ae5df6f715 — weber.yasmeen@example.org Ativo BH Mr Burley Huel @sdd-painel-contrato-6b2ae6243a5fe — allison.christiansen@example.com Ativo CM Mr Carlie McKenzie @sdd-painel-contrato-6b2ae622e904b — pansy.herzog@example.net Ativo CB Mr Cedrick Braun @bethany.greenfelder_d8bxkceu — efrain.kovacek@example.net Ativo C CI você @ci_admin fiscal.inutilizar — Ativo CL Mr Coleman Lubowitz @esperanza.mayer_mw8qej7a — etowne@example.net Ativo DK Mr Dane Kling @sdd-painel-contrato-6b2ae638cb55d — muller.kyleigh@example.org Ativo DZ Mr Davon Zulauf @sdd-painel-contrato-6b2ae64503cba — naufderhar@example.org Ativo DG Mr Dorthy Gleason @sdd-espelho-contrato-6adf3b00d6f75 — blick.viola@example.net Ativo EW Mr Edwina Witting @ortiz.johnathon_uunqp42i — kerluke.cleora@example.org Ativo ER Mr Eileen Raynor @ostoltenberg_j3tzlsrg — hauck.kian@example.net Ativo ES Mr Elinor Schmitt @mcglynn.june_clflvkjo — adan.cartwright@example.com Ativo EG Mr Erich Gibson @cyrus71_n9rrxhy4 — ray30@example.org Ativo EG Mr Eva Gaylord @lflatley_hvnhkkmf — dparisian@example.net Ativo FS Mr Fern Spencer @bcrona_hjxj28vp — lueilwitz.marcelino@example.net Ativo AF ADR0265 Fio @fio_adr0265_6adf4877d0926 — fio_adr0265_6adf4877d0928@test.local Ativo AF ADR0265 Fio @fio_adr0265_6adf487d24eb2 — fio_adr0265_6adf487d24eb4@test.local Ativo FK Mr Freeda Kemmer @swolf_h3r5ufvu — branson50@example.com Ativo GK Mr Gaston Keeling @sdd-painel-contrato-6b2ae6451cc72 — dbatz@example.com Ativo GD Mr Gennaro Dietrich @ona.beatty_ntzsyidf — kertzmann.rae@example.org Ativo GU Mr Georgette Upton @may64_gkyouzy3 — korbin.hauck@example.org Ativo GP Mr Germaine Pfeffer @evie.jacobs_blkglwxy — vladimir70@example.org Ativo GK Mr Giovanny Kemmer @sdd-painel-contrato-6b2ae63ec2a88 — ttorphy@example.org Ativo GS Mr Glenna Schmeler @sdd-espelho-contrato-6adf3b02c9976 — aberge@example.com Ativo GK Mr Gonzalo King @fgleason_q5wj1anc — dshanahan@example.org Ativo GB Mr Gracie Bednar @rkutch_pnegggqu — dudley.monahan@example.com Ativo HM Mr Houston McKenzie @garnett38_0yemosy9 — pbeier@example.org Ativo IT Mr Issac Turner @cdubuque_kq5bp1at — kcormier@example.com Ativo IM Mr Itzel Maggio @sdd-espelho-contrato-6adf3aff70ae8 — ted.blanda@example.com Ativo JH Mr Jacinto Hansen @marian85_tt7a8gjd — leanne.hammes@example.com Ativo JB Mr Jamison Bogan @sdd-painel-contrato-6b2ae6419319f — brittany12@example.com Ativo JF Mr Janie Fisher @sdd-espelho-contrato-6adf3b02cc93b — hstehr@example.net Ativo JT Mr Jason Tillman @ephraim83_dojmxvxh — cicero09@example.net Ativo JS Mr Jessy Schmidt @pwatsica_07igopkr — jerde.lemuel@example.com Ativo JT Mr Joel Thompson @xhartmann_ayn8hs1o — dtrantow@example.org Ativo JW Mr Josiane Walker @monica85_n05tzovd — gregg.zieme@example.net Ativo JD Mr June Deckow @sdd-espelho-contrato-6adf3afcc03c6 — carlee12@example.net Ativo KP Mr Kailyn Parker @kertzmann.max_up3viemo — gpfeffer@example.com Ativo KL Mr Katrina Luettgen @chettinger_7fl69a5t — gutkowski.domenico@example.org Ativo KC Mr Kelsi Casper @skozey_tf3h1tff — yost.therese@example.net Ativo LJ Mr Lacy Jacobson @nskiles_ujggjrku — srosenbaum@example.net Ativo LB Mr Lauriane Bergstrom @bianka06_gznbymes — bogan.nakia@example.com Ativo LT Mr Laurianne Tillman @stiedemann.destinee_ymdyf5mf — emile.hamill@example.org Ativo LC Mr Laurie Cronin @sdd-espelho-contrato-6adf3b002ae33 — jena.zemlak@example.org Ativo LL Mr Leanna Lind @torphy.savion_slf7wcg6 — grant.jeffrey@example.net Ativo LB Mr Lilyan Bruen @sdd-espelho-contrato-6adf3afe90010 — cornelius.schumm@example.org Ativo LG Mr Ludwig Gottlieb @matilda.schamberger_plpmchdg — labadie.esperanza@example.org Ativo MP Mr Mabel Predovic @kristoffer.kunde_eboujjlg — laurie80@example.com Ativo ME Mr Mandy Ernser @lbednar_p0yn8byt — americo.gutkowski@example.com Ativo MW Mr Marilyne Wolf @sdd-painel-contrato-6b2ae64516701 — newell58@example.org Ativo MW Mr Maude White @ygulgowski_gkgqawi5 — constance15@example.net Ativo MG Mr Maximilian Gaylord @sdd-painel-contrato-6b2ae63d72e40 — magnus30@example.net Ativo NK Mr Nico Kreiger @sdd-espelho-contrato-6adf3b02c633f — zmarquardt@example.com Ativo OJ Mr Okey Jaskolski @fisher.salma_fbzbxfai — amanda.windler@example.net Ativo OD Mr Osbaldo Daniel @sdd-espelho-contrato-6adf3b01a7ff6 — aschumm@example.net Ativo PK Mr Paige Kshlerin @kjohnston_q4tpmcqv — otha85@example.net Ativo PS Mr Pascale Schiller @lkautzer_cx1c05gv — semmerich@example.net Ativo PA Mr Patricia Adams @joberbrunner_i0nrcqgk — kylee.erdman@example.net Ativo PS Pedro Souza @dorthy52_a5h8nyrz — brisa.cole@example.com Ativo PT Mr Peter Treutel @hickle.glenna_gihzvi2h — qhammes@example.org Ativo PG Mr Phoebe Gutkowski @sdd-painel-contrato-6b2ae629aef0f — jkoepp@example.com Ativo PW Mr Prudence Wuckert @aschaefer_h8cj9n81 — rath.leon@example.net Ativo RB Mr Ryley Boyle @tracey.turcotte_y0tgvoqr — luz.sporer@example.org Ativo ST Mr Sam Thiel @hassan.reilly_ufqlauui — ocie.crona@example.net Ativo SD Mr Shanon Dickinson @sdd-painel-contrato-6b2ae6294fa49 — williamson.lilla@example.org Ativo MS Mec Smoke @boardmec_smoke_6adf48b70ae86 mecanico — Ativo SW Mr Sonia Walter @everardo83_co4gv4n5 — kkunde@example.net Ativo TF Mr Teagan Feil @quigley.elena_3vv1hheo — emmanuelle.romaguera@example.com Ativo MT Mec Teste5035 @boardmec_6adf48b5d4cd2 mecanico — Ativo MT Mec Teste6116 @boardmec_6adf48b546ff3 mecanico — Ativo MT Mec Teste7987 @boardmec_6adf48b964843 mecanico — Ativo MT Mec Teste9946 @boardmec_6adf48b798469 mecanico — Ativo TF Mr Tremayne Ferry @sdd-espelho-contrato-6adf3b00dae5f — velma.aufderhar@example.net Ativo TS TSA Super @tsa_superadmin — tsa_superadmin@test.local Ativo TD Mr Tyrel D'Amore @sdd-espelho-contrato-6adf3afd6fcd8 — marjorie.nienow@example.org Ativo VW Mr Verner Wolff @sharon.pacocha_d4chfdre — noble93@example.org Ativo VS Mr Vernon Schmeler @adell35_k7jecpk7 — iturner@example.com Ativo WF Mr Wyman Fahey @ewell.littel_ix0mw2fk — zoe.schuppe@example.com Ativo Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 24
+  },
+  "roles": {
+    "kpi": {
+      "count": 4,
+      "tag": "DIV",
+      "overflowX": false,
+      "items": [
+        {
+          "label": "Total de usuár",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Ativos89",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Inativos0",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Funções2",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        }
+      ]
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "page-header",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "kpis",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "toolbar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "usuarios-table",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 64
+        },
+        "exemplos": {
+          "snakeCru": [
+            "wintheiser_ljhlpzlo",
+            "sabrina03_8emtn1gq",
+            "evelyn68_txui9zbz"
+          ]
+        }
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Usuário",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 34.9,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "600",
+        "blocos": 3,
+        "selecao": false,
+        "pill": {
+          "radius": "3.35544e+07px",
+          "borda": false,
+          "bg": "rgba(0, 0, 0, 0)",
+          "dot": false
+        }
+      },
+      {
+        "col": 1,
+        "cabecalho": "Função",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 14.7,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "E-mail",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 33.5,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Situação",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 9.6,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "500",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "3.35544e+07px",
+          "borda": true,
+          "bg": "oklch(0.27 0.06 162)",
+          "dot": true
+        }
+      },
+      {
+        "col": 4,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "BUTTON",
+        "align": "right",
+        "larguraPct": 7.2,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 89,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

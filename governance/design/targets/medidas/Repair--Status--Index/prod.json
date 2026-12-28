@@ -1,0 +1,181 @@
+{
+  "url": "https://staging.oimpresso.com/repair/status",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 540,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Status do reparo Cada status carrega cor, ordem, marcação de conclusão e o modelo de SMS disparado ao cliente. A ordem alimenta o kanban da produção. Adicionar status Painel Bancada Folhas de OS Reparos Status Modelos Portal do cliente Configurações TEST · Aberto · 6b2a95912ab36 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a959234ff9 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a95931f531 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a95941aed6 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a959511fc4 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a959623527 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a959720d15 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a95982f788 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Aberto · 6b2a95994bfd3 ordem 1 · 0 folha(s) pendente · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a95913987a ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a959244653 ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a95932e314 ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a95942a19b ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a959521a36 ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a9596323be ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a959733978 ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a95983e9ef ordem 99 · 0 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar TEST · Entregue · 6b2a95995b7e4 ordem 99 · 1 folha(s) marcado como concluído · não avisa o cliente sem modelo de SMS Editar Excluir status não é reversível para as folhas O status é FK das folhas — apagar um status usado deixa folha órfã. Antes de excluir, migre as folhas. Hoje 1 de 18 status está em uso . Permissão: Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 40,
+    "paddingDir": 40,
+    "maxWidth": "1280px",
+    "respiroEsq": 40,
+    "respiroTopo": 40
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

@@ -1,0 +1,1036 @@
+{
+  "id": "StockTransfer/Create",
+  "module": "StockTransfer",
+  "source": "estoque-page.jsx",
+  "target": "resources/js/Pages/StockTransfer/Create.tsx",
+  "token": "est-transferencia-nova",
+  "lado": "ambos",
+  "contrato": null,
+  "compare": {
+    "rc": 0,
+    "veredito": "IGUAL",
+    "motivo": "",
+    "bugs": 0,
+    "shell": 0,
+    "drawer": 0,
+    "sameTheme": true,
+    "porDim": {
+      "D2": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D4": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 1,
+        "igual": 1
+      },
+      "D6": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D8": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D9": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 7,
+        "igual": 0
+      },
+      "SHELL": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 4,
+        "igual": 0
+      },
+      "COMPONENTE": {
+        "diverge": 95,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      },
+      "D7": {
+        "diverge": 7,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      },
+      "SAÚDE": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      }
+    },
+    "rows": [
+      {
+        "dim": "D2",
+        "campo": "layout",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D4",
+        "campo": "tipografia",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D6",
+        "campo": "cor",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D8",
+        "campo": "kpi align",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D9",
+        "campo": "resposta-nova",
+        "prod": "ausente",
+        "design": "presente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-alcas",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-corpo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-modos",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-reclamar",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-rodape",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-topo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D4",
+        "campo": "linha da tabela",
+        "prod": "não medido",
+        "design": "não medido",
+        "veredito": "SEM-DADO",
+        "detalhe": "passe `tableRow` em __DD_ROLES nos DOIS lados"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.atalhoTopo.presenca",
+        "prod": "0 el (.sb-shortcuts .sb-shortcut)",
+        "design": "0 el (.sb-menu > .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.containerMenu.presenca",
+        "prod": "0 el (.sb-menu-grouped)",
+        "design": "1 el (.sb-menu)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.grupoHeader.presenca",
+        "prod": "0 el (.sb-group-h)",
+        "design": "0 el (.sb-group-h)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.itemGrupo.presenca",
+        "prod": "0 el (.sb-item)",
+        "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.height",
+        "prod": "32px",
+        "design": "30px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "height: 32px → 30px   [Δ 2 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.padding",
+        "prod": "0px 10px",
+        "design": "0px 12px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "padding: 0px 10px → 0px 12px   [Δ 2 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.fontFamily",
+        "prod": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+        "design": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontFamily: IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif → IBM Plex Sans,ui-sans-serif,system-ui,sans-serif"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.fontSize",
+        "prod": "14px",
+        "design": "12.5px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontSize: 14px → 12.5px   [Δ 1.5 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.fontWeight",
+        "prod": "500",
+        "design": "600",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontWeight: 500 → 600"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.lineHeight",
+        "prod": "20px",
+        "design": "12.5px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "lineHeight: 20px → 12.5px   [Δ 7.5 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.color",
+        "prod": "oklch(0.205 0.009 240)",
+        "design": "oklch(0.14 0.02 295)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "color: oklch(0.205 0.009 240) → oklch(0.14 0.02 295)   [ΔEOK 0.06708 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.borderRadius",
+        "prod": "6px",
+        "design": "8px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderRadius: 6px → 8px   [Δ 2 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.borderWidth",
+        "prod": "0px",
+        "design": "1px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderWidth: 0px → 1px   [Δ 1 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.borderColor",
+        "prod": "oklch(0.34 0.008 240)",
+        "design": "rgba(0, 0, 0, 0)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderColor: oklch(0.34 0.008 240) → rgba(0, 0, 0, 0)   [ΔEOK 0.34009 · banda cor ±0.0005 · Δalfa 1 · banda corAlfa ±0.005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.width",
+        "prod": "175px",
+        "design": "167px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "width: 175px → 167px   [Δ 8 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.caixa.w",
+        "prod": 175,
+        "design": 167,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.w: 175 → 167   [Δ 8 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.caixa.h",
+        "prod": 32,
+        "design": 30,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.h: 32 → 30   [Δ 2 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoPrincipal.icone",
+        "prod": "com svg",
+        "design": "sem svg",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "presença do ícone"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.height",
+        "prod": "32px",
+        "design": "30px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "height: 32px → 30px   [Δ 2 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.padding",
+        "prod": "0px 10px",
+        "design": "0px 12px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "padding: 0px 10px → 0px 12px   [Δ 2 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.fontFamily",
+        "prod": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+        "design": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontFamily: IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif → IBM Plex Sans,ui-sans-serif,system-ui,sans-serif"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.fontSize",
+        "prod": "14px",
+        "design": "12.5px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontSize: 14px → 12.5px   [Δ 1.5 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.lineHeight",
+        "prod": "20px",
+        "design": "12.5px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "lineHeight: 20px → 12.5px   [Δ 7.5 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.color",
+        "prod": "oklch(0.94 0.005 90)",
+        "design": "oklch(0.72 0.005 90)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "color: oklch(0.94 0.005 90) → oklch(0.72 0.005 90)   [ΔEOK 0.22 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.backgroundColor",
+        "prod": "oklab(0.34 -0.004 -0.0069282 / 0.3)",
+        "design": "oklch(0.3 0.008 240)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "backgroundColor: oklab(0.34 -0.004 -0.0069282 / 0.3) → oklch(0.3 0.008 240)   [ΔEOK 0.04 · banda cor ±0.0005 · Δalfa 0.7 · banda corAlfa ±0.005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.borderRadius",
+        "prod": "6px",
+        "design": "8px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderRadius: 6px → 8px   [Δ 2 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.width",
+        "prod": "105px",
+        "design": "79px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "width: 105px → 79px   [Δ 26 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.boxShadow",
+        "prod": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+        "design": "none",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "boxShadow: rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px → none"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.caixa.w",
+        "prod": 105,
+        "design": 79,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.w: 105 → 79   [Δ 26 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.caixa.h",
+        "prod": 32,
+        "design": 30,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.h: 32 → 30   [Δ 2 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.botaoSecundario.icone",
+        "prod": "com svg",
+        "design": "sem svg",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "presença do ícone"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.n",
+        "prod": 3,
+        "design": 2,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "quantidade de elementos do papel"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.height",
+        "prod": "36px",
+        "design": "34.1875px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "height: 36px → 34.1875px   [Δ 1.8125 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.minHeight",
+        "prod": "0px",
+        "design": "auto",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "minHeight: 0px → auto   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.padding",
+        "prod": "0px 8px",
+        "design": "7px 28px 7px 10px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "padding: 0px 8px → 7px 28px 7px 10px   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.margin",
+        "prod": "4px 0px 0px",
+        "design": "0px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "margin: 4px 0px 0px → 0px   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.display",
+        "prod": "inline-block",
+        "design": "block",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "display: inline-block → block"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.fontFamily",
+        "prod": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+        "design": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontFamily: IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif → IBM Plex Sans,ui-sans-serif,system-ui,sans-serif"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.lineHeight",
+        "prod": "normal",
+        "design": "18.2px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "lineHeight: normal → 18.2px   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.color",
+        "prod": "oklch(0.965 0.004 240)",
+        "design": "oklch(0.94 0.005 90)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "color: oklch(0.965 0.004 240) → oklch(0.94 0.005 90)   [ΔEOK 0.02647 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.backgroundColor",
+        "prod": "oklch(0.26 0.006 240)",
+        "design": "oklch(0.3 0.008 240)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "backgroundColor: oklch(0.26 0.006 240) → oklch(0.3 0.008 240)   [ΔEOK 0.04005 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.borderRadius",
+        "prod": "6px",
+        "design": "8px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderRadius: 6px → 8px   [Δ 2 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.width",
+        "prod": "388.656px",
+        "design": "517px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "width: 388.656px → 517px   [Δ 128.344 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.caixa.w",
+        "prod": 388.7,
+        "design": 517,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.w: 388.7 → 517   [Δ 128.3 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoSelect.caixa.h",
+        "prod": 36,
+        "design": 34.2,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.h: 36 → 34.2   [Δ 1.8 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.n",
+        "prod": 4,
+        "design": 3,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "quantidade de elementos do papel"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.height",
+        "prod": "30px",
+        "design": "34.1875px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "height: 30px → 34.1875px   [Δ 4.1875 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.minHeight",
+        "prod": "0px",
+        "design": "auto",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "minHeight: 0px → auto   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.padding",
+        "prod": "0px 8px",
+        "design": "7px 10px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "padding: 0px 8px → 7px 10px   [Δ 7 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.margin",
+        "prod": "4px 0px 0px",
+        "design": "0px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "margin: 4px 0px 0px → 0px   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.display",
+        "prod": "inline-block",
+        "design": "block",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "display: inline-block → block"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.fontFamily",
+        "prod": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+        "design": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontFamily: IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif → IBM Plex Sans,ui-sans-serif,system-ui,sans-serif"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.fontSize",
+        "prod": "12.5px",
+        "design": "13px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontSize: 12.5px → 13px   [Δ 0.5 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.lineHeight",
+        "prod": "18.75px",
+        "design": "18.2px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "lineHeight: 18.75px → 18.2px   [Δ 0.55 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.borderRadius",
+        "prod": "5px",
+        "design": "8px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderRadius: 5px → 8px   [Δ 3 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.width",
+        "prod": "388.656px",
+        "design": "340.672px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "width: 388.656px → 340.672px   [Δ 47.984 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.caixa.w",
+        "prod": 388.7,
+        "design": 340.7,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.w: 388.7 → 340.7   [Δ 48 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.campoTexto.caixa.h",
+        "prod": 30,
+        "design": 34.2,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.h: 30 → 34.2   [Δ 4.2 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.n",
+        "prod": 4,
+        "design": 3,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "quantidade de elementos do papel"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.height",
+        "prod": "293px",
+        "design": "258.891px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "height: 293px → 258.891px   [Δ 34.109 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.minHeight",
+        "prod": "0px",
+        "design": "auto",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "minHeight: 0px → auto   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.padding",
+        "prod": "24px 0px",
+        "design": "16px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "padding: 24px 0px → 16px   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.margin",
+        "prod": "16px 0px 0px",
+        "design": "0px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "margin: 16px 0px 0px → 0px   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.gap",
+        "prod": "24px",
+        "design": "12px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "gap: 24px → 12px   [Δ 12 px · banda espacamento ±0.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.fontFamily",
+        "prod": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+        "design": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontFamily: IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif → IBM Plex Sans,ui-sans-serif,system-ui,sans-serif"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.fontSize",
+        "prod": "13.5px",
+        "design": "13px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontSize: 13.5px → 13px   [Δ 0.5 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.lineHeight",
+        "prod": "20.25px",
+        "design": "19.5px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "lineHeight: 20.25px → 19.5px   [Δ 0.75 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.color",
+        "prod": "oklch(0.965 0.004 240)",
+        "design": "oklch(0.94 0.005 90)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "color: oklch(0.965 0.004 240) → oklch(0.94 0.005 90)   [ΔEOK 0.02647 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.width",
+        "prod": "1224px",
+        "design": "1080px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "width: 1224px → 1080px   [Δ 144 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.boxShadow",
+        "prod": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+        "design": "none",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "boxShadow: rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px → none"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.caixa.w",
+        "prod": 1224,
+        "design": 1080,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.w: 1224 → 1080   [Δ 144 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.caixa.h",
+        "prod": 293,
+        "design": 258.9,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.h: 293 → 258.9   [Δ 34.1 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.icone.w",
+        "prod": 12,
+        "design": 15,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "icone.w: 12 → 15   [Δ 3 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.cartaoSecao.icone.h",
+        "prod": 12,
+        "design": 15,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "icone.h: 12 → 15   [Δ 3 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.minHeight",
+        "prod": "0px",
+        "design": "auto",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "minHeight: 0px → auto   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.gap",
+        "prod": "5px",
+        "design": "normal",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "gap: 5px → normal   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.display",
+        "prod": "flex",
+        "design": "block",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "display: flex → block"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.alignItems",
+        "prod": "center",
+        "design": "normal",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "alignItems: center → normal"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.fontFamily",
+        "prod": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+        "design": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontFamily: IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif → IBM Plex Sans,ui-sans-serif,system-ui,sans-serif"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.fontSize",
+        "prod": "11px",
+        "design": "10.5px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontSize: 11px → 10.5px   [Δ 0.5 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.fontWeight",
+        "prod": "500",
+        "design": "600",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontWeight: 500 → 600"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.lineHeight",
+        "prod": "16.5px",
+        "design": "15.75px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "lineHeight: 16.5px → 15.75px   [Δ 0.75 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.letterSpacing",
+        "prod": "normal",
+        "design": "0.42px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "letterSpacing: normal → 0.42px   [não-mensurável · comparado como texto]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.textTransform",
+        "prod": "none",
+        "design": "uppercase",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "textTransform: none → uppercase"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.color",
+        "prod": "oklch(0.72 0.005 90)",
+        "design": "oklch(0.67 0.005 90)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "color: oklch(0.72 0.005 90) → oklch(0.67 0.005 90)   [ΔEOK 0.05 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.borderColor",
+        "prod": "oklch(0.34 0.008 240)",
+        "design": "oklch(0.67 0.005 90)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderColor: oklch(0.34 0.008 240) → oklch(0.67 0.005 90)   [ΔEOK 0.33024 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.width",
+        "prod": "388.656px",
+        "design": "340.672px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "width: 388.656px → 340.672px   [Δ 47.984 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.rotuloCampo.caixa.w",
+        "prod": 388.7,
+        "design": 340.7,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.w: 388.7 → 340.7   [Δ 48 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.n",
+        "prod": 4,
+        "design": 3,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "quantidade de elementos do papel"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.height",
+        "prod": "16.5px",
+        "design": "13.1875px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "height: 16.5px → 13.1875px   [Δ 3.3125 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.fontFamily",
+        "prod": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+        "design": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontFamily: IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif → IBM Plex Sans,ui-sans-serif,system-ui,sans-serif"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.fontWeight",
+        "prod": "500",
+        "design": "600",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "fontWeight: 500 → 600"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.lineHeight",
+        "prod": "16.5px",
+        "design": "13.2px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "lineHeight: 16.5px → 13.2px   [Δ 3.3 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.letterSpacing",
+        "prod": "1.1px",
+        "design": "0.66px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "letterSpacing: 1.1px → 0.66px   [Δ 0.44 px · banda tipografia ±0]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.color",
+        "prod": "oklch(0.74 0.008 240)",
+        "design": "oklch(0.67 0.005 90)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "color: oklch(0.74 0.008 240) → oklch(0.67 0.005 90)   [ΔEOK 0.07112 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.borderColor",
+        "prod": "oklch(0.34 0.008 240)",
+        "design": "oklch(0.67 0.005 90)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "borderColor: oklch(0.34 0.008 240) → oklch(0.67 0.005 90)   [ΔEOK 0.33024 · banda cor ±0.0005]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.width",
+        "prod": "1190px",
+        "design": "1046px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "width: 1190px → 1046px   [Δ 144 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.caixa.w",
+        "prod": 1190,
+        "design": 1046,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.w: 1190 → 1046   [Δ 144 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "COMPONENTE",
+        "campo": "comp.tituloSecao.caixa.h",
+        "prod": 16.5,
+        "design": 13.2,
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "caixa.h: 16.5 → 13.2   [Δ 3.3 px · banda caixa ±1.5]"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingEsq",
+        "prod": "24px",
+        "design": "48px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingDir",
+        "prod": "24px",
+        "design": "48px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroEsq",
+        "prod": "24px",
+        "design": "48px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroTopo",
+        "prod": "24px",
+        "design": "54px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 30px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.cartoes.esq",
+        "prod": "0px",
+        "design": "48px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 48px"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.cartoes.dir",
+        "prod": "0px",
+        "design": "96px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 96px"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.cartoes.espaco",
+        "prod": "12px",
+        "design": "14px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 2px"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "render.design",
+        "prod": "—",
+        "design": "oficina-fila.css",
+        "veredito": "NÃO MEDI",
+        "detalhe": "1 folha(s) CSS com href e ZERO regras: 404 ou bloqueio. Cor e espaçamento deste lado NÃO são confiáveis"
+      }
+    ]
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "f1d071b3f5cd9b9b08933eb0be84d8b4fccb73438ae77628792c1caa34ea422e",
+  "prodSha": "7977f7cb1b01f4975766b7fd87f65ae85e897471444819968f64dfe2b9cef87c",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/stock-transfers/create",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-28T08:09:59.716Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

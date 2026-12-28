@@ -1,0 +1,282 @@
+{
+  "url": "https://staging.oimpresso.com/home",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 725,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Visão geral R$ 7,9k vendas · R$ 7,8k a receber · R$ 0,00 despesas Bem-vindo , CI Período Dia Semana Mês De Até Líquido no período R$ 102,08 Vendas R$ 7.857,02 incluindo impostos A receber R$ 7.754,94 líquido de descontos de razão Despesas R$ 0,00 lançadas no período Contrapartidas mesmo período Compras R$ 0,00 incluindo impostos A pagar R$ 0,00 líquido de descontos Devolução de venda R$ 0,00 no período Devolução de compra R$ 0,00 devido ao fornecedor Pendências agora Nada pendente. Vendas por dia últimos 30 dias Vendas por dia, últimos 30 dias : total de R$ 612,46 no período; maior valor em 21/12 , R$ 312,46 . Período Valor 29/11 R$ 0,00 30/11 R$ 0,00 01/12 R$ 0,00 02/12 R$ 0,00 03/12 R$ 0,00 04/12 R$ 0,00 05/12 R$ 0,00 06/12 R$ 0,00 07/12 R$ 0,00 08/12 R$ 0,00 09/12 R$ 0,00 10/12 R$ 0,00 11/12 R$ 0,00 12/12 R$ 0,00 13/12 R$ 0,00 14/12 R$ 0,00 15/12 R$ 0,00 16/12 R$ 0,00 17/12 R$ 0,00 18/12 R$ 0,00 19/12 R$ 0,00 20/12 R$ 0,00 21/12 R$ 312,46 22/12 R$ 300,00 23/12 R$ 0,00 24/12 R$ 0,00 25/12 R$ 0,00 26/12 R$ 0,00 27/12 R$ 0,00 28/12 R$ 0,00 Vendas por mês ano fiscal Vendas por mês, ano fiscal : total de R$ 7.857,02 no período; maior valor em out , R$ 7.244,56 . Período Valor jan R$ 0,00 fev R$ 0,00 mar R$ 0,00 abr R$ 0,00 mai R$ 0,00 jun R$ 0,00 jul R$ 0,00 ago R$ 0,00 set R$ 0,00 out R$ 7.244,56 nov R$ 0,00 dez R$ 612,46 Vencimentos de venda Vencimentos de compra Estoque mínimo Pedidos de venda Expedições pendentes Nada em vencimentos de venda Quando houver registros nesta lista, eles aparecem aqui. Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 38,
+    "paddingDir": 38,
+    "maxWidth": null,
+    "respiroEsq": 38,
+    "respiroTopo": 24
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "cabecalho",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "kpis",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "contrapartidas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "pendencias",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "graficos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "grades",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Período",
+        "cabecalhoTipo": {
+          "fontPx": 13.5,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "center",
+        "larguraPct": 44.8,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 13.5,
+        "weight": "700",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Valor",
+        "cabecalhoTipo": {
+          "fontPx": 13.5,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 55.2,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 13.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 30,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

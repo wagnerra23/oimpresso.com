@@ -1,0 +1,32 @@
+{
+  "id": "Repair/Index",
+  "module": "Repair",
+  "source": "repair-page.jsx",
+  "target": "resources/js/Pages/Repair/Index.tsx",
+  "token": "rep-reparos",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/repair-index.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "e1944be93fd9a831aa9ac99129e8777f94037d29e81566374a71eb43e1afc533",
+  "prodSha": "ef87de3b207d61f4fc2d361c5eeca0c2a9d05e7b9b4bde2ef30f2d7450f055be",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/repair/repair",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-28T08:09:59.714Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

@@ -1,0 +1,303 @@
+{
+  "url": "https://staging.oimpresso.com/reports/sales-representative-report",
+  "saude": {
+    "folhasVazias": [
+      "app.css",
+      "vendor.css",
+      "app.css"
+    ],
+    "tokensMortos": [
+      "--accent",
+      "--pos",
+      "--neg",
+      "--warn",
+      "--text-dim",
+      "--bg-2",
+      "--border"
+    ],
+    "escopoTokens": "título",
+    "nFolhas": 16,
+    "fontes": {
+      "usadas": [
+        "times new roman"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 952,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": null,
+    "cockpit": null,
+    "cockpitDataTheme": null,
+    "tituloCor": "rgb(0, 0, 0)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "light",
+  "assinatura": "CI Biz Associação Captação Direitos Educação física Pacientes Fisioterapia Casos Quesitos Plano e cobrança Equipe e acessos Auditoria do escritório Linha de cuidado Profissionais Medicina Históricos recebidos Nutrição Psicologia Serviço social Terapia ocupacional Visão geral Usuários Clientes Produtos Assistência técnica Vendas Compras Relatórios Relatório de lucros / perdas Relatório fiscal Relatório de fornecedor e cliente Relatório de grupos de clientes relatório de estoque Produtos de tendência Relatório de Itens Relatório de compra do produto Relatório de venda do produto Relatório de pagamento de compra vender relatório de pagamento Relatório de registro Relatório do Agente Comercial Registro de atividade Configurações Fluxos e regras Sidebar Menu Collapse Sidebar Calendário Adicionar a fazer Application Tour Calculator Reparar Today's Profit 12/28/2026 Notifications CI Signed in as CI Perfil Desconectar Relatório do Agente Comercial Filtros Usuário: Todos os usuários CI Mr Gracie Bednar Mr Peter Treutel Mr Aisha Hahn Mr Okey Jaskolski Mr Josiane Walker Mr Cedrick Braun Mr Ryley Boyle Mr June Deckow Mr Tyrel D'Amore Mr Lilyan Bruen Mr Itzel Maggio Mr Laurie Cronin Mr Dorthy Gleason Mr Tremayne Ferry Mr Osbaldo Daniel Mr Nico Kreiger Mr Glenna Schmeler Mr Janie Fisher Mr Katrina Luettgen Mr Leanna Lind Mr Prudence Wuckert Mr Patricia Adams Mr Lacy Jacobson Mr Fern Spencer Mr Lauriane Bergstrom Mr Mabel Predovic ADR0265 Fio ADR0265 Fio Mr Paige Kshlerin Pedro Souza Mr Gennaro Dietrich Mr Coleman Lubowitz Mr Kelsi Casper Mr Beatrice Dach Mr Audreanne Kuphal Mr Laurianne Tillman Mr Sonia Walter Mr Eileen Raynor Mr Germaine Pfeffer Mr Sam Thiel Mr Houston McKenzie Mr Jessy Schmidt Mec Teste6116 Mec Teste5035 Mec Smoke Mec Teste9946 Mec Teste7987 Mr Elinor Schmitt Mr Eva Gaylord Mr Edwina Witting Mr Verner Wolff Mr Wyman Fahey Mr Joel Thompson Mr Pascale Schiller Mr Maude White Mr Kailyn Parker Mr Issac Turner Mr Brain Langosh Mr Teagan Feil Mr Ashlynn Fahey Mr Ludwig Gottlieb Mr Jacinto Hansen Mr Georgette Upton Mr Mandy Ernser Mr Jason Tillman Mr Vernon Schmeler Mr Freeda Kemmer Mr Erich Gibson Mr Al Bechtelar Mr Gonzalo King TSA Super Mr Brandyn Schmeler Mr Augustine Reichel Mr Alisa Upton Mr Bridie White Mr Carlie McKenzie Mr Burley Huel Mr Shanon Dickinson Mr Brendan Deckow Mr Phoebe Gutkowski Mr Beth Eichmann Mr Dane Kling Mr Maximilian Gaylord Mr Giovanny Kemmer Mr Jamison Bogan Mr Davon Zulauf Mr Marilyne Wolf Mr Gaston Keeling Todos os usuários Local comercial: Todos os locais Matriz PR12891 (PR12891) Todos os locais Intervalo de datas: Resumo Venda total - Total de retorno de vendas: Lek 6,622.46 - Lek 0.00 = Lek 6,622.46 Pagamento total com comissão: Comissão total de vendas: Despesa total: Lek 0.00 Vendas adicionadas Vendas com comissão Despesas Mostrar 25 50 100 200 500 1,000 Todos entradas Exportar para CSV Exportar para Excel Imprimir Visibilidade da coluna Exportar para PDF Data Nº da fatura Nome do cliente Localização Estado do pagamento Valor total Total pago Total restante Total: Parcial - 2 Lek 312.46 Lek 102.08 Saldo devedor - Lek 210.38 Devolução a receber - Lek 0.00 12/21/2026 18:43 2 Consumidor final PR12891 Matriz PR12891 Parcial Lek 156.23 Lek 50.00 Lek 106.23 12/21/2026 18:33 1 Consumidor final PR12891 Matriz PR12891 Parcial Lek 156.23 Lek 52.08 Lek 104.15 Mostrando 1 a 2 de 2 entradas Anterior 1 Próximo Mostrar 25 50 100 200 500 1,000 Todos entradas Exportar para CSV Exportar para Excel Imprimir Visibilidade da coluna Exportar para PDF Data Nº da fatura Nome do cliente Localização Estado do pagamento Valor total Total pago Total restante Total: Parcial - 2 Lek 312.46 Lek 102.08 Saldo devedor - Lek 210.38 Devolução a receber - Lek 0.00 12/21/2026 18:43 2 Consumidor final PR12891 Matriz PR12891 Parcial Lek 156.23 Lek 50.00 Lek 106.23 12/21/2026 18:33 1 Consumidor final PR12891 Matriz PR12891 Parcial Lek 156.23 Lek 52.08 Lek 104.15 Mostrando 1 a 2 de 2 entradas Anterior 1 Próximo Mostrar 25 50 100 200 500 1,000 Todos entradas Exportar para CSV Exportar para Excel Imprimir Visibilidade da coluna Exportar para PDF Data Número de referência Categoria de despesa Localização Estado do pagamento Valor total Despesa para Nota de despesas Total: Lek 0.00 Sem dados disponíveis na tabela Mostrando 0 a 0 de 0 entradas Anterior Próximo - V6.4 | Copyright © 2026 All rights reserved. × Benefício de hoje Fechar Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Só essenciais Aceitar tudo Tour da Aplicação Vamos passar pelo aplicativo em 7 passos rápidos ... « Anterior Próximo » Tour final Hoje Ontem Ultimos 7 Dias Ultimos 30 Dias Este Mês Mês Passado Este mês no ano passado Este ano Ano passado Exercício em curso Último exercício financeiro Faixa Personalizada Limpar Aplicar",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.tw-flex",
+    "areaLargura": 1264,
+    "janela": 1280,
+    "paddingEsq": 0,
+    "paddingDir": 0,
+    "maxWidth": null,
+    "respiroEsq": 0,
+    "respiroTopo": 4958
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 32,
+      "weight": "700",
+      "color": "rgb(0, 0, 0)"
+    },
+    "primary": {
+      "bg": "rgba(239, 239, 239, 0.3)",
+      "color": "rgba(16, 16, 16, 0.3)",
+      "border": "rgba(118, 118, 118, 0.3)"
+    },
+    "filterRows": null,
+    "contratos": [],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Data",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 12,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Nº da fatura",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 8.9,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Nome do cliente",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 18.3,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Localização",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11.2,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Estado do pagamento",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": "A",
+        "align": "left",
+        "larguraPct": 15.4,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 5,
+        "cabecalho": "Valor total",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 7.8,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Total pago",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 7.8,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 7,
+        "cabecalho": "Total restante",
+        "cabecalhoTipo": {
+          "fontPx": 16,
+          "weight": "700",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 17.6,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 16,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 2,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

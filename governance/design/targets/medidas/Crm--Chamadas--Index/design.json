@@ -1,0 +1,403 @@
+{
+  "url": "http://127.0.0.1:43391/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [
+      "oficina-fila.css"
+    ],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 88,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 790,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI 1 WR Seu chamado 83 foi respondido. Ver resposta OFFICEIMPRESSO · matriz · 10 leads · 12 acompanhamentos · 4 propostas · papel: Administrador CRM Registro de chamadas Atualizado 04:41 Administrador Comercial (Bianca) Financeiro (Cláudia) Estado Com dados Carregando Erro Vazio Portal do contato Adicionar lead Painel Leads Acompanhamentos Campanhas Login de contatos Comissões Registro de chamadas Relatórios Modelo de proposta Propostas Marketplace B2B Pedido de ordem Fontes e estágios Configurações Filtros Contato, autor do registro e intervalo de datas. Recolher Contato Todos Padaria Estrela Clínica Vida Plena João Reis Acme Comércio Ltda Mercado União Posto BR Centro TechPro Equipamentos Studio Foco Registro criado por Todos Bianca Lemos Rafael Torres Cláudia Nunes Marcos Vinícius Intervalo de datas Todos Hoje Últimos 7 dias Últimos 30 dias Registro de chamadas 8 de 8 Confortável Compacto Hora de início ↕ Hora de término Duração da chamada Tipo de chamada Nº do contato Contato Usuário Registro criado por 28/12/2026 09:12 28/12/2026 09:18 00:06:12 Efetuada (14) 99812-4410 Padaria Estrela Bianca Lemos Bianca Lemos 28/12/2026 10:02 28/12/2026 10:05 00:02:48 Recebida (14) 3622-1180 Clínica Vida Plena Marcos Vinícius Marcos Vinícius 28/12/2026 11:40 28/12/2026 11:41 00:00:22 Perdida (14) 99140-7722 João Reis Bianca Lemos Bianca Lemos 27/12/2026 14:22 27/12/2026 14:39 00:17:03 Efetuada (14) 3624-9010 Acme Comércio Ltda Rafael Torres Rafael Torres 27/12/2026 16:50 27/12/2026 16:58 00:08:31 Recebida (14) 99630-1187 Mercado União Bianca Lemos Bianca Lemos 26/12/2026 08:45 26/12/2026 08:52 00:07:14 Efetuada (14) 3622-8877 Posto BR Centro Rafael Torres Rafael Torres 25/12/2026 15:05 25/12/2026 15:09 00:04:02 Efetuada (14) 99771-3388 TechPro Equipamentos Marcos Vinícius Marcos Vinícius 24/12/2026 09:30 24/12/2026 09:33 00:03:19 Recebida (14) 99442-0021 Studio Foco Bianca Lemos Bianca Lemos Selecione linhas para excluir em massa. Excluir selecionados",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 36
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "rgb(255, 255, 255)",
+      "border": "oklch(0.7 0.15 295)"
+    },
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "resposta-nova",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-filtros",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-chamadas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 16,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataBr": [
+            "28/12/2026",
+            "27/12/2026",
+            "26/12/2026"
+          ]
+        }
+      },
+      {
+        "nome": "crm-toolbar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "CHECKBOX",
+        "align": "center",
+        "larguraPct": 2.6,
+        "mono": false,
+        "corPropria": null,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": true,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Hora de início↕",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11.4,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Hora de término",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11.4,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Duração da chamada",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 11.8,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Tipo de chamada",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 10.6,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 10.5,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "999px",
+          "borda": true,
+          "bg": "oklch(0.34 0.11 150)",
+          "dot": false
+        }
+      },
+      {
+        "col": 5,
+        "cabecalho": "Nº do contato",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11.2,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Contato",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 15.9,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 7,
+        "cabecalho": "Usuário",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 12.1,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 8,
+        "cabecalho": "Registro criado por",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 12.9,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "fixed",
+      "colunasDeclaradas": 0,
+      "linhas": 8,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "609px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 609
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

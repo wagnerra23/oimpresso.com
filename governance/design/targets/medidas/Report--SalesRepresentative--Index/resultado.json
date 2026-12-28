@@ -1,0 +1,563 @@
+{
+  "id": "Report/SalesRepresentative/Index",
+  "module": "Report",
+  "source": "comissoes-page.jsx",
+  "target": "resources/js/Pages/Report/SalesRepresentative/Index.tsx",
+  "token": "comissoes",
+  "lado": "ambos",
+  "contrato": null,
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — tema pela metade em: tema.lados (light).",
+    "bugs": 34,
+    "shell": 0,
+    "drawer": 0,
+    "sameTheme": false,
+    "porDim": {
+      "D2": {
+        "diverge": 3,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D4": {
+        "diverge": 23,
+        "bug": 23,
+        "semDado": 0,
+        "igual": 0
+      },
+      "D6": {
+        "diverge": 7,
+        "bug": 6,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D8": {
+        "diverge": 6,
+        "bug": 5,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D9": {
+        "diverge": 8,
+        "bug": 0,
+        "semDado": 1,
+        "igual": 0
+      },
+      "SHELL": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 4,
+        "igual": 0
+      },
+      "D7": {
+        "diverge": 2,
+        "bug": 0,
+        "semDado": 1,
+        "igual": 0
+      },
+      "SAÚDE": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      }
+    },
+    "rows": [
+      {
+        "dim": "D2",
+        "campo": "layout",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D4",
+        "campo": "título font-size",
+        "prod": "32px",
+        "design": "22px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 10px · banda tituloPx ±1px"
+      },
+      {
+        "dim": "D4",
+        "campo": "título font-weight",
+        "prod": 700,
+        "design": 600,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 100 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D6",
+        "campo": "cor",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D8",
+        "campo": "kpi align",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D9",
+        "campo": "resposta-nova",
+        "prod": "ausente",
+        "design": "presente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "col0.cabeçalho",
+        "prod": "\"Data\"",
+        "design": "(sem título · caixa de seleção)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D8",
+        "campo": "col0.alcancavel",
+        "prod": "sem elemento clicavel",
+        "design": "CHECKBOX",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "o design alcanca o destino; a prod imprime texto morto"
+      },
+      {
+        "dim": "D2",
+        "campo": "col0.blocos de texto",
+        "prod": 1,
+        "design": 0,
+        "veredito": "DIVERGE (dado?)",
+        "detalhe": "pode ser render condicional dirigido por dado — confira a célula antes de tratar como defeito"
+      },
+      {
+        "dim": "D9",
+        "campo": "col1.cabeçalho",
+        "prod": "\"Nº da fatura\"",
+        "design": "\"Comissionado\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D4",
+        "campo": "col1.peso",
+        "prod": 400,
+        "design": 600,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 200 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D6",
+        "campo": "col1.cor",
+        "prod": "herda a da linha",
+        "design": "cor própria",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col1.font-size",
+        "prod": "16px",
+        "design": "12px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 4px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D2",
+        "campo": "col1.blocos de texto",
+        "prod": 1,
+        "design": 3,
+        "veredito": "DIVERGE (dado?)",
+        "detalhe": "pode ser render condicional dirigido por dado — confira a célula antes de tratar como defeito"
+      },
+      {
+        "dim": "D6",
+        "campo": "col1.pílula",
+        "prod": "ausente",
+        "design": "presente",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D9",
+        "campo": "col2.cabeçalho",
+        "prod": "\"Nome do cliente\"",
+        "design": "\"Regra\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D4",
+        "campo": "col2.mono",
+        "prod": "sem mono",
+        "design": "mono",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col2.peso",
+        "prod": 400,
+        "design": 600,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 200 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D6",
+        "campo": "col2.cor",
+        "prod": "herda a da linha",
+        "design": "cor própria",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col2.font-size",
+        "prod": "16px",
+        "design": "11.5px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 4.5px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D2",
+        "campo": "col2.blocos de texto",
+        "prod": 1,
+        "design": 2,
+        "veredito": "DIVERGE (dado?)",
+        "detalhe": "pode ser render condicional dirigido por dado — confira a célula antes de tratar como defeito"
+      },
+      {
+        "dim": "D6",
+        "campo": "col2.pílula",
+        "prod": "ausente",
+        "design": "presente",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D9",
+        "campo": "col3.cabeçalho",
+        "prod": "\"Localização\"",
+        "design": "\"Faturado\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D4",
+        "campo": "col3.mono",
+        "prod": "sem mono",
+        "design": "mono",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D8",
+        "campo": "col3.align",
+        "prod": "left",
+        "design": "right",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "o alinhamento é da CÉLULA — classe num filho não alinha o <td> nem o cabeçalho"
+      },
+      {
+        "dim": "D4",
+        "campo": "col3.font-size",
+        "prod": "16px",
+        "design": "12.5px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 3.5px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D9",
+        "campo": "col4.cabeçalho",
+        "prod": "\"Estado do pagamento\"",
+        "design": "\"Meta\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D4",
+        "campo": "col4.mono",
+        "prod": "sem mono",
+        "design": "mono",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col4.peso",
+        "prod": 400,
+        "design": 600,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 200 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D6",
+        "campo": "col4.cor",
+        "prod": "cor própria",
+        "design": "herda a da linha",
+        "veredito": "DIVERGE (fonte)"
+      },
+      {
+        "dim": "D8",
+        "campo": "col4.alcancavel",
+        "prod": "A",
+        "design": "sem elemento clicavel",
+        "veredito": "DIVERGE (fonte)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col4.font-size",
+        "prod": "16px",
+        "design": "12px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 4px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D9",
+        "campo": "col5.cabeçalho",
+        "prod": "\"Valor total\"",
+        "design": "\"Comissão\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D4",
+        "campo": "col5.mono",
+        "prod": "sem mono",
+        "design": "mono",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col5.peso",
+        "prod": 400,
+        "design": 600,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 200 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D6",
+        "campo": "col5.cor",
+        "prod": "herda a da linha",
+        "design": "cor própria",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D8",
+        "campo": "col5.align",
+        "prod": "left",
+        "design": "right",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "o alinhamento é da CÉLULA — classe num filho não alinha o <td> nem o cabeçalho"
+      },
+      {
+        "dim": "D4",
+        "campo": "col5.font-size",
+        "prod": "16px",
+        "design": "12.5px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 3.5px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D9",
+        "campo": "col6.cabeçalho",
+        "prod": "\"Total pago\"",
+        "design": "\"Situação\"",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D4",
+        "campo": "col6.peso",
+        "prod": 400,
+        "design": 500,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 100 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D6",
+        "campo": "col6.cor",
+        "prod": "herda a da linha",
+        "design": "cor própria",
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D4",
+        "campo": "col6.font-size",
+        "prod": "16px",
+        "design": "12px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 4px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D9",
+        "campo": "col7.cabeçalho",
+        "prod": "\"Total restante\"",
+        "design": "(sem título)",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "mesma posição entre colunas alinhadas, cabeçalho diferente"
+      },
+      {
+        "dim": "D4",
+        "campo": "col7.peso",
+        "prod": 400,
+        "design": 500,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 100 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D8",
+        "campo": "col7.alcancavel",
+        "prod": "sem elemento clicavel",
+        "design": "BUTTON",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "o design alcanca o destino; a prod imprime texto morto"
+      },
+      {
+        "dim": "D8",
+        "campo": "col7.align",
+        "prod": "left",
+        "design": "right",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "o alinhamento é da CÉLULA — classe num filho não alinha o <td> nem o cabeçalho"
+      },
+      {
+        "dim": "D4",
+        "campo": "col7.font-size",
+        "prod": "16px",
+        "design": "11.5px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 4.5px · banda tipografia ±0px"
+      },
+      {
+        "dim": "D4",
+        "campo": "cabeçalho.font-size",
+        "prod": "16px",
+        "design": "11px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "em 6 coluna(s): col1, col2, col3, col4, col5, col6 · banda tipografia ±0"
+      },
+      {
+        "dim": "D4",
+        "campo": "cabeçalho.peso",
+        "prod": "700",
+        "design": "600",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "em 6 coluna(s): col1, col2, col3, col4, col5, col6 · banda tipografia ±0"
+      },
+      {
+        "dim": "D4",
+        "campo": "cabeçalho.caixa",
+        "prod": "none",
+        "design": "uppercase",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "em 6 coluna(s): col1, col2, col3, col4, col5, col6 · banda tipografia ±0"
+      },
+      {
+        "dim": "D4",
+        "campo": "cabeçalho.espaçamento",
+        "prod": "0px",
+        "design": "0.44px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "em 6 coluna(s): col1, col2, col3, col4, col5, col6 · banda tipografia ±0"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.atalhoTopo.presenca",
+        "prod": "0 el (.sb-shortcuts .sb-shortcut)",
+        "design": "0 el (.sb-menu > .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.containerMenu.presenca",
+        "prod": "0 el (.sb-menu-grouped)",
+        "design": "1 el (.sb-menu)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.grupoHeader.presenca",
+        "prod": "0 el (.sb-group-h)",
+        "design": "0 el (.sb-group-h)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.itemGrupo.presenca",
+        "prod": "0 el (.sb-item)",
+        "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingEsq",
+        "prod": "0px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.tw-flex × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingDir",
+        "prod": "0px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 24px · área main.tw-flex × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiro",
+        "prod": "1264px de área",
+        "design": "1224px de área",
+        "veredito": "SEM-DADO",
+        "detalhe": "áreas de largura diferente: o respiro geométrico não se compara. Meça os dois lados na mesma largura de janela"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "render.prod",
+        "prod": "app.css, vendor.css, app.css",
+        "design": "—",
+        "veredito": "NÃO MEDI",
+        "detalhe": "3 folha(s) CSS com href e ZERO regras: 404 ou bloqueio. Cor e espaçamento deste lado NÃO são confiáveis"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "tokens.prod",
+        "prod": "--accent --pos --neg --warn --text-dim --bg-2 --border",
+        "design": "—",
+        "veredito": "NÃO MEDI",
+        "detalhe": "token de cor não resolve no escopo da página (título) — a cascata está incompleta e toda cor cai em fallback"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "render.design",
+        "prod": "—",
+        "design": "oficina-fila.css",
+        "veredito": "NÃO MEDI",
+        "detalhe": "1 folha(s) CSS com href e ZERO regras: 404 ou bloqueio. Cor e espaçamento deste lado NÃO são confiáveis"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "tema.lados",
+        "prod": "light",
+        "design": "dark",
+        "veredito": "NÃO MEDI",
+        "detalhe": "lados em temas diferentes: cor e contraste não se comparam. Ponha os dois no mesmo tema e meça de novo"
+      }
+    ]
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "9ce88f8ff5cdcee6587d5f95e3c6a74d12abb99be009a38a6b27b7637dc84662",
+  "prodSha": "f095601d6a621e7d01eb44dfbbfbdf735458dffdffaf791374c6d382e682e087",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/reports/sales-representative-report",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-28T08:09:59.715Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

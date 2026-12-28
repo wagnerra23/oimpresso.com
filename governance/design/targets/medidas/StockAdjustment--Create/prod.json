@@ -1,0 +1,458 @@
+{
+  "url": "https://staging.oimpresso.com/stock-adjustments/create",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 355,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Novo ajuste de estoque Ajustes manuais (perda, quebra, inventário) registrados em audit trail. Cancelar Salvar ajuste Dados gerais Filial * Selecione… Matriz PR12891 (PR12891) Ref. Nº Data * Tipo de ajuste * Normal (correção) Anormal (perda/quebra) Itens ajustados 0 itens Selecione um local antes de buscar produtos. Nenhum produto adicionado. Valor recuperado + Total Valor recuperado (R$) Valor ajustado R$ 0,00 Recuperado - R$ 0,00 Perda líquida R$ 0,00 Motivo / Notas Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": {
+      "n": 4,
+      "esq": 0,
+      "dir": 0,
+      "espaco": 12
+    },
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 24
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "oklch(0.205 0.009 240)",
+      "border": "oklch(0.34 0.008 240)"
+    },
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": {
+      "cartaoSecao": {
+        "seletor": "main .rounded-xl.border.bg-card",
+        "n": 4,
+        "ocultos": 0,
+        "css": {
+          "height": "191px",
+          "minHeight": "0px",
+          "padding": "24px 0px",
+          "margin": "16px 0px 0px",
+          "gap": "24px",
+          "display": "flex",
+          "alignItems": "normal",
+          "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+          "fontSize": "13.5px",
+          "fontWeight": "400",
+          "lineHeight": "20.25px",
+          "letterSpacing": "normal",
+          "textTransform": "none",
+          "color": "oklch(0.965 0.004 240)",
+          "backgroundColor": "oklch(0.3 0.008 240)",
+          "borderRadius": "12px",
+          "borderWidth": "1px",
+          "borderColor": "oklch(0.34 0.008 240)",
+          "opacity": "1",
+          "width": "1224px",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+          "textDecorationLine": "none"
+        },
+        "caixa": {
+          "w": 1224,
+          "h": 191
+        },
+        "icone": null,
+        "blocos": 9,
+        "texto": "Dados geraisFilial *Selecione…Matriz PR12891 (PR12891)Ref. NºData *Tipo de ajust",
+        "textoProprio": false
+      },
+      "tituloSecao": {
+        "seletor": "main .rounded-xl.border.bg-card h3",
+        "n": 4,
+        "ocultos": 0,
+        "css": {
+          "height": "16.5px",
+          "minHeight": "auto",
+          "padding": "0px",
+          "margin": "0px",
+          "gap": "normal",
+          "display": "block",
+          "alignItems": "normal",
+          "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+          "fontSize": "11px",
+          "fontWeight": "500",
+          "lineHeight": "16.5px",
+          "letterSpacing": "1.1px",
+          "textTransform": "uppercase",
+          "color": "oklch(0.74 0.008 240)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "borderWidth": "0px",
+          "borderColor": "oklch(0.34 0.008 240)",
+          "opacity": "1",
+          "width": "1190px",
+          "boxShadow": "none",
+          "textDecorationLine": "none"
+        },
+        "caixa": {
+          "w": 1190,
+          "h": 16.5
+        },
+        "icone": null,
+        "blocos": 1,
+        "texto": "Dados gerais",
+        "textoProprio": true
+      },
+      "rotuloCampo": {
+        "seletor": "main .rounded-xl.border.bg-card label",
+        "n": 5,
+        "ocultos": 0,
+        "css": {
+          "height": "16.5px",
+          "minHeight": "0px",
+          "padding": "0px",
+          "margin": "0px",
+          "gap": "5px",
+          "display": "flex",
+          "alignItems": "center",
+          "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+          "fontSize": "11px",
+          "fontWeight": "500",
+          "lineHeight": "16.5px",
+          "letterSpacing": "normal",
+          "textTransform": "none",
+          "color": "oklch(0.72 0.005 90)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderRadius": "0px",
+          "borderWidth": "0px",
+          "borderColor": "oklch(0.34 0.008 240)",
+          "opacity": "1",
+          "width": "288.5px",
+          "boxShadow": "none",
+          "textDecorationLine": "none"
+        },
+        "caixa": {
+          "w": 288.5,
+          "h": 16.5
+        },
+        "icone": null,
+        "blocos": 1,
+        "texto": "Filial *",
+        "textoProprio": true
+      },
+      "campoTexto": {
+        "seletor": "main .rounded-xl.border.bg-card input:not([type=hidden]):not([type=checkbox]):not([type=date])",
+        "n": 4,
+        "ocultos": 0,
+        "css": {
+          "height": "30px",
+          "minHeight": "0px",
+          "padding": "0px 8px",
+          "margin": "4px 0px 0px",
+          "gap": "normal",
+          "display": "inline-block",
+          "alignItems": "normal",
+          "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+          "fontSize": "12.5px",
+          "fontWeight": "400",
+          "lineHeight": "18.75px",
+          "letterSpacing": "normal",
+          "textTransform": "none",
+          "color": "oklch(0.94 0.005 90)",
+          "backgroundColor": "oklch(0.3 0.008 240)",
+          "borderRadius": "5px",
+          "borderWidth": "1px",
+          "borderColor": "oklch(0.34 0.008 240)",
+          "opacity": "1",
+          "width": "288.5px",
+          "boxShadow": "none",
+          "textDecorationLine": "none"
+        },
+        "caixa": {
+          "w": 288.5,
+          "h": 30
+        },
+        "icone": null,
+        "blocos": 0,
+        "texto": "",
+        "textoProprio": false
+      },
+      "campoSelect": {
+        "seletor": "main .rounded-xl.border.bg-card select",
+        "n": 2,
+        "ocultos": 0,
+        "css": {
+          "height": "36px",
+          "minHeight": "0px",
+          "padding": "0px 8px",
+          "margin": "4px 0px 0px",
+          "gap": "normal",
+          "display": "inline-block",
+          "alignItems": "center",
+          "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "lineHeight": "normal",
+          "letterSpacing": "normal",
+          "textTransform": "none",
+          "color": "oklch(0.965 0.004 240)",
+          "backgroundColor": "oklch(0.26 0.006 240)",
+          "borderRadius": "6px",
+          "borderWidth": "1px",
+          "borderColor": "oklch(0.34 0.008 240)",
+          "opacity": "1",
+          "width": "288.5px",
+          "boxShadow": "none",
+          "textDecorationLine": "none"
+        },
+        "caixa": {
+          "w": 288.5,
+          "h": 36
+        },
+        "icone": null,
+        "blocos": 2,
+        "texto": "Selecione…Matriz PR12891 (PR12891)",
+        "textoProprio": false
+      },
+      "botaoPrincipal": {
+        "seletor": "main button[type=submit]",
+        "n": 1,
+        "ocultos": 0,
+        "css": {
+          "height": "32px",
+          "minHeight": "auto",
+          "padding": "0px 10px",
+          "margin": "0px",
+          "gap": "6px",
+          "display": "flex",
+          "alignItems": "center",
+          "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+          "fontSize": "14px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "letterSpacing": "normal",
+          "textTransform": "none",
+          "color": "oklch(0.205 0.009 240)",
+          "backgroundColor": "oklch(0.7 0.15 295)",
+          "borderRadius": "6px",
+          "borderWidth": "0px",
+          "borderColor": "oklch(0.34 0.008 240)",
+          "opacity": "1",
+          "width": "129px",
+          "boxShadow": "none",
+          "textDecorationLine": "none"
+        },
+        "caixa": {
+          "w": 129,
+          "h": 32
+        },
+        "icone": {
+          "w": 16,
+          "h": 16,
+          "strokeWidth": "2px"
+        },
+        "blocos": 1,
+        "texto": "Salvar ajuste",
+        "textoProprio": true
+      },
+      "botaoSecundario": {
+        "seletor": "main button[type=button]:has(.lucide-arrow-left)",
+        "n": 1,
+        "ocultos": 0,
+        "css": {
+          "height": "32px",
+          "minHeight": "auto",
+          "padding": "0px 10px",
+          "margin": "0px",
+          "gap": "6px",
+          "display": "flex",
+          "alignItems": "center",
+          "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif",
+          "fontSize": "14px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "letterSpacing": "normal",
+          "textTransform": "none",
+          "color": "oklch(0.94 0.005 90)",
+          "backgroundColor": "oklab(0.34 -0.004 -0.0069282 / 0.3)",
+          "borderRadius": "6px",
+          "borderWidth": "1px",
+          "borderColor": "oklch(0.34 0.008 240)",
+          "opacity": "1",
+          "width": "105px",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+          "textDecorationLine": "none"
+        },
+        "caixa": {
+          "w": 105,
+          "h": 32
+        },
+        "icone": {
+          "w": 16,
+          "h": 16,
+          "strokeWidth": "2px"
+        },
+        "blocos": 1,
+        "texto": "Cancelar",
+        "textoProprio": true
+      }
+    },
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

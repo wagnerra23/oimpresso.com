@@ -1,0 +1,357 @@
+{
+  "url": "http://127.0.0.1:43391/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [
+      "oficina-fila.css"
+    ],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 88,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 803,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI 1 WR Seu chamado 83 foi respondido. Ver resposta OFFICEIMPRESSO · matriz · 10 leads · 12 acompanhamentos · 4 propostas · papel: Administrador CRM Relatórios Atualizado 04:44 Administrador Comercial (Bianca) Financeiro (Cláudia) Estado Com dados Carregando Erro Vazio Portal do contato Adicionar lead Painel Leads Acompanhamentos Campanhas Login de contatos Comissões Registro de chamadas Relatórios Modelo de proposta Propostas Marketplace B2B Pedido de ordem Fontes e estágios Configurações Filtros Intervalo de datas e categoria — os filtros dos relatórios do módulo. Recolher Intervalo de datas Todos Últimos 7 dias Últimos 30 dias Este mês Categoria de acompanhamento Todos Prospecção Orçamento Pós-venda Cobrança Instalação Acompanhamentos por usuário Usuário Agendado Aberto Concluído Cancelado Outros Acompanhamentos totais Bianca Lemos 3 1 4 0 0 8 Rafael Torres 2 1 3 1 0 7 Cláudia Nunes 1 0 2 0 1 4 Marcos Vinícius 2 1 2 1 0 6 Acompanhamentos por contatos Contato Agendado Aberto Concluído Cancelado Outros Acompanhamentos totais Padaria Estrela 2 1 1 0 0 4 Clínica Vida Plena 1 0 2 0 1 4 João Reis 0 1 0 1 0 2 Acme Comércio Ltda 1 0 3 0 0 4 TechPro Equipamentos 2 1 1 0 0 4 Construtora Vértice 0 1 0 1 0 2 Leads convertidos em cliente clique numa linha para ver quem foi Convertido por Total Bianca Lemos 3 Rafael Torres 2 Marcos Vinícius 1",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 36
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "rgb(255, 255, 255)",
+      "border": "oklch(0.7 0.15 295)"
+    },
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "resposta-nova",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-filtros",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-rel-usuario",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-rel-contato",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "crm-rel-conversao",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Usuário",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 20.8,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Agendado",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 12.3,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Aberto",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 12.3,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Concluído",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 12.3,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Cancelado",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 12.3,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 5,
+        "cabecalho": "Outros",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 10.4,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Acompanhamentos totais",
+        "cabecalhoTipo": {
+          "fontPx": 10,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.5
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 19.8,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "fixed",
+      "colunasDeclaradas": 0,
+      "linhas": 4,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "609px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 609
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

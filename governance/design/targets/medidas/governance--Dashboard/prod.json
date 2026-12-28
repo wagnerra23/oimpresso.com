@@ -1,0 +1,252 @@
+{
+  "url": "https://staging.oimpresso.com/governance/dashboard",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 673,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Governança Painel consolidado de governança do oimpresso. Constituição v1.1.0 — Art. 8 (Policy Gating) + Art. 9 (Auditoria) operacional. Wagner opera 5min/dia. ActionGate: Modo aviso Constituição ADRs pendentes 38 status proposto Políticas ativas 0 ligadas no catálogo Aprovações de skill 0 versões em revisão Atores registrados 1 sem revogação Ocorrências em 24 h 0 resultado diferente de concluído Conformidade 80% v1.1.0 — próx revisão 05/08/2026 SDD — Reestruturação (ADR 0275) Sem snapshot SDD ainda — cron `governance:sdd-scorecard-snapshot` roda 07:10 BRT. Saúde do ecossistema Jobs falhos em 24 h 0 fila do Horizon Custo de IA em 24 h R$ 0,00 tokens de entrada e saída Última narrativa — Brain A narrador inativo ADRs aguardando você ( 10 ) ver todos → adr Receita plana, ordem que só barra falta de estoque ao finalizar, MRP em Compras: substitui ARQ-0001, ARQ-0002 e TECH-0001 27/12/2026 0503 Restaurante vira módulo liberado por pacote (emenda da ADR 0277 §4, que mandava erradicar) 27/12/2026 0504 Captação: catálogo comum de editais, mantido pela plataforma, que a entidade traz para as próprias fontes 27/12/2026 0479 Usabilidade dos três públicos: espaço da clínica por nível, busca de pessoas, app do associado e hub da plataforma (emenda 0475) 27/12/2026 0481 /check-mobile fora dos espaços, só número completo e nomes só para quem vê contatos (emenda 0479 D4) 27/12/2026 0490 Regras por ramo dos relatórios: roupas e OS (emenda 0482) 27/12/2026 0467 Origem de cada dado (médico, equipe, paciente, manual) e relatório impresso para o médico avaliar; sugestão da IA só em modo pesquisa até a etapa 2 (emenda à ADR 0458) 27/12/2026 0468 AdvPerícia: o módulo Jurídico atende escritórios como empresa própria, recebendo o histórico só pelo NucleoPaciente (emenda à ADR 0461) 27/12/2026 0473 Texto clínico cifrado em repouso pela APP_KEY, sem reescrever o legado imutável 27/12/2026 0474 Clínica do profissional indicada pelo paciente: clínica é empresa, convite do paciente, compartilhamento autorizado por profissional e níveis de acesso 27/12/2026 Ocorrências em 24 h ( 0 ) ver detalhes → Sem alertas Nada anormal nas últimas 24h. Narrativas Brain A 24h ( 0 ) histórico → Sem narrativas Brain A ainda não rodou nas últimas 24h. Atalhos de governança Políticas Auditoria Drift ADRs proposto Documentos canônicos Constituição v1.1.0 Trust Tiers Architecture Identity Mesh Enforcement (8 mecanismos) Drift Migration Plan Audit cascata v1.1 KB completo → Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 48,
+    "paddingDir": 48,
+    "maxWidth": "1280px",
+    "respiroEsq": 48,
+    "respiroTopo": 48
+  },
+  "roles": {
+    "kpi": {
+      "count": 6,
+      "tag": "DIV",
+      "overflowX": false,
+      "items": [
+        {
+          "label": "ADRs pendentes",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Políticas ativ",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Aprovações de ",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Atores registr",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Ocorrências em",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Conformidade80",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        }
+      ]
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "kpis-constituicao",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 1,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataBr": [
+            "05/08/2026"
+          ]
+        }
+      },
+      {
+        "nome": "saude-ecossistema",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

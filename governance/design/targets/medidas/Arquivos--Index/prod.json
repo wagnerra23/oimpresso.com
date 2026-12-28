@@ -1,0 +1,374 @@
+{
+  "url": "https://staging.oimpresso.com/arquivos",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 7,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 1699,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Arquivos 51 arquivos · 196 KB · 0 no cofre cifrado Auditoria Acervo 51 Retenção Cofre Trilha 0 Todos 51 Sensível 0 Em uso 51 Histórico 0 Descartar 0 Mostrar excluídos Acervo de arquivos Arquivo Vinculado a Classificação Disco Tamanho Vence em 1-12.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 509 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-12.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 508 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-12.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 507 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-12.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 506 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-555006.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 505 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 35210112345678000199550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 504 NfeEmissao Em uso Restrito Disco comum 15 KB 24/01/2027 Vencendo 27d 1-11.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 504 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-11.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 503 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 35210112345678000199550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 434 NfeEmissao Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d 35210112345678000199550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 428 NfeEmissao Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d 35210000000000000000550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 426 NfeEmissao Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d 1-11.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 398 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-11.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 397 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-555006.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 396 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 35210112345678000199550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 395 NfeEmissao Em uso Restrito Disco comum 15 KB 24/01/2027 Vencendo 27d 1-10.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 395 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-10.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 394 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-10.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 393 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 1-10.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 392 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo 35210000000000000000550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 299 NfeEmissao Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d 35210112345678000199550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 297 NfeEmissao Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d 35210112345678000199550010000000011000000019.pdf · classificado por danfe-service-double-write Emissão de NF-e # 295 NfeEmissao Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d fio-servico.png Sem contexto mapeado Ordem de serviço # 64 ServiceOrder Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d fio-laudo.png Sem contexto mapeado Ordem de serviço # 64 ServiceOrder Em uso Restrito Disco comum 0 KB 24/01/2027 Vencendo 27d 1-10.xml XML de NF-e · · Lei 8.846/94 Art. 23 + SINIEF 07/2005 Art. 8 · classificado por nfe-service-double-write Emissão de NF-e # 231 NfeEmissao Em uso Restrito Disco comum 2 KB 25/10/2031 No prazo Página 1 de 3 · 51 item(s) 1 2 3 O acervo é administrativo: o arquivo continua sendo alcançado pela tela do dono. Baixar do cofre passa sempre pelo — direto não serve arquivo cifrado (ADR 0123 §6), e o link assinado expira em 60 min. Esta tela não envia arquivo: upload entra pelos módulos, via trait . Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 24
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "cabecalho",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "abas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "acervo-filtros",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "acervo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 25,
+          "snakeCru": 0
+        },
+        "exemplos": {
+          "dataBr": [
+            "25/10/2031",
+            "24/01/2027"
+          ]
+        }
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Arquivo",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 37.7,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "700",
+        "blocos": 4,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Vinculado a",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 13.8,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "700",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Classificação",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 10.4,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "500",
+        "blocos": 2,
+        "selecao": false,
+        "pill": {
+          "radius": "3.35544e+07px",
+          "borda": true,
+          "bg": "oklch(0.275 0.05 145)",
+          "dot": true
+        }
+      },
+      {
+        "col": 3,
+        "cabecalho": "Disco",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 7.6,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Tamanho",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 7.3,
+        "mono": true,
+        "corPropria": false,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 5,
+        "cabecalho": "Vence em",
+        "cabecalhoTipo": {
+          "fontPx": 12,
+          "weight": "500",
+          "transform": "none",
+          "letterSpacing": 0
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11.2,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 2,
+        "selecao": false,
+        "pill": {
+          "radius": "3.35544e+07px",
+          "borda": true,
+          "bg": "oklch(0.27 0.06 162)",
+          "dot": true
+        }
+      },
+      {
+        "col": 6,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "A",
+        "align": "right",
+        "larguraPct": 12.1,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "fixed",
+      "colunasDeclaradas": 7,
+      "linhas": 25,
+      "linhasComEstado": 10
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

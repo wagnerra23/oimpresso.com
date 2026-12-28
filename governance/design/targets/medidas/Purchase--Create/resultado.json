@@ -1,0 +1,32 @@
+{
+  "id": "Purchase/Create",
+  "module": "Purchase",
+  "source": "compras-grade-matrix.jsx",
+  "target": "resources/js/Pages/Purchase/Create.tsx",
+  "token": "cmp-grade",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/purchase-create.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "dd69cdda38e7cb13254ae59c9b0b92f8735437473e82d20522ac46df1cde0915",
+  "prodSha": "70dc910586a9dfe1058dc5d04a38d8e2c10d388a7a29cfb65d247bfc1d7a32da",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/purchases/create",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-28T08:09:59.713Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

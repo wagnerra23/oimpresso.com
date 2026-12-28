@@ -1,0 +1,32 @@
+{
+  "id": "governance/Dashboard",
+  "module": "governance",
+  "source": "governance-page.jsx",
+  "target": "resources/js/Pages/governance/Dashboard.tsx",
+  "token": "governance",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/governance.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: assimetria estrutural: 10 x 22 copies — um lado so casou copy de shell Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "4d337f79fd21b5a5aa526afd15386ee71bbb8e0a63c224aed55acf6c54274471",
+  "prodSha": "d2937049b25a8482830489782259593f3722f7e16b81db4a4b1b2e7a3c8f93b6",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/governance/dashboard",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-28T08:09:59.711Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

@@ -1,0 +1,182 @@
+{
+  "url": "https://staging.oimpresso.com/sells/create",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 6,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 672,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.965 0.004 240)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklab(0.26 -0.003 -0.00519615 / 0.95)",
+      "oklab(0.235 -0.005 -0.00866025 / 0.3)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Adicionar venda Registre uma venda completa — cliente, produtos, pagamento e frete. Dados Produtos Resumo Pagamento Mais opções Itens 0 Total venda R$ 0,00 Pago R$ 0,00 Status pgto Aguardando Dados da venda Cliente Digite ≥2 caracteres pra buscar. Limpe pra voltar ao cliente padrão. Data da venda Status Final Local Matriz PR12891 (PR12891) Veículo Selecione o cliente pra escolher ou cadastrar o veículo do atendimento. Produtos Digite ou bipe: nome, SKU, código de barras ou lote. Nenhum produto adicionado Use a busca acima ou aperte / pra focar. Buscar produto Resumo Tipo de desconto Porcentagem Valor do desconto Notas Despesas adicionais Subtotal produtos R$ 0,00 Total geral R$ 0,00 Pagamento Adicionar pagamento Pagamento 1 Valor Método Dinheiro Pago em Nota (opcional) Mais opções (frete, fatura, comissão, prazo, imposto) Esquema da fatura CI Default Nº da fatura Imposto do pedido Sem imposto Prazo de pagamento Dias Sinal para liberar a produção (%) Nota interna (equipe) Assinatura recorrente Marca esta venda como recorrente (gera próxima fatura automática). Bonificação Mercadoria dada ao cliente, sem cobrança. O estoque baixa como numa venda. Endereço de cobrança (se diferente de entrega) Usado pra NF-e quando cliente solicita faturamento em endereço diferente. Anexar documento (opcional) Aceita .pdf, .csv, .zip, .doc, .docx, .jpg, .png — máx 5MB. Entrega / Frete Detalhes de envio Endereço de entrega Custo de envio Status da remessa Selecionar Entregar a Adicione pelo menos 1 produto Cancelar Salvar e Imprimir Salvar venda Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 32,
+    "paddingDir": 32,
+    "maxWidth": "1280px",
+    "respiroEsq": 32,
+    "respiroTopo": 24
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 24,
+      "weight": "600",
+      "color": "oklch(0.965 0.004 240)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

@@ -1,0 +1,386 @@
+{
+  "url": "https://staging.oimpresso.com/fiscal/dfe",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 7,
+    "fontes": {
+      "usadas": [
+        "ui-sans-serif",
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 565,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": true,
+    "htmlDataTheme": "dark",
+    "cockpit": "interno",
+    "cockpitDataTheme": "dark",
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "Usamos cookies pra entender como você usa o oimpresso e melhorar a experiência. Dados sensíveis (CPF, email, telefone) não são capturados . Personalizar Só essenciais Aceitar tudo CB C Manifesto DF-e 3 aguardando ciência · R$ 4.500,00 · busca diária SEFAZ 3 aguardando ⌘ K Notas fiscais NF-e · NFC-e NFS-e Eventos Manifesto DF-e Certificado Tributação SPED e livros Aguardando ciência 3 Histórico O que é manifestação? Toda NF-e emitida com o seu CNPJ no destinatário deve ser manifestada no prazo que a SEFAZ dá para cada nota (coluna Prazo). 4 respostas: ciência · confirmação · desconhecimento · não realizada . Sem manifestar, escrita fiscal e CIAP ficam inconsistentes. Pendentes 3 Confirmadas 0 Desconhecidas 0 Não realizadas 0 Todas 3 Prazo mais curto primeiro Emitente Chave Status Prazo Valor Emissão Ações FORNECEDOR TESTE LTDA 12345678000199 3521…000022 Pendente 117d R$ 1.500,00 25/10 08:39 ciência confirmar desconhecer não realizada FORNECEDOR TESTE LTDA 12345678000199 3521…000019 Pendente 117d R$ 1.500,00 25/10 08:39 ciência confirmar desconhecer não realizada FORNECEDOR TESTE LTDA 12345678000199 3521…000020 Pendente 117d R$ 1.500,00 25/10 08:39 ciência confirmar desconhecer não realizada Débitos conhecidos desta tela Nenhuma manifestação chegava à SEFAZ, por nenhum caminho ManifestacaoService::buildConfig() e DistribuicaoDfeService::buildConfig() fazem select(['name','tax_number_1','state']) em business. A coluna state não existe: 133 colunas no schema canônico (database/schema/mysql-schema.sql), 133 no staging CT 100 e 133 em produção Hostinger, sem state nos três — e nenhuma das 43 migrations que tocam business a cria. Toda manifestação morre em SQLSTATE[42S22] Unknown column 'state', incluindo o ManifestacaoController::bulkConfirmar do próprio NfeBrasil. Os dois sites já carregam ?? 'SP', e o docblock diz *\"UF default 35 (SP) — manifestação é nacional, mas Tools exige cUF\"* — o default parece ter sido sempre a intenção, e a coluna no select o acidente. Era motor fiscal, e a decisão [W] veio em 2026-09-04: consertar pelo resolverUF canônico. Feito no PR #6748, nos dois sites (a lápide §5 2026-08-02 é explícita sobre corrigir só um de N) — e ali apareceram mais dois defeitos empilhados atrás deste. O #6748 mergeou em 2026-09-04 13:59 — o item fica aqui até esta tela ganhar um UC que prove a manifestação ponta-a-ponta, que é o que falta para ele sair de vez. buscar tudo NF-e navegar lista todos os atalhos Buscar Cmd+K — busque tasks, epics, cycles ou projects",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main-body",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 20,
+    "paddingDir": 20,
+    "maxWidth": null,
+    "respiroEsq": 20,
+    "respiroTopo": 14
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": 1,
+    "contratos": [
+      {
+        "nome": "sb-modos",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-topo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-corpo",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-reclamar",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-rodape",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "sb-alcas",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-subnav",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "fiscal-dfe-filters",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "debitos-conhecidos",
+        "classes": {
+          "dataIso": 3,
+          "dataBr": 0,
+          "snakeCru": 1
+        },
+        "exemplos": {
+          "dataIso": [
+            "2026-09-04",
+            "2026-08-02"
+          ],
+          "snakeCru": [
+            "tax_number_1"
+          ]
+        }
+      }
+    ],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "",
+        "cabecalhoTipo": null,
+        "tag": "CHECKBOX",
+        "align": "left",
+        "larguraPct": 3.7,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Emitente",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 24.7,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "700",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Chave",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 18.6,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 10.5,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Status",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 11.8,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "500",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "99px",
+          "borda": false,
+          "bg": "oklch(0.27 0.06 60)",
+          "dot": false
+        }
+      },
+      {
+        "col": 4,
+        "cabecalho": "Prazo",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "center",
+        "larguraPct": 7.6,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 11.5,
+        "weight": "700",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "999px",
+          "borda": true,
+          "bg": "rgba(0, 0, 0, 0)",
+          "dot": false
+        }
+      },
+      {
+        "col": 5,
+        "cabecalho": "Valor",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 10.2,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12.5,
+        "weight": "700",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 6,
+        "cabecalho": "Emissão",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 8.1,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 10,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 7,
+        "cabecalho": "Ações",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "600",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": "BUTTON",
+        "align": "left",
+        "larguraPct": 15.2,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "500",
+        "blocos": 4,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 3,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-shortcuts .sb-shortcut",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu-grouped",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}
