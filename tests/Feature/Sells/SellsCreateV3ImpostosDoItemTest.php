@@ -157,6 +157,49 @@ it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulad
         ->and((float) $valores['IBS'])->toBe(1.0)
         ->and((float) $valores['CBS'])->toBe(9.0)
         ->and((float) $res['total_destacado'])->toBe(222.5);
+    // A alíquota sai em fração, que é o que a tela multiplica por 100 (saía 12 e a tela dizia 1.200%).
+    $aliquotas = array_column($res['tributos'], 'aliquota', 'tributo');
+    expect((float) $aliquotas['ICMS'])->toBe(0.12)->and((float) $aliquotas['PIS'])->toBe(0.0165)->and((float) $aliquotas['CBS'])->toBe(0.009);
+});
+
+it('UC-V451 · com o cliente da venda, a prévia traz o ICMS-ST da NF-e para ele', function () {
+    $uf = v3impUfOrigem();
+    $destino = $uf === 'RJ' ? 'MG' : 'RJ';
+    v3impRegra(v3impBiz(), $uf);
+    DB::table('nfe_fiscal_rules')->where('business_id', v3impBiz())->where('ncm', '77090001')
+        ->update(['csosn' => '202', 'mva' => 0.40]);
+    DB::table('nfe_icms_uf')->where('business_id', v3impBiz())->where('uf_destino', $destino)->delete();
+    DB::table('nfe_icms_uf')->insert(['business_id' => v3impBiz(), 'uf_origem' => $uf, 'uf_destino' => $destino,
+        'aliquota_interestadual' => 0.12, 'aliquota_interna' => 0.18, 'created_at' => now(), 'updated_at' => now()]);
+    $cliente = fn (int $biz) => (int) DB::table('contacts')->insertGetId([
+        'business_id' => $biz, 'type' => 'customer', 'name' => 'Cliente V3IMP', 'contact_id' => 'V3IMP-' . uniqid(),
+        'tax_number' => substr(str_pad((string) random_int(1, PHP_INT_MAX), 14, '7'), 0, 14), 'state' => $destino,
+        'inscricao_estadual' => '123456789', 'indicador_ie' => 1, 'created_by' => $this->vendedor->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    [$meu, $alheio] = [$cliente(v3impBiz()), $cliente(v3impBizOutro())];
+    $pid = v3impProduto(v3impBiz(), 'V3IMP-ST', '77090001', $this->vendedor->id);
+    $url = "/sells/create-v3/produtos/{$pid}/impostos?quantidade=1&valor_unitario=1000&contact_id=";
+
+    try {
+        // À mão: base ST = 1.000 × 1,40 = 1.400 · ST = 1.400 × 0,18 − 1.000 × 0,12 = 132,00.
+        $res = $this->getJson($url . $meu)->assertOk()->json();
+        $valores = array_column($res['tributos'], 'valor', 'tributo');
+        expect($res['uf_destino'])->toBe($destino)->and((float) ($valores['ICMS-ST'] ?? 0))->toBe(132.0);
+
+        // Outro caminho: o ST que a venda cobra pelo mesmo carrinho.
+        $variacao = DB::table('variations')->where('product_id', $pid)->value('id');
+        if ($variacao !== null) {
+            expect(app(\App\Services\Sells\IcmsStDaVenda::class)->doCarrinho(v3impBiz(), null, $meu,
+                [['variation_id' => $variacao, 'quantidade' => 1, 'valor_unitario' => 1000]], 1000.0, 0.0))->toBe(132.0);
+        }
+
+        // T0: cliente de outra empresa não entra na conta.
+        $outro = $this->getJson($url . $alheio)->assertOk()->json();
+        expect($outro['uf_destino'])->toBe($uf)->and(array_column($outro['tributos'], 'tributo'))->not->toContain('ICMS-ST');
+    } finally {
+        DB::table('contacts')->whereIn('id', [$meu, $alheio])->delete();
+        DB::table('nfe_icms_uf')->where('business_id', v3impBiz())->where('uf_destino', $destino)->delete();
+    }
 });
 
 it('UC-V407 · sem UF de destino a prévia é a da operação interna', function () {
