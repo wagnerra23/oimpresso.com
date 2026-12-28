@@ -1,47 +1,48 @@
 # Runbook · Repair
 
-## Problema: Cliente não consegue consultar status no portal
+> Reescrito em 2026-12-22 a partir do código (lote 4.2 da auditoria do Repair). A versão anterior
+> ensinava a depurar o portal `/repair-status`, que saiu em 2026-10-27, e citava um comando
+> (`repair:sla-breach`) e uma config (`repair.enforce_state_transitions`) que não existem.
 
-**Sintoma**: `/repair-status` diz "não encontrado" com dados corretos.
+## Problema: cliente não consegue consultar a OS
 
-**Causa possível**: Rate-limit ativado por muitas tentativas do mesmo IP.
+**Sintoma**: o cliente abre o link e não acha a OS, ou `/repair-status` dá 404.
+
+**Onde mora**: a consulta pública saiu do Repair. `/repair-status` só redireciona para
+`/consulta-os` (`CustomerRepairStatusController::index`); se o módulo ConsultaOs estiver desligado,
+responde 404.
 
 **Correção**:
-- Limpar cache `cache:forget repair.status.attempts.{IP}`.
-- Verificar se número do reparo e telefone/CPF batem com registro original.
+- Conferir se o ConsultaOs está ligado para a empresa.
+- A busca é por empresa (o código da empresa vai na URL `/consulta-os/{codigo}/buscar`) e tem
+  `throttle:30,1`; muitas tentativas do mesmo IP recebem 429. Detalhe e regras no módulo ConsultaOs.
 
-## Problema: SMS não é enviado ao mudar status
+## Problema: cliente não recebe aviso ao mudar o status
 
-**Sintoma**: Técnico marca "ready" mas cliente não recebe SMS.
+Há dois avisos, por caminhos diferentes. Os dois saem da troca do **status legado** (`status_id`)
+pela edição da OS (`JobSheetController@update`). Mover a etapa no painel FSM não avisa ninguém.
 
-**Causa possível #1**: Queue worker parou.
+**SMS e e-mail** — só quando quem edita marca a caixa de notificação e o status tem modelo de
+SMS/e-mail. O SMS usa as `sms_settings` da empresa e exige celular no cadastro do cliente
+(`RepairUtil::sendJobSheetUpdateSmsNotification`).
+- Sem `sms_settings` na empresa, sem celular ou sem modelo no status: não envia, sem erro.
+- Com tudo preenchido e falha: verificar o painel do provedor de SMS configurado na empresa.
 
-**Correção**: `php artisan queue:restart` + verificar supervisord em produção.
+**WhatsApp** — `RepairStatusChanged` → `Modules/Whatsapp/Listeners/NotifyRepairCustomer`. Só avisa
+se o status novo tiver a marca `whatsapp_template_aviso` = `ready` ou `waiting_parts`, e a empresa
+tiver WhatsApp configurado. Fora disso é no-op silencioso.
+- O envio vai para a fila: se nada sai, `php artisan queue:restart` e conferir o worker.
 
-**Causa possível #2**: Saldo zerado na operadora SMS.
+## Problema: a OS foi concluída e a venda não apareceu
 
-**Correção**: verificar painel do provider (Twilio/Zenvia/etc).
+**Causa**: a venda nasce do `JobSheetObserver` quando o `status_id` muda para um status marcado
+`is_completed_status`. Concluir pela etapa FSM não gera venda (decisão W1 pendente com o [W]; a
+ADR 0192 descreve o gatilho pela etapa FSM).
 
-## Problema: Status pula etapa direto pra "ready"
+**Correção**: conferir se o status de destino tem `is_completed_status` ligado em
+`/repair/status`.
 
-**Sintoma**: Técnico muda de "received" direto pra "ready" sem passar por diagnosis.
+## Problema: OS parada há muitos dias aguardando peça
 
-**Causa**: Business desligou state machine estrita.
-
-**Correção**: é feature, mas pode ligar via config `repair.enforce_state_transitions = true`.
-
-## Problema: Peça aguardada há 30+ dias
-
-**Sintoma**: Reparo travado em "waiting_parts".
-
-**Correção**: processo — contatar fornecedor, ou trocar peça por equivalente, ou retornar ao cliente.
-
-## Comandos úteis
-
-```bash
-# Lista reparos com SLA estourado
-php artisan repair:sla-breach
-
-# Audit Repair
-php artisan docvault:audit-module Repair --save
-```
+Processo, não sistema: contatar o fornecedor, trocar por peça equivalente ou devolver ao cliente.
+O Painel do Repair (`/repair/dashboard`) mostra quantas OS estão com a entrega vencida (KPI `overdue`).

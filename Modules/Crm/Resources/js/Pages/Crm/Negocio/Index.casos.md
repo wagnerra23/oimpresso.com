@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável
 por_que: a página muda valor, responsável e etapa de um negócio e cria mensalidade. Errar o escopo mostra cliente de outra empresa; errar a edição ao mesmo tempo apaga o que o colega gravou.
 owner: wagner
-last_run: "2026-12-25"
-last_run_nota: "2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
+last_run: "2026-12-28"
+last_run_nota: "2026-12-28: revalidado depois da mudança de 28/12 na tela. No GitHub (cabeça d0bc60a5), verdes a lane Verticais e tests/js/crm-vendas-telas.test.tsx; os casos de PercursoDaDemonstracaoTest estavam verdes só em MySQL local e entram na lane neste PR. 2026-12-24: o trio nasce com a tela. Casos de servidor verdes em MySQL local; a tela desenhada com o que o servidor manda passa em tests/js/crm-vendas-telas.test.tsx."
 related_us: [US-CRM-100, US-CRM-103, US-CRM-104, US-CRM-107, US-CRM-108]
 ---
 
@@ -343,5 +343,17 @@ Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no m
 A história mostra "Gráfica" e "Até 5 pessoas", e não o código guardado.
 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDNEG-19 · a história escreve a resposta como a tela mostra, e não o código`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDNEG-20 · Proposta mandada leva o negócio junto · `must`
+
+**Dado** um negócio em Lead ou Qualificado, **quando** o vendedor gera o link da proposta pela primeira vez, **então** o negócio vai para Proposta e o valor
+passa a ser o da primeira opção; quem já está adiante não volta, valor confirmado à mão não muda e gerar outro link não mexe em nada. Se a etapa
+exige um campo que falta, o negócio fica onde está e a proposta vai mesmo assim.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDNEG-20 · mandar a proposta leva o negócio para Proposta, com o valor dela`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.

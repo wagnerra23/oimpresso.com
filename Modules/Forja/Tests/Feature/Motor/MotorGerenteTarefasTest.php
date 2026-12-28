@@ -404,7 +404,11 @@ it('UC-JUNICA-29 · a resposta do motor à Jana cita o cliente, o título e a OS
     expect($lista['registros'])->toBe([
         ['tipo' => 'cliente', 'id' => $v['alfa']], ['tipo' => 'titulo', 'id' => $tituloAlfa],
         ['tipo' => 'cliente', 'id' => $v['beta']], ['tipo' => 'titulo', 'id' => $tituloBeta],
-    ])->and(array_column($lista['registros'], 'id'))->not->toContain($v['outra'], $tituloOutra);
+    ])->and($lista['registros'])
+        // Um registro por assert, com o tipo: com os dois ids no mesmo `not->toContain`, só falhava se os
+        // dois vazassem juntos; e só o id confunde cliente com título (no SQLite os dois valem 4).
+        ->not->toContain(['tipo' => 'cliente', 'id' => $v['outra']])
+        ->not->toContain(['tipo' => 'titulo', 'id' => $tituloOutra]);
 
     // O cartão da cobrança traz o cliente e o título que ele usou.
     $cobra = $jana->perguntar(1, 7, 'cobra a Gráfica Alfa');

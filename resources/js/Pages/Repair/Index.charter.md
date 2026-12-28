@@ -11,6 +11,7 @@ parent_module: Repair
 related_adrs: [114, 101, 104]
 tier: B
 charter_version: 1
+related_runbook: memory/requisitos/Repair/RUNBOOK-repair-index.md
 ---
 
 # Page Charter — /repair/repair (DRAFT)

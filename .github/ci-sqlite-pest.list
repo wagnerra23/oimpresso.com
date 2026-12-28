@@ -176,6 +176,8 @@ Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 # Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
 Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php
+# Auditoria Forja 2026-12-22 (a2): a retransmissão da nota vai para a fila do motor, não para a default.
+Modules/Forja/Tests/Feature/Motor/RetransmitirNfeJobFilaTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
 # Simulação do financeiro (não dono) arrumando a conferência na empresa 98 e o motor cobrando depois.
 Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
@@ -229,6 +231,7 @@ Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
 tests/Feature/Form
 tests/Feature/Shell/MolduraAoLadoTest.php
+tests/Feature/Middleware/AvisoComIdentidadeTest.php
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php
 Modules/Jana/Tests/Feature/TaskRegistry/FsmTransitionGuardTest.php
@@ -783,6 +786,7 @@ tests/Feature/Testing/LimiteDeMemoriaResetTest.php
 # Feriado nacional calculado e mensagens de validação em português (sem banco).
 tests/Unit/FeriadosNacionaisTest.php
 tests/Unit/ValidacaoEmPortuguesTest.php
+tests/Unit/Services/ValoresAParteDaVendaTest.php
 # Trava do envio automático a cliente: arquivo novo que manda mensagem precisa estar classificado, em todo PR (sem banco).
 tests/Unit/Envio/PontosDeEnvioTest.php
 tests/Unit/Envio/TravaDeEnvioAoClienteTest.php
