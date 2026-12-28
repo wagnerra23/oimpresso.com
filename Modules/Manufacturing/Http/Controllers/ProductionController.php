@@ -350,6 +350,9 @@ class ProductionController extends Controller
 
             //Adjust stock over selling if found
             $this->productUtil->adjustStockOverSelling($transaction);
+            if ($is_final) {
+                app(\App\Services\Estoque\ValidadeDoPreparo::class)->aplicar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-050
+            }
 
             //Create production sell
             $transaction_sell_data = [
@@ -847,6 +850,9 @@ class ProductionController extends Controller
 
             //Adjust stock over selling if found
             $this->productUtil->adjustStockOverSelling($transaction);
+            if ($is_final) {
+                app(\App\Services\Estoque\ValidadeDoPreparo::class)->aplicar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-050
+            }
 
             // O local acompanha a ordem: sem ele, o acabado entrava no local novo e o insumo saía do antigo (UC-OP-18).
             $transaction_sell_data = [
@@ -1128,6 +1134,7 @@ class ProductionController extends Controller
             'acoes_da_ordem' => [
                 'andamento' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'andamento_da_ordem'),
                 'reabrir' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'reabrir_ordem_finalizada'),
+                'etiqueta' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, \App\Services\Estoque\ValidadeDoPreparo::REGRA) && auth()->user()->can('print_labels.access'),
             ],
             // Painel lateral da ordem (`?ordem=ID`). Optional: só calcula no partial reload que
             // o pede — a carga da lista não paga o detalhe. Ordem de outra empresa vem null.

@@ -478,3 +478,4 @@ last_run: "2026-12-25"
 - 2026-11-11 · [C] UC-OP-09 ganha o caso da sub-unidade (lote 1.4 da auditoria): a lista fala a unidade do painel. A tela não mudou.
 - 2026-11-11 · [C] UC-OP-19 (lote 1.5 da auditoria): total da ordem calculado no servidor. A tela não mudou.
 - 2026-12-14 · [W+C] UC-OP-20: 100 por 3 passa de 33,3333 para 33,3333333333. A coluna foi de 4 para 10 casas (UC-V424, PR #12341) e o `numeroParaCore` do controller foi de 8 para 10. São as 10 casas que a NF-e aceita no valor unitário: regra da nota fiscal, não reduzir ([W]). A tela não mudou.
+- 2026-12-28 · [W+C] UC-SUPRI-160 a 162 (`resources/js/Pages/Suprimentos/Painel.casos.md`): a ordem finalizada ganha a validade pelo prazo do produto e o botão Etiqueta, na empresa que liga `validade_do_preparo`. Desligada, a tela é a de antes.

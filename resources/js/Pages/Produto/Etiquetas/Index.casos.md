@@ -103,3 +103,4 @@ Status: ⬜ nasce neste PR — verde esperado.
 - [BACKLOG] Desligar uma informação desabilita o corpo dela e a tira da prévia (UC-ETQ-05 do F1).
 
 - 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-711**: empresa sem modelo de etiqueta vê por que não imprime e cria três prontos no clique (com `barcode_settings.access`). Com modelo, a tela é a de antes.
+- 2026-12-28 · [W+C] **UC-SUPRI-162** (`resources/js/Pages/Suprimentos/Painel.casos.md`): com `?ordem_id=`, na empresa que ligou `validade_do_preparo`, a tela mostra a etiqueta do preparo no lugar da de preço. Sem a regra ou sem o parâmetro, a tela é a de antes.

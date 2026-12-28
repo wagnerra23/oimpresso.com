@@ -7,6 +7,9 @@
 	@endif
 		<td align="center" valign="center">
 			<div style="justify-content:center; overflow: hidden !important;display: flex; flex-wrap: wrap;align-content: center;width: {{$barcode_details->width * 1}}cm; height: {{$barcode_details->height * 1}}cm;">		
+				@if(!empty($page_product->preparo))
+					@include('labels.partials.preparo', ['preparo' => $page_product->preparo, 'nome' => $page_product->product_name])
+				@else
 				<div>
 					{{-- Business Name --}}
 					@if(!empty($print['business_name']))
@@ -45,6 +48,7 @@
 						{{$page_product->sub_sku}}
 					</span>
 				</div>
+				@endif
 			</div>		
 		</td>
 	@if($loop->iteration % $barcode_details->stickers_in_one_row == 0)

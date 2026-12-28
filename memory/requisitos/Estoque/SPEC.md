@@ -479,3 +479,48 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 - [x] Peça de outra empresa nunca é ligada nem solta.
 - [x] Salvar sem mexer não liga, não solta e não apaga.
 - [ ] Devolução da venda ainda não solta a peça sozinha: use "Voltou" em Números de série.
+
+### US-ESTOQUE-050 · Validade e etiqueta do que a cozinha preparou
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-restaurante-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/ValidadeDoPreparo.php` · `Modules/Manufacturing/Http/Controllers/ProductionController.php` · `app/Http/Controllers/LabelsController.php` · `resources/views/labels/partials/preparo.blade.php` · `resources/js/Pages/Produto/Etiquetas/Index.tsx`
+
+**Testado em:** `tests/Feature/Estoque/ValidadeDoPreparoTest.php` · `tests/js/etiqueta-do-preparo.test.tsx`
+
+O preparo é a ordem de fabricação que já existia. A regra `validade_do_preparo`, por empresa e desligada, soma o prazo do cadastro do produto à hora do preparo e imprime a etiqueta pela tela que já existia. O prazo aceita fração de dia: 0,5 são 12 horas. O sistema não escolhe o prazo: quem responde pela cozinha preenche.
+
+| Situação | Antes | Depois, com a regra |
+|---|---|---|
+| Finalizar sem digitar validade, prazo de 5 dias | lote sem validade | vence 5 dias depois, na mesma hora |
+| Finalizar sem digitar lote | lote vazio | número da ordem |
+| Validade ou lote digitados | o que foi digitado | igual |
+| Produto sem prazo | sem validade | igual, e a etiqueta não sai |
+| Quantidade, saldo e custo | 8 kg a 12,50 | igual |
+
+**Aceite:** UC-SUPRI-160 a UC-SUPRI-162 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [x] Reabrir a ordem tira só a data e o lote que o sistema pôs.
+- [ ] O lote vencido sai por ajuste com o motivo "Perda": não há baixa automática.
+
+### US-ESTOQUE-051 · Para onde foi o insumo: consumo real contra o da receita
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-restaurante-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/ConsumoDaReceita.php` · `app/Services/Suprimentos/Assuntos/ConsumoRealETeorico.php` · `resources/js/Pages/Suprimentos/Painel.tsx`
+
+**Testado em:** `tests/Feature/Estoque/ConsumoDaReceitaTest.php` · `tests/js/suprimentos-periodo.test.tsx`
+
+Relatório em `/suprimentos/custos/consumo`, com a regra `consumo_da_receita`, por empresa e desligada. Só lê: nenhum saldo muda. A conta vai da primeira à última contagem fechada do produto na filial, dentro do período.
+
+| Caso | Saiu de fato | Pela ficha | Perda lançada | Sem explicação |
+|---|---|---|---|---|
+| Carne: 20 + 30 − 8 | 42 | 36 | 2 | 4 |
+| Peça: 0 + 5 − 0 | 5 | 3 | 1 | 1 |
+
+"Pela ficha" é o insumo que cada venda gravou, na ficha daquele dia. O valor usa o custo de compra do cadastro, o mesmo do ajuste da contagem.
+
+**Aceite:** UC-SUPRI-163 a UC-SUPRI-166 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [x] Sem as duas contagens, com prato sem ficha ou com data trocada, avisa e não acusa falta.
+- [x] O insumo do adicional entra na conta assim que a venda passar a gravá-lo.

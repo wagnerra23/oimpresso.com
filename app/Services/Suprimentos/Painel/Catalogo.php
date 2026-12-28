@@ -49,6 +49,7 @@ final class Catalogo
             'medio' => A\CustoMedioDaEmpresa::class,
             'por-filial' => A\CustoPorFilial::class,
             'padrao' => A\CustoPadrao::class,
+            'consumo' => A\ConsumoRealETeorico::class,
             'contabilidade' => A\EstoqueNaContabilidade::class,
         ]],
         'fabricacao' => ['Controle da fabricação', 'estoque', [
