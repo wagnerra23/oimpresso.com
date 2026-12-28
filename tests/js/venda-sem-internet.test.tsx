@@ -1,8 +1,11 @@
 /** Vender sem internet: a fila guarda, reenvia com a mesma chave e mostra o que falhou. Servidor: VendaSemInternetTest.php (UC-VLOJ-368 a 371). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import ConsentBanner from '@/Components/shared/ConsentBanner';
 import FilaSemInternet from '@/Pages/Sells/_components/FilaSemInternet';
 import { buscarNoNavegador, chaveDaFila, enviarFila, guardarPecas, guardarVenda, impedimento, lerFila, temInternet } from '@/Pages/Sells/_components/semInternet';
+
+vi.mock('@inertiajs/react', async (o) => ({ ...(await o<object>()), usePage: () => ({ props: { consent: { analytics: false, marketing: false, needs_banner: true } } }) }));
 
 const chave = chaveDaFila(98, 7);
 const paga = { status: 'final', final_total: 100, payment: [{ method: 'cash', amount: 100 }], sell_document: 'arquivo' };
@@ -87,5 +90,17 @@ describe('Venda sem internet', () => {
     act(() => { window.dispatchEvent(new Event('online')); });
     await waitFor(() => expect(lerFila(chave)).toHaveLength(0));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('UC-V2OFF-07 · tela aberta da cópia: o aviso de cookies não cobre "Salvar venda", e volta com a página do servidor', () => {
+    const { rerender } = render(<ConsentBanner />);
+    expect(screen.queryByRole('region', { name: 'Aviso de cookies' })).not.toBeNull();
+    document.head.insertAdjacentHTML('afterbegin', '<meta name="oimpresso-copia" content="1">');
+    rerender(<ConsentBanner />);
+    expect(screen.queryByRole('region', { name: 'Aviso de cookies' })).toBeNull();
+    expect(document.body.style.paddingBottom).toBe('');
+    document.querySelector('meta[name="oimpresso-copia"]')!.remove();
+    rerender(<ConsentBanner />);
+    expect(screen.queryByRole('region', { name: 'Aviso de cookies' })).not.toBeNull();
   });
 });

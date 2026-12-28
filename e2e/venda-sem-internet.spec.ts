@@ -75,6 +75,7 @@ test('UC-VLOJ-813 · a internet cai no meio da venda: guarda, abre de novo sem r
   await expect(outra.getByRole('heading', { name: 'Adicionar venda' })).toBeVisible({ timeout: 20_000 });
   const veio = await outra.evaluate(() => ({ copia: document.querySelector('meta[name="oimpresso-copia"]') !== null, guardiao: navigator.serviceWorker.controller?.scriptURL ?? null, inicio: document.head.innerHTML.slice(0, 120) }));
   expect(veio.copia, `a tela tem de vir da cópia: ${JSON.stringify(veio)}`).toBe(true);
+  await expect(outra.getByRole('region', { name: 'Aviso de cookies' }), 'sem servidor não dá para responder, e ele cobriria "Salvar venda"').toHaveCount(0);
   await expect(painel(outra)).toContainText('1 venda esperando para enviar');
   await outra.clock.fastForward(ESPERA_MIN * 60_000);
   await expect(painel(outra).getByRole('alert')).toContainText('Sem internet');

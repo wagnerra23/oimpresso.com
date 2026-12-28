@@ -14,6 +14,7 @@ import {
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { setConsent, syncConsentToWindow, type ConsentSnapshot } from '@/Lib/consent';
+import { abriuDaCopia } from '@/Lib/telaSemInternet';
 
 // ADR 0190 — primary roxo universal 295. Sobrescreve `bg-primary` default
 // (que varia por theme) pra ação forte do portão LGPD.
@@ -29,6 +30,9 @@ export default function ConsentBanner() {
   const [analytics, setAnalytics] = useState(true);
   const [marketing, setMarketing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Tela aberta sem internet (UC-VLOJ-813): a resposta não teria como ser gravada e o aviso ficaria por cima de "Salvar
+  // venda". Nada é aceito por isso: a pergunta volta na próxima página que vier do servidor.
+  const semServidor = abriuDaCopia();
   const [dismissed, setDismissed] = useState(false);
 
   // Espelha em window.__consent pra hasConsent() funcionar fora de React.
@@ -40,15 +44,15 @@ export default function ConsentBanner() {
   // monitor padrão), os 2 ficavam visualmente confusos. Fix: empurra body
   // com `padding-bottom` enquanto banner visível — separa visualmente.
   useEffect(() => {
-    if (!consent?.needs_banner || dismissed) {
+    if (!consent?.needs_banner || dismissed || semServidor) {
       document.body.style.paddingBottom = '';
       return;
     }
     document.body.style.paddingBottom = 'calc(96px + env(safe-area-inset-bottom, 0px))';
     return () => { document.body.style.paddingBottom = ''; };
-  }, [consent?.needs_banner, dismissed]);
+  }, [consent?.needs_banner, dismissed, semServidor]);
 
-  if (!consent?.needs_banner || dismissed) return null;
+  if (!consent?.needs_banner || dismissed || semServidor) return null;
 
   const submit = (a: boolean, m: boolean) => {
     if (submitting) return;
