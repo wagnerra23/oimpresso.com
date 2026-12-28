@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "994240da1e",
+  "measured_against_sha": "cf137b3b79",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -20,8 +20,10 @@
       "Textarea"
     ],
     "shared": [
+      "AvisoPecaReservada",
       "EmptyState",
-      "MercosulPlate"
+      "MercosulPlate",
+      "usePecasReservadas"
     ],
     "layout": [
       "Inline"
@@ -96,7 +98,7 @@
     "native_input": 1
   },
   "totals": {
-    "canon_components": 13,
+    "canon_components": 15,
     "local_components": 54,
     "uses_layout_primitives": true,
     "structural_violations": 8
