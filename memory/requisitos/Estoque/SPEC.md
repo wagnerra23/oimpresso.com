@@ -479,3 +479,117 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 - [x] Peça de outra empresa nunca é ligada nem solta.
 - [x] Salvar sem mexer não liga, não solta e não apaga.
 - [ ] Devolução da venda ainda não solta a peça sozinha: use "Voltou" em Números de série.
+
+### US-ESTOQUE-090 · A loja vê quem avisar quando chega o tamanho que faltava
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/Assuntos/EsperaDoTamanho.php` · `resources/js/Pages/Suprimentos/_components/EscolherClienteDoCadastro.tsx`
+
+**Testado em:** `tests/Feature/Estoque/EsperaDoTamanhoTest.php` · `tests/js/suprimentos-painel.test.tsx`
+
+A vendedora anota quem quer uma peça em falta. Quando o saldo da loja cobre a vez da pessoa, ela aparece como "Chegou, avisar", na ordem dos pedidos. "Guardar" usa a reserva que já existe (`reserva_com_sinal`); vencido o prazo, a peça volta e vai para a próxima. O sistema não envia mensagem: abre a conversa pronta. Regra `espera_do_tamanho`, por empresa e desligada.
+
+| Três esperam o M de 120,00, chegam 5 | Antes | Depois |
+|---|---|---|
+| Quem avisar | caderno | 3 pessoas, em ordem |
+| Peças guardadas / livres | 0 / 5 | 3 / 2 |
+| Venda recuperada | não se sabe | 360,00 |
+
+**Aceite:** UC-SUPRI-252 a UC-SUPRI-256.
+- [x] A peça só sai do saldo quando alguém clica em "Guardar".
+- Fora desta entrega: A venda não avisa que a peça tem fila: até ser guardada, ela pode ser vendida a outra pessoa.
+
+### US-ESTOQUE-091 · A venda usa só lote com a validade que o cliente aceita
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/PrazoDoCliente.php` · `app/Services/Suprimentos/Assuntos/PrazoDosClientes.php` · `app/Utils/TransactionUtil.php`
+
+**Testado em:** `tests/Feature/Estoque/PrazoDoClienteTest.php`
+
+Cada cliente pode ter um prazo mínimo de validade, geral ou por produto (o do produto vale no lugar do geral). A venda escolhe entre os lotes aceitos e, se não bastarem, é recusada com o que falta. Regra `prazo_minimo_do_cliente`, por empresa e desligada.
+
+| Cliente de 60 dias pede 80 | Antes | Depois |
+|---|---|---|
+| Sai do lote A (60 un, 20 dias) | 60 | 0 |
+| Sai do lote B (100 un, 120 dias) | 20 | 80 |
+| Ficam A / B | 0 / 80 | 60 / 20 |
+| Mercadoria em risco de volta, a 10,00 | 600,00 | 0,00 |
+
+**Aceite:** UC-SUPRI-248 a UC-SUPRI-251.
+- [x] Recusa também na empresa que vende sem saldo, quando há lote curto.
+- Fora desta entrega: Condicional, consignação e reserva de produção não olham o prazo.
+- Fora desta entrega: Trocar o cliente de uma venda já lançada não refaz a escolha do lote.
+
+### US-ESTOQUE-092 · O pedido de venda faturado em partes fecha a conta
+
+> owner: wagner · priority: p1 · status: done · type: bug · origin: casos-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Utils/TransactionUtil.php` · `app/Services/Sells/CancelamentoDaVenda.php` · `app/Http/Controllers/SellController.php` · `app/Http/Controllers/SellPosController.php`
+
+**Testado em:** `tests/Feature/Estoque/PedidoFaturadoEmPartesTest.php`
+
+Faturar em partes já existia no servidor. Pela leitura do código, sete pontos não fechavam:
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Cancelar a segunda nota (40) | faltam 0, pedido concluído | faltam 40, pedido parcial |
+| Duas notas ao mesmo tempo | uma parte podia se perder | as duas somam |
+| Pedido com kit todo faturado | parcial para sempre | concluído |
+| Um item faturado a mais e outro a menos | podia concluir | parcial |
+| Nota muda em pedido cancelado | o pedido reabria | segue cancelado |
+| Notas de 60 e 50 num pedido de 100, com a regra `pedido_a_entregar` ligada | as duas gravam | a segunda é recusada: só faltam 40 |
+| Copiar a nota e excluir a cópia, ou venda repetida | devolvia ao pedido o que a cópia não faturou | nada muda |
+
+**Aceite:** UC-SUPRI-240 a UC-SUPRI-243.
+- [x] Com a regra `pedido_a_entregar` ligada, a venda não leva mais do que falta no pedido; desligada, entregar a mais continua entrando, com a linha do pedido travada (UC-SUPRI-259).
+- Fora desta entrega: Não há tela em React para criar o pedido de venda; entregar é na US-ESTOQUE-094.
+
+### US-ESTOQUE-093 · Produto que só sai em caixa fechada
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/CaixaFechada.php` · `app/Services/Suprimentos/Assuntos/CaixasFechadas.php` · `app/Utils/TransactionUtil.php`
+
+**Testado em:** `tests/Feature/Estoque/CaixaFechadaTest.php`
+
+O produto marcado só é vendido em múltiplo da caixa. O servidor recusa a quantidade quebrada em orçamento, pedido e venda, no ponto por onde todo item é gravado, e diz as duas quantidades que fecham. A gerente pode liberar uma quantidade para um cliente, no dia, uma vez. Regra `so_caixa_fechada`, por empresa e desligada.
+
+| Caixa de 12, saldo 120, pedido de 30 | Antes | Depois |
+|---|---|---|
+| Vender 30 | grava, saldo 90 (7 caixas e meia) | recusa: use 24 ou 36 |
+| Vender 36 | saldo 84 | saldo 84 (7 caixas) |
+
+**Aceite:** UC-SUPRI-244 a UC-SUPRI-247.
+- [x] Venda antiga quebrada abre e salva sem mudar.
+- [x] Peça usada na OS, acerto de consignação e venda feita sem internet não são recusados: a peça já saiu.
+- Fora desta entrega: A tela de venda mostra o motivo ao salvar, não enquanto se digita.
+
+### US-ESTOQUE-094 · Pedidos a entregar, com a Nova venda já preenchida
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/PedidoAEntregar.php` · `app/Services/Suprimentos/Assuntos/PedidosAEntregar.php` · `app/Services/Sells/VendaPreenchida.php` · `resources/js/Pages/Sells/_components/pedidoAEntregar.ts`
+
+**Testado em:** `tests/Feature/Estoque/PedidosAEntregarTest.php` · `tests/js/sells-pedido-a-entregar.test.tsx`
+
+A lista mostra, por item de pedido de venda, o pedido, o que já saiu, o que falta e o que está livre na loja. "Faturar agora" abre a Nova venda com o menor entre falta e livre, no preço, desconto e imposto do pedido. A lista não grava a venda: pagamento, caixa, limite do cliente, Pix e nota são conferidos na venda, que já tem essas portas. Regra `pedido_a_entregar`, por empresa e desligada.
+
+| Pedido de 1.800,00 (100 × 19,00 − 100,00), saldo 60 | Antes | Depois |
+|---|---|---|
+| Ver o que falta | não há tela | falta 100, livre 60 |
+| Primeira entrega | digitar tudo, no preço de hoje | 60 peças, 1.080,00 |
+| Segunda entrega | idem | 40 peças, 720,00 |
+| Soma das notas | sem garantia | 1.800,00 |
+
+**Aceite:** UC-SUPRI-257, UC-SUPRI-258, UC-SUPRI-260 e UC-SUPRI-261.
+- [x] Pedido de outra pessoa (sem ver todos), loja ou empresa não aparece nem abre.
+- Fora desta entrega: Kit não entra pela Nova venda, que não monta as peças dele.
+- Fora desta entrega: Frete e despesa do pedido viram aviso; a pessoa lança na nota em que for cobrar.
+- Fora desta entrega: Quem não pode mudar preço nem dar desconto pode ser recusado, com as regras de alçada da empresa ligadas.

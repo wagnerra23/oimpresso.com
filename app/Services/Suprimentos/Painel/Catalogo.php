@@ -59,6 +59,12 @@ final class Catalogo
             'desmontar' => A\Desmontagens::class,
             'maquinas' => A\AproveitamentoDaMaquina::class,
         ]],
+        'vendas' => ['Regras de venda', 'estoque', [
+            'a-entregar' => A\PedidosAEntregar::class,
+            'espera' => A\EsperaDoTamanho::class,
+            'prazo-do-cliente' => A\PrazoDosClientes::class,
+            'caixa-fechada' => A\CaixasFechadas::class,
+        ]],
     ];
 
     public function __construct(private readonly RegrasDeSuprimentos $regras) {}
@@ -70,7 +76,7 @@ final class Catalogo
         $lista = [];
         foreach (self::GRUPOS[$grupo][2] ?? [] as $endereco => $classe) {
             $assunto = app($classe);
-            if ($assunto->ligado($empresa, $ligadas) && $usuario?->can($assunto->permissaoDeVer())) {
+            if ($usuario !== null && $assunto->ligado($empresa, $ligadas) && $assunto->podeVer($usuario)) {
                 $lista[$endereco] = $assunto;
             }
         }

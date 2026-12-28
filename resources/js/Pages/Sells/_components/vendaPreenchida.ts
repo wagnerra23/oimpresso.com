@@ -13,6 +13,8 @@
  * Sem `prefill` (null/undefined) tudo devolve o estado de sempre: carrinho vazio, sem origem.
  */
 
+import type { LinhaDoPedido, PedidoDaVenda } from './pedidoAEntregar';
+
 export interface ClientePreenchido {
   id: number;
   text: string;
@@ -35,6 +37,8 @@ export interface ItemPreenchido {
   discount: number;
   discount_type: 'fixed' | 'percentage';
   imei_number?: string;
+  /** Só na venda aberta por um pedido a entregar (US-ESTOQUE-094). */
+  do_pedido?: LinhaDoPedido;
 }
 
 export interface VendaPreenchidaProps {
@@ -44,6 +48,9 @@ export interface VendaPreenchidaProps {
   /** Já vem escrito nas notas; a pessoa pode mudar. */
   nota?: string | null;
   avisos: string[];
+  /** Venda aberta por um pedido a entregar: a loja e o pedido. */
+  location_id?: number;
+  pedido?: PedidoDaVenda;
 }
 
 /** Linhas iniciais do carrinho a partir do prefill (cópia, nunca a referência da prop). */
@@ -60,6 +67,7 @@ export function itensIniciais(prefill: VendaPreenchidaProps | null | undefined):
     discount: 0,
     discount_type: 'fixed' as const,
     imei_number: '',
+    ...(i.do_pedido ? { do_pedido: i.do_pedido } : {}),
   }));
 }
 

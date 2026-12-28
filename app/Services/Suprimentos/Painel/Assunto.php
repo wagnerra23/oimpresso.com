@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Suprimentos\Painel;
 
+use App\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -12,8 +13,9 @@ use Illuminate\Support\Facades\DB;
  * empresa, que nasce desligada, e diz o que mostra (`colunas`, `linhas`, `numeros`) e o que faz (`campos`, `gravar`,
  * `acoes`, `agir`). O controller confere empresa, filial, permissão e tipo de cada campo antes de chamar.
  *
- * Tipos de coluna: texto, qtd, dinheiro, custo (só com `view_purchase_price`), pct, data, selo ([texto, tom]).
- * Tipos de campo: texto, area, numero, dinheiro, data, hora, escolha, produto, fornecedor, local, sim, itens.
+ * Tipos de coluna: texto, qtd, dinheiro, custo (só com `view_purchase_price`), pct, data, selo ([texto, tom]),
+ * conversa ([celular, texto]: abre o WhatsApp com o texto pronto, e quem envia é a pessoa), abrir ([rótulo, endereço]: outra tela).
+ * Tipos de campo: texto, area, numero, dinheiro, data, hora, escolha, produto, fornecedor, cliente, local, sim, itens.
  */
 abstract class Assunto
 {
@@ -45,6 +47,12 @@ abstract class Assunto
     public function permissaoDeVer(): string
     {
         return 'purchase.view';
+    }
+
+    /** Só muda em quem aceita mais de uma permissão. */
+    public function podeVer(User $u): bool
+    {
+        return $u->can($this->permissaoDeVer());
     }
 
     public function permissaoDeMudar(): string

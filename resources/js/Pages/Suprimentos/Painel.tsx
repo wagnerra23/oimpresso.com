@@ -22,19 +22,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import SupplierCombobox from '@/Pages/Purchase/_components/SupplierCombobox';
+import EscolherClienteDoCadastro from './_components/EscolherClienteDoCadastro';
 import { pedir } from '@/Lib/pedir';
+import { linkWhatsApp } from '@/Lib/whatsapp';
 import { router } from '@inertiajs/react';
 import { Download, Plus, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 type Tom = 'success' | 'warning' | 'destructive' | 'neutral';
-type TipoDeColuna = 'texto' | 'qtd' | 'dinheiro' | 'custo' | 'pct' | 'data' | 'selo';
+type TipoDeColuna = 'texto' | 'qtd' | 'dinheiro' | 'custo' | 'pct' | 'data' | 'selo' | 'conversa' | 'abrir';
 
 export interface Campo {
   chave: string;
   rotulo: string;
-  tipo: 'texto' | 'area' | 'numero' | 'dinheiro' | 'data' | 'hora' | 'escolha' | 'produto' | 'fornecedor' | 'local' | 'sim' | 'itens';
+  tipo: 'texto' | 'area' | 'numero' | 'dinheiro' | 'data' | 'hora' | 'escolha' | 'produto' | 'fornecedor' | 'cliente' | 'local' | 'sim' | 'itens';
   livre?: boolean;
   /** A pessoa não acrescenta, tira nem troca: a lista veio pronta. */
   fixo?: boolean;
@@ -79,6 +81,9 @@ interface Escolhido {
 const NUMERICA: TipoDeColuna[] = ['qtd', 'dinheiro', 'custo', 'pct'];
 
 function mostrar(v: unknown, tipo: TipoDeColuna): ReactNode {
+  // Só abre a conversa com o texto pronto: quem envia é a pessoa.
+  if (tipo === 'conversa') return Array.isArray(v) ? <Button asChild size="sm" variant="outline"><a href={linkWhatsApp(String(v[0]), String(v[1]))} target="_blank" rel="noopener noreferrer">Abrir conversa</a></Button> : null;
+  if (tipo === 'abrir') return Array.isArray(v) ? <Button asChild size="sm"><a href={String(v[1])}>{String(v[0])}</a></Button> : null;
   if (v === null || v === undefined || v === '') return <span className="text-muted-foreground">sem dado</span>;
   if (tipo === 'selo' && Array.isArray(v)) return <Badge variant={v[1] as Tom} dot>{String(v[0])}</Badge>;
   if (tipo === 'data') return String(v).slice(0, 10).split('-').reverse().join('/');
@@ -93,11 +98,11 @@ function mostrar(v: unknown, tipo: TipoDeColuna): ReactNode {
 
 const vazio = (campos: Campo[], ja: Valores = {}): Valores => Object.fromEntries(campos.map((c) => [c.chave, ja[c.chave] ?? c.inicial ?? (c.tipo === 'itens' ? [] : c.tipo === 'sim' ? false : null)]));
 
-/** O que vai ao servidor: produto e fornecedor guardam o nome na tela e mandam só o número. */
+/** O que vai ao servidor: produto, fornecedor e cliente guardam o nome na tela e mandam só o número. */
 const limpar = (campos: Campo[], v: Valores): Valores => Object.fromEntries(campos.map((c) => {
   const x = v[c.chave];
   if (c.tipo === 'itens') return [c.chave, (x as Valores[]).map((i) => limpar(c.campos ?? [], i))];
-  return [c.chave, c.tipo === 'produto' || c.tipo === 'fornecedor' ? ((x as Escolhido | null)?.id ?? null) : x];
+  return [c.chave, ['produto', 'fornecedor', 'cliente'].includes(c.tipo) ? ((x as Escolhido | null)?.id ?? null) : x];
 }));
 
 function EntradaDoCampo({ campo, id, valor, onChange }: { campo: Campo; id: string; valor: unknown; onChange: (v: unknown) => void }) {
@@ -124,6 +129,8 @@ function EntradaDoCampo({ campo, id, valor, onChange }: { campo: Campo; id: stri
     }
     case 'fornecedor':
       return <SupplierCombobox value={valor as Escolhido | null} onChange={onChange} />;
+    case 'cliente':
+      return <EscolherClienteDoCadastro id={id} valor={valor as Escolhido | null} onChange={onChange} />;
     case 'area':
       return <Textarea id={id} rows={4} value={String(valor ?? '')} onChange={(e) => onChange(e.target.value)} />;
     default:
@@ -151,7 +158,7 @@ function Campos({ campos, valores, prefixo, apertado, onChange }: { campos: Camp
     <Grid {...(apertado ? { fit: 'xs' as const } : { min: 'sm' as const })} gap={3}>
       {campos.map((c) => {
         const id = `${prefixo}-${c.chave}`;
-        const largo = ['itens', 'area', 'produto', 'fornecedor'].includes(c.tipo);
+        const largo = ['itens', 'area', 'produto', 'fornecedor', 'cliente'].includes(c.tipo);
         const muda = (v: unknown) => onChange({ ...valores, [c.chave]: v });
         if (c.fixo && c.tipo === 'texto') return <p key={c.chave} className="col-span-full text-sm font-medium">{String(valores[c.chave] ?? '')}</p>;
         if (c.tipo === 'sim') {

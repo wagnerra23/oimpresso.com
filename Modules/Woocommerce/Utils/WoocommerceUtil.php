@@ -1028,7 +1028,15 @@ class WoocommerceUtil extends Util
         $transaction->save();
 
         //Create sell lines
-        $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        try {
+            $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], false, null, ['woocommerce_line_items_id' => 'line_item_id'], false);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-093: o pedido recusado fica para a próxima vez, com o motivo, e não para os outros.
+            DB::rollBack();
+            $this->add_to_skipped_orders($business_data['business'], $order->id);
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], $business_id, $user_id, false);
 
@@ -1392,13 +1400,20 @@ class WoocommerceUtil extends Util
         $status_before = $sell->status;
 
         DB::beginTransaction();
-        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
-            // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
-            // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
-            [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
+        try {
+            $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
+                // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
+                // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
+                [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
 
-        //Update Sell lines
-        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+            //Update Sell lines
+            $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
+        } catch (PurchaseSellMismatch $e) {
+            // US-ESTOQUE-020: um pedido recusado não para a sincronização dos outros.
+            DB::rollBack();
+
+            return ['error_type' => 'order_insuficient_product_qty', 'order_number' => $order->number, 'msg' => $e->getMessage()];
+        }
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], null, null, false);
 

@@ -4271,6 +4271,7 @@ class SellController extends Controller
             // A cópia nasce fora do pipeline FSM, como toda venda nova: copiar o estágio da
             // origem punha um rascunho em "concluída" sem histórico (ADR 0143). Não é transição
             // de estágio — é registro novo, criado com as colunas nulas.
+            $duplicate_transaction_data['sales_order_ids'] = null; // US-ESTOQUE-092
             $duplicate_transaction_data['process_id'] = null;
             $duplicate_transaction_data['current_stage_id'] = null;
 
@@ -4286,7 +4287,8 @@ class SellController extends Controller
             foreach ($transaction->sell_lines as $sell_line) {
                 $new_sell_line = [];
                 foreach ($sell_line->toArray() as $key => $value) {
-                    if (! in_array($key, ['id', 'transaction_id', 'created_at', 'updated_at', 'lot_no_line_id'])) {
+                    // US-ESTOQUE-092: a cópia não é parte do pedido da origem; excluí-la devolvia ao pedido o que ela não faturou.
+                    if (! in_array($key, ['id', 'transaction_id', 'created_at', 'updated_at', 'lot_no_line_id', 'so_line_id', 'so_quantity_invoiced'])) {
                         $new_sell_line[$key] = $value;
                     }
                 }

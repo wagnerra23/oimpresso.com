@@ -45,6 +45,12 @@ final class MercadoriaPresa
         return round($this->saldo($filial, $variacao) - ($this->presas($empresa, $filial, [$variacao])[$variacao]['total'] ?? 0.0), 4);
     }
 
+    /** Quanto de cada variação não pode sair da filial. @param list<int> $variacoes @return array<int, float> */
+    public function presos(int $empresa, int $filial, array $variacoes): array
+    {
+        return array_map(fn (array $x) => $x['total'], $this->presas($empresa, $filial, $variacoes));
+    }
+
     /**
      * @param  list<int>  $variacoes
      * @return array<int, array{total: float, motivos: list<string>}>

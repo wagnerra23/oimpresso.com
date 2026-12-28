@@ -78,6 +78,10 @@ final class RegrasDeSuprimentos
         'acerto_da_devolucao' => 'A devolução ao fornecedor pergunta de onde sai cada item e o que fazer com o valor. Abater já desconta do que falta pagar da compra, e o que sobra se paga no Financeiro; as outras opções são receber ou deixar de crédito.',
         'hora_certa_nas_listas' => 'Nas listas e fichas de compra, pedido, requisição, devolução, ajuste, transferência e ordem, a hora é a do lançamento. Sem a regra, aparece 3 horas adiantada, como sempre apareceu.',
         'custo_pelo_lote_consumido' => 'O custo do produto pronto usa o que foi pago nos lotes consumidos, não o custo do cadastro.',
+        'espera_do_tamanho' => 'Lista de quem espera um tamanho em falta: quando a peça chega, mostra quem avisar, na ordem em que pediram (número = dias que a pessoa avisada tem antes de passar para a próxima; sem número, 3).',
+        'prazo_minimo_do_cliente' => 'Cada cliente pode ter um prazo mínimo de validade: a venda usa só lote dentro do prazo dele e, se não bastar, diz quanto falta.',
+        'so_caixa_fechada' => 'O produto marcado só é vendido em caixa fechada; a venda quebrada precisa da liberação da gerente.',
+        'pedido_a_entregar' => 'Lista do que cada pedido de venda ainda tem para sair, com o que está livre na loja, e o botão que abre a Nova venda com o que dá para entregar agora. A venda não leva mais do que falta no pedido.',
     ];
 
     public function ligada(int $businessId, string $regra): bool

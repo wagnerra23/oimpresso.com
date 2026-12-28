@@ -430,6 +430,9 @@ class TransactionUtil extends Util
         // US-ESTOQUE-018: os itens como estavam, para ligar e soltar só o número de série que mudou.
         $series = app(\App\Services\Suprimentos\SeriesDaVenda::class);
         $itens_antes = $series->itens((int) (is_object($transaction) ? $transaction->id : $transaction));
+        // US-ESTOQUE-093: quanto já havia de cada produto, para a venda antiga abrir e salvar como estava.
+        $caixa_fechada = app(\App\Services\Suprimentos\CaixaFechada::class);
+        $caixas_antes = $caixa_fechada->quantidades((int) $business_id, (int) (is_object($transaction) ? $transaction->id : $transaction));
         foreach ($products as $product) {
             $multiplier = 1;
             if (isset($product['sub_unit_id']) && $product['sub_unit_id'] == $product['product_unit_id']) {
@@ -624,6 +627,7 @@ class TransactionUtil extends Util
             $transaction->sell_lines()->saveMany($modifiers_formatted);
         }
 
+        $caixa_fechada->conferir($transaction, $transaction->status === 'final' && $status_before !== 'final' ? [] : $caixas_antes);
         $series->acertar((int) $transaction->id, $itens_antes, $status_before === 'final');
 
         if ($return_deleted) {
@@ -659,9 +663,49 @@ class TransactionUtil extends Util
     {
         $diff = $new_qty - $old_qty;
         if (! empty($so_line_id) && ! empty($diff)) {
-            $so_line = TransactionSellLine::find($so_line_id);
-            $so_line->so_quantity_invoiced += ($diff);
-            $so_line->save();
+            if ($diff > 0) {
+                $this->exigirQueFalteNoPedido((int) $so_line_id, (float) $diff, (float) $old_qty);
+            }
+            // US-ESTOQUE-092: soma no banco. Ler e gravar perdia a parte de duas notas feitas ao mesmo tempo.
+            TransactionSellLine::whereKey($so_line_id)->increment('so_quantity_invoiced', $diff);
+        }
+    }
+
+    /**
+     * US-ESTOQUE-092: com a regra `pedido_a_entregar` ligada na empresa, a venda não leva mais do que falta no pedido (sem ela,
+     * como sempre: há quem entregue um pouco a mais, por peso). A linha do pedido fica travada até a venda gravar, então a
+     * segunda nota lê o que a primeira deixou.
+     */
+    private function exigirQueFalteNoPedido(int $so_line_id, float $a_mais, float $ja_nesta_venda): void
+    {
+        $item = TransactionSellLine::whereKey($so_line_id)->lockForUpdate()->first(['id', 'transaction_id', 'product_id', 'variation_id', 'quantity', 'so_quantity_invoiced']);
+        $empresa = $item === null ? 0 : (int) DB::table('transactions')->where('id', $item->transaction_id)->value('business_id');
+        if ($item === null || ! app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($empresa, \App\Services\Suprimentos\PedidoAEntregar::REGRA)) {
+            return;
+        }
+        $falta = max(0.0, round((float) $item->quantity - (float) $item->so_quantity_invoiced, 4));
+        if ($a_mais <= $falta + 0.00005) {
+            return;
+        }
+        $br = fn (float $n) => \App\Services\Suprimentos\Painel\Listas::br($n);
+        $cabe = $falta + $ja_nesta_venda;
+        $pedido = (string) DB::table('transactions')->where('id', $item->transaction_id)->value('invoice_no');
+        throw new PurchaseSellMismatch(DB::table('products')->where('id', $item->product_id)->value('name').": no pedido {$pedido} "
+            .($falta > 0 ? 'só falta entregar '.$br($falta) : 'não falta entregar mais nada').", e esta venda leva {$br($ja_nesta_venda + $a_mais)}. "
+            .($cabe > 0 ? "Use até {$br($cabe)}." : 'Tire o item desta venda.'), (int) $item->variation_id, 'Passa do que falta entregar no pedido.');
+    }
+
+    /**
+     * US-ESTOQUE-092: a venda cancelada devolve ao pedido o que tinha faturado dele. A ligação fica, como histórico.
+     * Quem chama garante que é uma vez só (a venda ainda não estava cancelada, com a linha travada).
+     */
+    public function devolverAoPedido(Transaction $venda): void
+    {
+        foreach (TransactionSellLine::where('transaction_id', $venda->id)->whereNotNull('so_line_id')->get(['so_line_id', 'quantity']) as $linha) {
+            $this->updateSalesOrderLine($linha->so_line_id, 0, $linha->quantity);
+        }
+        if (! empty($venda->sales_order_ids)) {
+            $this->updateSalesOrderStatus($venda->sales_order_ids);
         }
     }
 
@@ -3531,6 +3575,9 @@ class TransactionUtil extends Util
         if ($mapping_type !== 'stock_adjustment') {
             app(\App\Services\Suprimentos\MercadoriaPresa::class)->exigirLivre((int) $business['id'], (int) $business['location_id'], $transaction_lines);
         }
+        // US-ESTOQUE-091: o prazo de validade que o cliente da venda aceita, por linha.
+        $prazo_do_cliente = app(\App\Services\Suprimentos\PrazoDoCliente::class);
+        $prazos = $mapping_type === 'purchase' ? $prazo_do_cliente->dasLinhas((int) $business['id'], $transaction_lines) : [];
         $qty_selling = null;
         foreach ($transaction_lines as $line) {
             //Check if stock is not enabled then no need to assign purchase & sell.
@@ -3578,6 +3625,9 @@ class TransactionUtil extends Util
             if (! empty($purchase_line_id)) {
                 $query->where('PL.id', $purchase_line_id);
             }
+
+            $prazo = $prazos[(int) $line->id] ?? null;
+            $curtos = $prazo === null ? null : $prazo_do_cliente->separar($query, (int) $business['id'], (int) $line->variation_id, $prazo);
 
             // US-ESTOQUE-009: com a regra da empresa, o lote que vence antes sai antes; sem validade, por último.
             if ($vencePrimeiro) {
@@ -3673,7 +3723,8 @@ class TransactionUtil extends Util
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
                 //If overselling not allowed through exception else create mapping with blank purchase_line_id
                 $soVencido = $vencidos !== null && $vencidos->exists();
-                if (! $allow_overselling || $soVencido) {
+                $recusaDoPrazo = $curtos === null ? null : $prazo_do_cliente->recusa($curtos, $qty_sum_query, (int) $line->variation_id, (float) $qty_selling, (int) $prazo);
+                if (! $allow_overselling || $soVencido || $recusaDoPrazo !== null) {
                     $variation = Variation::find($line->variation_id);
                     $mismatch_name = $product->name;
                     if (! empty($variation->sub_sku)) {
@@ -3683,7 +3734,9 @@ class TransactionUtil extends Util
                         $mismatch_name .= ' '.'Quantity: '.abs($qty_selling);
                     }
 
-                    if ($mapping_type == 'purchase') {
+                    if ($recusaDoPrazo !== null) {
+                        $mismatch_error = $recusaDoPrazo;
+                    } elseif ($mapping_type == 'purchase') {
                         // UC-VLOJ-809: em português, com a loja, e o número da condicional quando a peça está com uma cliente.
                         $mismatch_error = app(\App\Services\Loja\FaltaDeSaldo::class)
                             ->mensagem((int) $business['id'], (int) $business['location_id'], (int) $line->variation_id, round(abs((float) $qty_selling), 4));
@@ -3710,7 +3763,8 @@ class TransactionUtil extends Util
                     $location_name = optional(BusinessLocation::find($business['location_id']))->name;
                     \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
                     // Passa a variação que falhou pro frontend contornar a linha exata.
-                    throw new PurchaseSellMismatch($mismatch_error, $line->variation_id ? (int) $line->variation_id : null);
+                    throw new PurchaseSellMismatch($mismatch_error, $line->variation_id ? (int) $line->variation_id : null,
+                        $recusaDoPrazo !== null ? 'Falta lote com a validade que este cliente aceita.' : null);
                 } else {
                     //Mapping with no purchase line
                     $sem_lote = [
@@ -4845,6 +4899,7 @@ class TransactionUtil extends Util
         }
 
         $data['invoice_no'] = $this->getInvoiceNumber($transaction->business_id, $data['status'], $data['location_id']);
+        unset($data['sales_order_ids']);
 
         $recurring_invoice = Transaction::create($data);
 
@@ -4867,6 +4922,7 @@ class TransactionUtil extends Util
             if (isset($sell_line_data['woocommerce_line_items_id'])) {
                 unset($sell_line_data['woocommerce_line_items_id']);
             }
+            unset($sell_line_data['so_line_id'], $sell_line_data['so_quantity_invoiced']); // US-ESTOQUE-092: a repetição não é parte do pedido
             $recurring_sell_lines[] = $sell_line_data;
         }
 
@@ -7103,14 +7159,17 @@ class TransactionUtil extends Util
         foreach ($sales_order_ids as $sales_order_id) {
             $sales_order = Transaction::with(['sell_lines'])->find($sales_order_id);
 
-            if (empty($sales_order)) {
+            // US-ESTOQUE-092: pedido cancelado não volta a abrir porque uma nota dele mudou.
+            if (empty($sales_order) || $sales_order->getRawOriginal('status') === 'cancelled') {
                 continue;
             }
-            $total_ordered = $sales_order->sell_lines->sum('quantity');
-            $total_received = $sales_order->sell_lines->sum('so_quantity_invoiced');
+            // Só os itens do pedido: a peça de kit não é faturada em separado, e o pedido com kit nunca concluía.
+            // Falta contada item a item: o que passou num não completa o outro.
+            $itens = $sales_order->sell_lines->whereNull('parent_sell_line_id');
+            $falta = $itens->sum(fn ($l) => max(0.0, (float) $l->quantity - (float) $l->so_quantity_invoiced));
 
-            $status = $total_received == 0 ? 'ordered' : 'partial';
-            if ($total_ordered == $total_received) {
+            $status = (float) $itens->sum('so_quantity_invoiced') < 0.00005 ? 'ordered' : 'partial';
+            if ($falta < 0.00005) {
                 $status = 'completed';
             }
             $sales_order->status = $status;

@@ -11,7 +11,7 @@ use DomainException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lê e confere os campos dos controles de /suprimentos. Produto, fornecedor e filial só passam se forem desta empresa, e a
+ * Lê e confere os campos dos controles de /suprimentos. Produto, fornecedor, cliente e filial só passam se forem desta empresa, e a
  * filial, se a pessoa puder usar: cada assunto recebe o dado já limpo e não repete a conferência.
  *
  * Um campo é ['rotulo' => …, 'tipo' => …, 'livre' => true (pode ficar vazio), 'opcoes' => [valor => texto], 'inicial' => …,
@@ -87,6 +87,8 @@ final class Formulario
             'produto' => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $c->empresa)
                 ->whereNull('v.deleted_at')->where('v.id', (int) $v)->exists() ? (int) $v : $erro('não é desta empresa'),
             'fornecedor' => Contact::where('business_id', $c->empresa)->whereIn('type', ['supplier', 'both'])->where('id', (int) $v)->exists()
+                ? (int) $v : $erro('não é desta empresa'),
+            'cliente' => Contact::where('business_id', $c->empresa)->whereIn('type', ['customer', 'both'])->where('id', (int) $v)->exists()
                 ? (int) $v : $erro('não é desta empresa'),
             'local' => $this->filial($c, (int) $v, (bool) ($f['qualquer_filial'] ?? false)) ? (int) $v : $erro('não é uma filial que você pode usar'),
             default => $erro(),

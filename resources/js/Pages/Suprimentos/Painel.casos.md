@@ -216,3 +216,113 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`
 - **Status: 🧪**
+
+## UC-SUPRI-240 · Pedido faturado em partes fecha a conta, e cancelar a nota devolve ao pedido uma vez só `[V0]` `[must]`
+- **Aceite:** Dado um pedido de 100 e saldo de 60 · Quando saem 60, chegam 50 e saem 40 · Então faltam 40, depois 0, e sobram 10; cancelar a segunda nota põe o saldo em 50 e volta 40 ao pedido, uma vez só.
+- **Teste:** `tests/Feature/Estoque/PedidoFaturadoEmPartesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-241 · Excluir a nota ou mudar a quantidade dela acerta o pedido `[must]`
+- **Aceite:** Dada uma nota de 60 de um pedido de 100 · Quando mudo para 45 · Então faltam 55; quando excluo, faltam 100.
+- **Teste:** `tests/Feature/Estoque/PedidoFaturadoEmPartesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-242 · Copiar a nota não mexe no pedido `[must]`
+- **Aceite:** Dada a nota de 60 · Quando copio e excluo a cópia · Então seguem faltando 40.
+- **Teste:** `tests/Feature/Estoque/PedidoFaturadoEmPartesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-243 · Pedido cancelado não reabre, pedido com kit conclui, e o pedido de outra empresa não é tocado `[must]`
+- **Aceite:** Dado um pedido cancelado, um com kit e um de outra empresa · Quando uma nota muda · Então o cancelado segue cancelado, o de kit conclui e a venda com o pedido alheio é recusada.
+- **Teste:** `tests/Feature/Estoque/PedidoFaturadoEmPartesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-244 · Produto de caixa fechada recusa a quantidade quebrada e diz as duas que fecham `[V0]` `[must]`
+- **Aceite:** Dada a caixa de 12 e saldo 120 · Quando peço 30, em orçamento, pedido ou venda · Então é recusado, com 24 ou 36; com 36 o saldo vai a 84, que são 7 caixas.
+- **Teste:** `tests/Feature/Estoque/CaixaFechadaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-245 · Regra de caixa desligada, ou produto sem caixa, vende como sempre `[must]`
+- **Aceite:** Dada a regra desligada · Quando vendo 30 · Então a venda grava e a tela da regra não existe.
+- **Teste:** `tests/Feature/Estoque/CaixaFechadaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-246 · Venda antiga quebrada salva como estava, e o orçamento quebrado não vira venda `[must]`
+- **Aceite:** Dada uma venda de 30 feita antes da regra · Quando salvo sem mudar · Então grava; mudar para 31 é recusado, e o orçamento de 30 não vira venda.
+- **Teste:** `tests/Feature/Estoque/CaixaFechadaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-247 · A gerente libera a venda quebrada para um cliente, uma vez só `[must]`
+- **Aceite:** Dada a liberação de 30 para um cliente, no dia · Quando ele compra · Então vale uma vez; outro cliente, outra quantidade, quem não pode excluir venda e outra empresa são recusados.
+- **Teste:** `tests/Feature/Estoque/CaixaFechadaTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-248 · A venda usa só o lote com a validade que o cliente aceita `[V0]` `[must]`
+- **Aceite:** Dado o mínimo de 60 dias, lote A de 60 (20 dias) e B de 100 (120 dias) · Quando peço 80 · Então saem 80 do B, ficam 20 no B e 60 no A, e o A segue livre para outro cliente.
+- **Teste:** `tests/Feature/Estoque/PrazoDoClienteTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-249 · Regra de prazo desligada mantém a escolha de lote de sempre `[must]`
+- **Aceite:** Dada a regra desligada e "vence primeiro" ligada · Quando peço 80 · Então saem 60 do A e 20 do B.
+- **Teste:** `tests/Feature/Estoque/PrazoDoClienteTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-250 · Sem lote aceito que baste, a venda diz quanto falta e não troca calada `[must]`
+- **Aceite:** Dados 100 aceitos e 60 curtos · Quando peço 120 · Então é recusada, dizendo que faltam 20 e que há 60 com validade menor, mesmo na empresa que vende sem saldo.
+- **Teste:** `tests/Feature/Estoque/PrazoDoClienteTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-251 · O prazo do produto vale no lugar do geral; repetido, sem permissão e de outra empresa não grava `[must]`
+- **Aceite:** Dado um prazo geral e um do produto · Quando vendo · Então vale o do produto; produto sem validade vende normal.
+- **Teste:** `tests/Feature/Estoque/PrazoDoClienteTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-252 · Três esperam o tamanho, chegam cinco: três guardadas e duas livres `[V0]` `[must]`
+- **Aceite:** Dadas três pessoas na fila do M de 120,00 · Quando chegam 5 e guardo as três · Então o saldo é 2, e as três compras somam 360,00 de venda recuperada. Nenhuma mensagem sai.
+- **Teste:** `tests/Feature/Estoque/EsperaDoTamanhoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-253 · A peça vai na ordem da fila, e passa para a próxima quando o prazo vence `[must]`
+- **Aceite:** Dada uma peça para duas pessoas · Quando a primeira não vem até o prazo · Então a peça volta uma vez só e aparece para a segunda.
+- **Teste:** `tests/Feature/Estoque/EsperaDoTamanhoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-254 · Sem a reserva da loja, "Avisei" segura a vez por alguns dias `[should]`
+- **Aceite:** Dada a reserva desligada · Quando marco "Avisei" e passam 4 dias · Então a vez passa para a próxima; a peça nunca saiu do saldo.
+- **Teste:** `tests/Feature/Estoque/EsperaDoTamanhoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-255 · Fila da espera: repetido, de outra empresa, de outra loja e sem permissão não grava `[must]`
+- **Aceite:** Dado um cliente já na fila · Quando anoto de novo, uso dado de outra empresa ou mexo em outra loja · Então é recusado; com a regra desligada a tela não existe.
+- **Teste:** `tests/Feature/Estoque/EsperaDoTamanhoTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-256 · Escolher o cliente pelo nome e abrir a conversa pronta `[must]`
+- **Aceite:** Dado um campo de cliente e uma peça que chegou · Quando procuro pelo nome e gravo · Então vai só o número do cliente; a conversa é um link com o texto, e quem envia é a pessoa.
+- **Teste:** `tests/js/suprimentos-painel.test.tsx`
+- **Status: 🧪**
+
+## UC-SUPRI-257 · Pedidos a entregar mostra o que já saiu, o que falta e o que está livre `[must]`
+- **Aceite:** Dado um pedido de 100 e saldo de 60 · Quando abro a lista · Então vejo falta 100 e livre 60; o reservado para outro pedido não conta como livre.
+- **Teste:** `tests/Feature/Estoque/PedidosAEntregarTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-258 · Faturar agora abre a Nova venda com o preço, o desconto e o imposto do pedido `[V0]` `[must]`
+- **Aceite:** Dado o pedido de 1.800,00, com 60 livres de 100 · Quando faturo 60 e depois 40 · Então as notas são de 1.080,00 e 720,00 e o pedido conclui, mesmo com o preço de hoje diferente.
+- **Teste:** `tests/Feature/Estoque/PedidosAEntregarTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-259 · A venda não leva mais do que falta no pedido `[V0]` `[must]`
+- **Aceite:** Dado a regra `pedido_a_entregar` ligada e um pedido de 100 com 60 entregues · Quando outra nota leva 50 · Então é recusada, dizendo que só faltam 40, e nada muda; editar a primeira para 101 também. Desligada, entregar a mais continua entrando.
+- **Teste:** `tests/Feature/Estoque/PedidoFaturadoEmPartesTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-260 · Pedidos a entregar respeita a regra, a permissão, a loja e a empresa `[T0]` `[must]`
+- **Aceite:** Dada a regra desligada, um pedido de outra pessoa, loja ou empresa, ou quem não vende · Quando abro a lista ou a Nova venda · Então nada do pedido aparece.
+- **Teste:** `tests/Feature/Estoque/PedidosAEntregarTest.php`
+- **Status: 🧪**
+
+## UC-SUPRI-261 · Na Nova venda, o desconto do pedido acompanha a quantidade `[V0]` `[must]`
+- **Aceite:** Dado o pedido aberto na venda · Quando mudo a quantidade · Então o desconto em reais é repartido e a última parte fecha no centavo; o que a pessoa digita vale.
+- **Teste:** `tests/js/sells-pedido-a-entregar.test.tsx`
+- **Status: 🧪**
