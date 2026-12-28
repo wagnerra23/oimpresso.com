@@ -114,10 +114,11 @@ it('UC-JSE-02: não lê nem altera OS de outro negócio', function () {
     // Leitura: a edição do vizinho não abre.
     $this->actingAs($user)->get("/repair/job-sheet/{$osAlheia}/edit")->assertNotFound();
 
-    // Escrita: seja qual for o código de resposta (ver o UC-JSE-02 de resposta, abaixo),
-    // o DADO do vizinho não pode se mexer. Esta é a metade que protege o outro negócio.
+    // Escrita: o DADO do vizinho não pode se mexer. O formulário é válido na própria empresa,
+    // senão a validação responderia antes da busca da OS e o caso não mediria nada.
     $this->actingAs($user)->put("/repair/job-sheet/{$osAlheia}", [
-        'contact_id' => $contatoVizinho,
+        'contact_id' => Fx::cliente((int) $biz->id, (int) $user->id),
+        'service_type' => 'carry_in',
         'serial_no' => 'INVADIDO',
     ]);
 
@@ -137,19 +138,36 @@ it('UC-JSE-02: a tentativa de editar OS de outro negócio responde 404', functio
     $statusVizinho = Fx::status((int) $vizinho->id);
     $osAlheia = Fx::os((int) $vizinho->id, $contatoVizinho, $statusVizinho, (int) $donoVizinho->id);
 
-    // ⚠️ ACHADO ABERTO (medido no CT 100 em 2026-09-05): esta asserção FALHA hoje com
-    // "302 is identical to 404". O `update` envolve o `findOrFail` num try/catch que engole
-    // a ModelNotFoundException e cai no `redirect()->back()` com "algo deu errado" — a
-    // mesma família do achado em `saveParts`, que ali produz 500 em vez de 302.
-    //
-    // Fica VERMELHO de propósito. O dado do vizinho está protegido (o UC-JSE-02 acima
-    // prova isso, verde); o que quebra é o contrato da RESPOSTA — um recurso de outro
-    // negócio precisa ser indistinguível de inexistente, e um 302 com mensagem genérica
-    // confirma que o id existe. A correção é decisão [W].
+    // Até 2026-12-28 respondia 302: o `findOrFail` ficava dentro do try. [W] decidiu o 404.
     $this->actingAs($user)->put("/repair/job-sheet/{$osAlheia}", [
-        'contact_id' => $contatoVizinho,
+        'contact_id' => Fx::cliente((int) $biz->id, (int) $user->id),
+        'service_type' => 'carry_in',
         'serial_no' => 'INVADIDO',
     ])->assertNotFound();
+});
+
+it('UC-JSE-02: dado inválido na OS da própria empresa segue como erro de validação, não 404', function () {
+    $biz = $this->seededTenant();
+    $user = Fx::usuario((int) $biz->id);
+    Fx::sessao((int) $biz->id, (int) $user->id);
+
+    $contato = Fx::cliente((int) $biz->id, (int) $user->id);
+    $osId = Fx::os((int) $biz->id, $contato, Fx::status((int) $biz->id), (int) $user->id, [
+        'serial_no' => 'SN-ORIGINAL',
+    ]);
+    $invalido = ['contact_id' => $contato, 'service_type' => 'nao_existe', 'serial_no' => 'NAO-GRAVA'];
+
+    // Pela tela: volta ao formulário com o erro no campo.
+    $this->actingAs($user)->from("/repair/job-sheet/{$osId}/edit")
+        ->put("/repair/job-sheet/{$osId}", $invalido)
+        ->assertRedirect("/repair/job-sheet/{$osId}/edit")
+        ->assertSessionHasErrors('service_type');
+    // Por JSON: 422.
+    $this->actingAs($user)->putJson("/repair/job-sheet/{$osId}", $invalido)
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('service_type');
+
+    expect((string) DB::table('repair_job_sheets')->where('id', $osId)->value('serial_no'))->toBe('SN-ORIGINAL');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

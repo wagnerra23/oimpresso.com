@@ -812,6 +812,10 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Fora do try, como em saveParts: OS de outra empresa (ou de outro técnico) é 404. Dentro
+        // dele o catch engolia o erro e respondia 302 com mensagem genérica (UC-JSE-02).
+        $job_sheet = $this->osDoUsuario($business_id)->findOrFail($id);
+
         try {
             $input = $request->only('contact_id', 'service_type', 'brand_id', 'device_id', 'device_model_id', 'security_pwd', 'security_pattern', 'serial_no', 'status_id', 'delivery_date', 'estimated_cost', 'product_configuration', 'defects', 'product_condition', 'service_staff', 'pick_up_on_site_addr', 'comment_by_ss', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4', 'custom_field_5');
 
@@ -830,9 +834,6 @@ class JobSheetController extends Controller
             }
 
             DB::beginTransaction();
-
-            $job_sheet = $this->osDoUsuario($business_id)
-                            ->findOrFail($id);
 
             $oldStatusId = $job_sheet->status_id;
 
