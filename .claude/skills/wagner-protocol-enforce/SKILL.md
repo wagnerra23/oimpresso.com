@@ -1,14 +1,6 @@
 ---
 name: wagner-protocol-enforce
-description: |
-  BLOQUEADOR Tier A always-on — carrega memory/reference/PROTOCOLO-WAGNER-SEMPRE.md
-  no SessionStart de TODA sessão Claude no oimpresso. Garante que Claude execute
-  automaticamente as 12 regras que Wagner sempre solicita (smoke real, cópia
-  literal design aprovado, workflow 3 fases mexer-registrar, multi-tenant Tier 0,
-  PT-BR + economia crédito, biz=1 não biz=4 em tests, charter+visual-comparison
-  antes Edit Page, branch/worktree disciplina, zero auto-mem privada, aprovação
-  humana antes commit/push/merge) — sem Wagner precisar repedir. Origem: sessão
-  2026-05-17 Wagner "não é justo eu sempre ficar pedindo a mesma coisa".
+description: "Protocolo do Wagner (R1 a R11): smoke real, cópia literal do design aprovado, 3 fases, multiempresa, PT-BR, empresa 98 em teste, aprovação antes de merge, seguir até o fim no escopo. Use quando houver dúvida de conduta ou ele cobrar repetição."
 trust_level: 1
 tier: B
 parent_mission: mission.constituicao-v2
@@ -98,3 +90,16 @@ Esta skill é **ortogonal** às outras Tier A — não substitui nenhuma, ENCAPS
 - [PROTOCOLO-WAGNER-SEMPRE.md](../../../memory/reference/PROTOCOLO-WAGNER-SEMPRE.md) — canon (12 regras detalhadas)
 - ADR 0094 [Constituição v2](../../../memory/decisions/0094-constituicao-v2-7-camadas-8-principios.md)
 - Agent companion: [wagner-understand](../../agents/wagner-understand.md) — decodificador de pedidos crus
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+BLOQUEADOR Tier A always-on — carrega memory/reference/PROTOCOLO-WAGNER-SEMPRE.md
+no SessionStart de TODA sessão Claude no oimpresso. Garante que Claude execute
+automaticamente as 12 regras que Wagner sempre solicita (smoke real, cópia
+literal design aprovado, workflow 3 fases mexer-registrar, multi-tenant Tier 0,
+PT-BR + economia crédito, biz=1 não biz=4 em tests, charter+visual-comparison
+antes Edit Page, branch/worktree disciplina, zero auto-mem privada, aprovação
+humana antes commit/push/merge) — sem Wagner precisar repedir. Origem: sessão
+2026-05-17 Wagner "não é justo eu sempre ficar pedindo a mesma coisa".

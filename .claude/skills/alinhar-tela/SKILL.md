@@ -1,6 +1,6 @@
 ---
 name: alinhar-tela
-description: Use quando Wagner pedir "alinhar a tela X", "ligar a máquina da tela Y", "o que já tem pronto e o que falta na tela Z", "fidelidade spec↔código de <Mod>/<Tela>", "/alinhar-tela <Mod>/<Tela>", OU ao retomar uma tela que foi construída ANTES da spec/governança (paradigma "tela primeiro, máquina depois") pra trazê-la à fidelidade verificável. Reconcilia spec ↔ charter ↔ código nos dois sentidos (US-sem-código = ghost; código-sem-US = órfão), entrega o quadro PRONTO/FALTA/TRAVADO/DRIFT, aplica os fixes seguros (âncoras ADR 0273 `Implementado em`, status-truth, buracos de numeração) e deixa os ganhos travados por gate. NÃO inventa path (toda âncora é verificada por existsSync), NÃO marca done sem código presente, NÃO evolui módulo silenciado sem OK explícito do Wagner.
+description: "Use quando Wagner pedir 'alinhar a tela X', 'ligar a máquina da tela Y', 'o que já tem pronto e o que falta na tela Z', 'fidelidade spec↔código de <Mod>/<Tela>', '/alinhar-tela <Mod>/<Tela>'."
 trust_level: L1
 owner: wagner
 tier: B
@@ -89,3 +89,9 @@ Se a passagem **move arquivo, cria pasta de módulo (`memory/requisitos/<X>/`) o
 - **Multi-tenant Tier 0** — não relaxar `business_id` ao verificar/editar (ADR 0093).
 - **commit-discipline** — 1 PR = 1 intent, ≤300 linhas. Relatório+âncoras numa tela = 1 PR.
 - **Nunca inventar path** pra "completar" uma âncora — `_pendente_` é estado legítimo (ADR 0273 §2).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "alinhar a tela X", "ligar a máquina da tela Y", "o que já tem pronto e o que falta na tela Z", "fidelidade spec↔código de <Mod>/<Tela>", "/alinhar-tela <Mod>/<Tela>", OU ao retomar uma tela que foi construída ANTES da spec/governança (paradigma "tela primeiro, máquina depois") pra trazê-la à fidelidade verificável. Reconcilia spec ↔ charter ↔ código nos dois sentidos (US-sem-código = ghost; código-sem-US = órfão), entrega o quadro PRONTO/FALTA/TRAVADO/DRIFT, aplica os fixes seguros (âncoras ADR 0273 `Implementado em`, status-truth, buracos de numeração) e deixa os ganhos travados por gate. NÃO inventa path (toda âncora é verificada por existsSync), NÃO marca done sem código presente, NÃO evolui módulo silenciado sem OK explícito do Wagner.

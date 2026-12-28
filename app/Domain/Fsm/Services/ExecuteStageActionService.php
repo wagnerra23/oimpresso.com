@@ -82,11 +82,12 @@ class ExecuteStageActionService
         $roleNames = $action->roles->pluck('role_name')->all();
 
         // ADR 0265 (fio usável) — permission module-level destrava o subject (hoje:
-        // ServiceOrder via oficinaauto.service_order.update). MESMA regra da
+        // ServiceOrder via oficinaauto.service_order.update; ações listadas de um processo da
+        // venda, ex. marcar_enviado do venda_marketplace via marketplaces.access). MESMA regra da
         // StageActionPolicy::canExecute (UI) — policy e service nunca divergem,
         // senão a UI mostra o botão e o execute() responde 403. Roles Spatie seguem
         // valendo como caminho alternativo (restrição adicional, não muro default).
-        $grantedByPermission = app(StageActionPolicy::class)->grantsByPermission($user, $subject);
+        $grantedByPermission = app(StageActionPolicy::class)->grantsByPermission($user, $subject, $action);
 
         // US-SELL-031 — fail-secure: action is_critical=true SEM role configurada
         // bloqueia execução. Seeds incompletos viravam bypass silencioso pra
