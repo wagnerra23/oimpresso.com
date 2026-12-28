@@ -118,7 +118,9 @@ class DataController extends Controller
         $ghost_auditoria = $this->ghostAuditoria($module_util, $business_id);
 
         if ($is_asset_enabled && (auth()->user()->can('superadmin') || auth()->user()->can('asset.view') || auth()->user()->can('asset.view_own_maintenance') || auth()->user()->can('asset.view_all_maintenance'))) {
-            Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $ghost_auditoria) {
+            // US-ASSET-012: a aba só aparece na empresa que ligou a regra e para quem vê os bens.
+            $vida = auth()->user()->can('asset.view') && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'vida_do_bem');
+            Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $ghost_auditoria, $vida) {
                 // ADR 0180 Fase 4 Wave E — AssetManagement é ghost virtual de
                 // Estoque no grupo canon `operar` v3. Sem `shortcut` (acoplado em
                 // Estoque); sem `primary` (ver abaixo); `ghosts` = Painel + Bens + Alocações + Devoluções +
@@ -156,6 +158,7 @@ class DataController extends Controller
                                     // mora nos drawers. A aba levava para a própria tela de Alocações.
                                     // Trava: MenuGhostsContratoTest ("Devoluções NÃO aparece").
                                     ['key' => 'asset-maintenance', 'label' => 'Manutenções',    'href' => '/asset/asset-maintenance'],
+                                    ...($vida ? [['key' => 'vida', 'label' => 'Vida do bem', 'href' => '/asset/vida']] : []),
                                     ['key' => 'settings',          'label' => 'Configurações',  'href' => '/asset/settings'],
                                     ...($ghost_auditoria ? [$ghost_auditoria] : []),
                                 ],

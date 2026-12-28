@@ -5,6 +5,9 @@ return [
     'module_version' => '2.0',
     'pid' => 9,
 
+    // Credenciais do programa instalado nos clientes (WR Server e Registro do OfficeImpresso Offline).
+    'desktop_client_ids' => [39, 107],
+
     // Usuários centrais da WR que o desktop Delphi usa para gravar em vários
     // negócios (medido 2026-10-01 em licenca_log + oauth_access_tokens: só
     // user_id=1). Usado pelo guard de salvar-equipamento/{business_id}.

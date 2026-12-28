@@ -52,6 +52,8 @@ export interface GradeMatrixInputProps {
   unitCost?: number;
   /** Disable input — read-only mode */
   disabled?: boolean;
+  /** Saldo de cada variação na loja, por `variation_id`; com ele, cada casa mostra quanto tem. */
+  saldos?: Record<string, number>;
   /** Callback save atomic — chamado por caller no submit do form */
   onChange?: (cells: GradeCell[]) => void;
   /** Callback Esc — caller decide se fecha drawer / cancela */
@@ -72,6 +74,7 @@ export default function GradeMatrixInput({
   initialQty = {},
   unitCost = 0,
   disabled = false,
+  saldos,
   onChange,
   onCancel,
 }: GradeMatrixInputProps) {
@@ -341,6 +344,11 @@ export default function GradeMatrixInput({
                             : 'SKU não cadastrado pra essa combinação'
                         }
                       />
+                      {saldos && hasVariation && (
+                        <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                          tem {Math.max(0, saldos[String(cellVariationMap[cellKey(r.id, c.id)])] ?? 0).toLocaleString('pt-BR')}
+                        </div>
+                      )}
                     </td>
                   );
                 })}

@@ -7,9 +7,10 @@
 // e esses filtros ficam fora desta onda.
 //
 // Read-only (Non-Goal do charter): nada aqui grava.
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { PageHeader } from '@/Components/PageHeader';
 import DocRail from './_components/DocRail';
 import LenteBar from './_components/LenteBar';
@@ -52,10 +53,7 @@ export default function Busca({ termo, resultados, indisponivel, nav, atual, esc
   const caminho = termo ? `/documentacao/buscar?q=${encodeURIComponent(termo)}` : '/documentacao/buscar';
 
   return (
-    <AppShellV2
-      title={termo ? `Busca: ${termo}` : 'Busca'}
-      breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Busca' }]}
-    >
+    <>
       <div className="doc-page">
         <div data-contract="doc-cabecalho">
           <PageHeader
@@ -121,6 +119,19 @@ export default function Busca({ termo, resultados, indisponivel, nav, atual, esc
           </main>
         </div>
       </div>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Busca.layout = (page: ReactNode) => {
+  const { termo } = dadosDaTela<Props>(page);
+  return (
+    <AppShellV2
+      title={termo ? `Busca: ${termo}` : 'Busca'}
+      breadcrumbItems={[{ label: 'Documentação', href: '/documentacao' }, { label: 'Busca' }]}
+    >
+      {page}
+    </AppShellV2>
+  );
+};

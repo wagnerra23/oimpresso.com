@@ -39,6 +39,7 @@ function dc6Chave(string $cuf, int $nNF): string
 function dc6Xml(string $ufFornecedor, string $ufEmpresa, int $nNF, array $itens, string $ieFornecedor = '254998772'): string
 {
     $cuf = ['SC' => '42', 'PR' => '41', 'SP' => '35'][$ufFornecedor] ?? '42';
+    [$cMun, $xMun] = ['PR' => ['4106902', 'CURITIBA'], 'SP' => ['3550308', 'SAO PAULO']][$ufFornecedor] ?? ['4205407', 'FLORIANOPOLIS'];
     $chave = dc6Chave($cuf, $nNF);
     $dets = '';
     $vNF = 0.0;
@@ -72,7 +73,7 @@ function dc6Xml(string $ufFornecedor, string $ufEmpresa, int $nNF, array $itens,
     return '<?xml version="1.0" encoding="UTF-8"?><nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe' . $chave . '" versao="4.00">'
         . "<ide><cUF>{$cuf}</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>{$nNF}</nNF><dhEmi>2026-11-20T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>"
         . '<emit><CNPJ>' . DC6_CNPJ_FORNECEDOR . '</CNPJ><xNome>FORNECEDOR TESTE LTDA</xNome><enderEmit><xLgr>RUA DO FORNECEDOR</xLgr><nro>10</nro><xBairro>CENTRO</xBairro>'
-        . "<cMun>4205407</cMun><xMun>FLORIANOPOLIS</xMun><UF>{$ufFornecedor}</UF><CEP>88010000</CEP></enderEmit><IE>{$ieFornecedor}</IE><CRT>3</CRT></emit>"
+        . "<cMun>{$cMun}</cMun><xMun>{$xMun}</xMun><UF>{$ufFornecedor}</UF><CEP>88010000</CEP></enderEmit><IE>{$ieFornecedor}</IE><CRT>3</CRT></emit>"
         . '<dest><CNPJ>' . DC6_CNPJ_EMPRESA . "</CNPJ><xNome>EMPRESA TESTE</xNome><enderDest><UF>{$ufEmpresa}</UF></enderDest></dest>"
         . $dets
         . '<total><ICMSTot><vNF>' . number_format($vNF, 2, '.', '') . '</vNF></ICMSTot></total>'

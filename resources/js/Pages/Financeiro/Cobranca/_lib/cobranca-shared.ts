@@ -17,7 +17,9 @@ export type GatewayKey =
   | 'sicredi_api'
   // CNAB drivers (Onda 4f.cnab — ADR 0170-bancos-nativos-top5-drivers-separados v3 Wagner 2026-05-26)
   | 'bradesco_cnab' | 'itau_cnab' | 'bb_cnab' | 'santander_cnab' | 'caixa_cnab'
-  | 'sicoob_cnab' | 'ailos_cnab' | 'sicredi_cnab' | 'cresol_cnab' | 'banrisul_cnab' | 'btg_cnab';
+  | 'sicoob_cnab' | 'ailos_cnab' | 'sicredi_cnab' | 'cresol_cnab' | 'banrisul_cnab' | 'btg_cnab'
+  // Inter por arquivo, para quem não tem a API liberada — [W] 2026-12-24
+  | 'inter_cnab';
 
 export interface Cobranca {
   id: number;
@@ -270,6 +272,20 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
   // ─── CNAB DRIVERS (Onda 4f.cnab — file-based, boleto registrado via arquivo remessa) ───
   // ADR 0170-bancos-nativos-top5-drivers-separados (v3 Wagner 2026-05-26 · 11 bancos)
   // Cliente emite dia 1 sem esperar homologação Open API (14-45d). Coexistem com REST.
+
+  inter_cnab: {
+    key: 'inter_cnab', nome: 'Inter por arquivo', sigla: 'IA',
+    dot: 'bg-orange-500', bg: 'bg-orange-50', fg: 'text-orange-700', border: 'border-orange-200',
+    tipos: ['boleto'],
+    ambientes: ['production'],
+    cred: 'número da conta + dígito + nome e CNPJ da empresa · CNAB 400, carteira 112',
+    pricing: {
+      settlement: 'aparece quando você envia o arquivo de retorno',
+    },
+    requirements: ['Conta PJ no Inter', 'Não precisa de API nem de pedido ao banco', 'Você envia um arquivo e baixa outro no Internet Banking', 'Sem Pix no boleto'],
+    recommendedFor: 'PJ Inter sem a API liberada',
+    credentialSource: { url: 'https://inter.co/empresas', label: 'Inter Empresas › Conta Digital › Emissão via CNAB' },
+  },
 
   bradesco_cnab: {
     key: 'bradesco_cnab', nome: 'Bradesco', sigla: 'BR',

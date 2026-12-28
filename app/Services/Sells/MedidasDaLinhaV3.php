@@ -40,6 +40,18 @@ class MedidasDaLinhaV3
 
     private const PECAS_MAXIMAS = 1000000;
 
+    /** Prioridades da aba Produção (UC-V449). Fora da lista vira ausência. */
+    public const PRIORIDADES = ['normal', 'urgente', 'programada'];
+
+    /** Instruções de produção e observação interna (UC-V449/V450): a coluna e o tamanho do texto. */
+    private const TEXTOS = ['acabamento' => 80, 'arquivo_arte' => 255, 'obs_producao' => 1000, 'obs_interna' => 1000];
+
+    /** @var array<int, bool> posto → é desta empresa */
+    private array $postos = [];
+
+    /** @var array<int, bool> local → é desta empresa */
+    private array $locais = [];
+
     public function __construct(private readonly PrecoPorMedida $precoPorMedida) {}
 
     /** @var array<int, bool> funcionário → é desta empresa (uma consulta por id em cada gravação) */
@@ -191,7 +203,7 @@ class MedidasDaLinhaV3
     /**
      * Medidas de uma linha, ou null quando a linha não tem (item comum, venda fora da V3).
      *
-     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}|null
+     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, acabamento:string|null, posto_id:int|null, prioridade:string|null, local_estoque_id:int|null, prazo_equipe:string|null, prazo_etapa:string|null, obs_producao:string|null, arquivo_arte:string|null, obs_interna:string|null, composicao:array<string, mixed>|null}|null
      */
     public static function daLinha(int $businessId, int $sellLineId): ?array
     {
@@ -206,7 +218,7 @@ class MedidasDaLinhaV3
     /**
      * Medidas de todas as linhas de uma venda, pelo id da linha.
      *
-     * @return array<int, array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}>
+     * @return array<int, array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, acabamento:string|null, posto_id:int|null, prioridade:string|null, local_estoque_id:int|null, prazo_equipe:string|null, prazo_etapa:string|null, obs_producao:string|null, arquivo_arte:string|null, obs_interna:string|null, composicao:array<string, mixed>|null}>
      */
     public static function daVenda(int $businessId, int $transactionId): array
     {
@@ -224,11 +236,12 @@ class MedidasDaLinhaV3
     }
 
     /**
-     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, composicao:array<string, mixed>|null}
+     * @return array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, acabamento:string|null, posto_id:int|null, prioridade:string|null, local_estoque_id:int|null, prazo_equipe:string|null, prazo_etapa:string|null, obs_producao:string|null, arquivo_arte:string|null, obs_interna:string|null, composicao:array<string, mixed>|null}
      */
     private static function comoArray(object $linha): array
     {
         $decimal = fn ($v): ?float => $v === null ? null : (float) $v;
+        $texto = fn ($v): ?string => $v === null ? null : (string) $v;
 
         return [
             'transaction_sell_line_id' => (int) $linha->transaction_sell_line_id,
@@ -239,6 +252,16 @@ class MedidasDaLinhaV3
             'tipo_impressao' => $linha->tipo_impressao === null ? null : (string) $linha->tipo_impressao,
             'local_aplicacao' => $linha->local_aplicacao === null ? null : (string) $linha->local_aplicacao,
             'funcionario_id' => $linha->funcionario_id === null ? null : (int) $linha->funcionario_id,
+            // UC-V449/V450: ausentes antes da migration de 2026-12-22, por isso o `?? null`.
+            'acabamento' => $texto($linha->acabamento ?? null),
+            'posto_id' => isset($linha->posto_id) ? (int) $linha->posto_id : null,
+            'prioridade' => $texto($linha->prioridade ?? null),
+            'local_estoque_id' => isset($linha->local_estoque_id) ? (int) $linha->local_estoque_id : null,
+            'prazo_equipe' => isset($linha->prazo_equipe) ? substr((string) $linha->prazo_equipe, 0, 10) : null,
+            'prazo_etapa' => isset($linha->prazo_etapa) ? substr((string) $linha->prazo_etapa, 0, 10) : null,
+            'obs_producao' => $texto($linha->obs_producao ?? null),
+            'arquivo_arte' => $texto($linha->arquivo_arte ?? null),
+            'obs_interna' => $texto($linha->obs_interna ?? null),
             'composicao' => is_array($retrato = json_decode((string) ($linha->composicao ?? ''), true)) ? $retrato : null,
         ];
     }
@@ -248,7 +271,7 @@ class MedidasDaLinhaV3
      * (item sem medida e sem dado de produção). Número inválido ou negativo vira ausência, nunca 0
      * inventado; texto vazio vira null.
      *
-     * @return array{pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}|null
+     * @return array<string, mixed>|null
      */
     private function normalizar(mixed $entrada, int $businessId): ?array
     {
@@ -265,11 +288,9 @@ class MedidasDaLinhaV3
             'tipo_impressao' => $this->texto($entrada['tipo_impressao'] ?? null),
             'local_aplicacao' => $this->texto($entrada['local_aplicacao'] ?? null),
             'funcionario_id' => $this->funcionario($entrada['funcionario_id'] ?? null, $businessId),
-        ];
+        ] + ($this->temInstrucoes() ? $this->instrucoes($entrada, $businessId) : []);
 
-        $semNada = $dados['pecas'] === 1 && $dados['altura'] === null && $dados['largura'] === null
-            && $dados['area'] === null && $dados['tipo_impressao'] === null
-            && $dados['local_aplicacao'] === null && $dados['funcionario_id'] === null;
+        $semNada = $dados['pecas'] === 1 && count(array_filter(array_slice($dados, 1, null, true), fn ($v) => $v !== null)) === 0;
 
         return $semNada ? null : $dados;
     }
@@ -295,14 +316,80 @@ class MedidasDaLinhaV3
         return round($n, 4);
     }
 
-    private function texto(mixed $valor): ?string
+    private function texto(mixed $valor, int $max = 80): ?string
     {
         if (! is_string($valor)) {
             return null;
         }
         $t = trim($valor);
 
-        return $t === '' ? null : mb_substr($t, 0, 80);
+        return $t === '' ? null : mb_substr($t, 0, $max);
+    }
+
+    /**
+     * Instruções de produção e observação interna (UC-V449/V450). Posto e local de outra empresa
+     * não entram (Tier 0); prioridade fora da lista e data inválida viram ausência. São instruções:
+     * o local de estoque não reserva nem baixa nada.
+     *
+     * @return array{acabamento:?string, posto_id:?int, prioridade:?string, local_estoque_id:?int, prazo_equipe:?string, prazo_etapa:?string, obs_producao:?string, arquivo_arte:?string, obs_interna:?string}
+     */
+    private function instrucoes(array $entrada, int $businessId): array
+    {
+        $prioridade = is_string($entrada['prioridade'] ?? null) ? mb_strtolower(trim($entrada['prioridade'])) : '';
+        $textos = [];
+        foreach (self::TEXTOS as $coluna => $max) {
+            $textos[$coluna] = $this->texto($entrada[$coluna] ?? null, $max);
+        }
+
+        return [
+            'acabamento' => $textos['acabamento'],
+            'posto_id' => $this->daEmpresa($entrada['posto_id'] ?? null, $businessId, 'pcp_postos', $this->postos),
+            'prioridade' => in_array($prioridade, self::PRIORIDADES, true) ? $prioridade : null,
+            'local_estoque_id' => $this->daEmpresa($entrada['local_estoque_id'] ?? null, $businessId, 'business_locations', $this->locais),
+            'prazo_equipe' => $this->data($entrada['prazo_equipe'] ?? null),
+            'prazo_etapa' => $this->data($entrada['prazo_etapa'] ?? null),
+            'obs_producao' => $textos['obs_producao'],
+            'arquivo_arte' => $textos['arquivo_arte'],
+            'obs_interna' => $textos['obs_interna'],
+        ];
+    }
+
+    private ?bool $temInstrucoes = null;
+
+    /** As colunas de UC-V449/V450 só existem depois da migration de 2026-12-22. */
+    private function temInstrucoes(): bool
+    {
+        return $this->temInstrucoes ??= \Illuminate\Support\Facades\Schema::hasColumn(self::TABELA, 'acabamento');
+    }
+
+    /** Id de um cadastro desta empresa, ou null (tabela ausente, id inválido ou de outra empresa). */
+    private function daEmpresa(mixed $valor, int $businessId, string $tabela, array &$cache): ?int
+    {
+        $id = is_int($valor) || (is_string($valor) && ctype_digit($valor)) ? (int) $valor : 0;
+        if ($id <= 0) {
+            return null;
+        }
+        $cache[$id] ??= \Illuminate\Support\Facades\Schema::hasTable($tabela)
+            && DB::table($tabela)->where('id', $id)->where('business_id', $businessId)->exists();
+        if (! $cache[$id]) {
+            Log::warning('Medidas da V3: cadastro fora da empresa ignorado', [
+                'business_id' => $businessId, 'tabela' => $tabela, 'id' => $id,
+            ]);
+
+            return null;
+        }
+
+        return $id;
+    }
+
+    /** Data AAAA-MM-DD válida, ou null. */
+    private function data(mixed $valor): ?string
+    {
+        if (! is_string($valor) || ! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', trim($valor), $m)) {
+            return null;
+        }
+
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? trim($valor) : null;
     }
 
     private function funcionario(mixed $valor, int $businessId): ?int

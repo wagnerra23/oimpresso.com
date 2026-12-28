@@ -61,7 +61,48 @@ class RegistroDaAgenda
     public function comandoTerminou(CommandFinished $e): void
     {
         if ($e->command === 'schedule:run') {
+            $this->semDerrubar(fn () => $this->anotarEstreias(app(Schedule::class)));
             $this->semDerrubar(fn () => $this->recuperar(app(Schedule::class)));
+        }
+    }
+
+    /**
+     * Anota a primeira vez que o agendador viu cada rotina de hora fixa. Rotina nova não é
+     * cobrada nem recuperada por um horário em que ainda não existia (incidente 2026-12-22:
+     * `team-mcp:retention-prune` entrou no main às 08:15 e o vigia cobrou as 04:15).
+     * Rotina que já tem execução anotada estreia no marco zero, para o deploy deste código
+     * não cegar o vigia das rotinas antigas. Depois da primeira passada custa uma leitura.
+     */
+    public function anotarEstreias(Schedule $schedule): void
+    {
+        $marco = $this->marcoZero();
+
+        if ($marco === null) {
+            return;
+        }
+
+        $eventos = $this->acompanhadas($schedule);
+        $chaves = [];
+
+        foreach ($eventos as $evento) {
+            $chaves[] = $this->chave($evento);
+            $chaves[] = $this->chaveEstreia($evento);
+        }
+
+        $existentes = DB::table(self::TABELA)->whereIn('chave', $chaves)->distinct()->pluck('chave')->flip();
+        $agora = CarbonImmutable::now()->startOfMinute();
+
+        foreach ($eventos as $evento) {
+            if ($existentes->has($this->chaveEstreia($evento))) {
+                continue;
+            }
+
+            DB::table(self::TABELA)->insertOrIgnore([
+                'chave' => $this->chaveEstreia($evento),
+                'comando' => mb_substr($this->nome($evento), 0, 500),
+                'devido_em' => ($existentes->has($this->chave($evento)) ? $marco : $agora)->toDateTimeString(),
+                'situacao' => 'estreia',
+            ]);
         }
     }
 
@@ -81,8 +122,10 @@ class RegistroDaAgenda
         }
 
         $recuperadas = [];
+        $eventos = $this->acompanhadas($schedule);
+        $estreias = $this->estreias($eventos);
 
-        foreach ($this->acompanhadas($schedule) as $evento) {
+        foreach ($eventos as $evento) {
             // Um deploy pode começar enquanto a rotina anterior roda.
             if (app()->isDownForMaintenance()) {
                 break;
@@ -95,7 +138,7 @@ class RegistroDaAgenda
             if ($devido >= $agora->startOfMinute()
                 || $devido < $agora->subMinutes($janela)
                 || ! $devido->setTimezone($fuso)->isSameDay($agora->setTimezone($fuso))
-                || $devido <= $marco
+                || $devido <= $this->inicio($evento, $marco, $estreias)
                 || $this->registro($evento, $devido) !== null
                 || ! $evento->filtersPass(app())
                 || ! $this->tomarVaga($evento, $devido, $agora)) {
@@ -134,12 +177,13 @@ class RegistroDaAgenda
         $marco = $this->marcoZero() ?? throw new \RuntimeException('agenda_execucoes sem marco zero: nada foi medido');
         $limite = CarbonImmutable::now()->subMinutes(self::TOLERANCIA_MINUTOS);
         $eventos = $this->acompanhadas($schedule);
+        $estreias = $this->estreias($eventos);
         $faltas = [];
 
         foreach ($eventos as $evento) {
             $devido = $this->devidoEm($evento, $limite);
 
-            if ($devido <= $marco || $devido < CarbonImmutable::now()->subHours(26)) {
+            if ($devido <= $this->inicio($evento, $marco, $estreias) || $devido < CarbonImmutable::now()->subHours(26)) {
                 continue;
             }
 
@@ -203,6 +247,30 @@ class RegistroDaAgenda
     private function chave(Event $evento): string
     {
         return sha1($this->nome($evento));
+    }
+
+    private function chaveEstreia(Event $evento): string
+    {
+        return sha1('estreia|'.$this->nome($evento));
+    }
+
+    /**
+     * @param  list<Event>  $eventos
+     * @return \Illuminate\Support\Collection<string, string> chave da estreia => quando
+     */
+    private function estreias(array $eventos)
+    {
+        return DB::table(self::TABELA)
+            ->whereIn('chave', array_map(fn (Event $e) => $this->chaveEstreia($e), $eventos))
+            ->pluck('devido_em', 'chave');
+    }
+
+    /** O mais tarde entre o marco zero e a estreia. Sem estreia anotada vale o marco. */
+    private function inicio(Event $evento, CarbonImmutable $marco, $estreias): CarbonImmutable
+    {
+        $estreia = $estreias->get($this->chaveEstreia($evento));
+
+        return $estreia ? max($marco, CarbonImmutable::parse($estreia)) : $marco;
     }
 
     private function linha(Event $evento, CarbonImmutable $devido)

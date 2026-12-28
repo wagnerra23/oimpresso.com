@@ -389,6 +389,13 @@ Declara `dictation` e `tts` (voz). Plano: [`RUNBOOK-tela-unica.md`](../requisito
 |---|---|---|
 | 2026-12-14 | 👁 [Jana no menu — protótipo](https://claude.ai/artifact/YbVCbppmmDSEEXjUESHgis) | **viva** (retrato do commit `2a011071b7`) |
 
+**Recorte do Conector (API)** (tema `prototipo-connector`). O mesmo protótipo inteiro, aberto na rota
+`connector`: `node scripts/design/build-artefato-prototipo.mjs --out <pasta> --rota-inicial connector --titulo "Conector (API) — protótipo"`.
+
+| Medido em | Vista | Estado |
+|---|---|---|
+| 2026-12-22 | 👁 [Conector (API) — protótipo (PR #13002 e PR #13028)](https://claude.ai/artifact/P9R9BFgMSKLLrV7p3ffFLz) | **viva** (retrato do commit `6f50d7d484`) |
+
 > Até 2026-10-22 esta página era um recorte montado à mão, com os `.jsx` crus e só os módulos da
 > Produção. Em 2026-10-28 ela estava atrás do git: faltavam a aba Postos e cadastros e as decisões de
 > 20 a 27/10, e foi refeita pelo build.

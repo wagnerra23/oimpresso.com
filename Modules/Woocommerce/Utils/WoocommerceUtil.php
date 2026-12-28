@@ -352,6 +352,8 @@ class WoocommerceUtil extends Util
                         $qty_available = $vld->qty_available;
                     }
                 }
+                // UC-VLOJ-435: a mesma conta do envio automático (chave `estoque_de_seguranca`).
+                $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $first_variation->id, (float) $qty_available);
             }
 
             //Set product category
@@ -742,6 +744,7 @@ class WoocommerceUtil extends Util
                             $qty_available = $vld->qty_available;
                         }
                     }
+                    $qty_available = app(\App\Services\Loja\SaldoDoCanal::class)->paraEnviar((int) $business_id, 'woocommerce', (int) $business_location_id, (int) $variation->id, (float) $qty_available); // UC-VLOJ-435
                 }
 
                 if (empty($variation->woocommerce_variation_id)) {
@@ -973,6 +976,14 @@ class WoocommerceUtil extends Util
         //
         // A trava é a linha da empresa (`SELECT ... FOR UPDATE`): serializa as importações da
         // mesma empresa até o commit, então duas entregas simultâneas não passam juntas pela busca.
+        //
+        // Sem id do pedido não há o que procurar nem o que gravar: com null o where vira
+        // whereNull e acharia uma venda comum da empresa (as que não vieram da loja).
+        $order_id = $order->id ?? null;
+        if (filter_var($order_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new WooCommerceError('Pedido da loja sem id: nada foi gravado.');
+        }
+
         $nivel = DB::transactionLevel();
         DB::beginTransaction();
         try {
@@ -1381,10 +1392,13 @@ class WoocommerceUtil extends Util
         $status_before = $sell->status;
 
         DB::beginTransaction();
-        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false);
+        $transaction = $this->transactionUtil->updateSellTransaction($sell, $business_id, $input, $invoice_total, $user_id, false, false,
+            // UC-SEDIT-24: o pedido da loja virtual não traz entrega, atendente, observação nem comissão (as três últimas vêm
+            // fixas em branco); as da venda ficam. O total é o do pedido, então as colunas que entram nele seguem como sempre.
+            [...array_map('strval', array_keys(\Illuminate\Support\Arr::except($input, ['sale_note', 'additional_notes', 'commission_agent']))), ...\App\Services\Sells\CamposNaoEnviados::DE_VALOR]);
 
         //Update Sell lines
-        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false);
+        $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
 
         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'], null, null, false);
 

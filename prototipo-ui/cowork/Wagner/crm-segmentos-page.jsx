@@ -9,32 +9,8 @@
 /* Protótipo US-CRM-098 (RFM). O cashback (US-CRM-093) saiu: os pontos nativos já cobrem (decisão [W] 2026-10-27). Tokens = .cockpit de
    prototipo-ui/design-system/colors_and_type.css (ADR 0438 · DS no git).
    Layout: PT-04 Dashboard — cabeçalho, faixa de KPIs, duas seções de trabalho. Dados de EXEMPLO. */
-:root {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --bg: oklch(0.985 0.003 90); --bg-2: oklch(0.965 0.004 90); --surface: #ffffff;
-  --border: oklch(0.90 0.004 90); --border-2: oklch(0.93 0.004 90);
-  --text: oklch(0.22 0.01 80); --text-dim: oklch(0.50 0.01 80); --text-mute: oklch(0.555 0.01 80);
-  --accent: oklch(0.55 0.15 295); --accent-soft: oklch(0.95 0.04 295); --accent-fg: #ffffff;
-  --pos: oklch(0.50 0.12 150); --pos-soft: oklch(0.95 0.075 150);
-  --neg: oklch(0.55 0.18 25); --neg-soft: oklch(0.955 0.055 25);
-  --warn: oklch(0.56 0.12 70); --warn-soft: oklch(0.955 0.072 75);
-  --radius: 8px; --radius-sm: 6px; --row-h: 30px;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: oklch(0.26 0.006 240); --bg-2: oklch(0.23 0.006 240); --surface: oklch(0.30 0.008 240);
-  --border: oklch(0.34 0.008 240); --border-2: oklch(0.31 0.008 240);
-  --text: oklch(0.94 0.005 90); --text-dim: oklch(0.72 0.005 90); --text-mute: oklch(0.67 0.005 90);
-  --accent-soft: oklch(0.33 0.09 295); --pos: oklch(0.76 0.18 150); --pos-soft: oklch(0.32 0.06 150);
-  --neg: oklch(0.74 0.19 25); --neg-soft: oklch(0.32 0.06 25); --warn: oklch(0.82 0.16 75); --warn-soft: oklch(0.33 0.06 75);
-  color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg: oklch(0.26 0.006 240); --bg-2: oklch(0.23 0.006 240); --surface: oklch(0.30 0.008 240);
-  --border: oklch(0.34 0.008 240); --border-2: oklch(0.31 0.008 240);
-  --text: oklch(0.94 0.005 90); --text-dim: oklch(0.72 0.005 90); --text-mute: oklch(0.67 0.005 90);
-  --accent-soft: oklch(0.33 0.09 295); --pos: oklch(0.76 0.18 150); --pos-soft: oklch(0.32 0.06 150);
-  --neg: oklch(0.74 0.19 25); --neg-soft: oklch(0.32 0.06 25); --warn: oklch(0.82 0.16 75); --warn-soft: oklch(0.33 0.06 75);
-  color-scheme: dark; }
+/* Tokens: nada redeclarado aqui. A tela monta numa shadow root dentro do shell (.cockpit) e herda
+   as variáveis do DS (prototipo-ui/design-system/colors_and_type.css), claro e escuro. */
 body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 13px; }
 .page { max-width: 1240px; margin: 0 auto; padding-block: 20px 40px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -100,6 +76,15 @@ td.r, th.r { text-align: right; }
 .notas b.hi { background: var(--accent-soft); color: var(--accent); }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; color: var(--text-mute); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .sw::after { transition: none; } }
+/* Estados da tela (só no protótipo) — seletor no padrão do .cp-preview do crm-portal.css */
+.previa{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:6px 12px;border:1px dashed var(--border);border-radius:6px;background:var(--surface);font-size:12.5px;color:var(--text-dim)}
+.previa b{color:var(--text);font-weight:600}
+.previa label{display:flex;align-items:center;gap:6px}
+.previa select{height:28px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.estado-tela{padding:32px 24px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:center}
+.estado-tela h2{margin:0 0 6px;font-size:15px;color:var(--text)}
+.estado-tela p{margin:0 0 12px;color:var(--text-dim)}
+.estado-tela button{font:600 13px var(--font-sans);height:36px;padding:0 16px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
 </style>
 
 <div class="page">
@@ -112,6 +97,14 @@ td.r, th.r { text-align: right; }
     <span class="flag">Protótipo · dados de exemplo · empresa fictícia</span>
   </header>
 
+  <div class="previa" role="region" aria-label="Controles da prévia (só no protótipo)">
+    <b>Prévia</b>
+    <label>Estado
+      <select id="estado-previa"><option value="dados">Com dados</option><option value="carregando">Carregando</option><option value="erro">Erro</option><option value="vazio">Vazio</option><option value="sem-permissao">Sem permissão</option></select>
+    </label>
+  </div>
+  <div id="estado-tela" class="estado-tela" role="status" hidden></div>
+
   <section class="panel" aria-labelledby="t-rfm">
     <div class="hd">
       <div><h2 id="t-rfm">Segmentos RFM</h2><p class="sub">Recência da última compra, compras e valor nos últimos 12 meses. Nota de 1 a 5 por quintil dentro da empresa. Calculado hoje às 04:30.</p></div>
@@ -122,7 +115,7 @@ td.r, th.r { text-align: right; }
     </div>
     <div class="tw">
       <table>
-        <thead><tr><th>Cliente</th><th class="r">Última compra</th><th class="r">Compras no ano</th><th class="r">Valor no ano</th><th>Notas R F M</th></tr></thead>
+        <thead><tr><th scope="col">Cliente</th><th scope="col" class="r">Última compra</th><th scope="col" class="r">Compras no ano</th><th scope="col" class="r">Valor no ano</th><th scope="col">Notas R F M</th></tr></thead>
         <tbody id="lista"></tbody>
       </table>
     </div>
@@ -162,5 +155,31 @@ document.getElementById('segs').addEventListener('click', e => {
   const b = e.target.closest('.seg'); if (b) { atual = b.dataset.k; render(); }
 });
 render();
+</script>
+
+<script>
+/* Estados da tela (só no protótipo): troca o conteúdo pelos estados que a tela real precisa ter.
+   A tela real tira o estado da resposta do servidor; aqui ele se escolhe no seletor. */
+(function(){
+  var sel=document.getElementById('estado-previa'),caixa=document.getElementById('estado-tela');
+  var corpo=Array.prototype.slice.call(document.querySelectorAll('#estado-tela ~ section'));
+  var TXT={
+    carregando:['Carregando…','Buscando os dados desta tela.'],
+    erro:['Não foi possível carregar','Os dados estão guardados — foi a conexão. Tente de novo; se continuar, avise o suporte.'],
+    vazio:['Nenhum cliente para segmentar ainda','Os segmentos aparecem quando houver vendas dos últimos 12 meses.'],
+    'sem-permissao':['Sem permissão','Seu papel não tem acesso a esta tela. Peça ao administrador para liberar em Funções e permissões.']
+  };
+  sel.addEventListener('change',function(){
+    var e=sel.value,dados=e==='dados';
+    corpo.forEach(function(s){s.hidden=!dados});
+    caixa.hidden=dados;caixa.setAttribute('aria-busy',String(e==='carregando'));
+    caixa.textContent='';
+    if(dados)return;
+    var h=document.createElement('h2');h.textContent=TXT[e][0];caixa.appendChild(h);
+    var p=document.createElement('p');p.textContent=TXT[e][1];caixa.appendChild(p);
+    if(e==='erro'){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Tentar de novo';
+      b.addEventListener('click',function(){sel.value='dados';sel.dispatchEvent(new Event('change'))});caixa.appendChild(b)}
+  });
+})();
 </script>
 `;

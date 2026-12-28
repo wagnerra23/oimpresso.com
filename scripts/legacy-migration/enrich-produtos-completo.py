@@ -155,15 +155,18 @@ def main() -> int:
             fb_cur.execute("SELECT CODIGO, CODPRODUTO_GRUPO FROM PRODUTO WHERE ATIVO='S'")
             updated = 0
             with my_con.cursor() as wcur:
+                # Pelo código letra por letra: num WHERE sku=..., o MySQL trata 'AÇO' e 'ACO' como iguais.
+                wcur.execute("SELECT id, sku FROM products WHERE business_id=%s", (args.target_business,))
+                por_sku = {str(r["sku"] or "").strip(): int(r["id"]) for r in wcur.fetchall()}
                 for prod_row in fb_cur.fetchall():
                     sku = str(prod_row[0]).strip()
                     cod_grupo = str(prod_row[1] or "").strip()
                     cat_id = grupo_to_cat.get(cod_grupo)
-                    if not cat_id or not sku:
+                    if not cat_id or sku not in por_sku:
                         continue
                     wcur.execute(
-                        "UPDATE products SET category_id=%s, updated_at=NOW() WHERE business_id=%s AND sku=%s",
-                        (cat_id, args.target_business, sku),
+                        "UPDATE products SET category_id=%s, updated_at=NOW() WHERE business_id=%s AND id=%s",
+                        (cat_id, args.target_business, por_sku[sku]),
                     )
                     updated += wcur.rowcount
                     if updated % 500 == 0:

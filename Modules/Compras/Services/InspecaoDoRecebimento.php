@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Compras\Services;
 
+use App\Services\Loja\RegrasDaLoja;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,8 @@ use InvalidArgumentException;
  *              de `purchase_price_inc_tax × quantity_returned`, mais o imposto que a devolução já tinha
  * A devolução vira crédito com o fornecedor (`updatePaymentStatus`), como a do núcleo.
  *
- * Desligada por padrão: `business.common_settings['compras_inspecao_recebimento'] = true` liga.
+ * Desligada por padrão: `business.common_settings['compras_inspecao_recebimento'] = true` ou a regra
+ * `conferencia_no_recebimento` (`suprimentos:regras`) liga.
  * Tier 0 (ADR 0093): compra, linhas e devolução sempre filtradas pela empresa do argumento.
  */
 final class InspecaoDoRecebimento
@@ -35,7 +37,10 @@ final class InspecaoDoRecebimento
 
     public function ativa(int $businessId): bool
     {
-        return (bool) ($this->settings($businessId)[self::CHAVE] ?? false);
+        // Ligada direto na configuração, pela tela da loja (`qualidade_no_recebimento`) ou pela conferência do recebimento.
+        return (bool) ($this->settings($businessId)[self::CHAVE] ?? false)
+            || app(RegrasDaLoja::class)->ligada($businessId, QualidadeDaCompra::REGRA)
+            || app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'conferencia_no_recebimento');
     }
 
     public function definir(int $businessId, bool $ativa): void
@@ -95,6 +100,11 @@ final class InspecaoDoRecebimento
                 }
 
                 if ($reprov > 0) {
+                    try { // US-ESTOQUE-012: com frete somado no custo, o crédito do fornecedor sairia maior.
+                        app(\App\Services\Suprimentos\DespesaNoCusto::class)->exigirSemDespesa($businessId, $compraId);
+                    } catch (\DomainException $e) {
+                        throw new InvalidArgumentException($e->getMessage());
+                    }
                     $houveReprovado = true;
                     $antes = self::dm((string) $linha->quantity_returned);
                     $depois = self::txt($antes + $reprov);
@@ -154,6 +164,11 @@ final class InspecaoDoRecebimento
             ]);
         }
         $this->transactionUtil->updatePaymentStatus($id, $dados['final_total']);
+        // Gravada direto na tabela, a devolução não avisa ninguém: o custo médio precisa saber dela (UC-EST-76).
+        $medio = app(CustoMedioMovel::class);
+        if ($medio->ligado($businessId)) {
+            DB::afterCommit(fn () => rescue(fn () => $medio->sincronizar($id, $existente !== null)));
+        }
 
         return $id;
     }

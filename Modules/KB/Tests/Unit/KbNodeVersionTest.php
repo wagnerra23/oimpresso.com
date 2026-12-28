@@ -47,7 +47,7 @@ it('rejects UPDATE on existing version (append-only)', function () {
     expect(function () use ($version) {
         $version->change_reason = 'tentativa de UPDATE';
         $version->save();
-    })->toThrow(\Throwable::class);
+    })->toThrow(\Exception::class);
 });
 
 it('rejects DELETE on existing version (append-only)', function () {
@@ -68,7 +68,7 @@ it('rejects DELETE on existing version (append-only)', function () {
     $version->change_reason = 'created';
     $version->save();
 
-    expect(fn () => $version->delete())->toThrow(\Throwable::class);
+    expect(fn () => $version->delete())->toThrow(\Exception::class);
 });
 
 it('only creates version for editable nodes (not bridge canon)', function () {
@@ -98,7 +98,7 @@ it('only creates version for editable nodes (not bridge canon)', function () {
         $version->snapshot       = ['title' => 'WRONG'];
         $version->change_reason  = 'should fail';
         $version->save();
-    })->toThrow(\Throwable::class);
+    })->toThrow(\Exception::class);
 });
 
 it('persists snapshot as JSON array', function () {
@@ -120,7 +120,7 @@ it('persists snapshot as JSON array', function () {
 
     $fresh = KbNodeVersion::where('id', $v->id)->first();
     expect($fresh->snapshot)->toBeArray()
-        ->and($fresh->snapshot)->toBe(['title' => 'A', 'tags' => ['x']]);
+        ->and($fresh->snapshot)->toEqual(['title' => 'A', 'tags' => ['x']]);
 });
 
 it('scopes by business_id', function () {

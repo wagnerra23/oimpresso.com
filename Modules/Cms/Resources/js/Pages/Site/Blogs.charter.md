@@ -52,6 +52,7 @@ charter_version: 1
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ Não muta nada em `GET`.
 - ❌ Não faz polling nem live-refresh da lista.
+- ❌ Não carrega Analytics, Pixel nem JavaScript livre sem o aceite de cookies do visitante (decisão [W] 2026-12-22). Sem rastreio configurado, nem o aviso aparece.
 - ❌ Não envia a query de busca ao servidor (busca 100% client-side, sem tracking).
 
 ---

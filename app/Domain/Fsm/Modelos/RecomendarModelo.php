@@ -43,7 +43,11 @@ final class RecomendarModelo
                 'texto' => mb_substr(trim($texto), 0, 2000),
                 'porte' => $porte,
                 'atividade' => $atividade,
-                'modelos' => CatalogoModelos::modelos(),
+                // Só os casos do protótipo: a lista dos ramos triplicaria o texto enviado à IA.
+                'modelos' => array_map(
+                    fn (array $m) => ['casos' => array_values(array_intersect($m['casos'], array_keys(CatalogoModelos::CASOS)))] + $m,
+                    CatalogoModelos::modelos(),
+                ),
                 'casos' => CatalogoModelos::CASOS,
                 'atividades' => CatalogoModelos::ATIVIDADES,
                 'portes' => array_keys(CatalogoModelos::PORTES),

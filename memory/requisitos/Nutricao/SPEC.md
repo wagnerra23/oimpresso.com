@@ -2,7 +2,7 @@
 id: requisitos-nutricao-spec
 module: Nutricao
 version: "0.2.0"
-last_updated: "2026-12-01"
+last_updated: "2026-12-24"
 owners: [W]
 status: ativo
 status_nota: "Lote 4 em construção: US-NUT-001, 002 e 005 entregues; 003, 004 e 006 planejadas (MVP todo); Premium backlog"
@@ -23,6 +23,7 @@ us_list:
   - US-NUT-010
   - US-NUT-011
   - US-NUT-012
+  - US-NUT-013
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
@@ -195,3 +196,17 @@ related_adrs:
 **DoD:**
 - nada chega ao paciente sem validação.
 
+### US-NUT-013 · Plano somado pela tabela de alimentos da própria clínica — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Nutricao/`
+
+**Testado em:** `Modules/Nutricao/Tests/Feature/NutricaoCalculoDoPlanoTest.php`
+
+**Objetivo:** o plano alimentar é somado com a tabela que a clínica tem direito de usar, e o que falta é dito.
+
+**DoD:**
+- alimento sem valor aparece como falta, nunca como zero;
+- repetir a tabela atualiza e não duplica;
+- a 99 não vê a tabela da 98.

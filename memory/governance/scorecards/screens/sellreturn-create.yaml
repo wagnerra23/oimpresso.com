@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: SellReturn/Create
+path: resources/js/Pages/SellReturn/Create.tsx
+archetype: list
+persona: nao-resolvida
+nota: 81
+nivel: "Advanced"
+baseline_anterior: 81   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Escolha da venda com busca, várias vendas do mesmo cliente e total ao lado. Seguram a nota: a escolha some ao sair da tela, trocar de cliente apaga as escolhidas e a falha de carga fica em \"Carregando vendas…\"."
+dimensoes: { performance_perceived: 80, error_recovery: 74, a11y_wcag: 78, mobile_fit: 74, i18n_ptbr: 92, microcopy: 88, information_hierarchy: 84, internal_consistency: 84, brand_confidence: 70, preflight_conformance: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "SellReturnController.php:102-103 defer; Create.tsx:210-212 tabela montada durante a carga, sem skeleton"
+  error_recovery: "Create.tsx:225-227 trocar de cliente recomeça a escolha, só com toast; :212,328 falha fica em \"Carregando\""
+  a11y_wcag: "Create.tsx:394 rótulo em cada botão; :255-256 seleção nomeada; DataTable com teclado"
+  mobile_fit: "Create.tsx:281 empilha abaixo de lg, com o total no fim da página; :393 alvos de 44px"
+  i18n_ptbr: "Create.tsx:84-91 moeda e data em PT-BR"
+  microcopy: "Create.tsx:366,378,411 textos dizem o próximo passo"
+  information_hierarchy: "Create.tsx:281 lista à esquerda, total à direita; :363 \"Fechamento fiscal\" para uma soma"
+  internal_consistency: "Create.tsx:320 DataTable, Segmented e Card do DS"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo devolucao-v3-2.html + casos.md com 11 UCs; SellReturnController.php:162 empresa explícita"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Gmail: desfazer no próprio aviso"
+    fix: "Oferecer Desfazer quando a troca de cliente apagar as escolhidas (Create.tsx:225-227)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: falha de carga com nova tentativa"
+    fix: "Tratar a falha do defer em vez de \"Carregando vendas…\" (Create.tsx:212,328)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Shopify Returns: o título diz o que o bloco soma"
+    fix: "Trocar \"Fechamento fiscal\" por \"Vendas escolhidas\" (Create.tsx:363)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "Shopify no celular: barra fixa com total e continuar"
+    fix: "Total e Continuar fixos no rodapé abaixo de lg (Create.tsx:361-416)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

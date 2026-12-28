@@ -18,6 +18,35 @@ use Menu;
 class DataController extends Controller
 {
     /**
+     * Texto do sino: o aviso da manhã da empresa e o resumo da conferência do dinheiro (este, só a equipe da plataforma recebe).
+     *
+     * @return array<string, mixed>
+     */
+    public function parse_notification($notification): array
+    {
+        if ($notification->type === \Modules\Financeiro\Notifications\AvisoDoDiaNotification::class) { // US-FIN-102
+            return [
+                'msg' => e((string) (((array) $notification->data)['texto'] ?? '')),
+                'icon_class' => 'fas fa-calendar-day bg-yellow',
+                'link' => url('/financeiro/unificado'),
+                'read_at' => $notification->read_at,
+                'created_at' => $notification->created_at?->diffForHumans(),
+            ];
+        }
+        if ($notification->type !== \Modules\Financeiro\Notifications\ConferenciaDoDinheiroNotification::class) {
+            return [];
+        }
+
+        return [
+            'msg' => e((string) (((array) $notification->data)['texto'] ?? 'Conferência do dinheiro: há divergências.')),
+            'icon_class' => 'fas fa-balance-scale bg-yellow',
+            'link' => '#',
+            'read_at' => $notification->read_at,
+            'created_at' => $notification->created_at?->diffForHumans(),
+        ];
+    }
+
+    /**
      * Feature flag do módulo para painel Superadmin > Packages.
      * 3 tiers: Free / Pro R$ [redacted Tier 0] / Enterprise R$ [redacted Tier 0] (ver requisitos/Financeiro/README.md).
      */
@@ -56,6 +85,8 @@ class DataController extends Controller
             ['value' => 'financeiro.titulo.aprovar',             'label' => __('financeiro::financeiro.permissao_titulo_aprovar'),             'default' => false],
             // 2026-12-09 (PR #12132): agrupar parcelas (a receber da venda + a pagar da devolução).
             ['value' => 'financeiro.titulo.agrupar',             'label' => __('financeiro::financeiro.permissao_titulo_agrupar'),             'default' => false],
+            // Receber parcela vencida sem cobrar a multa e os juros da loja (chave `juros_no_crediario`).
+            ['value' => 'financeiro.juros.dispensar',            'label' => __('financeiro::financeiro.permissao_juros_dispensar'),            'default' => false],
             // UC-COB-15 (2026-12-11): cancelar boleto/Pix no banco, separado de ver o Financeiro.
             ['value' => 'financeiro.cobranca.cancelar',          'label' => __('financeiro::financeiro.permissao_cobranca_cancelar'),          'default' => false],
             ['value' => 'financeiro.caixa.view',                 'label' => __('financeiro::financeiro.permissao_caixa_view'),                 'default' => false],
@@ -74,31 +105,7 @@ class DataController extends Controller
      */
     public function modifyAdminMenu(): void
     {
-        $module_util = new ModuleUtil();
-
-        if (auth()->user()->can('superadmin')) {
-            $is_enabled = $module_util->isModuleInstalled('Financeiro');
-        } else {
-            $business_id = session('user.business_id');
-            $is_enabled = (bool) $module_util->hasThePermissionInSubscription(
-                $business_id,
-                'financeiro_module',
-                'superadmin_package'
-            );
-        }
-
-        if (! $is_enabled) {
-            return;
-        }
-
-        // Wagner 2026-05-18: removido gate SUPERADMIN-ONLY (era "em desenvolvimento"
-        // 2026-04-25). Após Onda 7 KB-9.75 (Curadoria+IA+CrossLink) módulo está
-        // piloto-ready. Visibilidade agora controlada pelo pacote subscription
-        // do business (configurável via Modules/Superadmin/PackagesController) +
-        // permissão de usuário `financeiro.access` — pattern UltimatePOS canon
-        // (NÃO hardcode biz=N — Wagner 2026-05-18: "habilitar é compra de
-        // pacote no modulo superadmin").
-        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('financeiro.access')) {
+        if (! $this->temNoMenu(auth()->user())) {
             return;
         }
 
@@ -111,12 +118,17 @@ class DataController extends Controller
         // Cada aba declara a permissão que a tela exige. A entrada só existe se sobrar aba,
         // e aponta para a primeira que a pessoa abre: o menu não mostra link que dá 403.
         // [W] 2026-12-10 — a sidebar diz o assunto e as abas são as visões dele:
-        //   Caixa      a gaveta do caixa, sem abas (é outra coisa que finanças da empresa);
+        //   Caixa      a gaveta do caixa (é outra coisa que finanças da empresa); com o fechamento da rede de lojas ligado, duas abas;
         //   Banco      o que o banco diz e o casamento com o sistema;
         //   Financeiro operar e analisar, mais a configuração, que a barra põe no menu
         //              "Configurar" (CONFIG_KEYS em financeiroMenu.ts), fora das abas.
         $caixa = $this->abasVisiveis($pode, [
             ['key' => 'caixa', 'label' => 'Caixa', 'href' => '/financeiro/caixa', 'can' => 'view_cash_register'],
+            // [W] 2026-12-25 "Sim, levar ao Caixa": o Fechamento do dia da rede de lojas, só com a chave da empresa (UC-VLOJ-794).
+            // Quem fecha o dia e não vê os turnos entra direto nele.
+            ...(app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) session('user.business_id'), 'fechamento_da_rede') ? [
+                ['key' => 'fechamento', 'label' => 'Fechamento do dia', 'href' => '/loja/fechamento', 'can' => 'close_cash_register'],
+            ] : []),
         ]);
         $banco = $this->abasVisiveis($pode, [
             ['key' => 'extrato',          'label' => 'Extrato',          'href' => '/financeiro/extrato',          'can' => 'financeiro.extrato.view'],
@@ -139,14 +151,18 @@ class DataController extends Controller
             ['key' => 'impostos',      'label' => 'Impostos e obrigações', 'href' => '/financeiro/impostos', 'can' => 'financeiro.dashboard.view'],
             // US-FIN-077 — arquivo de lançamentos para o sistema do contador.
             ['key' => 'exportacao-contabil', 'label' => 'Contabilidade', 'href' => '/financeiro/exportacao-contabil', 'can' => 'financeiro.relatorios.view'],
+            // US-FIN-100 — só na empresa com alguma rotina ligada (sem nenhuma, a tela responde 404).
+            ...(app(\Modules\Financeiro\Services\Rotinas\RotinasDoFinanceiro::class)->para((int) session('user.business_id'), $user) !== [] ? [
+                ['key' => 'rotinas', 'label' => 'Rotinas', 'href' => '/financeiro/rotinas', 'can' => ['financeiro.dashboard.view', 'financeiro.lancamentos.create']],
+            ] : []),
             // Configuração: vai para o menu "Configurar" da barra, não para as abas.
             ['key' => 'plano-contas',  'label' => 'Plano de contas', 'href' => '/financeiro/plano-contas', 'can' => 'financeiro.dashboard.view'],
             ['key' => 'categorias',    'label' => 'Categorias',     'href' => '/financeiro/categorias',   'can' => 'financeiro.dashboard.view'],
             ...($this->despesasNoFinanceiro() ? [
                 ['key' => 'categorias-despesa', 'label' => 'Categorias de despesa', 'href' => '/expense-categories', 'can' => ['expense.add', 'expense.edit']],
             ] : []),
-            // A tela do gateway só exige login; fica junto de quem já opera a cobrança.
-            ['key' => 'gateway',       'label' => 'Gateway de pagamento', 'href' => '/settings/payment-gateways', 'can' => 'financeiro.dashboard.view'],
+            // A mesma permissão que a tela pede (Modules/PaymentGateway/Routes/web.php): sem ela o item levava a um 403.
+            ['key' => 'gateway',       'label' => 'Gateway de pagamento', 'href' => '/settings/payment-gateways', 'can' => 'business_settings.access'],
             ['key' => 'contador',      'label' => 'Contador',       'href' => '/financeiro/configuracoes/contador', 'can' => 'financeiro.advisor.grant'],
         ]);
 
@@ -171,7 +187,7 @@ class DataController extends Controller
                         array_filter([
                             'icon'     => 'fa fas fa-cash-register',
                             'style'    => 'background-color:' . $background_color,
-                            'active'   => $seg2 === 'caixa',
+                            'active'   => $seg2 === 'caixa' || request()->is('loja/fechamento*'),
                             'group'    => 'financas',
                             'shortcut' => 'G X', // X do protótipo (sidebar.jsx). Era G C, repetido com o CRM: o atalho repetido não liga em nenhum dos dois
                             'primary'  => $pode('view_cash_register') ? [
@@ -254,6 +270,22 @@ class DataController extends Controller
         });
 
         return array_values(array_map(fn (array $aba): array => array_diff_key($aba, ['can' => true]), $visiveis));
+    }
+
+    /**
+     * Esta pessoa tem as entradas do Financeiro no menu? O menu da loja faz a mesma pergunta: o Fechamento do dia só fica em Vendas
+     * para quem não tem o item Caixa (UC-VLOJ-794).
+     */
+    public function temNoMenu(\App\User $pessoa): bool
+    {
+        $modulos = app(ModuleUtil::class);
+        $ligado = $pessoa->can('superadmin')
+            ? $modulos->isModuleInstalled('Financeiro')
+            : (bool) $modulos->hasThePermissionInSubscription(session('user.business_id'), 'financeiro_module', 'superadmin_package');
+
+        // Wagner 2026-05-18: quem decide é o pacote da empresa (Modules/Superadmin/PackagesController) e a permissão `financeiro.access`,
+        // sem empresa fixa no código: "habilitar é compra de pacote no modulo superadmin".
+        return $ligado && ($pessoa->can('superadmin') || $pessoa->can('financeiro.access'));
     }
 
     /** Mesma flag que ExpenseController e RedirectLegacyFinanceiro consultam. */

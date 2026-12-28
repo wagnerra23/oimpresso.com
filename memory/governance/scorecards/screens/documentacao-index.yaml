@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Documentacao/Index
+path: resources/js/Pages/Documentacao/Index.tsx
+archetype: detail
+persona: nao-resolvida
+nota: 73
+nivel: "Advanced"
+baseline_anterior: 73   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Abre direto no documento de entrada, com lente e índice ao lado. Seguram a nota: fala da implementação para quem só quer ler, mostra caminho de repositório e navega por botão."
+dimensoes: { performance_perceived: 66, error_recovery: 72, a11y_wcag: 74, mobile_fit: 78, i18n_ptbr: 84, microcopy: 66, information_hierarchy: 80, internal_consistency: 66, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DocumentacaoController.php:643-647 lê os .md a cada pedido; Index.tsx:44,48 <a> comum recarrega"
+  error_recovery: "DocumentacaoController.php:174 só leitura; sem aviso próprio se o arquivo faltar"
+  a11y_wcag: "_components/DocRail.tsx:54,72 navegação como botão"
+  mobile_fit: "Index.tsx índice lateral empilha"
+  i18n_ptbr: "Index.tsx textos em PT-BR, com termos internos"
+  microcopy: "Index.tsx:40 subtítulo fala de implementação"
+  information_hierarchy: "Index.tsx:65-68 metadados com caminho do repositório ao lado do título"
+  internal_consistency: "DocRail.tsx:41-49 <input> cru; Index.tsx:44,48 <a> em vez de Link"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo documentacao-page.jsx + casos.md com teste citado"
+gaps:
+  - dim: "Microcopy"
+    best_of_class: "Stripe Docs: a abertura diz o que a pessoa encontra"
+    fix: "Reescrever o subtítulo (Index.tsx:40) para o leitor, sem falar de arquivo"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "Docs do GitHub: navegação é link de verdade"
+    fix: "DocRail.tsx:54,72 e LenteBar.tsx:27 usam Link as=\"button\": trocar por link com aria-current, para abrir em nova aba e ser lido como navegação"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Docusaurus: índice pronto, não relido a cada visita"
+    fix: "navegacao() lê todos os .md a cada pedido (DocumentacaoController.php:643-647): guardar em cache"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "Notion: detalhe técnico recolhido"
+    fix: "Recolher caminho e metadados (Index.tsx:65-68)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

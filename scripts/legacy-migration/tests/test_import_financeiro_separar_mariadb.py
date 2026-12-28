@@ -114,8 +114,8 @@ class SepararNoMariaDB(base.SepararColisao):
             c.execute("CREATE TABLE contacts (id INT PRIMARY KEY AUTO_INCREMENT, business_id INT, legacy_id VARCHAR(64))")
             c.execute("CREATE TABLE accounts_legacy_map (business_id INT, legacy_source VARCHAR(64), "
                       "legacy_id VARCHAR(64), account_id INT)")
-            c.execute("CREATE TABLE fin_contas_bancarias (id INT PRIMARY KEY, business_id INT, deleted_at TIMESTAMP NULL)")
-            c.execute(f"INSERT INTO fin_contas_bancarias VALUES (3, {base.BIZ}, NULL)")
+            c.execute("CREATE TABLE fin_contas_bancarias (id INT PRIMARY KEY, business_id INT, deleted_at TIMESTAMP NULL, legacy_source VARCHAR(50) NULL, legacy_id VARCHAR(50) NULL)")
+            c.execute(f"INSERT INTO fin_contas_bancarias (id, business_id, deleted_at) VALUES (3, {base.BIZ}, NULL)")
             c.execute(ddl_real("fin_titulos"))
             c.execute(ddl_real("fin_titulo_baixas"))
             c.execute(ddl_real("activity_log"))

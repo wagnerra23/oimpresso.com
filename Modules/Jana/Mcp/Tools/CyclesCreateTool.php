@@ -89,6 +89,14 @@ class CyclesCreateTool extends Tool
             return Response::text("❌ Cycle '{$key}' já existe em {$projectKey}. Use cycles-active pra ver.");
         }
 
+        // Dois ativos dividiriam as tarefas e os números entre os dois, sem ninguém notar.
+        $ativo = $status === 'active' && \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::ligado('um_ciclo_ativo')
+            ? McpCycle::where('project_id', $project->id)->where('status', 'active')->value('key')
+            : null;
+        if ($ativo !== null) {
+            return Response::text("❌ {$projectKey} já tem o cycle {$ativo} ativo. Feche com cycles-close antes, ou crie como planning.");
+        }
+
         $goals = [];
         if ($goalsJson = $request->get('goals_json')) {
             try {

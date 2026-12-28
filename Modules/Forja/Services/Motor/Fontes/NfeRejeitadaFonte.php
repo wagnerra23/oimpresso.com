@@ -166,6 +166,9 @@ final class NfeRejeitadaFonte implements FonteDeTarefas
         if (Schema::hasColumn('nfe_emissoes', 'deleted_at')) {
             $q->whereNull('deleted_at');
         }
+        if (Schema::hasColumn('nfe_emissoes', 'metadata')) {
+            $q->whereNull('metadata->teste'); // nota do roteiro de teste não vira chamado
+        }
         $linhas = $q->orderBy('id')->get(['id', 'transaction_id', 'modelo', 'serie', 'numero', 'status', 'cstat', 'motivo', 'valor_total', $colData.' as quando']);
 
         $saida = [];

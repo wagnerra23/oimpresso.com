@@ -105,6 +105,7 @@ class PortalController extends Controller
                     'version' => $this->consentimentos->versaoVigente(Consentimentos::TELEATENDIMENTO),
                 ],
                 'opcionais' => $this->opcionais(),
+                'telefone' => \App\Support\TelefoneDaEmpresa::de((int) $paciente->business_id),
             ]);
         }
 

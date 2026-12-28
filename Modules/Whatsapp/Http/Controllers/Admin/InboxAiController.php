@@ -8,10 +8,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
-use Modules\Whatsapp\Ai\Agents\InboxAssistAgent;
 use Modules\Whatsapp\Entities\ChannelUserAccess;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Atendimento\IaDoAtendimento;
 
 /**
  * InboxAiController — IA na thread da Caixa Unificada V4 (PR-9 do brief [CC]).
@@ -32,55 +32,43 @@ use Modules\Whatsapp\Entities\Message;
 class InboxAiController extends Controller
 {
     /** Últimas N mensagens no transcript — janela suficiente sem estourar contexto. */
-    protected const TRANSCRIPT_LIMIT = 60;
 
     public function summarize(Request $request, int $id): JsonResponse
     {
         $conversation = $this->resolveConversationOrAbort($id);
-        $convText = $this->convToText($conversation);
 
         if (config('copiloto.dry_run')) {
             return response()->json(['text' => $this->fixtureSummarize($conversation)]);
         }
 
-        return $this->runAgent(
-            fn (InboxAssistAgent $agent) => $agent->prompt($agent->promptSummarize($convText)),
-            'summarize',
-            $conversation,
-        );
+        return $this->runAgent(fn (IaDoAtendimento $ia) => ['text' => $ia->resumir($conversation, $this->quem())], 'summarize', $conversation);
     }
 
     public function ask(Request $request, int $id): JsonResponse
     {
         $data = $request->validate(['question' => ['required', 'string', 'max:500']]);
         $conversation = $this->resolveConversationOrAbort($id);
-        $convText = $this->convToText($conversation);
 
         if (config('copiloto.dry_run')) {
             return response()->json(['text' => "[dry-run] Pergunta recebida: \"{$data['question']}\" — em produção a IA responde com base no transcript ({$this->messageCount($conversation)} mensagens)."]);
         }
 
-        return $this->runAgent(
-            fn (InboxAssistAgent $agent) => $agent->prompt($agent->promptAsk($convText, $data['question'])),
-            'ask',
-            $conversation,
-        );
+        return $this->runAgent(fn (IaDoAtendimento $ia) => ['text' => $ia->responderPergunta($conversation, $data['question'], $this->quem())], 'ask', $conversation);
     }
 
     public function suggestReply(Request $request, int $id): JsonResponse
     {
         $conversation = $this->resolveConversationOrAbort($id);
-        $convText = $this->convToText($conversation);
 
         if (config('copiloto.dry_run')) {
             return response()->json(['text' => 'Olá! Recebemos sua mensagem e já estamos verificando — te retorno em instantes.']);
         }
 
-        return $this->runAgent(
-            fn (InboxAssistAgent $agent) => $agent->prompt($agent->promptSuggestReply($convText)),
-            'suggest_reply',
-            $conversation,
-        );
+        return $this->runAgent(function (IaDoAtendimento $ia) use ($conversation, $request) {
+            $r = $ia->sugerir($conversation, $request->user());
+
+            return ['text' => $r['texto'], 'fontes' => $r['fontes']];
+        }, 'suggest_reply', $conversation);
     }
 
     /**
@@ -114,39 +102,9 @@ class InboxAiController extends Controller
         return $conversation;
     }
 
-    /**
-     * Transcript das últimas N mensagens — REDIGIDO (PiiRedactor da Jana) antes
-     * de qualquer provider. Notas internas entram marcadas (contexto da equipe;
-     * o Agent é instruído a nunca expô-las em resposta cliente-facing).
-     */
-    protected function convToText(Conversation $conversation): string
+    private function quem(): ?int
     {
-        $messages = Message::query()
-            ->where('business_id', (int) $conversation->business_id)
-            ->where('conversation_id', $conversation->id)
-            ->orderByDesc('created_at')
-            ->limit(self::TRANSCRIPT_LIMIT)
-            ->get()
-            ->reverse();
-
-        $lines = $messages->map(function (Message $m) use ($conversation) {
-            $who = $m->is_internal_note
-                ? '[NOTA INTERNA]'
-                : ($m->direction === 'inbound' ? ($conversation->contact_name ?: 'Cliente') : 'Atendente');
-            $body = $m->body ?: ($m->media_url ? '[mídia]' : '');
-
-            return "{$who}: {$body}";
-        })->implode("\n");
-
-        // LGPD — CPF/CNPJ/PII nunca vão pro provider (reusa redactor canon da Jana)
-        try {
-            return app(\App\Support\Privacy\PiiRedactor::class)->redact($lines);
-        } catch (\Throwable) {
-            // Fallback regex CPF/CNPJ (mesmo do LaravelAiSdkDriver legacy path)
-            $lines = (string) preg_replace('/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/', 'XXX.XXX.XXX-NN', $lines);
-
-            return (string) preg_replace('/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/', 'XX.XXX.XXX/XXXX-NN', $lines);
-        }
+        return auth()->id() !== null ? (int) auth()->id() : null;
     }
 
     /**
@@ -155,14 +113,16 @@ class InboxAiController extends Controller
     protected function runAgent(\Closure $call, string $action, Conversation $conversation): JsonResponse
     {
         try {
-            $response = $call(new InboxAssistAgent());
+            $resposta = $call(app(IaDoAtendimento::class));
 
             Log::channel('copiloto-ai')->info("[inbox-ai] {$action}", [
                 'business_id' => (int) $conversation->business_id,
                 'conversation_id' => $conversation->id,
             ]);
 
-            return response()->json(['text' => (string) $response]);
+            return response()->json($resposta);
+        } catch (\App\Exceptions\LimiteDeIaAtingido $e) {
+            return response()->json(['error' => $e->getMessage()], 429);
         } catch (\Throwable $e) {
             Log::channel('copiloto-ai')->warning("[inbox-ai] {$action} falhou", [
                 'business_id' => (int) $conversation->business_id,

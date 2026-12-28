@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: ComunicacaoVisual/Materiais
+path: resources/js/Pages/ComunicacaoVisual/Materiais.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 65
+nivel: "Developing"
+baseline_anterior: 65   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Catálogo de materiais com lista pronta para começar e desativar no lugar de apagar. Tem defeito de valor: preço digitado com ponto de milhar é lido errado, e o custo assim digitado some sem aviso."
+dimensoes: { density: 72, discoverability: 58, speed_to_task: 64, error_recovery: 44, cognitive_load: 58, aesthetic_usability: 74, affordance: 66, brand_confidence: 64, mobile_fit: 64, a11y_wcag: 62, i18n_ptbr: 58, performance_perceived: 80, information_hierarchy: 68, microcopy: 76, internal_consistency: 68, preflight_conformance: 66 }
+evidencias:
+  density: "Materiais.tsx:254-268 duas listas"
+  discoverability: "Materiais.tsx:258 e Materiais.tsx:272 busca desligada"
+  speed_to_task: "Materiais.tsx:220 catálogo pronto carrega de uma vez"
+  error_recovery: "Materiais.tsx:112-117 \"1.234,56\" vira vazio e o custo é gravado sem valor; Materiais.tsx:104-106 só o primeiro erro aparece"
+  cognitive_load: "formulário longo sem seções (Materiais.tsx:440-490)"
+  aesthetic_usability: "PageHeader, DataTable e Sheet do DS"
+  affordance: "desativar explicado; gaveta fecha perdendo a edição"
+  brand_confidence: "Materiais.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Materiais.tsx:287 gaveta ocupa a tela"
+  a11y_wcag: "Materiais.tsx:177 e Materiais.tsx:198 coluna de ações sem nome; Materiais.tsx:487 role=alert"
+  i18n_ptbr: "Materiais.tsx:73-75 mostra em pt-BR, mas Materiais.tsx:112-117 não entende milhar e Materiais.tsx:403 carrega com ponto decimal"
+  performance_perceived: "Materiais.tsx:253-267 Deferred com esqueleto"
+  information_hierarchy: "materiais e depois acabamentos; custo não aparece na lista"
+  microcopy: "Materiais.tsx:247 confirma o que foi feito"
+  internal_consistency: "leitor de número próprio em vez do campo numérico pt-BR usado na Fabricação"
+  preflight_conformance: "charter sem protótipo próprio; casos citados por teste"
+gaps:
+  - dim: "I18n-PT-BR"
+    best_of_class: "NumericInputPtBR, já usado em Manufacturing/IngredientesEditor"
+    fix: "Trocar numero() pelo campo numérico do sistema; é valor, exige dupla prova antes de subir (linhas 112-117 e 403)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: erro em cada campo"
+    fix: "Ligar os erros do servidor aos campos (linhas 104-106)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Shopify: busca no topo do catálogo"
+    fix: "Ligar a busca do DataTable (linhas 258 e 272)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Cognitive-load"
+    best_of_class: "Airtable: campos avançados recolhidos"
+    fix: "Dividir o formulário em Preço, Medidas e Regras"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24

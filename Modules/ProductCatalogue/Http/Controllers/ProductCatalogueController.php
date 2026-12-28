@@ -2,6 +2,7 @@
 
 namespace Modules\ProductCatalogue\Http\Controllers;
 
+use App\Services\Loja\LinkDaVendedora;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -39,6 +40,9 @@ class ProductCatalogueController extends Controller
     public function index($business_id, $location_id)
     {
         $payload = $this->catalogueService->buildIndexPayload((int) $business_id, (int) $location_id);
+
+        // Link da vendedora (UC-VLOJ-560): só o código conferido vai para a página, nunca o nome dela.
+        $payload['atendimento'] = app(LinkDaVendedora::class)->valido((int) $business_id, request()->query('v'));
 
         return view('productcatalogue::catalogue.index')->with($payload);
     }

@@ -563,6 +563,11 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
 });
 }
 
+// Anexos e arquivos enviados: o servidor web repassa para cá (`public/.htaccess`) e a tela confere o dono.
+// Sem `auth` porque a foto de produto da vitrine é aberta; o resto pede login.
+Route::get('/uploads/{pasta}/{arquivo}', \App\Http\Controllers\ArquivoEnviadoController::class)
+    ->where('arquivo', '.*')->name('arquivo.enviado');
+
 // Política de privacidade PÚBLICA do app oimpresso (ERP + ponto) — sem login. As lojas
 // (Google Play / App Store) exigem URL estável. Só texto: não lê banco nem sessão.
 // Ver memory/requisitos/Site/RUNBOOK-privacidade.md.
@@ -588,6 +593,25 @@ Route::middleware(['setData'])->group(function () {
     });
 
     Auth::routes();
+
+    // Entre a senha e o sistema: código do aplicativo, primeira configuração ou senha vencida.
+    Route::middleware('throttle:20,1')->controller(\App\Http\Controllers\Auth\ConviteController::class)->group(function () {
+        Route::get('acesso/convite/{user}', 'ver')->whereNumber('user')->name('acesso.convite');
+        Route::post('acesso/convite/{user}', 'salvar')->whereNumber('user');
+    });
+    // Situação do sistema: pública. Publicar e encerrar aviso é da equipe da plataforma.
+    Route::middleware('throttle:60,1')->get('situacao', [\App\Http\Controllers\SituacaoController::class, 'ver'])->name('situacao');
+    Route::middleware('auth')->post('situacao/avisos', [\App\Http\Controllers\SituacaoController::class, 'publicar'])->name('situacao.publicar');
+    Route::middleware('auth')->put('situacao/regras', [\App\Http\Controllers\RegrasDaPlataformaController::class, 'salvar'])->name('situacao.regras');
+    Route::middleware('auth')->put('situacao/avisos/{id}', [\App\Http\Controllers\SituacaoController::class, 'resolver'])->whereNumber('id')->name('situacao.resolver');
+    Route::middleware('auth')->get('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'ver'])->name('acesso.senha.ver');
+    Route::middleware('auth')->post('confirmar-senha', [\App\Http\Controllers\Auth\ConfirmarSenhaController::class, 'confirmar'])->name('acesso.senha.confirmar');
+    Route::middleware('auth')->prefix('acesso/confirmar')->name('acesso.passo.')->controller(\App\Http\Controllers\Auth\PassoDeAcessoController::class)->group(function () {
+        Route::get('/', 'ver')->name('ver');
+        Route::post('/codigo', 'codigo')->name('codigo');
+        Route::post('/configurar', 'configurar')->name('configurar');
+        Route::post('/senha', 'senha')->name('senha');
+    });
 
     // Entrada com a marca VivaFibro (US-ASSOC-017 · [W] 2026-12-02): mesma autenticação, pele da
     // associação. O "Entrar" do vivafibro.com.br aponta para cá.
@@ -644,7 +668,7 @@ Route::middleware(['setData'])->group(function () {
         ->middleware('throttle:30,1')
         ->name('invoice_payment');
     // /confirm-payment — manipula pagamento; throttle:10,1 mais conservador.
-    Route::post('/confirm-payment/{id}', [SellPosController::class, 'confirmPayment'])
+    Route::post('/confirm-payment/{token}', [SellPosController::class, 'confirmPayment'])
         ->middleware('throttle:10,1')
         ->name('confirm_payment');
 
@@ -654,6 +678,18 @@ Route::middleware(['setData'])->group(function () {
     Route::post('/api/consent', [\App\Http\Controllers\ConsentController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('consent.store');
+});
+
+// UC-VLOJ-680 a 687 — terminal de autoatendimento da loja (chave `autoatendimento`). Sem login de propósito: o aparelho se
+// identifica pelo cookie que o código da gerente gravou, e só alcança a sacola dele. O limite por aparelho está no controller;
+// aqui é por internet da loja, com nome próprio para os terminais não gastarem o limite do login.
+Route::controller(\App\Http\Controllers\Loja\AutoatendimentoController::class)->prefix('loja/autoatendimento')->group(function () {
+    Route::get('/', 'index')->middleware('throttle:120,1,auto-tela')->name('loja.autoatendimento');
+    Route::post('/ativar', 'ativar')->middleware('throttle:10,1,auto-ativar');
+    Route::get('/estado', 'estado')->middleware('throttle:1200,1,auto-uso');
+    foreach (['ler', 'tirar', 'chamar', 'fechar', 'pix', 'recomecar'] as $acao) {
+        Route::post('/'.$acao, $acao)->middleware('throttle:1200,1,auto-uso');
+    }
 });
 
 //Routes for authenticated users only
@@ -667,7 +703,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // senão `purchase-requisition/{id}` (show) captura a rota.
     Route::get('purchase-requisition/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'estoque'])
         ->name('purchase-requisition.cartoes-do-gerente');
-    Route::resource('purchase-requisition', PurchaseRequisitionController::class)->except(['edit', 'update']);
+    Route::resource('purchase-requisition', PurchaseRequisitionController::class)->except(['edit', 'update'])->middlewareFor('store', 'envio.unico');
     Route::post('/get-requisition-products', [PurchaseRequisitionController::class, 'getRequisitionProducts'])->name('get-requisition-products');
     Route::get('get-purchase-requisitions/{location_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitions']);
     Route::get('get-purchase-requisition-lines/{purchase_requisition_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitionLines']);
@@ -742,17 +778,18 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // pra link salvo/favorito não quebrar; o name `home.legacy` segue com ele.
     // Os parágrafos acima ficam como estão: eram verdade nas datas deles.
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::post('/menu-por-ramo', [\App\Http\Controllers\MenuPorRamoController::class, 'definir'])->name('menu-por-ramo.definir'); // ADR 0511
     Route::get('/dashboard-legacy', function (\Illuminate\Http\Request $request) {
         $query = $request->getQueryString();
 
         return redirect('/home'.($query ? '?'.$query : ''), 302);
     })->name('home.legacy');
-    Route::get('/home/get-totals', [HomeController::class, 'getTotals']);
+    Route::get('/home/get-totals', [HomeController::class, 'getTotals'])->middleware('confere.leitura:home');
     // Onboarding guiado (US-SUPER-012) — pular/voltar passo, dispensar/retomar o card. Flag onboardingPrimeirosPassos.
     Route::post('/home/primeiros-passos', [HomeController::class, 'primeirosPassos'])->name('home.primeiros-passos');
     Route::get('/home/product-stock-alert', [HomeController::class, 'getProductStockAlert']);
-    Route::get('/home/purchase-payment-dues', [HomeController::class, 'getPurchasePaymentDues']);
-    Route::get('/home/sales-payment-dues', [HomeController::class, 'getSalesPaymentDues']);
+    Route::get('/home/purchase-payment-dues', [HomeController::class, 'getPurchasePaymentDues'])->middleware('confere.leitura:home');
+    Route::get('/home/sales-payment-dues', [HomeController::class, 'getSalesPaymentDues'])->middleware('confere.leitura:home');
     Route::post('/attach-medias-to-model', [HomeController::class, 'attachMediasToGivenModel'])->name('attach.medias.to.model');
     Route::get('/calendar', [HomeController::class, 'getCalendar'])->name('calendar');
 
@@ -765,9 +802,49 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/user/update-password', [UserController::class, 'updatePassword'])->name('user.updatePassword');
 
     // Meu perfil — tela Inertia nova (redesign ComVis). Legado /user/profile (Blade) intacto.
+    // Segurança da empresa: regras de acesso, conexões, histórico de entradas e nota. Só administrador.
+    Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\SegurancaController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::put('/regras', 'salvar')->name('regras');
+        Route::post('/previa', 'previa')->name('previa');
+        Route::get('/quem-mudaria', 'quemMudaria')->name('quem-mudaria');
+        Route::post('/suporte', 'liberarSuporte')->name('suporte');
+        Route::get('/entradas.csv', 'exportar')->name('exportar');
+        Route::post('/copias', 'pedirCopia')->middleware('throttle:6,1')->name('copias');
+        Route::get('/copias/{id}', 'baixarCopia')->whereUuid('id')->name('copias.baixar');
+        Route::get('/permissoes.csv', 'exportarPermissoes')->name('exportar-permissoes');
+        Route::delete('/conexoes/{id}', 'encerrar')->where('id', '(web|app)-[A-Za-z0-9]+')->name('encerrar');
+        Route::delete('/pessoas/{user}/conexoes', 'encerrarPessoa')->whereNumber('user')->name('encerrar-pessoa');
+        Route::put('/pessoas/{user}', 'pessoa')->whereNumber('user')->name('pessoa');
+    });
+    Route::prefix('seguranca')->name('seguranca.')->controller(\App\Http\Controllers\GovernancaDeAcessoController::class)->group(function () {
+        Route::put('/pessoas/{user}/alcance', 'alcance')->whereNumber('user')->name('alcance');
+        Route::put('/pessoas/{user}/substituicao', 'substituir')->whereNumber('user')->name('substituir');
+        Route::post('/revisoes', 'abrirRevisao')->name('revisoes.abrir');
+        Route::put('/revisoes/{id}', 'decidir')->whereNumber('id')->name('revisoes.decidir');
+        Route::post('/revisoes/{id}/fechar', 'fecharRevisao')->whereNumber('id')->name('revisoes.fechar');
+        Route::get('/revisoes/{id}.csv', 'planilhaDaRevisao')->whereNumber('id')->name('revisoes.planilha');
+        Route::post('/dono', 'trocarDono')->middleware('throttle:6,1')->name('dono');
+        Route::get('/funcoes.json', 'baixarFuncoes')->name('funcoes.baixar');
+        Route::post('/funcoes', 'importarFuncoes')->name('funcoes.importar');
+        Route::post('/excluidos', 'trazerDeVolta')->name('excluidos.voltar');
+    });
+
     Route::get('/perfil', [UserController::class, 'perfil'])->name('perfil');
     Route::post('/perfil/update', [UserController::class, 'perfilUpdate'])->name('perfil.update');
     Route::post('/perfil/password', [UserController::class, 'perfilPassword'])->name('perfil.password');
+    Route::prefix('minhas-empresas')->name('minhas-empresas.')->controller(\App\Http\Controllers\MinhasEmpresasController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'ligar')->middleware('throttle:10,1')->name('ligar');
+        Route::delete('/{vinculo}', 'desligar')->whereNumber('vinculo')->name('desligar');
+        Route::post('/{empresa}/entrar', 'entrar')->whereNumber('empresa')->name('entrar');
+    });
+    Route::prefix('perfil/segundo-fator')->name('perfil.fator.')->controller(\App\Http\Controllers\MeuSegundoFatorController::class)->group(function () {
+        Route::post('/preparar', 'preparar')->name('preparar');
+        Route::post('/ligar', 'ligar')->name('ligar');
+        Route::post('/codigos', 'novosCodigos')->name('codigos');
+        Route::post('/desligar', 'desligar')->name('desligar');
+    });
 
     Route::resource('brands', BrandController::class);
 
@@ -886,6 +963,18 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Pessoas de contato da gaveta (Operações › Pessoas) — antes presa em "Carregando…" (A-02).
     Route::get('/cliente/{id}/pessoas-json', [ContactController::class, 'pessoasJson'])
         ->name('cliente.pessoas.json')->whereNumber('id');
+    // Quem pode comprar na ficha (chave `crediario`). A busca da venda usa a mesma lista.
+    Route::get('/cliente/{id}/autorizados', [\App\Http\Controllers\AutorizadosDaClienteController::class, 'index'])
+        ->name('cliente.autorizados.index')->whereNumber('id');
+    Route::post('/cliente/{id}/autorizados', [\App\Http\Controllers\AutorizadosDaClienteController::class, 'store'])
+        ->name('cliente.autorizados.store')->whereNumber('id');
+    Route::delete('/cliente/{id}/autorizados/{pessoa}', [\App\Http\Controllers\AutorizadosDaClienteController::class, 'destroy'])
+        ->name('cliente.autorizados.destroy')->whereNumber('id')->whereNumber('pessoa');
+    // Consentimento e pedido de apagar dados (UC-VLOJ-379 a 382).
+    Route::get('/cliente/{id}/dados-pessoais', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'show'])->name('cliente.dados.show')->whereNumber('id');
+    Route::post('/cliente/{id}/dados-pessoais/consentimento', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'consentir'])->name('cliente.dados.consentir')->whereNumber('id');
+    Route::post('/cliente/{id}/dados-pessoais/apagar', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'apagar'])->name('cliente.dados.apagar')->whereNumber('id');
+    Route::get('/cliente/{id}/dados-pessoais/copia', [\App\Http\Controllers\Loja\DadosDoClienteController::class, 'copia'])->name('cliente.dados.copia')->whereNumber('id');
 
     Route::get('taxonomies-ajax-index-page', [TaxonomyController::class, 'getTaxonomyIndexPage']);
     Route::resource('taxonomies', TaxonomyController::class);
@@ -920,6 +1009,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/products/list', [ProductController::class, 'getProducts']);
     Route::get('/products/list-no-variation', [ProductController::class, 'getProductsWithoutVariations']);
     Route::post('/products/bulk-edit', [ProductController::class, 'bulkEdit']);
+    // Recarregar a tela do lote (que abre por POST) volta para a lista, e não para "produto bulk-edit".
+    Route::get('/products/bulk-edit', [ProductController::class, 'bulkEdit']);
+    Route::get('/products/bulk-update', [ProductController::class, 'bulkEdit']);
     Route::post('/products/bulk-update', [ProductController::class, 'bulkUpdate']);
     Route::post('/products/bulk-update-location', [ProductController::class, 'updateProductLocation']);
     // UC-PIDX-43: o mesmo NCM em vários produtos selecionados na consulta de produto.
@@ -966,18 +1058,34 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/draft-dt', [SellController::class, 'getDraftDatables']);
     // US-SELL-008 — Sells/Index.tsx Inertia endpoints (lista JSON + drawer detail).
     Route::get('/sells-list-json', [SellController::class, 'inertiaList']);
+    Route::get('/sells/pos-clientes', [SellController::class, 'posClientes']); // busca do filtro Cliente em /pos
     Route::get('/sells/{id}/sheet-data', [SellController::class, 'sheetData']);
     // Onda 6 (ADR 0192 A1 KB-9.75) — Caixa do dia Inertia em rota nova.
     // COEXISTE com /cash-register/* Blade legacy (decisão Wagner 2026-05-25 ~15h).
     // Permission gate dentro do controller (direct_sell.view + variants).
     Route::get('/vendas/caixa', [SellController::class, 'inertiaCaixa'])->name('vendas.caixa');
+    // UC-VLOJ-36 — saldo de cada tamanho em todas as lojas da empresa, para quem vende (só leitura).
+    Route::get('/vendas/saldo-nas-lojas/{produto}', \App\Http\Controllers\SaldoNasLojasController::class)
+        ->whereNumber('produto')->name('vendas.saldo-nas-lojas');
     Route::post('/sells/{id}/quick-payment', [SellController::class, 'quickPayment']);
+    Route::get('/sells/{id}/a-receber', [SellController::class, 'aReceber'])->whereNumber('id'); // UC-VLOJ-592
     // Onda 4d.5 — Wire-up emissão real via PaymentGatewayContract::emitirX().
     // Chip "Emitir cobrança" no footer drawer Sells (ADR 0144 + 0170).
     // US-SELL-078 — ICMS-ST do carrinho pela mesma conta da NF-e (a tela mostra no total).
     Route::post('/sells/icms-st', [\App\Http\Controllers\SellIcmsStController::class, 'calcular'])->name('sells.icms-st');
     // US-SELL-076 — cupom por código no caixa (só avalia; flag SELLS_CUPOM).
     Route::post('/sells/cupom', [\App\Http\Controllers\SellCupomController::class, 'avaliar'])->name('sells.cupom');
+    // UC-VLOJ-235 e 236 — a gerente libera a venda recusada pelo limite de desconto (chave `desconto_do_item_no_limite`).
+    Route::post('/sells/liberar-desconto', \App\Http\Controllers\Loja\LiberacaoDaGerenteController::class)->middleware('throttle:30,1')->name('sells.liberar-desconto');
+    // UC-VLOJ-200 a 214 — leve N pague M e cupom: a conta do carrinho e o cadastro (chaves `leve_pague` e `cupom`).
+    Route::controller(\App\Http\Controllers\DescontosDaLojaController::class)->group(function () {
+        Route::post('/sells/descontos-da-loja', 'calcular')->name('sells.descontos-da-loja');
+        Route::get('/descontos/loja', 'index')->name('descontos.loja');
+        Route::get('/descontos/loja/pecas', 'pecas');
+        Route::post('/descontos/loja/campanhas', 'salvarCampanha');
+        Route::post('/descontos/loja/cupons', 'salvarCupom');
+        Route::post('/descontos/loja/{qual}/{id}/alternar', 'alternar')->whereIn('qual', ['campanha', 'cupom'])->whereNumber('id');
+    });
     Route::post('/sells/{id}/emitir-cobranca', [SellController::class, 'emitirCobranca'])
         ->whereNumber('id')
         ->name('sells.emitir-cobranca');
@@ -1002,6 +1110,11 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/create-v3/clientes/{id}/dados', [\App\Http\Controllers\SellsV3Controller::class, 'dadosDoCliente'])
         ->whereNumber('id')
         ->name('sells.create-v3.cliente-dados');
+    // Aba Tributação do detalhe do item (UC-V407): só lê a prévia dos impostos do produto do
+    // business da sessão, pela mesma montagem da NF-e. Não grava e não muda o total da venda.
+    Route::get('/sells/create-v3/produtos/{id}/impostos', [\App\Http\Controllers\SellsV3Controller::class, 'impostosDoItem'])
+        ->whereNumber('id')
+        ->name('sells.create-v3.impostos-do-item');
     // Núcleo da gráfica V3: F1 — orçamento com medidas reaberto na V3 (US-SELL-081, UC-V419/V420).
     // Só GET: a tela grava pelo PUT /pos/{id} de sempre (SellPosController@update, origem_tela).
     // Sem flag: ligado para todas as empresas ([W] 2026-12-13).
@@ -1015,6 +1128,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/{sale}/transcript.pdf', [\App\Http\Controllers\SellTranscriptPdfController::class, 'show'])
         ->whereNumber('sale')
         ->name('sells.transcript-pdf');
+    // Crediário da loja (chave `crediario`): papel das parcelas da venda.
+    Route::get('/sells/{id}/carne', [\App\Http\Controllers\Sells\CarneController::class, 'carne'])->whereNumber('id')->name('sells.carne');
+    Route::get('/sells/{id}/promissoria', [\App\Http\Controllers\Sells\CarneController::class, 'promissoria'])->whereNumber('id')->name('sells.promissoria');
     // US-SELL-016 — Bulk actions (Grade Avançada — multiseleção).
     Route::post('/sells/bulk-print', [SellController::class, 'bulkPrint'])->name('sells.bulk-print');
     Route::post('/sells/bulk-export', [SellController::class, 'bulkExport'])->name('sells.bulk-export');
@@ -1034,9 +1150,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/api/sells/{id}/fsm-actions', [\App\Http\Controllers\SaleFsmActionController::class, 'actions'])
         ->name('sells.fsm-actions');
     Route::post('/sells/{id}/fsm-action', [\App\Http\Controllers\SaleFsmActionController::class, 'execute'])
-        ->name('sells.fsm-execute');
+        ->middleware('um.por.vez:json')->name('sells.fsm-execute');
     Route::post('/sells/{id}/fsm-start-pipeline', [\App\Http\Controllers\SaleFsmActionController::class, 'startPipeline'])
-        ->name('sells.fsm-start-pipeline');
+        ->middleware('um.por.vez:json')->name('sells.fsm-start-pipeline');
     // US-SELL-074 — link para o cliente aprovar o orçamento (flag sells.orcamento_aceite.enabled).
     Route::post('/sells/{id}/orcamento-link', [\App\Http\Controllers\Sells\OrcamentoAceiteLinkController::class, 'gerar'])
         ->whereNumber('id')
@@ -1054,7 +1170,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/{id}/comissao-por-regra', [\App\Http\Controllers\SellComissaoPorRegraController::class, 'show'])
         ->whereNumber('id')
         ->name('sells.comissao-por-regra');
-    Route::resource('sells', SellController::class)->except(['show']);
+    Route::resource('sells', SellController::class)->except(['show'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado:venda']);
     Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
 
     // Núcleo da gráfica V3: painel da produção
@@ -1074,7 +1190,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         ->name('sells.faturar-receber');
 
     Route::post('/import-purchase-products', [PurchaseController::class, 'importPurchaseProducts']);
-    Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus']);
+    Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus'])->middleware(['um.por.vez', 'periodo.fechado']);
     Route::get('/purchases/get_products', [PurchaseController::class, 'getProducts']);
     Route::get('/purchases/get_suppliers', [PurchaseController::class, 'getSuppliers']);
     Route::post('/purchases/get_purchase_entry_row', [PurchaseController::class, 'getPurchaseEntryRow']);
@@ -1083,7 +1199,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/purchases/grade-matrix', [PurchaseController::class, 'gradeMatrix'])->name('purchases.grade-matrix');
     // US-COM-013 — pedidos de compra abertos do fornecedor, para receber em partes.
     Route::get('/purchases/pedidos-abertos', [PurchaseController::class, 'pedidosAbertos'])->name('purchases.pedidos-abertos');
-    Route::resource('purchases', PurchaseController::class)->except(['show']);
+    // envio.unico: o clique duplo em Salvar grava uma vez só (US-ESTOQUE-006).
+    Route::resource('purchases', PurchaseController::class)->except(['show'])->middlewareFor('store', ['envio.unico', 'um.por.vez:purchase_order_ids', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
 
     // As rotas /sells (subscriptions, drafts, quotations, duplicate, convert-to-draft,
     // convert-to-proforma, draft-dt, get-types-of-service-details, toggle-subscription)
@@ -1105,15 +1222,18 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/pos/get-featured-products/{location_id}', [SellPosController::class, 'getFeaturedProducts']);
     Route::get('/reset-mapping', [SellController::class, 'resetMapping']);
 
-    Route::resource('pos', SellPosController::class)->middlewareFor(['store', 'update'], \App\Http\Middleware\VendaSoDaPropriaEmpresa::class);
+    Route::resource('pos', SellPosController::class)->middlewareFor('store', [\App\Http\Middleware\VendaSoDaPropriaEmpresa::class, 'periodo.fechado:venda'])->middlewareFor('update', ['um.por.vez', \App\Http\Middleware\VendaSoDaPropriaEmpresa::class, 'periodo.fechado:venda'])->middlewareFor('destroy', ['um.por.vez', 'periodo.fechado:venda']);
 
     Route::resource('roles', RoleController::class);
 
+    Route::post('users/planilha', [\App\Http\Controllers\PessoasPorPlanilhaController::class, 'importar'])->middleware('throttle:20,1')->name('users.planilha');
+    Route::post('users/{user}/convite', [\App\Http\Controllers\PessoasPorPlanilhaController::class, 'convite'])->whereNumber('user')->name('users.convite');
     Route::resource('users', ManageUserController::class);
 
     Route::resource('group-taxes', GroupTaxController::class);
 
     Route::get('/barcodes/set_default/{id}', [BarcodeController::class, 'setDefault']);
+    Route::post('/barcodes/modelos-prontos', [BarcodeController::class, 'modelosProntos']); // UC-VLOJ-711
     Route::resource('barcodes', BarcodeController::class)->except(['create', 'show', 'edit']);
 
     //Invoice schemes..
@@ -1148,6 +1268,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/reports/sales-representative-report', [ReportController::class, 'getSalesRepresentativeReport']);
     Route::get('/reports/sales-representative-total-expense', [ReportController::class, 'getSalesRepresentativeTotalExpense']);
     Route::get('/reports/sales-representative-total-sell', [ReportController::class, 'getSalesRepresentativeTotalSell']);
+    Route::post('/reports/sales-representative-regras', [ReportController::class, 'salvarRegrasDeComissao']);
     Route::get('/reports/sales-representative-total-commission', [ReportController::class, 'getSalesRepresentativeTotalCommission']);
     // P-156 — comissão do representante por cliente, liberada por parcela recebida (só cálculo).
     Route::get('/reports/comissao-por-cliente', [\App\Http\Controllers\ComissaoPorClienteController::class, 'index'])
@@ -1167,12 +1288,81 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/reports/product-stock-details', [ReportController::class, 'productStockDetails']);
     Route::get('/reports/adjust-product-stock', [ReportController::class, 'adjustProductStock']);
     Route::get('/reports/get-profit/{by?}', [ReportController::class, 'getProfit']);
-    Route::get('/reports/items-report', [ReportController::class, 'itemsReport']);
+    Route::get('/reports/items-report', [ReportController::class, 'itemsReport'])->middleware('confere.leitura:itens');
     Route::get('/reports/get-stock-value', [ReportController::class, 'getStockValue']);
 
     Route::get('business-location/activate-deactivate/{location_id}', [BusinessLocationController::class, 'activateDeactivateLocation']);
 
     //Business Location Settings...
+    // Gestão da empresa: cada função nasce desligada e só existe para a empresa que a ligou (404 sem ela).
+    Route::prefix('gestao')->name('gestao.')->group(function () {
+        Route::get('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'index'])->name('funcoes');
+        Route::post('funcoes', [\App\Http\Controllers\Gestao\FuncoesController::class, 'update'])->name('funcoes.update');
+        Route::post('limite', [\App\Http\Controllers\Gestao\FuncoesController::class, 'limite'])->middleware('gestao:pessoas')->name('limite');
+        Route::post('acessos', [\App\Http\Controllers\Gestao\DadosController::class, 'criar'])->middleware('gestao:dados')->name('acessos.criar');
+        Route::delete('acessos/{id}', [\App\Http\Controllers\Gestao\DadosController::class, 'cortar'])->whereNumber('id')->middleware('gestao:dados')->name('acessos.cortar');
+        Route::prefix('comissao')->name('comissao')->middleware('gestao:comissao')->controller(\App\Http\Controllers\Gestao\ComissaoController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv', 'planilha')->name('.csv');
+            Route::post('fechar', 'fechar')->name('.fechar');
+            Route::post('ajustes', 'ajustar')->name('.ajustar');
+            Route::post('contestar', 'contestar')->name('.contestar');
+            Route::post('contestar/{id}', 'responder')->whereNumber('id')->name('.responder');
+            Route::post('regras', 'salvarRegra')->name('.regras');
+            Route::delete('regras/{tipo}/{id}', 'apagarRegra')->where('tipo', 'regra|faixa')->whereNumber('id')->name('.regras.apagar');
+        });
+        Route::prefix('metas')->name('metas')->middleware('gestao:metas')->controller(\App\Http\Controllers\Gestao\MetasController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'salvar')->name('.criar');
+            Route::put('{id}', 'salvar')->whereNumber('id')->name('.salvar');
+            Route::delete('{id}', 'apagar')->whereNumber('id')->name('.apagar');
+            Route::post('{id}/andamento', 'andar')->whereNumber('id')->name('.andar');
+        });
+        Route::prefix('lucro-por-cliente')->name('lucro')->middleware('gestao:lucro_cliente')->controller(\App\Http\Controllers\Gestao\LucroClienteController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv', 'planilha')->name('.csv');
+            Route::post('custos', 'custo')->name('.custos');
+            Route::delete('custos/{id}', 'apagarCusto')->whereNumber('id')->name('.custos.apagar');
+            Route::post('horas', 'horas')->name('.horas');
+            Route::post('encargos', 'encargos')->name('.encargos');
+        });
+        Route::prefix('horas')->name('horas')->middleware('gestao:lucro_cliente')->controller(\App\Http\Controllers\Gestao\LucroClienteController::class)->group(function () {
+            Route::get('/', 'verHoras');
+            Route::delete('{id}', 'apagarHoras')->whereNumber('id')->name('.apagar');
+        });
+        Route::prefix('folha')->name('folha')->middleware('gestao:folha')->controller(\App\Http\Controllers\Gestao\FolhaController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('csv/{formato}', 'planilha')->where('formato', 'resumo|rubricas')->name('.csv');
+            Route::post('fechar', 'fechar')->name('.fechar');
+            Route::post('rubricas', 'rubricas')->name('.rubricas');
+        });
+        Route::prefix('painel')->name('painel')->middleware('gestao:painel')->controller(\App\Http\Controllers\Gestao\PainelController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('cartoes', 'escolher')->name('.cartoes');
+        });
+        Route::prefix('pessoas')->name('pessoas')->middleware('gestao:pessoas')->controller(\App\Http\Controllers\Gestao\PessoasController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('registros', 'registrar')->name('.registrar');
+            Route::post('registros/{id}/concluir', 'concluir')->whereNumber('id')->name('.concluir');
+            Route::get('registros/{id}/arquivo', 'arquivo')->whereNumber('id')->name('.arquivo');
+            Route::post('pedidos', 'pedir')->name('.pedir');
+            Route::post('pedidos/{id}', 'decidir')->whereNumber('id')->name('.decidir');
+            Route::post('equipe/{tipo}/{id}', 'decidirDaEquipe')->whereIn('tipo', ['licenca', 'ponto'])->name('.equipe');
+            Route::post('listas', 'lista')->name('.lista');
+            Route::post('cargo', 'cargo')->name('.cargo');
+            Route::put('setores/{id}', 'setor')->whereNumber('id')->name('.setor');
+            Route::post('ferias/venda', 'vender')->name('.ferias.venda');
+            Route::post('ferias/coletivas', 'coletivas')->name('.ferias.coletivas');
+            Route::get('{id}/dados', 'copia')->whereNumber('id')->name('.dados');
+            Route::delete('{id}/dados', 'apagarDados')->whereNumber('id')->name('.dados.apagar');
+            Route::post('vagas', 'vaga')->name('.vagas');
+            Route::post('vagas/{id}/candidatos', 'candidato')->whereNumber('id')->name('.candidatos');
+            Route::post('candidatos/{id}', 'etapa')->whereNumber('id')->name('.etapa');
+            Route::post('pesquisas', 'pesquisa')->name('.pesquisas');
+            Route::post('pesquisas/{id}', 'responder')->whereNumber('id')->name('.pesquisas.responder');
+        });
+    });
+
     Route::prefix('business-location/{location_id}')->name('location.')->group(function () {
         Route::get('settings', [LocationSettingsController::class, 'index'])->name('settings');
         Route::post('settings', [LocationSettingsController::class, 'updateSettings'])->name('settings_update');
@@ -1211,9 +1401,23 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     //Printers...
     Route::resource('printers', PrinterController::class)->except(['create', 'show', 'edit']);
 
+    // US-ESTOQUE-011: consultas de estoque, só leitura.
+    Route::get('/estoque/consultas', [\App\Http\Controllers\Estoque\ConsultasController::class, 'index'])->name('estoque.consultas');
+    // US-ESTOQUE-012: controles de compra, estoque e fabricação, cada um com a própria chave por empresa.
+    Route::prefix('suprimentos/{grupo}')->name('suprimentos.')->whereIn('grupo', array_keys(\App\Services\Suprimentos\Painel\Catalogo::GRUPOS))
+        ->controller(\App\Http\Controllers\Suprimentos\PainelController::class)->group(function () {
+            Route::get('/{assunto?}', 'show')->where('assunto', '[a-z\-]+')->name('show');
+            Route::post('/{assunto}', 'store')->where('assunto', '[a-z\-]+')->middleware('envio.unico')->name('store');
+            Route::post('/{assunto}/{id}/{acao}', 'agir')->where(['assunto' => '[a-z\-]+', 'id' => '[0-9A-Za-z\-]+', 'acao' => '[a-z_]+'])->middleware('envio.unico')->name('agir');
+        });
+    // US-ESTOQUE-015: quem cuida da plataforma liga as regras por empresa. A empresa vem no endereço, não da sessão.
+    Route::middleware(['superadmin', 'throttle:60,1'])->prefix('suprimentos/regras')->name('suprimentos.regras.')->controller(\App\Http\Controllers\Suprimentos\RegrasPorEmpresaController::class)->group(function () {
+        Route::get('/', 'pagina')->name('pagina');
+        Route::post('/{empresa}', 'mudar')->whereNumber('empresa')->name('mudar');
+    });
     Route::get('/stock-adjustments/remove-expired-stock/{purchase_line_id}', [StockAdjustmentController::class, 'removeExpiredStock']);
     Route::post('/stock-adjustments/get_product_row', [StockAdjustmentController::class, 'getProductRow']);
-    Route::resource('stock-adjustments', StockAdjustmentController::class);
+    Route::resource('stock-adjustments', StockAdjustmentController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor('destroy', ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
 
     Route::get('/cash-register/register-details', [CashRegisterController::class, 'getRegisterDetails']);
     Route::get('/cash-register/close-register/{id?}', [CashRegisterController::class, 'getCloseRegister']);
@@ -1229,23 +1433,28 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Stock Transfer
     Route::get('stock-transfers/print/{id}', [StockTransferController::class, 'printInvoice']);
-    Route::post('stock-transfers/update-status/{id}', [StockTransferController::class, 'updateStatus']);
+    Route::post('stock-transfers/update-status/{id}', [StockTransferController::class, 'updateStatus'])->middleware(['um.por.vez', 'periodo.fechado']);
+    // UC-VLOJ-163 a 169: desempenho da coleção, remanejamento e recolhimento (chaves `colecao` e `remanejamento`); desligadas: 404.
+    Route::get('loja/colecao', [\App\Http\Controllers\Loja\ColecaoController::class, 'index'])->name('loja.colecao');
+    // UC-VLOJ-175 a 178: mínimo e máximo por loja, tamanho e cor (chave `minimo_maximo`); desligada: 404.
+    Route::get('loja/minimo-maximo', [\App\Http\Controllers\Loja\MinimoMaximoController::class, 'index'])->name('loja.minimo-maximo');
+    Route::post('loja/minimo-maximo', [\App\Http\Controllers\Loja\MinimoMaximoController::class, 'store'])->name('loja.minimo-maximo.store');
     // Antes do resource: senão `stock-transfers/{id}` (show) captura a rota.
     Route::get('stock-transfers/produto-linha', [StockTransferController::class, 'linhaDoProduto']);
-    Route::resource('stock-transfers', StockTransferController::class);
+    Route::resource('stock-transfers', StockTransferController::class)->middlewareFor('store', ['envio.unico', 'periodo.fechado'])->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado'])->middlewareFor('index', 'filtro.simples');
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
-    Route::post('/opening-stock/save', [OpeningStockController::class, 'save']);
+    Route::post('/opening-stock/save', [OpeningStockController::class, 'save'])->middleware('periodo.fechado');
     // Estoque inicial em janela, na lista de produtos (React): lê os dados e entrega o pedido ao save().
     Route::get('/opening-stock/dados/{product_id}', [OpeningStockController::class, 'dadosDaJanela']);
-    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela']);
+    Route::post('/opening-stock/salvar-da-janela', [OpeningStockController::class, 'salvarDaJanela'])->middleware('periodo.fechado');
 
     //Customer Groups
     Route::resource('customer-group', CustomerGroupController::class)->except(['create', 'show', 'edit']);
 
     //Import opening stock
     Route::get('/import-opening-stock', [ImportOpeningStockController::class, 'index']);
-    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store']);
+    Route::post('/import-opening-stock/store', [ImportOpeningStockController::class, 'store'])->middleware('periodo.fechado');
 
     //Sell return
     Route::get('validate-invoice-to-return/{invoice_no}', [SellReturnController::class, 'validateInvoiceToReturn']);
@@ -1253,7 +1462,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('validate-invoice-to-service-staff-replacement/{invoice_no}', [SellPosController::class, 'validateInvoiceToServiceStaffReplacement']);
     Route::put('change-service-staff/{id}', [SellPosController::class, 'change_service_staff'])->name('change_service_staff');
 
-    Route::resource('sell-return', SellReturnController::class);
+    Route::resource('sell-return', SellReturnController::class)->middlewareFor(['store', 'update', 'destroy'], 'um.por.vez');
     Route::get('sell-return/get-product-row', [SellReturnController::class, 'getProductRow']);
     Route::get('/sell-return/print/{id}', [SellReturnController::class, 'printInvoice']);
     Route::get('/sell-return/add/{id}', [SellReturnController::class, 'add']);
@@ -1261,6 +1470,266 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/sell-return/{id}/vale-troca', [SellReturnController::class, 'valeTroca'])->whereNumber('id');
     Route::post('/sell-return/vale-troca-da-venda/{vendaId}', [SellReturnController::class, 'valeTrocaDaVenda'])->whereNumber('vendaId');
     Route::post('/sell-return/previa-financeira/{vendaId}', [SellReturnController::class, 'previaFinanceira'])->whereNumber('vendaId');
+
+    // UC-VLOJ-215 a 219 — cupom de presente e troca de presente (chave `cupom_de_presente`; desligada: 404).
+    Route::controller(\App\Http\Controllers\TrocaDePresenteController::class)->group(function () {
+        Route::get('/vendas/{venda}/cupom-de-presente', 'cupom')->whereNumber('venda')->name('vendas.cupom-de-presente');
+        Route::get('/vendas/troca-de-presente', 'index')->name('vendas.troca-de-presente');
+        Route::post('/vendas/troca-de-presente/achar', 'achar')->middleware('throttle:60,1');
+        Route::post('/vendas/troca-de-presente/{venda}/credito', 'credito')->whereNumber('venda');
+        Route::post('/vendas/troca-de-presente/{venda}', 'trocar')->whereNumber('venda');
+    });
+
+    // UC-VLOJ-220 a 226 — vale-presente (chave `vale_presente`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\ValePresenteController::class)->prefix('loja/vales-presente')->group(function () {
+        Route::get('/', 'index')->name('loja.vales-presente');
+        Route::post('/', 'vender');
+        Route::post('/saldo', 'saldo')->middleware('throttle:30,1');
+        Route::get('/{id}/papel', 'papel')->whereNumber('id');
+        Route::get('/{id}/extrato', 'extrato')->whereNumber('id');
+        Route::post('/{id}/cancelar', 'cancelar')->whereNumber('id');
+    });
+
+    // UC-VLOJ-450 a 454 — ligar e desligar as regras da loja, com histórico (sem chave: é a tela que liga as chaves).
+    Route::controller(\App\Http\Controllers\Loja\RegrasController::class)->prefix('loja/regras')->group(function () {
+        Route::get('/', 'index')->name('loja.regras');
+        Route::post('/', 'definir');
+        Route::post('/desfazer', 'desfazer');
+        Route::post('/ligar-pecas', 'ligarPecas');
+    });
+
+    // UC-VLOJ-330 a 333 — dividir a compra entre as lojas (chave `distribuir_compra`; desligada: 404).
+    Route::get('/loja/distribuir-compra', [\App\Http\Controllers\Loja\DistribuirCompraController::class, 'index'])->name('loja.distribuir-compra');
+    Route::post('/loja/distribuir-compra/{compra}', [\App\Http\Controllers\Loja\DistribuirCompraController::class, 'gerar'])->whereNumber('compra');
+
+    // UC-VLOJ-325 a 329 — consignado do fornecedor (chave `consignado_do_fornecedor`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\ConsignadoController::class)->prefix('loja/consignados')->group(function () {
+        Route::get('/', 'index')->name('loja.consignados');
+        Route::post('/', 'receber');
+        Route::post('/{entrada}/acertar', 'acertar')->whereNumber('entrada');
+        Route::post('/{entrada}/devolver', 'devolver')->whereNumber('entrada');
+    });
+
+    // UC-VLOJ-315 a 319 — packs de fábrica da compra (chave `pack_na_compra`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\PacksController::class)->prefix('loja/packs')->group(function () {
+        Route::get('/', 'index')->name('loja.packs');
+        Route::post('/', 'gravar');
+        Route::post('/{id}', 'gravar')->whereNumber('id');
+        Route::post('/{id}/excluir', 'excluir')->whereNumber('id');
+    });
+
+    // UC-VLOJ-455 a 459 — funções de IA paga da loja (cada uma com a sua chave; desligada: 404) atrás do limite de IA da empresa.
+    Route::controller(\App\Http\Controllers\Loja\IaController::class)->prefix('loja/ia')->group(function () {
+        Route::get('/', 'index')->name('loja.ia');
+        Route::get('/pecas', 'pecas');
+        Route::post('/texto', 'texto')->middleware('throttle:20,1');
+        Route::post('/texto/salvar', 'salvarDescricao');
+        Route::post('/peca', 'peca')->middleware('throttle:20,1');
+        Route::post('/compra', 'lerCompra')->middleware('throttle:20,1');
+        Route::post('/compra/gravar', 'gravarCompra');
+        Route::post('/resposta', 'resposta')->middleware('throttle:20,1');
+    });
+
+    // UC-VLOJ-680 a 687 — o lado da loja do autoatendimento: liberar, conferir, receber e ligar terminal (chave `autoatendimento`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\AutoatendimentoPainelController::class)->prefix('loja/autoatendimento/painel')->group(function () {
+        Route::get('/', 'index')->name('loja.autoatendimento.painel');
+        Route::get('/sacolas', 'sacolas');
+        Route::post('/terminais', 'criar');
+        Route::post('/terminais/{terminal}', 'mudar')->whereNumber('terminal');
+        Route::post('/terminais/{terminal}/codigo', 'codigo')->whereNumber('terminal');
+        Route::post('/terminais/{terminal}/revogar', 'revogar')->whereNumber('terminal');
+        Route::post('/terminais/{terminal}/atender', 'atender')->whereNumber('terminal');
+        Route::post('/retiradas/{item}', 'retirada')->whereNumber('item');
+        Route::post('/pedidos/{pedido}/conferir', 'conferir')->whereNumber('pedido');
+        Route::post('/pedidos/{pedido}/receber', 'receber')->whereNumber('pedido');
+        Route::post('/pedidos/{pedido}/pix', 'pix')->whereNumber('pedido')->middleware('throttle:30,1');
+        Route::get('/pedidos/{pedido}/situacao', 'situacao')->whereNumber('pedido');
+        Route::post('/pedidos/{pedido}/cancelar', 'cancelar')->whereNumber('pedido');
+    });
+
+    // UC-VLOJ-688 a 697 — franqueados, pedido de mercadoria e royalties do mês (chave `franquia`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\FranquiasController::class)->prefix('loja/franquias')->group(function () {
+        Route::get('/', 'index')->name('loja.franquias');
+        Route::get('/clientes', 'clientes')->middleware('throttle:60,1');
+        Route::get('/pecas', 'pecas');
+        Route::post('/', 'salvar');
+        Route::post('/{franqueado}', 'salvar')->whereNumber('franqueado');
+        Route::get('/{franqueado}/grade/{produto}', 'grade')->whereNumber('franqueado')->whereNumber('produto');
+        Route::post('/{franqueado}/relatorio', 'relatorio')->whereNumber('franqueado');
+        Route::post('/{franqueado}/fechar', 'fechar')->whereNumber('franqueado');
+        Route::post('/fechamentos/{fechamento}/desfazer', 'desfazer')->whereNumber('fechamento');
+        Route::post('/pedidos', 'pedir');
+        foreach (['aprovar', 'separar', 'concluir', 'encerrar'] as $acao) {
+            Route::post('/pedidos/{pedido}/'.$acao, $acao)->whereNumber('pedido');
+        }
+    });
+
+    // UC-VLOJ-698 a 706 — tendência lida das fotos que a compradora separou (chave `tendencia_por_foto`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\TendenciasController::class)->prefix('loja/tendencias')->group(function () {
+        Route::get('/', 'index')->name('loja.tendencias');
+        Route::post('/', 'criar');
+        Route::post('/{tendencia}/fotos', 'enviar')->whereNumber('tendencia')->middleware('throttle:60,1');
+        Route::post('/{tendencia}/ler', 'ler')->whereNumber('tendencia')->middleware('throttle:40,1');
+        Route::post('/{tendencia}/excluir', 'excluir')->whereNumber('tendencia');
+        Route::get('/fotos/{foto}', 'foto')->whereNumber('foto');
+        Route::post('/fotos/{foto}/tirar', 'tirar')->whereNumber('foto');
+    });
+
+    // UC-VLOJ-460 a 465 — resumo do dia, tamanhos acabando, mais vendidas e encalhadas (cada um com a sua chave; desligada: 404).
+    Route::get('/loja/resumo', \App\Http\Controllers\Loja\ResumoController::class)->name('loja.resumo');
+    Route::get('/loja/mais-vendidas', \App\Http\Controllers\Loja\MaisVendidasController::class)->name('loja.mais-vendidas');
+
+    // UC-VLOJ-466 e 467 — ajuda no atendimento: o que combina e o tamanho da cliente (cada um com a sua chave; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\AtendimentoController::class)->prefix('loja/atendimento')->group(function () {
+        Route::get('/', 'index')->name('loja.atendimento');
+        Route::get('/pecas', 'pecas');
+        Route::get('/clientes', 'clientes');
+        Route::get('/sugestao', 'sugestao');
+    });
+
+    // UC-VLOJ-470 a 473 — remarcação programada pelo giro (chave `remarcacao_programada`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\RemarcacaoProgramadaController::class)->prefix('loja/remarcacao-programada')->group(function () {
+        Route::get('/', 'index')->name('loja.remarcacao-programada');
+        Route::post('/', 'aprovar');
+        Route::post('/faixas', 'faixas');
+        Route::post('/{id}/cancelar', 'cancelar')->whereNumber('id');
+    });
+
+    // UC-VLOJ-474 a 477 — orçamento por coleção e previsão de compra (cada um com a sua chave; desligada: 404).
+    Route::get('/loja/orcamento', [\App\Http\Controllers\Loja\OrcamentoController::class, 'index'])->name('loja.orcamento');
+    Route::post('/loja/orcamento', [\App\Http\Controllers\Loja\OrcamentoController::class, 'salvar']);
+    Route::get('/loja/previsao', [\App\Http\Controllers\Loja\PrevisaoController::class, 'index'])->name('loja.previsao');
+    Route::get('/loja/previsao/pecas', [\App\Http\Controllers\Loja\PrevisaoController::class, 'pecas']);
+    Route::get('/loja/previsao/parecida', [\App\Http\Controllers\Loja\PrevisaoController::class, 'parecida']);
+
+    // UC-VLOJ-478 a 482 — grupos de lojas com sortimento, e comparação na mesma base (cada um com a sua chave; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\GruposController::class)->prefix('loja/grupos')->group(function () {
+        Route::get('/', 'index')->name('loja.grupos');
+        Route::post('/', 'salvar');
+        Route::get('/sugestao', 'sugestao');
+        Route::post('/{id}', 'salvar')->whereNumber('id');
+        Route::post('/{id}/excluir', 'excluir')->whereNumber('id');
+        Route::get('/{id}/sortimento', 'sortimento')->whereNumber('id');
+        Route::post('/{id}/sortimento', 'aplicar')->whereNumber('id');
+    });
+    Route::get('/loja/comparar', \App\Http\Controllers\Loja\CompararController::class)->name('loja.comparar');
+
+    // UC-VLOJ-660 a 667 — nota de transferência entre CNPJs, em rascunho (chave `transferencia_com_nota`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\NotasDeTransferenciaController::class)->prefix('loja/notas-de-transferencia')->group(function () {
+        Route::get('/', 'index')->name('loja.notas-de-transferencia');
+        Route::post('/{id}', 'preparar')->whereNumber('id');
+    });
+
+    // UC-VLOJ-670 a 679 — quanto uma loja deve à outra e o fechamento do período (chave `acerto_entre_lojas`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\AcertoEntreLojasController::class)->prefix('loja/acerto-entre-lojas')->group(function () {
+        Route::get('/', 'index')->name('loja.acerto-entre-lojas');
+        Route::post('/', 'acertar');
+        Route::post('/{id}/desfazer', 'desfazer')->whereNumber('id');
+    });
+
+    // UC-VLOJ-500 a 505 — pedido de atacado pela grade e preço por quantidade (chave `pedido_por_grade`; desligada: 404).
+    Route::controller(\App\Http\Controllers\Loja\PedidoPorGradeController::class)->prefix('loja')->group(function () {
+        Route::get('/preco-por-quantidade', 'index')->name('loja.preco-por-quantidade');
+        Route::post('/preco-por-quantidade', 'salvar');
+        Route::get('/pedido-por-grade/pecas', 'pecas');
+        Route::get('/pedido-por-grade/{produto}', 'grade')->whereNumber('produto');
+    });
+
+    // UC-VLOJ-510 a 514 — fidelidade por nível (chave `fidelidade_por_nivel`; desligada: 404).
+    Route::get('/loja/fidelidade', [\App\Http\Controllers\Loja\FidelidadeController::class, 'index'])->name('loja.fidelidade');
+    Route::post('/loja/fidelidade', [\App\Http\Controllers\Loja\FidelidadeController::class, 'salvar']);
+
+    // UC-VLOJ-520 a 526 — segmentos, campanhas e lista do dia (chave `campanhas_da_loja`; desligada: 404). Nada é enviado daqui.
+    Route::controller(\App\Http\Controllers\Loja\CampanhasController::class)->prefix('loja/campanhas')->group(function () {
+        Route::get('/', 'index')->name('loja.campanhas');
+        Route::post('/', 'salvar');
+        Route::post('/previa', 'previa');
+        Route::get('/{id}', 'lista')->whereNumber('id');
+        Route::post('/{id}/excluir', 'excluir')->whereNumber('id');
+        Route::post('/chamei', 'chamei');
+    });
+
+    // UC-VLOJ-227 a 230 — metas do mês por vendedora e por loja (chave `metas_da_loja`; desligada: 404).
+    Route::get('/loja/metas', [\App\Http\Controllers\Loja\MetasController::class, 'index'])->name('loja.metas');
+    Route::post('/loja/metas', [\App\Http\Controllers\Loja\MetasController::class, 'salvar']);
+
+    // UC-VLOJ-231 a 234 — lista da vez (chave `lista_da_vez`; desligada: 404).
+    Route::get('/loja/lista-da-vez', [\App\Http\Controllers\Loja\ListaDaVezController::class, 'index'])->name('loja.lista-da-vez');
+    Route::get('/loja/lista-da-vez/pecas', [\App\Http\Controllers\Loja\ListaDaVezController::class, 'pecas']);
+    Route::post('/loja/lista-da-vez/{acao}', [\App\Http\Controllers\Loja\ListaDaVezController::class, 'mover'])->whereIn('acao', ['entrar', 'pausar', 'sair', 'atender', 'terminar']);
+
+    // UC-VLOJ-400 a 449 — rede de lojas e canais de venda (cada uma com a sua chave; desligada: 404).
+    Route::prefix('loja')->group(function () {
+        Route::controller(\App\Http\Controllers\Loja\RecebimentoController::class)->prefix('receber-transferencias')->group(function () {
+            Route::get('/', 'index')->name('loja.receber-transferencias');
+            Route::post('/{id}', 'receber')->whereNumber('id');
+            Route::post('/faltas/{falta}', 'decidir')->whereNumber('falta');
+        });
+        Route::get('/troca-de-outra-loja', [\App\Http\Controllers\Loja\TrocaDeOutraLojaController::class, 'index'])->name('loja.troca-de-outra-loja');
+        Route::post('/troca-de-outra-loja', [\App\Http\Controllers\Loja\TrocaDeOutraLojaController::class, 'achar'])->middleware('throttle:20,1');
+        Route::controller(\App\Http\Controllers\Loja\SeparacaoController::class)->prefix('separacao')->group(function () {
+            Route::get('/', 'index')->name('loja.separacao');
+            Route::get('/pecas', 'pecas');
+            Route::get('/lojas/{variacao}', 'lojas')->whereNumber('variacao');
+            Route::post('/reservas', 'reservar');
+            Route::post('/pedidos/{venda}', 'pedido')->whereNumber('venda');
+            Route::post('/{id}/{acao}', 'mover')->whereNumber('id')->whereIn('acao', ['pronta', 'nao-achei', 'entregar', 'trocar-loja', 'cancelar']);
+        });
+        Route::get('/fechamento', [\App\Http\Controllers\Loja\FechamentoController::class, 'index'])->name('loja.fechamento');
+        Route::post('/fechamento', [\App\Http\Controllers\Loja\FechamentoController::class, 'fechar']);
+        Route::get('/vendas-divididas', [\App\Http\Controllers\Loja\VendaDivididaController::class, 'index'])->name('loja.vendas-divididas');
+        Route::post('/vendas-divididas/{venda}', [\App\Http\Controllers\Loja\VendaDivididaController::class, 'dividir'])->whereNumber('venda');
+        Route::get('/fora-do-padrao', [\App\Http\Controllers\Loja\ForaDoPadraoController::class, 'index'])->name('loja.fora-do-padrao');
+        Route::get('/fora-do-padrao/vendas', [\App\Http\Controllers\Loja\ForaDoPadraoController::class, 'vendas']);
+        Route::controller(\App\Http\Controllers\Loja\CanaisController::class)->prefix('canais')->group(function () {
+            Route::get('/', 'index')->name('loja.canais');
+            Route::post('/anuncios', 'ligarAnuncio');
+            Route::post('/anuncios/{id}/enviar', 'enviar')->whereNumber('id')->middleware('throttle:30,1');
+            Route::post('/anuncios/{id}/desligar', 'desligarAnuncio')->whereNumber('id');
+            Route::post('/{canal}', 'salvar')->whereIn('canal', ['woocommerce', 'mercado_livre']);
+        });
+        Route::controller(\App\Http\Controllers\Loja\DevolucaoPeloCorreioController::class)->prefix('devolucao-pelo-correio')->group(function () {
+            Route::get('/', 'index')->name('loja.devolucao-pelo-correio');
+            Route::post('/achar', 'achar')->middleware('throttle:60,1');
+            Route::post('/', 'autorizar');
+            Route::post('/{id}/{acao}', 'mover')->whereNumber('id')->whereIn('acao', ['postada', 'receber', 'cancelar', 'reembolsada']);
+        });
+        Route::controller(\App\Http\Controllers\Loja\SalaoController::class)->prefix('salao')->group(function () {
+            Route::get('/', 'index')->name('loja.salao');
+            Route::post('/{variacao}/levar', 'levar')->whereNumber('variacao');
+            Route::post('/{variacao}/contar', 'contar')->whereNumber('variacao');
+        });
+        // UC-VLOJ-562 a 565 — conferir o repasse do marketplace pelo extrato (chave `repasse_do_marketplace`; desligada: 404).
+        Route::controller(\App\Http\Controllers\Loja\RepassesController::class)->prefix('repasses')->group(function () {
+            Route::get('/', 'index')->name('loja.repasses');
+            Route::post('/ler', 'ler')->middleware('throttle:30,1');
+            Route::post('/importar', 'importar')->middleware('throttle:30,1');
+            Route::post('/combinado', 'combinar');
+            Route::post('/importacoes/{importacao}/desfazer', 'desfazer')->whereNumber('importacao');
+        });
+        // UC-VLOJ-569 a 571 — pessoas por hora e conversão (chave `entradas_na_loja`; desligada: 404). O contador manda pela API do Connector.
+        Route::get('/entradas', [\App\Http\Controllers\Loja\EntradasController::class, 'index'])->name('loja.entradas');
+        Route::post('/entradas', [\App\Http\Controllers\Loja\EntradasController::class, 'gravar']);
+        Route::post('/entradas/importar', [\App\Http\Controllers\Loja\EntradasController::class, 'importar'])->middleware('throttle:30,1');
+        // UC-VLOJ-572 a 576 — ordem com a grade inteira, tecido na facção, retorno e mão de obra (chave `faccao`; desligada: 404).
+        Route::controller(\App\Http\Controllers\Loja\FaccaoController::class)->prefix('faccao')->group(function () {
+            Route::get('/', 'index')->name('loja.faccao');
+            Route::get('/pecas', 'pecas');
+            Route::get('/grade/{produto}', 'grade')->whereNumber('produto');
+            Route::post('/', 'criar');
+            Route::post('/{ordem}/enviar', 'enviar')->whereNumber('ordem');
+            Route::post('/{ordem}/retorno', 'retorno')->whereNumber('ordem');
+            Route::post('/{ordem}/cancelar', 'cancelar')->whereNumber('ordem');
+        });
+        // UC-VLOJ-579 a 581 — arrumar a foto da peça no navegador, sem serviço de fora (chave `foto_da_peca`; desligada: 404).
+        Route::controller(\App\Http\Controllers\Loja\FotoDaPecaController::class)->prefix('foto-da-peca')->group(function () {
+            Route::get('/', 'index')->name('loja.foto-da-peca');
+            Route::get('/pecas', 'pecas');
+            Route::post('/{produto}', 'trocar')->whereNumber('produto')->middleware('throttle:30,1');
+            Route::post('/{produto}/voltar', 'voltar')->whereNumber('produto');
+        });
+        // fim: rede de lojas
+    });
 
     // Ocorrências de devolução de venda (ADR 0465, onda 1, passo 3): lista com abas por estado,
     // registro com saldo por linha, rascunho no servidor, motivo e depósito por item, e a
@@ -1280,7 +1749,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/por-causa', [\App\Http\Controllers\DevolucaoPorCausaController::class, 'index'])->name('por_causa');
         Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
         Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
-        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
+        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->middleware('um.por.vez:json')->name('concluir');
         // Passo 4: prévia financeira do registro e vale-troca pela gaveta (vinham das telas antigas).
         Route::post('/venda/{venda}/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previa'])->whereNumber('venda')->name('previa');
         Route::post('/{ocorrencia}/vale-troca', [\App\Http\Controllers\DevolucaoVendaController::class, 'valeTroca'])->whereNumber('ocorrencia')->name('vale_troca');
@@ -1316,10 +1785,88 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/acertos/{ocorrencia}/cancelar', [\App\Http\Controllers\ConsignacaoController::class, 'cancelarAcerto'])->whereNumber('ocorrencia')->name('acerto.cancelar');
     });
 
+    // Condicional da loja (UC-VLOJ-100 a 115): o tipo condicional da mesma remessa. Chave da empresa `condicional`
+    // (RegrasDaLoja), desligada: 404. As permissões são as da consignação.
+    Route::prefix('vendas/condicionais')->name('vendas.condicionais.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\CondicionalController::class, 'index'])->name('index');
+        Route::get('/produtos', [\App\Http\Controllers\CondicionalController::class, 'produtos'])->middleware('throttle:60,1')->name('produtos');
+        Route::get('/clientes', [\App\Http\Controllers\CondicionalController::class, 'revendedores'])->middleware('throttle:60,1')->name('clientes');
+        Route::post('/', [\App\Http\Controllers\CondicionalController::class, 'store'])->name('store');
+        Route::get('/{remessa}/comprovante', [\App\Http\Controllers\CondicionalController::class, 'comprovante'])->whereNumber('remessa')->name('comprovante');
+        Route::post('/{remessa}/nota', [\App\Http\Controllers\CondicionalController::class, 'nota'])->whereNumber('remessa')->name('nota'); // UC-VLOJ-655 (chave `nota_da_condicional`)
+        Route::post('/{remessa}/cancelar', [\App\Http\Controllers\CondicionalController::class, 'cancelarRemessa'])->whereNumber('remessa')->name('cancelar');
+        Route::get('/{remessa}/acerto', [\App\Http\Controllers\CondicionalController::class, 'acerto'])->whereNumber('remessa')->name('acerto');
+        Route::post('/{remessa}/acerto', [\App\Http\Controllers\CondicionalController::class, 'fecharAcerto'])->whereNumber('remessa')->name('acerto.fechar');
+        Route::post('/acertos/{ocorrencia}/cancelar', [\App\Http\Controllers\CondicionalController::class, 'cancelarAcerto'])->whereNumber('ocorrencia')->name('acerto.cancelar');
+    });
+
+    // Reserva com sinal e pedido de WhatsApp/Instagram (UC-VLOJ-350 a 357). Chaves `reserva_com_sinal` e `pedido_online`; as duas desligadas: 404.
+    Route::prefix('loja/pedidos')->name('loja.pedidos.')->controller(\App\Http\Controllers\Loja\PedidosDaLojaController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/produtos', 'produtos')->middleware('throttle:60,1')->name('produtos');
+        Route::get('/clientes', 'revendedores')->middleware('throttle:60,1')->name('clientes');
+        Route::post('/', 'store')->name('store');
+        Route::post('/ler-mensagem', 'lerMensagem')->middleware('throttle:60,1')->name('ler');
+        Route::get('/links', 'links')->name('links');
+        Route::post('/links/{vendedora}', 'gerarLink')->whereNumber('vendedora')->name('links.gerar');
+        Route::post('/links/{vendedora}/desligar', 'desligarLink')->whereNumber('vendedora')->name('links.desligar');
+        Route::get('/{remessa}/comprovante', 'comprovante')->whereNumber('remessa')->name('comprovante');
+        foreach (['separar', 'concluir', 'entregue', 'desfazer', 'cancelar', 'sinal'] as $acao) {
+            Route::post('/{remessa}/'.$acao, $acao)->whereNumber('remessa')->name($acao);
+        }
+    });
+
+    // Vender sem internet (UC-VLOJ-368 a 371). Chave `venda_sem_internet`, desligada: 404.
+    Route::get('/loja/venda-sem-internet', \App\Http\Controllers\Loja\VendaSemInternetController::class)->name('loja.venda-sem-internet');
+
+    // Pix do caixa com confirmação do banco (UC-VLOJ-372 a 375). Chave `pix_confirmado_no_caixa`, desligada: 404.
+    Route::prefix('loja/pix-no-caixa')->name('loja.pix-no-caixa.')->controller(\App\Http\Controllers\Loja\PixNoCaixaController::class)->group(function () {
+        Route::post('/', 'cobrar')->middleware('throttle:30,1')->name('cobrar');
+        Route::get('/sobras', 'sobras')->name('sobras');
+        Route::get('/{id}', 'situacao')->whereNumber('id')->name('situacao');
+        Route::post('/{id}/cancelar', 'cancelar')->whereNumber('id')->name('cancelar');
+    });
+
+    // Compra da funcionária (UC-VLOJ-363 a 367). Chave `compra_da_funcionaria`, desligada: 404.
+    Route::prefix('loja/compra-da-funcionaria')->name('loja.compra-da-funcionaria.')->controller(\App\Http\Controllers\Loja\CompraDaFuncionariaController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/clientes', 'clientes')->middleware('throttle:60,1')->name('clientes');
+        Route::get('/pecas', 'pecas')->middleware('throttle:60,1')->name('pecas');
+        Route::post('/regras', 'definir')->name('regras');
+        Route::post('/', 'comprar')->name('comprar');
+    });
+
+    // Ajuste e bainha (UC-VLOJ-358 a 362). Chave `ajuste_de_peca`, desligada: 404.
+    Route::prefix('loja/ajustes')->name('loja.ajustes.')->controller(\App\Http\Controllers\Loja\AjustesController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'mandar')->name('mandar');
+        Route::post('/{id}/situacao', 'situacao')->whereNumber('id')->name('situacao');
+        Route::post('/{id}/entregar', 'entregar')->whereNumber('id')->name('entregar');
+        Route::get('/{id}/papel', 'papel')->whereNumber('id')->name('papel');
+    });
+
+    // Contagem de estoque (UC-VLOJ-116 a 129). Chave da empresa `contagem_de_estoque`, desligada: 404. Permissões:
+    // estoque.contar e estoque.aprovar_contagem.
+    Route::prefix('estoque/contagens')->name('estoque.contagens.')->controller(\App\Http\Controllers\ContagemDeEstoqueController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{contagem}', 'show')->whereNumber('contagem')->name('show');
+        Route::post('/{contagem}/leituras', 'ler')->whereNumber('contagem')->name('ler');
+        Route::post('/{contagem}/rfid', 'lerRfid')->whereNumber('contagem')->middleware('throttle:60,1')->name('rfid');
+        Route::post('/{contagem}/rfid/ligar', 'ligarRfid')->whereNumber('contagem')->middleware('throttle:60,1')->name('rfid.ligar');
+        Route::put('/{contagem}/itens/{variacao}', 'corrigir')->whereNumber('contagem')->whereNumber('variacao')->name('corrigir');
+        Route::delete('/{contagem}/itens/{variacao}', 'recontar')->whereNumber('contagem')->whereNumber('variacao')->name('recontar');
+        Route::post('/{contagem}/zerar-faltantes', 'zerarFaltantes')->whereNumber('contagem')->name('zerar');
+        Route::post('/{contagem}/fechar', 'fechar')->whereNumber('contagem')->name('fechar');
+        Route::post('/{contagem}/reabrir', 'reabrir')->whereNumber('contagem')->name('reabrir');
+        Route::post('/{contagem}/cancelar', 'cancelar')->whereNumber('contagem')->name('cancelar');
+        Route::post('/{contagem}/aprovar', 'aprovar')->whereNumber('contagem')->name('aprovar');
+    });
+
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);
-    Route::get('backup/{id}/delete', [BackUpController::class, 'delete'])->name('delete_backup');
-    Route::resource('backup', BackUpController::class)->only('index', 'create', 'store');
+    Route::delete('backup/{file_name}', [BackUpController::class, 'delete'])->name('backup.destroy');
+    Route::resource('backup', BackUpController::class)->only('index', 'store');
 
     Route::get('selling-price-group/activate-deactivate/{id}', [SellingPriceGroupController::class, 'activateDeactivate']);
     Route::get('update-product-price', [SellingPriceGroupController::class, 'updateProductPrice'])->name('update-product-price');
@@ -1354,7 +1901,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/notas/xml', [\App\Http\Controllers\DevolucaoCompraController::class, 'lerXml'])->middleware('throttle:20,1')->name('notas.xml');
         Route::get('/compra/{compra}', [\App\Http\Controllers\DevolucaoCompraController::class, 'registrar'])->whereNumber('compra')->name('registrar');
         Route::post('/compra/{compra}/rascunho', [\App\Http\Controllers\DevolucaoCompraController::class, 'salvarRascunho'])->whereNumber('compra')->name('rascunho');
-        Route::post('/compra/{compra}/concluir', [\App\Http\Controllers\DevolucaoCompraController::class, 'concluir'])->whereNumber('compra')->name('concluir');
+        Route::post('/compra/{compra}/concluir', [\App\Http\Controllers\DevolucaoCompraController::class, 'concluir'])->whereNumber('compra')->middleware('um.por.vez:json')->name('concluir');
         Route::post('/compra/{compra}/previa', [\App\Http\Controllers\DevolucaoCompraController::class, 'previa'])->whereNumber('compra')->name('previa');
         Route::post('/compra/{compra}/nota', [\App\Http\Controllers\DevolucaoCompraController::class, 'vincularNota'])->whereNumber('compra')->name('nota');
         Route::post('/ocorrencia/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
@@ -1368,13 +1915,13 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/ocorrencia/{ocorrencia}/nfe', [\App\Http\Controllers\DevolucaoCompraController::class, 'emitirNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe');
         Route::post('/ocorrencia/{ocorrencia}/nfe/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelarNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe.cancelar');
     });
-    Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update']);
+    Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update'])->middleware(['um.por.vez', 'periodo.fechado']);
     Route::get('/purchase-return/edit/{id}', [CombinedPurchaseReturnController::class, 'edit']);
-    Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save']);
+    Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save'])->middleware('periodo.fechado');
     Route::post('/purchase-return/get_product_row', [CombinedPurchaseReturnController::class, 'getProductRow']);
     Route::get('/purchase-return/create', [CombinedPurchaseReturnController::class, 'create']);
     Route::get('/purchase-return/add/{id}', [PurchaseReturnController::class, 'add']);
-    Route::resource('/purchase-return', PurchaseReturnController::class)->except('create');
+    Route::resource('/purchase-return', PurchaseReturnController::class)->except('create')->middlewareFor('store', 'um.por.vez')->middlewareFor(['update', 'destroy'], ['um.por.vez', 'periodo.fechado']);
 
     Route::get('/discount/activate/{id}', [DiscountController::class, 'activate']);
     Route::post('/discount/mass-deactivate', [DiscountController::class, 'massDeactivate']);
@@ -1455,7 +2002,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Onda E parte 3: os cartões "cobrar o fornecedor" dos pedidos atrasados. Antes do resource (show).
     Route::get('purchase-order/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'pedidos'])
         ->name('purchase-order.cartoes-do-gerente');
-    Route::resource('purchase-order', PurchaseOrderController::class);
+    Route::resource('purchase-order', PurchaseOrderController::class)->middlewareFor('store', ['envio.unico', 'um.por.vez:purchase_requisition_ids,suprimentos'])->middlewareFor('update', 'um.por.vez:suprimentos')->middlewareFor('destroy', 'um.por.vez')->middlewareFor('index', 'filtro.simples');
+    Route::post('purchase-order/{id}/encerrar', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'encerrar'])->whereNumber('id')->name('purchase-order.encerrar');
+    Route::post('purchase-order/{id}/reabrir', [\App\Http\Controllers\Purchase\EncerrarPedidoController::class, 'reabrir'])->whereNumber('id')->name('purchase-order.reabrir');
     Route::get('get-purchase-orders/{contact_id}', [PurchaseOrderController::class, 'getPurchaseOrders']);
     Route::get('get-purchase-order-lines/{purchase_order_id}', [PurchaseController::class, 'getPurchaseOrderLines']);
     Route::get('edit-purchase-orders/{id}/status', [PurchaseOrderController::class, 'getEditPurchaseOrderStatus']);
@@ -1614,9 +2163,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone'])
     Route::get('/load-more-notifications', [HomeController::class, 'loadMoreNotifications']);
     Route::get('/get-total-unread', [HomeController::class, 'getTotalUnreadNotifications']);
     Route::get('/purchases/print/{id}', [PurchaseController::class, 'printInvoice']);
-    Route::get('/purchases/{id}', [PurchaseController::class, 'show']);
+    Route::get('/purchases/{id}', [PurchaseController::class, 'show'])->middleware('AdminSidebarMenu');
     Route::get('/download-purchase-order/{id}/pdf', [PurchaseOrderController::class, 'downloadPdf'])->name('purchaseOrder.downloadPdf');
-    Route::get('/sells/{id}', [SellController::class, 'show']);
+    Route::get('/sells/{id}', [SellController::class, 'show'])->middleware('AdminSidebarMenu');
     Route::get('/sells/{transaction_id}/print', [SellPosController::class, 'printInvoice'])->name('sell.printInvoice');
     Route::get('/download-sells/{transaction_id}/pdf', [SellPosController::class, 'downloadPdf'])->name('sell.downloadPdf');
     Route::get('/download-quotation/{id}/pdf', [SellPosController::class, 'downloadQuotationPdf'])
@@ -1702,3 +2251,6 @@ Route::redirect('/memcofre/chat', '/ia', 301);
 Route::redirect('/memcofre/inbox', '/kb', 301);
 Route::redirect('/memcofre/ingest', '/kb', 301);
 Route::redirect('/memcofre', '/governance', 301);
+
+// Dados da gestão para planilha e BI: sem login, com a chave do acesso (404 sem ela). Só leitura.
+Route::get('gestao/dados/{conjunto}.csv', [\App\Http\Controllers\Gestao\DadosController::class, 'ler'])->whereIn('conjunto', ['vendas', 'lucro_por_cliente', 'metas'])->middleware('throttle:30,1')->name('gestao.dados');

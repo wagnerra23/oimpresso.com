@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 414 |
-| UC com teste que os cita | 407 |
+| UC declarados | 420 |
+| UC com teste que os cita | 413 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -178,6 +178,7 @@ authority: generated
 | UC-PCLIB-08 | Create | 🧪 aguarda veredito da lane |
 | UC-PCPRZ-01 | Quotations | 🧪 aguarda veredito da lane |
 | UC-PCROT-15 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-PCROT-16 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-PIDX-53 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-POS-01 | Pos/Index | 🧪 aguarda veredito da lane |
 | UC-POS-02 | Pos/Index | 🧪 aguarda veredito da lane |
@@ -250,6 +251,8 @@ authority: generated
 | UC-SCAIXA-13 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-SCAIXA-14 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-SCAIXA-15 | Caixa/Index | 🧪 aguarda veredito da lane |
+| UC-SCLI-01 | Create | 🧪 aguarda veredito da lane |
+| UC-SCLI-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SCOND-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SCOND-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SCOND-03 | Create | 🧪 aguarda veredito da lane |
@@ -331,6 +334,7 @@ authority: generated
 | UC-SPRE-04 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-05 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-06 | Create | 🧪 aguarda veredito da lane |
+| UC-SPRE-07 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SRP-03 | Create | 🧪 aguarda veredito da lane |
@@ -463,6 +467,8 @@ authority: generated
 | UC-V446 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V447 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V448 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V449 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V450 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VCAN-01 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-02 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-03 | Show | 🧪 aguarda veredito da lane |

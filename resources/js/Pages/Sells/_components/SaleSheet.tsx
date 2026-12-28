@@ -42,12 +42,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
+import { toast } from 'sonner';
+import MultaEJuros from '@/Components/shared/MultaEJuros';
+import ExcluirPagamento from './ExcluirPagamento';
+import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
 import FsmActionPanel from './FsmActionPanel';
 import SaleTimeline from './SaleTimeline';
 import CriarOsButton from './CriarOsButton';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
+import MandarAjustar from './MandarAjustar';
+import ImprimirCupomDePresente from './ImprimirCupomDePresente';
+import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './VendaNoCrediario';
 // US-SELL-COWORK-R2-IA — painel ✦ IA do drawer (Cowork KB-9.75 Onda 2).
 // Toggle ON via botão ✦ no header; chama POST /sells/{id}/ai-ask (3 modos).
 import SaleAiPanel from './SaleAiPanel';
@@ -59,6 +66,7 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
+import type { EmpresaNoPapel } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -80,6 +88,8 @@ interface Customer {
 interface Line {
   id: number;
   product_name: string | null;
+  /** Tamanho e cor da peça; nulo sem grade. */
+  variacao?: string | null;
   product_sku: string | null;
   quantity: number;
   unit_price: number;
@@ -93,6 +103,7 @@ interface Payment {
   method: string;
   paid_on: string | null;
   note: string | null;
+  troco?: boolean;
 }
 
 interface SaleDetail {
@@ -100,6 +111,8 @@ interface SaleDetail {
   invoice_no: string;
   transaction_date: string;
   final_total: number;
+  /** Só vem com a chave `juros_no_crediario` ligada. */
+  cobra_atraso?: boolean;
   total_paid: number;
   tax_amount: number;
   discount_amount: number;
@@ -112,8 +125,13 @@ interface SaleDetail {
   additional_notes: string | null;
   customer: Customer | null;
   location: { id: number; name: string } | null;
+  /** Empresa e vendedor no alto do "Resumo" impresso (UC-VSHOW-43). */
+  empresa_no_papel?: EmpresaNoPapel;
+  vendedor?: string | null;
   lines: Line[];
   payments: Payment[];
+  /** Os que a pessoa pode excluir: o do banco, o do extrato, o da folha e o troco ficam de fora. */
+  excluir_pagamentos?: number[];
   urls: {
     edit: string;
     print: string;
@@ -124,6 +142,12 @@ interface SaleDetail {
   };
   /** F3 PaymentGateway — cobrança vinculada (ADR 0144 + 0170). null = não emitida. */
   cobranca?: CobrancaState | null;
+  /** Crediário (chave `crediario`): papel das parcelas e quem retirou. null = desligada ou sem parcelas. */
+  crediario?: VendaNoCrediario | null;
+  /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
+  cupom_de_presente?: string | null;
+  /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). */
+  ajuste_da_peca?: string | null;
   /** Empresa com o pacote fiscal_module (lote 3.3 NfeBrasil). false = sem a seção fiscal. */
   fiscal_liberado?: boolean;
   /** P-031 — venda de onde esta foi duplicada (null = não duplicada). */
@@ -283,6 +307,10 @@ export default function SaleSheet({
     fetchData();
   }, [saleId, open, fetchData]);
 
+  // Parcela vencida com multa e juros da loja (chave `juros_no_crediario`): o servidor diz quanto é.
+  const atraso = useDevidoDaVenda(showAddPayment && data?.cobra_atraso ? saleId : null, paymentDraft.paid_on, (v) =>
+    setPaymentDraft((d) => ({ ...d, amount: v.toFixed(2) })));
+
   const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!saleId) return;
@@ -303,6 +331,7 @@ export default function SaleSheet({
           method: paymentDraft.method,
           paid_on: paymentDraft.paid_on,
           note: paymentDraft.note || null,
+          ...(atraso.dispensar ? { dispensar_acrescimo: 1 } : {}),
         }),
       });
       const json = await res.json();
@@ -394,6 +423,7 @@ export default function SaleSheet({
                     {formatDataHora(data.transaction_date)}
                     {data.location && ` · ${data.location.name}`}
                   </SheetDescription>
+                  <QuemRetirou crediario={data.crediario} />
                   {(data.customer?.mobile || data.customer?.email) && (
                     <Inline gap={3} wrap className="text-xs text-muted-foreground">
                       {data.customer?.mobile && (
@@ -517,7 +547,7 @@ export default function SaleSheet({
                               className="grid grid-cols-[minmax(0,1fr)_44px_84px_96px_auto] items-center gap-3 border-b border-border/60 px-3.5 py-2.5 text-[12.5px] last:border-b-0"
                             >
                               <div className="min-w-0">
-                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}</b>
+                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}{l.variacao && <span className="font-normal"> · {l.variacao}</span>}</b>
                                 {l.product_sku && (
                                   <small className="block font-mono text-[11px] text-muted-foreground">
                                     {l.product_sku}
@@ -779,6 +809,7 @@ export default function SaleSheet({
                               className="text-sm"
                             />
                           </div>
+                          <MultaEJuros devido={atraso.devido} dispensar={atraso.dispensar} onDispensar={atraso.setDispensar} />
                           {paymentError && (
                             <div className="rounded-md bg-destructive-soft border border-destructive/20 px-2.5 py-2 text-xs text-destructive-fg">
                               {paymentError}
@@ -811,7 +842,11 @@ export default function SaleSheet({
                       )}
 
                       {data.payments.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">Nenhum pagamento registrado.</p>
+                        <p className="text-xs text-muted-foreground">
+                          {data.total_paid > 0
+                            ? 'Recebida pelo Financeiro. A forma e a data estão na baixa do título.'
+                            : 'Nenhum pagamento registrado.'}
+                        </p>
                       ) : (
                         <ul className="space-y-2">
                           {data.payments.map((p) => (
@@ -825,10 +860,21 @@ export default function SaleSheet({
                                   </span>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                  {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  {p.troco && 'Troco em '}{PAYMENT_METHOD_LABEL[p.method] ?? p.method}
                                   {p.note && ` · ${p.note}`}
                                 </div>
                               </div>
+                              {data.excluir_pagamentos?.includes(p.id) && (
+                                <ExcluirPagamento
+                                  id={p.id}
+                                  valor={formatBRL(p.amount)}
+                                  forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  onExcluiu={() => {
+                                    void fetchData();
+                                    onSaleChanged?.();
+                                  }}
+                                />
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -916,10 +962,10 @@ export default function SaleSheet({
                 variant="outline"
                 size="sm"
                 onClick={() => setTranscriptOpen(true)}
-                title="Abrir transcript A4 imprimível"
+                title="Abrir o resumo da venda em A4, para imprimir"
               >
                 <FileText size={14} className="mr-1.5" />
-                Transcript
+                Resumo
               </Button>
               <Button
                 variant="outline"
@@ -952,20 +998,23 @@ export default function SaleSheet({
                           });
                         } catch (err) {
                           console.error('Falha ao imprimir venda', err);
-                          window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+                          toast.error(err instanceof Error ? err.message : 'Não foi possível gerar o recibo.');
                         } finally {
                           setIsPrinting(false);
                         }
                       }}
                     >
                       {mode === 'invoice' && 'Recibo / fatura'}
-                      {mode === 'packing_slip' && 'Romaneio / packing slip'}
+                      {mode === 'packing_slip' && 'Romaneio'}
                       {mode === 'delivery_note' && 'Nota de entrega'}
                     </DropdownMenuItem>
                   ))}
+                  <ImprimirCrediario crediario={data.crediario} />
+                  <ImprimirCupomDePresente url={data.cupom_de_presente} />
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button size="sm" variant="outline" asChild title="Abrir página completa (Show.tsx)">
+              <MandarAjustar url={data.ajuste_da_peca} />
+              <Button size="sm" variant="outline" asChild title="Abrir a venda em página inteira">
                 <Link href={`/sells/${data.id}`}>
                   Ver tela →
                 </Link>
@@ -1002,20 +1051,24 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   customer_secondary: data.customer?.secondary ?? null,
                   customer_doc: null,
-                  seller_name: null,
+                  seller_name: data.vendedor ?? null,
+                  business_name: data.empresa_no_papel?.nome,
+                  business_cnpj: data.empresa_no_papel?.cnpj,
+                  frete: data.shipping_charges,
                   lines: data.lines.map((l) => ({
                     id: l.id,
-                    product_name: l.product_name,
+                    product_name: l.variacao ? `${l.product_name ?? ''} · ${l.variacao}` : l.product_name,
                     product_sku: l.product_sku,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
-                    subtotal: l.subtotal,
+                    subtotal: l.quantity * l.unit_price,
                   })),
                   payments: data.payments.map((p) => ({
                     id: p.id,
                     amount: p.amount,
                     method: p.method,
                     paid_on: p.paid_on,
+                    troco: p.troco,
                   })),
                   additional_notes: data.additional_notes,
                 }}

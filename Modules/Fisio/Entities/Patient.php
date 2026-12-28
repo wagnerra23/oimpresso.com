@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
+use Modules\Fisio\Casts\CorpoClinico;
 use Modules\Fisio\Database\Factories\PatientFactory;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 use Modules\NucleoPaciente\Entities\Paciente;
@@ -65,7 +66,8 @@ class Patient extends Model
     protected $casts = [
         // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
         'main_complaint' => CifradoEmRepouso::class,
-        'goals' => 'array',
+        // Objetivos em lista: seguem a função `cifrar`, como o prontuário (UC-FGES-09).
+        'goals' => CorpoClinico::class,
         'condition_flags' => 'array',
         'sessions_per_week' => 'integer',
         'responsible_user_id' => 'integer',

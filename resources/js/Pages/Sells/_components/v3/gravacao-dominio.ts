@@ -29,6 +29,7 @@ import { camposDoTransporte, type TransporteDaVenda } from './entrega-dominio';
 import { numeroParaEnvio } from '../edicaoVenda';
 import type { TipoDescontoLinha } from './calculo-item';
 import { composicaoParaEnvio, type Composicao } from './grafica-dominio';
+import { dataParaEnvio } from './entrega-dominio';
 
 /**
  * Medidas e produção de uma linha (US-SELL-081 · UC-V417). Vão em `producao_linhas[]`, alinhado por
@@ -47,7 +48,38 @@ export type ProducaoDaLinha = {
   funcionarioId: number | null;
   /** Linha montada pelo cadastro de materiais (UC-V444): o servidor refaz a conta e confere o total. */
   composicao?: Composicao;
+  /** Instruções de produção e observação interna (UC-V449/V450). */
+  instrucoes?: InstrucoesDoItem;
 };
+
+/**
+ * O que a aba Produção e a aba Observação do item gravam além das medidas (UC-V449/V450). Nada daqui
+ * sai no documento do cliente nem entra em valor; o local de estoque é instrução, não reserva.
+ * Prazos como a tela mostra (dd/mm/aaaa) e enviados como AAAA-MM-DD; data inválida não grava.
+ * Ids de posto e local são da empresa (o servidor confere).
+ */
+export type InstrucoesDoItem = {
+  acabamento?: string | null;
+  postoId?: number | null;
+  prioridade?: 'normal' | 'urgente' | 'programada' | null;
+  localEstoqueId?: number | null;
+  prazoEquipe?: string | null;
+  prazoEtapa?: string | null;
+  obsProducao?: string | null;
+  arquivoArte?: string | null;
+  obsInterna?: string | null;
+};
+
+/** As instruções sem os campos vazios; null quando nenhuma foi preenchida. */
+export function instrucoesPreenchidas(i: InstrucoesDoItem | null | undefined): InstrucoesDoItem | null {
+  if (!i) return null;
+  const limpo: InstrucoesDoItem = {};
+  for (const [k, v] of Object.entries(i) as [keyof InstrucoesDoItem, unknown][]) {
+    const valor = typeof v === 'string' ? v.trim() : v;
+    if (valor !== null && valor !== undefined && valor !== '') (limpo as Record<string, unknown>)[k] = valor;
+  }
+  return Object.keys(limpo).length > 0 ? limpo : null;
+}
 
 /** Medidas de um item dimensional, como o lançamento as coleta (LancarItem). */
 export type Dimensoes = { pecas: number; altura: number | null; largura: number | null; area: number | null };
@@ -59,6 +91,7 @@ export function producaoDaTela(l: {
   local?: string;
   executanteId?: string | null;
   composicao?: Composicao | null;
+  instrucoes?: InstrucoesDoItem | null;
 }): ProducaoDaLinha | null {
   const texto = (v: string | undefined) => (v ?? '').trim() || null;
   const funcionarioId = l.executanteId && /^\d+$/.test(l.executanteId) ? Number(l.executanteId) : null;
@@ -72,7 +105,9 @@ export function producaoDaTela(l: {
     funcionarioId,
     ...(l.composicao ? { composicao: l.composicao } : {}),
   };
-  const vazia = !l.dimensoes && !p.tipoImpressao && !p.localAplicacao && p.funcionarioId === null;
+  const instrucoes = instrucoesPreenchidas(l.instrucoes);
+  if (instrucoes) p.instrucoes = instrucoes;
+  const vazia = !l.dimensoes && !p.tipoImpressao && !p.localAplicacao && p.funcionarioId === null && !instrucoes;
   return vazia ? null : p;
 }
 
@@ -88,6 +123,19 @@ function producaoParaEnvio(p: ProducaoDaLinha | null | undefined): Record<string
     local_aplicacao: p.localAplicacao,
     funcionario_id: p.funcionarioId,
     ...(p.composicao ? { composicao: composicaoParaEnvio(p.composicao) } : {}),
+    ...(p.instrucoes
+      ? {
+          acabamento: p.instrucoes.acabamento ?? null,
+          posto_id: p.instrucoes.postoId ?? null,
+          prioridade: p.instrucoes.prioridade ?? null,
+          local_estoque_id: p.instrucoes.localEstoqueId ?? null,
+          prazo_equipe: dataParaEnvio(p.instrucoes.prazoEquipe ?? '') || null,
+          prazo_etapa: dataParaEnvio(p.instrucoes.prazoEtapa ?? '') || null,
+          obs_producao: p.instrucoes.obsProducao ?? null,
+          arquivo_arte: p.instrucoes.arquivoArte ?? null,
+          obs_interna: p.instrucoes.obsInterna ?? null,
+        }
+      : {}),
   };
 }
 

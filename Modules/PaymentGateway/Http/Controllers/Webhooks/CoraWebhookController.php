@@ -43,7 +43,7 @@ class CoraWebhookController extends Controller
         if ($credenciais->isEmpty()) {
             Log::warning('paymentgateway.cora.webhook.credential_not_found', ['business_id' => $businessId]);
 
-            return response()->json(['ok' => false, 'error' => 'credential_not_found'], 404);
+            return response()->json(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 
         $credential = $credenciais->first(
@@ -53,7 +53,7 @@ class CoraWebhookController extends Controller
         if (! $credential) {
             Log::warning('paymentgateway.cora.webhook.signature_invalid', ['business_id' => $businessId]);
 
-            return response()->json(['ok' => false, 'error' => 'signature_invalid'], 401);
+            return response()->json(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 
         $eventId = (string) $request->header('webhook-event-id', '');

@@ -5,9 +5,12 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o escopo por tenant e a ausência do barcode são duráveis — não mudam quando o detalhe ganhar card novo.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-25"
 last_run_ci: "2026-10-27: cutover F5, Blade purchase.show apagada; UC-PURSHW-02 reescrito e UC-PURSHW-01 ganhou o caso C, ainda sem veredito. Antes: ✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 6 UC desta tela tem lane; 2 com defesa de COMPORTAMENTO (PurchaseShowTenantContratoTest) e os demais ESTRUTURAL (presence-gate, LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. HISTORICO (fato datado, preservado): 🟡 A lane purchase-pest.yml nasceu e os UC 01 [T0] e 05 [V0] têm contrato de COMPORTAMENTO em PurchaseShowTenantContratoTest — 4 passed, 8 assertions, run no CT 100, mordida verificada por mutação. Os UC 02/03/04/06 seguem 🔴 sem lane, e o 03 tem o critério ERRADO (casa o comentário do bug-fix) — ver §Divergências. Ver §Dívida de prova."
 ---
+
+> ℹ️ **2026-12-24 (G-6): preço pelo markup.** Com a chave `markup_na_compra`, o cartão "Preços propostos" ganha o markup e o botão de sugerir; aceitar e recusar vão pelas rotas da loja (UC-VLOJ-310 a 314). Desligada, `markup_na_compra` vem nula e o cartão é o de antes. Nenhum UC desta tela muda de texto nem foi reexecutado.
+
 
 <!-- REVALIDAÇÃO 2026-12-10 (G-6, onda 5 do roteiro Devolução V3.2): o cabeçalho ganhou o botão
      "Devolver ao fornecedor" quando `permissions.devolver` (purchase.update + compra recebida + algum

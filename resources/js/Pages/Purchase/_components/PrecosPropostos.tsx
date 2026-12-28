@@ -9,6 +9,8 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import { Inline } from '@/Components/layout';
+import { enviarJson } from '@/Lib/enviarJson';
+import SugerirPeloMarkup from './SugerirPeloMarkup';
 
 export interface PrecoProposto {
   id: number;
@@ -35,13 +37,37 @@ const brl = (v: number) =>
 
 const STATUS_LABEL: Record<PrecoProposto['status'], string> = { pendente: 'Pendente', aprovada: 'Aprovado', recusada: 'Recusado' };
 
-export default function PrecosPropostos({ dados, podeAprovar }: { dados: PrecosPropostosPayload | null; podeAprovar: boolean }) {
+interface PrecosPropostosProps {
+  dados: PrecosPropostosPayload | null;
+  podeAprovar: boolean;
+  /** Chave `markup_na_compra`: sugere pelo markup e decide pelas rotas da loja; null = só a fila do recebimento. */
+  markup?: { compra: number; padrao: number } | null;
+}
+
+export default function PrecosPropostos({ dados, podeAprovar, markup = null }: PrecosPropostosProps) {
   const { flash } = usePage<{ flash?: { success?: unknown; error?: unknown } }>().props;
   const [enviando, setEnviando] = useState<number | null>(null);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const sugere = markup !== null && podeAprovar;
 
-  if (!dados || (dados.itens.length === 0 && !dados.aviso)) return null;
+  if (!dados || (dados.itens.length === 0 && !dados.aviso && !sugere)) return null;
+
+  const pendentes = dados.itens.filter((p) => p.status === 'pendente' && !p.preco_mudou);
+  const daLoja = async (id: number, url: string, corpo: Record<string, unknown>, feito: (d: Record<string, number>) => string) => {
+    setEnviando(id);
+    const r = await enviarJson<Record<string, number>>(url, corpo);
+    setEnviando(null);
+    setAviso({ ok: r.ok, texto: r.ok ? feito(r.dados) : Object.values(r.erros)[0] ?? '' });
+    if (r.ok) router.reload({ only: ['precos_propostos'] });
+  };
+  const aceitar = (ids: number[] | null) => markup && daLoja(ids?.[0] ?? 0, `/loja/preco-da-compra/${markup.compra}/aceitar`, { ids },
+    (d) => `${d.aceitas === 1 ? '1 preço aceito' : `${d.aceitas} preços aceitos`}.${d.ficaram ? ` ${d.ficaram} ficaram na fila: o preço mudou depois da sugestão.` : ''}`);
 
   const decidir = (id: number, acao: 'aprovar' | 'recusar') => {
+    if (markup) {
+      void (acao === 'aprovar' ? aceitar([id]) : daLoja(id, `/loja/preco-da-compra/propostas/${id}/recusar`, {}, () => 'Sugestão recusada; o preço ficou como estava.'));
+      return;
+    }
     setEnviando(id);
     router.post(`/compras/propostas-preco/${id}/${acao}`, {}, { preserveScroll: true, onFinish: () => setEnviando(null) });
   };
@@ -60,6 +86,11 @@ export default function PrecosPropostos({ dados, podeAprovar }: { dados: PrecosP
             <span>{dados.aviso}</span>
           </Inline>
         )}
+        {sugere && (
+          <SugerirPeloMarkup padrao={markup.padrao} ocupado={enviando !== null} pendentes={pendentes.length} onAceitarTodos={() => { void aceitar(null); }}
+            onSugerir={(corpo) => { void daLoja(0, `/loja/preco-da-compra/${markup.compra}/sugerir`, corpo, (d) => (d.sugeridas === 0 ? 'Os preços já estão nesse markup.' : `${d.sugeridas === 1 ? '1 preço sugerido' : `${d.sugeridas} preços sugeridos`}. Nada mudou ainda: aceite os que quiser.`)); }} />
+        )}
+        {aviso && <p role={aviso.ok ? 'status' : 'alert'} className={aviso.ok ? 'text-[12px] text-success-fg' : 'text-[12px] text-destructive'}>{aviso.texto}</p>}
         {mensagem && (
           <p role="status" className={flash?.error ? 'text-[12px] text-destructive' : 'text-[12px] text-success-fg'}>{mensagem}</p>
         )}

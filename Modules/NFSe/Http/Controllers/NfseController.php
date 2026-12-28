@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Fiscal\Services\FiscalPacote;
 use Modules\NFSe\Exceptions\NfseException;
@@ -15,8 +16,11 @@ use Modules\NFSe\Http\Requests\StoreNfseRequest;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\NfseEmissaoService;
+use Modules\NFSe\Services\SubstituicaoNfse;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
+use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
 
 /**
@@ -154,7 +158,7 @@ class NfseController extends Controller
                 $venda = [
                     'transaction_id'  => $tx->id,
                     'invoice_no'      => $tx->invoice_no,
-                    'transaction_date'=> optional($tx->transaction_date)->format('Y-m'),
+                    'transaction_date'=> $tx->transaction_date ? Carbon::parse($tx->transaction_date)->format('Y-m') : null,
                     'contact_nome'    => $tx->contact?->name ?? $tx->contact?->supplier_business_name ?? '',
                     'contact_cnpj'    => strlen($taxDigits) === 14 ? $taxRaw : null,
                     'contact_cpf'     => strlen($taxDigits) === 11 ? $taxRaw : null,
@@ -175,6 +179,8 @@ class NfseController extends Controller
 
         return Inertia::render('Nfse/Emitir', [
             'abasFiscal' => $this->abasDoFiscal(),
+            // Só abre o cartão de INSS, imposto de renda e obra a quem ligou a função.
+            'funcoes' => array_values(array_intersect(['nfse_inss_irrf', 'nfse_obra'], FuncoesDoFiscal::ligadas((int) $businessId))),
             'config'   => $config ? [
                 'lc116_codigo_default' => $config->lc116_codigo_default,
                 'aliquota_iss'         => $config->aliquota_iss,
@@ -199,6 +205,9 @@ class NfseController extends Controller
         $data = $request->validated();
 
         $businessId = (int) session('user.business_id');
+        if (! empty($data['transaction_id'])) {
+            $this->recusarNotaAMais($businessId, (int) $data['transaction_id'], (float) $data['valor_servicos']);
+        }
 
         // Service monta DTO (cert + RPS) + despacha job — Controller fica thin (apenas HTTP/auth/validate)
         $payload = $this->service->montarPayload($data, $businessId);
@@ -209,6 +218,28 @@ class NfseController extends Controller
                 'success' => true,
                 'msg'     => 'NFSe enviada para processamento. Acompanhe o status na listagem.',
             ]);
+    }
+
+    /**
+     * Pelo formulário a venda pode ter mais de uma NFS-e (serviços com códigos LC 116 diferentes), mas
+     * a soma delas não passa do total da venda. Venda que não está fechada não emite.
+     */
+    private function recusarNotaAMais(int $businessId, int $transactionId, float $valor): void
+    {
+        $venda = Transaction::where('business_id', $businessId)->findOrFail($transactionId);
+        try {
+            VendaNaoFechadaException::exigirFechada($venda);
+        } catch (VendaNaoFechadaException $e) {
+            throw ValidationException::withMessages(['transaction_id' => $e->getMessage()]);
+        }
+
+        $emitido = $this->service->valorJaEmitido($businessId, $transactionId);
+        $total = (float) $venda->final_total;
+        if ($emitido > 0 && round($emitido + $valor - $total, 2) > 0) {
+            $reais = fn (float $v): string => 'R$ ' . number_format($v, 2, ',', '.');
+            throw ValidationException::withMessages(['valor_servicos' => "Esta venda já tem {$reais($emitido)} em NFS-e e o total dela é {$reais($total)}. "
+                . 'Cancele a NFS-e anterior ou diminua o valor desta.']);
+        }
     }
 
     /**
@@ -238,6 +269,12 @@ class NfseController extends Controller
             return response()->json(['error' => 'transaction_not_found'], 404);
         }
 
+        try {
+            VendaNaoFechadaException::exigirFechada($transaction);
+        } catch (VendaNaoFechadaException $e) {
+            return response()->json(['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage()], 422);
+        }
+
         $config = NfseProviderConfig::where('business_id', $businessId)->first();
         if (! $config) {
             return response()->json([
@@ -255,6 +292,9 @@ class NfseController extends Controller
         // US-NFE-069 · UC-FLX-27: venda separada emite só a parte serviço, com o total e o código
         // LC 116 que vêm da separação — o valor do corpo é ignorado (regra mestre de valor).
         $separacao = null;
+        if ($this->service->vendaTemNota($businessId, (int) $transaction->id)) {
+            return $this->jaTemNota();
+        }
         if ($request->boolean('separada')) {
             $separacao = $this->parteServico($businessId, $transaction->id);
             if ($separacao instanceof \Illuminate\Http\JsonResponse) {
@@ -264,7 +304,8 @@ class NfseController extends Controller
 
         // Payload no MESMO formato validado do StoreNfseRequest — venda + defaults config.
         $data = [
-            'competencia'    => optional($transaction->transaction_date)->format('Y-m') ?? now()->format('Y-m'),
+            // Mês da venda (a coluna vem como texto, sem cast): a competência é do serviço, não do clique.
+            'competencia'    => Carbon::parse($transaction->transaction_date ?? now())->format('Y-m'),
             'tomador_nome'   => $tomador?->name ?? $tomador?->supplier_business_name ?? 'Consumidor',
             'tomador_cnpj'   => strlen($taxDigits) === 14 ? $taxRaw : null,
             'tomador_cpf'    => strlen($taxDigits) === 11 ? $taxRaw : null,
@@ -292,6 +333,11 @@ class NfseController extends Controller
             'rps'            => $payload->rpsNumero,
             'transaction_id' => $transaction->id,
         ], 202);
+    }
+
+    private function jaTemNota(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['error' => 'nfse_ja_existe', 'message' => 'Esta venda já tem NFS-e emitida ou em processamento.'], 409);
     }
 
     /**
@@ -325,10 +371,8 @@ class NfseController extends Controller
                 'message' => 'Os serviços da venda têm códigos LC 116 diferentes (' . implode(', ', $codigos) . '): uma NFS-e leva um código só.',
             ], 422);
         }
-        $emCurso = NfseEmissao::where('business_id', $businessId)->where('transaction_id', $transactionId)->get()
-            ->contains(fn (NfseEmissao $n) => $n->isPendente() || $n->isEmitida());
-        if ($emCurso) {
-            return response()->json(['error' => 'nfse_ja_existe', 'message' => 'Esta venda já tem NFS-e emitida ou em processamento.'], 409);
+        if ($this->service->vendaTemNota($businessId, $transactionId)) {
+            return $this->jaTemNota();
         }
 
         return [
@@ -362,7 +406,7 @@ class NfseController extends Controller
             $vendaData = [
                 'id'              => $tx->id,
                 'invoice_no'      => $tx->invoice_no,
-                'transaction_date'=> optional($tx->transaction_date)->format('d/m/Y'),
+                'transaction_date'=> $tx->transaction_date ? Carbon::parse($tx->transaction_date)->format('d/m/Y') : null,
                 'final_total'     => (float) $tx->final_total,
                 'contact_nome'    => $contato?->name ?? $contato?->supplier_business_name ?? null,
             ];
@@ -398,6 +442,8 @@ class NfseController extends Controller
             ],
             'venda'    => $vendaData,
             'ambiente' => $ambiente,
+            'podeSubstituir' => $nfse->isEmitida() && FuncoesDoFiscal::ligada((int) $nfse->business_id, 'substituir_nfse')
+                && auth()->user()->can('nfse.emit') && auth()->user()->can('nfse.cancel'),
             // Sem 'flash' próprio: o aviso de sucesso/erro do cancelamento sai pelo flash
             // compartilhado (HandleInertiaRequests) e vira toast no app.tsx, como nas outras telas.
         ]);
@@ -415,6 +461,27 @@ class NfseController extends Controller
         }
 
         return back()->with('status', ['success' => true, 'msg' => 'NFSe cancelada com sucesso.']);
+    }
+
+    /** Troca a nota por outra (SubstituicaoNfse). A nova vai para a fila; a antiga só sai quando ela for autorizada. */
+    public function substituir(Request $request, SubstituicaoNfse $substituicao, NfseEmissao $nfse)
+    {
+        $this->authorize('nfse.emit');
+        $this->authorize('nfse.cancel');
+        abort_unless(FuncoesDoFiscal::ligada((int) $nfse->business_id, 'substituir_nfse'), 404);
+        $d = $request->validate([
+            'descricao' => ['required', 'string', 'max:2000'],
+            'valor_servicos' => ['required', 'numeric', 'min:0.01'],
+            'motivo' => ['required', 'string', 'min:15', 'max:255'],
+        ]);
+        try {
+            $this->service->despacharEmissaoAsync($substituicao->preparar($nfse, $d['descricao'], (float) $d['valor_servicos'], $d['motivo']));
+        } catch (NfseException $e) {
+            return back()->with('status', ['success' => false, 'msg' => $e->getMessage()]);
+        }
+
+        return redirect()->route('nfse.index')
+            ->with('status', ['success' => true, 'msg' => 'Nota nova enviada. A antiga é cancelada quando a prefeitura autorizar a nova.']);
     }
 
     // US-NFSE-006: proxy DANFSE

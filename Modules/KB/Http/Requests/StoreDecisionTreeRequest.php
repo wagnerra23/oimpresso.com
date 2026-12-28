@@ -6,6 +6,7 @@ namespace Modules\KB\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 /**
  * StoreDecisionTreeRequest — D8.c Security Wave S Batch 2 (2026-05-16).
@@ -30,13 +31,24 @@ class StoreDecisionTreeRequest extends FormRequest
     }
 
     /**
-     * @return array<string, string|array<int, string>>
+     * Sem slug no pedido, deriva do título AQUI (antes ficava no controller), para a
+     * unique por empresa também valer no slug derivado: título repetido dava 500.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (blank($this->input('slug')) && is_string($this->input('title'))) {
+            $this->merge(['slug' => Str::slug($this->input('title'))]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
             'title'                     => 'required|string|max:180',
-            'slug'                      => 'nullable|string|max:120',
+            'slug'                      => KbTenantRules::slug('kb_decision_trees', 120),
             'equip'                     => 'nullable|string|max:80',
             'when_to_use'               => 'nullable|string|max:500',
             'hue'                       => 'nullable|integer|min:0|max:360',
@@ -45,10 +57,10 @@ class StoreDecisionTreeRequest extends FormRequest
             'steps.*.question'          => 'required|string|max:500',
             'steps.*.yes_next_position' => 'nullable|integer|min:1',
             'steps.*.yes_fix'           => 'nullable|string',
-            'steps.*.yes_fix_node_id'   => 'nullable|integer|exists:kb_nodes,id',
+            'steps.*.yes_fix_node_id'   => ['nullable', 'integer', KbTenantRules::exists('kb_nodes')],
             'steps.*.no_next_position'  => 'nullable|integer|min:1',
             'steps.*.no_fix'            => 'nullable|string',
-            'steps.*.no_fix_node_id'    => 'nullable|integer|exists:kb_nodes,id',
+            'steps.*.no_fix_node_id'    => ['nullable', 'integer', KbTenantRules::exists('kb_nodes')],
         ];
     }
 
@@ -57,7 +69,7 @@ class StoreDecisionTreeRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return KbTenantRules::slugMessages() + [
             'title.required'                 => 'O título da árvore de decisão é obrigatório.',
             'steps.required'                 => 'A árvore precisa ter pelo menos 1 passo (pergunta).',
             'steps.min'                      => 'A árvore precisa ter pelo menos 1 passo (pergunta).',

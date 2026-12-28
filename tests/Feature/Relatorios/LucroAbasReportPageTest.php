@@ -111,6 +111,16 @@ test('UC-RLA-02 valor — aba "por venda" com o desconto da venda = JSON da Blad
     expect((float) $props['rodape']['lucro'])->toEqual(95.0);
 });
 
+test('UC-RLA-01 valor — o resultado de cada unidade somado é o da empresa', function () {
+    [$a, $b] = [EstoqueFixture::locationId($this->business->id, '-RLA-'.uniqid()), EstoqueFixture::locationId($this->business->id, '-RLB-'.uniqid())];
+    rlaVenda($this->business->id, $a, $this->user->id, 'RLA-UA', 3, 50, 30); // 60
+    rlaVenda($this->business->id, $b, $this->user->id, 'RLA-UB', 5, 30, 10); // 100
+    $lucro = fn (int $local) => array_sum(array_map(fn ($l) => (float) $l['lucro'], rlaTela($this, 'invoice', $local)['linhas']));
+
+    // 0 = sem filtro: a janela de 2099-08 só tem estas duas vendas.
+    expect([$lucro($a), $lucro($b), $lucro(0)])->toEqual([60.0, 100.0, 160.0]);
+});
+
 test('UC-RLA-03 — aba "por dia" com os sete dias', function () {
     $local = EstoqueFixture::locationId($this->business->id, '-RLA-'.uniqid());
     rlaVenda($this->business->id, $local, $this->user->id, 'RLA-D-'.uniqid(), 3, 50, 30); // 10/08/2099 é segunda

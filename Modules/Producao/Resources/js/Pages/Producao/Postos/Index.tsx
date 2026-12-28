@@ -85,7 +85,8 @@ function FerramentaLinha({ f }: { f: Ferramenta }) {
       </li></Inline>
     );
   }
-  const salvar = () => form.put(`/producao/ferramentas/${f.id}`, { preserveScroll: true, onSuccess: () => setEditando(false) });
+  // 'errors': com erro a linha segue em edição e mostra a mensagem; sem isso a página era refeita e o erro sumia.
+  const salvar = () => form.put(`/producao/ferramentas/${f.id}`, { preserveScroll: true, preserveState: 'errors', onSuccess: () => setEditando(false) });
   return (
     <li className="rounded-lg border border-border p-2" data-contract="producao-ferramenta-editor">
       <Inline gap={2} align="start" wrap asChild><form onSubmit={(e) => { e.preventDefault(); salvar(); }} aria-label={`Editar a ferramenta ${f.nome}`}>

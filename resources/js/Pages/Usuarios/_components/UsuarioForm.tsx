@@ -19,6 +19,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { FormGrid, FormSection } from '@/Components/ui/form-section';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { X } from 'lucide-react';
+import { estaEscondido } from '@/Lib/campo-escondido';
 import { pedirJson } from './pedirJson';
 
 interface Opcao { id: number; nome: string }
@@ -27,7 +28,7 @@ interface Opcoes {
   lojas: Opcao[];
   sufixo_usuario: string;
   rotulos: Record<string, string>;
-  rh: null | { departamentos: Opcao[]; cargos: Opcao[]; locais: Opcao[]; componentes: Opcao[] };
+  rh: null | { departamentos: Opcao[]; cargos: Opcao[]; locais: Opcao[]; componentes: Opcao[]; salario_oculto?: boolean };
 }
 interface RH {
   essentials_department_id: string; essentials_designation_id: string; location_id: string;
@@ -172,7 +173,7 @@ export default function UsuarioForm({ id, onFechar, onSalvo }: { id?: number; on
     if (!c('first_name').trim()) return 'Informe o nome.';
     if (!c('email').trim()) return 'Informe o e-mail.';
     if (!funcao) return 'Escolha a função.';
-    if (pedeSenha && senha.length < 5) return 'Defina a senha (mínimo 5 caracteres).';
+    if (pedeSenha && senha.length < 8) return 'Defina a senha (mínimo 8 caracteres).';
     if (senha && senha !== confirma) return 'A confirmação não bate com a senha.';
     if (!todasLojas && lojas.length === 0) return 'Marque ao menos uma loja ou "Todas as lojas".';
     return null;
@@ -268,7 +269,7 @@ export default function UsuarioForm({ id, onFechar, onSalvo }: { id?: number; on
                 )}
                 <Campo id="usr-senha" rotulo={pedeSenha ? 'Senha *' : 'Nova senha'}>
                   <Input id="usr-senha" type="password" autoComplete="new-password" value={senha}
-                    placeholder={pedeSenha ? 'Mínimo 5 caracteres' : 'Em branco: mantém a atual'} onChange={(e) => setSenha(e.target.value)} />
+                    placeholder={pedeSenha ? 'Mínimo 8 caracteres' : 'Em branco: mantém a atual'} onChange={(e) => setSenha(e.target.value)} />
                 </Campo>
                 <Campo id="usr-confirma-senha" rotulo="Confirmar senha">
                   <Input id="usr-confirma-senha" type="password" autoComplete="new-password" value={confirma} onChange={(e) => setConfirma(e.target.value)} />
@@ -358,10 +359,10 @@ export default function UsuarioForm({ id, onFechar, onSalvo }: { id?: number; on
                   {escolha('essentials_department_id', 'Departamento', opcoes.rh.departamentos.map((o) => [String(o.id), o.nome]), rh.essentials_department_id, (v) => setRh((s) => ({ ...s, essentials_department_id: v })))}
                   {escolha('essentials_designation_id', 'Cargo', opcoes.rh.cargos.map((o) => [String(o.id), o.nome]), rh.essentials_designation_id, (v) => setRh((s) => ({ ...s, essentials_designation_id: v })))}
                   {escolha('location_id', 'Local de trabalho', opcoes.rh.locais.map((o) => [String(o.id), o.nome]), rh.location_id, (v) => setRh((s) => ({ ...s, location_id: v })))}
-                  <Campo id="usr-salario" rotulo="Salário">
-                    <Input id="usr-salario" inputMode="decimal" value={rh.essentials_salary}
+                  {!opcoes.rh.salario_oculto && <Campo id="usr-salario" rotulo="Salário">
+                    <Input id="usr-salario" inputMode="decimal" value={rh.essentials_salary} disabled={estaEscondido(rh.essentials_salary)}
                       onChange={(e) => setRh((s) => ({ ...s, essentials_salary: e.target.value.replace(/[^0-9.,]/g, '') }))} />
-                  </Campo>
+                  </Campo>}
                   {escolha('essentials_pay_period', 'Salário por', [['month', 'Mês'], ['week', 'Semana'], ['day', 'Dia']], rh.essentials_pay_period, (v) => setRh((s) => ({ ...s, essentials_pay_period: v })))}
                   {opcoes.rh.componentes.length > 0 && (
                     <Stack gap={2} className="full-row">

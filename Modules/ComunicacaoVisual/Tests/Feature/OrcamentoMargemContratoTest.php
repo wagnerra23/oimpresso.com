@@ -155,3 +155,24 @@ it('UC-CVMRG-06 · o custo que a tela mostra é o que o orçamento grava', funct
         ->map(fn ($v) => (float) $v)->all();
     expect($gravado)->toBe(array_column($mostrado['itens'], 'custo'));
 });
+
+it('UC-CVMRG-07 [V0] · custo com a perda do material: só com a função ligada, sem mudar preço nem total', function () {
+    // 2 faixas de 3 × 1 a 12,00 de custo e 5% de perda. À mão: 6 × 12 = 72,00; com a perda, 6,3 × 12 = 75,60.
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['preco_custo_m2' => 12, 'perda_pct' => 5]);
+    $payload = ['data_emissao' => '2026-10-21', 'itens' => [($this->item)($this->lona, 3, 1, 2), ['material_id' => $this->lona, 'material_do_cliente' => true] + ($this->item)($this->lona, 3, 1, 2)]];
+    $conta = function () use ($payload) {
+        $c = app(OrcamentoCalculator::class)->calcular($payload, $this->biz->id);
+
+        return [$c['total'], array_column(app(OrcamentoGravador::class)->custosPrevistos($this->biz->id, $c['itens']), 'material')];
+    };
+    [$total, $sem] = $conta();
+    expect($sem[0])->toBe(72.0);
+    app(Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->definir($this->outra->id, 'custo_com_perda', true, null);
+    expect($conta()[1][0])->toBe(72.0); // ligada só na outra empresa
+    app(Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->definir($this->biz->id, 'custo_com_perda', true, null);
+    [$depois, $com] = $conta();
+    expect($com[0])->toBe(75.6)->and($depois)->toBe($total)->and(round(6 * 1.05 * 12, 2))->toBe($com[0]);
+    // O que grava é o que mostra.
+    $orc = app(OrcamentoGravador::class)->gravar($this->biz->id, app(OrcamentoCalculator::class)->calcular($payload, $this->biz->id));
+    expect((float) $orc->itens[0]->custo_previsto)->toBe(75.6)->and((float) $orc->itens[0]->custo_previsto_m2)->toBe(12.0);
+});

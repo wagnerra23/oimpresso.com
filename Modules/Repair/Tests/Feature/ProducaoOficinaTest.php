@@ -51,9 +51,12 @@ function producaoOficinaBootstrap(): User
         test()->markTestSkipped('Sem user no business.');
     }
 
-    Permission::firstOrCreate(['name' => 'repair.view', 'guard_name' => 'web']);
-    if (! $user->hasPermissionTo('repair.view')) {
-        $user->givePermissionTo('repair.view');
+    // repair.view abre a bancada; mover card exige job_sheet.edit (lote 1.1 da auditoria).
+    foreach (['repair.view', 'job_sheet.edit'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+        if (! $user->hasPermissionTo($perm)) {
+            $user->givePermissionTo($perm);
+        }
     }
 
     session([
@@ -164,15 +167,15 @@ it('Non-Goal: rota não tem variantes /create, /edit, /{id} (CRUD vai pra /repai
 it('US-REPAIR-PROD-4: move endpoint respeita business_id (Tier 0 ADR 0093)', function () {
     $user = producaoOficinaBootstrap();
 
-    // Tenta mover JobSheet ID inexistente / cross-tenant — deve retornar redirect com
-    // session error, NUNCA 200 sem erro (vazaria isolamento Tier 0).
+    // Tenta mover JobSheet ID inexistente / cross-tenant — 404 desde o lote 1.1 da
+    // auditoria (2026-12-22); antes era 302 com mensagem de erro.
     $r = $this->actingAs($user)->post('/repair/producao-oficina/999999/move', ['column' => 'em-execucao']);
 
-    if (in_array($r->status(), [403, 404, 419], true)) {
-        test()->markTestSkipped('Rota não acessível neste env (gate, rota ausente, ou CSRF token).');
+    if (in_array($r->status(), [403, 419], true)) {
+        test()->markTestSkipped('Rota não acessível neste env (gate ou CSRF token).');
     }
 
-    expect($r->status())->toBe(302);
+    expect($r->status())->toBe(404);
 });
 
 it('US-REPAIR-PROD-4: move endpoint rejeita coluna inválida', function () {

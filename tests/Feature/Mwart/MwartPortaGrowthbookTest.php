@@ -96,3 +96,31 @@ it('?classico=1 não muda telas de Vendas sem a porta nova, e X-Inertia segue Re
     mwartGet('/sales-order?classico=1', ['X-Inertia' => 'true']);
     expect(Mwart::telaReact('vendas_sales_order_index', 98))->toBeTrue();
 });
+
+/*
+ * Lista do POS e Remessas (UC-POS-14 · UC-REM-14): a flag por empresa entra AO LADO da regra de hoje, que liga só a empresa 1.
+ */
+it('UC-POS-14 UC-REM-14 sem regra na flag nada muda: empresa 1 na React, as outras na antiga', function (string $tela, string $url) {
+    config(["mwart.{$tela}" => ['enabled' => true, 'business_ids' => [1]]]); // o padrão de config/mwart.php (C2)
+    mwartFlagsSoPara('nenhuma', []);
+
+    mwartGet($url);
+    expect(Mwart::telaReact($tela, 1))->toBeTrue()->and(Mwart::telaReact($tela, 98))->toBeFalse()->and(Mwart::telaReact($tela, 99))->toBeFalse();
+})->with(['pos' => ['vendas_pos_index', '/pos'], 'remessas' => ['vendas_shipments_index', '/shipments']]);
+
+it('UC-POS-14 UC-REM-14 a flag liga só a empresa da regra e a outra tela não vai junto; ?classico=1 volta à antiga', function (string $tela, string $url, string $flag, string $outraTela) {
+    foreach ([$tela, $outraTela] as $t) {
+        config(["mwart.{$t}" => ['enabled' => true, 'business_ids' => [1]]]);
+    }
+    mwartFlagsSoPara($flag, [98]);
+    expect(Mwart::flagDaTela($tela))->toBe($flag);
+
+    mwartGet($url);
+    expect(Mwart::telaReact($tela, 98))->toBeTrue()->and(Mwart::telaReact($tela, 99))->toBeFalse()->and(Mwart::telaReact($outraTela, 98))->toBeFalse();
+
+    mwartGet($url . '?classico=1');
+    expect(Mwart::telaReact($tela, 98))->toBeFalse()->and(Mwart::telaReact($tela, 1))->toBeFalse();
+})->with([
+    'pos' => ['vendas_pos_index', '/pos', 'useV2VendasListaPos', 'vendas_shipments_index'],
+    'remessas' => ['vendas_shipments_index', '/shipments', 'useV2VendasRemessas', 'vendas_pos_index'],
+]);

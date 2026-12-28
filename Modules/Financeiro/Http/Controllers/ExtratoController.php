@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Services\Contas\ContasDoNucleo;
+use App\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -38,6 +41,16 @@ class ExtratoController extends Controller
         $this->middleware('can:financeiro.extrato.view');
     }
 
+    /**
+     * Contas que esta pessoa pode ver: a mesma regra por local da lista em Contas bancárias.
+     *
+     * @return Builder<ContaBancaria>
+     */
+    private function contasVisiveis(int $businessId, User $user): Builder
+    {
+        return ContaBancaria::where('business_id', $businessId)
+            ->whereIn('account_id', app(ContasDoNucleo::class)->consulta($businessId, $user)->groupBy('accounts.id')->pluck('id'));
+    }
 
     /**
      * Ponto de entrada SEM id: /financeiro/extrato.
@@ -50,7 +63,7 @@ class ExtratoController extends Controller
     {
         $businessId = (int) $request->session()->get('user.business_id');
 
-        $conta = ContaBancaria::where('business_id', $businessId)
+        $conta = $this->contasVisiveis($businessId, $request->user())
             ->orderBy('id')
             ->first();
 
@@ -72,6 +85,9 @@ class ExtratoController extends Controller
         // Session key canônica UPOS `user.business_id` (B5 — padroniza com o resto do módulo).
         $businessId = (int) $request->session()->get('user.business_id');
 
+        // Antes de tudo, inclusive no partial reload: os lançamentos vêm em pedido separado, sem passar pela conta.
+        abort_unless($this->contasVisiveis($businessId, $request->user())->whereKey($contaBancariaId)->exists(), 404);
+
         // closure D-14: conta é por business (header), não muda com filtro de
         // período — pula no partial reload. Load cheio avalia normal (404 guard
         // do firstOrFail preservado; no partial, lancamentos seguem scoped por
@@ -86,11 +102,13 @@ class ExtratoController extends Controller
 
         // Wave 17 D6+D9 — lancamentos LIMIT 500 + totais agregados são pesados (range scan).
         // Inertia::defer + OtelHelper::spanBiz pra observabilidade per-business.
-        $loadLancamentos = function () use ($businessId, $contaBancariaId, $from, $to) {
-            return \App\Util\OtelHelper::spanBiz('financeiro.extrato.lancamentos', function () use ($businessId, $contaBancariaId, $from, $to) {
-                return ExtratoLancamento::where('business_id', $businessId)
-                    ->where('conta_bancaria_id', $contaBancariaId)
-                    ->whereBetween('data', [$from->toDateString(), $to->toDateString()])
+        $doPeriodo = fn () => ExtratoLancamento::where('business_id', $businessId)
+            ->where('conta_bancaria_id', $contaBancariaId)
+            ->whereBetween('data', [$from->toDateString(), $to->toDateString()]);
+
+        $loadLancamentos = function () use ($contaBancariaId, $doPeriodo) {
+            return \App\Util\OtelHelper::spanBiz('financeiro.extrato.lancamentos', function () use ($doPeriodo) {
+                return $doPeriodo()
                     ->orderByDesc('data')
                     ->orderByDesc('id')
                     ->limit(500)
@@ -128,13 +146,18 @@ class ExtratoController extends Controller
             // Lazy: deferred — frontend wrap em <Deferred data="lancamentos" fallback={skeleton}>.
             'lancamentos' => Inertia::defer($loadLancamentos),
 
-            // Totais derivam dos lancamentos — também defer (independente).
-            'totais' => Inertia::defer(function () use ($loadLancamentos) {
-                $lancs = $loadLancamentos();
+            // Totais somados no banco, do período inteiro: a lista para em 500 linhas, o total não.
+            'totais' => Inertia::defer(function () use ($doPeriodo) {
+                $t = $doPeriodo()->toBase()
+                    ->selectRaw("COALESCE(SUM(CASE WHEN tipo = 'C' THEN valor ELSE 0 END), 0) AS creditos")
+                    ->selectRaw("COALESCE(SUM(CASE WHEN tipo = 'D' THEN valor ELSE 0 END), 0) AS debitos")
+                    ->selectRaw('COUNT(*) AS n')
+                    ->first();
+
                 return [
-                    'creditos' => $lancs->where('tipo', 'C')->sum('valor'),
-                    'debitos'  => $lancs->where('tipo', 'D')->sum('valor'),
-                    'count'    => $lancs->count(),
+                    'creditos' => round((float) $t->creditos, 2),
+                    'debitos'  => round((float) $t->debitos, 2),
+                    'count'    => (int) $t->n,
                 ];
             }),
         ]);

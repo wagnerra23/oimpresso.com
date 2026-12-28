@@ -305,12 +305,12 @@ class SellController extends ApiController
         if (! $user->can('direct_sell.view')) {
             $query->where(function ($q) use ($user) {
                 if ($user->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $q->where('transactions.created_by', $user->id);
+                    $q->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe($user->id));
                 }
 
                 //if user is commission agent display only assigned sells
                 if ($user->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $q->orWhere('transactions.commission_agent', $user->id);
+                    $q->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe($user->id));
                 }
             });
         }
@@ -889,6 +889,8 @@ class SellController extends ApiController
      */
     public function store(Request $request)
     {
+        $this->exigirPermissao('sell.create', 'direct_sell.access');
+
         //TODO::Check customer credit limit
         try {
             $sells = $request->input('sells');
@@ -909,14 +911,18 @@ class SellController extends ApiController
                     $sell_data['business_id'] = $user->business_id;
                     $input = $this->__formatSellData($sell_data);
 
-                    //TODO: temporarily used false to bypass the check, bcz of session issue in can_access_this_location function
-                    //Check if location allowed
-                    if (false && ! $user->can_access_this_location($input['location_id'])) {
+                    //Check if location allowed (a empresa vai junto: a API não tem sessão)
+                    if (! $user->can_access_this_location($input['location_id'], $business_id)) {
                         throw new \Exception('User not allowed to access location with id '.$input['location_id']);
                     }
 
                     if (empty($input['products'])) {
                         throw new \Exception('No products added');
+                    }
+
+                    $acimaDoLimite = app(\App\Services\Sells\AlcadaDaVenda::class)->recusaNaIntegracao($user, (int) $business_id, $input); // UC-VLOJ-780
+                    if ($acimaDoLimite !== null) {
+                        throw new \Exception($acimaDoLimite);
                     }
 
                     $discount = ['discount_type' => $input['discount_type'],
@@ -995,7 +1001,7 @@ class SellController extends ApiController
 
                         $client = $this->getClient();
 
-                        $this->transactionUtil->activityLog($transaction, 'added', null, ['from_api' => $client->name]);
+                        $this->transactionUtil->activityLog($transaction, 'added', null, ['from_api' => $client?->name]);
                     }
 
                     $transaction->invoice_url = $this->transactionUtil->getInvoiceUrl($transaction->id, $business_id);
@@ -1246,6 +1252,8 @@ class SellController extends ApiController
      */
     public function update(Request $request, $id)
     {
+        $this->exigirPermissao('sell.update', 'direct_sell.update');
+
         try {
             $user = Auth::user();
 
@@ -1259,8 +1267,8 @@ class SellController extends ApiController
                                     ->findOrFail($id);
 
             //Check if location allowed
-            if (! $user->can_access_this_location($transaction_before->location_id)) {
-                throw new \Exception('User not allowed to access location with id '.$input['location_id']);
+            if (! $user->can_access_this_location($transaction_before->location_id, $business_id)) {
+                throw new \Exception('User not allowed to access location with id '.$transaction_before->location_id);
             }
 
             // Consignação (onda 8): a venda do acerto não se altera por fora do acerto.
@@ -1269,24 +1277,61 @@ class SellController extends ApiController
                 return $this->otherExceptions($trava);
             }
 
+            // UC-VAPI-02: as mesmas travas da tela. Sem isto, a API mudava item e valor de venda com nota ou paga.
+            $motivo = $this->travaDaEdicao($transaction_before, $sell_data, $business->transaction_edit_days);
+            if ($motivo !== null) {
+                return ['success' => false, 'msg' => $motivo];
+            }
+
             $status_before = $transaction_before->status;
             $rp_earned_before = $transaction_before->rp_earned;
             $rp_redeemed_before = $transaction_before->rp_redeemed;
 
             $sell_data['location_id'] = $transaction_before->location_id;
+            // UC-VAPI-03: pedido sem `products` não fala dos itens, e eles ficam como estão. Antes, isso apagava todos.
+            $sem_itens = ! array_key_exists('products', $sell_data);
+            $itens_gravados = $this->itensGravados($transaction_before);
+            if ($sem_itens) {
+                $sell_data['products'] = $itens_gravados;
+            }
             $input = $this->__formatSellData($sell_data, $transaction_before);
+            // UC-VAPI-03: o total sai por diferença, como na tela (`totalDaEdicaoReact`): a mesma conta sobre o que está
+            // gravado diz quanto do total a API não vê (despesa extra, arredondamento, pontos, adicional), e isso é mantido.
+            // `is_recurring` = 0 só para esta conta não gastar um número de assinatura.
+            $como_estava = $this->__formatSellData(['business_id' => $business_id, 'location_id' => $transaction_before->location_id,
+                'is_recurring' => 0, 'products' => $itens_gravados], $transaction_before);
+            $input['final_total'] = round($input['final_total'] + (float) $transaction_before->final_total - (float) $como_estava['final_total'], 4);
             $discount = ['discount_type' => $input['discount_type'],
                 'discount_amount' => $input['discount_amount'],
             ];
             $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount);
 
+            // UC-VLOJ-597: venda com carnê não muda de total sem refazer as parcelas (`refazer_parcelas`), como na tela.
+            $refazer = app(\App\Services\Sells\RefazerParcelasDaVenda::class);
+            $plano_antes = $refazer->vigente($transaction_before);
+            $motivo = $refazer->recusa($transaction_before, (float) $input['final_total'], ['status' => $input['status']] + $sell_data);
+            // UC-VLOJ-627: nem recebe parcela vencida pela edição, sem a multa e os juros da loja.
+            $motivo ??= ! empty($input['payment']) && $input['status'] === 'final'
+                ? app(\App\Services\Loja\CobrancaDoAtraso::class)->recusaNaVenda($transaction_before, (array) $input['payment'], fn ($v) => (float) $v) : null;
+            $motivo ??= app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $user->business_id, 'editar venda', $transaction_before->id); // UC-VLOJ-641
+            // UC-VLOJ-780: pedido que não fala de item, desconto nem tabela não mexe no preço, e não é medido.
+            $motivo ??= array_intersect_key($sell_data, array_flip(['discount_amount', 'discount_type', 'selling_price_group_id'])) === [] && $sem_itens ? null
+                : app(\App\Services\Sells\AlcadaDaVenda::class)->recusaNaIntegracao($user, (int) $business_id, $input, $transaction_before);
+            if ($motivo !== null) {
+                return ['success' => false, 'msg' => $motivo];
+            }
+
             //Begin transaction
             DB::beginTransaction();
 
-            $transaction = $this->transactionUtil->updateSellTransaction($transaction_before, $business_id, $input, $invoice_total, $user->id, false);
+            $atraso = app(\App\Services\Loja\CobrancaDoAtraso::class); // UC-VLOJ-781
+            $prazo_antes = $atraso->antesDaEdicao($transaction_before);
+            $transaction = $this->transactionUtil->updateSellTransaction($transaction_before, $business_id, $input, $invoice_total, $user->id, false,
+                recebidas: array_keys($input));
+            $atraso->conferirPrazo($prazo_antes, $transaction, $sell_data);
 
             //Update Sell lines
-            $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false);
+            $deleted_lines = $sem_itens ? [] : $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, [], false, true);
             if (! empty($input['payment']) && $transaction->is_suspend == 0) {
                 $change_return = $this->dummyPaymentLine;
                 $change_return['amount'] = $input['change_return'];
@@ -1305,6 +1350,7 @@ class SellController extends ApiController
 
             //Update payment status
             $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+            $refazer->aplicar($transaction, $plano_antes, $sell_data);
 
             //Update product stock
             $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input, false);
@@ -1332,7 +1378,7 @@ class SellController extends ApiController
 
             $client = $this->getClient();
 
-            $this->transactionUtil->activityLog($updated_transaction, 'edited', $transaction_before, ['from_api' => $client->name]);
+            $this->transactionUtil->activityLog($updated_transaction, 'edited', $transaction_before, ['from_api' => $client?->name]);
             DB::commit();
         } catch (ModelNotFoundException $e) {
             DB::rollback();
@@ -1346,6 +1392,63 @@ class SellController extends ApiController
         }
 
         return $output;
+    }
+
+    /**
+     * Os itens da venda no formato do pedido da API, só com o número de cada um: o resto o formatador lê do banco.
+     * Peça de kit e adicional ficam de fora, porque a API também não os manda.
+     *
+     * @return list<array{sell_line_id: int}>
+     */
+    private function itensGravados(Transaction $venda): array
+    {
+        return $venda->sell_lines()->whereNull('parent_sell_line_id')->pluck('id')
+            ->map(fn ($id) => ['sell_line_id' => (int) $id])->values()->all();
+    }
+
+    /**
+     * UC-VAPI-03: o item vendido em caixa fica no banco em unidades, e o formatador multiplica pela caixa. O que o pedido não
+     * traz precisa voltar para a caixa antes, senão 2 caixas de 12 viravam 24 caixas. É uma cópia só para leitura.
+     *
+     * @param  array<string, mixed>  $pedido
+     */
+    private function naUnidadeVendida(TransactionSellLine $item, array $pedido): TransactionSellLine
+    {
+        $unidade = (int) $item->sub_unit_id;
+        $fator = $unidade > 0 && (int) ($pedido['sub_unit_id'] ?? $unidade) === $unidade ? (float) Unit::whereKey($unidade)->value('base_unit_multiplier') : 0.0;
+        if ($fator <= 0 || $fator === 1.0) {
+            return $item;
+        }
+        $lido = clone $item;
+        $lido->quantity = (float) $item->quantity / $fator;
+        $lido->unit_price_before_discount = (float) $item->unit_price_before_discount * $fator;
+        if ($item->line_discount_type === 'fixed') {
+            $lido->line_discount_amount = (float) $item->line_discount_amount * $fator;
+        }
+
+        return $lido;
+    }
+
+    /**
+     * Por que esta venda não pode ser alterada pela API (null = pode). A API não separa "mudou valor" de
+     * "mudou texto": com nota, acerto, pagamento, devolução ou prazo vencido, recusa o pedido inteiro.
+     *
+     * @param  array<string, mixed>  $pedido
+     */
+    private function travaDaEdicao(Transaction $venda, array $pedido, mixed $dias): ?string
+    {
+        if ((string) $venda->getRawOriginal('status') === 'cancelled') {
+            return \App\Services\Sells\TravaDaVenda::MSG_CANCELADA;
+        }
+        if (! $this->transactionUtil->canBeEdited($venda, $dias)) {
+            return __('messages.transaction_edit_not_allowed', ['days' => $dias]);
+        }
+        if ($this->transactionUtil->isReturnExist($venda->id)) {
+            return __('lang_v1.return_exist');
+        }
+        $estado = app(\App\Services\Sells\TravaDaVenda::class)->estado($venda);
+
+        return $estado['itens_valores'] ? (string) $estado['motivo'] : null;
     }
 
     private function __getValue($key, $data, $obj, $default = null, $db_key = null)
@@ -1392,7 +1495,7 @@ class SellController extends ApiController
             'source' => $this->__getValue('source', $data, $transaction, null, 'source'),
             'status' => $this->__getValue('status', $data, $transaction, 'final'),
             'sub_status' => $this->__getValue('sub_status', $data, $transaction, null),
-            'sale_note' => $this->__getValue('sale_note', $data, $transaction),
+            'sale_note' => $this->__getValue('sale_note', $data, $transaction, null, 'additional_notes'),
             'staff_note' => $this->__getValue('staff_note', $data, $transaction),
             'commission_agent' => $this->__getValue('commission_agent',
                                     $data, $transaction),
@@ -1450,7 +1553,7 @@ class SellController extends ApiController
             foreach ($data['products'] as $product_data) {
                 $sell_line = null;
                 if (! empty($product_data['sell_line_id'])) {
-                    $sell_line = TransactionSellLine::findOrFail($product_data['sell_line_id']);
+                    $sell_line = $this->naUnidadeVendida(TransactionSellLine::findOrFail($product_data['sell_line_id']), $product_data);
                 }
 
                 $product_id = $this->__getValue('product_id', $product_data, $sell_line);
@@ -1573,6 +1676,7 @@ class SellController extends ApiController
         $payments = [];
         if (! empty($data['payments'])) {
             foreach ($data['payments'] as $payment_data) {
+                $this->exigirDaEmpresa((int) $business_id, 'accounts', $payment_data['account_id'] ?? null, 'payments.account_id');
                 $transaction_payment = null;
                 if (! empty($payment_data['payment_id'])) {
                     // Só pagamento desta venda, que já foi carregada pela empresa do usuário (Tier 0, ADR 0093).
@@ -1617,9 +1721,19 @@ class SellController extends ApiController
      */
     public function destroy($id)
     {
+        $empresa = (int) auth()->user()?->business_id;
+        if (! $this->transactionUtil->podeExcluirComoRascunho(auth()->user(), $empresa, $id)
+            && ! $this->transactionUtil->podeExcluirComoCotacao(auth()->user(), $empresa, $id)) {
+            $this->exigirPermissao('sell.delete', 'direct_sell.delete', 'so.delete');
+        }
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
+            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) $business_id, 'excluir venda', $id); // UC-VLOJ-641
+            if ($lojaAlheia !== null) {
+                return ['success' => false, 'msg' => $lojaAlheia];
+            }
             //Begin transaction
             DB::beginTransaction();
 
@@ -1646,6 +1760,8 @@ class SellController extends ApiController
      */
     public function updateSellShippingStatus(Request $request)
     {
+        $this->exigirPermissao('access_shipping', 'access_own_shipping', 'access_commission_agent_shipping');
+
         try {
             $user = Auth::user();
             $business_id = $user->business_id;
@@ -1655,6 +1771,7 @@ class SellController extends ApiController
             $delivered_to = $request->input('delivered_to');
             $shipping_statuses = $this->transactionUtil->shipping_statuses();
             if (array_key_exists($shipping_status, $shipping_statuses)) {
+                $this->exigirLoja((int) $business_id, 'entrega da venda', Transaction::where('business_id', $business_id)->whereKey($sell_id)->value('location_id')); // UC-VLOJ-641
                 Transaction::where('business_id', $business_id)
                     ->where('id', $sell_id)
                     ->where('type', 'sell')
@@ -1791,6 +1908,8 @@ class SellController extends ApiController
      */
     public function addSellReturn(Request $request)
     {
+        $this->exigirPermissao('access_sell_return', 'access_own_sell_return');
+
         try {
             $input = $request->except('_token');
 
@@ -1800,6 +1919,7 @@ class SellController extends ApiController
                 $business_id = $user->business_id;
 
                 DB::beginTransaction();
+                $this->exigirLoja((int) $business_id, 'devolução de venda', Transaction::where('business_id', $business_id)->whereKey($input['transaction_id'] ?? null)->value('location_id'));
 
                 $output = $this->transactionUtil->addSellReturn($input, $business_id, $user->id);
 

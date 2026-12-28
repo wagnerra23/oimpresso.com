@@ -76,7 +76,7 @@ beforeEach(function () {
         $t->string('sub_type')->nullable();
         $t->decimal('amount', 22, 4);
         $t->text('note')->nullable();
-        $t->dateTime('transaction_date');
+        $t->dateTime('operation_date'); // o nome da coluna de verdade (create_account_transactions_table)
         $t->integer('created_by');
         $t->timestamps();
     });

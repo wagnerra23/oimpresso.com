@@ -7,6 +7,7 @@ use App\User;
 use App\Utils\Util;
 use DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Modules\Crm\Entities\CrmContact;
@@ -256,9 +257,19 @@ class CrmMarketplaceController extends Controller
      */
     protected function buscarConsultas(CrmMarketplace $marketplace): array
     {
-        $url = 'https://my.exportersindia.com/api-inquiry-detail.php?k='.$marketplace->site_key.'&email='.$marketplace->site_id;
+        // Auditoria Crm 2026-12-22, I-07: antes era file_get_contents com a chave e o e-mail
+        // concatenados na URL — sem timeout (um marketplace lento prendia o request) e sem
+        // codificação (um `&` ou `+` no e-mail mudava a consulta). A chave segue na query porque
+        // é o contrato da API do Exporters India; o Http codifica os parâmetros.
+        $resposta = Http::timeout(15)->acceptJson()->get('https://my.exportersindia.com/api-inquiry-detail.php', [
+            'k' => (string) $marketplace->site_key,
+            'email' => (string) $marketplace->site_id,
+        ]);
+        if (! $resposta->successful()) {
+            return [];
+        }
 
-        $data = json_decode((string) file_get_contents($url), true);
+        $data = $resposta->json();
 
         return is_array($data) ? array_values($data) : [];
     }

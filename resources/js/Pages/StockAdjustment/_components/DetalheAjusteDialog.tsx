@@ -21,6 +21,7 @@ interface Detalhe {
   local: string | null;
   tipo: string;
   additional_notes: string | null;
+  motivo?: string | null;
   pode_ver_preco: boolean;
   linhas: Linha[];
   final_total: number | null;
@@ -113,10 +114,10 @@ export default function DetalheAjusteDialog({ id, onClose }: { id: number | null
               </dl>
             )}
 
-            {detalhe.additional_notes && (
+            {(detalhe.motivo || detalhe.additional_notes) && (
               <div>
                 <div className="text-muted-foreground text-[12px]">Motivo do ajuste</div>
-                <p className="whitespace-pre-line">{detalhe.additional_notes}</p>
+                <p className="whitespace-pre-line">{[detalhe.motivo, detalhe.additional_notes].filter(Boolean).join(': ')}</p>
               </div>
             )}
           </div>

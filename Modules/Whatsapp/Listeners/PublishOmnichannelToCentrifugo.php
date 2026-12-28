@@ -7,6 +7,7 @@ namespace Modules\Whatsapp\Listeners;
 use Modules\Whatsapp\Events\OmnichannelMessageReceived;
 use Modules\Whatsapp\Events\OmnichannelMessageSent;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
+use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
 
 /**
  * Publica no channel `omnichannel:business:{businessId}` quando uma
@@ -53,7 +54,7 @@ class PublishOmnichannelToCentrifugo
                     'provider' => $message->provider,
                     'type' => $message->type,
                     'body' => $message->body !== null
-                        ? mb_substr((string) $message->body, 0, 240)
+                        ? mb_substr((string) DadosSensiveis::paraTela((int) $message->business_id, (string) $message->body), 0, 240)
                         : null,
                     'status' => $message->status,
                     'failed_reason' => $message->failed_reason,

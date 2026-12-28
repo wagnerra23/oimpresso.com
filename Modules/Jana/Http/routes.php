@@ -78,6 +78,14 @@ Route::group(
         Route::get('/conversa', [\Modules\Jana\Http\Controllers\ChatController::class, 'index'])
             ->name('jana.chat.index');
 
+        // ---- Conectar meu Claude (US-COPI-155) — só o dono, só as conexões dele ----
+        Route::get('/conectar-claude', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'index'])
+            ->name('jana.conectar-claude.index');
+        Route::post('/conectar-claude', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'conectar'])
+            ->middleware('throttle:10,1')->name('jana.conectar-claude.conectar');
+        Route::delete('/conectar-claude/{id}', [\Modules\Jana\Http\Controllers\ConectarClaudeController::class, 'desligar'])
+            ->whereNumber('id')->name('jana.conectar-claude.desligar');
+
         // ---- Configurações dos módulos conectados (ADR 0501) ----------------
         // A permissão é a do módulo dono, conferida em ModulosConectados.
         Route::post('/modulos/{modulo}/ajustes/{ajuste}', [\Modules\Jana\Http\Controllers\ModulosController::class, 'salvar'])
@@ -187,8 +195,10 @@ Route::group(
         // Tela de ativação do plano Pro. Qualquer usuário auth do business (o
         // grupo /ia já exige auth). Distinta de Admin\JanaProController (preview
         // JSON superadmin). Tradução F3 do design aprovado `Jana Pro - Paywall CC`.
-        // Billing real (Asaas) = Sprint JANA-B; esta tela hoje ativa estado mock.
+        // Billing real (Asaas) = Sprint JANA-B; a tela registra o pedido e a plataforma liga.
         Route::get('/pro',                                 'ProController@index')->name('jana.pro.index');
+        Route::post('/pro/pedido',                         'ProController@pedir')->name('jana.pro.pedir');
+        Route::delete('/pro/pedido',                       'ProController@desistir')->name('jana.pro.desistir');
 
         // ---- Metas CRUD ----------------------------------------------------
         Route::resource('/metas',                          'MetasController', ['names' => [
@@ -331,6 +341,17 @@ Route::group(
         //  Modules/TeamMcp/Http/routes.php; redirects 301 no rodapé deste arquivo)
     }
 );
+
+// Conexões de IA (US-COPI-156): aba de Plataforma › Manutenção. Fora do grupo /ia de propósito: vê
+// todas as empresas, então o portão é o middleware `superadmin`, não a permissão da Jana.
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'superadmin', 'throttle:superadmin'])
+    ->prefix('superadmin/conexoes-ia')->name('jana.conexoes-ia.')->group(function () {
+        Route::get('/', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'index'])->name('index');
+        Route::delete('/{id}', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'cortar'])
+            ->whereNumber('id')->name('cortar');
+        Route::delete('/empresa/{empresa}', [\Modules\Jana\Http\Controllers\ConexoesIaController::class, 'cortarEmpresa'])
+            ->whereNumber('empresa')->name('cortar-empresa');
+    });
 
 // ===========================================================================
 // 1.b) Redirects 301 — URLs antigas após modularização (TeamMcp + KB)

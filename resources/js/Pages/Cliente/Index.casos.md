@@ -5,8 +5,19 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-20"
+last_run: "2026-12-28"
 ---
+
+> ℹ️ **2026-12-24 (G-6): quem pode comprar.** Com a chave `crediario`, a ficha guarda quem pode comprar em nome da cliente: nome, parentesco e os 4 últimos dígitos do documento (UC-VLOJ-136 a 138). Desligada, a ficha é a de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): a gaveta abre pelo link.** `/cliente?contact_id={id}` passa a abrir
+> a ficha pedida (UC-CIDX-54). Lista, filtros, abas e gravação não mudaram.
+
+> ℹ️ **`last_run` 2026-12-20 → 2026-12-22 (G-6): nome em tela larga e um rótulo.** A partir de 1536px o nome do
+> cliente ocupa até 460px antes de quebrar (eram 260px, com a coluna quase vazia ao lado); abaixo disso nada muda.
+> O cartão "Sem compra 90d" diz "risco de perder" no lugar de "risco churn", aqui e no protótipo. Filtro, contagem
+> e clique iguais; nenhum UC cita esses textos.
+
 
 > ℹ️ **`last_run` 2026-12-08 → 2026-12-10 (G-6): linha acima das abas.** A faixa do título ganhou a linha de
 > baixo (`border-b` com `var(--border)`), a mesma que a Fabricação tem entre o cabeçalho e as abas, como no
@@ -632,7 +643,79 @@ last_run: "2026-12-20"
 2. **Manifesto:** `npm run casos:results` → 🧪 vira ✅.
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
+## UC-CIDX-54 · Abrir um cliente pelo link abre a ficha dele `[T0]` `[must]`
+- **Persona:** quem recebe o link de um cliente ou clica nele em outra tela (a conversa da Jana, por exemplo).
+- **Como usa:** abre `/cliente/{id}`, que redireciona para `/cliente?contact_id={id}&tab=…`.
+- **Aceite:** Dado um cliente que não está na página atual da lista · Quando abro o link dele · Então a gaveta abre com a ficha dele, na aba pedida · E fechada, não reabre quando a lista recarrega · E contato de outra empresa, de papel que não posso ver ou de colega (quando só vejo os meus) não vem.
+- **Âncora de contrato:** charter `drawer_pattern.trigger` ("deeplink /cliente/{id} → /cliente?contact_id={id}&tab=identificacao") · `routes/web.php` (`/cliente/{id}`) · `PessoaEscopo` (UC-CIDX-39 e "só os próprios").
+- **Teste:** `tests/js/cliente-abre-pelo-link.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteAbrePeloLinkTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-54 …`.
+- **Status: 🧪** — roda na CI.
+
+## UC-CIDX-56 · Depois de salvar na gaveta, a lista mostra o que foi gravado `[must]`
+- **Persona:** quem cadastra no balcão e procura o cliente na lista logo depois.
+- **Aceite:** Dado um cadastro novo ou uma ficha aberta · Quando gravo um campo e fecho a gaveta · Então a lista e as contagens recarregam uma vez, sem recarregar a página · E o campo que ainda estava gravando no clique em "Salvar" também aparece · E sem nada gravado, fechar não recarrega.
+- **Teste:** `tests/js/cliente-lista-apos-salvar.test.tsx` (Vitest, job Frontend) — `UC-CIDX-56 …`.
+- **Regressão que defende:** a linha do cliente novo ficava "Sem nome" até recarregar a página.
+- **Status: 🧪** — roda na CI.
+
+## UC-CIDX-55 · Tamanhos que a cliente veste
+- **Persona:** vendedora de loja de roupa
+- **Aceite:** Dado a ficha de uma pessoa física · Quando preenche blusa, calça ou calçado · Então grava só o campo que mudou, ao sair dele; vazio, o bloco fica fechado; empresa não tem o bloco
+- **Teste:** `tests/js/cliente-tamanhos.test.tsx` · `tests/Feature/Domain/Loja/TamanhosDaClienteTest.php`
+- **Regressão que defende:** tamanho digitado que some ao reabrir a ficha
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-DPESL-01 · Consentimento e pedido de apagar os dados
+- **Persona:** gerente
+- **Aceite:** Dado a chave `dados_do_cliente` · Quando abre Operações › Auditoria na gaveta · Então registra o que o cliente aceita receber; apagar só libera escrevendo APAGAR, e com conta em aberto a tela diz o motivo; desligada, nada aparece
+- **Teste:** `tests/js/loja-atacado-e-clientes.test.tsx` (servidor: UC-VLOJ-379 a 382)
+- **Regressão que defende:** apagar com um clique o que não tem volta
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-DPESL-02 · O que o pedido não alcança
+- **Persona:** gerente
+- **Aceite:** Dado um cliente sem CPF no cadastro · Quando abre o pedido de apagar, e depois de apagar · Então lê que as conversas com a Jana não foram verificadas
+- **Teste:** `tests/js/loja-atacado-e-clientes.test.tsx`
+- **Regressão que defende:** dizer ao cliente que tudo foi apagado sem ter procurado
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-DPESL-03 · A pessoa pede uma cópia dos dados dela
+- **Persona:** gerente
+- **Aceite:** Dado a chave `dados_do_cliente` e a permissão de alterar a ficha · Quando toca em "Baixar dados a pedido" · Então recebe um zip com uma planilha por assunto (cadastro, endereços, vendas, itens, pagamentos, contas, conversas, agendamentos, ordens de serviço, veículos, ligações, mensalidades, clínica e associação), só desta pessoa e só os assuntos que quem gera abre no sistema, com o que ficou de fora (e o que é do advogado e do prontuário) dito no LEIA-ME, sem anotação interna, e o pedido fica registrado
+- **Teste:** `tests/Feature/Domain/Loja/DadosDoClienteTest.php` · `tests/Feature/Domain/Loja/PessoasNosModulosTest.php` · `tests/js/loja-atacado-e-clientes.test.tsx`
+- **Regressão que defende:** entregar dado de outra pessoa junto, menos do que a empresa guarda sem avisar, ou um assunto que quem gera não abre
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-JUROF-01 · A janela mostra a conta e envia uma vez
+- **Persona:** operadora do caixa
+- **Aceite:** Dado uma dívida em atraso · Quando abre a janela · Então vê principal, multa e juros, o valor proposto é o total, e o botão trava no envio
+- **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
+- **Regressão que defende:** receber 100,00 numa dívida de 112,67
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-JUROF-02 · Dispensar e recusa
+- **Persona:** gerente
+- **Aceite:** Dado a permissão · Quando dispensa · Então o valor vira o principal; se o servidor recusa, o motivo aparece
+- **Teste:** `tests/js/loja-juros-na-ficha.test.tsx`
+- **Regressão que defende:** recusa sem explicação
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-CIDX-56 · Marcar o que o cliente aceita receber `[must]`
+
+"Campanhas e avisos", na aba Contato, mostra e grava se o cliente aceita WhatsApp, SMS e e-mail. Sem valor, vale tudo. A campanha deixa de fora quem disse não.
+
+- **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` — `UC-CIDX-56 · "Campanhas e avisos" mostra o que o cliente aceita receber`; gravação em `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-CRMCAM-13`.
+
+Status: 🧪 — verde em 2026-12-24.
+
 ## Trilha do tempo
+- 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; **UC-CIDX-56** fica com o que o cliente aceita receber. `Index.tsx` igual ao do main. Testes de tela da lista do CI verdes (1.353). `last_run` 2026-12-24 → 2026-12-25.
+- 2026-12-24 · [CC] +UC-JUROF-01 e 02: receber a dívida numa janela da ficha, com multa e juros quando a chave está ligada.
+- 2026-12-24 · [W+C] **UC-DPESL-02**: a ficha avisa o que o pedido de apagar não alcança quando falta o CPF.
+- 2026-12-25 · [W+C] **UC-CIDX-56**: a lista recarrega ao fechar a gaveta quando algo foi gravado; achado na volta da demonstração. `Index.tsx` só ganhou o aviso de gravação; filtros, abas e gravação não mudam.
+- 2026-12-24 · [W+C] **UC-DPESL-01**: consentimento e pedido de apagar os dados na aba Auditoria da gaveta (`_show/DadosPessoaisDoCliente`), só com a chave `dados_do_cliente`. `Index.tsx` não muda.
+- 2026-12-24 · [W+C] **UC-CIDX-55**: tamanhos de blusa, calça e calçado na aba Identificação (`_drawer/TamanhosDaCliente.tsx`), só pessoa física e opcionais. `Index.tsx` só ganhou os três campos no tipo; lista, filtros e gravação dos outros campos não mudam. `last_run` 2026-12-23 → 2026-12-24.
+- 2026-12-23 · [W+C] **UC-CIDX-54**: o link do cliente abre a gaveta. O redirecionamento já existia, mas a tela não lia o `contact_id`; achado no diagnóstico do teste "cliente ao lado" (UC-CIDX-52).
 - 2026-12-20 · [C] screen-qa da lista: **UC-CIDX-53** (axe na lista, nos filtros e na busca rápida; tokens do DS na situação; rodapé da gaveta sem o "1 pendência" fixo) e o id duplicado `UC-CIDX-48` do "cliente ao lado" vira **UC-CIDX-52**. `last_run` 2026-12-16 → 2026-12-20: mudou ARIA, cor e o rodapé da gaveta em `Index.tsx`; nenhuma rota, prop, filtro nem gravação mudou. Saíram também 4 componentes mortos (`KpiCard`, `SheetKpi`, `DrawerTabPlaceholder`, avatar cinza) e as 3 cores oklch sem uso.
 - 2026-12-18 · [W+C] **UC-CIDX-51** (G-24): a aba Assinaturas da gaveta mostra a mensalidade da Cobrança Recorrente (assinatura, faturas e NFS-e) acima da recorrência antiga, que fica rotulada. Não mexe em `Index.tsx`; `last_run` não muda.
 - 2026-12-16 · [F+C] **UC-CIDX-50** (G-18): Vendas na gaveta mantém a consulta completa e ganha o visual do protótipo (pílula de situação, tabela sem moldura, vazio tracejado). Decisão [F]: não trocar pela tabela simples.

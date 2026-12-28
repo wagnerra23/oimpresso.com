@@ -197,6 +197,7 @@ class ComprasController extends Controller
         $paginator = $this->comprasService
             ->listarCompras($businessId, $filters)
             ->paginate($perPage);
+        app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($businessId, collect($paginator->items()), 'amount_paid');
 
         return [
             'data' => $paginator->items(),

@@ -35,7 +35,8 @@ it('UC-SHOME-03 · o texto da migration é o mesmo dos componentes do site e do 
 
 it('UC-SHOME-03 · UC-SPRIC-03 · os componentes do site não trazem valor redigido, teste grátis nem fidelidade falsa', function () {
     foreach (glob(base_path('resources/js/Components/Site/*.tsx')) as $arquivo) {
-        $src = file_get_contents($arquivo);
+        // A expressão que TROCA o nome do pacote com promessa (`/…/i.test(pkg.name)`) não é texto exibido.
+        $src = preg_replace('~/[^/\r\n]+/i\.test\(pkg\.name\)~', '', file_get_contents($arquivo));
         foreach (['[redacted', 'Começar grátis', '14 dias', 'CT-e', 'nem fidelidade', 'ROTA LIVRE'] as $proibido) {
             expect(str_contains($src, $proibido))->toBeFalse(basename($arquivo)." ainda traz: {$proibido}");
         }

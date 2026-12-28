@@ -21,6 +21,9 @@ interface Props {
   estados: MapaEstadosCaso;
   dominios: Opcao[];
   portes: Opcao[];
+  atividades: Opcao[];
+  /** Atividades com modelo e os ramos que só têm casos (clínica, associação, advocacia). */
+  ramos: Opcao[];
   modelos: Modelo[];
   emUsoId: string | null;
 }
@@ -50,28 +53,37 @@ function Filtro({ rotulo, valor, onChange, opcoes }: { rotulo: string; valor: st
   );
 }
 
-export default function AbaCasos({ casos, fontes, estados, dominios, portes, modelos, emUsoId }: Props) {
+/** Linhas mostradas por vez: a lista passa de 800 casos. */
+const PAGINA = 100;
+
+export default function AbaCasos({ casos, fontes, estados, dominios, portes, atividades, ramos, modelos, emUsoId }: Props) {
   const [q, setQ] = useState('');
   const [fProc, setFProc] = useState(TODOS);
+  const [fRamo, setFRamo] = useState(TODOS);
   const [fFonte, setFFonte] = useState(TODOS);
   const [fEst, setFEst] = useState(TODOS);
   const [aberto, setAberto] = useState<string | null>(null);
+  const [visiveis, setVisiveis] = useState(PAGINA);
 
   const nomeProc = (d: string) => dominios.find((o) => o.value === d)?.label ?? d;
   const nomePorte = (p: string) => portes.find((o) => o.value === p)?.label ?? p;
   const nomeFontes = (ids: string[]) => ids.map((f) => fontes[f]?.nome ?? f).join(', ');
-  const ativos = Number(fProc !== TODOS) + Number(fFonte !== TODOS) + Number(fEst !== TODOS) + Number(q.trim() !== '');
-  const limpar = () => { setQ(''); setFProc(TODOS); setFFonte(TODOS); setFEst(TODOS); };
+  const nomeAtiv = (a: string) => ramos.find((o) => o.value === a)?.label ?? a;
+  const ativos = Number(fRamo !== TODOS) + Number(fProc !== TODOS) + Number(fFonte !== TODOS) + Number(fEst !== TODOS) + Number(q.trim() !== '');
+  const limpar = () => { setQ(''); setFRamo(TODOS); setFProc(TODOS); setFFonte(TODOS); setFEst(TODOS); };
 
   const filtrados = useMemo(() => {
     const t = q.trim().toLowerCase();
     return casos.filter((c) =>
       (!t || `${c.id} ${c.titulo} ${c.regra} ${c.etapa} ${nomeFontes(c.fontes)}`.toLowerCase().includes(t))
+      && (fRamo === TODOS || c.atividades.includes(fRamo))
       && (fProc === TODOS || c.processo === fProc)
       && (fFonte === TODOS || c.fontes.includes(fFonte))
       && (fEst === TODOS || c.estado === fEst));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [casos, q, fProc, fFonte, fEst]);
+  }, [casos, q, fRamo, fProc, fFonte, fEst]);
+
+  const naTela = filtrados.slice(0, visiveis);
 
   const colunas: ColumnDef<CasoCatalogo>[] = [
     { id: 'id', header: 'Caso', meta: { width: 96, mono: true }, cell: ({ row }) => <span className="whitespace-nowrap">{row.original.id}</span> },
@@ -98,7 +110,8 @@ export default function AbaCasos({ casos, fontes, estados, dominios, portes, mod
       cell: ({ row }) => (
         <span className="flx-est">
           <Selo estado={row.original.estado} estados={estados} />
-          {row.original.us && <small>{row.original.us}</small>}
+          {/* O texto inteiro fica na gaveta: na lista ele esticava cada linha. */}
+          {row.original.provas.length > 0 && row.original.us && <small>liga por empresa</small>}
         </span>
       ),
     },
@@ -110,9 +123,9 @@ export default function AbaCasos({ casos, fontes, estados, dominios, portes, mod
   return (
     <>
       <p className="flx-intro">
-        Clique num caso para ver as fontes e os modelos que o usam. Cada caso é uma transição com efeito — <i>ao entrar
-        na etapa, o sistema faz</i>. Levantado no que os concorrentes <b>anunciam</b> em páginas públicas; nada foi testado
-        em demonstração. Ausência de fonte quer dizer “não anunciado”, não “não tem”.
+        Clique num caso para ver o que ele faz hoje, as fontes e os modelos que o usam. Cada caso é uma transição com efeito — <i>ao entrar
+        na etapa, o sistema faz</i>. Escolha o ramo para ver só o que serve à sua empresa. “Quem anuncia” veio de páginas
+        públicas: ausência de fonte quer dizer “não anunciado”, não “não tem”.
       </p>
 
       <div className="flx-filtros">
@@ -120,6 +133,7 @@ export default function AbaCasos({ casos, fontes, estados, dominios, portes, mod
           <span className="flx-lbl">Buscar</span>
           <Input id="flx-busca" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="caso, etapa, efeito ou concorrente" />
         </label>
+        <Filtro rotulo="Ramo" valor={fRamo} onChange={setFRamo} opcoes={ramos} />
         <Filtro rotulo="Processo" valor={fProc} onChange={setFProc} opcoes={dominios} />
         <Filtro rotulo="Quem anuncia" valor={fFonte} onChange={setFFonte} opcoes={Object.entries(fontes).map(([v, f]) => ({ value: v, label: f.nome }))} />
         <Filtro rotulo="No oimpresso" valor={fEst} onChange={setFEst} opcoes={Object.entries(estados).map(([v, e]) => ({ value: v, label: e.rotulo }))} />
@@ -132,16 +146,23 @@ export default function AbaCasos({ casos, fontes, estados, dominios, portes, mod
       {filtrados.length === 0 ? (
         <EmptyState title="Nenhum caso com esses filtros" description="Troque o processo, a fonte ou o estado." action={<Button size="sm" onClick={limpar}>Limpar filtros</Button>} />
       ) : (
+        <>
         <DataTable<CasoCatalogo>
           caption="Casos de uso"
           columns={colunas}
-          data={filtrados}
+          data={naTela}
           rowKey={(r) => r.id}
           showSearch={false}
           onRowClick={(r) => setAberto(r.id)}
-          totalLabel="casos"
           density="dense"
         />
+        {filtrados.length > naTela.length && (
+          <div className="flx-filtros-r">
+            <span className="flx-dim">Mostrando {naTela.length} de {filtrados.length}</span>
+            <Button size="sm" variant="outline" onClick={() => setVisiveis((n) => n + PAGINA)}>Mostrar mais</Button>
+          </div>
+        )}
+        </>
       )}
 
       <div className="flx-sec"><span>Fontes</span><i /></div>
@@ -180,6 +201,16 @@ export default function AbaCasos({ casos, fontes, estados, dominios, portes, mod
                     <span className="flx-dim">· a partir do porte {nomePorte(c.porte).toLowerCase()}</span>
                   </div>
                 </section>
+                <section className="flx-proc">
+                  <h4>Serve para</h4>
+                  <p className="flx-nota">{c.atividades.length === atividades.length ? 'Gráficas, oficina e loja' : c.atividades.map(nomeAtiv).join(', ')}</p>
+                </section>
+                {c.provas.length > 0 && (
+                  <section className="flx-proc">
+                    <h4>Testes automáticos <span className="flx-dim">{c.provas.length}</span></h4>
+                    <p className="flx-nota">{c.provas.join(' · ')}</p>
+                  </section>
+                )}
                 <section className="flx-proc">
                   <h4>Quem anuncia <span className="flx-dim">{c.fontes.length}</span></h4>
                   <ul className="flx-fontes">

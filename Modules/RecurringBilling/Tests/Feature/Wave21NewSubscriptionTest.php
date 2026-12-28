@@ -119,6 +119,19 @@ beforeEach(function () {
         $t->softDeletes();
     });
 
+    // Criar o contrato grava a primeira linha do histórico.
+    Schema::dropIfExists('rb_subscription_events');
+    Schema::create('rb_subscription_events', function (Blueprint $t) {
+        $t->id();
+        $t->unsignedInteger('business_id')->index();
+        $t->unsignedBigInteger('subscription_id');
+        $t->string('kind', 20);
+        $t->string('by_actor', 64);
+        $t->text('body');
+        $t->dateTime('occurred_at');
+        $t->timestamps();
+    });
+
     Schema::dropIfExists('users');
     Schema::create('users', function (Blueprint $t) {
         $t->increments('id');
@@ -209,6 +222,7 @@ afterEach(function () {
     // sqlite :memory: (espelha o skip-guard do beforeEach).
     if (config('database.default') === 'sqlite'
         && str_contains((string) config('database.connections.sqlite.database'), ':memory:')) {
+        Schema::dropIfExists('rb_subscription_events');
         Schema::dropIfExists('rb_subscriptions');
         Schema::dropIfExists('rb_plans');
         foreach (['role_has_permissions', 'model_has_roles', 'model_has_permissions', 'roles', 'permissions', 'users'] as $tbl) {

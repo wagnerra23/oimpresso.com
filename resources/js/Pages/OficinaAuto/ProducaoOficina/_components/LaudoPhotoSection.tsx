@@ -50,6 +50,8 @@ interface LocalUpload {
 interface Props {
   serviceOrderId: number;
   initialPhotos: LaudoPhoto[];
+  /** Chamado depois que o servidor gravou ou removeu uma foto. */
+  onMudou?: () => void;
 }
 
 function csrfToken(): string {
@@ -97,7 +99,7 @@ function uploadWithProgress(
   });
 }
 
-export default function LaudoPhotoSection({ serviceOrderId, initialPhotos }: Props) {
+export default function LaudoPhotoSection({ serviceOrderId, initialPhotos, onMudou }: Props) {
   const [photos, setPhotos] = useState<LaudoPhoto[]>(initialPhotos);
   const [uploads, setUploads] = useState<LocalUpload[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -128,6 +130,7 @@ export default function LaudoPhotoSection({ serviceOrderId, initialPhotos }: Pro
             if (res.foto) {
               setPhotos((prev) => [...prev, res.foto as LaudoPhoto]);
             }
+            onMudou?.();
             URL.revokeObjectURL(previewUrl);
             setUploads((prev) => prev.filter((u) => u.tempId !== tempId));
           })
@@ -138,7 +141,7 @@ export default function LaudoPhotoSection({ serviceOrderId, initialPhotos }: Pro
           });
       });
     },
-    [base],
+    [base, onMudou],
   );
 
   const openPicker = useCallback(() => fileInputRef.current?.click(), []);
@@ -183,12 +186,13 @@ export default function LaudoPhotoSection({ serviceOrderId, initialPhotos }: Pro
           body: JSON.stringify({ label: next }),
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        onMudou?.();
       } catch {
         setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, label: photo.label } : p)));
         toast.error('Falha ao salvar a legenda.');
       }
     },
-    [base],
+    [base, onMudou],
   );
 
   const removePhoto = useCallback(
@@ -208,12 +212,13 @@ export default function LaudoPhotoSection({ serviceOrderId, initialPhotos }: Pro
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         toast.success('Foto removida do laudo.');
+        onMudou?.();
       } catch {
         setPhotos(snapshot);
         toast.error('Falha ao remover a foto.');
       }
     },
-    [base, photos],
+    [base, photos, onMudou],
   );
 
   const isEmpty = photos.length === 0 && uploads.length === 0;

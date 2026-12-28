@@ -57,7 +57,7 @@ class DataController extends Controller
             Menu::modify('admin-sidebar-menu', function ($menu) {
                 // ADR 0180 Fase 4 Wave E — Cms é ghost virtual de Plataforma no
                 // grupo canon `sistema` v3. Sem `shortcut` (acoplado em Governança);
-                // `primary` = "Nova página" (criação via CmsPageController create);
+                // `primary` = "Nova página" (a lista com o drawer de criação aberto);
                 // `ghosts` = Pages + Site Details (2 sub-views resource).
                 $menu->url(
                     action([\Modules\Cms\Http\Controllers\CmsPageController::class, 'index'], ['type' => 'page']),
@@ -68,7 +68,7 @@ class DataController extends Controller
                         'active'  => request()->segment(1) == 'cms',
                         'primary' => [
                             'label'    => 'Nova página',
-                            'href'     => '/cms/cms-page/create',
+                            'href'     => '/cms/cms-page?type=page&novo=1',
                             'shortcut' => 'N',
                         ],
                         'ghosts'  => [
