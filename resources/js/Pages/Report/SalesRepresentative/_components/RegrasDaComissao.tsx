@@ -54,7 +54,7 @@ export function RegrasDaComissao({ regras, podeMudar, comissaoAtual, dinheiro, s
   };
 
   return (
-    <Stack gap={3} className="rounded-lg border bg-card px-4 py-3" data-contract="regras-da-comissao">
+    <Stack gap={3} className="rounded-lg border bg-card px-4 py-3 print:hidden" data-contract="regras-da-comissao">
       <span className="text-sm font-medium">Como a comissão é contada</span>
       {CHAVES.map((k) => (
         <Inline key={k} align="start" gap={3}>

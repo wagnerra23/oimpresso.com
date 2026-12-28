@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 
 const postado = vi.fn();
 
@@ -57,13 +58,14 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-const abrir = (ligada = true) => render(
+const abrir = (ligada = true, extra: Partial<ComponentProps<typeof PurchaseCreate>> = {}) => render(
   <PurchaseCreate
     business_locations={{ 1: 'Matriz' }} taxes={[]} order_statuses={{ received: 'Recebido' }} default_purchase_status="received"
     payment_types={{}} customer_groups={{}} accounts={{}} common_settings={{}} default_datetime="2026-12-24 10:00:00"
     currency={{ symbol: 'R$', code: 'BRL', thousand_separator: '.', decimal_separator: ',', decimal: 2 }}
     permissions={{ create_supplier: true, create_customer: false, edit_price: true, view_purchase_price: true }}
     compra_pela_nota={ligada ? { criar_produto: true } : null}
+    {...extra}
   />
 );
 const salvar = async () => {
@@ -123,4 +125,25 @@ it('UC-PURCRE-24 · ligar outro item guarda o que a pessoa já ajustou; trocar o
   expect(juntarLinhas([ajustada], nota({ linhas: [] }))).toEqual([]);
   expect(prazoDaNota(nota({ vencimentos: [] }), '2026-12-24')).toBeNull();
   expect(prazoDaNota(nota(), '2027-02-01 08:00')).toBe(0);
+});
+
+it.each([
+  ['o custo do cadastro volta exato', null, '49'],
+  ['o preço digitado em dólar vira reais pelo câmbio', '10', '55'],
+])('UC-PURCRE-27 · produto lançado em dólar e nota importada depois: %s', async (_caso, digitado, esperado) => {
+  respostas['/purchases/grade-matrix?product_id=7&location_id=1'] = { product_id: 7, product_name: 'Lona 440 g', type: 'single', mode: 'single', unit_cost: 49, rows: [], cols: [], cellVariationMap: { single__qtd: 70 } };
+  abrir(true, { produto_inicial: { product_id: 7, label: 'Lona 440 g' }, cambio: 5.5, currency: { symbol: 'US$', code: 'USD', thousand_separator: ',', decimal_separator: '.', decimal: 2 } });
+  const preco = (await screen.findAllByDisplayValue('8.9091'))[0]!; // 49,00 a 5,50
+  if (digitado) fireEvent.change(preco, { target: { value: digitado } });
+  const frete = screen.getByLabelText(/Frete/);
+  fireEvent.change(frete, { target: { value: '2' } });
+  fireEvent.blur(frete);
+  fireEvent.click(await screen.findByRole('button', { name: 'Dar entrada' }));
+  await screen.findByText(/1 item ainda sem produto/);
+  expect(screen.queryByText(/US\$/, { ignore: 'option' })).toBeNull();
+
+  const enviado = await salvar();
+  expect(enviado.purchases[0]).toMatchObject({ pp_without_discount: esperado, purchase_price_inc_tax: esperado });
+  // Nota de 1200,00 + a lona + o frete de 2,00 em dólar, que são 11,00; tudo em reais, com câmbio 1.
+  expect(enviado).toMatchObject({ exchange_rate: 1, shipping_charges: '11', final_total: String(1200 + Number(esperado) + 11) });
 });

@@ -4133,3 +4133,10 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/Feature/Domain/Loja/ExclusaoDoRecebimentoTest.php` e `tests/Feature/Domain/Loja/DevolverNaHoraTest.php`
 - **Regressão que defende:** boleto de 100,00 editado para 1,00, e cliente devendo a peça que devolveu
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-812 · a loja liga a consignação com revendedora em Regras da loja
+- **Persona:** dona da loja
+- **Aceite:** Dado a consignação desligada no servidor · Quando a dona liga "Consignação com revendedora" · Então Vendas › Consignações abre só para a empresa dela, com saída, acerto e volta; com peça na rua a regra não desliga e diz quantas; sem peça na rua, desliga e a tela some. Empresa ligada pelo servidor segue como estava
+- **Teste:** `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php`
+- **Regressão que defende:** 404 para a loja que trabalha com sacoleira, sem jeito de ela mesma ligar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

@@ -22,7 +22,8 @@ final class PainelDasRegras
     /** grupo => chave => nome curto */
     private const GRUPOS = [
         'Venda e caixa' => [
-            'condicional' => 'Condicional (provar em casa)', 'nota_da_condicional' => 'Nota da condicional', 'lista_da_vez' => 'Lista da vez', 'tabela_por_loja' => 'Tabela de preço por loja',
+            'condicional' => 'Condicional (provar em casa)', 'nota_da_condicional' => 'Nota da condicional',
+            'consignacao_com_revendedora' => 'Consignação com revendedora', 'lista_da_vez' => 'Lista da vez', 'tabela_por_loja' => 'Tabela de preço por loja',
             'conferir_loja_ao_gravar' => 'Gravar só na loja da pessoa', 'desconto_do_item_no_limite' => 'Desconto do item no limite da vendedora',
             'pedido_por_grade' => 'Pedido pela grade e preço por quantidade', 'reserva_com_sinal' => 'Reservar com sinal',
             'ajuste_de_peca' => 'Ajuste e bainha', 'compra_da_funcionaria' => 'Compra da funcionária', 'venda_sem_internet' => 'Vender sem internet',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Loja;
 
 use App\Domain\Devolucao\Models\ConsignacaoRemessa;
+use App\Domain\Devolucao\Services\ConsignacaoDaVenda;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -23,6 +24,7 @@ final class OQueSeguraAChave
         'peca_de_outra_loja' => ['loja_separacoes', 'peça para separar ou entregar', 'peças para separar ou entregar'],
         'pedido_do_site_na_loja' => ['loja_separacoes', 'pedido do site para separar ou entregar', 'pedidos do site para separar ou entregar'],
         'condicional' => ['consignacao_remessas', 'condicional com a cliente', 'condicionais com clientes'],
+        'consignacao_com_revendedora' => ['consignacao_remessas', 'consignação com a revendedora', 'consignações com revendedoras'],
         'contagem_de_estoque' => ['estoque_contagens', 'contagem aberta ou esperando aprovação', 'contagens abertas ou esperando aprovação'],
         'reserva_com_sinal' => ['loja_pedidos', 'reserva ou pedido em aberto', 'reservas ou pedidos em aberto'],
         'pedido_online' => ['loja_pedidos', 'reserva ou pedido em aberto', 'reservas ou pedidos em aberto'],
@@ -76,6 +78,9 @@ final class OQueSeguraAChave
             'peca_de_outra_loja' => $onde()->where('origem', '<>', 'site')->whereIn('situacao', ['separar', 'pronta'])->count(),
             'pedido_do_site_na_loja' => $onde()->where('origem', 'site')->whereIn('situacao', ['separar', 'pronta'])->count(),
             'condicional' => $onde()->where('tipo', ConsignacaoRemessa::TIPO_CONDICIONAL)->where('estado', ConsignacaoRemessa::ESTADO_ABERTA)->count(),
+            // Ligada também no servidor, a tela continua aberta depois de desligar aqui.
+            'consignacao_com_revendedora' => ConsignacaoDaVenda::ligadaNoServidor($businessId) ? 0
+                : $onde()->where('tipo', ConsignacaoRemessa::TIPO_CONSIGNACAO)->where('estado', ConsignacaoRemessa::ESTADO_ABERTA)->count(),
             'contagem_de_estoque' => $onde()->whereIn('status', ['aberta', 'fechada'])->count(),
             // A tela é uma só para as duas chaves: enquanto a outra estiver ligada, ninguém fica sem onde terminar.
             'reserva_com_sinal' => empty($ligadas['pedido_online']) ? $this->pedidosAbertos($onde()) : 0,

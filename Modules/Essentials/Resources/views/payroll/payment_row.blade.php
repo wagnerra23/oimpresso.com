@@ -3,7 +3,7 @@
   <span class="input-group-addon">
     <i class="fa fa-calendar"></i>
   </span>
-  {!! Form::text('payments['.$id.'][paid_on]', @format_datetime($payroll['paid_on']), ['class' => 'form-control input-sm paid_on', 'readonly', 'required', 'id' => 'paid_on_'.$id, 'data-id' => $id]); !!}
+  {!! Form::text('payments['.$id.'][paid_on]', app(\App\Utils\Util::class)->format_date_no_shift($payroll['paid_on'], true), ['class' => 'form-control input-sm paid_on', 'readonly', 'required', 'id' => 'paid_on_'.$id, 'data-id' => $id]); !!}
 </div>
 
 @if(!empty($accounts))

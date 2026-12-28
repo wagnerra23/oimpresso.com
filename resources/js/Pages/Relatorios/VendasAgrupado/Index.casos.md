@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela soma o que saiu de cada produto por dia; número diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Vendas por produto, Agrupado
@@ -44,11 +44,19 @@ last_run: "2026-12-14"
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
-## UC-RVA-05 · As três leituras de vendas por produto ligadas · `should`
-- **Aceite:** Dado esta tela · Então a barra mostra Agrupado por dia marcado ao lado de Detalhado e Com a compra de origem · Quando clico outra leitura · Então vou para a rota dela com `tela=nova` e os mesmos filtros.
+## UC-RVA-05 · As cinco leituras de vendas por produto ligadas · `should`
+- **Aceite:** Dado esta tela · Então a barra mostra Agrupado por dia marcado ao lado das outras quatro leituras · Quando clico outra leitura · Então vou para a rota dela com `tela=nova` e os mesmos filtros.
 - **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RVA-05`.
 - **Status: 🧪**
 
+## UC-RVA-06 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com vendas dentro e fora do período · Quando abro `/reports/product-sell-grouped-report` pelo menu, por favorito com filtros ou por
+  link do sistema · Então recebo esta Page, já filtrada, no lugar da página vazia de antes · E as duas dão os mesmos números por período, com horário, por loja,
+  categoria, marca, cliente e para quem só tem uma loja, que não vê a outra · E sem `purchase_n_sell_report.view` é 403 nas duas.
+- **Só na clássica:** ordenar clicando em qualquer coluna.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
-- [BACKLOG] Virar aba do relatório Vendas por produto quando o hub de Relatórios (D2) existir.
-- [BACKLOG] Filtro por produto e horário do período, como a Blade.
+- [BACKLOG] Ordenar clicando em qualquer coluna, como a Blade.

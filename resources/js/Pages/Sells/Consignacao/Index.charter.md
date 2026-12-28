@@ -20,7 +20,7 @@ related_us: [US-SELL-066]
 
 > Roteiro Devolução V3.2, onda 8 (Vendas › consignação). Toda gravação passa pelo serviço
 > `App\Domain\Devolucao\Services\ConsignacaoDaVenda` (REGRA MESTRE). Atrás da chave
-> `VENDAS_CONSIGNACAO` (+ `VENDAS_CONSIGNACAO_BIZ`), desligada por padrão: desligada, 404.
+> `VENDAS_CONSIGNACAO` (+ `VENDAS_CONSIGNACAO_BIZ`) no servidor, ou "Consignação com revendedora" em Regras da loja (UC-VLOJ-812). Desligada nas duas, 404.
 
 **Permissão:** sell.view (ver) · sell.create (remessa) · sell.delete (cancelar) · **Casos:** [Index.casos.md](Index.casos.md)
 
