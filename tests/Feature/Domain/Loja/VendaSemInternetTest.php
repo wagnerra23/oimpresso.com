@@ -128,7 +128,7 @@ it('UC-VLOJ-813 · a tela recebe a lista do que guardar para abrir sem internet:
 
 it('UC-VLOJ-813 · a cópia guardada não leva CPF, custo nem ficha de cliente; quem não vende mais é avisado e não abre a tela', function () {
     // Dados inventados. O cliente padrão com a ficha cheia é o pior caso: a página de sempre recebe a linha inteira dele.
-    $ficha = ['tax_number' => '000.111.222-33', 'cpf_cnpj' => '000.111.222-33', 'mobile' => '(00) 90000-1234', 'email' => 'ficha-vloj@example.test', 'address_line_1' => 'Rua Inventada VLOJ 77', 'credit_limit' => 4321.98];
+    $ficha = ['tax_number' => 'doc-ficticio-813', 'cpf_cnpj' => 'doc-ficticio-813', 'mobile' => '(00) 90000-1234', 'email' => 'ficha-vloj@example.test', 'address_line_1' => 'Rua Inventada VLOJ 77', 'credit_limit' => 4321.98];
     $ficha = array_intersect_key($ficha, array_flip(Illuminate\Support\Facades\Schema::getColumnListing('contacts')));
     DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Cliente Comum VLOJ']);
     DB::table('contacts')->where('business_id', $this->biz)->update(['is_default' => 0]);
@@ -138,7 +138,7 @@ it('UC-VLOJ-813 · a cópia guardada não leva CPF, custo nem ficha de cliente; 
     DB::table('variations')->where('id', $this->peca->variations[0]['variation_id'])->update(['default_purchase_price' => 37.77, 'dpp_inc_tax' => 37.77]);
     $abrir = fn (array $cabecalho) => (string) $this->flushHeaders()->withHeaders($cabecalho)->get('/sells/create')->assertOk()->getContent();
 
-    expect($abrir([]))->toContain('000.111.222-33'); // a página de sempre traz: é o que a cópia não pode guardar
+    expect($abrir([]))->toContain('doc-ficticio-813'); // a página de sempre traz: é o que a cópia não pode guardar
     $copia = $abrir(['X-Copia-Da-Tela' => '1']);
     expect($copia)->toContain('Consumidor VLOJ')->not->toContain('Cliente Comum VLOJ')->not->toContain('37.77')->not->toContain('95555-0001');
     foreach ($ficha as $campo => $valor) {
