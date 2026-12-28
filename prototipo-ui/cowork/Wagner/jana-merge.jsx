@@ -85,19 +85,19 @@ const JM_CAT_LABELS = {
   acao_pendente: "Ação pendente" };
 
 const JM_FATOS = [
-  { id: "f1", fato: "Martinho prefere ser chamado de \"Seu Martinho\" no WhatsApp.", cat: "preferencia", origem: "chat", desde: "12/03/2026 09:14", rel: 6 },
+  { id: "f1", fato: "Roberto (cliente) prefere ser chamado de \"Seu Roberto\" no WhatsApp.", cat: "preferencia", origem: "chat", desde: "12/03/2026 09:14", rel: 6 },
   { id: "f2", fato: "Caçamba de 5m³ é o produto de maior giro — 61% dos pedidos avulsos.", cat: "contexto", origem: "brief auto", desde: "02/04/2026 06:02", rel: 9 },
-  { id: "f3", fato: "Cheque só é depositado na terça e na quinta (rotina da Larissa).", cat: "preferencia", origem: "chat", desde: "18/04/2026 11:37", rel: 8 },
-  { id: "f4", fato: "VARGAS LEANDRO negocia parcela toda sexta — histórico de 246 parcelas.", cat: "contexto", origem: "brief auto", desde: "22/04/2026 06:03", rel: 9 },
+  { id: "f3", fato: "Cheque só é depositado na terça e na quinta (rotina da Carla).", cat: "preferencia", origem: "chat", desde: "18/04/2026 11:37", rel: 8 },
+  { id: "f4", fato: "COMERCIAL EXEMPLO negocia parcela toda sexta — histórico de 200 parcelas.", cat: "contexto", origem: "brief auto", desde: "22/04/2026 06:03", rel: 9 },
   { id: "f5", fato: "Obra da Rodovia BR-459 é a origem do pico de out–fev.", cat: "contexto", origem: "inserção manual", desde: "05/05/2026 15:20", rel: 8 },
-  { id: "f6", fato: "Eliana responde pelo financeiro; aprovação de baixa passa por ela.", cat: "restricao", origem: "chat", desde: "09/05/2026 08:41", rel: 7 },
+  { id: "f6", fato: "Paula responde pelo financeiro; aprovação de baixa passa por ela.", cat: "restricao", origem: "chat", desde: "09/05/2026 08:41", rel: 7 },
   { id: "f7", fato: "Régua de reativação dos 8 clientes ouro aguarda aprovação antes do primeiro envio.", cat: "acao_pendente", origem: "chat", desde: "12/05/2026 17:05", rel: 8 },
   { id: "f8", fato: "Alvo combinado de recuperação de vencidos: R$ 400k no trimestre.", cat: "meta", origem: "chat", desde: "14/05/2026 10:12", rel: 7 }];
 
 // Histórico de conversas com a Jana (Chat.charter: lista à esquerda + pills de filtro).
 const JM_THREADS = [
   { id: "t1", title: "Por que a receita caiu 68%?", preview: "Decomposição da queda — mix, evasão e sazonalidade", quando: "09:38", n: 12, escopo: "minhas" },
-  { id: "t2", title: "Top devedores ativos", preview: "4.255 títulos · top 20 concentram 47%", quando: "ontem", n: 7, escopo: "minhas" },
+  { id: "t2", title: "Top devedores ativos", preview: "1.000 títulos · top 20 concentram 47%", quando: "ontem", n: 7, escopo: "minhas" },
   { id: "t3", title: "Reativação dos clientes ouro", preview: "8 contas LTV >R$ 50k · régua HITL preparada", quando: "ter", n: 21, escopo: "minhas" },
   { id: "t5", title: "Fechamento de abril", preview: "DRE conferido · divergência de R$ 1.240 explicada", quando: "05/mai", n: 34, escopo: "arquivadas" },
   { id: "t6", title: "Cheques a depositar na semana", preview: "Rotina terça/quinta · lembrete criado", quando: "02/mai", n: 5, escopo: "arquivadas" }];
@@ -113,7 +113,7 @@ const JM_PROPOSTAS = [
   { id: "p1", nome: "Recuperar R$ 120k de vencidos até junho", metrica: "recuperacao_vencidos",
     valor_alvo: 120000, periodo: "jun/2026", dificuldade: "realista",
     racional: "O top 20 concentra 47% do vencido — a régua HITL já cobre os 8 maiores, sem contato novo.",
-    dependencias: ["régua de cobrança ativa", "aprovação da Eliana"] },
+    dependencias: ["régua de cobrança ativa", "aprovação da Paula"] },
   { id: "p2", nome: "Ticket médio de volta em R$ 2.400", metrica: "ticket_medio",
     valor_alvo: 2400, periodo: "mai/2026", dificuldade: "ambicioso",
     racional: "O mix migrou pra caçamba pequena; voltar ao ticket de janeiro exige empurrar 5m³ no balcão.",
@@ -129,7 +129,7 @@ function jmSeed(id, data, threads) {
   const nova = (threads || []).find((t) => t.id === id);
   if (nova && nova.pergunta) return [
   { from: "user", kind: "text", text: nova.pergunta },
-  { from: "jana", kind: "tool_use", tool: "contexto_negocio", detail: "brief de hoje · biz=164" },
+  { from: "jana", kind: "tool_use", tool: "contexto_negocio", detail: "brief de hoje · biz=98" },
   { from: "jana", kind: "markdown", body: [
     "Puxei os números por trás dessa pergunta antes de responder:",
     "• O padrão começa em **março** e se concentra em poucas contas.",
@@ -139,11 +139,11 @@ function jmSeed(id, data, threads) {
   const S = {
     t2: [
     { from: "user", kind: "text", text: "Quem deve mais agora?" },
-    { from: "jana", kind: "tool_use", tool: "titulos_vencidos", detail: "4.255 títulos · biz=164" },
+    { from: "jana", kind: "tool_use", tool: "titulos_vencidos", detail: "1.000 títulos · biz=98" },
     { from: "jana", kind: "markdown", body: [
-      "São **R$ 4.535.636** vencidos, mas a fila real é curta:",
-      "• **Top 20 clientes = R$ 2.142k (47%)** — cobrar esses vinte resolve metade [1].",
-      "• R$ 770k passaram de 365d — candidatos a baixa, não a cobrança."],
+      "São **R$ 1.200.000** vencidos, mas a fila real é curta:",
+      "• **Top 20 clientes = R$ 564k (47%)** — cobrar esses vinte resolve metade [1].",
+      "• R$ 200k passaram de 365d — candidatos a baixa, não a cobrança."],
       sources: [{ n: 1, label: "Top 20 devedores · base atual", href: "#top20" }] }],
 
     t3: [
@@ -158,13 +158,13 @@ function jmSeed(id, data, threads) {
     t5: [
     { from: "user", kind: "text", text: "Fecha abril pra mim?" },
     { from: "jana", kind: "markdown", body: [
-      "Abril fechou em **R$ 71.320**. A divergência de R$ 1.240 no DRE era um cheque lançado duas vezes — já sinalizei pra Eliana."] }],
+      "Abril fechou em **R$ 71.320**. A divergência de R$ 1.240 no DRE era um cheque lançado duas vezes — já sinalizei pra Paula."] }],
 
     t6: [
     { from: "user", kind: "text", text: "Quais cheques deposito essa semana?" },
     { from: "jana", kind: "markdown", body: [
       "Terça: 3 cheques (**R$ 8.410**). Quinta: 2 cheques (**R$ 5.190**).",
-      "Criei o lembrete na rotina da Larissa — mesma janela de sempre."] }] };
+      "Criei o lembrete na rotina da Carla — mesma janela de sempre."] }] };
 
 
   return S[id] || [];
@@ -571,7 +571,7 @@ function JmConversa({ data, ConverseComJana, threads, ativa, onAtiva, onNew, onA
     if (estreito) alternar();
   };
 
-  // Teclado (Larissa/Wagner trabalham no teclado): J/K anda no histórico, ⌘⇧H recolhe.
+  // Teclado (quem opera trabalha no teclado): J/K anda no histórico, ⌘⇧H recolhe.
   React.useEffect(() => {
     const onKey = (e) => {
       const el = document.activeElement;
@@ -742,9 +742,9 @@ function JmAcaoModal({ acao, onClose, onAviso }) {
   const [fase, setFase] = useStateJM("idle");
   if (!Modal || !acao) return null;
   const previa = {
-    a1: "Seu Martinho, aqui é da ROTA LIVRE. Temos R$ 12.480 em aberto desde março. Consigo dividir em 3× sem juros se fecharmos hoje — posso gerar?",
-    a2: "Seu Martinho, faz tempo que a gente não atende sua obra. Separei uma condição de retorno na caçamba de 5m³ — quer que eu reserve pra esta semana?",
-    a4: "2.470 títulos acima de 365 dias, R$ 770k, marcados como candidatos a baixa. Nada é apagado — só sai do painel ativo depois da sua revisão." }[
+    a1: "Seu Roberto, aqui é da Caçambas Modelo. Temos R$ 12.480 em aberto desde março. Consigo dividir em 3× sem juros se fecharmos hoje — posso gerar?",
+    a2: "Seu Roberto, faz tempo que a gente não atende sua obra. Separei uma condição de retorno na caçamba de 5m³ — quer que eu reserve pra esta semana?",
+    a4: "400 títulos acima de 365 dias, R$ 200k, marcados como candidatos a baixa. Nada é apagado — só sai do painel ativo depois da sua revisão." }[
   acao.id];
   const enviar = () => {
     setFase("enviando");
