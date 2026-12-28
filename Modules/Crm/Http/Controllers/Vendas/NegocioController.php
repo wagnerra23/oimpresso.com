@@ -66,6 +66,8 @@ class NegocioController extends VendasController
             'tarefas' => Inertia::defer(fn () => $this->listaDeTarefas($biz, $id)),
             'pessoas' => $this->negocios->pessoas($biz, $id),
             'propostas' => $ligadas['proposta_com_itens'] ? app(OfertaService::class)->doNegocio($biz, $id) : [],
+            'ganho' => $ligadas['fechamento'] && ! in_array($d->stage, ['ganho', 'perdido'], true) ? app(FechamentoService::class)->previa($biz, $id, $d->contact_id !== null ? (int) $d->contact_id : null, (float) $d->valor_estimado, (bool) $d->valor_confirmado) : null,
+            'veio_de' => collect((array) (((array) json_decode((string) $d->metadata, true))['transitions'] ?? []))->last()['from'] ?? null,
             'contrato' => $ligadas['fechamento'] ? app(FechamentoService::class)->contrato($biz, $id) : null,
             'implantacao_id' => $ligadas['implantacao'] ? DB::table('crm_implantacoes')->where('business_id', $biz)->where('deal_id', $id)->value('id') : null,
             'ajuda' => fn () => ['nota' => app(AtencaoDeVendas::class)->nota($biz, $d), 'mensagem' => app(AtencaoDeVendas::class)->mensagem($biz, $d), 'chance' => app(RelatoriosDeVendas::class)->chancePeloHistorico($biz, $funilId, (string) $d->stage)],

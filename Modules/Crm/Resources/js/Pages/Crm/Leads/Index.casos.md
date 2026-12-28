@@ -254,3 +254,13 @@ Com "Só cria contato e manda proposta quem tem a permissão" ligado, quem não 
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/ContatoNovoTest.php` — `UC-CRMLD-22 · criar lead só pede a permissão de leads na empresa que ligou; nas outras, continua como antes`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-25; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CRMLD-23 · Não repetir contato em qualquer tela · `must` [T0]
+
+Com a função ligada, o cadastro completo e o rápido de cliente, de qualquer tela, pedem telefone ou e-mail e recusam o repetido na mesma empresa. Fornecedor fica de fora, contato da vizinha não conta, e na empresa que não ligou nada muda.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-CRMLD-23 · com "Não repetir contato" ligado, o cadastro de cliente de qualquer tela segue a mesma regra; desligado, nada muda [T0]`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.
