@@ -5,7 +5,7 @@ irmaos: Avisos.charter.md (lei) · Avisos.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é por onde dado da empresa sai para outro programa; quem escolhe o destino tem de ser ela, e só ela.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Avisos a outros sistemas
