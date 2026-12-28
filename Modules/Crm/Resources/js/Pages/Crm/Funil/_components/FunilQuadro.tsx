@@ -62,6 +62,8 @@ function NegocioCardImpl({ negocio, podeArrastar, onAbrir }: { negocio: Negocio;
       style={estilo}
       {...attributes}
       {...listeners}
+      // Sem permissão de arrastar, ou já fechado, o cartão ainda abre: não é um botão desativado.
+      aria-disabled={undefined}
       onClick={() => onAbrir(negocio)}
       className={
         'flex min-h-11 w-full flex-col gap-1 rounded-md border bg-card p-3 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' +

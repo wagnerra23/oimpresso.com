@@ -34,7 +34,7 @@ final class ContatoNaoRepetido implements ValidationRule
         $campo = fn (string $c): ?string => is_string($request->input($c)) ? $request->input($c) : null;
         $biz = (int) $request->session()->get('user.business_id');
         $repetidos = app(ContatoRepetido::class);
-        $achado = $repetidos->achar($biz, $campo('mobile'), $campo('email'), $campo('tax_number'))
+        $achado = $repetidos->achar($biz, $campo('mobile'), $campo('email'), $campo('cpf_cnpj') ?: $campo('tax_number'))
             ?? $repetidos->achar($biz, $campo('landline'), null)
             ?? $repetidos->achar($biz, $campo('alternate_number'), null);
         if ($achado === null) {

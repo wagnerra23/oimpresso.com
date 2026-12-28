@@ -82,6 +82,12 @@ describe('funil', () => {
     expect(within(lead).getByText(/de 340/)).toBeTruthy();
   });
 
+  it('cartão de negócio fechado abre, e não é lido como botão desativado', () => {
+    const [n] = retrato.funil.props.negocios;
+    abrir('funil', { negocios: [{ ...n, etapa: 'ganho' }] });
+    expect(screen.getByTestId(`funil-card-${n.id}`).getAttribute('aria-disabled')).toBeNull();
+  });
+
   it('com a função desligada o quadro é o de antes: sem planilha, seleção nem WhatsApp', () => {
     abrir('funil', { completo: false, funis: [{ value: '', label: 'Vendas' }], equipe: [] });
     for (const nome of ['Baixar planilha', 'Escolher vários', 'Do WhatsApp']) expect(screen.queryByText(nome)).toBeNull();
@@ -90,8 +96,65 @@ describe('funil', () => {
 });
 
 describe('negócio', () => {
-  it('ganhar pergunta o que foi prometido e manda junto', () => {
+  const previsto = { falta: null, mensal: 99.99, unico: 1000, pela_proposta: true };
+  const etapa = (nome: string) => fireEvent.click(within(document.querySelector('[data-contract="negocio-etapas"]') as HTMLElement).getByRole('button', { name: nome }));
+
+  it('com proposta em aberto, ganhar diz antes o que falta e não deixa confirmar', () => {
     abrir('negocio_aberto');
+    etapa('Ganho');
+    expect(screen.getByText(/ainda não aceitou a proposta/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Confirmar' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByLabelText('O que foi prometido ao cliente?')).toBeNull();
+  });
+
+  it('ganhar mostra o contrato que nasce, com a mensalidade', () => {
+    abrir('negocio_aberto', { ganho: previsto });
+    etapa('Ganho');
+    expect(document.querySelector('[data-contract="ganho-contrato"]')!.textContent!.replace(/\s/g, ' ')).toBe('O contrato nasce com R$ 99,99 por mês e R$ 1.000,00 uma vez, como o cliente aceitou.');
+  });
+
+  it('aceite dado fora do link: só registra com quem e por onde', () => {
+    const [p] = retrato.negocio_aberto.props.propostas;
+    abrir('negocio_aberto', { propostas: [{ ...p, situacao: 'enviada', niveis_exigidos: 0 }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aceite' }));
+    const registrar = () => screen.getByRole('button', { name: 'Registrar' }) as HTMLButtonElement;
+    expect(registrar().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Quem aceitou'), { target: { value: 'Joana Lima' } });
+    expect(registrar().disabled).toBe(true);
+    expect(screen.getByText('Diga por onde foi.')).toBeTruthy();
+  });
+
+  it('proposta já com o cliente: o botão avisa que outro link derruba o primeiro, e nada é gerado sem confirmar', () => {
+    const chamou = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ url: 'https://x.test/proposta/a', texto: 'Oi!' }) }));
+    vi.stubGlobal('fetch', chamou);
+    const [p] = retrato.negocio_aberto.props.propostas;
+    abrir('negocio_aberto', { propostas: [{ ...p, situacao: 'enviada', niveis_exigidos: 0 }] });
+    expect(screen.queryByRole('button', { name: /Mandar ao cliente/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Gerar outro link/ }));
+    expect(screen.getByText(/o link que já foi mandado deixa de abrir/)).toBeTruthy();
+    expect(chamou).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('desconto que espera aprovação: quem fez a proposta lê quem precisa aprovar, e só outra pessoa vê o botão', () => {
+    const [p] = retrato.negocio_aberto.props.propostas;
+    const espera = { ...p, situacao: 'aprovacao', niveis_exigidos: 1, autor_id: 7 };
+    abrir('negocio_aberto', { propostas: [espera], pode_gerir: true, eu: 7 });
+    expect(screen.queryByRole('button', { name: 'Decidir desconto' })).toBeNull();
+    expect(screen.getByText(/Outra pessoa que gerencia vendas precisa aprovar/)).toBeTruthy();
+    cleanup();
+    abrir('negocio_aberto', { propostas: [espera], pode_gerir: true, eu: 8 });
+    expect(screen.getByRole('button', { name: 'Decidir desconto' })).toBeTruthy();
+  });
+
+  it('reabrir já vem com a etapa em que o negócio estava', () => {
+    abrir('negocio_ganho', { veio_de: 'lead' });
+    fireEvent.click(screen.getByRole('button', { name: 'Foi engano, reabrir' }));
+    expect(screen.getByRole('combobox', { name: 'Volta para a etapa' }).textContent).toContain('Lead');
+  });
+
+  it('ganhar pergunta o que foi prometido e manda junto', () => {
+    abrir('negocio_aberto', { ganho: previsto });
     fireEvent.click(within(document.querySelector('[data-contract="negocio-etapas"]') as HTMLElement).getByRole('button', { name: 'Ganho' }));
     fireEvent.change(screen.getByLabelText('O que foi prometido ao cliente?'), { target: { value: 'Treinar no sábado' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));

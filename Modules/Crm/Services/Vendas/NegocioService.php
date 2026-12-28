@@ -108,6 +108,9 @@ final class NegocioService
             if ($deFechar) {
                 $this->fechamento->fechar($businessId, $deal, (string) ($x['prometido'] ?? ''), $userId);
             }
+            if ($etapa['terminal']) {
+                TarefasDoNegocio::encerrar($businessId, $id, $para === Deal::STAGE_GANHO);
+            }
             $this->regras->aconteceu($businessId, $id, (int) $deal->owner_user_id, $etapa['terminal'] ? $para : 'etapa', $para);
 
             return $deal;
