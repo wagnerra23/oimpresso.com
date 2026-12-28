@@ -11,6 +11,11 @@ export function semMarcaDaOrigem(contraparte: string, referencias: Record<string
   return texto;
 }
 
+/** Quem paga ou recebe, para mostrar. `contraparte` é o texto gravado, que a gaveta edita: nunca trocar um pelo outro ao salvar. */
+export function quemE(l: { contraparte: string; pessoa?: string | null; referencias?: Record<string, string> | null }): string {
+  return l.pessoa || semMarcaDaOrigem(l.contraparte, l.referencias);
+}
+
 /** O texto com o nome no lugar da marca, para papel e gaveta, onde não há link: "Padaria · #V-5" vira "Padaria · Venda 1001". */
 export function comNomeDaOrigem(texto: string, referencias: Record<string, string> | null | undefined): string {
   return Object.entries(referencias ?? {}).reduce((t, [marca, nome]) => t.replace(new RegExp(`${marca}(?!\\d)`, 'g'), () => nome), texto);

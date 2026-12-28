@@ -94,7 +94,7 @@ import { FinAnexosPanel } from './_components/FinAnexosPanel';
 // US-FIN-029 (Onda 23) — Sheet OCR boleto (OpenAI Vision API extrai linha digitavel + valor + vencimento).
 import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
-import { comNomeDaOrigem, comoAPessoaLe, faltaDaParcial, titulos } from './_lib/nomes';
+import { comNomeDaOrigem, comoAPessoaLe, faltaDaParcial, quemE, titulos } from './_lib/nomes';
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
 import { imprimirRecibo } from './_lib/recibo';
@@ -165,6 +165,8 @@ interface Lancamento {
   valor_pendente?: number | null;
   /** Marca da origem e o nome que a pessoa conhece: {'#V-5': 'Venda 1001'}. */
   referencias?: Record<string, string> | null;
+  /** Nome do cadastro, quando o texto gravado é a descrição inteira (título vindo de outro módulo). */
+  pessoa?: string | null;
   /** Nome que a empresa deu à forma de pagamento, quando ela não é uma das nossas. */
   forma_pagamento_nome?: string | null;
   // Decisão [W] 2026-12-10: com pagamento ativo não se cancela (estorna antes) — UC-FCAN-05.
@@ -1211,7 +1213,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           <FinConferidoBadge rowId={row.id} conferido={conferido} />
         </div>
       </td>
-      <td className="px-2 text-foreground truncate max-w-[160px]">{row.contraparte}</td>
+      <td className="px-2 text-foreground truncate max-w-[160px]">{quemE(row)}</td>
       {/* Fidelidade protótipo ([W] 2026-06-29): categoria = dot + texto leve, não
           pill pesada. Mantém o hue in/out no dot (verde/âmbar); o scan por kind já
           é redundante com o DirIcon (↘/↗) e a cor do valor. */}
@@ -1462,6 +1464,8 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
     const j = Math.min(Math.max(i + dir, 0), ids.length - 1);
     if (j !== i) setSelectedId(ids[j] ?? null);
   }, [lancamentos, selectedId]);
+  // O histórico junta os lançamentos da mesma pessoa: com a descrição inteira no lugar do nome, nenhum se repetia.
+  const porPessoa = useMemo(() => lancamentos.map((l) => (l.pessoa ? { ...l, contraparte: l.pessoa } : l)), [lancamentos]);
 
   // Atalhos keyboard:
   //   ⌘K/Ctrl+K → palette
@@ -2365,7 +2369,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                           ? { tone: 'pos' as const, glyph: '✓', head: 'Nada pendente.', sub: 'Pago e com NF vinculada.' }
                           : { tone: 'warn' as const, glyph: '!', head: 'Pago, mas sem NF.', sub: 'Falta vincular o documento fiscal.' })
                       : selected.status === 'atrasado' || selected.status === 'vencendo'
-                        ? avisoVencimento(selected.kind, selected.status, dias, selected.contraparte)
+                        ? avisoVencimento(selected.kind, selected.status, dias, quemE(selected))
                         : { tone: 'muted' as const, glyph: '•', head: dias != null && dias > 0 ? `Em aberto — vence em ${dias} dias.` : 'Em aberto.', sub: 'Nada urgente por agora.' };
                     const t = {
                       pos: { box: 'bg-success/10 ring-success/25', ic: 'bg-success text-success-foreground' },
@@ -2401,7 +2405,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                   <div className="fin-kv-card grid grid-cols-2 gap-y-3 gap-x-3">
                     <div>
                       <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Contraparte</div>
-                      <div className="mt-0.5 font-medium text-foreground"><CopyVal text={selected.contraparte}>{selected.contraparte}</CopyVal></div>
+                      <div className="mt-0.5 font-medium text-foreground"><CopyVal text={quemE(selected)}>{quemE(selected)}</CopyVal></div>
                       {selected.contraparte_doc && <div className="text-[11px] text-muted-foreground font-mono">{selected.contraparte_doc}</div>}
                     </div>
                     <div>
@@ -2680,7 +2684,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                       UC-FBT-17 (2026-12-11): só com pagamento, e ícone de recibo (não impressora),
                       para não ser confundido com imprimir boleto. */}
                   {mostraRecibo(selected) && (
-                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => imprimirRecibo({ ...selected, descricao: comNomeDaOrigem(selected.descricao, selected.referencias) }, pageProps.business?.name)} data-contract="fin-recibo">
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => imprimirRecibo({ ...selected, contraparte: quemE(selected), descricao: comNomeDaOrigem(selected.descricao, selected.referencias) }, pageProps.business?.name)} data-contract="fin-recibo">
                       <Receipt className="h-4 w-4" aria-hidden />
                       <span className="ml-1">Recibo</span>
                     </Button>
@@ -2772,7 +2776,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                     <FinAnomalyDetector
                       row={{
                         id: selected.id,
-                        contraparte: selected.contraparte,
+                        contraparte: selected.pessoa || selected.contraparte,
                         categoria: selected.categoria,
                         valor: selected.valor,
                         vencimento: selected.vencimento,
@@ -2780,15 +2784,15 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                         status: selected.status,
                         kind: selected.kind,
                       }}
-                      all={lancamentos}
+                      all={porPessoa}
                     />
                   </section>
 
                   <section>
                     <h3>Histórico com a contraparte</h3>
                     <FinPartyHistory
-                      currentRow={{ id: selected.id, contraparte: selected.contraparte }}
-                      all={lancamentos}
+                      currentRow={{ id: selected.id, contraparte: selected.pessoa || selected.contraparte }}
+                      all={porPessoa}
                     />
                   </section>
 
