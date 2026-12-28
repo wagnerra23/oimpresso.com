@@ -40,7 +40,7 @@ beforeEach(function () {
     $execucao = fn (int $dias, int $tokens) => [
         'executado_em' => now()->subDays($dias)->toIso8601String(), 'ok' => $tokens > 0,
         'tokens_active_24h' => $tokens, 'licencas_recent_24h' => null, 'rotas_registradas' => 90,
-        'issues' => $tokens > 0 ? [] : ['tokens_active_24h=0'],
+        'issues' => $tokens > 0 ? [] : ['sem token ativo'],
         'delphi' => ['chamadas_24h' => 40, 'desvios_24h' => 1, 'taxa_desvio' => 0.025],
     ];
     file_put_contents($this->historico, json_encode([$execucao(2, 3), $execucao(1, 5), $execucao(0, 0)]));
