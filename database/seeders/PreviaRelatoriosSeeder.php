@@ -25,7 +25,9 @@ class PreviaRelatoriosSeeder extends Seeder
         }
         $cat = fn (string $n, int $pai = 0) => DB::table('categories')->insertGetId(['business_id' => $biz, 'name' => $n, 'parent_id' => $pai, 'category_type' => 'product', 'created_by' => 1] + $ag);
         $impressos = $cat('Impressos'); $adesivos = $cat('Adesivos', $impressos); $brindes = $cat('Brindes');
-        $marca = DB::table('brands')->insertGetId(['business_id' => $biz, 'name' => 'Papel Exemplo', 'created_by' => 1] + $ag);
+        $marcas = array_map(fn ($n) => DB::table('brands')->insertGetId(['business_id' => $biz, 'name' => $n, 'created_by' => 1] + $ag), ['Papel Exemplo', 'Acrílico Modelo']);
+        DB::table('business')->where('id', $biz)->update(['pos_settings' => json_encode(['cmmsn_calculation_type' => 'payment_received'])]);
+        $gente = array_map(fn ($n) => DB::table('users')->insertGetId(['surname' => '', 'first_name' => $n[0], 'last_name' => $n[1], 'username' => 'previa_'.mb_strtolower($n[0]), 'password' => bcrypt(bin2hex(random_bytes(8))), 'business_id' => $biz, 'is_cmmsn_agnt' => 0, 'cmmsn_percent' => 5] + $ag), [['Bruna', 'Exemplo'], ['Caio', 'Modelo']]);
 
         $produtos = [];
         $fixtures = [];
@@ -34,7 +36,7 @@ class PreviaRelatoriosSeeder extends Seeder
             ['Chaveiro acrílico', 'CH-ACR', 1.8, 6.5, 320, $brindes, 0], ['Bloco de pedido 50x2', 'BL-502', 7.4, 18.9, -3, $impressos, 0], ['Placa PVC 2 mm', 'PL-PVC2', 34, 98, 12, $impressos, 0]] as [$nome, $sku, $custo, $preco, $qtd, $c, $sub]) {
             $p = EstoqueFixture::singleProduct($biz);
             $v = $p->variations[0]['variation_id'];
-            DB::table('products')->where('id', $p->productId)->update(['name' => $nome, 'sku' => $sku, 'category_id' => $c, 'sub_category_id' => $sub ?: null, 'brand_id' => $marca, 'product_custom_field1' => 'Prateleira '.mt_rand(1, 9)]);
+            DB::table('products')->where('id', $p->productId)->update(['name' => $nome, 'sku' => $sku, 'category_id' => $c, 'sub_category_id' => $sub ?: null, 'brand_id' => $sku === 'CN-325' ? null : $marcas[(int) in_array($sku, ['CH-ACR', 'PL-PVC2'], true)], 'product_custom_field1' => 'Prateleira '.mt_rand(1, 9)]);
             DB::table('variations')->where('id', $v)->update(['sub_sku' => $sku, 'default_purchase_price' => $custo, 'dpp_inc_tax' => $custo, 'default_sell_price' => $preco, 'sell_price_inc_tax' => $preco]);
             foreach ($lojas as $i => $l) {
                 DB::table('product_locations')->insert(['product_id' => $p->productId, 'location_id' => $l]);
@@ -54,7 +56,7 @@ class PreviaRelatoriosSeeder extends Seeder
             }
         }
         $seq = 100;
-        $mov = function (string $tipo, int $dias, int $quem) use (&$lotes, &$seq, $biz, $ag, $lojas, $imp, $produtos) {
+        $mov = function (string $tipo, int $dias, int $quem) use (&$lotes, &$seq, $biz, $ag, $lojas, $imp, $produtos, $gente) {
             $quando = now()->subDays($dias)->setTime(mt_rand(8, 17), mt_rand(0, 59));
             $loja = $lojas[mt_rand(0, 3) === 0 ? 1 : 0];
             [$iid, $aliq] = $imp[mt_rand(0, 1)];
@@ -68,7 +70,7 @@ class PreviaRelatoriosSeeder extends Seeder
             $n = ++$seq;
             $sit = ['paid', 'paid', 'partial', 'due'][mt_rand(0, 3)];
             $t = DB::table('transactions')->insertGetId(['business_id' => $biz, 'location_id' => $loja, 'type' => $tipo, 'status' => $tipo === 'purchase' ? 'received' : 'final', 'payment_status' => $sit, 'contact_id' => $quem,
-                'transaction_date' => $quando, 'total_before_tax' => $sub, 'tax_id' => $iid, 'tax_amount' => $total - $sub, 'final_total' => $total, 'created_by' => 1, 'essentials_duration' => 0,
+                'transaction_date' => $quando, 'total_before_tax' => $sub, 'tax_id' => $iid, 'tax_amount' => $total - $sub, 'final_total' => $total, 'created_by' => $tipo === 'sell' ? $gente[$n % 2] : 1, 'commission_agent' => $tipo === 'sell' && $n % 3 ? $gente[$n % 2] : null, 'essentials_duration' => 0,
                 'ref_no' => $tipo === 'purchase' ? 'PO2026/0'.$n : null, 'invoice_no' => $tipo === 'sell' ? '0'.$n : null] + $ag);
             foreach ($itens as [$pid, $vid, $valor, $q]) {
                 $l = ['transaction_id' => $t, 'product_id' => $pid, 'variation_id' => $vid, 'quantity' => $q, 'item_tax' => 0] + $ag;
@@ -95,7 +97,7 @@ class PreviaRelatoriosSeeder extends Seeder
             if ($d % 6 === 0) {
                 $v = mt_rand(8000, 60000) / 100;
                 DB::table('transactions')->insert(['business_id' => $biz, 'location_id' => $lojas[$d % 2], 'type' => 'expense', 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now()->subDays($d), 'total_before_tax' => $v,
-                    'tax_id' => $imp[1][0], 'tax_amount' => round($v * .03, 2), 'final_total' => round($v * 1.03, 2), 'ref_no' => 'EP2026/0'.$d, 'created_by' => 1, 'essentials_duration' => 0] + $ag);
+                    'tax_id' => $imp[1][0], 'tax_amount' => round($v * .03, 2), 'final_total' => round($v * 1.03, 2), 'ref_no' => 'EP2026/0'.$d, 'expense_for' => $gente[$d % 12 ? 0 : 1], 'additional_notes' => 'Ajuda de deslocamento', 'created_by' => 1, 'essentials_duration' => 0] + $ag);
             }
             if ($d % 2 === 0) {
                 $abriu = now()->subDays($d)->setTime(8, 0);

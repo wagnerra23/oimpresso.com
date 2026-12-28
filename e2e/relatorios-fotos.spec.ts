@@ -9,8 +9,8 @@ test.setTimeout(300_000);
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 
 const TELAS: Array<[string, string]> = [
-  ['1-lucro', 'profit-loss'], ['2-estoque', 'stock-report'], ['3-fiscal', 'tax-report'], ['4-contatos', 'customer-supplier'],
-  ['5-compras-produto', 'product-purchase-report'], ['6-pagamentos-compra', 'purchase-payment-report'], ['7-pagamentos-venda', 'sell-payment-report'], ['8-caixa', 'register-report'],
+  ['1-detalhado', 'product-sell-report'], ['2-com-compra', 'product-sell-report-with-purchase'], ['3-por-dia', 'product-sell-grouped-report'],
+  ['4-categoria', 'product-sell-grouped-by?group_by=category'], ['5-marca', 'product-sell-grouped-by?group_by=brand'], ['6-vendedores', 'sales-representative-report'],
 ];
 async function abrir(page: Page, rota: string) {
   await page.goto(`/_visreg-login/1?to=${encodeURIComponent(rota)}`);
@@ -43,13 +43,39 @@ test('impressão', async ({ page }) => {
     await page.pdf({ path: `${PASTA}/imp-${n}.pdf`, preferCSSPageSize: true, printBackground: true });
   }
 });
+test('vendedor escolhido, as quatro listas', async ({ page }) => {
+  for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as const) {
+    await page.setViewportSize({ width, height });
+    await abrir(page, '/reports/sales-representative-report');
+    await page.getByRole('combobox', { name: 'Vendedor' }).click();
+    await page.getByRole('option', { name: /Bruna/ }).click();
+    for (const [n, aba] of [['a-vendas', 'Vendas adicionadas'], ['b-comissao', 'Vendas com comissão'], ['c-despesas', 'Despesas'], ['d-pagamentos', 'Pagamentos com comissão']] as const) {
+      await page.getByRole('tab', { name: aba }).click();
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForTimeout(500);
+      await page.locator('[data-contract="listas-do-vendedor"]').scrollIntoViewIfNeeded();
+      await foto(page, `${onde}-7${n}`);
+    }
+  }
+});
+test('comprovante da venda impresso', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await abrir(page, '/reports/product-sell-report');
+  const venda = await page.locator('a[href^="/sells/"]').first().getAttribute('href');
+  await abrir(page, `/sells?open=${venda!.split('/').pop()}`);
+  await page.getByRole('button', { name: /Resumo/ }).first().click();
+  await page.waitForSelector('.vd-transcript-bd');
+  await page.waitForTimeout(700);
+  await foto(page, 'pc-8-resumo');
+  await page.pdf({ path: `${PASTA}/imp-8-resumo.pdf`, preferCSSPageSize: true, printBackground: true });
+});
 test('escuro', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('oi.theme', 'dark'));
   await page.setViewportSize({ width: 1440, height: 1100 });
-  for (const [n, r] of [TELAS[0], TELAS[1], TELAS[7]]) { await abrir(page, `/reports/${r}`); await foto(page, `escuro-${n}`); if (n === '2-estoque') await page.pdf({ path: `${PASTA}/imp-9-escuro.pdf`, preferCSSPageSize: true, printBackground: true }); }
+  for (const [n, r] of [TELAS[0]!, TELAS[3]!, TELAS[5]!]) { await abrir(page, `/reports/${r}`); await foto(page, `escuro-${n}`); }
 });
 test('vazio', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await abrir(page, '/reports/sell-payment-report?start_date=2020-01-01&end_date=2020-01-31');
-  await foto(page, 'vazio-pagamentos-venda');
+  await abrir(page, '/reports/product-sell-grouped-by?group_by=category&start_date=2020-01-01&end_date=2020-01-31');
+  await foto(page, 'vazio-categoria');
 });
