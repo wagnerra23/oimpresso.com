@@ -6,6 +6,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Route;
 use Menu;
 use Modules\Juridico\Services\AgendaDaAssociacao;
+use Modules\Juridico\Services\Escritorio\AgendaDoEscritorio;
 use Modules\Juridico\Services\JuridicoAcesso;
 
 /**
@@ -31,6 +32,8 @@ class DataController extends Controller
         return [
             ['value' => 'juridico.access', 'label' => 'Juridico: advogado da associacao (ve so os casos que o associado autorizou para ele)', 'default' => false],
             ['value' => 'juridico.autorizar', 'label' => 'Juridico: registrar e revogar a autorizacao que o associado deu ao advogado escolhido', 'default' => false],
+            ['value' => 'juridico.gestor', 'label' => 'Juridico: gestor do escritorio (dinheiro, equipe, unidades, barreiras e funcoes)', 'default' => false],
+            ['value' => 'juridico.estagiario', 'label' => 'Juridico: estagiario (nao cumpre prazo, nao aprova nem protocola peca, nao encerra caso)', 'default' => false],
         ];
     }
 
@@ -84,6 +87,7 @@ class DataController extends Controller
     {
         $itens = [
             'juridico.escritorio.casos.index' => ['Casos', 'fa fa-briefcase'],
+            'juridico.escritorio.painel.index' => ['Gestão', 'fa fa-columns'],
             'juridico.escritorio.recebimento.index' => ['Receber histórico', 'fa fa-inbox'],
             'juridico.escritorio.quesitos.index' => ['Quesitos', 'fa fa-list-ol'],
             'juridico.escritorio.prazos.index' => ['Prazos', 'fa fa-clock-o'],
@@ -123,6 +127,17 @@ class DataController extends Controller
         });
     }
 
+    /** Aviso de prazo no sino (US-JURIDICO-030). @return array<string, mixed> */
+    public function parse_notification($notification): array
+    {
+        if ($notification->type !== \Modules\Juridico\Notifications\PrazoDoEscritorio::class) {
+            return [];
+        }
+
+        return ['msg' => \Modules\Juridico\Notifications\PrazoDoEscritorio::texto($notification->data), 'icon_class' => 'fas fa-gavel bg-yellow', 'link' => '/juridico/escritorio/casos/'.(int) ($notification->data['caso_id'] ?? 0).'/gestao?parte=prazos',
+            'read_at' => $notification->read_at, 'created_at' => $notification->created_at->diffForHumans()];
+    }
+
     /**
      * Tipo de evento do calendário da empresa (US-JURIDICO-012): prazos e perícias do Jurídico, só data e título
      * genérico ({@see AgendaDaAssociacao}).
@@ -131,7 +146,7 @@ class DataController extends Controller
      */
     public function eventTypes(): array
     {
-        return app(AgendaDaAssociacao::class)->tipos();
+        return app(AgendaDaAssociacao::class)->tipos() + [AgendaDoEscritorio::TIPO => ['label' => 'Jurídico: prazos, audiências e perícias do escritório', 'color' => AgendaDoEscritorio::COR]];
     }
 
     /**
@@ -140,6 +155,6 @@ class DataController extends Controller
      */
     public function calendarEvents($data): array
     {
-        return app(AgendaDaAssociacao::class)->eventos((array) $data, auth()->user());
+        return array_merge(app(AgendaDaAssociacao::class)->eventos((array) $data, auth()->user()), app(AgendaDoEscritorio::class)->eventos((array) $data, auth()->user()));
     }
 }

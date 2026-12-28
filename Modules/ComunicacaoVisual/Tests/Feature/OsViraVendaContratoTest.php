@@ -147,7 +147,7 @@ it('UC-CVFAT-03 · concluir de novo e faturar de novo não criam segunda venda',
     expect($criada)->toBeFalse()->and($txId)->toBe($primeira)
         ->and((int) DB::table('comvis_os')->where('id', $os->id)->value('transaction_id'))->toBe($primeira)
         ->and(DB::table('transactions')->where('business_id', $this->biz)->where('source', OsViraVenda::SOURCE)
-            ->where('staff_note', 'like', "OS {$os->numero} %")->count())->toBe(1);
+            ->where('staff_note', 'like', "{$os->numero} %")->count())->toBe(1);
 });
 
 it('UC-CVFAT-04 · flag desligada: concluir a OS não gera venda e faturar recusa', function () {

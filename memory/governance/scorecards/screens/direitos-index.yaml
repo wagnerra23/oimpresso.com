@@ -1,0 +1,51 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Direitos/Index
+path: resources/js/Pages/Direitos/Index.tsx
+archetype: list
+persona: nao-resolvida
+nota: 77
+nivel: "Advanced"
+baseline_anterior: 77   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Prazos primeiro, pacientes depois e vazio que orienta. Seguram a nota: todos os planos vêm de uma vez, sem adiar nem paginar, e o prazo não diz quantos dias faltam."
+dimensoes: { performance_perceived: 56, error_recovery: 66, a11y_wcag: 78, mobile_fit: 74, i18n_ptbr: 92, microcopy: 88, information_hierarchy: 82, internal_consistency: 86, brand_confidence: 70, preflight_conformance: 74 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "DossieController.php:53-58 busca todos os planos e pedidos, sem defer nem paginação"
+  error_recovery: "DossieController.php:74 render eager: falha vira página de erro; Index.tsx:103 vazio explica"
+  a11y_wcag: "Index.tsx:72-73 seção com título; DataTable com linha por teclado; :38 linha de apoio em texto pequeno"
+  mobile_fit: "Index.tsx:79 lista de prazos quebra linha"
+  i18n_ptbr: "Index.tsx textos e datas em PT-BR"
+  microcopy: "Index.tsx:62,103 avisa o caráter educativo e quem procurar"
+  information_hierarchy: "Index.tsx:72 prazos antes da lista"
+  internal_consistency: "Index.tsx:97 DataTable do DS; Link do Inertia"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft (protótipo n/a, PT-01) + casos.md; alcance do LinhaCuidado e empresa explícita (DossieController.php:53-58)"
+gaps:
+  - dim: "Performance-perceived"
+    best_of_class: "Stripe: lista paginada no servidor"
+    fix: "Paginar pacientes, buscar no servidor e adiar (DossieController.php:53-74)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Information-hierarchy"
+    best_of_class: "Linear: \"vence em 3 dias\""
+    fix: "Dias que faltam e cor por urgência nos prazos (Index.tsx:81-84)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Linear: busca na URL e filtro por situação"
+    fix: "Busca na URL e filtro \"com pedido em andamento\" (Index.tsx:53-55)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida só depois da aprovação visual"
+    fix: "Levar o screenshot em 1280 e 1440 ao gate visual [W] e promover o charter"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

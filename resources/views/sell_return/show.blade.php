@@ -39,7 +39,7 @@
             @endphp
             @foreach($sell->sell_lines as $sell_line)
 
-            @if($sell_line->quantity_returned == 0)
+            @if($sell_line->quantity_returned == 0 || $sell_line->children_type == 'combo')
                 @continue
             @endif
 

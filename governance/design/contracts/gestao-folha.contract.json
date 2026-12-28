@@ -1,0 +1,27 @@
+{
+  "_nota": "Contrato de tela de Gestao/Folha. Sem protótipo Cowork: segue o Padrão de Tela PT-04.",
+  "tela": "Gestao/Folha",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-04-Dashboard.md",
+  "alvo": [
+    "resources/js/Pages/Gestao/Folha.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Resumo para o contador"
+      ]
+    },
+    {
+      "id": "kpis",
+      "copy": []
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "kpis"
+  ],
+  "_pendente_w": [
+    "COPY das outras seções é decisão [W]."
+  ]
+}

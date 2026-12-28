@@ -76,9 +76,9 @@ class ProducaoDaVendaController extends Controller
         abort_if($venda === null, 404);
 
         if (! $todas) {
-            $userId = (int) $user->getAuthIdentifier();
-            $minha = ($proprias && (int) $venda->created_by === $userId)
-                || ($doComissionado && (int) ($venda->commission_agent ?? 0) === $userId);
+            $equipe = \App\Services\Acesso\Alcance::equipe($user->getAuthIdentifier());
+            $minha = ($proprias && in_array((int) $venda->created_by, $equipe, true))
+                || ($doComissionado && in_array((int) ($venda->commission_agent ?? 0), $equipe, true));
             abort_unless($minha, 404);
         }
 

@@ -59,6 +59,17 @@ class GradeCurvaService
             'tamanhos' => ['38', '40', '42', '44', '46', '48', '50'],
             'proporcao' => [1, 2, 3, 3, 2, 1, 1], // soma 13
         ],
+        // UC-VLOJ-170: as duas que faltavam para o gerador de grade do Novo produto.
+        'infantil_numerico' => [
+            'nome'  => 'Infantil (2 a 16)',
+            'tamanhos' => ['2', '4', '6', '8', '10', '12', '14', '16'],
+            'proporcao' => [1, 2, 2, 2, 2, 2, 1, 1], // soma 13
+        ],
+        'unico' => [
+            'nome'  => 'Tamanho único',
+            'tamanhos' => ['Único'],
+            'proporcao' => [1],
+        ],
     ];
 
     public function __construct(

@@ -113,6 +113,24 @@ class RoteirosController extends Controller
     }
 
     /**
+     * Desativa ou reativa o roteiro (UC-PCROT-17). Não há como apagar: as OS guardam o roteiro que seguiram.
+     * Inativo não gera OS, nem como roteiro do produto nem como padrão, e não entra no prazo pela fila; o
+     * produto ligado a ele conta como produto sem roteiro. O vínculo dos produtos fica, para reativar sem
+     * religar. Desativar o padrão tira a marca de padrão, para a empresa não ficar com um padrão que não vale.
+     */
+    public function ativo(Request $request, int $id): RedirectResponse
+    {
+        abort_unless($request->user()->can('producao.access'), 403);
+        $biz = $this->empresaComPacote($request);
+        $roteiro = Roteiro::query()->where('business_id', $biz)->findOrFail($id);
+        $ativo = (bool) $request->validate(['ativo' => ['required', 'boolean']])['ativo'];
+
+        $roteiro->update($ativo ? ['ativo' => true] : ['ativo' => false, 'padrao' => false]);
+
+        return back()->with('status', ['success' => 1, 'msg' => $ativo ? 'Roteiro reativado.' : 'Roteiro desativado: não gera mais OS.']);
+    }
+
+    /**
      * Busca de produto para o seletor "Produtos que usam este roteiro" (UC-FLX-07). Só da empresa da
      * sessão e só os ativos; responde o roteiro em que o produto já está, porque ligar aqui o tira de lá.
      */
@@ -192,7 +210,7 @@ class RoteirosController extends Controller
             ->orderBy('p.name')->get(['p.id', 'p.name', 'p.sku'])
             ->map(fn ($p) => ['id' => (int) $p->id, 'nome' => $p->name, 'sku' => $p->sku])->values()->all();
 
-        return ['id' => $r->id, 'familia' => $r->familia, 'nome' => $r->nome, 'padrao' => (bool) $r->padrao, 'etapas' => $etapas,
+        return ['id' => $r->id, 'familia' => $r->familia, 'nome' => $r->nome, 'padrao' => (bool) $r->padrao, 'ativo' => (bool) $r->ativo, 'etapas' => $etapas,
             'produto_ids' => array_column($produtos, 'id'), 'produtos' => $produtos];
     }
 }

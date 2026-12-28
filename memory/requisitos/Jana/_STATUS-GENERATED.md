@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 68 |
+| US no SPEC | 98 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
@@ -40,6 +40,11 @@ authority: generated
 | `US-COPI-092` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — GUARD-01 — Schema snapshot Pest test + procedure_drift healt |
 | `US-COPI-093` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — GUARD-02 — Pest audit ModuleScaffolding |
 | `US-COPI-094` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — BRIEF-A2 follow-up — Remover brief-fetch do Hostinger MCP se |
+| `US-COPI-096` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Setup Horizon — provider + auth gate superadmin + flag CT-on |
+| `US-COPI-097` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — HealthSnapshotService — agregador 4 fontes em 1 JSON estável |
+| `US-COPI-098` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — /governance Dashboard ganha "Saúde do Ecossistema" (pivot) |
+| `US-COPI-099` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — HealthNarratorService — Brain A horário do Cockpit Saúde |
+| `US-COPI-100` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — NarrarSaudeEcosistemaJob — Job hourly + schedule + escalatio |
 | `US-COPI-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Onda 4 R1 — Reranker BGE-v2-m3 self-host CT 100 |
 | `US-COPI-108` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Onda 4 L1 — Langfuse v3 self-host CT 100 (MULTIPLICADOR) |
 | `US-COPI-109` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Onda 4 C1 — Charters S4 ativos (charter-fetch tool + Tier A) |
@@ -70,12 +75,37 @@ authority: generated
 
 | US | status | Título |
 |---|---|---|
+| US-COPI-001 | `desconhecido` | Iniciar conversa com a Jana |
+| US-COPI-002 | `desconhecido` | Enviar mensagem à Jana |
+| US-COPI-003 | `desconhecido` | Receber propostas estruturadas |
+| US-COPI-004 | `desconhecido` | Escolher proposta |
+| US-COPI-005 | `desconhecido` | Arquivar conversa |
+| US-COPI-010 | `desconhecido` | Listar metas ativas |
+| US-COPI-011 | `desconhecido` | Ver detalhe de meta + série temporal |
+| US-COPI-012 | `desconhecido` | Criar meta manualmente (sem chat) |
+| US-COPI-013 | `desconhecido` | Editar meta |
+| US-COPI-014 | `desconhecido` | Arquivar meta (soft delete) |
+| US-COPI-020 | `desconhecido` | Adicionar período a uma meta |
+| US-COPI-021 | `desconhecido` | Editar alvo de período |
+| US-COPI-030 | `desconhecido` | Apuração automática por job |
+| US-COPI-031 | `desconhecido` | Forçar reapuração manual |
+| US-COPI-040 | `desconhecido` | Ver/editar fonte da meta |
+| US-COPI-050 | `desconhecido` | Dashboard consolidado |
+| US-COPI-060 | `desconhecido` | Listar alertas pendentes |
+| US-COPI-061 | `desconhecido` | Configurar thresholds |
+| US-COPI-070 | `desconhecido` | Dashboard de custo IA |
+| US-COPI-071 | `desconhecido` | Definir orçamento mensal de IA |
+| US-COPI-072 | `desconhecido` | Bloquear chamada IA quando orçamento estourar |
+| US-COPI-073 | `desconhecido` | Listar conversas do business (admin) |
+| US-COPI-074 | `desconhecido` | Visualizar conversa em modo read-only (admin) |
+| US-COPI-075 | `desconhecido` | Card "Status do orçamento" no chat |
 | US-COPI-077 | `superseded` | ContextForTaskService consumir tasks-current MCP em vez de ler CURRENT.md |
 | US-COPI-079 | `todo` | Demo Maiara real — Claude Code + /team-mcp + tela 360° |
 | US-COPI-080 | `todo` | Buffer fix — corrigir o que demo Maiara encontrar |
 | US-COPI-087 | `desconhecido` | Sprint 9c — Cross-encoder reranker (qwen3-reranker ou bge-reranker-v2-m3) |
 | US-COPI-090 | `todo` | BRIEF-A3 — ADR 0096 superseding parcial 0091 (model real gpt-4o-mini) |
 | US-COPI-091 | `todo` | BRIEF-A4 — Investigar baixa adoção brief-first (2 triggers em 7d) |
+| US-COPI-095 | `desconhecido` | EPIC — Cockpit Saúde do Ecossistema |
 | US-COPI-101 | `todo` | Pages/Jana/Admin/Permissions — UI dedicada CRUD roles+scopes |
 | US-COPI-102 | `todo` | Business switcher na sidebar do Chat (UI mid-conversa) |
 | US-COPI-103 | `todo` | Pest cross-tenant biz=99 hardcoded em HitTrackerServiceTest |

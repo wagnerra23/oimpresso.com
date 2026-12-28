@@ -35,7 +35,10 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { PageHeader } from '@/Components/PageHeader';
+import AcoesDaTela from '@/Pages/Financeiro/_shared/AcoesDaTela';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
+import type { PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
 import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
 import { Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -70,10 +73,18 @@ import { FinMonthResumeDialog } from './_components/FinMonthResume';
 import { TituloEditSheet } from './_components/TituloEditSheet';
 // Cartão do motor de decisão (Forja) dentro do título: componente do módulo, mesmo padrão de
 // import relativo de Pages/Associacoes/Painel.tsx (não há alias para Modules/ no vite).
+import { avisoVencimento } from './_lib/aviso-vencimento';
 import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo';
 import { TituloCreateSheet, type RascunhoDaJana } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
+import { FinDesfazerSheet } from './_components/FinDesfazerSheet';
+import { FinPerdaSheet } from './_components/FinPerdaSheet';
+import { FinEstornarBaixa } from './_components/FinEstornarBaixa';
+import { FinRenegociarSheet } from './_components/FinRenegociarSheet';
+import type { RegraDeAcrescimo } from './_lib/acrescimo';
+import { semAprovacaoParaPagar } from './_lib/baixa-lote';
+import { podeDarComoPerda } from './_lib/perda';
 import { FinBaixaLoteConfirm } from './_components/FinBaixaLoteConfirm';
 // Fidelidade protótipo ([W] 2026-06-29, ADR 0313) — PeriodBar (presets Dia/Semana/Mês/
 // Ano/Tudo + Personalizado) substitui os campos dd/mm crus. Frontend-only: seta data_inicio/fim.
@@ -83,8 +94,11 @@ import { FinAnexosPanel } from './_components/FinAnexosPanel';
 // US-FIN-029 (Onda 23) — Sheet OCR boleto (OpenAI Vision API extrai linha digitavel + valor + vencimento).
 import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
+import { faltaDaParcial, semMarcaDaOrigem, titulos } from './_lib/nomes';
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
 import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
+import { imprimirRecibo } from './_lib/recibo';
+import FinLinkDePagamento from './_components/FinLinkDePagamento';
 
 // ---------- Tipos ----------
 
@@ -97,6 +111,7 @@ interface Lancamento {
   status: LancamentoStatus;
   descricao: string;
   contraparte: string;
+  cliente_id?: number | null;
   contraparte_doc: string | null;
   categoria: string;
   categoria_id: number | null;
@@ -133,6 +148,8 @@ interface Lancamento {
   liquidacao: string | null;
   valor: number;
   valor_aberto: number;
+  /** Até que dia multa e juros já foram pagos (chave `juros_no_crediario`). */
+  acrescimo_pago_ate?: string | null;
   nfe_numero: string | null;
   canal: string | null;
   observacao: string | null;
@@ -143,8 +160,14 @@ interface Lancamento {
   valor_mutavel: boolean;
   // Decisão [W] 2026-12-14: valor novo esperando o dono confirmar (null = nada pendente).
   valor_pendente?: number | null;
+  /** Marca da origem e o nome que a pessoa conhece: {'#V-5': 'Venda 1001'}. */
+  referencias?: Record<string, string> | null;
+  /** Nome que a empresa deu à forma de pagamento, quando ela não é uma das nossas. */
+  forma_pagamento_nome?: string | null;
   // Decisão [W] 2026-12-10: com pagamento ativo não se cancela (estorna antes) — UC-FCAN-05.
   tem_baixa_ativa?: boolean;
+  /** Multa e juros recebidos além do valor do título. */
+  acrescimo_recebido?: number;
   // Onda 21 (2026-05-19) #55 — Workflow aprovação pra títulos a pagar.
   aprovacao_status: 'pendente' | 'aprovado' | 'rejeitado' | null;
   // Gerar Boleto no drawer (2026-06-08) — linha digitável após emissão Inter.
@@ -231,6 +254,9 @@ interface Pagination {
   per_page: number;
   total: number;
   total_pages: number;
+  /** Somas da lista inteira filtrada, não só da página (US-FIN-102). */
+  entrada?: number;
+  saida?: number;
 }
 
 // Onda 12.7 (2026-05-19) — Plano de Contas hierárquico substitui Categorias.
@@ -252,12 +278,22 @@ interface Props {
   planosConta: PlanoConta[];
   periodLabel: string;
   businessName: string;
+  /** Multa e juros da loja no recebimento (chave `juros_no_crediario`); null = desligada. */
+  acrescimoPorAtraso?: RegraDeAcrescimo | null;
+  /** Quem pode desfazer recebimento e pagamento (a mesma permissão de dar a baixa). */
+  podeEstornar?: { receber: boolean; pagar: boolean } | null;
+  /** Chave `link_de_pagamento` (UC-VLOJ-376): botão "Link para pagar" na gaveta do título a receber. */
+  linkDePagamento?: boolean;
+  /** Renegociar parcelas (chave `crediario`); null = desligada ou sem permissão. */
+  renegociar?: { pode_dar_desconto: boolean } | null;
   /** UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota (`?rascunho={id}`). */
   rascunhoJana?: RascunhoDaJana | null;
   /** Abas que a permissão libera ([W] 2026-12-10): quem só vê um tipo fica preso nele. */
   lentesPermitidas?: LenteId[];
   /** US-FIN-071 — Inertia::optional: só chega quando o painel abre (reload `only: ['lembretes']`). */
   lembretes?: Lembretes | null;
+  /** US-FIN-099 — funções ligadas nesta empresa (todas nascem desligadas). */
+  recursos?: Record<string, boolean>;
 }
 
 // ---------- Helpers ----------
@@ -485,7 +521,7 @@ function FinMultiSelectContas({
   );
 }
 
-function StatusPill({ s }: { s: LancamentoStatus }) {
+function StatusPill({ s, parcial = false }: { s: LancamentoStatus; parcial?: boolean }) {
   const tone = statusTone(s);
   // [W] 2026-07-07 (fila item 7 do inventário por região): pill IGUAL ao protótipo —
   // cápsula rounded-full + font-semibold + cores SATURADAS do DS (STATUS_STYLES,
@@ -508,7 +544,7 @@ function StatusPill({ s }: { s: LancamentoStatus }) {
   return (
     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${cls}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} aria-hidden />
-      {statusLabel(s)}
+      {parcial && s !== 'atrasado' ? 'Parcial' : statusLabel(s)}
     </span>
   );
 }
@@ -774,59 +810,6 @@ function CopyVal({ text, children, mono = false }: { text: string; children?: Re
   );
 }
 
-// FA-5 P5/S3 — saída no mundo real: recibo imprimível com identidade Oimpresso
-// (iframe oculto · Georgia 12pt · valor 24pt mono · "documento sem valor fiscal").
-// Client-side: o módulo Financeiro não tem rota server-side de recibo (verificado FA-5).
-function printReciboTitulo(t: Lancamento) {
-  const isIn = t.kind === 'receivable';
-  const settled = t.status === 'recebido' || t.status === 'pago';
-  const fmtLong = (iso: string | null | undefined) => {
-    if (!iso) return '—';
-    const [y, m, d] = iso.split('-');
-    const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    return `${parseInt(d ?? '1', 10)} de ${MES[parseInt(m ?? '1', 10) - 1] ?? ''} de ${y}`;
-  };
-  const esc = (s: string | null | undefined) =>
-    String(s ?? '—').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string));
-  const f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  document.body.appendChild(f);
-  const d = f.contentDocument;
-  if (!d) { f.remove(); return; }
-  const ident = esc(t.numero || String(t.id));
-  const titulo = settled ? 'Recibo' : isIn ? 'Cobrança' : 'Aviso de pagamento';
-  const sinal = (t.valor ?? 0) === 0 ? '' : isIn ? '+ ' : '− ';
-  d.open();
-  d.write(
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${ident}</title>` +
-    `<style>body{font:12pt/1.5 Georgia,serif;color:#111;margin:48px}` +
-    `.brand{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:12px}` +
-    `.brand b{font-size:16pt;letter-spacing:.04em}.brand span{font-size:10pt;color:#555}` +
-    `h1{font-size:13pt;margin:24px 0 4px;text-transform:uppercase;letter-spacing:.08em}` +
-    `.valor{font-size:24pt;font-family:ui-monospace,monospace;margin:8px 0 20px}` +
-    `table{width:100%;border-collapse:collapse;font-size:11pt}` +
-    `td{padding:6px 0;border-bottom:1px solid #ddd;vertical-align:top}td:first-child{color:#555;width:170px}` +
-    `.foot{margin-top:36px;font-size:9pt;color:#777}</style></head><body>` +
-    `<div class="brand"><b>OIMPRESSO</b><span>Comunicação Visual</span></div>` +
-    `<h1>${titulo} · ${ident}</h1>` +
-    `<div class="valor">${sinal}${esc(brl(t.valor ?? 0))}</div>` +
-    `<table>` +
-    `<tr><td>Descrição</td><td>${esc(t.descricao)}</td></tr>` +
-    `<tr><td>Contraparte</td><td>${esc(t.contraparte)}</td></tr>` +
-    `<tr><td>Categoria</td><td>${esc(t.categoria)}${t.canal ? ' · ' + esc(t.canal) : ''}</td></tr>` +
-    `<tr><td>${settled ? 'Liquidado em' : 'Vencimento'}</td><td>${fmtLong(settled ? t.liquidacao : t.vencimento)}</td></tr>` +
-    (t.nfe_numero ? `<tr><td>Nota fiscal</td><td>${esc(t.nfe_numero)}</td></tr>` : '') +
-    `</table>` +
-    `<div class="foot">Emitido pelo Oimpresso ERP · documento sem valor fiscal.</div>` +
-    `</body></html>`,
-  );
-  d.close();
-  window.setTimeout(() => {
-    try { f.contentWindow?.focus(); f.contentWindow?.print(); } catch { /* print bloqueado */ }
-    window.setTimeout(() => f.remove(), 800);
-  }, 60);
-}
-
 // FA-5 — Vínculos: chips estruturados derivados dos MESMOS tokens do FinCrossLinkify
 // (#V-/#OS-/#PC-/#BL- na descrição) + nfe_numero. Não inventa dado — estrutura o que já existe.
 const FIN_XLINK_DEFS = [
@@ -836,11 +819,11 @@ const FIN_XLINK_DEFS = [
   { kind: 'boleto', re: /#BL-(\d{1,8})/g, label: (n: string) => `Boleto #${n}`, href: (_n: string) => '/financeiro/cobranca', Icon: Receipt, cls: 'text-muted-foreground' },
 ] as const;
 
-function FinVinculosChips({ descricao, nfeNumero }: { descricao: string; nfeNumero: string | null }) {
+function FinVinculosChips({ descricao, nfeNumero, nomes }: { descricao: string; nfeNumero: string | null; nomes?: Record<string, string> | null }) {
   const chips: { key: string; label: string; href: string; Icon: LucideIcon; cls: string }[] = [];
   for (const def of FIN_XLINK_DEFS) {
     for (const m of (descricao ?? '').matchAll(def.re)) {
-      chips.push({ key: `${def.kind}-${m[1]}`, label: def.label(m[1]), href: def.href(m[1]), Icon: def.Icon, cls: def.cls });
+      chips.push({ key: `${def.kind}-${m[1]}`, label: nomes?.[m[0]] ?? def.label(m[1]), href: def.href(m[1]), Icon: def.Icon, cls: def.cls });
     }
   }
   if (nfeNumero) chips.push({ key: `nf-${nfeNumero}`, label: `NFe ${nfeNumero}`, href: `/fiscal/nfe?numero=${nfeNumero}`, Icon: FileText, cls: 'text-muted-foreground' });
@@ -1029,7 +1012,7 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva, permi
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('receber')}`} onClick={() => onKpiSelect('receber', ['re'])} aria-label="Filtrar recebidas (lente A receber)">
         <small><Dot tone="in" />Recebido</small>
         <b className="fin-num-pos">{brl(kpis.recebido.valor)}<DeltaBadge pct={kpis.delta_pct?.recebido} valor={kpis.recebido.valor} /></b>
-        <span className="fin-stat-hint">{kpis.recebido.qtd} entradas confirmadas</span>
+        <span className="fin-stat-hint">{kpis.recebido.qtd} {kpis.recebido.qtd === 1 ? 'entrada confirmada' : 'entradas confirmadas'}</span>
       </button>
 
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('receber')}`} onClick={() => onKpiSelect('receber', ['ar'])} aria-label="Filtrar a receber (lente A receber)">
@@ -1041,10 +1024,10 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva, permi
           {kpis.receber_em_atraso
             ? (kpis.receber_em_atraso.qtd > 0
               ? <><span className="fin-num-neg mono">{brl(kpis.receber_em_atraso.valor)}</span> em atraso (todos os meses)</>
-              : <>{kpis.a_receber.qtd} títulos</>)
+              : <>{titulos(kpis.a_receber.qtd)}</>)
             : atrasadoReceber > 0
               ? <><span className="fin-num-neg mono">{brl(atrasadoReceber)}</span> em atraso</>
-              : <>{kpis.a_receber.qtd} títulos</>}
+              : <>{titulos(kpis.a_receber.qtd)}</>}
         </span>
       </button>
       </>}
@@ -1065,7 +1048,7 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva, permi
             ? (proxPagar.overdue
                 ? <><span className="fin-num-neg">vencida há {proxPagar.diasAtraso}d</span> · {proxPagar.contraparte}</>
                 : <>próx. <b>{proxPagar.label}</b> · {proxPagar.contraparte}</>)
-            : <>{kpis.a_pagar.qtd} títulos</>}
+            : <>{titulos(kpis.a_pagar.qtd)}</>}
         </span>
       </button>
       </>}
@@ -1098,7 +1081,7 @@ function _KpiBarLegacy({ kpis, onTabClick }: { kpis: Kpi; onTabClick: (tab: TabI
         tone="default"
         label="A receber"
         value={brl(kpis.a_receber.valor)}
-        description={`${kpis.a_receber.qtd} títulos`}
+        description={titulos(kpis.a_receber.qtd)}
         onClick={() => onTabClick('rec')}
       />
       <KpiCard
@@ -1114,7 +1097,7 @@ function _KpiBarLegacy({ kpis, onTabClick }: { kpis: Kpi; onTabClick: (tab: TabI
         tone="warning"
         label="A pagar"
         value={brl(kpis.a_pagar.valor)}
-        description={`${kpis.a_pagar.qtd} títulos`}
+        description={titulos(kpis.a_pagar.qtd)}
         onClick={() => onTabClick('pay')}
       />
     </div>
@@ -1134,6 +1117,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
   // Refino premium DirIcon ([W] 2026-06-29) — cor base da direção (pos verde / neg rose)
   // pra borda + sombra translúcidas via color-mix (mesma assinatura dos chips de filtro).
   const settled = row.status === 'recebido' || row.status === 'pago';
+  const falta = faltaDaParcial(row);
   // FinPillFrescor (✕/✓ compact) REMOVIDO da linha 2026-06-29 ([W] "remova") —
   // redundante com o StatusPill (Atrasado/Pago) + o label "em atraso/há Nd" da
   // coluna Vencimento; o protótipo só tem o badge de status. Drawer mantém o frescor.
@@ -1198,7 +1182,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           })()}
         </div>
         {row.liquidacao && (
-          <div className="text-[10px] text-muted-foreground">pago {row.liquidacao}</div>
+          <div className="text-[10px] text-muted-foreground">{falta === null ? 'pago' : 'parte paga'} {row.liquidacao}</div>
         )}
         {!row.liquidacao && (row.status === 'atrasado' || row.status === 'vencendo') && (
           <div className={`text-[10px] ${row.status === 'atrasado' ? 'text-destructive-fg' : 'text-warning-fg'}`}>
@@ -1208,7 +1192,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
       </td>
       <td className="px-2">
         <div className="font-medium text-foreground truncate max-w-[260px] flex items-center gap-1.5">
-          <FinCrossLinkify text={row.descricao} className="truncate" />
+          <FinCrossLinkify text={row.descricao} nomes={row.referencias} className="truncate" />
           {/* FIX 5 doc-chip inline (fidelidade [W] 2026-07-10, proto financeiro-
               page.jsx:784: `{row.invoice && <span fs-1 text-3 font-mono>}` ao lado
               da descrição). Dado JÁ vem no payload: nfe_numero (shapeTitulo) com
@@ -1224,7 +1208,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           <FinConferidoBadge rowId={row.id} conferido={conferido} />
         </div>
       </td>
-      <td className="px-2 text-foreground truncate max-w-[160px]">{row.contraparte}</td>
+      <td className="px-2 text-foreground truncate max-w-[160px]">{semMarcaDaOrigem(row.contraparte, row.referencias)}</td>
       {/* Fidelidade protótipo ([W] 2026-06-29): categoria = dot + texto leve, não
           pill pesada. Mantém o hue in/out no dot (verde/âmbar); o scan por kind já
           é redundante com o DirIcon (↘/↗) e a cor do valor. */}
@@ -1240,9 +1224,9 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           const Icon = formaPagamentoIcon(row.forma_pagamento);
           if (!Icon) return <span className="text-muted-foreground">—</span>;
           return (
-            <span className="inline-flex items-center gap-1" title={formaPagamentoLabel(row.forma_pagamento)}>
+            <span className="inline-flex items-center gap-1" title={(row.forma_pagamento_nome || formaPagamentoLabel(row.forma_pagamento))}>
               <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-              <span className="truncate max-w-[96px]">{formaPagamentoLabel(row.forma_pagamento)}</span>
+              <span className="truncate max-w-[96px]">{(row.forma_pagamento_nome || formaPagamentoLabel(row.forma_pagamento))}</span>
             </span>
           );
         })()}
@@ -1265,7 +1249,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
       <td className="px-2 text-[11.5px] text-muted-foreground whitespace-nowrap">
         {row.liquidacao ? row.liquidacao : <span className="text-muted-foreground">—</span>}
       </td>
-      <td className="px-2"><div className="flex items-center gap-1.5"><StatusPill s={row.status} /><ApprovalPill s={row.aprovacao_status} /></div></td>
+      <td className="px-2"><div className="flex items-center gap-1.5"><StatusPill s={row.status} parcial={falta !== null} /><ApprovalPill s={row.aprovacao_status} /></div></td>
       {/* [W] 2026-07-07 (fila item 8): saída NEUTRA igual ao protótipo (financeiro-
           page.jsx:816 — "saída não grita em vermelho"; só entrada é verde). */}
       {/* FIX 4 fidelidade [W] 2026-07-10: valor em IBM Plex Mono (classe
@@ -1273,12 +1257,13 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
       <td className={`fin-td-valor px-2 text-right font-medium tabular-nums whitespace-nowrap ${isIn ? 'text-success' : 'text-foreground'}`}>
         {/* FX-4 (print 06-11): zero nunca leva sinal — "−0,00" vira "0,00". */}
         <span className="text-muted-foreground mr-0.5">{Math.abs(row.valor) < 0.005 ? '' : (isIn ? '+' : '−')}</span>{brl(row.valor).replace('R$', '').trim()}
+        {falta !== null && <div className="text-[10px] font-normal text-muted-foreground">falta {brl(falta).replace('R$', '').trim()}</div>}
       </td>
       <td className="pl-2 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
         {/* Rótulo "Recebi/Paguei" (1ª pessoa + ✓) — fidelidade protótipo [W] 2026-07-06,
             eq. "marcar recebido/pago". Ação inalterada (onBaixar abre a FinBaixaSheet). */}
         {!settled ? (
-          <Button size="sm" variant="outline" className="h-7 px-2 text-[11.5px]" onClick={onBaixar}>
+          <Button size="sm" variant="outline" className="h-7 px-2 text-[11.5px]" onClick={onBaixar} disabled={semAprovacaoParaPagar(row)}>
             <span aria-hidden>✓</span>{' '}{isIn ? 'Recebi' : 'Paguei'}
           </Button>
         ) : (
@@ -1292,7 +1277,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana, recursos, acrescimoPorAtraso = null, podeEstornar = null, linkDePagamento = false, renegociar = null }: Props) {
   const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
@@ -1339,6 +1324,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   }, [selectedRows, clearSelection]);
   // 2026-12-09: confirmação do agrupamento de parcelas.
   const [bulkAgruparOpen, setBulkAgruparOpen] = useState(false);
+  const [renegociarOpen, setRenegociarOpen] = useState(false);
   // Onda 15 (2026-05-20): bulk edit categoria modal state
   const [bulkCategoriaOpen, setBulkCategoriaOpen] = useState(false);
   const [bulkCategoriaId, setBulkCategoriaId] = useState<number | null>(null);
@@ -1435,6 +1421,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   // "Recebi/Paguei" abrem este sheet. Desde 2026-12-11 (UC-FUNI-12) o Espaço também abre
   // este sheet (antes dava baixa direto, sem confirmar) e o lote pede confirmação (UC-FUNI-13).
   const [baixaId, setBaixaId] = useState<number | null>(null);
+  const [perdaAberta, setPerdaAberta] = useState(false); // US-FIN-099
+  const [desfazerAberto, setDesfazerAberto] = useState(false); // US-FIN-104
   const openBaixa = useCallback((id: number) => setBaixaId(id), []);
   const [bulkBaixaOpen, setBulkBaixaOpen] = useState(false);
 
@@ -1593,8 +1581,23 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
     const saida = lancamentos
       .filter((l) => l.kind === 'payable')
       .reduce((acc, l) => acc + (l.valor ?? 0), 0);
-    return { count: lancamentos.length, entrada, saida };
-  }, [lancamentos]);
+    // O servidor manda a soma da lista inteira; sem ela, vale a da página.
+    return { count: pagination?.total ?? lancamentos.length, entrada: pagination?.entrada ?? entrada, saida: pagination?.saida ?? saida };
+  }, [lancamentos, pagination]);
+
+  const noMenuPorRamo = useAbasNoShell();
+  const acoesDaTela: PageHeaderOverflowItem[] = [
+    { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
+    { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
+    { key: 'fechamento', label: 'Fechamento',      icon: <CheckSquare size={13} />, onClick: () => setChecklistOpen(true),                               title: 'Trilha de 12 passos do fechamento mensal' },
+    { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
+    { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
+    { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
+    // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
+    ...(lentesVisiveis.includes('receber') ? [
+      { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
+    ] : []),
+  ];
 
   return (
     <div className="fin-curadoria">
@@ -1607,7 +1610,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         suffix=" · Visão unificada"
         subtitle={<>{periodLabel}{businessName ? ` · ${businessName}` : ''} · caixa unificado</>}
       >
-        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto" data-contract="header-acoes">
+        <div className={`flex-shrink-0 flex items-center gap-1.5 ml-auto${noMenuPorRamo ? ' max-md:shrink max-md:flex-wrap max-md:ml-0' : ''}`} data-contract="header-acoes">
           {/* US-FIN-029 (2026-06-10) — segmented 3 lentes (Caixa · A receber · A pagar),
               direção [W] 2026-05-31 (charter v14 + MWART unificado-3-lentes). Camada 1
               do filtro grosso; chips lifecycle refinam DENTRO da lente. Pattern visual =
@@ -1640,6 +1643,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               </button>
             ))}
           </div>}
+          <AcoesDaTela itens={acoesDaTela} />
           {/* Primary "+ Novo título" — canto direito, roxo do canon var(--accent)
               (ADR 0190 — .os-btn.primary universal roxo 295, supersede hue 145 financas ADR 0182).
               Wagner 2026-05-21: Unificado é caso especial — mostra ambos receivable+
@@ -1670,7 +1674,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                   color: 'oklch(0.99 0 0)',
                 }}
               >
-                <Plus size={13} /> Novo título <ChevronDown size={11} />
+                <Plus size={13} /> {noMenuPorRamo ? 'Novo lançamento' : 'Novo título'} <ChevronDown size={11} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
@@ -1698,21 +1702,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       {/* Smoke dark 2026-07-07 [W]: linha do subnav em cor CHEIA do token (proto
           ph-nav border-bottom: 1px var(--border), financeiro.css:1823) — o /60
           praticamente sumia no dark. */}
-      <FinanceiroAbas
-          active="unificado"
-          extraOverflowItems={[
-            { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
-            { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
-            { key: 'fechamento', label: 'Fechamento',      icon: <CheckSquare size={13} />, onClick: () => setChecklistOpen(true),                               title: 'Trilha de 12 passos do fechamento mensal' },
-            { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
-            { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
-            { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
-            // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
-            ...(lentesVisiveis.includes('receber') ? [
-              { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
-            ] : []),
-          ]}
-        />
+      <FinanceiroAbas active="unificado" extraOverflowItems={acoesDaTela} />
 
       <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} permitidas={lentesVisiveis} />
 
@@ -1791,6 +1781,12 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               onChange={(ini, fim) => aplicar({ data_inicio: ini, data_fim: fim })}
             />
           </div>
+          {/* US-FIN-102: os cartões seguem o período; com busca ou filtro, este é o total do que a lista mostra. */}
+          {(filters.busca || filters.conta || filters.categoria || filters.overdue || filters.aging.length > 0 || filters.lifecycle.length > 0) && (
+            <p className="m-0 w-full text-right text-sm text-muted-foreground" data-contract="total-da-lista">
+              Na lista filtrada: entrada {brl(footerSummary.entrada)} · saída {brl(footerSummary.saida)}
+            </p>
+          )}
         </div>
       </div>
 
@@ -2148,7 +2144,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       )}
                     </div>
                     <SheetTitle className="text-[14px] font-semibold mt-0.5 truncate">
-                      <FinCrossLinkify text={selected.descricao} />
+                      <FinCrossLinkify text={selected.descricao} nomes={selected.referencias} />
                     </SheetTitle>
                   </div>
                   {/* FA-5 N3 — posição na lista FILTRADA + nav J/K (cluster ↑n/N↓).
@@ -2227,6 +2223,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                           <span className={`text-[length:var(--fs-9,38px)] leading-none font-semibold tracking-tight font-mono tabular-nums ${isIn ? 'text-success-fg' : 'text-foreground'}`}>{intPart}</span>
                           <span className="text-[13.5px] text-muted-foreground font-mono">,{decPart}</span>
                         </Inline>
+                        {faltaDaParcial(selected) !== null && <div className="mt-1 text-[12px] text-muted-foreground">falta {brl(faltaDaParcial(selected) ?? 0)}</div>}
                         {vsAvg && (
                           <div
                             className="mt-1 text-[11px] text-muted-foreground tabular-nums"
@@ -2363,11 +2360,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       ? (temNf
                           ? { tone: 'pos' as const, glyph: '✓', head: 'Nada pendente.', sub: 'Pago e com NF vinculada.' }
                           : { tone: 'warn' as const, glyph: '!', head: 'Pago, mas sem NF.', sub: 'Falta vincular o documento fiscal.' })
-                      : selected.status === 'atrasado'
-                        ? { tone: 'neg' as const, glyph: '!', head: dias != null && dias <= -1 ? `Vencida há ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'dia' : 'dias'} — cobrar.` : 'Vencida — cobrar.', sub: selected.contraparte || 'Cobrança pendente.' }
-                        : selected.status === 'vencendo'
-                          ? { tone: 'warn' as const, glyph: '!', head: dias != null && dias > 0 ? `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}.` : 'Vence hoje — preparar cobrança.', sub: selected.contraparte || 'Prepare a cobrança.' }
-                          : { tone: 'muted' as const, glyph: '•', head: dias != null && dias > 0 ? `Em aberto — vence em ${dias} dias.` : 'Em aberto.', sub: 'Nada urgente por agora.' };
+                      : selected.status === 'atrasado' || selected.status === 'vencendo'
+                        ? avisoVencimento(selected.kind, selected.status, dias, selected.contraparte)
+                        : { tone: 'muted' as const, glyph: '•', head: dias != null && dias > 0 ? `Em aberto — vence em ${dias} dias.` : 'Em aberto.', sub: 'Nada urgente por agora.' };
                     const t = {
                       pos: { box: 'bg-success/10 ring-success/25', ic: 'bg-success text-success-foreground' },
                       warn: { box: 'bg-warning/10 ring-warning/30', ic: 'bg-warning text-warning-foreground' },
@@ -2395,14 +2390,14 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
 
                   {/* FA-5 — Vínculos: chips estruturados derivados dos tokens #V-/#OS- da descrição
                       + nfe_numero (mesma fonte do FinCrossLinkify; não inventa dado). */}
-                  <FinVinculosChips descricao={selected.descricao} nfeNumero={selected.nfe_numero} />
+                  <FinVinculosChips nomes={selected.referencias} descricao={selected.descricao} nfeNumero={selected.nfe_numero} />
 
                   {/* FA-5 — ficha de identificação em fin-kv-card (lavanda sutil); MANTÉM os 17
                       campos WR ([W] 2026-06-11). Onda 18 grid 2-col canon. */}
                   <div className="fin-kv-card grid grid-cols-2 gap-y-3 gap-x-3">
                     <div>
                       <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Contraparte</div>
-                      <div className="mt-0.5 font-medium text-foreground"><CopyVal text={selected.contraparte}>{selected.contraparte}</CopyVal></div>
+                      <div className="mt-0.5 font-medium text-foreground"><CopyVal text={semMarcaDaOrigem(selected.contraparte, selected.referencias)}>{semMarcaDaOrigem(selected.contraparte, selected.referencias)}</CopyVal></div>
                       {selected.contraparte_doc && <div className="text-[11px] text-muted-foreground font-mono">{selected.contraparte_doc}</div>}
                     </div>
                     <div>
@@ -2438,7 +2433,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                           const Icon = formaPagamentoIcon(selected.forma_pagamento);
                           return Icon ? <Icon className="h-4 w-4 text-muted-foreground" aria-hidden /> : null;
                         })()}
-                        <span>{formaPagamentoLabel(selected.forma_pagamento)}</span>
+                        <span>{selected.forma_pagamento_nome || formaPagamentoLabel(selected.forma_pagamento)}</span>
                         {selected.forma_pagamento_realizada && (
                           <span className="text-[10px] text-muted-foreground">· da baixa</span>
                         )}
@@ -2639,6 +2634,15 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                           ✗ Rejeitado — bloqueado pra pagamento
                         </span>
                       )}
+                      {selected.aprovacao_status === 'rejeitado' && (
+                        <button
+                          type="button"
+                          className="os-btn ghost ml-2"
+                          onClick={() => router.post(`/financeiro/unificado/${selected.id}/solicitar-aprovacao`, {}, { preserveScroll: true })}
+                        >
+                          Pedir aprovação de novo
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -2667,12 +2671,12 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       <span className="ml-1">Ver NFe</span>
                     </Button>
                   )}
-                  {/* FA-5 P5/S3 — recibo imprimível com identidade Oimpresso (client-side iframe;
+                  {/* FA-5 P5/S3 — recibo imprimível com o nome da empresa (client-side iframe;
                       o módulo não tem rota server-side de recibo — verificado FA-5).
                       UC-FBT-17 (2026-12-11): só com pagamento, e ícone de recibo (não impressora),
                       para não ser confundido com imprimir boleto. */}
                   {mostraRecibo(selected) && (
-                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => printReciboTitulo(selected)} data-contract="fin-recibo">
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => imprimirRecibo(selected, pageProps.business?.name)} data-contract="fin-recibo">
                       <Receipt className="h-4 w-4" aria-hidden />
                       <span className="ml-1">Recibo</span>
                     </Button>
@@ -2725,8 +2729,20 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       </Button>
                     )
                   )}
+                  {recursos?.estornar_na_tela && (selected.status === 'recebido' || selected.status === 'pago') && (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" onClick={() => setDesfazerAberto(true)} data-contract="fin-desfazer-baixa">
+                      Desfazer {selected.kind === 'receivable' ? 'recebimento' : 'pagamento'}
+                    </Button>
+                  )}
+                  {recursos?.perda && podeDarComoPerda(selected) && (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" onClick={() => setPerdaAberta(true)} data-contract="fin-dar-como-perda">
+                      Dar como perda
+                    </Button>
+                  )}
+                  {linkDePagamento && selected.kind === 'receivable' && selected.status !== 'recebido' && <FinLinkDePagamento key={`link-${selected.id}`} titulo={selected} />}
+                  {!recursos?.estornar_na_tela && <FinEstornarBaixa key={selected.id} lancamento={selected} pode={podeEstornar} />}
                   {(selected.status !== 'recebido' && selected.status !== 'pago') && (
-                    <Button onClick={() => openBaixa(selected.id)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
+                    <Button onClick={() => openBaixa(selected.id)} disabled={semAprovacaoParaPagar(selected)} className="fin-foot-mark-btn" title={selected.kind === 'receivable' ? 'Marcar recebido (atalho R)' : 'Marcar pago (atalho R)'}>
                       <span aria-hidden>✓</span>
                       <span className="ml-1">{selected.kind === 'receivable' ? 'Recebi' : 'Paguei'}</span>
                       <kbd className="fin-kbd fin-kbd-acc">R</kbd>
@@ -2863,6 +2879,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                 Agrupar ({selectedRows.size})
               </Button>
             )}
+            {renegociar && (
+              <Button size="sm" variant="outline" className="h-7 px-3 text-[12px]" onClick={() => setRenegociarOpen(true)}>
+                Renegociar ({selectedRows.size})
+              </Button>
+            )}
             {/* Onda 15 (2026-05-20): bulk edit categoria em lote */}
             <Button
               size="sm"
@@ -2916,11 +2937,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               Total saída: <b className="fin-num-neg">{brl(footerSummary.saida)}</b>
             </span>
             <span className="spacer" />
-            <span><kbd>⌘K</kbd> palette</span>
+            <span><kbd>⌘K</kbd> comandos</span>
             <span><kbd>/</kbd> buscar</span>
             <span><kbd>J</kbd>/<kbd>K</kbd> navegar</span>
-            <span><kbd>␣</kbd> dar baixa (abre a confirmação)</span>
-            <span><kbd>B</kbd> favoritar linha</span>
+            <span><kbd>␣</kbd> dar baixa</span>
+            <span><kbd>B</kbd> favoritar</span>
             <FinTroubleButton onClick={() => setTroubleOpen(true)} />
             {favs.count > 0 && (
               <span>{favs.count} favorito{favs.count === 1 ? '' : 's'} ★</span>
@@ -3026,6 +3047,17 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         />
       )}
 
+      {renegociar && renegociarOpen && (
+        <FinRenegociarSheet
+          open
+          onClose={() => setRenegociarOpen(false)}
+          onFeito={() => { setRenegociarOpen(false); clearSelection(); }}
+          selecionadas={lancamentos.filter((l) => selectedRows.has(l.id))}
+          contas={contas}
+          podeDarDesconto={renegociar.pode_dar_desconto}
+          acrescimo={acrescimoPorAtraso}
+        />
+      )}
       {bulkAgruparOpen && (
         <FinAgruparSheet
           open={bulkAgruparOpen}
@@ -3035,6 +3067,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             numero: l.numero,
             kind: l.kind,
             contraparte: l.contraparte,
+            cliente_id: l.cliente_id,
             valor_aberto: l.valor_aberto,
           }))}
           onConfirmar={(vencimento) => submitBulk('agrupar', { vencimento }, () => setBulkAgruparOpen(false))}
@@ -3113,12 +3146,23 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               // (protótipo financeiro-ops.jsx:69-75). Realizada não conta — título
               // aberto ainda não tem baixa; o guard é só honestidade do dado.
               forma_pagamento: baixaLanc.forma_pagamento_realizada ? null : baixaLanc.forma_pagamento,
+              vencimento: baixaLanc.vencimento,
+              acrescimo_pago_ate: baixaLanc.acrescimo_pago_ate,
             }}
             contas={contas}
             planos={planosConta}
+            acrescimos={recursos?.acrescimos_na_baixa === true}
+            acrescimo={acrescimoPorAtraso}
           />
         ) : null;
       })()}
+      {desfazerAberto && selected && (
+        <FinDesfazerSheet id={selected.id} contraparte={selected.contraparte} valor={selected.valor} recebimento={selected.kind === 'receivable'}
+          onClose={() => setDesfazerAberto(false)} />
+      )}
+      {perdaAberta && selected && (
+        <FinPerdaSheet id={selected.id} contraparte={selected.contraparte} aberto={selected.valor_aberto} onClose={() => setPerdaAberta(false)} />
+      )}
 
       {/* Onda 25 (2026-05-25) US-FIN-021 — Sheet Insert manual (substitui stub /unificado/novo) */}
       {createTipo && (

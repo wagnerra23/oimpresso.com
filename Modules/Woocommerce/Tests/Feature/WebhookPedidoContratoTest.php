@@ -1,0 +1,372 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Utils\ModuleUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Modules\Woocommerce\Jobs\EnviarEstoqueWooJob;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+/**
+ * Contrato do webhook público de pedidos da loja WooCommerce (POST /webhook/order-created/{id} e irmãos).
+ *
+ * Lote 0 da auditoria do módulo (2026-12-22). Cada caso entra pela rota HTTP de verdade, com o corpo
+ * assinado como a loja assina (base64 do HMAC-SHA256 do corpo cru), e confere o que ficou gravado.
+ *
+ * Tenant de teste 98 contra o cliente fictício 99 (ADR 0358). Tudo dentro de DatabaseTransactions.
+ * O pacote `woocommerce_module` é decidido por `$GLOBALS['woo_pacote']` (ModuleUtil falso, como no
+ * EstoqueVoltaParaWooContratoTest), para o caso "sem pacote" não depender do seed do Superadmin.
+ */
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasColumn('transactions', 'woocommerce_order_id')) {
+        $this->markTestSkipped('Precisa do schema MySQL do UltimatePOS com as colunas do WooCommerce (ADR 0358).');
+    }
+    $this->b98 = (int) $this->seededTenant()->id;
+    $this->b99 = (int) $this->seededSupportClientTenant()->id;
+    $this->loc98 = (int) DB::table('business_locations')->where('business_id', $this->b98)->value('id');
+    if ($this->loc98 === 0) {
+        $this->markTestSkipped('Tenant 98 sem local de venda no seed.');
+    }
+
+    // Baixa de estoque de produto ligado à loja agenda o envio para a Woo (US-WOO-007): aqui não sai nada.
+    Queue::fake();
+
+    $GLOBALS['woo_pacote'] = [$this->b98, $this->b99];
+    $mu = Mockery::mock(ModuleUtil::class)->makePartial();
+    $mu->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($biz, $perm) => $perm === 'woocommerce_module' && in_array((int) $biz, $GLOBALS['woo_pacote'], true));
+    app()->instance(ModuleUtil::class, $mu);
+
+    $this->segredo98 = 'wh98-'.bin2hex(random_bytes(12));
+    $this->segredo99 = 'wh99-'.bin2hex(random_bytes(12));
+    wooWhConfigurar($this->b98, $this->loc98, $this->segredo98);
+    wooWhConfigurar($this->b99, null, $this->segredo99);
+});
+
+/** Liga a API (local de venda) e grava o mesmo segredo nos 4 eventos. */
+function wooWhConfigurar(int $biz, ?int $loc, ?string $segredo): void
+{
+    DB::table('business')->where('id', $biz)->update([
+        'quantity_precision' => 2,
+        'woocommerce_api_settings' => json_encode(['location_id' => $loc, 'woocommerce_app_url' => 'https://loja-'.$biz.'.example']),
+        'woocommerce_wh_oc_secret' => $segredo,
+        'woocommerce_wh_ou_secret' => $segredo,
+        'woocommerce_wh_od_secret' => $segredo,
+        'woocommerce_wh_or_secret' => $segredo,
+    ]);
+}
+
+/** Pedido no formato da API wc/v2, sem cliente cadastrado (comprador convidado). */
+function wooWhPedido(int $id, array $linhas = [], string $status = 'pending', string $total = '0.00'): array
+{
+    $endereco = ['first_name' => 'Comprador', 'last_name' => 'Teste', 'company' => '', 'address_1' => 'Rua Teste 1',
+        'address_2' => '', 'city' => 'Cidade', 'state' => 'SC', 'postcode' => '88000000', 'country' => 'BR'];
+
+    return [
+        'id' => $id, 'number' => 'WOO-'.$id, 'status' => $status, 'customer_id' => 0,
+        'total' => $total, 'discount_total' => '0.00', 'shipping_total' => '0.00',
+        'date_created' => '2026-12-22 10:00:00', 'date_paid' => '2026-12-22 10:00:00',
+        'payment_method_title' => 'Teste', 'shipping_lines' => [], 'line_items' => $linhas,
+        'billing' => $endereco + ['email' => 'pedido-'.$id.'@example.test', 'phone' => ''],
+        'shipping' => $endereco,
+    ];
+}
+
+function wooWhAssinar(string $corpo, string $segredo): string
+{
+    return base64_encode(hash_hmac('sha256', $corpo, $segredo, true));
+}
+
+function wooWhPost($teste, string $evento, $biz, array $pedido, ?string $assinatura): \Illuminate\Testing\TestResponse
+{
+    $corpo = json_encode($pedido);
+    $servidor = ['CONTENT_TYPE' => 'application/json'];
+    if ($assinatura !== null) {
+        $servidor['HTTP_X_WC_WEBHOOK_SIGNATURE'] = $assinatura;
+    }
+
+    return $teste->call('POST', '/webhook/'.$evento.'/'.$biz, [], [], [], $servidor, $corpo);
+}
+
+/** O que um pedido pode ter gravado: vendas com o id da loja, contato do comprador e log de sync. */
+function wooWhRastro(int $pedidoId, array $empresas): array
+{
+    return [
+        'vendas' => DB::table('transactions')->where('woocommerce_order_id', $pedidoId)->count(),
+        'contatos' => DB::table('contacts')->where('email', 'pedido-'.$pedidoId.'@example.test')->count(),
+        'logs' => DB::table('woocommerce_sync_logs')->whereIn('business_id', $empresas)->count(),
+    ];
+}
+
+/**
+ * Produto simples ligado à loja, com $qtd no local de venda e a compra de estoque inicial que o
+ * mapeamento compra×venda (FIFO) consome quando o pedido vira venda final.
+ */
+function wooWhProduto(int $biz, int $loc, float $qtd, int $wooId): array
+{
+    $user = (int) DB::table('users')->where('business_id', $biz)->value('id');
+    $unit = (int) DB::table('units')->insertGetId([
+        'business_id' => $biz, 'actual_name' => 'Unidade', 'short_name' => 'un', 'allow_decimal' => 1,
+        'created_by' => $user, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $prod = (int) DB::table('products')->insertGetId([
+        'name' => 'Produto Woo '.uniqid(), 'business_id' => $biz, 'unit_id' => $unit, 'type' => 'single',
+        'tax_type' => 'inclusive', 'sku' => 'SKU-'.uniqid(), 'barcode_type' => 'C128', 'enable_stock' => 1,
+        'woocommerce_product_id' => $wooId, 'woocommerce_disable_sync' => 0,
+        'created_by' => $user, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $pv = (int) DB::table('product_variations')->insertGetId([
+        'name' => 'DUMMY', 'product_id' => $prod, 'is_dummy' => 1, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $var = (int) DB::table('variations')->insertGetId([
+        'name' => 'DUMMY', 'product_id' => $prod, 'sub_sku' => 'SKU-'.uniqid(), 'product_variation_id' => $pv,
+        'default_purchase_price' => 1, 'dpp_inc_tax' => 1, 'profit_percent' => 0, 'default_sell_price' => 1,
+        'sell_price_inc_tax' => 1, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('variation_location_details')->insert([
+        'product_id' => $prod, 'product_variation_id' => $pv, 'variation_id' => $var, 'location_id' => $loc,
+        'qty_available' => $qtd, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $compra = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $biz, 'location_id' => $loc, 'type' => 'opening_stock', 'status' => 'received',
+        'transaction_date' => now()->subDay(), 'created_by' => $user, 'essentials_duration' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('purchase_lines')->insert([
+        'transaction_id' => $compra, 'product_id' => $prod, 'variation_id' => $var, 'quantity' => $qtd,
+        'purchase_price' => 1, 'purchase_price_inc_tax' => 1, 'item_tax' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return ['produto' => $prod, 'variacao' => $var, 'woo' => $wooId];
+}
+
+/** Linha de pedido da loja para um produto criado por wooWhProduto. */
+function wooWhLinha(array $p, int $qtd, string $total): array
+{
+    return ['id' => random_int(1, 999999), 'product_id' => $p['woo'], 'variation_id' => 0, 'quantity' => $qtd,
+        'total' => $total, 'total_tax' => '0.00', 'taxes' => [], 'name' => 'Item', 'sku' => 'SKU'];
+}
+
+function wooWhEstoque(array $p, int $loc): float
+{
+    return (float) DB::table('variation_location_details')
+        ->where('variation_id', $p['variacao'])->where('location_id', $loc)->value('qty_available');
+}
+
+function wooWhNovoId(): int
+{
+    return random_int(800000000, 899999999);
+}
+
+test('assinatura válida com o segredo da própria empresa cria a venda', function () {
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id);
+    $logsAntes = DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count();
+
+    wooWhPost($this, 'order-created', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    $vendas = DB::table('transactions')->where('woocommerce_order_id', $id)->get();
+    expect($vendas)->toHaveCount(1);
+    expect((int) $vendas[0]->business_id)->toBe($this->b98);
+    expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logsAntes + 1);
+});
+
+test('assinatura inválida não grava nada', function () {
+    $id = wooWhNovoId();
+    $antes = wooWhRastro($id, [$this->b98, $this->b99]);
+
+    wooWhPost($this, 'order-created', $this->b98, wooWhPedido($id), wooWhAssinar('outro corpo', $this->segredo98));
+    wooWhPost($this, 'order-created', $this->b98, wooWhPedido($id), null);
+
+    expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
+});
+
+test('segredo vazio recusa até a assinatura calculada com a chave vazia', function (?string $vazio) {
+    wooWhConfigurar($this->b98, $this->loc98, $vazio);
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id);
+    $antes = wooWhRastro($id, [$this->b98, $this->b99]);
+
+    foreach (['order-created', 'order-restored'] as $evento) {
+        wooWhPost($this, $evento, $this->b98, $pedido, wooWhAssinar(json_encode($pedido), ''));
+    }
+
+    expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
+})->with(['nulo' => [null], 'texto vazio' => ['']]);
+
+test('empresa sem o pacote woocommerce_module não grava nada, mesmo com assinatura válida', function () {
+    $GLOBALS['woo_pacote'] = [$this->b99];
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id);
+    $antes = wooWhRastro($id, [$this->b98, $this->b99]);
+
+    wooWhPost($this, 'order-created', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
+});
+
+test('a empresa 98 recusa o pedido assinado com o segredo da 99', function () {
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id);
+    $antes = wooWhRastro($id, [$this->b98, $this->b99]);
+
+    foreach (['order-created', 'order-updated', 'order-deleted', 'order-restored'] as $evento) {
+        wooWhPost($this, $evento, $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo99));
+    }
+
+    expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
+});
+
+test('empresa inexistente, sem pacote e assinatura errada recebem a mesma resposta', function () {
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id);
+    $inexistente = (int) DB::table('business')->max('id') + 1000;
+
+    $semEmpresa = wooWhPost($this, 'order-created', $inexistente, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+    $assinaturaErrada = wooWhPost($this, 'order-created', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo99));
+    $GLOBALS['woo_pacote'] = [];
+    $semPacote = wooWhPost($this, 'order-created', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    foreach ([$assinaturaErrada, $semPacote] as $r) {
+        expect($r->status())->toBe($semEmpresa->status());
+        expect($r->getContent())->toBe($semEmpresa->getContent());
+    }
+    expect(DB::table('transactions')->where('woocommerce_order_id', $id)->count())->toBe(0);
+});
+
+test('pedido excluído na loja devolve ao estoque todas as linhas da venda', function () {
+    $a = wooWhProduto($this->b98, $this->loc98, 10, random_int(100000, 199999));
+    $b = wooWhProduto($this->b98, $this->loc98, 20, random_int(200000, 299999));
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id, [wooWhLinha($a, 3, '30.00'), wooWhLinha($b, 5, '50.00')], 'completed', '80.00');
+
+    wooWhPost($this, 'order-created', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    // A venda nasceu final e baixou as duas linhas: sem isto, "voltou ao estoque" seria vácuo.
+    $venda = DB::table('transactions')->where('woocommerce_order_id', $id)->first();
+    expect($venda->status)->toBe('final');
+    expect(DB::table('transaction_sell_lines')->where('transaction_id', $venda->id)->count())->toBe(2);
+    expect(wooWhEstoque($a, $this->loc98))->toBe(7.0);
+    expect(wooWhEstoque($b, $this->loc98))->toBe(15.0);
+
+    wooWhPost($this, 'order-deleted', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    expect(DB::table('transactions')->where('id', $venda->id)->value('status'))->toBe('draft');
+    // Caminho 1: a linha de estoque do local, lida do banco. Conta à mão: 10 - 3 + 3 e 20 - 5 + 5.
+    expect(wooWhEstoque($a, $this->loc98))->toBe(10.0);
+    expect(wooWhEstoque($b, $this->loc98))->toBe(20.0);
+    // Caminho 2: a quantidade que o módulo mandaria para a loja (EnviarEstoqueWooJob), por outra consulta.
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $a['produto']))->toBe('10.00');
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $b['produto']))->toBe('20.00');
+});
+
+test('pedido excluído que nunca virou venda é ignorado sem erro', function () {
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id);
+    $antes = wooWhRastro($id, [$this->b98, $this->b99]);
+    Log::spy();
+
+    $r = wooWhPost($this, 'order-deleted', $this->b98, $pedido, wooWhAssinar(json_encode($pedido), $this->segredo98));
+
+    $r->assertOk();
+    Log::shouldNotHaveReceived('emergency');
+    expect(wooWhRastro($id, [$this->b98, $this->b99]))->toBe($antes);
+});
+
+test('o mesmo pedido entregue de novo, e cruzado com o sync, termina com uma venda e uma baixa', function () {
+    $a = wooWhProduto($this->b98, $this->loc98, 10, random_int(300000, 399999));
+    $id = wooWhNovoId();
+    $pedido = wooWhPedido($id, [wooWhLinha($a, 3, '30.00')], 'completed', '30.00');
+    $assinatura = wooWhAssinar(json_encode($pedido), $this->segredo98);
+
+    // Reentrega do webhook (a loja reenvia depois de timeout) e o cron syncOrders cruzando.
+    wooWhPost($this, 'order-created', $this->b98, $pedido, $assinatura);
+    wooWhPost($this, 'order-created', $this->b98, $pedido, $assinatura);
+    $empresa = \App\Business::findOrFail($this->b98);
+    $resultado = app(\Modules\Woocommerce\Utils\WoocommerceUtil::class)->createNewSaleFromOrder(
+        $this->b98, $empresa->owner_id, json_decode(json_encode($pedido)),
+        ['id' => $this->b98, 'accounting_method' => $empresa->accounting_method, 'location_id' => $this->loc98, 'business' => $empresa],
+    );
+
+    expect($resultado)->toBeTrue();
+    $vendas = DB::table('transactions')->where('woocommerce_order_id', $id)->pluck('id');
+    expect($vendas)->toHaveCount(1);
+    expect(DB::table('transaction_sell_lines')->where('transaction_id', $vendas[0])->sum('quantity'))->toEqual(3);
+    // Caminho 1: estoque do local lido do banco. Conta à mão: 10 - 3 (uma baixa, não duas).
+    expect(wooWhEstoque($a, $this->loc98))->toBe(7.0);
+    // Caminho 2: o mapeamento compra×venda (FIFO) consumiu 3 da compra inicial, não 6.
+    expect((float) DB::table('purchase_lines')->where('variation_id', $a['variacao'])->value('quantity_sold'))->toBe(3.0);
+    expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $a['produto']))->toBe('7.00');
+});
+
+/** Corpo cru (pode nem ser JSON), assinado com o segredo do evento. */
+function wooWhPostCru($teste, string $evento, $biz, string $corpo, string $segredo): \Illuminate\Testing\TestResponse
+{
+    $servidor = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WC_WEBHOOK_SIGNATURE' => wooWhAssinar($corpo, $segredo)];
+
+    return $teste->call('POST', '/webhook/'.$evento.'/'.$biz, [], [], [], $servidor, $corpo);
+}
+
+/** id e status de toda venda da empresa: o que o aviso de exclusão não pode mudar. */
+function wooWhStatusDaEmpresa(int $biz): array
+{
+    return DB::table('transactions')->where('business_id', $biz)->orderBy('id')->pluck('status', 'id')->all();
+}
+
+test('aviso de exclusão sem id do pedido não mexe em venda comum da empresa', function (string $corpo) {
+    // Venda comum (balcão), final, sem pedido da loja: woocommerce_order_id nulo. Baixou 2 de 10.
+    $p = wooWhProduto($this->b98, $this->loc98, 8, random_int(300000, 399999));
+    $user = (int) DB::table('users')->where('business_id', $this->b98)->value('id');
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $this->b98, 'location_id' => $this->loc98, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'paid', 'transaction_date' => now(), 'created_by' => $user, 'final_total' => 0,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transaction_sell_lines')->insert([
+        'transaction_id' => $venda, 'product_id' => $p['produto'], 'variation_id' => $p['variacao'], 'quantity' => 2,
+        'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $antes = wooWhStatusDaEmpresa($this->b98);
+    $logs = DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count();
+    expect($antes[$venda])->toBe('final');
+
+    $r = wooWhPostCru($this, 'order-deleted', $this->b98, $corpo, $this->segredo98);
+
+    $r->assertOk();
+    // Nenhuma venda da empresa mudou de status (sem id, a consulta virava whereNull e pegava a primeira).
+    expect(wooWhStatusDaEmpresa($this->b98))->toBe($antes);
+    expect(wooWhEstoque($p, $this->loc98))->toBe(8.0);
+    expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logs);
+})->with([
+    'sem o campo id' => ['{"number":"1"}'],
+    'id nulo' => ['{"id":null}'],
+    'id zero' => ['{"id":0}'],
+    'corpo que não é JSON' => ['isto nao e json'],
+]);
+
+test('pedido criado sem id não grava venda nem log e não confunde com venda comum', function (string $corpo) {
+    // Venda comum (balcão), final, com woocommerce_order_id nulo: a busca de "já existe" não pode achá-la.
+    $user = (int) DB::table('users')->where('business_id', $this->b98)->value('id');
+    DB::table('transactions')->insert([
+        'business_id' => $this->b98, 'location_id' => $this->loc98, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'paid', 'transaction_date' => now(), 'created_by' => $user, 'final_total' => 0,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $antes = wooWhStatusDaEmpresa($this->b98);
+    $logs = DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count();
+
+    $r = wooWhPostCru($this, 'order-created', $this->b98, $corpo, $this->segredo98);
+
+    $r->assertOk();
+    expect(wooWhStatusDaEmpresa($this->b98))->toBe($antes);
+    expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logs);
+})->with([
+    'id nulo' => ['{"id":null,"number":"9"}'],
+    'sem o campo id' => ['{"number":"9"}'],
+]);

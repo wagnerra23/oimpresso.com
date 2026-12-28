@@ -1,0 +1,92 @@
+// O que os papéis da venda (resumo, recibo 80mm, orçamento A4) têm em comum: quem é a empresa, a conta que fecha
+// com o total gravado e o nome da forma de pagamento.
+
+/** Dados da empresa no alto do papel (servidor: App\Services\Sells\EmpresaNoPapel). Campo sem cadastro vem nulo e não sai. */
+export interface EmpresaNoPapel {
+  nome: string;
+  cnpj: string | null;
+  ie: string | null;
+  endereco: string | null;
+  telefone: string | null;
+  email: string | null;
+  site: string | null;
+}
+
+export interface LinhaDoPapel {
+  id: number | string;
+  nome: string;
+  codigo?: string | null;
+  quantidade: number;
+  unidade?: string | null;
+  unitario: number;
+  total: number;
+}
+
+const FORMA: Record<string, string> = {
+  cash: 'Dinheiro',
+  card: 'Cartão',
+  cheque: 'Cheque',
+  bank_transfer: 'Transferência',
+  other: 'Outros',
+  custom_pay_1: 'Pix',
+  custom_pay_2: 'Boleto',
+  custom_pay_3: 'Crediário',
+};
+
+export const nomeDaForma = (metodo: string): string => FORMA[metodo] ?? metodo;
+
+/** Uma linha por forma de pagamento, já sem o troco. */
+export function pagamentosDoPapel(pagamentos: { amount: number; method: string; troco?: boolean }[]): { forma: string; valor: number }[] {
+  const porForma = new Map<string, number>();
+  for (const p of pagamentos) {
+    const forma = nomeDaForma(p.method);
+    porForma.set(forma, (porForma.get(forma) ?? 0) + (p.troco ? -1 : 1) * p.amount);
+  }
+  return [...porForma].map(([forma, valor]) => ({ forma, valor })).filter((p) => Math.abs(p.valor) >= 0.005);
+}
+
+/**
+ * As linhas entre a soma dos itens e o total. O total é o gravado na venda, nunca recalculado: o que faltar para
+ * chegar nele sai como desconto, o que sobrar como acréscimo. Assim a conta do papel sempre fecha.
+ */
+export function contaDoPapel(itens: { total: number }[], total: number, frete = 0): { nome: string; valor: number }[] {
+  const subtotal = itens.reduce((s, i) => s + i.total, 0);
+  const diferenca = Math.round((total - subtotal - frete) * 100) / 100;
+  const linhas = [
+    ...(frete > 0 ? [{ nome: 'Frete', valor: frete }] : []),
+    ...(diferenca < 0 ? [{ nome: 'Desconto', valor: diferenca }] : []),
+    ...(diferenca > 0 ? [{ nome: 'Acréscimos', valor: diferenca }] : []),
+  ];
+  return linhas.length ? [{ nome: 'Subtotal', valor: subtotal }, ...linhas] : [];
+}
+
+interface DetalheDaVenda {
+  lines: { id: number; product_name: string; variacao?: string | null; product_sku: string; quantity: number; subtotal: number; unit: string }[];
+  itens_texto?: { id: number; codigo: string | null; descricao: string; quantidade: number; unidade: string | null; valor_unitario: number | null }[];
+  valores_a_parte?: { nome: string; valor: number }[];
+}
+
+/** Tudo que a tela da venda lista como item: produto, item importado sem cadastro e valor à parte (mão de obra). */
+export function linhasDoPapel(d: DetalheDaVenda): LinhaDoPapel[] {
+  return [
+    ...d.lines.map((l) => ({
+      id: l.id,
+      nome: l.variacao ? `${l.product_name} · ${l.variacao}` : l.product_name,
+      codigo: l.product_sku || null,
+      quantidade: l.quantity,
+      unidade: l.unit || null,
+      unitario: l.quantity ? l.subtotal / l.quantity : 0,
+      total: l.subtotal,
+    })),
+    ...(d.itens_texto ?? []).map((i) => ({
+      id: `texto-${i.id}`,
+      nome: i.descricao,
+      codigo: i.codigo,
+      quantidade: i.quantidade,
+      unidade: i.unidade,
+      unitario: i.valor_unitario ?? 0,
+      total: (i.valor_unitario ?? 0) * i.quantidade,
+    })),
+    ...(d.valores_a_parte ?? []).map((v, n) => ({ id: `a-parte-${n}`, nome: v.nome, quantidade: 1, unitario: v.valor, total: v.valor })),
+  ];
+}

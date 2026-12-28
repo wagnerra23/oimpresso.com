@@ -54,8 +54,10 @@ use Modules\Whatsapp\Http\Middleware\VerifyZapiSignature;
 use Modules\Whatsapp\Listeners\DispatchToJanaBot;
 use Modules\ComunicacaoVisual\Events\InstalacaoAgendada;
 use Modules\ComunicacaoVisual\Events\InstalacaoConcluida;
+use Modules\ComunicacaoVisual\Events\OsPronta;
 use Modules\Whatsapp\Listeners\NotifyInstalacaoConcluidaCvCustomer;
 use Modules\Whatsapp\Listeners\NotifyInstalacaoCvCustomer;
+use Modules\Whatsapp\Listeners\NotifyOsProntaCvCustomer;
 use Modules\Whatsapp\Listeners\NotifyRepairCustomer;
 use Modules\Whatsapp\Listeners\TouchCustomerMemoryOnMessage;
 use Modules\Whatsapp\Listeners\PublishMessageReceivedToCentrifugo;
@@ -96,6 +98,7 @@ class WhatsappServiceProvider extends ServiceProvider
     {
         $this->registerConfig();
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        $this->loadViewsFrom(__DIR__.'/../Resources/views', 'whatsapp');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'whatsapp');
         $this->registerMiddleware();
 
@@ -119,6 +122,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 AutoLinkConversationContactsCommand::class, // US-WA-078 — backfill auto-link Contact CRM
                 ImportHistoryCommand::class,            // US-WA-080 — import histórico Baileys 90d
                 LidBackfillCommand::class,              // US-WA-093 P1 — backfill LID→phone de messages.payload histórico
+                \Modules\Whatsapp\Console\Commands\RotinaDoAtendimentoCommand::class, // US-WA-335 — cron 1 min
                 SlaScanCommand::class,                  // CYCLE-07 PR-2 — scan SLA policies + alertas escalation
                 MetricsAggregateCommand::class,         // US-WA-021/041 — snapshot diário métricas (CYCLE-07 PR-3)
                 ChannelsReconcilerCommand::class,       // 2026-05-13 — auto-fix drift channels↔daemon (cron 5min)
@@ -153,6 +157,8 @@ class WhatsappServiceProvider extends ServiceProvider
         // Dispara OmnichannelMessageReceived/Sent para o listener Centrifugo
         // publicar em `omnichannel:business:{id}` (US-WA-059).
         Message::observe(MessageObserver::class);
+        // US-WA-335: situação, fila ou responsável mudou → registro do atendimento, avisos e distribuição.
+        \Modules\Whatsapp\Entities\Conversation::updated(fn ($c) => app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class)->conversaMudou($c));
 
         // Observer da entidade Channel (sync Laravel→daemon Baileys)
         // Quando status transita pra banned/disconnected/removed/setup OU
@@ -202,12 +208,19 @@ class WhatsappServiceProvider extends ServiceProvider
         if (class_exists(InstalacaoConcluida::class)) {
             Event::listen(InstalacaoConcluida::class, [NotifyInstalacaoConcluidaCvCustomer::class, 'handle']);
         }
+        // CV: OS pronta → aviso ao cliente; só com a função ligada na empresa (US-COMVIS-031).
+        if (class_exists(OsPronta::class)) {
+            Event::listen(OsPronta::class, [NotifyOsProntaCvCustomer::class, 'handle']);
+        }
 
         // NF-e autorizada → DANFE por WhatsApp (US-WA-321; flag whatsapp.aviso_automatico.danfe_enabled).
         // class_exists: o NfeBrasil pode não estar instalado nesta base.
         if (class_exists(\Modules\NfeBrasil\Events\NFeAutorizada::class)) {
             Event::listen(\Modules\NfeBrasil\Events\NFeAutorizada::class, [\Modules\Whatsapp\Listeners\EnviarDanfePorWhatsapp::class, 'handle']);
         }
+
+        // Chamado encerrado → avisa quem atende e, na empresa que ligou, o cliente (US-WA-335).
+        Event::listen(\App\Events\ChamadoRespondido::class, [\Modules\Whatsapp\Services\Atendimento\ChamadoDaConversa::class, 'terminou']);
 
         // Centrifugo real-time UI (ADR 0058) — publica em whatsapp:business:{id} channel
         Event::listen(WhatsappMessageReceived::class, PublishMessageReceivedToCentrifugo::class);
@@ -256,6 +269,14 @@ class WhatsappServiceProvider extends ServiceProvider
     {
         $this->app->register(RouteServiceProvider::class);
 
+        // US-WA-335: leem a configuração da empresa uma vez por pedido (scoped limpa entre jobs da fila).
+        $this->app->scoped(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class);
+        $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\HorarioDeTrabalho::class);
+        $this->app->bind(\App\Contracts\Chamados\PrazoDoChamado::class, \Modules\Whatsapp\Services\Recursos\PrazoDoChamadoDaEmpresa::class);
+        $this->app->scoped(\Modules\Whatsapp\Services\Atendimento\Filas::class);
+        // O assistente de ajuda fica por cima do assistente do ramo, seja qual for o módulo que o registrou.
+        $this->app->extend(\App\Contracts\Motor\AtendenteDoCliente::class, fn ($doRamo, $app) => $app->makeWith(\Modules\Whatsapp\Services\BotMenu\AtendenteComArtigos::class, ['doRamo' => $doRamo]));
+
         // Drivers como singletons (stateless — só lógica HTTP).
         // Resolução por business é feita em runtime via DriverFactory::make($config).
         $this->app->singleton(ZapiDriver::class);
@@ -269,6 +290,7 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->app->singleton(CentrifugoPublisher::class);
 
         // US-WA-319 — aviso automático ao cliente visto de fora do módulo (lembrete da oficina, prova da arte).
+        $this->app->bind(\App\Contracts\Atendimento\AssistenteNoWhatsapp::class, \Modules\Whatsapp\Services\BotMenu\RegistrosDoAssistente::class); // US-WA-333
         $this->app->bind(\App\Contracts\Atendimento\AvisaClienteWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
         // US-FIN-033 · US-RB-059: aviso de cobrança pelo canal marcado "atende cobrança" (`handles_billing`).
         $this->app->bind(\App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
@@ -292,6 +314,9 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Atendimento\AtendimentoDoApp::class, \Modules\Whatsapp\Http\Controllers\Api\AppAtendimentoController::class);
         // US-SELL-071 — pesquisa de satisfação depois da entrega pelo CSAT do WhatsApp (o núcleo não importa o módulo).
         $this->app->bind(\App\Contracts\Atendimento\EnviaPesquisaSatisfacao::class, \Modules\Whatsapp\Services\Csat\PesquisaSatisfacaoWhatsapp::class);
+        // Pedido de apagar dados feito na ficha do cliente (UC-VLOJ-381).
+        $this->app->tag(\Modules\Whatsapp\Services\Contacts\ApagaConversasDaPessoa::class, [\App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA, \App\Contracts\Privacidade\ApagaPessoasDaEmpresa::DA_EMPRESA]);
+        $this->app->tag(\Modules\Whatsapp\Services\Contacts\MostraConversasDaPessoa::class, \App\Contracts\Privacidade\MostraDadosDaPessoa::ETIQUETA);
         // Onda D do gerente (US-FORJA-014): conversa de cliente sem resposta, contada ao motor da Forja.
         // Só leitura (quem e quando; nunca o texto das mensagens).
         $this->app->tag([\Modules\Whatsapp\Services\Motor\ConversaSemRespostaSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);

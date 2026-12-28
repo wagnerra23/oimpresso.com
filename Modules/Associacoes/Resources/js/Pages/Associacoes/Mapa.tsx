@@ -152,17 +152,16 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
   const pag = Math.min(pagina, paginas - 1);
   const visiveis = lista.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
 
-  const kpi = (chave: Filtro, children: ReactNode) => (
-    <button type="button" className="text-left" aria-pressed={filtro === chave} onClick={() => { setFiltro(chave); setPagina(0); }}>{children}</button>
-  );
+  // O próprio KpiCard é o botão de filtro (foco, aria-pressed e seleção do DS).
+  const kpi = (chave: Filtro) => ({ selected: filtro === chave, onClick: () => { setFiltro(chave); setPagina(0); } });
 
   return (
     <Stack gap={4}>
       <Grid fit="sm" gap={3} data-contract="kpis">
-        {kpi('todas', <KpiCard label="Entidades mapeadas" value={kpis.todas} description={`${kpis.estados} estados`} icon="map-pin" selected={filtro === 'todas'} />)}
-        {kpi('candidatas', <KpiCard label="Candidatas" value={kpis.candidatas} description="associações ativas fora da plataforma" icon="filter" tone="info" selected={filtro === 'candidatas'} />)}
-        {kpi('responderam', <KpiCard label="Já responderam" value={kpis.responderam} description="retomar esta semana" icon="message-square" tone="success" selected={filtro === 'responderam'} />)}
-        {kpi('sem_pesquisa', <KpiCard label="Sem pesquisa" value={kpis.sem_pesquisa} description="nível a avaliar" icon="list-checks" tone="warning" selected={filtro === 'sem_pesquisa'} />)}
+        <KpiCard {...kpi('todas')} label="Entidades mapeadas" value={kpis.todas} description={`${kpis.estados} estados`} icon="map-pin" />
+        <KpiCard {...kpi('candidatas')} label="Candidatas" value={kpis.candidatas} description="associações ativas fora da plataforma" icon="filter" tone="info" />
+        <KpiCard {...kpi('responderam')} label="Já responderam" value={kpis.responderam} description="retomar esta semana" icon="message-square" tone="success" />
+        <KpiCard {...kpi('sem_pesquisa')} label="Sem pesquisa" value={kpis.sem_pesquisa} description="nível a avaliar" icon="list-checks" tone="warning" />
       </Grid>
       <Inline gap={3} wrap align="end" data-contract="filtros">
         <div className="relative w-full sm:w-96">
@@ -184,7 +183,7 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
             {[0, 1, 2, 3].map((n) => <SafeSelectItem key={n} value={String(n)}>{rotuloNivel(n)}</SafeSelectItem>)}
           </SelectContent>
         </Select></div>
-        <Segmented value={ordem} onValueChange={setOrdem} options={[
+        <Segmented aria-label="Ordenar entidades por" value={ordem} onValueChange={setOrdem} options={[
           { value: 'prio', label: 'Prioridade' }, { value: 'uf', label: 'Estado' }, { value: 'contato', label: 'Último contato' },
         ]} />
       </Inline>
@@ -315,7 +314,7 @@ export default function Mapa({ entidades, tarefas, pesos, motivos, aba: abaInici
       </div>
       <Stack gap={4} className="p-3 sm:p-4">
         <Inline justify="between" gap={3} wrap>
-          <Segmented value={aba} onValueChange={setAba} options={[
+          <Segmented aria-label="O que mostrar" value={aba} onValueChange={setAba} options={[
             { value: 'entidades', label: `Entidades · ${entidades.length}` },
             { value: 'tarefas', label: `Tarefas · ${abertas}` },
           ]} />

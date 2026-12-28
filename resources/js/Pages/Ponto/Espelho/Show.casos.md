@@ -32,7 +32,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 |----|-------------|------|--------|-------|--------|
 | UC-ESPSH-01 | Dia com divergência de apuração aparece sinalizado | must `[V0]` | `CU-PONTO-02` + CLT Art. 66/71 | `EspelhoContratoTest` | ✅ verde na lane (predição de vermelho caducou) |
 | UC-ESPSH-02 | Espelho cobre todos os dias do mês, não só os com marcação | must | `CU-PONTO-01` + Blade | `EspelhoContratoTest` | ✅ verde na lane |
-| UC-ESPSH-03 | Marcação anulada não conta como jornada | must | `CU-PONTO-13` + Portaria 671/2021 | `EspelhoContratoTest` | ✅ verde na lane |
+| UC-ESPSH-03 | Marcação anulada e a linha de anulação não contam na jornada nem aparecem no espelho | must | `CU-PONTO-13` + US-PONTO-017 + Portaria 671/2021 | `EspelhoContratoTest` | ⬜ aceite corrigido no lote 0.4 (2026-12-22) |
 | UC-ESPSH-04 | Espelho de colaborador de outro empregador → 404 | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `EspelhoContratoTest` | ✅ verde na lane |
 | UC-ESPSH-05 | Totais e linhas chegam sob demanda, sem quebrar o contrato | should | `CU-PONTO-01` + charter §Automation hooks | `EspelhoContratoTest` | ✅ verde na lane |
 | UC-ESPSH-06 | O RH vê se o colaborador deu ciência do mês | should | US-PONTO-020 + ADR 0413 | `EspelhoCienciaContratoTest` | 🧪 sem veredito |
@@ -104,19 +104,26 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 
 ---
 
-## UC-ESPSH-03 · Marcação anulada não conta como jornada · `must`
+## UC-ESPSH-03 · Marcação anulada e a linha de anulação não contam na jornada nem aparecem no espelho · `must`
 
 - **Persona:** auditor MTE (P4) / RH. A correção legal de uma marcação errada **não apaga** o registro —
-  cria uma marcação de anulação. Mas a anulada não pode continuar contando como se fosse jornada.
-- **Aceite:** Dado um colaborador com marcação de origem de **anulação** no mês · Quando abro o espelho ·
-  Então essa marcação **não** aparece entre as marcações do dia.
+  cria uma marcação de anulação que aponta a original. A original continua gravada, mas não pode
+  continuar contando como se fosse jornada.
+- **Aceite:** Dado um dia com entrada errada às 07:00 anulada por `Marcacao::anular()`, entrada às
+  08:00 e saída às 17:00 · Quando o dia é apurado e abro o espelho · Então a apuração tem 2 batidas,
+  entrada 08:00 e **540 min** (não 600), o `PresencaDoDiaService` chega ao mesmo número, e o espelho
+  mostra só 08:00 e 17:00 — nem a batida anulada nem a linha de anulação. A batida anulada segue
+  gravada (append-only).
 - **Teste:** `EspelhoContratoTest.php` — `UC-ESPSH-03`.
-- **Contrato:** `CU-PONTO-13` (SDD §6.5) · US-PONTO-008 (*"para corrigir: criar marcação com
-  `origem=ANULACAO`"*) · Portaria MTP 671/2021 (imutabilidade) ·
-  [proibicoes.md](../../../../../memory/proibicoes.md) (*"append-only por força de lei"*).
-- **Regressão que defende:** remover o filtro de anulação faz o espelho somar registro corrigido **e**
-  correção — inflando a jornada. É o oposto do que a lei quer.
-- **Status: 🧪 sem veredito.**
+- **Contrato:** `CU-PONTO-13` (SDD §6.5) · US-PONTO-008 · SPEC US-PONTO-017 (*"marcação anulada e a
+  própria linha de anulação não contam"*, mesma escolha de batidas nos serviços) · Portaria MTP
+  671/2021 · [proibicoes.md](../../../../../memory/proibicoes.md) (*"append-only por força de lei"*).
+- **Regressão que defende:** filtrar só `origem=ANULACAO` deixa a batida anulada contando — e como a
+  anulação é gravada com o horário em que foi feita (outro dia), o filtro por data nem a alcança.
+- **Correção de 2026-12-22 (lote 0.4 da auditoria):** o aceite anterior pedia o contrário (*"a
+  marcação original permanece no espelho"*) e o teste montava a anulação sem `marcacao_anulada_id`.
+  Pela regra de precedência o teste perdia para o SPEC e para o CU; foi reescrito, com os números.
+- **Status: ⬜** — aceite corrigido; veredito pendente da lane.
 
 ---
 

@@ -137,12 +137,15 @@ it('Index.tsx interface SaleRow ganhou source/source_label/os_ref (paridade payl
         ->toContain('os_ref?: string | null');
 });
 
-it('Index.tsx delega onPickOs pro SellsTabelaUnificada navegando pra Repair', function () {
+it('Index.tsx delega onPickOs pro SellsTabelaUnificada navegando pra OS de origem', function () {
     $src = ondaFourReadSellsIndex();
     expect($src)
         ->toContain('onPickOs={(osRef)')
-        ->toContain("'/repair/producao-oficina'")
-        ->toContain('${targetPath}?os=');
+        ->toContain('window.location.href = enderecoDaOs(osRef);');
+    // O destino mora num lugar só (UC-VSHOW-32): a OS da Oficina abre ela mesma; a da Assistência, o quadro.
+    expect(file_get_contents(base_path('resources/js/Pages/Sells/_components/enderecoDaOs.ts')))
+        ->toContain('/oficina-auto/ordens-servico/${oficina[1]}')
+        ->toContain('/repair/producao-oficina?os=');
 });
 
 it('SellsTabelaUnificada adiciona ColumnId source nos presets Operacional e Produção', function () {

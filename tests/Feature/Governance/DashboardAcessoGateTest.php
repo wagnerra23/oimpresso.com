@@ -20,9 +20,8 @@ use Inertia\Testing\AssertableInertia;
  * não pode vir de outra camada (sessão, pacote, middleware de login). O 200 confere o
  * componente e a prop que a recusa esconde, então os dois casos discriminam.
  *
- * O que NÃO prova: que o dono de uma empresa (papel `Admin#{empresa}`) é barrado. O
- * `Gate::before` ainda o libera em `governance.*` (ADR 0415 não as pôs na lista de
- * plataforma) — decisão [W] em aberto, passo 3 da ADR 0392.
+ * O dono de uma empresa (papel `Admin#{empresa}`) também é barrado desde a ADR 0508; a
+ * recusa por HTTP está em Modules/Governance/Tests/Feature/GovernanceTenantIsolationTest.php.
  *
  * Tenant fictício 98 (ADR 0358), nunca biz=4. Transação revertida: o banco do CT 100
  * persiste entre runs.

@@ -15,10 +15,16 @@
 
 ## Contrato (V0)
 
-### Vehicles/Show.tsx
-- **Props:** `vehicle: Vehicle` (com `serviceOrders` eager loaded)
-- **Layout:** 2 colunas — campos veículo (esquerda) + lista compacta OS deste veículo (direita)
-- **Ações:** Editar / Excluir (permissões `oficinaauto.vehicle.update|delete`)
+### Vehicles/Show.tsx (refeita em 2026-12-23)
+
+Protótipo: `oficina-page.jsx` §VeiculoFicha. Contrato: `Show.charter.md` e `Show.casos.md` (UC-OVS-01 a 06).
+
+- **Props:** `veiculo` (de `ListaDeVeiculos::ficha`, com `historico` de `ListaDeOrdens::doVeiculo`) e
+  `pode` (`editar`, `ver_os`, `abrir_os`).
+- **Forma:** serviços feitos à esquerda; próxima revisão, dono e cadastro à direita.
+- **Ação principal:** "Ver OS" com OS aberta; senão "Abrir OS" (`?vehicle={id}`).
+- **Valor da OS:** `null` para quem não tem `oficinaauto.service_order.view`.
+- **OS do histórico:** abre na gaveta `ServiceOrderRichSheet`; ao mudar algo, recarrega só `veiculo`.
 
 ### ServiceOrders/Show.tsx
 - **Props:** `order: ServiceOrder` (com `vehicle` eager loaded)

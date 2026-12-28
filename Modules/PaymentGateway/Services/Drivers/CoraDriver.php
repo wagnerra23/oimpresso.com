@@ -8,7 +8,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
@@ -21,6 +20,7 @@ use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HttpClientFactory;
+use Modules\PaymentGateway\Support\PastaDoCertificado;
 
 /**
  * Driver Cora — "Integração Direta" (conta PJ Cora, boleto registrado v2 com Pix).
@@ -85,7 +85,8 @@ class CoraDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Cora boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300)
+                "Cora boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 
@@ -154,7 +155,8 @@ class CoraDriver implements PaymentDriverContract
         $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/v2/invoices/{$id}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Cora consultar falhou ({$response->status()}): " . substr($response->body(), 0, 300)
+                "Cora consultar falhou ({$response->status()}): " . substr($response->body(), 0, 300),
+                $response->status(),
             );
         }
 
@@ -448,7 +450,6 @@ class CoraDriver implements PaymentDriverContract
     private function mtlsOptions(PaymentGatewayCredential $cred): array
     {
         $config = $cred->config_json ?? [];
-        $dir = $this->certDir($cred);
         $opts = [];
 
         foreach (['certificado_crt' => 'cert', 'certificado_key' => 'ssl_key'] as $campo => $opcao) {
@@ -456,8 +457,8 @@ class CoraDriver implements PaymentDriverContract
             if ($path === '' || ! is_file($path)) {
                 continue;
             }
-            $real = realpath($path);
-            if ($real === false || $dir === null || ! str_starts_with($real, $dir . DIRECTORY_SEPARATOR)) {
+            $real = PastaDoCertificado::daCredencial($cred, $path);
+            if ($real === null) {
                 throw new CredentialMisconfiguredException(
                     'Certificado da Cora fora da pasta desta credencial. Envie o certificado de novo pela tela de gateways.'
                 );
@@ -466,19 +467,6 @@ class CoraDriver implements PaymentDriverContract
         }
 
         return $opts;
-    }
-
-    private function certDir(PaymentGatewayCredential $cred): ?string
-    {
-        if (empty($cred->business_id) || empty($cred->id)) {
-            return null;
-        }
-
-        $dir = realpath(Storage::disk('local')->path(
-            'payment-gateway/' . (int) $cred->business_id . '/' . (int) $cred->id
-        ));
-
-        return ($dir !== false && is_dir($dir)) ? $dir : null;
     }
 
     private function texto(mixed $v): ?string

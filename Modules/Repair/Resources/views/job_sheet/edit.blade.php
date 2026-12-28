@@ -209,7 +209,7 @@
                                 <span class="input-group-addon">
                                     <i class="fa fa-calendar"></i>
                                 </span>
-                                {!! Form::text('delivery_date', !empty($job_sheet->delivery_date)? @format_datetime($job_sheet->delivery_date) : null, ['class' => 'form-control', 'readonly']); !!}
+                                {!! Form::text('delivery_date', !empty($job_sheet->delivery_date)? app(\App\Utils\Util::class)->format_date_no_shift($job_sheet->delivery_date, true) : null, ['class' => 'form-control', 'readonly']); !!}
                                 <span class="input-group-addon">
                                     <i class="fas fa-times-circle cursor-pointer clear_delivery_date"></i>
                                 </span>

@@ -58,6 +58,8 @@ interface Props {
   lembrar_dias?: number;
   consentimento?: Termo;
   opcionais?: Termo[];
+  /** Telefone da clínica, para quem ainda não autorizou o uso dos dados de saúde. */
+  telefone?: string | null;
   primeiro_nome?: string | null;
   consultas?: Consulta[];
   cartoes?: CartaoDoApp[];
@@ -272,8 +274,9 @@ export default function App(props: Props) {
           clinica={clinica ?? null}
           versao={props.consentimento?.version ?? null}
           opcionais={props.opcionais ?? []}
+          telefone={props.telefone ?? null}
           notaOpcionais="Os lembretes são opcionais."
-          semAutorizacao="Sem a primeira autorização a sua equipe não consegue acompanhar o tratamento por aqui."
+          quemAcompanha="a sua equipe"
         />
       </Moldura>
     );

@@ -218,7 +218,7 @@ function vcanNota(int $biz, int $tx, array $sobre = []): int
 {
     return (int) DB::table('nfe_emissoes')->insertGetId($sobre + [
         'business_id' => $biz, 'transaction_id' => $tx, 'modelo' => '55', 'serie' => '977', 'numero' => random_int(1, 99_000_000),
-        'chave_44' => str_repeat('4', 44), 'status' => 'autorizada', 'valor_total' => 60, 'emitido_em' => now()->subHour(),
+        'chave_44' => str_repeat('4', 44), 'status' => 'autorizada', 'valor_total' => 60, 'emitido_em' => now()->subMinutes(10),
         'metadata' => json_encode(['nProt' => '100000000000000']), 'created_at' => now(), 'updated_at' => now(),
     ]);
 }
@@ -267,8 +267,10 @@ it('UC-VCAN-11 nota fora do prazo recusa e a venda fica como estava', function (
     expect(DB::table('transaction_documents')->where('transaction_id', $v['tx'])->count())->toBe(0);
     Bus::assertNotDispatched(CancelarNfeJob::class);
 })->with([
-    'NF-e 8 dias' => ['55', 192, '168 horas'],
-    'NFC-e 25 horas' => ['65', 25, '24 horas'],
+    'NF-e 8 dias' => ['55', 192, '24 horas'],
+    'NF-e 25 horas' => ['55', 25, '24 horas'],
+    'NFC-e 25 horas' => ['65', 25, '30 minutos'],
+    'NFC-e 1 hora' => ['65', 1, '30 minutos'],
 ]);
 
 it('UC-VCAN-12 nota que a SEFAZ não aceitaria cancelar recusa a venda', function (array $nota, string $texto) {

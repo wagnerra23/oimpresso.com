@@ -37,7 +37,7 @@ competência escolhida, sem sair do cockpit Fiscal.
 
 **Panorama (US-FISCAL-010 · PR #3)**
 1. 5 últimas competências → contagem `NfeEmissao` autorizadas + valor
-2. Status estimado (mês atual = aberto · M-1 = pronto · M-2+ = entregue) — visual apenas
+2. Status estimado (mês atual = aberto · M-1 = pronto · M-2+ = mês fechado) — visual apenas; o sistema não registra a entrega
 3. Permissão `fiscal.sped.export` no acesso à tela
 
 **Gerador (US-FISCAL-016/017 · PR #8+#9, expandido por US-FISCAL-020)**

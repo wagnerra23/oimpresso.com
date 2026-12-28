@@ -32,6 +32,8 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { avisoVencimento } from '@/Pages/Financeiro/Unificado/_lib/aviso-vencimento';
+import { finFrescorInfo } from '@/Pages/Financeiro/Unificado/_components/FinPillFrescor';
 import { FinAuditTrail, descreverMudanca } from '@/Pages/Financeiro/Unificado/_components/FinAuditTrail';
 import { FinCommentsThread } from '@/Pages/Financeiro/Unificado/_components/FinCommentsThread';
 import { FinBaixaLoteConfirm } from '@/Pages/Financeiro/Unificado/_components/FinBaixaLoteConfirm';
@@ -84,6 +86,21 @@ describe('UC-FUNI-13 · Baixa em lote pede confirmação', () => {
     expect(onConfirmar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Dar baixa em 2 títulos' }));
     expect(onConfirmar).toHaveBeenCalledTimes(1);
+  });
+
+  it('UC-FUNI-22: pagamento rejeitado ou pendente fica de fora do lote, e a tela diz', () => {
+    render(
+      <FinBaixaLoteConfirm
+        open onClose={() => {}} onConfirmar={vi.fn()}
+        selecionados={[
+          { id: 1, status: 'aberto', kind: 'payable', aprovacao_status: 'aprovado' },
+          { id: 2, status: 'aberto', kind: 'payable', aprovacao_status: 'rejeitado' },
+          { id: 3, status: 'aberto', kind: 'payable', aprovacao_status: 'pendente' },
+        ]}
+      />,
+    );
+    expect(screen.getByText('Dar baixa em 1 título?')).toBeTruthy();
+    expect(screen.getByTestId('fin-baixa-lote-sem-aprovacao').textContent).toContain('2 pagamentos sem aprovação ficam');
   });
 
   it('só títulos já pagos: não há botão de confirmar', () => {
@@ -173,5 +190,29 @@ describe('UC-FUNI-16 · Gaveta sem conciliação nem imposto inventados', () => 
     expect(proibidos.filter((t) => src.includes(t))).toEqual([]);
     // a retenção real da NFS-e (UC-FUNI-09) continua
     expect(src.includes('data-contract="retencao-nfse"')).toBe(true);
+  });
+});
+
+describe('UC-FUNI-28 · O aviso da gaveta fala a verdade sobre o vencimento', () => {
+  it('conta a receber se cobra, conta a pagar se paga', () => {
+    expect(avisoVencimento('receivable', 'atrasado', -20, 'Cliente').head).toBe('Vencida há 20 dias — cobrar.');
+    expect(avisoVencimento('payable', 'atrasado', -20, 'Fornecedor').head).toBe('Vencida há 20 dias — pagar.');
+    expect(avisoVencimento('payable', 'atrasado', -1, null)).toMatchObject({ head: 'Vencida há 1 dia — pagar.', sub: 'Pagamento pendente.' });
+    expect(avisoVencimento('payable', 'vencendo', 0, null)).toMatchObject({ head: 'Vence hoje — preparar pagamento.', sub: 'Prepare o pagamento.' });
+    expect(avisoVencimento('receivable', 'vencendo', 3, null).head).toBe('Vence em 3 dias.');
+  });
+
+  it('o selo de dias conta pelo dia do Brasil: 02/12 visto em 22/12 são 20 dias, e hoje é hoje', () => {
+    const fuso = process.env.TZ;
+    process.env.TZ = 'America/Sao_Paulo';
+    try {
+      const hoje = new Date(2026, 11, 22, 9);
+      expect(hoje.getTimezoneOffset()).toBe(180); // anti-vácuo: em UTC o erro não aparece
+      expect(finFrescorInfo({ vencimento: '2026-12-02' }, hoje).label).toBe('20d em atraso');
+      expect(finFrescorInfo({ vencimento: '2026-12-22' }, hoje).label).toBe('vence hoje');
+    } finally {
+      if (fuso === undefined) delete process.env.TZ;
+      else process.env.TZ = fuso;
+    }
   });
 });

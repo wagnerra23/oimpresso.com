@@ -5,6 +5,7 @@ use Modules\Whatsapp\Http\Controllers\InstallController;
 use Modules\Whatsapp\Http\Controllers\Admin\BroadcastController;
 use Modules\Whatsapp\Http\Controllers\Admin\CaixaUnificadaController;
 use Modules\Whatsapp\Http\Controllers\Admin\ChannelsController;
+use Modules\Whatsapp\Http\Controllers\Admin\ConversaAtendimentoController;
 use Modules\Whatsapp\Http\Controllers\Admin\CsatController;
 use Modules\Whatsapp\Http\Controllers\Admin\ClientFeedbackController;
 use Modules\Whatsapp\Http\Controllers\Admin\InboxAiController;
@@ -12,11 +13,13 @@ use Modules\Whatsapp\Http\Controllers\Admin\InboxController;
 use Modules\Whatsapp\Http\Controllers\Admin\MacrosController;
 use Modules\Whatsapp\Http\Controllers\Admin\MacroVariantsController;
 use Modules\Whatsapp\Http\Controllers\Admin\MetricsController;
+use Modules\Whatsapp\Http\Controllers\Admin\PainelAtendimentoController;
 use Modules\Whatsapp\Http\Controllers\Admin\QueuesController;
 use Modules\Whatsapp\Http\Controllers\Admin\TemplatesController;
 use Modules\Whatsapp\Http\Controllers\Admin\SettingsController;
 use Modules\Whatsapp\Http\Controllers\Api\CustomerProfileController;
 use Modules\Whatsapp\Http\Controllers\Api\EmployeeScorecardController;
+use Modules\Whatsapp\Http\Controllers\Publico\AjudaController;
 use Modules\Whatsapp\Http\Controllers\Publico\FeedbackFormController;
 
 /*
@@ -469,4 +472,57 @@ Route::group([
     Route::get('/csat', [CsatController::class, 'index'])
         ->middleware('can:whatsapp.access')
         ->name('atendimento.csat.index');
+
+    // US-WA-335 — o que se faz na conversa além de responder. Empresa e acesso ao canal no controller.
+    Route::prefix('conversas/{id}')->whereNumber('id')->name('atendimento.conversa.')->controller(ConversaAtendimentoController::class)->group(function () {
+        Route::middleware('can:whatsapp.access')->group(function () {
+            Route::get('/lado', 'lado')->name('lado');
+            Route::get('/antigas', 'antigas')->name('antigas');
+            Route::get('/artigos', 'artigos')->name('artigos');
+        });
+        Route::middleware('can:whatsapp.send')->group(function () {
+            Route::post('/esperar', 'esperar')->name('esperar');
+            Route::post('/encerrar', 'encerrar')->name('encerrar');
+            Route::post('/chamado', 'chamado')->name('chamado');
+            Route::post('/agendar', 'agendar')->name('agendar');
+            Route::delete('/agendadas/{agendada}', 'cancelarAgendada')->whereNumber('agendada')->name('cancelar_agendada');
+            Route::post('/agendadas/{agendada}/aprovar', 'aprovar')->whereNumber('agendada')->name('aprovar');
+            Route::post('/digitando', 'digitando')->name('digitando');
+            Route::post('/dados', 'guardarDado')->name('guardar_dado');
+            Route::delete('/dados/{dado}', 'apagarDado')->whereNumber('dado')->name('apagar_dado');
+            Route::post('/tempo', 'apontar')->name('apontar');
+            Route::post('/nivel', 'nivel')->name('nivel');
+            Route::post('/mensagens/{mensagem}/reenviar', 'reenviar')->whereNumber('mensagem')->name('reenviar');
+            Route::post('/classificar', 'classificar')->middleware('throttle:20,1')->name('classificar');
+            Route::post('/artigo', 'rascunharArtigo')->middleware('throttle:10,1')->name('rascunhar_artigo');
+        });
+        Route::post('/apagar-pessoa', 'apagarPessoa')->middleware('can:whatsapp.settings.manage')->name('apagar_pessoa');
+    });
+
+    Route::controller(PainelAtendimentoController::class)->name('atendimento.painel.')->group(function () {
+        Route::middleware('can:whatsapp.access')->group(function () {
+            Route::post('/presenca', 'presenca')->name('presenca');
+            Route::post('/avisos/lidos', 'lerAvisos')->name('ler_avisos');
+            Route::post('/lembretes/{id}/feito', 'concluirLembrete')->whereNumber('id')->name('concluir_lembrete');
+        });
+        Route::prefix('painel')->middleware('can:whatsapp.settings.manage')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/ao-vivo', 'aoVivo')->name('ao_vivo');
+            Route::get('/exportar', 'exportar')->name('exportar');
+            Route::get('/clientes/{contato}', 'doCliente')->whereNumber('contato')->name('do_cliente');
+            Route::post('/configurar', 'configurar')->name('configurar');
+            Route::post('/revisoes/{atendimento}', 'revisar')->whereNumber('atendimento')->name('revisar');
+            Route::post('/transferir', 'transferir')->name('transferir');
+            Route::post('/artigos/{id}/conferir', 'conferirArtigo')->whereNumber('id')->name('conferir_artigo');
+            Route::post('/contratos', 'guardarContrato')->name('guardar_contrato');
+            Route::delete('/contratos/{id}', 'encerrarContrato')->whereNumber('id')->name('encerrar_contrato');
+            Route::post('/problema-geral', 'problemaGeral')->name('problema_geral');
+        });
+    });
+});
+
+// US-WA-335 — artigos liberados ao cliente. Pública, sem login, só na empresa que ligou.
+Route::middleware(['web', 'throttle:60,1'])->prefix('ajuda/{codigo}')->where(['codigo' => '[a-f0-9]{24}'])->group(function () {
+    Route::get('/', [AjudaController::class, 'index'])->name('atendimento.ajuda.index');
+    Route::get('/{id}', [AjudaController::class, 'artigo'])->where('id', '[0-9]{1,18}')->name('atendimento.ajuda.artigo');
 });

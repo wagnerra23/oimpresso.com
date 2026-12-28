@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Contact;
 use App\Contracts\Atendimento\EnviaPesquisaSatisfacao;
 use App\Mail\PesquisaSatisfacaoEntregaMail;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\Services\Sells\PesquisaEntregaConfig;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -143,6 +144,9 @@ class PesquisaSatisfacaoEntregaJob implements ShouldQueue
         if ($contato->canReceiveEmailNotification() && filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $corpo = "Olá, {$contato->name}.\n\nSeu pedido {$venda->invoice_no} foi entregue. "
                 .'Como você avalia a entrega, de 1 a 5? Responda este e-mail com o número.';
+            if (! app(TravaDeEnvioAoCliente::class)->permite($email, 'sells.pesquisa_entrega', $this->businessId)) {
+                return ['nao_enviado', 'email', TravaDeEnvioAoCliente::MOTIVO, null];
+            }
             try {
                 Mail::to($email)->send(new PesquisaSatisfacaoEntregaMail($this->businessId, (int) $venda->id, $corpo));
 

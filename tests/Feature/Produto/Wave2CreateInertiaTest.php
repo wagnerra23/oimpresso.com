@@ -54,7 +54,7 @@ it('Page declara interface ProdutoCreatePageProps', function () {
 it('Page useForm tem defaults conservadores (type=single + enable_stock=1)', function () {
     $source = readProdutoCreate();
     expect($source)->toContain("type: (dup?.type ?? 'single')");
-    expect($source)->toContain('enable_stock: 1');
+    expect($source)->toContain('enable_stock: dup?.enable_stock ?? 1');
 });
 
 it('Page NÃO usa sessionStorage', function () {

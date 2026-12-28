@@ -1911,6 +1911,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         }
         abaInicial={abaDoItem}
         gravando={!!gravacao}
+        ufDestino={cli.uf}
         postos={gravacao?.postos ?? []}
         locaisEstoque={gravacao?.locaisEstoque ?? []}
         onAlterar={(alteracao) =>

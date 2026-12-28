@@ -32,6 +32,19 @@ class DeviceModelController extends Controller
     /**
      * Constructor
      */
+    /**
+     * Permissões dos modelos de aparelho (auditoria 2026-12-22, M4). O catálogo do Repair
+     * (DataController::user_permissions) não tem permissão própria de modelo, então:
+     * LER = quem usa OS ou venda de reparo (o formulário da OS e o PDV de reparo leem a lista);
+     * GRAVAR = quem cria/edita OS ou venda de reparo; APAGAR = quem apaga OS ou venda de reparo.
+     * Antes bastava o repair_module na assinatura, sem permissão nenhuma.
+     */
+    private const LER = ['repair.view', 'repair.view_own', 'repair.create', 'repair.update', 'job_sheet.view_assigned', 'job_sheet.view_all', 'job_sheet.create', 'job_sheet.edit'];
+
+    private const GRAVAR = ['repair.create', 'repair.update', 'job_sheet.create', 'job_sheet.edit'];
+
+    private const APAGAR = ['repair.delete', 'job_sheet.delete'];
+
     public function __construct(ModuleUtil $moduleUtil, RepairUtil $repairUtil)
     {
         $this->moduleUtil = $moduleUtil;
@@ -47,7 +60,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::LER)))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -216,7 +229,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::GRAVAR)))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -245,7 +258,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::GRAVAR)))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -294,7 +307,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::GRAVAR)))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -334,7 +347,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::GRAVAR)))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -374,7 +387,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::APAGAR)))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -411,6 +424,10 @@ class DeviceModelController extends Controller
     public function getDeviceModels(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::LER)))) {
+            abort(403, 'Unauthorized action.');
+        }
         $device_id = $request->get('device_id');
         $brand_id = $request->get('brand_id');
 
@@ -440,6 +457,10 @@ class DeviceModelController extends Controller
     public function getRepairChecklists(Request $request)
     {
         $business_id = request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->podeModelos(self::LER)))) {
+            abort(403, 'Unauthorized action.');
+        }
         $model_id = $request->get('model_id');
         $transaction_id = $request->get('transaction_id');
         $job_sheet_id = $request->get('job_sheet_id');
@@ -482,5 +503,13 @@ class DeviceModelController extends Controller
                             ->render();
 
         return $checklists_html;
+    }
+
+    /** @param array<int, string> $permissoes */
+    private function podeModelos(array $permissoes): bool
+    {
+        $user = auth()->user();
+
+        return collect($permissoes)->contains(fn ($p) => $user->can($p));
     }
 }

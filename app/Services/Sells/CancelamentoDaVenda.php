@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Contracts\Fiscal\CancelamentoFiscalDaVenda;
+use App\Services\Estoque\Vez;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
-use App\VariationLocationDetails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Cancelamento da venda — estoque, status e título (decisões [W] 2026-10-26).
@@ -48,6 +47,7 @@ final class CancelamentoDaVenda
     public function __construct(
         private readonly ProductUtil $productUtil,
         private readonly TransactionUtil $transactionUtil,
+        private readonly Vez $vez,
     ) {}
 
     /**
@@ -68,6 +68,13 @@ final class CancelamentoDaVenda
             $pendencias[] = "A venda tem R$ {$valor} recebidos ({$r->n} pagamento(s)). Devolva ou remova os pagamentos na própria venda e cancele de novo.";
         }
 
+        // UC-VCAN-19: a baixa feita na tela do Financeiro também é dinheiro recebido.
+        $noFinanceiro = app(RecebidoPeloFinanceiro::class)->valor($businessId, $transactionId);
+        if ($noFinanceiro > 0) {
+            $valor = number_format($noFinanceiro, 2, ',', '.');
+            $pendencias[] = "O Financeiro já recebeu R$ {$valor} por esta venda. Estorne o recebimento no Financeiro e cancele de novo.";
+        }
+
         foreach (app()->tagged(CancelamentoFiscalDaVenda::TAG) as $fonte) {
             if ($fonte instanceof CancelamentoFiscalDaVenda) {
                 array_push($pendencias, ...$fonte->impedimentos($businessId, $transactionId));
@@ -80,6 +87,14 @@ final class CancelamentoDaVenda
     /** @return array{estoque_linhas:int, reservas:int, titulo_cancelado:bool, ja_estava_cancelada:bool} */
     public function aplicar(int $businessId, int $transactionId, string $motivo): array
     {
+        // A mesma fila da exclusão e da devolução (US-ESTOQUE-013): vale também para quem cancela pela nota, pela OS e pela fila.
+        $vez = ["documento:{$businessId}:{$transactionId}"];
+        if (! $this->vez->pegar($vez)) {
+            throw new VendaNaoCancelavelException(['Outra pessoa está gravando nesta mesma venda. Espere um instante e tente de novo.']);
+        }
+        DB::afterCommit(fn () => $this->vez->soltar($vez));
+        DB::afterRollBack(fn () => $this->vez->soltar($vez));
+
         $venda = Transaction::where('business_id', $businessId)->where('id', $transactionId)
             ->whereIn('type', ['sell', 'sales_order'])->lockForUpdate()->first();
         if ($venda === null) {
@@ -96,7 +111,7 @@ final class CancelamentoDaVenda
 
         $linhas = 0;
         if ($venda->status === 'final') {
-            $sellLines = TransactionSellLine::where('transaction_id', $venda->id)->get();
+            $sellLines = TransactionSellLine::where('transaction_id', $venda->id)->lockForUpdate()->get();
             foreach ($sellLines as $linha) {
                 $resta = (float) $linha->quantity - (float) $linha->quantity_returned;
                 if ($resta <= 0) {
@@ -111,7 +126,8 @@ final class CancelamentoDaVenda
             }
         }
 
-        $reservas = $this->devolverReservasConsumidas($businessId, $venda);
+        // Reserva consumida pela FSM: a baixa foi pela reserva, então a volta também é.
+        $reservas = app(ReservaConsumidaDaVenda::class)->devolver($businessId, (int) $venda->id);
 
         // forceFill: o Larastan tipa `status` pelo enum da migration original, sem 'cancelled'.
         $venda->forceFill(['status' => 'cancelled', 'cancelled_at' => now()])->save();
@@ -128,33 +144,5 @@ final class CancelamentoDaVenda
         ]);
 
         return ['estoque_linhas' => $linhas, 'reservas' => $reservas, 'titulo_cancelado' => $titulo, 'ja_estava_cancelada' => false];
-    }
-
-    /** Reserva consumida pela FSM: a baixa foi pela reserva, então a volta também é. */
-    private function devolverReservasConsumidas(int $businessId, Transaction $venda): int
-    {
-        if (! Schema::hasTable('stock_reservations')) {
-            return 0;
-        }
-        $q = DB::table('stock_reservations')
-            ->where('business_id', $businessId)->where('transaction_id', $venda->id)->where('status', 'consumed');
-        if (Schema::hasColumn('stock_reservations', 'pcp_ordem_id')) {
-            $q->whereNull('pcp_ordem_id'); // insumo da OS é baixado pelo apontamento, não pela reserva
-        }
-        $n = 0;
-        foreach ($q->lockForUpdate()->get() as $r) {
-            $enable = DB::table('products')->where('id', $r->product_id)->value('enable_stock');
-            if ($enable !== null && (int) $enable === 1) {
-                $vld = VariationLocationDetails::where('variation_id', $r->variation_id)->where('location_id', $r->location_id)->first();
-                if ($vld !== null) {
-                    $vld->qty_available = (float) $vld->qty_available + (float) $r->qty_reserved;
-                    $vld->save(); // trilha inventory.stock (INV-1)
-                }
-            }
-            DB::table('stock_reservations')->where('id', $r->id)->update(['status' => 'released', 'updated_at' => now()]);
-            $n++;
-        }
-
-        return $n;
     }
 }

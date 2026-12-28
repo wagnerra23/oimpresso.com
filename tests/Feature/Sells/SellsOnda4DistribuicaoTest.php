@@ -191,12 +191,12 @@ it('SaleSheet tem state transcriptOpen + presentationOpen', function () {
         ->toContain('const [presentationOpen, setPresentationOpen] = useState(false)');
 });
 
-it('SaleSheet renderiza botões Transcript + Apresentar no footer', function () {
+it('SaleSheet renderiza botões Resumo + Apresentar no footer', function () {
     $source = r4Read(R4_SHEET_PATH);
     expect($source)
         ->toContain('onClick={() => setTranscriptOpen(true)}')
         ->toContain('onClick={() => setPresentationOpen(true)}')
-        ->toContain('Transcript')
+        ->toContain("                Resumo\n")
         ->toContain('Apresentar');
 });
 
@@ -236,7 +236,7 @@ it('CSS distribuicao tem @media print rules pra A4 imprimível', function () {
     expect($source)
         ->toContain('@media print')
         ->toContain('.vd-transcript-toolbar { display: none')
-        ->toContain('body > *:not(.vd-transcript-bd) { display: none');
+        ->toContain('body:has(> .vd-transcript-bd) > *:not(.vd-transcript-bd) { display: none');
 });
 
 it('CSS distribuicao cobre 3 templates msg tabs (confirm/pickup/overdue)', function () {

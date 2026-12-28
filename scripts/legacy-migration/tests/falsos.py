@@ -74,6 +74,7 @@ class Banco:
         self.trava = "1"     # resposta do GET_LOCK ("0" = outra execução segura a empresa)
         self.fechadas = 0    # quantas vezes o importador fechou esta conexão depois do GET_LOCK
 
+    hora = "2026-12-01 10:00:00"  # o relógio do servidor do Delphi de mentira
     log_bin = (0, "ROW")  # (@@log_bin, @@binlog_format) que o servidor de mentira responde
 
     def traduz(self, sql):
@@ -93,6 +94,8 @@ class Banco:
                 self.fechadas = 0  # conta só o que fecha depois de pedir a trava
             sql = re.sub(r"GET_LOCK\('[^']*', 0\)", self.trava, sql)
             return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP").replace(" FOR UPDATE", "")
+        if "'NOW'" in sql:
+            return f"SELECT '{self.hora}'"
         # Firebird: CAST(x AS DATE) devolve data; no SQLite viraria número. A coluna já é DATE aqui.
         sql = re.sub(r"CAST\((\w+) AS DATE\)", r"\1", sql)
         m = re.search(r"SELECT\s+FIRST\s+(\d+)", sql)
@@ -123,6 +126,17 @@ def rodar(script: str, delphi: Banco, oimpresso: Banco, *args: str) -> tuple[int
 
     leitor = types.ModuleType("lib.firebird_reader")
     leitor.firebird_connect = firebird_connect
+    leitor.query = lambda *_a, **_k: []  # o import-vendas importa, mas o main() não usa
+    leitor.has_column = lambda *_a, **_k: True  # o import-contacts-from-venda importa, o main() não usa
+    leitor.sem_controles = lambda t: "".join(c for c in t if not 0x80 <= ord(c) <= 0x9F) if isinstance(t, str) else t
+    # A carga confere que o autor (created_by) é usuário da empresa alvo (lib/usuario.py). O teste que
+    # não monta a tabela users ganha os usuários 1 a 9, todos da empresa do --target-business; quem testa essa
+    # regra monta a tabela antes.
+    if oimpresso is not None and oimpresso.mysql and "--target-business" in args and not oimpresso.ver(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='users'"):
+        biz = args[args.index("--target-business") + 1]
+        oimpresso.tabela("users", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(i, int(biz), None) for i in range(1, 10)])
+        oimpresso.con.commit()  # o rollback do importador não pode levar os usuários junto
     cursores = types.ModuleType("pymysql.cursors")
     cursores.DictCursor = object
     pymysql = types.ModuleType("pymysql")

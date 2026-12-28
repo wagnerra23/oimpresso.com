@@ -1557,6 +1557,9 @@ de produção ele segue, e um link para a tela de Roteiros.
 | Desde | O quê | Quem decide | Estado hoje |
 |---|---|---|---|
 | 2026-11-16 | Editores de **variação** (grade) e de **composição** (kit) no Novo e no Editar React | [F], combinado para 2026-11-17 | **Variação decidida em 2026-11-17** (abaixo), entra como `UC-PCAD-32`. **Composição espera a D2**: segue no formulário clássico |
+| 2026-12-22 | **SKU com espaço ou com maiúscula diferente** (`abc ` × `abc` × `ABC`): é o mesmo SKU? O espaço no começo e no fim é cortado antes de gravar? | [W] | Sem regra escrita. A checagem de repetido (`validarSkuDigitado`, `UC-PCAD-34`) corta o espaço só para comparar; o SKU é gravado como chegou. Se `ABC` e `abc` contam como iguais depende da collation da coluna `products.sku`, que não foi medida. Levantado na revisão de QA do cadastro (caso QA-11) |
+| 2026-12-22 | **Validade 0 ou negativa** ("Expira em" do `UC-PCAD-12`): aceitar, recusar, ou tratar 0 como "sem validade"? | [W] | Sem regra escrita. O `store()` grava o número que vier (passa pelo `num_uf`), sem limite. Levantado na revisão de QA (caso QA-42) |
+| 2026-12-22 | **Alerta de estoque negativo ou com casas decimais**: o alerta de quantidade pode ser abaixo de zero? Pode ser fracionado (ex.: 0,5 kg)? | [W] | Sem regra escrita. O `store()` grava o que vier (passa pelo `num_uf`), e a lista de estoque baixo compara `saldo <= alerta`. Decimal parece necessário para unidade fracionada; negativo não tem uso conhecido. Levantado na revisão de QA (caso QA-49) |
 
 **Decisão do [F] em 2026-11-17 — variação (grade):**
 

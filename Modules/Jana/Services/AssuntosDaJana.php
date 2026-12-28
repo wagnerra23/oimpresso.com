@@ -8,6 +8,7 @@ use App\Utils\ModuleUtil;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 use Modules\Jana\Entities\Assunto;
 use Modules\Jana\Entities\Conversa;
@@ -41,7 +42,11 @@ class AssuntosDaJana
         'Produção'       => ['producao_module', 'repair_module', 'manufacturing_module'],
         'Vendas'         => [],
         'Contas e notas' => ['financeiro_module', 'nfebrasil_module'],
+        self::CHAMADOS   => [],
     ];
+
+    /** Só do superadmin: é onde ele decide o que a equipe e o Claude resolveram (ADR 0509, UC-VOZ-39). */
+    public const CHAMADOS = 'Chamados';
 
     /**
      * As perguntas prontas de cada assunto de partida (UC-JUNICA-57), copiadas do protótipo
@@ -53,6 +58,7 @@ class AssuntosDaJana
         'Produção'       => ['O que pode atrasar?'],
         'Vendas'         => ['Faça um relatório das vendas do mês'],
         'Contas e notas' => ['Como está o caixa da semana?'],
+        self::CHAMADOS   => ['Quais chamados ainda ninguém pegou?'],
     ];
 
     /**
@@ -91,6 +97,8 @@ class AssuntosDaJana
         $ordem = array_flip(array_keys(self::DE_PARTIDA));
 
         return Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->orderBy('id')->get()
+            // Quem deixou de ser superadmin guarda a conversa, mas o canal some da lista.
+            ->reject(fn (Assunto $a): bool => ! $a->criado_pela_pessoa && $a->nome === self::CHAMADOS && ! self::veChamados($userId))
             ->sortBy(static fn (Assunto $a): int => $a->criado_pela_pessoa ? 100 : ($ordem[$a->nome] ?? 99), SORT_REGULAR)
             ->map(static fn (Assunto $a): array => [
                 'id'          => (int) $a->id,
@@ -271,9 +279,11 @@ class AssuntosDaJana
 
     private function criarOsDePartida(int $businessId, int $userId): void
     {
-        $tem = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->whereNotNull('modulo')->pluck('nome')->all();
+        $tem = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->pluck('nome')
+            // O nome é único por pessoa: quem já criou um assunto com este nome fica com o dela.
+            ->map(static fn ($n): string => mb_strtolower((string) $n))->all();
         foreach (self::DE_PARTIDA as $nome => $modulos) {
-            if (in_array($nome, $tem, true)) {
+            if (in_array(mb_strtolower($nome), $tem, true) || ($nome === self::CHAMADOS && ! self::veChamados($userId))) {
                 continue;
             }
             $modulo = $modulos === [] ? 'nucleo' : null;
@@ -287,6 +297,26 @@ class AssuntosDaJana
                 $this->novo($businessId, $userId, $nome, $modulo, false);
             }
         }
+    }
+
+    /** O canal existe para esta pessoa: ela decide, e a tela de Chamados está no sistema. */
+    private static function veChamados(int $userId): bool
+    {
+        $quem = auth()->user();
+
+        return $quem !== null && (int) $quem->getAuthIdentifier() === $userId && Route::has('voz-do-cliente.decisoes') && $quem->can('superadmin');
+    }
+
+    /** A conversa do canal Chamados, para o atalho `?canal=chamados`; null para quem não o tem. */
+    public function conversaDosChamados(int $businessId, int $userId): ?int
+    {
+        foreach ($this->daPessoa($businessId, $userId) as $a) {
+            if (! $a['meu'] && $a['nome'] === self::CHAMADOS) {
+                return $a['conversa_id'];
+            }
+        }
+
+        return null;
     }
 
     private function novo(int $businessId, int $userId, string $nome, ?string $modulo, bool $daPessoa): Assunto

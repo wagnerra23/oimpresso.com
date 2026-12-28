@@ -463,6 +463,8 @@ class ServiceOrderFsmActionController extends Controller
                 'label'        => $forward->label,
                 'is_critical'  => (bool) ($forward->is_critical ?? false),
                 'cobranca'     => app(PrevisaoDaCobranca::class)->daAcao($order, $forward),
+                // Sem o papel da etapa, a tela mostra a conferência e não oferece o botão.
+                'can_execute'  => app(StageActionPolicy::class)->canExecute($user, $order, $forward->key),
                 'target_stage' => $forward->targetStage ? [
                     'key'   => $forward->targetStage->key,
                     'name'  => $forward->targetStage->name,

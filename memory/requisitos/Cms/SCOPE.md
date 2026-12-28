@@ -12,6 +12,8 @@ not_contains:
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"
   - "Tasks Jira-style → Modules/Forja"
   - "MCP server admin → Modules/Forja"
+depends_on:
+  - Jana
 trust_required: L4
 owner: wagner
 permission_prefix: cms.*

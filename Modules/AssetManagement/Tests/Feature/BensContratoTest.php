@@ -799,6 +799,8 @@ it('UC-BENS-09: o update() grava o valor e a quantidade que o drawer de edição
         ]);
 
         // As strings do caminho 1 (vitest UC-BENS-09) — `_method=put` como o drawer manda.
+        // Se este for o primeiro pedido do processo, o `_method` ainda não vale e a rota responde 405.
+        \Illuminate\Http\Request::enableHttpMethodParameterOverride();
         $resposta = test()->actingAs($user)->withSession(bensEdicaoSessao($user, $bizId))
             ->post('/asset/assets/'.$bem->id, [
                 '_method' => 'put',

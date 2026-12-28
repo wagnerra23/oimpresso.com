@@ -385,7 +385,7 @@ it('UC-TRAB-14 — os AGRUPAMENTOS da lista são os do protótipo, na mesma orde
     // domínio em PT (`papel`/`prioridade`). A tradução é DECLARADA aqui — é a
     // única diferença aceita, e ela existe porque o resto do módulo já usa
     // esses nomes (custom_field `forja_papel`, coluna `priority`).
-    $traducao = ['onda' => 'onda', 'frente' => 'frente', 'fase' => 'fase',
+    $traducao = ['status' => 'status', 'onda' => 'onda',
         'assignee' => 'papel', 'prio' => 'prioridade', 'modulo' => 'modulo'];
     $esperado = array_map(fn (string $g): string => $traducao[$g] ?? $g, $doPrototipo);
 
@@ -441,11 +441,11 @@ it('UC-TRAB-16 — grupo, saude e papel têm default e allowlist', function () {
     // recorte silencioso que ninguém pediu e ninguém vê.
     $padrao = TrabalhoService::filtrosPadrao();
 
-    expect($padrao['grupo'])->toBe('frente');
+    expect($padrao['grupo'])->toBe('status');
     expect($padrao['saude'])->toBeNull();
     expect($padrao['papel'])->toBeNull();
 
-    expect(TrabalhoService::GRUPOS)->toContain('frente');
+    expect(TrabalhoService::GRUPOS)->toContain('status');
     expect(TrabalhoService::SAUDE)->toBe(['p0', 'fazendo', 'bloqueadas']);
 
     // O `filtrar()` IGNORA valor fora da allowlist em vez de devolver lista
@@ -534,8 +534,8 @@ it('UC-TRAB-17 — a lista tem papéis ARIA, e a linha NÃO é interativa (a pre
     $index = file_get_contents(base_path($base.'Index.tsx'));
     expect($index)->not->toBeFalse('Index.tsx sumiu — é a tela.');
 
-    $totais = trabalhoLinhaQueContem((string) $index, '</b> issues', 'A contagem de issues sumiu da barra de totais.');
+    $totais = trabalhoLinhaQueContem((string) $index, '</b> tarefas', 'A contagem de tarefas sumiu da barra de totais.');
     expect(str_contains($totais, 'role="status"'))->toBeTrue(
-        'A contagem de issues perdeu role="status" — filtrar voltou a ser silencioso na AT.'
+        'A contagem de tarefas perdeu role="status" — filtrar voltou a ser silencioso na AT.'
     );
 });

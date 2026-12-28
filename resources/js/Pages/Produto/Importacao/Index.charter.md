@@ -8,6 +8,7 @@ owner: wagner
 status: draft
 last_validated: "2026-10-01"
 parent_module: Produto
+related_us: [US-VEST-033]
 related_adrs: [93, 104]
 tier: B
 charter_version: 1
@@ -42,6 +43,8 @@ acontecer antes de acontecer**.
   A conferência roda o próprio `store()` — que valida e grava linha a linha no mesmo laço — e desfaz;
   lista por linha SKU, produto, local, quantidade, custo, saldo do local e total do lançamento como
   ficaram gravados antes do rollback. `?classico=1` mantém a Blade.
+
+- Com a chave de loja `colecao`: duas colunas opcionais no fim, Coleção e Estação (`UC-VLOJ-162`).
 
 ## Non-Goals (nesta fase)
 

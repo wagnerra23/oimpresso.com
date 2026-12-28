@@ -5,8 +5,9 @@
 //   permissao: nfse.view + nfse.cancel
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { dadosDaTela } from '@/Lib/dados-da-tela';
 import { Head, router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Download, FileText, XCircle, AlertTriangle, RefreshCw, ShoppingCart, User, Calendar, DollarSign } from 'lucide-react';
 
 import { Button } from '@/Components/ui/button';
@@ -26,6 +27,7 @@ import {
 import StatusBadge from '@/Components/shared/StatusBadge';
 
 import NfseMoldura from './_components/NfseMoldura';
+import SubstituirNfse from './_components/SubstituirNfse';
 
 interface NfseDetail {
   id: number;
@@ -62,6 +64,8 @@ interface Props {
   ambiente?: 'homologacao' | 'producao' | null;
   /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
   abasFiscal?: boolean;
+  /** Função `substituir_nfse` ligada, nota emitida e quem vê pode emitir e cancelar. */
+  podeSubstituir?: boolean;
 }
 
 const brl = (v: number | null) =>
@@ -78,7 +82,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: Props) {
+export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false, podeSubstituir = false }: Props) {
   const podeCancelar = nfse.status === 'emitida';
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelForm = useForm({ motivo: '' });
@@ -113,7 +117,7 @@ export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: 
   const motivoLen = cancelForm.data.motivo.trim().length;
 
   return (
-    <AppShellV2 title={`NFSe ${nfse.numero ?? '#' + nfse.id}`}>
+    <>
       <Head title={`NFSe ${nfse.numero ?? '#' + nfse.id}`} />
       <NfseMoldura
         abasFiscal={abasFiscal}
@@ -237,6 +241,8 @@ export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: 
                 </Button>
               )}
 
+              {podeSubstituir && <SubstituirNfse id={nfse.id} descricao={nfse.descricao} valor={nfse.valor_servicos} />}
+
               {podeCancelar && (
                 <AlertDialog
                   open={cancelOpen}
@@ -358,6 +364,12 @@ export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: 
           )}
         </div>
       </NfseMoldura>
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+NfseShow.layout = (page: ReactNode) => {
+  const { nfse } = dadosDaTela<Props>(page);
+  return <AppShellV2 title={`NFSe ${nfse.numero ?? '#' + nfse.id}`}>{page}</AppShellV2>;
+};

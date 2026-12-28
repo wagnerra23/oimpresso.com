@@ -157,6 +157,13 @@ class DataController extends Controller
             // PurchaseRequisitionController::index — configuração "requisição de compra" + permissão.
             ! empty($common['enable_purchase_requisition']) && $pode('purchase_requisition.view_all', 'purchase_requisition.view_own')
                 ? $aba('requisicoes', 'Requisições de compra', '/purchase-requisition', 'useV2ComprasRequisicoes') : null,
+            // US-COM-036: cotação entre fornecedores, na empresa que ligou.
+            $pode('purchase_order.view_all', 'purchase_order.create')
+                && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($business_id, 'cotacao_de_compra')
+                ? ['key' => 'cotacoes', 'label' => 'Cotações', 'href' => '/compras/cotacoes'] : null,
+            // US-ESTOQUE-012: aprovação, contrato, orçamento, alçada, agenda e trilha, conforme a empresa ligou.
+            app(\App\Services\Suprimentos\Painel\Catalogo::class)->menu($business_id, auth()->user(), 'compras') !== []
+                ? ['key' => 'controles', 'label' => 'Controles', 'href' => '/suprimentos/compras'] : null,
             // PurchaseReturnController::index — purchase.view ou purchase.create.
             $pode('purchase.view', 'purchase.create')
                 ? $aba('devolucoes', 'Devoluções de compra', '/purchase-return', 'useV2ComprasDevolucoes') : null,

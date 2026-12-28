@@ -1,0 +1,51 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/Roteiros/Index
+path: Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx
+archetype: settings
+persona: nao-resolvida
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Roteiros por família com vazio e erro de carga tratados. Seguram a nota: confirm() do navegador ao desativar, gravações sem tratamento de recusa e roteiro aberto fora da URL."
+dimensoes: { performance_perceived: 82, error_recovery: 62, a11y_wcag: 78, mobile_fit: 74, i18n_ptbr: 90, microcopy: 82, information_hierarchy: 78, internal_consistency: 66, brand_confidence: 70, preflight_conformance: 80 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "RoteirosController.php:33-35 defer; Index.tsx:165 <Deferred>"
+  error_recovery: "Index.tsx:72-74,93-95 router.put sem onError; :92 confirm() nativo"
+  a11y_wcag: "Index.tsx:113-124 lista navegável; falta: :118-119 selos de 10px"
+  mobile_fit: "Index.tsx:113-124 lista e detalhe empilham"
+  i18n_ptbr: "Index.tsx textos em PT-BR"
+  microcopy: "Index.tsx:92 a pergunta explica a consequência"
+  information_hierarchy: "Index.tsx:149-153 aviso fixo ocupa o topo"
+  internal_consistency: "Index.tsx:92 confirm() nativo em vez do AlertDialog do DS"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo producao-cv-os.jsx + casos.md com 20 UCs"
+gaps:
+  - dim: "Internal-consistency"
+    best_of_class: "DS oimpresso: AlertDialog"
+    fix: "Trocar confirm() pelo AlertDialog (Index.tsx:92)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Stripe: a recusa aparece onde a ação foi feita"
+    fix: "onError em padrão e ativo (Index.tsx:72-74,93-95)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Linear: o item aberto tem endereço"
+    fix: "Roteiro escolhido na URL (Index.tsx:106) e busca na lista (:113-124)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: troca de aba sem recarregar a página"
+    fix: "_components/ProducaoAbas.tsx:20 usa window.location.assign entre abas; trocar por router.visit do Inertia"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

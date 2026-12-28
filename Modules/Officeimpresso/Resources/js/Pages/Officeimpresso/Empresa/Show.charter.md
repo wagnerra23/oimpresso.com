@@ -69,7 +69,8 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 - ❌ Bloquear a empresa não é toggle cego: a tela manda `bloquear` (a intenção) e o backend recusa o
   pedido que já está cumprido — um duplo clique não libera um cliente que se quis bloquear.
 - ❌ `permissions` não autoriza nada: só esconde botão. A guarda é `authorizeEmpresa()` (AcessoOperador).
-- ❌ Não liga a flag `useV2OfficeimpressoEmpresa` por default: ligar é cutover do [W].
+- ❌ Não volta a ter caminho dual: a flag `useV2OfficeimpressoEmpresa` e a Blade `computadores` saíram no
+  cutover de 2026-12-22 ([W]).
 
 ## Divergências declaradas
 

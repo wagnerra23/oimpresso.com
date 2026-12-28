@@ -26,18 +26,18 @@ class ForjaQuadroService
      * @var list<array{key: string, label: string}>
      */
     private const FASES = [
-        ['key' => 'F0',   'label' => 'F0 Brief'],
-        ['key' => 'F1',   'label' => 'F1 Design'],
-        ['key' => 'F1.5', 'label' => 'F1.5 Critique'],
-        ['key' => 'F2',   'label' => 'F2 Screenshot'],
-        ['key' => 'F3',   'label' => 'F3 Code'],
-        ['key' => 'F3.5', 'label' => 'F3.5 A11y'],
+        ['key' => 'F0',   'label' => 'F0 Pedido'],
+        ['key' => 'F1',   'label' => 'F1 Desenho'],
+        ['key' => 'F1.5', 'label' => 'F1.5 Revisão'],
+        ['key' => 'F2',   'label' => 'F2 Aprovar'],
+        ['key' => 'F3',   'label' => 'F3 Fazer'],
+        ['key' => 'F3.5', 'label' => 'F3.5 Leitura'],
         // F4 Merge — decisão [W] 2026-08-11, fechando a DIVERGENCIA_DECLARADA do
         // PipelineParidadeTest. A fonte de design (`prototipo-ui/cowork/Wagner/forja-data.jsx`)
         // sempre teve F4 com `owner: W2`, e os charters de Trabalho/Aprovações já
         // diziam "F0→F4 é constituição" — o backend é que parava em F3.5. Merge é
         // ESTADO DE TRABALHO com dono humano, não arquivo: por isso é coluna.
-        ['key' => 'F4',   'label' => 'F4 Merge'],
+        ['key' => 'F4',   'label' => 'F4 Publicar'],
     ];
 
     /**

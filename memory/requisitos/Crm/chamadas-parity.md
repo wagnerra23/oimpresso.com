@@ -50,3 +50,29 @@ related_adrs:
 
 ## Fora de escopo da F3
 Criação de registro (vem do app pela API) e o widget `allUsersCallLog` do painel.
+
+## Medição produção × protótipo — 2026-12-22 (design-diff, escuro, 1280px)
+
+- **Âncora:** `ancora.mjs Crm/Chamadas/Index` → `prototipo-ui/cowork/Wagner/crm-blade-telas.jsx`, rota `crm-chamadas` do `app.jsx` (override `governance/design/targets/roles/Crm--Chamadas--Index.json`).
+- **Vivo:** staging `345ac23a25`, usuário de teste do tenant 98. Sonda `design-diff --probe` igual nos dois lados (`design-diff-lote.mjs`), `--compare prod design --check` → rc=1. D0: contrato `governance/design/contracts/crm-chamadas.contract.json` (copy casou nos dois lados).
+- **JSONs da sonda** (fora do repo, pasta de notas da sessão `crm-l7-medidas-2026-12-22/Crm--Chamadas--Index/`): prod `4d57dc56d582` · design `21dfebc89975` (sha256, 12 primeiros). Método e canário: [chamadas-parity.md](chamadas-parity.md#método-e-canário-da-sonda-2026-12-22).
+
+| Item | Veredito | Produção | Protótipo |
+|---|---|---|---|
+| D2 estrutura · D4 título · D6 cor (escuro, 3 marcas) | igual | título 22px / 600 | título 22px / 600 |
+| D7 respiro acima do conteúdo | **diferente** | 20,5px | 36px |
+| Tabela (colunas, células, alinhamento) | não medido | só a linha de vazio | linhas de exemplo |
+| D9 seções do contrato · barra lateral · D1/D3/D5 | não medido | contrato: protótipo sem `data-contract` · shell: 0 elementos nos seletores · D1/D3/D5: não mecanizados | — |
+
+O tenant 98 do staging não tem registro nesta tela; a produção mostra só a linha "nenhum registro", e a sonda compara essa linha com as linhas de exemplo do protótipo. Os `DIVERGE` de coluna/célula do `--check` vêm daí e não contam como diferença.
+
+## Método e canário da sonda (2026-12-22)
+
+Vale para todas as medições do Crm de 2026-12-22 (esta tela e os `*-parity.md` / `*-visual-comparison.md` vizinhos).
+
+- **Driver:** `node scripts/design/design-diff-lote.mjs --incluir-comparadas --base-url https://staging.oimpresso.com --user-id 2 --tema dark --tela <Mod/Tela>`, com `VISREG_LOGIN_TOKEN` lido do `.env` do staging na hora (nunca gravado). O protótipo é servido do git; o vivo, do staging `345ac23a25` (origin/main `3fd59618c0` no dia; entre os dois nada mudou nas telas do Crm nem em `crm-blade*.jsx`, só `cockpit.css` e a barra lateral).
+- **Rota do protótipo:** o `app.jsx` roteia o Crm por prefixo (`crm-*` → `CRM_VIEW`, linha 964), que o driver não deriva. Os tokens estão nos overrides `governance/design/targets/roles/Crm--*.json`.
+- **Por que os JSONs não estão no repo:** o `resultado.json` grava a URL final do login, e quando o login para no meio do caminho essa URL leva o segredo do staging (aconteceu na 1ª tentativa de Configurações). Ficam na pasta de notas da sessão, conferidos sem o segredo, com sha256 citado em cada tela.
+- **Canário (mutação conhecida):** o mesmo render do protótipo `crm-chamadas` medido três vezes. A×B, sem mudança: 0 divergências, rc=0. A×C, com `h1{font-size:30px}` e `td{text-align:center}` injetados: a sonda acusou título 22→30px e o alinhamento de 8 colunas, rc=1 (`canario-chamadas-mutacao/` na pasta de notas).
+- **Canário (diferença já registrada, tela viva):** na Cliente/Index a mesma rodada acusou Saldo e OS 14px × 13px, que é o item C-26 de [cliente-index-visual-comparison.md](cliente-index-visual-comparison.md).
+- **Leitura:** `SEM-DADO`, `SAÚDE … NÃO MEDI` e linha que depende de dado que o tenant de teste não tem viram **não medido**, com o motivo. `DIVERGE (a classificar)` do D7 entra como **diferente** com os dois valores.

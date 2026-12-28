@@ -77,7 +77,7 @@ it('blocks self-edges (from_node_id == to_node_id)', function () {
         $edge->to_node_id   = $a;  // INVALIDO
         $edge->edge_type    = 'cross-link';
         $edge->save();
-    })->toThrow(\Throwable::class);
+    })->toThrow(\Exception::class);
     // TODO[CL]: a Exception pode vir do MySQL CHECK constraint OU de um
     // Observer em PHP. Em SQLite o CHECK tabela-level NÃO é replicado pelas
     // migrations (so via raw ALTER). Espera-se que Agent A adicione observer
@@ -102,7 +102,7 @@ it('uniques the edge triple (business + from + to + edge_type)', function () {
         $edge2->to_node_id   = $b;
         $edge2->edge_type    = 'cross-link';  // MESMO TRIPLE → UNIQUE VIOLATION
         $edge2->save();
-    })->toThrow(\Throwable::class);
+    })->toThrow(\Exception::class);
 });
 
 it('allows multiple edge_types between same pair', function () {

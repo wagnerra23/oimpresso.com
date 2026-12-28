@@ -39,6 +39,8 @@ class OfficeimpressoServiceProvider extends ServiceProvider
                 \Modules\Officeimpresso\Console\Commands\ImportOfficeimpressoCommand::class,
                 // Thread 08 (D3, [W] 2026-10-01): pacotes antes do redirect do QR.
                 \Modules\Officeimpresso\Console\Commands\AlinharPacotesCatalogoCommand::class,
+                // 2026-12-22 [W]: apaga as cópias antigas de licenca_log no activity_log.
+                \Modules\Officeimpresso\Console\Commands\ActivityLogSemCopiaCommand::class,
             ]);
         }
 
@@ -67,6 +69,7 @@ class OfficeimpressoServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(\App\Contracts\Tarefas\ProgramaInstalado::class, \Modules\Officeimpresso\Services\VersoesInstaladas::class); // a Equipe sabe em que versão está cada cliente
 
         // Listener pra AccessTokenCreated — guarded por flag static pra
         // evitar double-registration (provider pode ser carregado 2x pelo

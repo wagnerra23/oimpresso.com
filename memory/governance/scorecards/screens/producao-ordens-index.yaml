@@ -1,0 +1,56 @@
+# Scorecard de tela — primeira medição (2026-12-24), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem navegador, sem axe, sem smoke. Dimensões que exigem render ficam FORA da nota (nao_avaliadas).
+# Persona não resolvida (charter e personas-por-modulo.yml não declaram): peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Ponto de partida do ratchet.
+screen: Producao/Ordens/Index
+path: Modules/Producao/Resources/js/Pages/Producao/Ordens/Index.tsx
+archetype: list
+persona: nao-resolvida
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # primeira medição — a nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Lista clara, com erro, vazio e carregando tratados. Seguram a nota: filtros e busca somem ao voltar, todas as ordens vêm de uma vez e a linha-link quebra a tabela para leitor de tela."
+dimensoes: { performance_perceived: 70, error_recovery: 78, a11y_wcag: 66, mobile_fit: 70, i18n_ptbr: 84, microcopy: 84, information_hierarchy: 80, internal_consistency: 72, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real
+evidencias:
+  performance_perceived: "OrdensController.php:55 defer, mas a lista vem inteira, sem paginação; Index.tsx:67-70 filtra no navegador"
+  error_recovery: "Index.tsx:44-59 erro com nova tentativa; :219-228 vazios por contexto; falta: filtro se perde ao voltar"
+  a11y_wcag: "Index.tsx:181-182 role=link na <tr>; :147-153 th sem scope; :185,209 pontos só com title"
+  mobile_fit: "Index.tsx:144 tabela os-table sem versão compacta"
+  i18n_ptbr: "Index.tsx:150 cabeçalho \"Pipeline\" em inglês; :39 data sem ano"
+  microcopy: "Index.tsx:219-228 vazios dizem o que fazer"
+  information_hierarchy: "Index.tsx:111 abas e totais antes da lista"
+  internal_consistency: "Index.tsx:117 <input> cru; :144 <table> própria; :111 abas com href #"
+  brand_confidence: "charter em status draft: gate visual [W] não fechado, teto de 70"
+  preflight_conformance: "charter draft com protótipo os-page.jsx + casos.md; ProducaoOrdensContratoTest.php"
+gaps:
+  - dim: "Discoverability"
+    best_of_class: "Linear: filtro mora na URL e volta igual"
+    fix: "Levar busca, aba e filtros à URL (Index.tsx:67-70)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Stripe: lista paginada no servidor"
+    fix: "Paginar e filtrar no servidor (OrdensController.php:55)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "A11y (WCAG)"
+    best_of_class: "GitHub: o link fica no número, a linha só amplia o clique"
+    fix: "Pôr <Link> no número da OS em vez de role=link na <tr> (Index.tsx:181-182) e scope nos th"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "i18n (PT-BR)"
+    best_of_class: "Vocabulário do módulo"
+    fix: "Trocar \"Pipeline\" por \"Etapas\" (Index.tsx:150)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: troca de aba sem recarregar a página"
+    fix: "_components/ProducaoAbas.tsx:20 usa window.location.assign entre abas; trocar por router.visit do Inertia"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-graduar-bloco1-2026-12-24

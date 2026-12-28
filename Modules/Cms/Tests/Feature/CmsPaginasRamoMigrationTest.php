@@ -64,12 +64,11 @@ describe('com banco', function () {
         if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('cms_pages')) {
             $this->markTestSkipped('Schema MySQL do CMS ausente.');
         }
+        DB::beginTransaction(); // o banco do CT 100 persiste: a exclusão abaixo é desfeita no fim
         DB::table('cms_pages')->whereIn('title', array_keys(cmsPaginasRamoMigration()::PAGINAS))->delete();
     });
 
-    afterEach(function () {
-        DB::table('cms_pages')->whereIn('title', array_keys(cmsPaginasRamoMigration()::PAGINAS))->delete();
-    });
+    afterEach(fn () => DB::rollBack());
 
     it('cria uma página por ramo e não duplica ao rodar de novo', function () {
         $m = cmsPaginasRamoMigration();

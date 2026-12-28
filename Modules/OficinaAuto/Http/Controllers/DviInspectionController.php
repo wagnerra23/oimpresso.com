@@ -10,11 +10,14 @@ use Modules\Arquivos\Entities\Arquivo;
 use Modules\Arquivos\Services\ArquivosService;
 use Modules\OficinaAuto\Entities\OaInspectionItem;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Exceptions\RegraDaOficina;
 use Modules\OficinaAuto\Http\Requests\StoreDviRequest;
 use Modules\OficinaAuto\Http\Requests\UpdateDviRequest;
 use Modules\OficinaAuto\Http\Requests\UploadDviPhotoRequest;
+use Modules\OficinaAuto\Services\AprovacaoDosItens;
 use Modules\OficinaAuto\Services\DviInspectionService;
 use Modules\OficinaAuto\Services\ServiceOrderItemService;
+use Modules\OficinaAuto\Services\UmaPorVez;
 
 /**
  * DviInspectionController — CRUD HTTP de itens DVI (Vistoria Digital).
@@ -40,6 +43,7 @@ class DviInspectionController extends Controller
         private DviInspectionService $service,
         private ArquivosService $arquivos,
         private ServiceOrderItemService $serviceOrderItems,
+        private AprovacaoDosItens $aprovacao,
     ) {
     }
 
@@ -63,6 +67,8 @@ class DviInspectionController extends Controller
 
         abort_unless((int) $item->service_order_id === (int) $order->id, 404);
 
+        abort_if($order->itensFechados(), 422, 'Esta OS já foi concluída ou cancelada: o orçamento dela não muda mais.');
+
         // Já convertido? (idempotência via metadata) → 409 com o item existente.
         if (is_array($item->metadata) && ! empty($item->metadata['budget_item_id'])) {
             return response()->json([
@@ -71,31 +77,32 @@ class DviInspectionController extends Controller
             ], 409);
         }
 
-        $descricao = 'Vistoria: ' . $item->descricao;
-        if (! empty($item->recomendacao)) {
-            $descricao .= ' — ' . $item->recomendacao;
-        }
+        // O cliente lê este texto no orçamento: o que foi visto e o serviço recomendado.
+        $recomendado = trim((string) $item->recomendacao);
+        $descricao = $item->descricao . ($recomendado !== '' ? ': ' . $recomendado : '');
 
-        $serviceItem = $this->serviceOrderItems->addItem(
-            (int) $order->business_id,
-            (int) $order->id,
-            [
+        [$serviceItem, $novoSim] = UmaPorVez::comAbertaTravada($order, function () use ($order, $item, $descricao): array {
+            if (! empty($item->refresh()->metadata['budget_item_id'])) {
+                throw new RegraDaOficina('Item da vistoria já está no orçamento.'); // dois cliques, uma linha só
+            }
+            $this->aprovacao->antesDeMudar($order);
+            $novo = $this->serviceOrderItems->addItem((int) $order->business_id, (int) $order->id, [
                 'tipo'           => 'mao_obra',
                 'descricao'      => mb_substr($descricao, 0, 255),
                 'quantidade'     => 1,
                 'valor_unitario' => $item->valor_recomendado !== null ? (float) $item->valor_recomendado : 0.0,
-            ]
-        );
+            ]);
+            // Marca o item DVI como já orçado (decisão da oficina, distinta da
+            // client_decision que é a decisão do CLIENTE na aprovação).
+            $item->metadata = array_merge($item->metadata ?? [], ['budget_item_id' => (int) $novo->id]);
+            $item->save();
 
-        // Marca o item DVI como já orçado (decisão da oficina, distinta da
-        // client_decision que é a decisão do CLIENTE na aprovação).
-        $item->metadata = array_merge($item->metadata ?? [], [
-            'budget_item_id' => (int) $serviceItem->id,
-        ]);
-        $item->save();
+            return [$novo, $this->aprovacao->depoisDeMudar($order)]; // UC-OBD-17
+        });
 
         return response()->json([
             'inspection_item_id' => (int) $item->id,
+            'precisa_nova_aprovacao' => $novoSim,
             'item' => [
                 'id'             => (int) $serviceItem->id,
                 'tipo'           => $serviceItem->tipo,

@@ -22,6 +22,7 @@
 //  - ADR 0093 multi-tenant Tier 0 (saleId vem do payload tenant logado)
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { usePage } from '@inertiajs/react';
 import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import {
@@ -33,6 +34,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import MultaEJuros from '@/Components/shared/MultaEJuros';
+import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 
 // Mesma fonte canônica de SaleSheet + QuickPaymentDialog (UltimatePOS
@@ -100,6 +103,11 @@ export default function QuickPaymentPopover({
     }
   }, [open, dueAmount]);
 
+  // Parcela vencida com multa e juros da loja: o servidor diz quanto é, e o valor proposto acompanha.
+  const { cobraAtraso } = usePage().props;
+  const atraso = useDevidoDaVenda(open && cobraAtraso === true ? saleId : null, draft.paid_on, (v) =>
+    setDraft((d) => ({ ...d, amount: v.toFixed(2) })));
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!saleId) return;
@@ -120,6 +128,7 @@ export default function QuickPaymentPopover({
           method: draft.method,
           paid_on: draft.paid_on,
           note: draft.note || null,
+          ...(atraso.dispensar ? { dispensar_acrescimo: 1 } : {}),
         }),
       });
       const json = await res.json();
@@ -207,6 +216,7 @@ export default function QuickPaymentPopover({
               className="text-sm"
             />
           </div>
+          <MultaEJuros devido={atraso.devido} dispensar={atraso.dispensar} onDispensar={atraso.setDispensar} />
           {paymentError && (
             <div className="rounded-md bg-destructive-soft border border-destructive/20 px-2.5 py-2 text-xs text-destructive-fg">
               {paymentError}

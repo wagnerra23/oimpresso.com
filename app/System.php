@@ -46,6 +46,19 @@ class System extends Model
     }
 
     /**
+     * Versões instaladas dos módulos (`<módulo>_version`), lidas uma vez por pedido. Cada tela perguntava
+     * módulo por módulo, umas cem consultas. Qualquer escrita em `system` descarta a leitura (AppServiceProvider).
+     *
+     * @return array<string, mixed>
+     */
+    public static function versoesInstaladas(): array
+    {
+        return app(self::VERSOES);
+    }
+
+    public const VERSOES = 'system.versoes_instaladas';
+
+    /**
      * Return the value of the multiple properties
      *
      * @param $keys array

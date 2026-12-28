@@ -44,6 +44,9 @@ class EstadoDoCartao
 {
     public const NADA_A_FAZER = 'Nada a fazer: o motor acompanha.';
 
+    /** Cartão que só avisa, depois do sim: a decisão do pedido segue na tela do módulo dono. */
+    private const DECIDA_NA_TELA = 'É com você: aprovar ou recusar o pedido é na tela do módulo.';
+
     /** @var array<string, int>|null janela de medição de cada ação, em dias (lida uma vez) */
     private ?array $janelas = null;
 
@@ -75,6 +78,7 @@ class EstadoDoCartao
         }
         $proximo = match (true) {
             (string) $t->acao_tipo === AprovarPagamentoAcao::ACAO => 'Aprovar, parquear ou recusar com motivo. '.AprovarPagamentoAcao::FRASE,
+            $mensagem === null && self::soAvisa($t) !== null => self::soAvisa($t),
             $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
             ($mensagem['status'] ?? null) === RascunhoDoGerente::NO_CARTAO => 'Aprovar para guardar o rascunho, parquear ou recusar com motivo. Nada sai da empresa: quem aplica é você.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
@@ -178,7 +182,11 @@ class EstadoDoCartao
             if ($ate !== null && $ate->isFuture()) {
                 $hora = $ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i');
 
-                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. '.($this->emPausa((int) $t->business_id) ? 'Depois disso ela espera você tirar o motor da pausa.' : 'Depois disso a ação segue sozinha.'));
+                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. '.match (true) {
+                    self::soAvisa($t) !== null => self::DECIDA_NA_TELA,
+                    $this->emPausa((int) $t->business_id) => 'Depois disso ela espera você tirar o motor da pausa.',
+                    default => 'Depois disso a ação segue sozinha.',
+                });
             }
         }
         if ($acao !== null && $t->getAttribute('executada_em') === null && $this->emPausa((int) $t->business_id)) {
@@ -192,7 +200,7 @@ class EstadoDoCartao
                 return $e('parado', 'Parado', 'Fora do horário comercial.', 'Sai sozinha no próximo horário comercial (seg a sex, 8h às 18h).');
             }
             if ($acao === null) {
-                return $e('feito', 'Aprovada', null, 'É com você: esta ação não manda nada sozinha.');
+                return $e('feito', 'Aprovada', null, self::soAvisa($t) !== null ? self::DECIDA_NA_TELA : 'É com você: esta ação não manda nada sozinha.');
             }
             if ($acao instanceof AprovarPagamentoAcao) {
                 return $e('na_fila', 'Aprovada', null, 'O título é aprovado no Financeiro na próxima rodada. Nada é pago nem sai do banco.');
@@ -337,6 +345,14 @@ class EstadoDoCartao
         }
 
         return $saida;
+    }
+
+    /** Frase do cartão que só avisa (a decisão é na tela do módulo dono), ou null. */
+    private static function soAvisa(Tarefa $t): ?string
+    {
+        $frase = ((array) $t->explicacao)['so_avisa'] ?? null;
+
+        return is_string($frase) && $frase !== '' ? $frase : null;
     }
 
     /**

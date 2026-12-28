@@ -86,7 +86,7 @@ LANG = {
 "contact_id_already_exists": "Kontakt ID tashmë ekziston", 
 "register": "Regjistrohu", 
 "specify_business_name": "Ju lutemi specifikoni emrin e biznesit tuaj", 
-"password_min_length": "Fjalëkalimi duhet të jetë minimum 4 karaktere", 
+"password_min_length": "Fjalëkalimi duhet të jetë minimum 8 karaktere", 
 "password_mismatch": "Mismatch fjalëkalimi", 
 "invalid_username": "Emri i përdoruesit ose Emri i pavlefshëm tashmë ekziston",
 'details': 'detalet',

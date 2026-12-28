@@ -8,6 +8,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Recebido antes da venda, e Pix como Pix (2026-12-25)
+
+- Contrato `App\Contracts\Financeiro\RecebidoAntesDaVenda`: o sinal da OS da gráfica entra como título quitado, com baixa e caixa no dia. Quando vira pagamento da venda, a baixa daqui é estornada antes, e o dinheiro conta uma vez só (UC-CVSDO-14 e 15).
+- `MeioDaFormaDePagamento`: a forma livre (`custom_pay_N`) vale pelo nome que a empresa deu; sem nome, a primeira é Pix e a segunda, boleto. Vale para baixa nova, em todas as empresas; a já gravada não muda.
+
 ### Coluna `rb_gateway_credential_id` removida (2026-11-24)
 
 - A migration `drop_rb_boleto_credentials` do RecurringBilling apaga `fin_contas_bancarias.rb_gateway_credential_id` (FK `fin_conta_rb_cred_fk` e índice `fin_conta_rb_cred_idx`). A conta liga à credencial pelo PaymentGateway (`ContaBancaria::credencialGateway`).

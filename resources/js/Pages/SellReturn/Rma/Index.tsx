@@ -8,7 +8,7 @@
 // REGRA MESTRE: a tela só lê; estoque e valor são do servidor (RmaDaDevolucao).
 // Refs: Index.charter.md · Index.casos.md (UC-RMA-*) · ADR 0465 · ADR 0093
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -26,6 +26,7 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataBr as fmtData, hojeLocal } from '@/Lib/datetime-br';
+import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { enviar, fmtBRL } from '../Ocorrencias/_components/ocorrencia';
 
@@ -180,7 +181,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
     setMotivo('');
   }, [detalhe?.id, detalhe?.acoes.substituir]);
 
-  const valorNumero = Number(valor.replace(/\./g, '').replace(',', '.'));
+  const valorNumero = parseDecimalPtBR(valor);
   const valorOk = Number.isFinite(valorNumero) && valorNumero > 0;
   const podeConfirmar =
     resultado === 'creditado' ? valorOk && vencimento >= hojeLocal() : resultado === 'substituido' ? !!detalhe?.acoes.substituir : true;
@@ -450,7 +451,7 @@ export default function RmaIndex({ abas, rmas, detalhe, filtros, financeiro }: P
     );
 
   return (
-    <AppShellV2 title="RMA · envio ao fabricante" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'RMA' }]}>
+    <>
       <Head title="RMA · envio ao fabricante" />
 
       <div data-contract="cabecalho">
@@ -516,6 +517,11 @@ export default function RmaIndex({ abas, rmas, detalhe, filtros, financeiro }: P
       </div>
 
       <GavetaRma detalhe={detalhe} financeiro={financeiro} onFechar={fechar} />
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+RmaIndex.layout = (page: ReactNode) => (
+  <AppShellV2 title="RMA · envio ao fabricante" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções', href: '/vendas/devolucoes' }, { label: 'RMA' }]}>{page}</AppShellV2>
+);

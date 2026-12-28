@@ -50,10 +50,7 @@ it('endpoints Connector API rejeitam acesso sem Bearer (401)', function () {
     // Medido no CI 2026-10-01; a producao com Accept: application/json ja devolvia 401.
     foreach ($endpoints as [$method, $url]) {
         $r = $this->json($method, $url);
-        // 401 Unauthenticated é o esperado. 404 indica rota não registrada (regressão).
-        expect($r->getStatusCode())->toBeIn([401, 422], "Endpoint {$method} {$url} retornou {$r->getStatusCode()}, esperado 401");
-        expect($r->getStatusCode())->not->toBe(404, "Rota {$method} {$url} não está registrada (404)");
-        expect($r->getStatusCode())->not->toBe(200, "Endpoint {$method} {$url} retornou 200 sem auth — pipeline auth:api quebrado!");
+        expect($r->getStatusCode())->toBe(401, "{$method} {$url} sem token");
     }
 });
 
@@ -74,20 +71,30 @@ it('endpoints Connector API rejeitam Bearer token inválido (401)', function () 
     }
 });
 
-it('endpoints CRM e FieldForce também exigem auth:api', function () {
-    // Sub-grupos com middleware próprio mas mesmo stack auth:api.
+it('endpoints CRM também exigem auth:api', function () {
+    // Sub-grupo com middleware próprio mas mesmo stack auth:api.
     $endpoints = [
         ['GET',  '/connector/api/crm/follow-ups'],
         ['GET',  '/connector/api/crm/leads'],
-        ['GET',  '/connector/api/field-force'],
+        ['GET',  '/connector/api/crm/follow-up-resources'],
+        ['POST', '/connector/api/crm/call-logs'],
     ];
 
     foreach ($endpoints as [$method, $url]) {
         $r = $this->json($method, $url);
-        expect($r->getStatusCode())->toBeIn([401, 422], "Sub-API {$method} {$url} status inesperado: {$r->getStatusCode()}");
-        expect($r->getStatusCode())->not->toBe(200, "Sub-API {$method} {$url} retornou 200 sem auth!");
+        expect($r->getStatusCode())->toBe(401, "{$method} {$url} sem token");
     }
 });
+
+it('as rotas de field-force saíram: 404 com e sem Bearer', function (string $metodo, string $url) {
+    // O módulo FieldForce nunca existiu neste repositório; as rotas só respondiam 403.
+    $this->json($metodo, $url)->assertStatus(404);
+    $this->withHeaders(['Authorization' => 'Bearer qualquer'])->json($metodo, $url)->assertStatus(404);
+})->with([
+    'listar' => ['GET', '/connector/api/field-force'],
+    'criar' => ['POST', '/connector/api/field-force/create'],
+    'mudar status' => ['POST', '/connector/api/field-force/update-visit-status/1'],
+]);
 
 it('rotas Connector estão registradas com middleware auth:api', function () {
     // Audita o registro de rotas — protege contra alguém remover auth:api do grupo.

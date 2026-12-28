@@ -89,7 +89,7 @@ describe('Ficha da OS · rascunho da Jana', () => {
   });
 
   it('UC-JUNICA-37 · se um colega salvou antes, o Salvar mostra o que mudou e recarrega a ficha', async () => {
-    const msg = 'A OS OS-2026-00007 mudou depois que a Jana preencheu: estava em Produção e agora está em Acabamento.';
+    const msg = 'A OS-2026-00007 mudou depois que a Jana preencheu: estava em Produção e agora está em Acabamento.';
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false, status: 409, json: () => Promise.resolve({ message: msg }),
     }) as unknown as typeof fetch;

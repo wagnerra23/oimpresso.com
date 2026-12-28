@@ -19,6 +19,7 @@
 // CSS: `cowork-manufacturing-bundle.css` aplicado INTEIRO (proibicoes.md §"Design System /
 // Pacote Cowork novo" — 1ª aplicação nunca é cherry-pick). Escopo `.mfg-root`.
 
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -244,7 +245,7 @@ export default function Recipes({
     <div className="mfg-root" data-screen-label="Fabricação · Receitas">
       <div className="os-page-h" data-contract="cabecalho">
         <div className="os-page-h-l">
-          <h1>Fabricação</h1>
+          <h1><TituloDoMenu title="Fabricação" /></h1>
           <p>
             <strong>{kpis.total}</strong> receita{kpis.total === 1 ? '' : 's'} ·{' '}
             <strong>{producao.total}</strong> {producao.total === 1 ? 'ordem' : 'ordens'} de produção · custo recalculado pelo preço atual dos

@@ -7,6 +7,8 @@ use App\Domain\Fsm\SideEffects\ConsumirEstoque;
 use App\Domain\Fsm\SideEffects\LiberarReserva;
 use App\Domain\Fsm\SideEffects\ReservarEstoque;
 use App\Observers\ReservaDaVendaObserver;
+use App\Services\Estoque\CompromissosDoEstoque;
+use App\Services\Sells\ReservaConsumidaDaVenda;
 use App\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -131,6 +133,47 @@ it('encerrar a venda não solta a reserva da OS com o mesmo id', function () {
 
     expect(fsjStatus($this->reservaDaVenda))->toBe('released')
         ->and(fsjStatus($daOs))->toBe('active');
+});
+
+it('cancelar a venda não devolve ao saldo o que a OS com o mesmo id consumiu', function () {
+    $daOs = fsjReservarNaOs($this, 2);
+    DB::table('stock_reservations')->where('id', $daOs)->update(['status' => 'consumed']);
+    EstoqueFixture::setStock($this->peca, 0, $this->local, 8); // 10 − 2 já usados na OS
+
+    $voltaram = app(ReservaConsumidaDaVenda::class)->devolver($this->biz, FSM_SUJ_ID);
+
+    expect($voltaram)->toBe(0)
+        ->and(fsjStatus($daOs))->toBe('consumed')
+        ->and(fsjSaldo($this))->toBe(8.0);
+});
+
+it('controle: cancelar a venda devolve o que a própria reserva dela consumiu', function () {
+    app(ConsumirEstoque::class)->execute($this->venda);
+    expect(fsjSaldo($this))->toBe(7.0);
+
+    expect(app(ReservaConsumidaDaVenda::class)->devolver($this->biz, FSM_SUJ_ID))->toBe(1)
+        ->and(fsjSaldo($this))->toBe(10.0);
+});
+
+it('a reserva da OS não esconde do prometido o pedido de venda com o mesmo id', function () {
+    $pedido = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $this->biz, 'location_id' => $this->local, 'type' => 'sales_order', 'status' => 'ordered',
+        'transaction_date' => now(), 'total_before_tax' => 1, 'final_total' => 1,
+        'created_by' => EstoqueFixture::userId($this->biz), 'essentials_duration' => 0,
+    ]);
+    DB::table('transaction_sell_lines')->insert([
+        'transaction_id' => $pedido, 'product_id' => $this->peca->productId, 'variation_id' => $this->variacao,
+        'quantity' => 4, 'so_quantity_invoiced' => 0, 'unit_price' => 1, 'unit_price_inc_tax' => 1, 'item_tax' => 0,
+    ]);
+    $os = (new JobSheet)->forceFill(['id' => $pedido, 'business_id' => $this->biz]);
+    app(ReservarEstoque::class)->execute($os, ['items' => [[
+        'product_id' => $this->peca->productId, 'variation_id' => $this->variacao, 'location_id' => $this->local, 'qty' => 2,
+    ]]]);
+
+    // Reserva da venda 3 + reserva da OS 2 + pedido aberto 4 = 9. Antes o pedido sumia da conta (5).
+    $prometido = app(CompromissosDoEstoque::class)->prometido($this->biz, [$this->local])->get()
+        ->firstWhere('variation_id', $this->variacao);
+    expect((float) $prometido->qtd)->toBe(9.0);
 });
 
 it('controle: a venda segue consumindo e soltando a própria reserva', function () {

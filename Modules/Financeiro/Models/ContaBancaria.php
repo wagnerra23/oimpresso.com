@@ -29,6 +29,9 @@ class ContaBancaria extends Model
 
     protected $table = 'fin_contas_bancarias';
 
+    /** Conta sem dados de boleto (ou caixa): existe para receber e pagar, não emite cobrança. */
+    public const BANCO_NAO_INFORMADO = '000';
+
     protected $fillable = [
         'business_id', 'account_id', 'banco_codigo',
         'agencia', 'agencia_dv', 'conta_dv',
@@ -72,6 +75,34 @@ class ContaBancaria extends Model
     public function baixas(): HasMany
     {
         return $this->hasMany(TituloBaixa::class, 'conta_bancaria_id');
+    }
+
+    /**
+     * A baixa, o extrato e a conciliação listam `fin_contas_bancarias`, não `accounts`. Sem esta linha a conta
+     * recém-criada não aparece em "Conta que recebeu". Não mexe em conta que já tem a linha (ativa ou excluída).
+     */
+    public static function garantirDaConta(Account $conta): void
+    {
+        if (static::withTrashed()->where('account_id', $conta->id)->exists()) {
+            return;
+        }
+
+        static::create([
+            'business_id' => $conta->business_id,
+            'account_id' => $conta->id,
+            'banco_codigo' => self::BANCO_NAO_INFORMADO,
+            'agencia' => '0000',
+            'carteira' => '00',
+            'beneficiario_documento' => 'Não informado',
+            'beneficiario_razao_social' => mb_substr((string) $conta->name, 0, 150),
+            'ativo_para_boleto' => false,
+        ]);
+    }
+
+    /** Alguém preencheu os dados do boleto? A linha criada só para receber não conta. A do caixa segue como está. */
+    public function temDadosDeBoleto(): bool
+    {
+        return $this->banco_codigo !== self::BANCO_NAO_INFORMADO || $this->tipo_conta === 'caixa';
     }
 
     /**

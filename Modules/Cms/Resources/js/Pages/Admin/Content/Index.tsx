@@ -13,8 +13,8 @@
 // sair da tela. Excluir chama o `destroy` que já existe (responde JSON e só aceita ajax).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { Deferred, router, usePage } from '@inertiajs/react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Editor, { type Editando } from './_components/Editor';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
@@ -52,11 +52,20 @@ const BASE = '/cms/cms-page';
 
 function ConteudoIndex({ tipo, contagens, paginas, editando }: Props) {
   // `false` = fechado · `null` = criando · número = editando essa linha.
-  const [drawer, setDrawer] = useState<false | null | number>(false);
+  // Os endereços antigos `/cms-page/create` e `/{id}/edit` chegam aqui com `?novo=1` / `?abrir=<id>`.
+  const pedido = new URLSearchParams(usePage().url.split('?')[1] ?? '');
+  const [drawer, setDrawer] = useState<false | null | number>(pedido.has('novo') ? null : false);
 
   function abrirEdicao(id: number) {
     router.reload({ data: { editar: id }, only: ['editando'], onSuccess: () => setDrawer(id) });
   }
+
+  useEffect(() => {
+    const id = Number(pedido.get('abrir'));
+    if (id > 0) abrirEdicao(id);
+    // Só na chegada: depois disso quem abre e fecha o drawer é a pessoa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const item = typeof drawer === 'number' && editando?.id === drawer ? editando : null;
 

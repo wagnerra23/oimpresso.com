@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+// Cobre UC-VLOJ-368 a UC-VLOJ-371 (vender sem internet e enviar depois, sem duplicar).
+
+use App\Services\Loja\RegrasDaLoja;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Support\CaixaDaLoja;
+use Tests\Support\EstoqueFixture;
+
+/** CONTA À MÃO: 5 peças de 80,00. A venda de 2 (160,00) chega três vezes: uma venda, saldo 3. */
+uses(DatabaseTransactions::class);
+
+beforeEach(function () {
+    if (! EstoqueFixture::schemaReady()) {
+        $this->markTestSkipped('Schema UltimatePOS MySQL ausente.');
+    }
+    CaixaDaLoja::semRede();
+    config(['sells.offline.enabled' => false]); // só a chave da empresa liga
+    $empresa = $this->seededTenant();
+    $this->biz = (int) $empresa->id;
+    $this->vizinha = (int) $this->seededSupportClientTenant()->id;
+    DB::table('business')->whereIn('id', [$this->biz, $this->vizinha])->update(['common_settings' => null]);
+    $this->regras = app(RegrasDaLoja::class);
+    $this->regras->definir($this->biz, 'venda_sem_internet', true);
+    $this->loja = EstoqueFixture::locationId($this->biz, '-VLOJ-A');
+    $this->vendedora = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'direct_sell.access'], $empresa);
+    CaixaDaLoja::entrar($this, $this->vendedora);
+    $this->cliente = CaixaDaLoja::cliente($this->biz);
+    $this->peca = CaixaDaLoja::peca($this->biz, ['P'], 80.0, [$this->loja => 5.0]);
+    $this->corpo = fn (float $qtd, float $desconto, array $mais) => $mais + ['location_id' => $this->loja, 'contact_id' => $this->cliente, 'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'final',
+        'products' => [CaixaDaLoja::linha($this->peca, 0, $qtd, 80, $desconto)], 'discount_type' => 'percentage', 'discount_amount' => 0, 'tax_rate_id' => null, 'is_direct_sale' => 1, 'is_save_and_print' => 0,
+        'payment' => [['method' => 'cash', 'amount' => $qtd * (80 - $desconto), 'paid_on' => '', 'account_id' => null, 'note' => '']], 'final_total' => $qtd * (80 - $desconto)];
+    $this->vendas = fn () => DB::table('transactions')->where('contact_id', $this->cliente)->where('type', 'sell')->count();
+    $this->saldo = fn () => EstoqueFixture::currentStock($this->peca, 0, $this->loja);
+});
+
+it('UC-VLOJ-368 · a empresa liga pela chave dela: o caixa sabe se há internet e recebe o token; desligada, 404 e a venda de sempre', function () {
+    expect((string) $this->getJson('/loja/venda-sem-internet')->assertOk()->json('token'))->not->toBe('');
+    $tela = $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => file_exists(public_path('build-inertia/manifest.json')) ? md5_file(public_path('build-inertia/manifest.json')) : '1']);
+    expect($tela->get('/sells/create')->json('props.vendaSemInternet'))->toBeTrue();
+    // As peças que o caixa guarda vêm da busca de sempre, sem termo.
+    expect(array_column((array) json_decode((string) $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/products/list?location_id='.$this->loja)->getContent(), true), 'variation_id'))
+        ->toContain($this->peca->variations[0]['variation_id']);
+
+    $this->regras->definir($this->biz, 'venda_sem_internet', false);
+    $this->getJson('/loja/venda-sem-internet')->assertNotFound();
+    $this->post('/pos', ($this->corpo)(1, 0, ['envio_uuid' => (string) Str::uuid()]))->assertRedirect();
+    expect(DB::table('vendas_offline_recebidas')->where('business_id', $this->biz)->count())->toBe(0)->and(($this->vendas)())->toBe(1);
+});
+
+it('UC-VLOJ-369 · a rede caiu depois de gravar: a fila reenvia a mesma venda e nada se repete', function () {
+    $uuid = (string) Str::uuid();
+    // Com internet: caminho normal, só com a chave anotada. A resposta se perdeu no caminho.
+    $this->post('/pos', ($this->corpo)(2, 0, ['envio_uuid' => $uuid]))->assertRedirect();
+    expect(($this->vendas)())->toBe(1)->and(($this->saldo)())->toBe(3.0);
+    foreach ([1, 2] as $vez) {
+        $r = $this->postJson('/pos', ($this->corpo)(2, 0, ['offline_uuid' => $uuid, 'offline_vendida_em' => now()->toIso8601String()]))->assertOk()->json();
+        expect([$r['success'], $r['duplicada']])->toBe([1, true]);
+    }
+    expect(($this->vendas)())->toBe(1)->and(($this->saldo)())->toBe(3.0)
+        ->and((float) DB::table('transactions')->where('contact_id', $this->cliente)->where('type', 'sell')->sum('final_total'))->toBe(160.0);
+});
+
+it('UC-VLOJ-370 · com internet o limite de desconto continua valendo; a venda sem internet entra e fica marcada para a gerente', function () {
+    $this->regras->definir($this->biz, 'desconto_do_item_no_limite', true);
+    DB::table('users')->where('id', $this->vendedora->id)->update(['max_sales_discount_percent' => 10]);
+    CaixaDaLoja::entrar($this, $this->vendedora->fresh());
+    $this->post('/pos', ($this->corpo)(1, 40, ['envio_uuid' => (string) Str::uuid()]));
+    expect(($this->vendas)())->toBe(0);
+    $id = (int) $this->postJson('/pos', ($this->corpo)(1, 40, ['offline_uuid' => (string) Str::uuid(), 'offline_vendida_em' => now()->toIso8601String()]))->assertOk()->json('transaction_id');
+    expect((string) DB::table('transactions')->where('id', $id)->value('staff_note'))->toContain('Vendida sem internet.')->toContain('Desconto acima do seu limite de 10%');
+    // Dentro do limite não marca nada.
+    $id = (int) $this->postJson('/pos', ($this->corpo)(1, 0, ['offline_uuid' => (string) Str::uuid(), 'offline_vendida_em' => now()->toIso8601String()]))->json('transaction_id');
+    expect((string) DB::table('transactions')->where('id', $id)->value('staff_note'))->toBe('');
+});
+
+it('UC-VLOJ-371 · [T0] a chave de uma empresa não liga a outra nem acha a venda dela', function () {
+    $uuid = (string) Str::uuid();
+    $this->post('/pos', ($this->corpo)(1, 0, ['envio_uuid' => $uuid]))->assertRedirect();
+    CaixaDaLoja::entrar($this, $this->usuarioComPermissoes(CaixaDaLoja::VENDEDORA, $this->seededSupportClientTenant()));
+    $this->getJson('/loja/venda-sem-internet')->assertNotFound();
+    expect(App\Services\Sells\VendaOffline::jaRecebida($this->vizinha, $uuid))->toBeNull()->and(App\Services\Sells\VendaOffline::jaRecebida($this->biz, $uuid))->toBeInt();
+});
+
+it('UC-VLOJ-549 · empresa que só tem a venda sem internet do servidor segue como antes: sem tela nova e sem anotação', function () {
+    $this->regras->definir($this->biz, 'venda_sem_internet', false);
+    $this->regras->definir($this->biz, 'desconto_do_item_no_limite', true);
+    config(['sells.offline.enabled' => true, 'sells.offline.business_ids' => []]);
+    DB::table('users')->where('id', $this->vendedora->id)->update(['max_sales_discount_percent' => 10]);
+    CaixaDaLoja::entrar($this, $this->vendedora->fresh());
+    $tela = $this->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => file_exists(public_path('build-inertia/manifest.json')) ? md5_file(public_path('build-inertia/manifest.json')) : '1']);
+    expect($tela->get('/sells/create')->json('props.vendaSemInternet'))->toBeFalse();
+    $this->flushHeaders();
+
+    // A venda da fila entra como sempre entrou, com o desconto que foi dado, e sem nada escrito nela.
+    $id = (int) $this->postJson('/pos', ($this->corpo)(1, 40, ['offline_uuid' => (string) Str::uuid(), 'offline_vendida_em' => now()->toIso8601String()]))->assertOk()->json('transaction_id');
+    expect($id)->toBeGreaterThan(0)->and((string) DB::table('transactions')->where('id', $id)->value('staff_note'))->toBe('');
+    // A chave do envio com internet é da tela nova: não fica anotada.
+    $this->post('/pos', ($this->corpo)(1, 0, ['envio_uuid' => (string) Str::uuid()]))->assertRedirect();
+    expect(($this->vendas)())->toBe(2)->and(DB::table('vendas_offline_recebidas')->where('business_id', $this->biz)->count())->toBe(1);
+});

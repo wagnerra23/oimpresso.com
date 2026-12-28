@@ -2,6 +2,7 @@
 
 namespace Modules\Crm\Notifications;
 
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -36,6 +37,13 @@ class ScheduleNotification extends Notification
     {
         if (isPusherEnabled()) {
             $this->channels[] = 'broadcast';
+        }
+
+        // Login de cliente (`crm_contact_id`): o e-mail do lembrete passa pela trava do envio automático.
+        // A equipe recebe como sempre.
+        if (! empty($notifiable->crm_contact_id) && in_array('mail', $this->channels, true)
+            && ! app(TravaDeEnvioAoCliente::class)->permite((string) ($notifiable->email ?? ''), 'crm.lembrete_acompanhamento', (int) $notifiable->business_id)) {
+            return array_values(array_diff($this->channels, ['mail']));
         }
 
         return $this->channels;

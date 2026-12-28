@@ -206,7 +206,10 @@ def imprimir_antes_depois(lookup, antes, antigas, depois, qtd_antes, qtd_depois,
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--alias", required=True)
+    parser.add_argument("--alias", default="-", help="alias do Delphi; dispensável com --path-override")
+    parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias")
+    parser.add_argument("--codempresa", type=int, default=None,
+                        help="só os itens das vendas desta CODEMPRESA do Delphi (a do item vem vazia)")
     parser.add_argument("--target-business", type=int, required=True)
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--start-date", help="VENDA.DT_EMISSAO >= YYYY-MM-DD")
@@ -234,11 +237,15 @@ def main() -> int:
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr)
         return 2
+    if args.alias == "-" and not args.path_override:
+        parser.error("informe --alias ou --path-override")
 
     print(f"== Importer VENDA_PRODUTO → transaction_sell_lines v{IMPORTER_VERSION} ==")
     print(f"  Alias Firebird   : {args.alias}")
     print(f"  business_id alvo : {args.target_business}")
     print(f"  Target MySQL     : {args.target}")
+    if args.codempresa is not None:
+        print(f"  CODEMPRESA Delphi: {args.codempresa} (pela empresa da venda)")
     if args.start_date or args.end_date:
         print(f"  Filtro VENDA.DT_EMISSAO: [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
 
@@ -253,7 +260,7 @@ def main() -> int:
     if args.target == "dry-run" and not filtro:
         print("\n[Dry-run — não abre MySQL; mede só pelo Firebird, como se toda venda fosse importada]")
 
-    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+    with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
         # Lookups MySQL (pre-load CODVENDA→transaction_id + CODPRODUTO→(product_id, variation_id))
         transaction_lookup: dict[str, int] = {}
         product_lookup: dict[str, tuple[int, int]] = {}
@@ -358,6 +365,10 @@ def main() -> int:
         if args.end_date:
             where_parts.append("V.DT_EMISSAO <= ?")
             params.append(args.end_date + " 23:59:59")
+        if args.codempresa is not None:
+            # VENDA_PRODUTO.CODEMPRESA vem vazia: a empresa do item é a da venda.
+            where_parts.append("V.CODEMPRESA = ?")
+            params.append(args.codempresa)
         where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
         first_clause = f"FIRST {args.limit}" if args.limit > 0 else ""

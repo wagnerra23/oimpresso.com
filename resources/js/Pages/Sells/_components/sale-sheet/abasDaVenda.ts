@@ -6,7 +6,7 @@ export const ABAS_VENDA: { key: AbaVenda; label: string }[] = [
   { key: 'itens', label: 'Itens' },
   { key: 'fiscal', label: 'Fiscal' },
   { key: 'pagamento', label: 'Pagamento' },
-  { key: 'timeline', label: 'Timeline' },
+  { key: 'timeline', label: 'Histórico' },
   { key: 'ia', label: '✦ IA' },
 ];
 

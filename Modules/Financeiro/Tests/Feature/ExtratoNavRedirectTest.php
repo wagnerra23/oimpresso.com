@@ -42,6 +42,9 @@ uses(FinanceiroTestCase::class, ExtratoNavRedirectTestApoio::class);
 
 beforeEach(function () {
     $this->actAsAdmin();
+    // A conta segue o local da pessoa (US-FIN-098); aqui ela vê todos.
+    \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'access_all_locations', 'guard_name' => 'web']);
+    $this->admin->givePermissionTo('access_all_locations');
 
     // Cria account + complemento ContaBancaria pro business atual.
     $this->accountId = DB::table('accounts')->insertGetId([
@@ -107,6 +110,7 @@ it('extrato sem id sem conta manda cadastrar conta', function () {
     $request = Request::create('/financeiro/extrato', 'GET');
     $request->setLaravelSession($this->app['session']->driver());
     $request->session()->put('user.business_id', $emptyBusinessId);
+    $request->setUserResolver(fn () => $this->admin);
 
     $response = (new ExtratoController())->selecionar($request);
 

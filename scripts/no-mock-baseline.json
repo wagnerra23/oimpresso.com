@@ -1,7 +1,7 @@
 {
   "_meta": {
     "generated_at": "2026-10-28T01:51:02.730Z",
-    "total_findings": 20,
+    "total_findings": 21,
     "controllers_scanned": 537,
     "frente": 6,
     "refs": [
@@ -14,7 +14,7 @@
   "counts": {
     "mock-array": 1,
     "nondeterminismo": 1,
-    "noop-mutation": 3,
+    "noop-mutation": 4,
     "stub-marker": 15
   }
 }

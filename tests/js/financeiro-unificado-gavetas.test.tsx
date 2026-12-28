@@ -168,15 +168,15 @@ describe('UC-FUNI-11 · gavetas de título acessíveis', () => {
     expect(within(aviso).getByRole('link', { name: 'Cadastrar conta bancária' }).getAttribute('href')).toBe('/financeiro/contas-bancarias');
   });
 
-  it('UC-FUNI-11: ler boleto — título sem emoji, descrição ligada e campo de arquivo rotulado só para imagem', () => {
+  it('UC-FUNI-11: ler boleto — título sem emoji, descrição ligada e campo de arquivo rotulado para foto ou PDF', () => {
     render(<FinOcrBoletoSheet open onClose={() => {}} />);
     const { nome, descricao } = nomeEDescricao();
-    expect(nome.trim()).toBe('Ler boleto pela foto');
+    expect(nome.trim()).toBe('Ler boleto');
     expect(descricao).toMatch(/linha digitável/);
-    const arquivo = screen.getByLabelText(/Foto do boleto/) as HTMLInputElement;
+    const arquivo = screen.getByLabelText(/Foto ou PDF do boleto/) as HTMLInputElement;
     expect(arquivo.type).toBe('file');
-    // O servidor recusa PDF (BoletoOcrService); a gaveta não oferece o que vai falhar.
-    expect(arquivo.accept).not.toMatch(/pdf/i);
+    // O servidor lê o PDF com texto (UC-FUNI-37).
+    expect(arquivo.accept).toMatch(/pdf/i);
   });
 
   it('UC-FUNI-11: nenhuma gaveta pinta cor crua inline (tokens do DS)', () => {

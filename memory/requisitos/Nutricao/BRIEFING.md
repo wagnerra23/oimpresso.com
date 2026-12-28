@@ -3,7 +3,7 @@ id: requisitos-nutricao-briefing
 module: Nutricao
 status: em-construcao
 status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Lote 4 em construção: US-NUT-001, 002 e 005 no código."
-updated_at: "2026-12-01"
+updated_at: "2026-12-24"
 owner: W
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
@@ -17,6 +17,7 @@ Prontuário do nutricionista com plano alimentar calculado e diário no app, cru
 
 ## Estado
 
+- **US-NUT-013 (2026-12-24):** o plano é somado pela tabela de alimentos que a clínica importa, e o que falta na tabela aparece na conta. Nenhuma tabela vem no sistema, por causa da licença.
 - **Cifra em repouso (PR C1 · [ADR 0473](../../decisions/0473-campos-clinicos-cifrados-em-repouso.md)):** texto do registro grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.

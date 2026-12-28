@@ -5,7 +5,7 @@ component: Modules/Fisio/Resources/js/Pages/Fisio/Pesquisa/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/fisio/Pesquisa.dc.html
 owner: wagner
 status: draft
-last_validated: "2026-11-11"
+last_validated: "2026-12-24"
 parent_module: Fisio
 related_adrs: [93, 358, 437]
 alcance:
@@ -36,6 +36,7 @@ Dar ao pesquisador do estudo um lugar para cadastrar o estudo, incluir e acompan
 - Ver e revisar os eventos adversos (crise por mais de 48 h, alerta de dor) — UC-FES-09..11.
 - Exportar para a universidade sem identificação e travar os dados — UC-FES-12..15.
 - Assistente de IA da pesquisadora: sugestões que ela aceita ou descarta, desligado por padrão — UC-FES-16..19.
+- Participantes, pendências e eventos em tabela com colunas nomeadas; a coluna Nome só existe para quem pode ver nome — UC-FES-23.
 
 ## Non-Goals (não faz)
 

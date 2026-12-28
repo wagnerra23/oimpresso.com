@@ -20,7 +20,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { mandar } from './salvarSecao';
 import { enviar as requisitar, errosDe } from '../Public/_components/portal';
 import CamposDoModelo, { type CampoModelo } from './CamposDoModelo';
-import { hojeLocal } from '@/Lib/datetime-br';
+import { hojeLocal, relogioDaEmpresa } from '@/Lib/datetime-br';
 
 export interface DocumentoClinica { id: number; tipo: string; titulo: string; emitido_em: string | null; profissional: string; origem: 'ficha' | 'recepcao'; hash: string }
 export interface SessaoRealizada { id: number; data: string; dia: string; entrada: string; saida: string }
@@ -40,7 +40,7 @@ const RECARREGAR = ['documentos_clinica', 'modelos_documento', 'sessoes_realizad
 const CURTO: Record<string, string> = {
   comparecimento: 'Comparecimento', receituario: 'Receituário', atestado: 'Atestado', solicitacao_exames: 'Exames', encaminhamento: 'Encaminhamento',
 };
-const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+const quando = (iso: string | null) => (iso ? relogioDaEmpresa(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 const MOTIVO_ENVIO: Record<string, string> = {
   ja_enviado_hoje: 'Este documento já foi avisado hoje. Amanhã dá para avisar de novo.',
@@ -120,13 +120,13 @@ function Itens({ itens, setItens, categorias, vias, exames, erros, sugestoes }: 
   );
 }
 
-function Emitir({ pacienteId, opcoes, sessoes, modelos, sugestoes }: { pacienteId: number; opcoes: OpcoesDocumentoClinica; sessoes: SessaoRealizada[]; modelos: ModeloDocumento[]; sugestoes: SugestoesDocumento }) {
+function Emitir({ pacienteId, crefitoDoPerfil, opcoes, sessoes, modelos, sugestoes }: { pacienteId: number; crefitoDoPerfil: string; opcoes: OpcoesDocumentoClinica; sessoes: SessaoRealizada[]; modelos: ModeloDocumento[]; sugestoes: SugestoesDocumento }) {
   const [tipo, setTipo] = useState('comparecimento');
   const [modo, setModo] = useState<'sessao' | 'periodo'>('sessao');
   const [atendimento, setAtendimento] = useState(sessoes[0] ? String(sessoes[0].id) : '');
   const [de, setDe] = useState(sessoes.at(-1)?.data ?? '');
   const [ate, setAte] = useState(sessoes[0]?.data ?? '');
-  const [crefito, setCrefito] = useState('');
+  const [crefito, setCrefito] = useState(crefitoDoPerfil);
   const [destino, setDestino] = useState('');
   const [diasAfastamento, setDiasAfastamento] = useState('');
   const [inicioAfastamento, setInicioAfastamento] = useState(() => hojeLocal());
@@ -571,15 +571,15 @@ function MeuCertificadoA1({ atual }: { atual: MeuCertificado | null }) {
 
 const SEM_SUGESTOES: SugestoesDocumento = { destinos: [], receituario: [], exames: [] };
 
-export default function DocumentosDaClinica({ pacienteId, opcoes, documentos, sessoes, modelos, sugestoes, podeEditar }: {
-  pacienteId: number; opcoes: OpcoesDocumentoClinica; documentos: DocumentoClinica[]; sessoes: SessaoRealizada[]; modelos: ModeloDocumento[]; sugestoes?: SugestoesDocumento; podeEditar: boolean;
+export default function DocumentosDaClinica({ pacienteId, crefitoDoPerfil = '', opcoes, documentos, sessoes, modelos, sugestoes, podeEditar }: {
+  pacienteId: number; /** Já vem escrito; dá para trocar no documento. */ crefitoDoPerfil?: string; opcoes: OpcoesDocumentoClinica; documentos: DocumentoClinica[]; sessoes: SessaoRealizada[]; modelos: ModeloDocumento[]; sugestoes?: SugestoesDocumento; podeEditar: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4" data-contract="fisio-documentos-clinica">
       <p className="text-sm text-muted-foreground">
         Declaração de comparecimento, receituário (órteses, tecnologia assistiva, recursos, orientações e medicamentos), atestado, solicitação de exames e encaminhamento. Cada um fica no prontuário.
       </p>
-      {podeEditar && <Emitir pacienteId={pacienteId} opcoes={opcoes} sessoes={sessoes} modelos={modelos} sugestoes={sugestoes ?? SEM_SUGESTOES} />}
+      {podeEditar && <Emitir pacienteId={pacienteId} crefitoDoPerfil={crefitoDoPerfil} opcoes={opcoes} sessoes={sessoes} modelos={modelos} sugestoes={sugestoes ?? SEM_SUGESTOES} />}
       {documentos.length ? (
         <ul className="flex flex-col gap-2">
           {documentos.map((d) => <Linha key={d.id} doc={d} podeEditar={podeEditar} />)}

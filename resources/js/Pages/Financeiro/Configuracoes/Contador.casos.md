@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-25"
 ---
 
 # Casos de uso — /financeiro/configuracoes/contador
@@ -40,6 +40,10 @@ A lista de acessos mostra o CNPJ mascarado; o front não recebe nem persiste o v
 Status: 🧪 (`Advisor/AdvisorRotasContratoTest`)
 Sem `financeiro.advisor.grant`, tela, concessão e revogação devolvem 403.
 
+## UC-CTD-07 — O que a empresa liberou ao contador vale em qualquer endereço
+Status: 🧪 (`Advisor/AdvisorRotasContratoTest`)
+Sem relatórios no acesso concedido, a conferência recusa a tela de relatórios em qualquer grafia do endereço. Vale para quando o `AdvisorViewScope` for montado em rota.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Trilha de auditoria da concessão/revogação** visível ao dono.
 - **[BACKLOG] Não edita cadastro do advisor após criação** (Non-Goal declarado).
@@ -55,3 +59,4 @@ Sem `financeiro.advisor.grant`, tela, concessão e revogação devolvem 403.
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
 - 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: foco no 1º campo ao abrir e no 1º erro ao validar, erros ligados aos campos, escopo com `Badge` do DS, tabela com caption/scope e rolagem horizontal, estado vazio com botão. POST/DELETE e consentimento LGPD iguais.
+- 2026-12-25 · [CC] revalidado (bump `last_run`): os testes dos casos e os três de tela rodaram verdes; entrou o UC-CTD-07. A tela não mudou.

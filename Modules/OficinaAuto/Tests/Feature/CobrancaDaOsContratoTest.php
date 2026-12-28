@@ -99,7 +99,7 @@ it('UC-OSH-27 · a OS concluída mostra 660,00 a receber e o endereço do títul
     $financeiro = $this->usuarioComPermissoes([...CDO_OFICINA, 'financeiro.contas_receber.view']);
 
     $this->actingAs($financeiro)->get($url)->assertOk()
-        ->assertInertia(fn (AssertableInertia $p) => $p->where('cobranca.situacao', 'sem_venda')->where('cobranca.concluida', false));
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('order.cobranca.situacao', 'sem_venda')->where('order.cobranca.concluida', false));
 
     app(ExecuteStageActionService::class)->execute($os, 'concluir_servico', $this->operador, []);
     $venda = (int) ServiceOrder::withoutGlobalScopes()->whereKey($os->id)->value('transaction_id'); // SUPERADMIN: releitura
@@ -108,13 +108,13 @@ it('UC-OSH-27 · a OS concluída mostra 660,00 a receber e o endereço do títul
         ->and((int) $titulo->cliente_id)->toBe($this->cliente);
 
     $this->actingAs($financeiro)->get($url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->where('cobranca.situacao', 'aberta')
-        ->where('cobranca.titulo', (string) $titulo->numero)
-        ->where('cobranca.valor', fn ($v) => (float) $v === CDO_TOTAL)
-        ->where('cobranca.href', fn ($h) => str_contains((string) $h, 'busca=' . $titulo->numero)));
+        ->where('order.cobranca.situacao', 'aberta')
+        ->where('order.cobranca.titulo', (string) $titulo->numero)
+        ->where('order.cobranca.valor', fn ($v) => (float) $v === CDO_TOTAL)
+        ->where('order.cobranca.href', fn ($h) => str_contains((string) $h, 'busca=' . $titulo->numero)));
 
     $this->actingAs($this->operador)->get($url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->where('cobranca.situacao', 'restrita')->missing('cobranca.valor')->missing('cobranca.href'));
+        ->where('order.cobranca.situacao', 'restrita')->missing('order.cobranca.valor')->missing('order.cobranca.href'));
 });
 
 it('UC-OSH-28 · a etapa que cobra diz cliente e valor antes; sem cliente a OS não conclui, nem com a liberação do gerente', function () {
