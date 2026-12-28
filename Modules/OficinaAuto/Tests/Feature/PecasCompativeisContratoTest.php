@@ -1,5 +1,5 @@
 <?php
-// @covers-us US-AUTO-008
+// @covers-us US-AUTO-008 US-AP-017
 
 declare(strict_types=1);
 

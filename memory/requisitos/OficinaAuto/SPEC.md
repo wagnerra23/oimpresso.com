@@ -1637,7 +1637,7 @@ Duas funções que nascem desligadas (`RecursosDaOficina`). `automacao`, sem cus
 
 ### US-OFICINA-052 · Casco com o fornecedor: o que ele deve, pagou e recusou
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso da oficina 2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos de uso da oficina 2026-12-28
 > blocked_by: —
 
 Função `casco_fornecedor` (`RecursosDaOficina`), desligada por padrão; precisa de `pecas`. O casco volta em partes, o fornecedor paga em partes e o que ele recusa vira custo da OS. Cada passo só acrescenta uma linha em `oficina_casco_movimentos`.

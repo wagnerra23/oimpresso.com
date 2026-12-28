@@ -481,7 +481,7 @@ Quatro casos de autopeças viraram **funções por empresa no núcleo**, em Supr
 
 ### US-AP-016 · Falta a peça, a venda oferece a similar
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos de uso de autopeças 2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/Balcao/PecasSimilares.php` · `app/Services/Suprimentos/Assuntos/PecasQueSeSubstituem.php` · `app/Http/Controllers/BalcaoDePecasController.php` · `resources/js/Pages/Sells/_components/BalcaoDePecas.tsx`
@@ -494,7 +494,7 @@ O par vale nos dois sentidos e só ele: A no lugar de B e B no lugar de C não f
 
 ### US-AP-017 · Achar a peça pelo carro no balcão
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos de uso de autopeças 2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Contracts/Oficina/PecasPorVeiculo.php` · `Modules/OficinaAuto/Services/CatalogoDePecas.php` · `app/Services/Suprimentos/Assuntos/PecasPorCarro.php` · `Modules/OficinaAuto/Database/Migrations/2026_12_29_050100_add_motor_to_oficina_pecas_compativeis.php`
@@ -507,7 +507,7 @@ O par vale nos dois sentidos e só ele: A no lugar de B e B no lugar de C não f
 
 ### US-AP-018 · Casco cobrado na venda e devolvido quando o cliente traz a peça velha
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos de uso de autopeças 2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/Balcao/CascoDaVenda.php` · `app/Services/Suprimentos/Assuntos/CascosDosClientes.php` · `app/Services/Suprimentos/Assuntos/CascoDeCadaPeca.php` · `app/Observers/ReservaDaVendaObserver.php` · `resources/js/Pages/Sells/_components/CascoNaVenda.tsx`
@@ -531,7 +531,7 @@ O par vale nos dois sentidos e só ele: A no lugar de B e B no lugar de C não f
 
 ### US-AP-019 · Venda perdida entra na sugestão de compra
 
-> owner: wagner · priority: p1 · status: review · type: story · origin: casos de uso de autopeças 2026-12-28
+> owner: wagner · priority: p1 · status: done · type: story · origin: casos de uso de autopeças 2026-12-28
 > blocked_by: —
 
 **Implementado em:** `app/Services/Suprimentos/Balcao/VendaPerdida.php` · `app/Services/Suprimentos/Assuntos/PedidosQueFaltaram.php` · `Modules/Forja/Services/Motor/Fontes/EstoqueMinimoFonte.php` · `Modules/Forja/Services/Motor/Acoes/RascunhoDeCompraAcao.php`
