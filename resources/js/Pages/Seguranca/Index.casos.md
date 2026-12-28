@@ -174,6 +174,10 @@ função. Administrador vê tudo, e pessoa ou centro de outra empresa é recusad
 
 Status: 🧪
 
+## UC-SEGU-40 · O suporte que abriu cadastro aparece como suporte · `[T0]`
+- **Aceite:** Dado "Registrar quem abriu cadastro" ligada · Quando o suporte abre um cliente pela conta de alguém da empresa · Então a aba Cadastros mostra "Suporte · nome, na conta de Fulano", em linha própria, mesmo se a pessoa abriu o mesmo cliente nos mesmos 5 minutos · E a leitura da própria pessoa segue no nome dela · E as linhas de antes ficam como estavam.
+- **Status: 🧪**
+
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.
 - **Status: 🧪**

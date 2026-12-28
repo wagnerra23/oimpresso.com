@@ -54,14 +54,26 @@ class ActivityCauserKindObserver
         if ($activity->exists || ! request()->hasSession()) {
             return;
         }
-        $quem = (int) (session('acesso_plataforma_por') ?: session('previous_user_id'));
-        if ($quem <= 0 || $quem === (int) $activity->getAttribute('causer_id')) {
+        $quem = self::quemOpera((int) $activity->getAttribute('causer_id'));
+        if ($quem === null) {
             return;
         }
         $propriedades = collect($activity->getAttribute('properties'));
         if (! $propriedades->has('feito_por')) {
-            $activity->setAttribute('properties', $propriedades->put('feito_por', ['id' => $quem, 'nome' => (string) (session('previous_username') ?: 'suporte')]));
+            $activity->setAttribute('properties', $propriedades->put('feito_por', $quem));
         }
+    }
+
+    /**
+     * Quem está de verdade na conta aberta agora, quando não é a própria pessoa.
+     *
+     * @return array{id: int, nome: string}|null
+     */
+    public static function quemOpera(int $contaId): ?array
+    {
+        $quem = (int) (session('acesso_plataforma_por') ?: session('previous_user_id'));
+
+        return $quem <= 0 || $quem === $contaId ? null : ['id' => $quem, 'nome' => (string) (session('previous_username') ?: 'suporte')];
     }
 
     /** Nome de quem operou a conta, quando não foi o próprio usuário. */
