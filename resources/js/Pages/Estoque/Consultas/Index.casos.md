@@ -18,7 +18,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Status: 🧪**
 
 ## UC-CEST-02 · O que acabou, vai faltar, está parado e está sobrando `[must]`
-- **Aceite:** Dado saldo 10, 8 a chegar e 25 prometidos · Então previsto é -7 e a situação é vai faltar. Pedido de venda aberto conta como prometido, e o previsto é o mesmo do plano de compra, que ainda desconta a mercadoria em endereço bloqueado quando a empresa liga essa regra (UC-SUPRI-70). Sem saída há 90 dias ou mais é parado; o que chegou agora não é. Saldo para mais de 180 dias está sobrando. Os números do alto somam a lista inteira e filtram ao clicar.
+- **Aceite:** Dado saldo 10, 8 a chegar e 25 prometidos · Então previsto é -7 e a situação é vai faltar. Pedido de venda aberto conta como prometido, e o previsto é o mesmo do plano de compra, e os dois descontam a mercadoria em endereço bloqueado quando a empresa liga essa regra (UC-CEST-09). Sem saída há 90 dias ou mais é parado; o que chegou agora não é. Saldo para mais de 180 dias está sobrando. Os números do alto somam a lista inteira e filtram ao clicar.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
 - **Status: 🧪**
 
@@ -50,4 +50,9 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 ## UC-CEST-08 · Devolução de cliente não muda a data passada `[V0]` `[must]`
 - **Aceite:** Dado 10 peças valendo 300,00 em 31/12 · Quando o cliente devolve 5 em janeiro · Então 31/12 segue com 10 peças e 300,00, e a data da devolução em diante mostra 15.
 - **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor)
+- **Status: 🧪**
+
+## UC-CEST-09 · O previsto desconta o bloqueado e a linha avisa `[V0]` `[must]`
+- **Aceite:** Dado saldo 10, 8 em endereço bloqueado e 5 reservadas · Quando a empresa liga os endereços · Então o previsto é -3, a situação é vai faltar, a linha diz "8 em endereço bloqueado" e o plano de compra dá o mesmo -3; o saldo mostrado segue 10. Com a regra desligada o previsto é 5, e endereço de outra empresa não conta.
+- **Teste:** `tests/Feature/Estoque/ConsultasDeEstoqueTest.php` (servidor) · `tests/js/estoque-consultas.test.tsx` (tela)
 - **Status: 🧪**

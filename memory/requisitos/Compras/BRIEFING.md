@@ -46,7 +46,7 @@ owner: W
 | Custo médio móvel por variação, com estorno ao cancelar ou excluir a compra | 🟡 atrás de flag, depende da semente aprovada pelo [W] | `CustoMedioMovel` + `CompraRecebidaCustoMedioObserver` + `compras:custo-medio-semear` (US-PROD-024) |
 | Reconciliação do custo médio por empresa e variação | 🟡 mostra o delta sem gravar; só grava com `--aplicar --business=N`; não é agendada | `ReconciliacaoCustoMedio` + `compras:custo-medio-reconciliar` (US-PROD-024) |
 | Curva ABC e sugestão de reposição pelo giro | 🟡 só leitura, atrás de flag; o bloqueado não conta no saldo | `CurvaAbcReposicao` (US-ESTOQUE-003) |
-| Estoque mínimo vira requisição | ✅ desligado por padrão; o bloqueado não conta no saldo | `RequisicaoEstoqueMinimoService` (US-COM-027) |
+| Estoque mínimo vira requisição | ✅ desligado por padrão; o bloqueado não conta no saldo, o prometido soma e o a caminho desconta | `RequisicaoEstoqueMinimoService` (US-COM-027) |
 | Teste de cálculo custo/total/estoque (Tier 0) | ✅ E2E na lane de PR, no tenant 98 | `PurchaseCalculoValorEstoqueE2ETest` (US-COM-011) |
 | Isolamento entre empresas no caminho de compra e pedido | ✅ auditoria 2026-11-05, lote 0 | #10425, #10451, #10464, #10476, #10481 |
 | Despesas adicionais e imposto sem alíquota na edição e no detalhe da compra | ✅ editar devolve e soma as 4 despesas (antes salvar as zerava); o detalhe mostra "Impostos da nota" e as despesas | `PurchaseController` + `Purchase/Edit.tsx` + `Purchase/Show.tsx` (UC-PUREDT-09, UC-PURSHW-15) |

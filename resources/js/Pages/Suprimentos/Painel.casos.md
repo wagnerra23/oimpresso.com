@@ -217,6 +217,11 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/Feature/Estoque/ControlesDePlanejamentoTest.php`
 - **Status: 🧪**
 
+## UC-SUPRI-71 · A perda sai primeiro do que está bloqueado `[V0]` `[must]`
+- **Aceite:** Dado saldo 10, 4 em endereço bloqueado, mínimo 8 e a regra de endereços ligada · Quando lanço um ajuste das 4 (ou descarto o lote vencido) · Então o endereço bloqueado fica em 0, o saldo em 6, e o plano segue pedindo 2, não 6; a mensagem diz quanto saiu do bloqueado. Perder 1 deixa 3 bloqueadas; perder 6 leva as 4 e mais 2 das livres. Excluir o ajuste devolve ao mesmo endereço, uma vez só. O endereço de outra empresa não muda e, com a regra desligada, nada muda.
+- **Teste:** `tests/Feature/Estoque/ControlesDeDepositoTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`

@@ -142,6 +142,13 @@ last_run: "2026-12-14"
   do 98 · Então a requisição de A sai sem fornecedor e com preço 0 · E o 99 fica sem requisição.
 - **Status: 🧪**
 
+## UC-REQC-12 · A requisição à mão oferece o que só falta por causa do bloqueado · `[T0]` estoque
+- **Aceite:** Dado mínimo 8 e saldo 10 com 4 em endereço bloqueado · Quando peço os produtos do local ao criar a
+  requisição · Então o item aparece, com o bloqueado ao lado do estoque atual · E com 1 bloqueada não aparece · E com a
+  regra desligada, ou com endereço de outra empresa, a lista é a de sempre.
+- **Teste:** `tests/Feature/Purchase/RequisicoesNecessidadeContratoTest.php` (lane purchase-pest).
+- **Status: 🧪**
+
 ## UC-REQMIN-09 · O que está em endereço bloqueado não conta no saldo · `[T0]` estoque
 - **Aceite:** Dado itens com mínimo 8 e saldo 10 em L1, com 4, 2,5, 1, 2 e 12 em endereço bloqueado, e a regra
   `enderecos_do_estoque` desligada · Quando o job roda · Então nada é pedido, como hoje · E com a regra ligada, rodando
@@ -158,6 +165,16 @@ last_run: "2026-12-14"
 - **Aceite:** Dado 98 e 99 com as duas regras ligadas, saldo 10 e mínimo 8 em cada um, e 4 bloqueadas só no 99, mais um
   endereço do 99 apontando para o local e o produto do 98 · Quando roda o job do 98 · Então nada é pedido · E o do 99
   pede 2 só no 99.
+- **Status: 🧪**
+
+## UC-REQMIN-12 · O que já virou pedido e não chegou não é pedido de novo · `[T0]` estoque
+- **Aceite:** Dado a requisição de 2 atendida, com o pedido de compra de 2 ainda não recebido · Quando o job roda na manhã
+  seguinte · Então nada nasce · E se o pedido é encerrado sem chegar, a falta volta e nasce outra.
+- **Status: 🧪**
+
+## UC-REQMIN-13 · A rotina, a necessidade e o plano dão o mesmo número · `[T0]` estoque
+- **Aceite:** Dado mínimo 8 e saldo 10 · Quando há 4 bloqueadas, 5 reservadas e 3 a caminho · Então os três pedem 4 · E só
+  com 5 reservadas pedem 3 · E o que o pedido a caminho cobre não é pedido · E reserva e pedido de outra empresa não contam.
 - **Status: 🧪**
 
 ## UC-REQC-08 · Requisição nova só com local e produto da própria empresa · `[T0]`
@@ -223,4 +240,5 @@ last_run: "2026-12-14"
 - 2026-10-28 · [CC] `last_run` 2026-10-26 → 2026-10-27, a data do commit que mudou o `.tsx` (db703989b3, MRP). Ele mexeu no `.tsx` e no casos.md no mesmo commit; ao ligar os pedidos do documento a este arquivo, o commit do casos.md deixou de ser o do `.tsx` e o G-6 passou a cobrar. Prova: os 15 UCs desta tela com veredito pass no manifesto do main (`scripts/casos-test-results.json`). Nenhum caso foi reexecutado agora.
 - 2026-12-28 · [CC] UC-REQMIN-09 a 11 e UC-REQC-11: o que está em endereço bloqueado sai do saldo na requisição pelo
   mínimo e na necessidade; o que só espera continua contando. No `.tsx` só a conta da necessidade ganhou o bloqueado.
+- 2026-12-28 · [CC] UC-REQC-12, UC-REQMIN-12 e 13: a criação à mão desconta o bloqueado, e a rotina conta o prometido e o a caminho.
 - 2026-12-14 · [CL] UC-REQC-09 e UC-REQC-10 (onda E parte 3: cartão do gerente e "Comprar" na necessidade).

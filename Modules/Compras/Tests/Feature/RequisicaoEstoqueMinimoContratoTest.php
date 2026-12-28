@@ -3,18 +3,20 @@
 declare(strict_types=1);
 
 use App\Services\Suprimentos\MercadoriaPresa;
+use App\Services\Suprimentos\PlanoDeEstoque;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\Compras\Jobs\RequisicaoEstoqueMinimoJob;
+use Modules\Compras\Services\NecessidadeDeCompra;
 use Modules\Compras\Services\RequisicaoEstoqueMinimoService;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\WithSeededTenant;
 
 /**
  * US-COM-027 · UC-FLX-19 — estoque mínimo vira requisição de compra.
- * Contrato: resources/js/Pages/PurchaseRequisition/Index.casos.md (UC-REQMIN-01..11).
+ * Contrato: resources/js/Pages/PurchaseRequisition/Index.casos.md (UC-REQMIN-01..13).
  *
  * Tenant 98 (ADR 0358) e, como business B, o cliente fictício 99 (nunca o 4).
  *
@@ -435,4 +437,75 @@ it('UC-REQMIN-11 · US-COM-027 · Tier 0: o bloqueio de um business não muda a 
     $this->servico->gerar($this->bizB);
     expect(reqMinQtd(reqMinRequisicoes($this->bizB, $lb)[0]->id, $b['variation']))->toBe(2.0);
     expect(reqMinRequisicoes($this->bizA, $la))->toHaveCount(0);
+});
+
+/** Pedido de compra ainda não recebido do item no local. */
+function reqMinPedido(int $biz, int $local, array $p, float $qtd): int
+{
+    $id = DB::table('transactions')->insertGetId([
+        'business_id' => $biz, 'location_id' => $local, 'type' => 'purchase_order', 'status' => 'ordered', 'transaction_date' => now(),
+        'created_by' => (int) DB::table('business')->where('id', $biz)->value('owner_id'), 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('purchase_lines')->insert(['transaction_id' => $id, 'product_id' => $p['product'], 'variation_id' => $p['variation'],
+        'quantity' => $qtd, 'po_quantity_purchased' => 0, 'purchase_price' => 0, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+    return $id;
+}
+
+it('UC-REQMIN-12 · US-COM-027 · a requisição que virou pedido e ainda não chegou não é pedida de novo', function () {
+    $l1 = reqMinLocal($this->bizA);
+    $a = reqMinProduto($this->bizA, 8);
+    reqMinSaldo($a, $l1, 10);
+    EstoqueFixture::guardarEm($this->bizA, $l1, $a['variation'], 4);
+    app(RegrasDeSuprimentos::class)->definir($this->bizA, MercadoriaPresa::ENDERECOS, true);
+    $this->servico->gerar($this->bizA);
+    $r = reqMinRequisicoes($this->bizA, $l1);
+    expect(reqMinQtd($r[0]->id, $a['variation']))->toBe(2.0);
+
+    // O comprador atende a requisição: ela fecha e nasce o pedido de 2.
+    DB::table('transactions')->where('id', $r[0]->id)->update(['status' => 'completed']);
+    $pedido = reqMinPedido($this->bizA, $l1, $a, 2);
+    $this->servico->gerar($this->bizA); // na manhã seguinte
+    expect(reqMinRequisicoes($this->bizA, $l1))->toHaveCount(1);
+
+    // Pedido cancelado antes de chegar: volta a faltar.
+    DB::table('transactions')->where('id', $pedido)->update(['status' => 'completed', 'pedido_encerrado_em' => now()]);
+    $this->servico->gerar($this->bizA);
+    expect(reqMinRequisicoes($this->bizA, $l1))->toHaveCount(2);
+});
+
+it('UC-REQMIN-13 · US-COM-027 · a rotina, a necessidade e o plano dão o mesmo número com bloqueado, reservado e a caminho', function () {
+    $l1 = reqMinLocal($this->bizA);
+    // [bloqueado, reservado, a caminho, pede (à mão, mínimo 8 e saldo 10)]
+    $casos = [
+        'tudo junto' => [4, 5, 3, 4],
+        'só reservado' => [0, 5, 0, 3],
+        'reservado que o pedido cobre' => [0, 5, 3, null],
+        'bloqueado que o pedido cobre' => [4, 0, 2, null],
+    ];
+    $produtos = [];
+    foreach ($casos as $nome => [$bloqueado, $reservado, $caminho]) {
+        $produtos[$nome] = $p = reqMinProduto($this->bizA, 8);
+        reqMinSaldo($p, $l1, 10);
+        $bloqueado > 0 && EstoqueFixture::guardarEm($this->bizA, $l1, $p['variation'], $bloqueado);
+        $caminho > 0 && reqMinPedido($this->bizA, $l1, $p, $caminho);
+        $reservar = fn (int $biz, float $q) => DB::table('stock_reservations')->insert(['business_id' => $biz, 'product_id' => $p['product'], 'variation_id' => $p['variation'], 'location_id' => $l1, 'qty_reserved' => $q, 'status' => 'active']);
+        $reservado > 0 && $reservar($this->bizA, $reservado);
+        $reservar($this->bizB, 50); // da empresa 99 (dado sujo): não conta
+        reqMinPedido($this->bizB, $l1, $p, 50);
+    }
+    app(RegrasDeSuprimentos::class)->definir($this->bizA, MercadoriaPresa::ENDERECOS, true);
+
+    $necessidade = collect(app(NecessidadeDeCompra::class)->listar($this->bizA))->where('location_id', $l1)->keyBy('variation_id');
+    $plano = app(PlanoDeEstoque::class)->calcular($this->bizA, [$l1]);
+    $this->servico->gerar($this->bizA);
+    $r = reqMinRequisicoes($this->bizA, $l1);
+    expect($r)->toHaveCount(1);
+    foreach ($casos as $nome => [$bloqueado, $reservado, $caminho, $pede]) {
+        $v = $produtos[$nome]['variation'];
+        expect(reqMinQtd($r[0]->id, $v))->toBe($pede === null ? null : (float) $pede, $nome)
+            ->and((float) ($necessidade[$v]['necessidade'] ?? 0))->toBe((float) $pede, $nome)
+            ->and($plano["{$l1}-{$v}"]->falta)->toBe((float) $pede, $nome)
+            ->and(reqMinEsperado(8, 10 - $bloqueado - $reservado + $caminho))->toBe($pede, $nome);
+    }
 });

@@ -98,6 +98,10 @@ Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 Com a regra `enderecos_do_estoque` ligada, saldo 10 com 4 bloqueadas e mínimo 8 entra na proposta com falta 2; o rascunho de compra pede 2 e mostra o bloqueado; a medição só dá o item como reposto quando o saldo sem o bloqueado chega ao mínimo. O que está em inspeção continua contando, o endereço de outra empresa não entra e, com a regra desligada, nada muda.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
+## UC-MOTOR-541 · O prometido soma e o que está a caminho desconta na reposição
+Saldo 10, 4 bloqueadas, 5 reservadas, 3 a caminho e mínimo 8: a proposta e o rascunho pedem 4, e o texto mostra cada parcela. Item que o pedido em aberto já cobre não entra. A medição só conta o que chegou: pedido em aberto não dá o item como reposto. Reserva de outra empresa não entra.
+Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
+
 ## UC-MOTOR-24 · Estoque de outra empresa não entra
 Saldo de produto de outra empresa, ou saldo num local de outra empresa, não aparece na proposta de reposição.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
