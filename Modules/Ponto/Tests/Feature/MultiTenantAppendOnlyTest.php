@@ -44,6 +44,17 @@ beforeEach(function () {
     if (! Schema::hasTable('ponto_marcacoes')) {
         $this->markTestSkipped('Tabela ponto_marcacoes ausente — rode migrations Modules/Ponto primeiro.');
     }
+
+    // Cada caso roda numa transação desfeita no fim. ponto_banco_horas_movimentos
+    // é append-only também no banco (trigger BEFORE DELETE, CLT Art. 59 §5º):
+    // nem o teste apaga movimento, então o rollBack é a limpeza dele.
+    DB::beginTransaction();
+});
+
+afterEach(function () {
+    while (DB::transactionLevel() > 0) {
+        DB::rollBack();
+    }
 });
 
 // IDs canonicos — biz=1 (Wagner WR2 interno) vs biz=99 (ficticio)
@@ -170,9 +181,7 @@ it('BancoHorasMovimento biz=1 nao vaza em query filtrada biz=99', function () {
         ->count();
 
     expect($vazamento)->toBe(0);
-
-    // cleanup so deste movimento
-    DB::table('ponto_banco_horas_movimentos')->where('id', $movId)->delete();
+    // Sem DELETE do movimento: o trigger recusa, e o rollBack do afterEach o desfaz.
 })->after(function () {
     cleanupPontoTestRows();
 });
@@ -338,12 +347,8 @@ function createTestMarcacao(int $businessId, int $colabId): object
  */
 function cleanupPontoTestRows(): void
 {
-    // Banco_horas e intercorrencias podem deletar
-    if (Schema::hasTable('ponto_banco_horas_movimentos')) {
-        DB::table('ponto_banco_horas_movimentos')
-            ->where('observacao', PONTO_MARCADOR_TEST)
-            ->delete();
-    }
+    // ponto_banco_horas_movimentos: append-only também no banco (trigger BEFORE
+    // DELETE). Não se apaga aqui; o rollBack do afterEach desfaz o que o caso gravou.
     if (Schema::hasTable('ponto_intercorrencias')) {
         DB::table('ponto_intercorrencias')
             ->where('justificativa', PONTO_MARCADOR_TEST)
