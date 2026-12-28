@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +20,7 @@ final class RotaDoDia
     {
         $base = fn () => DB::table('comvis_os as o')->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
-            ->where('o.business_id', $businessId)->whereNull('o.deleted_at');
+            ->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))->where('o.business_id', $businessId)->whereNull('o.deleted_at');
         $campos = ['o.id', 'o.numero', 'q.entregar_a', 'q.entregar_endereco', 'c.name as cliente', ...EnderecoDoCliente::colunas('c'), 'c.zip_code'];
 
         $instalacoes = $base()->join('cv_instalacoes as i', fn ($j) => $j->on('i.os_id', '=', 'o.id')->on('i.business_id', '=', 'o.business_id'))

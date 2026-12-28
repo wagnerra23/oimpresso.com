@@ -3,6 +3,7 @@
 namespace Modules\NfeBrasil\Models;
 
 use App\Concerns\HasBusinessScope;
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -131,6 +132,7 @@ class NfeEmissao extends Model
     /** Nota do roteiro de teste (`NotaDeTeste`) não aparece em lista, total, SPED nem numeração: só quem tira o escopo a vê. */
     protected static function booted(): void
     {
+        static::addGlobalScope(new NotasDaLoja());
         static::addGlobalScope('sem_teste', fn ($q) => $q->whereNull($q->qualifyColumn('metadata') . '->teste'));
     }
 

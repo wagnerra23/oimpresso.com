@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +33,7 @@ final class NumerosDaProducao
     public function doMes(int $businessId, Carbon $mes, bool $porPessoa): array
     {
         [$de, $ate] = [$mes->copy()->startOfMonth(), $mes->copy()->endOfMonth()];
-        $ap = fn () => DB::table('comvis_apontamentos as a')->where('a.business_id', $businessId)->whereBetween('a.finalizado_em', [$de, $ate])
+        $ap = fn () => DB::table('comvis_apontamentos as a')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'a.os_id', $businessId))->where('a.business_id', $businessId)->whereBetween('a.finalizado_em', [$de, $ate])
             ->where(fn ($q) => $q->whereNull('a.observacoes')->orWhere('a.observacoes', 'not like', '[CANCELADO]%'));
         $agrupar = fn ($q, string $campo) => $q->groupBy('nome')->orderByDesc('m2')->get([DB::raw("{$campo} as nome"), DB::raw('SUM(a.m2_produzido) as m2'), DB::raw('SUM(a.m2_refugo) as refugo'), DB::raw('SUM(CASE WHEN a.duracao_segundos >= '.self::CURTO.' THEN a.duracao_segundos ELSE 0 END) as seg'),
                 DB::raw('SUM(CASE WHEN a.duracao_segundos >= '.self::CURTO.' THEN a.m2_produzido ELSE 0 END) as m2_medido'), DB::raw('SUM(COALESCE(a.duracao_segundos, 0) < '.self::CURTO.') as curtos')])
@@ -59,7 +60,7 @@ final class NumerosDaProducao
     /** @return array{no_prazo: int, atrasadas: int, fora_da_conta: int, pct: float|null} */
     private function pontualidade(int $businessId, Carbon $de, Carbon $ate): array
     {
-        $os = DB::table('comvis_os as o')->where('o.business_id', $businessId)->whereNull('o.deleted_at')->where('o.status_etapa', 'concluida')->whereNotNull('o.data_prazo')
+        $os = DB::table('comvis_os as o')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))->where('o.business_id', $businessId)->whereNull('o.deleted_at')->where('o.status_etapa', 'concluida')->whereNotNull('o.data_prazo')
             ->whereBetween('o.data_conclusao', [$de->toDateString(), $ate->toDateString()])
             ->get(['o.id', DB::raw('(o.data_conclusao <= o.data_prazo) as ok'), DB::raw("EXISTS(SELECT 1 FROM comvis_os_mudancas m WHERE m.os_id = o.id AND m.business_id = o.business_id
                 AND m.responsavel = 'cliente' AND m.tipo IN ('instalacao_remarcada', 'instalacao_cancelada', 'visita_improdutiva', 'instalacao_incompleta')) as do_cliente")]);

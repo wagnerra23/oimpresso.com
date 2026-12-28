@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela onde o vocabulário do banco e o vocabulário do negócio NÃO coincidem — `trial` não é status, `approved` significa duas coisas conforme a data, e `declined` não é cancelamento. Sem casos travando a tradução, a próxima sessão "simplifica" o mapa e a tela passa a reportar cobrança errada sem quebrar nada visivelmente.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 revalidacao_2026_12_21: "O `.tsx` mudou só no CABEÇALHO: shared/PageHeader com `moduleNav` vira o canon @/Components/PageHeader (`subtitle`), sem o menu do módulo ao lado do título (pedido [W] 2026-12-21). Nenhum UC deste arquivo fala do cabeçalho; nenhum muda de veredito."
 revalidacao_2026_08_21: "O `.tsx` mudou de verdade nesta onda (SA-O4b): a tabela ganhou coluna de ações com kebab, e entrou a gaveta de dois modos. Não é toque cosmético — é comportamento novo, e por isso os UCs novos (UC-SAASS-11 a 16) nascem junto, cada um com fixture própria. Os UCs 01-10 não mudam de veredito: a leitura da lista continua idêntica."
@@ -318,6 +318,33 @@ Status: 🧪
 **Então** o limite do plano conta do início ao fim do teste e a tela mostra essas duas datas. Nada disso é gravado na licença.
 
 Teste: `Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php`. Contrato: US-RB-075.
+
+Status: 🧪
+
+---
+
+## UC-SAASS-24 · Adicional pedido pela empresa é ligado, recusado ou desligado · `must`
+
+**Dado** uma empresa que pediu a Jana Pro **Quando** a plataforma liga, depois de conferir o pagamento **Então** ela passa a valer na
+hora e a tela da empresa diz "ativa". Recusar ou desligar pede um motivo, que a empresa lê. Dois cliques não mudam duas vezes, pedido
+que a empresa desistiu não liga, e ligar não cria cobrança.
+
+Teste: `Modules/Superadmin/Tests/Feature/AdicionaisDoPlanoContratoTest.php` e `tests/js/jana-pro-pedido.test.tsx`. Contrato: ADR 0140.
+
+Status: 🧪
+
+---
+
+## UC-SAASS-25 · Prazo de guarda e exclusão dos dados quando o contrato acaba · `must` `[T0]`
+
+**Dado** um prazo definido em Situação do sistema (de 90 dias para cima; zero não tem prazo) **Quando** o contrato de uma empresa acaba **Então** ela lê em
+Minha assinatura até quando os dados ficam, e a plataforma vê a lista. Vencido o prazo, a plataforma marca a exclusão digitando o nome da empresa;
+em sete dias dá para desistir, e quem volta a pagar sai da fila. Depois a rotina apaga os dados de clientes, usuários e acessos. Vendas, notas e
+valores ficam, sem o nome de ninguém, e o prontuário de saúde fica pelo prazo da lei, sem identificar a pessoa pelo cadastro. A limpeza alcança o que
+os módulos guardam: consulta marcada, responsável, dependente, inscrição em evento, parte de processo, ponto, conversa e anexo. Renovação pedida e ainda
+não confirmada segura a exclusão por 30 dias, e a empresa que voltou e saiu de novo pode ser marcada outra vez. Nada se apaga sozinho, e outra empresa não é tocada.
+
+Teste: `Modules/Superadmin/Tests/Feature/GuardaDosDadosContratoTest.php`, `tests/Feature/Domain/Loja/PessoasNosModulosTest.php` e `tests/js/guarda-dos-dados.test.tsx`.
 
 Status: 🧪
 

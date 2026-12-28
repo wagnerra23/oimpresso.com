@@ -59,6 +59,57 @@ final class ConflitosDeFuncao
         return $novos === [] ? null : 'A empresa não aceita na mesma função: '.mb_strtolower(implode('; ', $novos)).'. Separe em duas funções.';
     }
 
+    /** O mesmo para o substituto: o que ele já pode, somado ao que o titular pode. */
+    public function recusaDoSubstituto(int $businessId, User $substituto, User $titular): ?string
+    {
+        if (! app(RegrasDaEmpresa::class)->vale('separar_tarefas', $businessId)) {
+            return null;
+        }
+        $dele = $substituto->getAllPermissions()->pluck('name')->all();
+        $doTitular = $titular->getAllPermissions()->pluck('name')->all();
+        $novos = array_column($this->novosEntre($dele, $doTitular), 0); // o que um dos dois já junta sozinho não é novo
+
+        return $novos === [] ? null : 'A empresa separa estas tarefas, e as duas pessoas juntas fariam: '.mb_strtolower(implode('; ', $novos)).'. Escolha outra pessoa.';
+    }
+
+    /**
+     * Do que o titular pode, o que juntaria no substituto um par que nenhum dos dois junta sozinho.
+     *
+     * @param  array<int, string>  $dele
+     * @param  array<int, string>  $doTitular
+     * @return array<int, string>
+     */
+    public function aRetirar(array $dele, array $doTitular): array
+    {
+        $fora = [];
+        foreach ($this->novosEntre($dele, $doTitular) as [, $a, $b]) {
+            // Sai o lado que vem do titular; o que a pessoa já podia por conta própria continua.
+            $fora = [...$fora, ...(array_intersect($a, $dele) === [] ? $a : []), ...(array_intersect($b, $dele) === [] ? $b : [])];
+        }
+
+        return array_values(array_unique($fora));
+    }
+
+    /** @return array<int, string> os riscos que a substituição de hoje juntaria e a regra está segurando */
+    public function entre(?User $substituto, Substituicao $substituicao): array
+    {
+        $titular = $substituto === null || $substituicao->naoEmpresta($substituto) === [] ? null : $substituicao->de($substituto);
+
+        return $titular === null ? [] : array_column($this->novosEntre($substituto->getAllPermissions()->pluck('name')->all(), $titular->getAllPermissions()->pluck('name')->all()), 0);
+    }
+
+    /**
+     * @param  array<int, string>  $dele
+     * @param  array<int, string>  $doTitular
+     * @return array<int, array{0: string, 1: array<int, string>, 2: array<int, string>}>
+     */
+    private function novosEntre(array $dele, array $doTitular): array
+    {
+        $novos = array_diff($this->em([...$dele, ...$doTitular]), $this->em($dele), $this->em($doTitular));
+
+        return array_values(array_filter(self::PARES, fn (array $p) => in_array($p[0], $novos, true)));
+    }
+
     /** Aviso para juntar à mensagem de quem acabou de salvar a função; vazio quando não há conflito. */
     public function aviso(\Spatie\Permission\Contracts\Role $funcao): string
     {
@@ -74,7 +125,7 @@ final class ConflitosDeFuncao
     }
 
     /**
-     * Pessoas que acumulam os dois lados, por qualquer função ou permissão direta. Administrador fica de fora: pode tudo.
+     * Pessoas que acumulam os dois lados, por qualquer função, permissão direta ou substituição de hoje. Administrador fica de fora: pode tudo.
      *
      * @return array<int, array{id: int, pessoa: string, funcoes: string, riscos: array<int, string>}>
      */
@@ -83,9 +134,16 @@ final class ConflitosDeFuncao
         return User::query()->where('business_id', $businessId)->where('user_type', 'user')->where('status', 'active')->where('allow_login', 1)
             ->with(['roles.permissions', 'permissions'])->orderBy('first_name')->get()
             ->reject(fn (User $u) => $u->hasRole('Admin#'.$businessId))
-            ->map(fn (User $u) => ['id' => (int) $u->id, 'pessoa' => trim($u->first_name.' '.$u->last_name) ?: (string) $u->username,
-                'funcoes' => $u->getRoleNames()->map(fn ($n) => (string) preg_replace('/#\d+$/', '', (string) $n))->implode(', '),
-                'riscos' => $this->em($u->getAllPermissions()->pluck('name')->all())])
+            ->map(function (User $u) {
+                $titular = app(Substituicao::class)->de($u);
+                $dele = $u->getAllPermissions()->pluck('name')->all();
+                $emprestadas = $titular === null ? [] : array_diff($titular->getAllPermissions()->pluck('name')->all(), app(Substituicao::class)->naoEmpresta($u));
+
+                return ['id' => (int) $u->id, 'pessoa' => trim($u->first_name.' '.$u->last_name) ?: (string) $u->username,
+                    'funcoes' => $u->getRoleNames()->map(fn ($n) => (string) preg_replace('/#\d+$/', '', (string) $n))->implode(', ')
+                        .($titular === null ? '' : ' · no lugar de '.(trim($titular->first_name.' '.$titular->last_name) ?: (string) $titular->username)),
+                    'riscos' => $this->em([...$dele, ...$emprestadas])];
+            })
             ->filter(fn (array $l) => $l['riscos'] !== [])->values()->all();
     }
 }

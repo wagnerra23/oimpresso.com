@@ -1557,6 +1557,7 @@ class PurchaseController extends Controller
                     'ref_no' => $transaction->ref_no,
                 ];
                 $this->transactionUtil->activityLog($transaction, 'purchase_deleted', $log_properities);
+                \App\Services\Acesso\LancamentosApagados::guardar($transaction); // UC-SEGU-37
 
                 // A compra que atendia um pedido devolve a quantidade a ele: o pedido volta a esperar a mercadoria.
                 foreach ($delete_purchase_lines as $purchase_line) {

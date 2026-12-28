@@ -237,8 +237,10 @@ class User extends Authenticatable
      */
     public function hasAnyPermission(...$permissions): bool
     {
-        return $this->temAlgumaPermissao(...$permissions)
-            || app(\App\Services\Acesso\Substituicao::class)->de($this)?->temAlgumaPermissao(...$permissions) === true;
+        $substituicao = app(\App\Services\Acesso\Substituicao::class);
+
+        return $this->temAlgumaPermissao(...$permissions) || ($substituicao->de($this) !== null
+            && collect($permissions)->flatten()->contains(fn ($p) => $substituicao->permite($this, $p instanceof \UnitEnum ? (string) ($p->value ?? $p->name) : (is_object($p) ? (string) $p->name : (string) $p))));
     }
 
     /**

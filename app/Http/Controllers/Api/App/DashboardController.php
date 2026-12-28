@@ -59,7 +59,7 @@ class DashboardController extends Controller
             : null;
 
         $financeiro = app(FinanceiroController::class);
-        $fin = $financeiro->podeVerFinanceiro($user)
+        $fin = $financeiro->podeVerFinanceiro($user) && ! $financeiro->somaOutrasLojas($user)
             ? $financeiro->emAbertoNoTotal($bizId, $hoje)
             : null;
 

@@ -10,8 +10,11 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Modules\Connector\Entities\WebhookDestino;
+use Modules\Connector\Entities\WebhookEntrega;
+use Modules\Connector\Jobs\EnviarWebhookSaidaJob;
 use Modules\Connector\Services\WebhookSaida\ResolvedorDns;
 use Spatie\Permission\Models\Role;
 
@@ -90,4 +93,31 @@ it('UC-CONN-47 sem a regra, ou sem ser administrador, não abre nem grava', func
     app(RegrasDaEmpresa::class)->salvar(98, ['avisos_proprios' => true]);
     $tenta($this->equipe);
     expect(WebhookDestino::withoutGlobalScopes()->where('url', 'https://meu.example/aviso')->exists())->toBeFalse();
+});
+
+it('UC-CONN-50 o aviso que falhou volta para a fila uma vez, com o mesmo identificador', function () {
+    app(RegrasDaEmpresa::class)->salvar(98, ['avisos_proprios' => true]);
+    // SUPERADMIN: fixture grava nas duas empresas para provar o isolamento.
+    $destino = WebhookDestino::withoutGlobalScopes()->create(['business_id' => 98, 'url' => 'https://meu.example/aviso', 'segredo' => 'x', 'eventos' => ['venda.finalizada'], 'ativo' => true]);
+    $aviso = fn (WebhookDestino $d, string $status) => WebhookEntrega::withoutGlobalScopes()->create(['business_id' => $d->business_id, 'destino_id' => $d->id,
+        'entrega_uuid' => (string) Str::uuid(), 'evento' => 'venda.finalizada', 'recurso_id' => 1, 'payload' => ['dados' => ['numero' => 'V1']], 'status' => $status, 'tentativas' => 5, 'ultimo_erro' => 'HTTP 503']);
+    [$falhou, $entregue, $alheio] = [$aviso($destino, 'falhou'), $aviso($destino, 'entregue'), $aviso($this->dela, 'falhou')];
+    ($this->entrar)($this->admin);
+
+    $this->get('/connector/avisos')->assertInertia(fn (AssertableInertia $p) => $p->has('webhooks.avisos', 2)->where('webhooks.historico.falharam', 1)->where('webhooks.historico.proximo', null));
+    $this->get('/connector/avisos?avisos=falhou')->assertInertia(fn (AssertableInertia $p) => $p->has('webhooks.avisos', 1)
+        ->where('webhooks.avisos.0.id', $falhou->id)->where('webhooks.avisos.0.pode_reenviar', true));
+
+    $enviar = fn (WebhookEntrega $e): ?bool => $this->post("/connector/webhooks/avisos/{$e->id}/enviar")->assertRedirect()->getSession()->get('status')['success'] ?? null;
+    expect($enviar($falhou))->toBeTrue()->and($enviar($falhou))->toBeFalse()->and($enviar($entregue))->toBeFalse()->and($enviar($alheio))->toBeFalse()
+        ->and($falhou->fresh()->status)->toBe('pendente')->and($falhou->fresh()->entrega_uuid)->toBe($falhou->entrega_uuid)
+        // SUPERADMIN: confere que a da outra empresa não mudou.
+        ->and(WebhookEntrega::withoutGlobalScopes()->find($alheio->id)->status)->toBe('falhou');
+    Queue::assertPushed(EnviarWebhookSaidaJob::class, 1);
+
+    $destino->update(['ativo' => false]);
+    $parado = $aviso($destino, 'falhou');
+    expect($enviar($parado))->toBeFalse()->and($parado->fresh()->status)->toBe('falhou');
+    ($this->entrar)($this->equipe);
+    $this->post("/connector/webhooks/avisos/{$parado->id}/enviar")->assertForbidden();
 });

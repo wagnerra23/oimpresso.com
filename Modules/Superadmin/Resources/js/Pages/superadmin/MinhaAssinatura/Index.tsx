@@ -41,8 +41,10 @@ interface Pacote {
 interface Dados {
   emissor: Record<string, string | null>;
   negocio: { nome: string; impostos: { rotulo: string; numero: string }[] };
-  ativa: (Cartao & { dias_restantes: number; pacote_id?: number }) | null;
+  ativa: (Cartao & { dias_restantes: number; pacote_id?: number; cancelada?: boolean }) | null;
   troca_de_plano?: boolean;
+  /** Contrato encerrado com prazo de guarda definido pela plataforma. */
+  guarda?: { fim: string; ate: string; venceu: boolean; copia: boolean } | null;
   limites?: { rotulo: string; usado: number; teto: number; pct: number }[];
   proximas: Cartao[]; aguardando: Cartao[]; historico: Linha[]; pacotes: Pacote[];
 }
@@ -72,8 +74,8 @@ function Conteudo({ dados }: { dados?: Dados }) {
     <>
       <section className="grid gap-4 px-6 pt-4 sm:grid-cols-2 xl:grid-cols-3" data-contract="superadmin.minha-assinatura.situacao">
         {dados.ativa ? (
-          <CartaoSituacao c={dados.ativa} selo="Ativa">
-            {dados.ativa.inicio} a {dados.ativa.fim} · {plural(dados.ativa.dias_restantes, 'dia restante', 'dias restantes')}
+          <CartaoSituacao c={dados.ativa} selo={dados.ativa.cancelada ? 'Cancelada' : 'Ativa'}>
+            {dados.ativa.cancelada ? `Não renova. Você usa até ${dados.ativa.fim}` : `${dados.ativa.inicio} a ${dados.ativa.fim}`} · {plural(dados.ativa.dias_restantes, 'dia restante', 'dias restantes')}
           </CartaoSituacao>
         ) : (
           <Card className="sm:col-span-2 xl:col-span-3">
@@ -82,6 +84,14 @@ function Conteudo({ dados }: { dados?: Dados }) {
             </CardContent>
           </Card>
         )}
+        {dados.guarda ? (
+          <p role="status" className="text-sm sm:col-span-2 xl:col-span-3" data-contract="superadmin.minha-assinatura.guarda">
+            {dados.guarda.venceu
+              ? `O contrato acabou em ${dados.guarda.fim} e o prazo de guarda dos dados foi até ${dados.guarda.ate}. Os dados pessoais podem ser apagados.`
+              : `O contrato acabou em ${dados.guarda.fim}. Seus dados ficam guardados até ${dados.guarda.ate}.`}
+            {dados.guarda.copia ? <> <a className="underline" href="/seguranca?aba=dados">Baixar uma cópia</a></> : null}
+          </p>
+        ) : null}
         {dados.proximas.map((c) => (
           <CartaoSituacao key={c.id} c={c} selo="Próxima">{c.inicio} a {c.fim}</CartaoSituacao>
         ))}

@@ -119,7 +119,7 @@ class JanaServiceProvider extends ServiceProvider
         // Chat com a Jana do app das lojas (tela 25): implementa o contrato do núcleo.
         $this->app->bind(\App\Contracts\Ia\LimiteDeIa::class, \Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana::class); // limite de IA da empresa (UC-IALIM-01)
         $this->app->bind(\App\Contracts\Chat\ChatAssistente::class, \Modules\Jana\Services\ChatDoApp::class);
-        $this->app->tag(\Modules\Jana\Services\Lgpd\ApagaDadosNaJana::class, \App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA); // UC-VLOJ-381
+        $this->app->tag(\Modules\Jana\Services\Lgpd\ApagaDadosNaJana::class, [\App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA, \App\Contracts\Privacidade\ApagaPessoasDaEmpresa::DA_EMPRESA]); // UC-VLOJ-381
         // O que o dono pergunta na tela do motor fica na conversa dele com a Jana (UC-MOTOR-417).
         $this->app->bind(\App\Contracts\Motor\HistoricoDaConversa::class, \Modules\Jana\Services\HistoricoNaConversaDaJana::class);
         $this->app->singleton(\Modules\Jana\Services\SuggestionEngine::class);
