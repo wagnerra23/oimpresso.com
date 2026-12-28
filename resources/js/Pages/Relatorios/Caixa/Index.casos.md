@@ -57,6 +57,12 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-RCX-07 · Forma personalizada só ocupa coluna quando tem movimento · `should`
+- **Aceite:** Dado as sete formas personalizadas da empresa · Quando nenhuma linha da página tem valor numa delas · Então a coluna
+  não aparece, o total não muda e o CSV continua com todas.
+- **Teste:** `tests/js/relatorios-onda-f-backend.test.tsx`.
+- **Status: 🧪**
+
 ## UC-RCX-06 · "Fechar caixa" no caixa aberto · `must`
 - **Aceite:** Dado um caixa aberto · Quando tenho `close_cash_register` · Então a linha leva à clássica, onde o caixa se fecha ·
   E sem a permissão, ou com o caixa fechado, o link não aparece.

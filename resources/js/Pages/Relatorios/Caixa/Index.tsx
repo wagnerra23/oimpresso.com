@@ -64,6 +64,9 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
     </CampoFiltro>
   );
 
+  // As sete formas personalizadas só ocupam coluna quando têm movimento nesta página; o CSV leva todas.
+  const colunasDeForma = formas.filter(f => !f.chave.startsWith('custom_pay_') || linhas.some(l => (l.valores[f.chave] ?? 0) !== 0));
+
   // Cartão e cheque mostram também a quantidade, como a Blade: "valor (n)".
   const celula = (l: Linha, chave: string) => {
     const extra = chave === 'card' ? l.comprovantes_cartao : chave === 'cheque' ? l.cheques : null;
@@ -77,7 +80,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Usuário', 'Todos os usuários', usuarios, 'user_id')}
           {filtro('Status', 'Todos', STATUS, 'status')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
@@ -98,21 +101,24 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Fechamento</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Local</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Usuário</th>
-                {formas.map(f => <th key={f.chave} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
+                {colunasDeForma.map(f => <th key={f.chave} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
                 <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold"><span className="sr-only">Detalhe</span></th>
               </tr>
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <LinhaVazia colSpan={6 + formas.length} texto="Nenhum caixa no período." />
+                <LinhaVazia colSpan={6 + colunasDeForma.length} texto="Nenhum caixa no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.aberto_em}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.aberto ? <span className="text-muted-foreground">aberto</span> : l.fechado_em}</td>
-                  <td className="px-[10px] py-[5px]">{l.local}</td>
-                  <td className="px-[10px] py-[5px]">{l.usuario}</td>
-                  {formas.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{celula(l, f.chave)}</td>)}
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.local}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">
+                    {l.usuario.split(' · ')[0]}
+                    {l.usuario.includes(' · ') ? <span className="block text-[11px] text-muted-foreground">{l.usuario.split(' · ').slice(1).join(' · ')}</span> : null}
+                  </td>
+                  {colunasDeForma.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{celula(l, f.chave)}</td>)}
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">
                     {l.fechamento_url ? (
@@ -134,7 +140,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
                 <th scope="row" colSpan={4} className="px-[10px] py-[7px] text-left">Total desta página</th>
-                {formas.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(rodape[f.chave] ?? 0)}</td>)}
+                {colunasDeForma.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(rodape[f.chave] ?? 0)}</td>)}
                 <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap" data-testid="cx-total-pagina">{dinheiro(rodape.total ?? 0)}</td>
                 <td />
               </tr>

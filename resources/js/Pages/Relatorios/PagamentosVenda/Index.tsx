@@ -86,7 +86,7 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Cliente', 'Todos os clientes', clientes, 'supplier_id')}
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
@@ -126,9 +126,9 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.ref}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{dataHora(l.pago_em)}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.valor)}</td>
-                  <td className="px-[10px] py-[5px]">{l.cliente}</td>
+                  <td className="min-w-40 px-[10px] py-[5px]">{l.cliente}</td>
                   <td className="px-[10px] py-[5px]">{l.grupo ?? ''}</td>
-                  <td className="px-[10px] py-[5px]">
+                  <td className="min-w-40 px-[10px] py-[5px]">
                     {l.forma}
                     {l.forma_detalhe ? <span className="text-xs text-muted-foreground"> {l.forma_detalhe}</span> : null}
                     {l.documento_url ? <a href={l.documento_url} download className="ml-2 text-xs text-primary underline-offset-2 hover:underline">Baixar documento</a> : null}
