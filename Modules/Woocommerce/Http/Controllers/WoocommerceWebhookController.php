@@ -129,8 +129,20 @@ class WoocommerceWebhookController extends Controller
                     'payload_redacted' => app(PiiRedactor::class)->redact(mb_substr($payload, 0, 500)),
                 ]);
 
+                // Sem id válido não há o que procurar: com null o where vira whereNull e pegaria
+                // a primeira venda comum da empresa (as que não vieram da loja) e a reescreveria
+                // com as linhas do pedido, mexendo no estoque.
+                $order_id = $this->idDoPedido($order_data);
+                if ($order_id === null) {
+                    \Log::info('[woocommerce.webhook.order_updated] aviso sem id do pedido', [
+                        'business_id' => $business_id,
+                    ]);
+
+                    return;
+                }
+
                 $sell = Transaction::where('business_id', $business_id)
-                                ->where('woocommerce_order_id', $order_data->id)
+                                ->where('woocommerce_order_id', $order_id)
                                 ->with('sell_lines', 'sell_lines.product', 'payment_lines')
                                 ->first();
 
@@ -291,8 +303,20 @@ class WoocommerceWebhookController extends Controller
                     'payload_redacted' => app(PiiRedactor::class)->redact(mb_substr($payload, 0, 500)),
                 ]);
 
+                // Sem id válido não há o que procurar: com null o where vira whereNull e pegaria
+                // a primeira venda comum da empresa (as que não vieram da loja) e a reescreveria
+                // com as linhas do pedido, mexendo no estoque.
+                $order_id = $this->idDoPedido($order_data);
+                if ($order_id === null) {
+                    \Log::info('[woocommerce.webhook.order_restored] aviso sem id do pedido', [
+                        'business_id' => $business_id,
+                    ]);
+
+                    return;
+                }
+
                 $sell = Transaction::where('business_id', $business_id)
-                                ->where('woocommerce_order_id', $order_data->id)
+                                ->where('woocommerce_order_id', $order_id)
                                 ->with('sell_lines', 'sell_lines.product', 'payment_lines')
                                 ->first();
 
