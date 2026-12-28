@@ -2652,8 +2652,13 @@
   .cockpit:has([data-contract='acoes-do-relatorio']),
   .cockpit:has([data-contract='acoes-do-relatorio']) .main,
   .cockpit:has([data-contract='acoes-do-relatorio']) .main-body { display: block; height: auto; overflow: visible; }
+  .cockpit:has([data-contract='acoes-do-relatorio']),
+  .cockpit:has([data-contract='acoes-do-relatorio']) :is(.main, .main-body, .main-body *) { background: none; color: black; box-shadow: none; }
   .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] { overflow: visible; }
-  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table :is(th, td) { min-width: 0; padding: 3px 5px; font-size: 9.5px; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table :is(th, td) { min-width: 0; padding: 3px 4px; font-size: 7pt; white-space: normal; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table td * { font-size: inherit; }
+  /* Sem isto o navegador repete o total no pé de cada folha, antes das linhas que faltam. */
+  .cockpit:has([data-contract='acoes-do-relatorio']) tfoot { display: table-row-group; }
   .cockpit:has([data-contract='acoes-do-relatorio']) tr { break-inside: avoid; }
   body:has([data-contract='acoes-do-relatorio']) { page: relatorio; }
   @page relatorio { size: A4 landscape; margin: 12mm 10mm; }

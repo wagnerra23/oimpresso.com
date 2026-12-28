@@ -107,7 +107,7 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
                 <tr key={`${l.compra}-${l.sku}-${i}`} className="border-t">
                   <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
-                  <td className="min-w-40 px-[10px] py-[5px]">{l.fornecedor}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.fornecedor}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">
                     {l.compra_id
                       ? <a href={`/purchases/${l.compra_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a compra ${l.compra}`}>{l.compra}</a>

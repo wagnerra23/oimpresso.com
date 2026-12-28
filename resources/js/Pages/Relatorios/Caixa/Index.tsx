@@ -40,6 +40,7 @@ type Props = {
 };
 
 const TODOS = 'todos';
+const SEMPRE = ['card', 'cheque', 'cash', 'bank_transfer'];
 const STATUS: Opcao[] = [{ id: 'open', nome: 'Aberto' }, { id: 'close', nome: 'Fechado' }];
 
 function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moeda }: Props) {
@@ -64,8 +65,8 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
     </CampoFiltro>
   );
 
-  // As sete formas personalizadas só ocupam coluna quando têm movimento nesta página; o CSV leva todas.
-  const colunasDeForma = formas.filter(f => !f.chave.startsWith('custom_pay_') || linhas.some(l => (l.valores[f.chave] ?? 0) !== 0));
+  // Adiantamento, outros e as formas personalizadas só ocupam coluna com movimento nesta página; o CSV leva todas.
+  const colunasDeForma = formas.filter(f => SEMPRE.includes(f.chave) || linhas.some(l => (l.valores[f.chave] ?? 0) !== 0));
 
   // Cartão e cheque mostram também a quantidade, como a Blade: "valor (n)".
   const celula = (l: Linha, chave: string) => {
@@ -103,7 +104,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Usuário</th>
                 {colunasDeForma.map(f => <th key={f.chave} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
                 <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total</th>
-                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold"><span className="sr-only">Detalhe</span></th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold print:hidden"><span className="sr-only">Detalhe</span></th>
               </tr>
             </thead>
             <tbody>
@@ -116,11 +117,11 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.local}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">
                     {l.usuario.split(' · ')[0]}
-                    {l.usuario.includes(' · ') ? <span className="block text-[11px] text-muted-foreground">{l.usuario.split(' · ').slice(1).join(' · ')}</span> : null}
+                    {l.usuario.includes(' · ') ? <span className="block max-w-40 truncate text-[11px] text-muted-foreground" title={l.usuario}>{l.usuario.split(' · ').slice(1).join(' · ')}</span> : null}
                   </td>
                   {colunasDeForma.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{celula(l, f.chave)}</td>)}
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
-                  <td className="px-[10px] py-[5px] whitespace-nowrap">
+                  <td className="px-[10px] py-[5px] whitespace-nowrap print:hidden">
                     {l.fechamento_url ? (
                       <a href={l.fechamento_url} target="_blank" rel="noopener" data-contract="abrir-fechamento"
                         className="text-primary underline-offset-2 hover:underline" title={`Abrir o caixa aberto em ${l.aberto_em} em outra aba`}>
@@ -142,7 +143,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                 <th scope="row" colSpan={4} className="px-[10px] py-[7px] text-left">Total desta página</th>
                 {colunasDeForma.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(rodape[f.chave] ?? 0)}</td>)}
                 <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap" data-testid="cx-total-pagina">{dinheiro(rodape.total ?? 0)}</td>
-                <td />
+                <td className="print:hidden" />
               </tr>
             </tfoot>
           </table>

@@ -14,7 +14,7 @@ export function RelatoriosBusca({ rotulo, dica, valor, buscar }: { rotulo: strin
   };
 
   return (
-    <CampoFiltro rotulo={rotulo} largura="w-64">
+    <CampoFiltro rotulo={rotulo} largura={atual ? 'w-64' : 'w-64 print:hidden'}>
       <Input
         type="search" aria-label={rotulo} aria-describedby={id} placeholder={dica}
         value={texto}
