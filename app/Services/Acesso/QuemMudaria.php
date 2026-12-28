@@ -14,12 +14,16 @@ final class QuemMudaria
     private const LEITURAS = [
         'home' => 'totais da tela inicial', 'itens' => 'relatório de itens', 'lucro' => 'lucro', 'contas' => 'contas bancárias',
         'despesas' => 'despesas', 'caixa' => 'caixas', 'estoque' => 'relatório de estoque', 'produtos' => 'produtos pela API',
+        'contatos' => 'clientes e fornecedores pela API', 'leads' => 'leads pela API',
     ];
 
     public function __construct(private readonly ProtecaoDeConta $protecao) {}
 
     /** Quem vê os números da empresa nas telas: o painel, o resultado ou todas as vendas. */
     public const NUMEROS_DA_EMPRESA = ['dashboard.data', 'profit_loss_report.view', 'sell.view'];
+
+    /** Quem abre o fechamento fiscal, que não se divide por loja. */
+    private const FECHAMENTO_FISCAL = ['fiscal.sped.export', 'fiscal.access', 'nfebrasil.emit.manage', 'fiscal.nfe.acoes'];
 
     /** @return array{conferir_leituras: array<int, array{pessoa: string, muda: string}>, conferir_loja: array<int, array{pessoa: string, muda: string}>, conferir_jana: array<int, array{pessoa: string, muda: string}>, conferir_funcao_de_terceiros: array<int, array{pessoa: string, muda: string}>} */
     public function daEmpresa(int $businessId): array
@@ -42,6 +46,9 @@ final class QuemMudaria
             if ($lojas !== 'all') {
                 $fora = DB::table('transactions')->where('business_id', $businessId)->where('created_by', $u->id)->whereNotIn('location_id', $lojas)
                     ->where('created_at', '>=', now()->subDays(30))->count();
+                if ($u->canAny(self::FECHAMENTO_FISCAL)) {
+                    $saida['conferir_loja'][] = ['pessoa' => $nome, 'muda' => 'deixa de abrir o SPED, o DAS e o pacote do contador, que são da empresa inteira'];
+                }
                 if ($fora > 0) {
                     $saida['conferir_loja'][] = ['pessoa' => $nome, 'muda' => 'fez '.($fora === 1 ? '1 lançamento' : "{$fora} lançamentos").' em outra loja nos últimos 30 dias'];
                 }

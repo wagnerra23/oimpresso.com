@@ -5,65 +5,39 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
-import { CampoFiltro } from '../_shared/CampoFiltro';
-import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { FiltrosVendas, type FiltrosDasVendas, type OpcoesDasVendas } from '../_shared/FiltrosVendas';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { VariantesVendas } from '../_shared/VariantesVendas';
 
-type Opcao = { id: number; nome: string };
-type Filtros = {
-  customer_id: string; customer_group_id: string; location_id: string; category_id: string; brand_id: string;
-  start_date: string; end_date: string;
-};
-type CampoSelect = 'customer_id' | 'customer_group_id' | 'location_id' | 'category_id' | 'brand_id';
 type Linha = {
   produto: string; sku: string; data: string; estoque_atual: number | null;
   quantidade: number; unidade: string; subtotal: number; no_rodape: boolean;
 };
 type Rodape = { subtotal: number; por_unidade: { unidade: string; quantidade: number }[] };
-type Props = {
+type Props = OpcoesDasVendas & {
   linhas: Linha[];
   rodape: Rodape;
   paginacao: PaginacaoInfo;
-  filtros: Filtros;
-  clientes: Opcao[];
-  grupos: Opcao[];
-  locais: Opcao[];
-  categorias: Opcao[];
-  marcas: Opcao[];
+  filtros: FiltrosDasVendas;
   moeda: { simbolo: string; casas: number };
 };
 
-const TODOS = 'todos';
+const URL = '/reports/product-sell-grouped-report';
 
-function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, clientes, grupos, locais, categorias, marcas, moeda }: Props) {
+function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, moeda, ...opcoes }: Props) {
   const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
 
-  const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
-    router.get('/reports/product-sell-grouped-report', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
+  const navegar = (mudanca: Partial<FiltrosDasVendas> & { page?: number }) =>
+    router.get(URL, { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros'],
     });
-
-  /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
-  const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
-      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
-        <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SafeSelectItem value={TODOS}>{todos}</SafeSelectItem>
-          {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
-        </SelectContent>
-      </Select>
-    </CampoFiltro>
-  );
 
   const th = 'px-[10px] py-[7px] font-semibold';
   const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
@@ -75,14 +49,10 @@ function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, clientes, gru
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <VariantesVendas atual="agrupado" filtros={filtros} />
-        {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
-          {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
-          {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
-          {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
-          {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
-          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+        <FiltrosVendas filtros={filtros} navegar={navegar} dica="Produto ou SKU" {...opcoes} />
+
+        <Inline justify="end">
+          <RelatoriosAcoes url={URL} classica="/reports/product-sell-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -105,8 +75,8 @@ function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, clientes, gru
                 <LinhaVazia colSpan={6} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.data}-${i}`} className="border-t">
-                  <td className="px-[10px] py-[5px]">{l.produto}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className={num}>{l.estoque_atual === null ? '' : qtd(l.estoque_atual, l.unidade)}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>

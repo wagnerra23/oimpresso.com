@@ -404,6 +404,7 @@ class UserController extends ApiController
         $motivo = $request->input('user_type') === 'user'
             ? app(ProtecaoDeConta::class)->darFuncao($autor, null, (int) $request->input('role'), (int) $autor->business_id)
             : null;
+        $motivo ??= app(ProtecaoDeConta::class)->ampliarLojas($autor, null, ProtecaoDeConta::lojasDoPedido($request), (int) $autor->business_id);
         if ($motivo !== null) {
             return $this->otherExceptions($motivo);
         }

@@ -37,6 +37,7 @@ beforeEach(function () {
     } catch (\Throwable $e) {
         $this->markTestSkipped('Schema UltimatePOS ausente: '.$e->getMessage());
     }
+    $this->withoutVite(); // a tela é conferida sem o pacote do front
     config(['whatsapp.whatsmeow.daemon_url' => ATD_DAEMON, 'whatsapp.baileys.daemon_url' => ATD_DAEMON]);
     $this->daemonOk = true;
     Http::fake(fn () => $this->daemonOk

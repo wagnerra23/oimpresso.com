@@ -51,10 +51,10 @@ class FaturarReceberController extends Controller
             $userId = (int) $user?->id;
             $consulta->where(function ($q) use ($userId, $proprias, $comissionado) {
                 if ($proprias) {
-                    $q->orWhere('created_by', $userId);
+                    $q->orWhereIn('created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if ($comissionado) {
-                    $q->orWhere('commission_agent', $userId);
+                    $q->orWhereIn('commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }

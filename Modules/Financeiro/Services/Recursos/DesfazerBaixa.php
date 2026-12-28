@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Recursos;
 
+use App\Contracts\Financeiro\RecebimentoDeFora;
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
@@ -16,10 +17,8 @@ use Modules\Financeiro\Services\BaixaManual;
  * ficar em aberto; nada se apaga. O que veio de outro lugar (venda, banco, extrato, cheque) se desfaz lá, senão os dois
  * lados deixariam de bater.
  */
-final class DesfazerBaixa
+final class DesfazerBaixa implements RecebimentoDeFora
 {
-    public const DO_BANCO = 'O banco já movimentou este dinheiro. Para devolver, use a devolução; aqui não dá para desfazer.';
-
     public function __construct(private readonly BaixaManual $baixa)
     {
     }

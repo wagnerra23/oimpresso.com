@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Suprimentos;
 
 use App\Business;
+use App\Contracts\Compras\Alcada;
 use App\Contracts\Compras\CustoMedio;
 use App\Services\Loja\RegrasDaLoja;
 use App\User;
@@ -131,8 +132,10 @@ final class AntesDeLigarRegra
     /** O que vale saber antes de ligar, sem impedir. @return array<string, string> */
     private function avisos(int $businessId): array
     {
-        return DB::table('business')->where('id', $businessId)->value('purchase_in_diff_currency') ? []
-            : ['cambio_na_compra' => 'Esta empresa não compra em outra moeda: ligar não muda nada.'];
+        return array_filter([
+            'cambio_na_compra' => DB::table('business')->where('id', $businessId)->value('purchase_in_diff_currency') ? null : 'Esta empresa não compra em outra moeda: ligar não muda nada.',
+            'compra_dentro_da_alcada' => app()->bound(Alcada::class) && app(Alcada::class)->config($businessId)['ativo'] ? null : 'A alçada de compras desta empresa está desligada: ligar não muda nada.',
+        ]);
     }
 
     /** Quem lançou transferência, ajuste ou cotação há pouco e não tem a permissão de ver preço de compra. @return list<string> */

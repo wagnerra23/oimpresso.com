@@ -111,12 +111,16 @@ class Kernel extends ConsoleKernel
             });
 
         // Histórico de entradas (/seguranca): sai pelo prazo de config/acesso.php.
+        // Só empresa que a plataforma marcou pelo nome há sete dias, sem contrato e com o prazo de guarda vencido.
+        $schedule->command('acesso:apagar-encerradas')->dailyAt('02:50')->withoutOverlapping(240)->environments(['live']);
         $schedule->command('acesso:limpar-historico')->dailyAt('03:40')->withoutOverlapping(30)->environments(['live']);
         // Batimento da página pública /situacao: um por minuto em que o agendador rodou.
         $schedule->call(fn () => app(\App\Services\SituacaoDoSistema::class)->bater())->everyMinute()->name('situacao-bater')->withoutOverlapping(1)->environments(['live']);
         // Auditoria: selo das linhas de ontem, arquivo do que passou do prazo (só com prazo definido) e
         // entrega às empresas que mandam a auditoria para um sistema próprio.
         $schedule->command('auditoria selar')->dailyAt('04:10')->withoutOverlapping(60)->environments(['live']);
+        // Domingo, refaz a conta de todos os trechos; o que não fechar vai para o registro de erro e para o sino da plataforma.
+        $schedule->command('auditoria conferir --avisar')->weeklyOn(0, '05:10')->withoutOverlapping(120)->environments(['live']);
         $schedule->command('auditoria arquivar')->monthlyOn(2, '04:40')->withoutOverlapping(120)->environments(['live']);
         $schedule->command('auditoria:enviar')->everyTenMinutes()->withoutOverlapping(10)->environments(['live']);
 

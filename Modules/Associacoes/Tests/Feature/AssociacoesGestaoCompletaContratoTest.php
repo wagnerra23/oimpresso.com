@@ -279,7 +279,7 @@ it('UC-ASSOCG-11 · "Avisar por WhatsApp" prepara a mensagem e o link wa.me, sem
 
     $props = agccProps($this, "/associacoes/assembleias?ver={$a->id}", 'Associacoes/Assembleias');
     $aviso = $props['aberta']['aviso_whatsapp'];
-    expect($aviso['mensagem'])->toContain('Sede da Fixture')->toContain('1. Prestação de contas')->toContain('portal da associada')
+    expect($aviso['mensagem'])->toContain('Sede da Fixture')->toContain('1. Prestação de contas')->toContain('portal do associado')
         ->and($aviso['link'])->toStartWith('https://wa.me/?text=')
         ->and($props['com_whatsapp'])->toBeInt();
     expect(agccTela('Assembleias.tsx'))->toContain('Envio automático ainda não existe');

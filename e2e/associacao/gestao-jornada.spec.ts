@@ -139,7 +139,7 @@ test('UC-ASSOCG-01 · UC-ASSOCG-10 · a diretoria convoca, a associada diz "Vou 
 
   await page.waitForURL(/[?&]ver=\d+/);
   const ver = new URL(page.url()).searchParams.get('ver');
-  await expect(page.locator('[data-contract="chaves-convocacao"]').getByText('No portal da associada')).toBeVisible();
+  await expect(page.locator('[data-contract="chaves-convocacao"]').getByText('No portal do associado')).toBeVisible();
 
   const { ctx, cel } = await associadaEntra(browser, assembleia.token, assembleia.pin);
   const reuniao = cel.locator('[data-contract="assoc-membro-assembleia"]');

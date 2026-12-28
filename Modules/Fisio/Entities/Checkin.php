@@ -8,7 +8,9 @@ use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Fisio\Casts\TextoClinico;
 use Modules\Fisio\Database\Factories\CheckinFactory;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 
 /**
@@ -32,6 +34,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  */
 class Checkin extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
     /** @use HasFactory<CheckinFactory> */
     use HasFactory;
@@ -42,6 +45,7 @@ class Checkin extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'note' => TextoClinico::class,
         'date' => 'date:Y-m-d',
         'done_item_ids' => 'array',
         'red_flags' => 'array',

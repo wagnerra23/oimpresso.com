@@ -28,7 +28,7 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Status: 🧪**
 
 ## UC-SUPRI-04 · Alçada por centro e filial, substituto só nas datas, e o pedido da cotação também espera aprovação `[must]`
-- **Aceite:** alçada por centro e filial, substituto só nas datas, e o pedido da cotação também espera aprovação.
+- **Aceite:** alçada por centro e filial, substituto só nas datas, e o pedido da cotação também espera aprovação. Com `compra_dentro_da_alcada` ligada, a compra acima do limite de quem lança só entra de pedido aprovado e até o valor dele, somando o que já entrou; quem aprova aquele valor lança direto.
 - **Teste:** `tests/Feature/Estoque/ControlesDeCompraTest.php`
 - **Status: 🧪**
 

@@ -32,7 +32,8 @@ export function Substitutos({ pessoas, substitutos, agir }: { pessoas: Pessoa[];
         <ul className="divide-y divide-border">
           {substitutos.map((s) => (
             <Inline asChild key={s.id} wrap justify="between" gap={3} className="py-2 text-sm"><li>
-              <span><b>{s.pessoa}</b> no lugar de {s.titular}, até {fmtDataBr(s.ate)}</span>
+              <span><b>{s.pessoa}</b> no lugar de {s.titular}, até {fmtDataBr(s.ate)}
+                {s.sem?.length ? <small className="block text-xs text-muted-foreground">Não recebe o que juntaria tarefas separadas: {s.sem.join('; ').toLowerCase()}.</small> : null}</span>
               <Button size="sm" variant="outline" onClick={() => void agir(`/seguranca/pessoas/${s.id}/substituicao`, 'PUT', { titular_id: null, ate: null }, ['substitutos'])}>Encerrar</Button>
             </li></Inline>
           ))}

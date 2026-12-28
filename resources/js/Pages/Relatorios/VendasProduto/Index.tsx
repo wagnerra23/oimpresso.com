@@ -5,25 +5,18 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
-import { CampoFiltro } from '../_shared/CampoFiltro';
-import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { FiltrosVendas, type FiltrosDasVendas, type OpcoesDasVendas } from '../_shared/FiltrosVendas';
+import { LinkDaVenda } from '../_shared/LinkDaVenda';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { VariantesVendas } from '../_shared/VariantesVendas';
 
-type Opcao = { id: number; nome: string };
-type Filtros = {
-  customer_id: string; customer_group_id: string; location_id: string; category_id: string; brand_id: string;
-  start_date: string; end_date: string;
-};
-type CampoSelect = 'customer_id' | 'customer_group_id' | 'location_id' | 'category_id' | 'brand_id';
 type Linha = {
-  produto: string; sku: string; cliente: string; contato: string; venda: string; data: string;
+  produto: string; sku: string; cliente: string; contato: string; venda: string; venda_id?: number; campos?: string[]; data: string;
   quantidade: number; unidade: string; preco_unitario: number; desconto_tipo: string; desconto: number;
   imposto: number; imposto_nome: string; preco_com_imposto: number; subtotal: number; pagamento: string; combo_filho: boolean;
 };
@@ -32,22 +25,19 @@ type Rodape = {
   por_unidade: { unidade: string; quantidade: number }[];
   por_imposto: { imposto: string; valor: number }[];
 };
-type Props = {
+type Props = OpcoesDasVendas & {
   linhas: Linha[];
   rodape: Rodape;
+  /** Rótulos dos campos personalizados 1 e 2 do produto que a empresa nomeou. */
+  campos?: string[];
   paginacao: PaginacaoInfo;
-  filtros: Filtros;
-  clientes: Opcao[];
-  grupos: Opcao[];
-  locais: Opcao[];
-  categorias: Opcao[];
-  marcas: Opcao[];
+  filtros: FiltrosDasVendas;
   moeda: { simbolo: string; casas: number };
 };
 
-const TODOS = 'todos';
+const URL = '/reports/product-sell-report';
 
-function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grupos, locais, categorias, marcas, moeda }: Props) {
+function VendasProdutoIndex({ linhas, rodape, campos = [], paginacao, filtros, moeda, ...opcoes }: Props) {
   const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
@@ -56,23 +46,10 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
     l.desconto_tipo === 'percentage' ? `${formatDecimalPtBR(Number(l.desconto), 2)} %`
       : l.desconto_tipo === 'fixed' ? formatDecimalPtBR(Number(l.desconto), 2) : '';
 
-  const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
-    router.get('/reports/product-sell-report', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
+  const navegar = (mudanca: Partial<FiltrosDasVendas> & { page?: number }) =>
+    router.get(URL, { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros'],
     });
-
-  /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
-  const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
-      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
-        <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SafeSelectItem value={TODOS}>{todos}</SafeSelectItem>
-          {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
-        </SelectContent>
-      </Select>
-    </CampoFiltro>
-  );
 
   const th = 'px-[10px] py-[7px] font-semibold';
   const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
@@ -84,14 +61,10 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <VariantesVendas atual="detalhado" filtros={filtros} />
-        {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
-          {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
-          {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
-          {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
-          {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
-          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+        <FiltrosVendas filtros={filtros} navegar={navegar} dica="Produto, SKU, cliente ou venda" {...opcoes} />
+
+        <Inline justify="end">
+          <RelatoriosAcoes url={URL} classica="/reports/product-sell-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -103,6 +76,7 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
               <tr>
                 <th scope="col" className={`${th} text-left`}>Produto</th>
                 <th scope="col" className={`${th} text-left`}>SKU</th>
+                {campos.map(c => <th key={c} scope="col" className={`${th} text-left`}>{c}</th>)}
                 <th scope="col" className={`${th} text-left`}>Cliente</th>
                 <th scope="col" className={`${th} text-left`}>Venda</th>
                 <th scope="col" className={`${th} text-left`}>Data</th>
@@ -117,13 +91,14 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <LinhaVazia colSpan={12} texto="Nenhuma venda no período." />
+                <LinhaVazia colSpan={12 + campos.length} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${l.sku}-${i}`} className={l.combo_filho ? 'border-t text-muted-foreground' : 'border-t'}>
-                  <td className="px-[10px] py-[5px]">{l.combo_filho ? `↳ ${l.produto}` : l.produto}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
-                  <td className="px-[10px] py-[5px]">{l.cliente}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.venda}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.combo_filho ? `↳ ${l.produto}` : l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
+                  {campos.map((c, n) => <td key={c} className="px-[10px] py-[5px]">{l.campos?.[n]}</td>)}
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.cliente}{l.contato ? <small className="block font-mono text-muted-foreground">{l.contato}</small> : null}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap"><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>
                   <td className={num}>{dinheiro(l.preco_unitario)}</td>
@@ -137,7 +112,7 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={5} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <th scope="row" colSpan={5 + campos.length} className="px-[10px] py-[7px] text-left">Total desta página</th>
                 <td className={num}>{rodape.por_unidade.map(r => qtd(r.quantidade, r.unidade)).join(', ') || '0'}</td>
                 <td colSpan={2} />
                 <td className={num}>{rodape.por_imposto.map(r => `${r.imposto}: ${dinheiro(r.valor)}`).join(', ')}</td>
