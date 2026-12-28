@@ -649,7 +649,7 @@ class ScheduleController extends Controller
         // S-10: quem só vê os próprios acompanhamentos vê os próprios também dentro do lead.
         if (! auth()->user()->can('crm.access_all_schedule')) {
             $schedules->where(function ($q) {
-                $q->whereHas('users', fn ($u) => $u->where('user_id', auth()->user()->id))
+                $q->whereIn('id', \Illuminate\Support\Facades\DB::table('crm_schedule_users')->where('user_id', auth()->user()->id)->select('schedule_id'))
                     ->orWhere('created_by', auth()->user()->id);
             });
         }

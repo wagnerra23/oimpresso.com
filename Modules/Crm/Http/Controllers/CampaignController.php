@@ -399,6 +399,11 @@ class CampaignController extends Controller
         }
 
         if (request()->ajax()) {
+            // S-08: a campanha de um colega só sai com a permissão de excluir campanha.
+            $deColega = Campaign::where('business_id', $business_id)->where('id', $id)
+                ->where('created_by', '!=', auth()->user()->id)->exists();
+            abort_if($deColega && ! auth()->user()->can('crm.delete_campaign'), 403, 'Você não tem permissão para excluir a campanha de outra pessoa.');
+
             try {
                 $query = Campaign::where('business_id', $business_id);
 
@@ -406,12 +411,8 @@ class CampaignController extends Controller
                     $query->where('created_by', auth()->user()->id);
                 }
 
-                $campanha = $query->where('id', $id)->first();
-                // S-08: a campanha de um colega só sai com a permissão de excluir campanha.
-                if ($campanha && (int) $campanha->created_by !== (int) auth()->user()->id && ! auth()->user()->can('crm.delete_campaign')) {
-                    return response()->json(['success' => false, 'msg' => 'Você não tem permissão para excluir a campanha de outra pessoa.'], 403);
-                }
-                $campanha?->delete();
+                $query->where('id', $id)
+                    ->delete();
 
                 $output = [
                     'success' => true,
