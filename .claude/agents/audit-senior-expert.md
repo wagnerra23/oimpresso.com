@@ -1,6 +1,6 @@
 ---
 name: audit-senior-expert
-description: Auditor SÊNIOR — pesquisa profunda (5-7 WebSearch POR gap), comparativo rigoroso, dossier executável pra Onda inteira. Diferente dos juniors (audit-research + audit-implement), este faz pesquisa em MAIOR profundidade pré-implementação massiva. ATIVAR para Ondas grandes (5+ gaps) ou temas estratégicos onde decisão arquitetural pesa. Output: dossier que vira blueprint pros implementadores Fase 3.
+description: "Auditoria profunda antes de onda grande (5+ gaps) ou decisão arquitetural: pesquisa por gap e dossiê que guia quem implementa."
 model: opus
 tools:
   - Read
@@ -131,3 +131,9 @@ Em no máximo 400 palavras (mais que juniores, porque você cobre Onda inteira):
 Inspirado nos 4 agents Onda 1-3 + maturity-gap-expert da Onda 4. Sênior porque entrega **dossier blueprint** que substitui as Fases 1+2 do ciclo `/audit-and-fix` quando a onda é grande/complexa.
 
 Validado em conceito 2026-05-13 — primeira execução: Onda 5 GAP-ANALYSIS-91-100.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Auditor SÊNIOR — pesquisa profunda (5-7 WebSearch POR gap), comparativo rigoroso, dossier executável pra Onda inteira. Diferente dos juniors (audit-research + audit-implement), este faz pesquisa em MAIOR profundidade pré-implementação massiva. ATIVAR para Ondas grandes (5+ gaps) ou temas estratégicos onde decisão arquitetural pesa. Output: dossier que vira blueprint pros implementadores Fase 3.

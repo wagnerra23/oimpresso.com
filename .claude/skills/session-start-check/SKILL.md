@@ -1,11 +1,6 @@
 ---
 name: session-start-check
-description: |
-  ATIVAR depois do brief-first em toda sessão. Chama tool MCP whats-active
-  pra detectar se outra sessão Claude do time tocou paths overlapping nas
-  últimas 2h — alerta passivo (não bloqueia). Cobre o único cenário de
-  conflito não mitigado por worktree isolada + tasks-update doing: Claude-A
-  vs Claude-B mexendo no mesmo arquivo simultaneamente. ADR 0119 Tier 1.
+description: "Use depois do brief-first em toda sessão: chama whats-active para ver se outra sessão do time mexe nos mesmos arquivos."
 trust_level: 1
 tier: B
 resumo: whats-active pós-brief — detecta sessão paralela tocando o mesmo path ([ADR 0119](memory/decisions/0119-paralelismo-sessoes-whats-active-tier-1.md))
@@ -153,3 +148,13 @@ Sinal qualificado antes de feature ([ADR 0105](../../../memory/decisions/0105-cl
 - [ADR 0105](../../../memory/decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) — princípio sinal qualificado
 - [ADR 0094](../../../memory/decisions/0094-constituicao-v2-7-camadas-8-principios.md) — Constituição v2 (transparência §3)
 - US-INFRA-006 (`whats-active` tool, dependência) + US-INFRA-007 (esta skill)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR depois do brief-first em toda sessão. Chama tool MCP whats-active
+pra detectar se outra sessão Claude do time tocou paths overlapping nas
+últimas 2h — alerta passivo (não bloqueia). Cobre o único cenário de
+conflito não mitigado por worktree isolada + tasks-update doing: Claude-A
+vs Claude-B mexendo no mesmo arquivo simultaneamente. ADR 0119 Tier 1.

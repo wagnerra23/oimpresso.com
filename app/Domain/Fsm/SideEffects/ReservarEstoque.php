@@ -87,6 +87,7 @@ class ReservarEstoque implements SideEffectInterface
             }
         }
 
+        $temTipo = StockReservation::temTipoDoSujeito();
         foreach ($porComponente as $componente) {
             $compProductId = $componente['product_id'];
             $compVariationId = $componente['variation_id'];
@@ -96,9 +97,7 @@ class ReservarEstoque implements SideEffectInterface
             // Idempotência: pula se já reservou esse componente nesta transaction.
             // Use withoutGlobalScope + business_id explícito porque side-effect
             // pode rodar em job/CLI sem session (ADR 0093 §Job assíncrono).
-            $exists = StockReservation::withoutGlobalScope(ScopeByBusiness::class)
-                ->where('business_id', $businessId)
-                ->where('transaction_id', $transactionId)
+            $exists = StockReservation::filtrarPorSujeito(StockReservation::withoutGlobalScope(ScopeByBusiness::class), $subject)
                 ->where('product_id', $compProductId)
                 ->where('variation_id', $compVariationId)
                 ->where('location_id', $locationId)
@@ -112,6 +111,7 @@ class ReservarEstoque implements SideEffectInterface
             StockReservation::create([
                 'business_id' => $businessId,
                 'transaction_id' => $transactionId,
+                ...($temTipo ? ['subject_type' => StockReservation::tipoDoSujeito($subject)] : []),
                 'product_id' => $compProductId,
                 'variation_id' => $compVariationId,
                 'location_id' => $locationId,

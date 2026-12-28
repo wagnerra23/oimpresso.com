@@ -17,6 +17,8 @@ use Modules\Whatsapp\Entities\WhatsappBusinessPhone;
 use Modules\Whatsapp\Entities\WhatsappConversation;
 use Modules\Whatsapp\Entities\WhatsappMessage;
 use Modules\Whatsapp\Events\WhatsappMessageReceived;
+use Modules\Whatsapp\Services\Canais\RecebimentoNoCanal;
+use Modules\Whatsapp\Services\Webhook\ReciboWhatsmeow;
 
 /**
  * Processa payload de webhook (Meta/Z-API/Baileys), normaliza pra
@@ -122,6 +124,12 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             $resolvedPhoneId = $phone->id;
         }
 
+        if ($this->provider === 'whatsmeow' && ReciboWhatsmeow::ehRecibo($this->payload)) {
+            ReciboWhatsmeow::registrar($this->businessId, $this->payload);
+
+            return;
+        }
+
         $extracted = $this->extractMessages();
         if (empty($extracted)) {
             return;
@@ -152,11 +160,15 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
             return;
         }
 
-        // Idempotência cross-tenant — provider_message_id UNIQUE global
+        // Idempotência cross-tenant — provider_message_id UNIQUE global. Mesmo Id com a direção
+        // oposta não é repetição: é a outra ponta da conversa, quando os dois números são canais do
+        // sistema. Essa linha entra com o Id prefixado pelo canal (abaixo, com o canal resolvido).
         $existing = \DB::table('messages')
             ->where('provider_message_id', $providerMessageId)
-            ->first();
-        if ($existing !== null) {
+            ->first(['direction']);
+        $outraPonta = $existing !== null
+            && $existing->direction !== (($msg['from_me'] ?? false) ? 'outbound' : 'inbound');
+        if ($existing !== null && ! $outraPonta) {
             return;
         }
 
@@ -188,6 +200,13 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 'provider_message_id' => $providerMessageId,
             ]);
             return;
+        }
+
+        if ($outraPonta) {
+            $providerMessageId = RecebimentoNoCanal::idNoBanco($channel, $providerMessageId);
+            if (\DB::table('messages')->where('provider_message_id', $providerMessageId)->exists()) {
+                return;
+            }
         }
 
         $phoneE164 = (string) ($msg['from'] ?? '');

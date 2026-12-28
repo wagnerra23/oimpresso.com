@@ -1,6 +1,6 @@
 ---
 name: gerente-usabilidade
-description: ATIVAR quando Wagner pedir "gerente de usabilidade", "usabilidade do sistema inteiro", "suba a nota de todas as telas", "continua a usabilidade", "placar de usabilidade", "despacha a próxima onda de usabilidade", "/gerente-usabilidade", OU ao abrir sessão que sucede um handoff `gestao-usabilidade-*`. Gerente que leva TODAS as telas do sistema (não só 3 módulos) ao alvo de nota screen-grade, em ondas de agentes paralelos — um agente por módulo, um PR por módulo, valor/estoque na janela do [W]. Uma rodada = `npm run -s gerente:ux`. Tier B.
+description: "ATIVAR quando Wagner pedir 'gerente de usabilidade', 'usabilidade do sistema inteiro', 'suba a nota de todas as telas', 'continua a usabilidade', 'placar de usabilidade', 'despacha a próxima onda de usabilidade', '/gerente-usabilidade'."
 trust_level: L1
 owner: wagner
 tier: B
@@ -76,3 +76,9 @@ abertos e `ListAgents` (ninguém já no módulo — §5 2026-09-30 e 2026-10-05)
 
 Handoff `memory/handoffs/YYYY-MM-DD-HHMM-gestao-usabilidade-<slug>.md` com placar antes→depois (telas com nota,
 média, no alvo), PRs mergeados, a lista `JANELA` pendente para o [W] e as telas que dependem de migrar Blade.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner pedir "gerente de usabilidade", "usabilidade do sistema inteiro", "suba a nota de todas as telas", "continua a usabilidade", "placar de usabilidade", "despacha a próxima onda de usabilidade", "/gerente-usabilidade", OU ao abrir sessão que sucede um handoff `gestao-usabilidade-*`. Gerente que leva TODAS as telas do sistema (não só 3 módulos) ao alvo de nota screen-grade, em ondas de agentes paralelos — um agente por módulo, um PR por módulo, valor/estoque na janela do [W]. Uma rodada = `npm run -s gerente:ux`. Tier B.

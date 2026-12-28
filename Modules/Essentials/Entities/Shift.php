@@ -32,7 +32,6 @@ class Shift extends Model
      * Loga business_id + nome + type + start_time/end_time + auto_clockout flag.
      * `holidays` array fica fora pra evitar payload gigante em activity_log.
      *
-     * @see Modules\Essentials\Config\retention.php (shift: null — config; user_shift: 1825d)
      */
     public function getActivitylogOptions(): LogOptions
     {

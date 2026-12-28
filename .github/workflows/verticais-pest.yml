@@ -1655,6 +1655,7 @@ jobs:
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
+            Modules/Repair/Tests/Feature/FsmEstoqueSujeitoOsContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetCamposDaEmpresaTest.php \
             Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php \
             Modules/Repair/Tests/Feature/JobSheetEditContratoTest.php \

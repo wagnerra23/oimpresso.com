@@ -1,13 +1,6 @@
 ---
 name: brief-first
-description: |
-  BLOQUEADOR — antes de qualquer outra tool MCP, Read, Glob, Grep ou ação no
-  projeto Oimpresso, invoque a tool brief-fetch do servidor MCP oimpresso (nome
-  exato varia por dev: mcp__Oimpresso_MCP___Wagner__brief-fetch / __Felipe__ /
-  __Maiara__ etc). Carrega Daily Brief — estado consolidado em ~3k tokens.
-  Substitui 5-8 chamadas exploratórias (cycles-active, sessions-recent,
-  tasks-active, decisions-search). Custo trivial (cache 5min), economia ~27k
-  tokens por sessão.
+description: "BLOQUEADOR. Antes de qualquer outra ação no projeto, chame a tool MCP brief-fetch (estado consolidado, ~3k tokens; o nome do servidor varia por pessoa)."
 trust_level: 1
 tier: B
 resumo: força brief-fetch no início
@@ -132,3 +125,15 @@ Se sua sessão teve `brief-first` count = 0, você violou esta skill.
 - ADR 0091 — Daily Brief (contrato canônico)
 - Sprint 1 dossier: `memory/sprints/s1-daily-brief/`
 - Cockpit (Sprint 6): `/governance/oimpresso` mostra brief usage rate
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+BLOQUEADOR — antes de qualquer outra tool MCP, Read, Glob, Grep ou ação no
+projeto Oimpresso, invoque a tool brief-fetch do servidor MCP oimpresso (nome
+exato varia por dev: mcp__Oimpresso_MCP___Wagner__brief-fetch / __Felipe__ /
+__Maiara__ etc). Carrega Daily Brief — estado consolidado em ~3k tokens.
+Substitui 5-8 chamadas exploratórias (cycles-active, sessions-recent,
+tasks-active, decisions-search). Custo trivial (cache 5min), economia ~27k
+tokens por sessão.

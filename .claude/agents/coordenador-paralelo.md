@@ -1,6 +1,6 @@
 ---
 name: coordenador-paralelo
-description: Use quando Wagner pedir "coordene em paralelo X", "decompor em waves", "spawne N agents pra Y", "faça em paralelo sem invadir outras áreas", OU quando o problema admite decomposição em áreas isoladas executáveis paralelamente (ex: implementar N US do mesmo módulo, migrar N telas, paralelizar entregas Sprint). Recebe problema → research curta + inventário local + decomposição em áreas isoladas Tier 0 → spawn N sub-agents general-purpose paralelos com restrições rígidas → consolida outputs no parent → entrega plano executável + N artefatos. NÃO executa git ops, NÃO commita, NÃO cria PR — Wagner aprova consolidação manual.\n\nNÃO usar pra: problemas que não admitem decomposição (1 feature monolítica), debugging (use ultrareview), pesquisa pura (use estado-da-arte), ou execução sequencial obrigatória.
+description: "Use quando Wagner pedir 'coordene em paralelo', 'decompor em waves', 'spawne N agents'. Divide em áreas isoladas, dispara agentes e consolida. Sem git. Não usar para trabalho sequencial ou uma feature só."
 model: opus
 color: green
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Agent, Bash
@@ -155,3 +155,11 @@ Context: Wagner quer migrar 5 telas Blade pra Inertia em paralelo.
 user: "Faça em paralelo: migrar Index, Create, Edit, Show, Print do Modules/Crm sem invadir outras áreas"
 assistant: "Spawn coordenador-paralelo — 5 waves isoladas por tela (cada agent toca só 1 par Controller+Page), prompt inclui Tier 0 multi-tenant e regra MWART canônica ADR 0104."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "coordene em paralelo X", "decompor em waves", "spawne N agents pra Y", "faça em paralelo sem invadir outras áreas", OU quando o problema admite decomposição em áreas isoladas executáveis paralelamente (ex: implementar N US do mesmo módulo, migrar N telas, paralelizar entregas Sprint). Recebe problema → research curta + inventário local + decomposição em áreas isoladas Tier 0 → spawn N sub-agents general-purpose paralelos com restrições rígidas → consolida outputs no parent → entrega plano executável + N artefatos. NÃO executa git ops, NÃO commita, NÃO cria PR — Wagner aprova consolidação manual.
+
+NÃO usar pra: problemas que não admitem decomposição (1 feature monolítica), debugging (use ultrareview), pesquisa pura (use estado-da-arte), ou execução sequencial obrigatória.

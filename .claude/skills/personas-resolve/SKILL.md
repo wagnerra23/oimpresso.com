@@ -1,6 +1,6 @@
 ---
 name: personas-resolve
-description: BLOQUEADOR Tier A — ATIVAR ANTES de qualquer Edit/Write/MultiEdit em arquivos de `resources/js/Pages/**/*.tsx` ou criação de tela nova. Resolve a(s) persona(s) alvo da tela em 3 níveis de fallback (1) charter da tela `<Tela>.charter.md` campo `personas_alvo`; (2) mapping módulo em `memory/requisitos/_DesignSystem/personas-por-modulo.yml`; (3) pergunta interativa ao Wagner. Carrega persona YAML completa de `memory/clientes/<cliente>/personas/<slug>.yml` no contexto antes de codar. Sem persona resolvida = NÃO procede com edit visual. Reforça ADR UI-0016 (design contextualizado por persona). NUNCA usar persona hipotética sem cliente real (ADR 0105).
+description: "BLOQUEADOR. Use ANTES de Edit/Write em Pages/**/*.tsx ou de criar tela: descobre a persona da tela (charter, mapa por módulo ou pergunta) e carrega o perfil dela."
 tier: B
 ---
 
@@ -122,3 +122,9 @@ Sempre que skill ativa, contexto do turno tem:
 - Pesos 15D ponderados (override do YAML > default módulo > default papel)
 
 Daí Claude codifica decisões justificadas. Cada commit pode citar "essa escolha foi pra resolver fricção X da Daniela".
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+BLOQUEADOR Tier A — ATIVAR ANTES de qualquer Edit/Write/MultiEdit em arquivos de `resources/js/Pages/**/*.tsx` ou criação de tela nova. Resolve a(s) persona(s) alvo da tela em 3 níveis de fallback (1) charter da tela `<Tela>.charter.md` campo `personas_alvo`; (2) mapping módulo em `memory/requisitos/_DesignSystem/personas-por-modulo.yml`; (3) pergunta interativa ao Wagner. Carrega persona YAML completa de `memory/clientes/<cliente>/personas/<slug>.yml` no contexto antes de codar. Sem persona resolvida = NÃO procede com edit visual. Reforça ADR UI-0016 (design contextualizado por persona). NUNCA usar persona hipotética sem cliente real (ADR 0105).

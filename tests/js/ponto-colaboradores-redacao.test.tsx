@@ -3,10 +3,9 @@
  *
  * @covers-us UC-COLIDX-03
  *
- * Este caso vive aqui, e não no Pest, porque o que ele prova é o RENDER: o backend já manda
- * `cpf` e `pis` inteiros (ColaboradorController@index linhas 47-48, e deve mandar — o form de
- * edição precisa deles). Quem decide o que o gestor LÊ na varredura é a tela. Pest provaria a
- * prop; só o render prova a redação.
+ * Este caso vive aqui, e não no Pest, porque o que ele prova é o RENDER: desde 2026-12-22 o
+ * backend também redige no payload (Pest `UC-COLIDX-03` em ColaboradorContratoTest prova a prop);
+ * este arquivo prova o RENDER, e que a tela redige mesmo se receber o valor cru.
  *
  * ⚠️ O ASSERT É ESCRITO PRA DISTINGUIR REDIGIR DE FORMATAR, e isso não é preciosismo: o front
  * tem `maskCPF`, que parece resolver e não resolve — ela insere pontos e hífen e entrega o
@@ -100,5 +99,17 @@ describe('UC-COLIDX-03 · lista redige CPF e PIS', () => {
     expect(screen.getByText('••••••••678')).toBeTruthy()
     expect(tela).not.toContain(COM_PIS.cpf)
     expect(tela).not.toContain(SEM_PIS.cpf)
+  })
+
+  it('mostra igual o valor que o servidor já manda redigido (desde 2026-12-22)', () => {
+    // O controller passou a redigir no payload. Redigir de novo no front não pode encurtar
+    // os bullets nem trocar os dígitos visíveis — `•` conta como dígito escondido.
+    render(
+      <ColaboradoresIndex
+        {...(props([linha(1, 'Maria Andrade', { cpf: '••••••••396', pis: '••••••••890' })]) as never)}
+      />,
+    )
+    expect(screen.getByText('••••••••396')).toBeTruthy()
+    expect(screen.getByText(/PIS\s+••••••••890/)).toBeTruthy()
   })
 })

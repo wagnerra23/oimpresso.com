@@ -32,7 +32,6 @@ class PayrollGroup extends Model
      * CLT Art. 11 (5 anos prescricional) + RFB Art. 195 (fiscal 5 anos).
      * Loga business_id + nome + location_id + payroll_for (período) + status.
      *
-     * @see Modules\Essentials\Config\retention.php (payroll_group: 1825 dias)
      */
     public function getActivitylogOptions(): LogOptions
     {

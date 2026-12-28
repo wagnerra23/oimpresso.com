@@ -1,6 +1,6 @@
 ---
 name: triagem-tickets-dev
-description: ATIVAR quando o usuário colar uma LISTA de tickets/pendências de desenvolvimento (várias telas ou módulos de uma vez) ou pedir "triagem dos tickets", "organiza essa lista", "modo econômico", "economizar tokens nos tickets", "/triagem-tickets". Classifica cada item por tipo e tamanho, agrupa por causa provável e por módulo, propõe a ordem e quantas sessões usar, e define o modo econômico de execução. NÃO executa os tickets e NÃO abre código na triagem. Diferente de `ticket-triage`, que prioriza conversas de ATENDIMENTO ao cliente (inbox).
+description: "ATIVAR quando o usuário colar uma LISTA de tickets/pendências de desenvolvimento (várias telas ou módulos de uma vez) ou pedir 'triagem dos tickets', 'organiza essa lista', 'modo econômico', 'economizar tokens nos tickets', '/triagem-tickets'."
 tier: B
 auto_trigger: on_demand
 status: active
@@ -173,3 +173,9 @@ Para abrir o protótipo com o DS: atalho `cowork-felipe` do `.claude/launch.json
 `prototipo-ui`), endereço `/cowork/<dono>/oimpresso.com.html`, painel do navegador visível.
 O que é "dentro do DS" continua com os donos de sempre (`ds-guard` e o processo §8 do
 protótipo); esta seção só define a ordem barata de trabalhar.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando o usuário colar uma LISTA de tickets/pendências de desenvolvimento (várias telas ou módulos de uma vez) ou pedir "triagem dos tickets", "organiza essa lista", "modo econômico", "economizar tokens nos tickets", "/triagem-tickets". Classifica cada item por tipo e tamanho, agrupa por causa provável e por módulo, propõe a ordem e quantas sessões usar, e define o modo econômico de execução. NÃO executa os tickets e NÃO abre código na triagem. Diferente de `ticket-triage`, que prioriza conversas de ATENDIMENTO ao cliente (inbox).

@@ -1,7 +1,8 @@
 // compras-nova-compra.jsx — Nova compra em tela cheia (rota cmp-nova).
 // Junta numa tela só o que a produção já tem em Pages/Purchase/Create.tsx (dados gerais, itens,
-// desconto/frete, totais, notas) com os cards novos de compras-cards-novos.jsx (despesas e anexo,
-// prazo e campos da empresa, pagamento opcional, importar planilha). Status com os rótulos da
+// desconto/frete, totais, notas) com os cards que ela ainda não tem (despesas e anexo, prazo e campos
+// da empresa, pagamento opcional, importar planilha; PRs fechados #10061 · #10070 · #10071 · #10073 ·
+// #10074 · #10077). `contrato` = mesmo data-contract da produção, para a comparação achar o par. Status com os rótulos da
 // produção (lang_v1: Recebido · pendente · Solicitado). Salvar põe a compra no topo da lista de
 // compras-page.jsx (mesmo array do mock) e volta para ela.
 // Componentes do DS: PageHeader, Button, Input, Select, Textarea, EmptyState e Modal. A tabela de
@@ -16,6 +17,8 @@ const n = (v) => Number(v) || 0;
 const STATUS = [{ value: "recebido", label: "Recebido" }, { value: "rascunho", label: "Pendente" }, { value: "pedido", label: "Solicitado" }];
 const FILIAIS = ["Matriz", "Filial Centro"];
 const FORMAS = [{ value: "pix", label: "PIX" }, { value: "boleto", label: "Boleto" }, { value: "dinheiro", label: "Dinheiro" }, { value: "transferencia", label: "Transferência" }];
+// Exemplo: em produção aparecem só os campos com rótulo em Empresa › Rótulos.
+const CAMPOS_EMPRESA = [{ id: "pedido", label: "Pedido do fornecedor", obrigatorio: true }, { id: "transportadora", label: "Transportadora" }];
 const CONTAS = [{ value: "", label: "Sem conta" }, { value: "bb", label: "Banco do Brasil" }, { value: "caixa", label: "Caixa da loja" }];
 
 // Catálogo do mock: cada produto que já entrou em alguma compra, com o último custo líquido.
@@ -59,9 +62,9 @@ const ESTILO = `
 .cmp-nc .arquivo{font-size:12px}
 `;
 
-function Card({ titulo, acoes, children }) {
+function Card({ titulo, acoes, children, contrato }) {
   return (
-    <section className="card" aria-label={titulo}>
+    <section className="card" aria-label={titulo} data-contract={contrato}>
       <div className="card-hd"><h3>{titulo}</h3>{acoes}</div>
       <div className="card-bd">{children}</div>
     </section>
@@ -84,6 +87,7 @@ function ComprasNovaCompraPage() {
   const [anexo, setAnexo] = useState("");
   const [prazo, setPrazo] = useState({ qtd: "30", unidade: "dias", frete: "" });
   const [pg, setPg] = useState({ valor: "", forma: "pix", data: "2026-05-22T10:30", conta: "" });
+  const [campos, setCampos] = useState({});
   const [notas, setNotas] = useState("");
   const [erros, setErros] = useState({});
   const [sair, setSair] = useState(false);
@@ -139,6 +143,7 @@ function ComprasNovaCompraPage() {
     if (!g.fornecedor) er.fornecedor = "Escolha o fornecedor.";
     if (!linhas.length) er.itens = "Adicione pelo menos um item.";
     else if (linhas.some((l) => !l.nome.trim() || n(l.qtd) <= 0)) er.itens = "Todo item precisa de nome e quantidade maior que zero.";
+    CAMPOS_EMPRESA.forEach((c) => { if (c.obrigatorio && !(campos[c.id] || "").trim()) er[c.id] = "Preencha: " + c.label.toLowerCase() + "."; });
     if (acima) er.pago = "O pagamento passa do total da compra.";
     setErros(er);
     if (Object.keys(er).length) return;
@@ -168,7 +173,7 @@ function ComprasNovaCompraPage() {
           </div>} /></div>
         <div className="corpo">
           <div className="col">
-            <Card titulo="Dados gerais">
+            <Card contrato="purchase-dados-gerais" titulo="Dados gerais">
               <div className="g g4">
                 <Select id="nc-filial" label="Filial *" value={g.filial} onChange={escolhe("filial")} error={erros.filial}
                   options={[{ value: "", label: "Selecione uma filial…" }, ...FILIAIS.map((f) => ({ value: f, label: f }))]} />
@@ -180,7 +185,7 @@ function ComprasNovaCompraPage() {
               </div>
             </Card>
 
-            <Card titulo="Itens da compra" acoes={<>
+            <Card contrato="purchase-itens" titulo="Itens da compra" acoes={<>
               <span className="dica" style={{ margin: 0 }}>{linhas.length} {linhas.length === 1 ? "item" : "itens"}</span>
               <Button size="sm" onClick={() => planilha.current && planilha.current.click()}>Importar planilha</Button>
               <Button size="sm" onClick={baixarModelo}>Baixar modelo</Button>
@@ -213,7 +218,7 @@ function ComprasNovaCompraPage() {
                   </table>}
             </Card>
 
-            <Card titulo="Despesas adicionais e anexo">
+            <Card contrato="purchase-despesas-anexo" titulo="Despesas adicionais e anexo">
               <div className="g g2">
                 <div className="g">
                   {despesas.map((d, i) => (
@@ -232,36 +237,38 @@ function ComprasNovaCompraPage() {
               </div>
             </Card>
 
-            <Card titulo="Prazo, frete e campos da empresa">
+            <Card contrato="purchase-campos-extras" titulo="Prazo, frete e campos da empresa">
               <div className="g g4">
                 <Input label="Prazo de pagamento" type="number" value={prazo.qtd} onChange={(e) => setPrazo({ ...prazo, qtd: e.target.value })} />
                 <Select id="nc-prazo-un" label="Unidade do prazo" value={prazo.unidade} onChange={(v) => setPrazo({ ...prazo, unidade: v })} options={[{ value: "dias", label: "dias" }, { value: "meses", label: "meses" }]} />
                 <div style={{ gridColumn: "span 2" }}><Input label="Detalhes do frete" value={prazo.frete} placeholder="CIF por conta do fornecedor" onChange={(e) => setPrazo({ ...prazo, frete: e.target.value })} /></div>
+                {CAMPOS_EMPRESA.map((c) => <Input key={c.id} label={c.label + (c.obrigatorio ? " *" : "")} value={campos[c.id] || ""} error={erros[c.id]}
+                  onChange={(e) => { setCampos({ ...campos, [c.id]: e.target.value }); setErros((er) => ({ ...er, [c.id]: "" })); }} />)}
               </div>
-              <p className="dica">Os campos que a empresa configurou em Empresa › Rótulos aparecem aqui, com o obrigatório marcado.</p>
+              <p className="dica">Os dois últimos são exemplo: aparecem só os campos que a empresa configurou em Empresa › Rótulos.</p>
             </Card>
 
-            <Card titulo="Notas adicionais">
+            <Card contrato="purchase-notas" titulo="Notas adicionais">
               <Textarea value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Observações internas sobre esta compra" rows={2} />
             </Card>
           </div>
 
           <div className="col lado">
-            <Card titulo="Desconto e frete">
+            <Card contrato="purchase-descontos" titulo="Desconto e frete">
               <div className="g g2">
                 <Select id="nc-desc-tipo" label="Tipo do desconto" value={desc.tipo} onChange={(v) => setDesc({ ...desc, tipo: v })} options={[{ value: "percent", label: "Percentual" }, { value: "fixed", label: "Valor (R$)" }]} />
                 <Input label={desc.tipo === "percent" ? "Desconto (%)" : "Desconto (R$)"} type="number" value={desc.valor} onChange={(e) => setDesc({ ...desc, valor: e.target.value })} />
               </div>
               <div style={{ marginTop: 10 }}><Input label="Frete (R$)" type="number" value={frete} onChange={(e) => setFrete(e.target.value)} /></div>
             </Card>
-            <Card titulo="Totais">
+            <Card contrato="purchase-totais" titulo="Totais">
               <div className="linha-total"><span>Subtotal itens</span><span>{brl(t.subtotal)}</span></div>
               <div className="linha-total"><span>Desconto</span><span>- {brl(t.descontoValor)}</span></div>
               <div className="linha-total"><span>Frete</span><span>+ {brl(t.frete)}</span></div>
               <div className="linha-total"><span>Despesas adicionais</span><span>+ {brl(t.somaDespesas)}</span></div>
               <div className="linha-total final"><span>Total final</span><span>{brl(t.total)}</span></div>
             </Card>
-            <Card titulo="Pagamento (opcional)">
+            <Card contrato="purchase-pagamento" titulo="Pagamento (opcional)">
               <div className="g">
                 <Input label="Valor pago agora" type="number" value={pg.valor} onChange={(e) => setPg({ ...pg, valor: e.target.value })} error={acima ? "O pagamento passa do total da compra." : erros.pago} />
                 <div className="g g2">

@@ -1,6 +1,6 @@
 ---
 name: hostinger-dns-autonomy
-description: BLOQUEADOR Tier A — ATIVAR antes de pedir Wagner pra criar/editar DNS record, qualquer ação Hostinger painel/UI, OU sempre que agente cogitar "pode você fazer isso no hPanel". Skill canon que IMPEDE escalar pro Wagner ações que tem API/CLI automatizadas. Carrega receita ADR 0045 (DNS API canônica) + lista de 6 paths onde token Hostinger pode estar + receita Vaultwarden API + fallback "se realmente impossível, registra como Tier 0 gap, NÃO pede Wagner". Inclui anti-padrão formal "pedir Wagner ação automatizável = erro de protocolo Tier A". Aprende falha 2026-05-28 17:55 quando agente pediu Wagner criar A record minio.oimpresso.com no hPanel em vez de via API. Ref PROTOCOLO-WAGNER-SEMPRE regra 1, ADR 0045, skill publication-policy.
+description: "BLOQUEADOR. Use antes de pedir ao Wagner para mexer em DNS, hPanel ou qualquer painel da Hostinger: traz a API de DNS (ADR 0045) e onde achar o token."
 tier: A
 resumo: não escalar pro Wagner ação automatizável
 ---
@@ -215,3 +215,9 @@ NÃO pede Wagner. Em vez disso:
 - [PATTERN-INCIDENT-RESPONSE-VELOCITY.md](../../../memory/reference/PATTERN-INCIDENT-RESPONSE-VELOCITY.md) — DRFV-v2 + DoD
 - Origem: incident 2026-05-28 17:55 — agente pediu DNS hPanel em vez de API canônica
 - Skill correlata: `publication-policy` Tier A — escalar só o **realmente** crítico (Wagner-only)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+BLOQUEADOR Tier A — ATIVAR antes de pedir Wagner pra criar/editar DNS record, qualquer ação Hostinger painel/UI, OU sempre que agente cogitar "pode você fazer isso no hPanel". Skill canon que IMPEDE escalar pro Wagner ações que tem API/CLI automatizadas. Carrega receita ADR 0045 (DNS API canônica) + lista de 6 paths onde token Hostinger pode estar + receita Vaultwarden API + fallback "se realmente impossível, registra como Tier 0 gap, NÃO pede Wagner". Inclui anti-padrão formal "pedir Wagner ação automatizável = erro de protocolo Tier A". Aprende falha 2026-05-28 17:55 quando agente pediu Wagner criar A record minio.oimpresso.com no hPanel em vez de via API. Ref PROTOCOLO-WAGNER-SEMPRE regra 1, ADR 0045, skill publication-policy.
