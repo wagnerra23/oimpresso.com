@@ -2232,7 +2232,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVBXA-01..08, UC-CVPNL-17.
+> Contrato: UC-CVBXA-01..11, UC-CVPNL-08, UC-CVPNL-17.
 
 **Aceite:** Impresso e perdido saem pelo custo do lote, uma vez só, e o lucro do mês usa esse custo. O que ninguém apontou sai na entrega pelo consumo do orçamento: chapa inteira ou área com a perda.
 

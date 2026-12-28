@@ -18,10 +18,12 @@ use Modules\ComunicacaoVisual\Entities\Os;
  * Consumo do orçamento = as chapas inteiras cobradas, ou a área com a perda (`OrcamentoCalculator::consumoDaPeca`); o
  * mínimo por peça é só preço. Peça sem apontamento sai por ele inteiro. Peça apontada: o que foi medido é a verdade e
  * não ganha perda por cima; só a parte da área que ficou sem apontar sai, na mesma proporção do consumo:
- *   falta = consumo × (área − apontado) ÷ área, nunca menos que zero
+ *   falta = consumo × (área − produzido) ÷ área, nunca menos que zero
+ * O perdido já saiu, mas não é peça pronta: não abate da área que falta fazer. OS entregue já tirou tudo: o apontamento
+ * que termina depois fica registrado e não tira mais nada.
  *
  * Retalho marcado na OS: a peça que sai dele não tira material novo, desde que a sobra já tenha saído do estoque na OS
- * de origem (ver `doRetalho`). Sem essa prova, a peça sai como as outras.
+ * de origem (ver `doRetalho`). Sem essa prova, a peça sai como as outras. Na chapa, contam-se as chapas das que restam.
  *
  * Só material ligado a um produto que controla estoque; peça com material do cliente não tira nada. O material já foi
  * gasto quando a baixa acontece, então ela não é barrada por falta de saldo: o que saiu sem compra registrada fica em
@@ -40,6 +42,9 @@ final class BaixaDeMaterial
         $m2 = self::mil($a->m2_produzido) + self::mil($a->m2_refugo);
         if ($m2 <= 0 || ! $this->recursos->ligado($biz, 'baixa_estoque')) {
             return;
+        }
+        if (DB::table('comvis_os')->where('business_id', $biz)->where('id', $a->os_id)->lockForUpdate()->value('status_etapa') === 'concluida') {
+            return; // a entrega já tirou o material desta peça
         }
         $pecas = $this->pecas($biz, (int) $a->os_id);
         // Sem dizer a peça só dá para saber o material quando a OS inteira é de um só; senão fica para a entrega.
@@ -66,51 +71,110 @@ final class BaixaDeMaterial
             return;
         }
         $todas = $this->pecas($biz, (int) $os->id);
-        $coberto = $this->doRetalho($biz, (int) $os->id, $todas);
-        $apontado = $this->apontado($biz, (int) $os->id, $todas);
+        foreach ($this->faltaSair($biz, (int) $os->id, $todas) as $material => $falta) {
+            $this->tirar($biz, (int) $os->id, $todas->firstWhere('material_id', $material), $falta, 'entrega', $userId);
+        }
+    }
+
+    /**
+     * O que a entrega tira, em milésimos de m², por material com estoque. A ficha mostra este mesmo número antes.
+     *
+     * @return array<int, int>
+     */
+    private function faltaSair(int $businessId, int $osId, \Illuminate\Support\Collection $todas): array
+    {
+        $coberto = $this->doRetalho($businessId, $osId, $todas);
+        $apontado = $this->apontado($businessId, $osId, $todas);
+        $sai = [];
         foreach ($todas->whereNotNull('product_id')->groupBy('material_id') as $material => $pecas) {
             $aberto = [];
             foreach ($pecas as $p) {
-                $area = self::mil($p->area_m2) - ($coberto[$p->id] ?? 0);
-                $aberto[$p->id] = max(0, $area - ((int) $p->orcamento_item_id === 0 ? 0 : ($apontado[$material][(int) $p->orcamento_item_id] ?? 0)));
+                $doRetalho = $coberto[$p->id] ?? 0;
+                $feito = (int) $p->orcamento_item_id === 0 ? 0 : ($apontado[$material][(int) $p->orcamento_item_id] ?? 0);
+                if ($doRetalho > 0 && $feito > 0) { // o que se perdeu no próprio retalho não deixa peça pronta
+                    $produzido = self::mil(DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->where('orcamento_item_id', $p->orcamento_item_id)->whereNotNull('finalizado_em')->sum('m2_produzido'));
+                    $feito = min($feito, max(0, $produzido - $doRetalho));
+                }
+                $aberto[$p->id] = max(0, self::mil($p->area_m2) - $doRetalho - $feito);
             }
             $solto = $apontado[$material][0] ?? 0;
             $falta = 0;
             foreach ($pecas as $p) {
                 $usa = min($solto, $aberto[$p->id]);
                 $solto -= $usa;
-                $area = self::mil($p->area_m2);
-                $falta += $area <= 0 ? 0 : intdiv(2 * self::mil($this->calculadora->consumoDaPeca($biz, $p)) * ($aberto[$p->id] - $usa) + $area, 2 * $area);
+                $falta += $this->materialNovo($businessId, $p, $coberto[$p->id] ?? 0, $aberto[$p->id] - $usa);
             }
             if ($falta > 0) {
-                $this->tirar($biz, (int) $os->id, $pecas->first(), $falta, 'entrega', $userId);
+                $sai[(int) $material] = $falta;
             }
         }
+
+        return $sai;
     }
 
     /**
-     * O que já saiu por apontamento, em milésimos de m², por material e item do orçamento. Na chave 0 fica o que não se
-     * sabe de que peça é (apontado sem dizer a peça, ou na versão anterior do pedido): abate de qualquer uma do material.
+     * Material que a parte ainda por fazer da peça gasta (`$aberto`), fora a que sai de retalho (`$coberto`). Tudo em
+     * milésimos de m². É a conta da entrega e a da sugestão de compra.
+     */
+    public function materialNovo(int $businessId, \stdClass $peca, int $coberto, int $aberto): int
+    {
+        $area = self::mil($peca->area_m2);
+        $resta = $area - $coberto;
+        if ($resta <= 0 || $aberto <= 0) {
+            return 0;
+        }
+        $consumo = self::mil($this->calculadora->consumoDaPeca($businessId, $peca, intdiv(2 * $coberto * (int) $peca->quantidade + $area, 2 * $area)));
+
+        return intdiv(2 * $consumo * min($aberto, $resta) + $resta, 2 * $resta);
+    }
+
+    /** @return array<int, int> milésimos de m² que saem de retalho, por peça da OS */
+    public function cobertoPorRetalho(int $businessId, int $osId): array
+    {
+        return $this->doRetalho($businessId, $osId, $this->pecas($businessId, $osId));
+    }
+
+    /**
+     * O que ficou pronto do que já saiu por apontamento, em milésimos de m², por material e item do orçamento. Na chave 0
+     * fica o que não se sabe de que peça é (apontado sem dizer a peça, ou na versão anterior do pedido): abate de qualquer
+     * uma do material.
      *
      * @return array<int, array<int, int>>
      */
     private function apontado(int $businessId, int $osId, \Illuminate\Support\Collection $pecas): array
     {
-        $itemDo = DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->pluck('orcamento_item_id', 'id');
         $total = [];
-        foreach (DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', '!=', 'entrega')->get(['material_id', 'origem', 'quantidade']) as $c) {
-            $item = (int) ($itemDo[(int) substr((string) $c->origem, strlen('apontamento:'))] ?? 0);
-            $item = $pecas->where('material_id', $c->material_id)->contains('orcamento_item_id', $item) ? $item : 0;
-            $total[(int) $c->material_id][$item] = ($total[(int) $c->material_id][$item] ?? 0) + self::mil($c->quantidade);
+        foreach ($this->medidos($businessId, $osId) as $c) {
+            $item = $pecas->where('material_id', $c['material_id'])->contains('orcamento_item_id', $c['item']) ? $c['item'] : 0;
+            $total[$c['material_id']][$item] = ($total[$c['material_id']][$item] ?? 0) + $c['pronto'];
         }
 
         return $total;
     }
 
     /**
+     * Cada saída por apontamento, separando o que ficou pronto do que se perdeu (milésimos de m²).
+     *
+     * @return list<array{material_id: int, item: int, pronto: int, perdido: int}>
+     */
+    private function medidos(int $businessId, int $osId): array
+    {
+        $apontamentos = DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->get(['id', 'orcamento_item_id', 'm2_refugo'])->keyBy('id');
+
+        return DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', '!=', 'entrega')->get(['material_id', 'origem', 'quantidade'])
+            ->map(function ($c) use ($apontamentos) {
+                $a = $apontamentos->get((int) substr((string) $c->origem, strlen('apontamento:')));
+                $saiu = self::mil($c->quantidade);
+                $perdido = min($saiu, self::mil($a?->m2_refugo));
+
+                return ['material_id' => (int) $c->material_id, 'item' => (int) $a?->orcamento_item_id, 'pronto' => $saiu - $perdido, 'perdido' => $perdido];
+            })->values()->all();
+    }
+
+    /**
      * Área das peças que saem de retalho de outra OS, em milésimos de m², por peça da OS. Só vale o retalho cuja sobra já
-     * saiu do estoque lá: o que a OS de origem tirou além das peças dela (ou do que ela apontou). O que outros retalhos da
-     * mesma origem já usaram não conta de novo.
+     * saiu do estoque lá: o que a OS de origem tirou além das peças dela e do que perdeu (ou do que ela apontou). O que
+     * outros retalhos da mesma origem já usaram não conta de novo.
      *
      * @return array<int, int>
      */
@@ -121,7 +185,8 @@ final class BaixaDeMaterial
         foreach ($retalhos()->where('os_uso_id', $osId)->where('os_origem_id', '!=', $osId)->distinct()->get(['os_origem_id', 'material_id']) as $de) {
             $consumos = fn () => DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $de->os_origem_id)->where('material_id', $de->material_id);
             $daOrigem = $this->pecas($businessId, (int) $de->os_origem_id)->where('material_id', $de->material_id)->sum(fn ($p) => self::mil($p->area_m2));
-            $sobra = self::mil($consumos()->sum('quantidade')) - max($daOrigem, self::mil($consumos()->where('origem', '!=', 'entrega')->sum('quantidade')));
+            $medidos = collect($this->medidos($businessId, (int) $de->os_origem_id))->where('material_id', (int) $de->material_id);
+            $sobra = self::mil($consumos()->sum('quantidade')) - max($daOrigem, $medidos->sum('pronto')) - $medidos->sum('perdido');
             foreach ($retalhos()->where('os_origem_id', $de->os_origem_id)->where('material_id', $de->material_id)->orderBy('baixado_em')->orderBy('id')->get(['os_uso_id', 'largura_m', 'altura_m']) as $r) {
                 $m2 = self::mil((float) $r->largura_m * (float) $r->altura_m);
                 if ($m2 > $sobra) {
@@ -143,23 +208,52 @@ final class BaixaDeMaterial
     }
 
     /**
-     * O que já saiu do estoque para a OS, por material, e o que não tem como sair (material sem produto com estoque).
+     * O que já saiu do estoque para a OS, por material, o que ainda sai na entrega, por que a peça gasta mais que a área
+     * dela, e o que não tem como sair (material sem produto com estoque).
      *
-     * @return array{saiu: list<array{material: string, m2: float, sem_compra: float, custo: float|null}>, sem_estoque: list<string>}
+     * @return array{saiu: list<array{material: string, m2: float, sem_compra: float, custo: float|null}>, vai_sair: list<array{material: string, m2: float}>, pecas: list<array{id: int, m2: float, motivo: string}>, sem_estoque: list<string>}
      */
     public function daOs(int $businessId, int $osId, bool $veCusto = true): array
     {
+        $pecas = $this->pecas($businessId, $osId);
+        $encerrada = in_array(DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('status_etapa'), ['concluida', 'cancelada'], true);
+        $coberto = $this->doRetalho($businessId, $osId, $pecas);
+
         return [
             'saiu' => DB::table('comvis_consumos as x')->join('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'x.material_id')->on('m.business_id', '=', 'x.business_id'))
                 ->where('x.business_id', $businessId)->where('x.os_id', $osId)->groupBy('m.id', 'm.nome')->orderBy('m.nome')
                 ->selectRaw('m.nome, SUM(x.quantidade) as q, SUM(x.quantidade_sem_lote) as s, SUM(x.custo) as c')->get()
                 ->map(fn ($l) => ['material' => (string) $l->nome, 'm2' => (float) $l->q, 'sem_compra' => (float) $l->s, 'custo' => $veCusto ? round((float) $l->c, 2) : null])->all(),
-            'sem_estoque' => $this->pecas($businessId, $osId)->whereNull('product_id')->pluck('nome')->unique()->sort()->values()->all(),
+            'vai_sair' => $encerrada ? [] : collect($this->faltaSair($businessId, $osId, $pecas))
+                ->map(fn (int $m2, int $material) => ['material' => (string) $pecas->firstWhere('material_id', $material)->nome, 'm2' => (float) ($m2 / 1000)])->sortBy('material')->values()->all(),
+            'pecas' => $pecas->whereNotNull('product_id')->map(fn ($p) => $this->previsto($businessId, $p, $coberto[$p->id] ?? 0))->filter()->values()->all(),
+            'sem_estoque' => $pecas->whereNull('product_id')->pluck('nome')->unique()->sort()->values()->all(),
         ];
     }
 
+    /** O material previsto da peça e o motivo, quando não é a própria área dela. @return array{id: int, m2: float, motivo: string}|null */
+    private function previsto(int $businessId, \stdClass $p, int $coberto): ?array
+    {
+        $area = self::mil($p->area_m2);
+        $resta = $area - $coberto;
+        $novo = $this->materialNovo($businessId, $p, $coberto, $resta);
+        $motivos = [];
+        if ((int) $p->chapas > 0 && $novo > 0) {
+            $n = $novo * (int) $p->chapas / self::mil($p->area_cobrada_m2);
+            $motivos[] = abs($n - round($n)) > 0.01 ? 'parte das chapas' : ((int) round($n) === 1 ? '1 chapa inteira' : (int) round($n).' chapas inteiras');
+        } elseif ($novo > $resta) {
+            $motivos[] = 'com '.str_replace('.', ',', (string) round(($novo / $resta - 1) * 100, $resta >= 1000 ? 1 : 0)).'% de perda';
+        }
+        if ($coberto > 0) {
+            $motivos[] = $resta <= 0 ? 'sai de retalho' : 'o resto sai de retalho';
+        }
+
+        return $motivos === [] ? null : ['id' => (int) $p->id, 'm2' => (float) ($novo / 1000), 'motivo' => implode(', ', $motivos)];
+    }
+
     /**
-     * Custo do que saiu, em centavos. Null quando a conta teria buraco: nada saiu, saiu sem compra registrada, há material
+     * Custo do que saiu, em centavos. Zero quando o retalho, já pago na OS de origem, cobriu todas as peças e nada mais
+     * precisou sair. Null quando a conta teria buraco: nada saiu sem essa prova, saiu sem compra registrada, há material
      * sem estoque na OS ou, na OS `$entregue`, saiu menos do que as peças somam, fora as que saíram de retalho. O piso é a
      * área, e não o consumo com perda ou chapa: a OS entregue antes dessa regra continua com o custo que tinha.
      */
@@ -168,7 +262,10 @@ final class BaixaDeMaterial
         $saiu = DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->groupBy('material_id')
             ->selectRaw('material_id, SUM(quantidade) as q, SUM(quantidade_sem_lote) as s, SUM(custo) as c')->get()->keyBy('material_id');
         $pecas = $this->pecas($businessId, $osId);
-        if ($saiu->isEmpty() || $saiu->contains(fn ($l) => (float) $l->s > 0) || $pecas->contains(fn ($p) => $p->product_id === null)) {
+        if ($saiu->isEmpty()) {
+            return $this->tudoDeRetalho($businessId, $osId, $pecas) ? 0 : null;
+        }
+        if ($saiu->contains(fn ($l) => (float) $l->s > 0) || $pecas->contains(fn ($p) => $p->product_id === null)) {
             return null;
         }
         $coberto = $entregue ? $this->doRetalho($businessId, $osId, $pecas) : [];
@@ -179,6 +276,18 @@ final class BaixaDeMaterial
         }
 
         return (int) round((float) $saiu->sum(fn ($l) => (float) $l->c) * 100);
+    }
+
+    /** O retalho cobre a área de todas as peças, e ninguém apontou mais do que ele dá. */
+    private function tudoDeRetalho(int $businessId, int $osId, \Illuminate\Support\Collection $pecas): bool
+    {
+        $coberto = $this->doRetalho($businessId, $osId, $pecas);
+        if ($pecas->isEmpty() || $pecas->contains(fn ($p) => $p->product_id === null || ($coberto[$p->id] ?? 0) < self::mil($p->area_m2))) {
+            return false;
+        }
+
+        return self::mil(DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->whereNotNull('finalizado_em')
+            ->selectRaw('SUM(COALESCE(m2_produzido, 0) + COALESCE(m2_refugo, 0)) as m2')->value('m2')) <= array_sum($coberto);
     }
 
     /** Peças com material da gráfica; `product_id` nulo = o material não está ligado a produto que controla estoque. */

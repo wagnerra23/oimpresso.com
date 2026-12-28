@@ -299,12 +299,25 @@ class OrcamentoCalculator
      * mínimo: o mínimo é só preço, não gasta material, e o item não guarda a perda separada dele; aí a perda vem do
      * cadastro, sem passar do que foi cobrado.
      *
+     * `$deRetalho` unidades não gastam material novo: contam-se as chapas das que restam, se a chapa do cadastro ainda é a
+     * orçada; senão, a parte delas no que foi contado.
+     *
      * @param  \stdClass  $peca  material_id, largura_m, altura_m, quantidade, area_m2, area_cobrada_m2 e chapas
      */
-    public function consumoDaPeca(int $businessId, \stdClass $peca): float
+    public function consumoDaPeca(int $businessId, \stdClass $peca, int $deRetalho = 0): float
     {
         $area = (float) $peca->area_m2;
         $cobrada = (float) ($peca->area_cobrada_m2 ?? $area);
+        if ($deRetalho > 0) {
+            $qtd = (int) $peca->quantidade;
+            $restam = max(0, $qtd - $deRetalho);
+            $r = $peca->chapas === null || $restam === 0 ? null : $this->regrasDoMaterial($businessId, ['material_id' => $peca->material_id]);
+            if ($r !== null && $r['chapa_l'] !== null && $r['chapa_a'] !== null && abs((int) $peca->chapas * $r['chapa_l'] * $r['chapa_a'] - $cobrada) < 0.001) {
+                return min($cobrada, RegrasDePreco::chapas((float) $peca->largura_m, (float) $peca->altura_m, $restam, $r['chapa_l'], $r['chapa_a']) * $r['chapa_l'] * $r['chapa_a']);
+            }
+
+            return $qtd > 0 ? $this->consumoDaPeca($businessId, $peca) * $restam / $qtd : 0.0;
+        }
         if ($peca->chapas !== null || $cobrada <= $area) {
             return max($cobrada, $area);
         }
