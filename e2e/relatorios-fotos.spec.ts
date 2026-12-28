@@ -46,7 +46,7 @@ test('impressão', async ({ page }) => {
 test('escuro', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('oi.theme', 'dark'));
   await page.setViewportSize({ width: 1440, height: 1100 });
-  for (const [n, r] of [TELAS[0], TELAS[1], TELAS[7]]) { await abrir(page, `/reports/${r}`); await foto(page, `escuro-${n}`); }
+  for (const [n, r] of [TELAS[0], TELAS[1], TELAS[7]]) { await abrir(page, `/reports/${r}`); await foto(page, `escuro-${n}`); if (n === '2-estoque') await page.pdf({ path: `${PASTA}/imp-9-escuro.pdf`, preferCSSPageSize: true, printBackground: true }); }
 });
 test('vazio', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
