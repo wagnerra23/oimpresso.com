@@ -99,6 +99,7 @@ module: Fiscal
 
 - [AcoesNota.tsx](../../../resources/js/Pages/Fiscal/_components/AcoesNota.tsx)
 - [AlertasFiscais.tsx](../../../resources/js/Pages/Fiscal/_components/AlertasFiscais.tsx)
+- [AliquotaDoSimples.tsx](../../../resources/js/Pages/Fiscal/_components/AliquotaDoSimples.tsx)
 - [CmdKPalette.tsx](../../../resources/js/Pages/Fiscal/_components/CmdKPalette.tsx)
 - [ConferirSped.tsx](../../../resources/js/Pages/Fiscal/_components/ConferirSped.tsx)
 - [CorrigirRecusa.tsx](../../../resources/js/Pages/Fiscal/_components/CorrigirRecusa.tsx)
