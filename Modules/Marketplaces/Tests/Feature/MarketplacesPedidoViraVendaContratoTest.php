@@ -566,6 +566,10 @@ it('UC-PEDIDO-07 · pedido só com o id do envio: consulta o envio e só desfaz 
 
     foreach ([1, 2] as $vez) {
         mktCancelarNoMl($this, $pedido, ['shipping' => ['id' => 4400]]);
+        // Cada aviso zera o registro do Http::fake. Consulta com o token da conta; desfeita a venda, o repetido não consulta.
+        $vez === 1 || $motivo !== null
+            ? Http::assertSent(fn ($r) => str_ends_with($r->url(), '/shipments/4400') && $r->hasHeader('Authorization', 'Bearer t'))
+            : Http::assertNotSent(fn ($r) => str_contains($r->url(), '/shipments/'));
 
         // À mão: não saiu, 7 + 3 = 10; saiu ou não se sabe, continua 7. O aviso repetido não muda nada.
         expect(($this->saldo)())->toBe($motivo === null ? 10.0 : 7.0, "aviso {$vez}")
@@ -576,8 +580,7 @@ it('UC-PEDIDO-07 · pedido só com o id do envio: consulta o envio e só desfaz 
     $motivo === null
         ? expect($gravado->falha_motivo)->toBeNull()
         : expect($gravado->falha_etapa)->toBe('cancelamento')->and($gravado->falha_motivo)->toContain($motivo);
-    // Consultou com o token da conta e sem a trava do pedido aberta.
-    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/shipments/4400') && $r->hasHeader('Authorization', 'Bearer t'));
+    // Consultou sem a trava do pedido aberta.
     expect($this->nivelNaConsulta)->toBe($fora);
 })->with([
     'pendente' => [['status' => 'pending'], null],
@@ -597,6 +600,9 @@ it('UC-PEDIDO-07 · pedido que já vem com ready_to_ship sem detalhe não vale c
 
     foreach ([1, 2] as $vez) {
         mktCancelarNoMl($this, $pedido, ['shipping' => $noPedido]);
+        isset($noPedido['id']) && ($vez === 1 || $motivo !== null)
+            ? Http::assertSent(fn ($r) => str_ends_with($r->url(), '/shipments/4400'))
+            : Http::assertNotSent(fn ($r) => str_contains($r->url(), '/shipments/'));
 
         // À mão: não saiu, 7 + 3 = 10, uma vez só; saiu ou não se sabe, continua 7.
         expect(($this->saldo)())->toBe($motivo === null ? 10.0 : 7.0, "aviso {$vez}")
@@ -607,9 +613,6 @@ it('UC-PEDIDO-07 · pedido que já vem com ready_to_ship sem detalhe não vale c
     $motivo === null
         ? expect($gravado->falha_motivo)->toBeNull()
         : expect($gravado->falha_etapa)->toBe('cancelamento')->and($gravado->falha_motivo)->toContain($motivo);
-    isset($noPedido['id'])
-        ? Http::assertSent(fn ($r) => str_ends_with($r->url(), '/shipments/4400'))
-        : Http::assertNotSent(fn ($r) => str_contains($r->url(), '/shipments/'));
 })->with([
     'a consulta diz coletado' => [['id' => 4400, 'status' => 'ready_to_ship'], ['status' => 'ready_to_ship', 'substatus' => 'picked_up'], 'já foi enviada'],
     'a consulta diz etiqueta impressa' => [['id' => 4400, 'status' => 'ready_to_ship'], ['status' => 'ready_to_ship', 'substatus' => 'printed'], null],
