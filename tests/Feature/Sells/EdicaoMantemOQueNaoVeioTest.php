@@ -286,6 +286,23 @@ it('UC-VAPI-04 · pela API, mudar a observação da despesa fixa não a faz para
     expect((int) DB::table('transactions')->where('id', $despesa)->value('is_recurring'))->toBe(0);
 });
 
+it('UC-SEDIT-41 · abrir e salvar a venda não empurra a data: a tela nova e a antiga trazem a que foi gravada', function () {
+    $v = emvVenda($this, ['transaction_date' => '2026-12-20 22:40:00']);
+    $gravada = fn () => (string) DB::table('transactions')->where('id', $v['id'])->value('transaction_date');
+    $m = public_path('build-inertia/manifest.json');
+    $abrir = fn (): string => $this->flushHeaders()->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => file_exists($m) ? md5_file($m) : '1',
+        'X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form'])->get("/sells/{$v['id']}/edit")->assertOk()->json('props.form.transaction.transaction_date');
+    // Três salvamentos com a data que a própria tela trouxe: antes somavam 9 horas, e a venda das 22h40 ia para o dia seguinte.
+    foreach ([1, 2, 3] as $_) {
+        expect($abrir())->toBe('20/12/2026 22:40');
+        $this->flushHeaders()->put("/pos/{$v['id']}", emvDaTela($v, ['transaction_date' => $abrir()]))->assertSessionHasNoErrors();
+        emvSalvou();
+        expect($gravada())->toBe('2026-12-20 22:40:00');
+    }
+    $html = (string) $this->flushHeaders()->get("/sells/{$v['id']}/edit?classico=1")->assertOk()->getContent();
+    expect(preg_match('/<input[^>]*name="transaction_date"[^>]*>/', $html, $campo))->toBe(1)->and($campo[0])->toContain('value="20/12/2026 22:40"');
+});
+
 it('UC-SEDIT-40 · outra pessoa mudou a venda com a tela aberta: avisa, não grava, e grava quando a pessoa confirma', function () {
     $v = emvVenda($this);
     $m = public_path('build-inertia/manifest.json');

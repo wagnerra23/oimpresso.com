@@ -422,7 +422,7 @@ As regras só ligavam por comando no servidor, sem dizer quem perderia algo. A t
 
 **Implementado em:** `app/Services/Suprimentos/DataDoDocumento.php` · `resources/views/purchase_order/create.blade.php` · `resources/views/purchase_order/edit.blade.php` · `Modules/Manufacturing/Resources/views/production/create.blade.php`
 
-**Testado em:** `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php`
+**Testado em:** `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` · `tests/Feature/Providers/CampoDeDataDoFormularioTest.php` · `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php`
 
 O formulário antigo de pedido, compra, devolução, transferência e ordem nascia com 3 horas a mais, e abrir para editar somava outras 3 a cada vez que se salvava. A [ADR 0066](../../decisions/0066-format-date-shift-3h-preservado-legacy-clientes.md) guarda a diferença só no que se mostra, nunca no que se grava: o campo do formulário passa a ter a hora certa em todas as empresas. Nas listas e fichas, a hora certa é a regra `hora_certa_nas_listas`, que nasce desligada.
 
@@ -431,6 +431,7 @@ O formulário antigo de pedido, compra, devolução, transferência e ordem nasc
 - [x] Abrir e salvar não muda a data nem a entrega prometida.
 - [x] A lista mostra a hora do lançamento só na empresa que liga a regra; nas outras, a de sempre.
 - [x] Nenhuma data gravada é corrigida.
+- [x] Editar venda, despesa, agenda do CRM, tarefa, ordem da assistência, desconto no extrato e lançamento da conta: o campo traz a data gravada, e nenhum formulário novo volta a somar (UC-SUPRI-68, UC-SEDIT-41). Folha e as telas antigas de presença ficam de fora.
 
 ### US-ESTOQUE-017 · A devolução ao fornecedor desconta do que se deve na compra
 
@@ -447,4 +448,5 @@ O valor devolvido virava um "a receber" à parte e a compra seguia a pagar intei
 - [x] Compra de 300,00 com 20,00 devolvidos fica a pagar 280,00, na lista e no Financeiro.
 - [x] A segunda devolução desconta do que sobrou; cancelar na ordem volta ao valor de antes.
 - [x] Conta que sobrou já paga impede o cancelamento, com o motivo.
+- [x] Abatimento em duas ou mais parcelas fecha no centavo, na compra e na venda agrupada (UC-SUPRI-67, US-FIN-096).
 - [x] Devolução em aberto aparece "Em aberto", não "vencido".

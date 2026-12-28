@@ -848,3 +848,10 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado a compra em dólar com câmbio 5,50 e um produto com custo de 49,00 em reais no cadastro · Quando escolho o produto · Então o preço entra como 8,9091 em dólar, linha, subtotal, desconto, impostos e frete aparecem em dólar, e só o total em reais usa R$. Mudar o câmbio refaz esse preço; o preço que eu digitei não muda.
 - **Teste:** `tests/js/purchase-rascunho-jana.test.tsx` (UC-PURCRE-25 e UC-PURCRE-26).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-PURCRE-27 · Nota do fornecedor importada depois de lançar em outra moeda `[valor]` `[must]`
+
+- **Aceite:** Dado a compra em dólar com câmbio 5,50, um produto de 49,00 em reais (que entrou como 8,9091) e um frete de 2,00 · Quando dou entrada na nota do fornecedor, que vem em reais · Então o produto volta a 49,00, o frete vira 11,00, nada mais aparece em dólar e a compra vai com câmbio 1. O preço que eu digitei em dólar vira reais pelo câmbio.
+- **Teste:** `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-27).
+- **Regressão que defende:** a tela voltava para reais e a linha ficava com o número em dólar.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

@@ -41,7 +41,7 @@ import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCo
 import { pedir } from '@/Lib/pedir';
 import NotaDoFornecedor from '@/Pages/Purchase/_components/NotaDoFornecedor';
 import { juntarLinhas, numero, prazoDaNota, dinheiroDaNota, type NotaDaCompra } from '@/Pages/Purchase/_components/contasDaNota';
-import { linhaDaCompraParaServidor, linhaPeloCambio, naMoedaDaCompra, valoresDaCompraParaServidor, type CustoEmReais } from '@/Pages/Purchase/_components/numerosDaCompra';
+import { digitadoEmReais, linhaDaCompraParaServidor, linhaDeVoltaAosReais, linhaPeloCambio, naMoedaDaCompra, valoresDaCompraParaServidor, type CustoEmReais } from '@/Pages/Purchase/_components/numerosDaCompra';
 
 // ---------- Tipos ----------
 
@@ -260,6 +260,7 @@ function PurchaseCreate({
   const [erroParcelas, setErroParcelas] = useState<string | null>(null);
   // O servidor grava tudo na moeda da empresa: valor digitado vezes o câmbio. A nota do fornecedor já vem em reais.
   const outraMoeda = cambio !== null && !notaNova;
+  const simbolo = cambio !== null && !outraMoeda ? 'R$' : currency.symbol;
   const totalNaEmpresa = totais.final * (outraMoeda ? form.data.exchange_rate || 0 : 1);
   const moeda = (v: number) =>
     outraMoeda ? `${currency.symbol} ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : brl(v);
@@ -303,10 +304,24 @@ function PurchaseCreate({
     const primeira = !nota;
     setNota(n);
     if (n.compra_id) return;
+    // A nota vem em reais e a tela passa para reais: o que já estava em outra moeda vem junto, uma vez só.
+    const c = form.data.exchange_rate;
+    if (outraMoeda) {
+      setLinhas((prev) => prev.map((l) => linhaDeVoltaAosReais(l, c)));
+      setGradeUnitCost(gradeCustoEmReais ?? digitadoEmReais(gradeUnitCost, c));
+      setGradeCustoEmReais(null);
+    }
     setLinhas((prev) => juntarLinhas(prev, n));
     setErroItens(null);
     form.setData({
       ...form.data,
+      ...(outraMoeda
+        ? {
+            discount_amount: form.data.discount_type === 'percentage' ? form.data.discount_amount : digitadoEmReais(form.data.discount_amount, c),
+            tax_amount: digitadoEmReais(form.data.tax_amount, c),
+            shipping_charges: digitadoEmReais(form.data.shipping_charges, c),
+          }
+        : {}),
       contact_id: n.fornecedor ? String(n.fornecedor.id) : form.data.contact_id,
       contact_name: n.fornecedor?.nome ?? form.data.contact_name,
       ref_no: form.data.ref_no || n.numero,
@@ -892,7 +907,7 @@ function PurchaseCreate({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="fixed">Valor fixo ({currency.symbol})</SelectItem>
+                    <SelectItem value="fixed">Valor fixo ({simbolo})</SelectItem>
                     <SelectItem value="percentage">Percentual (%)</SelectItem>
                   </SelectContent>
                 </Select>
@@ -928,7 +943,7 @@ function PurchaseCreate({
                 </Select>
               </div>
               <div>
-                <Label htmlFor="shipping_charges">Frete ({currency.symbol})</Label>
+                <Label htmlFor="shipping_charges">Frete ({simbolo})</Label>
                 <Input
                   id="shipping_charges"
                   type="number"

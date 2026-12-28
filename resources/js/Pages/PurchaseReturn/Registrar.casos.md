@@ -208,7 +208,7 @@ seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC
 ## UC-DCREG-24 · Abater diz o que vai acontecer, e na empresa que ligou a regra desconta na hora `[valor]` `[must]`
 
 - **Aceite:** Dado uma compra de 300,00 em aberto e a regra `acerto_da_devolucao` ligada na empresa · Quando devolvo 20,00 e escolho abater · Então a tela diz que desconta do que falta pagar, e ao concluir fica uma conta só, de 280,00. Cancelar a devolução volta a 300,00. Sem a regra, o Financeiro agrupa à mão, como antes.
-- **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` · `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` (UC-SUPRI-65 e UC-SUPRI-66).
+- **Teste:** `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` · `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` (UC-SUPRI-65, UC-SUPRI-66 e UC-SUPRI-67).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

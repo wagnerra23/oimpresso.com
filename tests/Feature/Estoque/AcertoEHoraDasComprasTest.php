@@ -187,3 +187,13 @@ it('UC-SUPRI-66 · compra em parcelas: abate da que vence primeiro, só até cob
     expect(app(RegrasDeSuprimentos::class)->ligada((int) $this->seededSupportClientTenant()->id, 'acerto_da_devolucao'))->toBeFalse()
         ->and(\App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::acertado((int) $this->seededSupportClientTenant()->id, [$compra]))->toBe([]); // [T0]
 });
+
+it('UC-SUPRI-67 · abatimento em duas parcelas: a lista fecha no centavo com o que sobrou a pagar', function () {
+    app(\App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'parcelas_na_compra', true);
+    ($this->regra)('acerto_da_devolucao');
+    // 100,00 em 3,33 + 8,34 + 88,33; devolve 10,00, que pega as duas primeiras: 2,85 + 7,14 dava 9,99 e a lista, 90,01.
+    $plano = array_map(fn (int $dias, string $valor) => ['vencimento' => now()->addDays($dias)->toDateString(), 'valor' => $valor, 'forma_pagamento' => 'boleto'], [30, 60, 90], ['3.33', '8.34', '88.33']);
+    $compra = ($this->comprar)(10, ['parcelas_compra' => $plano]);
+    ($this->devolver)($compra, 1);
+    expect(($this->naLista)($compra))->toBe([90.0, 0.0, 'partial'])->and(($this->aPagar)())->toBe(90.0);
+});
