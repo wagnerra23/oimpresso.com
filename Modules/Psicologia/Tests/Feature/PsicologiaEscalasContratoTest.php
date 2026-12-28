@@ -64,6 +64,8 @@ it('UC-PSIP-07 · escore do servidor, respostas cifradas, gráfico; item 9 do PH
     $this->post("{$this->url}/escalas", ['escala' => 'phq9', 'aplicada_em' => '2026-11-01', 'pontos' => [1, 2, 0, 1, 0, 0, 1, 0, 0], 'escore' => 27])->assertSessionHasNoErrors();
     // PHQ-9 com item 9 positivo.
     $this->post("{$this->url}/escalas", ['escala' => 'phq9', 'aplicada_em' => '2026-11-15', 'pontos' => [2, 2, 1, 1, 1, 0, 1, 0, 1]])->assertSessionHasNoErrors();
+    // A mensagem de gravado não conta o item 9: ela flutua na tela, e o paciente pode estar ao lado.
+    expect(session('success'))->toBe('Escala gravada.')->and(session('warning'))->toBeNull();
     $this->post("{$this->url}/escalas", ['escala' => 'pcs', 'aplicada_em' => '2026-11-15', 'pontos' => array_fill(0, 13, 2)])->assertSessionHasNoErrors();
     [$primeira, $risco, $pcs] = Escala::query()->where('plano_id', $this->plano->id)->orderBy('id')->get()->all();
     expect($primeira->escore)->toBe(5)->and($primeira->alerta)->toBeFalse()

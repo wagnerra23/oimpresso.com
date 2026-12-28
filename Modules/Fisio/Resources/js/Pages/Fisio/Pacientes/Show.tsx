@@ -318,7 +318,7 @@ export function NovoRegistro({ pacienteId, ficha, crefito, corrigindo, onPronto,
   );
 }
 
-function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Registro[]; podeEditar: boolean; onCorrigir: (r: Registro) => void }) {
+export function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Registro[]; podeEditar: boolean; onCorrigir: (r: Registro) => void }) {
   if (registros.length === 0) return <p className="text-sm text-muted-foreground">Nenhum registro no prontuário.</p>;
   return (
     <ol className="flex flex-col gap-3" data-contract="fisio-prontuario">
@@ -334,7 +334,7 @@ function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Regist
           </div>
           <dl className="mt-2 flex flex-col gap-1 text-sm">
             {Object.entries(r.body).map(([k, v]) => (
-              <div key={k}><dt className="inline text-muted-foreground">{ROTULO_CAMPO[k] ?? k}: </dt><dd className="inline">{texto(v, k)}</dd></div>
+              <div key={k}><dt className="inline text-muted-foreground">{ROTULO_CAMPO[k] ?? k}: </dt><dd className="inline whitespace-pre-line">{texto(v, k)}</dd></div>
             ))}
           </dl>
         </li>

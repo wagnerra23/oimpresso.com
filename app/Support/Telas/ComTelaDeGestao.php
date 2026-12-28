@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** O que toda tela de gestão repete: período, volta com mensagem, texto pronto para copiar, função ligada. */
 trait ComTelaDeGestao
@@ -52,7 +53,7 @@ trait ComTelaDeGestao
     {
         $t = TelaDeGestao::nova($titulo, $descricao)->abas($abas, $ativa);
         foreach ((array) $r->session()->get($this->area().'_textos', []) as $x) {
-            $t->texto($x['titulo'], $x['texto'], true);
+            $t->novidade($x['titulo'], $x['texto'], $x['tom'] ?? null);
         }
 
         return $t;
@@ -73,16 +74,33 @@ trait ComTelaDeGestao
      */
     protected function fazer(Closure $fn, bool $lancamento = false): RedirectResponse
     {
-        return back()->with('status', ['success' => 1, 'msg' => EnvioRepetido::umaVez(request(), fn () => TelaDeGestao::tentar($fn), $lancamento) ?? EnvioRepetido::AVISO]);
+        $msg = EnvioRepetido::umaVez(request(), fn () => TelaDeGestao::tentar($fn), $lancamento) ?? EnvioRepetido::AVISO;
+
+        return back()->with('status', ['success' => 1, 'msg' => $msg, 'id' => Str::random(8), 'aviso' => request()->attributes->getBoolean('tela_aviso')]);
     }
 
     /** Texto que a pessoa copia e envia. O sistema não envia nada. */
     protected function pronto(Request $r, string $titulo, string $texto): string
     {
-        $k = $this->area().'_textos';
-        $r->session()->flash($k, [...(array) $r->session()->get($k, []), compact('titulo', 'texto')]);
+        $this->guardarTexto($r, compact('titulo', 'texto'));
 
         return 'Texto pronto para copiar. O sistema não envia.';
+    }
+
+    /** Deu certo, mas pede atenção: a mensagem não sai em verde, e o texto fica na tela até a próxima ação. */
+    protected function atencao(Request $r, string $titulo, string $texto): string
+    {
+        $r->attributes->set('tela_aviso', true);
+        $this->guardarTexto($r, ['titulo' => $titulo, 'texto' => $texto, 'tom' => 'warning']);
+
+        return $texto;
+    }
+
+    /** @param  array{titulo: string, texto: string, tom?: string}  $x */
+    private function guardarTexto(Request $r, array $x): void
+    {
+        $k = $this->area().'_textos';
+        $r->session()->flash($k, [...(array) $r->session()->get($k, []), $x]);
     }
 
     protected function com(string $mensagem, Closure $fn): string

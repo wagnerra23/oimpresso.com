@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Associacoes/Painel
@@ -147,6 +147,13 @@ last_run: "2026-12-24"
 - **Regressão que defende:** uma consulta nova entrar eager no `render` e pesar a 1ª carga de todas as associações.
 - **Status: 🧪** — escrito no item 4 do go-live VivaFibro; veredito vem da lane `verticais-pest` do PR.
 
+## UC-PAINEL-12 · A prontidão fala o nome do documento
+- **Persona:** quem cuida dos papéis da associação e quer saber o que falta para pedir um recurso.
+- **Aceite:** Dado uma oportunidade com documento faltando · Quando a associação abre o Painel · Então lê "Falta: Ata da diretoria", com o nome do documento, e "Falta 1" ou "Faltam 2".
+- **Regressão que defende:** o nome interno do documento (`ata_diretoria`) aparecer na tela.
+- **Teste:** `tests/js/associacoes-usabilidade-lote.test.tsx` — `UC-PAINEL-12`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -155,6 +162,7 @@ last_run: "2026-12-24"
 - **[BACKLOG]** Unificar a regra de pendência com o Service da onda 3 (tela de associações).
 
 ## Trilha do tempo
+- 2026-12-25 · UC-PAINEL-12 novo, com teste escrito junto. A tela passa a dizer "associado" em toda parte, como o menu. Nenhum outro UC muda.
 - 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": bloco que não carrega mostra aviso com "Tentar de novo" na plataforma e na associação. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
 - 2026-12-06 · [CC] go-live VivaFibro item 4: UC-PAINEL-10 (isolamento 98×99 do bloco da ficha, ADR 0470) e UC-PAINEL-11 (props deferidas, DoD da US-ASSOC-004). Os UC-PAINEL-00..09 já existiam e estavam cobertos; o que faltava era o bloco da ficha e o defer.
 - 2026-12-03 · [CC] avaliação pós-deploy do #11864: coluna Plano ganha pl-4 — o traço de Planos ativos (à direita) encostava no de Plano. Nenhum UC muda.

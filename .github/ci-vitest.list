@@ -13,6 +13,7 @@ tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
 # Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
 tests/js/captacao-etapa-responsavel.test.tsx
 # Comportamento React — Tela de gestão, valor em branco não vira zero (US-CLIN-010, US-ASSOC-060, US-JURIDICO-030)
+tests/js/flash-toast.test.ts
 tests/js/gestao-painel.test.tsx
 # Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
 tests/js/atendimento-macros-confirmar-e-busca.test.tsx
