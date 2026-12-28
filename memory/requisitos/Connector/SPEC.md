@@ -43,7 +43,7 @@ REST API externa do oimpresso. Exposta sob prefixo `/connector/api/*` com middle
 **Quero** receber `401 Unauthenticated` sem Bearer token
 **Para** garantir fail-secure em todos os endpoints `/connector/api/*`
 **Status:** ✅ implementado (`AuthApiTest`)
-**Implementado em:** `Modules/Connector/Routes/api.php` · `Modules/Connector/Tests/Feature/AuthApiTest.php` · verificado@8af585a (2026-07-02) — middleware auth:api nos 3 grupos de rotas connector/api
+**Implementado em:** `Modules/Connector/Routes/api.php` · `Modules/Connector/Tests/Feature/AuthApiTest.php` · verificado@8af585a (2026-07-02) — middleware auth:api em todos os grupos de rotas connector/api
 
 ### US-CONN-002 — Sync Delphi via `/processa-dados-cliente`
 **Como** cliente Delphi WR Comercial

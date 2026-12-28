@@ -146,7 +146,8 @@ class FinanceiroHojeController extends Controller
     private function abertos(int $bizId): Builder
     {
         return DB::table('fin_titulos as t')->where('t.business_id', $bizId)
-            ->whereIn('t.status', ['aberto', 'parcial'])->whereNull('t.deleted_at');
+            ->whereIn('t.status', ['aberto', 'parcial'])->whereNull('t.deleted_at')
+            ->when($this->financeiro->soDaLoja($bizId), fn (Builder $q, string $so) => $q->whereRaw("({$so})"));
     }
 
     /** @return array{qtd: int, total: float} */

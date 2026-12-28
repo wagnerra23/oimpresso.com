@@ -62,9 +62,12 @@ final class ExpedicaoDaDevolucaoCompra
     ) {
     }
 
-    /** A chave da onda 7 está ligada para esta empresa? Lista vazia = todas. */
+    /** A chave da onda 7 está ligada para esta empresa? Lista vazia = todas. Ou a empresa ligou `acerto_da_devolucao`. */
     public static function ligadaPara(int $businessId): bool
     {
+        if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada($businessId, 'acerto_da_devolucao')) {
+            return true;
+        }
         if (! config('compras.devolucao_expedicao')) {
             return false;
         }

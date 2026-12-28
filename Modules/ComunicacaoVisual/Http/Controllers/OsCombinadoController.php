@@ -11,6 +11,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
+use Modules\ComunicacaoVisual\Entities\Os;
 use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\AndamentoDaOs;
 use Modules\ComunicacaoVisual\Services\DadoVariavel;
@@ -106,6 +107,21 @@ class OsCombinadoController extends Controller
             [$venda_id, $valor, $nova] = $venda->faturarEntrega($biz, $id, (int) auth()->id());
 
             return ['venda_id' => $venda_id, 'valor' => $valor, 'nova' => $nova];
+        }, 201);
+    }
+
+    /** A OS entregue cuja venda não nasceu: tenta de novo e diz o motivo (US-COMVIS-084). A mesma OS nunca vira duas vendas. */
+    public function vender(int $os, OsViraVenda $venda): JsonResponse
+    {
+        $biz = $this->entrar('faturar_os', ['comvis.orcamento.create']);
+
+        return $this->tentar(function () use ($biz, $os, $venda) {
+            $ordem = Os::query()->where('comvis_os.business_id', $biz)->whereKey($os)->firstOrFail();
+            if ($ordem->transaction_id === null && ! $venda->faltouNascer($biz, $ordem)) {
+                throw new \DomainException("A OS {$ordem->numero} não foi entregue com esta função ligada: lance a venda à mão.");
+            }
+
+            return ['venda_id' => $venda->faturar($biz, $os, (int) auth()->id())[0]];
         }, 201);
     }
 

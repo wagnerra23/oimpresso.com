@@ -52,6 +52,7 @@ Route::middleware([...$base, JuridicoLiberado::class.':advogado'])
 
         Route::post('casos/{id}/prazos', [PrazosController::class, 'store'])->whereNumber('id')->name('casos.prazos.store');
         Route::post('casos/{id}/prazos/{prazo}/cumprir', [PrazosController::class, 'cumprir'])->whereNumber(['id', 'prazo'])->name('casos.prazos.cumprir');
+        Route::post('casos/{id}/prazos/{prazo}/cancelar', [PrazosController::class, 'cancelar'])->whereNumber(['id', 'prazo'])->name('casos.prazos.cancelar');
     });
 
 /*
@@ -77,6 +78,18 @@ Route::middleware([...$base, JuridicoLiberado::class.':autorizar'])
     ->group(function () {
         Route::get('/', [RelatorioController::class, 'index'])->name('index');
     });
+
+/*
+ * Links do escritório (US-JURIDICO-030), sem login: o cliente acompanha, a pessoa conta o caso, o correspondente
+ * entrega. Token de 48 letras, guardado só o resumo dele; função desligada ou link vencido responde 404.
+ */
+Route::middleware(['web', 'throttle:30,1'])->prefix('j')->name('juridico.link.')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {
+    Route::get('caso/{token}', [\Modules\Juridico\Http\Controllers\PortasDoEscritorioController::class, 'cliente'])->name('cliente');
+    Route::get('cadastro/{token}', [\Modules\Juridico\Http\Controllers\PortasDoEscritorioController::class, 'cadastro'])->name('cadastro');
+    Route::post('cadastro/{token}', [\Modules\Juridico\Http\Controllers\PortasDoEscritorioController::class, 'enviarCadastro'])->middleware('throttle:6,1')->name('cadastro.enviar');
+    Route::get('diligencia/{token}', [\Modules\Juridico\Http\Controllers\PortasDoEscritorioController::class, 'diligencia'])->name('diligencia');
+    Route::post('diligencia/{token}', [\Modules\Juridico\Http\Controllers\PortasDoEscritorioController::class, 'entregar'])->middleware('throttle:6,1')->name('diligencia.enviar');
+});
 
 /*
  * "Meu advogado" no app do paciente (US-JURIDICO-011 e US-JURIDICO-007): pública, como as outras telas do app

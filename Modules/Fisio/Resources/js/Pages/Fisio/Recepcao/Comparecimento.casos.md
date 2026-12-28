@@ -5,7 +5,7 @@ irmaos: Comparecimento.charter.md (lei) · Comparecimento.tsx (tela)
 tecnica: Caso de uso = narrativa da recepção + critério de aceite verificável (Dado/Quando/Então)
 por_que: a recepção precisa da declaração de comparecimento todo dia, mas não pode ver dado de saúde (LGPD art. 11). Se a tela vazar a queixa ou deixar emitir documento clínico, a permissão própria perde o sentido.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest rodar FisioRecepcaoComparecimentoTest."
 related_us: [US-FISIO-085]
 ---
@@ -53,6 +53,7 @@ related_us: [US-FISIO-085]
 - **Status: 🧪**
 
 ## Trilha do tempo
+- 2026-12-25 · volta na clínica de demonstração — a data e a hora passam a ser as da clínica (UC-FAG-10 da Agenda). Casos revalidados com a suíte da Fisio verde: nenhum UC muda.
 - 2026-12-02 · Recepção avisa a declaração pelo WhatsApp (`POST /fisio/recepcao/documentos/{id}/enviar`) e informa acompanhante (UC-FRC-03, UC-FDC-15).
 - 2026-12-02 · Campos do modelo (UC-FDC-12): se a clínica pôs campos no texto da declaração, a recepção os vê (prop `campos`, só rótulo, tipo e opções) e preenche ao emitir; sem eles, 422 (UC-FRC-03). Nenhum dado do paciente a mais.
 - 2026-12-02 · Decisão [W] "tudo ligado": a aba Recepção aparece para quem tem `fisio.access` (UC-FRC-05); `FisioNavegacaoTest` passa a listar a aba.

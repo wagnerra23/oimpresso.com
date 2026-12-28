@@ -3,7 +3,7 @@ id: requisitos-clinica-briefing
 module: Clinica
 status: em-construcao
 status_nota: "PR C4 (ADR 0474): clínica do profissional indicada pelo paciente — cadastro no Grátis, convite do paciente, compartilhamento por profissional, níveis, planos em breve e painel de indicações. O C3 (#11838) e o C2 (#11836) já estão no main."
-updated_at: "2026-12-03"
+updated_at: "2026-12-24"
 status_u2: "PR U2: espaço da clínica, pacientes, agenda, rascunho e busca de pessoas (ADR 0479 proposta)."
 ---
 
@@ -17,6 +17,7 @@ com o paciente. O paciente escolhe o que cada profissional vê e pode tirar na h
 
 ## Estado
 
+- **US-CLIN-010 (2026-12-24):** a gestão da clínica (`/clinica/gestao`) cobre horários, séries, salas, unidades, faltas, vaga na espera, recebimento, repasse, convênio, material, vídeo, pesquisa e pedidos do titular, desligados por empresa. Dois cliques juntos não ocupam o mesmo horário e abrir prontuário fica registrado.
 - **Decisão:** [ADR 0474](../../decisions/0474-clinica-do-profissional-indicada-pelo-paciente.md), D1–D9.
 - **Especificação:** [SPEC](SPEC.md), US-CLIN-001 a 007.
 - **PR U2 ([ADR 0479](../../decisions/0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma.md), proposta):** a clínica é um espaço (menu pelo nível, até 6 itens, ERP fora também por URL); Pacientes com busca; agenda da recepção (marcar em 30 s, Desfazer); rascunho do atendimento salvo sozinho; erros em linguagem de gente. Testes U2-01..U2-08 em `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` e `e2e/u2/usabilidade-u2.spec.ts`.

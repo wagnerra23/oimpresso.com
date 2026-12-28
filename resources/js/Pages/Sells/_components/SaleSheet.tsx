@@ -44,6 +44,7 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import MultaEJuros from '@/Components/shared/MultaEJuros';
+import ExcluirPagamento from './ExcluirPagamento';
 import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
@@ -65,6 +66,7 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
+import type { EmpresaNoPapel } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -86,6 +88,8 @@ interface Customer {
 interface Line {
   id: number;
   product_name: string | null;
+  /** Tamanho e cor da peça; nulo sem grade. */
+  variacao?: string | null;
   product_sku: string | null;
   quantity: number;
   unit_price: number;
@@ -99,6 +103,7 @@ interface Payment {
   method: string;
   paid_on: string | null;
   note: string | null;
+  troco?: boolean;
 }
 
 interface SaleDetail {
@@ -120,8 +125,13 @@ interface SaleDetail {
   additional_notes: string | null;
   customer: Customer | null;
   location: { id: number; name: string } | null;
+  /** Empresa e vendedor no alto do "Resumo" impresso (UC-VSHOW-43). */
+  empresa_no_papel?: EmpresaNoPapel;
+  vendedor?: string | null;
   lines: Line[];
   payments: Payment[];
+  /** Os que a pessoa pode excluir: o do banco, o do extrato, o da folha e o troco ficam de fora. */
+  excluir_pagamentos?: number[];
   urls: {
     edit: string;
     print: string;
@@ -537,7 +547,7 @@ export default function SaleSheet({
                               className="grid grid-cols-[minmax(0,1fr)_44px_84px_96px_auto] items-center gap-3 border-b border-border/60 px-3.5 py-2.5 text-[12.5px] last:border-b-0"
                             >
                               <div className="min-w-0">
-                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}</b>
+                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}{l.variacao && <span className="font-normal"> · {l.variacao}</span>}</b>
                                 {l.product_sku && (
                                   <small className="block font-mono text-[11px] text-muted-foreground">
                                     {l.product_sku}
@@ -832,7 +842,11 @@ export default function SaleSheet({
                       )}
 
                       {data.payments.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">Nenhum pagamento registrado.</p>
+                        <p className="text-xs text-muted-foreground">
+                          {data.total_paid > 0
+                            ? 'Recebida pelo Financeiro. A forma e a data estão na baixa do título.'
+                            : 'Nenhum pagamento registrado.'}
+                        </p>
                       ) : (
                         <ul className="space-y-2">
                           {data.payments.map((p) => (
@@ -846,10 +860,21 @@ export default function SaleSheet({
                                   </span>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                  {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  {p.troco && 'Troco em '}{PAYMENT_METHOD_LABEL[p.method] ?? p.method}
                                   {p.note && ` · ${p.note}`}
                                 </div>
                               </div>
+                              {data.excluir_pagamentos?.includes(p.id) && (
+                                <ExcluirPagamento
+                                  id={p.id}
+                                  valor={formatBRL(p.amount)}
+                                  forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  onExcluiu={() => {
+                                    void fetchData();
+                                    onSaleChanged?.();
+                                  }}
+                                />
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -1026,20 +1051,24 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   customer_secondary: data.customer?.secondary ?? null,
                   customer_doc: null,
-                  seller_name: null,
+                  seller_name: data.vendedor ?? null,
+                  business_name: data.empresa_no_papel?.nome,
+                  business_cnpj: data.empresa_no_papel?.cnpj,
+                  frete: data.shipping_charges,
                   lines: data.lines.map((l) => ({
                     id: l.id,
-                    product_name: l.product_name,
+                    product_name: l.variacao ? `${l.product_name ?? ''} · ${l.variacao}` : l.product_name,
                     product_sku: l.product_sku,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
-                    subtotal: l.subtotal,
+                    subtotal: l.quantity * l.unit_price,
                   })),
                   payments: data.payments.map((p) => ({
                     id: p.id,
                     amount: p.amount,
                     method: p.method,
                     paid_on: p.paid_on,
+                    troco: p.troco,
                   })),
                   additional_notes: data.additional_notes,
                 }}

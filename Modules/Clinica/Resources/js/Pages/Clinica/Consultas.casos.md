@@ -5,7 +5,7 @@ irmaos: Consultas.charter.md (lei) · Consultas.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: a recepção marca a consulta com o paciente no telefone.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-24"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest e o e2e-gate publicarem o manifesto."
 related_us: [US-CLIN-007]
 ---
@@ -43,3 +43,4 @@ related_us: [US-CLIN-007]
 ## UC-CLICON-05 · marcar em até 30 segundos · `must`
 - **Aceite:** Dado a recepção no celular, no Hoje · Quando marca uma consulta · Então termina em menos de 30 segundos (cronometrado).
 - **Status: 🧪**
+- 2026-12-24 · [CC] a agenda leva a "Atender o dia", procura no servidor quem está fora da lista e abre com a pessoa escolhida (UC-CLIGES-25). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

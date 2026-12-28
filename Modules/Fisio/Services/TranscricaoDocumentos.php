@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Services;
 
+use App\Support\Plataforma\IaSemResposta;
 use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -111,7 +112,7 @@ final class TranscricaoDocumentos
             throw new InvalidArgumentException('O arquivo do documento não está disponível.');
         }
 
-        $resposta = $agente->prompt($agente->montarPrompt(), [$anexo]);
+        $resposta = IaSemResposta::avisar(fn () => $agente->prompt($agente->montarPrompt(), [$anexo]));
         $bruto = [];
         foreach (TranscricaoDocumentoAgent::CAMPOS as $campo) {
             $bruto[$campo] = $resposta[$campo] ?? null;

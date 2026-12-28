@@ -55,7 +55,7 @@
      'add_payment_row' => 'Adicionar linha de pagamento',
      'finalize_payment' => 'Concluir o pagamento',
      'sale_date' => 'Data de venda',
-     'list_pos' => 'lista de POS',
+     'list_pos' => 'Lista de POS',
      'edit_sale' => 'Editar venda',
      'shipping' => 'Envio',
      'shipping_details' => 'Detalhes de envio',

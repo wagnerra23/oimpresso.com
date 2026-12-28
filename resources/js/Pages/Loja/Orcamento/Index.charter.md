@@ -31,6 +31,7 @@ Dizer quanto ainda dá para comprar de cada coleção.
 
 - Verba, recebido, comprometido e quanto ainda pode, por coleção.
 - Aviso quando passou da verba.
+- Abrir com a coleção já preenchida (`?colecao=`), vindo de Tendências pelas fotos; a verba continua sendo digitada.
 
 ## Non-Goals — Features (NÃO faz)
 

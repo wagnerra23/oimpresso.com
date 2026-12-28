@@ -213,8 +213,11 @@ final class CompraPelaNota
     private function lembrar(int $businessId, int $userId, NfeDfeRecebido $nota, array $itens, array $pecas): void
     {
         $porCodigo = [];
+        $fator = [];
         foreach ($itens as $id => $i) {
             if ((string) $i->getAttribute('codigo_fornecedor') !== '') {
+                // Quantas peças vêm em cada unidade da nota: é o que a compra preenchida pela nota usa (US-COM-003).
+                $fator[(string) $i->getAttribute('codigo_fornecedor')] = round($pecas[$id]['total'] / max((float) $i->quantidade, 0.0001), 6);
                 $porCodigo[(string) $i->getAttribute('codigo_fornecedor')] = array_merge($porCodigo[(string) $i->getAttribute('codigo_fornecedor')] ?? [], $pecas[$id]['pecas']);
             }
         }
@@ -222,7 +225,7 @@ final class CompraPelaNota
             if (count(array_unique(array_column($lista, 'product_id'))) === 1) {
                 DB::table('compras_produto_fornecedor')->updateOrInsert(
                     ['business_id' => $businessId, 'cnpj_fornecedor' => (string) $nota->cnpj_emitente, 'codigo_fornecedor' => (string) $codigo],
-                    ['variation_id' => $lista[0]['variation_id'], 'abre_grade' => count(array_unique(array_column($lista, 'variation_id'))) > 1, 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now()],
+                    ['variation_id' => $lista[0]['variation_id'], 'fator' => $fator[(string) $codigo], 'abre_grade' => count(array_unique(array_column($lista, 'variation_id'))) > 1, 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now()],
                 );
             }
         }

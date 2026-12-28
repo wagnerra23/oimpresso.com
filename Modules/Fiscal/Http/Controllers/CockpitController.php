@@ -2,6 +2,7 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,8 @@ use Modules\NfeBrasil\Models\NfeInutilizacao;
 use Modules\NfeBrasil\Models\NfeSefazStatus;
 use Modules\NfeBrasil\Models\NfseEmissao;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use Modules\NfeBrasil\Services\Tributacao\MudancasDeRegra;
 
 /**
  * Cockpit Fiscal (sub-página 1 do design KB-9.75).
@@ -71,7 +74,8 @@ class CockpitController extends Controller
         // visões salvas saem da MESMA fonte, pra não voltarem a divergir.
         $notas = $notasService->listar();
 
-        $kpis = Cache::remember(
+        // O número guardado é o da empresa: quem vê só a própria loja tem o dele contado na hora.
+        $kpis = NotasDaLoja::lojas() !== null ? $this->computeKpis($contexto) : Cache::remember(
             $this->kpisCacheKey($businessId),
             self::KPIS_CACHE_TTL_SECONDS,
             fn () => $this->computeKpis($contexto),
@@ -321,6 +325,7 @@ class CockpitController extends Controller
             : null;
 
         return [
+            'mes'                     => $inicioMes->format('Y-m'),
             'emitidas'                => $emitidas,
             'autorizadas'             => $autorizadas,
             'autorizadasPct'          => $emitidas > 0 ? round($autorizadas * 100 / $emitidas, 1) : 0.0,
@@ -470,6 +475,19 @@ class CockpitController extends Controller
                 'sub'    => mb_strimwidth((string) $falhaCancelamento->descricao, 0, 140, '…'),
                 'action' => 'Abrir notas',
                 'goto'   => 'nfe',
+            ];
+        }
+
+        // Regra oficial que muda nos próximos 60 dias e pega produto da empresa (função ligada).
+        $biz = $this->businessIdDaSessao();
+        foreach ($biz > 0 && FuncoesDoFiscal::ligada($biz, 'mudancas_de_regra') ? MudancasDeRegra::daEmpresa($biz) : [] as $m) {
+            $alerts[] = [
+                'level'  => \Carbon\CarbonImmutable::parse($m['dia'])->diffInDays(now(), true) <= 15 ? 'warn' : 'info',
+                'icon'   => 'receipt',
+                'title'  => \Carbon\CarbonImmutable::parse($m['dia'])->format('d/m/Y') . ": {$m['titulo']}",
+                'sub'    => ($m['quantos'] === 1 ? '1 produto' : "{$m['quantos']} produtos") . ". Fonte: {$m['fonte']}",
+                'action' => 'Abrir configuração',
+                'goto'   => 'fiscal_config',
             ];
         }
 

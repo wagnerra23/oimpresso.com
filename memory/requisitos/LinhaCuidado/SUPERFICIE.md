@@ -140,6 +140,7 @@ module: LinhaCuidado
 - [ConsultaDoConselho.php](../../../Modules/LinhaCuidado/Contracts/ConsultaDoConselho.php)
 - [DocumentoAssinavel.php](../../../Modules/LinhaCuidado/Contracts/DocumentoAssinavel.php)
 - [SecaoDoDossie.php](../../../Modules/LinhaCuidado/Contracts/SecaoDoDossie.php)
+- [linhacuidado.php](../../../Modules/LinhaCuidado/Resources/lang/en/linhacuidado.php)
 - [linhacuidado.php](../../../Modules/LinhaCuidado/Resources/lang/pt-BR/linhacuidado.php)
 - [composer.json](../../../Modules/LinhaCuidado/composer.json)
 - [module.json](../../../Modules/LinhaCuidado/module.json)

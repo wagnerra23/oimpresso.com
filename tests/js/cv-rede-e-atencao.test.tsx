@@ -52,6 +52,16 @@ describe('Rede de lojas', () => {
     expect(JSON.parse(String(chamadas()[0]![1].body))).toEqual({ lojas: [1, 2] });
   });
 
+  it('UC-CVRED-12 cobrar por loja só aparece com a chave própria', () => {
+    abrir(campanha([loja(1)]));
+    fireEvent.click(screen.getByLabelText('Marcar todas'));
+    expect(screen.queryByRole('button', { name: 'Faturar' })).toBeNull();
+    cleanup();
+    render(<Campanha campanha={campanha([loja(1)])} podeMudar podeOrcar cobraPorLoja campos={{ loja: 'Loja' }} tipos={{}} materiais={[]} equipe={[]} />);
+    fireEvent.click(screen.getByLabelText('Marcar todas'));
+    expect(screen.getByRole('button', { name: 'Faturar' })).toBeTruthy();
+  });
+
   it('UC-CVRED-02 a planilha mostra os erros por linha e só grava depois da pessoa', async () => {
     abrir(campanha([]));
     responde({ titulos: ['Loja', 'Peça'], linhas: [['A', 'Faixa']], mapa: { loja: 0, item: 1 } });
@@ -129,7 +139,7 @@ describe('Atenção do dia', () => {
 
   it('UC-CVTER-01 o documento vencido do terceirizado aparece em vermelho, e o serviço feito mostra o que falta pagar', () => {
     render(<Terceirizados os={[]} terceirizados={[{ id: 1, contato_id: null, nome: 'Instala T', cidade: null, telefone: null, valor_servico: '100.00', ativo: true, documentos: [{ nome: 'NR-35', validade: '2026-01-01', vencido: true }], a_pagar: '100.00', servicos: [{ id: 9, os: '1', dia: '2026-10-10T09:00:00', status: 'concluida', valor: '100.00' }] }]} />);
-    expect(screen.getByText('NR-35 até 01/01/2026')).toBeTruthy();
+    expect(screen.getByText('NR-35 venceu em 01/01/2026')).toBeTruthy();
     expect(screen.getByText(/A pagar/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Já paguei' })).toBeTruthy();
   });
@@ -161,6 +171,8 @@ describe('Dinheiro da obra', () => {
     fireEvent.change(screen.getByLabelText('Quanto pagou (R$)'), { target: { value: '620,35' } });
     expect(registrar).toHaveProperty('disabled', true); // falta dizer como pagou
     fireEvent.click(screen.getByRole('button', { name: 'Foi engano' }));
+    expect(chamadas().some(([u]) => u.includes('desfazer'))).toBe(false); // pergunta antes (UC-CVFIC-06)
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
     await waitFor(() => expect(chamadas().some(([u]) => u === '/comunicacao-visual/api/recebimentos/31/desfazer')).toBe(true));
     cleanup();
     responde({ data: { ...s, faturada: true, recebimentos: [{ ...s.recebimentos[0], na_venda: '500.00' }] } });
@@ -253,6 +265,13 @@ describe('Leituras com IA', () => {
     const baixou = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { feito.push({ nome: 'baixar', a: [this.download] }); });
     Object.assign(URL, { createObjectURL: (f: File | Blob) => `blob:${(f as File).name ?? 'saida'}`, revokeObjectURL: () => undefined });
     vi.stubGlobal('Image', class { onload?: () => void; onerror?: () => void; naturalWidth = 800; naturalHeight = 400; nome = ''; set src(v: string) { this.nome = v; queueMicrotask(() => (v.includes('ruim') ? this.onerror : this.onload)?.()); } });
+    const { unmount } = render(<SimularNaFoto fotos={[{ id: 1, url: '/f/ruim' }, { id: 2, url: '/f/fachada' }]} />); // UC-CVSIM-03
+    fireEvent.click(screen.getByRole('button', { name: 'Usar a foto 1 da visita' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Esta foto não abriu');
+    fireEvent.click(screen.getByRole('button', { name: 'Usar a foto 2 da visita' }));
+    await screen.findByText('Agora escolha a imagem da arte.');
+    expect(screen.queryByRole('button', { name: /Usar a foto/ })).toBeNull();
+    unmount();
     render(<SimularNaFoto />);
     const arquivo = (rotulo: string, nome: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { files: [new File(['x'], nome, { type: 'image/png' })] } });
     arquivo('Foto da fachada', 'ruim.png');

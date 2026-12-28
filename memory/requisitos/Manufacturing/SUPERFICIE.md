@@ -16,6 +16,7 @@ module: Manufacturing
 
 ## Controllers
 
+- [AndamentoDaOrdemController.php](../../../Modules/Manufacturing/Http/Controllers/AndamentoDaOrdemController.php)
 - [DataController.php](../../../Modules/Manufacturing/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Manufacturing/Http/Controllers/InstallController.php)
 - [ManufacturingController.php](../../../Modules/Manufacturing/Http/Controllers/ManufacturingController.php)
@@ -32,12 +33,18 @@ module: Manufacturing
 
 ## Services
 
+- [AndamentoDaOrdem.php](../../../Modules/Manufacturing/Services/AndamentoDaOrdem.php)
+- [CustoPeloLoteConsumido.php](../../../Modules/Manufacturing/Services/CustoPeloLoteConsumido.php)
 - [InsumosDaReceitaService.php](../../../Modules/Manufacturing/Services/InsumosDaReceitaService.php)
 - [FabricacaoNaJana.php](../../../Modules/Manufacturing/Services/Jana/FabricacaoNaJana.php)
+- [LiberacaoDaOrdem.php](../../../Modules/Manufacturing/Services/LiberacaoDaOrdem.php)
+- [OrdemEmRascunho.php](../../../Modules/Manufacturing/Services/OrdemEmRascunho.php)
 - [ProductionService.php](../../../Modules/Manufacturing/Services/ProductionService.php)
 - [ProdutosDeReceitaService.php](../../../Modules/Manufacturing/Services/ProdutosDeReceitaService.php)
+- [ReaberturaDaOrdem.php](../../../Modules/Manufacturing/Services/ReaberturaDaOrdem.php)
 - [ReceitasParaProductBom.php](../../../Modules/Manufacturing/Services/ReceitasParaProductBom.php)
 - [RecipeBomService.php](../../../Modules/Manufacturing/Services/RecipeBomService.php)
+- [VersaoDaReceita.php](../../../Modules/Manufacturing/Services/VersaoDaReceita.php)
 
 ## Models / Entities
 
@@ -47,6 +54,7 @@ module: Manufacturing
 
 ## Console / Commands
 
+- [PreviaDoCustoPeloLoteCommand.php](../../../Modules/Manufacturing/Console/PreviaDoCustoPeloLoteCommand.php)
 - [ReceitasParaProductBomCommand.php](../../../Modules/Manufacturing/Console/ReceitasParaProductBomCommand.php)
 
 ## Providers
@@ -74,6 +82,7 @@ module: Manufacturing
 - [2020_08_19_103831_add_production_cost_type_to_recipe_and_transaction_table.php](../../../Modules/Manufacturing/Database/Migrations/2020_08_19_103831_add_production_cost_type_to_recipe_and_transaction_table.php)
 - [2021_02_16_190302_add_manufacturing_module_indexing.php](../../../Modules/Manufacturing/Database/Migrations/2021_02_16_190302_add_manufacturing_module_indexing.php)
 - [2021_04_07_154331_add_mfg_ingredient_group_id_to_transaction_sell_lines_table.php](../../../Modules/Manufacturing/Database/Migrations/2021_04_07_154331_add_mfg_ingredient_group_id_to_transaction_sell_lines_table.php)
+- [2026_12_24_234500_create_mfg_recipe_versions_tables.php](../../../Modules/Manufacturing/Database/Migrations/2026_12_24_234500_create_mfg_recipe_versions_tables.php)
 
 ## Seeders
 
@@ -110,6 +119,7 @@ module: Manufacturing
 
 ## Componentes / apoio de tela
 
+- [AndamentoDaOrdem.tsx](../../../resources/js/Pages/Manufacturing/_components/AndamentoDaOrdem.tsx)
 - [BuscaInsumo.tsx](../../../resources/js/Pages/Manufacturing/_components/BuscaInsumo.tsx)
 - [ExcluirReceitaDialog.tsx](../../../resources/js/Pages/Manufacturing/_components/ExcluirReceitaDialog.tsx)
 - [FabricacaoAbas.tsx](../../../resources/js/Pages/Manufacturing/_components/FabricacaoAbas.tsx)

@@ -251,25 +251,11 @@ def map_nota_to_emissao(
     motivo = normalize_str(nf.get("NF_MOTIVO_STATUS")) or normalize_str(nf.get("MOTIVO_CANCELAMENTO"))
 
     # transaction_id via CODVENDA lookup (transactions.ref_no — populado por import-vendas.py)
-    transaction_id = None
-    if cod_venda is not None:
-        cv = str(cod_venda).strip()
-        if cv in transaction_lookup:
-            transaction_id = transaction_lookup[cv]
-        elif "-" in cv:
-            base = cv.split("-")[0]
-            if base in transaction_lookup:
-                transaction_id = transaction_lookup[base]
+    cv = str(cod_venda).strip() if cod_venda is not None else None
+    transaction_id = transaction_lookup.get(cv)
 
     # Valor total via lookup VENDA (NOTA_FISCAL historicamente não tem coluna)
-    valor_total = 0.0
-    if cod_venda is not None:
-        cv = str(cod_venda).strip()
-        if cv in valor_total_lookup:
-            valor_total = valor_total_lookup[cv]
-        elif "-" in cv:
-            base = cv.split("-")[0]
-            valor_total = valor_total_lookup.get(base, 0.0)
+    valor_total = valor_total_lookup.get(cv, 0.0)
     # Fallback: coluna direta (versões novas)
     if valor_total == 0.0:
         for col in ("VALOR_TOTAL", "VALOR_NF"):
@@ -339,6 +325,30 @@ def map_nota_to_emissao(
     return data, audit
 
 
+def ligar_a_venda(cur, business_id: int, data: dict, existente: dict | None) -> tuple[int | None, int | None]:
+    """(venda a que esta nota se liga, número da nota que ficou sem ligação).
+
+    O banco aceita uma nota ligada por venda (nfe_emissoes_biz_tx_unique). Cancelada e reemitida entram as duas;
+    fica ligada a autorizada. A nota emitida no oimpresso nunca perde a ligação.
+    """
+    venda = data["transaction_id"]
+    cur.execute(
+        "SELECT id, numero, status, metadata FROM nfe_emissoes WHERE business_id=%s AND transaction_id=%s LIMIT 1",
+        (business_id, venda),
+    )
+    dona = cur.fetchone()
+    if dona is None or (existente and dona["id"] == existente["id"]):
+        return venda, None
+    veio_da_carga = json.loads(dona["metadata"] or "{}").get("legacy_source") == LEGACY_SOURCE
+    if veio_da_carga and data["status"] == "autorizada" and dona["status"] != "autorizada":
+        cur.execute(
+            "UPDATE nfe_emissoes SET transaction_id=NULL, updated_at=NOW() WHERE id=%s AND business_id=%s",
+            (dona["id"], business_id),
+        )
+        return venda, dona["numero"]
+    return None, data["numero"]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alias", required=True)
@@ -384,6 +394,7 @@ def main() -> int:
     }
 
     audit_records = []
+    notas_sem_ligacao: list[int] = []  # a venda já tem outra nota; o número da venda fica em metadata.legacy_codvenda
     sample_emissoes = []
 
     print("\n[Firebird] Conectando...")
@@ -398,6 +409,7 @@ def main() -> int:
         # Lookups MySQL — transactions (via ref_no=CODVENDA) + valor venda
         transaction_lookup: dict[str, int] = {}
         valor_total_lookup: dict[str, float] = {}
+        compras: set[int] = set()
 
         if args.target in ("local", "prod"):
             if pymysql is None:
@@ -412,18 +424,18 @@ def main() -> int:
             try:
                 with tmp_con.cursor() as cur:
                     cur.execute(
+                        # Só venda, pelo número exato (UC-MIG-NFE-01): no Delphi, venda e compra têm
+                        # numeração própria, e "100-1" e "100-2" são vendas diferentes.
                         "SELECT id, ref_no, final_total FROM transactions "
-                        "WHERE business_id=%s AND ref_no IS NOT NULL",
+                        "WHERE business_id=%s AND ref_no IS NOT NULL AND type='sell'",
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
                         ref = str(r["ref_no"])
                         transaction_lookup[ref] = int(r["id"])
                         valor_total_lookup[ref] = float(r["final_total"] or 0)
-                        if "-" in ref:
-                            base = ref.split("-")[0]
-                            transaction_lookup.setdefault(base, int(r["id"]))
-                            valor_total_lookup.setdefault(base, float(r["final_total"] or 0))
+                    cur.execute("SELECT id FROM transactions WHERE business_id=%s AND type='purchase'", (args.target_business,))
+                    compras = {int(r["id"]) for r in cur.fetchall()}
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -508,11 +520,20 @@ def main() -> int:
                 with con.cursor() as wcur:
                     # Idempotência canônica: UK (business_id, modelo, serie, numero)
                     wcur.execute(
-                        "SELECT id FROM nfe_emissoes "
+                        "SELECT id, transaction_id FROM nfe_emissoes "
                         "WHERE business_id=%s AND modelo=%s AND serie=%s AND numero=%s LIMIT 1",
                         (args.target_business, data["modelo"], data["serie"], data["numero"]),
                     )
                     existing = wcur.fetchone()
+                    # Nota carregada antes da venda, ou presa a uma compra por carga antiga, é ligada agora.
+                    # A ligação feita no oimpresso não é trocada.
+                    atual = existing["transaction_id"] if existing else None
+                    religar = existing is None or atual is None or int(atual) in compras
+                    if religar and data["transaction_id"] is not None:
+                        ligada, solta = ligar_a_venda(wcur, args.target_business, data, existing)
+                        data["transaction_id"] = ligada
+                        if solta is not None:
+                            notas_sem_ligacao.append(solta)
                     if existing:
                         # Re-rodar: UPDATE só status/cstat/motivo/metadata (numero não muda)
                         update_fields = {
@@ -524,6 +545,8 @@ def main() -> int:
                             "emitido_em": data["emitido_em"],
                             "metadata": data["metadata"],
                         }
+                        if religar:
+                            update_fields["transaction_id"] = data["transaction_id"]
                         # Promoção de status: autorizada > cancelada > denegada > pendente > rejeitada
                         # Não rebaixar status (race conditions entre re-runs)
                         set_clause = ", ".join(f"{k}=%s" for k in update_fields)
@@ -543,9 +566,8 @@ def main() -> int:
                             )
                             stats["inserts"] += 1
                         except pymysql.err.IntegrityError as e:
-                            # UK collisions esperadas:
-                            #   biz_tx_unique (business_id + transaction_id): mesma venda já tem NFe
-                            #     (re-emissão, autorizada→cancelada→reemitida) — skip silencioso.
+                            # UK collisions possíveis (outra carga ao mesmo tempo):
+                            #   biz_tx_unique (business_id + transaction_id): tratada antes, em ligar_a_venda.
                             #   biz_seq_unique (business_id + modelo + serie + numero): bloqueado pelo
                             #     SELECT prévio, mas pode race em batch concorrente — skip também.
                             # 1062 = MySQL ER_DUP_ENTRY.
@@ -600,6 +622,7 @@ def main() -> int:
             "include_rejeitadas": args.include_rejeitadas,
             "filter": {"start_date": args.start_date, "end_date": args.end_date, "limit": args.limit},
             "stats": stats,
+            "notas_sem_ligacao": notas_sem_ligacao,
             "sample_emissoes": sample_emissoes,
             "records_total": len(audit_records),
             "records_sample_first_500": audit_records[:500],
@@ -616,6 +639,8 @@ def main() -> int:
     print(f"  INSERT             : {stats['inserts']}")
     print(f"  UPDATE             : {stats['updates']}")
     print(f"  UK collisions ignoradas: {stats['skip_uk_collision_handled']}")
+    print(f"  Entraram sem ligação, a venda já tem nota: {len(notas_sem_ligacao)}"
+          + (f" ({', '.join(map(str, notas_sem_ligacao[:20]))}{'...' if len(notas_sem_ligacao) > 20 else ''})" if notas_sem_ligacao else ""))
     print(f"  By status:")
     for k, v in sorted(stats["by_status"].items(), key=lambda x: -x[1]):
         print(f"    {k:15s} : {v}")

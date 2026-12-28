@@ -1,5 +1,6 @@
 // @covers-us US-FIN-100
 // @covers-us US-FIN-101
+// @covers-us US-FIN-107
 // US-FIN-100 e US-FIN-101 — tela das Rotinas do Financeiro.
 //
 // O que prova: só se confirma o que a prévia mostrou, mudar um campo apaga a prévia, a consulta não oferece confirmar, e a
@@ -64,6 +65,14 @@ describe('Rotinas do Financeiro', () => {
     await screen.findByText('Baixar planilha');
     expect(screen.queryByText('Confirmar e gravar')).toBeNull();
     expect(screen.queryByText('Ainda não foi gravado.')).toBeNull();
+  });
+
+  it('UC-FROT-07 · a página do cartão abre fora do sistema; a que falhou diz o que fazer', () => {
+    render(<Rotinas segredo={null} rotinas={lista} aberta={aberta({ arquivos: [{ nome: 'Ana · cartão em 3x', situacao: 'pagina', url: 'https://exemplo.test/i/1' }, { nome: 'Bia · cartão em 2x', situacao: 'falhou', url: null }] })} />);
+    expect(screen.getByText('Páginas de pagamento')).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Abrir a página de Ana · cartão em 3x' });
+    expect([link.getAttribute('href'), link.getAttribute('target')]).toEqual(['https://exemplo.test/i/1', '_blank']);
+    expect(screen.getByText('Não deu certo. Peça de novo.')).toBeTruthy();
   });
 
   it('a planilha leva o quadro e o resumo, e o que parece fórmula vai como texto', () => {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Clinica\Http\Controllers;
 
 use App\Contact;
+use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Telas\TelaDeGestao;
 use App\Support\Validacao\ValidacaoHumana;
 use App\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -12,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Clinica\Entities\Atendimento;
@@ -20,6 +23,8 @@ use Modules\Clinica\Entities\Consulta;
 use Modules\Clinica\Services\AgendaDaClinica;
 use Modules\Clinica\Services\Atendimentos;
 use Modules\Clinica\Services\NiveisDaClinica;
+use Modules\Clinica\Services\PedidosDoTitular;
+use Modules\Clinica\Services\RascunhoPorIa;
 use Modules\Clinica\Services\RascunhosDeAtendimento;
 use Modules\NucleoPaciente\Support\Compartilhamentos;
 use Modules\NucleoPaciente\Support\LeituraCompartilhada;
@@ -100,6 +105,8 @@ class ClinicaController extends Controller
         // Recepção e quem não tem nível clínico: 403 também por URL (C4-09).
         abort_unless($user->can('clinica.clinico.ver'), 403);
         $contato = Contact::query()->where('business_id', $biz)->findOrFail($contactId);
+        PedidosDoTitular::registrarAcesso($biz, (int) $contato->id, (int) $user->id, 'abriu o prontuário');
+        $funcoes = app(FuncoesDaEmpresa::class);
         $profissao = $this->atendimentos->profissaoDe($user, $biz);
         $bloqueio = $this->atendimentos->bloqueioDeEscrita($user, $biz);
 
@@ -107,12 +114,17 @@ class ClinicaController extends Controller
             'paciente' => ['id' => (int) $contato->id, 'nome' => (string) $contato->name],
             'atendimentos' => $this->atendimentos->doPaciente($user, $biz, (int) $contato->id),
             'compartilhado' => $user->can('clinica.compartilhado.ver') ? $leitura->painel($biz, (int) $user->id, (int) $contato->id) : null,
+            'historico' => app(\Modules\Clinica\Services\ImportacaoDePacientes::class)->doPaciente($biz, (int) $contato->id),
+            'videos' => app(\Modules\Clinica\Services\TeleconsultaDaClinica::class)->doPaciente($biz, (int) $contato->id),
             'escrita' => [
                 'pode' => $bloqueio === null,
                 'motivo' => $bloqueio,
                 'supervisionado' => $this->niveis->nivelDe($user, $biz) === 'supervisionado',
                 'nota_privada' => $profissao !== null && in_array($profissao, (array) config('clinica.nota_privada', []), true),
             ],
+            'modelos' => $bloqueio === null && $funcoes->ligada($biz, 'clinica', 'modelos')
+                ? DB::table('clinica_modelos')->where('business_id', $biz)->where('ativo', true)->orderBy('titulo')->get(['id', 'titulo', 'corpo'])->map(fn ($m) => (array) $m)->all() : [],
+            'ia' => $bloqueio === null && $funcoes->ligada($biz, 'clinica', 'ia_evolucao'),
             'pode_aceitar' => $user->can('clinica.clinico.supervisionar'),
             // PR U2 (U2-05): o rascunho volta se a pessoa fechou a tela no meio. Só o autor lê.
             'rascunho' => $bloqueio === null ? $this->rascunhos->doAutor($user, $biz, (int) $contato->id) : null,
@@ -138,6 +150,7 @@ class ClinicaController extends Controller
             return response()->json(['erro' => $e->getMessage()], 403);
         }
 
+        PedidosDoTitular::registrarAcesso($biz, (int) $contato->id, (int) $user->id, 'escreveu no prontuário');
         $this->rascunhos->apagar($user, $biz, (int) $contato->id);
 
         return response()->json(['id' => (int) $a->id, 'situacao' => $a->situacao,
@@ -161,10 +174,27 @@ class ClinicaController extends Controller
         $d = ValidacaoHumana::validar($request, [
             'evolucao' => ['nullable', 'string', 'max:20000'],
             'nota_privada' => ['nullable', 'string', 'max:20000'],
+            'base' => ['nullable', 'string', 'max:64'],
         ], ['evolucao' => 'o texto do atendimento', 'nota_privada' => 'a nota privada']);
-        $this->rascunhos->salvar($user, $biz, (int) $contato->id, $d['evolucao'] ?? null, $d['nota_privada'] ?? null);
+        $versao = $this->rascunhos->salvar($user, $biz, (int) $contato->id, $d['evolucao'] ?? null, $d['nota_privada'] ?? null, $request->has('base') ? (string) ($d['base'] ?? '') : null);
+        if ($versao === null) {
+            return response()->json(['erro' => 'Este paciente está aberto em outra janela, e o rascunho de lá mudou.', 'outro' => $this->rascunhos->doAutor($user, $biz, (int) $contato->id)], 409);
+        }
 
-        return response()->json(['salvo_em' => now()->format('H:i')]);
+        return response()->json(['salvo_em' => now()->format('H:i'), 'versao' => $versao]);
+    }
+
+    /** Organiza as anotações em rascunho. Volta para o campo; nada entra no prontuário por aqui. */
+    public function rascunhoPorIa(Request $request, int $contactId, RascunhoPorIa $ia): JsonResponse
+    {
+        [$biz, $user] = $this->contexto($request);
+        $bloqueio = $this->atendimentos->bloqueioDeEscrita($user, $biz);
+        abort_if($bloqueio !== null, 403, (string) $bloqueio);
+        $contato = Contact::query()->where('business_id', $biz)->findOrFail($contactId);
+        $d = $request->validate(['anotacoes' => ['required', 'string', 'max:8000']], ['anotacoes.*' => 'Escreva ou dite algumas anotações primeiro.']);
+        $texto = TelaDeGestao::tentar(fn () => $ia->escrever($biz, $user, (int) $contato->id, $d['anotacoes']), 'anotacoes');
+
+        return response()->json(['texto' => $texto]);
     }
 
     public function aceitar(Request $request, int $id): JsonResponse

@@ -68,7 +68,7 @@ it('UC-CVATE-03 licença, treinamento, documento e contrato avisam antes de venc
         $this->por('comvis_os_pendencias', ['os_id' => $os, 'tipo' => 'documento', 'descricao' => $nome, 'validade' => $vale, 'resolvida_em' => now()]);
     }
     $this->por('comvis_treinamentos', ['user_id' => $this->user->id, 'tipo' => 'altura', 'validade' => '2026-10-22']);
-    $this->por('comvis_parceiros', ['nome' => 'Instala T', 'valor_servico' => 100, 'ativo' => 1, 'documentos_json' => json_encode([['nome' => 'NR-35', 'validade' => '2026-10-19']])]);
+    app(\Modules\ComunicacaoVisual\Services\Terceirizados::class)->gravar($this->biz->id, null, ['nome' => 'Instala T', 'valor_servico' => 100, 'ativo' => true, 'documentos' => [['nome' => 'NR-35', 'validade' => '2026-10-19']]]);
     $this->por('comvis_contratos', ['contato_id' => $this->cliente(), 'nome' => 'Contrato T', 'inicio' => '2025-11-20', 'fim' => '2026-11-20', 'a_cada_meses' => 1, 'ativo' => 1]);
     $t = ($this->titulos)('vencendo');
     expect($t)->toHaveCount(4)->and($t[0])->toBe('O documento NR-35 de Instala T venceu em 19/10/2026.')->and($t[1])->toContain('trabalho em altura (NR-35)')->toContain('vence em 22/10/2026')
@@ -179,4 +179,11 @@ it('UC-CVATE-11 Tier 0: nada da vizinha aparece, nem na tela, nem na sugestão, 
     expect([$p['hoje'], $p['avisos'], $p['lembretes']])->toBe([[], [], []]);
     $this->api('POST', "os/{$delas}/sugerir-agenda")->assertNotFound();
     expect(app(RuaNaConversa::class)->pedido($this->biz->id, $this->user->id, 'V-1')['quantos'])->toBe(0);
+});
+
+it('UC-CVATE-13 a instalação que ficou pela metade diz o que falta, não que não foi concluída', function () {
+    $this->ligar('mudar_instalacao');
+    $i = $this->novaInstalacao($this->novaOs('instalacao', null, ['numero' => 'T-MEIA']), [$this->user->id], ['data_agendada' => '2026-10-20 07:00:00', 'data_fim' => '2026-10-20 07:30:00']);
+    $this->api('POST', "instalacoes/{$i}/nao-deu", ['instalou_parte' => true, 'motivo' => 'letras do lado direito.', 'responsavel' => 'grafica'])->assertOk();
+    expect(($this->titulos)('instalacao_atrasada'))->toBe(['A instalação da OS T-MEIA foi feita em parte. Falta: letras do lado direito.']);
 });

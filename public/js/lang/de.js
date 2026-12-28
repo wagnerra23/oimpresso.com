@@ -88,7 +88,7 @@ LANG = {
 "contact_id_already_exists": "Kontakt-ID existiert bereits", 
 "register": "Registrieren", 
 "specify_business_name": "Bitte geben Sie Ihren Firmennamen an", 
-"password_min_length": "Passwort sollte mindestens 4 Zeichen lang sein", 
+"password_min_length": "Passwort sollte mindestens 8 Zeichen lang sein", 
 "password_mismatch": "Die Passwörter stimmen nicht überein", 
 "invalid_username": "Ungültiger Benutzername oder Benutzer existiert bereits", 
 'details': 'Einzelheiten',

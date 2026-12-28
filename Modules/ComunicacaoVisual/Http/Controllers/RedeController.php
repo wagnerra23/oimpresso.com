@@ -57,9 +57,10 @@ class RedeController extends Controller
             abort(404, 'Campanha não encontrada.');
         }
 
-        return Inertia::render('ComunicacaoVisual/Campanha', ['campanha' => $campanha, 'podeMudar' => $this->pode(self::MUDAR), 'podeOrcar' => $this->pode(self::VALOR), 'campos' => array_map(fn ($c) => $c[0], PlanilhaDaRede::CAMPOS), 'tipos' => RoteiroDaVisita::TIPOS,
+        return Inertia::render('ComunicacaoVisual/Campanha', ['campanha' => $campanha, 'podeMudar' => $this->pode(self::MUDAR), 'podeOrcar' => $this->pode(self::VALOR), 'cobraPorLoja' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'faturar_por_loja'), 'campos' => array_map(fn ($c) => $c[0], PlanilhaDaRede::CAMPOS), 'tipos' => RoteiroDaVisita::TIPOS,
             'materiais' => DB::table('comvis_materiais')->where('business_id', $biz)->whereNull('deleted_at')->where('ativo', true)->orderBy('nome')->get(['id', 'nome'])->map(fn ($m) => ['id' => (int) $m->id, 'nome' => $m->nome])->all(),
-            'equipe' => $this->pode(self::MUDAR) ? $this->pessoas($biz) : [], 'ia' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'ia_da_rua'), 'padrao' => app(\Modules\ComunicacaoVisual\Services\FotosDeCampo::class)->listar($biz, 'campanha', [$id])]);
+            'equipe' => $this->pode(self::MUDAR) ? $this->pessoas($biz) : [], 'ia' => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'ia_da_rua'), 'padrao' => app(\Modules\ComunicacaoVisual\Services\FotosDeCampo::class)->listar($biz, 'campanha', [$id]),
+            'arte' => (($f = app(FotosDeCampo::class)->listar($biz, 'arte', [$id])) === [] ? null : ['url' => end($f)['url'], 'nome' => end($f)['legenda'] ?? 'Arte'])]);
     }
 
     public function store(Request $request): JsonResponse
@@ -70,6 +71,24 @@ class RedeController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         return $this->gravar($request, $id);
+    }
+
+    /** Uma loja só, sem planilha: com os itens digitados, com os do modelo ou ainda sem item. */
+    public function novaLoja(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->entrar('rede_de_lojas', self::MUDAR);
+        $d = $request->validate(['nome' => ['required', 'string', 'max:120'], 'codigo' => ['nullable', 'string', 'max:40'], 'endereco' => ['nullable', 'string', 'max:255'], 'cidade' => ['nullable', 'string', 'max:80'], 'uf' => ['nullable', 'string', 'size:2'], 'regiao' => ['nullable', 'string', 'max:60'],
+            'responsavel' => ['nullable', 'string', 'max:120'], 'telefone' => ['nullable', 'string', 'max:30'], 'modelo' => ['nullable', 'string', 'max:40'], 'itens' => ['nullable', 'array', 'max:100'], 'itens.*' => ['array']], ['nome.required' => 'Diga o nome da loja.', 'uf.size' => 'A UF tem duas letras.']);
+
+        return $this->tentar(fn () => $this->rede->novaLoja($biz, $id, $d, (int) auth()->id()), 201);
+    }
+
+    /** Planilha vazia com os títulos que o sistema entende, e um exemplo preenchido na segunda aba. */
+    public function planilhaModelo(PlanilhaDaRede $planilha): HttpResponse
+    {
+        $this->entrar('rede_de_lojas', self::MUDAR);
+
+        return response($planilha->modelo(), 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition' => 'attachment; filename="lojas-da-campanha.xlsx"']);
     }
 
     /** Lê a planilha e devolve o que entendeu; nada é gravado. */
@@ -141,6 +160,7 @@ class RedeController extends Controller
     public function acao(Request $request, int $id, string $acao): JsonResponse
     {
         $biz = $this->entrar('rede_de_lojas', in_array($acao, ['liberar', 'faturar'], true) ? self::VALOR : self::MUDAR);
+        $acao === 'faturar' && $this->entrar('faturar_por_loja', self::VALOR);
         $regras = ['lojas' => [in_array($acao, ['arte', 'agendar'], true) ? 'nullable' : 'required', 'array', 'max:2000'], 'lojas.*' => ['integer', 'min:1'], 'motivo' => [$acao === 'cancelar' ? 'required' : 'nullable', 'string', 'max:500'],
             'inicio' => [in_array($acao, ['medir', 'agendar'], true) ? 'required' : 'nullable', 'date'], 'minutos' => ['nullable', 'integer', 'min:10', 'max:1440'], 'tipo' => [$acao === 'medir' ? 'required' : 'nullable', Rule::in(array_keys(RoteiroDaVisita::TIPOS))],
             'tecnico_id' => [$acao === 'medir' ? 'required' : 'nullable', 'integer', 'min:1'], 'onda' => [in_array($acao, ['onda', 'agendar'], true) ? 'required' : 'nullable', 'integer', 'min:1', 'max:999'], 'dia' => ['nullable', 'date'],

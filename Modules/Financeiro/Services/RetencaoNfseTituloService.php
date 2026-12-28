@@ -17,7 +17,7 @@ use Modules\NFSe\Models\NfseEmissao;
  *
  * Decisão [W] 2026-10-20: "venda parcial não deveria existir". O título mantém o BRUTO; a
  * venda recebe um pagamento `retencao` (transaction_payments) no valor retido (ISS retido +
- * PIS + COFINS + CSLL) e o observer Sells→Financeiro já existente transforma esse pagamento
+ * PIS + COFINS + CSLL + INSS + imposto de renda) e o observer Sells→Financeiro já existente transforma esse pagamento
  * na baixa `meio_pagamento=retencao` do título (sem movimento de caixa). Quando o cliente paga
  * o líquido, venda e título ficam pagos.
  *
@@ -52,7 +52,7 @@ class RetencaoNfseTituloService
         return (bool) (($settings[self::CHAVE] ?? [])['ativo'] ?? false);
     }
 
-    /** @return array{iss: int, pis: int, cofins: int, csll: int, total: int} centavos */
+    /** @return array{iss: int, pis: int, cofins: int, csll: int, inss: int, irrf: int, total: int} centavos */
     public function retencoes(NfseEmissao $nota): array
     {
         $iss = 0;
@@ -67,6 +67,8 @@ class RetencaoNfseTituloService
             'pis' => $this->centavos($nota->valor_ret_pis),
             'cofins' => $this->centavos($nota->valor_ret_cofins),
             'csll' => $this->centavos($nota->valor_ret_csll),
+            'inss' => $this->centavos($nota->valor_ret_inss),
+            'irrf' => $this->centavos($nota->valor_ret_irrf),
         ];
         $r['total'] = array_sum($r);
 
@@ -136,7 +138,7 @@ class RetencaoNfseTituloService
                     'created_by' => $venda->created_by,
                     'payment_for' => $venda->contact_id,
                     'payment_ref_no' => $this->refDaNota($nota),
-                    'note' => sprintf('Retenção da NFS-e #%d (ISS/PIS/COFINS/CSLL retidos pelo tomador)', $nota->id),
+                    'note' => sprintf('Retenção da NFS-e #%d (impostos retidos pelo tomador)', $nota->id),
                 ]);
                 $this->transactionUtil->updatePaymentStatus($venda->id, $venda->final_total);
             }

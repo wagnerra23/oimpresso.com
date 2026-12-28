@@ -244,6 +244,16 @@ it('UC-CVREG-13 regra que não fecha é recusada com a mensagem', function (arra
     [['tipo' => 'preparo', 'modo' => 'fixo', 'vale_de' => '2026-10-10', 'vale_ate' => '2026-10-01'], 'vale_ate'], [['tipo' => 'inventado', 'modo' => 'fixo'], 'tipo'],
 ]);
 
+it('UC-CVREG-21 garantia é em meses e prazo de atendimento em horas: só número inteiro, e volta como foi digitado', function () {
+    ($this->ligar)();
+    foreach ([['garantia_parte', 'meses inteiros'], ['prazo_chamado', 'horas inteiras']] as [$tipo, $aviso]) {
+        foreach ([0, 1.5] as $valor) {
+            expect(($this->api)('POST', 'regras-de-preco', ['tipo' => $tipo, 'nome' => 'x', 'modo' => 'fixo', 'valor' => $valor])->assertStatus(422)->json('errors.valor.0'))->toContain($aviso);
+        }
+        expect((float) ($this->api)('POST', 'regras-de-preco', ['tipo' => $tipo, 'nome' => 'x', 'modo' => 'fixo', 'valor' => 12])->assertSuccessful()->json('regra.valor'))->toBe(12.0);
+    }
+});
+
 it('UC-CVREG-16 [V0] o reaberto traz o total gravado, e quem produz não vê a linha que é só preço', function () {
     ($this->ligar)();
     ($this->regra)('pedido_minimo', 'fixo', 400);

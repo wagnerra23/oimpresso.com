@@ -23,6 +23,7 @@ use Modules\ComunicacaoVisual\Entities\Concerns\PreencheNegocio;
  * @property int|null $transaction_id
  * @property \Illuminate\Support\Carbon|null $desfeito_em
  * @property int|null $user_id
+ * @property string|null $chave o envio da tela que criou esta linha: repetido, não conta duas vezes
  */
 class Recebimento extends Model
 {
@@ -31,7 +32,7 @@ class Recebimento extends Model
 
     protected $table = 'comvis_recebimentos';
 
-    protected $fillable = ['business_id', 'os_id', 'valor', 'forma', 'recebido_em', 'user_id'];
+    protected $fillable = ['business_id', 'os_id', 'valor', 'forma', 'recebido_em', 'user_id', 'chave'];
 
     protected $casts = ['business_id' => 'integer', 'os_id' => 'integer', 'valor' => 'decimal:2', 'na_venda' => 'decimal:2', 'recebido_em' => 'date', 'transaction_id' => 'integer', 'desfeito_em' => 'datetime', 'user_id' => 'integer'];
 }

@@ -6,17 +6,16 @@ namespace Modules\Forja\Services\Motor;
 
 use Carbon\CarbonImmutable;
 use Modules\Forja\Entities\Motor\Relatorio;
-use Modules\Forja\Entities\Motor\Resultado;
-use Modules\Forja\Entities\Motor\Tarefa;
 
 /**
  * Relatório mensal do motor: casos tratados × grupo de controle (ADR 0496 item 5).
  *
  * Base: os resultados medidos no mês (`forja_motor_resultados.medido_em`), cada um no
- * fim da janela da própria fonte. Tratado = caso do grupo tratado que o dono aprovou
- * (o mesmo que conta para o peso); controle = caso sorteado que ficou sem a ação.
- * Por tipo de ação: quantos casos, taxa de sucesso, R$ recuperado por caso e o ganho
- * por caso (tratado − controle). Só afirma ganho e R$ atribuível quando os DOIS grupos
+ * fim da janela da própria fonte. Tratado = todo caso que o sorteio deu ao motor, aprovado ou
+ * não; controle = caso sorteado que ficou sem a ação ({@see CasosComparaveis}).
+ * Por tipo de ação: quantos casos, taxa de sucesso, valor por caso e o ganho por caso
+ * (tratado − controle). Dinheiro recebido e valor estimado nunca entram na mesma soma
+ * ({@see NaturezaDoValor}). Só afirma ganho e R$ atribuível quando os DOIS grupos
  * têm ao menos 10 casos medidos; abaixo disso a linha diz "amostra pequena".
  *
  * Tudo por regra, sem IA. `business_id` explícito em toda consulta (CLI não tem sessão).
@@ -74,53 +73,22 @@ final class RelatorioMensal
         $inicio = $mes->startOfMonth()->startOfDay();
         $fim = $mes->endOfMonth()->startOfDay();
 
-        $resultados = Resultado::query()
-            ->where('business_id', $businessId)
-            ->whereDate('medido_em', '>=', $inicio->toDateString())
-            ->whereDate('medido_em', '<=', $fim->toDateString())
-            ->orderBy('id')
-            ->get(['id', 'tarefa_id', 'acao_chave', 'grupo', 'contou_para_peso', 'sucesso', 'rs_recuperado']);
-
-        $tipos = $resultados->isEmpty() ? collect() : Tarefa::query()
-            ->where('business_id', $businessId)
-            ->whereIn('id', $resultados->pluck('tarefa_id')->all())
-            ->pluck('acao_tipo', 'id');
-
-        /** @var array<string, array{tratado: array{n: int, ok: int, rs: float}, controle: array{n: int, ok: int, rs: float}}> $grupos */
-        $grupos = [];
-        foreach ($resultados as $r) {
-            $acao = (string) ($tipos[$r->tarefa_id] ?? strtok((string) $r->acao_chave, ':'));
-            if ($r->grupo === Tarefa::GRUPO_TRATADO && $r->contou_para_peso) {
-                $g = 'tratado';
-            } elseif ($r->grupo === Tarefa::GRUPO_CONTROLE) {
-                $g = 'controle';
-            } else {
-                continue;
-            }
-            $grupos[$acao] ??= ['tratado' => ['n' => 0, 'ok' => 0, 'rs' => 0.0], 'controle' => ['n' => 0, 'ok' => 0, 'rs' => 0.0]];
-            $grupos[$acao][$g]['n']++;
-            $grupos[$acao][$g]['ok'] += $r->sucesso ? 1 : 0;
-            $grupos[$acao][$g]['rs'] += (float) $r->rs_recuperado;
-        }
-        ksort($grupos);
+        $grupos = CasosComparaveis::porAcao(CasosComparaveis::ler($businessId, $inicio, $fim));
 
         $linhas = [];
-        $total = null;
         foreach ($grupos as $acao => $g) {
-            $linha = self::linha($acao, $g['tratado'], $g['controle']);
-            if ($linha['atribuivel'] !== null) {
-                $total = round(($total ?? 0.0) + $linha['atribuivel'], 2);
-            }
-            $linhas[] = $linha;
+            $linhas[] = self::linha($acao, $g['tratado'], $g['controle']);
         }
+        $totais = self::totais($linhas);
 
         $dados = [
             'linhas'           => $linhas,
-            'total_atribuivel' => $total,
+            'total_atribuivel' => $totais[NaturezaDoValor::RECEBIDO],
+            'total_estimado'   => $totais[NaturezaDoValor::ESTIMADO],
             'tratados'         => array_sum(array_column($linhas, 'tratados')),
             'controle'         => array_sum(array_column($linhas, 'controle')),
         ];
-        $texto = self::texto($inicio, $linhas, $total);
+        $texto = self::texto($inicio, $linhas, $totais[NaturezaDoValor::RECEBIDO], $totais[NaturezaDoValor::ESTIMADO]);
 
         $existente = Relatorio::query()->where('business_id', $businessId)->whereDate('mes', $inicio->toDateString())->first();
         if ($existente !== null) {
@@ -133,11 +101,30 @@ final class RelatorioMensal
     }
 
     /**
+     * Soma o atribuível de cada natureza em separado; null = nenhuma ação dela tem amostra.
+     *
+     * @param  list<array<string, mixed>>  $linhas
+     * @return array{recebido: float|null, estimado: float|null}
+     */
+    public static function totais(array $linhas): array
+    {
+        $totais = [NaturezaDoValor::RECEBIDO => null, NaturezaDoValor::ESTIMADO => null];
+        foreach ($linhas as $l) {
+            if ($l['atribuivel'] !== null) {
+                $n = NaturezaDoValor::de((string) $l['acao']);
+                $totais[$n] = round(($totais[$n] ?? 0.0) + (float) $l['atribuivel'], 2);
+            }
+        }
+
+        return $totais;
+    }
+
+    /**
      * Uma linha do relatório, em números puros (testável sem banco).
      *
      * @param  array{n: int, ok: int, rs: float}  $tratado
      * @param  array{n: int, ok: int, rs: float}  $controle
-     * @return array{acao: string, rotulo: string, tratados: int, controle: int, taxa_tratado: float|null, taxa_controle: float|null, rs_por_caso_tratado: float|null, rs_por_caso_controle: float|null, uplift_por_caso: float|null, atribuivel: float|null, amostra_pequena: bool, confianca: string}
+     * @return array{acao: string, rotulo: string, natureza: string, tratados: int, controle: int, taxa_tratado: float|null, taxa_controle: float|null, rs_por_caso_tratado: float|null, rs_por_caso_controle: float|null, uplift_por_caso: float|null, atribuivel: float|null, amostra_pequena: bool, confianca: string}
      */
     public static function linha(string $acao, array $tratado, array $controle): array
     {
@@ -153,6 +140,7 @@ final class RelatorioMensal
         return [
             'acao'                 => $acao,
             'rotulo'               => self::ROTULOS[$acao] ?? ucfirst(str_replace('_', ' ', $acao)),
+            'natureza'             => NaturezaDoValor::de($acao),
             'tratados'             => $nt,
             'controle'             => $nc,
             'taxa_tratado'         => $taxaT,
@@ -199,25 +187,26 @@ final class RelatorioMensal
      *
      * @param  list<array<string, mixed>>  $linhas
      */
-    public static function texto(CarbonImmutable $mes, array $linhas, ?float $total): string
+    public static function texto(CarbonImmutable $mes, array $linhas, ?float $total, ?float $estimado = null): string
     {
         $nomeMes = self::MESES[(int) $mes->month].' de '.$mes->year;
         if ($linhas === []) {
-            return "Relatório de {$nomeMes}: nenhum caso do motor foi medido no mês.";
+            return "Relatório de {$nomeMes}: ainda não há caso medido para comparar com o grupo de controle.";
         }
 
-        $partes = ["Relatório de {$nomeMes}: o que o motor rendeu contra o grupo de controle (casos que ficaram sem a ação)."];
+        $partes = ["Relatório de {$nomeMes}: o que o motor rendeu contra o grupo de controle (casos que ficaram sem a ação). Contam todos os casos sorteados para o motor, aprovados ou não."];
         foreach ($linhas as $l) {
             if ($l['amostra_pequena']) {
-                $partes[] = sprintf('%s: %d tratado(s) e %d no controle — amostra pequena, ainda não dá para afirmar efeito.', $l['rotulo'], $l['tratados'], $l['controle']);
+                $partes[] = sprintf('%s: %d caso(s) do motor e %d no controle — amostra pequena, ainda não dá para afirmar efeito.', $l['rotulo'], $l['tratados'], $l['controle']);
 
                 continue;
             }
             $ganho = (float) $l['uplift_por_caso'];
+            $unidade = $l['natureza'] === NaturezaDoValor::RECEBIDO ? 'recebidos por caso' : 'em valor estimado por caso';
             $partes[] = sprintf(
-                '%s: %d tratados (%s deram certo, %s recuperados por caso) contra %d no controle (%s, %s por caso). %s de %s por caso, %s no mês (%s).',
+                '%s: %d casos do motor (%s deram certo, %s %s) contra %d no controle (%s, %s por caso). %s de %s por caso, %s no mês (%s).',
                 $l['rotulo'],
-                $l['tratados'], self::pct($l['taxa_tratado']), self::brl($l['rs_por_caso_tratado']),
+                $l['tratados'], self::pct($l['taxa_tratado']), self::brl($l['rs_por_caso_tratado']), $unidade,
                 $l['controle'], self::pct($l['taxa_controle']), self::brl($l['rs_por_caso_controle']),
                 $ganho >= 0 ? 'Ganho' : 'Perda',
                 self::brl(abs($ganho)),
@@ -226,8 +215,11 @@ final class RelatorioMensal
             );
         }
         $partes[] = $total === null
-            ? 'Total atribuível ao motor no mês: ainda sem amostra suficiente (precisa de ao menos '.self::AMOSTRA_MINIMA.' casos em cada grupo).'
-            : 'Total atribuível ao motor no mês: '.self::brl($total).' (só ações com ao menos '.self::AMOSTRA_MINIMA.' casos em cada grupo).';
+            ? 'Dinheiro recebido atribuível ao motor no mês: ainda sem amostra suficiente (precisa de ao menos '.self::AMOSTRA_MINIMA.' casos em cada grupo).'
+            : 'Dinheiro recebido atribuível ao motor no mês: '.self::brl($total).' (só ações com ao menos '.self::AMOSTRA_MINIMA.' casos em cada grupo).';
+        if ($estimado !== null) {
+            $partes[] = 'Valor estimado atribuível no mês: '.self::brl($estimado).'. Não é dinheiro em caixa: é negócio que andou, orçamento aprovado, venda lançada ou perda evitada.';
+        }
 
         return implode("\n", $partes);
     }
@@ -235,7 +227,7 @@ final class RelatorioMensal
     /**
      * Formato da tela (prop `relatorio` do componente RelatorioMensal.tsx).
      *
-     * @return array{mes: string, texto: string, linhas: list<array<string, mixed>>, total_atribuivel: float|null}|null
+     * @return array{mes: string, texto: string, linhas: list<array<string, mixed>>, total_atribuivel: float|null, total_estimado: float|null}|null
      */
     public static function paraTela(?Relatorio $r): ?array
     {
@@ -243,6 +235,7 @@ final class RelatorioMensal
             return null;
         }
         $dados = (array) $r->dados;
+        $totais = self::totais($dados['linhas']); // relatório antigo somava as duas naturezas
 
         return [
             'mes'              => $r->mes->format('Y-m'),
@@ -250,6 +243,7 @@ final class RelatorioMensal
             'linhas'           => array_map(fn (array $l) => [
                 'acao'            => $l['acao'],
                 'rotulo'          => $l['rotulo'],
+                'natureza'        => NaturezaDoValor::de((string) $l['acao']),
                 'tratados'        => (int) $l['tratados'],
                 'controle'        => (int) $l['controle'],
                 'taxa_tratado'    => $l['taxa_tratado'],
@@ -258,7 +252,8 @@ final class RelatorioMensal
                 'atribuivel'      => $l['atribuivel'],
                 'amostra_pequena' => (bool) $l['amostra_pequena'],
             ], $dados['linhas']),
-            'total_atribuivel' => $dados['total_atribuivel'] ?? null,
+            'total_atribuivel' => $totais[NaturezaDoValor::RECEBIDO],
+            'total_estimado'   => $totais[NaturezaDoValor::ESTIMADO],
         ];
     }
 

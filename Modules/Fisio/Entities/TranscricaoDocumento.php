@@ -6,6 +6,8 @@ namespace Modules\Fisio\Entities;
 
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Fisio\Casts\CorpoClinico;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 
 /**
@@ -26,6 +28,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  */
 class TranscricaoDocumento extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
     use SemExclusaoDeDadoClinico;
 
@@ -40,9 +43,9 @@ class TranscricaoDocumento extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'suggested' => 'array',
-        'confirmed' => 'array',
-        'corrected' => 'array',
+        'suggested' => CorpoClinico::class,
+        'confirmed' => CorpoClinico::class,
+        'corrected' => CorpoClinico::class,
         'decided_at' => 'datetime',
     ];
 }

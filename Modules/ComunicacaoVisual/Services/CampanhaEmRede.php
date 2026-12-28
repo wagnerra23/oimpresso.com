@@ -83,6 +83,30 @@ final class CampanhaEmRede
         });
     }
 
+    /**
+     * Uma loja digitada. Sem itens, vale o modelo escolhido; sem os dois, ela entra para medir depois.
+     *
+     * @param  array<string, mixed>  $d
+     * @return array{novas: int, mudadas: int, ignoradas: list<string>}
+     */
+    public function novaLoja(int $businessId, int $campanhaId, array $d, ?int $userId): array
+    {
+        return DB::transaction(function () use ($businessId, $campanhaId, $d, $userId) {
+            $c = $this->achar($businessId, $campanhaId, true);
+            $d = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $d);
+            $repetida = DB::table('comvis_campanha_lojas as l')->join('comvis_locais as o', fn ($j) => $j->on('o.id', '=', 'l.local_id')->on('o.business_id', '=', 'l.business_id'))->where('l.business_id', $businessId)->where('l.campanha_id', $c->id)
+                ->when(! empty($d['codigo']), fn ($q) => $q->where('o.codigo', $d['codigo']), fn ($q) => $q->where('o.nome', $d['nome']))->value('o.nome');
+            if ($repetida !== null) {
+                throw new \DomainException("A loja {$repetida} já está nesta campanha.");
+            }
+            if (($d['itens'] ?? []) === [] && ! empty($d['modelo'])) {
+                $d['itens'] = ($c->modelos_json ?? [])[$d['modelo']] ?? throw new \DomainException("O modelo \"{$d['modelo']}\" não existe nesta campanha.");
+            }
+
+            return $this->incluirLojas($businessId, $campanhaId, [$d], $userId);
+        });
+    }
+
     /** @param array{itens?: list<array<string, mixed>>, problema?: ?string, loja_instala?: bool} $d */
     public function mudarLoja(int $businessId, int $lojaId, array $d): LojaDaCampanha
     {
@@ -233,7 +257,7 @@ final class CampanhaEmRede
             throw new \DomainException('A visita desta loja ainda não foi concluída.');
         }
         $itens = $l->itens_json ?? [];
-        foreach (VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->whereNull('substituida_por')->orderBy('id')->get() as $m) {
+        foreach (VisitaMedida::query()->where('comvis_visita_medidas.business_id', $businessId)->where('visita_id', $v->id)->queValem()->orderBy('id')->get() as $m) {
             $medida = ['largura_m' => (float) $m->largura_m, 'altura_m' => (float) $m->altura_m, 'quantidade' => $m->quantidade];
             $k = array_search(PlanilhaDaRede::chave($m->descricao), array_map(fn ($i) => PlanilhaDaRede::chave($i['descricao']), $itens), true);
             if ($k !== false) {
@@ -364,7 +388,7 @@ final class CampanhaEmRede
             $feita = $l->situacao === 'instalada' || $i?->status === 'concluida' || $o?->status_etapa === 'concluida';
             $etapa = match (true) {
                 $l->situacao === 'cancelada' => 'cancelada', $feita => 'instalada', $l->problema !== null => 'problema',
-                $o === null => ($visitas[$l->visita_id] ?? null) === 'feita' ? 'medida' : ($l->visita_id === null ? 'aberta' : 'a_medir'),
+                $o === null => ($visitas[$l->visita_id] ?? null) === 'feita' ? 'medida' : ($l->visita_id !== null ? 'a_medir' : (($l->itens_json ?? []) === [] ? 'aberta' : 'a_liberar')),
                 $o->status_etapa === 'arte' => 'liberada', in_array($o->status_etapa, ['producao', 'finalizando'], true) => 'em_producao', default => 'pronta',
             };
 

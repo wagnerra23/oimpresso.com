@@ -2,10 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Acesso\Aparelhos;
+use App\Services\Acesso\LiberacaoDoSuporte;
+use App\Services\Acesso\PassoPendente;
+use App\Services\Acesso\RegrasDaCredencial;
 use App\Services\Acesso\SituacaoDoAcesso;
 use App\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authenticate as Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Auth;
 
 class Authenticate extends Middleware
@@ -22,15 +27,40 @@ class Authenticate extends Middleware
         parent::authenticate($request, $guards);
 
         $pessoa = $request->user();
-        if (! $pessoa instanceof User || $this->foraDaConferencia($request, $pessoa)) {
+        if (! $pessoa instanceof User) {
+            return;
+        }
+        if ($request->hasSession() && $request->session()->has('acesso_plataforma_por')) {
+            $sair = app(LiberacaoDoSuporte::class)->motivoParaSair($pessoa, $request->session()->get('acesso_plataforma_desde'));
+            // Voltar para a própria conta segue possível.
+            if ($sair !== null && ! $request->is('sign-in-as-user/'.(int) $request->session()->get('previous_user_id'))) {
+                $this->encerrarSessao($request, $sair, $guards);
+            }
+        }
+        if ($sair = $this->agenteSemAcesso($request)) {
+            $this->encerrarSessao($request, $sair, $guards);
+        }
+        if ($this->foraDaConferencia($request, $pessoa)) {
             return;
         }
 
-        $motivo = app(SituacaoDoAcesso::class)->motivoDoBloqueio($pessoa);
+        $motivo = app(SituacaoDoAcesso::class)->motivoDoBloqueio($pessoa, $request)
+            ?? ($this->pelaSessao($request) && app(Aparelhos::class)->encerrada($request, $pessoa) ? 'Esta conexão foi encerrada. Entre de novo.' : null);
         if ($motivo === null) {
+            $this->exigirPassoPendente($request, $pessoa);
+            if (! $this->pelaSessao($request) && $recusa = app(RegrasDaCredencial::class)->resposta($request, $pessoa)) {
+                throw new HttpResponseException($recusa);
+            }
+
             return;
         }
 
+        $this->encerrarSessao($request, $motivo, $guards);
+    }
+
+    /** @param  array<int, string>  $guards */
+    private function encerrarSessao($request, string $motivo, array $guards): never
+    {
         if ($request->hasSession()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
@@ -39,6 +69,36 @@ class Authenticate extends Middleware
         }
 
         throw new AuthenticationException($motivo, $guards, $request->expectsJson() ? null : $this->redirectTo($request));
+    }
+
+    /** Situação da conta que abriu a sessão de suporte. */
+    private function agenteSemAcesso($request): ?string
+    {
+        $agente = $request->hasSession()
+            ? (int) ($request->session()->get('acesso_plataforma_por') ?? $request->session()->get('previous_user_id'))
+            : 0;
+        if ($agente === 0) {
+            return null;
+        }
+        $agente = User::query()->find($agente);
+
+        return $agente === null ? 'Este acesso terminou.' : app(SituacaoDoAcesso::class)->motivoDoBloqueio($agente, $request);
+    }
+
+    private function pelaSessao($request): bool
+    {
+        return $request->hasSession() && ! in_array('api', (array) $request->route()?->gatherMiddleware(), true);
+    }
+
+    /** Segundo fator ou senha vencida: a sessão só abre as telas que resolvem isso. */
+    private function exigirPassoPendente($request, User $pessoa): void
+    {
+        if (! $this->pelaSessao($request) || $request->routeIs('acesso.passo.*') || $request->is('logout')) {
+            return;
+        }
+        if (app(PassoPendente::class)->qual($request, $pessoa) !== null) {
+            throw new AuthenticationException('Confirme o seu acesso para continuar.', [], route('acesso.passo.ver'));
+        }
     }
 
     /**

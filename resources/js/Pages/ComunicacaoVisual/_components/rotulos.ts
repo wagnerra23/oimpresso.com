@@ -1,5 +1,5 @@
 /** O número da OS já nasce como "OS-2026-00001": o rótulo não repete "OS". */
-export const comPrefixo = (numero: string): string => (/^OS\b/i.test(numero) ? numero : `OS ${numero}`);
+export const comPrefixo = (numero: string | null | undefined): string => (/^OS\b/i.test(numero ?? '') ? String(numero) : `OS ${numero ?? ''}`.trim());
 
 const CATEGORIAS: Record<string, string> = { plotter_vinil: 'Vinil de recorte', vinil_adesivo: 'Vinil adesivo', acm: 'ACM', pvc: 'PVC', mdf: 'MDF' };
 

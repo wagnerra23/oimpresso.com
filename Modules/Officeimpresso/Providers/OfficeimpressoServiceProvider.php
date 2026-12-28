@@ -69,6 +69,7 @@ class OfficeimpressoServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(\App\Contracts\Tarefas\ProgramaInstalado::class, \Modules\Officeimpresso\Services\VersoesInstaladas::class); // a Equipe sabe em que versão está cada cliente
 
         // Listener pra AccessTokenCreated — guarded por flag static pra
         // evitar double-registration (provider pode ser carregado 2x pelo

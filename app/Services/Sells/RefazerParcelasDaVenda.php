@@ -32,8 +32,11 @@ final class RefazerParcelasDaVenda
      */
     public function recusa(Transaction $antes, float $novoTotal, array $input): ?string
     {
+        if (($input['status'] ?? 'final') !== 'final') {
+            return $this->recusaDeixarDeValer($antes);
+        }
         $plano = $this->vigente($antes);
-        if ($plano === [] || ($input['status'] ?? 'final') !== 'final') {
+        if ($plano === []) {
             return null;
         }
         if (! empty($input['refazer_parcelas'])) {
@@ -53,6 +56,31 @@ final class RefazerParcelasDaVenda
 
         return 'Esta venda tem carnê em '.$n.($n === 1 ? ' parcela' : ' parcelas').', '.self::rs($plano[0]['total']).' ao todo. Com a mudança o total vai para '
             .self::rs($novo).': refaça as parcelas.';
+    }
+
+    /**
+     * UC-VLOJ-642: a venda com carnê já recebida, ou trocada por um acordo, não volta a rascunho. O dinheiro ficaria sem venda, e a
+     * cliente pagaria parcela de uma compra que não existe mais.
+     */
+    private function recusaDeixarDeValer(Transaction $antes): ?string
+    {
+        $biz = (int) $antes->business_id;
+        if ($antes->getRawOriginal('type') !== 'sell' || $antes->getRawOriginal('status') !== 'final' || ! $this->regras->ligada($biz, 'crediario')
+            || PlanoDeParcelasDaVenda::daVenda($biz, (int) $antes->id) === []) {
+            return null;
+        }
+        $acordo = app(PagamentoDaVendaPeloFinanceiro::class)->ondeReceber($biz, (int) $antes->id);
+        if ($acordo !== null) {
+            return 'As parcelas desta venda foram trocadas por um acordo, então ela não volta a rascunho. Desfaça o acordo no Financeiro antes.';
+        }
+        $pago = PlanoDeParcelasDaVenda::centavos(DB::table('transaction_payments')->where('business_id', $biz)->where('transaction_id', $antes->id)
+            ->selectRaw('SUM(IF(is_return = 1, -1 * amount, amount)) AS pago')->value('pago'));
+        $ids = array_column($this->titulos($antes), 'id');
+        $baixado = $ids === [] ? 0 : PlanoDeParcelasDaVenda::centavos(DB::table('fin_titulo_baixas')->where('business_id', $biz)->whereIn('titulo_id', $ids)
+            ->whereNull('transaction_payment_id')->sum('valor_baixa'));
+
+        return $pago + $baixado > 0
+            ? 'Esta venda tem carnê com '.self::rs($pago + $baixado).' já recebidos, então não volta a rascunho. Desfaça os recebimentos antes, ou faça a devolução.' : null;
     }
 
     /**

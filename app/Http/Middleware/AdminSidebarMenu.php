@@ -122,6 +122,9 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'sales-commission-agents']
                             );
                         }
+                        if (app(\App\Services\Acesso\ProtecaoDeConta::class)->administra(auth()->user(), (int) auth()->user()->business_id)) {
+                            $sub->url(route('seguranca.index'), 'Segurança', ['icon' => '', 'active' => request()->segment(1) == 'seguranca']);
+                        }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
@@ -456,7 +459,7 @@ class AdminSidebarMenu
                         }
 
                         // Onda 8 do roteiro Devolução V3.2: Vendas › Consignações (remessa ao revendedor e
-                        // acerto), só com a chave VENDAS_CONSIGNACAO ligada para a empresa.
+                        // acerto), só com a consignação ligada para a empresa (Regras da loja ou servidor).
                         if (auth()->user()->can('sell.view')
                             && \App\Domain\Devolucao\Services\ConsignacaoDaVenda::ligadaPara((int) request()->session()->get('user.business_id'))) {
                             $sub->url(
@@ -606,6 +609,10 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(1) == 'stock-adjustments' && request()->segment(2) == 'create']
                             );
                         }
+                        // US-ESTOQUE-012: cada grupo aparece com o primeiro controle que a empresa liga.
+                        foreach (app(\App\Services\Suprimentos\Painel\Catalogo::class)->menu((int) session('user.business_id'), auth()->user(), 'estoque') as $grupo => $titulo) {
+                            $sub->url('/suprimentos/'.$grupo, $titulo, ['icon' => '', 'active' => request()->segment(1) == 'suprimentos' && request()->segment(2) == $grupo]);
+                        }
                     },
                     ['icon' => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
@@ -619,7 +626,7 @@ class AdminSidebarMenu
 
             // Contagem de estoque (UC-VLOJ-116): só com a chave da empresa e para quem conta ou aprova.
             if (auth()->user()->canAny(['estoque.contar', 'estoque.aprovar_contagem'])
-                && app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) request()->session()->get('user.business_id'), 'contagem_de_estoque')) {
+                && app(\App\Services\Estoque\ContagemDaLoja::class)->ligada((int) request()->session()->get('user.business_id'))) {
                 $menu->url(
                     route('estoque.contagens.index'),
                     'Contagem de estoque',
@@ -780,6 +787,10 @@ class AdminSidebarMenu
                             );
                         }
                         if (auth()->user()->can('stock_report.view')) {
+                            // US-ESTOQUE-011: só na empresa que ligou as consultas.
+                            if (app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'consultas_de_estoque')) {
+                                $sub->url('/estoque/consultas', 'Consultas de estoque', ['icon' => '', 'active' => request()->segment(1) == 'estoque' && request()->segment(2) == 'consultas']);
+                            }
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getStockReport']),
                                 __('report.stock_report'),
@@ -1049,6 +1060,28 @@ class AdminSidebarMenu
             // SupportAccessService::isSupportAgent no controller), aberta pela ficha do cliente em
             // /superadmin/business. O item "Plataforma" também saiu ([W] 2026-12-22): os números dele
             // estão na Visão geral do Super Admin, e as telas, nas abas do módulo.
+
+            // Gestão — as funções que a empresa ligou (App\Services\Gestao\FuncoesDaGestao). Sem nenhuma
+            // ligada, só quem configura a empresa vê o item, para poder ligar. Cada tela confere a permissão.
+            $gestao = app(\App\Services\Gestao\FuncoesDaGestao::class)->todas((int) session('user.business_id'));
+            $abasGestao = array_values(array_filter([
+                $gestao['painel'] ? ['key' => 'painel', 'label' => 'Painel', 'href' => '/gestao/painel'] : null,
+                $gestao['metas'] ? ['key' => 'metas', 'label' => 'Metas', 'href' => '/gestao/metas'] : null,
+                $gestao['comissao'] ? ['key' => 'comissao', 'label' => 'Comissão', 'href' => '/gestao/comissao'] : null,
+                $gestao['pessoas'] ? ['key' => 'pessoas', 'label' => 'Pessoas', 'href' => '/gestao/pessoas'] : null,
+                $gestao['folha'] && auth()->user()->can('essentials.view_all_payroll') ? ['key' => 'folha', 'label' => 'Resumo para o contador', 'href' => '/gestao/folha'] : null,
+                $gestao['lucro_cliente'] && auth()->user()->can('profit_loss_report.view') ? ['key' => 'lucro', 'label' => 'Lucro por cliente', 'href' => '/gestao/lucro-por-cliente'] : null,
+                $gestao['lucro_cliente'] ? ['key' => 'horas', 'label' => 'Horas por cliente', 'href' => '/gestao/horas'] : null,
+                auth()->user()->can('business_settings.access') ? ['key' => 'funcoes', 'label' => 'Funções', 'href' => '/gestao/funcoes'] : null,
+            ]));
+            if ($abasGestao !== []) {
+                $menu->url($abasGestao[0]['href'], 'Gestão', [
+                    'icon' => 'fa fas fa-chart-line',
+                    'active' => request()->segment(1) == 'gestao',
+                    'group' => 'pessoas',
+                    'ghosts' => $abasGestao,
+                ])->order(86);
+            }
 
             // Sistema › Fluxos e regras (ADR 0435) — modelos de fluxo por porte × atividade.
             // Permissão própria (migration 2026_10_16_150000); grupo SISTEMA declarado,

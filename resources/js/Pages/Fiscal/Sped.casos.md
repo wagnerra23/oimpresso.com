@@ -5,7 +5,7 @@ irmaos: Sped.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 ---
 
 > **Revalidação `last_run` 2026-12-02 — régua sem texto vermelho (#11771):** a régua deixou a variante
@@ -382,6 +382,78 @@ executado" **sozinha**, sem editar código.
   primeiro assert e falharia neste); e sem arquivo de referência, "apuração do ICMS no arquivo"
   cai junto, porque ela é medida pela presença do Bloco E.
 
+## UC-FSPED-19 — Cada nota vai com o imposto do XML, e a apuração soma o que está neles `[must]` `[T0]`
+
+**Dado** a função `sped_das_notas` ligada **Quando** o arquivo é gerado **Então** cada valor sai do XML autorizado, com um C190 por CST, CFOP e alíquota; a NFC-e vai sem cliente, a cancelada só com a identificação, e nota de teste ou de outra empresa fica fora.
+
+- **Contrato:** Guia Prático da EFD-ICMS/IPI 3.2.3, C100 e C190
+- **Teste:** `SpedDasNotasTest` — `UC-FSPED-19 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-20 — A compra recebida entra com o meu produto, o CFOP de entrada e o crédito `[must]` `[T0]`
+
+**Dado** a nota do fornecedor que virou compra **Então** o item vai com o código do meu produto, o CFOP de entrada e o crédito de ICMS só quando a empresa é do regime normal e o fornecedor tributou.
+
+- **Contrato:** Guia Prático 3.2.3, C170, 0190 e 0200
+- **Teste:** `SpedDasNotasTest` — `UC-FSPED-20 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-21 — ST, DIFAL e IPI abrem a apuração própria, por estado `[must]`
+
+**Dado** nota com ST, imposto do estado do cliente ou IPI **Então** cada um tem o seu bloco de apuração e a obrigação a recolher, com o fundo de pobreza separado.
+
+- **Contrato:** Guia Prático 3.2.3, E200, E300 e E500
+- **Teste:** `SpedDasNotasTest` — `UC-FSPED-21 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-22 — O que falta o contador decidir aparece, e nota sem XML para o arquivo com o motivo `[must]`
+
+**Quando** falta código de receita, contador, produto ligado ou XML **Então** a tela lista a pendência ou recusa o arquivo dizendo qual nota; nada é preenchido por suposição.
+
+- **Contrato:** REGRA MESTRE de valor
+- **Teste:** `SpedDasNotasTest` — `UC-FSPED-22 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-23 — A trava segue como está, e a saída por conferência nasce desligada `[must]` `[T0]`
+
+**Dado** a trava ligada **Então** a empresa não baixa o arquivo. Com `sped_liberar_conferido` (desligado, decisão do dono) e a função da empresa ligados, baixa só o mês em que todas as notas batem com o arquivo.
+
+- **Contrato:** `fiscal.sped_simples_only_lock` · `fiscal.sped_liberar_conferido`
+- **Teste:** `SpedDasNotasTest` — `UC-FSPED-23 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-24 — Em fevereiro vai o inventário de 31/12, com o saldo daquele dia e o custo das últimas entradas `[must]`
+
+**Dado** o arquivo de fevereiro **Então** o Bloco H leva o saldo de 31/12 (o de hoje menos os movimentos depois) e o custo; o critério do custo é confirmado pelo contador.
+
+- **Contrato:** Guia Prático 3.2.3, H005 e H010
+- **Teste:** `SpedDasNotasTest` — `UC-FSPED-24 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-25 — Compra em caixa de um produto que controlo por unidade leva a conversão `[must]`
+
+**Dado** que o fornecedor vende em caixa e eu controlo por unidade **Então** o produto leva o fator pela quantidade que entrou no estoque.
+
+- **Contrato:** Guia Prático 3.2.3, 0220
+- **Teste:** `SpedDasNotasTest` — `UC-FSPED-25 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-26 — SPED Contribuições: produto, balcão e serviço entram, e o PIS e a Cofins batem com a conta à mão `[must]` `[T0]`
+
+**Dado** uma empresa do Lucro Presumido **Quando** o arquivo do mês é gerado **Então** as notas entram uma a uma, a NFC-e resumida por CFOP, a NFS-e com a alíquota cumulativa, e o total do mês fecha com a conta à mão. Venda sem nota, retenção e devolução viram pendência.
+
+- **Contrato:** Guia Prático da EFD-Contribuições, leiaute 006
+- **Teste:** `SpedContribuicoesTest` — `UC-FSPED-26 · …`.
+- **Status:** 🧪
+
+## UC-FSPED-27 — SPED Contribuições nasce desligado, é só do Lucro Presumido e diz o motivo quando não serve `[must]` `[T0]`
+
+**Dado** a função desligada **Então** 404. No Lucro Real, no Simples ou depois do último mês de PIS e Cofins, recusa com o motivo; sem a permissão do SPED, 403.
+
+- **Contrato:** função `sped_contribuicoes`
+- **Teste:** `SpedContribuicoesTest` — `UC-FSPED-27 · …`.
+- **Status:** 🧪
+
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 
 > ⚠️ Os itens abaixo **têm teste**, mas o teste é **source-grep**: asserta que uma string existe no
@@ -394,7 +466,7 @@ executado" **sozinha**, sem editar código.
 - [~~BACKLOG~~ · feito em 2026-11-23 → UC-FSPED-16] ~~Bloco E: E110 consolida os débitos do C190 e E116 só sai com ICMS a recolher~~ — os dois casos assertam `toContain("array_sum(array_column(...))")` e `toContain("if ($vlTotalDebitos > 0)")` no fonte.
 - [~~BACKLOG~~ · feito em 2026-11-23 → UC-FSPED-17] ~~Bloco H é esqueleto (IND_MOV=1)~~ — asserta `toContain('registroH001(1)')` no fonte; o inventário real exige integração Stock/ProductCatalogue (declaração de 31/12).
 - **[BACKLOG · source-grep] Span OTel `fiscal.sped.gerar`** — grep da string no fonte.
-- **[BACKLOG · ⬜ sem teste] Panorama das 5 competências** — mês, notas autorizadas, valor, status (aberto/pronto/entregue) e prazo. `SpedController::index` agrega; nenhum teste asserta o payload das 5 competências. _(O gate do export deixou de ser só "tem notas?" em 2026-09-03: agora são as 4 checagens do `UC-FSF1-03` mais a contagem de notas, e as checagens **têm** teste. O que segue sem teste é a agregação em si.)_ _(O prazo exibido usa dia 15 como heurística; o prazo legal da EFD é fixado por cada UF.)_
+- **[BACKLOG · ⬜ sem teste] Panorama das 5 competências** — mês, notas autorizadas, valor, status (aberto/pronto/fechado) e prazo. `SpedController::index` agrega; nenhum teste asserta o payload das 5 competências. _(O gate do export deixou de ser só "tem notas?" em 2026-09-03: agora são as 4 checagens do `UC-FSF1-03` mais a contagem de notas, e as checagens **têm** teste. O que segue sem teste é a agregação em si.)_ _(O prazo exibido usa dia 15 como heurística; o prazo legal da EFD é fixado por cada UF.)_
 - **[BACKLOG · ⬜ sem teste] Smoke PVA-EFD homologação CONFAZ** — importar o TXT no validador oficial sem erro estrutural. _(O golden file passou a existir em 2026-09-03 — `UC-FSF1-05` —, e ele confere estrutura, blocos e contadores. O que continua sem prova é a importação no **PVA-EFD real**, que é ferramenta externa; e o golden já expõe dois motivos pelos quais o PVA recusaria hoje: CNPJ/IE vazios e UF fixa. Ver o aviso no UC-FSF1-05.)_
 - **[BACKLOG · ⬜ sem teste] Entradas (DF-e manifestada), EFD-Contribuições (PIS/COFINS) e saldo credor anterior real no E110** — Non-Goals declarados; nenhum código nem teste.
 

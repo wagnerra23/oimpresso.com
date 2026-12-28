@@ -5,6 +5,23 @@ Versionamento alinhado a Wave governance (`ModuleGradeService` D3.d — arquivo 
 
 ## [Não publicado]
 
+### 2026-12-28 (contato do site)
+
+- **ADD** O contato do site entra no funil do CRM quando `CRM_SITE_FORMULARIO_CHAVE` está configurada (US-CRM-096). Nasce desligado.
+- **FIX** Sem destinatário, ou com o endereço de fábrica, o visitante lia "recebemos" e o contato se perdia. Agora lê que não foi.
+
+### Auditoria 2026-12-22, lote L1 (contato público)
+
+- **FIX** Sem JavaScript, a página de contato mostra se a mensagem foi enviada ou por que não foi, e mantém o que o visitante digitou. Antes voltava em branco, sem dizer nada.
+
+### Auditoria 2026-12-22 (trilha de auditoria)
+
+- **FIX** Criar, editar e excluir página e mudar configuração do site passam a gravar no `activity_log` quem fez, quando e quais campos mudaram. Antes nada era gravado. O texto, o e-mail e o telefone não entram: só o nome do campo.
+
+### Auditoria 2026-12-22 (páginas antigas)
+
+- **SECURITY** As versões `/old` (início, página e post) filtram o conteúdo do painel com o mesmo `HtmlSanitizer` das telas atuais. Antes imprimiam o HTML como estava no banco. O conteúdo publicado hoje sai igual.
+
 ### Auditoria 2026-12-22, lote L2 (código sem uso e rastreio)
 
 - **ADD** Analytics, Pixel e JavaScript livre de Detalhes do site saem também nas telas Inertia públicas, e só com aceite de cookies (decisão [W]). **FIX** A página de contato e as versões `/old` emitiam sem perguntar.

@@ -102,6 +102,7 @@ module: Medicina
 ## Demais arquivos (manifestos, docs, assets e misc)
 
 - [PrescricaoEletronica.php](../../../Modules/Medicina/Contracts/PrescricaoEletronica.php)
+- [medicina.php](../../../Modules/Medicina/Resources/lang/en/medicina.php)
 - [medicina.php](../../../Modules/Medicina/Resources/lang/pt-BR/medicina.php)
 - [composer.json](../../../Modules/Medicina/composer.json)
 - [module.json](../../../Modules/Medicina/module.json)

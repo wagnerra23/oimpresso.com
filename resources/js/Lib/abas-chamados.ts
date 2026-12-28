@@ -14,6 +14,7 @@ export const ABA_DA_EQUIPE: Record<string, string> = {
   quadro: 'quadro',
   'roadmap-gantt': 'planejamento',
   changelog: 'entregas',
+  desenvolvimento: 'desenvolvimento',
 };
 
 /** Telas técnicas: moram em Manutenção. */

@@ -127,8 +127,10 @@ final class CobrancaDaOs
 
     private function contaSimples(ServiceOrder $os, string $ref, int $contactId, string $rotulo, float $valor, int $userId): Transaction
     {
+        $local = app(EstoqueDaOs::class)->localDaOs($os);
+
         return Transaction::create($this->dados($os, $ref, $contactId, $userId) + [
-            'location_id' => app(EstoqueDaOs::class)->localDaOs($os), 'total_before_tax' => 0, 'final_total' => round($valor, 2),
+            'invoice_no' => $this->venda->numero((int) $os->business_id, $local), 'location_id' => $local, 'total_before_tax' => 0, 'final_total' => round($valor, 2),
             'additional_expense_key_1' => $rotulo, 'additional_expense_value_1' => round($valor, 2),
         ]);
     }

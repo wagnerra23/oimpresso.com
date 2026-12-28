@@ -30,7 +30,7 @@ final class ExclusaoDaVenda
 
     public const MSG_BAIXA = 'O Financeiro já recebeu por esta venda. Estorne o recebimento antes de excluir.';
 
-    public const MSG_PAGAMENTO = 'A venda tem pagamento lançado. Remova o pagamento antes de excluir, ou cancele a venda.';
+    public const MSG_PAGAMENTO = 'A venda tem recebimento lançado. Exclua o recebimento na lista de pagamentos da venda, ou cancele a venda.';
 
     public const MSG_COBRANCA = 'A venda tem boleto ou Pix em aberto. Cancele a cobrança, ou cancele a venda, em vez de excluir.';
 

@@ -127,6 +127,8 @@ class TransporteRascunhoService
                 'condutor_nome'          => $dados['condutor_nome'],
                 'condutor_cpf'           => isset($dados['condutor_cpf']) ? preg_replace('/\D/', '', (string) $dados['condutor_cpf']) : null,
                 'peso_bruto_kg'          => $dados['peso_bruto_kg'],
+                'tipo_rodado'            => $dados['tipo_rodado'] ?? null,
+                'tipo_carroceria'        => $dados['tipo_carroceria'] ?? null,
                 'created_by'             => $userId,
             ]);
             $mdfe->notas()->attach(array_fill_keys($nfeIds, ['business_id' => $businessId]));
@@ -143,10 +145,12 @@ class TransporteRascunhoService
     public function criarCte(int $businessId, array $dados, ?int $userId = null): NfeCte
     {
         $ids = [(int) $dados['remetente_contact_id'], (int) $dados['destinatario_contact_id']];
-        $daEmpresa = DB::table('contacts')->where('business_id', $businessId)->whereIn('id', $ids)->count();
-        if ($daEmpresa !== count(array_unique($ids))) {
+        $outros = array_filter([(int) ($dados['expedidor_contact_id'] ?? 0), (int) ($dados['recebedor_contact_id'] ?? 0)]);
+        $todos = array_unique([...$ids, ...$outros]);
+        $daEmpresa = DB::table('contacts')->where('business_id', $businessId)->whereIn('id', $todos)->count();
+        if ($daEmpresa !== count($todos)) {
             throw ValidationException::withMessages([
-                'remetente_contact_id' => 'Remetente e destinatário precisam ser contatos desta empresa.',
+                'remetente_contact_id' => 'Quem envia, quem recebe e os outros participantes precisam ser contatos desta empresa.',
             ]);
         }
 
@@ -163,6 +167,13 @@ class TransporteRascunhoService
             'produto_predominante'    => $dados['produto_predominante'],
             'valor_carga'             => $dados['valor_carga'],
             'chave_nfe_44'            => $dados['chave_nfe_44'] ?? null,
+            'expedidor_contact_id'    => ($dados['expedidor_contact_id'] ?? null) ?: null,
+            'recebedor_contact_id'    => ($dados['recebedor_contact_id'] ?? null) ?: null,
+            'rntrc'                   => $dados['rntrc'] ?? null,
+            'peso_kg'                 => $dados['peso_kg'] ?? null,
+            'valor_prestacao'         => $dados['valor_prestacao'] ?? null,
+            'cst_icms'                => $dados['cst_icms'] ?? null,
+            'aliquota_icms'           => $dados['aliquota_icms'] ?? null,
             'created_by'              => $userId,
         ]);
     }

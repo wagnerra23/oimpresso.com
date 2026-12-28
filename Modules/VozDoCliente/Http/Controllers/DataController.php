@@ -2,6 +2,7 @@
 
 namespace Modules\VozDoCliente\Http\Controllers;
 
+use App\Support\Desenvolvimento\RecursosDoDesenvolvimento;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Route;
@@ -119,6 +120,9 @@ class DataController extends Controller
             ['key' => 'quadro', 'label' => 'Quadro', 'href' => '/forja/trabalho?visao=quadro'],
             $user->can('jana.mcp.tasks.read') ? ['key' => 'planejamento', 'label' => 'Planejamento', 'href' => '/forja/roadmap-gantt'] : null,
             ['key' => 'entregas', 'label' => 'Entregas', 'href' => '/forja/changelog'],
+            // Fora de config/core_topnavs.php de propósito: esta só existe com alguma função ligada (US-FORJA-030),
+            // e o config vale sempre. Quem prova que ela aparece e some é o UC-DEV-111.
+            RecursosDoDesenvolvimento::abaDaEquipe(),
         ]));
     }
 

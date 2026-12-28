@@ -36,7 +36,7 @@ final class SugestaoDeAgenda
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))->where('o.business_id', $businessId)->where('o.id', $osId)->whereNull('o.deleted_at')
             ->first(['o.id', 'o.numero', 'o.status_etapa', 'o.data_prazo', 'c.city']) ?? throw (new ModelNotFoundException)->setModel(\Modules\ComunicacaoVisual\Entities\Os::class, [$osId]);
         if (in_array($os->status_etapa, ['concluida', 'cancelada'], true)) {
-            throw new \DomainException("A OS {$os->numero} está encerrada.");
+            throw new \DomainException("A ".NumeroDaOs::com($os->numero)." está encerrada.");
         }
         $feitas = DB::table('cv_instalacoes')->where('business_id', $businessId)->whereNull('deleted_at')->whereNull('parceiro_id')->whereNotNull('data_fim')->where('status', '!=', 'cancelada')
             ->where('data_agendada', '>=', now()->subDays(90))->orderByDesc('data_agendada')->limit(200)->get(['equipe_user_ids_json', 'data_agendada', 'data_fim']);

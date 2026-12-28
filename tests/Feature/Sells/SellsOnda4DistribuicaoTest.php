@@ -236,7 +236,7 @@ it('CSS distribuicao tem @media print rules pra A4 imprimível', function () {
     expect($source)
         ->toContain('@media print')
         ->toContain('.vd-transcript-toolbar { display: none')
-        ->toContain('body > *:not(.vd-transcript-bd) { display: none');
+        ->toContain('body:has(> .vd-transcript-bd) > *:not(.vd-transcript-bd) { display: none');
 });
 
 it('CSS distribuicao cobre 3 templates msg tabs (confirm/pickup/overdue)', function () {

@@ -2,6 +2,7 @@
 
 namespace Modules\NFSe\Http\Controllers;
 
+use App\Support\BR\CodigoDaCidade;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -54,7 +55,7 @@ class NfseConfiguracaoController extends Controller
 
         $dados = $request->validate([
             'ambiente'              => 'required|in:homologacao,producao',
-            'municipio_codigo_ibge' => 'required|digits:7',
+            'municipio_codigo_ibge' => ['required', 'digits:7', fn (string $campo, mixed $v, \Closure $falha) => CodigoDaCidade::existe($v) || $falha('Este código não é de uma cidade. Confira os 7 números.')],
             'prestador_cnpj'        => 'nullable|digits:14',
             'prestador_im'          => 'nullable|string|max:20',
             // Série da DPS é numérica (TSSerieDPS); fora disso a emissão manda '1'.

@@ -3,7 +3,7 @@ id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
 version: "3.1"
-last_updated: "2026-12-04"
+last_updated: "2026-12-24"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -674,6 +674,28 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` (UC-AMB-71, UC-PARAAS-10)
 
+### US-ASSOC-060 · Gestão da associação: quadro social, votação, contas, doações, eventos e voluntários — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-24 · type: story
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/GestaoAssociativaController.php` · `Modules/Associacoes/Http/Controllers/GestaoAssociativaAcoesController.php` · `Modules/Associacoes/Http/Controllers/PortasDaAssociacaoController.php` · `Modules/Associacoes/Services/`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/GestaoDaAssociacaoVidaContratoTest.php`
+
+**Objetivo:** a diretoria cuida de quem entra e sai, decide em assembleia e presta contas pelo mesmo lugar.
+
+**DoD:**
+- com a função ligada, quem se desliga deixa de ser cobrado; sem ela, a tela avisa que a cobrança segue; quem volta não paga os meses fora;
+- acordo de atrasados nunca convive com a mensalidade paga: ou entra um, ou o outro;
+- página de transparência com cada item da Lei 13.019/2014, art. 11, e o que ainda falta informar;
+- voto secreto: a associação vê que a pessoa votou, não em quem, e cada um confere o próprio recibo;
+- exclusão de associado passa por motivo, defesa e recurso (Código Civil, art. 57);
+- cada função nasce desligada e a empresa liga em Gestão › Funções; desligada, a rota responde 404;
+- tudo por `business_id`, provado na empresa 98 contra a 99;
+- o sistema prepara o texto e a pessoa envia: nada sai sozinho para paciente, associado ou cliente.
+
+**Casos:** `resources/js/Pages/Gestao/Painel.casos.md`.
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -706,6 +728,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-08 · v3.3 — US-ASSOC-049: o parceiro marca o voucher como usado na página do QR, com o código de uso de 6 números do associado.
 - 2026-12-08 · v3.4 — US-ASSOC-050: a tabela de preços do parceiro colada de uma vez, com prévia de antes → depois.
 - 2026-12-08 · v3.5 — US-ASSOC-051: a lista de descontos agrupada por parceiro, para o associado e para a associação.
+- 2026-12-24 · v3.2 — US-ASSOC-060 entregue: gestão da associação, tudo desligado de nascença.
 
 ## Referências
 

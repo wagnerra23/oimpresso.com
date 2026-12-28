@@ -36,8 +36,11 @@ final class SubstituicaoNfse
             throw new NfseException('A nota que substitui esta já foi enviada. Acompanhe na lista.', 'SUBSTITUICAO_EM_ANDAMENTO');
         }
         $this->cabeNaVenda($antiga, $valor);
+        if ((float) ($antiga->declarado['material_iss'] ?? 0) >= $valor) {
+            throw new NfseException('O material que sai da base do ISS nesta nota chega ao valor novo. Cancele e emita outra com o material certo.', 'MATERIAL_ACIMA_DO_VALOR');
+        }
 
-        $nota = $this->notas->montarPayload($this->daAntiga($antiga) + [
+        $nota = $this->notas->montarPayload($this->daAntiga($antiga) + (array) $antiga->declarado + [
             'competencia' => $antiga->competencia->format('Y-m'),
             'tomador_nome' => $antiga->tomador_nome,
             'tomador_cnpj' => $antiga->tomador_cnpj,

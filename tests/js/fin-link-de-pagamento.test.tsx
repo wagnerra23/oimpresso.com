@@ -9,7 +9,7 @@ import FinLinkDePagamento from '@/Pages/Financeiro/Unificado/_components/FinLink
 afterEach(() => { cleanup(); enviarJson.mockReset(); });
 
 describe('Link para pagar', () => {
-  it('UC-FBT-LINK-01 · mostra a mensagem pronta e a validade; recusado, mostra o motivo', async () => {
+  it('UC-FBTLIN-01 · mostra a mensagem pronta e a validade; recusado, mostra o motivo', async () => {
     enviarJson.mockResolvedValueOnce({ ok: true, dados: { url: 'https://x/pagar/abc', expira_em: '2027-01-23T10:00:00', mensagem: 'Oi, Ana! https://x/pagar/abc', celular: '48999990000' }, erros: {} });
     const { unmount } = render(<FinLinkDePagamento titulo={{ id: 5, contraparte: 'Ana' }} />);
     fireEvent.click(screen.getByText('Link para pagar'));

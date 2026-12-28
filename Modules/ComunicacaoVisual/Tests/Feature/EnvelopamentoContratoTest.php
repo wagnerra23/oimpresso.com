@@ -91,7 +91,7 @@ it('UC-CVENV-04 data de devolver com atraso à vista, e a devolução confere e 
     Carbon::setTestNow('2026-10-22 17:01:00');
     expect($na()['atrasado'])->toBeTrue();
     ($this->api)('POST', "veiculos/{$this->v}/devolver", ['devolvida_a' => 'Cliente E', 'conferido' => ['sem_bolha']])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'bordas') && ! str_contains($m, 'bolhas'));
-    ($this->api)('POST', "veiculos/{$this->v}/devolver", ['devolvida_a' => 'Cliente E', 'conferido' => array_keys(Envelopamento::CONFERIR)])->assertOk();
+    ($this->api)('POST', "veiculos/{$this->v}/devolver", ['devolvida_a' => 'Cliente E', 'conferido' => array_keys(Envelopamento::CONFERIR), 'sem_vistoria' => true])->assertOk();
     expect($na())->toBeNull()->and(app(MudancasDaFicha::class)->montar($this->biz->id, $this->os, false, false)['pecas_do_cliente'][0]['cuidados'])->toBe(Envelopamento::CUIDADOS);
 });
 
@@ -118,4 +118,17 @@ it('UC-CVENV-06 [T0] a placa acha tudo o que já foi feito, só desta empresa', 
         ['POST', "veiculos/{$deles}/devolver", ['devolvida_a' => 'x', 'conferido' => array_keys(Envelopamento::CONFERIR)]], ['POST', 'fotos', ['dono' => 'peca', 'dono_id' => $deles, 'arquivo' => UploadedFile::fake()->image('a.jpg')]]] as [$m, $rota, $d]) {
         ($this->api)($m, $rota, $d)->assertNotFound();
     }
+});
+
+it('UC-CVFIC-12 a vaga diz o que está errado, o prazo respeita a saída, e devolver sem vistoria só com a pessoa ciente', function () {
+    ($this->ligar)('envelopamento', 'pecas_do_cliente');
+    $vaga = fn (string $de, string $ate) => ($this->api)('POST', "veiculos/{$this->v}/vaga", ['vaga' => 'Box 1', 'de' => $de, 'ate' => $ate]);
+    $vaga('2026-10-28 08:00', '2026-10-27 18:00')->assertStatus(422)->assertJsonPath('message', 'A saída da vaga tem de ser depois da entrada.');
+    $vaga('2026-10-28 08:00', '2026-10-28 18:00')->assertOk();
+    ($this->api)('PUT', "veiculos/{$this->v}", ['devolver_em' => '2026-10-28 17:00'])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, '28/10 18:00'));
+    ($this->api)('PUT', "veiculos/{$this->v}", ['devolver_em' => '2026-10-28 18:00'])->assertOk();
+    $devolver = fn (array $x = []) => ($this->api)('POST', "veiculos/{$this->v}/devolver", $x + ['devolvida_a' => 'Cliente E', 'conferido' => array_keys(Envelopamento::CONFERIR)]);
+    $devolver()->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'não assinou a vistoria'));
+    $devolver(['sem_vistoria' => true])->assertOk();
+    expect(json_decode((string) DB::table('comvis_pecas_do_cliente')->where('id', $this->v)->value('devolucao_json'), true)['sem_vistoria'])->toBeTrue();
 });

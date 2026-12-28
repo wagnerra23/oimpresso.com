@@ -3,6 +3,9 @@
 export const ROTULOS_VEICULO: Record<string, string> = {
   plate: 'Placa principal',
   secondary_plate: 'Placa secundária',
+  contact_id: 'Cliente',
+  brand: 'Marca',
+  model: 'Modelo',
   chassis: 'Chassi',
   secondary_chassis: 'Chassi secundário',
   vehicle_type: 'Tipo',

@@ -599,7 +599,7 @@ function Itens({
           </Grid>
           <Inline justify="end" className="mt-2">
             <Button asChild variant="ghost" size="sm">
-              <Link href="/purchase-return/nova">Trocar nota</Link>
+              <Link href="/purchase-return/nova">{nota ? 'Trocar nota' : 'Escolher outra compra'}</Link>
             </Button>
           </Inline>
           {desvios && <BlocoDesvio onEscolher={setDesvio} />}

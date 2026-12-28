@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Contracts\Rh\CalendarioDaEmpresa;
+use App\Support\FeriadosNacionais;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -83,8 +85,8 @@ final class ContratosDeManutencao
                     if ($dia->lt(Carbon::today()->subMonthsNoOverflow((int) $c->a_cada_meses))) {
                         continue; // contrato antigo cadastrado agora: não cria visita de meses que já passaram
                     }
-                    Chamado::create(['business_id' => $businessId, 'contato_id' => $c->contato_id, 'contrato_id' => $c->id, 'os_id' => $this->ultimaOs($businessId, (int) $c->contato_id), 'origem' => 'contrato', 'situacao' => 'aberto',
-                        'descricao' => "Visita do contrato {$c->nome}, ".$dia->format('m/Y'), 'servico' => 'Visita preventiva', 'prazo_em' => $dia->endOfDay()]);
+                    Chamado::create(['business_id' => $businessId, 'contato_id' => $c->contato_id, 'contrato_id' => $c->id, 'origem' => 'contrato', 'situacao' => 'aberto',
+                        'descricao' => "Visita do contrato {$c->nome}, ".$dia->format('m/Y'), 'servico' => 'Visita preventiva', 'prazo_em' => self::prazoDaVisita($c, $dia)]);
                     $n++;
                 }
                 $c->save();
@@ -94,6 +96,60 @@ final class ContratosDeManutencao
         }
 
         return $feitas;
+    }
+
+    /**
+     * O prazo é o dia da visita, ou o próximo dia de trabalho quando ele cai em folga ou feriado do cadastro. Contrato cadastrado depois desse dia não nasce atrasado: a visita do período corrente ganha
+     * uma semana a contar de hoje, sem passar da véspera da próxima.
+     */
+    private static function prazoDaVisita(ContratoDeManutencao $c, Carbon $dia): Carbon
+    {
+        if ($c->created_at === null || $dia->toDateString() >= $c->created_at->toDateString() || $dia->gte(Carbon::today())) {
+            return self::diaDeTrabalho($c, $dia)->endOfDay();
+        }
+        $vespera = $dia->copy()->addMonthsNoOverflow((int) $c->a_cada_meses)->subDay();
+
+        return Carbon::today()->addDays(self::DIAS_ANTES)->min($vespera)->max(Carbon::today())->endOfDay();
+    }
+
+    private static function diaDeTrabalho(ContratoDeManutencao $c, Carbon $dia): Carbon
+    {
+        $calendario = app()->bound(CalendarioDaEmpresa::class) ? app(CalendarioDaEmpresa::class) : null;
+        $folgas = $calendario?->expediente((int) $c->business_id)['folgas'] ?? [];
+        $folgas = $folgas === [] || count($folgas) >= 7 ? [0, 6] : $folgas;
+        $feriados = $calendario?->diasNaoUteis((int) $c->business_id, null, $dia, $dia->copy()->addDays(20)) ?? [];
+        for ($d = $dia->copy(), $n = 0; $n < 20 && (in_array($d->dayOfWeek, $folgas, true) || in_array($d->toDateString(), $feriados, true) || FeriadosNacionais::cai($d)); $n++) {
+            $d->addDay();
+        }
+
+        return $d;
+    }
+
+    /** Os serviços que o contrato vigente de cada cliente tem hoje na tabela, sem valor: a pessoa escolhe em vez de digitar. @return array<int, list<string>> */
+    public function servicosPorCliente(int $businessId): array
+    {
+        $hoje = Carbon::today()->toDateString();
+
+        return ContratoDeManutencao::query()->where('comvis_contratos.business_id', $businessId)->where('ativo', true)->where('inicio', '<=', $hoje)->where(fn ($q) => $q->whereNull('fim')->orWhere('fim', '>=', $hoje))
+            ->orderBy('id')->get()->keyBy('contato_id') // o mais novo vence, como em vigente()
+            ->map(fn (ContratoDeManutencao $c) => array_values(array_unique(array_column(array_filter(self::deHoje($c, $hoje), fn (array $p) => empty($p['mensal'])), 'servico'))))->filter()->all();
+    }
+
+    /** @return list<array<string, mixed>> linhas da tabela que valem no dia */
+    private static function deHoje(ContratoDeManutencao $c, string $dia): array
+    {
+        return array_values(array_filter($c->precos_json ?? [], fn (array $p) => ($p['vale_de'] ?? $dia) <= $dia && ($p['vale_ate'] ?? $dia) >= $dia));
+    }
+
+    /** O que o contrato cobra por mês hoje, somado em centavos; a linha mais nova de cada serviço vence, como na medição. */
+    private static function porMes(ContratoDeManutencao $c): string
+    {
+        $linhas = [];
+        foreach (self::deHoje($c, Carbon::today()->toDateString()) as $p) {
+            empty($p['mensal']) || $linhas[mb_strtolower($p['servico'])] = ['valor' => $p['valor']];
+        }
+
+        return self::somar(array_values($linhas));
     }
 
     /** Fecha o mês: junta o que é cobrado todo mês e os serviços resolvidos e ainda não medidos. */
@@ -219,7 +275,7 @@ final class ContratosDeManutencao
             $k = $chamados->get($c->id, collect());
 
             return ['id' => (int) $c->id, 'contato_id' => (int) $c->contato_id, 'cliente' => $nomes[$c->contato_id] ?? null, 'nome' => $c->nome, 'inicio' => $c->inicio->toDateString(), 'fim' => $c->fim?->toDateString(),
-                'a_cada_meses' => $c->a_cada_meses, 'proxima_visita' => $c->proxima_visita?->toDateString(), 'prazo_horas' => $c->prazo_horas, 'precos' => $c->precos_json ?? [], 'ativo' => $c->ativo,
+                'a_cada_meses' => $c->a_cada_meses, 'proxima_visita' => $c->proxima_visita?->toDateString(), 'prazo_horas' => $c->prazo_horas, 'precos' => $c->precos_json ?? [], 'por_mes' => self::porMes($c), 'ativo' => $c->ativo,
                 'chamados' => $k->count(), 'estourados' => $k->filter(fn ($x) => $x->prazo_em !== null && Carbon::parse($x->prazo_em)->lt($x->resolvido_em === null ? now() : Carbon::parse($x->resolvido_em)))->count(),
                 'medicoes' => $medicoes->get($c->id, collect())->map(fn (MedicaoDoContrato $m) => ['id' => (int) $m->id, 'mes' => $m->mes, 'total' => (string) $m->total, 'situacao' => $m->situacao, 'conferido_por' => $m->conferido_por,
                     'observacao' => $m->observacao, 'itens' => $m->itens_json ?? [], 'orcamento_id' => $m->orcamento_id])->values()->all()];
@@ -239,14 +295,6 @@ final class ContratosDeManutencao
         $q = ContratoDeManutencao::query()->where('comvis_contratos.business_id', $businessId)->whereKey($id);
 
         return ($travar ? $q->lockForUpdate() : $q)->first() ?? throw (new ModelNotFoundException)->setModel(ContratoDeManutencao::class, [$id]);
-    }
-
-    private function ultimaOs(int $businessId, int $contatoId): ?int
-    {
-        $id = DB::table('comvis_os as o')->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
-            ->where('o.business_id', $businessId)->where('q.contato_id', $contatoId)->where('o.status_etapa', 'concluida')->whereNull('o.deleted_at')->max('o.id');
-
-        return $id === null ? null : (int) $id;
     }
 
     /** @param list<array{valor: string}> $itens */

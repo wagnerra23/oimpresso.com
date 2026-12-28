@@ -44,13 +44,27 @@ final class ChequeDestino extends Rotina
     {
         [$c, $deposita, $data] = $this->conta($biz, $d);
 
+        $sobra = $deposita ? $this->sobra($biz, $c) : 0;
+
         return $this->quadro(['Cheque', 'Valor', 'Data', 'O que muda'], [["{$c->banco} {$c->numero}", self::reais(self::centavos($c->valor)), $data->format('d/m/Y'),
-            $deposita ? 'A conta é baixada' : 'A baixa é estornada e a conta volta a ser devida']]);
+            $deposita ? 'A conta é baixada' : 'A baixa é estornada e a conta volta a ser devida']], [], $sobra > 0 ? [$this->avisoDaSobra($c, $sobra)] : []);
+    }
+
+    /** Quanto o cheque tem a mais que o que falta na conta, em centavos. */
+    private function sobra(int $biz, object $c): int
+    {
+        return max(0, self::centavos($c->valor) - self::centavos(DB::table('fin_titulos')->where('business_id', $biz)->where('id', $c->titulo_id)->value('valor_aberto')));
+    }
+
+    private function avisoDaSobra(object $c, int $sobra): string
+    {
+        return 'O cheque é de '.self::reais(self::centavos($c->valor)).', mas na conta só faltam '.self::reais(self::centavos($c->valor) - $sobra).'. Os '.self::reais($sobra).' a mais não entram aqui: devolva ou lance como crédito do cliente.';
     }
 
     public function fazer(int $biz, array $d, User $quem): string
     {
         [$c, $deposita, $data, $contaId] = $this->conta($biz, $d);
+        $sobra = $deposita ? $this->sobra($biz, $c) : 0;
         if ($deposita) {
             $t = Titulo::query()->where('business_id', $biz)->lockForUpdate()->findOrFail((int) $c->titulo_id);
             $feito = $this->baixa->gravar($t, $contaId, (float) $c->valor, 'cheque', $data->toDateString(), (int) $quem->id, '', [], "Cheque {$c->numero}");
@@ -62,7 +76,7 @@ final class ChequeDestino extends Rotina
         $this->baixa->acertarOrigem($biz, (int) $c->titulo_id);
         DB::table('fin_cheques')->where('business_id', $biz)->where('id', $c->id)->update($muda + ['updated_at' => now()]);
 
-        return "Cheque {$c->numero} ".($deposita ? 'depositado.' : 'devolvido: a conta voltou a ficar em aberto.');
+        return "Cheque {$c->numero} ".($deposita ? 'depositado.'.($sobra > 0 ? ' '.$this->avisoDaSobra($c, $sobra) : '') : 'devolvido: a conta voltou a ficar em aberto.');
     }
 
     /** @return array{0: object, 1: bool, 2: \Carbon\CarbonImmutable, 3: int} */

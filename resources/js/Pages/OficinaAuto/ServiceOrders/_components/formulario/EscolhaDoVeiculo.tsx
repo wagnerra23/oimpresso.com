@@ -76,7 +76,7 @@ export default function EscolhaDoVeiculo({ veiculos, valor, cliente, tipos, cont
               autoComplete="off"
               className={ALTURA}
               value={busca}
-              placeholder="Ex.: MLK-6J40"
+              placeholder="Ex.: ABC1D23"
               aria-invalid={!!erro}
               onChange={(e) => setBusca(e.target.value)}
               onKeyDown={(e) => {

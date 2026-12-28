@@ -48,6 +48,7 @@ module: Officeimpresso
 - [LicencaService.php](../../../Modules/Officeimpresso/Services/LicencaService.php)
 - [LicencasContratadas.php](../../../Modules/Officeimpresso/Services/LicencasContratadas.php)
 - [SituacaoPagamento.php](../../../Modules/Officeimpresso/Services/SituacaoPagamento.php)
+- [VersoesInstaladas.php](../../../Modules/Officeimpresso/Services/VersoesInstaladas.php)
 
 ## Models / Entities
 

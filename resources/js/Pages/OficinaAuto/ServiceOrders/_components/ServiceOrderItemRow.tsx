@@ -33,6 +33,8 @@ export interface ServiceOrderItemDto {
 
 interface Props {
   item: ServiceOrderItemDto;
+  /** OS fechada: a linha só mostra, sem editar nem excluir. */
+  soLeitura?: boolean;
   onEdit: (item: ServiceOrderItemDto) => void;
   onDelete: (item: ServiceOrderItemDto) => void;
   /** Desabilita actions (durante save/delete em flight). */
@@ -72,12 +74,14 @@ function formatBRL(value: number | string | null | undefined): string {
   return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = false, notas, menu }: Props) {
+export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = false, soLeitura = false, notas, menu }: Props) {
   const Icon = TIPO_ICON[item.tipo] ?? Wrench;
   const tipoLabel = TIPO_LABEL[item.tipo] ?? item.tipo;
   const qtd = toFloat(item.quantidade);
   const vu = toFloat(item.valor_unitario);
   const total = toFloat(item.valor_total);
+  // Sem isto, a conta "quantidade × preço" ao lado de um total menor parece errada.
+  const desconto = item.valor_unitario === null || item.valor_total === null ? 0 : Math.round((qtd * vu - total) * 100) / 100;
 
   // Layout via primitivos (ADR 0253 · F3): o row é uma composição horizontal
   // (Inline) — adeus `grid grid-cols-[auto_1fr_auto_auto]` solto. `asChild` mantém
@@ -92,6 +96,7 @@ export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = fal
           <div className="text-muted-foreground text-[10.5px]">
             {tipoLabel} ·{' '}
             {qtd.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}{item.valor_unitario === null ? '' : ` × ${formatBRL(vu)}`}
+            {desconto > 0 ? ` · desconto de ${formatBRL(desconto)}` : ''}
           </div>
           {notas}
         </Box>
@@ -100,7 +105,7 @@ export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = fal
         </div>
         {/* Hover actions — visíveis sempre em mobile (group-hover requer hover capable device).
             Acessibilidade: focus visible via :focus-visible nativo, opacity-100 ao focus. */}
-        <Inline align="center" className="shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        {soLeitura ? null : <Inline align="center" className="shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button
             type="button"
             onClick={() => onEdit(item)}
@@ -121,7 +126,7 @@ export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = fal
           >
             <Trash2 size={11} />
           </button>
-        </Inline>
+        </Inline>}
         {menu}
       </li>
     </Inline>

@@ -5,7 +5,7 @@ irmaos: Pontos.charter.md (lei) · Pontos.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: placa sem número vira "aquela do corredor", e norma esquecida reprova a vistoria.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -61,5 +61,21 @@ Status: 🧪
 
 **Dado** só `comvis.campo` **Então** a tela recusa.
 Teste: `PontosETerceirizadosContratoTest`.
+
+Status: 🧪
+
+## Depois do percurso de 24/12
+
+### UC-CVPTO-08 · O chamado conta o que houve com a placa · `must`
+
+**Quando** abro um chamado pela placa **Então** a tela pergunta o que houve, avisa se já há outro em andamento e confirma; o histórico diz a situação de cada chamado e leva até ele.
+Teste: `PontosETerceirizadosContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVPTO-09 · Placa instalada fora da regra aparece · `should`
+
+**Dada** a placa já instalada a que falta algo da acessibilidade ou da segurança **Então** ela tem o selo Conferir. Local sem placa diz o que fazer.
+Teste: `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪

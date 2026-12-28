@@ -18,6 +18,8 @@ use Modules\RecurringBilling\Models\Subscription;
  *  - o vencimento atual, ou a sequência de faturas no mesmo dia que chega a ele, começou no último dia de um mês
  *    curto (foi ali que o dia se perdeu);
  *  - se havia fatura antes disso, alguma saiu no dia da âncora.
+ * O dia que alguém pediu na tela (`metadata.dia_do_vencimento`) vale sem essa conferência, enquanto a data gravada for
+ * a dele num mês curto.
  * Fora disso, null: vale o dia da data gravada, como sempre foi. Só lê; não corrige data nenhuma.
  */
 final class DiaDoVencimento
@@ -28,6 +30,13 @@ final class DiaDoVencimento
     public static function de(Subscription $sub): ?int
     {
         $vencimento = $sub->getAttribute('next_due_date');
+        $pedido = (int) (((array) ($sub->getAttribute('metadata') ?? []))['dia_do_vencimento'] ?? 0);
+        if ($vencimento !== null && $pedido >= 29 && $pedido <= 31) {
+            $v = Carbon::parse($vencimento);
+            if ($pedido > $v->day && $v->isLastOfMonth()) {
+                return $pedido;
+            }
+        }
         $ancora = $sub->getAttribute('billing_anchor_date');
         if ($vencimento === null || $ancora === null) {
             return null;
