@@ -36,6 +36,7 @@ export function comoAPessoaLe<L extends ComOrigem>(l: L): L & { contraparte_grav
 
 /** O nome editado volta com a marca que o título já tinha: sem ela, a conta perde o link para a venda. */
 export function comAMarcaGravada(editado: string, gravada: string, referencias: Record<string, string> | null | undefined): string {
+  if (editado === semMarcaDaOrigem(gravada, referencias)) return gravada; // ninguém mexeu no nome: volta o gravado, letra por letra
   const marca = Object.keys(referencias ?? {}).find((m) => gravada.endsWith(m));
   if (!marca || !editado.trim() || editado.includes(marca)) return editado;
   return gravada === marca && editado === referencias?.[marca] ? marca : `${editado} · ${marca}`;
