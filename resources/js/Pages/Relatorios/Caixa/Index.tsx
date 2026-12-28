@@ -117,7 +117,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.local}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">
                     {l.usuario.split(' · ')[0]}
-                    {l.usuario.includes(' · ') ? <span className="block max-w-40 truncate text-[11px] text-muted-foreground" title={l.usuario}>{l.usuario.split(' · ').slice(1).join(' · ')}</span> : null}
+                    {l.usuario.includes(' · ') ? <span className="block max-w-26 truncate print:max-w-none text-[11px] text-muted-foreground" title={l.usuario}>{l.usuario.split(' · ').slice(1).join(' · ')}</span> : null}
                   </td>
                   {colunasDeForma.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{celula(l, f.chave)}</td>)}
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
