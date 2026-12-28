@@ -1290,6 +1290,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/PontosETerceirizadosContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/SaldoDaOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/ReservaEMetroDaBobinaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/DadoTortoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/RoboDoWhatsappContratoTest.php \
