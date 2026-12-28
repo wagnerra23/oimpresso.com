@@ -13,6 +13,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import EmptyState from '@/Components/shared/EmptyState';
 import Chart from '@/Components/shared/Chart';
+import { MOLDURA, TABELA } from './tabela';
 
 export interface Endpoint { metodos: string; rota: string; acao: string }
 export interface Modulo { instalado: boolean; versao: string; migracoes: number }
@@ -110,16 +111,16 @@ export function DocsAba({ endpoints }: { endpoints: Endpoint[] }) {
           <section key={g.id}>
             <h3 className="font-semibold">{g.label} <span className="font-mono text-xs text-muted-foreground">{g.eps.length}</span></h3>
             {'desc' in g && <p className="text-xs text-muted-foreground">{g.desc}</p>}
-            <table className="mt-1 w-full text-sm [&_td]:px-3 [&_th]:px-3 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
-              <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="w-32 py-1">Método</th><th>Rota</th><th>Controller</th><th>Observação</th></tr></thead>
+            <div className={`mt-2 ${MOLDURA}`}><table className={TABELA}>
+              <thead><tr><th className="w-28">Método</th><th>Rota</th><th>Controller</th><th>Observação</th></tr></thead>
               <tbody>{g.eps.map((e) => (
-                <tr key={`${e.metodos} ${e.rota}`} className="border-b">
-                  <td className="py-1 font-mono text-xs">{e.metodos}</td>
-                  <td className="font-mono text-xs">connector/api/{e.rota}</td>
-                  <td className="font-mono text-xs">{e.acao}</td>
-                  <td className="text-xs">{observacao(e)}</td>
+                <tr key={`${e.metodos} ${e.rota}`}>
+                  <td><span className={`inline-block whitespace-nowrap rounded px-[7px] py-0.5 font-mono text-[10.5px] ${e.metodos.startsWith('GET') ? 'bg-info-soft text-info-fg' : 'bg-success-soft text-success-fg'}`}>{e.metodos}</span></td>
+                  <td><span className="[overflow-wrap:anywhere] font-mono text-[11.5px]">connector/api/{e.rota}</span></td>
+                  <td><span className="[overflow-wrap:anywhere] font-mono text-[11.5px] text-muted-foreground">{e.acao}</span></td>
+                  <td><span className="text-[11.5px]">{observacao(e)}</span></td>
                 </tr>))}</tbody>
-            </table>
+            </table></div>
           </section>
         ))}
         {grupos.length === 0 && (

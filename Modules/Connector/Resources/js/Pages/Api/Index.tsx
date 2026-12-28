@@ -37,6 +37,7 @@ import { QuemUsaDrawer } from './_components/QuemUsa';
 import { RegrasDaCredencial } from './_components/RegrasDaCredencial';
 import { resumoDasRegras, type Area, type RegrasDoClient } from './_components/regrasTexto';
 import { nomesQuePerdem, type TokenUso } from './_components/quemUsaTexto';
+import { MOLDURA, TABELA } from './_components/tabela';
 
 interface Client {
   id: number; name: string; user_name: string; created_at: string | null; active_tokens_24h: number;
@@ -101,13 +102,15 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
 
   const termo = q.trim().toLowerCase();
   const lista = useMemo(() => clients.filter((c) => !termo || `${c.name} ${c.id}`.toLowerCase().includes(termo)), [clients, termo]);
+  // A lista é do negócio; saúde e instalação valem para a plataforma; a documentação não tem escopo.
+  const escopo = { clients: ' · este negócio', webhooks: ` · ${empresa.nome}`, docs: '', saude: ' · todos os negócios', modulo: ' · todos os negócios' }[aba];
   const tokens = clients.reduce((n, c) => n + c.active_tokens_24h, 0);
 
   return (
     <div className="pb-8">
       <div data-contract="page-header">
         <PageHeader below={<SuperadminTabs />} title={ABAS.find((x) => x.key === aba)?.titulo ?? 'Conector — API clients'} subtitle={<>{endpoints_count} endpoints · OAuth do Passport · 120 req/min por token</>}
-          actions={<span className="text-xs text-muted-foreground">{aba === 'webhooks' ? `superadmin · ${empresa.nome}` : 'superadmin · cross-tenant'}</span>} />
+          actions={<span className="text-xs text-muted-foreground">superadmin{escopo}</span>} />
       </div>
       <div data-contract="tabs" className="px-6 pt-2">
         <PageHeaderTabs group="sistema" activeGhostKey={aba} onGhostChange={trocarAba}
@@ -161,17 +164,17 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
         )}
 
         {lista.length > 0 ? (
-          <table data-contract="clients-table" className="w-full text-sm [&_td]:px-3 [&_th]:px-3 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground">
+          <div className={MOLDURA}><table data-contract="clients-table" className={TABELA}>
+            <thead><tr>
               <th className="py-2">ID</th><th>Nome</th><th>Segredo</th><th className="text-right">Tokens 24 h</th><th>Criado</th><th />
             </tr></thead>
             <tbody>
               {lista.map((c) => (
-                <tr key={c.id} className="border-b">
-                  <td className="py-2 font-mono">{c.id}</td>
-                  <td><div className="font-medium">{c.name}</div><div className="text-xs text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div>{c.regras ? <div className="text-xs text-muted-foreground">{resumoDasRegras(c.regras, areas)}</div> : null}{c.uso ? <div className="text-xs text-muted-foreground">{c.uso.chamadas.toLocaleString('pt-BR')} chamadas em 30 dias, {c.uso.erros ? `${c.uso.erros.toLocaleString('pt-BR')} com erro (último: ${c.uso.ultimo_erro})` : 'nenhuma com erro'}</div> : null}</td>
-                  <td><span className="font-mono text-xs">•••• guardado</span> <span className="text-xs text-muted-foreground">não é exibível</span></td>
-                  <td className="text-right tabular-nums">{c.active_tokens_24h > 0 ? c.active_tokens_24h : '—'}</td>
+                <tr key={c.id}>
+                  <td className="font-mono">{c.id}</td>
+                  <td><div className="text-[12.5px] font-medium">{c.name}</div><div className="font-mono text-[11px] text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div>{c.regras ? <div className="text-xs text-muted-foreground">{resumoDasRegras(c.regras, areas)}</div> : null}{c.uso ? <div className="text-xs text-muted-foreground">{c.uso.chamadas.toLocaleString('pt-BR')} chamadas em 30 dias, {c.uso.erros ? `${c.uso.erros.toLocaleString('pt-BR')} com erro (último: ${c.uso.ultimo_erro})` : 'nenhuma com erro'}</div> : null}</td>
+                  <td><span className="font-mono text-[11.5px] text-muted-foreground">•••• guardado</span> <span className="inline-block whitespace-nowrap rounded-full border px-2 py-px text-[10.5px] text-muted-foreground">não é exibível</span></td>
+                  <td className="tabular-nums">{c.active_tokens_24h > 0 ? c.active_tokens_24h : '—'}</td>
                   <td className="tabular-nums">{dataCurta(c.created_at)}</td>
                   <td className="text-right">
                     <DropdownMenu>
@@ -190,7 +193,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <div data-contract="vazio">
             {is_demo ? (
