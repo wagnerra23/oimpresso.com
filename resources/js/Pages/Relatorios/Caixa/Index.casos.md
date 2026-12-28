@@ -57,8 +57,8 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
-## UC-RCX-07 · Forma personalizada só ocupa coluna quando tem movimento · `should`
-- **Aceite:** Dado as sete formas personalizadas da empresa · Quando nenhuma linha da página tem valor numa delas · Então a coluna
+## UC-RCX-07 · Adiantamento, outros e forma personalizada só ocupam coluna quando têm movimento · `should`
+- **Aceite:** Dado as formas adiantamento, outros e as sete personalizadas · Quando nenhuma linha da página tem valor numa delas · Então a coluna
   não aparece, o total não muda e o CSV continua com todas.
 - **Teste:** `tests/js/relatorios-onda-f-backend.test.tsx`.
 - **Status: 🧪**

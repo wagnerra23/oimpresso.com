@@ -129,10 +129,10 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
                 <tr key={`${l.referencia}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.referencia}</td>
-                  {comContato ? <td className="min-w-40 px-[10px] py-[5px]">{l.contato}</td> : null}
+                  {comContato ? <td className="min-w-48 px-[10px] py-[5px]">{l.contato}</td> : null}
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.documento}</td>
                   <td className={num}>{dinheiro(l.total)}</td>
-                  <td className="px-[10px] py-[5px]">{l.pagamento}</td>
+                  <td className="min-w-40 px-[10px] py-[5px]">{l.pagamento}</td>
                   {comContato ? <td className={num}>{desconto(l)}</td> : null}
                   {/* Como a Blade: célula vazia quando a alíquota não tem imposto na transação. */}
                   {aliquotas.map(a => <td key={a.id} className={num}>{(l.impostos[a.id] ?? 0) > 0 ? dinheiro(l.impostos[a.id] ?? 0) : ''}</td>)}

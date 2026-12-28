@@ -95,7 +95,7 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
           <RelatoriosBusca rotulo="Buscar pagamento" dica="Ref., nº da venda ou cliente" valor={filtros.q} buscar={q => navegar({ q })} />
         </Inline>
 
-        <Inline justify="between" wrap gap={2}>
+        <Inline justify="between" wrap gap={null} className="gap-x-2 gap-y-3">
           <Deferred data="total_periodo" fallback={<RelatoriosTotalDoPeriodo valor={null} />}>
             <RelatoriosTotalDoPeriodo valor={dinheiro(total_periodo ?? 0)} />
           </Deferred>
@@ -126,9 +126,9 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.ref}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{dataHora(l.pago_em)}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.valor)}</td>
-                  <td className="min-w-40 px-[10px] py-[5px]">{l.cliente}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.cliente}</td>
                   <td className="px-[10px] py-[5px]">{l.grupo ?? ''}</td>
-                  <td className="min-w-40 px-[10px] py-[5px]">
+                  <td className="min-w-64 px-[10px] py-[5px]">
                     {l.forma}
                     {l.forma_detalhe ? <span className="text-xs text-muted-foreground"> {l.forma_detalhe}</span> : null}
                     {l.documento_url ? <a href={l.documento_url} download className="ml-2 text-xs text-primary underline-offset-2 hover:underline">Baixar documento</a> : null}

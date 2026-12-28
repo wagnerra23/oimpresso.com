@@ -137,7 +137,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
           {subcategorias.length > 0 ? filtro('Subcategoria', 'Todas as subcategorias', subcategorias, 'sub_category_id') : null}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
-          <CampoFiltro rotulo="Buscar produto" largura="w-64">
+          <CampoFiltro rotulo="Buscar produto" largura={filtros.q ? 'w-64' : 'w-64 print:hidden'}>
             <Input
               type="search" aria-label="Buscar por nome ou SKU" aria-describedby="estoque-busca-dica" placeholder="Nome ou SKU"
               value={busca}
@@ -160,7 +160,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
           ) : null}
         </Inline>
 
-        <Inline justify="between" align="start" wrap gap={2}>
+        <Inline justify="between" align="start" wrap gap={null} className="gap-x-2 gap-y-3">
           {mostra_valor ? <Deferred data="resumo" fallback={blocoDoResumo(null)}>{blocoDoResumo(resumo ?? null)}</Deferred> : <span />}
           <RelatoriosAcoes url="/reports/stock-report" filtros={filtros} />
         </Inline>
@@ -221,7 +221,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
                   <td className={num}>{qtd(l.vendido, l.unidade)}</td>
                   <td className={num}>{qtd(l.transferido, l.unidade)}</td>
                   <td className={num}>{qtd(l.ajustado, l.unidade)}</td>
-                  {personalizados.map(p => <td key={p.indice} className="px-[10px] py-[5px]">{l.personalizados?.[p.indice] ?? ''}</td>)}
+                  {personalizados.map(p => <td key={p.indice} className="min-w-28 px-[10px] py-[5px]">{l.personalizados?.[p.indice] ?? ''}</td>)}
                   {mostra_fabricacao ? <td className={num}>{qtd(l.fabricado ?? 0, l.unidade)}</td> : null}
                 </tr>
               ))}
