@@ -16,7 +16,7 @@ owner: wagner
 > Schema técnico: **[SCHEMA-DB-V1.md](SCHEMA-DB-V1.md)**.
 > Estado consolidado 1-pager: **[BRIEFING.md](BRIEFING.md)**.
 > Benchmark de mercado: **[CAPTERRA-FICHA.md](CAPTERRA-FICHA.md)** (Bench v5 ~9,55-9,70/10).
-> **Design/fluxos/casos de uso: [SDD-tela-kb-unificado-v1.0.md](SDD-tela-kb-unificado-v1.0.md)** (§5.3 fluxos `F1..F9` · §6 `CU-KB-01..10`).
+> **Design/fluxos/casos de uso: [SDD-tela-kb-unificado-v1.0.md](SDD-tela-kb-unificado-v1.0.md)** (§5.3 fluxos `F1..F9` · §6 `CU-KB-01..15`, com CU-KB-04..07 aposentados).
 
 > ⚠️ **Cobertura destas US ≠ cobertura do módulo (medido 2026-07-28).** A tela `/kb` (`kb/Index`,
 > o browser do acervo canon sobre `mcp_memory_documents`) **não é coberta por nenhuma US-KB-***: ela
