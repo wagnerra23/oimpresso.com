@@ -52,12 +52,13 @@ function cadastroNovo(User $u, string $cnpj, string $hd, array $empresa = [], ar
 }
 
 /** Chamada antiga respondida "liberado" sem cadastro, como o middleware `log.delphi` gravava. */
-function chamadaSemCadastro(User $u, string $hd, array $mais = []): void
+function chamadaSemCadastro(User $u, string $hd, array $mais = [], string $empresa = 'Empresa Ficticia'): void
 {
+    $corpo = '[{"NOME_TABELA": "EMPRESA", "RAZAOSOCIAL": '.json_encode($empresa, JSON_UNESCAPED_UNICODE).', "CNPJCPF": "[REDACTED:CNPJ]", "UF"…[truncado]';
     DB::table('licenca_log')->insert($mais + [
         'event' => 'api_call', 'business_id' => $u->business_id, 'user_id' => $u->id, 'licenca_id' => null,
         'endpoint' => 'connector/api/processa-dados-cliente', 'http_method' => 'POST', 'http_status' => 200,
-        'source' => 'delphi_middleware', 'metadata' => json_encode(['hd' => $hd, 'body_format' => 'array_tabelas']), 'created_at' => now()->subDays(3),
+        'source' => 'delphi_middleware', 'metadata' => json_encode(['hd' => $hd, 'body_format' => 'array_tabelas', 'body_preview' => $corpo]), 'created_at' => now()->subDays(3),
     ]);
 }
 
@@ -109,6 +110,29 @@ it('não libera com chamada que não prova uso anterior', function (array $mais)
     'recusada' => [['http_status' => 401]],
     'antiga demais' => [['created_at' => '2020-01-01 00:00:00']],
     'depois do cadastro' => [['created_at' => '2037-01-01 00:00:00']],
+]);
+
+it('mesmo HD em outra empresa não libera a empresa nova', function () {
+    // Em produção um mesmo número de HD aparece em 45 empresas: ele sozinho não prova uso anterior.
+    chamadaSemCadastro($this->central, $this->hd, [], 'Outra Empresa Ficticia');
+
+    expect(cadastroNovo($this->central, $this->cnpj, $this->hd))->toBe('N;Motivo não informado');
+});
+
+it('reconhece a empresa com acento, espaço a mais ou CPF no nome, pelo registro que o próprio middleware grava', function (string $nome) {
+    // 1ª chamada real, ainda sem cadastro (falta a UF): quem grava o registro é o middleware, com o CPF apagado.
+    $this->travel(-1)->days();
+    expect(cadastroNovo($this->central, $this->cnpj, $this->hd, ['RAZAOSOCIAL' => $nome], ['UF']))->toBe('S;Cliente e equipamento liberados');
+    $this->travelBack();
+    expect(DB::table('licenca_log')->where('metadata->hd', $this->hd)->whereNull('licenca_id')->count())->toBe(1);
+
+    expect(cadastroNovo($this->central, $this->cnpj, $this->hd, ['RAZAOSOCIAL' => $nome]))->toBe('S;Cliente e equipamento liberados');
+    expect((int) DB::table('licenca_computador')->where('hd', $this->hd)->value('bloqueado'))->toBe(0);
+})->with([
+    'acento e espaço' => ['Confecções  São José Fictícia'],
+    'MEI com CPF fictício' => ['Fulano Ficticio 111.444.777-35'],
+    'MEI com CPF sem pontuação' => ['Fulano Ficticio 11144477735'],
+    'aspas no nome' => ['Loja "Ficticia" Ltda'],
 ]);
 
 it('empresa que já tem cadastro não ganha máquina liberada', function () {
