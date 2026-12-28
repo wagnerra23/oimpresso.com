@@ -8,7 +8,9 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
+use Tests\Support\CenarioDeLojas;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\SuprimentosFixture;
 
 /**
  * Relatórios na tela nova por padrão ([W] 2026-12-25, "Começar agora"): o endereço de sempre abre a Page e a Blade só
@@ -334,6 +336,44 @@ test('exportar CSV — as linhas do filtro, sem paginar, com a permissão da tel
     'UC-RCP-04 compras' => ['product-purchase-report', [], 'purchase_n_sell_report.view'],
     'UC-RCX-05 caixa' => ['register-report', [], 'register_report.view'],
 ]);
+
+test('UC-RES-11 estoque — compra e venda pelas telas: resumo e tabela batem; compra pendente e venda sem saldo separam os dois, igual na clássica', function () {
+    $biz = (int) $this->business->id;
+    rtnEntrar($this, [...RTN_PERMISSOES, 'access_all_locations', 'purchase.create', 'sell.create', 'direct_sell.access']);
+    CenarioDeLojas::entrar($this, $this->user);
+    $loja = EstoqueFixture::locationId($biz, '-RTN-'.uniqid());
+    $p = EstoqueFixture::singleProduct($biz);
+    DB::table('variations')->where('id', $p->variationId())->update(['default_sell_price' => 20, 'sell_price_inc_tax' => 20]);
+    DB::table('product_locations')->insert(['product_id' => $p->productId, 'location_id' => $loja]);
+    $fornecedor = CenarioDeLojas::contato($biz, $this->user->id, 'supplier');
+    $cliente = CenarioDeLojas::contato($biz, $this->user->id, 'customer');
+    $comprar = fn (string $qtd, string $situacao) => SuprimentosFixture::comprar($this, $loja, $fornecedor, [SuprimentosFixture::item($p, $qtd, '12')], (string) ((int) $qtd * 12), ['status' => $situacao]);
+    $vender = fn (int $qtd) => $this->post('/pos', CenarioDeLojas::venda($p, 0, $loja, $cliente, $qtd));
+
+    // [resumo compra, resumo venda, tabela compra, tabela venda], nas duas telas.
+    $confere = function (array $esperado) use ($loja) {
+        $q = ['location_id' => $loja];
+        $nova = rtnNova($this, 'stock-report', $q)['rodape'];
+        $resumo = $this->flushHeaders()->withHeaders($this->inertia + ['X-Inertia-Partial-Component' => 'Relatorios/Estoque/Index', 'X-Inertia-Partial-Data' => 'resumo'])
+            ->get('/reports/stock-report?'.http_build_query($q))->json('props.resumo');
+        expect(array_map('floatval', [$resumo['closing_stock_by_pp'], $resumo['closing_stock_by_sp'], $nova['valor_compra'], $nova['valor_venda']]))->toEqual($esperado);
+
+        $topo = $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/reports/get-stock-value?'.http_build_query($q))->json();
+        $linha = rtnLinhasDaClassica($this, 'stock-report', $q, ['stock_price', 'stock_value_by_sale_price'])[0];
+        expect(array_map('floatval', [$topo['closing_stock_by_pp'], $topo['closing_stock_by_sp'], ...array_values($linha)]))->toEqual($esperado);
+        $this->flushHeaders();
+    };
+
+    $comprar('10', 'received');
+    $vender(3);
+    $confere([84.0, 140.0, 84.0, 140.0]);      // 7 × 12 e 7 × 20
+    $comprar('5', 'pending');
+    $confere([144.0, 240.0, 84.0, 140.0]);     // o resumo soma as 5 que não chegaram
+    DB::table('business')->where('id', $biz)->update(['pos_settings' => json_encode(['allow_overselling' => 1])]);
+    CenarioDeLojas::entrar($this, $this->user);
+    $vender(9);
+    $confere([60.0, 100.0, 0.0, -40.0]);       // saldo −2: a tabela acusa, o resumo só vê as 5 pendentes
+});
 
 test('UC-RCX-06 caixa — "Fechar caixa" só no caixa aberto e só para quem pode fechar', function () {
     $a = rtnLoja($this, 10, rtnImposto($this));

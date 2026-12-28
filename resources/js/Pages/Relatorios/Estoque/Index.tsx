@@ -107,21 +107,26 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
     { rotulo: 'Ajustado', valor: qtd(rodape.ajustado) },
   ];
 
-  /** O resumo do topo da clássica: vale para os filtros, não só para a página. */
+  /** O resumo do topo da clássica: outra conta que não a da tabela (as duas já estavam lá), por isso a nota diz o que mede. */
   const blocoDoResumo = (r: Resumo | null) => (
-    <Inline data-contract="resumo" wrap gap={null} align="start" className="gap-6 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:gap-y-3">
-      {([
-        ['Estoque pela compra', r && dinheiro(r.closing_stock_by_pp)],
-        ['Estoque pela venda', r && dinheiro(r.closing_stock_by_sp)],
-        ['Lucro potencial', r && dinheiro(r.potential_profit)],
-        ['Margem', r && `${formatDecimalPtBR(Number(r.profit_margin), 2)}%`],
-      ] as const).map(([rotulo, valor]) => (
-        <Stack key={rotulo} gap={null}>
-          <span className="text-xs text-muted-foreground">{rotulo}</span>
-          <span className="font-mono text-sm font-semibold tabular-nums whitespace-nowrap">{valor ?? '…'}</span>
-        </Stack>
-      ))}
-    </Inline>
+    <Stack gap={2}>
+      <Inline data-contract="resumo" wrap gap={null} align="start" className="gap-6 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:gap-y-3">
+        {([
+          ['Estoque pela compra', r && dinheiro(r.closing_stock_by_pp)],
+          ['Estoque pela venda', r && dinheiro(r.closing_stock_by_sp)],
+          ['Lucro potencial', r && dinheiro(r.potential_profit)],
+          ['Margem', r && `${formatDecimalPtBR(Number(r.profit_margin), 2)}%`],
+        ] as const).map(([rotulo, valor]) => (
+          <Stack key={rotulo} gap={null}>
+            <span className="text-xs text-muted-foreground">{rotulo}</span>
+            <span className="font-mono text-sm font-semibold tabular-nums whitespace-nowrap">{valor ?? '…'}</span>
+          </Stack>
+        ))}
+      </Inline>
+      <p data-contract="nota-do-resumo" className="max-w-xl text-[11px] text-muted-foreground">
+        Tudo o que foi comprado até hoje, também o que ainda não chegou, menos o vendido. Vale para todas as páginas dos filtros; a busca não muda.
+      </p>
+    </Stack>
   );
 
   return (
@@ -243,6 +248,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
                 </span>
               </Stack>
             ))}
+            <p data-contract="nota-dos-totais" className="basis-full text-[11px] text-muted-foreground">Soma só desta página, pelo saldo de cada local: o que já chegou menos o que saiu.</p>
           </Inline>
         </div>
 

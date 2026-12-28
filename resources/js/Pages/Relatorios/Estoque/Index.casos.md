@@ -74,6 +74,16 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-RES-11 · O resumo do topo e o total da tabela medem coisas diferentes, e a tela diz o quê · `must` `[valor]` `[estoque]`
+- **Aceite:** Dado 10 peças compradas a 12 e 3 vendidas a 20, pelas telas de compra e venda · Quando abro o relatório · Então o
+  resumo e o total da tabela dão os mesmos 84 e 140 · E com uma compra pendente de 5, o resumo passa a 144 e 240 e a tabela
+  continua em 84 e 140 · E com uma venda acima do saldo, a tabela fica negativa e o resumo não · E a clássica dá os mesmos
+  números nos dois lugares · E a nota de cada bloco diz o que ele mede.
+- **Regra:** o resumo soma o que foi comprado até hoje, recebido ou não, menos o vendido, em todas as páginas; a tabela usa o
+  saldo de cada local e só a página. São as duas contas que a clássica já mostrava; nenhuma mudou.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php` e `tests/js/relatorios-onda-f-backend.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## UC-RES-10 · Resumo, histórico, subcategoria, fabricação e campos personalizados · `must` `[valor]` `[estoque]`
 - **Aceite:** Dado produto com subcategoria e campo personalizado · Quando filtro por loja, categoria e subcategoria · Então
   o resumo do topo (compra, venda, lucro potencial, margem) é o de `/reports/get-stock-value` · E a linha abre o histórico
