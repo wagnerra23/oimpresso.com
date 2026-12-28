@@ -33,6 +33,12 @@ abstract class Assunto
     /** @return array<string, array{0: string, 1: string}> chave => [rótulo, tipo] */
     abstract public function colunas(): array;
 
+    /** As colunas desta empresa; só muda em quem mostra mais com outra regra ligada. @return array<string, array{0: string, 1: string}> */
+    public function colunasDaEmpresa(Contexto $c): array
+    {
+        return $this->colunas();
+    }
+
     /** @return iterable<array<string, mixed>> cada linha com `id`; `acoes` diz quais valem para ela e `valores` o que já vem preenchido */
     abstract public function linhas(Contexto $c): iterable;
 

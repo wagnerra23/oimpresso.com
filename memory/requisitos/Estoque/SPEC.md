@@ -479,3 +479,66 @@ A venda pedia o número de série e o servidor o descartava. Agora ele fica na o
 - [x] Peça de outra empresa nunca é ligada nem solta.
 - [x] Salvar sem mexer não liga, não solta e não apaga.
 - [ ] Devolução da venda ainda não solta a peça sozinha: use "Voltou" em Números de série.
+
+### US-ESTOQUE-030 · A ordem de fabricação guarda o insumo dela
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Estoque/ReservaDoInsumoDaOrdem.php` · `app/Services/Suprimentos/Assuntos/ReservasDaOrdem.php` · `app/Services/Estoque/CompromissosDoEstoque.php` · `Modules/Manufacturing/Services/AndamentoDaOrdem.php` · `Modules/Manufacturing/Http/Controllers/ProductionController.php`
+
+**Testado em:** `tests/Feature/Estoque/ReservaDoInsumoDaOrdemTest.php`
+
+Usa a mesma `stock_reservations` da venda e da OS, com o número da ordem em `transaction_id`. A reserva é da necessidade inteira, não vence e nunca muda o saldo: a baixa continua no finalizar. Quem abriu antes é atendido antes. Regra `reservar_insumo_da_ordem`, desligada por empresa.
+
+| Saldo 100, ordem A de 70, ordem B de 50 | Antes | Depois |
+|---|---|---|
+| Livre para a B | 100 | 30 |
+| Falta que o comprador vê | 0 | 20 |
+| Finalizar a B primeiro | gasta 50 e a A fica sem | recusada, com a falta |
+| Prometido na consulta de estoque | 120 | 120 (sem contar a reserva e a linha) |
+| Excluir a A | nada a soltar | 70 voltam a ficar livres, saldo 100 |
+
+**Aceite:** UC-SUPRI-120 a UC-SUPRI-123 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] Ordem aberta antes de ligar a regra só reserva pelo botão "Reservar"; desligar a regra solta tudo.
+
+### US-ESTOQUE-031 · O retalho guarda medida e corrida do aço
+
+> owner: wagner · priority: p2 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/RetalhosComMedida.php` · `app/Services/Suprimentos/Assuntos/SobrasDaOrdem.php` · `database/migrations/2026_12_29_020100_add_medida_perda_to_mfg_sobras_remessas.php`
+
+**Testado em:** `tests/Feature/Estoque/RetalhoComMedidaTest.php`
+
+A corrida é o lote do material que a ordem consumiu. O sistema copia, e recusa corrida que a ordem não usou. Regra `medida_da_sobra`, sobre `sobra_da_fabricacao`.
+
+| Chapa de 84,78 kg a 8,00; retalho de 23,55 kg | Antes | Depois |
+|---|---|---|
+| Custo da ordem | 489,84 | 489,84 (678,24 − 188,40) |
+| Corrida do retalho | nenhuma | a da chapa |
+| Próxima ordem do mesmo material | nada avisa | mostra o retalho que resta |
+
+**Aceite:** UC-SUPRI-124 e UC-SUPRI-125 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] O peso do retalho é digitado; o sistema não calcula peso pela medida.
+
+### US-ESTOQUE-032 · A peça perdida no terceiro sai da ordem e pode ser cobrada
+
+> owner: wagner · priority: p1 · status: review · type: story · origin: revisao-de-estoque-2026-12-28
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/Assuntos/FabricacaoEmTerceiro.php` · `app/Services/Suprimentos/Assuntos/ComTerceiros.php` · `Modules/Manufacturing/Services/OrdemEmRascunho.php` · `Modules/Manufacturing/Services/LiberacaoDaOrdem.php` · `database/migrations/2026_12_29_020100_add_medida_perda_to_mfg_sobras_remessas.php`
+
+**Testado em:** `tests/Feature/Estoque/PerdaNoTerceiroTest.php`
+
+Regra `perda_no_terceiro`, sobre `fabricacao_em_terceiro`. A cobrança vai para Contas a receber, uma por remessa, e não reduz o custo da ordem.
+
+| 100 peças, material 2.000,00, serviço 485,00, 3 perdidas | Antes | Depois |
+|---|---|---|
+| Peças boas na ordem | 100 | 97 |
+| Custo por peça | 24,85 | 25,62 |
+| Total da ordem | 2.485,00 | 2.485,00 |
+| Entram no estoque ao finalizar | 100 | 97 |
+
+**Aceite:** UC-SUPRI-126 a UC-SUPRI-128 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+- [ ] Para ninguém vender o insumo que já está no terceiro, ligue também `reservar_insumo_da_ordem`.

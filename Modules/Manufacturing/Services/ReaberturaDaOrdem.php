@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Manufacturing\Services;
 
 use App\PurchaseLine;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\TransactionSellLinesPurchaseLines;
@@ -21,7 +22,7 @@ use InvalidArgumentException;
  */
 final class ReaberturaDaOrdem
 {
-    public function __construct(private readonly ProductUtil $productUtil) {}
+    public function __construct(private readonly ProductUtil $productUtil, private readonly ReservaDoInsumoDaOrdem $reserva) {}
 
     public function reabrir(int $businessId, int $ordemId): Transaction
     {
@@ -55,6 +56,7 @@ final class ReaberturaDaOrdem
                 $consumo->update(['status' => 'draft']);
             }
             $ordem->update(['status' => 'pending', 'mfg_is_final' => 0]);
+            $this->reserva->acertar($businessId, (int) $ordem->id); // de volta a rascunho, guarda o insumo de novo
 
             return $ordem;
         });

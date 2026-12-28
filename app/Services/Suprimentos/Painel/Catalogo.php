@@ -54,6 +54,7 @@ final class Catalogo
         'fabricacao' => ['Controle da fabricação', 'estoque', [
             'inspecoes' => A\InspecoesDaOrdem::class,
             'fichas' => A\FichasDeInspecao::class,
+            'reservas' => A\ReservasDaOrdem::class,
             'terceiros' => A\FabricacaoEmTerceiro::class,
             'sobras' => A\SobrasDaOrdem::class,
             'desmontar' => A\Desmontagens::class,

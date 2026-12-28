@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Manufacturing\Services;
 
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Transaction;
 use App\Utils\TransactionUtil;
 use DomainException;
@@ -16,7 +17,8 @@ use Modules\Manufacturing\Utils\ManufacturingUtil;
  */
 final class OrdemEmRascunho implements \App\Contracts\Fabricacao\OrdemDeFabricacao
 {
-    public function __construct(private readonly TransactionUtil $documentos, private readonly ManufacturingUtil $mfg, private readonly VersaoDaReceita $versao, private readonly AndamentoDaOrdem $andamento) {}
+    public function __construct(private readonly TransactionUtil $documentos, private readonly ManufacturingUtil $mfg, private readonly VersaoDaReceita $versao, private readonly AndamentoDaOrdem $andamento,
+        private readonly ReservaDoInsumoDaOrdem $reserva) {}
 
     public function criar(int $empresa, int $local, int $variacao, float $quantidade, string $nota, int $usuario): Transaction
     {
@@ -40,8 +42,28 @@ final class OrdemEmRascunho implements \App\Contracts\Fabricacao\OrdemDeFabricac
             'unit_price_before_discount' => $i->dpp_inc_tax, 'unit_price' => $i->dpp_inc_tax, 'unit_price_inc_tax' => $i->dpp_inc_tax, 'mfg_waste_percent' => $i->waste_percent ?? 0, 'mfg_ingredient_group_id' => $i->mfg_ingredient_group_id])->all());
         $this->versao->daOrdem($empresa, (int) $ordem->id, (int) $receita->id);
         $this->andamento->recalcular($ordem, $consumo);
+        $this->reserva->acertar($empresa, (int) $ordem->id);
 
         return $ordem->refresh();
+    }
+
+    public function perder(int $empresa, Transaction $ordem, float $quantidade): void
+    {
+        $consumo = Transaction::where('business_id', $empresa)->where('type', 'production_sell')->where('mfg_parent_production_purchase_id', $ordem->id)->firstOrFail();
+        $linha = DB::table('purchase_lines')->where('transaction_id', $ordem->id)->lockForUpdate()->first(['id', 'quantity', 'sub_unit_id']);
+        $boas = round((float) ($linha->quantity ?? 0) - $quantidade, 4);
+        if ($linha === null || $boas <= 0) {
+            throw new DomainException('Com essa perda não sobra peça boa na ordem. Exclua a ordem e lance a baixa do material.');
+        }
+        // As perdidas da ordem ficam na unidade em que ela foi digitada; a quantidade boa, na do estoque.
+        $vezes = (float) DB::table('units')->where('id', $linha->sub_unit_id)->value('base_unit_multiplier') ?: 1.0;
+        $perdidas = round((float) $ordem->getAttribute('mfg_wasted_units') + $quantidade / $vezes, 4);
+        if ($perdidas < 0) {
+            throw new DomainException('A ordem não tem essa quantidade perdida para devolver.');
+        }
+        DB::table('purchase_lines')->where('id', $linha->id)->update(['quantity' => $boas, 'updated_at' => now()]);
+        $ordem->forceFill(['mfg_wasted_units' => $perdidas])->save();
+        $this->andamento->recalcular($ordem, $consumo);
     }
 
     public function somarNoCusto(int $empresa, Transaction $ordem, float $valor): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Suprimentos;
 
 use App\Business;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use InvalidArgumentException;
 
 /**
@@ -73,6 +74,9 @@ final class RegrasDeSuprimentos
         'inspecao_na_fabricacao' => 'Produto com ficha de inspeção só finaliza a ordem depois de aprovado.',
         'fabricacao_em_terceiro' => 'Remessa e retorno do que é feito fora, com o serviço no custo; a ordem só finaliza quando tudo volta.',
         'sobra_da_fabricacao' => 'Retalho e subproduto entram no estoque com valor, que sai do custo do produto principal.',
+        'reservar_insumo_da_ordem' => 'A ordem de fabricação em rascunho guarda o insumo dela: outra ordem ou venda só enxerga o que está livre, e a falta aparece para o comprador.',
+        'medida_da_sobra' => 'A sobra guarda medida e corrida do aço, copiada do material usado, e aparece como sugestão na próxima ordem (depende da sobra da fabricação ligada).',
+        'perda_no_terceiro' => 'Mostra as peças e o material que estão com cada terceiro; a peça perdida lá sai da quantidade da ordem e pode ser cobrada (depende da fabricação em terceiro ligada).',
         'desmontar_produto' => 'Desmontar o produto pronto e devolver os insumos ao estoque.',
         'aproveitamento_da_maquina' => 'Índice de aproveitamento (OEE) por máquina, com os motivos de parada.',
         'acerto_da_devolucao' => 'A devolução ao fornecedor pergunta de onde sai cada item e o que fazer com o valor. Abater já desconta do que falta pagar da compra, e o que sobra se paga no Financeiro; as outras opções são receber ou deixar de crédito.',
@@ -117,6 +121,9 @@ final class RegrasDeSuprimentos
         $config[self::GRUPO] = $regras;
         $business->common_settings = $config;
         $business->save();
+        if ($regra === ReservaDoInsumoDaOrdem::REGRA && ($valor === null || $valor === false)) {
+            app(ReservaDoInsumoDaOrdem::class)->soltarTodas($businessId); // sem a regra ninguém mais soltaria o que ficou guardado
+        }
     }
 
     private function conhecida(string $regra): void

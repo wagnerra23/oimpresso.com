@@ -3,7 +3,7 @@ id: requisitos-manufacturing-briefing
 module: Manufacturing
 status: parcial
 status_nota: "Migração Inertia com CUTOVER concluído em 2026-09-04 — as 5 telas servem nos endereços canônicos (/manufacturing/recipe, /production, /report, /settings, /insumos), com ?legacy=1 devolvendo o Blade no mesmo endereço e /v2/* como 301. O editor de ingredientes (US-MANU-006) entrou em 2026-10-08 atrás de ?tela=nova, com as 6 regras de tela provadas em vitest. Falta a US-MANU-007 (formulário de ordem, travada por decisão FSM). Sem pilot dedicado; provê custeio/BOM."
-updated_at: "2026-10-25"
+updated_at: "2026-12-28"
 owner: W
 related_adrs:
   - 0011-alinhamento-padrao-jana
@@ -77,6 +77,9 @@ A versão anterior afirmava "Frontend Inertia/React ❌ pendente" e "Charter pá
 | **Ordens de produção — 8 colunas do §4.5** | 🟢 **emenda (Wave 32, US-MANU-004)** — Produto/Qtd/Custo unit. + sufixo `fix` + rodapé; corrigiu N+1 do `location` que existia desde a Wave J | `Pages/Manufacturing/Index.tsx` + `ProductionService::enrichProductionRows` + `StatusBadge` domínio `producao` |
 | **Insumos — impacto reverso + simulador de preço** | 🟢 **novo (Wave 33, US-MANU-005)** — traz o backend que o §18.3 declarava faltar (`usosDoInsumo`); simulação RECALCULA pela fórmula real, não pelo atalho aditivo do protótipo | `Pages/Manufacturing/Insumos.tsx` + `RecipeController@insumos` + `RecipeBomService::{usosDoInsumo,listInsumosComUso}` |
 | **Editor de ingredientes (Inertia)** | 🟢 **entregue em 3 etapas (US-MANU-006)** — #9059 leitura · #9068 edição · #9072 excluir e link da lista. Abre em `/manufacturing/add-ingredient?variation_id=N&tela=nova`; sem `tela=nova` o endereço segue servindo a janela Blade. Servidor recalcula o custo e recusa receita vazia (#9051); só apaga receita da própria empresa (#9071). As 6 regras de tela do handoff §5 têm teste vitest/jsdom (UC-INGRED-08..13, lane `manufacturing-jsdom-gate`) | `Pages/Manufacturing/IngredientesEditor.tsx` + `RecipeController@addIngredients` (ramo `tela=nova`) + `RecipeBomService::{editorDaReceita,buscarInsumos}` |
+| **Ordem guarda o insumo** | 🧪 código e teste escritos, lane pendente (US-ESTOQUE-030); regra `reservar_insumo_da_ordem`, desligada por empresa | `app/Services/Estoque/ReservaDoInsumoDaOrdem.php`, chamado por `AndamentoDaOrdem`, `OrdemEmRascunho`, `ReaberturaDaOrdem` e `ProductionController` |
+| **Retalho com medida e corrida do aço** | 🧪 idem (US-ESTOQUE-031); regra `medida_da_sobra` | `app/Services/Suprimentos/RetalhosComMedida.php` |
+| **Perda no terceiro abate a ordem e pode ser cobrada** | 🧪 idem (US-ESTOQUE-032); regra `perda_no_terceiro` | `FabricacaoEmTerceiro` (núcleo) + `OrdemEmRascunho::perder` |
 | Charter páginas Inertia | 🟡 6 em draft (não `live`) | `Index` · `Recipes` · `Report` · `Settings` · `Insumos` · `IngredientesEditor` |
 
 ## Gaps catalogados
@@ -110,7 +113,9 @@ A versão anterior afirmava "Frontend Inertia/React ❌ pendente" e "Charter pá
 **?/100 (stale)** — última medição registrada **48/100** em 2026-05-16 (Wave Massive). O código evoluiu depois (Wave J v2 list + Wave 14/17/26/27 observ./dashboard/LGPD), então o 48 já não reflete o estado. **Não reavaliável**: a rubrica `module-grade` foi APOSENTADA em 2026-09-15 ([ADR 0399](../../decisions/0399-aposentar-rubrica-module-grade-gate-e-baseline.md)) — **não existe mais nota de módulo, nem comando que a calcule**. O 48/100 fica como último valor conhecido, datado. Anti-fabricação segue valendo — nenhum número novo foi inventado no lugar.
 
 ---
-**Atualizado:** 2026-10-20 — seção "sem nova capacidade" corrigida, decisão [W] de 13/10 registrada e estado do código confrontado com ela. [CC]
+**Atualizado:** 2026-12-28 — reserva do insumo, retalho com corrida e perda no terceiro (US-ESTOQUE-030 a 032). [W+C]
+
+**Antes:** 2026-10-20 — seção "sem nova capacidade" corrigida, decisão [W] de 13/10 registrada e estado do código confrontado com ela. [CC]
 
 **Antes:** 2026-10-09 — o editor de ingredientes (US-MANU-006) entra na tabela de capacidades e sai da lista do que segue em Blade; as 6 regras de tela do §5 ganham teste vitest (UC-INGRED-08..13). [M+C]
 
