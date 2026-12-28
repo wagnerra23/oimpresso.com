@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "842186f5d",
+  "measured_against_sha": "388d0ea5b",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -43,6 +43,7 @@
       "ResgatePontos (./_components/ResgatePontos)",
       "SaidaDeOutraLoja (./_components/SaidaDeOutraLoja)",
       "ValesPresente (./_components/ValesPresente)",
+      "acompanharOTotal (./_components/porOQueFalta)",
       "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDaFaixa (./_components/pedidoPorGrade)",
       "camposDeSubtipo (./_components/subtipoVenda)",
@@ -58,8 +59,10 @@
       "guardarVenda (./_components/semInternet)",
       "impedimento (./_components/semInternet)",
       "linhaDoCredito (./_components/adiantamentoSugerido)",
+      "linhaDoQueFalta (./_components/porOQueFalta)",
       "novoUuid (./_components/semInternet)",
       "pagoComVales (./_components/valesPresente)",
+      "porOQueFalta (./_components/porOQueFalta)",
       "precoDaBusca (./_components/precoDaBusca)",
       "refazerFaixas (./_components/pedidoPorGrade)",
       "saldoVisto (./_components/saldoVisto)",
@@ -75,7 +78,8 @@
       "type SaldoVisto (./_components/saldoVisto)",
       "type ValeNaVenda (./_components/valesPresente)",
       "useDescontosDaLoja (./_components/descontosDaLoja)",
-      "useGradeNaTroca (./_components/pedidoPorGrade)"
+      "useGradeNaTroca (./_components/pedidoPorGrade)",
+      "variacaoDaBusca (./_components/precoDaBusca)"
     ]
   },
   "hooks": [
@@ -92,7 +96,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 49,
+    "local_components": 53,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

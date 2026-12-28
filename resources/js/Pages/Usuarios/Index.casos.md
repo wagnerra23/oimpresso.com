@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta de entrada de quem acessa o ERP; usuário de outro negócio na lista ou excluído por engano é incidente.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Usuários
@@ -75,8 +75,8 @@ last_run: "2026-12-01"
 
 ## UC-USR-13 · A pessoa cria a própria senha por um link · `[T0]`
 - **Aceite:** Dado uma pessoa com login · Quando gero o link · Então quem abre cria a senha e entra pelo login · E o link
-  vale 7 dias e uma vez, não abre alterado, não sai para pessoa de outro negócio nem para quem eu não posso alterar · E o
-  sistema não manda mensagem.
+  vale 7 dias e uma vez, não abre alterado, não sai para pessoa de outro negócio nem para quem eu não posso alterar · E
+  posso mandar o convite por e-mail para a própria pessoa, e o envio fica na auditoria.
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

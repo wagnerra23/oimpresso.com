@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -147,7 +148,7 @@ class ManutencaoController extends Controller
     /** OS entregues, com o cliente no nome: o número sozinho não diz de quem é. @return list<array{id: int, nome: string, contato_id: int|null}> */
     private function entregues(int $biz): array
     {
-        return DB::table('comvis_os as o')->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+        return DB::table('comvis_os as o')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('o.business_id', $biz)->whereNull('o.deleted_at')->where('o.status_etapa', 'concluida')->orderByDesc('o.id')->limit(300)->get(['o.id', 'o.numero', 'q.contato_id', 'c.name'])
             ->map(fn ($o) => ['id' => (int) $o->id, 'nome' => implode(' · ', array_filter([(string) $o->numero, $o->name])), 'contato_id' => $o->contato_id === null ? null : (int) $o->contato_id])->all();

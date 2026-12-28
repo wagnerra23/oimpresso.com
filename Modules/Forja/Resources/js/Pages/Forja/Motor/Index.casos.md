@@ -258,7 +258,7 @@ Com taxa global S ÷ T, a chance é (s + k·S/T + 1) ÷ (t + k + 2), k = 4 casos
 Status: 🧪 (`MotorPesosGlobaisTest.php`)
 
 ## UC-MOTOR-71 · O relatório do mês compara tratado e controle por ação
-Dado casos medidos no mês, o relatório mostra por ação quantos tratados (aprovados) e quantos no controle, a taxa de sucesso de cada grupo, o R$ recuperado por caso, o ganho por caso (tratado − controle) e o R$ atribuível (ganho por caso × tratados).
+Dado casos medidos no mês, o relatório mostra por ação quantos casos do motor (todos os sorteados, aprovados ou não) e quantos no controle, a taxa de sucesso de cada grupo, o valor por caso, o ganho por caso (motor − controle) e o atribuível (ganho por caso × casos do motor).
 Status: 🧪 (`Tests/Feature/Motor/MotorRelatorioTest.php`)
 
 ## UC-MOTOR-72 · Amostra pequena não vira ganho
@@ -270,7 +270,7 @@ Dado casos da empresa 2 (inclusive da mesma ação), o relatório da empresa 1 s
 Status: 🧪 (`MotorRelatorioTest.php`)
 
 ## UC-MOTOR-74 · Só entram resultados medidos no mês
-Resultados medidos no mês anterior ou no seguinte ficam fora; tratado que não contou para o peso (não aprovado) não conta como tratado.
+Resultados medidos no mês anterior ou no seguinte ficam fora. Caso sorteado que o dono não aprovou conta; caso fora do sorteio (sem a marca `comparavel`, como os de antes da regra e os pedidos pelo dono) não conta.
 Status: 🧪 (`MotorRelatorioTest.php`)
 
 ## UC-MOTOR-75 · Gerar de novo o mesmo mês reescreve, sem duplicar
@@ -299,7 +299,7 @@ Quando o dono pergunta "por que a Gráfica Alfa está em primeiro?" (ou cita "#i
 Status: 🧪 (`MotorConversaTest.php`)
 
 ## UC-MOTOR-82 · "Quanto rendeu" compara tratado e controle em 30 dias
-A resposta conta, nos resultados medidos dos últimos 30 dias da empresa, quantas aprovadas renderam e quanto foi recuperado, contra o grupo de controle. Resultado não aprovado (não conta para o peso), mais antigo que 30 dias ou de outra empresa fica de fora. Sem medida, diz quando a medição sai.
+A resposta conta, nos resultados medidos dos últimos 30 dias da empresa, quantas aprovadas renderam, quanto foi recebido e quanto é valor estimado, ao lado do grupo de controle, e avisa que essa diferença não é o ganho do motor, porque o dono escolheu o que aprovar. Resultado não aprovado (não conta para o peso), mais antigo que 30 dias ou de outra empresa fica de fora. Sem medida, diz quando a medição sai.
 Status: 🧪 (`MotorConversaTest.php`)
 
 ## UC-MOTOR-83 · Caixa, inadimplência, vendas e furo vêm do último sinal da empresa
@@ -572,7 +572,7 @@ Em "Pergunte ao motor", "aprovo as cobranças em lote", "faz os rascunhos de com
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-189 · O resultado da semana em uma linha
-No topo da tela e no resumo da manhã de segunda-feira: "Na semana passada (dd/mm a dd/mm), o motor trouxe [valor] a mais que o grupo de controle, em N cartões aprovados." A conta usa a semana fechada (segunda a domingo) e, por tipo, o controle dos últimos 90 dias (pelo menos 10 casos). Sem caso medido ou com controle pequeno, a linha diz isso em vez de inventar número. Só a própria empresa.
+No topo da tela e no resumo da manhã de segunda-feira: "Na semana passada (dd/mm a dd/mm), o motor trouxe [valor] recebidos a mais que o grupo de controle, em N casos." O valor estimado sai em frase própria. A conta usa a semana fechada (segunda a domingo) e, por tipo, o controle dos últimos 90 dias (pelo menos 10 casos). Sem caso medido ou com controle pequeno, a linha diz isso em vez de inventar número. Só a própria empresa.
 Status: 🧪 (`MotorRelatorioTest.php` e `MotorResumoTest.php`)
 
 ## UC-MOTOR-190 · O dono pede uma tarefa na conversa e o gerente monta os cartões, sem enviar nada
@@ -1415,3 +1415,23 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperand
 ## UC-MOTOR-534 · O cartão da oficina só avisa
 O sim no cartão não aprova o orçamento nem reenvia o link: o botão abre `/oficina-auto/aprovacoes`. A área é Comercial. Sem as tabelas da oficina, a fonte fica vazia.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/OrcamentoOficinaEsperandoFonteTest.php`)
+
+## UC-MOTOR-535 · Motor sem efeito não vira ganho porque o dono aprovou os melhores casos
+Dado 20 casos do motor e 20 do controle com o mesmo resultado, e o dono tendo aprovado só os que pagaram, o relatório mostra ganho zero. Contar só os aprovados mostraria ganho que não existe (ADR 0496 item 5).
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php`)
+
+## UC-MOTOR-536 · O mesmo caso proposto de novo conta uma vez
+Proposta que expirou volta em 7 dias e o controle só em 14. Dentro do intervalo do caso, só a primeira proposta entra na comparação.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php`)
+
+## UC-MOTOR-537 · Dinheiro recebido e valor estimado nunca se somam
+Recebido é só o que sai de baixa de título ou fatura paga; o resto é estimado. Relatório, semana e conversa mostram os dois em separado, também para relatório já gravado.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php`)
+
+## UC-MOTOR-538 · Caso sorteado que o dono não aprovou também é medido
+No fim da janela o caso recusado, parqueado ou expirado ganha resultado, sem contar para o peso. Tarefa de antes da regra não é medida.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
+
+## UC-MOTOR-539 · Cobrança só conta como recebida pelo que entrou por baixa
+Título cancelado, baixa estornada, perda, desconto, baixa de antes da proposta e baixa de outra empresa não são recebimento. Conta no máximo o que estava em aberto.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php`)

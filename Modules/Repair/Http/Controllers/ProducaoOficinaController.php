@@ -87,6 +87,7 @@ class ProducaoOficinaController extends Controller
 
         $jobSheets = JobSheet::with(['status', 'technician', 'Brand', 'deviceModel'])
             ->where('business_id', $business_id)
+            ->tap(\App\Services\Acesso\LojasPermitidas::limite('repair_job_sheets.location_id'))
             ->whereIn('status_id', $statuses->pluck('id'))
             ->orderBy('created_at', 'desc')
             ->limit(200)

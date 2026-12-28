@@ -109,7 +109,7 @@ class ContactUtil extends Util
         foreach (['invoice_received' => 'sell', 'purchase_paid' => 'purchase'] as $campo => $tipo) {
             $porContato = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorContato($business_id,
                 Transaction::where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contatos->pluck('id')->all())
-                    ->where('transactions.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final')));
+                    ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())->where('transactions.type', $tipo)->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final')));
             foreach ($contatos as $contato) {
                 if (! empty($porContato[(int) $contato->id])) {
                     $contato->setAttribute($campo, (float) $contato->getAttribute($campo) + $porContato[(int) $contato->id]);
@@ -244,7 +244,7 @@ class ContactUtil extends Util
 
     public function getContactQuery($business_id, $type, $contact_ids = [])
     {
-        $query = Contact::leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id')
+        $query = Contact::leftjoin('transactions AS t', fn ($j) => $j->on('contacts.id', '=', 't.contact_id')->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t')))
                     ->leftjoin('customer_groups AS cg', 'contacts.customer_group_id', '=', 'cg.id')
                     ->where('contacts.business_id', $business_id);
 

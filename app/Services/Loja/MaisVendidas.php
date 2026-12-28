@@ -33,7 +33,7 @@ final class MaisVendidas
 
     /**
      * @param  list<int>  $lojas
-     * @return array{vendidas: list<array>, encalhadas: list<array>, tamanhos: list<array>, cores: list<array>, totais: array{pecas: float, valor: float, parado: float|null, parado_pecas: float}}
+     * @return array{vendidas: list<array>, encalhadas: list<array>, tamanhos: list<array>, cores: list<array>, totais: array{pecas: float, valor: float, parado: float|null, parado_pecas: float}, outras: array{pecas: float, valor: float}|null}
      */
     public function montar(int $biz, array $lojas, CarbonInterface $de, CarbonInterface $ate, ?int $categoria, bool $verCusto): array
     {
@@ -78,8 +78,14 @@ final class MaisVendidas
         uksort($tamanhos, fn ($a, $b) => TamanhoECor::ordem((string) $a) <=> TamanhoECor::ordem((string) $b));
         uasort($cores, fn ($a, $b) => $b['pecas'] <=> $a['pecas']);
 
+        // UC-VLOJ-807: o que vendeu e não tem linha (serviço, item sem controle de estoque, cadastro apagado, depois da linha 100)
+        // vai numa linha só, para a tabela somar o total de cima.
+        $vendidas = array_slice($vendidas, 0, self::LIMITE);
+        $resto = fn (string $campo, int $casas): float => round(array_sum(array_column($vendeu, $campo)) - array_sum(array_column($vendidas, $campo)), $casas);
+        $outras = ['pecas' => $resto('pecas', 4), 'valor' => $resto('valor', 2)];
+
         return [
-            'vendidas' => array_slice($vendidas, 0, self::LIMITE), 'encalhadas' => array_slice($encalhadas, 0, self::LIMITE),
+            'vendidas' => $vendidas, 'outras' => array_filter($outras, fn (float $n) => $n !== 0.0) === [] ? null : $outras, 'encalhadas' => array_slice($encalhadas, 0, self::LIMITE),
             'tamanhos' => $this->comParte($tamanhos), 'cores' => $this->comParte($cores),
             'totais' => ['pecas' => round(array_sum(array_column($vendeu, 'pecas')), 4), 'valor' => round(array_sum(array_column($vendeu, 'valor')), 2),
                 'parado' => $verCusto ? round($parado, 2) : null, 'parado_pecas' => round($paradoPecas, 4)],

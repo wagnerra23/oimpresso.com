@@ -24,6 +24,7 @@ not_contains:
   - "Tela \"Meus profissionais\" do paciente → Modules/Associacoes (área do associado)"
   - "Regra do conselho → Modules/LinhaCuidado (ConferenciaDoConselho, C3 · ADR 0472)"
   - "Preço e cobrança do plano de gestão → depois do piloto (ADR 0474 D8)"
+  - "Título da consulta, da guia e do repasse → Modules/Financeiro: a Clínica só PEDE pelas portas públicas CriaTituloAReceber, RecebeTituloDaOrigem e CancelaTituloDaOrigem; saldo, baixa e caixa são de lá"
   - "Menu do espaço e o recorte do ERP → app/Services/Espaco (config/espacos.php, ADR 0475/0479); busca de pessoas → app/Http/Controllers/Busca (contrato FonteDePessoas)"
 owner: wagner
 status: em construção

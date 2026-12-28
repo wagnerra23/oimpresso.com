@@ -10,6 +10,7 @@ import { ArrowDown, ArrowDownCircle, ArrowUp, ArrowUpCircle, ArrowUpDown, Refres
 import { Skeleton } from '@/Components/ui/skeleton';
 import { periodoPreset, ordenarLancamentos, type PeriodoPreset, type Ordem } from './_lib/periodo';
 import { PageHeader } from '@/Components/PageHeader';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { piiMask } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
@@ -113,6 +114,7 @@ function Index({ conta, lancamentos, filtros, totais }: Props) {
     aplicar(p);
   };
 
+  const noMenuPorRamo = useAbasNoShell(); // o título fala da aba, e o banco vai para a linha de baixo
   const presetAtivo = PRESETS.find((p) => {
     const v = periodoPreset(p.chave);
     return v.from === filtros.from && v.to === filtros.to;
@@ -123,7 +125,7 @@ function Index({ conta, lancamentos, filtros, totais }: Props) {
     <div className="fin-curadoria vendas-aplus p-6 space-y-6">
       <PageHeader
         title={`Extrato · ${conta.banco_nome}`}
-        subtitle={`${conta.nome}${conta.numero_conta ? ` · Conta ${conta.numero_conta}` : ''}`}
+        subtitle={`${noMenuPorRamo ? `${conta.banco_nome} · ` : ''}${conta.nome}${conta.numero_conta ? ` · Conta ${conta.numero_conta}` : ''}`}
         actions={
           <Button variant="outline" size="sm" onClick={() => router.visit(route('financeiro.contas-bancarias.index'))}>
             <ArrowLeft className="h-4 w-4 mr-1.5" /> Voltar para contas

@@ -108,6 +108,23 @@ it('UC-CVPNL-19 acabou o expediente, a previsão começa no dia seguinte; sem fe
     $avisa(false);
 });
 
+it('UC-CVPNL-19 sem o RH no pacote, o painel não oferece um cadastro que daria acesso negado', function () {
+    ($this->ligar)('painel_producao');
+    ($this->api)('PUT', 'recursos/painel_producao/ajustes', ['m2_por_dia' => 20])->assertOk();
+    DB::table('essentials_holidays')->where('business_id', $this->biz->id)->delete();
+    ($this->como)()->get('/comunicacao-visual/painel')->assertInertia(fn (AssertableInertia $p) => $p->where('semFeriado', true)->where('abreFeriados', false)->etc());
+});
+
+it('UC-CVPNL-23 a OS que ainda espera arte ou sinal não tem data na fila, mesmo a que nasceu antes de ligar a regra', function () {
+    $ver = fn () => array_map(fn ($p) => [$p['numero'], $p['parada'], $p['previsao'] === null], ($this->fila)());
+    DB::table('comvis_os')->where('id', $this->c->id)->update(['status_etapa' => 'producao']);
+    expect($ver())->toBe([[$this->b->numero, false, false], [$this->a->numero, false, false], [$this->c->numero, false, false]]);
+    ($this->ligar)('liberar_producao');
+    expect(DB::table('comvis_os')->where('id', $this->b->id)->value('parada_desde'))->toBeNull(); // a de antes não parou
+    DB::table('comvis_os')->where('id', $this->a->id)->update(['arte_aprovada_em' => now(), 'arte_aprovada_por' => 'Bia']);
+    expect($ver())->toBe([[$this->b->numero, true, true], [$this->a->numero, false, false], [$this->c->numero, false, false]]);
+});
+
 it('UC-CVPNL-03 trabalho urgente passa na frente e diz quem passa a atrasar', function () {
     $deLa = ($this->nova)($this->outra->id, ($this->material)($this->outra->id), 1, 1, 1, '2026-10-21');
     ($this->ligar)('painel_producao');

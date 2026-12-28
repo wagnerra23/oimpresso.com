@@ -65,7 +65,7 @@ class EscritorioController extends Controller
         $alerta = now()->startOfDay()->addDays((int) config('juridico.dias_alerta', 5));
 
         return Inertia::render('Juridico/Escritorio', [
-            'aviso' => (string) config('juridico.aviso_oab'),
+            'aviso' => (string) config('juridico.aviso_escritorio'),
             'beneficios' => collect((array) config('juridico.beneficios_alvo'))->map(fn ($rotulo, $chave) => ['valor' => $chave, 'rotulo' => $rotulo])->values(),
             'tem_perfil_oab' => $this->acesso->advogadoDo($request->user()) !== null,
             'q' => $q,
@@ -102,7 +102,7 @@ class EscritorioController extends Controller
 
         $advogado = $this->acesso->advogadoDo($request->user());
         if ($advogado === null) {
-            return back()->withErrors(['contact_id' => 'Cadastre o seu registro na OAB antes de abrir um caso.']);
+            return back()->withErrors(['contact_id' => 'Cadastre antes o seu registro na OAB, em Jurídico, na aba Casos.']);
         }
 
         $conflitos = [];
@@ -110,7 +110,7 @@ class EscritorioController extends Controller
             $cli = \Illuminate\Support\Facades\DB::table('contacts')->where('business_id', $biz)->where('id', (int) $dados['contact_id'])->first(['name', 'cpf_cnpj', 'tax_number']);
             $conflitos = app(\Modules\Juridico\Services\Escritorio\ProcessosDoCaso::class)->conflitos($biz, (string) $cli?->name, $cli?->cpf_cnpj ?: $cli?->tax_number);
             if ($conflitos !== [] && ! $request->boolean('ciente')) {
-                return back()->withErrors(['ciente' => 'Possível conflito de interesse: '.implode('; ', array_map(fn ($c) => $c['nome'].' '.$c['onde'], $conflitos)).'. Confira antes de abrir.']);
+                return back()->withErrors(['ciente' => 'Possível conflito de interesse: '.\Modules\Juridico\Services\Escritorio\ProcessosDoCaso::emFrase($conflitos).'. Confira antes de abrir.']);
             }
         }
 
@@ -179,12 +179,14 @@ class EscritorioController extends Controller
 
         return Inertia::render('Juridico/EscritorioCaso', [
             ...$acoes,
-            'aviso' => (string) config('juridico.aviso_oab'),
+            'aviso' => (string) config('juridico.aviso_escritorio'),
             'caso' => [
                 'id' => $caso->id,
                 'cliente' => $nomes[$caso->contact_id] ?? '—',
                 'beneficio' => (string) (config('juridico.beneficios_alvo')[$caso->beneficio_alvo] ?? '—'),
                 'situacao' => (string) (config('juridico.situacoes_caso')[$caso->situacao] ?? $caso->situacao),
+                // CNIS, quesitos e tempo de contribuição são do INSS: num caso cível só atrapalham.
+                'previdenciario' => in_array((string) $caso->area, ['', 'previdenciario'], true),
                 // US-JURIDICO-021: encerrar pede o resultado; exportar vale sempre (nada é apagado).
                 'encerrado' => $caso->situacao === 'encerrado',
             ],

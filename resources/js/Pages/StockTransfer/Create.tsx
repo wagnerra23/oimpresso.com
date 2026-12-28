@@ -137,7 +137,7 @@ function StockTransferCreate({
       <PageHeader
         leading={<Truck className="mr-2 inline h-5 w-5 align-middle text-primary" aria-hidden="true" />}
         title="Nova transferência de estoque"
-        subtitle="Origem → Destino dentro da mesma empresa (multi-tenant Tier 0)."
+        subtitle="Leva mercadoria de uma filial para outra. O estoque muda quando a transferência é concluída."
         actions={
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => router.visit('/stock-transfers')}>

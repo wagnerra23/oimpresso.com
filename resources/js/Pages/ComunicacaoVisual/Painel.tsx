@@ -62,6 +62,8 @@ export interface PropsDoPainel {
   m2PorDia: number | null;
   /** Nenhum feriado cadastrado no RH: a previsão da fila conta todos como dia de trabalho (UC-CVPNL-19). */
   semFeriado?: boolean;
+  /** A empresa tem o RH no pacote e a pessoa pode cadastrar feriado: sem isso o link daria acesso negado. */
+  abreFeriados?: boolean;
   podeMudar?: boolean;
   podeCadastrar?: boolean;
   fila?: PecaDaFila[];
@@ -83,7 +85,7 @@ const num = (n: number, casas = 2) => n.toLocaleString('pt-BR', { maximumFractio
 const dia = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : 'sem prazo');
 const pct = (n: number | null) => (n == null ? 'sem dado' : `${num(n, 1)}%`);
 
-export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, semFeriado = false, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao, lucro, unidades = [], unidade = null, equipes, empenhos, internet, automacao }: PropsDoPainel) {
+export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, m2PorDia, semFeriado = false, abreFeriados = false, podeMudar = false, podeCadastrar = false, fila, numeros, compra, rota, combinado, manutencao, lucro, unidades = [], unidade = null, equipes, empenhos, internet, automacao }: PropsDoPainel) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   // `ocupado` só solta quando os dados novos chegaram: antes disso a lista ainda é a velha.
@@ -125,7 +127,7 @@ export default function Painel({ bizName = 'oimpresso', ligado, dia: hoje, mes, 
             <Deferred data="fila" fallback={<Skeleton className="h-24 w-full" />}>
               {semFeriado && m2PorDia !== null && (
                 <p className="mb-2 text-sm text-muted-foreground" data-contract="sem-feriado">
-                  A previsão ainda conta os feriados como dia de trabalho. <Link href="/hrm/holiday" className="font-medium text-primary underline underline-offset-2">Cadastre os feriados da gráfica</Link>.
+                  A previsão já pula os feriados nacionais.{abreFeriados && <> Os da sua cidade, <Link href="/hrm/holiday" className="font-medium text-primary underline underline-offset-2">cadastre no RH</Link>.</>}
                 </p>
               )}
               <Fila pecas={fila ?? []} temRitmo={m2PorDia !== null} podeMudar={podeMudar} ocupado={ocupado} agir={agir} />

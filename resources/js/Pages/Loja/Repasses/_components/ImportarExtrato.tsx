@@ -55,7 +55,7 @@ export default function ImportarExtrato({ canal, nomeDoCanal, campos, obrigatori
           <SheetTitle>Importar extrato: {nomeDoCanal}</SheetTitle>
           <SheetDescription>Baixe o extrato de repasses no painel do canal, em CSV ou Excel. Nada é lançado no Financeiro.</SheetDescription>
         </SheetHeader>
-        <Stack gap={4} align="stretch" className="mt-4">
+        <Stack gap={4} align="stretch" className="px-4 pb-6">
           <Stack gap={1} align="stretch">
             <Label htmlFor="rep-arquivo">Arquivo do extrato</Label>
             <Input id="rep-arquivo" type="file" accept=".csv,.txt,.xlsx,.xls" onChange={(e) => { const a = e.target.files?.[0] ?? null; setArquivo(a); setLido(null); if (a) void ler(a); }} />

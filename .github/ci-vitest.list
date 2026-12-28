@@ -13,6 +13,7 @@ tests/js/saude-hoje-no-fuso-do-brasil.test.tsx
 # Comportamento React — Captação, editar a etapa mantém o responsável (UC-CAPTG-01)
 tests/js/captacao-etapa-responsavel.test.tsx
 # Comportamento React — Tela de gestão, valor em branco não vira zero (US-CLIN-010, US-ASSOC-060, US-JURIDICO-030)
+tests/js/flash-toast.test.ts
 tests/js/gestao-painel.test.tsx
 # Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
 tests/js/atendimento-macros-confirmar-e-busca.test.tsx
@@ -109,6 +110,7 @@ tests/js/nfe-tributacao-regra-regime.test.tsx
 tests/js/usabilidade-coletor.test.ts
 # Comportamento React — Financeiro, "hoje" é o dia de Brasília também depois das 21h (UC-FUNI-20 · UC-COB-20)
 tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
+tests/js/financeiro-nomes-da-lista.test.tsx
 # Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
 tests/js/sells-index-excluir-recusa.test.tsx
 # Comportamento React — lista de vendas, ícone de imprimir da linha imprime o recibo (UC-SIDX-09)
@@ -155,6 +157,7 @@ tests/js/ponto-colaboradores-link-config.test.tsx
 tests/js/ponto-hoje-no-fuso-do-brasil.test.tsx
 # Comportamento React — abas e sub-abas da gaveta do cliente no desenho do protótipo, pendências e endereço da nota (UC-CIDX-25 · 26 · 29..35)
 tests/js/cliente-abre-pelo-link.test.tsx
+tests/js/cliente-lista-apos-salvar.test.tsx
 tests/js/cliente-gaveta-pendencias.test.tsx
 tests/js/cliente-endereco-principal-cartao.test.tsx
 tests/js/cliente-identificacao-prototipo.test.tsx
@@ -279,7 +282,16 @@ tests/js/repair-show-timeline.test.tsx
 tests/js/repair-device-models-filtro.test.tsx
 # Comportamento React — Jurídico e Direitos, "hoje" é o dia de Brasília também depois das 21h
 tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Vendas e implantação do CRM, telas com o que o servidor manda (US-CRM-099 a 113)
+tests/js/crm-vendas-telas.test.tsx
+# Comportamento React — Atendimento completo, função desligada não aparece e o que falhou não se perde (US-WA-335)
+tests/js/caixa-unificada-atendimento-completo.test.tsx
+# Comportamento React — telas de Gestão e ponto batido sem internet (UC-COMI-02, UC-REPP-25)
+tests/gestao-telas.test.tsx
+tests/ponto-offline.test.tsx
 
 # Venda que nasceu de uma OS — valores à parte e o link da OS (UC-VSHOW-32)
 tests/js/sells-venda-da-oficina.test.tsx
+tests/js/sells-tela-da-venda.test.tsx
+tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx

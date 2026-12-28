@@ -386,7 +386,7 @@ export default function Editais({ filtros, robo_ligado, contagem, editais, pagin
             <Label htmlFor="capt-editais-busca">Buscar</Label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="capt-editais-busca" className="pl-8" placeholder="Título, órgão ou nº do edital" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <Input id="capt-editais-busca" className="cw-input-icon-left" placeholder="Título, órgão ou nº do edital" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
           </div>
         </div>

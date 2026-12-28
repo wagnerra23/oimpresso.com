@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então), provado por teste citando o id.
 por_que: a trilha de auditoria do business (listar, filtrar, não ver a de outro) é durável — não muda no refactor da tela.
 owner: wagner
-last_run: "2026-11-10"
+last_run: "2026-12-25"
 ---
 
 # Casos de Uso & Aceite — Auditoria / Index
@@ -67,6 +67,12 @@ last_run: "2026-11-10"
 - **Persona:** administrador que presta conta ao contador ou a uma auditoria.
 - **Aceite:** Dado um filtro na tela · Quando baixo com motivo · Então a planilha leva só a minha empresa e o filtro, sem fórmula ativa nas células, e a exportação fica na trilha · E motivo curto é recusado, e sem `auditoria.view` responde 403.
 - **Teste:** `AuditoriaTelasContratoTest` ("UC-AUDI-13").
+- **Status: 🧪**
+
+## UC-AUDI-14 · Ação do suporte aparece com o nome de quem fez `[T0]`
+- **Persona:** administrador da empresa que recebeu ajuda do suporte.
+- **Aceite:** Dado alguém do suporte trabalhando na conta de um usuário meu · Quando cria, muda ou apaga um registro · Então a trilha, o detalhe, a planilha e o relatório de atividade mostram quem do suporte fez e na conta de quem · E o que o próprio usuário fez segue só com o nome dele.
+- **Teste:** `AcaoDoSuporteTest` ("UC-AUDI-14").
 - **Status: 🧪**
 
 ---

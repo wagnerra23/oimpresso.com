@@ -346,6 +346,7 @@ it('US-FIN-108 · G24 · no app, os pedidos recentes da pessoa são só os das l
     $so = $this->usuarioComPermissoes(['customer.view', 'financeiro.dashboard.view'], $this->seededTenant());
     $so->givePermissionTo("location.{$this->local}");
     $recentes = function () use ($so): array {
+        Tests\Support\TokenPassport::chaves(); // sem as chaves, o resultado dependia de outro teste ter rodado antes
         Laravel\Passport\Passport::actingAs($so, [], 'api');
 
         return collect($this->getJson("/api/app/pessoas/{$this->contato}")->assertOk()->json('pedidos_recentes'))->pluck('id')->sort()->values()->all();

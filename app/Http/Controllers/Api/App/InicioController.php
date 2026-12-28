@@ -216,7 +216,7 @@ class InicioController extends Controller
     private function financeiro(User $user, int $bizId): ?array
     {
         // A mesma regra da área `financeiro` e de GET /api/app/financeiro (§10.1).
-        if (! app(FinanceiroController::class)->podeVerFinanceiro($user)) {
+        if (! app(FinanceiroController::class)->podeVerFinanceiro($user) || app(FinanceiroController::class)->somaOutrasLojas($user)) {
             return null;
         }
 

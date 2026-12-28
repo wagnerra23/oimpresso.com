@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Notifications\ConviteParaCriarSenha;
 use App\Services\Acesso\ConviteDeAcesso;
 use App\Services\Acesso\ProtecaoDeConta;
 use App\Services\Acesso\RegistroDeAcesso;
@@ -69,7 +70,7 @@ final class PessoasPorPlanilhaController extends Controller
         return response()->json(['success' => true, 'gravou' => $gravar, 'feitas' => $feitas, 'linhas' => $saida]);
     }
 
-    /** Link de sete dias e um uso. Vale como trocar a senha de alguém, então passa pela mesma proteção. */
+    /** Link de sete dias e um uso, para copiar ou, com `enviar`, por e-mail à própria pessoa. Vale como trocar a senha de alguém, então passa pela mesma proteção. */
     public function convite(Request $request, int $user): JsonResponse
     {
         abort_unless($request->user()->can('user.update'), 403);
@@ -80,6 +81,15 @@ final class PessoasPorPlanilhaController extends Controller
         }
         if ($alvo->status !== 'active' || ! $alvo->allow_login) {
             return response()->json(['success' => false, 'msg' => 'Esta pessoa não entra no sistema. Ative o login antes.'], 422);
+        }
+        if ($request->boolean('enviar')) {
+            if (trim((string) $alvo->email) === '') {
+                return response()->json(['success' => false, 'msg' => 'Esta pessoa não tem e-mail no cadastro.'], 422);
+            }
+            $alvo->notify(new ConviteParaCriarSenha($this->convite->link($alvo), (string) DB::table('business')->where('id', $biz)->value('name')));
+            app(RegistroDeAcesso::class)->aconteceu($alvo, 'convite_enviado', $biz);
+
+            return response()->json(['success' => true, 'msg' => 'Convite enviado para '.$alvo->email.'.']);
         }
         app(RegistroDeAcesso::class)->aconteceu($alvo, 'link_de_acesso_gerado', $biz);
 

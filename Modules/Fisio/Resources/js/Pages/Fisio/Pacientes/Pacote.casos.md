@@ -5,7 +5,7 @@ irmaos: Pacote.charter.md (lei) · Pacote.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o pacote vendido é dinheiro já recebido pela clínica; sessão debitada duas vezes ou título duplicado em outro módulo vira cobrança errada ao paciente.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioPacoteTelaTest."
 related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 ---
@@ -69,7 +69,7 @@ related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 
 ## UC-FPK-07 · Ligar a venda ao pacote · `must`
 - **Persona:** recepção que acabou de vender o pacote na tela de venda.
-- **Aceite:** Dado um pacote sem venda e uma venda finalizada do paciente · Quando liga a venda na aba · Então o pacote guarda o id da venda, a venda some da lista de opções e a contagem de `fin_titulos` não muda (o título é do Financeiro, pela venda).
+- **Aceite:** Dado um pacote sem venda e uma venda finalizada do paciente · Quando liga a venda na aba · Então o pacote guarda o id da venda, a venda some da lista de opções e a contagem de `fin_titulos` não muda (o título é do Financeiro, pela venda). E a cobrança sai com o número da venda ("Venda 0003"), o mesmo das outras telas.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteVendaTest.php`
 - **Status: 🧪**
 

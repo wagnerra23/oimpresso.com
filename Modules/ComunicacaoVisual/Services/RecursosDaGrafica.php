@@ -46,7 +46,7 @@ final class RecursosDaGrafica
         'faturar_partes' => ['Faturar por entrega', 'Cada entrega em partes pode virar uma venda; a venda final cobra só o que falta.'],
         'meta_equipe' => ['Meta da equipe', 'Mostra o vendido de cada equipe contra a meta e a comissão do supervisor.'],
         'limite_cliente' => ['Limite do cliente', 'Orçamento de cliente com conta vencida ou acima do limite do cadastro não vira OS.'],
-        'empenho' => ['Empenho do governo', 'Controla o saldo do empenho por material, com preço e validade.'],
+        'empenho' => ['Empenho do governo', 'Controla o saldo do empenho por material, com preço e validade. O cadastro fica no Painel, em Empenhos.'],
         'outra_unidade' => ['Produzir em outra unidade', 'A OS vendida numa unidade é produzida em outra, e a fila mostra a de cada uma.'],
         'pedido_internet' => ['Pedido pela internet', 'O cliente pede pelo link da gráfica com o preço na hora; entra como rascunho para conferir.'],
         'automacao' => ['Avisos e contas automáticas', 'Aprende o ritmo da máquina, avisa o que vai atrasar ou acabar, sugere juntar material, mostra o preço de trabalho parecido e deixa pronto o texto de retorno.'],

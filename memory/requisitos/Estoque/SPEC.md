@@ -415,3 +415,39 @@ As regras só ligavam por comando no servidor, sem dizer quem perderia algo. A t
 - [x] A regra que tiraria de alguém o que usa hoje não liga e diz o nome.
 - [x] Fica registrado quem mudou, quando e o valor anterior.
 
+### US-ESTOQUE-016 · A data do documento é a do lançamento
+
+> owner: wagner · priority: p1 · status: done · type: bug · origin: teste-na-empresa-de-demonstracao-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Services/Suprimentos/DataDoDocumento.php` · `resources/views/purchase_order/create.blade.php` · `resources/views/purchase_order/edit.blade.php` · `Modules/Manufacturing/Resources/views/production/create.blade.php`
+
+**Testado em:** `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` · `tests/Feature/Estoque/CampoDeDataDoFormularioTest.php` · `tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php` · `tests/Feature/Estoque/DatasDeslocadasCommandTest.php`
+
+O formulário antigo de pedido, compra, devolução, transferência e ordem nascia com 3 horas a mais, e abrir para editar somava outras 3 a cada vez que se salvava. A [ADR 0066](../../decisions/0066-format-date-shift-3h-preservado-legacy-clientes.md) guarda a diferença só no que se mostra, nunca no que se grava: o campo do formulário passa a ter a hora certa em todas as empresas. Nas listas e fichas, a hora certa é a regra `hora_certa_nas_listas`, que nasce desligada.
+
+**Aceite:**
+- [x] O campo de data nasce com a hora de agora.
+- [x] Abrir e salvar não muda a data nem a entrega prometida.
+- [x] A lista mostra a hora do lançamento só na empresa que liga a regra; nas outras, a de sempre.
+- [x] Nenhuma data gravada é corrigida.
+- [x] Editar venda, despesa, agenda do CRM, tarefa, ordem da assistência, desconto no extrato, lançamento da conta e pagamento da folha: o campo traz a hora certa, e nenhum formulário novo volta a somar (UC-SUPRI-68, UC-SEDIT-41). As telas antigas de presença ficam de fora.
+- [x] `php artisan documentos:datas-deslocadas` conta, por empresa, as vendas e compras editadas com a data adiantada, e quantas mudaram de dia ou de mês. Só lê; corrigir o que está gravado é decisão à parte (UC-SUPRI-69).
+
+### US-ESTOQUE-017 · A devolução ao fornecedor desconta do que se deve na compra
+
+> owner: wagner · priority: p1 · status: done · type: story · origin: teste-na-empresa-de-demonstracao-2026-12-25
+> blocked_by: —
+
+**Implementado em:** `app/Domain/Devolucao/Services/FinanceiroDaDevolucaoCompra.php` · `app/Domain/Devolucao/Services/ConsultaDevolucoesCompra.php` · `resources/js/Pages/PurchaseReturn/_components/AcertoFinanceiroCompra.tsx`
+
+**Testado em:** `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` · `tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx` · `tests/js/estoque-compras-usabilidade.test.tsx`
+
+O valor devolvido virava um "a receber" à parte e a compra seguia a pagar inteira: quem pagava pela lista pagava a mais. O acerto (abater, receber ou crédito) existia só por configuração do servidor e ainda pedia para agrupar à mão. A regra `acerto_da_devolucao`, por empresa e desligada, traz o acerto para a tela e faz o "abater" descontar na hora, da parcela que vence primeiro, só até cobrir o valor. Cancelar a devolução desfaz. Sem a regra nenhum valor muda; a lista de compras passa a avisar a devolução a acertar.
+
+**Aceite:**
+- [x] Compra de 300,00 com 20,00 devolvidos fica a pagar 280,00, na lista e no Financeiro.
+- [x] A segunda devolução desconta do que sobrou; cancelar na ordem volta ao valor de antes.
+- [x] Conta que sobrou já paga impede o cancelamento, com o motivo.
+- [x] Abatimento em duas ou mais parcelas fecha no centavo, na compra e na venda agrupada (UC-SUPRI-67, US-FIN-096).
+- [x] Devolução em aberto aparece "Em aberto", não "vencido".

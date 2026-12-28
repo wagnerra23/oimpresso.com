@@ -45,7 +45,7 @@ final class SituacaoDoAcesso
             return (string) __('lang_v1.login_not_allowed');
         }
         // SUPERADMIN: Business não tem escopo por empresa; a consulta é pela empresa da própria pessoa.
-        if (config('acesso.encerrar_empresa_desativada')
+        if (app(RegrasDaEmpresa::class)->vale('encerrar_empresa_desativada', (int) $pessoa->business_id)
             && ! Business::query()->whereKey($pessoa->business_id)->where('is_active', 1)->exists()) {
             return (string) __('lang_v1.business_inactive');
         }

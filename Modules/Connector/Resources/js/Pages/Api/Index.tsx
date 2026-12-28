@@ -41,6 +41,7 @@ import { nomesQuePerdem, type TokenUso } from './_components/quemUsaTexto';
 interface Client {
   id: number; name: string; user_name: string; created_at: string | null; active_tokens_24h: number;
   tokens: TokenUso[]; tokens_resto: number; regras: RegrasDoClient | null;
+  uso?: { chamadas: number; erros: number; ultimo_erro: string | null } | null;
 }
 interface Credencial { id: number; name: string; secret: string }
 interface Props {
@@ -168,7 +169,7 @@ function ApiIndex({ clients, is_demo, endpoints_count, credencial, areas, endpoi
               {lista.map((c) => (
                 <tr key={c.id} className="border-b">
                   <td className="py-2 font-mono">{c.id}</td>
-                  <td><div className="font-medium">{c.name}</div><div className="text-xs text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div>{c.regras ? <div className="text-xs text-muted-foreground">{resumoDasRegras(c.regras, areas)}</div> : null}</td>
+                  <td><div className="font-medium">{c.name}</div><div className="text-xs text-muted-foreground">por {c.user_name} · redirecionamento http://localhost</div>{c.regras ? <div className="text-xs text-muted-foreground">{resumoDasRegras(c.regras, areas)}</div> : null}{c.uso ? <div className="text-xs text-muted-foreground">{c.uso.chamadas.toLocaleString('pt-BR')} chamadas em 30 dias, {c.uso.erros ? `${c.uso.erros.toLocaleString('pt-BR')} com erro (último: ${c.uso.ultimo_erro})` : 'nenhuma com erro'}</div> : null}</td>
                   <td><span className="font-mono text-xs">•••• guardado</span> <span className="text-xs text-muted-foreground">não é exibível</span></td>
                   <td className="text-right tabular-nums">{c.active_tokens_24h > 0 ? c.active_tokens_24h : '—'}</td>
                   <td className="tabular-nums">{dataCurta(c.created_at)}</td>

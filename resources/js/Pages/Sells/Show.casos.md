@@ -5,9 +5,12 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): a página lista o que entrou pelo Financeiro (UC-VSHOW-34), não oferece NF-e em venda só de serviço (UC-VSHOW-35) e junta registros repetidos do histórico (UC-VSHOW-36).
+     Nenhum UC anterior muda de texto. -->
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): os papéis da venda saíam em branco e com dados de exemplo (UC-VSHOW-42 e 43, novos). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a venda recebida pelo Financeiro mostra o valor pago e, sem pagamento lançado, diz "Recebida pelo Financeiro" e quanto falta (UC-SH-21, em `Index.casos.md`).
      UC-VSHOW-31 reexecutado e passa. Nenhum UC desta tela muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): a tela passou a listar os valores à parte da venda (UC-VSHOW-32). Os outros UCs não mudam de texto. -->
@@ -162,6 +165,25 @@ Status: 🧪 (nasce sem run). Até 2026-12-24 o segundo passo da janela mostrava
 **Dado** uma venda fechada, **quando** avanço para a prévia, **então** o XML vem do mesmo código da emissão, sem gastar número
 nem enviar, e a janela avisa nota do mesmo cliente e valor nos últimos 7 dias, nota já autorizada e preço 5 vezes acima ou abaixo do cadastro.
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — `UC-VSHOW-41`.
+
+## UC-VSHOW-42 · O resumo, o recibo de 80mm e o orçamento A4 saem no papel, e só eles · `must`
+
+Status: 🧪 (nasce sem run). Até 2026-12-28 os três saíam em branco: a regra que esconde o sistema na impressão escondia também o pai da folha.
+**Dado** uma venda aberta, **quando** abro "Recibo térmico (80mm)" ou "Orçamento A4" no menu Imprimir, ou "Resumo" na gaveta, e mando imprimir,
+**então** o papel traz a folha inteira, sem menu, botões nem página em branco; o recibo usa o papel escolhido na impressora e os outros saem em A4;
+fechada a folha, imprimir qualquer outra tela não muda.
+- **Âncora:** o papel do balcão entregue ao cliente (`_components/FolhaParaImprimir.tsx`, `resources/css/sells-kb975-print.css`).
+- **Teste:** `e2e/sells-venda-impressa.spec.ts` (navegador, mídia de impressão e PDF) e `tests/js/sells-papel-da-venda.test.tsx` — `UC-VSHOW-42`.
+
+## UC-VSHOW-43 · O papel diz só o que está gravado, e a conta fecha com o total · `must`
+
+Status: 🧪 (nasce sem run). Antes, toda empresa imprimia o mesmo endereço, telefone e inscrição de exemplo, e o orçamento prometia prazo, revisão,
+imposto e validade que ninguém tinha escrito.
+**Dado** uma venda da loja, **quando** abro um dos papéis, **então** ele traz nome, CNPJ (o da loja ou, sem ele, o da empresa), inscrição, endereço e
+contato do cadastro, e o que não está cadastrado não vira linha; as condições do orçamento são a observação da venda e, sem observação, não há condição;
+itens, frete, desconto e acréscimo somam o total gravado; cada forma de pagamento sai já sem o troco. Loja de outra empresa nunca entra.
+- **Âncora:** Tier 0 multi-tenant (ADR 0093); o papel entregue ao cliente é promessa da empresa, não do sistema.
+- **Teste:** `tests/Feature/Sells/EmpresaNoPapelContratoTest.php` e `tests/js/sells-papel-da-venda.test.tsx` — `UC-VSHOW-43`.
 
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: ao reabrir um orçamento, quer ver com que custo ele foi calculado e quanto da margem sobrou com o custo de hoje.
@@ -497,6 +519,45 @@ Status: 🧪
 
 - **Âncora:** ensaio de demonstração da gráfica de 2026-12-24 · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` (grava a nota).
 - **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` · `tests/Feature/Sells/VendaAbertaDiretoContratoTest.php` — `UC-VSHOW-31 …`.
+
+Status: 🧪
+
+## UC-VSHOW-34 · A venda mostra o que entrou pelo Financeiro numa lista própria · `must`
+
+**Dado** uma venda recebida, no todo ou em parte, pela tela do Financeiro
+**Quando** abro a venda (página ou gaveta)
+**Então** leio "Recebido pelo Financeiro" com data, forma e valor de cada baixa, só para leitura
+**E** ela não aparece entre os pagamentos da venda, nem repete o pagamento ou o boleto que já está lá
+**E** a baixa desfeita não aparece
+**E** o recibo de 80 mm e o resumo impressos trazem também essas formas; desconto e imposto retido na baixa não são forma de pagar no resumo.
+
+- **Âncora:** UC-SH-21 (o pago é o maior entre a venda e o Financeiro, nunca a soma) · `PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda()`.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` · `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-34 …`.
+- **Fora:** o recebido na parcela de um agrupamento é do grupo, não da venda: segue o aviso de olhar no Financeiro.
+
+Status: 🧪
+
+## UC-VSHOW-35 · Venda só de serviço não oferece NF-e nem conta em peças · `must`
+
+**Dado** uma venda em que todos os itens são serviço (pela natureza que o contador decidiu ou, sem ela, pelo tipo do item no cadastro)
+**Quando** abro a venda ainda sem nota
+**Então** a próxima ação oferece só a NFS-e, e a quantidade do serviço sai sem unidade ("1", e não "1 Pc(s)")
+**E** com uma mercadoria na venda, ou na dúvida, nada muda: as duas notas continuam.
+
+- **Âncora:** `SeparacaoNotasDaVenda` (US-NFE-069): a natureza decidida pelo contador vale sobre o cadastro.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` · `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-35 …`.
+
+Status: 🧪
+
+## UC-VSHOW-36 · O histórico não repete a mesma gravação · `should`
+
+**Dado** uma gravação que deixou três registros iguais da mesma pessoa em poucos segundos
+**Quando** abro o Histórico
+**Então** leio uma linha só; os registros continuam guardados
+**E** de outra pessoa, de outro minuto ou de outro tipo, cada um tem a sua linha, e dois pagamentos iguais são sempre duas linhas.
+
+- **Âncora:** defeito visto em produção ("Venda alterada" repetida).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-VSHOW-36 …`.
 
 Status: 🧪
 

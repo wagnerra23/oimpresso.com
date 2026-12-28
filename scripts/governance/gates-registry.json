@@ -1067,6 +1067,14 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-24 'Pode ligar tudo', primeiro na demonstração; a sessão não tem SSH nem login"
+    },
+    "legacy-migration-tests.yml": {
+      "nome": "Importadores do Delphi (testes Python)",
+      "classe": "gate",
+      "terminal": "advisory",
+      "anchor": "sinal de custo 2026-12-24: oito defeitos nos importadores (cliente, saldo, nota e data errados ao repetir a carga) com o CI verde, porque os testes de scripts/legacy-migration/tests só rodavam à mão. Bancos de mentira em memória, nenhum dado real.",
+      "promote_by": "2027-03-25",
+      "promote_by_razao": "Nasce advisory (ADR 0275); reavaliar com o histórico de execuções."
     }
   }
 }

@@ -170,6 +170,52 @@ describe('UC-RBCTR-35 — a tela Contratos', () => {
     expect(corpo(f, 0)).toEqual({ de: '2030-12', ate: '2030-12', gasto_centavos: 60000 });
   });
 
+  it('UC-RBCTR-89 a janela rola por dentro: num formulário comprido, Salvar não fica fora da tela', async () => {
+    servidor({ '/7/contrato': [200, { ...contrato, funcoes: { ...contrato.funcoes, vigencia: true } }] });
+    render(<ContratoBloco subId={7} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dados do contrato' }));
+    const janela = await screen.findByRole('dialog');
+    expect(janela.className).toMatch(/max-h-\[calc\(100dvh/);
+    expect(janela.className).toContain('overflow-y-auto');
+    expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeTruthy();
+  });
+
+  it('UC-RBCTR-89 valor combinado para frente diz "A partir de", e a página do cliente abre pela tela', async () => {
+    servidor({ '/7/contrato': [200, { ...contrato, valores_futuros: [{ a_partir_de: '2031-03-10', centavos: 32000 }], link_do_cliente: 'https://exemplo.test/c/1' }] });
+    const { container } = render(<ContratoBloco subId={7} />);
+    expect((await screen.findByRole('link', { name: 'Ver a página do cliente' })).getAttribute('href')).toBe('https://exemplo.test/c/1');
+    expect(container.textContent).toContain('A partir de 10/03/2031');
+    expect(container.textContent).not.toContain('Desde 10/03/2031');
+  });
+
+  it('UC-RBCTR-89 números: a previsão soma num valor só, e "Ligue" só aparece com a foto do mês desligada', () => {
+    const numeros = { previsao: { '2031-01': { contratado: 20000, suposto: 10000 } }, medias: { clientes: 2, por_cliente: 12500, meses_de_quem_esta: 3, meses_de_quem_saiu: null }, contas: [], motivos: [], entrada: [], competencia: {},
+      permanencia: [], comissoes: { vendedores: [], revendas: [] }, movimento: null };
+    const foto = (ligada: boolean) => ({ ...funcoes, lista: [{ nome: 'foto_do_mes', texto: 'Guarda o mês.', ligada }] });
+    const { rerender, container } = render(<Contratos aba="numeros" podeLigar podeMexer podeReajustar eu={1} funcoes={foto(false)} numeros={numeros} />);
+    expect(screen.getByText(/Ligue "Foto do mês" em Funções/)).toBeTruthy();
+    expect(container.textContent).toMatch(/R\$\s300,00/);
+    rerender(<Contratos aba="numeros" podeLigar podeMexer podeReajustar eu={1} funcoes={foto(true)} numeros={numeros} />);
+    expect(screen.queryByText(/Ligue "Foto do mês"/)).toBeNull();
+    expect(screen.getByText(/A foto sai sozinha/)).toBeTruthy();
+  });
+
+  it('UC-RBCTR-88 a lista de cupons mostra o uso, e Encerrar pede confirmação', async () => {
+    const f = servidor({ 'contratos/cupons/3/encerrar': [200, { msg: 'Cupom FICTICIO5 encerrado.' }] });
+    const comCupom = { ...funcoes, lista: [{ nome: 'cupom', texto: 'Cupom.', ligada: true }] };
+    const cupons = [{ id: 3, codigo: 'FICTICIO5', percentual: 5, centavos: null, vezes: 2, usados: 1, limite: 10, valido_ate: null, vale: true },
+      { id: 2, codigo: 'VELHO', percentual: null, centavos: 1000, vezes: null, usados: 4, limite: 4, valido_ate: '2030-12-31', vale: false }];
+    const { rerender } = render(<Contratos aba="funcoes" podeLigar podeMexer podeReajustar={false} eu={1} funcoes={comCupom} cupons={cupons} />);
+    expect(screen.getByText('5,00% em 2 faturas')).toBeTruthy();
+    expect(screen.getByText('4 de 4')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Encerrar' })).toBeNull();
+    rerender(<Contratos aba="funcoes" podeLigar podeMexer podeReajustar eu={1} funcoes={comCupom} cupons={cupons} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Encerrar' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['cupons'] }));
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it('UC-RBCTR-48 a IA só entra no clique, com a função ligada, e a lista de sinais continua ali', async () => {
     const f = servidor({ 'contratos/risco/ia': [200, { clientes: [{ id: 7, por_que: 'Tem 2 faturas vencidas.', fazer: 'Ligue hoje.' }] }] });
     const comRisco = { ...agenda, reajustes: [], lotes: [], risco: [{ id: 7, cliente: 'Cliente Ficticio', motivos: ['2 faturas vencidas'], centavos: 10000 }] };

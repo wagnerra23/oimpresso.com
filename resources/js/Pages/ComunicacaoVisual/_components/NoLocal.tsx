@@ -15,7 +15,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { BotaoDeFoto, CampoRotulado, Recusa } from './campo';
 import { LinkPronto } from './Formulario';
-import { API, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from '../_lib/campo';
+import { API, ate3Casas, brl, chamar, ddmm, hora, medidaDigitada, useAcao } from '../_lib/campo';
 
 interface Ocorrencia { id: number; tipo: string; descricao: string; responsavel: string | null; acerto: string | null; custo: number | null; resolvida: boolean; quando: string; dados: Record<string, unknown> | null; fotos: { id: number; url: string }[] }
 interface Extra { id: number; descricao: string; valor: number | null; situacao: string; decidido_por: string | null }
@@ -97,7 +97,7 @@ export function NoLocal({ id, campo, pode, telefone = null }: { id: number; camp
                 <li key={o.id} className="py-2">
                   <Inline wrap gap={2}><b>{NOME[o.tipo] ?? o.tipo}</b><span className="text-xs text-muted-foreground">{ddmm(o.quando)} {hora(o.quando)}</span>{o.tipo === 'dano' && <Badge variant={o.resolvida ? 'success' : 'warning'} className="ml-auto">{o.resolvida ? 'Acertado' : 'Em aberto'}</Badge>}{o.dados?.desfeito_em != null && <Badge variant="neutral" className="ml-auto">Desfeito, voltou ao estoque</Badge>}{pode && o.tipo === 'material' && o.dados?.desfeito_em == null && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => void agir(() => chamar('POST', `${api}/material/${o.id}/desfazer`, {}))}>Foi engano, devolver</Button>}</Inline>
                   <span>{o.descricao}</span>
-                  <span className="block text-xs text-muted-foreground">{[o.responsavel && DE_QUEM[o.responsavel], o.custo ? brl(o.custo) : null, o.acerto, ...Object.entries(o.dados ?? {}).filter(([k]) => ['clima', 'assinado_por', 'quantidade'].includes(k)).map(([, v]) => String(v)), o.dados?.avanco_pct != null ? `${String(o.dados.avanco_pct)}% pronto` : null].filter(Boolean).join(' · ')}</span>
+                  <span className="block text-xs text-muted-foreground">{[o.responsavel && DE_QUEM[o.responsavel], o.custo ? brl(o.custo) : null, o.acerto, ...Object.entries(o.dados ?? {}).filter(([k]) => ['clima', 'assinado_por'].includes(k)).map(([, v]) => String(v)), o.dados?.quantidade != null ? [ate3Casas(Number(o.dados.quantidade)), o.dados.unidade].filter(Boolean).join(' ') : null, o.dados?.local ? `saiu de ${String(o.dados.local)}` : null, o.dados?.avanco_pct != null ? `${String(o.dados.avanco_pct)}% pronto` : null].filter(Boolean).join(' · ')}</span>
                   {o.fotos.length > 0 && <Inline wrap gap={2} className="mt-1">{o.fotos.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={`Foto: ${o.descricao}`} className="h-16 w-16 rounded object-cover" loading="lazy" /></a>)}</Inline>}
                   {o.tipo === 'dano' && !o.resolvida && campo.pode_acertar && acerto?.id !== o.id && <Button type="button" size="sm" variant="outline" className="mt-1 mr-2 h-10" onClick={() => setAcerto({ id: o.id, texto: o.acerto ?? '' })}>Marcar como acertado</Button>}
                   {acerto?.id === o.id && (
@@ -132,7 +132,7 @@ export function NoLocal({ id, campo, pode, telefone = null }: { id: number; camp
           )}
           {(abrir === 'dano' || abrir === 'diario') && <Conto tipo={abrir} ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(() => chamar('POST', `${api}/ocorrencias`, d))} />}
           {!riscoAqui && abrir === 'risco' && formDeRisco}
-          {abrir === 'material' && <Material ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(() => chamar('POST', `${api}/material`, d))} />}
+          {abrir === 'material' && <Material instalacao={id} ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(() => chamar('POST', `${api}/material`, d))} />}
           {abrir === 'extra' && <PedirExtra ocupado={ocupado} onDesistir={() => setAbrir(null)} onSalvar={(d) => feito(async () => setLink({ extra: null, url: (await chamar<{ link: string }>('POST', `${api}/extras`, d)).link }))} />}
         </Stack>
       </CardContent>
@@ -181,18 +181,23 @@ function Risco({ ocupado, onDesistir, onSalvar }: FormProps) {
   );
 }
 
-function Material({ ocupado, onDesistir, onSalvar }: FormProps) {
+interface MaterialAchado { id: number; nome: string; unidade?: string | null; local?: number | null; locais?: { id: number; nome: string; saldo: number }[] }
+
+function Material({ instalacao, ocupado, onDesistir, onSalvar }: FormProps & { instalacao: number }) {
   const [busca, setBusca] = useState('');
-  const [achados, setAchados] = useState<{ id: number; nome: string }[] | null>(null);
+  const [achados, setAchados] = useState<MaterialAchado[] | null>(null);
   const [procurado, setProcurado] = useState('');
-  const [f, setF] = useState({ id: '', q: '' });
-  async function procurar() { setF({ ...f, id: '' }); setProcurado(busca.trim()); setAchados((await chamar<{ data: { id: number; nome: string }[] }>('GET', `${API}/equipe-de-rua/materiais?q=${encodeURIComponent(busca)}`).catch(() => ({ data: [] }))).data); }
+  const [f, setF] = useState({ id: '', q: '', local: '' });
+  const m = achados?.find((a) => String(a.id) === f.id);
+  const locais = m?.locais ?? [];
+  async function procurar() { setF({ ...f, id: '' }); setProcurado(busca.trim()); setAchados((await chamar<{ data: MaterialAchado[] }>('GET', `${API}/equipe-de-rua/materiais?q=${encodeURIComponent(busca)}&instalacao=${instalacao}`).catch(() => ({ data: [] }))).data); }
   return (
-    <Stack asChild gap={2}><form aria-label="Material gasto" onSubmit={(e) => { e.preventDefault(); onSalvar({ variation_id: Number(f.id), quantidade: medidaDigitada(f.q) }); }}>
+    <Stack asChild gap={2}><form aria-label="Material gasto" onSubmit={(e) => { e.preventDefault(); onSalvar({ variation_id: Number(f.id), quantidade: medidaDigitada(f.q), location_id: Number(f.local) || null }); }}>
       <Inline gap={2}><Input aria-label="Procurar material" placeholder="Parafuso, silicone, fita" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void procurar(); } }} /><Button type="button" size="sm" variant="outline" onClick={procurar}>Procurar</Button></Inline>
       {achados?.length === 0 && <p role="status" className="text-sm">Não achei {procurado ? `“${procurado}”` : 'nenhum produto'} no estoque. Tente outra palavra, ou cadastre o produto com controle de estoque.</p>}
-      {achados !== null && achados.length > 0 && <Select value={f.id} onValueChange={(id) => setF({ ...f, id })}><SelectTrigger aria-label="Material"><SelectValue placeholder="Escolha o material" /></SelectTrigger><SelectContent>{achados.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.nome}</SelectItem>)}</SelectContent></Select>}
-      <CampoRotulado id="mt-q" rotulo="Quanto gastou"><Input id="mt-q" inputMode="decimal" required value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></CampoRotulado>
+      {achados !== null && achados.length > 0 && <Select value={f.id} onValueChange={(id) => setF({ ...f, id, local: String(achados.find((a) => String(a.id) === id)?.local ?? '') })}><SelectTrigger aria-label="Material"><SelectValue placeholder="Escolha o material" /></SelectTrigger><SelectContent>{achados.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.nome}</SelectItem>)}</SelectContent></Select>}
+      {locais.length > 1 && <CampoRotulado id="mt-local" rotulo="De onde saiu"><Select value={f.local} onValueChange={(local) => setF({ ...f, local })}><SelectTrigger id="mt-local"><SelectValue placeholder="Escolha" /></SelectTrigger><SelectContent>{locais.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.nome}: {l.saldo.toLocaleString('pt-BR')} {m?.unidade ?? ''}</SelectItem>)}</SelectContent></Select></CampoRotulado>}
+      <CampoRotulado id="mt-q" rotulo={m?.unidade ? `Quanto gastou (${m.unidade})` : 'Quanto gastou'}><Input id="mt-q" inputMode="decimal" required value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></CampoRotulado>
       {f.id === '' && <p className="text-xs text-muted-foreground">Procure e escolha o material para dar baixa.</p>}
       <Botoes ocupado={ocupado || f.id === ''} onDesistir={onDesistir} rotulo="Dar baixa" />
     </form></Stack>

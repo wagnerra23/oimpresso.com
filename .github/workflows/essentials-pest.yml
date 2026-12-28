@@ -43,6 +43,11 @@ on:
       - 'tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php'
       - 'tests/fixtures/folha-casos-verdade/**'
       - 'tests/Feature/Essentials/**'
+      - 'tests/Feature/GestaoPessoas/**'
+      - 'tests/Support/GestaoFixture.php'
+      - 'app/Services/Gestao/**'
+      - 'app/Services/Sells/RegrasDeComissao.php'
+      - 'app/Http/Controllers/Gestao/**'
       - 'app/Contracts/Tarefas/**'
       - 'app/Http/Controllers/Api/App/TarefasController.php'
       - 'resources/js/Pages/Essentials/**'
@@ -77,6 +82,11 @@ jobs:
               - 'tests/Feature/Calculo/FolhaCasosVerdadeFixturesTest.php'
               - 'tests/fixtures/folha-casos-verdade/**'
               - 'tests/Feature/Essentials/**'
+              - 'tests/Feature/GestaoPessoas/**'
+              - 'tests/Support/GestaoFixture.php'
+              - 'app/Services/Gestao/**'
+              - 'app/Services/Sells/RegrasDeComissao.php'
+              - 'app/Http/Controllers/Gestao/**'
               - 'app/Contracts/Tarefas/**'
               - 'app/Http/Controllers/Api/App/TarefasController.php'
               - 'resources/js/Pages/Essentials/**'
@@ -148,6 +158,7 @@ jobs:
             tests/Feature/Essentials/MessagesIndexContratoTest.php \
             tests/Feature/Essentials/RemindersIndexContratoTest.php \
             tests/Feature/Essentials/TodoIndexContratoTest.php \
+            tests/Feature/GestaoPessoas/ \
             --colors=always
 
 

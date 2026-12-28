@@ -127,8 +127,10 @@ module: NfeBrasil
 - [TributacaoTemplateService.php](../../../Modules/NfeBrasil/Services/Tributacao/TributacaoTemplateService.php)
 - [TributoCalculado.php](../../../Modules/NfeBrasil/Services/Tributacao/TributoCalculado.php)
 - [AvisosAntesDeEmitir.php](../../../Modules/NfeBrasil/Services/Venda/AvisosAntesDeEmitir.php)
+- [CidadesDaNota.php](../../../Modules/NfeBrasil/Services/Venda/CidadesDaNota.php)
 - [ComplementosDaNota.php](../../../Modules/NfeBrasil/Services/Venda/ComplementosDaNota.php)
 - [DadosDaVendaNaNota.php](../../../Modules/NfeBrasil/Services/Venda/DadosDaVendaNaNota.php)
+- [PedidoDoCliente.php](../../../Modules/NfeBrasil/Services/Venda/PedidoDoCliente.php)
 
 ## Models / Entities
 
@@ -185,6 +187,7 @@ module: NfeBrasil
 
 - [AcertarContadorNfceCommand.php](../../../Modules/NfeBrasil/Console/Commands/AcertarContadorNfceCommand.php)
 - [AtualizarNcmCommand.php](../../../Modules/NfeBrasil/Console/Commands/AtualizarNcmCommand.php)
+- [ConferirCidadesCommand.php](../../../Modules/NfeBrasil/Console/Commands/ConferirCidadesCommand.php)
 - [EnviarXmlContadorCommand.php](../../../Modules/NfeBrasil/Console/Commands/EnviarXmlContadorCommand.php)
 - [FuncoesDoFiscalCommand.php](../../../Modules/NfeBrasil/Console/Commands/FuncoesDoFiscalCommand.php)
 - [ImportarRegrasCsvCommand.php](../../../Modules/NfeBrasil/Console/Commands/ImportarRegrasCsvCommand.php)
@@ -192,6 +195,7 @@ module: NfeBrasil
 - [MoverArquivosFiscaisCommand.php](../../../Modules/NfeBrasil/Console/Commands/MoverArquivosFiscaisCommand.php)
 - [NfeHealthCommand.php](../../../Modules/NfeBrasil/Console/Commands/NfeHealthCommand.php)
 - [PuxarDfesRecebidosCommand.php](../../../Modules/NfeBrasil/Console/Commands/PuxarDfesRecebidosCommand.php)
+- [ReceberCertificadoDoDelphiCommand.php](../../../Modules/NfeBrasil/Console/Commands/ReceberCertificadoDoDelphiCommand.php)
 - [RetentarContingenciaCommand.php](../../../Modules/NfeBrasil/Console/Commands/RetentarContingenciaCommand.php)
 
 ## Providers

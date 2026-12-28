@@ -242,3 +242,21 @@ it('UC-MOTOR-528 · aviso fora do sorteio aparece mesmo com caso de controle ant
     Tarefa::query()->create(array_merge($antigo->only(['objetivo', 'acao_tipo', 'acao_chave', 'chave', 'titulo', 'explicacao', 'rs_em_jogo', 'chance', 'urgencia', 'minutos_dono', 'risco', 'pontuacao', 'grupo', 'aviso', 'status']), ['business_id' => 99, 'ciclo_data' => '2026-12-12']));
     expect($rodar(99, '2026-12-12')['criadas'])->toBe(0);
 });
+
+it('UC-MOTOR-538 · caso sorteado que o dono não aprovou também é medido, sem mexer no peso', function () {
+    motorRodar(1, '2026-12-12');
+    $dela = Tarefa::query()->where('business_id', 1)->get();
+    expect($dela)->toHaveCount(2)
+        ->and($dela->every(fn (Tarefa $t) => ($t->explicacao['comparavel'] ?? null) === 14))->toBeTrue();
+    Tarefa::query()->where('business_id', 1)->update(['status' => Tarefa::RECUSADA, 'decidida_em' => now()]);
+    // Recusada de antes da regra, sem a marca: segue sem medição.
+    $antiga = $dela->first()->replicate()->fill(['ciclo_data' => '2026-12-11', 'chave' => 'cliente:antigo', 'status' => Tarefa::RECUSADA, 'explicacao' => ['titulos' => [1 => 3000.0]]]);
+    $antiga->save();
+
+    motorRodar(1, '2026-12-26');
+
+    $medidos = Resultado::query()->where('business_id', 1)->get();
+    expect($medidos->pluck('tarefa_id')->sort()->values()->all())->toBe($dela->pluck('id')->sort()->values()->all())
+        ->and($medidos->every(fn (Resultado $r) => $r->contou_para_peso === false))->toBeTrue()
+        ->and(Peso::query()->where('business_id', 1)->count())->toBe(0);
+});

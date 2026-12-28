@@ -201,6 +201,7 @@ it('permissão para excluir adiantamento', function () {
 
 it('UC-SPASSO-03 · o limite de códigos errados é um só na tela e no aplicativo', function () {
     $fator = app(SegundoFator::class);
+    $this->travelTo(now()->startOfMinute()->addSeconds(10)); // o código vale 30 s: parado, a virada não cai no meio do teste
     $passo = fn (int $mais) => intdiv(now()->getTimestamp(), 30) + $mais;
     $segredo = $fator->preparar($this->pessoa);
     $fator->ligar($this->pessoa, $fator->codigo($segredo, $passo(-1)));
@@ -219,6 +220,7 @@ it('UC-SPASSO-03 · o limite de códigos errados é um só na tela e no aplicati
 
 it('UC-SPASSO-01 · ordem dos passos: código e depois senha', function () {
     $fator = app(SegundoFator::class);
+    $this->travelTo(now()->startOfMinute()->addSeconds(10)); // o código vale 30 s: parado, a virada não cai no meio do teste
     $fator->ligar($this->pessoa, $fator->codigo($fator->preparar($this->pessoa), intdiv(now()->getTimestamp(), 30)));
     refEntrar($this, $this->pessoa);
     $this->post('/acesso/confirmar/senha', ['atual' => 'Senha-atual-1', 'nova' => 'Outra-senha-9', 'nova_confirmation' => 'Outra-senha-9'])->assertRedirect(route('acesso.passo.ver'));

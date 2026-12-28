@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-24 (G-6): crediário no balcão. Com a chave `crediario`, a venda a prazo é dividida em parcelas e guarda quem retirou
@@ -1007,6 +1007,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-25 · [W+C] Revalidado (G-6): junção com a loja de roupa; de novo aqui, só a observação da proposta aceita, que entra preenchida na venda. Testes de tela da lista do CI verdes (1.353). last_run 2026-12-24 → 2026-12-25.
 - 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
 - 2026-11-04 · [F+C] D-05 decidida: a cópia sai com o preço da tabela de hoje do cliente (UC-SDUP-08..11); vale também para copiar orçamento.
 - 2026-10-30 · [W+C] Decisão pendente D-26 do documento "Casos de uso por tela" (casos 60 e 61, que não tinham pergunta); o caso 79 passa a destravar com a D-05 e o caso 92 com a D-06.
@@ -1073,6 +1074,19 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado um pagamento em cartão · Então a tela pede final do cartão (4 dígitos), NSU e tipo, e não existe campo para número inteiro, validade ou código de segurança; número inteiro colado vira só o final. A recusa do servidor (desconto acima do limite) some do rodapé quando a venda é corrigida.
 - **Teste:** `tests/js/loja-de-roupa-demonstracao.test.tsx` — `UC-S14`.
 - **Regressão que defende:** guardar o cartão do cliente; mensagem de recusa que fica depois do acerto.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S15 · Serviço não diz "0 em estoque", e a venda não mostra nome interno
+- **Fonte:** ensaio da demonstração da empresa de software, 28/12/2026: "0 Pc(s) em estoque" num serviço e "Implantação — DUMMY" na linha da venda.
+- **Aceite:** Dado um item que não controla estoque · Quando busco e ponho na venda · Então a busca não fala de estoque e a linha traz só o nome dele; o produto com estoque zerado continua dizendo "0 em estoque", e o tamanho ou a cor continuam na linha. O código do item aparece sempre, também no produto sem tamanho nem cor.
+- **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` — `UC-S15`; `e2e/sells-venda-balcao.spec.ts` — `UC-S01` (a linha diz "SKU" e o código).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S16 · A venda fala português mesmo com o usuário em inglês
+- **Fonte:** avaliação das demonstrações, 28/12/2026: "Bank Transfer", "Default" e "Sale added successfully" no meio da venda.
+- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
+- **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 > Descontos da loja, vale-presente e liberação da gerente. A conta e as travas são do servidor: UC-VLOJ-200 a 214, 220 a 226, 235 e 236.

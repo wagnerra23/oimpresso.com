@@ -51,7 +51,7 @@ export interface ProductSearchResult {
   enable_sr_no?: 0 | 1;
   variation?: string; // variations.name (ex "P", "M", "G")
   sub_sku?: string;
-  sku: string;
+  sku: string; // `/products/list` não manda este campo: para mostrar, use `skuDaBusca`
   selling_price?: number;
   variation_group_price?: number; // quando price_group filtra
   // Regra `promocao_no_caixa`: os dois preços acima já vêm com o desconto da promoção.
@@ -64,6 +64,9 @@ export interface ProductSearchResult {
   purchase_line_id?: number;
   lot_number?: string;
 }
+
+/** Serviço e item sem controle de estoque não dizem "0 em estoque". Sem o campo, mostra como antes. */
+const controlaEstoque = (p: ProductSearchResult) => Number(p.enable_stock ?? 1) !== 0;
 
 interface Props {
   locationId: number | null;
@@ -728,7 +731,7 @@ export default function ProductSearchAutocomplete({
                     <span className="text-xs text-muted-foreground">
                       SKU {skuLabel}
                       {firstVar.lot_number && <> · lote {firstVar.lot_number}</>}
-                      {firstVar.qty_available !== undefined && (
+                      {controlaEstoque(firstVar) && firstVar.qty_available !== undefined && (
                         <> · {emEstoque(firstVar.qty_available, firstVar.unit)}</>
                       )}
                     </span>
@@ -792,10 +795,12 @@ export default function ProductSearchAutocomplete({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
-                  side="right"
-                  align="start"
-                  sideOffset={8}
-                  className="w-80 p-0"
+                  // Embaixo da linha, e não ao lado: a linha ocupa a largura da busca, e ao lado a janela saía da tela.
+                  side="bottom"
+                  align="end"
+                  sideOffset={4}
+                  collisionPadding={12}
+                  className="w-80 max-w-[calc(100vw-1.5rem)] p-0"
                   // Foco permanece no input principal: o popover é navegado pelas setas
                   // do próprio input (G3). Prevenir open+close auto-focus evita que o
                   // Radix mande o foco pro PopoverContent (abrir) ou pro trigger (fechar)
@@ -829,7 +834,7 @@ export default function ProductSearchAutocomplete({
                             <span className="text-xs text-muted-foreground">
                               SKU {v.sub_sku ?? v.sku}
                               {v.lot_number && <> · lote {v.lot_number}</>}
-                              {v.qty_available !== undefined && (
+                              {controlaEstoque(v) && v.qty_available !== undefined && (
                                 <> · {emEstoque(v.qty_available, v.unit)}</>
                               )}
                             </span>

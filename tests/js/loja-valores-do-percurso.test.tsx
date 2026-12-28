@@ -44,6 +44,22 @@ describe('Caixa do dia', () => {
   });
 });
 
+describe('Caixa, totais do turno', () => {
+  it('UC-VLOJ-800 · quem soma as linhas chega ao total, e o vale fica fora das vendas e longe da coluna Devoluções', () => {
+    estado.props = { porFormaPagamento: [], porOrigem: [], totalDia: 0, countDia: 0, aReceberDia: 0, caixaAberto: true, cashRegisterId: 14, dateSelected: '2026-12-25', locais: [], permissions: { view: true },
+      turno: { id: 14, abertoEm: '', local: null, trocoInicial: 100, totalVendas: 200, semVenda: 30, somaVendas: 250, somaDevolucoes: 50, totalDespesas: 0, totalDevolucoes: 50, esperadoDinheiro: 330, cartoes: 0, cheques: 0, userId: 1, movimentos: [], recursos: {},
+        porForma: [{ key: 'cash', label: 'Dinheiro', vendas: 250, despesas: 0, devolucoes: 50 }, { key: 'card', label: 'Cartão', vendas: 0, despesas: 0, devolucoes: 0 }] } };
+    render(<SellsCaixaIndex />);
+    const tabela = screen.getByRole('table', { name: 'Totais do turno por forma de pagamento' });
+    const linhas = within(tabela).getAllByRole('row').map((l) => within(l).queryAllByRole('cell').map((c) => (c.textContent ?? '').replace(/\s/g, ' ')));
+    expect(linhas.slice(1)).toEqual([
+      ['Dinheiro', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00'],
+      ['Total do turno', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00'],
+      ['Fora das vendas: vale-presente, sinal e crédito', 'R$ 30,00', ''],
+    ]);
+  });
+});
+
 describe('Transferências de estoque', () => {
   const Pagina = StockTransferIndex as unknown as (p: object) => JSX.Element;
   const linha = { id: 1, ref_no: 'ST-1', transaction_date: '2026-12-25 10:00:00', location_from: 'Loja 1', location_to: 'Loja 2', status: 'in_transit', shipping_charges: 0, final_total: 10, additional_notes: null };
@@ -79,7 +95,7 @@ describe('Metas, fechamento e cadastro da loja', () => {
 
   it('UC-VLOJ-742 · o fechamento diz quanto foi devolvido no dia', () => {
     render(<Fechamento dia="2026-12-25" hoje="2026-12-25" lojas={[{ id: 1, loja: 'Loja 1', vendas: 10, total: 1433.33, devolvido: 66.67, recebido: 913.33, pendencias: [], fechado: null }]} />);
-    expect(texto()).toContain('10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos, já sem R$ 66,67 devolvidos');
+    expect(texto()).toContain('10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos. O vendido já está sem R$ 66,67 de devoluções');
   });
 
   it('UC-VLOJ-737 · o campo do CEP aceita 9 caracteres e explica o formato', async () => {

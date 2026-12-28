@@ -180,8 +180,7 @@ final class IaDaRua
         } catch (LimiteDeIaAtingido $e) {
             throw $e;
         } catch (\Throwable $e) {
-            report($e);
-            throw new \DomainException('A IA não respondeu agora. Nada foi mudado; tente de novo daqui a pouco.');
+            throw FalhaDaIa::explicar($e, self::PREFIXO.$funcao);
         }
     }
 

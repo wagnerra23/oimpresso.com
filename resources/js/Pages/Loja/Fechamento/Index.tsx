@@ -13,11 +13,12 @@ import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { enviarJson } from '@/Lib/enviarJson';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { brl, primeiroErro } from '../_shared/texto';
 
 interface Pendencia { tipo: string; texto: string; valor: number | null; link: string | null }
 export interface LojaNoDia {
-  id: number; loja: string; vendas: number; total: number; devolvido?: number; recebido: number; pendencias: Pendencia[];
+  id: number; loja: string; vendas: number; total: number; devolvido?: number; devolvido_sem_dinheiro?: number; recebido: number; pendencias: Pendencia[];
   fechado: { quem: string | null; quando: string; observacao: string | null; total: number; mudou: boolean } | null;
 }
 export interface FechamentoProps { dia: string; hoje: string; lojas: LojaNoDia[] }
@@ -39,8 +40,8 @@ export default function Fechamento({ dia, hoje, lojas }: FechamentoProps) {
   return (
     <>
       <Head title="Fechamento do dia" />
-      <PageHeader title="Fechamento do dia" subtitle="O que cada loja vendeu e o que falta resolver antes de fechar."
-        actions={<Input type="date" aria-label="Dia do fechamento" className="w-40" max={hoje} value={dia} onChange={(e) => { if (e.target.value) router.get('/loja/fechamento', { dia: e.target.value }); }} />} />
+      <PageHeader title="Fechamento do dia" subtitle="O que cada loja vendeu e o que falta resolver antes de fechar." below={<FinanceiroAbas active="fechamento" />}
+        actions={<Input type="date" aria-label="Dia do fechamento" className="w-40!" max={hoje} value={dia} onChange={(e) => { if (e.target.value) router.get('/loja/fechamento', { dia: e.target.value }); }} />} />
       <Stack gap={4} align="stretch" className="px-4 py-6 md:px-6">
         <Grid fit="sm" gap={3}>
           <KpiCard label="Vendido na rede" value={brl(lojas.reduce((s, l) => s + l.total, 0))} />
@@ -60,7 +61,7 @@ export default function Fechamento({ dia, hoje, lojas }: FechamentoProps) {
             </CardHeader>
             <CardContent>
               <Stack gap={3} align="stretch">
-                <span className="text-sm tabular-nums">{l.vendas} vendas, {brl(l.total)} vendidos, {brl(l.recebido)} recebidos{(l.devolvido ?? 0) > 0 ? `, já sem ${brl(l.devolvido ?? 0)} devolvidos` : ''}</span>
+                <span className="text-sm tabular-nums">{l.vendas} {l.vendas === 1 ? 'venda' : 'vendas'}, {brl(l.total)} vendidos, {brl(l.recebido)} recebidos{(l.devolvido ?? 0) > 0 ? `. O vendido já está sem ${brl(l.devolvido ?? 0)} de devoluções${(l.devolvido_sem_dinheiro ?? 0) > 0 ? `, e ${brl(l.devolvido_sem_dinheiro ?? 0)} delas não voltaram em dinheiro nem em crédito` : ''}` : ''}</span>
                 {l.pendencias.length > 0 && (
                   <ul className="divide-y divide-border">
                     {l.pendencias.map((p, i) => (

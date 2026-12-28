@@ -591,6 +591,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             forma: escolha.opcao === 'parcela' ? escolha.forma : null,
             vencimento: escolha.opcao === 'parcela' ? escolha.vencimento : null,
             autorizacao: escolha.opcao === 'estorno' ? escolha.autorizacao.trim() : null,
+            metodo: escolha.opcao === 'devolver' ? escolha.metodo : null,
             parcela_titulo_id: escolha.opcao === 'abater' ? escolha.parcela : null,
           }
         : null,
@@ -635,6 +636,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Local da venda'} (local da venda)` });
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';
+  // UC-VLOJ-808: o laudo "Avariado" leva para Perdas qualquer que seja o depósito; a conferência diz o que vai acontecer.
+  const vaiPara = (x: (typeof aDevolver)[number]) => (inspecionando && laudos[x.l.sell_line_id]?.condicao === 'avariado' ? PERDA : x.f.destino);
   const unidadesARefazer = aRefazer.reduce((s, x) => s + (x.q || 0), 0);
 
   return (
@@ -669,7 +672,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               </Stack>
               <Stack gap={0}>
                 <span className={rotulo}>Entra no estoque de</span>
-                <strong className="break-words">{venda.local ?? '—'}</strong>
+                <strong className="break-words">{(recebeAqui !== null && locais.find((l) => l.id === recebeAqui)?.nome) || (venda.local ?? '—')}</strong>
+                {recebeAqui !== null && venda.local && <span className="text-xs text-muted-foreground">A venda foi feita em {venda.local}</span>}
                 <span className="text-xs text-muted-foreground">Depois segue para o depósito de cada item</span>
               </Stack>
             </Grid>
@@ -996,7 +1000,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 valido && (
                   <AvisoConferencia tom="success" icone={<CircleCheck />} titulo={receberEfetivo ? 'Pronta para concluir.' : 'Pronta para confirmar.'}>
                     {[
-                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(x.f.destino)}`),
+                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(vaiPara(x))}`),
                       ...aRefazer.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → OS de retrabalho`),
                       ...aAbater.map((x) => `${fmtQtd(x.p)}% de abatimento em ${x.l.produto}`),
                     ].join('; ')}
@@ -1029,7 +1033,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   {barradoPeloPrazo ? 'Só o administrador da empresa conclui.' : 'Você é administrador: pode concluir assim mesmo.'}
                 </AvisoConferencia>
               )}
-              {aDevolver.some((x) => x.f.destino === PERDA) && (
+              {aDevolver.some((x) => vaiPara(x) === PERDA) && (
                 <AvisoConferencia tom="info" icone={<Info />} titulo="Item vai para Perdas.">
                   Entra no estoque e sai num ajuste de perda: o estoque vendável não muda e a perda fica registrada.
                 </AvisoConferencia>
@@ -1322,7 +1326,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             )}
             {valido && temValor && !escolhaCompleta(escolha) && (
               <span className="text-xs text-destructive" data-contract="escolha-incompleta">
-                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
+                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'devolver' ? 'Escolha como o dinheiro volta.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
               </span>
             )}
           </Stack>

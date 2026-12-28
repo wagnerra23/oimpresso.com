@@ -39,7 +39,8 @@ final class RecebidoAntesDaVenda implements Contrato
                     'cliente_descricao' => $contatoId === null ? null : DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)->value('name'),
                     'valor_total' => $valor, 'valor_aberto' => 0, 'emissao' => $dia, 'vencimento' => $dia, 'competencia_mes' => substr($dia, 0, 7), 'origem' => 'manual',
                     'origem_chave' => NovoTituloAReceber::chave($origem, $origemId), 'observacoes' => $descricao,
-                    'metadata' => ['origem_tipo' => $origem, 'origem_id' => $origemId], 'created_by' => $autor])
+                    // `descricao`: a lista do Financeiro diz de onde o dinheiro veio, em vez do nome do cliente duas vezes.
+                    'metadata' => ['origem_tipo' => $origem, 'origem_id' => $origemId, 'descricao' => $descricao], 'created_by' => $autor])
                 // SUPERADMIN: a empresa é a do pedido, e não a da sessão; o filtro é o where business_id explícito
                 : Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->lockForUpdate()->findOrFail($titulo->id);
 

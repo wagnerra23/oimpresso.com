@@ -126,6 +126,7 @@ it('UC-CVDIA-05 peça do cliente: estado na entrada, dano, e a OS não conclui a
     ($this->api)('POST', "os/{$this->os->id}/pecas-do-cliente", ['descricao' => 'Fiorino branca', 'conferido_com' => 'Ana'])->assertStatus(422);
     $p = (int) ($this->api)('POST', "os/{$this->os->id}/pecas-do-cliente", ['descricao' => 'Fiorino branca', 'estado' => 'Risco na porta direita', 'conferido_com' => 'Ana', 'placa' => 'abc-1d23'])->assertCreated()->json('id');
     expect(DB::table('comvis_pecas_do_cliente')->where('id', $p)->value('placa'))->toBe('ABC1D23');
+    expect(DB::table('comvis_os_mudancas')->where('os_id', $this->os->id)->where('tipo', 'peca_recebida')->value('motivo'))->toContain('Fiorino branca')->toContain('Risco na porta direita'); // UC-CVDIA-05: fica em "O que mudou"
     ($this->api)('POST', "pecas-do-cliente/{$p}/dano", ['dano' => 'Lasca no para-choque'])->assertOk();
 
     DB::table('comvis_os')->where('id', $this->os->id)->update(['status_etapa' => 'entrega']);

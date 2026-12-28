@@ -52,7 +52,7 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Site home dinâmico per-config | 🟡 | `SiteHomeDinamicoTest.php` |
 | Pricing dinâmico | 🟡 | `SitePricingDinamicoTest.php` |
 | Login social (Google/Microsoft) | 🟡 não funciona: o pacote `laravel/socialite` não está instalado; a pessoa volta ao login com aviso | `tests/Feature/Auth/AuthSocialTest.php` |
-| Envio do formulário de contato (`/c/submit-contact-form`) | ✅ 5 por minuto por IP, sem captcha; responde com e sem JavaScript | `ContatoPublicoTest.php` · `ContatoFalhaDeEnvioTest.php` |
+| Envio do formulário de contato (`/c/submit-contact-form`) | ✅ 5 por minuto por IP, sem captcha; responde com e sem JavaScript. Só diz que recebeu se chegou ao e-mail ou ao funil do CRM (o funil é desligado até haver `CRM_SITE_FORMULARIO_CHAVE`) | `ContatoPublicoTest.php` · `ContatoFalhaDeEnvioTest.php` · `ContatoNoFunilTest.php` |
 | Rastreio (Analytics, Pixel, JavaScript livre) no site público | ✅ só com aceite de cookies, por categoria; nunca no ERP | `RastreioComAceiteTest.php` |
 | Importer WordPress | 🟡 | `ImporterWpTest.php` |
 | Site único, sem separação por empresa | ✅ decisão [W] 2026-12-22 | `CmsSiteUnicoContratoTest.php` falha se `business_id` aparecer nas tabelas do Cms |

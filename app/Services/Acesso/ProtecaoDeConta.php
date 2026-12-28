@@ -21,9 +21,14 @@ final class ProtecaoDeConta
         return $pessoa->hasRole('Admin#'.$businessId) || $pessoa->can('superadmin');
     }
 
+    public function exigirAdministrador(?User $pessoa, int $businessId): void
+    {
+        abort_unless($pessoa !== null && $this->administra($pessoa, $businessId), 403, 'Só o administrador da empresa abre a segurança.');
+    }
+
     /**
      * Senha, e-mail, usuário, login, situação, função e exclusão da conta de um administrador. Com
-     * `acesso.conferir_funcao_de_terceiros` ligado, também de quem tem função mais ampla que a sua.
+     * a regra `conferir_funcao_de_terceiros` ligada, também de quem tem função mais ampla que a sua.
      */
     public function mexerNoAcesso(User $autor, User $alvo, int $businessId): ?string
     {
@@ -33,7 +38,7 @@ final class ProtecaoDeConta
         if ($alvo->hasRole('Admin#'.$businessId)) {
             return 'Só um administrador da empresa altera o acesso de outro administrador.';
         }
-        if (config('acesso.conferir_funcao_de_terceiros')
+        if (app(RegrasDaEmpresa::class)->vale('conferir_funcao_de_terceiros', $businessId)
             && $this->alemDe($autor, $alvo->getPermissionsViaRoles()->pluck('name')->all()) !== []) {
             return 'A função desta pessoa permite mais do que a sua. Peça a um administrador da empresa.';
         }
@@ -43,7 +48,7 @@ final class ProtecaoDeConta
 
     /**
      * Dar uma função: para si mesma, a pessoa só fica com o que já pode. Para outra pessoa a mesma
-     * conta vale com `acesso.conferir_funcao_de_terceiros` ligado.
+     * conta vale com a regra `conferir_funcao_de_terceiros` ligada.
      */
     public function darFuncao(User $autor, ?User $alvo, int $roleId, int $businessId): ?string
     {
@@ -54,7 +59,7 @@ final class ProtecaoDeConta
             return null;
         }
         $propria = $alvo && (int) $alvo->id === (int) $autor->id;
-        if (! $propria && ! config('acesso.conferir_funcao_de_terceiros')) {
+        if (! $propria && ! app(RegrasDaEmpresa::class)->vale('conferir_funcao_de_terceiros', $businessId)) {
             return null;
         }
 
@@ -75,7 +80,7 @@ final class ProtecaoDeConta
             return null;
         }
         $propria = $role !== null && $autor->hasRole($role->name);
-        if (! $propria && ! config('acesso.conferir_funcao_de_terceiros')) {
+        if (! $propria && ! app(RegrasDaEmpresa::class)->vale('conferir_funcao_de_terceiros', $businessId)) {
             return null;
         }
 
@@ -87,18 +92,39 @@ final class ProtecaoDeConta
     }
 
     /**
-     * Lojas liberadas: ninguém amplia as próprias.
+     * Lojas liberadas: ninguém amplia as próprias. Com `conferir_loja` ou `conferir_funcao_de_terceiros`,
+     * ninguém libera a outra pessoa uma loja que não tem; o que ela já tinha pode voltar igual no formulário.
      *
      * @param  array<int, string>  $permissoes  'access_all_locations' e 'location.<id>'
      */
-    public function ampliarLojas(User $autor, User $alvo, array $permissoes, int $businessId): ?string
+    public function ampliarLojas(User $autor, ?User $alvo, array $permissoes, int $businessId): ?string
     {
-        if ((int) $autor->id !== (int) $alvo->id || $this->administra($autor, $businessId)
-            || $autor->can('access_all_locations') || $this->alemDe($autor, $permissoes) === []) {
+        if ($this->administra($autor, $businessId) || $autor->can('access_all_locations')) {
             return null;
         }
+        if ($alvo !== null && (int) $autor->id === (int) $alvo->id) {
+            return $this->alemDe($autor, $permissoes) === [] ? null : 'Peça a um administrador da empresa para liberar outra loja para você.';
+        }
+        $regras = app(RegrasDaEmpresa::class);
+        if (! $regras->vale('conferir_loja', $businessId) && ! $regras->vale('conferir_funcao_de_terceiros', $businessId)) {
+            return null;
+        }
+        $jaTinha = $alvo === null ? [] : $alvo->permissions->pluck('name')->all();
 
-        return 'Peça a um administrador da empresa para liberar outra loja para você.';
+        return $this->alemDe($autor, array_diff($permissoes, $jaTinha)) === [] ? null
+            : 'Você só pode liberar lojas que também acessa. Peça a um administrador da empresa.';
+    }
+
+    /**
+     * As lojas que o pedido de cadastro quer liberar, no formato das permissões.
+     *
+     * @return array<int, string>
+     */
+    public static function lojasDoPedido(\Illuminate\Http\Request $request): array
+    {
+        return in_array($request->input('access_all_locations'), ['access_all_locations', 1, '1', true], true)
+            ? ['access_all_locations']
+            : array_map(fn ($l) => is_numeric($l) ? 'location.'.(int) $l : (string) $l, array_filter((array) $request->input('location_permissions', []), is_scalar(...)));
     }
 
     /**
@@ -118,6 +144,18 @@ final class ProtecaoDeConta
         }
 
         return 'Esta é a única conta de administrador que entra no sistema. Defina outro administrador antes.';
+    }
+
+    /** Pôr data para sair num administrador exige outro sem data. Chame dentro da transação da mudança. */
+    public function unicoSemPrazo(User $alvo, int $businessId): ?string
+    {
+        if (! $alvo->hasRole('Admin#'.$businessId)) {
+            return null;
+        }
+        DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
+
+        return array_diff($this->administradoresAtivos($businessId, semPrazo: true, travando: true), [(int) $alvo->id]) !== [] ? null
+            : 'Antes, deixe outro administrador sem data para acabar: a empresa não pode ficar sem nenhum.';
     }
 
     /**

@@ -181,7 +181,9 @@ class GestaoCaptacaoController extends Controller
             throw new DomainException('Marque quem veio.');
         }
 
-        return $this->s->frequencia($p, $autor, (int) $d['plano_item_id'], Carbon::parse($d['dia']), $d['oficina'], $lista).' presenças gravadas.';
+        $n = $this->s->frequencia($p, $autor, (int) $d['plano_item_id'], Carbon::parse($d['dia']), $d['oficina'], $lista);
+
+        return $n === 1 ? '1 presença gravada.' : $n.' presenças gravadas.';
     }
 
     /** @return array<int, string> quem já esteve numa oficina deste projeto */

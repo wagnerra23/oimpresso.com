@@ -71,7 +71,7 @@ final class TrocaDeSenha
     }
 
     /**
-     * Chame depois de gravar a senha nova. Com `acesso.encerrar_outros_ao_trocar_senha` ligado, os
+     * Chame depois de gravar a senha nova. Com a regra `encerrar_outros_ao_trocar_senha` ligada, os
      * outros aparelhos do sistema saem no próximo clique (middleware `auth.session`) e os acessos do
      * aplicativo são revogados. Quem trocou a própria senha continua onde está.
      */
@@ -85,7 +85,7 @@ final class TrocaDeSenha
             $eu->syncOriginalAttribute('password');
         }
 
-        if (! config('acesso.encerrar_outros_ao_trocar_senha')
+        if (! app(RegrasDaEmpresa::class)->vale('encerrar_outros_ao_trocar_senha', (int) $pessoa->business_id)
             || in_array((int) $pessoa->id, array_map('intval', (array) config('connector.delphi_master_user_ids', [])), true)) {
             return;
         }

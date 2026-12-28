@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
@@ -59,7 +60,7 @@ class AgendaController extends Controller
             ->map(fn ($u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])
             ->values();
 
-        $os = DB::table('comvis_os as o')
+        $os = DB::table('comvis_os as o')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'o'))
             ->leftJoin('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))
             ->where('o.business_id', $businessId)
@@ -97,7 +98,7 @@ class AgendaController extends Controller
     /** @return list<array{id: int, inicio: string, fim: string, pessoa: int, cliente: string|null, manutencao: bool}> */
     private static function visitas(int $businessId, Carbon $de, Carbon $ate): array
     {
-        return DB::table('comvis_visitas as v')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))->where('v.business_id', $businessId)->whereIn('v.status', ['agendada', 'feita'])
+        return DB::table('comvis_visitas as v')->tap(fn ($q) => NotasDaLoja::limitarOrcamentos($q, 'v.orcamento_id', $businessId))->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))->where('v.business_id', $businessId)->whereIn('v.status', ['agendada', 'feita'])
             ->where('v.inicio', '<', $ate)->where('v.fim', '>', $de)->orderBy('v.inicio')->get(['v.id', 'v.inicio', 'v.fim', 'v.tecnico_id', 'v.tipo', 'c.name as cliente'])
             ->map(fn ($v) => ['id' => (int) $v->id, 'inicio' => Carbon::parse($v->inicio)->toIso8601String(), 'fim' => Carbon::parse($v->fim)->toIso8601String(), 'pessoa' => (int) $v->tecnico_id, 'cliente' => $v->cliente, 'manutencao' => $v->tipo === RoteiroDaVisita::MANUTENCAO])->values()->all();
     }

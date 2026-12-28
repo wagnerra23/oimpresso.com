@@ -24,7 +24,7 @@ class ForgotPasswordController extends Controller
 
     public function __construct()
     {
-        $this->middleware('throttle:6,10,senha-pedir')->only('sendResetLinkEmail');
+        $this->middleware('throttle:senha-pedir')->only('sendResetLinkEmail');
     }
 
     /** A resposta é a mesma com e sem cadastro, e também quando o link já saiu há pouco. */

@@ -49,7 +49,7 @@ export function ParaProduzir({ osId, m, etapa, podeMudar, ocupado, agir, enviar,
   const podeReabrir = naArte || etapa === 'producao';
   const url = `${API}/os/${osId}/arte-aprovada`;
   return (
-    <Cartao contrato="para-produzir" icone={<CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo={naArte && l.falta.length === 0 ? 'Liberada para produzir' : l.de_novo ? 'A arte mudou: aprovar de novo' : 'Para começar a produzir'}>
+    <Cartao contrato="para-produzir" icone={<CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />} titulo={naArte && l.falta.length === 0 ? 'Liberada para produzir' : l.de_novo ? 'A arte mudou: aprovar de novo' : naArte ? 'Para começar a produzir' : 'Arte aprovada pelo cliente'}>
       <ul className="divide-y divide-border text-sm">
         {!(l.sem_arte && !l.arte) && <li className="py-2">
           <Inline wrap gap={2}>

@@ -289,6 +289,27 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * Para fechar o dia: o que entrou só pelo Financeiro e o que a devolução abateu, cada um com quantas contas.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
+     * @return array{recebido: array{contas: int, valor: float}, devolvido: array{contas: int, valor: float}}
+     */
+    public function recebidoEDevolvido(int $businessId, $contas): array
+    {
+        $recebido = array_filter(array_map(fn (array $c): int => $c['valor'], $this->soNoFinanceiro($businessId, $contas)));
+        $devolvido = [];
+        foreach ($this->soNoFinanceiro($businessId, $contas, true) as $id => $c) {
+            $devolvido[$id] = $c['valor'] - ($recebido[$id] ?? 0);
+        }
+        $devolvido = array_filter($devolvido);
+
+        return [
+            'recebido' => ['contas' => count($recebido), 'valor' => array_sum($recebido) / 100],
+            'devolvido' => ['contas' => count($devolvido), 'valor' => array_sum($devolvido) / 100],
+        ];
+    }
+
+    /**
      * O mesmo, separado por cliente ou fornecedor, em reais. Conta sem contato fica no zero.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
@@ -403,6 +424,13 @@ final class PagamentoDaVendaPeloFinanceiro
         return $saldoNoNucleo;
     }
 
+    /** `dividas()` de uma só. */
+    public function divida(int $businessId, int $transactionId, mixed $finalTotal): int
+    {
+        return $this->dividas($businessId, [$transactionId => $this->saldoNoNucleo($businessId, $transactionId, $finalTotal)],
+            [$transactionId => self::centavos($finalTotal)])[$transactionId];
+    }
+
     /**
      * O Financeiro está instalado? Chamar ANTES de abrir a transação que vai `travar()`: esta pergunta é uma leitura
      * comum, e feita entre as duas travas fixava a foto do banco antes de o outro pedido gravar. Aí o "quanto falta"
@@ -428,7 +456,7 @@ final class PagamentoDaVendaPeloFinanceiro
         if (DB::connection()->getDriverName() !== 'mysql') {
             return; // o sqlite dos testes não tem trava de linha
         }
-        DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
+        $this->travarConta($businessId, $transactionId);
         if (! self::temTitulos()) {
             return;
         }
@@ -439,6 +467,34 @@ final class PagamentoDaVendaPeloFinanceiro
             $vistos = array_merge($vistos, $fronteira);
             $fronteira = array_values(array_diff(DB::table('fin_titulos')->where('business_id', $businessId)
                 ->whereIn('titulo_pai_id', $fronteira)->orderBy('id')->lockForUpdate()->pluck('id')->all(), $vistos));
+        }
+    }
+
+    /**
+     * Para quem vai mexer em títulos (agrupar, renegociar, dar destino a um pagamento): as contas de onde eles vieram,
+     * sem repetir e em ordem. Perguntar ANTES de abrir a transação e passar cada uma por `travarConta()` dentro dela.
+     *
+     * @param  list<int>  $tituloIds
+     * @return list<int>
+     */
+    public function origensDosTitulos(int $businessId, array $tituloIds): array
+    {
+        self::temTitulos();
+        $origens = array_unique(array_merge(...array_map(fn (int $id) => $this->origensDoTitulo($businessId, $id), $tituloIds)));
+        sort($origens);
+
+        return $origens;
+    }
+
+    /**
+     * Só a linha da conta, sem os títulos: para quem vai esperar uma resposta de fora com ela travada. Título travado
+     * segura a numeração do próximo, e com ela toda venda, compra e despesa nova da empresa. Por isso quem recebe no
+     * Financeiro passa por aqui ANTES de travar o título: espera a cobrança do cartão acabar e lê o que sobrou.
+     */
+    public function travarConta(int $businessId, int $transactionId): void
+    {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->value('id');
         }
     }
 
@@ -585,30 +641,67 @@ final class PagamentoDaVendaPeloFinanceiro
         if ($titulos === [] || $nivel > self::NIVEIS || ! $this->temAgrupamento()) {
             return [];
         }
-        $itens = $this->itensDeGrupoVivo($businessId, $titulos)->get(['i.titulo_id', 'i.tipo', 'i.valor', 'i.agrupamento_id', 'g.titulo_id as parcela']);
+        $itens = $this->itensDeGrupoVivo($businessId, $titulos)->get(['i.id', 'i.titulo_id', 'i.tipo', 'i.valor', 'i.agrupamento_id', 'g.titulo_id as parcela']);
         $saida = [];
         foreach ($itens->groupBy('agrupamento_id') as $grupo => $doGrupo) {
+            // O grupo inteiro, e não só os títulos pedidos: a sobra de centavos cai sempre na mesma conta.
             $lados = DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->where('agrupamento_id', $grupo)
-                ->groupBy('tipo')->selectRaw('tipo, SUM(valor) AS soma')->pluck('soma', 'tipo')->map(fn ($v) => self::centavos($v));
-            $receber = (int) ($lados['receber'] ?? 0);
-            $pagar = (int) ($lados['pagar'] ?? 0);
+                ->orderBy('id')->get(['id', 'tipo', 'valor'])->groupBy('tipo')->map(fn ($l) => $l->mapWithKeys(fn ($i) => [(int) $i->id => self::centavos($i->valor)])->all());
+            $receber = array_sum($lados['receber'] ?? []);
+            $pagar = array_sum($lados['pagar'] ?? []);
             $maior = max($receber, $pagar);
             $deDevolucao = DB::table('fin_titulo_agrupamento_itens as i')->join('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'i.titulo_id')->on('t.business_id', '=', 'i.business_id'))
                 ->where('i.business_id', $businessId)->where('i.agrupamento_id', $grupo)->where('t.origem_chave', 'like', 'devolucao%')
                 ->groupBy('i.tipo')->selectRaw('i.tipo, SUM(i.valor) AS soma')->pluck('soma', 'tipo')->map(fn ($v) => self::centavos($v));
             $naParcela = $this->recebidoNoGrupo($businessId, (int) $grupo, $doGrupo->first()->parcela, abs($receber - $pagar), $nivel + 1);
-            foreach ($doGrupo as $i) {
-                $valor = self::centavos($i->valor);
-                $ehMaior = ($i->tipo === 'receber' ? $receber : $pagar) === $maior;
-                $parte = fn (int $c): int => $c >= $maior ? $valor : intdiv($valor * max(0, $c), $maior);
-                $doOutroLado = (int) ($deDevolucao[$i->tipo === 'receber' ? 'pagar' : 'receber'] ?? 0);
-                $saida[(int) $i->titulo_id] = [
-                    'no_grupo' => $valor + ($saida[(int) $i->titulo_id]['no_grupo'] ?? 0),
-                    'coberto' => ($ehMaior ? $parte(min($receber, $pagar) + $naParcela['coberto']) : $valor) + ($saida[(int) $i->titulo_id]['coberto'] ?? 0),
-                    'dinheiro' => ($ehMaior ? $parte($naParcela['dinheiro']) : 0) + ($saida[(int) $i->titulo_id]['dinheiro'] ?? 0),
-                    'por_devolucao' => ($ehMaior ? $parte(min($doOutroLado, $receber, $pagar)) : min($valor, intdiv($valor * $doOutroLado, max(1, $maior))))
-                        + ($saida[(int) $i->titulo_id]['por_devolucao'] ?? 0),
+            $partes = [];
+            foreach ($doGrupo->pluck('tipo')->unique() as $tipo) {
+                $ehMaior = ($tipo === 'receber' ? $receber : $pagar) === $maior;
+                $doOutroLado = (int) ($deDevolucao[$tipo === 'receber' ? 'pagar' : 'receber'] ?? 0);
+                $partes[$tipo] = [
+                    'coberto' => self::repartir($lados[$tipo], $ehMaior ? min($receber, $pagar) + $naParcela['coberto'] : $maior, $maior),
+                    'dinheiro' => self::repartir($lados[$tipo], $ehMaior ? $naParcela['dinheiro'] : 0, $maior),
+                    'por_devolucao' => self::repartir($lados[$tipo], $ehMaior ? min($doOutroLado, $receber, $pagar) : $doOutroLado, $maior),
                 ];
+            }
+            foreach ($doGrupo as $i) {
+                $saida[(int) $i->titulo_id] = [
+                    'no_grupo' => self::centavos($i->valor) + ($saida[(int) $i->titulo_id]['no_grupo'] ?? 0),
+                    'coberto' => $partes[$i->tipo]['coberto'][(int) $i->id] + ($saida[(int) $i->titulo_id]['coberto'] ?? 0),
+                    'dinheiro' => $partes[$i->tipo]['dinheiro'][(int) $i->id] + ($saida[(int) $i->titulo_id]['dinheiro'] ?? 0),
+                    'por_devolucao' => $partes[$i->tipo]['por_devolucao'][(int) $i->id] + ($saida[(int) $i->titulo_id]['por_devolucao'] ?? 0),
+                ];
+            }
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Reparte `$parte` de `$todo` entre as contas de um lado do grupo, na proporção de cada uma, sem perder centavo: o que
+     * a divisão deixa sobrar vai um a um, da última conta para trás, e nenhuma passa do próprio valor.
+     *
+     * Exemplo: 120,00 em 3 contas de 100,00 e um lado de 300,00 dá 40,00 a cada; em 33,33 + 33,33 + 33,34 e 55,00 de 100,00,
+     * dá 18,33 + 18,33 + 18,34. Só as partes inteiras somariam 54,99.
+     *
+     * @param  array<int, int>  $valores  item => centavos, na ordem do grupo
+     * @return array<int, int> item => centavos
+     */
+    private static function repartir(array $valores, int $parte, int $todo): array
+    {
+        if ($parte >= $todo) {
+            return $valores;
+        }
+        $parte = max(0, $parte);
+        $saida = array_map(fn (int $v): int => intdiv($v * $parte, $todo), $valores);
+        $sobra = intdiv(array_sum($valores) * $parte, $todo) - array_sum($saida);
+        foreach (array_reverse(array_keys($valores)) as $id) {
+            if ($sobra <= 0) {
+                break;
+            }
+            if ($saida[$id] < $valores[$id]) {
+                $saida[$id]++;
+                $sobra--;
             }
         }
 
@@ -728,11 +821,7 @@ final class PagamentoDaVendaPeloFinanceiro
             ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_ENTRADA))
             ->when($inicio !== null && $fim !== null, fn ($q) => $q->whereBetween('data_baixa', [$inicio, $fim]))
             ->groupBy('titulo_id', 'cobranca_id')->selectRaw('titulo_id, cobranca_id, SUM(valor_baixa) AS soma')->get();
-        // O boleto do título também lança o pagamento na venda (PG-TIT-): contar a baixa dele somaria duas vezes.
-        $cobrancas = $baixas->pluck('cobranca_id')->filter()->map(fn ($v) => self::PAGAMENTO_DO_BOLETO.$v)->unique();
-        $jaNaVenda = $cobrancas->isEmpty() ? [] : DB::table('transaction_payments')->where('business_id', $businessId)
-            ->whereIn('transaction_no', $cobrancas->values()->all())->pluck('transaction_no')->flip()->all();
-        $porTitulo = $baixas->reject(fn ($b) => $b->cobranca_id !== null && isset($jaNaVenda[self::PAGAMENTO_DO_BOLETO.$b->cobranca_id]))
+        $porTitulo = $this->semOBoletoJaLancado($businessId, $baixas)
             ->groupBy('titulo_id')->map(fn ($bs) => (int) $bs->sum(fn ($b) => self::centavos($b->soma)))->filter()->all();
 
         $porVenda = [];
@@ -762,6 +851,52 @@ final class PagamentoDaVendaPeloFinanceiro
                 }
             }
             $porTitulo = $acima;
+        }
+
+        return $porVenda;
+    }
+
+    /**
+     * O boleto do título também lança o pagamento na venda (PG-TIT-): contar a baixa dele somaria duas vezes.
+     *
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $baixas  com `cobranca_id`
+     * @return \Illuminate\Support\Collection<int, \stdClass>
+     */
+    private function semOBoletoJaLancado(int $businessId, \Illuminate\Support\Collection $baixas): \Illuminate\Support\Collection
+    {
+        $cobrancas = $baixas->pluck('cobranca_id')->filter()->map(fn ($v) => self::PAGAMENTO_DO_BOLETO.$v)->unique();
+        $jaNaVenda = $cobrancas->isEmpty() ? [] : DB::table('transaction_payments')->where('business_id', $businessId)
+            ->whereIn('transaction_no', $cobrancas->values()->all())->pluck('transaction_no')->flip()->all();
+
+        return $baixas->reject(fn ($b) => $b->cobranca_id !== null && isset($jaNaVenda[self::PAGAMENTO_DO_BOLETO.$b->cobranca_id]));
+    }
+
+    /**
+     * As baixas feitas no Financeiro nos títulos de cada venda, para a tela dizer quando, como e quanto entrou. Fora:
+     * a que veio de um pagamento da venda ou do boleto que já lançou nela (estão em `transaction_payments`), a estornada
+     * e a que quitou sem dinheiro. O recebido na parcela de um agrupamento não vem: a baixa é do grupo, não da venda.
+     * Em lote: o mesmo número de consultas para uma venda ou para a página inteira.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, list<array{id: int, data: string, meio: string, valor: float}>> venda => baixas, da mais antiga à mais nova
+     */
+    public function recebimentosForaDaVenda(int $businessId, array $transactionIds): array
+    {
+        if ($transactionIds === [] || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+            return [];
+        }
+        $vendaDe = $this->titulosDaVenda($businessId, $transactionIds);
+        if ($vendaDe === []) {
+            return [];
+        }
+        $baixas = DB::table('fin_titulo_baixas as b')->where('b.business_id', $businessId)->whereIn('b.titulo_id', array_keys($vendaDe))
+            ->whereNull('b.transaction_payment_id')->whereNull('b.estorno_de_id')->whereNotIn('b.meio_pagamento', self::MEIOS_SEM_DINHEIRO)
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
+            ->orderBy('b.data_baixa')->orderBy('b.id')->get(['b.id', 'b.titulo_id', 'b.data_baixa', 'b.valor_baixa', 'b.meio_pagamento', 'b.cobranca_id']);
+        $porVenda = [];
+        foreach ($this->semOBoletoJaLancado($businessId, $baixas) as $b) {
+            $porVenda[$vendaDe[(int) $b->titulo_id]][] = ['id' => (int) $b->id, 'data' => substr((string) $b->data_baixa, 0, 10),
+                'meio' => (string) $b->meio_pagamento, 'valor' => self::centavos($b->valor_baixa) / 100];
         }
 
         return $porVenda;

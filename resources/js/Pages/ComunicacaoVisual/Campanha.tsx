@@ -38,7 +38,7 @@ export interface DadosDaCampanha {
 interface Props { campanha: DadosDaCampanha; podeMudar: boolean; podeOrcar: boolean; /** UC-CVRED-12: cobrar por loja espera a regra do contador e nasce desligado. */ cobraPorLoja?: boolean; campos: Record<string, string>; tipos: Record<string, string>; materiais: Opcao[]; equipe: Opcao[]; ia?: boolean; padrao?: { id: number; url: string }[]; /** Arquivo da arte que está valendo. */ arte?: { url: string; nome: string } | null }
 
 const ETAPAS: Record<string, [string, 'neutral' | 'info' | 'warning' | 'success' | 'destructive']> = {
-  aberta: ['Sem medida', 'neutral'], a_medir: ['Visita marcada', 'info'], medida: ['Medida', 'info'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'success'], instalada: ['Instalada', 'success'],
+  aberta: ['Sem medida', 'neutral'], a_liberar: ['Falta liberar', 'info'], a_medir: ['Visita marcada', 'info'], medida: ['Medida', 'info'], liberada: ['Na fila', 'info'], em_producao: ['Em produção', 'warning'], pronta: ['Pronta', 'success'], instalada: ['Instalada', 'success'],
   problema: ['Com problema', 'destructive'], cancelada: ['Cancelada', 'neutral'],
 };
 interface Resposta { feitas?: number[]; recusadas?: { id: number; loja: string; motivo: string }[]; mudadas?: number; versao?: number }
@@ -161,7 +161,7 @@ function LinhaLoja({ l, campanhaId, piloto, arte, pode, marcada, marcar, pegarLi
       <Inline wrap gap={2}>
         {pode && <Checkbox aria-label={`Marcar ${l.nome}`} checked={marcada} onCheckedChange={(x) => marcar(x === true)} />}
         <button type="button" className="text-left text-sm font-medium hover:underline" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>{[l.codigo, l.nome].filter(Boolean).join(' · ')}</button>
-        <span className="text-sm text-muted-foreground">{[l.cidade && `${l.cidade}${l.uf ? `/${l.uf}` : ''}`, l.regiao, `${l.itens.length} itens`, l.onda && `onda ${l.onda}${l.dia ? `, ${ddmm(l.dia)}` : ''}`].filter(Boolean).join(' · ')}</span>
+        <span className="text-sm text-muted-foreground">{[l.cidade && `${l.cidade}${l.uf ? `/${l.uf}` : ''}`, l.regiao, l.itens.length === 1 ? '1 item' : `${l.itens.length} itens`, l.onda && `onda ${l.onda}${l.dia ? `, ${ddmm(l.dia)}` : ''}`].filter(Boolean).join(' · ')}</span>
         <Inline gap={2} className="ml-auto">
           {piloto && <Badge variant="info">Piloto</Badge>}
           {l.arte_versao !== null && l.arte_versao < arte && l.etapa !== 'instalada' && <Badge variant="warning">Arte {l.arte_versao}, a nova é a {arte}</Badge>}
@@ -290,9 +290,9 @@ export function TrocarArte({ c, ocupado, fechar, trocar }: { c: DadosDaCampanha;
   const passaram = c.lojas.filter((l) => ['em_producao', 'pronta', 'instalada'].includes(l.etapa)).length;
   return (
     <Card data-contract="trocar-arte"><CardHeader><CardTitle>Trocar a arte da campanha</CardTitle></CardHeader><CardContent>
-      <Painelzinho nome="Trocar a arte" enviar={`Trocar para a versão ${c.arte_versao + 1}`} ocupado={ocupado} onVoltar={fechar} onEnviar={() => trocar(arquivo)}>
+      <Painelzinho nome="Trocar a arte" enviar={`Trocar para a versão ${c.arte_versao + 1}`} ocupado={ocupado} pronto={arquivo !== null} onVoltar={fechar} onEnviar={() => trocar(arquivo)}>
         <p className="text-sm">{esperam === 0 ? 'Nenhuma loja espera impressão agora.' : esperam === 1 ? '1 loja que ainda não imprimiu passa para a arte nova.' : `${esperam} lojas que ainda não imprimiram passam para a arte nova.`}{passaram > 0 ? ` ${passaram === 1 ? '1 loja já imprimiu e fica' : `${passaram} lojas já imprimiram e ficam`} com a arte de antes.` : ''} Não dá para desfazer.</p>
-        <Stack gap={1}><Label htmlFor="ta-arquivo">Arquivo da arte nova (PDF ou imagem)</Label><Input id="ta-arquivo" type="file" accept="application/pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} /></Stack>
+        <Stack gap={1}><Label htmlFor="ta-arquivo">Arquivo da arte nova (PDF ou imagem)</Label><Input id="ta-arquivo" type="file" accept="application/pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />{arquivo === null && <p className="text-xs text-muted-foreground">Escolha o arquivo para liberar a troca.</p>}</Stack>
       </Painelzinho>
     </CardContent></Card>
   );

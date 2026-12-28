@@ -48,6 +48,7 @@ class MudancaDaOs extends Model
         'seguiu_com_aviso' => 'Seguiu mesmo com aviso',
         'recebimento_desfeito' => 'Recebimento desfeito',
         'instalacao_marcada' => 'Instalação marcada',
+        'peca_recebida' => 'Recebemos do cliente',
         'pedido_alterado' => 'Pedido alterado com novo aceite',
     ];
 

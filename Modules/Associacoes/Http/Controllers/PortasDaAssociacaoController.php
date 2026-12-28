@@ -30,7 +30,7 @@ class PortasDaAssociacaoController extends Controller
             return $this->pagina(['associacao' => $c->associacao, 'titulo' => 'A votação terminou', 'texto' => 'O resultado sai com a diretoria.']);
         }
 
-        return $this->pagina(['tipo' => 'voto', 'associacao' => $c->associacao, 'titulo' => $c->titulo, 'texto' => ($c->secreta ? 'O voto é secreto: a associação vê que você votou, não em quem.' : 'O voto é aberto: fica com o seu nome.').' Vai até '.Carbon::parse($c->fecha_em)->format('d/m/Y \à\s H:i').'.',
+        return $this->pagina(['tipo' => 'voto', 'associacao' => $c->associacao, 'titulo' => $c->titulo, 'texto' => ($c->secreta ? 'O voto é secreto: a associação vê que você votou, não o seu voto.' : 'O voto é aberto: fica com o seu nome.').' Vai até '.Carbon::parse($c->fecha_em)->format('d/m/Y \à\s H:i').'.',
             'opcoes' => array_map(fn ($o) => ['nome' => $o['nome'], 'detalhe' => $o['integrantes']], json_decode((string) $c->opcoes, true)) + [VotacaoDaAssociacao::BRANCO => ['nome' => 'Em branco', 'detalhe' => '']], 'botao' => 'Confirmar o voto', 'acao' => route('associacoes.votar.enviar', $token)]);
     }
 

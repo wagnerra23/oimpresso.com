@@ -198,6 +198,20 @@ it('UC-CVLIB-06 [V0] arte trocada com a OS já em produção: a aprovação cai 
     $iniciar()->assertCreated();
 })->with(['trocar', 'tirar', 'alteração']);
 
+it('UC-CVFIC-19 a OS que já estava em Arte antes da regra aparece na lista com o que falta, sem oferecer a produção', function () {
+    $antes = $this->novaOs('arte');
+    DB::table('comvis_os')->where('id', $antes)->update(['valor_total' => 900]);
+    $alheia = $this->novaOs('arte', null, [], $this->outra->id);
+    $ordens = app(\Modules\ComunicacaoVisual\Http\Controllers\OrdemController::class);
+    $lista = fn () => collect((new ReflectionMethod($ordens, 'lista'))->invoke($ordens, $this->biz->id, null, true));
+    expect($lista()->firstWhere('id', $antes)['segura'])->toBeNull();
+    $this->ligar('liberar_producao', 'saldo_da_os');
+    $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
+    expect($lista()->firstWhere('id', $antes)['segura'])->toBe('Falta aprovar a arte e falta pagar o sinal')->and($lista()->pluck('id'))->not->toContain($alheia);
+    DB::table('comvis_os')->where('id', $antes)->update(['arte_aprovada_em' => now(), 'arte_aprovada_por' => 'Cliente T']);
+    expect($lista()->firstWhere('id', $antes)['segura'])->toBe('Falta pagar o sinal');
+});
+
 it('UC-CVLIB-05 [V0] a máquina não começa sem arte e sinal, nem com a OS parada por eles; quem já produzia segue', function () {
     $this->ligar('liberar_producao', 'saldo_da_os', 'espera_cliente');
     $this->api('PUT', 'recursos/liberar_producao/ajustes', ['sinal_pct' => 40])->assertOk();
@@ -434,6 +448,14 @@ it('UC-CVPNL-18 a previsão pula o feriado que a empresa cadastrou no RH', funct
     expect($dias())->toBe(['2026-10-23']);
     $this->por('essentials_holidays', ['business_id' => $this->outra->id, 'name' => 'Da outra', 'start_date' => '2026-10-23', 'end_date' => '2026-10-23']);
     expect($dias())->toBe(['2026-10-23']);
+});
+
+it('UC-CVPNL-18 a previsão pula o feriado nacional sem ninguém cadastrar', function () {
+    DB::table('essentials_holidays')->where('business_id', $this->biz->id)->delete();
+    DB::table('comvis_os')->where('business_id', $this->biz->id)->update(['status_etapa' => 'cancelada']);
+    ($this->os)();
+    Carbon::setTestNow('2026-12-24 08:00:00'); // quinta; sexta é Natal; a segunda metade fica para segunda 28
+    expect(array_values(array_unique(array_column(app(FilaDaProducao::class)->montar($this->biz->id, 5.0), 'previsao'))))->toBe(['2026-12-28']);
 });
 it('UC-CVFEC-06 [V0] entregue e a venda não nasceu: a ficha avisa, o botão diz o motivo e depois cria uma só', function () {
     $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => true])->assertOk();

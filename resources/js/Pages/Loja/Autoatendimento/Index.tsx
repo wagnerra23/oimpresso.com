@@ -31,6 +31,7 @@ function Ativar() {
         <h1 className="text-3xl font-semibold">Ligar este terminal</h1>
         <Label htmlFor="auto-ativar" className="text-lg">Código que aparece para a gerente em Vendas, Autoatendimento</Label>
         <Input id="auto-ativar" className="h-14 text-2xl uppercase tracking-widest" autoComplete="off" autoFocus maxLength={12} value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+        <p className="text-lg text-muted-foreground">Faça isto no aparelho que vai ficar com os clientes. Quem estiver no sistema neste navegador sai dele.</p>
         {erro && <p role="alert" className="text-lg text-destructive">{erro}</p>}
         <Button type="submit" className="h-14 text-lg" disabled={codigo.trim().length < 8}>Ligar</Button>
       </Stack>

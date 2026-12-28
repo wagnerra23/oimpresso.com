@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Modules\Clinica\Ai\Agents\RascunhoDaEvolucaoAgent;
 use Modules\Clinica\Entities\Consulta;
 use Modules\Clinica\Http\Controllers\GestaoAcoesController;
@@ -79,6 +81,10 @@ it('UC-CLIGES-02 · a agenda respeita expediente, férias, feriado nacional e fe
     foreach ([['2027-03-09', '12:30'], ['2027-03-09', '11:30'], ['2027-03-13', '09:00'], ['2027-04-06', '09:00'], ['2027-04-21', '09:00'], ['2027-03-26', '09:00']] as [$d, $h]) {
         ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id])->assertSessionHasErrors('hora');
     }
+    // A recusa diz quando a pessoa atende, para quem marca não ter de adivinhar.
+    $recusa = fn (string $d, string $h) => ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id]);
+    $recusa('2027-03-09', '12:30')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Neste dia ela atende das 08:00 às 12:00 e das 14:00 às 18:00.']);
+    $recusa('2027-03-13', '09:00')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Ela não atende neste dia da semana.']);
     ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => '2027-03-09', 'hora' => '11:10', 'profissional_user_id' => $this->rt->id])->assertSessionHasNoErrors();
     expect(Consulta::query()->where('business_id', $this->biz)->count())->toBe(1);
 });
@@ -180,6 +186,14 @@ it('UC-CLIGES-09 · repasse sai do que foi recebido, consulta por consulta, e s�
     expect($csv)->toContain('80,00')->toContain('pago');
 });
 
+it('UC-CLIGES-09 · repasse sem a conta a receber avisa que a consulta particular não entra', function () {
+    ($this->ligar)('repasse');
+    $ajuda = fn () => collect(($this->props)('/clinica/gestao/dinheiro')['blocos'])->firstWhere('id', 'repasses')['ajuda'] ?? null;
+    expect($ajuda())->toContain('Consulta atendida vira conta a receber');
+    ($this->ligar)('financeiro');
+    expect($ajuda())->toBeNull();
+});
+
 it('UC-CLIGES-10 · convênio: autorização, guia, lote TISS, glosa, recurso e conciliação até o caixa', function () {
     foreach (['convenios', 'financeiro', 'repasse'] as $f) {
         ($this->ligar)($f);
@@ -240,6 +254,8 @@ it('UC-CLIGES-11 · vaga cancelada vai para o primeiro que aceitar; o segundo é
     }
     ($this->acao)('espera', ['paciente_id' => ($this->paciente)('Só à Tarde Fixture'), 'turno' => 'tarde']);
     ($this->acao)("consultas/{$c->id}/cancelar");
+    $acoes = fn () => collect(collect(($this->props)('/clinica/gestao/dia?dia=2027-03-09')['blocos'])->firstWhere('id', 'dia')['linhas'])->firstWhere('id', (int) $c->id)['_acoes'];
+    expect($acoes())->toContain('oferecer');
     $o = app(EsperaDaClinica::class)->oferecer($this->biz, (int) $c->id, 5);
     expect(array_column($o, 'paciente'))->toBe(['Ana Fixture', 'Bia Fixture']);
     F::sair($this);
@@ -249,6 +265,21 @@ it('UC-CLIGES-11 · vaga cancelada vai para o primeiro que aceitar; o segundo é
     expect(Consulta::withoutGlobalScopes()->where('business_id', $this->biz)->where('situacao', 'marcada')->count())->toBe(1)
         ->and(DB::table('clinica_espera')->where('business_id', $this->biz)->where('situacao', 'ativa')->count())->toBe(2);
     $this->get('/c/vaga/'.str_repeat('x', 40))->assertOk()->assertSee('não vale mais');
+    F::como($this, $this->rt, $this->biz);
+    expect($acoes())->not->toContain('oferecer');
+});
+
+it('UC-CLIGES-11 · sem ninguém na equipe, a lista vazia de quem atende diz onde pôr a pessoa', function () {
+    ($this->ligar)('horarios');
+    $campo = function (string $aba, string $bloco, string $nome): array {
+        $novo = collect(($this->props)($aba)['blocos'])->firstWhere('id', $bloco)['novo'];
+
+        return collect($novo['campos'])->firstWhere('nome', $nome);
+    };
+    expect($campo('/clinica/gestao/cadastros', 'horarios', 'user_id'))->not->toHaveKey('ajuda');
+    DB::table('clinica_membros')->where('business_id', $this->biz)->delete();
+    expect($campo('/clinica/gestao/cadastros', 'horarios', 'user_id')['ajuda'])->toContain('Clínica › Equipe')
+        ->and($campo('/clinica/gestao/dia', 'dia', 'profissional_user_id')['ajuda'])->toContain('Clínica › Equipe');
 });
 
 it('UC-CLIGES-12 · pesquisa: uma resposta por consulta, comentário cifrado e NPS certo', function () {
@@ -391,6 +422,17 @@ it('UC-CLIGES-20 · rascunho por IA: nome, CPF e telefone não saem, passa pelo 
     $this->postJson("/clinica/pacientes/{$p}/rascunho-ia", $corpo)->assertOk()->assertJson(['texto' => 'Rascunho pronto.']);
     RascunhoDaEvolucaoAgent::assertPrompted(fn ($x) => ! preg_match('/mariana|souza|529|99000/i', $x->prompt) && str_contains($x->prompt, 'de 7 para 4'));
     expect(DB::table('clinica_atendimentos')->where('contact_id', $p)->count())->toBe(0);
+});
+
+it('UC-CLIGES-20 · quando a IA não responde, a pessoa lê uma frase e as anotações continuam com ela', function () {
+    config(['clinica.ia.provider' => 'anthropic']);
+    ($this->ligar)('ia_evolucao');
+    $limite = Mockery::mock(LimiteDeIa::class);
+    $limite->shouldReceive('usar')->once()->andReturnUsing(fn ($b, $f, $fn) => $fn());
+    app()->instance(LimiteDeIa::class, $limite);
+    RascunhoDaEvolucaoAgent::fake(fn () => throw RateLimitedException::forProvider('anthropic', 429));
+    $p = ($this->paciente)('Paciente Fixture');
+    $this->postJson("/clinica/pacientes/{$p}/rascunho-ia", ['anotacoes' => 'Dor lombar melhorou de 7 para 4.'])->assertStatus(422)->assertJsonPath('errors.anotacoes.0', IaSemResposta::AVISO);
 });
 
 it('UC-CLIGES-21 · importar: a prévia não grava, repetir o arquivo não duplica e linha ruim é apontada', function () {
@@ -564,12 +606,33 @@ it('UC-CLIGES-31 · só com a série ligada o feriado nacional também é pulado
     expect(array_column($r['puladas'], 'dia'))->toBe(['2027-04-21'])->and(array_map(fn ($c) => $c->inicio->toDateString(), $r['marcadas']))->toBe(['2027-04-07', '2027-04-14', '2027-04-28', '2027-05-05']);
 });
 
+it('UC-CLIGES-36 · o mesmo pedido de série enviado de novo não marca outra leva; cancelada, a série pode ser marcada de novo', function () {
+    ($this->ligar)('series');
+    $s = app(\Modules\Clinica\Services\SeriesDaClinica::class);
+    $n = fn () => Consulta::query()->where('business_id', $this->biz)->whereNotNull('serie')->where('situacao', Consulta::MARCADA)->count();
+    $com = ['paciente_id' => ($this->paciente)(), 'dia' => '2027-04-21', 'hora' => '09:00', 'profissional_user_id' => (int) $this->rt->id]; // começa num feriado
+    $r = $s->marcar($this->rt, $this->biz, $com, 5);
+    expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 5 sessões')->and($n())->toBe(5);
+    // A primeira foi cancelada: a série continua de pé, e o mesmo pedido não marca mais cinco.
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->cancelar($this->biz, (int) $r['marcadas'][0]->id, $this->rt, 'não pôde vir');
+    expect(fn () => $s->marcar($this->rt, $this->biz, $com, 5))->toThrow(DomainException::class, 'já está marcada: 4 sessões')->and($n())->toBe(4);
+    app(\Modules\Clinica\Services\AgendaDaClinica::class)->desfazer($this->biz, (int) $r['marcadas'][0]->id, $this->rt);
+    // Paciente novo, só com o nome, e sem dizer quem atende.
+    $sem = ['paciente_nome' => 'Série Fixture', 'dia' => '2027-04-07', 'hora' => '14:00'];
+    $s->marcar($this->rt, $this->biz, $sem, 3);
+    expect(fn () => $s->marcar($this->rt, $this->biz, ['paciente_nome' => 'série fixture'] + $sem, 3))->toThrow(DomainException::class)->and($n())->toBe(8);
+    // Outro horário é outra série; cancelar libera.
+    $s->marcar($this->rt, $this->biz, ['hora' => '10:00'] + $com, 2);
+    $s->cancelarRestante($this->rt, $this->biz, (int) $r['marcadas'][0]->id, null);
+    expect($n())->toBe(5)->and($s->marcar($this->rt, $this->biz, $com, 5)['marcadas'])->toHaveCount(5);
+});
+
 it('UC-CLIGES-32 · a IA não recebe sobrenome curto, telefone com espaço, RG, responsável nem acompanhante', function () {
     $p = ($this->paciente)('Joana de Sá Fixture', ['mobile' => '(48) 99000-1122']);
     DB::table('clinica_responsaveis')->insert(['business_id' => $this->biz, 'contact_id' => $p, 'nome' => 'Otília Fixture Brum', 'parentesco' => 'mãe', 'created_by' => $this->rt->id, 'created_at' => now(), 'updated_at' => now()]);
     $limpo = app(RascunhoPorIa::class)->semIdentificacao($this->biz, $p, 'Sra. Sá veio com a filha Clotilde Brandão e com Otília. Fone 9 9000 1122, recado 48 9 9111 2233 ou 3622 1100. RG 4.555.666 e CPF 529 982 247 25. '
-        .'Maria Aparecida, vizinha, ajuda. Dor lombar caiu de 7 para 4, fez 3 séries de 12, PA 120 por 80. Está sã e salva. Síndrome de Down no irmão.'); // número fictício de teste # pii-allowlist
-    expect($limpo)->not->toMatch('/Sá\b|Clotilde|Brandão|Otília|Brum|9000|1122|9111|2233|4\.555|982|Maria|Aparecida/u')
+        .'Maria Aparecida, vizinha, ajuda. Dor lombar caiu de 7 para 4, fez 3 séries de 12, PA 120 por 80. Está sã e salva. Síndrome de Down no irmão. Mora na Rua das Acácias, 12, com Zenilda Moura, nascida em 03/05/1980.'); // número fictício de teste # pii-allowlist
+    expect($limpo)->not->toMatch('/Sá\b|Clotilde|Brandão|Otília|Brum|9000|1122|9111|2233|4\.555|982|Maria|Aparecida|Acácias|Zenilda|Moura|1980/u')
         ->and($limpo)->toContain('caiu de 7 para 4')->toContain('3 séries de 12')->toContain('PA 120 por 80')->toContain('sã e salva')->toContain('Síndrome de Down');
 });
 
@@ -586,6 +649,10 @@ it('UC-CLIGES-33 · o termo aceito e a entrada no vídeo aparecem no prontuário
     $x = $ver();
     expect($x)->toHaveCount(1)->and($x[0]['termo_versao'])->toBe(config('clinica.teleconsulta_termo.versao'))->and($x[0]['termo_aceito_em'])->toStartWith('2027-03-08 08:00')->and($x[0]['entrou_em'])->toStartWith('2027-03-08')
         ->and($x[0]['profissional'])->toBe(trim($this->rt->first_name.' '.$this->rt->last_name));
+    // Gerar o link de novo troca a sala e derruba o link velho, e não apaga o termo aceito nem a entrada.
+    $novo = $v->preparar($this->biz, (int) $this->rt->id, (int) $c->id, 'https://sala.exemplo.test/outra')['link'];
+    expect($ver())->toBe($x)->and(fn () => $v->entrar(basename($link), true))->toThrow(DomainException::class)
+        ->and($v->entrar(basename($novo), false))->toBe('https://sala.exemplo.test/outra')->and($ver())->toBe($x);
 });
 
 it('UC-CLIGES-34 · importar traz também o histórico, cifrado, só leitura e sem repetir', function () {

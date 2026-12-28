@@ -180,8 +180,15 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
             <AlertCircle size={16} className="shrink-0 mt-0.5" />
             <div>
               {semConfig
-                ? 'Módulo NFSe não configurado para esta empresa. Entre em contato com o administrador.'
+                ? 'Falta configurar a NFS-e desta empresa: a cidade, o regime e o certificado.'
                 : 'Certificado digital expirado ou ausente. Envie o certificado A1 em Fiscal › Configuração › Certificado (o mesmo da NF-e).'}
+              {semConfig && (
+                <div className="mt-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => router.visit('/fiscal/config?tab=ambiente')}>
+                    Configurar a NFS-e
+                  </Button>
+                </div>
+              )}
               {!semConfig && certAlerta && (
                 <div className="mt-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => router.visit('/fiscal/config?tab=cert')}>

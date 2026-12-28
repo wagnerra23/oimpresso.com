@@ -2,6 +2,7 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
@@ -73,7 +74,8 @@ class CockpitController extends Controller
         // visões salvas saem da MESMA fonte, pra não voltarem a divergir.
         $notas = $notasService->listar();
 
-        $kpis = Cache::remember(
+        // O número guardado é o da empresa: quem vê só a própria loja tem o dele contado na hora.
+        $kpis = NotasDaLoja::lojas() !== null ? $this->computeKpis($contexto) : Cache::remember(
             $this->kpisCacheKey($businessId),
             self::KPIS_CACHE_TTL_SECONDS,
             fn () => $this->computeKpis($contexto),
@@ -323,6 +325,7 @@ class CockpitController extends Controller
             : null;
 
         return [
+            'mes'                     => $inicioMes->format('Y-m'),
             'emitidas'                => $emitidas,
             'autorizadas'             => $autorizadas,
             'autorizadasPct'          => $emitidas > 0 ? round($autorizadas * 100 / $emitidas, 1) : 0.0,

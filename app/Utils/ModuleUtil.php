@@ -51,8 +51,9 @@ class ModuleUtil extends Util
                 $chaves[] = self::CHAVES_INSTALACAO_LEGADAS[$module_name];
             }
             try {
+                $versoes = System::versoesInstaladas();
                 foreach ($chaves as $chave) {
-                    if (! empty(System::getProperty($chave))) {
+                    if (! empty(str_ends_with($chave, '_version') ? ($versoes[$chave] ?? null) : System::getProperty($chave))) {
                         return true;
                     }
                 }

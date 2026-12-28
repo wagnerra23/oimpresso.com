@@ -18,7 +18,7 @@ interface Parte { nome: string; pecas: number; valor: number; saldo: number; par
 export interface MaisVendidasProps {
   filtros: { de: string; ate: string; loja: number | null; categoria: number | null }; lojas: Record<string, string>; categorias: Record<string, string>;
   dados?: {
-    vendas: { vendidas: Peca[]; encalhadas: Peca[]; tamanhos: Parte[]; cores: Parte[]; totais: { pecas: number; valor: number; parado: number | null; parado_pecas: number } } | null;
+    vendas: { vendidas: Peca[]; encalhadas: Peca[]; tamanhos: Parte[]; cores: Parte[]; totais: { pecas: number; valor: number; parado: number | null; parado_pecas: number }; outras?: { pecas: number; valor: number } | null } | null;
     veste: { peca: string; trocas: number; maior: number; menor: number; diz: string }[] | null;
   };
 }
@@ -35,6 +35,8 @@ function Corpo({ dados }: Pick<MaisVendidasProps, 'dados'>) {
   if (!dados) return null;
   const atual = abas.includes(aba) ? aba : abas[0];
   const v = dados.vendas;
+  // UC-VLOJ-807: a última linha junta o que vendeu e não tem linha própria; a tabela soma o total de cima.
+  const outras: Peca[] = v?.outras ? [{ variation_id: 0, peca: 'Outras: serviço, item sem controle de estoque ou depois da 100ª', tamanho: '', cor: '', sku: '', pecas: v.outras.pecas, valor: v.outras.valor, saldo: 0 }] : [];
   const nomes: Record<string, string> = { vendidas: 'Mais vendidas', encalhadas: 'Encalhadas', tamanhos: 'Por tamanho', cores: 'Por cor', veste: 'Veste diferente' };
   const vazio = (titulo: string, texto: string) => <EmptyState icon="search-x" title={titulo} description={texto} />;
   return (
@@ -46,7 +48,7 @@ function Corpo({ dados }: Pick<MaisVendidasProps, 'dados'>) {
         </Grid>
       )}
       <SubNav ariaLabel="Mais vendidas" value={atual} onChange={setAba} items={abas.map((a) => ({ value: a, label: nomes[a]! }))} />
-      {atual === 'vendidas' && v && (v.vendidas.length === 0 ? vazio('Nada vendido no período', 'Mude as datas ou a loja.') : <Tabela legenda="Peças mais vendidas" linhas={v.vendidas} chave={(l) => l.variation_id} colunas={[...PECA, { titulo: 'Vendidas', numero: true, ver: (l) => <strong>{qtd(l.pecas)}</strong> }, { titulo: 'Valor', numero: true, ver: (l) => brl(l.valor) }, { titulo: 'Saldo de agora', numero: true, ver: (l) => qtd(l.saldo) }]} />)}
+      {atual === 'vendidas' && v && (v.vendidas.length + outras.length === 0 ? vazio('Nada vendido no período', 'Mude as datas ou a loja.') : <Tabela legenda="Peças mais vendidas" linhas={[...v.vendidas, ...outras]} chave={(l) => l.variation_id} colunas={[...PECA, { titulo: 'Vendidas', numero: true, ver: (l) => <strong>{qtd(l.pecas)}</strong> }, { titulo: 'Valor', numero: true, ver: (l) => brl(l.valor) }, { titulo: 'Saldo de agora', numero: true, ver: (l) => (l.variation_id === 0 ? '—' : qtd(l.saldo)) }]} />)}
       {atual === 'encalhadas' && v && (v.encalhadas.length === 0 ? vazio('Nada encalhado', 'Tudo que tem saldo vendeu no período, ou chegou depois que ele começou.') : <Tabela legenda="Peças encalhadas" linhas={v.encalhadas} chave={(l) => l.variation_id} colunas={[...PECA, { titulo: 'Saldo', numero: true, ver: (l) => <strong>{qtd(l.saldo)}</strong> }, { titulo: 'Na loja desde', numero: true, ver: (l) => dia(l.desde ?? '') }, ...(v.totais.parado === null ? [] : [{ titulo: 'Parado (custo)', numero: true, ver: (l: Peca) => brl(l.custo ?? 0) }])]} />)}
       {atual === 'tamanhos' && v && <Tabela legenda="Vendas por tamanho" linhas={v.tamanhos} chave={(l) => l.nome} colunas={PARTE('Tamanho')} />}
       {atual === 'cores' && v && <Tabela legenda="Vendas por cor" linhas={v.cores} chave={(l) => l.nome} colunas={PARTE('Cor')} />}

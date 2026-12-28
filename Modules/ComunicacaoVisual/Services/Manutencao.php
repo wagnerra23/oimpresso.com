@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -147,7 +148,7 @@ final class Manutencao
     /** Abertos primeiro, pelo prazo; depois os fechados mais novos. @return list<array<string, mixed>> */
     public function listar(int $businessId, bool $fechados = false): array
     {
-        $linhas = DB::table('comvis_chamados as k')->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'k.contato_id')->on('c.business_id', '=', 'k.business_id'))
+        $linhas = DB::table('comvis_chamados as k')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'k.os_id', $businessId))->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'k.contato_id')->on('c.business_id', '=', 'k.business_id'))
             ->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'k.os_id')->on('o.business_id', '=', 'k.business_id'))
             ->leftJoin('comvis_pontos as p', fn ($j) => $j->on('p.id', '=', 'k.ponto_id')->on('p.business_id', '=', 'k.business_id'))
             ->leftJoin('comvis_contratos as t', fn ($j) => $j->on('t.id', '=', 'k.contrato_id')->on('t.business_id', '=', 'k.business_id'))

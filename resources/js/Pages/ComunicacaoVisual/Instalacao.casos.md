@@ -245,3 +245,24 @@ Status: 🧪
 Teste: `tests/js/cv-rua-consertos.test.tsx`.
 
 Status: 🧪
+
+### UC-CVRUA-31 · De onde saiu o material · `must` `[T0]`
+
+**Dada** a empresa com mais de uma unidade **Quando** escolho o material gasto **Então** a tela pergunta de onde saiu, com o saldo de cada uma, e já traz a unidade da OS ou a que tem mais saldo. A quantidade diz a unidade de medida. Com uma unidade só, nada se pergunta.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRUA-32 · Cada ida confere a sua segurança · `must`
+
+**Dada** a OS com duas idas **Quando** uma equipe confere o item de segurança **Então** ele continua pendente para a outra. Remarcar pede a conferência de novo. O que quem coordena marca na ficha da OS vale para todas as idas.
+Teste: `EquipeDeRuaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRUA-34 · A baixa gravada diz quanto e de onde · `should`
+
+**Quando** o material gasto é gravado **Então** a linha mostra a quantidade com vírgula e unidade de medida e, com mais de uma unidade da empresa, de qual saiu.
+Teste: `EquipeDeRuaContratoTest` · `tests/js/cv-rua-consertos.test.tsx`.
+
+Status: 🧪

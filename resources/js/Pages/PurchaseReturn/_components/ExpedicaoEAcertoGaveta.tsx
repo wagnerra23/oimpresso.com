@@ -86,7 +86,7 @@ export function AcertoNaGavetaSecao({ acerto, saiu }: { acerto: AcertoNaGaveta; 
         {acerto.forma && <p className="text-xs text-muted-foreground">Forma: {acerto.forma}</p>}
         {acerto.opcao === 'abater' && acerto.aplicada && !acerto.agrupamento && !acerto.desfeita && (
           <p className="text-xs text-muted-foreground" data-contract="acerto-agrupar">
-            Falta agrupar no Financeiro com {acerto.agrupar_com.length > 0 ? acerto.agrupar_com.join(', ') : 'a parcela a pagar da compra'}: o que sobra vira a nova parcela a pagar.
+            {acerto.pendente ? `${acerto.pendente} ` : ''}Falta agrupar no Financeiro com {acerto.agrupar_com.length > 0 ? acerto.agrupar_com.join(', ') : 'a parcela a pagar da compra'}: o que sobra vira a nova parcela a pagar.
           </p>
         )}
         {acerto.agrupamento && (

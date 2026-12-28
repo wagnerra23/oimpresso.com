@@ -92,6 +92,33 @@ it('UC-CONN-48 · a venda aberta e a lista mostram as mesmas vendas', function (
     'vê só as a prazo' => [['access_all_locations', 'direct_sell.view', 'view_due_sells_only'], ['minhaAPrazo']],
 ]);
 
+it('UC-CONN-48 · quem tem equipe vê também as vendas dela, na lista e abrindo pelo número', function (string $permissao, string $campo) {
+    $lider = entraNaApi(['access_all_locations', $permissao]);
+    $membro = test()->usuarioComPermissoes(['access_all_locations', $permissao]);
+    $deOutro = test()->usuarioComPermissoes(['access_all_locations', $permissao]);
+    $dele = lancamentoDaApi([$campo => $lider->id]);
+    $daEquipe = lancamentoDaApi([$campo => $membro->id]);
+    $deFora = lancamentoDaApi([$campo => $deOutro->id]);
+    $todas = [$dele, $daEquipe, $deFora];
+    $lista = fn () => collect($this->getJson('/connector/api/sell?per_page=-1')->assertOk()->json('data'))->pluck('id')
+        ->intersect($todas)->sort()->values()->all();
+
+    expect($lista())->toBe([$dele]);
+    expect(vendasAbertas($todas))->toBe([$dele]);
+
+    app(\App\Services\Acesso\Alcance::class)->salvar($lider, [$membro->id], []);
+    expect($lista())->toBe([$dele, $daEquipe]);
+    expect(vendasAbertas($todas))->toBe([$dele, $daEquipe]);
+
+    // A equipe é de quem lidera: o membro segue vendo só as dele.
+    Passport::actingAs($membro, [], 'api');
+    expect($lista())->toBe([$daEquipe]);
+    expect(vendasAbertas($todas))->toBe([$daEquipe]);
+})->with([
+    'pela autoria' => ['view_own_sell_only', 'created_by'],
+    'pela comissão' => ['view_commission_agent_sell', 'commission_agent'],
+]);
+
 it('UC-CONN-48 · o administrador abre as vendas de todos', function () {
     $pessoa = entraNaApi(['access_all_locations']);
     $papel = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Admin#98', 'guard_name' => 'web'], ['business_id' => 98]);

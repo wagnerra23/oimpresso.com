@@ -303,6 +303,9 @@ jobs:
       - name: Deploy — volta automática (servidor em git real + site HTTP; volta quando deve, recusa quando não deve)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-volta.test.mjs
+      - name: Deploy — bundles copiados com o site aberto (gente navegando, cópia morta no meio · RELEASE + BITE)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/deploy-bundles.test.mjs
       - name: Deploy — sonda de rota, reprise em outra máquina e máquina reservada (rede real · mordidas)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-reprise.test.mjs

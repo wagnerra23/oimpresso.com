@@ -63,6 +63,18 @@ last_run_ci: "2026-10-13 (PR contratos de tela, telas-soltas thread 01) — REVA
 - **Teste:** `tests/Feature/Users/SegurancaDaEmpresaTest.php` ("UC-P07").
 - **Status: 🧪**
 
+## UC-P08 · Trocar entre as minhas empresas sem misturar `[T0]`
+- **Persona:** dono com duas empresas, um login em cada uma.
+- **Aceite:** Dado a regra ligada nas duas empresas · Quando ligo o outro login com a senha dele e troco · Então a sessão recomeça com o usuário e os dados da outra empresa, e nada da anterior fica · E senha errada, empresa que não liberou, login bloqueado ou fora do horário são recusados · E trocar a senha, desligar ou bloquear o login desfaz a ligação · E o segundo fator da outra empresa é pedido na entrada · E o suporte não troca por mim.
+- **Teste:** `tests/Feature/Users/MinhasEmpresasTest.php` ("UC-P08").
+- **Status: 🧪**
+
+## UC-P09 · Ver o mês das minhas empresas somado, só para quem pode `[T0]`
+- **Persona:** dono com duas empresas.
+- **Aceite:** Dado os logins ligados · Quando abro Minhas empresas · Então vejo vendido e a receber do mês de cada uma e a soma, nas lojas que cada login alcança · E a empresa em que o meu login não vê o painel, ou que pede segundo fator, aparece sem número, com o motivo, e fica fora da soma.
+- **Teste:** `tests/Feature/Users/MinhasEmpresasTest.php` ("UC-P09").
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

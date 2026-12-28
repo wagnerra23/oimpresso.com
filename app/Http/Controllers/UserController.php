@@ -191,6 +191,7 @@ class UserController extends Controller
         ];
 
         return Inertia::render('User/Perfil', [
+            'varias_empresas' => app(\App\Services\Acesso\MinhasEmpresas::class)->permitida((int) $user->business_id),
             'usuario' => [
                 'surname' => $user->surname,
                 'first_name' => $user->first_name,

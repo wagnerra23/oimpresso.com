@@ -31,6 +31,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SaleHistoryController extends Controller
 {
+    /** Registros iguais até esta distância são a mesma gravação. */
+    private const SEGUNDOS_DO_MESMO_ATO = 5;
+
     public function index(Request $request, int $id): JsonResponse
     {
         if (! auth()->check()) {
@@ -314,8 +317,9 @@ class SaleHistoryController extends Controller
         }
 
         // Ordenar cronológico REVERSO + limit 100.
-        $sorted = $events
+        $sorted = $this->juntarRepetidos($events
             ->sortByDesc(fn ($e) => $e['occurred_at'] ?? '')
+            ->values())
             ->take(100)
             ->values();
 
@@ -356,6 +360,40 @@ class SaleHistoryController extends Controller
             'count' => $finalEvents->count(),
             'events' => $finalEvents->values(),
         ]);
+    }
+
+    /**
+     * Uma gravação só da venda às vezes deixa dois ou três registros iguais no mesmo instante ("Venda alterada" repetida).
+     * Na leitura, os iguais (mesmo título, mesma pessoa, até 5 segundos um do outro) viram uma linha; nenhum registro é
+     * apagado e o `payload` diz quantos eram. Só vale para o registro de atividade: dois pagamentos iguais são dois
+     * pagamentos, e dois comentários, dois comentários.
+     *
+     * @param  Collection<int, array<string, mixed>>  $eventos  do mais novo ao mais antigo
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function juntarRepetidos(Collection $eventos): Collection
+    {
+        $saida = [];
+        $ultimo = []; // título e pessoa => posição na saída e a hora do último registro igual
+        foreach ($eventos as $e) {
+            if ($e['type'] !== 'activity' || ($hora = strtotime((string) $e['occurred_at'])) === false) {
+                $saida[] = $e;
+
+                continue;
+            }
+            $chave = $e['title'].'|'.$e['user_id'];
+            if (isset($ultimo[$chave]) && $ultimo[$chave]['hora'] - $hora <= self::SEGUNDOS_DO_MESMO_ATO) {
+                $posicao = $ultimo[$chave]['posicao'];
+                $saida[$posicao]['payload']['registros'] = ($saida[$posicao]['payload']['registros'] ?? 1) + 1;
+                $ultimo[$chave]['hora'] = $hora;
+
+                continue;
+            }
+            $saida[] = $e;
+            $ultimo[$chave] = ['posicao' => count($saida) - 1, 'hora' => $hora];
+        }
+
+        return collect($saida);
     }
 
     /**

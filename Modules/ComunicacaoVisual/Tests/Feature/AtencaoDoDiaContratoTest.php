@@ -180,3 +180,10 @@ it('UC-CVATE-11 Tier 0: nada da vizinha aparece, nem na tela, nem na sugestão, 
     $this->api('POST', "os/{$delas}/sugerir-agenda")->assertNotFound();
     expect(app(RuaNaConversa::class)->pedido($this->biz->id, $this->user->id, 'V-1')['quantos'])->toBe(0);
 });
+
+it('UC-CVATE-13 a instalação que ficou pela metade diz o que falta, não que não foi concluída', function () {
+    $this->ligar('mudar_instalacao');
+    $i = $this->novaInstalacao($this->novaOs('instalacao', null, ['numero' => 'T-MEIA']), [$this->user->id], ['data_agendada' => '2026-10-20 07:00:00', 'data_fim' => '2026-10-20 07:30:00']);
+    $this->api('POST', "instalacoes/{$i}/nao-deu", ['instalou_parte' => true, 'motivo' => 'letras do lado direito.', 'responsavel' => 'grafica'])->assertOk();
+    expect(($this->titulos)('instalacao_atrasada'))->toBe(['A instalação da OS T-MEIA foi feita em parte. Falta: letras do lado direito.']);
+});

@@ -498,3 +498,34 @@ Orçamento da OS 501 de Transportes Alfa espera resposta há 3 dias, R$ 1.200,75
 # boletos fictícios do teste da tela. Nenhum é valor de cliente.
 boleto de menos de R$ 2,50
 2 boleto(s), R$ 762,45
+
+# ── Loja de roupa, quarto pacote (2026-12-25) ────────────────────────────────
+# Valores inventados dos testes de tela (excluir recebimento e fechamento do dia). Nenhum é valor de cliente.
+valor="R$ 40,00" forma="Dinheiro"
+Excluir o recebimento de R$ 40,00
+10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos.
+
+# ── Relatório do motor: recebido × estimado (2026-12-28) ─────────────────────
+# Contas inventadas dos testes MotorRelatorioTest e MotorConversaTest. Nenhum é valor de cliente.
+2 de 3 renderam (67%), R$ 1.600,00 recebido.
+1 de 2 renderam (50%), R$ 300,00 recebido.
+atribuível ao motor no mês: R$ 800,00
+estimado atribuível no mês: R$ 800,00
+trouxe R$ 700,00 a mais que o controle
+
+# ── Loja de roupa, quinto pacote (2026-12-28) ────────────────────────────────
+# Valores inventados dos testes de tela (totais do turno, mais vendidas, troco). Nenhum é valor de cliente.
+1R$ 316,50—
+['Dinheiro', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00']
+['Total do turno', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00']
+['Fora das vendas: vale-presente, sinal e crédito', 'R$ 30,00', '']
+Troco de R$ 10,00
+
+# ── Relatórios de venda na tela nova (2026-12-28) ────────────────────────────
+# Valores inventados dos testes (CSV e listas do vendedor). Nenhum é valor de cliente.
+->toContain('Azul royal')->toContain('R$ 10,00')
+"VPP Adesivos";15,00;6,00;"R$ 185,00"
+"VPP Marca 1";17,00;7,00;"R$ 205,00"
+total_paid: '<span data-orig-value="">R$ 0,00</span>'
+getByTestId('lista-rodape-final_total').textContent).toBe('R$ 380.00')
+getByTestId('lista-rodape-total_paid').textContent).toBe('R$ 0.00')

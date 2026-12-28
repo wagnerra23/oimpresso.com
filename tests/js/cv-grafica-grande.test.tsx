@@ -46,7 +46,7 @@ describe('painel da gráfica grande', () => {
 
   it('UC-CVPNL-22 · a porcentagem é do lucro, e as colunas de valor não encostam', () => {
     const l = (nome: string) => ({ nome, valor: 450, custo: 121.38, lucro: 328.62, pct: 73 });
-    render(<Painel ligado={{ painel_producao: true }} dia="2026-10-20" mes="2026-10" m2PorDia={20} semFeriado fila={[]} lucro={{ total: l(''), os: 1, sem_custo: 0, cliente: [l('Ana')], vendedor: [], tipo: [] }}
+    render(<Painel ligado={{ painel_producao: true }} dia="2026-10-20" mes="2026-10" m2PorDia={20} semFeriado abreFeriados fila={[]} lucro={{ total: l(''), os: 1, sem_custo: 0, cliente: [l('Ana')], vendedor: [], tipo: [] }}
       numeros={{ pontualidade: { no_prazo: 0, atrasadas: 0, fora_da_conta: 0, pct: null }, mes: '2026-10', motivos: [], pessoas: null, lotes_misturados: [], maquinas: [{ nome: 'Plotter 1', m2: 30, refugo_m2: 0, m2_por_hora: 10, refugo_pct: 0, curtos: 2 }] }} />);
     expect(contrato('lucro')?.textContent).toMatch(/Lucro de 73%: R\$\s450,00 vendidos, R\$\s121,38 de custo/);
     expect(contrato('lucro')?.textContent).not.toMatch(/de custo \(73%\)/);
@@ -56,6 +56,22 @@ describe('painel da gráfica grande', () => {
     // UC-CVPNL-20 e 19: o que ficou fora da conta é dito, e a falta de feriado leva ao cadastro.
     expect(contrato('numeros')?.textContent).toContain('2 apontamentos de menos de 1 minuto ficaram fora do m² por hora');
     expect(contrato('sem-feriado')?.querySelector('a')?.getAttribute('href')).toBe('/hrm/holiday');
+    cleanup();
+    render(<Painel ligado={{ painel_producao: true }} dia="2026-10-20" mes="2026-10" m2PorDia={20} semFeriado fila={[]} />);
+    expect(contrato('sem-feriado')?.textContent).toContain('A previsão já pula os feriados nacionais.');
+    expect(contrato('sem-feriado')?.querySelector('a')).toBeNull(); // sem o RH no pacote o link dava 403
+  });
+
+  it('UC-CVPNL-24 · a correção abre dentro do empenho tocado, e o novo no fim', () => {
+    const e = (id: number) => ({ id, numero: `2026NE${id}`, contato_id: 9, orgao: 'Prefeitura', vale_ate: '2026-12-31', vencido: false, itens: [{ material_id: 3, material: 'Lona', m2: 30, usado: 0, saldo: 30, preco_m2: 45 }] });
+    render(<Empenhos ocupado={false} agir={agir} d={{ clientes: [{ id: 9, nome: 'Prefeitura' }], materiais: [{ id: 3, nome: 'Lona' }], lista: [e(1), e(2)] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir o empenho 2026NE1' }));
+    const forms = () => screen.getAllByRole('form');
+    expect(forms()).toHaveLength(1);
+    expect(forms()[0]!.closest('li')?.textContent).toContain('2026NE1');
+    fireEvent.click(screen.getByRole('button', { name: 'Empenho' }));
+    expect(forms()).toHaveLength(1);
+    expect(forms()[0]!.closest('li')).toBeNull();
   });
 
   it('UC-CVPNL-12 · edita a equipe e manda as pessoas marcadas', async () => {

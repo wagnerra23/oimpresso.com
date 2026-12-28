@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\DadosGravados;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\TelasJuntas;
 
 /**
  * UC-VNUM-01 e 02: vendas fechadas no mesmo instante saem com números diferentes, em sequência e sem buraco.
@@ -40,48 +41,10 @@ afterEach(function () {
     isset($this->gravados) && $this->gravados->apagar();
 });
 
-/** Abre $caixas processos, espera todos ficarem prontos e fecha as vendas juntas. @return list<string> erro de cada um, vazio se deu certo */
-function caixasAoMesmoTempo(int $caixas, Closure $fechar): array
-{
-    $pasta = sys_get_temp_dir().'/caixas'.uniqid();
-    mkdir($pasta);
-    DB::disconnect();
-    $filhos = [];
-    foreach (range(1, $caixas) as $n) {
-        $pid = pcntl_fork();
-        if ($pid === 0) {
-            $erro = '';
-            try {
-                DB::purge();
-                DB::select('SELECT 1');
-                touch("{$pasta}/pronto{$n}");
-                for ($i = 0; count(glob("{$pasta}/pronto*")) < $caixas && $i < 5000; $i++) {
-                    usleep(1000);
-                }
-                $fechar($n);
-            } catch (Throwable $e) {
-                $erro = $e::class.': '.$e->getMessage();
-            }
-            file_put_contents("{$pasta}/erro{$n}", $erro);
-            posix_kill(getmypid(), SIGKILL); // sai sem rodar o encerramento do PHPUnit, que é do processo pai
-        }
-        $filhos[] = $pid;
-    }
-    foreach ($filhos as $pid) {
-        pcntl_waitpid($pid, $situacao);
-    }
-    DB::reconnect();
-    $erros = array_map(fn (int $n) => (string) file_get_contents("{$pasta}/erro{$n}"), range(1, $caixas));
-    array_map('unlink', glob("{$pasta}/*"));
-    rmdir($pasta);
-
-    return array_values(array_filter($erros));
-}
-
 $sequencia = fn (int $ate): array => array_map(fn (int $n) => 'SIM'.str_pad((string) $n, 5, '0', STR_PAD_LEFT), range(1, $ate));
 
 it('UC-VNUM-01 · seis caixas fecham três vendas cada um ao mesmo tempo: dezoito números, em sequência', function (bool $emTransacao) use ($sequencia) {
-    $erros = caixasAoMesmoTempo(6, function () use ($emTransacao) {
+    $erros = TelasJuntas::abrir(6, function () use ($emTransacao) {
         foreach (range(1, 3) as $venda) {
             $emTransacao ? DB::transaction(function () {
                 ($this->vender)();
@@ -95,7 +58,7 @@ it('UC-VNUM-01 · seis caixas fecham três vendas cada um ao mesmo tempo: dezoit
 })->with(['como no balcão, dentro da gravação da venda' => [true], 'chamada solta' => [false]]);
 
 it('UC-VNUM-01 · venda que não fecha devolve o número, e não fica buraco', function () use ($sequencia) {
-    $erros = caixasAoMesmoTempo(6, function (int $caixa) {
+    $erros = TelasJuntas::abrir(6, function (int $caixa) {
         DB::beginTransaction();
         ($this->vender)();
         usleep(5000);

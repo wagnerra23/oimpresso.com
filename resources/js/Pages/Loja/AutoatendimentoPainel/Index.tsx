@@ -45,7 +45,7 @@ export default function AutoatendimentoPainel({ lojas, codigo, terminais, agora,
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         {paraLigar && (
           <Card><CardContent className="py-4"><Inline gap={3} justify="between" wrap>
-            <Stack gap={1} align="start"><span className="text-sm">Abra <strong>/loja/autoatendimento</strong> no terminal e digite este código. Vale uma vez, por 15 minutos.</span><strong className="text-2xl tracking-widest" data-testid="codigo-do-terminal">{paraLigar}</strong></Stack>
+            <Stack gap={1} align="start"><span className="text-sm">Abra <strong>/loja/autoatendimento</strong> no aparelho do terminal e digite este código. Não use este computador: quem liga o terminal sai do sistema naquele navegador. Vale uma vez, por 15 minutos.</span><strong className="text-2xl tracking-widest" data-testid="codigo-do-terminal">{paraLigar}</strong></Stack>
             <Button variant="outline" onClick={() => setParaLigar(null)}>Já digitei</Button>
           </Inline></CardContent></Card>
         )}

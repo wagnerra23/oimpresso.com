@@ -6,6 +6,7 @@ namespace Modules\Fisio\Casts;
 
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Contracts\Database\Eloquent\ComparesCastableAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Crypt;
  *
  * @implements CastsAttributes<array<string, mixed>|null, array<string, mixed>|null>
  */
-final class CorpoClinico implements CastsAttributes
+final class CorpoClinico implements CastsAttributes, ComparesCastableAttributes
 {
     public function get(Model $model, string $key, mixed $value, array $attributes): ?array
     {
@@ -42,8 +43,27 @@ final class CorpoClinico implements CastsAttributes
             return null;
         }
         $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        return self::cifra($model, $attributes) ? (string) json_encode(['_c' => Crypt::encryptString($json)]) : $json;
+    }
+
+    /** A empresa dona deste registro guarda o prontuário cifrado? @param  array<string, mixed>  $attributes */
+    public static function cifra(Model $model, array $attributes): bool
+    {
         $biz = (int) ($attributes['business_id'] ?? $model->getAttributes()['business_id'] ?? session('user.business_id') ?? 0);
 
-        return $biz > 0 && app(FuncoesDaEmpresa::class)->ligada($biz, 'fisio', 'cifrar') ? (string) json_encode(['_c' => Crypt::encryptString($json)]) : $json;
+        return $biz > 0 && app(FuncoesDaEmpresa::class)->ligada($biz, 'fisio', 'cifrar');
+    }
+
+    public function compare(Model $model, string $key, mixed $firstValue, mixed $secondValue): bool
+    {
+        $um = $firstValue === null ? null : (string) $firstValue;
+        $dois = $secondValue === null ? null : (string) $secondValue;
+        if ($um === null || $dois === null) {
+            return $um === $dois;
+        }
+
+        // Mesmo conteúdo, mas um cifrado e o outro não: é mudança, para a cifra valer quando a ficha for salva.
+        return (self::abrir($um) === $um) === (self::abrir($dois) === $dois) && json_decode((string) self::abrir($um), true) === json_decode((string) self::abrir($dois), true);
     }
 }

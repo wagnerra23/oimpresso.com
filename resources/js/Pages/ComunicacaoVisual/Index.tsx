@@ -44,7 +44,7 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
-import type { FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
+import { EmpenhoDoCliente, type FuncoesDoOrcamento } from './_components/AcoesDoOrcamento';
 import { ListaDeOrcamentos } from './_components/ListaDeOrcamentos';
 import { EDITAVEIS, STATUS_LABEL, faltaAprovar, quemAprovou, type Aprovacao, type OrcamentoResumo } from './_components/orcamentoSalvo';
 import { comPrefixo } from './_components/rotulos';
@@ -326,6 +326,9 @@ async function chamarApi(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: 
   return data;
 }
 
+/** Serviço sem material e sem medida (troca de fonte, visita): 1 × 1 é só a conta, não metro quadrado (UC-CVMAN-19). */
+const semMedida = (i: ItemUI) => i.material_id === null && !i.regra_peca_id && i.descricao.trim() !== '' && i.largura_m === 1 && i.altura_m === 1;
+
 function novoItem(): ItemUI {
   return {
     id: `i${++seqItem}`,
@@ -360,6 +363,15 @@ function areaCobradaDe(item: ItemUI, mat?: Material): number {
   const perda = mat?.perda_pct ?? null;
   if (peca === 0 || item.material_do_cliente || ((minimo === null || peca >= minimo) && perda === null)) return areaDe(item);
   return arred(Math.max(peca, minimo ?? 0) * (1 + (perda ?? 0) / 100) * Math.max(0, item.quantidade), 3);
+}
+/** Por que a área cobrada passa da área da peça: "10% de perda do material", "mínimo de 0,5 m² por peça". */
+function porQueCobraMais(item: ItemUI, mat?: Material): string {
+  const minimo = mat?.minimo_m2 ?? null;
+  const m = [
+    minimo !== null && item.largura_m * item.altura_m < minimo && `mínimo de ${NUM.format(minimo)} m² por peça`,
+    mat?.perda_pct && `${NUM.format(mat.perda_pct)}% de perda do material`,
+  ].filter(Boolean);
+  return m.length > 0 ? m.join(' e ') : 'mínimo por peça ou perda do material';
 }
 /** Emenda da peça que passa da bobina nos dois lados, espelho do OrcamentoCalculator::emendaDoItem. */
 function emendaDe(item: ItemUI, mat?: Material): number {
@@ -1120,7 +1132,7 @@ export default function Index({
               <span className="md:col-span-1">Larg. (m)</span>
               <span className="md:col-span-1">Alt. (m)</span>
               <span className="md:col-span-1">Qtd</span>
-              <span className="md:col-span-1">R$/m²</span>
+              <span className="md:col-span-1">{itens.some(semMedida) ? 'Preço' : 'R$/m²'}</span>
               <span className="md:col-span-1 text-right">m²</span>
               <span className="pr-10 text-right md:col-span-2">Subtotal</span>
             </div>
@@ -1131,6 +1143,9 @@ export default function Index({
               const subtotal = gravado?.itens[idx]?.subtotal ?? conferido?.itens[idx]?.subtotal ?? subtotalDe(item, regrasDePreco?.regras, materialDe(item));
               const doServidor = conferido?.margem ? conferido.itens[idx] : undefined;
               const cobranca = conferido?.itens[idx];
+              // Orçamento reaberto: sem isto a tela mostra 4,2 m² × 180 = 831,60 e não diz de onde veio a diferença. Só quando a conta de hoje dá o valor gravado.
+              const cobradaNaPrevia = areaCobradaDe(item, materialDe(item));
+              const explicaPrevia = !cobranca && cobradaNaPrevia - areaDe(item) >= 0.0005 && Math.abs(arred(cobradaNaPrevia * item.preco_unitario_m2, 2) - subtotal) < 0.005;
               const paraEscolher = acabamentos.filter((c) => !item.acabamentos.some((a) => a.acabamento_id === c.id));
               return (
                 <div
@@ -1209,7 +1224,7 @@ export default function Index({
 
                   {/* Preço/m² */}
                   <div className="md:col-span-1">
-                    <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden!">Preço por m²</Label>
+                    <Label htmlFor={`preco-${item.id}`} className="text-xs md:hidden!">{semMedida(item) ? 'Preço por unidade' : 'Preço por m²'}</Label>
                     {item.regra_peca_id ? (
                       <Input id={`preco-${item.id}`} aria-label="Preço por metro quadrado" disabled value="" placeholder="por peça" readOnly />
                     ) : (
@@ -1229,7 +1244,7 @@ export default function Index({
                   <div className="text-right md:col-span-1">
                     <Label className="text-xs text-muted-foreground md:hidden!">Área</Label>
                     <p className="text-sm font-medium tabular-nums text-foreground md:pb-2">
-                      {item.regra_peca_id ? 'por peça' : `${NUM.format(area)} m²`}
+                      {item.regra_peca_id ? 'por peça' : semMedida(item) ? 'por unidade' : `${NUM.format(area)} m²`}
                     </p>
                   </div>
 
@@ -1259,12 +1274,13 @@ export default function Index({
                       {NUM.format(item.largura_m)} × {NUM.format(item.altura_m)} metros: confira a medida. Um metro e vinte se escreve 1,20.
                     </p>
                   )}
+                  {semMedida(item) && <p className="col-span-2 text-xs text-muted-foreground md:col-span-12" data-contract="sem-medida">Serviço cobrado por unidade: {BRL.format(item.preco_unitario_m2)} cada. Digite largura e altura só se for cobrar por m².</p>}
                   {item.medida_estimada && <p className="col-span-2 text-xs text-warning-fg md:col-span-12" data-contract="medida-estimada">Medida estimada pela foto: falta medir no local.</p>}
                   {funcoes?.preco_parecido && editavel && (
                     <div className="col-span-2 md:col-span-12"><PrecoParecido materialId={item.material_id} area={item.largura_m * item.altura_m} /></div>
                   )}
                   {regrasDePreco && (
-                    <RegrasNaPeca id={item.id} peca={item} temMaterial={item.material_id !== null} regras={regrasDePreco} conta={cobranca} editavel={editavel} mudar={(p) => patchItem(item.id, p)} />
+                    <RegrasNaPeca id={item.id} peca={item} porUnidade={semMedida(item)} temMaterial={item.material_id !== null} regras={regrasDePreco} conta={cobranca} editavel={editavel} mudar={(p) => patchItem(item.id, p)} />
                   )}
 
                   {/* UC-FLX-03: custo e margem da peça, do servidor (mesma regra que o orçamento grava) */}
@@ -1398,6 +1414,11 @@ export default function Index({
                     </div>
                   )}
 
+                  {explicaPrevia && (
+                    <p data-contract="cobranca-previa" className="col-span-2 text-xs text-muted-foreground md:col-span-12 md:text-right">
+                      Cobrado por <span className="tabular-nums text-foreground">{NUM.format(cobradaNaPrevia)} m²</span> ({porQueCobraMais(item, materialDe(item))})
+                    </p>
+                  )}
                   {/* US-COMVIS-001: o que o servidor cobra a mais que a prévia (mínimo, perda, emenda) */}
                   {cobranca &&
                     ((cobranca.area_cobrada_m2 != null && Math.abs(cobranca.area_cobrada_m2 - cobranca.area_m2) >= 0.0005) ||
@@ -1406,7 +1427,7 @@ export default function Index({
                         {cobranca.area_cobrada_m2 != null && Math.abs(cobranca.area_cobrada_m2 - cobranca.area_m2) >= 0.0005 && (
                           <>
                             Cobrado por <span className="tabular-nums text-foreground">{NUM.format(cobranca.area_cobrada_m2)} m²</span>{' '}
-                            (mínimo por peça ou perda do material){(cobranca.acabamentos?.length ?? 0) > 0 && ' · '}
+                            ({porQueCobraMais(item, materialDe(item))}){(cobranca.acabamentos?.length ?? 0) > 0 && ' · '}
                           </>
                         )}
                         {(cobranca.acabamentos?.length ?? 0) > 0 && (
@@ -1533,7 +1554,7 @@ export default function Index({
             )}
 
             {/* Total + ação */}
-            <div data-contract="total" className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
+            <div data-contract="total" className="flex flex-col gap-3 border-t border-border pt-4">
               <div className="space-y-1">
                 <dl data-contract="total-linhas" className="space-y-0.5 text-sm text-muted-foreground">
                   {(
@@ -1606,7 +1627,8 @@ export default function Index({
                 )}
               </div>
 
-              <Inline wrap>
+              {/* Os botões têm a linha inteira: ao lado do custo ou do empenho, um deles caía sozinho para baixo. */}
+              <Inline wrap className="sm:justify-end">
                 {editavel && (
                   <Button
                     type="button"
@@ -1661,6 +1683,9 @@ export default function Index({
                   <Button type="button" asChild>
                     <Link href={`/comunicacao-visual/ordens/${osCriada.id}`}>Abrir a {comPrefixo(osCriada.numero)}</Link>
                   </Button>
+                )}
+                {podeAprovar && salvo && funcoes && (
+                  <EmpenhoDoCliente id={salvo.id} numero={salvo.numero} empenhos={funcoes.empenhos} clienteId={naLista?.contato_id ?? null} empenho={naLista?.empenho_id ?? null} avisa />
                 )}
                 {podeAprovar && seguraAprovar && (
                   <p id="cv-segura" data-contract="segura-aprovar" className="basis-full text-xs text-warning-fg sm:text-right">

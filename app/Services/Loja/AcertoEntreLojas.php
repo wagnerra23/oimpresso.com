@@ -187,7 +187,8 @@ final class AcertoEntreLojas
         $porDono = array_map(fn (string $k, int $v) => ['nome' => $nome($k), 'cnpj' => CnpjDaLoja::escrito($donos[$k]['cnpj'] ?? null), 'saldo' => $v / 100], array_keys($saldos), $saldos);
         usort($porDono, fn (array $a, array $b) => $b['saldo'] <=> $a['saldo']);
 
-        return ['pares' => $lista, 'lojas' => $porDono, 'soma' => array_sum($saldos) / 100, 'escondidas' => $escondidas, 'umCnpjSo' => count(array_unique(array_column($lojas, 'cnpj'))) <= 1, 'tipos' => OperacoesEntreLojas::TIPOS];
+        return ['pares' => $lista, 'lojas' => $porDono, 'soma' => array_sum($saldos) / 100, 'escondidas' => $escondidas, 'umCnpjSo' => count(array_unique(array_column($lojas, 'cnpj'))) <= 1,
+            'semCnpj' => array_filter(array_column($lojas, 'cnpj')) === [], 'tipos' => OperacoesEntreLojas::TIPOS];
     }
 
     /** O começo da conta: o do primeiro acerto valendo; antes dele, o que a pessoa escolher (o mês corrente, se nada). */

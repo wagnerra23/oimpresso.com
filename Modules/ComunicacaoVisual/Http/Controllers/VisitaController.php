@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Http\Controllers;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -45,7 +46,7 @@ class VisitaController extends Controller
         $dia = is_string($pedido) && Carbon::canBeCreatedFromFormat($pedido, 'Y-m-d') ? Carbon::parse($pedido) : Carbon::today();
         $de = $dia->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
         $soDele = $this->soDele();
-        $base = fn () => DB::table('comvis_visitas as v')->join('users as u', fn ($j) => $j->on('u.id', '=', 'v.tecnico_id')->on('u.business_id', '=', 'v.business_id'))
+        $base = fn () => DB::table('comvis_visitas as v')->tap(fn ($q) => NotasDaLoja::limitarOrcamentos($q, 'v.orcamento_id', $biz))->join('users as u', fn ($j) => $j->on('u.id', '=', 'v.tecnico_id')->on('u.business_id', '=', 'v.business_id'))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'v.contato_id')->on('c.business_id', '=', 'v.business_id'))
             ->leftJoin('comvis_orcamentos as o', fn ($j) => $j->on('o.id', '=', 'v.orcamento_id')->on('o.business_id', '=', 'v.business_id'))
             ->where('v.business_id', $biz)->when($soDele !== null, fn ($q) => $q->where('v.tecnico_id', $soDele))
@@ -77,7 +78,7 @@ class VisitaController extends Controller
 
         return Inertia::render('ComunicacaoVisual/Visita', [
             'visita' => ['id' => (int) $v->id, 'tipo' => $v->tipo, 'tipo_nome' => RoteiroDaVisita::nome($v->tipo), 'status' => $v->status, 'inicio' => $v->inicio->toIso8601String(), 'fim' => $v->fim->toIso8601String(),
-                'endereco' => $v->endereco, 'contato' => $v->contato_local, 'telefone' => $v->telefone_local, 'tecnico' => $nomes[$v->tecnico_id] ?? null, 'relatorio' => $v->relatorio,
+                'endereco' => \Modules\ComunicacaoVisual\Services\EnderecoDoCliente::semFaixa($v->endereco) ?: null, 'contato' => $v->contato_local, 'telefone' => $v->telefone_local, 'tecnico' => $nomes[$v->tecnico_id] ?? null, 'relatorio' => $v->relatorio,
                 'taxa' => $this->pode(self::COORDENA) && (float) $v->taxa > 0 ? ['valor' => (float) $v->taxa, 'paga' => $v->taxa_paga_em !== null, 'abatida' => $v->taxa_abatida_em !== null] : null,
                 'cliente' => $v->contato_id === null ? null : DB::table('contacts')->where('business_id', $biz)->where('id', $v->contato_id)->value('name')],
             'formasDaTaxa' => VisitaTecnica::FORMAS_DA_TAXA,

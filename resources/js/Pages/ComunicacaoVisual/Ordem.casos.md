@@ -864,3 +864,24 @@ Status: 🧪
 Teste: `tests/js/cv-ficha-da-os.test.tsx`.
 
 Status: 🧪
+
+### UC-CVFIC-17 · Sem ida marcada, o destaque é agendar · `must`
+
+**Dada** a OS na etapa Instalação sem nenhuma ida marcada **Então** o botão em destaque é "Agendar instalação", que abre a agenda com a OS escolhida, e "Marcar entregue" fica discreto. Com a ida marcada, volta ao normal.
+Teste: `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVFIC-18 · O que é do cliente vira linha a conferir · `should`
+
+**Dada** a função de pendências ligada e o orçamento com "Fica por conta do cliente" **Quando** ele é aprovado **Então** cada item vira uma linha em "Antes de instalar".
+Teste: `OrcamentoDaFachadaContratoTest`.
+
+Status: 🧪
+
+### UC-CVENV-11 · Vistoria sem assinatura avisa na produção · `should`
+
+**Dado** o veículo recebido e a vistoria ainda sem assinatura **Quando** olho "Começar o trabalho" **Então** a tela avisa qual veículo falta.
+Teste: `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪

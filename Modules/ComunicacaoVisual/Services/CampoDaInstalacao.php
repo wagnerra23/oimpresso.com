@@ -44,7 +44,7 @@ final class CampoDaInstalacao
         }
         $i = DB::table('cv_instalacoes')->where('business_id', $businessId)->where('id', $id)->first(['os_id', 'chegada_em', 'saida_em', 'minutos_no_local', 'exige_json', 'ida']);
         // Segurança e carga travam a chegada: quem está no local precisa ver e conferir daqui (UC-CVRUA-25).
-        $conferir = $i->os_id === null ? [] : $this->pendencias->daEquipe($businessId, (int) $i->os_id);
+        $conferir = $this->pendencias->daEquipe($businessId, $id);
         if (! $ligado['equipe_de_rua'] && ! $ligado['extras_no_local'] && $conferir === []) {
             return null;
         }
@@ -57,7 +57,7 @@ final class CampoDaInstalacao
             'equipe_de_rua' => $rua,
             'extras_no_local' => $ligado['extras_no_local'] && $i->os_id !== null,
             'ida' => $i->ida, 'chegada_em' => $iso($i->chegada_em), 'saida_em' => $iso($i->saida_em), 'minutos_no_local' => (int) $i->minutos_no_local,
-            'pede_risco' => in_array('risco', json_decode((string) $i->exige_json, true) ?: [], true),
+            'pede_risco' => EquipeDeRua::pedeRisco(json_decode((string) $i->exige_json, true) ?: []),
             'risco_hoje' => $ocorrencias->contains(fn ($o) => $o->tipo === 'risco' && Carbon::parse($o->created_at)->gte(Carbon::today())),
             'pendencias' => $conferir, 'pode_acertar' => $podeAcertar && $rua,
             'ocorrencias' => $ocorrencias->map(fn ($o) => ['id' => (int) $o->id, 'tipo' => $o->tipo, 'descricao' => $o->descricao, 'responsavel' => $o->responsavel, 'acerto' => $o->acerto,

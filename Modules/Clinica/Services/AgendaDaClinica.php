@@ -33,6 +33,37 @@ final class AgendaDaClinica
      */
     public function marcar(User $quem, int $businessId, array $d): Consulta
     {
+        return $this->umaPorVez($businessId, fn () => $this->marcarAgora($quem, $businessId, $d));
+    }
+
+    /**
+     * Uma marcação por vez em cada clínica. A vez é pedida antes da transação: quem esperou lê o que o
+     * outro clique acabou de gravar, e não a agenda de antes. Some sozinha se a conexão cair.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $fn
+     * @return T
+     */
+    public function umaPorVez(int $businessId, \Closure $fn): mixed
+    {
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return $fn();
+        }
+        $nome = 'clinica-agenda:'.$businessId;
+        if ((int) DB::scalar('SELECT GET_LOCK(?, 15)', [$nome]) !== 1) {
+            throw ValidationException::withMessages(['hora' => 'Outra pessoa está marcando agora. Tente de novo em um instante.']);
+        }
+        try {
+            return $fn();
+        } finally {
+            DB::scalar('SELECT RELEASE_LOCK(?)', [$nome]);
+        }
+    }
+
+    /** @param  array<string, mixed>  $d  os dados de {@see marcar()} */
+    private function marcarAgora(User $quem, int $businessId, array $d): Consulta
+    {
         $inicio = Carbon::createFromFormat('Y-m-d H:i', $d['dia'].' '.$d['hora']);
         if ($inicio === false) {
             throw ValidationException::withMessages(['hora' => 'Escolha o dia e a hora da consulta.']);
@@ -67,7 +98,7 @@ final class AgendaDaClinica
             if ($prof === null) {
                 // Sem profissional não há agenda para travar: a ficha do paciente segura os cliques repetidos.
                 DB::table('contacts')->where('id', $pacienteId)->lockForUpdate()->value('id');
-                if (Consulta::query()->where('business_id', $businessId)->where('contact_id', $pacienteId)->whereNull('profissional_user_id')->where('inicio', $inicio)->where('situacao', Consulta::MARCADA)->exists()) {
+                if (Consulta::query()->where('business_id', $businessId)->where('contact_id', $pacienteId)->whereNull('profissional_user_id')->where('inicio', $inicio)->where('situacao', Consulta::MARCADA)->lockForUpdate()->value('id') !== null) {
                     throw ValidationException::withMessages(['hora' => 'Este paciente já está marcado neste horário.']);
                 }
             }

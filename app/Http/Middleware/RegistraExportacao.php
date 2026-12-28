@@ -10,10 +10,15 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Quem baixou planilha ou arquivo de dados fica na auditoria, em qualquer tela. PDF e foto não contam. */
+/**
+ * Quem baixou planilha ou arquivo de dados fica na auditoria, em qualquer tela. PDF só conta quando é
+ * relatório ou exportação; nota, recibo e foto não.
+ */
 final class RegistraExportacao
 {
     private const ARQUIVO_DE_DADOS = '/filename\*?=[^;]*\.(csv|xlsx?|ods|json|xml|zip|txt|rem)\b/i';
+
+    private const RELATORIO = '/export|relatorio|report|dre\b|balanc|demonstra/i';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -21,7 +26,7 @@ final class RegistraExportacao
         $empresa = $request->hasSession() ? (int) $request->session()->get('user.business_id') : 0;
         $dispositivo = (string) $resposta->headers->get('Content-Disposition');
         if ($empresa < 1 || ! $resposta->isSuccessful() || $request->user() === null
-            || preg_match(self::ARQUIVO_DE_DADOS, $dispositivo) !== 1
+            || ! $this->conta($request, $dispositivo)
             || $request->attributes->has(RegistroDeAcesso::EXPORTACAO)) {
             return $resposta;
         }
@@ -34,5 +39,12 @@ final class RegistraExportacao
         }
 
         return $resposta;
+    }
+
+    private function conta(Request $request, string $dispositivo): bool
+    {
+        return preg_match(self::ARQUIVO_DE_DADOS, $dispositivo) === 1
+            || (preg_match('/filename\*?=[^;]*\.pdf\b/i', $dispositivo) === 1
+                && preg_match(self::RELATORIO, (string) ($request->route()?->uri() ?? $request->path())) === 1);
     }
 }

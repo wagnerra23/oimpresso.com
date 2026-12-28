@@ -291,3 +291,22 @@ it('acesso:conferir conta por empresa e não grava nada', function () {
     expect(Artisan::output())->toContain('conferir_leituras: lucro')->toContain('conferir_funcao_de_terceiros')->toContain('função')
         ->and([DB::table('users')->max('updated_at'), DB::table('role_has_permissions')->count()])->toBe($antes);
 });
+
+it('UC-SEGU-30 · acesso:conferir diz se o endereço de rede que chega é o de cada pessoa', function () {
+    DB::table('acesso_entradas')->delete();
+    $linha = function (): string {
+        Artisan::call('acesso:conferir', ['--business' => $this->empresa->id]);
+
+        return Artisan::output();
+    };
+    expect($linha())->toContain('ainda não há entrada registrada');
+
+    $entrou = fn (string $ip) => DB::table('acesso_entradas')->insert(['business_id' => $this->empresa->id, 'resultado' => 'entrou', 'ip' => $ip]);
+    $entrou('203.0.113.10');
+    $entrou('198.51.100.7');
+    expect($linha())->toContain('2 endereços diferentes')->toContain('Parece o endereço de cada pessoa.');
+
+    DB::table('acesso_entradas')->delete();
+    $entrou('10.0.0.5');
+    expect($linha())->toContain('intermediário da hospedagem (10.0.0.5)');
+});

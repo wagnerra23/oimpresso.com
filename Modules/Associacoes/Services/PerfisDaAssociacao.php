@@ -30,8 +30,8 @@ final class PerfisDaAssociacao
     ];
 
     /** Partes de dinheiro e de saúde dentro da lista de associados: só do perfil dono. */
-    private const SO_DO_DONO = ['#^associacoes/associadas/\d+/mensalidade#' => 'tesouraria', '#^associacoes/gestao/associados/\d+/(acordo|parar_mensalidade)$#' => 'tesouraria',
-        '#^associacoes/associadas/\d+/(laudo|dossie|profissionais|carteirinha)#' => 'saude', '#^associacoes/associados/(\d+|do-paciente)(/|$)#' => 'saude'];
+    private const SO_DO_DONO = ['#^associacoes/associadas/[^/]+/mensalidade#' => 'tesouraria', '#^associacoes/gestao/associados/[^/]+/(acordo|parar_mensalidade)$#D' => 'tesouraria',
+        '#^associacoes/associadas/[^/]+/(laudo|dossie|profissionais|carteirinha)#' => 'saude', '#^associacoes/associados/(\d+|do-paciente)(/|$)#' => 'saude'];
 
     public function __construct(private readonly FuncoesDaEmpresa $funcoes) {}
 
@@ -42,7 +42,7 @@ final class PerfisDaAssociacao
             return false;
         }
         $meus = array_values(array_filter(array_keys(self::PERFIS), fn ($p) => $u->checkPermissionTo(self::permissao($p), 'web')));
-        $caminho = trim($r->path(), '/');
+        $caminho = trim($r->decodedPath(), '/');
         if ($meus === [] || $caminho === 'associacoes' || $caminho === 'associacoes/gestao') {
             return false;
         }

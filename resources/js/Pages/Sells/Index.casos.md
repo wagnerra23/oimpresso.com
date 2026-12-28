@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): "PIX hoje" e a coluna Pagamento contam também o que entrou só pelo Financeiro (UC-SH-25); a apresentação, a mensagem e o PDF do resumo dizem a empresa, quem vendeu e a forma pelo nome
+     (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28); "Atendido por" alinhado na linha (UC-SH-29). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): o link da OS na coluna Origem abre a própria OS da oficina (UC-VSHOW-32, em `Show.casos.md`), e não mais o quadro. Lista, filtros e totais não mudam. -->
 
@@ -937,10 +940,10 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 
 ## UC-SH-21 · Venda recebida no Financeiro mostra o valor pago em toda tela, e sai do "a receber" `[V0]` `[T0]` `[must]`
 - **Persona:** quem recebeu pelo Financeiro e abre a venda, a lista ou a Visão geral.
-- **Aceite:** Dado a venda de 60,00 recebida no Financeiro em 25,00 · Então a lista, a gaveta e a página da venda mostram pago 25,00 e falta 35,00, e o "a receber" conta 35,00 · Quando entram os outros 35,00 · Então pago 60,00, falta 0,00, "a receber" 0,00 e a venda segue sem pagamento inventado · Dado 20,00 pagos no caixa · Então contam uma vez só · E perda e compensação não viram pago · E outra empresa não vê nada. · Dado um dia com venda à vista, parcial, recebida, com recebimento desfeito, paga metade no caixa e devolvida em parte · Então a lista (rodapé e linhas), a Caixa do dia, a Visão geral e o relatório de compras e vendas dão o mesmo "a receber", igual aos títulos abertos do Financeiro mais a devolução que abateu a parcela (a devolução tem linha própria nessas telas). · Dado a mesma venda no recibo impresso, na fatura e no link de pagamento do cliente, na mensagem pronta e na ficha · Então pago e falta são os mesmos, e o link não cobra o que já entrou · Dado as seis contas de um cliente, ou de um fornecedor (à vista, em parte, paga no Financeiro, estornada, metade em cada lado, em aberto) · Então o saldo, o extrato (com a linha de cada baixa), a ficha, o relatório de clientes e fornecedores, a lista antiga, as compras, as despesas e o painel dão a mesma falta.
+- **Aceite:** Dado a venda de 60,00 recebida no Financeiro em 25,00 · Então a lista, a gaveta e a página da venda mostram pago 25,00 e falta 35,00, e o "a receber" conta 35,00 · Quando entram os outros 35,00 · Então pago 60,00, falta 0,00, "a receber" 0,00 e a venda segue sem pagamento inventado · Dado 20,00 pagos no caixa · Então contam uma vez só · E perda e compensação não viram pago · E outra empresa não vê nada. · Dado um dia com venda à vista, parcial, recebida, com recebimento desfeito, paga metade no caixa e devolvida em parte · Então a lista (rodapé e linhas), a Caixa do dia, a Visão geral e o relatório de compras e vendas dão o mesmo "a receber", igual aos títulos abertos do Financeiro mais a devolução que abateu a parcela (a devolução tem linha própria nessas telas). · Dado a mesma venda no recibo impresso, na fatura e no link de pagamento do cliente, na mensagem pronta e na ficha · Então pago e falta são os mesmos, e o link não cobra o que já entrou · Dado as seis contas de um cliente, ou de um fornecedor (à vista, em parte, paga no Financeiro, estornada, metade em cada lado, em aberto) · Então o saldo, o extrato (com a linha de cada baixa), a ficha, o relatório de clientes e fornecedores, a lista antiga, as compras, as despesas e o painel dão a mesma falta. · E a aba Vendas da ficha e o total em aberto da lista de clientes também.
 - **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::pagos()` (o maior entre o núcleo e o Financeiro, a mesma conta da situação do UC-SH-19) e `recebidoSoNoFinanceiro()`, usado por todo total; `pagoNaTela()` e `completarPago()` para a linha, `lancamentosSoNoFinanceiro()` para o extrato. Nenhuma tela refaz a conta.
 - **Origem:** ensaio nas telas em 2026-12-25: a venda dizia "Pago" e "Falta" o total ao mesmo tempo.
-- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os quatro `UC-SH-21 …`; `tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php` — os cinco `UC-SH-21 …`.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os quatro `UC-SH-21 …`; `tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php` — os `UC-SH-21 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-20 · A venda abre ao lado da conversa da Jana, sem o menu e cabendo em 576px `[must]`
@@ -955,6 +958,46 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado o link de pagamento ligado e uma venda finalizada em aberto · Quando o cliente abre a página e paga · Então o valor cobrado é o que falta, entra um pagamento só e ele volta à mesma página, com a venda paga · E, com o cartão recusado, volta à página com o aviso e nada é gravado · E sem o link da venda, com a função desligada ou com a venda não finalizada, a resposta é "não encontrado".
 - **Teste:** `tests/Feature/Sells/PagamentoPeloLinkContratoTest.php` — os três `UC-SH-22 …` (operadora de cartão simulada).
 - **Status: 🧪**
+
+## UC-SH-23 · O link cobra o cartão uma vez só, e diz a verdade quando não há o que cobrar `[V0]` `[must]`
+- **Persona:** cliente que abriu o link em duas telas, tocou duas vezes, ou cuja venda foi juntada a outra cobrança.
+- **Aceite:** Dado três envios do mesmo link no mesmo instante · Então o cartão é cobrado uma vez e entra um pagamento · E a cobrança vai em centavos inteiros, com a chave de repetição da venda com aquele cartão · Dado uma venda de 100,00 juntada com a devolução de 30,00 numa cobrança de 70,00 em aberto · Então a página mostra que faltam 70,00 e manda falar com a loja, sem botão de pagar e sem dizer que está paga · Dado o cartão cobrado e o pagamento que não gravou · Então o cliente recebe o código da cobrança e o aviso de não pagar de novo, e o registro do servidor guarda o mesmo código · Dado que a primeira gravação falhou por disputa no banco · Então grava de novo, uma vez, sem cobrar outra · Dado que a operadora demora a responder · Então venda, compra e despesa novas da empresa gravam na hora, quem recebe a mesma venda no Financeiro espera e não recebe em dobro, e cada chamada à operadora espera no máximo 20 segundos.
+- **Teste:** `tests/Feature/Sells/LinkDePagamentoJuntoTest.php` (os dois, com processos de verdade) e os `UC-SH-23 …` de `tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php`; operadora de cartão simulada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-24 · Quem vai mexer na dívida espera o cartão do link acabar `[V0]`
+- **Persona:** quem agrupa, renegocia ou dá destino a um pagamento no Financeiro enquanto o cliente paga a mesma venda pelo link.
+- **Aceite:** Dado uma venda de 60,00 sendo paga no cartão pelo link · Quando alguém agrupa ou renegocia essa conta com outra de 30,00, ou aplica nela um pagamento sem destino · Então espera a operadora responder e é recusado, porque a conta já está paga · E entram 60,00 uma vez só, a outra conta segue com 30,00 em aberto e o pagamento sem destino segue pendente.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::origensDosTitulos()` antes da transação e `travarConta()` dentro dela.
+- **Teste:** `tests/Feature/Sells/LinkDePagamentoJuntoTest.php` — `UC-SH-24 …` (dois processos de verdade, nas três ações); operadora de cartão simulada.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-25 · O que entrou só pelo Financeiro conta no "PIX hoje" e diz a forma na lista `[V0]` `[T0]` `[must]`
+- **Persona:** quem recebe pelo Financeiro e acompanha o dia pela lista de vendas.
+- **Aceite:** Dado três vendas de hoje: uma de 60,00 recebida em PIX pelo Financeiro, uma de 60,00 com 20,00 em dinheiro na venda e 40,00 em PIX pelo Financeiro, e uma de 30,00 paga em PIX na própria venda · Então "PIX hoje" soma 130,00 · E a coluna Pagamento diz "PIX", "Dinheiro + PIX" e "PIX" · Dado o boleto que já lançou o pagamento na venda · Então conta uma vez só · E baixa desfeita, perda, venda de ontem e venda de outra empresa não entram · E a lista lê a página inteira de uma vez, sem uma consulta por linha.
+- **Âncora de contrato:** `PagamentoDaVendaPeloFinanceiro::recebimentosForaDaVenda()`, com a mesma regra do boleto de `entradasForaDaVenda()`. Segue sendo o PIX das vendas feitas hoje, como era.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — os três `UC-SH-25 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-26 · A apresentação, a mensagem e o PDF da venda dizem a empresa, quem vendeu e a forma pelo nome `[must]`
+- **Persona:** vendedor que apresenta ou manda o resumo ao cliente.
+- **Aceite:** Dado uma venda paga em duas formas · Quando abro a apresentação, o PDF ou a mensagem pronta · Então leio as formas pelo nome ("PIX + Boleto"), sem `custom_pay_1`, também a recebida pelo Financeiro · E a apresentação e o PDF dizem o nome da empresa (nunca o do sistema) · E o PDF diz quem vendeu e o valor pago de verdade, sem o troco · E o botão "Baixar PDF" tem o fundo dos vizinhos, sem o texto de trás aparecendo.
+- **Fora:** o resumo impresso na gaveta é o UC-VSHOW-42 e o UC-VSHOW-43 (`Show.casos.md`).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — os `UC-SH-26 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-28 · "Criar OS" só para a empresa que trabalha com ordem de serviço `[must]`
+- **Persona:** loja de roupa, clínica ou escritório, que não abre OS a partir da venda.
+- **Aceite:** Dado um plano sem oficina, produção, comunicação visual, assistência nem fabricação · Quando abro a gaveta · Então não há a seção "Ordem de Serviço" · Dado qualquer um deles no plano, uma empresa sem licença para ler, ou que já criou OS de uma venda · Então a seção aparece, com o texto em português simples.
+- **Âncora de contrato:** `App\Services\Sells\OrdemDeServicoNaVenda` (o plano da empresa, quem quer que esteja olhando).
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — os `UC-SH-28 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-29 · Quem atendeu fica na linha da venda, mesmo com o nome do cliente em duas linhas
+- **Persona:** balconista que lê a lista na horizontal.
+- **Aceite:** Dado um cliente de nome comprido, que ocupa duas linhas · Quando olho a lista · Então "Atendido por" fica no meio da linha, alinhado com as outras colunas, e a linha que separa uma venda da outra é contínua.
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SH-29`; o alinhamento em si se confere na tela.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SIDX-19 · Filtro que terminou ontem não é "antigo" `[must]`
 - **Persona:** quem abre a lista com um filtro personalizado salvo.

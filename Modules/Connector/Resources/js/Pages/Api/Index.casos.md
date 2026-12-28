@@ -180,7 +180,8 @@ Status: 🧪
 ## UC-CONN-48 · A venda aberta pela API segue a regra da lista · `must` `[T0]`
 
 **Dado** um usuário com acesso à API **Quando** abre uma ou várias vendas pelo número **Então** vale a mesma
-regra da lista: as permissões, as lojas, só as próprias ou as da sua comissão, e a situação de pagamento.
+regra da lista: as permissões, as lojas, só as próprias ou as da sua comissão (com as da equipe, quando a pessoa
+tem uma), e a situação de pagamento.
 Quem registra venda relê a que registrou. Teste: `Modules/Connector/Tests/Feature/VendaPelaApiContratoTest.php`.
 
 Status: 🧪
@@ -257,6 +258,60 @@ Status: 🧪
 
 **Dado** destinos com endereço comprido **Quando** abro a aba em 390 ou 1280 de largura **Então** a página
 não rola para o lado e dá para cadastrar e desativar. Teste: `e2e/connector-webhooks.spec.ts`.
+
+Status: 🧪
+
+## UC-CONN-41 · Limite de chamadas por empresa · `must` `[T0]`
+
+**Dado** o limite por empresa definido nas regras do sistema inteiro e uma empresa com várias integrações **Quando** a soma passa do limite por minuto **Então** ela
+recebe 429 com quanto esperar, e as outras empresas seguem normais. O programa de mesa fica de fora.
+
+Status: 🧪
+
+## UC-CONN-42 · Repetir a mesma gravação não duplica · `must`
+
+**Dado** uma gravação com o cabeçalho `Idempotency-Key` **Quando** ela é repetida igual **Então** a
+resposta é a da primeira e nada é gravado de novo; com outros dados, 409; se a primeira deu erro, a
+chave volta a valer. Se o servidor parou no meio, depois de dez minutos a resposta diz para conferir se o
+registro existe antes de mandar com chave nova. Sem o cabeçalho, nada muda.
+
+Status: 🧪
+
+## UC-CONN-43 · Uso de cada credencial · `should`
+
+**Dado** chamadas feitas por uma credencial **Quando** abro a lista **Então** vejo quantas em 30 dias,
+quantas com erro e qual foi o último.
+
+Status: 🧪
+
+## UC-CONN-39 · Auditoria da empresa no sistema de segurança dela · `[T0]`
+
+**Dado** um destino de aviso que assina `auditoria.lote` **Quando** há registro novo **Então** ele chega em lotes
+de até 200, assinado e sem repetir, só com o da própria empresa **E** vai quem fez, o quê, sobre qual registro e
+quais campos, nunca o conteúdo dos campos. Teste: `tests/Feature/Users/GovernancaDeAcessoTest.php`
+
+Status: 🧪
+
+## UC-CONN-40 · Aplicativo antigo pede para atualizar · `should`
+
+**Dado** uma versão mínima definida na plataforma **Quando** um aplicativo mais antigo chama a API **Então** recebe
+426 com o aviso **E** sem versão mínima, todos seguem entrando. Teste: `tests/Feature/Users/GovernancaDeAcessoTest.php`
+
+Status: 🧪
+
+## UC-CONN-44 · Contatos e leads pela API pedem a permissão da tela · `must` `[T0]`
+
+**Dado** a regra "Valores só para quem tem a permissão" ligada na empresa **Quando** alguém sem permissão de clientes,
+fornecedores ou leads pede esses cadastros pela API **Então** recebe 403 **E** quem só vê os próprios recebe os que
+cadastrou e os que foram passados a ele, um lado de cada vez **E** desligada, nada muda.
+Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
+
+Status: 🧪
+
+## UC-CONN-45 · Preço de custo pela API só para quem vê custo · `must` `[T0]`
+
+**Dado** a mesma regra ligada **Quando** quem não vê preço de compra nas telas pede produto pela API **Então** os
+campos de custo vêm vazios e o resto vem igual **E** quem vê custo recebe tudo. Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
 
 Status: 🧪
 

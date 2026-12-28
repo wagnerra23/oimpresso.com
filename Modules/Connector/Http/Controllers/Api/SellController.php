@@ -6,6 +6,7 @@ use App\Business;
 use App\BusinessLocation;
 use App\Contact;
 use App\Product;
+use App\Services\Acesso\Alcance;
 use App\TaxRate;
 use App\Transaction;
 use App\TransactionPayment;
@@ -82,7 +83,7 @@ class SellController extends ApiController
     private const VE_VENDAS = ['sell.view', 'direct_sell.access', 'direct_sell.view', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping'];
 
     /**
-     * Lojas, autoria e situação de pagamento que a pessoa vê: uma regra só para a lista e para a venda aberta.
+     * Lojas, autoria (a própria e a da equipe) e situação de pagamento que a pessoa vê: uma regra só para a lista e para a venda aberta.
      *
      * @param  Builder<Transaction>  $query
      */
@@ -97,12 +98,12 @@ class SellController extends ApiController
         if (! $user->can('direct_sell.view')) {
             $query->where(function ($q) use ($user) {
                 if ($user->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $q->where('transactions.created_by', $user->id);
+                    $q->whereIn('transactions.created_by', Alcance::equipe($user->id));
                 }
 
                 //if user is commission agent display only assigned sells
                 if ($user->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $q->orWhere('transactions.commission_agent', $user->id);
+                    $q->orWhereIn('transactions.commission_agent', Alcance::equipe($user->id));
                 }
             });
         }

@@ -66,6 +66,7 @@ class ClientController extends Controller
                     }, 'active_tokens_24h')
                     ->orderBy('oauth_clients.id')
                     ->get();
+        $uso = $this->usoPorCredencial($clients->pluck('id')->map(fn ($id) => (int) $id)->all());
         $quemUsa = $this->quemUsa($clients->pluck('id')->map(fn ($id) => (int) $id)->all(), (int) $business_id);
         $clients = $clients->map(fn ($c) => [
                         'id' => (int) $c->id,
@@ -74,6 +75,7 @@ class ClientController extends Controller
                         'created_at' => optional($c->created_at)->toDateString(),
                         'active_tokens_24h' => (int) $c->getAttribute('active_tokens_24h'),
                         'regras' => app(RegrasDaCredencial::class)->de((int) $c->id),
+                        'uso' => $uso[(int) $c->id] ?? null,
                     ] + ($quemUsa[(int) $c->id] ?? ['tokens' => [], 'tokens_resto' => 0]))->values();
 
         // CONN-O3 PR-b · aba Documentacao: o catalogo e LIDO das rotas registradas (nada
@@ -111,13 +113,34 @@ class ClientController extends Controller
             'credencial' => $is_demo ? null : session('connector_credencial'),
             // Aba Webhooks (US-CONN-021): destinos e avisos da empresa da sessao. Eager como os
             // clients: poucas linhas, consultas com indice.
-            'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id),
+            'webhooks' => $is_demo ? ['destinos' => [], 'avisos' => []] : app(PainelWebhooks::class)->daEmpresa((int) $business_id, ...PainelWebhooks::pedido(request())),
             'webhook_eventos' => app(PainelWebhooks::class)->eventos(),
             'empresa' => ['id' => (int) $business_id, 'nome' => (string) Business::whereKey($business_id)->value('name')],
             // Unica vez que o segredo sai. Closure + pull: so gasta quando a tela pede a prop. Como flash, a
             // recarga parcial de outra coisa (ex.: resposta aos cookies) o consumia e a pessoa nunca o via.
             'webhook_segredo' => $is_demo ? null : fn () => session()->pull('connector_webhook_segredo'),
         ]);
+    }
+
+    /**
+     * Chamadas e erros de cada credencial nos ultimos 30 dias, com o erro mais recente.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, array{chamadas: int, erros: int, ultimo_erro: ?string}>
+     */
+    private function usoPorCredencial(array $ids): array
+    {
+        if ($ids === [] || ! \Illuminate\Support\Facades\Schema::hasTable('licenca_log')) {
+            return [];
+        }
+        $do = fn () => DB::table('licenca_log')->whereIn('client_id', array_map('strval', $ids))->where('created_at', '>=', now()->subDays(30))->whereNotNull('http_status');
+        // Só o último erro de cada uma: trazer todos os do mês pesava a tela.
+        $erros = DB::table('licenca_log')->whereIn('id', $do()->where('http_status', '>=', 400)->groupBy('client_id')->selectRaw('MAX(id)'))
+            ->get(['client_id', 'endpoint', 'http_status', 'created_at'])->keyBy('client_id');
+
+        return $do()->groupBy('client_id')->selectRaw('client_id, COUNT(*) as n, SUM(http_status >= 400) as erros')->get()
+            ->mapWithKeys(fn ($l) => [(int) $l->client_id => ['chamadas' => (int) $l->n, 'erros' => (int) $l->erros,
+                'ultimo_erro' => ($e = $erros[$l->client_id] ?? null) ? $e->http_status.' em '.preg_replace('~^connector/api/~', '', (string) $e->endpoint).', '.date('d/m H:i', strtotime((string) $e->created_at)) : null]])->all();
     }
 
     /**

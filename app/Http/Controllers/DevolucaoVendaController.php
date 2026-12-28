@@ -787,6 +787,9 @@ class DevolucaoVendaController extends Controller
      * Motivos com o depósito que vale HOJE para a empresa ("motivo → depósito", passo 2b).
      * `destino_location_id` nulo = o local da venda.
      *
+     * UC-VLOJ-808: sem regra da empresa, "Defeito de fabricação" sugere Perdas. É só a sugestão das telas, que a pessoa vê e
+     * troca; pedido que chega sem destino segue a regra gravada ou o padrão do motivo, como antes (DestinoDaDevolucao::resolver).
+     *
      * @return list<array{codigo:string, rotulo:string, destino_tipo:string, destino_location_id:int|null, padrao_tipo:string}>
      */
     public static function motivosDaEmpresa(int $businessId): array
@@ -799,7 +802,7 @@ class DevolucaoVendaController extends Controller
         $saida = [];
         foreach (DevolucaoOcorrenciaItem::MOTIVOS as $codigo => $m) {
             $regra = $regras->get($codigo);
-            $tipo = $m['destino_tipo'];
+            $tipo = $padrao = $codigo === 'defeito' ? DevolucaoOcorrenciaItem::DESTINO_PERDA : $m['destino_tipo'];
             $local = null;
             if ($regra !== null) {
                 $tipo = (string) $regra->destino_tipo;
@@ -810,7 +813,7 @@ class DevolucaoVendaController extends Controller
                 'rotulo' => $m['rotulo'],
                 'destino_tipo' => $tipo,
                 'destino_location_id' => $local,
-                'padrao_tipo' => $m['destino_tipo'],
+                'padrao_tipo' => $padrao,
             ];
         }
 
@@ -1175,7 +1178,7 @@ class DevolucaoVendaController extends Controller
         return $contato !== null && ! (bool) $contato->is_default;
     }
 
-    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
+    /** @return array{id:int, numero:string, total:float, pago:float, acertado_sem_pagar:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
     private function devolucaoDaVendaPorOrigem(int $businessId, int $vendaId): ?array
     {
         $id = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
@@ -1189,7 +1192,7 @@ class DevolucaoVendaController extends Controller
      * foi pago ao cliente e situação do pagamento. Era a linha da lista antiga /sell-return; uma
      * venda tem uma só. A NF-e de devolução é por ocorrência desde a onda 2 (`nfeDaOcorrencia`).
      *
-     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
+     * @return array{id:int, numero:string, total:float, pago:float, acertado_sem_pagar:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
      */
     private function devolucaoDaVenda(int $businessId, int $sellReturnId, int $vendaId): ?array
     {
@@ -1207,12 +1210,18 @@ class DevolucaoVendaController extends Controller
             ->where('transaction_id', $sr->id)
             ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
         $total = (float) $sr->final_total;
+        // UC-VLOJ-792: "Cobrar normalmente" e a parcela a pagar fecham a devolução sem ninguém pagar a cliente.
+        $semPagar = (float) DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $sr->id)->where('method', 'other')
+            ->where(fn ($q) => $q->where('transaction_no', 'like', FinanceiroDaDevolucao::PREFIXOS[DevolucaoOcorrencia::FIN_COBRAR].'%')
+                ->orWhere('transaction_no', 'like', FinanceiroDaDevolucao::PREFIXOS[DevolucaoOcorrencia::FIN_PARCELA].'%'))
+            ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
 
         return [
             'id' => (int) $sr->id,
             'numero' => (string) $sr->invoice_no,
             'total' => round($total, 2),
-            'pago' => round($pago, 2),
+            'pago' => round($pago - $semPagar, 2),
+            'acertado_sem_pagar' => round($semPagar, 2),
             'a_pagar' => round(max(0.0, $total - $pago), 2),
             'situacao' => (string) $sr->payment_status,
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $sr->contact_id),
@@ -1602,6 +1611,7 @@ class DevolucaoVendaController extends Controller
             'financeiro.forma' => ['nullable', 'string', 'in:' . implode(',', array_keys(FinanceiroDaDevolucao::FORMAS_PARCELA))],
             'financeiro.vencimento' => ['nullable', 'date_format:Y-m-d'],
             'financeiro.autorizacao' => ['nullable', 'string', 'max:60'],
+            'financeiro.metodo' => ['nullable', 'string', 'max:30'],
             // Decisão 8: de qual parcela a receber sai o "abater" (padrão: a próxima em aberto).
             'financeiro.parcela_titulo_id' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -1657,6 +1667,7 @@ class DevolucaoVendaController extends Controller
                 'forma' => isset($v['financeiro']['forma']) ? (string) $v['financeiro']['forma'] : null,
                 'vencimento' => isset($v['financeiro']['vencimento']) ? (string) $v['financeiro']['vencimento'] : null,
                 'autorizacao' => isset($v['financeiro']['autorizacao']) ? (string) $v['financeiro']['autorizacao'] : null,
+                'metodo' => isset($v['financeiro']['metodo']) ? (string) $v['financeiro']['metodo'] : null,
                 'parcela_titulo_id' => isset($v['financeiro']['parcela_titulo_id']) ? (int) $v['financeiro']['parcela_titulo_id'] : null,
             ],
         ];

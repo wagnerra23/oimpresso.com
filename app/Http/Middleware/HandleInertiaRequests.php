@@ -2,10 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\MenuPorRamoController;
 use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -60,6 +62,8 @@ class HandleInertiaRequests extends Middleware
 
         $businessId = $session->get('user.business_id');
 
+        $menus = app(ShellMenuBuilder::class);
+
         $businessPayload = null;
         if ($businessId) {
             $businessRaw = $session->get('business');
@@ -89,6 +93,8 @@ class HandleInertiaRequests extends Middleware
                     'ui_presence'           => $user->ui_presence ?? 'disponivel', // disponivel|ocupado|ausente|invisivel
                 ] : null,
                 'can' => $user ? $this->userPermissions($user) : [],
+                // Campos que a empresa escondeu da função de quem está aqui: a tela mostra o aviso no lugar do valor.
+                'campos_escondidos' => $user instanceof \App\User ? app(\App\Services\Acesso\CamposSensiveis::class)->de($user, (int) $businessId) : [],
                 // Wagner 2026-05-20: superadmin "Sign in as user" (ManageUserController::signInAsUser)
                 // grava previous_user_id/previous_username na sessao. Expor pro React permite
                 // AppShellV2 mostrar banner "Voltar para X" em todas as telas Inertia (antes
@@ -122,6 +128,9 @@ class HandleInertiaRequests extends Middleware
                 // bloqueadas sem aviso). Agora a msg do store chega ao frontend.
                 'success' => function () use ($session) {
                     $msg = $session->get('status.msg');
+                    if ($session->get('status.aviso') === true) {
+                        return null; // gravou ou conferiu, mas pede atenção: sai em `warning`, não em verde
+                    }
                     if ($msg !== null && (bool) $session->get('status.success')) {
                         return $msg; // UltimatePOS: ['success'=>1,'msg'=>...]
                     }
@@ -136,6 +145,11 @@ class HandleInertiaRequests extends Middleware
                     return $session->get('status.error') ?? $session->get('error');
                 },
                 'info'    => fn () => $session->get('status.info')    ?? $session->get('info'),
+                'warning' => fn () => $session->get('status.aviso') === true ? $session->get('status.msg') : $session->get('warning'),
+                // Muda a cada gravação: a mesma mensagem, dada duas vezes, aparece duas vezes. Quem grava pode mandar o seu;
+                // sem ele, nasce aqui, junto da mensagem. O filtro da lista recarrega só parte da página e o navegador
+                // guarda a mensagem velha com o mesmo id: é assim que ela não aparece de novo.
+                'id'      => fn () => $session->get('status.id') ?? ($this->temMensagem($session) ? (string) Str::uuid() : null),
                 // US-WA-074 (ADR 0142): payload de slash command em notas internas.
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
@@ -143,9 +157,16 @@ class HandleInertiaRequests extends Middleware
             ],
             'shell' => [
                 // Menu lazy: só computa quando a página precisa
-                'menu'    => fn () => $user ? app(ShellMenuBuilder::class)->build($request) : [],
+                'menu'    => fn () => $user ? $menus->build($request) : [],
+                // Menu por ramo (ADR 0511): nulo com a chave da empresa desligada. `menu` segue igual, porque
+                // telas leem abas e permissões dele e o menu anterior fica a um clique.
+                'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
+                // Situação da chave, só para quem pode ligar (o superadmin, também dentro da conta que ele abriu).
+                'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
+                    ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
+                    : null,
                 // TopNavs por módulo (ADR arq/0011) — fonte independente da sidebar
-                'topnavs' => fn () => $user ? app(ShellMenuBuilder::class)->buildTopNavs($request) : (object) [],
+                'topnavs' => fn () => $user ? $menus->buildTopNavs($request) : (object) [],
                 // Cockpit shell props (ADR UI-0008): business + user formatados pra
                 // AppShellV2 consumir direto via usePage().shell.cockpit. Lazy:
                 // só computa quando a página tem layout Cockpit, não impacta páginas
@@ -156,6 +177,9 @@ class HandleInertiaRequests extends Middleware
                 // pede `shell.nfe_cert_status`. Silencioso se módulo NfeBrasil não
                 // instalado (try/catch — não trava render).
                 'nfe_cert_status' => fn () => $user && $businessId ? $this->nfeCertStatus((int) $businessId) : null,
+                // Plano acabando, vencido ou no limite: só para quem administra a empresa.
+                'aviso_do_sistema' => fn () => $user && app(\App\Services\Acesso\RegrasDaPlataforma::class)->vale('pagina_de_situacao') ? app(\App\Services\SituacaoDoSistema::class)->avisoAberto() : null,
+                'aviso_do_plano' => fn () => $user instanceof \App\User && $businessId ? $this->avisoDoPlano($user, (int) $businessId) : null,
                 // US-WA-083: counts reais pros 3 atalhos da Sidebar (Tarefas,
                 // Chat, Atendimento). Antes eram hard-coded mock `{6, 3, 2}` em
                 // Sidebar.tsx — Wagner reportou que o "2" do Atendimento não
@@ -181,6 +205,8 @@ class HandleInertiaRequests extends Middleware
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // Respostas e perguntas da equipe que a pessoa ainda não leu em "Meus chamados".
                 'voz_novidades' => fn () => $user && $businessId ? $this->vozNovidades((int) $businessId, (int) $user->id) : 0,
+                // O que a empresa de software conta ao cliente (US-FORJA-030): nulo com as chaves desligadas e para quem entra por outra porta, como o contador.
+                'do_sistema' => fn () => $user instanceof \App\User && $businessId ? $this->doSistema((int) $businessId, $user) : null,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
@@ -403,9 +429,10 @@ class HandleInertiaRequests extends Middleware
      * Shell props pro AppShellV2 (Cockpit) — single source of truth pra
      * business/user/businesses-disponiveis. Lazy via Inertia closure: só roda
      * quando o cliente solicitar `shell.cockpit` (ou seja, quando a página
-     * usa AppShellV2). Páginas no AppShell legado não pagam custo.
+     * usa AppShellV2). Páginas no AppShell legado não pagam custo. Pública porque o menu por ramo na
+     * tela antiga (`layouts/partials/menu_por_ramo`) mostra a mesma empresa e a mesma pessoa.
      */
-    protected function cockpitShellProps(Request $request, $user, $businessId): array
+    public function cockpitShellProps(Request $request, $user, $businessId): array
     {
         $isSuper = $user && ($user->user_type === 'superadmin' || $user->user_type === 'user_oimpresso');
 
@@ -435,12 +462,18 @@ class HandleInertiaRequests extends Middleware
                 $empresas = \App\Business::where('id', $businessId)->get(['id', 'name'])
                     ->map(fn ($b) => ['business_id' => (int) $b->id, 'nome' => (string) $b->name, 'ativa' => true])->all();
             }
+            // Outros logins da mesma pessoa, na empresa que liberou a troca (regra `varias_empresas`).
+            foreach ($user instanceof \App\User ? app(\App\Services\Acesso\MinhasEmpresas::class)->outras($user) : [] as $e) {
+                if (! in_array($e['business_id'], array_column($empresas, 'business_id'), true)) {
+                    $empresas[] = ['business_id' => $e['business_id'], 'nome' => $e['empresa'], 'ativa' => false, 'troca' => '/minhas-empresas/'.$e['business_id'].'/entrar'];
+                }
+            }
             $businesses = array_map(fn (array $e) => [
                 'id'       => $e['business_id'],
                 'nome'     => $e['nome'],
                 'iniciais' => $this->iniciais($e['nome']),
                 'ativa'    => $e['ativa'],
-                'trocaUrl' => $e['ativa'] ? null : '/profissional/empresas/'.$e['business_id'].'/entrar',
+                'trocaUrl' => $e['ativa'] ? null : ($e['troca'] ?? '/profissional/empresas/'.$e['business_id'].'/entrar'),
             ], $empresas);
         }
 
@@ -505,6 +538,17 @@ class HandleInertiaRequests extends Middleware
             // Módulo desinstalado / migration ausente / cert corrompido — render
             // do shell continua sem badge.
             return null;
+        }
+    }
+
+    /** @return array{tom: string, titulo: string, detalhe: string}|null */
+    private function avisoDoPlano(\App\User $user, int $businessId): ?array
+    {
+        try {
+            return $user->hasRole('Admin#'.$businessId) && app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('avisar_plano', $businessId)
+                ? app(\App\Contracts\Acesso\PlanoDaEmpresa::class)->aviso($businessId) : null;
+        } catch (\Throwable) {
+            return null; // o aviso nunca impede a tela de abrir
         }
     }
 
@@ -690,6 +734,25 @@ class HandleInertiaRequests extends Middleware
         }
     }
 
+    /**
+     * Novidades, plano e o aviso que fica no alto. Falha vira nulo, não erro de tela.
+     *
+     * @return array{novidades: bool, plano: bool, aviso: array<string, mixed>|null}|null
+     */
+    private function doSistema(int $businessId, \App\User $user): ?array
+    {
+        try {
+            $ve = \App\Support\Desenvolvimento\RecursosDoDesenvolvimento::doCliente($businessId);
+            if (! $ve['novidades'] && ! $ve['plano']) {
+                return null;
+            }
+
+            return $ve + ['aviso' => $ve['novidades'] ? app(\App\Contracts\Tarefas\AvisoDoSistema::class)->noAlto($user) : null];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     /** Consulta curta no índice (business_id, user_id, tem_novidade); falha vira zero, não erro de tela. */
     private function vozNovidades(int $businessId, int $userId): int
     {
@@ -774,6 +837,18 @@ class HandleInertiaRequests extends Middleware
             // Coluna ausente / DB indisponível — fallback seguro.
             return 'lista';
         }
+    }
+
+    /** Esta resposta leva alguma mensagem para a pessoa? As mesmas chaves que o `flash` lê. */
+    private function temMensagem(\Illuminate\Contracts\Session\Session $session): bool
+    {
+        foreach (['status', 'success', 'error', 'info', 'warning'] as $chave) {
+            if (! empty($session->get($chave))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

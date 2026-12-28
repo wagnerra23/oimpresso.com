@@ -837,7 +837,10 @@ class UnificadoController extends Controller
                 $comAtraso = 0;
                 $total = 0.0;
                 $dataBaixa = now()->toDateString();
-                DB::transaction(function () use (&$elegiveis, &$semAprovacao, &$comAtraso, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
+                $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+                $origens = $trava->origensDosTitulos($businessId, $titulos->map(fn (Titulo $t) => (int) $t->id)->values()->all());
+                DB::transaction(function () use ($trava, $origens, &$elegiveis, &$semAprovacao, &$comAtraso, $ids, $businessId, $conta, $dataBaixa, $request, &$total) {
+                    array_map(fn (int $venda) => $trava->travarConta($businessId, $venda), $origens); // a venda primeiro: ver o motivo lá
                     // Relê com trava: o mesmo lote enviado duas vezes acha tudo quitado na segunda.
                     $livres = $this->titulos($businessId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()
                         ->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true) && (float) $t->valor_aberto > 0);
@@ -902,7 +905,9 @@ class UnificadoController extends Controller
                 $auditar($titulos->count(), (float) $titulos->sum(fn (Titulo $t) => (float) $t->valor_total));
                 $titulos->loadMissing(['categoria:id,nome', 'contaBancaria:id,account_id', 'contaBancaria.account:id,name', 'planoConta:id,nome']);
 
-                return response()->streamDownload(function () use ($titulos) {
+                $nomes = app(NomesDaListaUnificada::class)->dosTitulos($businessId, $titulos);
+
+                return response()->streamDownload(function () use ($titulos, $nomes) {
                     $out = fopen('php://output', 'w');
                     fwrite($out, "\xEF\xBB\xBF"); // BOM — Excel pt-BR abre UTF-8 correto
                     fputcsv($out, ['Numero', 'Tipo', 'Status', 'Contraparte', 'Categoria', 'Plano de contas', 'Conta', 'Emissao', 'Vencimento', 'Valor total', 'Valor aberto', 'Forma de pagamento'], ';', '"', '\\');
@@ -911,7 +916,7 @@ class UnificadoController extends Controller
                             $t->numero,
                             $t->tipo,
                             $t->status,
-                            $t->cliente_descricao,
+                            strtr((string) $t->cliente_descricao, $nomes[(int) $t->id] ?? []), // "Venda 1001", nunca "#V-5"
                             $t->categoria?->getAttribute('nome'),
                             $t->planoConta?->getAttribute('nome'),
                             $t->contaBancaria?->getAttribute('nome'),
@@ -1079,8 +1084,11 @@ class UnificadoController extends Controller
             ], ['min' => 'Informe zero ou mais.', 'numeric' => 'Informe um valor.', 'decimal' => 'Use no máximo duas casas.'])));
         }
 
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDoTitulo($businessId, (int) $titulo->id); // antes da transação: é leitura comum
         /** @var RedirectResponse|array{valor: float, restante: float, parcial: bool} $feito */
-        $feito = DB::transaction(function () use ($businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, $acrescimos, $comAcrescimo, $taxas, $dispensar, &$extra): RedirectResponse|array {
+        $feito = DB::transaction(function () use ($trava, $origens, $businessId, &$titulo, $conta, $informado, $plano, $chave, $meio, $dataBaixa, $request, $acrescimos, $comAcrescimo, $taxas, $dispensar, &$extra): RedirectResponse|array {
+            array_map(fn (int $venda) => $trava->travarConta($businessId, $venda), $origens); // a venda primeiro: ver o motivo lá
             // Relê com trava: dois envios ao mesmo tempo entram em fila, e o segundo vê o que o
             // primeiro gravou (chave, situação, aprovação e valor em aberto).
             $titulo = $this->titulos($businessId)->lockForUpdate()->findOrFail($titulo->id);

@@ -43,6 +43,13 @@ return [
             'throw' => false,
         ],
 
+        // Certificado e chave das credenciais de cobrança (PastaDoCertificado).
+        'cobranca' => [
+            'driver' => 'local',
+            'root' => storage_path('app/cobranca'),
+            'throw' => true,
+        ],
+
         // Certificados A1 NFe/NFSe — fora do webroot (US-NFE-041 security)
         'nfe_certs' => [
             'driver' => 'local',

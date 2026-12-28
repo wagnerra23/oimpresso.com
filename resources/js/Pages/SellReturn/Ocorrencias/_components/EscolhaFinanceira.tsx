@@ -18,7 +18,7 @@ import { fmtDataBr as fmtData, hojeLocal } from '@/Lib/datetime-br';
 import { fmtBRL } from './ocorrencia';
 import { parcelasEmAberto, previaDoAgrupamento } from './regrasDaEscolha';
 
-export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar';
+export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar' | 'devolver';
 
 export interface ParcelaDaVenda {
   titulo_id: number;
@@ -42,6 +42,8 @@ export interface SituacaoFinanceira {
   sem_nota: boolean;
   credito: { meses: number; vence_em: string };
   formas_parcela: { valor: string; rotulo: string }[];
+  /** Chave `devolver_na_hora`: quanto da venda entrou em dinheiro e em que formas pode voltar. Nulo = desligada. */
+  devolver?: { disponivel: number; formas: { valor: string; rotulo: string }[] } | null;
 }
 
 /** Parcela na prévia do servidor: o abatimento desta devolução em cada uma. */
@@ -60,6 +62,8 @@ export interface Escolha {
   forma: string;
   vencimento: string;
   autorizacao: string;
+  /** "Devolver o dinheiro agora": em que forma ele volta. */
+  metodo: string;
   /** "Abater": de qual parcela a receber sai o abatimento (decisão 8). O servidor confere. */
   parcela: number | null;
 }
@@ -85,6 +89,12 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
       return [`Vale-troca de ${fmtBRL(valor)} no saldo do cliente.`, 'No pagamento da próxima venda, escolha Adiantamento. Não vence.'];
     case 'estorno':
       return [`Estorno de ${fmtBRL(valor)} na adquirente.`, `Pago no cartão nesta venda e ainda não estornado: ${fmtBRL(s.cartao_estornavel)}. Faça o estorno na maquininha ou no portal antes de concluir.`];
+    case 'devolver': {
+      const passa = valor > (s.devolver?.disponivel ?? 0) + 0.005;
+      return passa
+        ? [`Só ${fmtBRL(s.devolver?.disponivel ?? 0)} desta venda podem voltar em dinheiro.`, 'O resto foi pago com vale ou crédito, ou já voltou. Escolha crédito ou vale.']
+        : [`Entregue ${fmtBRL(valor)} à cliente${e.metodo ? ` em ${s.devolver?.formas.find((f) => f.valor === e.metodo)?.rotulo ?? ''}` : ''}.`, 'Sai do seu caixa aberto. Com o caixa fechado, fica gravado na devolução e não entra em turno nenhum. Depois de concluir, não dá para cancelar.'];
+    }
     case 'parcela':
       return [
         `Conta a pagar nova: ${fmtBRL(valor)}, vence em ${e.vencimento ? fmtData(e.vencimento) : '—'}.`,
@@ -200,6 +210,24 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
               {abertas.map((p) => (
                 <SelectItem key={p.titulo_id} value={String(p.titulo_id)}>
                   {`${p.numero} · vence ${fmtData(p.vencimento)} · ${fmtBRL(p.aberto)}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Stack>
+      )}
+
+      {escolha.opcao === 'devolver' && (
+        <Stack gap={1} className="ml-6" data-contract="devolver-campos">
+          <Label className="text-xs">Como o dinheiro volta</Label>
+          <Select value={escolha.metodo} onValueChange={(v) => mudar({ metodo: v })}>
+            <SelectTrigger className="h-[35px] w-56!" aria-label="Como o dinheiro volta à cliente">
+              <SelectValue placeholder="Escolha" />
+            </SelectTrigger>
+            <SelectContent>
+              {s.devolver?.formas.map((f) => (
+                <SelectItem key={f.valor} value={f.valor}>
+                  {f.rotulo}
                 </SelectItem>
               ))}
             </SelectContent>

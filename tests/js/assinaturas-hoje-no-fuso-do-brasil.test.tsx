@@ -18,7 +18,7 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const KPIS = {
   mrr: 0, mrr_delta: 0, churn_count: 0, churn_rate: 0, next_charge_when: null, next_charge_value: 0, next_charge_count: 0,
-  failed_count: 0, retrying_count: 0, active_count: 0, paying_count: 1, paused_count: 0, total_ltv: 0,
+  failed_count: 0, retrying_count: 0, active_count: 0, paying_count: 1, trialing_count: 0, paused_count: 0, total_ltv: 0,
   status_counts: { em_dia: 0, retentando: 0, falhou: 0, pausada: 0, cancelada: 0 },
 };
 

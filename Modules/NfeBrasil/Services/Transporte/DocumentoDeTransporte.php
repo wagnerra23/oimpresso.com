@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services\Transporte;
 
+use App\Support\BR\CodigoDaCidade;
 use Closure;
 use DOMDocument;
 use DOMElement;
@@ -229,16 +230,11 @@ abstract class DocumentoDeTransporte
         return $evento;
     }
 
-    /** Código do município no IBGE, pelo estado e pelo nome. Sem acento e sem diferença de maiúscula. */
+    /** Código do município no IBGE, pelo estado e pelo nome. */
     protected function municipio(string $uf, string $nome): string
     {
-        $sem = fn (?string $s): string => Str::lower(Str::ascii(trim((string) $s)));
-        $codigo = DB::table('cidades')->where('uf', $uf)->whereNull('deleted_at')->whereNotNull('officeimpresso_codigo')
-            ->where('descricao', 'like', mb_substr(trim($nome), 0, 1) . '%')->get(['descricao', 'officeimpresso_codigo'])
-            ->first(fn ($c) => $sem($c->descricao) === $sem($nome))?->officeimpresso_codigo;
-
-        return preg_match('/^\d{7}$/', (string) $codigo) === 1 ? (string) $codigo
-            : throw new RuntimeException("O município {$nome}/{$uf} não foi encontrado na tabela do IBGE. Confira o nome.");
+        return CodigoDaCidade::achar($uf, $nome)
+            ?? throw new RuntimeException("O município {$nome}/{$uf} não foi encontrado na tabela do IBGE. Confira o nome.");
     }
 
     protected function responsavelTecnico(): ?object
