@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import ProductSearchAutocomplete, {
   type ProductSearchResult,
 } from './_components/ProductSearchAutocomplete';
-import { precoDaBusca } from './_components/precoDaBusca';
+import { precoDaBusca, skuDaBusca, variacaoDaBusca } from './_components/precoDaBusca';
 import {
   comPrecosNovos,
   marcarPrecoDaTabela,
@@ -504,15 +504,15 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // e SKU sem código". Causa: handleAddProduct salvava só `name` (sem variation)
     // e `sku` do produto base. Fix: incluir `variation` no state + usar `sub_sku`
     // da variação no display (SKU da variação ≠ SKU do produto).
-    const hasVariation = p.variation !== undefined && p.variation !== null && p.variation !== '';
+    const variacao = variacaoDaBusca(p.variation);
     setData('products', [
       ...data.products,
       {
         product_id: p.product_id,
         variation_id: incomingVariationId,
         name: p.name,
-        variation: hasVariation ? p.variation ?? null : null,
-        sku: hasVariation ? p.sub_sku ?? p.sku : p.sku,
+        variation: variacao,
+        sku: skuDaBusca(p),
         quantity: 1,
         // Preço do grupo quando a busca veio com `price_group` (ver precoDaBusca.ts).
         unit_price: precoDaBusca(p),
@@ -1528,7 +1528,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               value={data.location_id ? String(data.location_id) : ''}
               onValueChange={(v) => handleLocationChange(v ? Number(v) : null)}
             >
-              <SelectTrigger id="location_id">
+              {/* Nome comprido fica numa linha, cortado com reticências: em duas ele saía do campo. */}
+              <SelectTrigger id="location_id" className="[&>[data-slot=select-value]]:truncate">
                 <SelectValue placeholder="Selecionar local" />
               </SelectTrigger>
               <SelectContent>

@@ -295,12 +295,13 @@ class CmsController extends Controller
             $lead_details = $request->validated();
             unset($lead_details['_gotcha']);
 
-            // Aviso por e-mail e log mascarado (D7.a LGPD) num caminho só: CmsLeadService.
-            $leadService->capturar($lead_details);
+            // Funil, aviso por e-mail e log mascarado (D7.a LGPD) num caminho só: CmsLeadService.
+            // Só diz que recebeu quando o contato chegou a algum lugar.
+            $recebido = $leadService->capturar($lead_details);
 
             $output = [
-                'success' => true,
-                'msg' => __('cms::lang.we_will_contact_soon'),
+                'success' => $recebido,
+                'msg' => $recebido ? __('cms::lang.we_will_contact_soon') : __('messages.something_went_wrong'),
             ];
         } catch (\Throwable $e) { // `Exception` sem barra aqui é classe do namespace do módulo: nunca casava
             // PII redaction defensiva â€” exception pode carregar payload com email/telefone.

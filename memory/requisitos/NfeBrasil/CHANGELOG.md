@@ -8,6 +8,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Certificado vindo do Delphi — 2026-12-28
+
+- `php artisan nfe:receber-certificado {empresa}` recebe pela entrada padrão o A1 que o Delphi guarda e grava no cofre. Sem
+  `--gravar`, só confere. Recusa certificado vencido, de outra raiz de CNPJ ou empresa sem CNPJ, e não troca um certificado que
+  vence depois. A saída não tem senha nem conteúdo do arquivo.
+- Prova: `ReceberCertificadoDoDelphiTest`.
+
 ### O que a volta nas telas achou — 2026-12-25
 
 - **Pedido do cliente:** a função levava o número à nota, mas nenhuma tela da venda tinha onde digitar. Nova venda e Editar venda

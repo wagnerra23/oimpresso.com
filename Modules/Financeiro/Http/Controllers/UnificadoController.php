@@ -906,7 +906,9 @@ class UnificadoController extends Controller
                 $auditar($titulos->count(), (float) $titulos->sum(fn (Titulo $t) => (float) $t->valor_total));
                 $titulos->loadMissing(['categoria:id,nome', 'contaBancaria:id,account_id', 'contaBancaria.account:id,name', 'planoConta:id,nome']);
 
-                return response()->streamDownload(function () use ($titulos) {
+                $nomes = app(NomesDaListaUnificada::class)->dosTitulos($businessId, $titulos);
+
+                return response()->streamDownload(function () use ($titulos, $nomes) {
                     $out = fopen('php://output', 'w');
                     fwrite($out, "\xEF\xBB\xBF"); // BOM — Excel pt-BR abre UTF-8 correto
                     fputcsv($out, ['Numero', 'Tipo', 'Status', 'Contraparte', 'Categoria', 'Plano de contas', 'Conta', 'Emissao', 'Vencimento', 'Valor total', 'Valor aberto', 'Forma de pagamento'], ';', '"', '\\');
@@ -915,7 +917,7 @@ class UnificadoController extends Controller
                             $t->numero,
                             $t->tipo,
                             $t->status,
-                            $t->cliente_descricao,
+                            strtr((string) $t->cliente_descricao, $nomes[(int) $t->id] ?? []), // "Venda 1001", nunca "#V-5"
                             $t->categoria?->getAttribute('nome'),
                             $t->planoConta?->getAttribute('nome'),
                             $t->contaBancaria?->getAttribute('nome'),

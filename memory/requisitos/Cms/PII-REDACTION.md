@@ -53,7 +53,9 @@ Auditoria das empresas.
 O Cms não elimina nada por prazo, e nenhum comando deve ser criado para isso: num ERP o controle de
 PII é por permissão de acesso (decisão [W], `memory/proibicoes.md` §5 2026-07-27). O
 `Config/retention.php` e as chaves `retention_*` do `module.json`, que anunciavam prazos sem
-executor, saíram em 2026-12-22. O contato do site não é gravado em tabela: só sai por e-mail.
+executor, saíram em 2026-12-22. O contato do site sai por e-mail e, com
+`CRM_SITE_FORMULARIO_CHAVE` configurada, vira contato e negócio no Crm da empresa do formulário
+(US-CRM-096); o Cms em si não grava. O tratamento do dado gravado segue `Crm/PII-REDACTION.md`.
 
 ## Cross-ref
 

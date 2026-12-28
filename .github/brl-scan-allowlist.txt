@@ -505,6 +505,14 @@ valor="R$ 40,00" forma="Dinheiro"
 Excluir o recebimento de R$ 40,00
 10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos.
 
+# ── Relatório do motor: recebido × estimado (2026-12-28) ─────────────────────
+# Contas inventadas dos testes MotorRelatorioTest e MotorConversaTest. Nenhum é valor de cliente.
+2 de 3 renderam (67%), R$ 1.600,00 recebido.
+1 de 2 renderam (50%), R$ 300,00 recebido.
+atribuível ao motor no mês: R$ 800,00
+estimado atribuível no mês: R$ 800,00
+trouxe R$ 700,00 a mais que o controle
+
 # ── Loja de roupa, quinto pacote (2026-12-28) ────────────────────────────────
 # Valores inventados dos testes de tela (totais do turno, mais vendidas, troco). Nenhum é valor de cliente.
 1R$ 316,50—

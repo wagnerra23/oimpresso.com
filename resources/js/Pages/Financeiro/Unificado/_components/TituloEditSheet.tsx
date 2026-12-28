@@ -26,6 +26,7 @@ import {
 import { PlanoContaCombobox, type PlanoConta } from './PlanoContaCombobox';
 import { FORMA_PAGAMENTO_OPCOES, formaPagamentoLabel } from '../_lib/forma-pagamento';
 import { FinCampo, FinErrosSoltos } from './FinCampo';
+import { comAMarcaGravada } from '../_lib/nomes';
 import { focarPrimeiroErro } from '../_lib/focar-erro';
 
 /** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
@@ -50,6 +51,10 @@ interface Lancamento {
   kind: 'receivable' | 'payable';
   descricao: string;
   contraparte: string;
+  /** O que está no banco, com a marca da venda (`#V-5`): ela volta ao gravar. */
+  contraparte_gravada?: string;
+  referencias?: Record<string, string> | null;
+  numero?: string | null;
   categoria: string;
   categoria_id: number | null;
   plano_conta_id: number | null;
@@ -109,7 +114,7 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
     e.preventDefault();
     // Remove valor_total do payload se imutável (back-end também rejeita por defesa).
     const data: Record<string, unknown> = {
-      cliente_descricao: form.data.cliente_descricao || null,
+      cliente_descricao: comAMarcaGravada(form.data.cliente_descricao, lancamento.contraparte_gravada ?? '', lancamento.referencias) || null,
       observacoes: form.data.observacoes || null,
       categoria_id: form.data.categoria_id === '' ? null : form.data.categoria_id,
       plano_conta_id: form.data.plano_conta_id ?? null,
@@ -143,7 +148,7 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
         <SheetHeader className="border-b border-border px-5 pt-5 pb-3 pr-12">
           <SheetTitle className="m-0 text-base">Editar lançamento</SheetTitle>
           <SheetDescription className="text-[12px]">
-            Título #{lancamento.id} · {travado
+            {lancamento.numero || `Título #${lancamento.id}`} · {travado
               ? 'já baixado: o valor fica travado, o resto pode mudar.'
               : 'tipo, origem e emissão não mudam aqui.'}
           </SheetDescription>

@@ -194,3 +194,27 @@ it('UC-VDPRO-25 · com a proposta aceita, a mensagem e a sugestão combinam o co
     $this->actingAs($u)->post("/crm/ofertas/{$o}/aceite", ['opcao' => 1, 'nome' => 'Joana Lima', 'como' => 'telefone'])->assertSessionHasNoErrors();
     expect($ve()[0])->toContain('Qual é o melhor dia para a gente começar?')->and($ve()[1])->toBe('Proposta aceita: combinar o começo e marcar como ganho');
 });
+
+it('UC-VDNEG-20 · mandar a proposta leva o negócio para Proposta, com o valor dela', function () {
+    vdLigar(['negocio_completo', 'proposta_com_itens']);
+    $u = vdPessoa('ana');
+    $s = app(OfertaService::class);
+    $manda = function (int $n) use ($s, $u): int {
+        $o = $s->salvar(98, $n, null, vdProposta(), (int) $u->id);
+        $this->actingAs($u)->postJson("/crm/ofertas/{$o}/link")->assertOk();
+
+        return $o;
+    };
+    $n = vdNegocio($u, ['valor_estimado' => 5]);
+    $o = $manda($n);
+    $valor = (float) json_decode((string) DB::table('crm_ofertas')->where('id', $o)->value('opcoes'), true)[0]['valor_do_negocio'];
+    expect(vdD($n)->stage)->toBe('proposta')->and((float) vdD($n)->valor_estimado)->toBe($valor)->and((bool) vdD($n)->valor_confirmado)->toBeFalse();
+    // Outro link da mesma proposta não desfaz o que a pessoa mudou depois.
+    DB::table('crm_deals')->where('id', $n)->update(['stage' => 'qualificacao', 'valor_estimado' => 7]);
+    $this->actingAs($u)->postJson("/crm/ofertas/{$o}/link")->assertOk();
+    expect(vdD($n)->stage)->toBe('qualificacao')->and((float) vdD($n)->valor_estimado)->toBe(7.0);
+    // Quem já está adiante não volta, e valor confirmado à mão não muda.
+    $m = vdNegocio($u, ['stage' => 'negociacao', 'valor_estimado' => 9, 'valor_confirmado' => 1]);
+    $manda($m);
+    expect(vdD($m)->stage)->toBe('negociacao')->and((float) vdD($m)->valor_estimado)->toBe(9.0);
+});

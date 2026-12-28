@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1483,9 +1483,9 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-38 · A lista fala a língua de quem usa
-- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período".
-- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-38`.
-- **Regressão que defende:** "#V-5" para a venda 1001; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
+- **Aceite:** Dado a venda 1001 recebida em parte · Quando abro a Visão unificada · Então leio "Venda 1001", e não o número interno · E a busca por 1001 acha a conta · E a linha diz "Parcial" e quanto falta · E a forma criada pela empresa sai com o nome dela · E o período "Tudo" se chama "Todo o período". · E a venda tem um número só em toda a tela: ao receber, editar, imprimir o recibo ou baixar a planilha leio "Venda 1001"; o número do título fica na ficha, com esse nome, e a edição não perde o link para a venda.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `HistoricoEPlanilhaDoLancamentoContratoTest.php` e `tests/js/financeiro-nomes-da-lista.test.tsx` — `UC-FUNI-38`.
+- **Regressão que defende:** a mesma venda com três números (1001, "#V-5" e "R000003"); "#V-5" no recibo entregue ao cliente; "Janeiro 2000" no cabeçalho; conta recebida pela metade com cara de não recebida.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-42 · Contraparte mostra a pessoa
