@@ -3,7 +3,7 @@ id: requisitos-kb-spec
 module: KB
 status: ativo
 version: "1.1"
-last_updated: "2026-12-22"
+last_updated: "2026-12-28"
 owner: wagner
 ---
 
@@ -80,19 +80,19 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 - Cache com chave que inclui o hash do corpus (contrato no §4)
 - Multi-tenant: pergunta de uma empresa nunca recupera nós de outra (teste no tenant fictício 98, [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md))
 
-### US-KB-004 — Trilha de aprendizado Larissa (backend pronto · tela com dado de exemplo)
+### US-KB-004 — Trilha de aprendizado Larissa (na tela desde #13263)
 
-> **Estado real (2026-12-22).** Backend (`kb_paths`/`kb_path_steps` + `KbPathController`) e o
-> diálogo (`PathsDialog.tsx`) existem. A tela viva `kb/Index.v2` **não recebe trilhas do servidor**:
-> o `KbController::indexV2` não envia `paths`, então a tela cai no dado de exemplo
-> (`MOCK_PATHS`). Até a tela consumir o endpoint, esta US não está entregue para o usuário.
+> **Estado real (2026-12-28).** Desde o #13263 o `KbController::indexV2` envia `paths` adiado
+> (`Inertia::defer`, só trilhas publicadas da empresa) e a tela usa esse dado; o `MOCK_PATHS` só
+> vale quando a tela abre fora do controller. Prova: UC-KBV2-15 no `KbIndexV2ContractTest`
+> (trilha da empresa 98 chega, nada da 99).
 
 **Implementado em:** `Modules/KB/Entities/KbPath.php` · `Modules/KB/Entities/KbPathStep.php` · `Modules/KB/Http/Controllers/KbPathController.php` · `resources/js/Pages/kb/_components/PathsDialog.tsx` · `Modules/KB/Tests/Feature/Http/KbPathControllerTest.php` · `Modules/KB/Database/Factories/KbPathFactory.php` · `Modules/KB/Database/Factories/KbPathStepFactory.php` · verificado@98cae0a (2026-06-18)
 **Como** Larissa,
 **quero** trilha "Como abrir OS no balcão" com 7 passos em ordem,
 **para** treinar Mateus novo funcionário sem retrabalho de explicar oralmente.
 
-**Testado em:** `Modules/KB/Tests/Feature/Http/KbPathControllerTest.php`
+**Testado em:** `Modules/KB/Tests/Feature/Http/KbPathControllerTest.php` · `Modules/KB/Tests/Feature/KbIndexV2ContractTest.php`
 
 **Critérios de aceite:**
 - `kb_paths` + `kb_path_steps` (UNIQUE position) ordenam nós
@@ -100,19 +100,19 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 - Progresso por dispositivo via localStorage `oimpresso.kb.paths`
 - Visualização tri-pane Cockpit V2 (Cowork [CC])
 
-### US-KB-005 — Troubleshooter Q→Sim/Não→Fix (backend pronto · tela com dado de exemplo)
+### US-KB-005 — Troubleshooter Q→Sim/Não→Fix (na tela desde #13263 · checagem de ciclo `_pendente_`)
 
-> **Estado real (2026-12-22).** Backend (`kb_decision_trees`/`kb_decision_tree_steps` +
-> `KbDecisionTreeController`, rotas `kb.dt.*`) e o diálogo (`TroubleshooterDialog.tsx`) existem.
-> A tela viva usa a lista fixa `MOCK_TROUBLESHOOTERS` e não chama o controller. Até isso mudar,
-> esta US não está entregue para o usuário. Checagem de árvore cíclica: **não existe** no controller.
+> **Estado real (2026-12-28).** Desde o #13263 o `indexV2` envia `decision_trees` adiado (só
+> árvores publicadas da empresa) e `_lib/arvoreDeDecisao.ts` converte para o diálogo; ligação para
+> passo inexistente vira fim de caminho. Rotas do backend: `kb.dt.*`. Prova: UC-KBV2-15 no
+> `KbIndexV2ContractTest`. Checagem de árvore cíclica: **não existe** no controller (`_pendente_`).
 
 **Implementado em:** `Modules/KB/Entities/KbDecisionTree.php` · `Modules/KB/Entities/KbDecisionTreeStep.php` · `Modules/KB/Http/Controllers/KbDecisionTreeController.php` · `Modules/KB/Observers/KbDecisionTreeStepObserver.php` · `resources/js/Pages/kb/_components/TroubleshooterDialog.tsx` · `Modules/KB/Tests/Feature/Http/KbDecisionTreeControllerTest.php` · `Modules/KB/Tests/Unit/KbDecisionTreeStepTest.php` · `Modules/KB/Database/Factories/KbDecisionTreeFactory.php` · `Modules/KB/Database/Factories/KbDecisionTreeStepFactory.php` · verificado@98cae0a (2026-06-18)
 **Como** Mateus operando Roland VS-540,
 **quero** decision-tree "Roland não imprime?" com bifurcações até Fix,
 **para** resolver problema sem ligar pra Wagner.
 
-**Testado em:** `Modules/KB/Tests/Feature/Http/KbDecisionTreeControllerTest.php`
+**Testado em:** `Modules/KB/Tests/Feature/Http/KbDecisionTreeControllerTest.php` · `Modules/KB/Tests/Feature/KbIndexV2ContractTest.php`
 
 **Critérios de aceite:**
 - `kb_decision_trees` + `kb_decision_tree_steps` (yes_next/yes_fix + no_next/no_fix)
@@ -176,7 +176,7 @@ Cérebro consultável da empresa sobre TODO conhecimento (ADRs, sessions, charte
 - **Runtime ADR 0058+0062**: Ollama embedder roda APENAS em CT 100 (FrankenPHP). NUNCA chamar Ollama do Hostinger.
 - **MWART ADR 0104**: F3 Cowork→Inertia/React em `Pages/kb/*.tsx` segue 5 fases obrigatórias.
 - **Gate visual ADR 0114**: screenshot Wagner aprova antes de F4 merge.
-- **Inertia::defer**: props caras (paginate, eager-load, RAG calls) DEFAULT `Inertia::defer(...)` (RUNBOOK-inertia-defer-pattern). _Estado 2026-12-22:_ é regra, ainda não é fato no KB — nenhum controller de tela do módulo usa `Inertia::defer` (`git grep -n "Inertia::defer" -- Modules/KB/Http` só acha um comentário no `Admin/GraphController`); o `indexV2` manda os nós de forma eager (US-KB-008).
+- **Inertia::defer**: props caras (paginate, eager-load, RAG calls) DEFAULT `Inertia::defer(...)` (RUNBOOK-inertia-defer-pattern). _Estado 2026-12-28:_ o `indexV2` adia `paths` e `decision_trees` (#13263); os nós ainda vão de forma eager (US-KB-008).
 
 ## 4. Contratos técnicos (interfaces que NÃO mudam sem ADR)
 
@@ -218,7 +218,7 @@ Testes de isolamento entre empresas são obrigatórios para toda Entity e todo S
 ## 7. Performance / Observabilidade
 
 - OTel spans `kb.*` via `App\Util\OtelHelper` (RAG, reranker, bridge, listagem, classificador, comandos `kb:*`). Lista viva: `git grep -n "OtelHelper::span" -- Modules/KB`
-- `Inertia::defer`: **ainda não usado** nas telas do módulo (ver §3 e US-KB-008)
+- `Inertia::defer`: só `paths` e `decision_trees` do `indexV2`; os nós seguem eager (ver §3 e US-KB-008)
 - Cache hybrid embedder Meilisearch reduz custo IA RAG
 
 ## 8. LGPD
@@ -349,6 +349,6 @@ Achado da sessão 2026-08-05, ao investigar um apontamento do `perf-static-guard
 - Cada leitura e escrita respeita a empresa ativa
 
 ---
-**Última atualização:** 2026-12-22 — auditoria do KB, lote 5: estado real de US-KB-002/004/005, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.
+**Última atualização:** 2026-12-28 — auditoria do KB, lote 5: estado real de US-KB-002/004/005 depois do #13263, contratos do §4 iguais ao código, `Inertia::defer` como regra não cumprida, errata da US-KB-006 sem `Modules/ADS`, US-KB-009..014 para o código que já existia sem US.
 
 2026-05-17 — Wave 26 saturação (D1.a markers + Smoke/Scaffold tests + SPEC canônico + retention mirror).
