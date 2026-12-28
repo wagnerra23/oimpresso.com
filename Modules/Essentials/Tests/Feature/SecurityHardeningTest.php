@@ -95,14 +95,14 @@ it('Policies bloqueiam cross-tenant (business_id ≠ session)', function () {
 
     $user = new \App\User();
     $user->id = 1;
-    $user->business_id = 1;
+    $user->business_id = 98;
 
     $todo = new ToDo();
     $todo->business_id = 99; // cliente diferente
     $todo->created_by = 1;
 
-    // Sessão biz=1, modelo biz=99 → DENY (Tier 0 multi-tenant)
-    session()->put('user.business_id', 1);
+    // Sessão biz=98, modelo biz=99 → DENY (Tier 0 multi-tenant)
+    session()->put('user.business_id', 98);
     expect($policy->view($user, $todo))->toBeFalse();
     expect($policy->update($user, $todo))->toBeFalse();
     expect($policy->delete($user, $todo))->toBeFalse();

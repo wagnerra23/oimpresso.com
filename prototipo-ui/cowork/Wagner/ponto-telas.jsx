@@ -35,22 +35,27 @@ function Aprovacoes({ avisar, onVerIntercorrencia, rows, setRows }) {
   const selecionaveis = pagina.filter((i) => i.estado === "PENDENTE").map((i) => i.id);
   const todasMarcadas = selecionaveis.length > 0 && selecionaveis.every((id) => marcadas.includes(id));
   const toggle = (id) => setMarcadas((m) => m.includes(id) ? m.filter((x) => x !== id) : [...m, id]);
+  // Aprovar muda a apuração do dia; em competência FECHADA isso reabriria o mês (D1). Rejeitar não
+  // muda nada na apuração e segue possível. A correção de mês fechado é anulação no espelho.
+  const fechadaEm = (r) => D.situacao(D.mesDaData(r.data)) === "fechado";
   const decidirLote = (ok) => {
     if (!ok && !motivoLote.trim()) { avisar("Rejeição em lote exige um motivo único — ele vai para todos os solicitantes.", "warn"); return; }
-    setRows((rs) => rs.map((r) => marcadas.includes(r.id) ? { ...r, estado: ok ? "APROVADA" : "REJEITADA", aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12", motivo_rejeicao: ok ? null : motivoLote.trim() } : r));
+    const travadas = ok ? rows.filter((r) => marcadas.includes(r.id) && fechadaEm(r)).map((r) => r.id) : [];
+    if (travadas.length) avisar(travadas.length + " de competência fechada ficaram de fora — corrija por anulação no espelho.", "warn");
+    setRows((rs) => rs.map((r) => marcadas.includes(r.id) && !travadas.includes(r.id) ? { ...r, estado: ok ? "APROVADA" : "REJEITADA", aprovador: "Paulo Mendes", aprovado_em: "20/08/2026 09:12", motivo_rejeicao: ok ? null : motivoLote.trim() } : r));
     avisar(marcadas.length + (ok ? " intercorrências aprovadas em lote — apuração será reprocessada." : " intercorrências rejeitadas com o mesmo motivo."), ok ? "ok" : "warn");
     setMarcadas([]); setMotivoLote("");
   };
   const confirmarAprovar = () => {
     const a = aprovar;
-    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "APROVADA", aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12" } : r));
+    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "APROVADA", aprovador: "Paulo Mendes", aprovado_em: "20/08/2026 09:12" } : r));
     avisar("Intercorrência " + (a.codigo || "") + " aprovada — a apuração do dia será reprocessada.", "ok");
     setAprovar(null);
   };
   const confirmarRejeitar = () => {
     if (motivo.trim().length < 5) { avisar("O motivo da rejeição precisa de pelo menos 5 caracteres — o solicitante recebe este texto.", "warn"); return; }
     const a = rejeitar;
-    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "REJEITADA", motivo_rejeicao: motivo.trim(), aprovador: "Wagner Ramos", aprovado_em: "20/08/2026 09:12" } : r));
+    setRows((rs) => rs.map((r) => r.id === a.id ? { ...r, estado: "REJEITADA", motivo_rejeicao: motivo.trim(), aprovador: "Paulo Mendes", aprovado_em: "20/08/2026 09:12" } : r));
     avisar("Intercorrência " + (a.codigo || "") + " rejeitada — o solicitante recebe o motivo.", "warn");
     setRejeitar(null); setMotivo("");
   };
@@ -104,7 +109,7 @@ function Aprovacoes({ avisar, onVerIntercorrencia, rows, setRows }) {
                   <span style={{ display: "inline-flex", gap: 6 }}>
                     <window.PtBtn onClick={() => onVerIntercorrencia(a.id)}>Ver</window.PtBtn>
                     {a.estado === "PENDENTE" && <>
-                      <window.PtBtn primary onClick={() => setAprovar(a)}>Aprovar</window.PtBtn>
+                      <window.PtBtn primary disabled={fechadaEm(a)} title={fechadaEm(a) ? "Competência fechada: aprovar mudaria a apuração do mês. Rejeite e corrija por anulação no espelho." : ""} onClick={() => setAprovar(a)}>Aprovar</window.PtBtn>
                       <window.PtBtn danger onClick={() => { setRejeitar(a); setMotivo(""); }}>Rejeitar</window.PtBtn>
                     </>}
                   </span>
@@ -155,9 +160,11 @@ function FormIntercorrencia({ registro, onSalvar, onCancelar }) {
     : !f.tipo ? "Selecione o tipo da intercorrência."
     : !f.data ? "Informe a data."
     : f.data > "2026-08-20" ? "A data não pode ser futura (hoje é 20/08/2026)."
+    : D.situacao(D.mesDaData(f.data)) === "fechado" ? "A competência desta data está fechada. Intercorrência não entra em mês fechado: corrija a marcação por anulação no espelho."
     : (f.justificativa || "").trim().length < 10 ? "A justificativa precisa de no mínimo 10 caracteres."
     : null;
   const elegiveis = D.COLABORADORES.filter((c) => c.controla_ponto && !c.desligamento);
+  const saude = f.tipo === "ATESTADO_MEDICO" || f.tipo === "CONSULTA_MEDICA";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -186,9 +193,13 @@ function FormIntercorrencia({ registro, onSalvar, onCancelar }) {
         <window.PtCheck checked={!!f.impacta_apuracao} onChange={set("impacta_apuracao")} label={<>Impacta apuração</>} />
         <window.PtCheck checked={!!f.descontar_banco_horas} onChange={set("descontar_banco_horas")} label={<>Descontar do banco de horas</>} />
         <div className="pt-fld"><label htmlFor="ic-anexo">Anexo (PDF, JPG, PNG — máx 5 MB)</label>
-          <input id="ic-anexo" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+          <input id="ic-anexo" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby={saude ? "ic-anexo-saude" : undefined} />
         </div>
       </div>
+      {saude &&
+        <div id="ic-anexo-saude"><Nota tom="warn" icon="shield" titulo="Atestado é dado de saúde" contrato="intercorrencia-aviso-dado-saude">
+          Atestado e comprovante médico são dado pessoal sensível (LGPD, art. 11). O CID só aparece se o colaborador quiser informá-lo: para abonar o dia bastam a data, os dias de afastamento e o CRM do médico. O anexo fica visível só para quem aprova e para o RH.
+        </Nota></div>}
       <Nota tom="info">A intercorrência nasce como <b>rascunho</b>: nada é aplicado na apuração até você submeter e um aprovador decidir. A marcação original nunca é alterada — a correção entra como lançamento novo (append-only).</Nota>
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
         <window.PtBtn  onClick={onCancelar}>Cancelar</window.PtBtn>
@@ -227,7 +238,7 @@ function Intercorrencias({ avisar, foco, editar, onFoco, onNovo, onEditar, rows,
       onFoco(editando.id);
     } else {
       const id = "n" + Date.now().toString(16).slice(-7);
-      setRows((rs) => [{ ...f, id, codigo: null, estado: "RASCUNHO", colaborador_config_id: Number(f.colaborador_config_id), data: f.data.split("-").reverse().join("/"), anexo_path: null, solicitante: "Wagner Ramos", created_at: "20/08/2026 09:20", aprovador: null, aprovado_em: null, motivo_rejeicao: null }, ...rs]);
+      setRows((rs) => [{ ...f, id, codigo: null, estado: "RASCUNHO", colaborador_config_id: Number(f.colaborador_config_id), data: f.data.split("-").reverse().join("/"), anexo_path: null, solicitante: "Paulo Mendes", created_at: "20/08/2026 09:20", aprovador: null, aprovado_em: null, motivo_rejeicao: null }, ...rs]);
       avisar("Rascunho salvo — submeta para entrar na fila de aprovação.", "ok");
       onFoco(id);
     }
@@ -258,6 +269,8 @@ function Intercorrencias({ avisar, foco, editar, onFoco, onNovo, onEditar, rows,
   // ── Show ──
   if (sel) {
     const c = D.colab(sel.colaborador_config_id);
+    const travada = D.situacao(D.mesDaData(sel.data)) === "fechado";
+    const porque = travada ? "Competência fechada — não muda mais. Correção de mês fechado é anulação no espelho." : "";
     return (
       <>
         <div className="pt-sub">
@@ -265,12 +278,14 @@ function Intercorrencias({ avisar, foco, editar, onFoco, onNovo, onEditar, rows,
           <div><h2 className="mono">{cod(sel)}</h2><span className="pt-sub-sub">{D.TIPOS_INTERC[sel.tipo]} · {sel.data} · {c.nome}</span></div>
           <span className="pt-sp" />
           {sel.estado === "RASCUNHO" && <>
-            <window.PtBtn onClick={() => onEditar(sel.id)}>Editar</window.PtBtn>
-            <window.PtBtn primary onClick={() => { if (!window.confirm("Submeter esta intercorrência para aprovação?")) return; mudarEstado(sel.id, "PENDENTE", "Submetida — está na fila de aprovações.", "ok"); }}>Submeter para aprovação</window.PtBtn>
+            <window.PtBtn disabled={travada} title={porque} onClick={() => onEditar(sel.id)}>Editar</window.PtBtn>
+            <window.PtBtn primary disabled={travada} title={porque} onClick={() => { if (!window.confirm("Submeter esta intercorrência para aprovação?")) return; mudarEstado(sel.id, "PENDENTE", "Submetida — está na fila de aprovações.", "ok"); }}>Submeter para aprovação</window.PtBtn>
           </>}
           {(sel.estado === "RASCUNHO" || sel.estado === "PENDENTE") &&
             <window.PtBtn danger onClick={() => { if (!window.confirm("Cancelar esta intercorrência? A ação não é reversível.")) return; mudarEstado(sel.id, "CANCELADA", "Intercorrência cancelada.", "warn"); }}>Cancelar</window.PtBtn>}
         </div>
+        {travada && (sel.estado === "RASCUNHO" || sel.estado === "PENDENTE") &&
+          <Nota tom="warn" icon="lock" titulo="Competência fechada">Esta intercorrência é de um mês já fechado e não entra mais na apuração. Cancele-a e, se a marcação estiver errada, corrija no espelho por anulação + marcação nova.</Nota>}
         {window.OiEtapaPainel && <div className="pt-etapa"><window.OiEtapaPainel modo="leitura" proc="ponto" docId={sel.id}
           estado={({ RASCUNHO: "Rascunho", PENDENTE: "Pendente", APROVADA: "Aprovada", APLICADA: "Aplicada", REJEITADA: "Rejeitada", CANCELADA: "Cancelada" })[sel.estado]} /></div>}
         <Card contrato="intercorrencias-show-dados" icon="alert" titulo="Dados da intercorrência">
@@ -362,6 +377,9 @@ function BancoHoras({ avisar, sub, onSub }) {
   const setSel = (v) => onSub(v == null ? null : String(v));
   const [minutos, setMinutos] = useState("");
   const [obs, setObs] = useState("");
+  // O ajuste pertence a uma competência; competência fechada não recebe lançamento novo (D1).
+  const [refMes, setRefMes] = useState(D.MES);
+  const refFechada = U().useSituacao(refMes) === "fechado";
   const pg = usePagina(saldos.length, 30); // 30/pág = contrato do charter BancoHoras/Index (Goals)
 
   const totais = useMemo(() => ({
@@ -381,7 +399,9 @@ function BancoHoras({ avisar, sub, onSub }) {
       const m = parseInt(minutos, 10);
       if (!m) { avisar("Informe os minutos do ajuste (negativo para débito).", "warn"); return; }
       if (obs.trim().length < 5) { avisar("A observação do ajuste precisa de pelo menos 5 caracteres — ela é auditada.", "warn"); return; }
-      setMovs((o) => ({ ...o, [sel]: [{ created_at: "20/08/2026 09:24", data_referencia: "20/08/2026", origem: "AJUSTE_MANUAL", minutos: m, observacao: obs.trim() }, ...(o[sel] || [])] }));
+      if (refFechada) { avisar("Competência fechada não recebe ajuste — lance na próxima competência aberta.", "warn"); return; }
+      const rc = D.comp(refMes);
+      setMovs((o) => ({ ...o, [sel]: [{ created_at: "20/08/2026 09:24", data_referencia: (refMes === D.MES ? "20" : String(rc.ate)) + "/" + String(rc.mesNum).padStart(2, "0") + "/" + rc.ano, origem: "AJUSTE_MANUAL", minutos: m, observacao: obs.trim() }, ...(o[sel] || [])] }));
       setSaldos((ss) => ss.map((x) => x.colaborador_config_id === sel ? { ...x, saldo_minutos: x.saldo_minutos + m, updated_at: "20/08/2026 09:24" } : x));
       setMinutos(""); setObs("");
       avisar("Ajuste registrado no ledger — lançamento imutável.", "ok");
@@ -417,9 +437,13 @@ function BancoHoras({ avisar, sub, onSub }) {
           </div>
           <Card contrato="bancohoras-ajuste-manual" icon="settings" titulo="Ajuste manual" sub="— registra lançamento no ledger (imutável)">
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <window.PtEscolha label={"Competência"} value={refMes} onChange={(e) => setRefMes(e.target.value)}>
+                {D.MESES.map((m) => <option key={m.key} value={m.key}>{m.extenso}{D.situacao(m.key) === "fechado" ? " — fechada" : ""}</option>)}
+              </window.PtEscolha>
+              {refFechada && <Nota tom="warn" icon="lock" titulo="Competência fechada">O saldo deste mês já foi fechado e não recebe ajuste. Lance o ajuste na próxima competência aberta, com a observação explicando a origem.</Nota>}
               <window.PtCampo label={"Minutos"} req help={<>Ex.: 60 (crédito 1h), −30 (débito 30 min).</>} type="number" value={minutos} onChange={(e) => setMinutos(e.target.value)} placeholder="Use negativo para débito" />
               <window.PtTexto label={"Observação"} req maxLength={500} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Motivo do ajuste (obrigatório)…" />
-              <window.PtBtn primary onClick={registrar}><Ic name="check" />Registrar ajuste</window.PtBtn>
+              <window.PtBtn primary disabled={refFechada} title={refFechada ? "Competência fechada" : ""} onClick={registrar}><Ic name="check" />Registrar ajuste</window.PtBtn>
               <Nota tom="warn">O ajuste não apaga nem edita movimento anterior: entra como lançamento novo com o seu nome. É assim que a auditoria reconstrói o saldo.</Nota>
             </div>
           </Card>
@@ -833,7 +857,7 @@ function Importacoes({ avisar, sub, onSub }) {
           <div className="pt-cols">
             <window.PtEscolha label={"Tipo de arquivo"} req value={tipo} onChange={(e) => setTipo(e.target.value)}>
                 <option value="AFD">AFD — Arquivo Fonte de Dados</option>
-                <option value="AFDT">AFDT — Arquivo Fonte de Dados Tratados</option>
+                <option value="AFDT">AFDT legado — Arquivo Fonte de Dados Tratados (só importação)</option>
               </window.PtEscolha>
             <div className="pt-fld wide"><label htmlFor="im-arq">Arquivo <span className="pt-req">*</span></label>
               <input id="im-arq" type="file" />
@@ -846,7 +870,7 @@ function Importacoes({ avisar, sub, onSub }) {
             <window.PtBtn  onClick={() => setNova(false)}>Cancelar</window.PtBtn>
             <window.PtBtn primary onClick={() => {
               const id = Math.max(...rows.map((r) => r.id)) + 1;
-              setRows((rs) => [{ id, nome_arquivo: "AFD_00000000000191_20260820.txt", tipo, tamanho_bytes: 1490233, estado: "PENDENTE", usuario: "Wagner Ramos", created_at: "20/08/2026 09:26", iniciado_em: null, concluido_em: null, hash_arquivo: "novo-hash-calculado-no-upload", linhas_total: 0, linhas_processadas: 0, linhas_sucesso: 0, linhas_erro: 0, log: "Enfileirado — aguardando worker.", erros_amostra: [] }, ...rs]);
+              setRows((rs) => [{ id, nome_arquivo: "AFD_12345678000100_20260820.txt", tipo, tamanho_bytes: 1490233, estado: "PENDENTE", usuario: "Paulo Mendes", created_at: "20/08/2026 09:26", iniciado_em: null, concluido_em: null, hash_arquivo: "novo-hash-calculado-no-upload", linhas_total: 0, linhas_processadas: 0, linhas_sucesso: 0, linhas_erro: 0, log: "Enfileirado — aguardando worker.", erros_amostra: [] }, ...rs]);
               setNova(false); avisar("Arquivo enfileirado para processamento.", "ok");
             }}>Enviar para processamento</window.PtBtn>
           </div>
@@ -892,14 +916,14 @@ function Relatorios({ avisar }) {
   const D = P();
   const { Card, Nota, Legal, Pill, Tabela, Vazio, Ic } = U();
   const [alvo, setAlvo] = useState(null); // relatório escolhido → wizard de filtros
-  const [f, setF] = useState({ mes: D.MES, colaborador: "", formato: "pdf", incluir_anuladas: false });
+  const [f, setF] = useState({ mes: D.MES, colaborador: "", formato: "pdf" });
   const set = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
   const [fila, setFila] = useState([]);
 
   const gerar = () => {
     const comp = D.comp(f.mes);
     const quem = f.colaborador ? D.colab(Number(f.colaborador)).nome : "todos os colaboradores";
-    const legal = ["afd", "afdt", "aej"].includes(alvo.chave);
+    const legal = !!alvo.legal;
     setFila((q) => [{ id: Date.now(), chave: alvo.chave, titulo: alvo.titulo, comp: comp.extenso, quem, formato: legal ? "txt" : f.formato, estado: alvo.disponivel ? "GERADO" : "NAO_IMPLEMENTADO" }, ...q]);
     avisar(alvo.disponivel
       ? alvo.titulo + " gerado para " + comp.extenso + " (" + quem + ")."
@@ -910,7 +934,7 @@ function Relatorios({ avisar }) {
   return (
     <>
       <Nota tom="info" titulo="Relatórios disponíveis">
-        Escolha o tipo, confira os filtros (competência, colaborador, formato) e gere. AFD/AFDT/AEJ saem em texto conforme <b>Portaria MTP 671/2021 Anexo I</b>; espelho e gerenciais saem em PDF/CSV.
+        Escolha o tipo, confira os filtros (competência, colaborador, formato) e gere. AFD e AEJ saem em texto no leiaute oficial da <b>Portaria MTP 671/2021</b>; espelho e gerenciais saem em PDF/CSV. O AFDT não é mais exportado (substituído pelo AEJ) — a importação de AFDT legado continua em Importações.
       </Nota>
 
       {alvo &&
@@ -926,9 +950,14 @@ function Relatorios({ avisar }) {
                 </window.PtEscolha>
               <window.PtCampo label={"Formato"} help={<>Arquivo legal: texto {D.CONFIG.afd.encoding}, formato fixo do Anexo I.</>} value="TXT (posicional)" readOnly />
             </div>
-            <window.PtCheck checked={f.incluir_anuladas} onChange={set("incluir_anuladas")} label={<>Incluir marcações anuladas (exigido no AFD — a anulação também é registro)</>} />
+            {alvo.legal &&
+              <Nota contrato="relatorios-anuladas-fixo" tom="info" titulo="Marcações anuladas entram sempre">
+                O {alvo.chave.toUpperCase()} sai com <b>todas</b> as marcações do período, inclusive as anuladas e os registros de anulação — a anulação também é registro e o arquivo legal não admite filtro (Portaria MTP 671/2021). Não há opção para tirá-las.
+              </Nota>}
+            {alvo.legal &&
+              <Nota tom="warn">Só gera com a configuração legal do empregador preenchida; período com dado legal ausente é recusado com a contagem do que falta.</Nota>}
             {!alvo.disponivel &&
-              <Nota tom="warn">Hoje só o <b>Espelho de Ponto</b> tem geração implementada em <span className="mono">ReportService</span>; os demais retornam HTTP 501 no vivo. O pedido entra na fila abaixo para não sumir.</Nota>}
+              <Nota tom="warn">Este relatório ainda não tem geração implementada — no vivo retorna HTTP 501. O pedido entra na fila abaixo para não sumir.</Nota>}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <window.PtBtn  onClick={() => setAlvo(null)}>Cancelar</window.PtBtn>
               <window.PtBtn primary onClick={gerar}><Ic name="download" />Gerar</window.PtBtn>
@@ -944,7 +973,7 @@ function Relatorios({ avisar }) {
               <b>{r.titulo}</b>
               <small>{r.descricao}</small>
               <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                <window.PtBtn primary={r.disponivel} onClick={() => { setAlvo(r); setF((o) => ({ ...o, formato: ["afd", "afdt", "aej"].includes(r.chave) ? "txt" : "pdf" })); }}>Gerar</window.PtBtn>
+                <window.PtBtn primary={r.disponivel} onClick={() => { setAlvo(r); setF((o) => ({ ...o, formato: r.legal ? "txt" : "pdf" })); }}>Gerar</window.PtBtn>
                 {!r.disponivel && <Pill tom="warn">em implementação</Pill>}
               </span>
             </div>
@@ -967,7 +996,7 @@ function Relatorios({ avisar }) {
           </Tabela>
         </Card>}
 
-      <Legal>Relatórios legais (AFD/AFDT/AEJ) seguem o layout da Portaria 671/2021 Anexo I. Hoje só o Espelho está implementado em ReportService.</Legal>
+      <Legal>Relatórios legais (AFD e AEJ) seguem o leiaute oficial da Portaria MTP 671/2021 e saem a qualquer momento, sem depender do fechamento: o AFD lê <span className="mono">ponto_marcacoes</span> (append-only) e o AEJ lê a apuração (ADR 0420).</Legal>
     </>
   );
 }
@@ -1016,7 +1045,7 @@ function Configuracoes({ avisar, sub, onSub }) {
                   <option value="REP_C">REP-C (Convencional)</option>
                   <option value="REP_A">REP-A (Alternativo)</option>
                 </window.PtEscolha>
-              <window.PtCampo label={"Identificador (17 caracteres)"} req help={<>CNPJ (14) + sequencial (3), conforme Portaria MTP 671/2021 Anexo I. {f.identificador.length}/17</>} maxLength={17} value={f.identificador} onChange={set("identificador")} placeholder="00000000000191001" />
+              <window.PtCampo label={"Identificador (17 caracteres)"} req help={<>CNPJ (14) + sequencial (3), conforme Portaria MTP 671/2021 Anexo I. {f.identificador.length}/17</>} maxLength={17} value={f.identificador} onChange={set("identificador")} placeholder="12345678000100001" />
               <window.PtCampo label={"Descrição"} req maxLength={120} value={f.descricao} onChange={set("descricao")} />
               <window.PtCampo label={"Local"} maxLength={120} value={f.local} onChange={set("local")} placeholder="Ex.: Recepção matriz" />
               <window.PtCampo label={"CNPJ"} maxLength={14} value={f.cnpj} onChange={set("cnpj")} placeholder="Somente números (14 dígitos)" />

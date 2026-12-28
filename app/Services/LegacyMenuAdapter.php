@@ -416,7 +416,6 @@ class LegacyMenuAdapter
         $path = $this->toRelative($url) ?? '';
 
         $inertiaPrefixes = [
-            '/ponto/react',
             '/ponto/relatorios',
             '/ponto/intercorrencias',
             '/ponto/aprovacoes',
