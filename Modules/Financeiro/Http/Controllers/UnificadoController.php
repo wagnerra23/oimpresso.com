@@ -42,6 +42,7 @@ use Modules\Financeiro\Services\Recursos\DividaPerdida;
 use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\Financeiro\Services\Recursos\MesDoRecebido;
 use Modules\Financeiro\Services\Recursos\SoDinheiro;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
 use Modules\Financeiro\Services\EstornoDeBaixa;
@@ -1992,17 +1993,17 @@ class UnificadoController extends Controller
         // NÃO podem somar em RECEBIDO/PAGO — um título cancelado não é um
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
         // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
-        $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId) {
+        // UC-FUNI-44: a parte recebida antes de o vencimento mudar conta no vencimento que valia.
+        $mudaram = $campo === 'vencimento' ? MesDoRecebido::mudaram($businessId) : [];
+        $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId, $mudaram) {
             TituloBaixa::semEstornadas($q); // UC-FUNI-25: recebimento desfeito não é recebido
             SoDinheiro::recebidas($q, $businessId); // US-FIN-104: com a função ligada, a compensação também sai
             if ($campo === 'pagamento') {
                 $q->whereBetween('data_baixa', [$sd, $ed])
                   ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
             } else {
-                $q->whereHas('titulo', function ($t) use ($tipo, $campo, $sd, $ed) {
-                    $t->where('tipo', $tipo)->where('status', '!=', 'cancelado');
-                    $this->aplicarFiltroData($t, $campo, $sd, $ed);
-                });
+                $q->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
+                MesDoRecebido::filtrar($q, $mudaram, $sd, $ed, fn ($t) => $this->aplicarFiltroData($t, $campo, $sd, $ed));
             }
 
             return $q;

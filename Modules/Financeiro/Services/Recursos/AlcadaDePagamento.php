@@ -8,6 +8,7 @@ use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 
 /**
@@ -28,6 +29,9 @@ final class AlcadaDePagamento
 
     private static bool $jaSaiu = false;
 
+    /** Uma compra em parcelas está sendo refeita: os valores do meio do caminho não são mudança de ninguém. */
+    private static bool $refazendoPlano = false;
+
     /** O dinheiro já saiu do banco (tarifa do extrato, taxa descontada): lança e baixa sem pedir aprovação do que não dá para evitar. */
     public static function jaSaiu(\Closure $fazer): mixed
     {
@@ -38,6 +42,54 @@ final class AlcadaDePagamento
         } finally {
             self::$jaSaiu = $antes;
         }
+    }
+
+    /**
+     * Compra em parcelas: o título da compra passa pelo valor cheio antes de voltar ao da 1ª parcela. Vale o antes e o depois.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $refazer
+     * @return T
+     */
+    public function refazendoPlano(int $biz, int $compra, \Closure $refazer): mixed
+    {
+        if (self::$refazendoPlano || self::$jaSaiu || MesFechado::estaPagando() || $this->limite($biz) === null) {
+            return $refazer();
+        }
+        $contas = fn () => Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $biz)->where('origem', 'compra')->where('origem_id', $compra)->get()->keyBy('id');
+        $antes = $contas();
+        self::$refazendoPlano = true;
+        try {
+            $fim = $refazer();
+        } finally {
+            self::$refazendoPlano = false;
+        }
+
+        $total = self::totalDaCompra($biz, $compra);
+        $vivas = $contas()->where('status', '!=', 'cancelado');
+        $passouDoLimite = false;
+        foreach ($vivas as $id => $t) {
+            $era = $antes->get($id);
+            $mudou = $era === null ? 0.0 : round((float) $t->valor_total - (float) $era->valor_total, 2);
+            if ($mudou != 0.0) {
+                self::anotarQuemMudou($t);
+            }
+            if ($mudou > 0 || ($era?->status === 'cancelado' && $t->parcela_numero !== null)) {
+                self::conferir($t, $total);
+            }
+            $t->isDirty() && $t->save();
+            $passouDoLimite = $passouDoLimite || ($t->getAttribute('aprovacao_status') === 'pendente' && $era?->getAttribute('aprovacao_status') === null);
+        }
+        if ($passouDoLimite) {
+            // Uma compra só: se agora ela pede aprovação, a parcela que não mudou de valor também pede.
+            $vivas->each(function (Titulo $t) use ($total): void {
+                self::conferir($t, $total);
+                $t->isDirty() && $t->save();
+            });
+        }
+
+        return $fim instanceof Titulo ? ($fim->fresh() ?? $fim) : $fim;
     }
 
     /** Em centavos; null = sem alçada. */
@@ -58,18 +110,14 @@ final class AlcadaDePagamento
 
     public static function vigiar(): void
     {
-        $conferir = function (Titulo $t): void {
-            // Pedaço de conta já aprovada e conta que já nasce paga não pedem de novo.
-            if (self::$jaSaiu || $t->tipo !== 'pagar' || $t->titulo_pai_id !== null || $t->getAttribute('aprovacao_status') !== null || in_array($t->status, ['quitado', 'cancelado'], true)) {
-                return;
+        Titulo::creating(function (Titulo $t): void {
+            self::conferir($t);
+            // Quem refez as parcelas da compra de outra pessoa também não aprova a parcela que nasceu disso.
+            if (self::ehParcelaDaCompra($t) && $t->getAttribute('aprovacao_status') === 'pendente' && (int) auth()->id() !== (int) $t->created_by) {
+                self::anotarQuemMudou($t);
             }
-            $limite = app(self::class)->limite((int) $t->business_id);
-            if ($limite !== null && (int) round(((float) $t->valor_total) * 100) >= $limite) {
-                $t->setAttribute('aprovacao_status', 'pendente');
-            }
-        };
-        Titulo::creating($conferir);
-        Titulo::updating(function (Titulo $t) use ($conferir): void {
+        });
+        Titulo::updating(function (Titulo $t): void {
             // Quem regrava a conta a partir da origem (despesa, compra, folha) monta o metadata do zero: o que a aprovação anotou volta.
             if ($t->isDirty('metadata')) {
                 $anotado = array_intersect_key((array) json_decode((string) $t->getRawOriginal('metadata'), true), array_flip(self::ANOTACOES));
@@ -77,8 +125,9 @@ final class AlcadaDePagamento
                     $t->setAttribute('metadata', $perdido + (array) ($t->metadata ?? []));
                 }
             }
-            if ($t->isDirty('valor_total') && (float) $t->valor_total > (float) $t->getRawOriginal('valor_total')) {
-                $conferir($t);
+            $mudouValor = $t->isDirty('valor_total') && ! self::$refazendoPlano;
+            if ($mudouValor && (float) $t->valor_total > (float) $t->getRawOriginal('valor_total')) {
+                self::conferir($t);
             }
             // Mudou o nome depois de paga: o sim continua valendo para o que se pagou (marca abaixo). Reaberta a conta, pagar de novo pede outro.
             $encerrada = in_array($t->getRawOriginal('status'), ['quitado', 'cancelado'], true);
@@ -91,16 +140,13 @@ final class AlcadaDePagamento
             }
             // Aprovada para uma pessoa não serve para outra.
             $trocou = $t->isDirty('cliente_id') || ($t->cliente_id === null && $t->isDirty('cliente_descricao'));
-            if (self::$jaSaiu || MesFechado::estaPagando() || $t->tipo !== 'pagar' || ! ($trocou || $t->isDirty('valor_total')) || app(self::class)->limite((int) $t->business_id) === null) {
+            if (self::$jaSaiu || MesFechado::estaPagando() || $t->tipo !== 'pagar' || ! ($trocou || $mudouValor) || app(self::class)->limite((int) $t->business_id) === null) {
                 return;
             }
             if ($trocou && $t->getAttribute('aprovacao_status') === 'aprovado') {
                 $encerrada && ! $reabriu ? $t->setAttribute('metadata', [self::REVER => true] + (array) ($t->metadata ?? [])) : $t->derrubarAprovacao();
             }
-            if (($quem = (int) auth()->id()) > 0) {
-                $meta = (array) ($t->metadata ?? []);
-                $t->setAttribute('metadata', ['aprovacao_mudada_por' => array_values(array_unique([...array_map('intval', (array) ($meta['aprovacao_mudada_por'] ?? [])), $quem]))] + $meta);
-            }
+            self::anotarQuemMudou($t);
         });
 
         // Pagar pela tela de compra ou de despesa não é atalho: vale a mesma aprovação.
@@ -128,6 +174,42 @@ final class AlcadaDePagamento
         TransactionPayment::creating($pagando);
         // Subir o valor de um pagamento antigo é pagar mais: vale a mesma aprovação.
         TransactionPayment::updating(fn (TransactionPayment $p) => (float) $p->amount > (float) $p->getRawOriginal('amount') + 0.004 || $p->isDirty('transaction_id') ? $pagando($p) : null);
+    }
+
+    /** Pede aprovação se passa do limite. `$valor` = o da conta inteira, quando não é o do título. Não grava. */
+    private static function conferir(Titulo $t, ?float $valor = null): void
+    {
+        // Pedaço de conta já aprovada e conta que já nasce paga não pedem de novo.
+        if (self::$jaSaiu || $t->tipo !== 'pagar' || ($t->titulo_pai_id !== null && ! self::ehParcelaDaCompra($t)) || $t->getAttribute('aprovacao_status') !== null || in_array($t->status, ['quitado', 'cancelado'], true)) {
+            return;
+        }
+        $limite = app(self::class)->limite((int) $t->business_id);
+        if ($limite === null) {
+            return;
+        }
+        $valor ??= self::ehParcelaDaCompra($t) ? self::totalDaCompra((int) $t->business_id, (int) $t->origem_id) : 0.0;
+        if ((int) round(max($valor, (float) $t->valor_total) * 100) >= $limite) {
+            $t->setAttribute('aprovacao_status', 'pendente');
+        }
+    }
+
+    /** Parcela do plano da compra; o pedaço que a baixa em partes separa é `manual`. */
+    private static function ehParcelaDaCompra(Titulo $t): bool
+    {
+        return $t->titulo_pai_id !== null && $t->origem === 'compra';
+    }
+
+    private static function totalDaCompra(int $biz, int $compra): float
+    {
+        return (float) DB::table('transactions')->where('business_id', $biz)->where('id', $compra)->value('final_total');
+    }
+
+    private static function anotarQuemMudou(Titulo $t): void
+    {
+        if (($quem = (int) auth()->id()) > 0) {
+            $meta = (array) ($t->metadata ?? []);
+            $t->setAttribute('metadata', ['aprovacao_mudada_por' => array_values(array_unique([...array_map('intval', (array) ($meta['aprovacao_mudada_por'] ?? [])), $quem]))] + $meta);
+        }
     }
 
     /** Dinheiro ao fornecedor além do que ele tem a receber não tem conta para aprovar: a partir do limite, somado ao adiantado que ainda não foi usado, lança-se a conta antes. */

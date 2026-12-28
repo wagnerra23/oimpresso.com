@@ -481,6 +481,43 @@ it('US-FIN-106 · UC-FUNI-43 · despesa, compra e folha aprovadas e pagas na ori
         ->and(! $semCadastro || $aprovar->aprovarComo($this->biz, $id, $dois)['aprovado'])->toBeTrue();
 })->with(['despesa' => ['expense', true], 'compra' => ['purchase', false], 'folha' => ['payroll', true]]);
 
+it('US-FIN-102 · UC-FUNI-44 · recebida ou paga em parte: mudar o vencimento muda só o prazo do que falta, e o que entrou fica no mês dele', function (string $tipo, string $cartao, string $aberto) {
+    $origem = $this->transacao($tipo, 100, ['transaction_date' => '2031-03-11 10:00:00']);
+    $id = (int) $this->tituloDe($origem)->id;
+    expect(rfT($id)->venc)->toBe('2031-04-10');
+    $mes = function (string $m) use ($cartao, $aberto): array {
+        $k = nqbTela($this, "/financeiro/unificado?data_inicio={$m}-01&data_fim={$m}-30")['kpis'];
+
+        return [round((float) $k[$cartao]['valor'], 2), round((float) $k[$aberto]['valor'], 2)];
+    };
+    $meses = fn () => [$mes('2031-04'), $mes('2031-05'), $mes('2031-06')];
+    $base = $meses();
+    $dif = fn () => array_map(fn ($a, $b) => [round($a[0] - $b[0], 2), round($a[1] - $b[1], 2)], $meses(), $base);
+    $mandar = fn (string $dia, array $mais = []) => $this->como()->put("/financeiro/unificado/{$id}", $mais + ['cliente_descricao' => 'Pessoa NQB', 'vencimento' => $dia])->assertSessionHas('success');
+
+    $this->pagarNaOrigem($origem, '40,00');
+    expect(rfT($id)->status)->toBe('parcial')->and($dif())->toBe([[40.0, -40.0], [0.0, 0.0], [0.0, 0.0]]);
+
+    $mandar('2031-05-10');
+    expect(rfT($id)->venc)->toBe('2031-05-10')->and($dif())->toBe([[40.0, -100.0], [0.0, 60.0], [0.0, 0.0]]);
+
+    // Salvar a origem monta o título de novo e não perde o que ficou guardado.
+    $origem->fresh()->update(['additional_notes' => 'nota nova']);
+    expect(rfT($id)->venc)->toBe('2031-05-10')->and($dif())->toBe([[40.0, -100.0], [0.0, 60.0], [0.0, 0.0]]);
+
+    // Entra outra parte e o prazo muda de novo: cada parte no mês dela.
+    $this->pagarNaOrigem($origem, '25,00');
+    expect($dif())->toBe([[40.0, -100.0], [25.0, 35.0], [0.0, 0.0]]);
+    $mandar('2031-06-10');
+    expect($dif())->toBe([[40.0, -100.0], [25.0, 0.0], [0.0, 35.0]]);
+    nqbBaixar($this, $id); // o resto, pelo Financeiro
+    expect(rfT($id)->status)->toBe('quitado')->and($dif())->toBe([[40.0, -100.0], [25.0, 0.0], [35.0, 0.0]]);
+
+    // O pagamento apagado na origem sai do mês em que estava.
+    $this->apagarPagamento($origem);
+    expect($dif()[0][0])->toBe(0.0);
+})->with(['a receber' => ['sell', 'recebido', 'a_receber'], 'a pagar' => ['purchase', 'pago', 'a_pagar']]);
+
 it('US-FIN-104 · UC-FUNI-39 · receber não derruba o saldo previsto quando nenhuma conta tem saldo do banco', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['saldo_cached' => null]);
     $previsto = fn () => (float) nqbTela($this, '/financeiro/unificado?data_inicio=2031-05-01&data_fim=2031-05-31')['kpis']['saldo_previsto'];

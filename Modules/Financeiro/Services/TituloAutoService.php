@@ -73,7 +73,9 @@ class TituloAutoService implements RecebeParcelaDoAcordo
     public function sincronizarDeTransacao(Transaction $tx): ?Titulo
     {
         return OtelHelper::spanBiz('financeiro.titulo_auto.sincronizar', function () use ($tx): ?Titulo {
-            return $this->sincronizarDeTransacaoInternal($tx);
+            return $tx->type === 'purchase' && $this->temParcelasDaCompra($tx)
+                ? app(\Modules\Financeiro\Services\Recursos\AlcadaDePagamento::class)->refazendoPlano((int) $tx->business_id, (int) $tx->id, fn () => $this->sincronizarDeTransacaoInternal($tx))
+                : $this->sincronizarDeTransacaoInternal($tx);
         }, [
             'transaction_id' => $tx->id,
             'transaction_type' => $tx->type,

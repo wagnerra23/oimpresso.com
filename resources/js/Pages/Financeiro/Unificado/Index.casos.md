@@ -1500,6 +1500,18 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** a gaveta mandava o valor travado, e o servidor recusava tudo; mudar o vencimento levava o recebido para outro mês.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-44 · Mudar o vencimento muda o prazo do que falta
+- **Aceite:** Dado uma conta de 100,00 para abril com 40,00 recebidos · Quando passo o vencimento para maio · Então os 40,00 continuam no Recebido de abril e os 60,00 vão para o A receber de maio · E outra parte recebida depois conta em maio · E a conta a pagar faz o mesmo · E salvar a venda ou a compra não muda isso.
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-44`.
+- **Regressão que defende:** o Recebido de um mês já conferido mudar porque o cliente pediu mais prazo para o resto.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-45 · A compra em parcelas e o limite de aprovação
+- **Aceite:** Dado a aprovação com limite ligada e uma compra em três parcelas · Quando o total da compra passa do limite · Então cada parcela espera o sim · E salvar a compra com os mesmos valores mantém o sim e não anota ninguém como quem mudou o valor · E mudar o valor pede outro sim, que não pode ser de quem mudou · E a compra de antes do limite não muda ao salvar.
+- **Teste:** `tests/Feature/Domain/Loja/CompraEmParcelasTest.php` — `UC-FUNI-45`.
+- **Regressão que defende:** quem só corrigiu uma observação da compra ficar impedido de aprovar.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-FUNI-39 · Receber não zera o saldo previsto
 - **Aceite:** Dado a função ligada e nenhuma conta com saldo do banco · Quando recebo a conta de 100,00 · Então o Saldo previsto continua o mesmo · E com saldo do banco informado nada é somado duas vezes.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-39`.
