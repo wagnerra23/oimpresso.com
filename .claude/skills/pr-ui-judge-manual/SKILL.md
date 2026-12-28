@@ -1,6 +1,6 @@
 ---
 name: pr-ui-judge-manual
-description: Use quando Wagner pedir "avaliar PR <número> contra Constituição UI v2", "rodar judge no PR X", "review semântico do PR Y", "/pr-ui-judge <PR#>", "score UI do PR Z", OU quando Wagner quiser rodar o judge manualmente (o workflow CI `pr-ui-judge.yml` foi deletado na ADR 0271 onda 2 — judge agora é exclusivamente manual via esta skill). Carrega o comando canônico `php artisan ui:judge-pr <PR#>` + opções (--post-comment, --strict, --save-to, --repo) + custos esperados (~$0.034/PR · ~$0.005 após cache). NÃO substitui ui-lint.yml (sintático/lexical) — complementa com análise semântica LLM Brain B (Claude Sonnet 4.5) que detecta drawer modal sobre modal, slot inventado custom, layout violando PT-01 mesmo com componentes corretos, atalho duplicado, copy semântica errada. Substitui leitura repetida da docs do PrUiJudgeAgent.
+description: "Use quando Wagner pedir 'avaliar PR <número> contra Constituição UI v2', 'rodar judge no PR X', 'review semântico do PR Y', '/pr-ui-judge <PR#>', 'score UI do PR Z'."
 tier: C
 status: active
 version: 1.0
@@ -105,3 +105,9 @@ php artisan ui:judge-pr 1438 --post-comment --save-to=storage/review-1438.json
 ## Versão
 
 **v1.0** · 2026-05-24 · Onda 4 entregue como scaffold (workflow CI default OFF · ativação manual via Wagner)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "avaliar PR <número> contra Constituição UI v2", "rodar judge no PR X", "review semântico do PR Y", "/pr-ui-judge <PR#>", "score UI do PR Z", OU quando Wagner quiser rodar o judge manualmente (o workflow CI `pr-ui-judge.yml` foi deletado na ADR 0271 onda 2 — judge agora é exclusivamente manual via esta skill). Carrega o comando canônico `php artisan ui:judge-pr <PR#>` + opções (--post-comment, --strict, --save-to, --repo) + custos esperados (~$0.034/PR · ~$0.005 após cache). NÃO substitui ui-lint.yml (sintático/lexical) — complementa com análise semântica LLM Brain B (Claude Sonnet 4.5) que detecta drawer modal sobre modal, slot inventado custom, layout violando PT-01 mesmo com componentes corretos, atalho duplicado, copy semântica errada. Substitui leitura repetida da docs do PrUiJudgeAgent.

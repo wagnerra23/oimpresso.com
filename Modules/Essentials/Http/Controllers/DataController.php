@@ -340,6 +340,8 @@ class DataController extends Controller
                 ? ['key' => $key, 'label' => $label, 'href' => $href]
                 : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
             // Com a regra `menu_segue_permissao`, a aba só aparece para quem a tela deixa entrar.
+            // Tipos de Folga e Configurações não dependem da regra: somem sempre para quem a rota
+            // barra (auditoria Essentials 2026-12-22, D14; provado em HrmMenuRotaTest).
             /** @var mixed $eu */
             $eu = auth()->user();
             $livre = ! app(\App\Services\Acesso\RegrasDaEmpresa::class)->vale('menu_segue_permissao', (int) $business_id);
@@ -377,7 +379,7 @@ class DataController extends Controller
                                 ['key' => 'dashboard',    'label' => 'Dashboard HRM',  'href' => '/hrm/dashboard'],
                                 ...$so($eu->can('user.view') || $eu->can('user.create'), ['key' => 'colaboradores','label' => 'Colaboradores',  'href' => '/users']),
                                 ...$so($eu->can('essentials.crud_all_leave') || $eu->can('essentials.crud_own_leave'), ['key' => 'leave', 'label' => 'Solicitações', 'href' => '/hrm/leave']),
-                                ...$so($eu->can('essentials.crud_leave_type'), ['key' => 'leave-type', 'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type']),
+                                ...($eu->can('essentials.crud_leave_type') ? [['key' => 'leave-type', 'label' => 'Tipos de Folga', 'href' => '/hrm/leave-type']] : []),
                                 ['key' => 'holiday',      'label' => 'Feriados',       'href' => '/hrm/holiday'],
                                 // [W] 2026-11-06: tela existia (SalesTargetController, Page Essentials/Metas) sem
                                 // porta no menu. Rótulo e posição do protótipo (`data.jsx`, ghosts do HRM: hrm-metas).
@@ -388,7 +390,7 @@ class DataController extends Controller
                                 $taxonomia('departments', 'Departamentos', '/taxonomies?type=hrm_department'),
                                 $taxonomia('designations', 'Cargos', '/taxonomies?type=hrm_designation'),
                                 ['key' => 'payroll',      'label' => 'Folha',          'href' => '/hrm/payroll'],
-                                ...$so($admin, ['key' => 'settings', 'label' => 'Configurações', 'href' => '/hrm/settings']),
+                                ...($admin ? [['key' => 'settings', 'label' => 'Configurações', 'href' => '/hrm/settings']] : []),
                             ],
                         ]
                     )

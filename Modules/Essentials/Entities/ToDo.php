@@ -41,7 +41,6 @@ class ToDo extends Model
      * Append-only via spatie/activitylog. NÃO inclui `task` (texto livre,
      * potencial PII de colaborador citado) — só status/priority/atribuição.
      *
-     * @see Modules\Essentials\Config\retention.php
      */
     public function getActivitylogOptions(): LogOptions
     {

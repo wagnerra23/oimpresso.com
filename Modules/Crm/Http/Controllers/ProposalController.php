@@ -126,6 +126,11 @@ class ProposalController extends Controller
             return $this->voltaDaProposta(0, 'O e-mail da empresa não está configurado. Configure em Configurações › Empresa › E-mail e envie de novo.');
         }
 
+        $destino = CrmContact::where('business_id', $business_id)->find($request->input('contact_id'));
+        if ($destino && ! $destino->canReceiveEmailNotification()) {
+            return $this->voltaDaProposta(0, self::RECUSOU_EMAIL);
+        }
+
         try {
             $input = $request->only(['subject', 'body', 'contact_id', 'cc', 'bcc']);
             $input['business_id'] = $business_id;
@@ -193,6 +198,9 @@ class ProposalController extends Controller
 
         return $this->voltaDaProposta($output['success'], $output['msg']);
     }
+
+    /** LGPD: a mesma regra da campanha. Só o "não" gravado na ficha barra; sem resposta, segue. */
+    private const RECUSOU_EMAIL = 'Este contato pediu para não receber e-mail. A proposta não foi enviada.';
 
     private function voltaDaProposta(int $sucesso, string $msg)
     {
@@ -288,6 +296,10 @@ class ProposalController extends Controller
         $proposta = Proposal::with(['media'])->where('business_id', $business_id)->findOrFail((int) $id);
         $contato = CrmContact::where('business_id', $business_id)->find($proposta->contact_id);
         abort_if(empty($contato), 404);
+
+        if (! $contato->canReceiveEmailNotification()) {
+            return response()->json(['success' => false, 'msg' => self::RECUSOU_EMAIL], 422);
+        }
 
         // A SendProposalNotification configura o e-mail da empresa no construtor e cai com 500 se
         // ele não existe; aqui a falta vira um aviso que diz onde configurar.

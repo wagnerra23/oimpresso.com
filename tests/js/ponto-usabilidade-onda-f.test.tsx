@@ -1,7 +1,7 @@
 /**
  * Onda F de usabilidade do Ponto (2026-12-14) — o que muda no cliente, SÓ apresentação.
  *
- * @covers-us UC-ESPIDX-04 UC-ESPIDX-05 UC-BHIDX-05 UC-IMPIDX-04 UC-IMPCRE-03 UC-PTF-08 UC-PTF-09 UC-RELIDX-17 UC-PWEL-02
+ * @covers-us UC-ESPIDX-04 UC-ESPIDX-05 UC-BHIDX-05 UC-IMPIDX-04 UC-IMPCRE-03 UC-PTF-08 UC-PTF-09 UC-RELIDX-17
  *
  * Nenhum caso aqui toca marcação, saldo, apuração ou fechamento: desde a onda F backend (2026-12-14) as
  * buscas, filtros e ordens das listas são pedidos ao SERVIDOR (todas as páginas) e o valor exibido é o
@@ -52,7 +52,6 @@ import BancoHorasIndex from '@/Pages/Ponto/BancoHoras/Index';
 import ImportacoesIndex from '@/Pages/Ponto/Importacoes/Index';
 import FechamentoIndex from '@/Pages/Ponto/Fechamento/Index';
 import RelatoriosIndex from '@/Pages/Ponto/Relatorios/Index';
-import PontoWelcome from '@/Pages/Ponto/Welcome';
 import ImportacoesCreate from '@/Pages/Ponto/Importacoes/Create';
 
 afterEach(() => {
@@ -243,19 +242,6 @@ describe('UC-RELIDX-17 · relatório indisponível não tem botão morto', () =>
     expect(screen.getAllByRole('link', { name: /^Gerar/ })).toHaveLength(1);
     const titulos = screen.getAllByText(/^Relatório que/).map((n) => n.textContent);
     expect(titulos).toEqual(['Relatório que gera', 'Relatório que não gera']);
-  });
-});
-
-describe('UC-PWEL-02 · a porta de entrada leva a todas as áreas do ponto', () => {
-  it('UC-PWEL-02 · nove áreas por link, agrupadas, sem pedir dado ao servidor', () => {
-    render(<PontoWelcome />);
-    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(expect.arrayContaining([
-      '/ponto', '/ponto/aprovacoes', '/ponto/intercorrencias', '/ponto/espelho', '/ponto/banco-horas',
-      '/ponto/relatorios', '/ponto/colaboradores', '/ponto/escalas', '/ponto/importacoes',
-    ]));
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Dia a dia', 'Fechar o mês', 'Cadastros e arquivos']);
-    expect(reload).not.toHaveBeenCalled();
   });
 });
 

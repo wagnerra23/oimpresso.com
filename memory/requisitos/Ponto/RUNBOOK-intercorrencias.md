@@ -58,7 +58,7 @@ Os 8 tipos aceitos estão **duplicados literalmente** no `AprovacaoController@in
 
 `Route::resource` expõe `GET /ponto/intercorrencias/{id}/edit` → `IntercorrenciaController@edit`,
 e esse método retorna **`view('pontowr2::intercorrencias.edit')`**, não `Inertia::render`.
-Confirmei que o Blade existe: `Modules/Ponto/Resources/views/intercorrencias/edit.blade.php`.
+Em 2026-08-28 o Blade existia (`Modules/Ponto/Resources/views/intercorrencias/edit.blade.php`); em 2026-12-22 ele **não existe mais** no repo.
 **Não existia `Intercorrencias/Edit.tsx`** na árvore.
 
 > ✅ **RESOLVIDO em 2026-08-28.** [W] decidiu que **a tela fica** — a alternativa avaliada

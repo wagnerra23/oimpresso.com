@@ -1,6 +1,6 @@
 ---
 name: memoria-recall-flow
-description: Use ao tocar Modules/Jana/Services/Memoria/, ContextSnapshotService, recall hybrid (Meilisearch + HyDE + reranker), MCP memory sync (git→DB→Scout), ou tabela copiloto_memoria_facts/memoria_metricas. Carrega contrato MemoriaContrato + 3 ângulos faturamento (ADR 0052) + os 14 gotchas catalogados em RETRIEVAL-GOTCHAS.md (Sprint 9). Skill mais específica que copiloto-arch — ativa só em retrieval/recall, não em IA-em-geral.
+description: "Use ao tocar Modules/Jana/Services/Memoria/, ContextSnapshotService, recall hybrid (Meilisearch + HyDE + reranker), MCP memory sync (git→DB→Scout), ou tabela copiloto_memoria_facts/memoria_metricas."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -158,3 +158,9 @@ php artisan tinker --execute="..." # ver RETRIEVAL-GOTCHAS.md §1
 - [ADR 0051](memory/decisions/0051-schema-proprio-adapter-otel-genai.md) — schema próprio + adapter sobre `Laravel\Ai\Contracts\ConversationStore` + OTel GenAI
 - [ADR 0052](memory/decisions/0052-contextonegocio-expor-multiplos-angulos.md) — ContextoNegocio múltiplos ângulos
 - [ADR 0061](memory/decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md) — zero auto-mem privada (todo conhecimento → git → MCP)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ao tocar Modules/Jana/Services/Memoria/, ContextSnapshotService, recall hybrid (Meilisearch + HyDE + reranker), MCP memory sync (git→DB→Scout), ou tabela copiloto_memoria_facts/memoria_metricas. Carrega contrato MemoriaContrato + 3 ângulos faturamento (ADR 0052) + os 14 gotchas catalogados em RETRIEVAL-GOTCHAS.md (Sprint 9). Skill mais específica que copiloto-arch — ativa só em retrieval/recall, não em IA-em-geral.

@@ -1,6 +1,6 @@
 ---
 name: inertia-defer-default
-description: Use SEMPRE antes de Edit em qualquer Controller que chama `Inertia::render(...)` no oimpresso (qualquer `Modules/<X>/Http/Controllers/**/*Controller.php` ou `app/Http/Controllers/**/*Controller.php` que retorna `Inertia::render`). Garante que props com queries SQL pesadas (paginate/count/with-eager/aggregated/Service-DB/HTTP-externo) usem `Inertia::defer(fn () => $this->buildXxxPayload(...))` em vez de eager — pula execução quando partial reload `only:[]` não pede. Frontend wrap em `<Deferred data="..." fallback={skeleton}>`. SPA-feel real (300ms → 50ms validado). Tier B auto-trigger por description.
+description: "Use antes de editar Controller que chama Inertia::render: props com consulta pesada (paginate, count, agregação, HTTP externo) vão em Inertia::defer."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -211,3 +211,9 @@ export default function Page({ kpis = EMPTY_KPIS }: Props) {
 - [proibicoes.md §Sempre fazer](../../memory/proibicoes.md) — regra Tier 0 fonte
 - Inertia v3 deferred props: https://inertiajs.com/deferred-props
 - Origem: D-14 incident 2026-05-15 PR #873 — Wagner reportou Inbox "carregando página" em switch conversa, fix `defer` deu 300ms → 50ms (-83%)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use SEMPRE antes de Edit em qualquer Controller que chama `Inertia::render(...)` no oimpresso (qualquer `Modules/<X>/Http/Controllers/**/*Controller.php` ou `app/Http/Controllers/**/*Controller.php` que retorna `Inertia::render`). Garante que props com queries SQL pesadas (paginate/count/with-eager/aggregated/Service-DB/HTTP-externo) usem `Inertia::defer(fn () => $this->buildXxxPayload(...))` em vez de eager — pula execução quando partial reload `only:[]` não pede. Frontend wrap em `<Deferred data="..." fallback={skeleton}>`. SPA-feel real (300ms → 50ms validado). Tier B auto-trigger por description.

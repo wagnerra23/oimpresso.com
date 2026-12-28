@@ -73,8 +73,10 @@ pasta. Registrado também no RUNBOOK.
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Não valida limite no pedido de licença — o limite é **informativo** hoje; a validação é o
-  PR-3 do pedido (`LeaveBalance`), noutra superfície
+- ❌ Não valida o limite **nesta tela**: quem aplica o limite é o pedido e a aprovação de licença
+  (`LeaveBalanceService::avaliar` em `EssentialsLeaveController.php:473` e `:629`), noutra superfície.
+  _Errata 2026-12-22 (auditoria, achado D1): este item dizia que o limite era informativo; deixou de
+  ser quando o pedido passou a usar o `LeaveBalanceService` (UC-HRM-03/09 de `Licencas/Index.casos.md`)._
 - ❌ Não repete a nota do protótipo *"destroy está vazio — o cadastro só cresce"*: isso caducou
   com o [#6789](https://github.com/wagnerra23/oimpresso.com/pull/6789). É protótipo atrasado, não
   bug de produção

@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
+use Modules\Whatsapp\Services\Drivers\RespostaDeEnvioWuzapi;
 
 /**
  * Despacho de texto outbound ao daemon do canal (Baileys ou Whatsmeow).
@@ -56,7 +57,7 @@ final class EnvioDeTextoNoCanal
         //   - Baileys (legacy):  POST /instances/{ch-uuid}/text     Authorization Bearer {API_KEY}
         //                        body {to, text} → resp {message_id, status}
         //   - Whatsmeow (ADR 0204): POST /chat/send/text             Header Token {channel.config_json.whatsmeow_user_token}
-        //                        body {Phone, Body, Id} → resp {Id, Details: Sent}
+        //                        body {Phone, Body, Id} → resp {data: {Id, Details: Sent}}
         //
         // Incident 2026-05-28: outbound whatsmeow rejeitado por hardcode pra Baileys.
         // UI mostrava verde (msg persistia status=queued→failed) mas msg NUNCA saía
@@ -134,18 +135,17 @@ final class EnvioDeTextoNoCanal
             $respJson = $response->json();
             // Normaliza resp por tipo:
             //   Baileys: {message_id, status}
-            //   Whatsmeow WuzAPI: {Details: 'Sent', Id: 'WAMID...'} ou nested {Data: {Id: ...}}
-            $providerMsgId = $isWhatsmeow
-                ? ($respJson['Id'] ?? $respJson['Data']['Id'] ?? null)
-                : ($respJson['message_id'] ?? null);
-            $newStatus = $isWhatsmeow
-                ? (($respJson['Details'] ?? '') === 'Sent' ? 'sent' : ($respJson['Details'] ?? 'sent'))
-                : ($respJson['status'] ?? 'sent');
-
-            $message->forceFill([
-                'status' => $newStatus,
-                'provider_message_id' => $providerMsgId,
-            ])->save();
+            //   Whatsmeow WuzAPI: {code, data: {Details, Id, Timestamp}, success}
+            if ($isWhatsmeow) {
+                $providerMsgId = RespostaDeEnvioWuzapi::id($respJson, $payload['Id']);
+                RespostaDeEnvioWuzapi::gravarEnviada($message, $channel, $providerMsgId);
+            } else {
+                $providerMsgId = $respJson['message_id'] ?? null;
+                $message->forceFill([
+                    'status' => $respJson['status'] ?? 'sent',
+                    'provider_message_id' => $providerMsgId,
+                ])->save();
+            }
 
             Log::info('[atendimento.inbox.send] daemon ok', [
                 'channel_id' => $channel->id,

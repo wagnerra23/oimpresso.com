@@ -1,6 +1,6 @@
 ---
 name: oimpresso-cc-watcher-setup
-description: Configura o watcher local do Claude Code que sincroniza ~/.claude/projects/*.jsonl com o MCP server do oimpresso (cc-search cross-dev). Ativa quando user pede "ativar watcher", "sincronizar minhas sessões", "compartilhar Claude Code com o time", "backfill MEM-CC-1", "setup ingestão Claude Code". Cria o script Node local (gitignored), instala deps, faz backfill 1×, configura como serviço em background. Cada dev roda 1× e fica ativo permanente.
+description: "Configura o watcher local do Claude Code que sincroniza ~/.claude/projects/*.jsonl com o MCP server do oimpresso (cc-search cross-dev). Ativa quando user pede 'ativar watcher', 'sincronizar minhas sessões'."
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, mcp__oimpresso__*
 trust_level: L2
 owner: wagner
@@ -470,3 +470,9 @@ Se Wagner está pedindo "configure pra todo time", a skill pode:
 4. Mandar email/Slack pra cada dev com link MEMORY_TEAM_ONBOARDING.md + token + instrução pra rodar essa skill local
 
 **Quando Wagner pedir:** "configure todos os devs do time", oferece esse fluxo.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Configura o watcher local do Claude Code que sincroniza ~/.claude/projects/*.jsonl com o MCP server do oimpresso (cc-search cross-dev). Ativa quando user pede "ativar watcher", "sincronizar minhas sessões", "compartilhar Claude Code com o time", "backfill MEM-CC-1", "setup ingestão Claude Code". Cria o script Node local (gitignored), instala deps, faz backfill 1×, configura como serviço em background. Cada dev roda 1× e fica ativo permanente.

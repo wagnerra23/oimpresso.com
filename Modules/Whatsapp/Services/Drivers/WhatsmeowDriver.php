@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\WhatsappBusinessConfig;
 use Modules\Whatsapp\Entities\WhatsappBusinessPhone;
+use Modules\Whatsapp\Services\Canais\RecebimentoNoCanal;
 
 /**
  * WhatsmeowDriver — driver não-oficial substituto Baileys (ADR 0204).
@@ -123,14 +124,15 @@ class WhatsmeowDriver implements DriverInterface
             );
         }
 
+        $id = $this->idDeEnvio ?? self::novoIdDeEnvio();
         $response = $this->client($userToken)
             ->post('/chat/send/text', [
                 'Phone' => $this->normalizePhone($to),
                 'Body' => $body,
-                'Id' => $this->idDeEnvio ?? self::novoIdDeEnvio(),
+                'Id' => $id,
             ]);
 
-        return $this->mapSendResponse($response);
+        return $this->mapSendResponse($response, $id);
     }
 
     public function sendMedia(
@@ -182,7 +184,7 @@ class WhatsmeowDriver implements DriverInterface
 
         $response = $this->client($userToken)->post($endpoint, $payload);
 
-        return $this->mapSendResponse($response);
+        return $this->mapSendResponse($response, $payload['Id']);
     }
 
     public function sendInteractive(
@@ -527,7 +529,10 @@ class WhatsmeowDriver implements DriverInterface
     public function markRead(Channel $channel, string $chatJid, array $messageIds): bool
     {
         $userToken = $this->resolveUserTokenFromChannel($channel);
+        // Id gravado com o prefixo do canal (já existia em outro canal do sistema): o WhatsApp só conhece o original.
+        $prefixo = RecebimentoNoCanal::idNoBanco($channel, '');
         $messageIds = array_values(array_filter($messageIds, fn ($id) => is_string($id) && $id !== ''));
+        $messageIds = array_map(fn (string $id) => Str::after($id, $prefixo), $messageIds);
         if ($userToken === null || $chatJid === '' || $messageIds === []) {
             return false;
         }
@@ -583,21 +588,15 @@ class WhatsmeowDriver implements DriverInterface
      * Mapeia response HTTP WuzAPI pra WhatsappSendResult padronizado.
      *
      * WuzAPI responses success shape:
-     *   { "Details": "Sent", "Id": "...", "Timestamp": ... }
+     *   { "code": 200, "data": { "Details": "Sent", "Id": "...", "Timestamp": ... }, "success": true }
      *
      * Erro shape:
      *   { "code": 401|403, "error": "Token not authorized" }
      */
-    private function mapSendResponse(Response $response): WhatsappSendResult
+    private function mapSendResponse(Response $response, string $idEnviado): WhatsappSendResult
     {
         if ($response->successful()) {
-            $messageId = $response->json('Id')
-                ?? $response->json('Data.Id')
-                ?? $response->json('data.Id') // envelope real do WuzAPI: {code, data: {...}, success}
-                ?? $this->idDeEnvio
-                ?? Str::uuid()->toString();
-
-            return WhatsappSendResult::ok((string) $messageId);
+            return WhatsappSendResult::ok(RespostaDeEnvioWuzapi::id($response->json(), $idEnviado));
         }
 
         $body = $response->body();

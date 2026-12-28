@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Modules\Ponto\Entities\Importacao;
 use Modules\Ponto\Tests\Feature\PontoTestCase;
 
@@ -259,4 +262,38 @@ it('UC-IMPSH-06 · a importação com linhas rejeitadas mostra a amostra de erro
     $respLimpa = $this->inertiaGet("/ponto/importacoes/{$limpa->id}");
     $this->assertSame([], $respLimpa->json('props.importacao.erros_amostra'),
         'Importação sem erro entrega amostra vazia — o card "Amostra de erros" não aparece.');
+});
+
+it('UC-IMPSH-07 · baixar o AFD original exige ponto.importacoes.manage; ponto.access sozinho dá 403', function () {
+    $this->actAsAdmin();
+    impShPrecisaDe(['ponto_importacoes']);
+
+    $biz = (int) $this->business->id;
+    Storage::fake(config('filesystems.default'));
+    $imp = impShCriar($biz, (int) $this->admin->id);
+    Storage::put($imp->arquivo_path, 'conteudo sintetico do AFD de teste');
+
+    // Controle: quem importa (papel Admin#biz) baixa — prova que o 403 abaixo é da permissão.
+    $this->get("/ponto/importacoes/{$imp->id}/original")->assertStatus(200);
+
+    // Usuário próprio do teste com SÓ `ponto.access` — vê a tela, não baixa o arquivo, que traz
+    // PIS e marcações de todos os colaboradores (auditoria 2026-12-22, lote 1.3).
+    $leitor = \App\User::factory()->create([
+        'business_id' => $biz,
+        'user_type'   => 'user',
+        'username'    => strtolower(IMPSH_MARCADOR) . '-' . uniqid(),
+        'allow_login' => 1,
+    ]);
+    Permission::findOrCreate('ponto.access', 'web');
+    $leitor->givePermissionTo('ponto.access');
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    try {
+        $this->actingAs($leitor->fresh());
+        $this->inertiaGet("/ponto/importacoes/{$imp->id}")->assertStatus(200);
+        $this->get("/ponto/importacoes/{$imp->id}/original")->assertStatus(403);
+    } finally {
+        $leitor->syncPermissions([]);
+        $leitor->delete();
+    }
 });
