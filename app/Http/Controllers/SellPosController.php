@@ -3765,7 +3765,7 @@ class SellPosController extends Controller
             }
 
             DB::beginTransaction();
-            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $transaction->repair_job_sheet_id); // UC-JSP-12: a OS antes do saldo
+            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->travar((int) $business_id, $transaction->getAttribute('repair_job_sheet_id')); // UC-JSP-12: a OS antes do saldo
             //Check if there is a open register, if no then redirect to Create Register screen.
             if (!$is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
                 return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create']);
