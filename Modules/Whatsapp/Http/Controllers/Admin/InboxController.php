@@ -726,6 +726,11 @@ class InboxController extends Controller
             'bot_handling' => ['nullable', 'boolean'],
         ]);
 
+        // "Atribuir a mim" muda o responsável: mesma permissão da rota `atendimento.inbox.assign`.
+        if (array_key_exists('assigned_to_me', $payload)) {
+            abort_unless((bool) auth()->user()?->can('whatsapp.assign'), 403, 'Sem permissão para atribuir conversa.');
+        }
+
         // Captura status ANTES da mutação pra detectar a transição → resolved
         // (CSAT dispara só na transição, não em re-save de conversa já resolvida).
         $previousStatus = $conversation->status;
