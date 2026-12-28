@@ -1001,12 +1001,7 @@ class ProductController extends Controller
             'fiscal' => [
                 'ncm' => (string) ($produto->ncm ?? ''),
                 'cest' => (string) ($produto->cest ?? ''),
-                'cfop_interno' => (string) ($produto->cfop_interno ?? ''),
-                'cfop_externo' => (string) ($produto->cfop_externo ?? ''),
-                'cst_csosn' => (string) ($produto->cst_csosn ?? ''),
-                'cst_pis' => (string) ($produto->cst_pis ?? ''),
-                'cst_cofins' => (string) ($produto->cst_cofins ?? ''),
-                'cst_ipi' => (string) ($produto->cst_ipi ?? ''),
+                // CFOP e CST de `products` não vão: a nota usa os da regra fiscal, e os da coluna são só o padrão do cadastro (UC-PIDX-25).
                 // UC-PIDX-25. A origem do próprio produto (`products.origem_mercadoria`, tabela A da
                 // NF-e), a mesma que as duas emissões usam no `orig` de cada item. Produto sem escolha
                 // fica com o DEFAULT 0 da coluna.
