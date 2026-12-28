@@ -110,7 +110,7 @@ Modelo de verba CLT ─────► essentials_folha_* (só contrato, flag de
 
 **F3 — O Ponto abona o dia.** `ApuracaoService::aplicarLicencas` (`:614`) busca licença `approved` do colaborador que cobre a data (`:620-626`). Achou: tira as divergências `falta` e `atraso_acima_tolerancia` do dia e não credita trabalho. Leitura direta, sem Intercorrência materializada: se a licença for cancelada, a próxima reapuração corrige sozinha (comentário `:590-593`).
 
-**F4 — Folha gerencial.** Blade em `/hrm/payroll*`; o total do contracheque vem do `PayrollTotalCalculator` (US-ESS-016). Sem INSS, IRRF, FGTS e eSocial.
+**F4 — Folha gerencial.** Blade em `/hrm/payroll*`; o total do contracheque vem do `PayrollTotalCalculator` (US-ESS-023). Sem INSS, IRRF, FGTS e eSocial.
 
 **F5 — Modelo de verba CLT.** Tabelas `essentials_folha_*` (US-ESS-015) com flag `essentials.folha_clt.enabled` desligada (`Modules/Essentials/Config/config.php:10-12`). Nada lê essas tabelas hoje.
 

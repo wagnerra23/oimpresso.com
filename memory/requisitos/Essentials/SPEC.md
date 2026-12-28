@@ -354,7 +354,7 @@ permissão. A regra fica só como registro; a autorização de presença é do S
 
 ---
 
-### US-ESS-016 · Folha gerencial com contracheque recalculado no servidor (Blade)
+### US-ESS-023 · Folha gerencial com contracheque recalculado no servidor (Blade)
 
 **Implementado em:** _parcial_ · `Modules/Essentials/Http/Controllers/PayrollController.php` · `Modules/Essentials/Services/PayrollTotalCalculator.php` · verificado@dae526b (2026-12-22) — tela em Blade (views `payroll` do módulo), sem Inertia; cálculo CLT bloqueado até o motor (ADR-mãe da folha)
 

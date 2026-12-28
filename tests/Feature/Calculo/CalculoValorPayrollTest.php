@@ -1,5 +1,5 @@
 <?php
-// @covers-us US-ESS-016
+// @covers-us US-ESS-023
 
 declare(strict_types=1);
 

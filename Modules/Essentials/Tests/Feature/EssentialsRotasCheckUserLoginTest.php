@@ -15,8 +15,8 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * `CheckUserLogin` da stack canônica. Um usuário desativado (allow_login=0) com a sessão aberta,
  * ou de `user_type` diferente de `user`, seguia abrindo /hrm e /essentials.
  *
- * Par discriminativo: o MESMO pedido, com o MESMO papel, responde 200 com allow_login=1 e 403
- * com allow_login=0 — o 403 vem do login, não de outra checagem.
+ * Par discriminativo: o MESMO pedido, com o MESMO papel, responde 200 na conta de equipe com login,
+ * volta para a entrada com allow_login=0 e dá 403 quando a conta não é de equipe.
  *
  * Tenant 98 (fictício, ADR 0358). NUNCA biz=4. `DatabaseTransactions`.
  */
@@ -65,8 +65,18 @@ it('D15: com login liberado o painel abre', function () {
     $this->withHeaders(cuslHeaders())->get('/hrm/dashboard')->assertStatus(200);
 });
 
-it('D15: usuário com login desligado recebe 403 no HRM e no Essentials', function (string $url) {
+it('D15: usuário com login desligado sai da sessão e volta para a entrada', function (string $url) {
     DB::table('users')->where('id', $this->usuario->id)->update(['allow_login' => 0]);
+    $this->actingAs(\App\User::findOrFail($this->usuario->id));
+    session(['user.business_id' => $this->tenant->id]);
+
+    // Desde o #13468 quem barra primeiro é o `auth` (`Authenticate`): encerra a sessão e manda entrar de novo.
+    $this->withHeaders(cuslHeaders())->get($url)->assertRedirect(route('login'));
+    $this->assertGuest();
+})->with(['/hrm/dashboard', '/hrm/leave', '/essentials/todo']);
+
+it('D15: conta que não é de equipe recebe 403 no HRM e no Essentials', function (string $url) {
+    DB::table('users')->where('id', $this->usuario->id)->update(['user_type' => 'user_customer']);
     $this->actingAs(\App\User::findOrFail($this->usuario->id));
     session(['user.business_id' => $this->tenant->id]);
 
