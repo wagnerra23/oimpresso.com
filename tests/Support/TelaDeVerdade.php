@@ -100,6 +100,7 @@ final class TelaDeVerdade
                 $this->gravacoes[] = [
                     'cabecalhos' => array_diff_key($servidor, ['CONTENT_TYPE' => 1]), 'metodo' => $pedido->method(), 'rota' => (string) $pedido->route()?->uri(), 'envio' => $pedido->except(['_token', '_method']),
                     // 409 com este cabeçalho é o Inertia mandando o navegador para uma tela Blade: salvou.
+                    'corpo' => $r->isRedirect() ? '' : (string) $r->baseResponse->getContent(),
                     'situacao' => $r->headers->has('X-Inertia-Location') ? 302 : $r->getStatusCode(), 'erro' => mb_strimwidth(trim(($r->exception?->getMessage() ?? '').' '.
                         (session('errors') ? json_encode(session('errors')->all(), JSON_UNESCAPED_UNICODE) : '').' '.
                         (((array) session('status', []))['success'] ?? 1 ? '' : (string) (session('status.msg')))), 0, 600, '…'),
@@ -137,6 +138,10 @@ final class TelaDeVerdade
     {
         if (self::$conexao !== null) {
             return;
+        }
+        // A rodada da noite no CT 100 não tem Node. Na fila testes-que-avisam tem de ter: lá, faltar é erro, não pulo.
+        if (! getenv('TESTES_QUE_AVISAM') && (new \Symfony\Component\Process\ExecutableFinder)->find('node') === null) {
+            \PHPUnit\Framework\Assert::markTestSkipped('Precisa do Node: roda na fila testes-que-avisam.');
         }
         $porta = stream_socket_server('tcp://127.0.0.1:0', $n, $erro) ?: throw new RuntimeException("Sem soquete: {$erro}");
         $numero = (int) substr(strrchr((string) stream_socket_get_name($porta, false), ':'), 1);

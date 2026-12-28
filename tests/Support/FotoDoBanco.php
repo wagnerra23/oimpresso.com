@@ -58,36 +58,72 @@ final class FotoDoBanco
     }
 
     /**
-     * O que mudou desta foto para a outra, uma linha de texto por mudança.
+     * O que mudou desta foto para a outra, uma linha de texto por lugar.
      *
      * @param  list<string>  $podeMudar  `tabela.coluna` ou `tabela` (linha nova), com o porquê ao lado, no caso
      * @return array<string, string> `tabela.coluna` (ou `tabela`) => a primeira mudança, com o de antes e o de depois
      */
     public function mudancas(self $depois, array $podeMudar = []): array
     {
+        return array_map(fn (array $ds): string => self::emTexto($ds[0]), array_diff_key($this->diferencas($depois), array_flip($podeMudar)));
+    }
+
+    /**
+     * Cada mudança, por lugar. Nulo ≡ vazio, `updated_at` e linha nova em tabela de histórico não contam.
+     *
+     * @return array<string, list<array{onde: string, id: string, tipo: 'nova'|'apagada'|'mudou', de: mixed, para: mixed}>> numa linha nova ou apagada, de/para é a linha
+     */
+    public function diferencas(self $depois): array
+    {
         $achados = [];
-        $pode = fn (string $onde): bool => in_array($onde, $podeMudar, true);
         foreach ($depois->so ?? array_unique([...array_keys($this->linhas), ...array_keys($depois->linhas)]) as $tabela) {
             $a = $this->linhas[$tabela] ?? [];
             $d = $depois->linhas[$tabela] ?? [];
             foreach (array_diff_key($a, $d) as $id => $linha) {
-                $achados[$tabela] ??= "{$tabela}#{$id}: a linha foi apagada";
+                $achados[$tabela][] = ['onde' => $tabela, 'id' => (string) $id, 'tipo' => 'apagada', 'de' => $linha, 'para' => null];
             }
-            if (! in_array($tabela, self::HISTORICO, true) && ! $pode($tabela)) {
-                foreach (array_diff_key($d, $a) as $id => $linha) {
-                    $achados[$tabela] ??= "{$tabela}#{$id}: linha nova";
-                }
+            foreach (in_array($tabela, self::HISTORICO, true) ? [] : array_diff_key($d, $a) as $id => $linha) {
+                $achados[$tabela][] = ['onde' => $tabela, 'id' => (string) $id, 'tipo' => 'nova', 'de' => null, 'para' => $linha];
             }
             foreach (array_intersect_key($a, $d) as $id => $linha) {
                 foreach ($linha as $coluna => $valor) {
-                    if (! self::igual($valor, $d[$id][$coluna]) && $coluna !== 'updated_at' && ! $pode("{$tabela}.{$coluna}")) {
-                        $achados["{$tabela}.{$coluna}"] ??= "{$tabela}#{$id}.{$coluna}: ".self::curto($valor).' virou '.self::curto($d[$id][$coluna]);
+                    if (! self::igual($valor, $d[$id][$coluna]) && $coluna !== 'updated_at') {
+                        $achados["{$tabela}.{$coluna}"][] = ['onde' => "{$tabela}.{$coluna}", 'id' => (string) $id, 'tipo' => 'mudou', 'de' => $valor, 'para' => $d[$id][$coluna]];
                     }
                 }
             }
         }
 
         return $achados;
+    }
+
+    /** @param  array{onde: string, id: string, tipo: string, de: mixed, para: mixed}  $d */
+    public static function emTexto(array $d): string
+    {
+        [$tabela, $coluna] = array_pad(explode('.', $d['onde'], 2), 2, '');
+
+        return match ($d['tipo']) {
+            'apagada' => "{$tabela}#{$d['id']}: a linha foi apagada",
+            'nova' => "{$tabela}#{$d['id']}: linha nova",
+            default => "{$tabela}#{$d['id']}.{$coluna}: ".self::curto($d['de']).' virou '.self::curto($d['para']),
+        };
+    }
+
+    /** Linhas novas, mudadas ou apagadas: só as colunas que mudaram, mais o id. @return list<array{string, array<string, mixed>}> tabela e colunas */
+    public function linhasMexidas(self $depois): array
+    {
+        $mexidas = [];
+        foreach ($depois->so ?? array_unique([...array_keys($this->linhas), ...array_keys($depois->linhas)]) as $tabela) {
+            foreach (($depois->linhas[$tabela] ?? []) + ($this->linhas[$tabela] ?? []) as $id => $linha) {
+                $antes = isset($depois->linhas[$tabela][$id]) ? $this->linhas[$tabela][$id] ?? [] : [];
+                $mudou = array_filter($linha, fn ($v, $c): bool => ! array_key_exists($c, $antes) || $antes[$c] !== $v, ARRAY_FILTER_USE_BOTH);
+                if ($mudou !== []) {
+                    $mexidas[] = [$tabela, ['id' => $linha['id'] ?? null] + $mudou];
+                }
+            }
+        }
+
+        return $mexidas;
     }
 
     /** Nulo e texto vazio são o mesmo para quem usa; em coluna de JSON, chave que surge vazia também. */

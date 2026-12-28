@@ -28,6 +28,9 @@ final class CorridaDeCaixas
     /** @var list<string> corpo cru de cada resposta, para a mensagem de falha */
     public array $respostas = [];
 
+    /** @var array<string, mixed> configuração que os processos usam, como o cache que eles dividem */
+    public array $config = [];
+
     public function __construct()
     {
         $tabelas = DB::select("SELECT c.TABLE_NAME AS t FROM information_schema.COLUMNS c JOIN information_schema.TABLES b ON b.TABLE_SCHEMA = c.TABLE_SCHEMA AND b.TABLE_NAME = c.TABLE_NAME
@@ -41,7 +44,7 @@ final class CorridaDeCaixas
     /**
      * Solta os pedidos juntos.
      *
-     * @param  list<array{0: string, 1: array<string, mixed>, 2?: array<string, string>, 3?: array<string, string>}>  $pedidos  endereço, corpo, cabeçalhos (HTTP_…) e cookies
+     * @param  list<array{0: string, 1: array<string, mixed>, 2?: array<string, string>, 3?: array<string, string>}>  $pedidos  endereço, corpo (com `_method` quando não é POST), cabeçalhos (HTTP_…) e cookies
      * @param  string|null  $presas  SELECT das linhas que seguram a fila, sem o FOR UPDATE; nulo = só solta ao mesmo tempo
      * @return list<array<string, mixed>> `http`, `status` e `corpo` de cada um, na ordem
      */
@@ -55,7 +58,7 @@ final class CorridaDeCaixas
         }
         $processos = array_map(function (array $p) use ($userId): Process {
             $um = new Process([PHP_BINARY, base_path('tests/Support/pedido_em_outro_processo.php'),
-                json_encode(['user' => $userId, 'uri' => $p[0], 'body' => $p[1], 'server' => ($p[2] ?? []) + ['HTTP_ACCEPT' => 'application/json'], 'cookies' => $p[3] ?? []], JSON_THROW_ON_ERROR)],
+                json_encode(['user' => $userId, 'config' => $this->config, 'uri' => $p[0], 'body' => $p[1], 'server' => ($p[2] ?? []) + ['HTTP_ACCEPT' => 'application/json'], 'cookies' => $p[3] ?? []], JSON_THROW_ON_ERROR)],
                 base_path(), null, null, 120);
             $um->start();
 

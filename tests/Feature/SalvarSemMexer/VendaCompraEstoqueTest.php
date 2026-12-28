@@ -18,7 +18,10 @@ it('salvar sem mexer não muda nada', function (string $caso) {
         'compra' => (fn ($v) => ['rota' => 'purchases/{purchase}', 'url' => "/purchases/{$v['id']}", 'tela' => "/purchases/{$v['id']}/edit", 'roteiro' => 'salvar'])($this->compra()),
         'transferência' => (fn ($id) => ['rota' => 'stock-transfers/{stock_transfer}', 'url' => "/stock-transfers/{$id}", 'tela' => "/stock-transfers/{$id}/edit", 'roteiro' => 'salvar'])($this->transferencia()),
         'produto' => (fn ($id) => ['rota' => 'products/{product}', 'url' => "/products/{$id}", 'tela' => "/products/{$id}/edit", 'roteiro' => 'salvar'])($this->compra()['p']->productId),
-        'orçamento na venda nova' => (fn ($v) => ['rota' => 'pos/{po}', 'url' => "/pos/{$v['id']}", 'tela' => "/sells/{$v['id']}/edit-v3", 'roteiro' => 'salvar'])($this->venda(['status' => 'draft', 'is_quotation' => 1, 'sub_status' => 'quotation', 'payment_status' => null, 'recur_interval' => 1, 'recur_repetitions' => 0])),
+        'orçamento na venda nova' => (fn ($v) => ['rota' => 'pos/{po}', 'url' => "/pos/{$v['id']}", 'tela' => "/sells/{$v['id']}/edit-v3", 'roteiro' => 'salvar'])($this->venda(
+            // Sem imposto por item: 60,00 menos 5,00; imposto de 10% do pedido 5,50; frete 9,90; embalagem 5,00; montagem 12,50; acerto 0,01: 87,91.
+            ['status' => 'draft', 'is_quotation' => 1, 'sub_status' => 'quotation', 'payment_status' => null, 'recur_interval' => 1, 'recur_repetitions' => 0, 'total_before_tax' => 60, 'tax_amount' => 5.5, 'final_total' => 87.91],
+            ['item_tax' => 0, 'tax_id' => null, 'unit_price_inc_tax' => 20])),
         'entrega da venda' => (fn ($v) => ['rota' => 'sells/update-shipping/{id}', 'url' => "/sells/update-shipping/{$v['id']}", 'tela' => "/sells/edit-shipping/{$v['id']}"])($this->venda()),
         'pedido de compra' => (fn ($v) => ['rota' => 'purchase-order/{purchase_order}', 'url' => "/purchase-order/{$v['id']}", 'tela' => "/purchase-order/{$v['id']}/edit"])(
             $this->compra(['type' => 'purchase_order', 'status' => 'ordered', 'delivery_date' => now()->addDays(5)->setTime(10, 30), 'shipping_status' => 'ordered', 'shipping_address' => 'Rua A', 'delivered_to' => 'Portaria'], ['lot_number' => null, 'mfg_date' => null, 'exp_date' => null])),

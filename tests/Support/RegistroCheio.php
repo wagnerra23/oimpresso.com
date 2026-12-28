@@ -107,16 +107,18 @@ trait RegistroCheio
         return $this->nova('accounts', ['name' => $nome, 'account_number' => '998', 'created_by' => $this->eu->id]);
     }
 
-    /** @return array{id: int, item: int, p: EstoqueProduto} venda de 3 a 20,00, com tudo o que a tela não mostra */
+    /** @return array{id: int, item: int, p: EstoqueProduto} venda de 3 a 22,00 com frete, desconto e imposto, e com tudo o que a tela não mostra */
     public function venda(array $colunas = [], array $doItem = []): array
     {
         $p = EstoqueFixture::singleProduct(98);
         EstoqueFixture::setStock($p, 0, $this->local, 7);
         $lote = $this->lote($p, $this->local, 10, 3);
+        $imposto = $this->nova('tax_rates', ['name' => 'Imposto SSM', 'amount' => 10, 'is_tax_group' => 0, 'for_tax_group' => 0, 'created_by' => $this->eu->id]);
         $venda = $this->nova('transactions', array_merge([
             'location_id' => $this->local, 'created_by' => $this->eu->id, 'essentials_duration' => 0, 'contact_id' => $this->contato(), 'type' => 'sell', 'status' => 'final', 'is_direct_sale' => 1,
             'payment_status' => 'due', 'invoice_no' => 'SSM-'.substr(uniqid(), -8), 'invoice_token' => 'ssm'.uniqid(), 'transaction_date' => now()->subDay()->setTime(9, 41, 27),
-            'discount_type' => 'fixed', 'discount_amount' => 0, 'shipping_charges' => 0, 'total_before_tax' => 60, 'final_total' => 77.51, 'additional_notes' => "observação\nem duas linhas", 'staff_note' => 'nota da equipe',
+            // Item 3 × 22,00 = 66,00; menos 5,00 = 61,00; imposto de 10% = 6,10; frete 9,90; embalagem 5,00; montagem 12,50; acerto 0,01: 94,51.
+            'discount_type' => 'fixed', 'discount_amount' => 5, 'tax_id' => $imposto, 'tax_amount' => 6.1, 'shipping_charges' => 9.9, 'total_before_tax' => 66, 'final_total' => 94.51, 'additional_notes' => "observação\nem duas linhas", 'staff_note' => 'nota da equipe',
             'custom_field_1' => 'campo um', 'custom_field_4' => 'campo quatro', 'shipping_details' => 'moto', 'shipping_address' => 'Rua das Flores, 10', 'shipping_status' => 'packed', 'delivered_to' => 'Portaria',
             'delivery_person' => $this->eu->id, 'shipping_custom_field_1' => 'placa', 'shipping_custom_field_5' => 'volume 2', 'order_addresses' => json_encode(['shipping_address' => ['shipping_name' => 'SSM']]),
             'types_of_service_id' => $this->nova('types_of_services', ['name' => 'Entrega SSM']), 'packing_charge' => 5, 'packing_charge_type' => 'fixed', 'service_custom_field_1' => 'serviço um',
@@ -125,7 +127,7 @@ trait RegistroCheio
             'commission_agent' => $this->eu->id, 'pay_term_number' => 30, 'pay_term_type' => 'days', 'source' => 'balcao', 'delivery_date' => now()->addDays(3)->setTime(14, 30),
         ], $colunas));
         $item = $this->nova('transaction_sell_lines', $doItem + ['transaction_id' => $venda, 'product_id' => $p->productId, 'variation_id' => $p->variationId(), 'quantity' => 3, 'quantity_returned' => 0,
-            'unit_price_before_discount' => 20, 'unit_price' => 20, 'unit_price_inc_tax' => 20, 'item_tax' => 0, 'line_discount_type' => 'fixed', 'line_discount_amount' => 0,
+            'unit_price_before_discount' => 21, 'unit_price' => 20, 'unit_price_inc_tax' => 22, 'item_tax' => 2, 'tax_id' => $imposto, 'line_discount_type' => 'fixed', 'line_discount_amount' => 1,
             'sell_line_note' => 'gravar o nome', 'res_service_staff_id' => $this->eu->id, 'secondary_unit_quantity' => 1.5], false);
         $this->nova('transaction_sell_lines_purchase_lines', ['sell_line_id' => $item, 'purchase_line_id' => $lote, 'quantity' => 3, 'qty_returned' => 0], false);
         DB::table('sell_line_warranties')->insert(['sell_line_id' => $item, 'warranty_id' => $this->nova('warranties', ['name' => 'Garantia SSM', 'duration' => 3, 'duration_type' => 'months'])]);
@@ -159,7 +161,7 @@ trait RegistroCheio
         foreach (DB::table('business_locations')->where('business_id', 98)->pluck('id') as $loja) {
             $this->nova('product_racks', ['location_id' => $loja, 'product_id' => $p->productId, 'rack' => 'A1', 'row' => '2', 'position' => '3']);
         }
-        $this->encher('products', $p->productId, ['weight' => '1,75', 'product_description' => '<p>Placa</p>', 'product_custom_field1' => 'um', 'product_custom_field4' => 'quatro', 'alert_quantity' => 3.5,
+        $this->encher('products', $p->productId, ['ncm' => '39269090', 'cest' => '1000100', 'origem_mercadoria' => '0', 'peso_liquido' => 1.25, 'altura_cm' => 10.5, 'largura_cm' => 20.25, 'comprimento_cm' => 30.75, 'weight' => '1,75', 'product_description' => '<p>Placa</p>', 'product_custom_field1' => 'um', 'product_custom_field4' => 'quatro', 'alert_quantity' => 3.5,
             'brand_id' => $this->cheia('brands'), 'category_id' => $this->cheia('categories', ['category_type' => 'product', 'parent_id' => 0]), 'warranty_id' => $this->cheia('warranties', ['duration_type' => 'months']),
             'expiry_period' => 6.5, 'expiry_period_type' => 'months', 'enable_sr_no' => 1, 'preparation_time_in_minutes' => 45]);
 
