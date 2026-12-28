@@ -48,7 +48,8 @@ except ImportError:
     pass
 
 from lib.saldo_custo import controla_estoque, ler_saldos  # noqa: E402
-from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.firebird_reader import firebird_connect, sem_controles  # noqa: E402
+from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 from lib.produto_tipo import campos_do_tipo, ler_tipos  # noqa: E402
 from lib.unidades import garantir_unidades, ler_unidades  # noqa: E402
 
@@ -121,7 +122,7 @@ def get_existing_cols(con, table: str) -> set[str]:
 def normalize_str(raw, max_len=None) -> str | None:
     if raw is None:
         return None
-    s = str(raw).strip()
+    s = sem_controles(str(raw)).strip()
     if not s:
         return None
     if max_len and len(s) > max_len:
@@ -136,6 +137,18 @@ def normalize_decimal(raw) -> float:
         return float(raw)
     except (ValueError, TypeError):
         return 0.0
+
+
+def o_proprio(achados, codigo: str, codigos_delphi: set[str]):
+    """O produto deste código entre os que o MySQL achou, ou None.
+
+    Para o MySQL, 'AÇO', 'ACO' e 'aço' são o mesmo texto; no Delphi são três produtos. Vale o igual letra por
+    letra. Sem ele, vale o que só mudou de grafia no oimpresso, desde que não seja o código de outro produto.
+    """
+    for r in achados:
+        if str(r["sku"]) == codigo:
+            return r
+    return next((r for r in achados if str(r["sku"]).strip() not in codigos_delphi), None)
 
 
 def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int],
@@ -192,7 +205,7 @@ def main() -> int:
     parser.add_argument("--mysql-password", default=os.environ.get("MYSQL_PASSWORD", ""))
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
-    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--created-by", type=int, default=created_by_do_ambiente())
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = parser.parse_args()
@@ -235,6 +248,13 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor,
             )
             try:
+                with tmp_con.cursor() as ucur:
+                    try:
+                        args.created_by = usuario_da_empresa(ucur, args.target_business, args.created_by)
+                    except UsuarioForaDaEmpresa as e:
+                        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+                        return 2
+                    print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
                 # --so-fiscal não toca unidade: só lê as que existem.
                 unit_lookup, default_unit, stats["unidades_criadas"] = garantir_unidades(
                     tmp_con, args.target_business, {} if args.so_fiscal else unidades, args.created_by)
@@ -260,6 +280,10 @@ def main() -> int:
         if tipos is None:
             print("[AVISO] sem PRODUTO_TIPO ou sem PRODUTO.CODPRODUTO_TIPO: o tipo não será gravado")
         gravar_tipo = tipos is not None and tem_colunas_tipo and not args.so_fiscal
+
+        cur = fb_con.cursor()
+        cur.execute("SELECT CODIGO FROM PRODUTO")
+        codigos_delphi = {str(r[0]).strip()[:191] for r in cur.fetchall() if r[0] is not None}
 
         # Query PRODUTO
         where_clause = "WHERE ATIVO = 'S'" if args.only_ativo and "ATIVO" in cols_existentes else ""
@@ -316,10 +340,10 @@ def main() -> int:
                 with con.cursor() as wcur:
                     # Idempotência: (business_id, sku)
                     wcur.execute(
-                        "SELECT id FROM products WHERE business_id=%s AND sku=%s LIMIT 1",
+                        "SELECT id, sku FROM products WHERE business_id=%s AND sku=%s ORDER BY id",
                         (args.target_business, data["sku"]),
                     )
-                    existing = wcur.fetchone()
+                    existing = o_proprio(wcur.fetchall(), data["sku"], codigos_delphi)
                     if existing:
                         product_id = int(existing["id"])
                         update_fields = {k: v for k, v in data.items()

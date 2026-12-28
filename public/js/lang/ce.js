@@ -86,7 +86,7 @@ LANG = {
 'contact_id_already_exists': '联系人 ID 已存在',
 'register': '登记',
 'specify_business_name': '请注明您的公司名称',
-'password_min_length': '密码应至少为 4 个字符',
+'password_min_length': '密码应至少为 8 个字符',
 'password_mismatch': '密码不匹配',
 'invalid_username': '无效的用户名或用户已存在',
 'details': '细节',

@@ -9,6 +9,7 @@ use App\Notifications\RecurringInvoiceNotification;
 use App\Notifications\SupplierNotification;
 use App\NotificationTemplate;
 use App\Restaurant\Booking;
+use App\Services\Envio\TravaDeEnvioAoCliente;
 use App\System;
 use Config;
 use Notification;
@@ -60,24 +61,27 @@ class NotificationUtil extends Util
                     $customer_notifications = NotificationTemplate::customerNotifications();
                     $supplier_notifications = NotificationTemplate::supplierNotifications();
 
-                    try {
-                        if (array_key_exists($notification_type, $customer_notifications)) {
-                            Notification::route('mail', $data['to_email'])
-                                            ->notify(new CustomerNotification($data));
-                        } elseif (array_key_exists($notification_type, $supplier_notifications)) {
-                            Notification::route('mail', $data['to_email'])
-                                            ->notify(new SupplierNotification($data));
+                    if (app(TravaDeEnvioAoCliente::class)->permite((string) $data['to_email'], 'nucleo.modelo_automatico', (int) $business_id)) {
+                        try {
+                            if (array_key_exists($notification_type, $customer_notifications)) {
+                                Notification::route('mail', $data['to_email'])
+                                                ->notify(new CustomerNotification($data));
+                            } elseif (array_key_exists($notification_type, $supplier_notifications)) {
+                                Notification::route('mail', $data['to_email'])
+                                                ->notify(new SupplierNotification($data));
+                            }
+                            $this->activityLog($transaction, 'email_notification_sent', null, [], false, $business_id);
+                        } catch (\Exception $e) {
+                            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
                         }
-                        $this->activityLog($transaction, 'email_notification_sent', null, [], false, $business_id);
-                    } catch (\Exception $e) {
-                        \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
                     }
                 }
 
                 //Auto send sms
                 if (! empty($notification_template->auto_send_sms)) {
                     $data['mobile_number'] = $contact->mobile;
-                    if (! empty($contact->mobile)) {
+                    if (! empty($contact->mobile)
+                        && app(TravaDeEnvioAoCliente::class)->permite((string) $data['mobile_number'], 'nucleo.modelo_automatico', (int) $business_id)) {
                         try {
                             $this->sendSms($data);
 

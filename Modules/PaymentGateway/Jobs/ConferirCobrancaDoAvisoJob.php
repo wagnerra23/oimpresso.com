@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\GatewayWebhookEvent;
 use Modules\PaymentGateway\Services\CobrancaDoAppGateway;
+use Modules\PaymentGateway\Services\PagamentoDevolvido;
 
 /**
  * UC-COB-13 — o aviso do banco dá baixa sozinho, com o valor que o BANCO diz.
@@ -37,7 +38,8 @@ class ConferirCobrancaDoAvisoJob implements ShouldQueue
     use InteractsWithQueue;
     use Queueable;
 
-    private const PAGAVEL = ['pending', 'emitida', 'vencida'];
+    /** Cancelada entra (2026-12-23): o cliente pode ter pago o boleto que cancelamos aqui. */
+    private const PAGAVEL = ['pending', 'emitida', 'vencida', 'cancelada'];
 
     public int $tries = 3;
 
@@ -72,7 +74,20 @@ class ConferirCobrancaDoAvisoJob implements ShouldQueue
             return;
         }
 
+        // O pedido do cartão tinha ficado sem resposta: o banco confirma, pela nossa referência, que esta é a cobrança.
+        $gateway = app(\Modules\PaymentGateway\Services\PaymentGatewayService::class);
+        if ($cobranca->tipo === 'card' && ! $cobranca->gateway_external_id) {
+            $gateway->conferirCartaoSemResposta($cobranca);
+            $cobranca->refresh();
+        }
+
         $antes = (string) $cobranca->status;
+        // Já paga: o aviso pode ser do estorno ou da contestação. Banco fora do ar sobe, e a fila tenta de novo.
+        if ($antes === 'paga' && app(PagamentoDevolvido::class)->conferir($this->businessId, $cobranca)) {
+            $aviso->update(['processed_at' => now(), 'error_message' => 'banco_devolveu_ao_cliente']);
+
+            return;
+        }
         if (! in_array($antes, self::PAGAVEL, true)) {
             $aviso->update(['processed_at' => now(), 'error_message' => 'cobranca_ja_' . substr($antes, 0, 30)]);
 
@@ -80,9 +95,12 @@ class ConferirCobrancaDoAvisoJob implements ShouldQueue
         }
 
         // Exceção (banco fora do ar) sobe: a fila re-tenta e o aviso segue sem processed_at.
-        $banco->consultar($this->businessId, (int) $cobranca->id);
+        $banco->consultar($this->businessId, (int) $cobranca->id, incluirCancelada: true);
 
         $depois = (string) $cobranca->fresh()->status;
+        if ($depois === 'paga' && ! empty($cobranca->payload_gateway['parcelas'])) { // aprovada e já devolvida em parte
+            app(PagamentoDevolvido::class)->conferir($this->businessId, $cobranca);
+        }
         $aviso->update([
             'processed_at'  => now(),
             'error_message' => $depois === 'paga' ? null : 'banco_diz_' . substr($depois, 0, 30),

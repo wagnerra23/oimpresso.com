@@ -4,7 +4,7 @@ irmaos: Preview.charter.md (lei) · Preview.tsx · Index.casos.md
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a prévia é onde o operador confere a planilha antes de gravar venda e baixar estoque — o que ela mostra tem de ser a planilha, e o mapeamento tem de chegar ao import no formato que ele lê.
 owner: wagner
-last_run: "2026-10-02"
+last_run: "2026-12-22"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 

@@ -15,6 +15,7 @@ contains:
   - "ProdutosDeReceitaService — implementa app/Contracts/Fabricacao/ProdutosDeReceita: quais produtos têm receita, lido pelo cadastro de produto do núcleo"
   - "Support/OcultaCusto — tira custo das respostas quando falta view_purchase_price (lote 2.6)"
   - "Support/EmpresaDaTrilhaDaReceita — business_id da trilha (activity_log) da receita"
+  - "AndamentoDaOrdemController — terminar uma parte da ordem e trocar um insumo no rascunho; só na empresa que ligou `andamento_da_ordem` (US-ESTOQUE-010)"
 not_contains:
   - "Ordem de produção nova (por item da venda ou para estoque), apontamento, refugo e custo real → Modules/Producao (D1, ADR 0448)"
   - "Composição usada pelo FSM da venda (product_bom, BomResolver) → núcleo app/Domain/Inventory; pela D2 passa a ser a fonte única da composição"

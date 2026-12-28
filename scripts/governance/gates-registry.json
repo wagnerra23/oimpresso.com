@@ -791,6 +791,12 @@
       "anchor": "tests/Feature/Auditoria/ (8 arquivos, incl. AuditoriaTelasContratoTest do #8325) nao rodava em lane NENHUMA — medido 2026-09-30 pelo uc-lane-coverage, que acusava os 5 UCs de Auditoria/{Index,Detail}.casos.md como ORFAOS e deixava o step advisory vermelho no main. Sem lane o teste nasce mudo (registro no phpunit.xml nao e execucao — sec.5 2026-08-02; skip sai exit 0 — LC-13). MySQL e nao sqlite porque os casos leem activity_log/business/users/transactions reais e pulam sem schema; por isso o --check-assertions esta armado.",
       "promote_by_razao": "Nasce advisory (ADR 0275) porque a area nunca teve execucao conhecida — promocao so com mordida provada (ADR 0336); o flip e de [W]. Sem continue-on-error de proposito: advisory = nao bloqueia merge, nunca = nao pode ficar vermelha (lapide 2026-07-09)."
     },
+    "telas-a-pedido.yml": {
+      "nome": "Telas a pedido — a etiqueta `testar-telas` roda as suítes de tela inteiras no envio atual do PR (visual-regression.yml e e2e-gate.yml por workflow_call)",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "sinal de custo: 2026-12-24, 666 conferências esperando na fila e um terço dos minutos de máquina em testes de tela repetidos a cada reenvio. O reenvio sem tela mudada passou a pular (scripts/governance/telas-no-envio.mjs); este workflow é o caminho de quem quer medir de novo."
+    },
     "typecheck-gate.yml": {
       "nome": "TypeScript (ratchet vs baseline) — catraca de erros do `tsc --noEmit` por par arquivo|codigoTS vs config/typecheck-baseline.json. Congela o debito atual e reprova so REGRESSAO (par novo ou contagem que sobe); melhoria passa e o --write recolhe o ganho. Irma de eslint-gate.yml (2095) e stylelint-gate.yml (419). Tem bite-test do comparador no proprio job (par novo e contagem que sobe reprovam). Quem e required no vivo: governance/required-checks-baseline.json.",
       "classe": "gate",
@@ -972,6 +978,18 @@
       "terminal": "automacao",
       "anchor": "#12361 consertou a data padrão da venda React em empresa m/d/Y (14/12 gravava 12/02/2027); a contagem das vendas antigas afetadas só existe no banco de prod, inalcançável pela sessão (PR #12379, UC-SDT-01)"
     },
+    "grafica-funcoes.yml": {
+      "nome": "Gráfica — mostra, liga e desliga as funções da Comunicação Visual por empresa: roda comunicacao-visual:funcoes no Hostinger via SSH, só sob demanda; sem ligar/desligar só lê; o comando recusa função que manda mensagem ao cliente; publica id e contagem por empresa no resumo do job",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-24: ligar as funções novas primeiro na Gráfica Demonstração e depois nas gráficas dos clientes; a sessão não tem SSH (US-COMVIS-024, UC-CVMUD-16)"
+    },
+    "ia-uso-medida.yml": {
+      "nome": "IA — conta em produção (só leitura) quantas empresas passam do limite de IA por mês, via scripts/deploy/ia-uso-medida.php no Hostinger, quando o script ou o workflow chegam ao main e sob demanda; publica só quantidades",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-24: 100 respostas por mês para empresa sem o Jana Pro e um teto de gasto por empresa; medir antes de publicar, e o uso só existe no servidor"
+    },
     "jana-modelo-smoke.yml": {
       "nome": "Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica as variáveis do .env que fixam modelo, a config resolvida e uma chamada de chat e uma de sugestão pelo laravel/ai",
       "classe": "automacao",
@@ -1002,6 +1020,18 @@
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15: avisos no WhatsApp do dono (#12435) parados por dono não reconhecido; a sessão não tem SSH"
     },
+    "envio-teste-numero-do-dono-biz1.yml": {
+      "nome": "Envio — com a trava do envio a cliente ligada, prova que outro número é barrado e manda uma mensagem de teste de cada tipo só ao WhatsApp do Wagner; nunca a cliente, sem número no log",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedidos [W] 2026-12-23: só teste para nossos números, e envie as mensagens para o meu número; a sessão não tem SSH"
+    },
+    "conferencia-dinheiro-confere.yml": {
+      "nome": "Financeiro — confere uma vez, só lendo, que a conferência diária do dinheiro ficou ligada, agendada para 5h40 e com alguém da equipe para receber; não roda a conferência nem imprime dado de cliente",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-24: ligar a conferência diária do dinheiro em produção; a sessão não tem SSH"
+    },
     "jana-aviso-dono-teste-biz1.yml": {
       "nome": "Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a cliente",
       "classe": "automacao",
@@ -1031,6 +1061,20 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15 'confere as telas do Ponto em produção' após #12460/#12462; a sessão não tem SSH nem login e a empresa 98 não tem usuário em produção"
+    },
+    "oficina-demonstracao.yml": {
+      "nome": "Oficina — testa as funções novas na empresa de demonstração (248) com dado fictício, tudo desfeito no fim, quando o arquivo chega ao main; à mão, vê, liga ou desliga cada função só nessa empresa",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-24 'Pode ligar tudo', primeiro na demonstração; a sessão não tem SSH nem login"
+    },
+    "legacy-migration-tests.yml": {
+      "nome": "Importadores do Delphi (testes Python)",
+      "classe": "gate",
+      "terminal": "advisory",
+      "anchor": "sinal de custo 2026-12-24: oito defeitos nos importadores (cliente, saldo, nota e data errados ao repetir a carga) com o CI verde, porque os testes de scripts/legacy-migration/tests só rodavam à mão. Bancos de mentira em memória, nenhum dado real.",
+      "promote_by": "2027-03-25",
+      "promote_by_razao": "Nasce advisory (ADR 0275); reavaliar com o histórico de execuções."
     }
   }
 }

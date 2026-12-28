@@ -22,6 +22,21 @@ class Account extends Model
         'account_details' => 'array',
     ];
 
+    /**
+     * Confere que a conta que veio do pedido é da empresa (ADR 0093). `account_transactions` não
+     * tem empresa própria: quem grava nela com a conta de fora mexe no saldo dessa conta.
+     *
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException
+     */
+    public static function exigirDaEmpresa($accountId, $businessId): void
+    {
+        if (empty($accountId)) {
+            return;
+        }
+
+        static::where('business_id', $businessId)->findOrFail($accountId);
+    }
+
     public static function forDropdown($business_id, $prepend_none, $closed = false, $show_balance = false)
     {
         $query = Account::where('business_id', $business_id);

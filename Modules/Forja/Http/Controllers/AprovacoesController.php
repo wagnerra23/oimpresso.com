@@ -11,6 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Forja\Services\ForjaAprovacoesService;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\EsperaDoDono;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
 /**
@@ -59,7 +60,6 @@ class AprovacoesController extends Controller
         $svc = app(ForjaAprovacoesService::class);
 
         return Inertia::render('Forja/Aprovacoes/Index', [
-            'titulo'   => 'Aprovações',
             'subtitle' => 'O que espera por uma decisão sua — mais antigo primeiro.',
             // Não é caro (constante derivada do FSM) e a UI precisa dele no 1º paint
             // pra desenhar os botões: vai eager de propósito.
@@ -101,6 +101,10 @@ class AprovacoesController extends Controller
             ], 409);
         }
 
+        if (! EsperaDoDono::podeDecidir($task->status, $request->user())) {
+            return response()->json(['error' => EsperaDoDono::AVISO], 403);
+        }
+
         $destino = trim((string) $request->input('destino', ''));
         // Sem `?? []`: a chave é constante e sempre existe — o PHPStan prova, e o
         // fallback vira código morto que o ratchet reprova.
@@ -120,7 +124,9 @@ class AprovacoesController extends Controller
         if ($destino === 'cancelled') {
             $motivo = trim((string) $request->input('motivo', ''));
             $atual = is_array($task->custom_fields) ? $task->custom_fields : [];
-            $fields['custom_fields'] = $atual + [McpTask::REFUSAL_REASON_KEY => $motivo];
+            // Atribui a chave em vez de somar os arrays: `+` manteria o motivo de uma recusa antiga.
+            $atual[McpTask::REFUSAL_REASON_KEY] = $motivo;
+            $fields['custom_fields'] = $atual;
         }
 
         try {
@@ -138,14 +144,9 @@ class AprovacoesController extends Controller
         ]);
     }
 
-    /** Autor da decisão pro audit trail — mesmo critério do ForjaController. */
+    /** Autor no histórico = quem está logado, nunca um nome enviado no pedido (UC-APROV-09). */
     protected function resolveAuthor(Request $request): string
     {
-        $explicit = trim((string) $request->input('author', ''));
-        if ($explicit !== '') {
-            return $explicit;
-        }
-
         $user = $request->user();
         if ($user) {
             return strtolower($user->username ?? $user->first_name ?? 'system');

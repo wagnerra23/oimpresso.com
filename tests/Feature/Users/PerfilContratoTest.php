@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-USER-003
 
 declare(strict_types=1);
 // Cobre UC-P03, UC-P04, UC-P05 e UC-P06 (resources/js/Pages/User/Perfil.casos.md) - G-2.

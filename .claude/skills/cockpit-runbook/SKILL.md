@@ -1,6 +1,6 @@
 ---
 name: cockpit-runbook
-description: Generates a detailed RUNBOOK.md or audits a screen against the Chat Cockpit pattern (ADR 0039) for the oimpresso ERP. Activates when the user asks for "runbook", "playbook" or "receita" of a React/Inertia screen or module (e.g. "runbook da tela X", "playbook do módulo Y", "documenta a Inbox de Tarefas"), OR asks to "auditar/comparar tela contra Cockpit". Outputs `memory/requisitos/<Mod>/RUNBOOK-<tela>.md` with 11 mandatory sections, executable PT-BR snippets, clickable links, canonical CSS tokens. Calibrated against the 13 existing RUNBOOKs (reference: `Infra/RUNBOOK-criar-modulo.md`) and the `design:design-handoff` Anthropic spec. Skip for ADRs, SPECs, audits or session logs.
+description: "Use para escrever RUNBOOK de tela ou módulo React/Inertia ('runbook da tela X', 'receita', 'documenta a Inbox') ou auditar a tela contra o padrão Cockpit (ADR 0039)."
 trust_level: L2
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -237,3 +237,9 @@ Curadas em [GOTCHAS.md](GOTCHAS.md). Append-only — cada incidente vira pegadin
 - [ADS/RUNBOOK-deploy-producao.md](../../memory/requisitos/ADS/RUNBOOK-deploy-producao.md) — exemplo com fases + frontmatter YAML
 - [Anthropic Skill Authoring Best Practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) — Pattern 2, examples pattern, feedback loop
 - `design:design-handoff` (Anthropic) — origem das 3 seções novas (states/responsivo/contract)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Generates a detailed RUNBOOK.md or audits a screen against the Chat Cockpit pattern (ADR 0039) for the oimpresso ERP. Activates when the user asks for "runbook", "playbook" or "receita" of a React/Inertia screen or module (e.g. "runbook da tela X", "playbook do módulo Y", "documenta a Inbox de Tarefas"), OR asks to "auditar/comparar tela contra Cockpit". Outputs `memory/requisitos/<Mod>/RUNBOOK-<tela>.md` with 11 mandatory sections, executable PT-BR snippets, clickable links, canonical CSS tokens. Calibrated against the 13 existing RUNBOOKs (reference: `Infra/RUNBOOK-criar-modulo.md`) and the `design:design-handoff` Anthropic spec. Skip for ADRs, SPECs, audits or session logs.

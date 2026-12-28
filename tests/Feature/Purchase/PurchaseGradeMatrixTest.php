@@ -150,9 +150,9 @@ it('Create.tsx pluga o modo grade (imports + fetch grade-matrix + expande célul
     expect($src)->toContain('purchase_line_tax_id');
 });
 
-it('Create.tsx preserva o fluxo manual (invariantes do Wave2)', function () {
+it('Create.tsx mantém itens, busca do cadastro e envio', function () {
     $src = file_get_contents(base_path(GM_PAGE));
-    foreach (['Itens da compra', 'adicionarLinhaVazia', 'removerLinha', "form.post('/purchases'"] as $needle) {
+    foreach (['Itens da compra', 'GradeProductCombobox', 'removerLinha', "form.post('/purchases'"] as $needle) {
         expect($src)->toContain($needle);
     }
 });
@@ -505,14 +505,14 @@ describe('Tier 0 cross-tenant (MySQL real)', function () {
      * UC-PUREDT-09 `[V0]` — salvar pela tela de editar preserva as despesas adicionais e o total as inclui.
      *
      * Decisão 2 de memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md.
-     * O update() grava zero em toda despesa adicional que não vem no pedido; antes deste conserto a tela
-     * não as enviava, e salvar apagava a despesa e baixava o total.
+     * Antes deste conserto a tela não enviava as despesas, o update() gravava zero no que não vinha, e
+     * salvar apagava a despesa e baixava o total.
      *
      * Números à mão (dois caminhos, REGRA MESTRE):
      *   criação: 2 × 22,50 = 45,00 · imposto 10,00 · outras despesas 30,00 → total 85,00
      *   edição:  3 × 22,50 = 67,50 · imposto 10,00 · outras despesas 30,00 → total 107,50
-     * O segundo caminho é o controle: o mesmo salvar SEM os campos (o pedido de antes do conserto)
-     * zera a despesa — o que prova que o teste distingue os dois.
+     * O segundo caminho é o controle: o mesmo salvar com a despesa VAZIA a zera — o que prova que o
+     * teste distingue os dois. Sem os campos, ela fica (US-COM-037).
      */
     it('UC-PUREDT-09 · salvar pela tela de editar preserva as despesas adicionais e o total as inclui', function () {
         DB::beginTransaction();
@@ -586,10 +586,12 @@ describe('Tier 0 cross-tenant (MySQL real)', function () {
                 ->toBe(['Outras despesas', 30.0]);
             expect((float) $depois->final_total)->toBe(107.5);
 
-            // Controle: o pedido de antes do conserto (sem os campos) zera a despesa.
-            $salvar([], '77.5')->assertRedirect('/purchases');
-            expect((float) DB::table('transactions')->where('id', $compra->id)->value('additional_expense_value_1'))
-                ->toBe(0.0);
+            // Sem os campos, a despesa fica (US-COM-037); zera quem manda vazio, e o total acompanha.
+            $salvar([], '107.5')->assertRedirect('/purchases');
+            $despesa = fn () => (float) DB::table('transactions')->where('id', $compra->id)->value('additional_expense_value_1');
+            expect($despesa())->toBe(30.0);
+            $salvar(['additional_expense_key_1' => '', 'additional_expense_value_1' => ''], '77.5')->assertRedirect('/purchases');
+            expect($despesa())->toBe(0.0);
         } finally {
             DB::rollBack();
         }

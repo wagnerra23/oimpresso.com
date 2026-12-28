@@ -120,12 +120,37 @@ class ProposalController extends Controller
         // Wave 15 D8 Security — authorize() + validate() centralizados em StoreProposalRequest.
         $business_id = request()->session()->get('user.business_id');
 
+        // Sem e-mail configurado a proposta ficava gravada como enviada e a tela dizia "erro":
+        // quem tentava de novo gravava outra. Agora nada é gravado e a tela diz onde configurar.
+        if (empty($request->session()->get('business.email_settings'))) {
+            return $this->voltaDaProposta(0, 'O e-mail da empresa não está configurado. Configure em Configurações › Empresa › E-mail e envie de novo.');
+        }
+
+        $destino = CrmContact::where('business_id', $business_id)->find($request->input('contact_id'));
+        if ($destino && ! $destino->canReceiveEmailNotification()) {
+            return $this->voltaDaProposta(0, self::RECUSOU_EMAIL);
+        }
+
         try {
             $input = $request->only(['subject', 'body', 'contact_id', 'cc', 'bcc']);
             $input['business_id'] = $business_id;
             $input['sent_by'] = request()->session()->get('user.id');
 
             DB::beginTransaction();
+            // Clique duplo: o segundo espera o primeiro e reconhece a proposta igual do último minuto.
+            DB::table('contacts')->where('business_id', $business_id)->where('id', $input['contact_id'])->lockForUpdate()->value('id');
+            $repetida = Proposal::where('business_id', $business_id)
+                ->where('contact_id', $input['contact_id'])
+                ->where('sent_by', $input['sent_by'])
+                ->where('subject', $input['subject'])
+                ->where('body', $input['body'])
+                ->where('created_at', '>=', now()->subMinute())
+                ->exists();
+            if ($repetida) {
+                DB::commit();
+
+                return $this->voltaDaProposta(1, 'Esta proposta já foi enviada agora há pouco.');
+            }
             $proposal = Proposal::create($input);
 
             //if template media available make a copy of it for proposal
@@ -133,20 +158,16 @@ class ProposalController extends Controller
                                     ->where('business_id', $business_id)
                                     ->first();
 
-            if ($proposal_template->media->count() > 0) {
+            if ($proposal_template && $proposal_template->media->count() > 0) {
                 $file_names = [];
                 foreach ($proposal_template->media as $media) {
                     $doc_name = time().'_'.$media->display_name;
                     $file_names[] = $doc_name;
-                    file_put_contents(
-                            public_path('uploads/media/').$doc_name, file_get_contents($media->display_url)
-                        );
+                    copy(public_path('uploads/media/').basename((string) $media->file_name), public_path('uploads/media/').$doc_name);
                 }
 
                 Media::attachMediaToModel($proposal, $business_id, $file_names);
             }
-
-            DB::commit();
 
             if (! empty($proposal)) {
                 $contact = CrmContact::where('business_id', $business_id)
@@ -158,6 +179,9 @@ class ProposalController extends Controller
 
                 $contact->notify(new SendProposalNotification($proposal_with_media));
             }
+
+            // Só grava depois que o e-mail saiu: envio que falha não deixa proposta "enviada" na lista.
+            DB::commit();
 
             $output = ['success' => 1,
                 'msg' => __('lang_v1.success'),
@@ -172,9 +196,17 @@ class ProposalController extends Controller
             ];
         }
 
+        return $this->voltaDaProposta($output['success'], $output['msg']);
+    }
+
+    /** LGPD: a mesma regra da campanha. Só o "não" gravado na ficha barra; sem resposta, segue. */
+    private const RECUSOU_EMAIL = 'Este contato pediu para não receber e-mail. A proposta não foi enviada.';
+
+    private function voltaDaProposta(int $sucesso, string $msg)
+    {
         return redirect()
             ->action([\Modules\Crm\Http\Controllers\ProposalController::class, 'index'])
-            ->with('status', $output);
+            ->with('status', ['success' => $sucesso, 'msg' => $msg]);
     }
 
     /**
@@ -192,12 +224,19 @@ class ProposalController extends Controller
 
         if (request()->ajax()) {
             $proposal = Proposal::with(['media'])
-                        ->join('contacts', 'crm_proposals.contact_id', '=', 'contacts.id')
+                        ->join('contacts', function ($j) {
+                            // S-01: o contato da proposta só entra se for do mesmo negócio.
+                            $j->on('crm_proposals.contact_id', '=', 'contacts.id')
+                                ->on('contacts.business_id', '=', 'crm_proposals.business_id');
+                        })
                         ->join('users', 'crm_proposals.sent_by', '=', 'users.id')
                         ->where('crm_proposals.business_id', $business_id)
                         ->where('crm_proposals.id', $id)
+                        // S-06: a mesma regra da lista; quem não é Admin abre só as que enviou.
+                        ->when(! $this->moduleUtil->is_admin(auth()->user(), $business_id), fn ($q) => $q->where('crm_proposals.sent_by', auth()->user()->id))
                         ->select('contacts.name as contact', 'crm_proposals.subject as subject', 'crm_proposals.created_at as created_at', DB::raw("CONCAT(COALESCE(users.surname, ''), ' ', COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')) as sent_by_full_name"), 'crm_proposals.body as body', 'crm_proposals.id', 'crm_proposals.cc', 'crm_proposals.bcc')
                         ->first();
+            abort_if(empty($proposal), 404);
 
             return view('crm::proposal.show')
                 ->with(compact('proposal'));
@@ -260,6 +299,10 @@ class ProposalController extends Controller
         $contato = CrmContact::where('business_id', $business_id)->find($proposta->contact_id);
         abort_if(empty($contato), 404);
 
+        if (! $contato->canReceiveEmailNotification()) {
+            return response()->json(['success' => false, 'msg' => self::RECUSOU_EMAIL], 422);
+        }
+
         // A SendProposalNotification configura o e-mail da empresa no construtor e cai com 500 se
         // ele não existe; aqui a falta vira um aviso que diz onde configurar.
         if (empty(request()->session()->get('business.email_settings'))) {
@@ -283,7 +326,11 @@ class ProposalController extends Controller
      */
     private function propostasQuery(int $business_id, bool $is_admin)
     {
-        $proposal = Proposal::join('contacts', 'crm_proposals.contact_id', '=', 'contacts.id')
+        $proposal = Proposal::join('contacts', function ($j) {
+                            // S-01: proposta cujo contato é de outro negócio não aparece (nem o nome dele).
+                            $j->on('crm_proposals.contact_id', '=', 'contacts.id')
+                                ->on('contacts.business_id', '=', 'crm_proposals.business_id');
+                        })
                         ->join('users', 'crm_proposals.sent_by', '=', 'users.id')
                         ->where('crm_proposals.business_id', $business_id)
                         ->select('contacts.name', 'crm_proposals.subject', 'crm_proposals.created_at',

@@ -6,7 +6,9 @@ use App\Util\OtelHelper;
 use Illuminate\Support\Facades\Log;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Exceptions\IaNaoRespondeu;
 use Modules\Jana\Support\ContextoNegocio;
+use Modules\Jana\Support\RespostaQueFalhou;
 use OpenAI\Laravel\Facades\OpenAI;
 
 /**
@@ -223,6 +225,9 @@ class OpenAiDirectDriver implements AiAdapter
             // Mensagem assistant do turno. O caller persiste — ver
             // AiAdapter::ultimoUsoTokens().
             $this->ultimoUso = ['tokens_in' => $tokensIn, 'tokens_out' => $tokensOut];
+            if (trim($texto) === '') {
+                throw IaNaoRespondeu::vazia();
+            }
 
             Log::channel('copiloto-ai')->info('responderChat', [
                 'conversa_id' => $conv->id,
@@ -234,7 +239,7 @@ class OpenAiDirectDriver implements AiAdapter
         } catch (\Throwable $e) {
             Log::channel('copiloto-ai')->error('responderChat error: ' . $e->getMessage());
 
-            return 'Estou sem conexão com IA no momento. Você quer criar a meta manualmente?';
+            return RespostaQueFalhou::SEM_CONEXAO;
         }
     }
 
@@ -307,6 +312,9 @@ class OpenAiDirectDriver implements AiAdapter
             // caller — ANTES do controller criar a Mensagem assistant do turno.
             // O caller persiste — ver AiAdapter::ultimoUsoTokens().
             $this->ultimoUso = ['tokens_in' => $tokensIn, 'tokens_out' => $tokensOut];
+            if (trim($textoCompleto) === '') {
+                throw IaNaoRespondeu::vazia();
+            }
 
             Log::channel('copiloto-ai')->info('responderChatStream', [
                 'conversa_id' => $conv->id,
@@ -321,7 +329,7 @@ class OpenAiDirectDriver implements AiAdapter
             Log::channel('copiloto-ai')->error('responderChatStream error: ' . $e->getMessage());
             yield \Modules\Jana\Services\IaFora\MonitorDaIa::ehFalhaDoProvedor($e)
                 ? "\n\n" . \Modules\Jana\Services\IaFora\MonitorDaIa::MENSAGEM_NA_CONVERSA
-                : "\n\n_(Erro de IA: " . substr($e->getMessage(), 0, 100) . ")_";
+                : "\n\n" . RespostaQueFalhou::erroNosso($e->getMessage());
         }
     }
 

@@ -182,7 +182,7 @@ export default function QuickAddVehicleSheet({
           </SheetTitle>
           <SheetDescription asChild>
             <p className="mt-1 text-xs text-muted-foreground">
-              Cadastro rápido. RENAVAM, chassi e hodômetro ficam em <i>/oficina-auto/veiculos</i>.
+              Cadastro rápido. RENAVAM, chassi e quilometragem você completa depois, na ficha do veículo.
             </p>
           </SheetDescription>
         </header>

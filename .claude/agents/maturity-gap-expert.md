@@ -1,6 +1,6 @@
 ---
 name: maturity-gap-expert
-description: Especialista em gap analysis maturidade oimpresso vs estado-da-arte 2026. Analisa as 3 auditorias (COMPARATIVO-MCP 88% atual + AUDITORIA-KNOWLEDGE 93% + AUDITORIA-SESSION-HANDOFF 92% pós-Onda 3), identifica os 9pp restantes pra chegar 100%, pesquisa best-of-class no mundo todo, e propõe roadmap detalhado com esforço/ROI por gap. ATIVAR via `Agent(subagent_type: "maturity-gap-expert")` quando user pedir "como chegar 100%", "gap analysis maturidade", ou "o que falta pra ser world-class".
+description: "Use para análise do que falta para a maturidade chegar a 100% ('gap analysis maturidade', 'o que falta pra ser world-class'). Pesquisa e propõe roadmap com esforço e retorno."
 model: opus
 tools:
   - Read
@@ -119,3 +119,9 @@ Em no máximo 300 palavras:
 5. Caminho relativo do artefato
 6. **Output `ls -la` + `wc -l` (PROVA OBRIGATÓRIA)**
 7. Tempo gasto + chamadas WebSearch feitas
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Especialista em gap analysis maturidade oimpresso vs estado-da-arte 2026. Analisa as 3 auditorias (COMPARATIVO-MCP 88% atual + AUDITORIA-KNOWLEDGE 93% + AUDITORIA-SESSION-HANDOFF 92% pós-Onda 3), identifica os 9pp restantes pra chegar 100%, pesquisa best-of-class no mundo todo, e propõe roadmap detalhado com esforço/ROI por gap. ATIVAR via `Agent(subagent_type: "maturity-gap-expert")` quando user pedir "como chegar 100%", "gap analysis maturidade", ou "o que falta pra ser world-class".

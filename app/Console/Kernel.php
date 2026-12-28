@@ -53,11 +53,33 @@ class Kernel extends ConsoleKernel
 
             //Schedule to create recurring invoices
             $schedule->command('pos:generateSubscriptionInvoices')->dailyAt('23:30');
+            // US-FIN-096: a despesa fixa também nasce sozinha, nas empresas de FIN_DESPESA_FIXA_BIZ (vazio = nenhuma).
+            $schedule->command('pos:generateRecurringExpense --ligadas')->dailyAt('23:35');
+            // US-FIN-099: baixa pelo extrato do banco, só nas empresas que ligaram a função (vazio = nenhuma).
+            $schedule->command('financeiro:conciliar-sozinho')->hourlyAt(40)->withoutOverlapping();
             $schedule->command('pos:updateRewardPoints')->dailyAt('23:45');
 
             $schedule->command('pos:autoSendPaymentReminder')->dailyAt('8:00');
 
         }
+
+        // Ponto — calcula os dois dias anteriores das empresas que ligaram a apuração automática (nasce
+        // desligada, por empresa). É aqui que a falta aparece: quem não veio não bate ponto.
+        $schedule->command('ponto:apurar-dias')
+            ->dailyAt('03:20')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:apurar-dias FALHOU — faltas e horas de ontem podem não ter sido calculadas'
+                );
+            });
+
+        // Ponto — crédito do banco de horas que passou do prazo vai para a folha. Só empresas que ligaram.
+        $schedule->command('ponto:vencer-banco-horas')->dailyAt('03:50')->withoutOverlapping()->environments(['live']);
+
+        // Gestão — cargo que começa hoje, metas do mês terminado e resumos. Só empresas que ligaram a função.
+        $schedule->command('gestao:diario')->dailyAt('05:10')->withoutOverlapping()->environments(['live']);
 
         // Ponto — lembrete de bater ponto por push (ADR 0423). Avisa o colaborador alguns minutos
         // antes de cada horário da escala de hoje, se a marcação ainda não foi feita. Com a fila
@@ -71,6 +93,21 @@ class Kernel extends ConsoleKernel
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::channel('single')->error(
                     'Schedule ponto:lembretes-push FALHOU — lembretes de ponto podem não ter saído'
+                );
+            });
+
+        // Ponto — saúde do módulo (triggers de imutabilidade da Portaria 671, cadeia de hash,
+        // NSR, lag de apuração, última marcação). Só leitura. Com --alert sai 1 (WARN) ou
+        // 2 (FAIL); o onFailure grava o alerta no canal single. 06:35 BRT, depois do
+        // jana:health-check (06:00) e do fiscal:cert-health-check (06:30).
+        $schedule->command('ponto:health --alert')
+            ->dailyAt('06:35')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping(30)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule ponto:health --alert com WARN/FAIL — rodar `php artisan ponto:health --detail`'
                 );
             });
 
@@ -88,6 +125,20 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Histórico de entradas (/seguranca): sai pelo prazo de config/acesso.php.
+        // Só empresa que a plataforma marcou pelo nome há sete dias, sem contrato e com o prazo de guarda vencido.
+        $schedule->command('acesso:apagar-encerradas')->dailyAt('02:50')->withoutOverlapping(240)->environments(['live']);
+        $schedule->command('acesso:limpar-historico')->dailyAt('03:40')->withoutOverlapping(30)->environments(['live']);
+        // Batimento da página pública /situacao: um por minuto em que o agendador rodou.
+        $schedule->call(fn () => app(\App\Services\SituacaoDoSistema::class)->bater())->everyMinute()->name('situacao-bater')->withoutOverlapping(1)->environments(['live']);
+        // Auditoria: selo das linhas de ontem, arquivo do que passou do prazo (só com prazo definido) e
+        // entrega às empresas que mandam a auditoria para um sistema próprio.
+        $schedule->command('auditoria selar')->dailyAt('04:10')->withoutOverlapping(60)->environments(['live']);
+        // Domingo, refaz a conta de todos os trechos; o que não fechar vai para o registro de erro e para o sino da plataforma.
+        $schedule->command('auditoria conferir --avisar')->weeklyOn(0, '05:10')->withoutOverlapping(120)->environments(['live']);
+        $schedule->command('auditoria arquivar')->monthlyOn(2, '04:40')->withoutOverlapping(120)->environments(['live']);
+        $schedule->command('auditoria:enviar')->everyTenMinutes()->withoutOverlapping(10)->environments(['live']);
+
         // Devolução V3.2, onda 3 — crédito do cliente com validade: o que sobrou do crédito vencido
         // sai do saldo do cliente. Só créditos com validade (vale-troca não vence).
         $schedule->command('devolucao:vencer-creditos')
@@ -99,6 +150,17 @@ class Kernel extends ConsoleKernel
                     'Schedule devolucao:vencer-creditos FALHOU — créditos vencidos podem seguir no saldo do cliente'
                 );
             });
+
+        // UC-VLOJ-353: reserva da loja com o prazo vencido solta a peça; o sinal fica de crédito do cliente.
+        $schedule->command('loja:vencer-reservas')->dailyAt('02:20')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-686: pedido do autoatendimento que ninguém pagou no prazo solta as peças.
+        $schedule->command('loja:soltar-autoatendimento')->everyFiveMinutes()->withoutOverlapping(10)->environments(['live']);
+        // UC-VLOJ-706: foto de tendência com mais de 90 dias é apagada.
+        $schedule->command('loja:apagar-fotos-de-tendencia')->dailyAt('03:35')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-472: remarcação que alguém aprovou para hoje, antes de a loja abrir.
+        $schedule->command('loja:remarcacoes-do-dia')->dailyAt('05:40')->withoutOverlapping(30)->environments(['live']);
+        // UC-VLOJ-462: aviso da manhã no sino (como foi ontem e tamanhos acabando), só para quem trabalha na loja.
+        $schedule->command('loja:avisos')->dailyAt('07:10')->withoutOverlapping(30)->environments(['live']);
 
         // PaymentGateway — polling de reconciliação PIX Inter (fallback do webhook).
         // O Inter não empurra confirmação sozinho; este cron PERGUNTA ao Inter
@@ -118,10 +180,11 @@ class Kernel extends ConsoleKernel
         // PaymentGateway — boletos da mensalidade no Inter: completa linha e Pix do boleto que ficou
         // pronto depois da emissão e marca os pagos (o aviso do Inter não chega aqui, US-PG-006). De hora
         // em hora aos :40, para passar antes da régua das 09:00. Só nas empresas com boleto automático da
-        // mensalidade (lista vazia = não roda).
+        // mensalidade, ou em todas com PAYMENTGATEWAY_INTER_CONFERIR_TODAS (as duas vazias = não roda).
         $schedule->command('paymentgateway:inter-conferir-boletos')
             ->hourlyAt(40)
-            ->when(fn () => config('fiscal.boleto_fatura_recorrente_business_ids', []) !== [])
+            ->when(fn () => config('fiscal.boleto_fatura_recorrente_business_ids', []) !== []
+                || (bool) config('fiscal.inter_conferir_todas', false))
             ->withoutOverlapping()
             ->environments(['live'])
             ->onFailure(function () {
@@ -296,6 +359,18 @@ class Kernel extends ConsoleKernel
                 \Illuminate\Support\Facades\Log::channel('single')->error(
                     'Schedule forja:motor:resumo FALHOU — o dono fica sem o resumo da manhã (investigar "forja.motor.resumo" no laravel.log)'
                 );
+            });
+
+        // Empresa de software (US-FORJA-030): defeito que voltou, prazo estourado, versão que subiu e
+        // resumo da semana. Tudo nasce desligado; sem chave ligada, o comando não faz nada.
+        $schedule->command('desenvolvimento:cuidar')
+            ->everyTenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('desenvolvimento-cuidar')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error('Schedule desenvolvimento:cuidar FALHOU — defeito que volta e prazo estourado ficam sem aviso');
             });
 
         // Motor de decisão (ADR 0496) — ciclo de eventos: só as ações de prazo curto
@@ -1036,6 +1111,49 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Auditoria Jana 2026-12-22 (L5) — dois medidores que existiam sem invocador.
+        // Os dois são só leitura (SELECT + leitura de arquivo + log) e ficam ADVISORY:
+        // exit 1 cai no onFailure e no log, não bloqueia nada. Promover é decisão [W].
+        //
+        // mcp:tasks:orphans — US-* no DB ausente de todo SPEC.md (risco de o sync
+        // sobrescrever a task, ADR 0144). Medido 2026-12-22 contra o DB de produção:
+        // 0 órfãs abertas em 639 US abertas (45 fechadas, ocultas por design).
+        // Sem SPEC.md legível ele sai 1 (não "nenhuma órfã"). Slot 06:55 livre.
+        $schedule->command('mcp:tasks:orphans')
+            ->dailyAt('06:55')
+            ->timezone('America/Sao_Paulo')
+            ->environments(['live'])
+            ->withoutOverlapping(30)
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule mcp:tasks:orphans FALHOU — há US no DB fora do SPEC ou nenhum ' .
+                    'SPEC.md foi lido; ver entries "mcp:tasks:orphans" em laravel.log'
+                );
+            });
+
+        // jana:reconcile --check (ADR 0237) — git == índice == settings == deploy ==
+        // eval == tasks. Só --check: ele nunca cura; --heal escreve e é decisão [W].
+        // Medido 2026-12-22 (CT 100, DB de produção): VERMELHO, 911 drifts —
+        // tasks 907 (done sem acceptance_ref e bloqueadas por task já fechada, dívida
+        // legada), index 3 (contagens do lifecycle de ADR), deploy 1. Vai ficar
+        // vermelho até a dívida baixar; o valor é a série no log (linha
+        // "jana:reconcile" com total_drift), não o alarme.
+        // `content` fica FORA do --only: faz um `git log` por documento indexado e
+        // passou de 10 min no CT 100. Incluí-lo num cron diário é outra conversa.
+        // Insumo que falta (Meilisearch, SHA, config vazia) sai como drift ou exit 1,
+        // nunca como verde. Slot 07:05 livre.
+        $schedule->command('jana:reconcile --check --only=index,settings,deploy,eval,tasks')
+            ->dailyAt('07:05')
+            ->timezone('America/Sao_Paulo')
+            ->environments(['live'])
+            ->withoutOverlapping(30)
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule jana:reconcile --check FALHOU — drift ou reconciler em erro; ' .
+                    'ver entry "jana:reconcile" (total_drift, had_error) em laravel.log'
+                );
+            });
+
         // US-COPI-100 — Brain A narrador horário do Cockpit Saúde do Ecossistema.
         // Lê snapshot via HealthSnapshotService + invoca HealthNarratorService
         // (gpt-4o-mini canônico ADR 0035) → persiste em jana_health_narratives.
@@ -1121,6 +1239,22 @@ class Kernel extends ConsoleKernel
                     'Schedule backup:monitor FALHOU (backup ausente/stale/oversized) — investigar storage/logs/laravel.log + config/backup.php monitor_backups'
                 );
             });
+
+        // Quem busca a cópia vem às 04:15; se ele parar, só o próprio servidor pode perceber.
+        $schedule->command('backup:de-fora')
+            ->dailyAt('09:05')
+            ->timezone('America/Sao_Paulo')
+            ->name('backup-de-fora-diario')
+            ->withoutOverlapping()
+            ->environments(['live']);
+
+        // A cópia da madrugada de domingo passa pela conferência de restauração; falha avisa no sino.
+        $schedule->command('backup:ensaiar')
+            ->weeklyOn(0, '02:30')
+            ->timezone('America/Sao_Paulo')
+            ->name('backup-ensaiar-semanal')
+            ->withoutOverlapping()
+            ->environments(['live']);
 
         // ENFORCEMENT.md §2 #5 (Constituição Art. 7) — Drift detection cron.
         // Compara memory/requisitos/<X>/SCOPE.md.contains[] × filesystem real de
@@ -1399,15 +1533,25 @@ class Kernel extends ConsoleKernel
                 );
             });
 
-        // US-WA-076 (ADR 0142 §5) — ProcessRemindersJob hourly.
+        // US-WA-335 — prazo de resposta, mensagem agendada e conversa parada. Só mexe em empresa que
+        // ligou cada função; sem nenhuma, é uma consulta e acabou.
+        $schedule->command('whatsapp:atendimento-rotina')
+            ->everyMinute()
+            ->withoutOverlapping(5)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::error('Schedule whatsapp:atendimento-rotina FALHOU — prazo e mensagem agendada podem atrasar');
+            });
+
+        // US-WA-076 (ADR 0142 §5) — ProcessRemindersJob a cada minuto.
         // Varre `whatsapp_reminders` com status='pending' + due_at<=now() +
         // notified_at IS NULL, publica Centrifugo em `user:{atendente_id}` e
         // marca notified_at. Cross-tenant (job genérico, sem session) —
         // canal Centrifugo per-user impede leak. withoutOverlapping(30) cobre
         // ~2 ciclos consecutivos pra job lento.
         $schedule->job(new \Modules\Whatsapp\Jobs\ProcessRemindersJob())
-            ->hourly()
-            ->withoutOverlapping(30)
+            ->everyMinute() // era de hora em hora: o lembrete das 14h05 saía às 15h (UC-CXU-44)
+            ->withoutOverlapping(5)
             ->environments(['live'])
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::channel('single')->error(
@@ -1569,6 +1713,25 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Worker da fila `whatsapp-audio` (auditoria Whatsapp, lote 3): drena o TranscribeAudioJob,
+        // que ia para `default` e só andava com `queue.backlog_worker_enabled` ligado.
+        //
+        // Fila própria porque a transcrição espera até 60s do Whisper: na `whatsapp` ela bateria no
+        // corte de 60s do worker e seguraria as mensagens entrantes. --timeout=75 casa com o $timeout
+        // do job e fica abaixo do retry_after=90; withoutOverlapping(3) cobre 55s + 75s de um job em
+        // curso. --stop-when-empty: áudio é esporádico e até 1min de espera serve, então o processo
+        // não fica vivo à toa no Hostinger.
+        $schedule->command('queue:work database --queue=whatsapp-audio --stop-when-empty --max-time=55 --timeout=75 --tries=2')
+            ->everyMinute()
+            ->withoutOverlapping(3)
+            ->environments(['live'])
+            ->runInBackground()
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule queue:work whatsapp-audio FALHOU — transcrição de áudio pode ficar parada na jobs table'
+                );
+            });
+
         // Worker das demais filas database (audit 2026-07-02): nfe (fiscal,
         // prioridade), default (syncs operacionais), customer-memory /
         // employee-performance / jana-index / copiloto-memoria (rebuilds
@@ -1623,37 +1786,15 @@ class Kernel extends ConsoleKernel
                 );
             });
 
-        // Worker da fila `attendance-import` (HRM-O6 / PR-6, achado A7): drena o
-        // ImportarPresencaJob despachado pela tela /hrm/attendance.
-        //
-        // POR QUE FILA PROPRIA, e NAO `default` — mesma razao do worker de `backups`
-        // logo acima: quem drena `default` esta atras de `queue.backlog_worker_enabled`
-        // (default FALSE), e `default` ainda esta na lista de filas que o
-        // `jobs:purge-represados` apaga. Import de presenca despachado pra `default`
-        // nao aconteceria, em silencio — e o dado aqui e jornada de colaborador, onde
-        // sumico silencioso e o pior desfecho possivel.
-        //
-        // NAO gated, porque esta fila so recebe job recem-despachado por acao humana na
-        // tela: nao existe o backlog stale de ~48k jobs que justifica o gate da `default`.
-        //
-        // withoutOverlapping(15) casa com o $timeout=900 do job. Hostinger e shared
-        // hosting sem supervisor — cron everyMinute e o workaround padrao.
-        $schedule->command('queue:work database --queue=attendance-import --max-time=55 --tries=1')
-            ->everyMinute()
-            ->withoutOverlapping(15)
-            ->environments(['live'])
-            ->runInBackground()
-            ->onFailure(function () {
-                \Illuminate\Support\Facades\Log::channel('single')->error(
-                    'Schedule queue:work attendance-import FALHOU — import de presenca pode ficar parado na jobs table'
-                );
-            });
+        // Worker da fila `attendance-import` REMOVIDO (Essentials lote 8, G1): o import de presenca
+        // cedeu ao Ponto (ADR 0014 emenda) e `/hrm/import-attendance` e 301; ninguem mais despacha
+        // o ImportarPresencaJob, que saiu junto.
 
         // Worker da fila `sales-import` (thread 05 de Vendas, decisão D2 de [W] 2026-10-02):
         // drena o ImportarVendasJob, despachado pela tela /import-sales quando a planilha
         // passa de `config('sells.import.limite_sincrono')` linhas.
         //
-        // POR QUE FILA PROPRIA — mesma razao de `backups` e `attendance-import` acima: quem
+        // POR QUE FILA PROPRIA — mesma razao de `backups` acima: quem
         // drena `default` esta atras de `queue.backlog_worker_enabled`, e `default` esta na
         // lista do `jobs:purge-represados`. NAO gated: so recebe job recem-despachado por
         // acao humana. withoutOverlapping(15) casa com o $timeout=900 do job.

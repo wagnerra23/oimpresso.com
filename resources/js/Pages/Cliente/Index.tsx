@@ -48,6 +48,7 @@ import { toast } from 'sonner';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { useRecuoDoTitulo } from '@/Components/cockpit/menu-por-ramo/menu';
 import { PageHeaderPrimary } from '@/Components/PageHeader';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import {
@@ -66,6 +67,7 @@ import {
   SheetDescription,
 } from '@/Components/ui/sheet';
 import { Inline } from '@/Components/layout';
+import { useCampoEscondido } from '@/Lib/campo-escondido';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -146,6 +148,9 @@ interface ClienteRow {
   nascimento?: string | null;
   contato?: string | null;
   cargo?: string | null;
+  tamanho_blusa?: string | null;
+  tamanho_calca?: string | null;
+  tamanho_calcado?: string | null;
   tel?: string | null;
   tel2?: string | null;
   landline?: string | null;
@@ -276,6 +281,8 @@ export interface ClienteIndexPageProps {
     data: ClienteRow[];
     meta: ListMeta;
   };
+  /** UC-CIDX-54 — a ficha pedida no link (`?contact_id=`); null sem pedido ou sem permissão. */
+  contatoDoLink?: ClienteRow | null;
   permissions: {
     create: boolean;
     view: boolean;
@@ -298,10 +305,15 @@ export interface ClienteIndexPageProps {
   /** Wagner 2026-05-27 — gate sub-tab "Placas" do OssTab drawer. true se modulo
    *  OficinaAuto ativo no business. Default false (biz=4 Larissa vestuario). */
   oficinaauto_enabled?: boolean;
+  /** A loja usa os tamanhos da cliente (regra da loja): a ficha os mostra em qualquer tipo de pessoa (UC-VLOJ-806). */
+  tamanhosDaCliente?: boolean;
 }
 
 // 'excluidos' (UC-CIDX-16) não fica em STATUS_FILTER_VALUES: não volta pelo ?status= nem pelo
 // localStorage — só pelo ?excluidos=1 que o próprio filtro põe na URL ao recarregar do servidor.
+/** Id de tela do cadastro que ainda não existe no servidor (UC-VLOJ-805). */
+const CADASTRO_NOVO = -1;
+
 type StatusFilter = '' | 'late' | 'active' | 'idle' | 'excluidos';
 type SortKey = 'recent' | 'name' | 'total_os' | 'valor_aberto' | 'last_os_at';
 type SortDir = 'asc' | 'desc';
@@ -527,12 +539,41 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // ADR 0179 evolução 2026-05-25 — "Novo cliente" via drawer 760 modo 'novo'.
   // State declarado aqui; callback (que depende de activeType) está DEPOIS
   // da declaração de activeType pra evitar Temporal Dead Zone (TDZ).
-  const [creatingDraft, setCreatingDraft] = useState(false);
   // Draft placeholder otimista — alimenta ClienteSheet com row sintética pro
   // drawer renderizar tabs ANTES do router.reload trazer a row real do backend.
   // Sem isso, ClienteSheet faz rows.find(id) que retorna null pra draft recém
   // criado fora da página paginada da listagem → tabs vazias.
   const [draftContact, setDraftContact] = useState<ClienteRow | null>(null);
+
+  // UC-CIDX-56 — a ficha grava campo a campo; a lista recarrega ao fechar a gaveta, se algo foi gravado.
+  // O campo que perdeu o foco no clique em "Salvar" termina de gravar com a gaveta já fechada: aí
+  // recarrega na hora. Antes a linha ficava "Sem nome" até a pessoa recarregar a página.
+  const gavetaAberta = useRef(false);
+  gavetaAberta.current = openContactId !== null;
+  // O id aberto agora: a busca do CNPJ termina depois de o cadastro novo ganhar o id dele.
+  const idAberto = useRef(openContactId);
+  idAberto.current = openContactId;
+  const gravouNaFicha = useRef(false);
+  const recarregarLista = useCallback(() => {
+    gravouNaFicha.current = false;
+    router.reload({ only: ['customers', 'kpis', 'tab_counts'] });
+  }, []);
+  const aoGravarNaFicha = useCallback(() => {
+    if (gavetaAberta.current) gravouNaFicha.current = true;
+    else recarregarLista();
+  }, [recarregarLista]);
+
+  // UC-CIDX-54 — `/cliente/{id}` cai em `?contact_id={id}&tab=…`: abre a gaveta quando a ficha chega.
+  // Ela entra pelo mesmo `draftContact` do cadastro novo, porque pode não estar na página atual.
+  // Uma vez por id: recarregar a lista não reabre a gaveta que a pessoa fechou.
+  const contatoDoLink = props.contatoDoLink ?? null;
+  const linkAberto = useRef<number | null>(null);
+  useEffect(() => {
+    if (!contatoDoLink || linkAberto.current === contatoDoLink.id) return;
+    linkAberto.current = contatoDoLink.id;
+    setDraftContact(contatoDoLink);
+    openDrawer(contatoDoLink.id, abaDoLink());
+  }, [contatoDoLink, openDrawer]);
 
   // Wave G — 5 filtros adicionais (Status legacy já tratado em statusFilter).
   // Tipo PF/PJ · UF (27) · Tags (multi) · Sem compra há (5 ranges) · Saldo (devedor/zerado).
@@ -682,89 +723,74 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   const activeType: ContactRoleType = props.activeType ?? 'customer';
 
   // ADR 0179 evolução 2026-05-25 — "Novo cliente" via drawer 760 modo 'novo'.
-  // POST /cliente/draft cria placeholder vazio + retorna id, drawer abre sobre ele,
+  // UC-VLOJ-805 — a gaveta abre sobre um cadastro que só existe na tela (id -1). POST /cliente/draft cria no
+  // servidor quando há nome; abrir e desistir não deixa mais um "Sem nome" na lista. Dali em diante,
   // autosave on blur preenche conforme user digita. Substitui /contacts/create Blade
   // (que tinha bugs Inertia handler + validation errors invisíveis na Blade).
   // Declarado AQUI (após activeType) pra evitar Temporal Dead Zone — hotfix TDZ.
-  const createNewContactDraft = useCallback(async () => {
-    if (creatingDraft) return;
-    setCreatingDraft(true);
+  const createNewContactDraft = useCallback(() => {
+    const placeholderContact: ClienteRow = {
+      id: CADASTRO_NOVO,
+      name: '',
+      tax_number_masked: null,
+      contact_id: null,
+      mobile: null,
+      total_os: 0,
+      os_abertas: 0,
+      os_atrasadas: 0,
+      valor_aberto: 0,
+      status: 'idle',
+      last_os_at: null,
+      avatar_hash_seed: '',
+      cidade: null,
+      uf: null,
+      saldo_devedor: 0,
+      last_purchase_at: null,
+      created_at: new Date().toISOString(),
+      // UC-CIDX-48 — o cadastro novo sem tipo abre em PF (cliente de balcão); fornecedor novo sem
+      // escolha lembrada continua abrindo em PJ.
+      tipo: tipoDoRascunho(activeType) === 'supplier' && lerTipoLembrado() === null ? 'PJ' : null,
+      fantasia: null,
+      tags: [],
+      segmento: null,
+      vip: false,
+    } as unknown as ClienteRow;
+    setDraftContact(placeholderContact);
+    setOpenTab('identificacao');
+    setOpenContactId(CADASTRO_NOVO);
+  }, [activeType]);
+
+  const criarCadastro = useCallback(async (nome: string): Promise<{ id: number } | { erro: string }> => {
     try {
-      const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-      const draftType = tipoDoRascunho(activeType);
       const r = await fetch('/cliente/draft', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          'X-CSRF-TOKEN': csrf,
+          'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '',
           'X-Requested-With': 'XMLHttpRequest',
         },
-        // UC-CIDX-45 — `papel` faz o rascunho das abas Funcionários/Representantes/Outros
+        // UC-CIDX-45 — `papel` faz o cadastro das abas Funcionários/Representantes/Outros
         // nascer no papel da aba (o servidor ignora nas demais).
-        body: JSON.stringify({ type: draftType, papel: activeType }),
+        body: JSON.stringify({ type: tipoDoRascunho(activeType), papel: activeType, nome }),
       });
-      if (!r.ok) {
-         
-        console.error('[ClienteIndex] POST /cliente/draft falhou', r.status);
-        alert('Não foi possível criar novo cliente. Tente de novo ou contate suporte.');
-        return;
-      }
-      const json = await r.json();
-      const newId = Number(json?.id ?? 0);
-      if (newId > 0) {
-        // Hotfix 2026-05-25 v2 — bug Wagner reportou "endereço não traz, tab vazia".
-        // Solução: passar contact SINTÉTICO direto pro ClienteSheet via state
-        // `draftContact`. Drawer renderiza tabs IMEDIATAMENTE sem esperar reload.
-        // Quando user digitar e autosave persistir, router.reload({only:['rows']})
-        // (já dentro do IdentificacaoTab/EnderecoTab) substitui o sintético pelo real.
-        const placeholderContact: ClienteRow = {
-          id: newId,
-          name: '',
-          tax_number_masked: null,
-          contact_id: null,
-          mobile: null,
-          total_os: 0,
-          os_abertas: 0,
-          os_atrasadas: 0,
-          valor_aberto: 0,
-          status: 'idle',
-          last_os_at: null,
-          avatar_hash_seed: '',
-          cidade: null,
-          uf: null,
-          saldo_devedor: 0,
-          last_purchase_at: null,
-          created_at: new Date().toISOString(),
-          // UC-CIDX-48 — o cadastro novo sem tipo abre em PF (cliente de balcão); fornecedor novo sem
-          // escolha lembrada continua abrindo em PJ.
-          tipo: draftType === 'supplier' && lerTipoLembrado() === null ? 'PJ' : null,
-          fantasia: null,
-          tags: [],
-          segmento: null,
-          vip: false,
-        } as unknown as ClienteRow;
-        setDraftContact(placeholderContact);
-        setOpenTab('identificacao');
-        setOpenContactId(newId);
-
-        // Em paralelo: reload customers do backend pra sincronizar listagem com o
-        // novo draft (aparece "Cliente" no topo alfabético, name vazio). Não bloqueia
-        // a abertura do drawer.
-        router.reload({
-          only: ['customers'],
-          preserveScroll: true,
-          preserveState: true,
-        });
-      }
-    } catch (err) {
-       
-      console.error('[ClienteIndex] POST /cliente/draft network', err);
-      alert('Falha de rede ao criar cliente. Verifique sua conexão e tente de novo.');
-    } finally {
-      setCreatingDraft(false);
+      const j = (await r.json().catch(() => ({}))) as { id?: number; errors?: { nome?: string[] } };
+      if (r.ok && Number(j.id) > 0) return { id: Number(j.id) };
+      if (r.status === 403) return { erro: 'Você não tem permissão para criar este cadastro.' };
+      return { erro: j.errors?.nome?.[0] ?? 'Não foi possível criar o cadastro. Tente de novo.' };
+    } catch {
+      return { erro: 'Falha de rede: o cadastro ainda não foi criado. Tente de novo.' };
     }
-  }, [activeType, creatingDraft]);
+  }, [activeType]);
+
+  // O cadastro nasceu: a gaveta aberta passa a ser a dele, com o que já foi digitado. Fechada, só a lista muda.
+  const aoCriarCadastro = useCallback((id: number, campos: Record<string, unknown>) => {
+    if (gavetaAberta.current) {
+      setDraftContact((prev) => (prev && prev.id === CADASTRO_NOVO ? ({ ...prev, ...campos, id, name: String(campos.nome ?? '').trim() } as ClienteRow) : prev));
+      setOpenContactId((atual) => (atual === CADASTRO_NOVO ? id : atual));
+    }
+    aoGravarNaFicha();
+  }, [aoGravarNaFicha]);
 
   const filteredRows = useMemo(() => {
     let r = rows;
@@ -956,6 +982,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // Barra de abas canônica (PageHeaderTabs) — faixa própria abaixo do header,
   // fiel ao protótipo cadastro (`.cli-moduletopnav`): label completo + ícone +
   // badge de contagem ([W] 2026-07-14: trazer contadores de volta).
+  const { cabecalho, recuo } = useRecuoDoTitulo<HTMLElement>();
   const contactGhosts = SLOT2_TABS.map((t) => ({
     key: t.key,
     label: t.label,
@@ -985,6 +1012,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           dark-aware (2026-07-15): `var(--border)` (light 0.90 warm → dark 0.34) substitui
           o hardcoded `oklch(0.93 0.004 90)` que ficava claro no tema dark. */}
       <header
+        ref={cabecalho}
         data-contract="header-identidade"
         className="border-b overflow-visible"
         style={{ borderBottomColor: 'var(--border)' }}
@@ -998,7 +1026,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             vêm logo depois. Até 2026-12-10 só existia a linha de baixo das abas ([F]). */}
         <div
           className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px] border-b"
-          style={{ borderBottomColor: 'var(--border)' }}
+          style={{ borderBottomColor: 'var(--border)', ...recuo }}
         >
           {/* ZONA L · identidade */}
           <div className="flex-1 min-w-0">
@@ -1105,7 +1133,6 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
               <PageHeaderPrimary
                 label={`Novo ${ROLE_TITLE[activeType].singular}`}
                 onClick={createNewContactDraft}
-                disabled={creatingDraft}
               />
             )}
           </div>
@@ -1115,7 +1142,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             protótipo cadastro (`.cli-moduletopnav`): faixa própria (não inline), label
             completo + ícone roxo + badge de contagem. Vale desktop e mobile (scroll-x
             embutido). [W] 2026-07-14: "mesma posição do Clientes/protótipo em todas". */}
-        <div className="px-6" data-contract="perspectivas-fornecedor-funcionario-representante">
+        <div className={recuo ? undefined : 'px-6'} data-contract="perspectivas-fornecedor-funcionario-representante">
           <PageHeaderTabs
             ghosts={contactGhosts}
             activeGhostKey={activeType}
@@ -1380,7 +1407,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           <td className="px-3 py-2.5">
                             {/* Thread cliente/02 — foto dentro da célula Cliente, como no protótipo
                                 (clientes-page.jsx `.cli-name`: avatar 32px + bloco, gap 10px). */}
-                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px]">
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px] 2xl:max-w-[460px]">
                             {/* Wave G — Avatar HSL hash determinístico (Pages/Cliente/_components/Avatar.tsx). */}
                             <ClienteAvatar
                               name={nomeDeExibicao(row)}
@@ -1572,12 +1599,17 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         onOpenChange={(open) => {
           if (!open) setDraftContact(null);
           if (!open) setOpenContactId(null);
+          if (!open && gravouNaFicha.current) recarregarLista();
         }}
+        onGravado={aoGravarNaFicha}
+        onCriar={criarCadastro}
+        onCriado={aoCriarCadastro}
+        tamanhosSempre={props.tamanhosDaCliente ?? false}
         onContactUpdated={(patched) => {
           // Fix 2026-05-25 — atualiza draftContact com campos PATCHados (endereço,
           // contato, name, fantasia). EnderecoTab re-renderiza no próximo ciclo.
           setDraftContact((prev) => {
-            if (!prev || prev.id !== openContactId) return prev;
+            if (!prev || prev.id !== idAberto.current) return prev;
             return { ...prev, ...patched } as ClienteRow;
           });
         }}
@@ -2030,6 +2062,14 @@ function ActionsMenu({
 // KB-9.75 atalhos preservados (linhas 174-280, 892+) -- ClienteSheet nao
 // toca em key handlers globais; o Sheet Radix ja faz Esc-to-close nativo.
 
+const ABAS_DO_LINK = ['identificacao', 'contato', 'endereco', 'comercial', 'classificacao', 'operacoes', 'placas', 'ia'] as const;
+
+/** A aba pedida em `?tab=`; sem pedido, ou com nome que a gaveta não tem, Identificação. */
+function abaDoLink(): DrawerTab {
+  const pedida = new URLSearchParams(window.location.search).get('tab');
+  return ABAS_DO_LINK.find((a) => a === pedida) ?? 'identificacao';
+}
+
 type DrawerTab =
   | 'identificacao'
   | 'contato'
@@ -2083,6 +2123,10 @@ function ClienteSheet({
   oficinaAutoEnabled = false,
   onOpenChange,
   onContactUpdated,
+  onGravado,
+  onCriar,
+  onCriado,
+  tamanhosSempre = false,
 }: {
   contactId: number | null;
   open: boolean;
@@ -2105,7 +2149,13 @@ function ClienteSheet({
    * sucesso pra atualizar draftContact no Index.tsx DIRETO (sem router.reload
    * que pode não popular paginação). EnderecoTab re-renderiza com campos novos. */
   onContactUpdated?: (patched: Record<string, unknown>) => void;
+  /** Um campo da ficha foi gravado no servidor (UC-CIDX-56). Chega também depois de fechar a gaveta. */
+  onGravado?: () => void;
+  onCriar?: (nome: string) => Promise<{ id: number } | { erro: string }>;
+  onCriado?: (id: number, campos: Record<string, unknown>) => void;
+  tamanhosSempre?: boolean;
 }) {
+  const limiteEscondido = useCampoEscondido('limite');
   // A gaveta é um portal do Radix e, sem `container`, monta no <body>, fora do `.cockpit` — onde
   // moram os tokens e a fonte do Design System. Medido em produção em 2026-11-21 (empresa 1, tema
   // escuro): a gaveta saía na fonte do sistema em vez da IBM Plex Sans e com 7 tokens do DS vazios.
@@ -2118,6 +2168,8 @@ function ClienteSheet({
     if (draftContact && draftContact.id === contactId) return draftContact;
     return rows.find((r) => r.id === contactId) ?? null;
   }, [rows, contactId, draftContact]);
+  /** Ainda sem nome, e por isso sem cadastro no servidor: as outras abas não têm onde gravar (UC-VLOJ-805). */
+  const semCadastro = contact?.id === CADASTRO_NOVO;
   const [activeTab, setActiveTab] = useState<DrawerTab>('identificacao');
   // Tipo do cabeçalho: o mesmo campo `contact.tipo` que a IdentificacaoTab lê (com o mesmo
   // padrão PJ quando falta). Antes era um estado fixo em 'PJ' sem nenhum `setTipo`, e a gaveta
@@ -2147,8 +2199,12 @@ function ClienteSheet({
   // Reset tab ao abrir contact diferente. Abre na aba pedida pelo chamador
   // (default "Identificação"; menu ⋮ pede "operacoes" pra Extrato). Entrar em
   // Operações já cai na sub-aba Extrato ('ledger').
+  // O cadastro novo que ganhou o id dele é o mesmo cliente: quem já foi para o endereço fica lá (UC-VLOJ-805).
+  const idAnterior = useRef<number | null>(null);
   useEffect(() => {
-    if (open && contactId) {
+    const nasceuAgora = idAnterior.current === CADASTRO_NOVO && (contactId ?? 0) > 0;
+    idAnterior.current = open ? contactId : null;
+    if (open && contactId && !nasceuAgora) {
       setActiveTab(initialTab);
       if (initialTab === 'operacoes') setOpsSubTab('ledger');
       setLiveAnexosCount(null); // novo contact → count do payload até o painel carregar
@@ -2265,7 +2321,7 @@ function ClienteSheet({
                   )}
                   {/* Z-2.1: ContactController::index payload inclui created_at. */}
                   <span className="before:mr-[7px] before:opacity-60 before:content-['·']">
-                    cadastrado {relativeDate(contact?.created_at ?? null)}
+                    {semCadastro ? 'cadastro novo' : `cadastrado ${relativeDate(contact?.created_at ?? null)}`}
                   </span>
                 </SheetDescription>
               </div>
@@ -2283,6 +2339,7 @@ function ClienteSheet({
               >
                 Imprimir ficha
               </Button>
+              {!semCadastro && (
               <Button asChild variant="cowork-primary" style={{ fontSize: 12, borderRadius: 8 }}>
                 <a
                   href={contact ? `/ia/chat?context=cliente:${contact.id}` : '#'}
@@ -2291,6 +2348,7 @@ function ClienteSheet({
                   Falar com a Jana →
                 </a>
               </Button>
+              )}
               <SheetClose
                 className="inline-flex size-[30px] items-center justify-center rounded-[8px] border border-border text-[color:var(--text-dim)] transition-colors hover:text-foreground"
                 aria-label="Fechar"
@@ -2421,8 +2479,12 @@ function ClienteSheet({
               <div hidden={activeTab !== 'identificacao'}>
                 <IdentificacaoTab
                   contact={contact}
+                  onCriar={onCriar}
+                  onCriado={onCriado}
+                  tamanhosSempre={tamanhosSempre}
                   onCnpjEnderecoPersisted={() => {
-                    router.reload({ only: ['rows'], preserveScroll: true, preserveState: true });
+                    router.reload({ only: ['customers'], preserveScroll: true, preserveState: true });
+                    onGravado?.();
                     // Força remount do EnderecoTab pra sincronizar com novos campos
                     // da BrasilAPI (CEP/logradouro/bairro/cidade/UF). Sobrescrita
                     // autorizada (user clicou "Buscar CNPJ").
@@ -2430,25 +2492,31 @@ function ClienteSheet({
                   }}
                   onContactUpdated={onContactUpdated}
                   onSaved={(field, value) => {
+                    onGravado?.();
                     if (field === 'tipo' && (value === 'PF' || value === 'PJ')) setTipo(value);
                   }}
                 />
               </div>
+              {semCadastro && activeTab !== 'identificacao' && (
+                <p className="text-sm text-muted-foreground" role="status">Preencha o nome em Identificação para abrir esta aba.</p>
+              )}
+              {!semCadastro && (<>
               <div hidden={activeTab !== 'contato'}>
-                <ContatoTab contact={contact} />
+                <ContatoTab contact={contact} onSaved={onGravado} />
               </div>
               <div hidden={activeTab !== 'endereco'}>
                 <EnderecoTab
                   key={enderecoVersion}
                   contact={contact}
                   onContactUpdated={onContactUpdated}
+                  onSaved={onGravado}
                 />
               </div>
               <div hidden={activeTab !== 'comercial'}>
-                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} />
+                <ComercialTab contact={contact} priceGroups={priceGroups} sellingPriceGroups={sellingPriceGroups} limiteEscondido={limiteEscondido} onSaved={onGravado} />
               </div>
               <div hidden={activeTab !== 'classificacao'}>
-                <ClassificacaoTab contact={contact} />
+                <ClassificacaoTab contact={contact} onSaved={onGravado} />
               </div>
               {activeTab === 'operacoes' && (
                 <OssTab
@@ -2478,6 +2546,7 @@ function ClienteSheet({
               {activeTab === 'ia' && (
                 <IATab contact={{ id: contact.id, name: contact.name }} />
               )}
+              </>)}
             </>
           )}
         </div>
@@ -2502,6 +2571,14 @@ function ClienteSheet({
                 // Placeholder Wave B -- Wave C dispara PATCH autosave on blur.
                 // router.reload only:['contact'] refresca payload sem rerender total.
                 // TODO Wave C: substituir por toast "Salvo" + reload partial.
+                // UC-VLOJ-805: sem nome não há cadastro. Fechar aqui perderia o digitado em silêncio.
+                const campoDoNome = document.getElementById('id-nome') as HTMLInputElement | null;
+                if (semCadastro && (campoDoNome?.value.trim().length ?? 0) < 3) {
+                  setActiveTab('identificacao');
+                  toast.error('Preencha o nome para criar o cadastro.');
+                  campoDoNome?.focus();
+                  return;
+                }
                 onOpenChange(false);
               }}
             >

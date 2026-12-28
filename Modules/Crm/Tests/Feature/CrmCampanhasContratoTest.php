@@ -282,6 +282,31 @@ it('UC-CRMCAM-10 · enviar exige permissão de campanha, e quem só vê as próp
     Notification::assertNothingSent();
 });
 
+it('L3 · dois envios da mesma campanha: só o primeiro sai, mesmo que o segundo já tenha passado pela checagem', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    $contato = crmcamContato(CRMCAM_BIZ, 'Cliente meu');
+    $id = crmcamCampanha(CRMCAM_BIZ, 'Clique duplo', $user, 'email', ['contact_ids' => json_encode([(string) $contato]), 'additional_info' => json_encode(['to' => 'customer'])]);
+    $this->actingAs($user)->withSession(['user.business_id' => CRMCAM_BIZ]);
+    $envia = fn () => app(\Modules\Crm\Http\Controllers\CampaignController::class)->__sendCampaignNotification($id, CRMCAM_BIZ);
+
+    expect($envia()['success'])->toBeTrue();
+    $segundo = $envia();
+
+    expect($segundo['success'])->toBeFalse()->and($segundo['msg'])->toBe('Esta campanha já foi enviada.');
+    Notification::assertSentToTimes(\Modules\Crm\Entities\CrmContact::find($contato), \Modules\Crm\Notifications\SendCampaignNotification::class, 1);
+});
+
+it('L3 · envio que falha devolve a campanha a rascunho', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    // `transaction_activity` sem os dias: a montagem dos destinatários estoura antes de enviar.
+    $id = crmcamCampanha(CRMCAM_BIZ, 'Vai falhar', $user, 'email', ['additional_info' => json_encode(['to' => 'transaction_activity'])]);
+
+    $this->actingAs($user)->postJson(CRMCAM_ROTA.'/'.$id.'/enviar')->assertStatus(500);
+
+    expect(DB::table('crm_campaigns')->where('id', $id)->value('sent_on'))->toBeNull();
+    Notification::assertNothingSent();
+});
+
 it('UC-CRMCAM-11 · ordenar por situação põe rascunhos antes (asc) ou enviadas antes (desc), em todas as páginas', function () {
     $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
     crmcamCampanha(CRMCAM_BIZ, 'Rascunho', $user, 'email', ['created_at' => now()->subDay()]);
@@ -291,4 +316,66 @@ it('UC-CRMCAM-11 · ordenar por situação põe rascunhos antes (asc) ou enviada
     expect(crmcamNomes($user, '?ordem=situacao&direcao=desc'))->toBe(['Enviada '.CRMCAM_TAG, 'Rascunho '.CRMCAM_TAG]);
     // Coluna fora da whitelist é ignorada: volta à mais recente primeiro.
     expect(crmcamNomes($user, '?ordem=name; drop'))->toBe(['Enviada '.CRMCAM_TAG, 'Rascunho '.CRMCAM_TAG]);
+});
+
+/*
+ * S-04 (auditoria Crm 2026-12-22) — o GET `crm/{id}/send-campaign-notification` (Blade) só conferia
+ * o módulo: quem tinha o CRM disparava de novo o SMS/e-mail de qualquer campanha da empresa. Agora
+ * ele passa pelo mesmo portão do `enviar()` — permissão, "só as minhas" e "já enviada".
+ */
+function crmcamEnviarBlade(User $user, int $id)
+{
+    return test()->actingAs($user)->getJson('/crm/'.$id.'/send-campaign-notification', ['X-Requested-With' => 'XMLHttpRequest']);
+}
+
+it('S-04 · o envio da Blade exige permissão de campanha, e quem só vê as próprias não envia a do colega [T0]', function () {
+    $colega = crmcamUsuario('crmcam_colega_test', ['crm.access_all_campaigns']);
+    $contato = crmcamContato(CRMCAM_BIZ, 'Cliente envio blade');
+    $doColega = crmcamCampanha(CRMCAM_BIZ, 'Do colega blade', $colega, 'email', [
+        'contact_ids' => json_encode([$contato]), 'additional_info' => json_encode(['to' => 'contact']),
+    ]);
+
+    crmcamEnviarBlade(crmcamUsuario('crmcam_sem_test', []), $doColega)->assertForbidden();
+    crmcamEnviarBlade(crmcamUsuario('crmcam_propria_test', ['crm.access_own_campaigns']), $doColega)->assertNotFound();
+
+    expect(DB::table('crm_campaigns')->where('id', $doColega)->value('sent_on'))->toBeNull();
+    Notification::assertNothingSent();
+});
+
+it('S-04 · o envio da Blade não reenvia campanha já enviada, e envia a do meu negócio uma vez [T0]', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    $contato = crmcamContato(CRMCAM_BIZ, 'Cliente reenvio blade');
+    $extra = ['contact_ids' => json_encode([$contato]), 'additional_info' => json_encode(['to' => 'contact'])];
+    $jaEnviada = crmcamCampanha(CRMCAM_BIZ, 'Ja enviada blade', $user, 'email', $extra + ['sent_on' => now()->subDay()]);
+    $nova = crmcamCampanha(CRMCAM_BIZ, 'Nova blade', $user, 'email', $extra);
+
+    crmcamEnviarBlade($user, $jaEnviada)->assertOk()->assertJson(['success' => false]);
+    Notification::assertNothingSent();
+
+    crmcamEnviarBlade($user, $nova)->assertOk();
+    Notification::assertSentTo(\Modules\Crm\Entities\CrmContact::find($contato), \Modules\Crm\Notifications\SendCampaignNotification::class);
+    expect(DB::table('crm_campaigns')->where('id', $nova)->value('sent_on'))->not->toBeNull();
+});
+
+// ── Lote L2 (auditoria Crm 2026-12-22) ──
+
+it('S-12 · criar campanha exige a permissão de campanhas, e sem ela nada é gravado nem enviado', function () {
+    $corpo = ['name' => 'Sem permissao '.CRMCAM_TAG, 'campaign_type' => 'email', 'subject' => 'a', 'email_body' => 'b', 'send_notification' => 1];
+
+    $this->actingAs(crmcamUsuario('crmcam_sem_test', []))->postJson(CRMCAM_ROTA, $corpo)->assertForbidden();
+
+    expect(DB::table('crm_campaigns')->where('name', $corpo['name'])->exists())->toBeFalse();
+    Notification::assertNothingSent();
+});
+
+it('S-08 · excluir a campanha de um colega exige a permissão de excluir campanha', function () {
+    $colega = crmcamUsuario('crmcam_colega_test', ['crm.access_all_campaigns']);
+    $dele = crmcamCampanha(CRMCAM_BIZ, 'Do colega', $colega);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'];
+
+    $this->actingAs(crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']))->delete(CRMCAM_ROTA.'/'.$dele, [], $ajax)->assertForbidden();
+    expect(DB::table('crm_campaigns')->where('id', $dele)->exists())->toBeTrue();
+
+    $this->actingAs(crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns', 'crm.delete_campaign']))->delete(CRMCAM_ROTA.'/'.$dele, [], $ajax)->assertOk();
+    expect(DB::table('crm_campaigns')->where('id', $dele)->exists())->toBeFalse();
 });

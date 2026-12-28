@@ -5,7 +5,7 @@ component: Modules/Superadmin/Resources/js/Pages/superadmin/Negocios/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/clientes-plataforma.html
 owner: wagner
 status: draft
-last_validated: "2026-12-22"
+last_validated: "2026-12-25"
 related_us: [US-SUPER-001]
 parent_module: Superadmin
 related_adrs: [104, 93]

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\PaymentGateway\Models\Cobranca;
 use Throwable;
 
@@ -57,7 +58,9 @@ class BoletosDaVendaParaAnexo
                 }
             })
             ->orderBy('vencimento')->orderBy('id')
-            ->get();
+            ->get()
+            // Boleto com o valor antigo não vai ao cliente (UC-FBT-20).
+            ->filter(fn (Cobranca $c) => app(CobrancaAbertaDoTitulo::class)->cobraOValorDe($c, $businessId, (int) $c->getAttribute('origem_id')));
 
         return $this->paraAnexo($businessId, $cobrancas);
     }

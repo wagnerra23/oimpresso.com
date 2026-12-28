@@ -6,6 +6,7 @@ namespace Modules\Ponto\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Ponto\Entities\Marcacao;
 use Modules\Ponto\Jobs\EnviarLembretePontoJob;
 
@@ -51,6 +52,7 @@ class LembretesPushCommand extends Command
 
         $businesses = DB::table('ponto_push_dispositivos')->where('ativo', true)->distinct()->pluck('business_id');
         $despachados = 0;
+        $falhas = 0;
 
         foreach ($businesses as $businessId) {
             foreach ($this->turnosDeHoje((int) $businessId, $agora->dayOfWeek) as $linha) {
@@ -69,17 +71,38 @@ class LembretesPushCommand extends Command
                         'data' => $agora->toDateString(),
                         'tipo' => $tipo,
                     ]);
-                    if ($gravou === 1) {
-                        EnviarLembretePontoJob::dispatch((int) $businessId, (int) $linha->user_id, $tipo, substr($hora, 0, 5));
+                    if ($gravou !== 1) {
+                        continue;
+                    }
+
+                    // Com a fila `sync` o Job roda aqui dentro: uma falha do FCM (credencial,
+                    // rede) não pode abortar o laço e deixar os outros businesses sem lembrete.
+                    // A linha de envio sai (o `failed()` do Job também apaga; repetir é inócuo),
+                    // para o registro não dizer "enviado" sem ter saído.
+                    try {
+                        EnviarLembretePontoJob::dispatch((int) $businessId, (int) $linha->user_id, $tipo, substr($hora, 0, 5), $agora->toDateString());
                         $despachados++;
+                    } catch (\Throwable $e) {
+                        $falhas++;
+                        DB::table('ponto_push_envios')->where([
+                            'business_id' => (int) $businessId, 'user_id' => (int) $linha->user_id,
+                            'data' => $agora->toDateString(), 'tipo' => $tipo,
+                        ])->delete();
+                        Log::error('ponto.push.lembrete.comando_falhou', [
+                            'business_id' => (int) $businessId,
+                            'user_id' => (int) $linha->user_id,
+                            'tipo' => $tipo,
+                            'erro' => $e->getMessage(),
+                        ]);
                     }
                 }
             }
         }
 
-        $this->info("Lembretes despachados: {$despachados}");
+        $this->info("Lembretes despachados: {$despachados}" . ($falhas > 0 ? " · falharam: {$falhas}" : ''));
 
-        return self::SUCCESS;
+        // Sai com falha para o onFailure do Kernel registrar o alerta.
+        return $falhas > 0 ? self::FAILURE : self::SUCCESS;
     }
 
     /** Colaboradores ativos do business, com aparelho ativo, e o turno da escala para hoje. */

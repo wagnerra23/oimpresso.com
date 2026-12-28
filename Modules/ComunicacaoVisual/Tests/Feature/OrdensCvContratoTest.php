@@ -86,6 +86,20 @@ function cvOrdensPagina($t, \App\User $user, array $query = []): array
     return ['status' => 200] + json_decode($resposta->toResponse($request)->getContent(), true);
 }
 
+it('UC-CVFIC-19 · a lista diz se falta agendar, se há ida por concluir ou se já dá para entregar; a ida da outra empresa não conta', function () {
+    DB::table('comvis_os')->where('id', $this->entrega)->update(['status_etapa' => 'instalacao']);
+    $ida = fn (int $biz, int $os, string $status) => DB::table('cv_instalacoes')->insertGetId(['business_id' => $biz, 'os_id' => $os, 'status' => $status, 'data_agendada' => now()->addDay(), 'created_at' => now(), 'updated_at' => now()]);
+    $ver = fn () => collect(cvOrdensPagina($this, $this->operador)['props']['ordens'])->pluck('instalacao', 'id')->only([$this->entrega, $this->arte])->all();
+    $ida($this->outra->id, $this->entrega, 'agendada');
+    $ida($this->biz->id, $this->entrega, 'cancelada');
+    expect($ver())->toEqual([$this->entrega => 'agendar', $this->arte => null]);
+    $nossa = $ida($this->biz->id, $this->entrega, 'agendada');
+    expect($ver()[$this->entrega])->toBe('aberta');
+    expect(cvOrdensAvancar($this, $this->operador, $this->entrega, 'concluida')->getStatusCode())->toBe(422);
+    DB::table('cv_instalacoes')->where('id', $nossa)->update(['status' => 'concluida']);
+    expect($ver()[$this->entrega])->toBeNull();
+});
+
 it('UC-CVOSL-01 · a lista abre só as OS desta empresa em aberto; filtrar por etapa traz a entregue', function () {
     $pagina = cvOrdensPagina($this, $this->operador);
     $ids = collect($pagina['props']['ordens'])->pluck('id');

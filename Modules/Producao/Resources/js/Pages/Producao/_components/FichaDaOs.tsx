@@ -31,6 +31,8 @@ interface Etapa {
 interface Os {
   id: number; numero: string; produto: string | null; cliente: string | null; venda: string | null; quantidade: string | null;
   medidas?: string | null; acabamentos?: string | null; tipo_impressao?: string | null; local_aplicacao?: string | null;
+  equipamento?: string | null; prioridade?: string | null; requisitar_de?: string | null; prazo_equipe?: string | null;
+  prazo_etapa?: string | null; obs_producao?: string | null; arquivo_arte?: string | null;
   prazo: string | null; situacao: string | null; situacao_nome: string | null;
 }
 interface PrevReal { status: 'em_andamento' | 'realizado' | 'cancelada'; receita: string; orcado: string | null; realizado: string | null;
@@ -204,6 +206,8 @@ function Acoes({ p }: { p: Props }) {
   );
 }
 
+const PRIORIDADE: Record<string, string> = { urgente: 'Urgente', programada: 'Programada' };
+
 export default function FichaDaOs(props: Props) {
   const { ficha: { os, etapas, pode }, abas, carregar, recarregar } = props;
   const validas = etapas.filter((e) => e.status !== 'cancelada');
@@ -211,8 +215,12 @@ export default function FichaDaOs(props: Props) {
   const pct = validas.length ? Math.round((feitas / validas.length) * 100) : 0;
   const prev = validas.reduce((s, e) => s + e.previsto_h, 0), real = validas.reduce((s, e) => s + e.apontado_h, 0);
   const sub = [os.cliente, os.venda ? 'venda ' + os.venda : null, os.prazo ? 'entrega ' + d2(os.prazo) : null].filter(Boolean).join(' · ');
-  // Medidas e acabamentos copiados do item da venda (UC-PCOSF-13): o que o operador precisa para produzir a peça.
-  const item = [['Medidas', os.medidas], ['Acabamentos', os.acabamentos], ['Impressão', os.tipo_impressao], ['Aplicação', os.local_aplicacao]]
+  // Medidas, acabamentos e instruções copiados do item da venda (UC-PCOSF-13 · UC-PCROT-16): o que o operador
+  // precisa para produzir a peça. Prioridade "normal" não aparece: só o que pede atenção.
+  const item = [['Medidas', os.medidas], ['Acabamentos', os.acabamentos], ['Impressão', os.tipo_impressao], ['Aplicação', os.local_aplicacao],
+    ['Equipamento', os.equipamento], ['Prioridade', os.prioridade && os.prioridade !== 'normal' ? PRIORIDADE[os.prioridade] ?? os.prioridade : null],
+    ['Requisitar de', os.requisitar_de], ['Prazo da equipe', os.prazo_equipe ? d2(os.prazo_equipe) : null],
+    ['Prazo da etapa', os.prazo_etapa ? d2(os.prazo_etapa) : null], ['Arquivo de arte', os.arquivo_arte], ['Observação de produção', os.obs_producao]]
     .filter((x): x is [string, string] => !!x[1]);
   const paralelas = etapas.some((e) => e.trilha > 0);
   const [aba, setAba] = useState('etapas');

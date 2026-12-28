@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
+use Modules\ComunicacaoVisual\Http\Controllers\Concerns\ExigeRecurso;
 use Modules\ComunicacaoVisual\Services\ComprovanteInstalacao;
 
 /**
@@ -25,6 +26,8 @@ use Modules\ComunicacaoVisual\Services\ComprovanteInstalacao;
  */
 class InstalacaoComprovanteController extends Controller
 {
+    use ExigeRecurso;
+
     public function __construct(private readonly ComprovanteInstalacao $comprovante) {}
 
     public function show(int $id): JsonResponse
@@ -73,9 +76,7 @@ class InstalacaoComprovanteController extends Controller
 
     private function executar(\Closure $acao, int $status = 200): JsonResponse
     {
-        $user = auth()->user();
-        abort_unless($user !== null && ($user->can('superadmin') || $user->can('comvis.os.update_status')), 403,
-            'Sem permissão para registrar a instalação (comvis.os.update_status).');
+        $this->exigirCampo((int) request()->route('id'));
         try {
             return response()->json($acao(), $status);
         } catch (ModelNotFoundException) {
@@ -89,6 +90,6 @@ class InstalacaoComprovanteController extends Controller
 
     private function businessId(): int
     {
-        return (int) (session('user.business_id') ?? session('business.id'));
+        return $this->biz();
     }
 }

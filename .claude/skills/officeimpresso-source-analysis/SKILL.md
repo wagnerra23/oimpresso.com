@@ -1,6 +1,6 @@
 ---
 name: officeimpresso-source-analysis
-description: ATIVAR quando precisar entender comportamento real de uma tela/feature do OfficeImpresso legacy (Delphi WR Comercial) — em vez de inferir via probes no Firebird, **lê código fonte Delphi em D:\Programas\WR Comercial\app\**. Resolve perguntas como "qual SQL exato a tela Lista de Vendas usa?", "quais campos validação aplica?", "como Delphi se sincroniza com oimpresso.com?". Substitui probing exploratório do Firebird por leitura de Controllers .pas — fonte autoritativa. Pré-requisito pra migração precisa (mapping Delphi→Laravel). Complementa skill `officeimpresso-financial-snapshot` (snapshots de dados) com fonte estrutural.
+description: "ATIVAR quando precisar entender comportamento real de uma tela/feature do OfficeImpresso legacy (Delphi WR Comercial) — em vez de inferir via probes no Firebird, **lê código fonte Delphi em D:\\Programas\\WR Comercial\\app\\**."
 type: tier-b-auto-trigger
 status: draft
 date: 2026-05-11
@@ -232,3 +232,9 @@ Combinar ambos é o caminho dourado: code-source dá o estrutural, heatmap dá o
 ## Histórico
 
 - 2026-05-11: skill criada após Wagner apontar que Controllers Delphi têm SQL exato + bridge OImpresso já existente. Substitui guessing por reading.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando precisar entender comportamento real de uma tela/feature do OfficeImpresso legacy (Delphi WR Comercial) — em vez de inferir via probes no Firebird, **lê código fonte Delphi em D:\Programas\WR Comercial\app\**. Resolve perguntas como "qual SQL exato a tela Lista de Vendas usa?", "quais campos validação aplica?", "como Delphi se sincroniza com oimpresso.com?". Substitui probing exploratório do Firebird por leitura de Controllers .pas — fonte autoritativa. Pré-requisito pra migração precisa (mapping Delphi→Laravel). Complementa skill `officeimpresso-financial-snapshot` (snapshots de dados) com fonte estrutural.

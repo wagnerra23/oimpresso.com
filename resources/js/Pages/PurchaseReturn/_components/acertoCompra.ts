@@ -21,6 +21,8 @@ export interface ParcelaDaCompra {
 
 /** FinanceiroDaDevolucaoCompra::situacao, com os textos do controller. */
 export interface SituacaoAcerto {
+  /** A empresa ligou a regra: "abater" já desconta da conta da compra, sem agrupar à mão. */
+  abate_na_hora?: boolean;
   opcoes: { valor: OpcaoAcerto; rotulo: string; descricao: string; bloqueio: string | null }[];
   padrao: OpcaoAcerto | null;
   parcelas: ParcelaDaCompra[];
@@ -89,6 +91,8 @@ export interface AcertoNaGaveta {
   } | null;
   agrupar_com: string[];
   agrupamento: { numero: string; saldo: number; saldo_texto: string; titulo_numero: string | null } | null;
+  /** Por que o abatimento não saiu sozinho. */
+  pendente?: string | null;
 }
 
 export function escolhaInicialAcerto(s: SituacaoAcerto | null | undefined): EscolhaAcerto {

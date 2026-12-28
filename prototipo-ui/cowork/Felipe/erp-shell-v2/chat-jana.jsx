@@ -3,12 +3,12 @@
 // monitora KPIs, detecta anomalias, sugere ações com HITL e responde via chat.
 const { useState: useStateJ, useRef: useRefJ, useEffect: useEffectJ } = React;
 
-// ─── Dados mock (estrutura do Martinho Caçambas — adaptável por empresa) ───
+// ─── Dados mock (empresa fictícia Caçambas Modelo — adaptável por empresa) ───
 function getJanaData(company) {
   // Por enquanto retorna o mesmo dataset; futuramente plugar por company.id
   return {
     person: { name: "Jana", role: "Analista IA", avatar: "🤖" },
-    biz: { code: "biz=164", version: "v1404 legacy migrado" },
+    biz: { code: "biz=98", version: "dados de exemplo" },
     updatedAt: "09:42",
     today: "14/maio/2026",
     brief: {
@@ -22,9 +22,9 @@ function getJanaData(company) {
           ["normal", " · investigar sazonalidade ou causa estrutural)."]
         ]},
         { kind:"text", body:[
-          ["danger", "R$ 4.535.636"],
-          ["normal", " em 4.255 títulos vencidos (excluído lixo de saldos virtuais e parcelas agrupadas). "],
-          ["strong", "Top 20 clientes concentram R$ 2.142k (~47%)"],
+          ["danger", "R$ 1.200.000"],
+          ["normal", " em 1.000 títulos vencidos (excluído lixo de saldos virtuais e parcelas agrupadas). "],
+          ["strong", "Top 20 clientes concentram R$ 564k (~47%)"],
           ["normal", " da inadimplência."]
         ]},
         { kind:"action", icon:"🎯", body:[
@@ -44,8 +44,8 @@ function getJanaData(company) {
     },
     kpis: [
       { label:"Receita mês",       value:"R$ 47k",  delta:"↓ -68% vs mai/25",    deltaCls:"down", icon:"💰" },
-      { label:"A receber vencido", value:"R$ 4,5M", deltaCls:"red big",          icon:"🚨",
-        sub:"4.255 títulos · 76% inadimplência", emphasize:true },
+      { label:"A receber vencido", value:"R$ 1,2M", deltaCls:"red big",          icon:"🚨",
+        sub:"1.000 títulos · 76% inadimplência", emphasize:true },
       { label:"Ticket médio",      value:"R$ 1.890",delta:"↓ -22% 4m",           deltaCls:"down", icon:"📈" },
       { label:"Frota utilização",  value:"33%",     deltaCls:"info",             icon:"🚚",
         sub:"30/91 · 8 paradas >7d" },
@@ -53,23 +53,23 @@ function getJanaData(company) {
     analises: [
       { id:"inad", title:"Inadimplência", sub:"Top 20 devedores", pill:{ tone:"crit", label:"CRÍTICO" }, icon:"🚨",
         kind:"buckets",
-        big:{ value:"R$ 4.535.636", color:"danger" },
+        big:{ value:"R$ 1.200.000", color:"danger" },
         buckets:[
-          { label:"0–30d",   bar:18, val:"R$ 1.1M",  color:"#d4910f" },
-          { label:"30–90d",  bar:14, val:"R$ 818k",  color:"#e0791a" },
-          { label:"90–365d", bar:31, val:"R$ 1.8M",  color:"#d65a3a" },
-          { label:">365d",   bar:13, val:"R$ 770k",  color:"#2a2a2a" },
+          { label:"0–30d",   bar:20, val:"R$ 300k",  color:"#d4910f" },
+          { label:"30–90d",  bar:13, val:"R$ 200k",  color:"#e0791a" },
+          { label:"90–365d", bar:33, val:"R$ 500k",  color:"#d65a3a" },
+          { label:">365d",   bar:13, val:"R$ 200k",  color:"#2a2a2a" },
         ],
-        footer:"Top 1: VARGAS LEANDRO R$ 385k (246 parcelas)" },
+        footer:"Top 1: COMERCIAL EXEMPLO R$ 100k (200 parcelas)" },
       { id:"fat", title:"Faturamento", sub:"Curva 24 meses", pill:{ tone:"warn", label:"QUEDA" }, icon:"📈",
         kind:"sparkline",
-        big:{ value:"R$ 107M", color:"ok" },
+        big:{ value:"R$ 20M", color:"ok" },
         spark:[1.0, 0.95, 1.05, 1.10, 1.15, 1.18, 1.16, 1.12, 1.08, 1.05, 1.10, 1.15, 1.18, 1.19, 1.14, 1.08, 1.02, 0.95, 0.92, 0.87, 0.82, 0.74, 0.62, 0.55],
         sparkRange:["mai/24","mai/26"],
-        footer:"Melhor mês: nov/24 R$ 1.19M · Pico sazonal: out-fev" },
+        footer:"Melhor mês: nov/24 R$ 1M · Pico sazonal: out-fev" },
       { id:"conc", title:"Concentração", sub:"Top clientes Pareto", pill:{ tone:"ok", label:"OK" }, icon:"🎯",
         kind:"bars",
-        big:{ value:"8.856 clientes" },
+        big:{ value:"2.000 clientes" },
         bars:[
           { label:"Top 10",  bar:24,  pct:"24%" },
           { label:"Top 50",  bar:55,  pct:"55%" },
@@ -80,9 +80,9 @@ function getJanaData(company) {
         kind:"list",
         big:{ value:"8 clientes" },
         list:[
-          { left:"CONSTRUFERRO IND.", right:"LTV R$ 87k · 124d" },
-          { left:"EXTREMA SOLDAS",    right:"LTV R$ 71k · 98d"  },
-          { left:"CAPITAL CARGAS",    right:"LTV R$ 62k · 112d" },
+          { left:"FERRAGENS ALFA", right:"LTV R$ 87k · 124d" },
+          { left:"SOLDAS BETA",       right:"LTV R$ 71k · 98d"  },
+          { left:"CARGAS GAMA",       right:"LTV R$ 62k · 112d" },
         ],
         footer:"Cohort 2024: retenção 35% (target 60%) · drift alto" },
       { id:"frota", title:"Frota", sub:"91 caçambas avulsas", pill:{ tone:"warn", label:"PARADAS" }, icon:"🚛",
@@ -100,13 +100,13 @@ function getJanaData(company) {
         footer:"3 overdue HOJE · target util 70%" },
       { id:"cheq", title:"Cheques previsão", sub:"Na mão / a depositar", icon:"🧾",
         kind:"text",
-        big:{ value:"4.421 cheques" },
+        big:{ value:"1.000 cheques" },
         text:[
-          "Total circulou histórico: R$ 7.022.176",
-          "Quitados: 4.420 (99,9%)",
+          "Total circulou histórico: R$ 2.000.000",
+          "Quitados: 999 (99,9%)",
           "Ativos hoje: 1 (R$ 8 — teste)",
         ],
-        footnote:"Atalho HITL: Jana lembra Larissa qual dia depositar cada cheque" },
+        footnote:"Atalho HITL: Jana lembra a Carla qual dia depositar cada cheque" },
     ],
     acoes: [
       { id:"a1", icon:"📨", tone:"rose", title:"Régua WhatsApp · 8 clientes >90d sem contato",
@@ -118,24 +118,24 @@ function getJanaData(company) {
       { id:"a3", icon:"🚛", tone:"peach", title:"Outbound · 8 caçambas paradas há >7d",
         sub:"Top 3 últimos clientes mesma região · ligar HOJE",
         cta:{ label:"Listar", tone:"orange" } },
-      { id:"a4", icon:"🗑️", tone:"grey", title:"Cleanup · 2.470 títulos write-off candidatos",
-        sub:"R$ 770k incobráveis >365d · liberar dashboard",
+      { id:"a4", icon:"🗑️", tone:"grey", title:"Cleanup · 400 títulos write-off candidatos",
+        sub:"R$ 200k incobráveis >365d · liberar dashboard",
         cta:{ label:"Revisar", tone:"dark" } },
     ],
     chat: {
       messages: [
-        { from:"user", text:"Quais os top 5 devedores Martinho agora?" },
+        { from:"user", text:"Quais os top 5 devedores da Caçambas Modelo agora?" },
         { from:"jana", kind:"list-card", title:"Top 5 devedores ativos (sem agrupados duplicados):",
           items:[
-            "1. **VARGAS LEANDRO COM. VAREJISTA** — R$ 385.195 (229 parcelas)",
-            "2. **TORK COMERCIO DE PECAS AUTO** — R$ 145.511 (167 parcelas)",
-            "3. **AMS SOLDAS E MAQUINAS** — R$ 133.386 (71 parcelas)",
-            "4. **BUSSOLO E PRUDENCIO** — R$ 118.970 (43 parcelas)",
-            "5. **FAN COM. DE PECAS E IMPLEMENTOS** — R$ 117.063 (166 parcelas)",
+            "1. **COMERCIAL EXEMPLO LTDA** — R$ 100.000 (200 parcelas)",
+            "2. **AUTOPEÇAS MODELO** — R$ 80.000 (150 parcelas)",
+            "3. **SOLDAS FICTÍCIA** — R$ 60.000 (70 parcelas)",
+            "4. **ALFA E BETA LTDA** — R$ 50.000 (40 parcelas)",
+            "5. **IMPLEMENTOS EXEMPLO** — R$ 40.000 (150 parcelas)",
           ],
-          footnote:"Total top 5: R$ 901k (~20% inadimplência). VARGAS sozinho concentra 8,5% — risco alto, mas é cliente recorrente (229 parcelas) então tem relacionamento.",
+          footnote:"Total top 5: R$ 330k (~28% inadimplência). A Comercial Exemplo sozinha concentra 8,3% — risco alto, mas é cliente recorrente (200 parcelas) então tem relacionamento.",
           actions:[
-            { label:"Régua VARGAS", icon:"📨", tone:"primary" },
+            { label:"Régua Comercial Exemplo", icon:"📨", tone:"primary" },
             { label:"Histórico contatos", icon:"📞", tone:"ghost" },
           ] },
         { from:"user", text:"Por que receita caiu 68% em maio?" },
@@ -438,7 +438,7 @@ function ConverseComJana({ chat, person, variant = "compact" }) {
           value={draft}
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => e.key === "Enter" && !e.shiftKey && onSend()}
-          placeholder={`Pergunte algo sobre o ${(/* fallback */ "Martinho")}…`}/>
+          placeholder={`Pergunte algo sobre o ${(/* fallback */ "Caçambas Modelo")}…`}/>
         <button className="jc-cta primary" onClick={onSend}>Enviar</button>
       </div>
       <div className="jc-sugg">

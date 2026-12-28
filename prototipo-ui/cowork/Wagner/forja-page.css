@@ -2,12 +2,9 @@
    Teal --dev ESCOPADO: só selos de proveniência (proposta --origin-DEV, NÃO accent de chrome). */
 .fj-page{
   --dev:       oklch(0.52 0.10 195);
-  --dev-soft:  oklch(0.95 0.035 195);
-  --dev-line:  oklch(0.82 0.06 195);
   display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden;
   background:var(--bg);
 }
-[data-theme="dark"] .fj-page{ --dev-soft: oklch(0.27 0.05 195); --dev-line: oklch(0.40 0.06 195); }
 
 /* eyebrow teal — único uso do --dev no header */
 .fj-eyebrow{
@@ -30,11 +27,11 @@
   display:flex; align-items:center; gap:14px; padding:11px 32px; flex-wrap:wrap;
   border-bottom:1px solid var(--border); background:var(--bg-2);
 }
-.fj-groupby{ display:flex; align-items:center; gap:4px; }
+.fj-groupby{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; }
 .fj-groupby-lbl{ font-size:11px; color:var(--text-mute); text-transform:uppercase; letter-spacing:0.05em; margin-right:4px; font-weight:600; }
 .fj-gb-btn{
   padding:4px 10px; border:1px solid transparent; background:transparent; border-radius:6px;
-  font-family:inherit; font-size:12px; color:var(--text-dim); cursor:pointer;
+  font-family:inherit; font-size:12px; color:var(--text-dim); cursor:pointer; white-space:nowrap;
 }
 .fj-gb-btn:hover{ color:var(--text); background:var(--surface); }
 .fj-gb-btn.active{ color:var(--accent); background:var(--surface); border-color:var(--border); font-weight:500; }
@@ -77,6 +74,7 @@
 .fj-row.active{ background:var(--accent-soft); box-shadow:inset 2px 0 0 var(--accent); }
 .fj-prio-dot{ width:8px; height:8px; border-radius:50%; flex:0 0 auto; }
 .fj-id{ font-family:var(--font-mono); font-size:var(--fs-2); color:var(--text-mute); flex:0 0 auto; width:84px; }
+.fj-list .fj-id{ width:auto; min-width:168px; white-space:nowrap; } /* cabe o código mais comprido numa linha só */
 .fj-title{ flex:1 1 auto; min-width:0; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fj-row-mid{ display:flex; align-items:center; gap:5px; flex:0 0 auto; }
 .fj-mod{
@@ -640,7 +638,7 @@ a.fj-ho-pr:hover{ color:var(--accent); }
 /* ════════════ Refino #7 — automação + fluxo ════════════ */
 .fj-trans-adv{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
 .fj-block-why{ font-size:10px; color:oklch(0.50 0.18 25); font-weight:500; }
-.fj-wip{ display:flex; align-items:flex-end; gap:10px; height:80px; padding:4px 0; }
+.fj-wip{ display:flex; align-items:flex-end; gap:10px; min-height:80px; padding:4px 0; }
 .fj-wip-col{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; flex:1; }
 .fj-wip-n{ font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--text); }
 .fj-wip-bar{ width:60%; max-width:34px; border-radius:4px 4px 0 0; min-height:6px; }

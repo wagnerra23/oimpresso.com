@@ -17,8 +17,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
  * A checagem roda ANTES de cancelar, dentro da transação da ação FSM: o cancelamento na SEFAZ é
  * assíncrono e irreversível, então o que já se sabe que vai falhar recusa a venda inteira.
  *
- * NFS-e fica de fora: `nfse_emissoes` tem dois donos com vocabulários diferentes e o cancelamento
- * é tratado pelos lotes do módulo NFSe.
+ * NFS-e: Modules\NFSe\Services\CancelamentoFiscalNfse, que pede para cancelar a nota antes.
  */
 final class CancelamentoFiscalNfeBrasil implements CancelamentoFiscalDaVenda
 {
@@ -41,7 +40,7 @@ final class CancelamentoFiscalNfeBrasil implements CancelamentoFiscalDaVenda
             if ($nota->status !== 'autorizada') {
                 $motivos[] = "A {$nome} ainda está em processamento na SEFAZ. Aguarde o retorno e cancele de novo.";
             } elseif (! $nota->isCancelavel()) {
-                $prazo = $nota->modelo === '65' ? '24 horas' : '168 horas';
+                $prazo = NfeEmissao::prazoPorExtenso(NfeEmissao::prazoDeCancelamento((string) $nota->modelo, $nota->chave_44));
                 $motivos[] = "A {$nome} passou do prazo de {$prazo} e não pode mais ser cancelada. Faça a devolução da venda.";
             } elseif (($nota->metadata['nProt'] ?? '') === '' || strlen((string) $nota->chave_44) !== 44) {
                 $motivos[] = "A {$nome} não tem protocolo de autorização ou chave de acesso, e a SEFAZ não aceitaria o cancelamento. Cancele-a na tela Fiscal depois de regularizar.";

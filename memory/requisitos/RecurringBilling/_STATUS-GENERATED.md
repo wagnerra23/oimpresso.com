@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 18 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
-| UC declarados | 88 |
-| UC com teste que os cita | 88 |
+| UC declarados | 95 |
+| UC com teste que os cita | 95 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -131,6 +131,13 @@ authority: generated
 | UC-RBFAT-21 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBFAT-22 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBFAT-23 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-24 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-25 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-26 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-27 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-28 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-29 | Faturas/Index | 🧪 aguarda veredito da lane |
+| UC-RBFAT-30 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-01 | Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-02 | Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-03 | Index | 🧪 aguarda veredito da lane |

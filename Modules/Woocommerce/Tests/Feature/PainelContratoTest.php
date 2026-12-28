@@ -161,8 +161,8 @@ test('UC-WOOP-06 Tier 0 — reiniciar categorias pela tela nova só limpa o vín
         'category_type' => 'product', 'woocommerce_cat_id' => 902, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    // Mesma chamada que SincronizarLoja.tsx faz: GET com X-Requested-With, resposta JSON.
-    $r = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])->get('/woocommerce/reset-categories');
+    // Mesma chamada que SincronizarLoja.tsx faz: POST com X-Requested-With, resposta JSON (GET saiu no lote 1.2).
+    $r = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])->post('/woocommerce/reset-categories');
 
     $r->assertOk();
     expect((bool) $r->json('success'))->toBeTrue();

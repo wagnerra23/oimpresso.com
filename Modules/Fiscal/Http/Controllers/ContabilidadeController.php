@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Fiscal\Services\ConferenciaDoMesService;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\PacoteXmlContadorService;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +37,7 @@ class ContabilidadeController extends Controller
     /** Mesmo conjunto de `PermissaoNfe::REENVIAR`, mais o superadmin. */
     public const PODE_ENVIAR = ['superadmin', 'nfebrasil.emit.manage', 'fiscal.nfe.acoes'];
 
-    public function __construct(private readonly PacoteXmlContadorService $pacote) {}
+    public function __construct(private readonly PacoteXmlContadorService $pacote, private readonly ConferenciaDoMesService $conferencia) {}
 
     /** GET /fiscal/contabilidade/resumo?competencia=AAAA-MM */
     public function resumo(Request $request): JsonResponse
@@ -58,7 +59,7 @@ class ContabilidadeController extends Controller
             'competencia'  => $competencia,
             'competencias' => $this->competencias(),
             'contador'     => $contador ? ['nome' => (string) $contador->nome, 'email' => (string) $contador->email] : null,
-            'validacoes'   => $this->validacoes($businessId, $conteudo, $contador !== null),
+            'validacoes'   => $this->validacoes($businessId, $conteudo, $contador !== null, $this->conferencia->numerosPulados($businessId, $competencia)),
             'conteudo'     => $conteudo,
             'historico'    => $envios->map(fn ($e) => [
                 'competencia' => (string) $e->competencia,
@@ -83,13 +84,25 @@ class ContabilidadeController extends Controller
         $p = $this->pacote->montar($this->empresa(), $competencia);
         if ($p['zip'] === null) {
             return response()->json([
-                'message' => 'Nenhuma nota autorizada ou cancelada em ' . $this->rotulo($competencia) . '.',
+                'message' => $this->semNotas($this->rotulo($competencia)),
             ], 422);
         }
 
         return response()
             ->download($p['zip'], 'xml-contador-' . $competencia . '.zip', ['Content-Type' => 'application/zip'])
             ->deleteFileAfterSend();
+    }
+
+    /** GET /fiscal/contabilidade/relatorio?competencia=AAAA-MM — as notas do mês com o imposto de cada uma, em CSV. */
+    public function relatorio(Request $request): Response
+    {
+        $this->exigir(self::PODE_ENVIAR);
+        $competencia = $this->competencia($request);
+
+        return response($this->conferencia->csv($this->empresa(), $competencia), 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="notas-' . $competencia . '.csv"',
+        ]);
     }
 
     /** POST /fiscal/contabilidade/enviar {competencia, reenviar?} — e-mail ao contador cadastrado. */
@@ -105,31 +118,42 @@ class ContabilidadeController extends Controller
             'enviado'      => response()->json(['status' => $status, 'message' => "Pacote de {$mes} enviado ao contador."]),
             'ja_enviado'   => response()->json(['status' => $status, 'message' => "O pacote de {$mes} já foi enviado. Confirme para enviar de novo."], 409),
             'sem_contador' => response()->json(['status' => $status, 'message' => 'Cadastre o contador em Fiscal › Configurações antes de enviar.'], 422),
-            'sem_notas'    => response()->json(['status' => $status, 'message' => "Nenhuma nota autorizada ou cancelada em {$mes}."], 422),
+            'sem_notas'    => response()->json(['status' => $status, 'message' => $this->semNotas($mes)], 422),
             default        => response()->json(['status' => $status, 'message' => 'O e-mail não saiu. A falha ficou no histórico; tente de novo.'], 502),
         };
     }
 
     /**
-     * Pré-checagem do pacote, na ordem do protótipo: notas que entram, notas que ficam fora,
-     * certificado e contador. Só o "nada a enviar" bloqueia; o resto avisa.
+     * Pré-checagem do pacote, na ordem do protótipo: notas que entram, notas que ficam fora
+     * (de teste e recusadas), certificado e contador. Só o "nada a enviar" bloqueia; o resto avisa.
      *
-     * @param  array{nfe: int, nfce: int, canceladas: int, fora: int}  $c
+     * @param  array{nfe: int, nfce: int, canceladas: int, fora: int, teste: int}  $c
+     * @param  list<array{modelo:string,serie:string,de:int,ate:int}>  $pulados
      * @return list<array{ok: bool|string, label: string, action?: string, goto?: string}>
      */
-    protected function validacoes(int $businessId, array $c, bool $temContador): array
+    protected function validacoes(int $businessId, array $c, bool $temContador, array $pulados = []): array
     {
         $autorizadas = $c['nfe'] + $c['nfce'];
         $v = [];
 
         $v[] = $autorizadas + $c['canceladas'] === 0
-            ? ['ok' => false, 'label' => 'Nenhuma nota autorizada ou cancelada no período — não há o que enviar']
+            ? ['ok' => false, 'label' => ($c['teste'] > 0 ? 'Nenhuma nota com valor fiscal no período' : 'Nenhuma nota autorizada ou cancelada no período') . ' — não há o que enviar']
             : ['ok' => true, 'label' => $this->plural($autorizadas, 'nota autorizada', 'notas autorizadas') . ' no período'
                 . ($c['canceladas'] > 0 ? ' e ' . $this->plural($c['canceladas'], 'cancelada', 'canceladas') : '')];
+
+        if ($c['teste'] > 0) {
+            $v[] = ['ok' => 'warn', 'label' => $this->plural($c['teste'], 'nota de teste (homologação) — não entra', 'notas de teste (homologação) — não entram') . ' no pacote'];
+        }
 
         if ($c['fora'] > 0) {
             $v[] = ['ok' => 'warn', 'label' => $this->plural($c['fora'], 'nota rejeitada ou sem resposta', 'notas rejeitadas ou sem resposta') . ' — não entram no pacote',
                 'action' => 'Ver rejeitadas', 'goto' => '/fiscal/nfe?status=rejeitadas'];
+        }
+
+        foreach (array_slice($pulados, 0, 5) as $p) {
+            $v[] = ['ok' => 'warn', 'label' => ($p['de'] === $p['ate'] ? "Número {$p['de']} pulado" : "Números {$p['de']} a {$p['ate']} pulados")
+                . ' na série ' . $p['serie'] . ' de ' . ($p['modelo'] === '65' ? 'NFC-e' : 'NF-e') . '. Inutilize se não houver nota com ele',
+                'action' => 'Inutilizar', 'goto' => '/fiscal/nfe?inutilizar=' . $p['modelo'] . '-' . $p['serie'] . '-' . $p['de'] . '-' . $p['ate']];
         }
 
         $cert = NfeCertificado::query()
@@ -189,6 +213,11 @@ class ContabilidadeController extends Controller
     protected function dataCurta(mixed $quando): ?string
     {
         return $quando ? CarbonImmutable::parse($quando)->format('d/m H:i') : null;
+    }
+
+    protected function semNotas(string $mes): string
+    {
+        return "Nenhuma nota autorizada ou cancelada, com valor fiscal, em {$mes}.";
     }
 
     protected function plural(int $n, string $um, string $varios): string

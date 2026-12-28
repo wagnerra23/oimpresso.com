@@ -5,7 +5,7 @@
   "generated_from": {
     "catalog": {
       "path": "memory/governance/catalog.json",
-      "stats": 53
+      "stats": null
     },
     "grades": {
       "path": null,
@@ -15,7 +15,7 @@
     },
     "vital_signs": {
       "path": "memory/governance/vital-signs.json",
-      "generated_at": "2026-12-21"
+      "generated_at": "2026-12-27"
     }
   },
   "stats": {
@@ -28,13 +28,14 @@
       "Configuracoes",
       "Discount",
       "Documentacao",
+      "Estoque",
       "Fluxos",
       "Funcoes",
+      "Gestao",
       "Home",
       "ImportSales",
       "Modules",
       "NotificationTemplate",
-      "Plataforma",
       "Purchase",
       "PurchaseOrder",
       "PurchaseRequisition",
@@ -42,11 +43,13 @@
       "Relatorios",
       "Report",
       "SalesOrder",
+      "Seguranca",
       "SellReturn",
       "Site",
       "StockAdjustment",
       "StockTransfer",
       "Suporte",
+      "Suprimentos",
       "TransactionPayment",
       "User",
       "Usuarios",
@@ -81,7 +84,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 0,
@@ -382,7 +385,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 89
+          "idade_max_dias": 95
         },
         "graph": {
           "depends_on": 1,
@@ -476,7 +479,7 @@
           "matched": true,
           "ns": "Patrimonio",
           "via": "direto",
-          "telas": 5,
+          "telas": 6,
           "com_scorecard": 5,
           "nota_media": 78,
           "nota_min": 75,
@@ -484,7 +487,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 89
+          "idade_max_dias": 95
         },
         "graph": {
           "depends_on": 3,
@@ -494,7 +497,7 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 6,
-          "components": 14,
+          "components": 15,
           "dangling_edges": 0,
           "connected": true
         },
@@ -586,7 +589,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 15
+          "idade_max_dias": 21
         },
         "graph": {
           "depends_on": 12,
@@ -596,13 +599,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 57,
+          "components": 60,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-06",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -688,7 +691,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 4,
@@ -704,7 +707,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-16",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -783,14 +786,14 @@
           "ns": "Captacao",
           "via": "direto",
           "telas": 7,
-          "com_scorecard": 0,
-          "nota_media": null,
-          "nota_min": null,
-          "pior_tela": null,
+          "com_scorecard": 7,
+          "nota_media": 75,
+          "nota_min": 68,
+          "pior_tela": "Captacao/Projeto",
           "charter_pct": 100,
           "casos_pct": 100,
-          "stale": true,
-          "idade_max_dias": null
+          "stale": false,
+          "idade_max_dias": 3
         },
         "graph": {
           "depends_on": 4,
@@ -800,13 +803,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 2,
           "governed_by_adr": 0,
-          "components": 17,
+          "components": 18,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-03",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -859,14 +862,14 @@
         },
         {
           "key": "no_stale_screens",
-          "ok": false,
+          "ok": true,
           "rot": "nenhuma tela stale"
         }
       ],
       "maturity": {
-        "passed": 6,
+        "passed": 7,
         "applicable": 8,
-        "ratio": 0.75,
+        "ratio": 0.88,
         "level": "prata"
       }
     },
@@ -885,14 +888,14 @@
           "ns": "Cliente",
           "via": "direto",
           "telas": 8,
-          "com_scorecard": 7,
+          "com_scorecard": 8,
           "nota_media": 79,
           "nota_min": 72,
           "pior_tela": "Cliente/Map",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 0,
@@ -994,23 +997,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 9
+          "idade_max_dias": 15
         },
         "graph": {
-          "depends_on": 3,
+          "depends_on": 4,
           "dependents": 0,
           "provides_api": 4,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 13,
+          "components": 16,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-03",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1112,7 +1115,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-11",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1188,9 +1191,9 @@
         "grade": null,
         "screens": {
           "matched": true,
-          "ns": "Compras",
+          "ns": "Compras + Loja",
           "via": "direto",
-          "telas": 1,
+          "telas": 49,
           "com_scorecard": 1,
           "nota_media": 73,
           "nota_min": 73,
@@ -1198,23 +1201,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 4,
-          "dependents": 2,
+          "dependents": 3,
           "provides_api": 1,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 22,
+          "components": 30,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-17",
+          "last_commit": "2026-12-22",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1285,38 +1288,38 @@
       "permission_prefix": "comvis.*",
       "charter_adr": "0121",
       "scope": "memory/requisitos/ComunicacaoVisual/SCOPE.md",
-      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS e FSM própria não existem; o catálogo de materiais e acabamentos existe (CatalogoController).",
+      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o apontamento de plotter na ficha da OS. Faturamento da OS existe e nasce desligado; FSM própria não existe; o catálogo de materiais e acabamentos existe (CatalogoController).",
       "signals": {
         "grade": null,
         "screens": {
           "matched": true,
           "ns": "ComunicacaoVisual",
           "via": "direto",
-          "telas": 7,
-          "com_scorecard": 3,
-          "nota_media": 76,
-          "nota_min": 74,
-          "pior_tela": "ComunicacaoVisual/Agenda",
+          "telas": 23,
+          "com_scorecard": 7,
+          "nota_media": 72,
+          "nota_min": 65,
+          "pior_tela": "ComunicacaoVisual/Materiais",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 40
+          "idade_max_dias": 46
         },
         "graph": {
-          "depends_on": 4,
+          "depends_on": 5,
           "dependents": 3,
           "provides_api": 1,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 4,
-          "components": 31,
+          "components": 64,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-11",
+          "last_commit": "2026-12-24",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1384,10 +1387,10 @@
       "id": "Connector",
       "trust": "L0",
       "owner": "wagner",
-      "permission_prefix": "connector.*",
+      "permission_prefix": "superadmin",
       "charter_adr": "0080",
       "scope": "memory/requisitos/Connector/SCOPE.md",
-      "purpose": "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a consumidores de fora — app POS móvel e integrações — e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração.",
+      "purpose": "Porta REST externa única do oimpresso (Passport auth:api, contrato congelado): expõe o núcleo do ERP a integrações de fora, avisa sistemas externos da venda finalizada (webhook de saída) e sustenta o handshake de licenciamento, registro e versão dos clientes Delphi WR Comercial em migração.",
       "signals": {
         "grade": null,
         "screens": {
@@ -1405,20 +1408,20 @@
           "idade_max_dias": null
         },
         "graph": {
-          "depends_on": 3,
-          "dependents": 2,
+          "depends_on": 9,
+          "dependents": 3,
           "provides_api": 1,
-          "owns_tables": 0,
+          "owns_tables": 2,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 30,
+          "components": 40,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-10-27",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1504,7 +1507,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 15
+          "idade_max_dias": 21
         },
         "graph": {
           "depends_on": 5,
@@ -1598,31 +1601,31 @@
           "matched": true,
           "ns": "Crm",
           "via": "direto",
-          "telas": 15,
+          "telas": 24,
           "com_scorecard": 15,
           "nota_media": 83,
           "nota_min": 80,
           "pior_tela": "Crm/Pedidos/Index",
           "charter_pct": 100,
           "casos_pct": 100,
-          "stale": false,
-          "idade_max_dias": 7
+          "stale": true,
+          "idade_max_dias": 13
         },
         "graph": {
           "depends_on": 3,
-          "dependents": 0,
+          "dependents": 1,
           "provides_api": 3,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 29,
+          "components": 40,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-14",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1675,15 +1678,15 @@
         },
         {
           "key": "no_stale_screens",
-          "ok": true,
+          "ok": false,
           "rot": "nenhuma tela stale"
         }
       ],
       "maturity": {
-        "passed": 8,
+        "passed": 7,
         "applicable": 8,
-        "ratio": 1,
-        "level": "ouro"
+        "ratio": 0.88,
+        "level": "prata"
       }
     },
     {
@@ -1803,14 +1806,14 @@
           "ns": "Direitos",
           "via": "direto",
           "telas": 5,
-          "com_scorecard": 0,
-          "nota_media": null,
-          "nota_min": null,
-          "pior_tela": null,
+          "com_scorecard": 5,
+          "nota_media": 78,
+          "nota_min": 76,
+          "pior_tela": "Direitos/Documento",
           "charter_pct": 100,
           "casos_pct": 100,
-          "stale": true,
-          "idade_max_dias": null
+          "stale": false,
+          "idade_max_dias": 3
         },
         "graph": {
           "depends_on": 3,
@@ -1879,14 +1882,14 @@
         },
         {
           "key": "no_stale_screens",
-          "ok": false,
+          "ok": true,
           "rot": "nenhuma tela stale"
         }
       ],
       "maturity": {
-        "passed": 6,
+        "passed": 7,
         "applicable": 8,
-        "ratio": 0.75,
+        "ratio": 0.88,
         "level": "prata"
       }
     },
@@ -2014,7 +2017,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 9
+          "idade_max_dias": 15
         },
         "graph": {
           "depends_on": 0,
@@ -2030,7 +2033,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-14",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2108,7 +2111,7 @@
           "matched": true,
           "ns": "Financeiro",
           "via": "direto",
-          "telas": 22,
+          "telas": 25,
           "com_scorecard": 21,
           "nota_media": 82,
           "nota_min": 75,
@@ -2116,23 +2119,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 4,
-          "dependents": 10,
+          "dependents": 15,
           "provides_api": 3,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 31,
+          "components": 36,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-20",
+          "last_commit": "2026-12-24",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2210,7 +2213,7 @@
           "matched": true,
           "ns": "Fiscal",
           "via": "direto",
-          "telas": 8,
+          "telas": 10,
           "com_scorecard": 7,
           "nota_media": 80,
           "nota_min": 76,
@@ -2218,23 +2221,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
-          "depends_on": 6,
+          "depends_on": 7,
           "dependents": 3,
           "provides_api": 1,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 7,
-          "components": 22,
+          "components": 35,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-21",
+          "last_commit": "2026-12-24",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2315,12 +2318,12 @@
           "telas": 21,
           "com_scorecard": 21,
           "nota_media": 81,
-          "nota_min": 78,
-          "pior_tela": "Fisio/Pesquisa/Index",
+          "nota_min": 79,
+          "pior_tela": "Fisio/Fiscal/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 9
+          "idade_max_dias": 14
         },
         "graph": {
           "depends_on": 12,
@@ -2330,13 +2333,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 71,
+          "components": 72,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-03",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2802,15 +2805,15 @@
           "matched": true,
           "ns": "Forja + team-mcp",
           "via": "direto",
-          "telas": 13,
-          "com_scorecard": 9,
-          "nota_media": 77,
-          "nota_min": 72,
-          "pior_tela": "team-mcp/Team/Index",
+          "telas": 14,
+          "com_scorecard": 13,
+          "nota_media": 74,
+          "nota_min": 66,
+          "pior_tela": "Forja/Motor/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 7,
@@ -2820,13 +2823,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 4,
-          "components": 37,
+          "components": 40,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-09-15",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2912,7 +2915,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 5,
@@ -2928,7 +2931,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-03",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3006,7 +3009,7 @@
           "matched": true,
           "ns": "Jana",
           "via": "direto",
-          "telas": 8,
+          "telas": 10,
           "com_scorecard": 8,
           "nota_media": 77,
           "nota_min": 72,
@@ -3014,23 +3017,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 8,
-          "dependents": 10,
+          "dependents": 11,
           "provides_api": 4,
           "owns_tables": 13,
           "owns_legacy_views": 13,
           "consumes_tables": 0,
           "governed_by_adr": 6,
-          "components": 18,
+          "components": 20,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-17",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3116,23 +3119,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 9
+          "idade_max_dias": 15
         },
         "graph": {
-          "depends_on": 3,
+          "depends_on": 4,
           "dependents": 2,
           "provides_api": 0,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 2,
-          "components": 19,
+          "components": 22,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-08",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3218,7 +3221,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 7,
@@ -3313,14 +3316,14 @@
           "ns": "LinhaCuidado",
           "via": "direto",
           "telas": 4,
-          "com_scorecard": 0,
-          "nota_media": null,
-          "nota_min": null,
-          "pior_tela": null,
+          "com_scorecard": 4,
+          "nota_media": 70,
+          "nota_min": 65,
+          "pior_tela": "LinhaCuidado/Plano",
           "charter_pct": 100,
           "casos_pct": 100,
-          "stale": true,
-          "idade_max_dias": null
+          "stale": false,
+          "idade_max_dias": 3
         },
         "graph": {
           "depends_on": 3,
@@ -3389,14 +3392,14 @@
         },
         {
           "key": "no_stale_screens",
-          "ok": false,
+          "ok": true,
           "rot": "nenhuma tela stale"
         }
       ],
       "maturity": {
-        "passed": 6,
+        "passed": 7,
         "applicable": 8,
-        "ratio": 0.75,
+        "ratio": 0.88,
         "level": "prata"
       }
     },
@@ -3415,14 +3418,14 @@
           "ns": "Manufacturing",
           "via": "direto",
           "telas": 6,
-          "com_scorecard": 1,
-          "nota_media": 72,
-          "nota_min": 72,
-          "pior_tela": "Manufacturing/Index",
+          "com_scorecard": 6,
+          "nota_media": 69,
+          "nota_min": 66,
+          "pior_tela": "Manufacturing/Report",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 4,
@@ -3432,7 +3435,7 @@
           "owns_legacy_views": 0,
           "consumes_tables": 11,
           "governed_by_adr": 4,
-          "components": 12,
+          "components": 13,
           "dangling_edges": 0,
           "connected": true
         },
@@ -3528,7 +3531,7 @@
         },
         "graph": {
           "depends_on": 3,
-          "dependents": 0,
+          "dependents": 1,
           "provides_api": 4,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -3728,10 +3731,10 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
-          "depends_on": 8,
+          "depends_on": 9,
           "dependents": 14,
           "provides_api": 5,
           "owns_tables": 22,
@@ -3744,7 +3747,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-23",
+          "last_commit": "2026-12-24",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3830,7 +3833,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 6,
@@ -3846,7 +3849,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-18",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3932,7 +3935,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 9
+          "idade_max_dias": 15
         },
         "graph": {
           "depends_on": 2,
@@ -4141,13 +4144,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 1,
-          "components": 5,
+          "components": 6,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-08",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4226,18 +4229,18 @@
           "ns": "Officeimpresso",
           "via": "direto",
           "telas": 6,
-          "com_scorecard": 2,
-          "nota_media": 75,
-          "nota_min": 74,
-          "pior_tela": "Officeimpresso/Logs/Timeline",
+          "com_scorecard": 6,
+          "nota_media": 70,
+          "nota_min": 65,
+          "pior_tela": "Officeimpresso/Clientes/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 89
+          "idade_max_dias": 95
         },
         "graph": {
           "depends_on": 6,
-          "dependents": 1,
+          "dependents": 3,
           "provides_api": 2,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -4249,7 +4252,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-21",
+          "last_commit": "2026-12-22",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4327,7 +4330,7 @@
           "matched": true,
           "ns": "OficinaAuto",
           "via": "direto",
-          "telas": 9,
+          "telas": 17,
           "com_scorecard": 9,
           "nota_media": 80,
           "nota_min": 76,
@@ -4335,23 +4338,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 171
+          "idade_max_dias": 177
         },
         "graph": {
-          "depends_on": 3,
+          "depends_on": 5,
           "dependents": 0,
-          "provides_api": 2,
+          "provides_api": 5,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 5,
-          "components": 12,
+          "components": 22,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-07",
+          "last_commit": "2026-12-24",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4437,7 +4440,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 171
+          "idade_max_dias": 177
         },
         "graph": {
           "depends_on": 7,
@@ -4447,13 +4450,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 6,
-          "components": 32,
+          "components": 35,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-09-07",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4539,11 +4542,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 15
+          "idade_max_dias": 21
         },
         "graph": {
           "depends_on": 4,
-          "dependents": 1,
+          "dependents": 2,
           "provides_api": 6,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -4555,7 +4558,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-14",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4634,14 +4637,14 @@
           "ns": "Producao",
           "via": "direto",
           "telas": 8,
-          "com_scorecard": 0,
-          "nota_media": null,
-          "nota_min": null,
-          "pior_tela": null,
+          "com_scorecard": 8,
+          "nota_media": 77,
+          "nota_min": 75,
+          "pior_tela": "Producao/LucroPorOs/Index",
           "charter_pct": 100,
           "casos_pct": 100,
-          "stale": true,
-          "idade_max_dias": null
+          "stale": false,
+          "idade_max_dias": 3
         },
         "graph": {
           "depends_on": 2,
@@ -4651,13 +4654,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 40,
+          "components": 41,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-16",
+          "last_commit": "2026-12-22",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4710,14 +4713,14 @@
         },
         {
           "key": "no_stale_screens",
-          "ok": false,
+          "ok": true,
           "rot": "nenhuma tela stale"
         }
       ],
       "maturity": {
-        "passed": 6,
+        "passed": 7,
         "applicable": 8,
-        "ratio": 0.75,
+        "ratio": 0.88,
         "level": "prata"
       }
     },
@@ -4743,7 +4746,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 39
+          "idade_max_dias": 45
         },
         "graph": {
           "depends_on": 0,
@@ -4838,14 +4841,14 @@
           "ns": "Produto",
           "via": "direto",
           "telas": 11,
-          "com_scorecard": 7,
-          "nota_media": 80,
-          "nota_min": 70,
-          "pior_tela": "Produto/Show",
+          "com_scorecard": 11,
+          "nota_media": 76,
+          "nota_min": 64,
+          "pior_tela": "Produto/Etiquetas/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 0,
@@ -4861,7 +4864,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-16",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5138,7 +5141,7 @@
           "matched": true,
           "ns": "RecurringBilling",
           "via": "direto",
-          "telas": 6,
+          "telas": 8,
           "com_scorecard": 6,
           "nota_media": 88,
           "nota_min": 86,
@@ -5146,23 +5149,23 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
-          "depends_on": 7,
-          "dependents": 6,
+          "depends_on": 9,
+          "dependents": 7,
           "provides_api": 6,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 3,
-          "components": 11,
+          "components": 13,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-19",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5248,7 +5251,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 3,
@@ -5264,7 +5267,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-14",
+          "last_commit": "2026-12-22",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5343,14 +5346,14 @@
           "ns": "Restaurante",
           "via": "direto",
           "telas": 5,
-          "com_scorecard": 0,
-          "nota_media": null,
-          "nota_min": null,
-          "pior_tela": null,
+          "com_scorecard": 5,
+          "nota_media": 67,
+          "nota_min": 65,
+          "pior_tela": "Restaurante/Pedidos/Index",
           "charter_pct": 100,
           "casos_pct": 100,
-          "stale": true,
-          "idade_max_dias": null
+          "stale": false,
+          "idade_max_dias": 3
         },
         "graph": {
           "depends_on": 0,
@@ -5366,7 +5369,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-17",
+          "last_commit": "2026-12-22",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5419,14 +5422,14 @@
         },
         {
           "key": "no_stale_screens",
-          "ok": false,
+          "ok": true,
           "rot": "nenhuma tela stale"
         }
       ],
       "maturity": {
-        "passed": 6,
+        "passed": 7,
         "applicable": 8,
-        "ratio": 0.75,
+        "ratio": 0.88,
         "level": "prata"
       }
     },
@@ -5445,14 +5448,14 @@
           "ns": "Sells",
           "via": "direto",
           "telas": 13,
-          "com_scorecard": 9,
-          "nota_media": 82,
-          "nota_min": 76,
-          "pior_tela": "Sells/Caixa/Index",
+          "com_scorecard": 13,
+          "nota_media": 78,
+          "nota_min": 62,
+          "pior_tela": "Sells/Pos/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 0,
@@ -5468,7 +5471,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-15",
+          "last_commit": "2026-12-24",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5945,30 +5948,30 @@
           "ns": "superadmin",
           "via": "direto",
           "telas": 11,
-          "com_scorecard": 4,
-          "nota_media": 76,
-          "nota_min": 74,
-          "pior_tela": "superadmin/Negocios/Index",
+          "com_scorecard": 9,
+          "nota_media": 71,
+          "nota_min": 63,
+          "pior_tela": "superadmin/Paginas/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 89
+          "idade_max_dias": 95
         },
         "graph": {
           "depends_on": 7,
-          "dependents": 5,
+          "dependents": 6,
           "provides_api": 6,
           "owns_tables": 4,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 6,
-          "components": 14,
+          "components": 16,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-03",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -6149,14 +6152,14 @@
           "ns": "Vestuario",
           "via": "direto",
           "telas": 2,
-          "com_scorecard": 1,
-          "nota_media": 75,
-          "nota_min": 75,
+          "com_scorecard": 2,
+          "nota_media": 81,
+          "nota_min": 79,
           "pior_tela": "Vestuario/Etiquetas/Index",
           "charter_pct": 100,
           "casos_pct": 100,
-          "stale": true,
-          "idade_max_dias": 169
+          "stale": false,
+          "idade_max_dias": 5
         },
         "graph": {
           "depends_on": 3,
@@ -6225,15 +6228,15 @@
         },
         {
           "key": "no_stale_screens",
-          "ok": false,
+          "ok": true,
           "rot": "nenhuma tela stale"
         }
       ],
       "maturity": {
-        "passed": 7,
+        "passed": 8,
         "applicable": 8,
-        "ratio": 0.88,
-        "level": "prata"
+        "ratio": 1,
+        "level": "ouro"
       }
     },
     {
@@ -6243,7 +6246,7 @@
       "permission_prefix": "",
       "charter_adr": "",
       "scope": "memory/requisitos/VozDoCliente/SCOPE.md",
-      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. Hoje entrega só isso — a caixa é leitura sem ação de triagem, o roteamento por módulo não está ligado, e ainda não existe chamador do endpoint de gravação no frontend.",
+      "purpose": "Recebe e guarda o relato de quem opera o ERP, dentro do login: texto literal (nunca reescrito), a URL da tela onde a dor aconteceu, severidade auto-declarada e autor, deduplicado por texto e escopado ao business. É a porta do módulo Chamados (ADR 0507): publica os itens Chamados e Equipe do menu, aceita o chamado (que vira o trabalho CHAM de mesmo número), pergunta, responde a quem relatou, fecha com motivo, reabre e acompanha o trabalho (ADR 0509). O roteamento por módulo não está ligado.",
       "signals": {
         "grade": null,
         "screens": {
@@ -6268,13 +6271,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 5,
+          "components": 11,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-11",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -6352,31 +6355,31 @@
           "matched": true,
           "ns": "Whatsapp + Atendimento",
           "via": "direto",
-          "telas": 11,
+          "telas": 12,
           "com_scorecard": 10,
-          "nota_media": 81,
+          "nota_media": 82,
           "nota_min": 74,
           "pior_tela": "Whatsapp/Templates/Index",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 175
         },
         "graph": {
           "depends_on": 8,
-          "dependents": 6,
+          "dependents": 7,
           "provides_api": 5,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 33,
+          "components": 39,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-21",
+          "last_commit": "2026-12-25",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -6465,20 +6468,20 @@
           "idade_max_dias": null
         },
         "graph": {
-          "depends_on": 3,
+          "depends_on": 4,
           "dependents": 1,
           "provides_api": 2,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
-          "governed_by_adr": 3,
+          "governed_by_adr": 5,
           "components": 4,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-10-27",
+          "last_commit": "2026-12-23",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {

@@ -3,11 +3,11 @@ import { test, expect, type Page } from '@playwright/test';
 // E2E de comportamento — OS FUNCIONAL fim-a-fim (PACOTE QUALIDADE-9 PR-1 · ADR 0264 G-3).
 // Fonte do contrato: resources/js/Pages/OficinaAuto/ServiceOrders/Board.casos.md (re-ancorado Onda Q2)
 //   UC-11 (caminho da Larissa): criar OS (cliente+veículo) → DVI com semáforo → foto no
-//   laudo → pedir aprovação → avançar etapa (executar) → imprimir A4.
+//   laudo → lançar a mão de obra → pedir aprovação → avançar etapa (executar) → imprimir A4.
 //
 // A APROVAÇÃO DO CLIENTE em si acontece fora da tela (link público + PIN via WhatsApp,
 // rota /aprovar-os/{token} — AprovacaoOsController). Aqui provamos o lado Larissa:
-// o gate muda pra "Aguardando aprovação" e a execução avança via gate de etapa
+// o pedido fica registrado e a execução avança via gate de etapa
 // (override de responsável registrado na trilha quando a checklist bloqueia).
 //
 // Locators RESILIENTES — label/role/text que já EXISTEM nos componentes. NUNCA classe
@@ -21,7 +21,7 @@ const PLACA = `QA9${String(Date.now()).slice(-4)}`; // única por run; DB do CI 
 test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () => {
   test.setTimeout(180_000);
 
-  test('UC-11 · criar veículo → criar OS → DVI semáforo → foto → pedir aprovação → avançar → imprimir', async ({ page }) => {
+  test('UC-11 · criar veículo → criar OS → DVI semáforo → foto → mão de obra → pedir aprovação → avançar → imprimir', async ({ page }) => {
     // Stub de window.print em TODOS os frames (o print real dispara no iframe oculto
     // via contentWindow.print() — headless não tem diálogo de impressão).
     await page.addInitScript(() => {
@@ -41,10 +41,9 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     // ── 2. Criar a OS (veículo + tipo + cliente) ───────────────────────────────
     await page.goto('/oficina-auto/ordens-servico/create');
 
-    // Veículo (combobox shadcn Command)
-    await page.getByRole('combobox').filter({ hasText: /Selecione um veículo/i }).click();
-    await page.getByPlaceholder(/Buscar por placa ou tipo/i).fill(PLACA);
-    await page.getByRole('option', { name: new RegExp(PLACA, 'i') }).first().click();
+    // Veículo (busca com até cinco resultados)
+    await page.getByLabel(/Buscar por placa, modelo ou cliente/i).fill(PLACA);
+    await page.getByRole('list', { name: 'Veículos encontrados' }).getByRole('button', { name: new RegExp(PLACA, 'i') }).first().click();
 
     // Tipo de OS = Mecânica (usa o quadro de etapas Recepção → Pronto p/ retirar)
     await page.locator('#order_type').click();
@@ -60,8 +59,8 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     await page.getByPlaceholder(/Buscar cliente/i).fill('Walk');
     await page.getByRole('option', { name: /Walk-In Customer/i }).first().click();
 
-    await page.getByLabel(/Defeito \/ Observações/i).fill('E2E UC-11 — barulho no freio dianteiro.');
-    await page.getByRole('button', { name: /Criar OS/i }).click();
+    await page.locator('#notes').fill('E2E UC-11 — barulho no freio dianteiro.');
+    await page.getByRole('button', { name: /Abrir OS/i }).click();
     // Sucesso REAL = redirect pro Show da OS (/ordens-servico/{id}). Sem isso o resto do
     // fluxo falha longe da causa (lição do run 27273605033: falha silenciosa de submit
     // só apareceu no drawer, 3 passos depois).
@@ -72,7 +71,7 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
     // (ServiceOrders/Board.tsx — workspace unificado #2551); o goto prova o redirect.
     await page.goto('/oficina-auto/producao-oficina');
     await page.waitForLoadState('networkidle');
-    const busca = page.getByPlaceholder(/Buscar OS, placa ou cliente/i);
+    const busca = page.getByPlaceholder(/Placa, cliente, serviço ou número/i);
     await expect(busca).toBeVisible();
     await busca.fill(PLACA);
 
@@ -85,7 +84,8 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
 
     // Drawer rico aberto — seções canônicas do charter visíveis.
     const drawer = page.getByRole('dialog');
-    await expect(drawer.getByText('Fotos & Laudo')).toBeVisible();
+    await expect(drawer.getByRole('tab', { name: /Vistoria e fotos/ })).toBeVisible();
+    await drawer.getByRole('tab', { name: /Vistoria e fotos/ }).click();
 
     // ── 4. Vistoria DVI com semáforo 1-toque (OS-V2-2) ─────────────────────────
     await drawer.getByRole('button', { name: /Adicionar primeiro item|^Item$/ }).first().click();
@@ -113,53 +113,59 @@ test.describe.serial('UC-11 · OS funcional fim-a-fim (caminho da Larissa)', () 
       'foto enviada deve aparecer no grid do laudo',
     ).toBeVisible({ timeout: 30_000 });
 
+    // ── 5b. Lançar a mão de obra: é o que o cliente vê, e sem item não há o que aprovar ──
+    await drawer.getByRole('tab', { name: 'Aprovação' }).click();
+    await expect(drawer.getByRole('button', { name: /Pedir aprovação/i })).toBeDisabled();
+    await drawer.getByRole('tab', { name: 'Serviço' }).click();
+    await drawer.getByRole('button', { name: 'Adicionar item' }).click();
+    const formItem = page.getByRole('dialog', { name: 'Adicionar item' });
+    await formItem.getByRole('button', { name: /Mão de obra/ }).click();
+    await formItem.getByLabel(/Descrição/).fill('Revisão do freio dianteiro');
+    await formItem.getByLabel(/Valor unit/).fill('120,00');
+    await formItem.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await expect(formItem).toBeHidden({ timeout: 15_000 });
+    await expect(drawer.getByText('Revisão do freio dianteiro').first()).toBeVisible({ timeout: 15_000 });
+
     // ── 6. Pedir aprovação do cliente (OS-V2-3 — gate hero) ────────────────────
+    await drawer.getByRole('tab', { name: 'Aprovação' }).click();
     await drawer.getByRole('button', { name: /Pedir aprovação/i }).click();
-    // .first(): o estado pending pinta 2 elementos (badge do header + barra do gate).
-    await expect(drawer.getByText(/Aguardando aprovação/i).first()).toBeVisible({ timeout: 15_000 });
+    // O cliente do teste pode não ter celular: a tela diz que o link saiu, ou entrega o link para copiar (UC-OSH-39).
+    const enviado = drawer.getByText(/Link enviado em|O link ainda não foi enviado|Pedido feito/).first();
+    const emMaos = drawer.getByTestId('aprovacao-em-maos');
+    await expect(enviado.or(emMaos).first()).toBeVisible({ timeout: 15_000 });
+    if (await emMaos.isVisible()) {
+      await expect(drawer.getByText(/Aguardando aprovação/).first()).toBeVisible();
+      await expect(emMaos.getByRole('button', { name: 'Copiar link' })).toBeVisible();
+    }
 
     // ── 7. Executar: avançar a etapa pelo gate (checklist ou override) ─────────
-    // Caminho feliz: CTA "Avançar p/ …" habilitado. Checklist bloqueando (ex.: aprovação
-    // pendente — o cliente aprova por WhatsApp fora desta tela): override de responsável,
+    // Caminho feliz: o botão da ação (os-avancar-etapa) habilitado. Conferência travando (ex.:
+    // aprovação pendente — o cliente aprova fora desta tela): override de responsável,
     // registrado na trilha (contrato do ServiceOrderStageGate).
-    // OS recém-criada ainda não está no pipeline FSM (run 27274647985): Larissa inicia
-    // o rastreio primeiro ("Iniciar pipeline FSM") e só então o gate oferece o avanço.
-    // O painel FSM re-monta após o pedido de aprovação (refetch) — isVisible() sem wait
-    // caía na janela de loading e pulava o clique (run 27275373607, zero POST no serve.log).
-    // "Avançar p/ “X”" é TEXTO indicador do StageGate; o BOTÃO chama pelo label da ação
-    // (ex.: "Iniciar diagnóstico" — run 27276890378). Extraímos o label do indicador.
-    const iniciarFsm = drawer.getByRole('button', { name: /Iniciar pipeline FSM/i });
-    const avancarHint = drawer.getByText(/Avançar p\//).first();
+    // OS recém-criada ainda não entrou no fluxo: Larissa clica "Iniciar o fluxo" e só então o
+    // próximo passo oferece o avanço. Esperamos um dos três: isVisible() sem espera caía na
+    // janela de carregamento e pulava o clique (run 27275373607).
+    const iniciar = drawer.getByRole('button', { name: 'Iniciar o fluxo' });
+    const avancar = drawer.getByTestId('os-avancar-etapa');
     const override = drawer.getByRole('button', { name: /Avançar mesmo assim/i });
-    await expect(
-      iniciarFsm.or(avancarHint).or(override).first(),
-      'painel FSM deve carregar (Iniciar pipeline OU gate de avanço)',
-    ).toBeVisible({ timeout: 30_000 });
-    if (await iniciarFsm.isVisible()) {
-      await iniciarFsm.click();
-      await expect(
-        avancarHint.or(override).first(),
-        'após iniciar o pipeline, o gate deve oferecer Avançar ou o override de responsável',
-      ).toBeVisible({ timeout: 30_000 });
+    await expect(iniciar.or(avancar).first(), 'o próximo passo deve carregar').toBeVisible({ timeout: 30_000 });
+    if (await iniciar.isVisible()) {
+      await iniciar.click();
+      await expect(avancar, 'depois de iniciar, o próximo passo oferece a ação da etapa').toBeVisible({ timeout: 30_000 });
     }
-    const hintText = (await avancarHint.isVisible()) ? await avancarHint.textContent() : null;
-    const acaoLabel = hintText?.match(/Avançar p\/\s*[“"]?(.+?)[”"]?\s*$/)?.[1] ?? null;
-    const acaoBtn = acaoLabel ? drawer.getByRole('button', { name: acaoLabel }).first() : null;
-    if (acaoBtn && (await acaoBtn.isEnabled().catch(() => false))) {
-      await acaoBtn.click();
-    } else {
-      await override.click();
-    }
-    // StageGate toast: "Etapa avançada." · FsmActionPanel: "Transição aplicada: …"
-    await expect(
-      page.getByText(/Etapa avançada|Transição aplicada/i).first(),
-    ).toBeVisible({ timeout: 15_000 });
+    // Enquanto a tela relê, o botão fica à mostra e desabilitado: só dá para escolher depois que ela termina.
+    await expect(async () => {
+      expect((await avancar.isEnabled()) || (await override.isVisible())).toBe(true);
+    }, 'o próximo passo termina de carregar').toPass({ timeout: 30_000 });
+    await (await avancar.isEnabled() ? avancar : override).click();
+    await expect(page.getByText(/A OS mudou de etapa/i).first()).toBeVisible({ timeout: 15_000 });
 
-    // Timeline auditável (OS-V2-4) registra a transição (quem · quando · de→pra).
-    await expect(drawer.getByText('Linha do tempo')).toBeVisible();
+    // Histórico (OS-V2-4) registra a transição (quem · quando · de→para).
+    await drawer.getByRole('tab', { name: 'Histórico' }).click();
+    await expect(drawer.getByRole('list', { name: 'Histórico da OS' }).getByRole('listitem').first()).toBeVisible({ timeout: 15_000 });
 
     // ── 8. Imprimir A4 (iframe oculto + print pelo parent) ─────────────────────
-    await drawer.getByRole('button', { name: /Imprimir OS/i }).click();
+    await drawer.getByRole('button', { name: 'Imprimir' }).click();
     await expect(page.locator('#service-order-print-iframe')).toBeAttached({ timeout: 15_000 });
     await expect(page.getByText(/Falha ao gerar impressão/i)).toHaveCount(0);
   });

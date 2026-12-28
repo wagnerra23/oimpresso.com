@@ -14,7 +14,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/integra-extras.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Configuracao]
-  divergence_from_blueprint: "aceita troca das chaves (só administrador); sincronização automática só liga/desliga; sem testar conexão"
+  divergence_from_blueprint: "aceita troca das chaves (só quem tem a permissão woocommerce.access_woocommerce_api_settings); sincronização automática só liga/desliga; sem testar conexão"
 related_runbook: memory/requisitos/Woocommerce/RUNBOOK-configuracao.md
 ---
 
@@ -48,7 +48,7 @@ Trocar a configuração da loja sem que as chaves dela cheguem à página.
 | # | Regra | Onde |
 |---|---|---|
 | R1 | Segredos viram booleanos; o resto da configuração vai como está salvo | `WoocommerceController::propsDaConfiguracao` |
-| R2 | Com `manter_segredos=1`, segredo vazio mantém o salvo; sem ele (Blade), apaga | `updateSettings` · `manterSegredosVazios` |
+| R2 | Com `manter_segredos=1`, segredo vazio mantém o salvo (a Blade também manda desde o lote 1.3); sem ele, apaga | `updateSettings` · `manterSegredosVazios` |
 | R3 | Locais e grupos de preço só do negócio da sessão; salvar grava só nele | `propsDaConfiguracao` · `updateSettings` |
 | R4 | Com a flag desligada, ou com `?classico=1`, a rota devolve a Blade | `apiSettings` (`usaTelaNova`) |
 | R5 | Acesso: `woocommerce.access_woocommerce_api_settings` | `WoocommerceAuthorizationService::ensureAcao` |

@@ -74,6 +74,8 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 $payload->certSenha,
                 config('nfse.assinatura_algoritmo') === 'sha1' ? OPENSSL_ALGO_SHA1 : OPENSSL_ALGO_SHA256,
             );
+        } catch (NfseException $e) {
+            throw $e; // o que falta é outra coisa (regime, código do serviço), e a mensagem já diz o quê
         } catch (\Throwable $e) {
             throw new CertificadoInvalidoException('Não foi possível assinar a DPS: ' . $e->getMessage());
         }
@@ -369,6 +371,11 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 // 1.02: finNFSe 0 = NFS-e regular (TSRTCFinNFSe, único valor).
                 'finNFSe'  => $v102 ? '0' : null,
                 'cLocEmi'  => $payload->municipioIbge,
+                'subst'    => $payload->substituiChave === null ? null : [
+                    'chSubstda' => $payload->substituiChave,
+                    'cMotivo'   => $payload->substituiCodigo,
+                    'xMotivo'   => $payload->substituiMotivo,
+                ],
                 'prest'    => [
                     'CNPJ'    => $cnpjPrestador,
                     'IM'      => $payload->prestadorIm ?: null,
@@ -388,26 +395,36 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 // 1.02: indDest 0 = o destinatário é o próprio tomador (TSRTCIndDest).
                 'indDest' => $v102 ? '0' : null,
                 'serv' => [
-                    'locPrest' => ['cLocPrestacao' => $payload->municipioIbge],
+                    'locPrest' => ['cLocPrestacao' => $payload->municipioPrestacao ?? $payload->municipioIbge],
                     'cServ'    => $cServ,
+                    'obra'     => $this->obra($payload),
                 ],
                 'valores' => [
                     'vServPrest' => ['vServ' => $this->dec($payload->valorServicos)],
+                    // Material fora da base do ISS: vDedRed na 1.01, vAjusteBC na 1.02.
+                    'vDedRed'    => $payload->deducaoCentavos > 0 && ! $v102 ? ['vDR' => $this->dec($payload->deducaoCentavos / 100)] : null,
+                    'vAjusteBC'  => $payload->deducaoCentavos > 0 && $v102 ? ['vAjusteBCISSQN' => $this->dec($payload->deducaoCentavos / 100)] : null,
                     'trib' => [
                         'tribMun' => [
                             'tribISSQN'  => '1', // 1 - Operação tributável
                             'tpRetISSQN' => $payload->issRetido ? '2' : '1', // 2 - Retido pelo tomador
-                            // pAliq omitido: no município do Sistema Nacional a alíquota é
-                            // parametrizada e "será fornecida pelo sistema" (XSD, TCTribMunicipal).
+                            // Optante do Simples com ISS retido: a alíquota tem de ir na nota (Resolução
+                            // CGSN 140/2018, art. 27, I); sem ela o cliente retém 5% (inciso V). Nos outros
+                            // casos fica de fora: no município do Sistema Nacional ela é parametrizada e
+                            // "será fornecida pelo sistema" (XSD, TCTribMunicipal).
+                            'pAliq' => $payload->issRetido && $this->opSimpNac($payload->regimePrestador) === '3'
+                                ? $this->dec($payload->aliquotaIss * 100) : null,
                         ],
                         // R-NFSE-003 — retenções federais, NT SE/CGNFS-e nº 007: PIS, COFINS e
                         // CSLL retidos vão SOMADOS em vRetCSLL; vPis/vCofins são débito próprio e
                         // não levam retido; tpRetPisCofins 3 = "PIS/COFINS/CSLL Retidos". Sem
                         // retenção o grupo (0-1) não vai. CST 01 = prestador em presumido/real,
                         // único caso com retenção — a confirmar com o contador.
-                        'tribFed' => $retido > 0 ? [
-                            'piscofins' => ['CST' => '01', 'tpRetPisCofins' => '3'],
-                            'vRetCSLL'  => $this->dec($retido / 100),
+                        'tribFed' => $retido + $payload->retInssCentavos + $payload->retIrrfCentavos > 0 ? [
+                            'piscofins' => $retido > 0 ? ['CST' => '01', 'tpRetPisCofins' => '3'] : null,
+                            'vRetCP'    => $payload->retInssCentavos > 0 ? $this->dec($payload->retInssCentavos / 100) : null,
+                            'vRetIRRF'  => $payload->retIrrfCentavos > 0 ? $this->dec($payload->retIrrfCentavos / 100) : null,
+                            'vRetCSLL'  => $retido > 0 ? $this->dec($retido / 100) : null,
                         ] : null,
                         // indTotTrib = 0: "Não informar nenhum valor estimado para os Tributos
                         // (Decreto 8.264/2014)" — valor fixo no XSD. O ME/EPP não pode usá-lo
@@ -423,14 +440,39 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
     }
 
 
+    /** Obra: o número dela no CNO, ou o endereço de onde foi feita (XSD, TCInfoObra). @return array<string,mixed>|null */
+    private function obra(NfseEmissaoPayload $payload): ?array
+    {
+        $o = $payload->obra;
+        if ($o === null) {
+            return null;
+        }
+
+        return ($o['cno'] ?? '') !== '' ? ['cObra' => $o['cno']]
+            : ['end' => ['CEP' => $o['cep'] ?? null, 'xLgr' => $o['endereco'] ?? null, 'nro' => $o['numero'] ?? null, 'xBairro' => $o['bairro'] ?? null]];
+    }
+
+    private function levaIbsCbs(NfseEmissaoPayload $payload): bool
+    {
+        $regime = $this->opSimpNac($payload->regimePrestador);
+        if ($regime !== '3') {
+            return $regime === '1';
+        }
+        $regra = (array) config('nfse.ibscbs_simples');
+        $depois = in_array(ltrim($payload->lc116Codigo, '0'), (array) ($regra['subitens_depois'] ?? []), true);
+
+        return $payload->competencia->toDateString() >= (string) ($regra[$depois ? 'depois' : 'desde'] ?? '9999-12-31');
+    }
+
     /**
      * Grupo IBSCBS da DPS (leiaute RTC, XSD v1.01 `TCRTCInfoIBSCBS`): só a classificação vai
      * na DPS — a Sefin calcula base, alíquotas e valores do IBS e da CBS.
      *
      * - Sem classificação nenhuma: o grupo não vai (opcional no XSD; a nota sai como antes).
      * - Classificação pela metade: erro, nunca um grupo incompleto rejeitado na Sefin.
-     * - Mesma postura da NF-e (ADR 0442): o regime normal leva o grupo; optante do Simples
-     *   Nacional fica fora em 2026.
+     * - O regime normal leva o grupo desde 2026 (ADR 0442). ME e EPP do Simples passam a levar pela
+     *   competência: 01/01/2027 ou, em quatro subitens, 01/03/2027 (Ato Conjunto RFB/CGIBS nº 4/2026,
+     *   art. 1º, § 1º, na redação do nº 7/2026). MEI não leva.
      *
      * finNFSe 0 = NFS-e regular · indFinal 0 = não é uso ou consumo pessoal (art. 57) ·
      * indDest 0 = o destinatário é o próprio tomador.
@@ -457,7 +499,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 throw new NfseException("IBS/CBS: {$nome} deve ter {$digitos} dígitos.", 'IBSCBS_INVALIDO');
             }
         }
-        if ($this->opSimpNac($payload->regimePrestador) !== '1') {
+        if (! $this->levaIbsCbs($payload)) {
             return null;
         }
 
@@ -511,7 +553,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
             'simples'                      => '3',
             'lucro_presumido', 'lucro_real' => '1',
             default => throw new NfseException(
-                'Regime tributário da empresa não configurado (Fiscal › Configuração) — a DPS exige opSimpNac.',
+                'Falta o regime tributário da empresa. Preencha em Fiscal, Configuração, e envie a nota de novo.',
                 'REGIME_AUSENTE',
             ),
         };

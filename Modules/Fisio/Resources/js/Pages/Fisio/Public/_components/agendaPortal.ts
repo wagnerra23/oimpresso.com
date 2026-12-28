@@ -1,5 +1,6 @@
 // Agenda do paciente no portal (US-FISIO-016): tipos e chamadas às rotas /fisio/p/{token}/agenda/*.
 // Contrato: memory/requisitos/Fisio/_telas/agenda-paciente.casos.md (UC-FPA-01..07).
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 
 export interface ConsultaPortal {
   id: number;
@@ -79,7 +80,7 @@ export function proximosDias(n: number, base = new Date()): { iso: string; seman
 
 /** "qui, 23/10 · 08:30". */
 export function quando(iso: string): string {
-  const d = new Date(iso);
+  const d = relogioDaEmpresa(iso);
   return `${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}, ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 

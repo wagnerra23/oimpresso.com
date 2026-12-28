@@ -1,18 +1,4 @@
 <?php
 
-use Illuminate\Http\Request;
-
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
-|
-*/
-
-Route::middleware('auth:api')->get('/cms', function (Request $request) {
-    return $request->user();
-});
+// O Cms não expõe API. O `GET /api/cms` do gerador de módulos (devolvia o usuário logado, sem
+// consumidor) saiu em 2026-12-22. O arquivo fica porque o RouteServiceProvider o carrega.

@@ -3,12 +3,14 @@
 namespace Modules\Cms\Entities;
 
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cms\Entities\Concerns\RegistraCamposAlterados;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class CmsPageMeta extends Model
 {
     use LogsActivity;
+    use RegistraCamposAlterados;
 
     /**
      * The attributes that aren't mass assignable.
@@ -27,10 +29,10 @@ class CmsPageMeta extends Model
      */
     public function getActivitylogOptions(): LogOptions
     {
+        // `meta_value` é texto livre: entra só pelo nome do campo.
         return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+            ->logOnly(['cms_page_id', 'meta_key'])
+            ->logOnlyDirty();
     }
 
     /**

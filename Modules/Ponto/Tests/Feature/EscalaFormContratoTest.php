@@ -45,6 +45,7 @@ uses(PontoTestCase::class);
  *
  * @see \Modules\Ponto\Http\Controllers\EscalaController::edit
  * @see \Modules\Ponto\Http\Controllers\EscalaController::update
+ * @covers-us US-PONTO-013
  */
 
 const ESCF_MARCADOR = 'SDD-ESCFORM-CONTRATO';

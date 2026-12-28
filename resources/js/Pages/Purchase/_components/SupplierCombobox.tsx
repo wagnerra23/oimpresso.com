@@ -10,11 +10,11 @@
 // server-side com debounce + AbortController.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, UserPlus, X } from 'lucide-react';
 import { Inline } from '@/Components/layout';
+import QuickAddCustomerSheet from '@/Pages/Sells/_components/QuickAddCustomerSheet';
 import {
   Command,
-  CommandEmpty,
   CommandInput,
   CommandItem,
   CommandList,
@@ -38,6 +38,8 @@ interface Props {
   onChange: (supplier: PickedSupplier | null) => void;
   disabled?: boolean;
   invalid?: boolean;
+  /** Quem tem `supplier.create` cadastra dali mesmo o fornecedor que não existe (UC-VLOJ-757). */
+  podeCadastrar?: boolean;
 }
 
 const DEBOUNCE_MS = 250;
@@ -48,7 +50,8 @@ function rotulo(r: SupplierRow): string {
   return r.business_name && r.business_name !== nome ? `${nome} — ${r.business_name}` : nome;
 }
 
-export default function SupplierCombobox({ value, onChange, disabled = false, invalid = false }: Props) {
+export default function SupplierCombobox({ value, onChange, disabled = false, invalid = false, podeCadastrar = false }: Props) {
+  const [cadastrando, setCadastrando] = useState<string | null>(null); // o nome digitado
   const [query, setQuery] = useState('');
   const [options, setOptions] = useState<PickedSupplier[]>([]);
   const [open, setOpen] = useState(false);
@@ -158,16 +161,26 @@ export default function SupplierCombobox({ value, onChange, disabled = false, in
         >
           {open && podeBuscar && (
             <>
-              {!loading && <CommandEmpty>Nenhum fornecedor encontrado para "{query}".</CommandEmpty>}
+              {!loading && options.length === 0 && <p role="status" className="py-4 text-center text-sm">Nenhum fornecedor encontrado para "{query}".</p>}
               {options.map((opt) => (
                 <CommandItem key={opt.id} value={String(opt.id)} onSelect={() => pick(opt)} className="text-[13px]">
                   <span className="truncate">{opt.label}</span>
                 </CommandItem>
               ))}
+              {podeCadastrar && !loading && (
+                <CommandItem value="cadastrar-fornecedor" onSelect={() => { setCadastrando(query.trim()); setOpen(false); }} className="text-[13px]">
+                  <UserPlus className="size-3.5" />
+                  <span className="truncate">Cadastrar “{query.trim()}” como fornecedor</span>
+                </CommandItem>
+              )}
             </>
           )}
         </CommandList>
       </Command>
+      {podeCadastrar && (
+        <QuickAddCustomerSheet papel="fornecedor" open={cadastrando !== null} prefillName={cadastrando ?? ''} onClose={() => setCadastrando(null)}
+          onCreated={(c) => pick({ id: c.id, label: c.text })} />
+      )}
     </div>
   );
 }

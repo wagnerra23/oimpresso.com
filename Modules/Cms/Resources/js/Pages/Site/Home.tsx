@@ -49,19 +49,15 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
       </Deferred>
 
       {/* Final CTA */}
-      <section className="relative isolate overflow-hidden border-t border-border bg-primary py-20 text-primary-foreground sm:py-24">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.18)_0%,_transparent_60%)]"
-        />
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Pronto pra ver o oimpresso rodando?
+      <section className="bg-primary py-20 text-primary-foreground sm:py-28">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 className="max-w-3xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+            Traga um orçamento seu para a demonstração.
           </h2>
-          <p className="mt-4 text-base text-primary-foreground/80">
+          <p className="mt-5 max-w-2xl text-lg text-primary-foreground/80">
             Em 30 minutos você vê o caminho do orçamento à instalação, com atendimento em português.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
             <Button size="lg" variant="secondary" asChild>
               <a href="/c/contact-us">Agendar demonstração</a>
             </Button>
@@ -71,7 +67,7 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
               asChild
               className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
             >
-              <a href="/c/contact-us">Tirar uma dúvida</a>
+              <a href="/pricing">Comparar planos</a>
             </Button>
           </div>
         </div>
@@ -80,6 +76,6 @@ function SiteHome({ page, testimonials, faqs, statistics }: SiteHomeProps) {
   );
 }
 
-SiteHome.layout = (page: ReactNode) => <SiteLayout title="ERP completo pra sua empresa">{page}</SiteLayout>;
+SiteHome.layout = (page: ReactNode) => <SiteLayout title="Sistema para comunicação visual e lojas de roupa">{page}</SiteLayout>;
 
 export default SiteHome;

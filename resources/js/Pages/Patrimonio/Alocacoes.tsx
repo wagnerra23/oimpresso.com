@@ -37,6 +37,7 @@
 
 import { Deferred, router } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import DataTable, { type EstadoDaLinha } from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -371,7 +372,7 @@ export default function Alocacoes({ alocacoes, filtros, permissoes, formulario, 
   const temFiltroAtivo = Boolean(filtros.q) || situacao !== 'todas';
 
   return (
-    <AppShellV2>
+    <>
       <Stack gap={4}>
         {/* As âncoras `data-contract` são a ponte Cowork-CSS ↔ Tailwind do gate
             `contrato-de-tela.mjs` (ADR 0286) — mesmo padrão da irmã Bens (`Bens.tsx:532`).
@@ -443,6 +444,9 @@ export default function Alocacoes({ alocacoes, filtros, permissoes, formulario, 
       ) : formulario ? (
         <AlocarDrawer key={`al-${formulario.alocacao?.id ?? 'novo'}`} formulario={formulario} formatoData={formato_data} hora12={hora_12} onClose={fecharDrawer} />
       ) : null}
-    </AppShellV2>
+    </>
   );
 }
+
+// Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
+Alocacoes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

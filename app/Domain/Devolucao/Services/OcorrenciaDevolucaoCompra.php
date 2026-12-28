@@ -548,6 +548,11 @@ final class OcorrenciaDevolucaoCompra
      */
     private function moverAcumulado(int $businessId, Transaction $compra, Collection $linhas, array $itens, int $sinal): void
     {
+        try { // US-ESTOQUE-012: com frete somado no custo, o crédito do fornecedor sairia maior.
+            app(\App\Services\Suprimentos\DespesaNoCusto::class)->exigirSemDespesa($businessId, (int) $compra->id);
+        } catch (\DomainException $e) {
+            throw new DevolucaoCompraRecusada($e->getMessage());
+        }
         foreach ($itens as $item) {
             /** @var PurchaseLine $linha */
             $linha = $linhas->get((int) $item['linha']->id);

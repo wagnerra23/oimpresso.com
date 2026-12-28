@@ -17,6 +17,8 @@ recente primeiro.
 - `valor` em reais (a tabela guarda centavos); `descricao` = "Pedido #<nº>" quando a cobrança é de uma
   venda, senão a descrição da cobrança, + " · <cliente>"; `link` = PDF do boleto (`null` sem ele);
   `pago_em` = data/hora do pagamento (ISO com fuso).
+- `pode_gerar`: a empresa tem conta com gateway de cobrança (sem ela o POST daria `503 sem_configuracao`; o app esconde
+  o "+ Link"). `pode_cancelar`: a permissão `financeiro.cobranca.cancelar`.
 - **Escrita** (gerar, consultar, cancelar): [§10.6](tela-15-pagamentos.md).
 
 ## App — Pagamentos (tela 15) — escrita (mexe em valor: regra mestre)
@@ -29,7 +31,10 @@ Decisões [W] 2026-10-02: **valor = saldo em aberto** do documento; **credencial
 - `POST /api/app/pagamentos { referencia:{tipo, id}, metodo, vencimento_dias: 3|7|15 }` → `201` com o
   item no formato da lista ([§10.5](tela-15-pagamentos.md)). **O app nunca manda valor** (se mandar, é ignorado).
   - Valor = **saldo em aberto** = `final_total` − pago, com pago = `TransactionUtil::getTotalPaid`
-    (devolução ao cliente subtrai do pago). Saldo zero → 422.
+    (devolução ao cliente subtrai do pago), ou o recebido no Financeiro quando é maior: a baixa do título não lança
+    pagamento na venda, e as duas contas não se somam (`PagamentoDaVendaPeloFinanceiro::saldos`). Vale para baixa
+    feita no app e no computador; a lista de referências e o link gerado no computador usam a mesma conta. A
+    compensação (devolução, agrupamento) também abate. Saldo zero → 422.
   - `metodo`: `boleto` e `qualquer` → boleto (o banco pode embutir PIX); `pix` → PIX com vencimento
     (`cobv`); `cartao` → 422 (cartão exige token e não sai do app).
   - Conta/credencial: `ContaBancaria::padraoParaCobranca` — a primeira conta do business com

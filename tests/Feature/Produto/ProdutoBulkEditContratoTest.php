@@ -381,8 +381,8 @@ it('UC-PBULK-04 · lote com produto de outro business não persiste nada (rollba
 // =============================================================================
 // UC-PBULK-05 — charter §Goals ("Submit … atualiza os N produtos") + Blade (o payload
 //   completo do caller real): o que a tela React edita tem que CHEGAR gravado.
-//   A tela manda 2 campos por variação; o writer lê 5 (`dpp_inc_tax`, `profit_percent`,
-//   `sell_price_inc_tax` sem `??`) — ausência vira erro engolido OU zero silencioso.
+//   A tela manda só o preço mexido (UC-PBULK-09); o que falta não pode virar erro engolido
+//   nem zero silencioso.
 //   Os dois desfechos violam a REGRA MESTRE (valor mudando sem ninguém ver).
 // =============================================================================
 
@@ -400,7 +400,7 @@ it('UC-PBULK-05 · o payload que a tela React edita persiste sem zerar o resto',
         'sell_price_inc_tax' => 24,
     ]);
 
-    // PAYLOAD EXATO do `useForm` de `BulkEdit.tsx` (números JS crus, 2 campos por variação).
+    // PAYLOAD EXATO do `useForm` de `BulkEdit.tsx` com os dois preços mexidos (números JS crus).
     $this->post('/products/bulk-update', [
         'products' => [
             $produto->productId => [
@@ -412,7 +412,7 @@ it('UC-PBULK-05 · o payload que a tela React edita persiste sem zerar o resto',
                 'variations' => [
                     $variationId => [
                         'default_purchase_price' => 137.77,
-                        'default_sell_price' => 233.11,
+                        'sell_price_inc_tax' => 233.11,
                     ],
                 ],
             ],

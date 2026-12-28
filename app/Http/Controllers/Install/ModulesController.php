@@ -99,6 +99,8 @@ class ModulesController extends Controller
      */
     public function uploadModule(Request $request)
     {
+        abort_unless(auth()->user()->can('manage_modules'), 403, 'Unauthorized action.');
+
         $notAllowed = $this->moduleUtil->notAllowedInDemo();
         if (! empty($notAllowed)) {
             return $notAllowed;

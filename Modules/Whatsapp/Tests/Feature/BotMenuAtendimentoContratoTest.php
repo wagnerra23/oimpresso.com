@@ -35,6 +35,7 @@ beforeEach(function () {
         $this->markTestSkipped('Schema UltimatePOS ausente: '.$e->getMessage());
     }
     config(['whatsapp.baileys.daemon_url' => BOTM_DAEMON, 'whatsapp.baileys.api_key' => 'chave-falsa', 'whatsapp.bot_menu.enabled' => true]);
+    app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class)->definir($this->biz->id, ['respostas_automaticas']);
     Http::fake(['*' => Http::response(['message_id' => 'BOTM-'.Str::uuid(), 'status' => 'sent'])]);
 
     $this->canal = Channel::query()->withoutGlobalScopes()->forceCreate([

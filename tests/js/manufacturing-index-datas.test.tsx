@@ -69,7 +69,7 @@ describe('UC-OP-06 · o intervalo De/Até aplica ao escolher, sem botão', () =>
     expect(rota).toBe('/manufacturing/production');
     expect(params).toMatchObject({ start_date: '2026-09-01', end_date: '2026-09-30' });
     // `kpis` entra no reload desde o UC-OP-10: os indicadores seguem o período.
-    expect(opts.only).toEqual(['productions', 'summary', 'kpis', 'filters']);
+    expect(opts.only).toEqual(['productions', 'paginacao', 'custo_da_lista', 'summary', 'kpis', 'filters']);
   });
 
   it('UC-OP-06 digitar o ano à mão não dispara request no meio (0002 · 0020 · 0202)', () => {
@@ -119,5 +119,39 @@ describe('UC-OP-10 · os indicadores mostram os números do filtro', () => {
     expect(screen.getByText('ordens cadastradas')).toBeTruthy();
     expect(screen.getByText('todas as ordens cadastradas')).toBeTruthy();
     expect(screen.queryByText('no filtro de local e data')).toBeNull();
+  });
+});
+
+// UC-OP-25 · a lista não esconde ordem. O corte e a soma são do servidor (ListaDeOrdensPaginadaTest.php).
+describe('UC-OP-25 · a lista mostra em que página está, e o rodapé soma o filtro inteiro', () => {
+  const ordem = {
+    id: 1, ref_no: 'OP-1', transaction_date: '01/12/2026', location_name: 'Matriz', final_total: 10, mfg_is_final: 1,
+    produto: 'Camiseta', unidade: 'un', n_ingredientes: 1, criado_por: 'Ana', quantidade: 1, perdidas: 0, custo_unitario: 10,
+  };
+  const paginas = (total: number, ultima: number) => ({
+    current_page: 2, last_page: ultima, per_page: 25, total, from: 26, to: 26,
+    links: [
+      { url: '/manufacturing/production?page=1', label: 'a', active: false },
+      { url: '/manufacturing/production?page=1', label: '1', active: false },
+      { url: '/manufacturing/production?page=2', label: '2', active: true },
+      { url: null, label: 'p', active: false },
+    ],
+  });
+  const tela = (x: object) => render(<Index {...baseProps} {...({ productions: [ordem], filters: {}, ...x } as any)} />);
+
+  it('UC-OP-25 com mais de uma página, há paginação e o rodapé traz total e soma do servidor', () => {
+    tela({ paginacao: paginas(26, 2), custo_da_lista: 1260 });
+    expect(screen.getByRole('navigation', { name: 'Paginação' }).textContent).toContain('26–26 de 26 ordens');
+    expect(screen.getByText(/1\.260,00/)).toBeTruthy();
+    // Abrir a ordem guarda a página no endereço: recarregar não volta à primeira.
+    fireEvent.click(screen.getByText('Camiseta'));
+    expect(get.mock.calls[0][1]).toMatchObject({ page: 2, ordem: 1 });
+  });
+
+  it('UC-OP-25 com uma página só não há paginação; sem direito a custo o rodapé só conta', () => {
+    tela({ paginacao: { ...paginas(1, 1), current_page: 1 }, custo_da_lista: null });
+    expect(screen.queryByRole('navigation', { name: 'Paginação' })).toBeNull();
+    expect(screen.getByText('1 ordem')).toBeTruthy();
+    expect(screen.queryByText(/custo do período/)).toBeNull();
   });
 });

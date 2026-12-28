@@ -173,9 +173,9 @@ class InterImportarRecebimentosCommand extends Command
             }
             if ($r['resultado'] === BaixaDeBoletoMigrado::BAIXADO) {
                 $baixados++;
-                $this->line(sprintf('  %s baixa título #%d · seuNumero=%s · juros %s · desconto %s',
+                $this->line(sprintf('  %s baixa título #%d · seuNumero=%s · juros %s · desconto %s · a mais, sem destino %s',
                     $dryRun ? '[dry-run]' : '✓', $r['titulo_id'], $seuNumero ?: '-',
-                    number_format($r['juros'], 2, ',', '.'), number_format($r['desconto'], 2, ',', '.')));
+                    number_format($r['juros'], 2, ',', '.'), number_format($r['desconto'], 2, ',', '.'), number_format($r['sobra'], 2, ',', '.')));
                 continue;
             }
             if ($r['resultado'] !== BaixaDeBoletoMigrado::NENHUM) {

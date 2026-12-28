@@ -80,6 +80,9 @@ export interface SaleRow {
   items_count: number;
   payment_method_label: string | null;
   installments: number;
+  /** UC-VLOJ-725 — o rótulo já diz todas as formas ("Dinheiro + Vale-presente"): não leva o "2×". */
+  formas_diferentes?: boolean;
+  payment_methods_count?: number;
   commission_agent_id?: number | null;
   commission_agent_name?: string | null;
   // Integração Vendas × Oficina (Onda 3 · ADR 0192) — backend devolve no payload
@@ -393,15 +396,16 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'seller':
       return (
-        <td key={id} className="vd-seller-cell">
+        <td key={id}>
+          {/* O flex fica dentro: na própria célula ele tira a célula da linha (solta no alto, com a borda quebrada). */}
           {v.seller_abbr ? (
-            <>
+            <div className="vd-seller-cell">
               <span className={`vd-av vd-av-${avatarPaletteFor(v.seller_id)}`}>{v.seller_abbr}</span>
               <span className="vd-seller-info">
                 <b>{(v.seller_name ?? '').split(' ')[0]}</b>
                 <small>{v.seller_origin}</small>
               </span>
-            </>
+            </div>
           ) : (
             <span style={{ opacity: 0.5 }}>—</span>
           )}
@@ -428,15 +432,17 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       return (
         <td key={id} className="vd-pay">
           <div className="vd-pay-top">
-            {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). */}
+            {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). Paga sem forma conhecida é a que
+                entrou por uma parcela de agrupamento: o lugar de ver é o Financeiro. */}
             {v.payment_method_label ? (
-              <span>{v.payment_method_label}</span>
+              <span>{!v.formas_diferentes && (v.payment_methods_count ?? 0) > 1 ? `${v.payment_method_label} e mais ${(v.payment_methods_count ?? 0) - 1}` : v.payment_method_label}</span>
             ) : v.total_paid > 0 ? (
-              <span>—</span>
+              <span>No Financeiro</span>
             ) : (
               <span className="vd-pay-none">Sem pagamento</span>
             )}
-            {v.installments > 1 && <span className="vd-inst">{v.installments}×</span>}
+            {/* São pagamentos gravados, não parcelas: "2×" lia-se como compra em duas vezes. */}
+            {v.installments > 1 && !v.formas_diferentes && <span className="vd-inst">{v.installments} pagamentos</span>}
           </div>
           {temPrazoAMostrar(v) && (
             <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>

@@ -46,6 +46,8 @@ interface Props {
   saleStatus?: string | null;
   /** status da NF mais recente (null = ainda não faturada) — esconde o CTA quando já tem nota */
   fiscalStatus?: string | null;
+  /** Todos os itens são serviço (`ServicoNaVenda`): só a NFS-e serve, e o botão da NF-e some. */
+  soServico?: boolean;
   /** Stage atual key — fallback se /fsm-actions não responde */
   currentStageKey?: string | null;
   /** Callback após transition bem-sucedida — Show refresh sheet-data + history */
@@ -73,13 +75,13 @@ function deriveColorAndIcon(label: string): { color: string; icon: string } {
 // Detecta gate fiscal pelo label/descrição (ex: "Faturar" sem NF disponível).
 // Backend hoje retorna can_execute=false em transições bloqueadas — usamos isso
 // como sinal "ação bloqueada por requisito fiscal/operacional".
-function detectGate(action: FsmAction | null, allActions: FsmAction[]): string | null {
+function detectGate(action: FsmAction | null, soServico: boolean): string | null {
   if (!action) return null;
   // Ação executável → sem gate
   if (action.can_execute) return null;
   // Ação não-executável → derive razão genérica
   if (/fatur/i.test(action.label)) {
-    return 'Emita NF-e ou NFS-e antes de faturar.';
+    return soServico ? 'Emita a NFS-e antes de faturar.' : 'Emita NF-e ou NFS-e antes de faturar.';
   }
   if (/entreg/i.test(action.label)) {
     return 'Confirme o faturamento antes de marcar entrega.';
@@ -100,6 +102,7 @@ export default function VdNextActionPanel({
   paymentStatus,
   saleStatus,
   fiscalStatus,
+  soServico = false,
   currentStageKey,
   onTransition,
   onOpenEmit,
@@ -218,15 +221,17 @@ export default function VdNextActionPanel({
               </div>
               <div className="vd-next-gate">
                 <span className="vd-next-gate-msg">
-                  Emita a nota pra lançar o título no contas a receber.
+                  Falta emitir a nota fiscal desta venda.
                 </span>
-                <button
-                  type="button"
-                  className="vd-next-gate-cta"
-                  onClick={() => onOpenEmit('nfe')}
-                >
-                  <FileText size={13} aria-hidden="true" /> Emitir NF-e →
-                </button>
+                {!soServico && (
+                  <button
+                    type="button"
+                    className="vd-next-gate-cta"
+                    onClick={() => onOpenEmit('nfe')}
+                  >
+                    <FileText size={13} aria-hidden="true" /> Emitir NF-e →
+                  </button>
+                )}
                 <button
                   type="button"
                   className="vd-next-gate-cta"
@@ -273,7 +278,7 @@ export default function VdNextActionPanel({
   }
 
   const { color, icon } = deriveColorAndIcon(nextAction.label);
-  const gate = detectGate(nextAction, data.actions);
+  const gate = detectGate(nextAction, soServico);
   const stage = data.current_stage;
 
   // Progress dots — derivado das actions disponíveis + atual
@@ -326,13 +331,15 @@ export default function VdNextActionPanel({
               <span className="vd-next-gate-msg">{gate}</span>
               {/fatur/i.test(nextAction.label) && onOpenEmit && (
                 <>
-                  <button
-                    type="button"
-                    className="vd-next-gate-cta"
-                    onClick={() => onOpenEmit('nfe')}
-                  >
-                    📄 Emitir NF-e agora →
-                  </button>
+                  {!soServico && (
+                    <button
+                      type="button"
+                      className="vd-next-gate-cta"
+                      onClick={() => onOpenEmit('nfe')}
+                    >
+                      📄 Emitir NF-e agora →
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="vd-next-gate-cta"

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-FISIO-015
-// Cobre US-FISIO-015 (rotas da agenda da clínica) e UC-FAG-01..08 (Fisio/Agenda/Index.casos.md).
+// Cobre US-FISIO-015 (rotas da agenda da clínica) e UC-FAG-01..08 e UC-FAG-11 (Fisio/Agenda/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Modules\Fisio\Entities\Appointment;
@@ -167,4 +167,17 @@ it('UC-FAG-08 · paciente travado por faltas aparece na semana e a clínica libe
     $p = Patient::withoutGlobalScopes()->find($this->p98->id);
     expect($p->booking_blocked_at)->toBeNull()->and($p->booking_unblocked_at)->not->toBeNull()
         ->and(collect(F::props($this, $this->u98, $semana, 'Fisio/Agenda/Index', 'atendimentos'))->firstWhere('id', $a->id)['app_bloqueado'])->toBeFalse();
+});
+
+it('UC-FAG-11 · quem chegou sem ter confirmado conta em "confirmadas"; quem só está marcado, não', function () {
+    $this->travelTo(now()->startOfWeek()->addDays(2)->setTime(8, 0));
+    $this->ini = now()->copy()->setTime(9, 0);
+    $a = marcarPelaRota($this);
+    $resumo = fn () => F::props($this, $this->u98, '/fisio/agenda', 'Fisio/Agenda/Index', 'resumo');
+    expect($resumo())->toMatchArray(['sessoes' => 1, 'confirmadas' => 0]);
+
+    $this->post("/fisio/agenda/atendimentos/{$a->id}/status", ['status' => 'chegou'])->assertSessionHasNoErrors();
+
+    expect($a->fresh()->confirmed_at)->toBeNull()
+        ->and($resumo())->toMatchArray(['sessoes' => 1, 'confirmadas' => 1]);
 });

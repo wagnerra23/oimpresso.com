@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\BusinessLocation;
 use App\Product;
 use App\PurchaseLine;
+use App\Services\FeatureFlagService;
 use App\Transaction;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -35,8 +36,8 @@ class OpeningStockController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $product_id
+     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse|void
      */
     public function add($product_id)
     {
@@ -58,6 +59,13 @@ class OpeningStockController extends Controller
                             ->first();
         // UC-PIDX-45: o excluído só ganha estoque inicial depois de restaurado.
         abort_if(! empty($product) && $product->estaExcluido(), 409, Product::MSG_EXCLUIDO);
+        // UC-PIDX-61: com o cadastro React ligado na empresa, o estoque inicial é a janela da lista de produtos, que
+        // grava pelo mesmo `save()`. Pedido em janela (ajax) da lista antiga e `?classico=1` seguem na Blade.
+        if (! request()->ajax() && ! request()->boolean('classico')
+            && (auth()->user()->can('product.view') || auth()->user()->can('product.create'))
+            && app(FeatureFlagService::class)->isOn(ProductController::FLAG_CADASTRO_REACT, ['business_id' => (int) $business_id])) {
+            return redirect('/products?estoque_inicial=' . (int) $product_id);
+        }
         if (! empty($product) && $product->enable_stock == 1) {
             //Get Opening Stock Transactions for the product if exists
             $transactions = Transaction::where('business_id', $business_id)
@@ -83,7 +91,7 @@ class OpeningStockController extends Controller
                     $purchase_lines[$purchase_line->variation_id][$k]['purchase_line_id'] = $purchase_line->id;
                     $purchase_lines[$purchase_line->variation_id][$k]['exp_date'] = $purchase_line->exp_date;
                     $purchase_lines[$purchase_line->variation_id][$k]['lot_number'] = $purchase_line->lot_number;
-                    $purchase_lines[$purchase_line->variation_id][$k]['transaction_date'] = $this->productUtil->format_date($transaction->transaction_date, true);
+                    $purchase_lines[$purchase_line->variation_id][$k]['transaction_date'] = $this->productUtil->format_date_no_shift($transaction->transaction_date, true);
 
                     $purchase_lines[$purchase_line->variation_id][$k]['purchase_line_note'] = $transaction->additional_notes;
                     $purchase_lines[$purchase_line->variation_id][$k]['location_id'] = $transaction->location_id;

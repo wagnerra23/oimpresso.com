@@ -61,6 +61,11 @@ class DashboardController extends Controller
     public function hrmDashboard()
     {
         $business_id = request()->session()->get('user.business_id');
+        // O charter do Painel diz "só auth + pacote" e a rota não checava o pacote (auditoria
+        // Essentials 2026-12-22, D16). Mesma porta das outras telas do HRM.
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'))) {
+            abort(403, 'Unauthorized action.');
+        }
         $is_admin = (bool) $this->moduleUtil->is_admin(auth()->user(), $business_id);
 
         return Inertia::render('Essentials/Painel', [

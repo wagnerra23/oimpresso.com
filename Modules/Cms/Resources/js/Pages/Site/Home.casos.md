@@ -4,7 +4,7 @@ irmaos: Home.charter.md (lei) · Home.tsx (código) · Modules/Cms/Tests/Feature
 tecnica: Caso de uso = o que o visitante sem conta precisa receber + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a primeira impressão do produto; abrir sem login e trazer o conteúdo do CMS é o contrato, e o shell não pode esperar as seções
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-23"
 ---
 
 # Casos de Uso & Aceite — Site/Home (`/`)
@@ -32,8 +32,20 @@ last_run: "2026-12-22"
 - **Aceite:** Dado a primeira visita · Quando a página chega · Então as 4 seções estão declaradas como diferidas (o shell pinta sem esperá-las) · E quando o navegador pede essas 4 seções · Então as 4 chegam.
 - **Status:** 🧪
 
+## UC-SHOME-05 · Texto despublicado não aparece, e a página continua abrindo · `must`
+- **Fonte:** pedido do [W] em 2026-12-23 (início e contato respeitam o "publicada" do painel).
+- **Aceite:** Dado o texto do início ou do contato despublicado no painel · Quando o visitante abre `/`, `/old` ou `/c/contact-us` · Então recebe 200, sem aquele texto: `/` e o contato mostram o texto padrão da tela, e `/old` fica sem título e sem parágrafo no topo · E o formulário de contato aparece e envia · E com o texto publicado nada muda.
+- **Teste:** `Modules/Cms/Tests/Feature/InicioContatoPublicadoTest.php`.
+- **Status:** 🧪
+
 ## UC-SHOME-03 · Sem texto de exemplo nem promessa sem prova · `must`
 - **Fonte:** `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` §0 (regras 1 a 4 e 7) · tabela comercial aprovada por [W] em 2026-12-21.
 - **Aceite:** Dado o cadastro ainda com o texto de exemplo do instalador · Quando a atualização roda · Então depoimentos de exemplo ficam desativados, perguntas e contato passam ao português · E o que foi editado no painel fica intocado · E nenhum componente do site traz valor redigido, teste grátis ou depoimento inventado.
 - **Teste:** `Modules/Cms/Tests/Feature/CmsSiteSemTextoDeExemploTest.php`.
+- **Status:** 🧪
+
+## UC-SHOME-06 · Rastreio só com aceite de cookies · `must`
+- **Fonte:** decisão do [W] em 2026-12-22 ("só com aceite de cookies") · ADR 0191 (aviso e cookie de consentimento). Vale para as 4 telas públicas do Cms, a página de contato e as versões `/old`.
+- **Aceite:** Dado Analytics, Pixel ou JavaScript livre configurados em Detalhes do site · Quando o visitante ainda não respondeu ou recusou · Então nenhum código sai · E quando aceitou só análise, sai só o Analytics; só marketing, só o Pixel; as duas, também o JavaScript livre · E sem nada configurado não há aviso · E as telas do ERP e o login nunca recebem os códigos.
+- **Teste:** `Modules/Cms/Tests/Feature/RastreioComAceiteTest.php` · `tests/js/site-aviso-de-cookies.test.tsx`.
 - **Status:** 🧪

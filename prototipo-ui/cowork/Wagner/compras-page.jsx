@@ -96,10 +96,10 @@ const CMP_FILIAIS = [...new Set(PURCHASES.map((p) => p.locName))];
 // "Hoje" do mock fica fixo para o protótipo dar o mesmo resultado em qualquer dia.
 const CMP_HOJE = new Date("2026-05-22T12:00");
 const PAG = {
-  pago:    { l: "Pago",      cls: "pg-pago" },
-  aberto:  { l: "Em aberto", cls: "pg-aberto" },
-  parcial: { l: "Parcial",   cls: "pg-parcial" },
-  vencido: { l: "Vencido",   cls: "pg-vencido" },
+  pago:    { l: "Pago",      tom: "success" },
+  aberto:  { l: "Em aberto", tom: "warning" },
+  parcial: { l: "Parcial",   tom: "info" },
+  vencido: { l: "Vencido",   tom: "danger" },
 };
 const prazoDiasDe = (t) => { const m = String(t || "").match(/\d+/); return m ? +m[0] : 0; };
 const vencimentoDe = (p) => { const d = new Date(p.date + "T12:00"); d.setDate(d.getDate() + prazoDiasDe(p.payTerm)); return d; };
@@ -317,7 +317,9 @@ function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
     items.push({ ...i, icon: ic(i.icon) });
   });
   return (
-    <div className="cmp-acoes-linha">
+    // A linha da DataTable abre a gaveta no clique, no Enter e no Espaço: aqui dentro nenhum dos três sobe.
+    <div className="cmp-acoes-linha" onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); }}>
       {perm.view && botao("ver", "Ver", "search", () => onView(p.id))}
       {perm.view && botao("imp", "Imprimir", "printer", fora("Imprimir abre a nota da compra em nova aba (/purchases/print/" + p.id + ") — fora deste protótipo."))}
       {botao("etq", "Imprimir etiquetas", "tag", fora("Imprimir etiquetas abre /labels/show?purchase_id=" + p.id + " em nova aba — fora deste protótipo."))}
@@ -326,52 +328,57 @@ function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
   );
 }
 
-// ─── Th ordenável (espelha SortHeader do git) · acessível: button + aria-sort ───
-function SortTh({ col, label, sort, setSort, align, width }) {
-  const active = sort.col === col;
-  const arrow = active ? (sort.dir === "asc" ? "↑" : "↓") : "⇅";
-  const ariaSort = active ? (sort.dir === "asc" ? "ascending" : "descending") : "none";
-  const toggle = () => setSort(s => ({ col, dir: s.col === col && s.dir === "asc" ? "desc" : "asc" }));
+// ─── Tabela da lista: DataTable do DS ───
+// Ordenação e página vêm de fora (o rodapé soma a lista inteira). O DS ordena no clique de um <span>,
+// sem teclado: o rótulo é um <button>, e o clique dele (mouse, Enter ou Espaço) sobe até esse span.
+const CMP_ORDENA = { compra: "id" }; // chave de ordenação diferente da chave da coluna
+const CMP_DIREITA = ["itens", "total", "apagar"];
+const CMP_LARGURA = { acao: 118, filial: 100, data: 95, estagio: 110, pagamento: 110, itens: 60, total: 105, apagar: 105, nfe: 80 };
+function CmpTabela({ linhas, cols, sort, setSort, sel, perm, avisar, onAbrir, onExcluir, vazio }) {
+  const { DataTable, StatusBadge } = CMP_DS();
+  if (!DataTable) return null;
+  const columns = CMP_COLUMNS.filter((c) => cols[c.id]).map((c) => {
+    const ordena = c.id !== "acao" && c.id !== "nfe";
+    return { key: c.id, width: CMP_LARGURA[c.id], sortable: ordena, align: CMP_DIREITA.includes(c.id) ? "right" : undefined,
+      label: ordena ? <button type="button" className="cmp-ord" title={"Ordenar por " + c.l}>{c.l}</button> : c.l };
+  });
+  const colDe = (k) => (columns.find((c) => (CMP_ORDENA[c.key] || c.key) === k) || {}).key;
+  const num = (v, cls) => <span className={"cmp-num" + (cls ? " " + cls : "")}>{v}</span>;
+  const rows = linhas.map((p) => {
+    const s = SUPPLIERS[p.supplier], pg = PAG[situacaoPagamento(p)];
+    return {
+      id: p.id, state: sel === p.id ? "selected" : undefined,
+      acao: <AcoesLinha p={p} perm={perm} avisar={avisar} onView={(id) => onAbrir(id, "resumo")}
+        onPagamentos={(id) => onAbrir(id, "pagamentos")} onExcluir={onExcluir} />,
+      compra: { primary: num(p.id), sub: <>{p.ref}{p.returnExists && <span className="cmp-devol" title="Parte desta compra já foi devolvida ao fornecedor"> ↶ devolução</span>}</> },
+      fornecedor: { primary: s.name, sub: s.city },
+      filial: p.locName,
+      data: <>{num(fmtDate(p.date + "T12:00"))}{p.hora && <small className="cmp-sub">{p.hora}</small>}</>,
+      estagio: <StatusBadge tone={CMP_STAGE_TOM[etapa(p)]} label={ETAPAS.find((x) => x.id === etapa(p)).l} />,
+      pagamento: pg ? <StatusBadge tone={pg.tom} label={pg.l} /> : <span className="cmp-sub">—</span>,
+      itens: num(p.items),
+      total: num(fmt(p.total), "forte"),
+      apagar: <>{num(p.due > 0 ? fmt(p.due) : "✓", "forte " + (p.due > 0 ? "warn" : "ok"))}
+        {p.returnDue > 0 && <small className="cmp-devol" title="Saldo da devolução a receber do fornecedor">devolução {fmt(p.returnDue)}</small>}</>,
+      nfe: num(p.xmlChave ? "✓ XML" : "—", p.xmlChave ? "ok" : "mudo"),
+    };
+  });
   return (
-    <th scope="col" style={{ width, textAlign: align || "left" }} aria-sort={ariaSort}>
-      <button type="button" className="cmp-sort-btn" onClick={toggle}
-        style={{ justifyContent: align === "right" ? "flex-end" : "flex-start" }}
-        title={`Ordenar por ${label}`}>
-        {label} <span className="cmp-sort-arr" style={{ opacity: active ? 1 : .4 }}>{arrow}</span>
-      </button>
-    </th>
+    <DataTable caption="Compras" columns={columns} rows={rows} emptyLabel={vazio}
+      sortKey={colDe(sort.col)} sortDir={sort.dir}
+      onSort={(k) => { const col = CMP_ORDENA[k] || k; setSort((o) => ({ col, dir: o.col === col && o.dir === "asc" ? "desc" : "asc" })); }}
+      onRowClick={perm.view ? (r) => onAbrir(r.id, "resumo") : undefined} />
   );
 }
 
 // ─── Filtros (onda 1 da mescla) — Select e DatePicker do DS na faixa da lista, alinhados aos
 // cards e à grade; cada filtro ativo vira FilterChip removível (padrão PT-01, igual Patrimônio).
 const isoLocal = (d) => d ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : "";
-// Select de filtro: o Select do DS é um <select> nativo e a lista de opções sai do sistema
-// operacional, fora do DS. Aqui a lista é o DropdownMenu do DS (superfície, borda, sombra,
-// teclado ↑/↓/↵/esc e destaque em accent); o campo copia a caixa e o rótulo do Select do DS.
-function CmpSelect({ id, label, value, onChange, options }) {
-  const { DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
-  const I = window.I || {};
-  const ref = React.useRef(null);
-  const [w, setW] = useState(200);
-  React.useLayoutEffect(() => { if (ref.current) setW(Math.max(200, ref.current.offsetWidth)); }, []);
-  const atual = options.find((o) => o.value === value) || options[0];
-  const rotId = "cmp-sel-" + id;
-  const marca = (on) => on && I.check ? React.createElement(I.check, { size: 14 }) : <span aria-hidden="true" />;
-  return (
-    <div className="cmp-sel" ref={ref}>
-      <span className="cmp-sel-rot" id={rotId}>{label}</span>
-      {DropdownMenu &&
-        <DropdownMenu align="start" width={w}
-          trigger={({ open, onClick }) =>
-            <button type="button" className={"cmp-sel-btn" + (value ? " on" : "")} onClick={onClick}
-              aria-haspopup="menu" aria-expanded={open} aria-labelledby={rotId + " " + rotId + "-v"}>
-              <span id={rotId + "-v"}>{atual.label}</span>
-              {I.chevDown && React.createElement(I.chevDown, { size: 12 })}
-            </button>}
-          items={options.map((o) => ({ id: o.value || "todos", label: o.label, icon: marca(o.value === value), onSelect: () => onChange(o.value) }))} />}
-    </div>
-  );
+// Select de filtro: o CmpSelect do módulo (compras-select.jsx), com a lista no DropdownMenu do DS.
+// O arquivo carrega antes deste; o fallback nulo só cobre o caso de ele faltar no host.
+function CmpSelect(props) {
+  const C = window.CmpSelect;
+  return C ? <C {...props} /> : null;
 }
 
 function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
@@ -514,8 +521,7 @@ function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
 }
 
 // ─── Registrar pagamento (aba Pagamentos da gaveta) ───
-// Mesmos campos e regras do diálogo já desenhado em compras-cards-novos.jsx (DetalheCompra): valor
-// começa no saldo e não passa dele. Pagar não muda a etapa: são coisas separadas (ADR 0434).
+// O valor começa no saldo e não passa dele. Pagar não muda a etapa: são coisas separadas (ADR 0434).
 const CMP_FORMAS = [["pix", "PIX"], ["boleto", "Boleto"], ["dinheiro", "Dinheiro"], ["transferencia", "Transferência"]];
 const CMP_CONTAS = [["", "Sem conta"], ["bb", "Banco do Brasil"], ["caixa", "Caixa da loja"]];
 const CMP_FORMA_SELO = { pix: "PIX", boleto: "BL", dinheiro: "R$", transferencia: "TR" };
@@ -598,6 +604,8 @@ function ComprasPage() {
   const [busca, setBusca] = useState("");
   const [f, setF] = useState({ filial: "", fornecedor: "", estagio: pedido.estagio || "", pagamento: "", de: "", ate: "" });
   const setFiltro = (k, v) => setF((o) => ({ ...o, [k]: v }));
+  const limparFiltros = () => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setBusca(""); };
+  const limparTudo = () => { limparFiltros(); setFilter("all"); };
   const [alvoExclusao, setAlvoExclusao] = useState(null);
   const [alvoPagamento, setAlvoPagamento] = useState(null);
 
@@ -631,7 +639,7 @@ function ComprasPage() {
   // As duas telas de entrada já existem no protótipo: o cabeçalho, a lista vazia e os atalhos N e I
   // do rodapé levam até elas.
   const irPara = (rota) => { if (window.__selectRoute) window.__selectRoute(rota); };
-  const novaCompra = () => irPara("cmp-cards-novos");
+  const novaCompra = () => irPara("cmp-nova");
   const importarXml = () => irPara("cmp-entrada-xml");
   useEffect(() => {
     const onKey = (e) => {
@@ -639,6 +647,14 @@ function ComprasPage() {
       const alvo = e.target;
       if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
       if (sel || document.querySelector('[role="dialog"]')) return; // gaveta ou diálogo aberto
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const linhas = [...document.querySelectorAll('.compras-root .tbl tbody tr[tabindex]')];
+        const i = linhas.indexOf(alvo);
+        if (!linhas.length || (i < 0 && alvo !== document.body)) return; // foco num botão ou menu: não rouba a seta
+        e.preventDefault();
+        linhas[i < 0 ? 0 : Math.max(0, Math.min(linhas.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
+        return;
+      }
       const k = e.key.toLowerCase();
       if (k === "i") { e.preventDefault(); importarXml(); }
       else if (k === "n" && perm.create) { e.preventDefault(); novaCompra(); }
@@ -704,12 +720,10 @@ function ComprasPage() {
           onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — cards e lista deste período.", "ok"); }}
           glyph={<window.JcIcon name="truck" />}
           acoes={<>
-            <div className="mp-busca">
-              <span aria-hidden="true">⌕</span>
-              <input aria-label="Buscar NF-e, fornecedor ou chave de acesso" placeholder="Buscar NF-e, fornecedor, chave..."
-                value={busca} onChange={(e) => { setBusca(e.target.value); }} />
-              <kbd style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-mute)", background: "var(--sunken)", padding: "1px 5px", borderRadius: 3 }}>/</kbd>
-            </div>
+            {DSK.SearchInput && <div className="cmp-busca">
+              <label className="cmp-sr" htmlFor="cmp-busca">Buscar NF-e, fornecedor ou chave de acesso</label>
+              <DSK.SearchInput id="cmp-busca" placeholder="Buscar NF-e, fornecedor, chave..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+            </div>}
             <button className="jc-btn ghost" onClick={importarXml}><window.JcIcon name="download" className="ic" /><span>Importar XML</span></button>
             {perm.create &&
               <button className="jc-btn dark" onClick={novaCompra}><window.JcIcon name="plus" className="ic" /><span>Nova compra</span></button>}
@@ -736,77 +750,21 @@ function ComprasPage() {
             </div> : null}
 
             <CmpFiltros f={f} setFiltro={setFiltro} busca={busca} setBusca={setBusca}
-              limpar={() => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setBusca(""); }} />
+              limpar={limparFiltros} />
 
             <CmpToolbar total={sortedFiltered.length}
               cols={cols} setCols={setCols} onExport={onExport} />
 
             <div className="tbl">
-              <table className="purchases">
-                <thead>
-                  <tr>
-                    {cols.acao && <th scope="col" style={{ width: "118px" }}>Ação</th>}
-                    {cols.compra && <SortTh col="id" label="Compra" sort={sort} setSort={setSort} width="100px" />}
-                    {cols.fornecedor && <SortTh col="fornecedor" label="Fornecedor" sort={sort} setSort={setSort} />}
-                    {cols.filial && <SortTh col="filial" label="Filial" sort={sort} setSort={setSort} width="100px" />}
-                    {cols.data && <SortTh col="data" label="Data" sort={sort} setSort={setSort} width="95px" />}
-                    {cols.estagio && <SortTh col="estagio" label="Etapa" sort={sort} setSort={setSort} width="100px" />}
-                    {cols.pagamento && <SortTh col="pagamento" label="Pagamento" sort={sort} setSort={setSort} width="100px" />}
-                    {cols.itens && <SortTh col="itens" label="Itens" sort={sort} setSort={setSort} align="right" width="60px" />}
-                    {cols.total && <SortTh col="total" label="Total" sort={sort} setSort={setSort} align="right" width="100px" />}
-                    {cols.apagar && <SortTh col="apagar" label="A pagar" sort={sort} setSort={setSort} align="right" width="100px" />}
-                    {cols.nfe && <th scope="col" style={{ width: "80px" }}>NF-e</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {paged.map(p => {
-                    const s = SUPPLIERS[p.supplier];
-                    return (
-                      <tr key={p.id} className={sel === p.id ? "sel" : ""}
-                        style={perm.view ? undefined : { cursor: "default" }}
-                        onClick={(e) => { if (!perm.view || e.target.closest("button, select")) return; setSel(p.id); setTab("resumo"); }}>
-                        {cols.acao &&
-                          <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
-                            <AcoesLinha p={p} perm={perm} avisar={avisar}
-                              onView={(id) => { setSel(id); setTab("resumo"); }}
-                              onPagamentos={(id) => { setSel(id); setTab("pagamentos"); }}
-                              onExcluir={setAlvoExclusao} />
-                          </td>}
-                        {cols.compra &&
-                          <td className="mono"><b>{p.id}</b>
-                            <small>{p.ref}{p.returnExists && <span className="cmp-devol" title="Parte desta compra já foi devolvida ao fornecedor"> ↶ devolução</span>}</small>
-                          </td>}
-                        {cols.fornecedor && <td><b>{s.name}</b><small>{s.city}</small></td>}
-                        {cols.filial && <td>{p.locName}</td>}
-                        {cols.data && <td className="mono">{fmtDate(p.date + "T12:00")}{p.hora && <small>{p.hora}</small>}</td>}
-                        {cols.estagio && <td><span className={`pill ${etapa(p)}`}>{ETAPAS.find(x => x.id === etapa(p)).l}</span></td>}
-                        {cols.pagamento &&
-                          <td>{situacaoPagamento(p)
-                            ? <span className={`pill ${PAG[situacaoPagamento(p)].cls}`}>{PAG[situacaoPagamento(p)].l}</span>
-                            : <span style={{ color: "var(--cmp-ink-3)" }}>—</span>}</td>}
-                        {cols.itens && <td className="num">{p.items}</td>}
-                        {cols.total && <td className="num"><b>{fmt(p.total)}</b></td>}
-                        {cols.apagar &&
-                          <td className="num" style={{ color: p.due > 0 ? "var(--cmp-warn)" : "var(--cmp-ok)", fontWeight: 600 }}>
-                            {p.due > 0 ? fmt(p.due) : "✓"}
-                            {p.returnDue > 0 &&
-                              <small className="cmp-devol-saldo" title="Saldo da devolução a receber do fornecedor">devolução {fmt(p.returnDue)}</small>}
-                          </td>}
-                        {cols.nfe &&
-                          <td className="mono" style={{ color: p.xmlChave ? "var(--cmp-ok)" : "var(--cmp-ink-3)", fontSize: 11 }}>
-                            {p.xmlChave ? "✓ XML" : "—"}
-                          </td>}
-                      </tr>
-                    );
-                  })}
-                  {paged.length === 0 &&
-                    <tr><td colSpan={Object.values(cols).filter(Boolean).length} style={{ padding: 24, textAlign: "center", color: "var(--cmp-ink-3)" }}>
-                      {PURCHASES.length === 0
-                        ? <>Nenhuma compra lançada ainda.{perm.create && <> <button type="button" className="btn sm primary" style={{ marginLeft: 8 }} onClick={novaCompra}>Lançar a primeira compra</button></>}</>
-                        : "Nenhuma compra encontrada com o filtro atual."}
-                    </td></tr>}
-                </tbody>
-              </table>
+              <CmpTabela linhas={paged} cols={cols} sort={sort} setSort={setSort} sel={sel} perm={perm} avisar={avisar}
+                onAbrir={(id, aba) => { setSel(id); setTab(aba); }} onExcluir={setAlvoExclusao}
+                vazio={PURCHASES.length === 0
+                  ? cmpVazio("Nenhuma compra lançada ainda", "Lance a primeira compra ou importe o XML do fornecedor.",
+                      perm.create && <DSK.Button variant="primary" size="sm" onClick={novaCompra}>Lançar a primeira compra</DSK.Button>,
+                      { variant: "first", icon: kpiIc("truck") })
+                  : cmpVazio("Nenhuma compra encontrada", "Mude a busca ou os filtros, ou limpe tudo para ver a lista inteira.",
+                      <DSK.Button size="sm" onClick={limparTudo}>Limpar filtros</DSK.Button>,
+                      { variant: "no-results", icon: kpiIc("search") })} />
             </div>
 
             <CmpSummary rows={sortedFiltered} page={page} perPage={perPage} setPage={setPage} setPerPage={setPerPage} />
@@ -853,9 +811,9 @@ function ComprasPage() {
 const CMP_DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
 const CMP_STAGE_TOM = { rascunho: "outline", pedido: "neutral", transito: "warning", recebido: "info", conferido: "info", pago: "success", cancelada: "danger" };
 const CMP_TL_TOM = { ok: "success", now: "accent", un: "default" };
-const cmpVazio = (titulo, descricao, acao) => {
+const cmpVazio = (titulo, descricao, acao, extra) => {
   const { EmptyState } = CMP_DS();
-  return EmptyState ? <EmptyState title={titulo} description={descricao} action={acao} /> : <p>{titulo}</p>;
+  return EmptyState ? <EmptyState title={titulo} description={descricao} action={acao} {...extra} /> : <p>{titulo}</p>;
 };
 
 // Aba Qualidade (US-COM-034 · lacuna P2 de Compras, 2026-10-27). Inspeção de cada linha da compra

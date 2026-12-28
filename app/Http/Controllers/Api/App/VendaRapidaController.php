@@ -46,7 +46,7 @@ class VendaRapidaController extends Controller
         if (! $this->podeVender($user)) {
             return $this->semPermissao();
         }
-        $local = self::localDeVenda($user);
+        $local = self::localDeVenda($user, $request->input('loja_id'));
         if ($local === null) {
             return $this->semLocal();
         }
@@ -105,6 +105,9 @@ class VendaRapidaController extends Controller
             // Ajuste da empresa (configurações de venda): com ele ligado, o app não deixa vender
             // produto com preço ≤ R$ 0,00 e o POST recusa. Desligado (padrão), vende como hoje.
             'bloqueia_preco_zero' => $bloqueiaPrecoZero,
+            // Quem tem mais de uma loja escolhe em qual vende: `loja_id` aqui e no POST.
+            'loja_id' => (int) $local->id,
+            'lojas' => self::lojasDeVenda($user)->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->values(),
         ]);
     }
 
@@ -158,9 +161,9 @@ class VendaRapidaController extends Controller
         $hash = hash('sha256', (string) json_encode([$d['cliente_id'], $d['metodo'], array_map(
             fn ($i) => [(int) $i['variacao_id'], (string) $i['quantidade'], (string) $i['preco_unitario']],
             array_values($d['itens'])
-        ), $d['total_previsto']]));
+        ), $d['total_previsto'], ...($request->filled('loja_id') ? [(string) $request->input('loja_id')] : [])]));
 
-        $local = self::localDeVenda($user);
+        $local = self::localDeVenda($user, $request->input('loja_id'));
         if ($local === null) {
             return $this->semLocal();
         }
@@ -259,8 +262,22 @@ class VendaRapidaController extends Controller
         return ! empty($pos['allow_overselling']);
     }
 
-    /** 1º local ativo que o usuário pode acessar — a regra do SellController::create. */
-    public static function localDeVenda(User $user): ?BusinessLocation
+    /**
+     * A loja pedida, se o usuário pode acessá-la e ela está ativa; sem pedido, a 1ª — a regra do
+     * SellController::create. Loja pedida que ele não acessa não cai na 1ª: é recusada.
+     */
+    public static function localDeVenda(User $user, mixed $lojaId = null): ?BusinessLocation
+    {
+        $q = self::lojasDeVenda($user);
+        if ($lojaId !== null && $lojaId !== '') {
+            $q->where('id', is_scalar($lojaId) && ctype_digit((string) $lojaId) ? (int) $lojaId : 0);
+        }
+
+        return $q->first();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<BusinessLocation> */
+    private static function lojasDeVenda(User $user): \Illuminate\Database\Eloquent\Builder
     {
         $q = BusinessLocation::where('business_id', (int) $user->business_id)->active()->orderBy('id');
         $permitidos = $user->permitted_locations((int) $user->business_id);
@@ -268,7 +285,7 @@ class VendaRapidaController extends Controller
             $q->whereIn('id', (array) $permitidos);
         }
 
-        return $q->first();
+        return $q;
     }
 
     /**

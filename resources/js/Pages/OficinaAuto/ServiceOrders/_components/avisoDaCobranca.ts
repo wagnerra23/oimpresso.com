@@ -35,3 +35,8 @@ export function avisoDaCobranca(p: PrevisaoDeCobranca): string {
 export function rotuloDaConfirmacao(acao: string): string {
   return `${acao} e cobrar`;
 }
+
+/** O rótulo da ação vem gravado no fluxo da empresa; aqui ele sai em português de tela, sem abreviação nem travessão. */
+export function rotuloDaAcao(rotulo: string): string {
+  return rotulo.replace(/\s+[—–]\s+/g, ': ').replace(/\bpra\b/g, 'para');
+}

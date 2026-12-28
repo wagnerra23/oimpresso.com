@@ -29,6 +29,9 @@ use Inertia\Response as InertiaResponse;
  *   POST /vendas/consignacoes/{remessa}/acerto       fecha o acerto (venda do vendido + volta ao estoque)
  *   POST /vendas/consignacoes/acertos/{ocorrencia}/cancelar  cancela o acerto
  *
+ * A condicional da loja (/vendas/condicionais) é o `CondicionalController`, que herda este e troca o tipo, a chave e os
+ * textos. Cada um só enxerga o seu tipo de remessa.
+ *
  * Atrás da chave `sells.consignacao` (VENDAS_CONSIGNACAO, desligada): desligada, tudo responde 404.
  * Permissões: ver = sell.view; remessa e acerto = sell.create; cancelar = sell.delete.
  *
@@ -38,7 +41,9 @@ use Inertia\Response as InertiaResponse;
  */
 class ConsignacaoController extends Controller
 {
-    private const POR_PAGINA = 25;
+    use \App\Http\Controllers\Loja\CampoDeTexto;
+
+    protected const POR_PAGINA = 25;
 
     public const ESTADOS = [
         ConsignacaoRemessa::ESTADO_ABERTA => 'Aberta',
@@ -54,9 +59,32 @@ class ConsignacaoController extends Controller
     ];
 
     public function __construct(
-        private readonly ConsignacaoDaVenda $consignacao,
-        private readonly VendaDoAcerto $venda,
+        protected readonly ConsignacaoDaVenda $consignacao,
+        protected readonly VendaDoAcerto $venda,
     ) {
+    }
+
+    /** Tipo de remessa que este controller enxerga. */
+    protected function tipo(): string
+    {
+        return ConsignacaoRemessa::TIPO_CONSIGNACAO;
+    }
+
+    /** @return list<string> estados que o filtro da lista aceita */
+    protected function estados(): array
+    {
+        return array_keys(self::ESTADOS);
+    }
+
+    protected function ligada(int $businessId): bool
+    {
+        return ConsignacaoDaVenda::ligadaPara($businessId);
+    }
+
+    /** @return array<string, string> forma => rótulo */
+    protected function formas(): array
+    {
+        return self::FORMAS;
     }
 
     // ── Lista ────────────────────────────────────────────────────────────────────────────────
@@ -65,11 +93,12 @@ class ConsignacaoController extends Controller
     {
         $businessId = $this->empresa($request);
         $this->exigir('sell.view');
+        $this->semLista($request, ['estado']);
         $estado = (string) $request->query('estado', ConsignacaoRemessa::ESTADO_ABERTA);
-        if ($estado !== 'todas' && ! array_key_exists($estado, self::ESTADOS)) {
+        if ($estado !== 'todas' && ! in_array($estado, $this->estados(), true)) {
             $estado = ConsignacaoRemessa::ESTADO_ABERTA;
         }
-        $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $q = mb_substr($this->texto($request, 'q'), 0, 60);
         $ver = (int) $request->query('ver', 0);
 
         return Inertia::render('Sells/Consignacao/Index', [
@@ -83,7 +112,13 @@ class ConsignacaoController extends Controller
                 'criar' => auth()->user()->can('sell.create'),
                 'cancelar' => auth()->user()->can('sell.delete'),
             ],
-        ]);
+        ] + $this->extrasDaLista($businessId));
+    }
+
+    /** @return array<string, mixed> props só do tipo (a consignação não manda nenhuma) */
+    protected function extrasDaLista(int $businessId): array
+    {
+        return [];
     }
 
     public function produtos(Request $request): JsonResponse
@@ -94,7 +129,7 @@ class ConsignacaoController extends Controller
         if (! in_array($localId, array_column($this->locais($businessId), 'id'), true)) {
             return response()->json(['produtos' => []]);
         }
-        $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $q = mb_substr($this->texto($request, 'q'), 0, 60);
         $like = '%'.addcslashes($q, '%_\\').'%';
         $linhas = DB::table('variations as v')
             ->join('products as p', 'p.id', '=', 'v.product_id')
@@ -110,21 +145,34 @@ class ConsignacaoController extends Controller
             ->limit(20)
             ->get(['v.id', 'v.name as variacao', 'v.sub_sku', 'p.name', 'p.type', 'p.enable_stock', 'v.sell_price_inc_tax', 'vld.qty_available', 'u.short_name as unidade']);
 
+        $precos = $this->precosDeHoje($businessId, $localId, array_values(array_map('intval', $linhas->pluck('id')->all())), (int) $request->query('cliente', 0));
+
         return response()->json(['produtos' => $linhas->map(fn ($l) => [
             'variation_id' => (int) $l->id,
             'nome' => $l->type === 'variable' && $l->variacao !== 'DUMMY' ? $l->name.' — '.$l->variacao : (string) $l->name,
             'sku' => (string) $l->sub_sku,
             'unidade' => (string) ($l->unidade ?? 'UN'),
             'estoque' => (int) $l->enable_stock === 1 ? round((float) ($l->qty_available ?? 0), 4) : null,
-            'preco' => round((float) $l->sell_price_inc_tax, 2),
+            'preco' => $precos[(int) $l->id] ?? round((float) $l->sell_price_inc_tax, 2),
         ])->values()]);
+    }
+
+    /**
+     * Preço que muda o do cadastro (a promoção, na condicional).
+     *
+     * @param  list<int>  $variacoes
+     * @return array<int, float>
+     */
+    protected function precosDeHoje(int $businessId, int $localId, array $variacoes, int $contatoId): array
+    {
+        return [];
     }
 
     public function revendedores(Request $request): JsonResponse
     {
         $businessId = $this->empresa($request);
         $this->exigir('sell.create');
-        $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $q = mb_substr($this->texto($request, 'q'), 0, 60);
         $like = '%'.addcslashes($q, '%_\\').'%';
         $linhas = DB::table('contacts')
             ->where('business_id', $businessId)
@@ -159,10 +207,15 @@ class ConsignacaoController extends Controller
             'itens.*.variation_id' => ['required', 'integer'],
             'itens.*.quantidade' => ['required', 'numeric', 'gt:0'],
             'itens.*.preco_unitario' => ['required', 'numeric', 'min:0'],
-        ]);
+            'chave' => ['nullable', 'string', 'max:64'],
+        ] + $this->regrasDaSaida());
 
         try {
             $remessa = $this->consignacao->criarRemessa($businessId, [
+                'tipo' => $this->tipo(),
+                'devolver_ate' => $dados['devolver_ate'] ?? null,
+                'vendedora_id' => isset($dados['vendedora_id']) ? (int) $dados['vendedora_id'] : null,
+                'chave' => $dados['chave'] ?? null,
                 'contact_id' => (int) $dados['contact_id'],
                 'location_id' => (int) $dados['location_id'],
                 'rota' => $dados['rota'] ?? null,
@@ -213,10 +266,10 @@ class ConsignacaoController extends Controller
             'acertos' => $detalhe['acertos'],
             'depositos' => $this->locais($businessId),
             'credito' => $this->venda->creditoDisponivel($businessId, (int) $r->contact_id),
-            'formas' => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys(self::FORMAS), self::FORMAS),
+            'formas' => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys($this->formas()), $this->formas()),
             'hoje' => Carbon::today()->toDateString(),
             'vencimento_padrao' => Carbon::today()->addDays(30)->toDateString(),
-        ]);
+        ] + $this->extrasDoAcerto());
     }
 
     public function fecharAcerto(Request $request, int $remessa): JsonResponse
@@ -234,6 +287,7 @@ class ConsignacaoController extends Controller
             'forma' => ['nullable', 'string', 'in:'.implode(',', VendaDoAcerto::FORMAS)],
             'vencimento' => ['nullable', 'date_format:Y-m-d'],
             'emitir_nfe' => ['nullable', 'boolean'],
+            'chave' => ['nullable', 'string', 'max:64'],
         ]);
 
         try {
@@ -248,6 +302,7 @@ class ConsignacaoController extends Controller
                 'forma' => $dados['forma'] ?? null,
                 'vencimento' => $dados['vencimento'] ?? null,
                 'emitir_nfe' => (bool) ($dados['emitir_nfe'] ?? false),
+                'chave' => $dados['chave'] ?? null,
             ], (int) auth()->id());
         } catch (ConsignacaoRecusada $e) {
             return response()->json(['mensagem' => $e->getMessage()], 422);
@@ -270,7 +325,7 @@ class ConsignacaoController extends Controller
             abort(404);
         }
         $this->remessaVisivel($businessId, $remessaId);
-        $motivo = (string) $request->input('motivo', '');
+        $motivo = $this->texto($request, 'motivo');
         try {
             $o = $this->consignacao->cancelarAcerto($businessId, $ocorrencia, $motivo);
         } catch (ConsignacaoRecusada $e) {
@@ -285,7 +340,7 @@ class ConsignacaoController extends Controller
     /**
      * Remessa da empresa num local permitido ao usuário; fora disso, 404.
      */
-    private function remessaVisivel(int $businessId, int $remessaId): ConsignacaoRemessa
+    protected function remessaVisivel(int $businessId, int $remessaId): ConsignacaoRemessa
     {
         try {
             $r = $this->consignacao->remessa($businessId, $remessaId);
@@ -296,13 +351,16 @@ class ConsignacaoController extends Controller
         if ($permitidos !== 'all' && ! in_array((int) $r->location_id, array_map('intval', (array) $permitidos), true)) {
             abort(404);
         }
+        if ($r->tipo !== $this->tipo()) {
+            abort(404);
+        }
 
         return $r;
     }
 
-    private function base(int $businessId): Builder
+    protected function base(int $businessId): Builder
     {
-        $q = DB::table('consignacao_remessas as r')->where('r.business_id', $businessId);
+        $q = DB::table('consignacao_remessas as r')->where('r.business_id', $businessId)->where('r.tipo', $this->tipo());
         $permitidos = auth()->user()->permitted_locations($businessId);
         if ($permitidos !== 'all') {
             $q->whereIn('r.location_id', array_map('intval', (array) $permitidos));
@@ -312,7 +370,7 @@ class ConsignacaoController extends Controller
     }
 
     /** @return list<array{estado:string, rotulo:string, n:int}> */
-    private function abas(int $businessId): array
+    protected function abas(int $businessId): array
     {
         $n = $this->base($businessId)->groupBy('r.estado')->select('r.estado', DB::raw('COUNT(*) as n'))->pluck('n', 'r.estado');
         $abas = [];
@@ -325,7 +383,7 @@ class ConsignacaoController extends Controller
     }
 
     /** @return array{abertas:int, revendedores:int, unidades_em_poder:float, valor_em_poder:float, acertado_mes:float} */
-    private function kpis(int $businessId): array
+    protected function kpis(int $businessId): array
     {
         $emPoder = $this->base($businessId)
             ->join('consignacao_remessa_itens as i', fn ($j) => $j->on('i.remessa_id', '=', 'r.id')->where('i.business_id', '=', $businessId))
@@ -349,29 +407,27 @@ class ConsignacaoController extends Controller
         ];
     }
 
-    private function linhas(int $businessId, string $estado, string $q): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    protected function linhas(int $businessId, string $estado, string $q): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
         $query = $this->base($businessId)
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'r.contact_id')->where('c.business_id', '=', $businessId))
             ->leftJoin('business_locations as l', fn ($j) => $j->on('l.id', '=', 'r.location_id')->where('l.business_id', '=', $businessId))
             ->select(
-                'r.id', 'r.numero', 'r.estado', 'r.rota', 'r.com_nota', 'r.saida_em', 'r.encerrada_em',
+                'r.id', 'r.numero', 'r.estado', 'r.rota', 'r.com_nota', 'r.saida_em', 'r.devolver_ate', 'r.encerrada_em',
                 'c.name as contato_nome', 'c.supplier_business_name as contato_empresa', 'l.name as local',
                 DB::raw('(SELECT COALESCE(SUM(i.quantidade), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as saiu'),
                 DB::raw('(SELECT COALESCE(SUM(i.quantidade - i.quantidade_vendida - i.quantidade_devolvida), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as em_poder'),
                 DB::raw('(SELECT COALESCE(SUM((i.quantidade - i.quantidade_vendida - i.quantidade_devolvida) * i.preco_unitario), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as valor_em_poder'),
                 DB::raw("(SELECT COUNT(*) FROM devolucao_ocorrencias o WHERE o.consignacao_remessa_id = r.id AND o.business_id = r.business_id AND o.area = 'consig' AND o.estado <> 'cancelada') as acertos")
             );
-        if ($estado !== 'todas') {
-            $query->where('r.estado', $estado);
-        }
+        $this->filtrarEstado($query, $estado);
         if ($q !== '') {
             $like = '%'.addcslashes($q, '%_\\').'%';
             $query->where(fn ($w) => $w->where('r.numero', 'like', $like)->orWhere('c.name', 'like', $like)
                 ->orWhere('c.supplier_business_name', 'like', $like)->orWhere('r.rota', 'like', $like));
         }
 
-        return $query->orderByDesc('r.id')
+        return $this->ordenar($query, $estado)
             ->paginate(self::POR_PAGINA)
             ->withQueryString()
             ->through(fn ($r) => [
@@ -387,7 +443,37 @@ class ConsignacaoController extends Controller
                 'em_poder' => round((float) $r->em_poder, 4),
                 'valor_em_poder' => round((float) $r->valor_em_poder, 2),
                 'acertos' => (int) $r->acertos,
-            ]);
+            ] + $this->extrasDaLinha($r));
+    }
+
+    protected function filtrarEstado(Builder $query, string $estado): void
+    {
+        if ($estado !== 'todas') {
+            $query->where('r.estado', $estado);
+        }
+    }
+
+    protected function ordenar(Builder $query, string $estado): Builder
+    {
+        return $query->orderByDesc('r.id');
+    }
+
+    /** @return array<string, mixed> */
+    protected function extrasDaLinha(object $r): array
+    {
+        return [];
+    }
+
+    /** @return array<string, list<string>> validação dos campos só deste tipo */
+    protected function regrasDaSaida(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, mixed> */
+    protected function extrasDoAcerto(): array
+    {
+        return [];
     }
 
     /**
@@ -395,7 +481,7 @@ class ConsignacaoController extends Controller
      *
      * @return array{remessa: array<string, mixed>, itens: list<array<string, mixed>>, acertos: list<array<string, mixed>>}|null
      */
-    private function detalhe(int $businessId, int $remessaId): ?array
+    protected function detalhe(int $businessId, int $remessaId): ?array
     {
         $r = $this->base($businessId)
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'r.contact_id')->where('c.business_id', '=', $businessId))
@@ -453,7 +539,7 @@ class ConsignacaoController extends Controller
                 'devolvido' => round((float) $i->quantidade_devolvida, 4),
                 'em_poder' => round((float) $i->quantidade - (float) $i->quantidade_vendida - (float) $i->quantidade_devolvida, 4),
                 'preco' => round((float) $i->preco_unitario, 4),
-            ])->values()->all(),
+            ] + $this->extrasDoItem($i))->values()->all(),
             'acertos' => $acertos->map(function ($a) use ($situacoes) {
                 $dados = is_string($a->financeiro_dados) ? (array) json_decode($a->financeiro_dados, true) : [];
 
@@ -465,7 +551,7 @@ class ConsignacaoController extends Controller
                     'vendeu' => round((float) $a->vendeu, 4),
                     'voltou' => round((float) $a->voltou, 4),
                     'valor' => round((float) $a->total, 2),
-                    'forma' => $a->financeiro_opcao === null ? null : (self::FORMAS[$a->financeiro_opcao] ?? $a->financeiro_opcao),
+                    'forma' => $a->financeiro_opcao === null ? null : ($this->formas()[$a->financeiro_opcao] ?? $a->financeiro_opcao),
                     'documento' => $a->venda_id === null ? 'Sem venda (tudo voltou)'
                         : (! empty($dados['emitir_nfe']) ? 'NF-e de venda (a emitir)' : 'Sem documento fiscal'),
                     'venda_id' => $a->venda_id === null ? null : (int) $a->venda_id,
@@ -477,7 +563,13 @@ class ConsignacaoController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function resumoAcerto(DevolucaoOcorrencia $o): array
+    protected function extrasDoItem(object $i): array
+    {
+        return [];
+    }
+
+    /** @return array<string, mixed> */
+    protected function resumoAcerto(DevolucaoOcorrencia $o): array
     {
         return [
             'id' => (int) $o->id,
@@ -490,7 +582,7 @@ class ConsignacaoController extends Controller
     }
 
     /** @return list<array{id:int, nome:string}> */
-    private function locais(int $businessId): array
+    protected function locais(int $businessId): array
     {
         $q = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1);
         $permitidos = auth()->user()->permitted_locations($businessId);
@@ -501,7 +593,7 @@ class ConsignacaoController extends Controller
         return $q->orderBy('name')->get(['id', 'name'])->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])->values()->all();
     }
 
-    private function exigir(string $permissao): void
+    protected function exigir(string $permissao): void
     {
         if (! auth()->user()->can($permissao)) {
             abort(403, 'Unauthorized action.');
@@ -509,10 +601,10 @@ class ConsignacaoController extends Controller
     }
 
     /** Empresa da sessão, com a chave da onda 8 ligada para ela (desligada: 404). */
-    private function empresa(Request $request): int
+    protected function empresa(Request $request): int
     {
         $businessId = (int) $request->session()->get('user.business_id');
-        if (! ConsignacaoDaVenda::ligadaPara($businessId)) {
+        if (! $this->ligada($businessId)) {
             abort(404);
         }
 

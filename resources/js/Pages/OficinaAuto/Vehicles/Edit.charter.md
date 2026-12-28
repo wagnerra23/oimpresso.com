@@ -28,7 +28,7 @@ Editar dados de veiculo cadastrado (scaffold V0 US-OFICINA-001) em form simples 
 ## Goals
 
 - **G1.** PageHeader sem tabs ("Editar {plate}") em modo FOCO + acao `Voltar` ghost.
-- **G2.** Form com 13 campos pre-preenchidos via `useForm`:
+- **G2.** Form com 16 campos (2026-12-24: entram `contact_id`, `brand` e `model`) pre-preenchidos via `useForm`:
   - `plate` input (placa principal, uppercase auto, maxLength 10, required)
   - `secondary_plate` input (placa secundaria caminhao + carreta — sub-vertical 4 ADR 0194)
   - `chassis` + `secondary_chassis` inputs

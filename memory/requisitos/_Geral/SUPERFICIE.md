@@ -14,9 +14,7 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 150 arquivos em 6 papéis.
-
-## Componentes compartilhados (React) — 106
+## Componentes compartilhados (React)
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -26,13 +24,13 @@ module: _Geral
 - [PageHeader.tsx](../../../resources/js/Components/PageHeader/PageHeader.tsx)
 - [PageHeaderPrimary.tsx](../../../resources/js/Components/PageHeader/PageHeaderPrimary.tsx)
 - [index.ts](../../../resources/js/Components/PageHeader/index.ts)
-- [DashboardMockup.tsx](../../../resources/js/Components/Site/DashboardMockup.tsx)
 - [Faqs.tsx](../../../resources/js/Components/Site/Faqs.tsx)
 - [FeatureGrid.tsx](../../../resources/js/Components/Site/FeatureGrid.tsx)
 - [GoogleIcon.tsx](../../../resources/js/Components/Site/GoogleIcon.tsx)
 - [Hero.tsx](../../../resources/js/Components/Site/Hero.tsx)
 - [JanaSection.tsx](../../../resources/js/Components/Site/JanaSection.tsx)
 - [MicrosoftIcon.tsx](../../../resources/js/Components/Site/MicrosoftIcon.tsx)
+- [OrcamentoExemplo.tsx](../../../resources/js/Components/Site/OrcamentoExemplo.tsx)
 - [PricingFaq.tsx](../../../resources/js/Components/Site/PricingFaq.tsx)
 - [PricingTiers.tsx](../../../resources/js/Components/Site/PricingTiers.tsx)
 - [SiteFooter.tsx](../../../resources/js/Components/Site/SiteFooter.tsx)
@@ -42,11 +40,22 @@ module: _Geral
 - [BoardColumn.tsx](../../../resources/js/Components/board/BoardColumn.tsx)
 - [TaskCard.tsx](../../../resources/js/Components/board/TaskCard.tsx)
 - [badges.ts](../../../resources/js/Components/board/badges.ts)
+- [AvisoDoPlano.tsx](../../../resources/js/Components/cockpit/AvisoDoPlano.tsx)
+- [AvisoDoSistema.tsx](../../../resources/js/Components/cockpit/AvisoDoSistema.tsx)
 - [LinkedApps.tsx](../../../resources/js/Components/cockpit/LinkedApps.tsx)
 - [NfeCertBadge.tsx](../../../resources/js/Components/cockpit/NfeCertBadge.tsx)
 - [Sidebar.tsx](../../../resources/js/Components/cockpit/Sidebar.tsx)
 - [Thread.tsx](../../../resources/js/Components/cockpit/Thread.tsx)
 - [TweaksPanel.tsx](../../../resources/js/Components/cockpit/TweaksPanel.tsx)
+- [BarraDoCelular.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BarraDoCelular.tsx)
+- [BarraDoLugar.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BarraDoLugar.tsx)
+- [BuscaDeTelas.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/BuscaDeTelas.tsx)
+- [MenuLateral.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/MenuLateral.tsx)
+- [TituloDoMenu.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/TituloDoMenu.tsx)
+- [alinhar.ts](../../../resources/js/Components/cockpit/menu-por-ramo/alinhar.ts)
+- [menu.ts](../../../resources/js/Components/cockpit/menu-por-ramo/menu.ts)
+- [recentes.ts](../../../resources/js/Components/cockpit/menu-por-ramo/recentes.ts)
+- [titulo-na-faixa.ts](../../../resources/js/Components/cockpit/menu-por-ramo/titulo-na-faixa.ts)
 - [shared.ts](../../../resources/js/Components/cockpit/shared.ts)
 - [useSidebarShortcut.ts](../../../resources/js/Components/cockpit/useSidebarShortcut.ts)
 - [box.tsx](../../../resources/js/Components/layout/box.tsx)
@@ -56,7 +65,6 @@ module: _Geral
 - [inline.tsx](../../../resources/js/Components/layout/inline.tsx)
 - [stack.tsx](../../../resources/js/Components/layout/stack.tsx)
 - [text.tsx](../../../resources/js/Components/layout/text.tsx)
-- [AbasDaPlataforma.tsx](../../../resources/js/Components/shared/AbasDaPlataforma.tsx)
 - [AppPacienteCartoes.tsx](../../../resources/js/Components/shared/AppPacienteCartoes.tsx)
 - [AppPacienteEntrada.tsx](../../../resources/js/Components/shared/AppPacienteEntrada.tsx)
 - [BulkActionBar.tsx](../../../resources/js/Components/shared/BulkActionBar.tsx)
@@ -68,24 +76,31 @@ module: _Geral
 - [DeferredComErro.tsx](../../../resources/js/Components/shared/DeferredComErro.tsx)
 - [Dossie.tsx](../../../resources/js/Components/shared/Dossie.tsx)
 - [EmptyState.tsx](../../../resources/js/Components/shared/EmptyState.tsx)
+- [EscolherVariacao.tsx](../../../resources/js/Components/shared/EscolherVariacao.tsx)
+- [FotosDoChamado.tsx](../../../resources/js/Components/shared/FotosDoChamado.tsx)
 - [KanbanDndProvider.tsx](../../../resources/js/Components/shared/KanbanDndProvider.tsx)
 - [KpiCard.tsx](../../../resources/js/Components/shared/KpiCard.tsx)
 - [KpiGrid.tsx](../../../resources/js/Components/shared/KpiGrid.tsx)
 - [LinkDoPaciente.tsx](../../../resources/js/Components/shared/LinkDoPaciente.tsx)
 - [MercosulPlate.tsx](../../../resources/js/Components/shared/MercosulPlate.tsx)
 - [ModuleTabs.tsx](../../../resources/js/Components/shared/ModuleTabs.tsx)
+- [MultaEJuros.tsx](../../../resources/js/Components/shared/MultaEJuros.tsx)
+- [NovidadesDoSistema.tsx](../../../resources/js/Components/shared/NovidadesDoSistema.tsx)
 - [PageFilters.tsx](../../../resources/js/Components/shared/PageFilters.tsx)
 - [PageHeader.tsx](../../../resources/js/Components/shared/PageHeader.tsx)
 - [PageHeaderModuleNav.tsx](../../../resources/js/Components/shared/PageHeaderModuleNav.tsx)
 - [PageHeaderTabs.tsx](../../../resources/js/Components/shared/PageHeaderTabs.tsx)
+- [Paginas.tsx](../../../resources/js/Components/shared/Paginas.tsx)
 - [PainelDoAssistente.tsx](../../../resources/js/Components/shared/PainelDoAssistente.tsx)
 - [PeriodBar.tsx](../../../resources/js/Components/shared/PeriodBar.tsx)
 - [PwaInstallBanner.tsx](../../../resources/js/Components/shared/PwaInstallBanner.tsx)
 - [QuadroAssinatura.tsx](../../../resources/js/Components/shared/QuadroAssinatura.tsx)
 - [ReclamarOuSugerir.tsx](../../../resources/js/Components/shared/ReclamarOuSugerir.tsx)
+- [RelatarChamado.tsx](../../../resources/js/Components/shared/RelatarChamado.tsx)
 - [ResumoDeErros.tsx](../../../resources/js/Components/shared/ResumoDeErros.tsx)
 - [StatusBadge.tsx](../../../resources/js/Components/shared/StatusBadge.tsx)
 - [SubNav.tsx](../../../resources/js/Components/shared/SubNav.tsx)
+- [SuperadminTabs.tsx](../../../resources/js/Components/shared/SuperadminTabs.tsx)
 - [TaskBadges.tsx](../../../resources/js/Components/shared/TaskBadges.tsx)
 - [Toolbar.tsx](../../../resources/js/Components/shared/Toolbar.tsx)
 - [VendaDerivadaCard.tsx](../../../resources/js/Components/shared/VendaDerivadaCard.tsx)
@@ -125,12 +140,12 @@ module: _Geral
 - [textarea.tsx](../../../resources/js/Components/ui/textarea.tsx)
 - [tooltip.tsx](../../../resources/js/Components/ui/tooltip.tsx)
 
-## Layouts herdados (React) — 2
+## Layouts herdados (React)
 
 - [AppShellV2.tsx](../../../resources/js/Layouts/AppShellV2.tsx)
 - [SiteLayout.tsx](../../../resources/js/Layouts/SiteLayout.tsx)
 
-## Componentes compartilhados (Blade) — 5
+## Componentes compartilhados (Blade)
 
 - [avatar.blade.php](../../../resources/views/components/avatar.blade.php)
 - [document_help_text.blade.php](../../../resources/views/components/document_help_text.blade.php)
@@ -138,7 +153,7 @@ module: _Geral
 - [static.blade.php](../../../resources/views/components/static.blade.php)
 - [widget.blade.php](../../../resources/views/components/widget.blade.php)
 
-## Layouts herdados (Blade) — 30
+## Layouts herdados (Blade)
 
 - [app.blade.php](../../../resources/views/layouts/app.blade.php)
 - [auth.blade.php](../../../resources/views/layouts/auth.blade.php)
@@ -166,17 +181,18 @@ module: _Geral
 - [javascripts.blade.php](../../../resources/views/layouts/partials/javascripts.blade.php)
 - [language_btn.blade.php](../../../resources/views/layouts/partials/language_btn.blade.php)
 - [logo.blade.php](../../../resources/views/layouts/partials/logo.blade.php)
+- [menu_por_ramo.blade.php](../../../resources/views/layouts/partials/menu_por_ramo.blade.php)
 - [module_form_part.blade.php](../../../resources/views/layouts/partials/module_form_part.blade.php)
 - [notification_list.blade.php](../../../resources/views/layouts/partials/notification_list.blade.php)
 - [search_settings.blade.php](../../../resources/views/layouts/partials/search_settings.blade.php)
 - [sidebar.blade.php](../../../resources/views/layouts/partials/sidebar.blade.php)
 
-## Templates de construção (Design System) — 2
+## Templates de construção (Design System)
 
 - [PageHeader-LEARNINGS.md](../../../memory/requisitos/_DesignSystem/templates/PageHeader-LEARNINGS.md)
 - [PageHeader-canon-v3-1.md](../../../memory/requisitos/_DesignSystem/templates/PageHeader-canon-v3-1.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 5
+## Demais arquivos (manifestos, docs, assets e misc)
 
 - [Sidebar.casos.md](../../../resources/js/Components/cockpit/Sidebar.casos.md)
 - [Sidebar.charter.md](../../../resources/js/Components/cockpit/Sidebar.charter.md)

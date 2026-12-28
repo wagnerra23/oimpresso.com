@@ -1,9 +1,6 @@
 ---
 name: whatsapp-doctor
-description: |
-  Use quando WhatsApp Baileys daemon der problema no CT 100 — "WhatsApp parou", "mensagem não saiu", "tá banido?", "loop de erro no daemon", "device_removed", "stream errored", "/whatsapp-doctor", OU quando alarme dispara (`whatsapp_baileys_ban_detected_total` ≥ 3 em 24h cross-tenant, `driver_health=banned`, fallback Meta Cloud ativou). Especialista que (1) diagnostica estado real do daemon + instâncias + DB Hostinger, (2) executa recovery seguro (purge banned, reconnect zombie, force fallback Meta), (3) audita anti-ban best practices contra o módulo, (4) escreve post-mortem `memory/sessions/`. Compatível com runbook canônico [baileys-troubleshoot-ban.md](memory/requisitos/Whatsapp/runbooks/baileys-troubleshoot-ban.md) e [ADR 0096 emenda 4](memory/decisions/0096-modulo-whatsapp-meta-cloud-api-direto.md). Conhece riscos Meta TOS + fallback obrigatório.
-
-  NÃO usar pra: bug de UI Inbox (use edit direto Pages/Whatsapp/Inbox), pesquisa de mercado (use `estado-da-arte`), atualizar versão da lib Baileys (use skill `baileys-update-procedure`), criar tela nova (use `mwart-process`). Não substitui `commit-discipline` — agent não commita, só diagnostica + executa recovery + escreve doc.
+description: "Use quando o WhatsApp/daemon Baileys der problema ('WhatsApp parou', 'mensagem não saiu', 'tá banido?', device_removed) ou alarme de ban. Diagnostica, recupera e escreve post-mortem."
 model: opus
 color: green
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
@@ -319,3 +316,11 @@ Context: Cliente novo quer parear chip novo Baileys e Wagner quer fazer com segu
 user: "Vou parear o WhatsApp do novo cliente biz=12, faz com cuidado pra não banir"
 assistant: "Spawn whatsapp-doctor — vai aplicar protocolo de pareamento seguro (warmup 7d, chip dedicado, jitter, blackout 2-6 AM, contact graph caps), com checklist anti-ban antes do connect."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando WhatsApp Baileys daemon der problema no CT 100 — "WhatsApp parou", "mensagem não saiu", "tá banido?", "loop de erro no daemon", "device_removed", "stream errored", "/whatsapp-doctor", OU quando alarme dispara (`whatsapp_baileys_ban_detected_total` ≥ 3 em 24h cross-tenant, `driver_health=banned`, fallback Meta Cloud ativou). Especialista que (1) diagnostica estado real do daemon + instâncias + DB Hostinger, (2) executa recovery seguro (purge banned, reconnect zombie, force fallback Meta), (3) audita anti-ban best practices contra o módulo, (4) escreve post-mortem `memory/sessions/`. Compatível com runbook canônico [baileys-troubleshoot-ban.md](memory/requisitos/Whatsapp/runbooks/baileys-troubleshoot-ban.md) e [ADR 0096 emenda 4](memory/decisions/0096-modulo-whatsapp-meta-cloud-api-direto.md). Conhece riscos Meta TOS + fallback obrigatório.
+
+NÃO usar pra: bug de UI Inbox (use edit direto Pages/Whatsapp/Inbox), pesquisa de mercado (use `estado-da-arte`), atualizar versão da lib Baileys (use skill `baileys-update-procedure`), criar tela nova (use `mwart-process`). Não substitui `commit-discipline` — agent não commita, só diagnostica + executa recovery + escreve doc.

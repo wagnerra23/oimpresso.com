@@ -8,12 +8,13 @@ import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 
 export interface Profissional { id: number; nome: string }
 export interface Transferencia { id: number; quando: string | null; por: string | null; de: string | null; para: string | null }
 
 const dataHora = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  iso ? relogioDaEmpresa(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 
 function Transferir({ pacienteId, atualId, profissionais, onPronto }: {
   pacienteId: number; atualId: number | null; profissionais: Profissional[]; onPronto: () => void;

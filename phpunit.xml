@@ -111,5 +111,8 @@
         <!-- ADR 0472: registro do conselho conferido. Produção nasce com a regra LIGADA; os testes
              antigos dos módulos de profissão rodam sem ela e os testes C3-0x a ligam e a provam. -->
         <env name="LC_CONSELHO_EXIGE_CONFERENCIA" value="false"/>
+        <!-- Trava do envio automático a cliente: produção nasce com ela LIGADA ([W] 2026-12-23); os testes
+             antigos provam o envio sem ela, e os de tests/**/Envio a ligam e a provam. -->
+        <env name="ENVIO_CLIENTE_TRAVA" value="false"/>
     </php>
 </phpunit>

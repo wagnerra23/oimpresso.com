@@ -8,7 +8,7 @@
 // Celular primeiro: uma coluna em 390 px, alvos de 44 px. Cinco blocos (associados ativos, laudos por
 // etapa, prazos de direitos da semana, pendências da diretoria, próximos encontros); cada número é um
 // link para a lista JÁ filtrada. Os 4 primeiros passos marcam sozinhos: o servidor confere no banco.
-import { Deferred, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, ClipboardList, FileWarning, Scale, Users } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import { Stack, Text } from '@/Components/layout';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import PlanoDaAssociacao, { type PlanoEstado } from './_components/PlanoDaAssociacao';
 
 interface Passo { chave: string; titulo: string; detalhe: string; feito: boolean; href: string; acao: string }
@@ -279,18 +280,18 @@ export default function Inicio({ associacao, usuario, pode_editar, passos, bloco
             </CardContent>
           </Card>
         )}
-        <Deferred data="passos" fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
+        <DeferredComErro data="passos" titulo="Não foi possível carregar os primeiros passos." fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
           <PrimeirosPassos passos={passos ?? []} />
-        </Deferred>
-        <Deferred data="blocos" fallback={<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 rounded-lg" />)}</div>}>
+        </DeferredComErro>
+        <DeferredComErro data="blocos" titulo="Não foi possível carregar os números do dia." fallback={<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 rounded-lg" />)}</div>}>
           {blocos ? <BlocosDoInicio b={blocos} podeEditar={pode_editar} /> : <span />}
-        </Deferred>
-        <Deferred data="processos_atrasados" fallback={<span />}>
+        </DeferredComErro>
+        <DeferredComErro data="processos_atrasados" titulo="Não foi possível carregar as etapas atrasadas." fallback={<span />}>
           <ProcessosAtrasados itens={processos_atrasados ?? []} />
-        </Deferred>
-        <Deferred data="plano" fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+        </DeferredComErro>
+        <DeferredComErro data="plano" titulo="Não foi possível carregar o plano." fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
           {plano ? <PlanoDaAssociacao plano={plano} /> : <span />}
-        </Deferred>
+        </DeferredComErro>
       </div>
     </div>
   );

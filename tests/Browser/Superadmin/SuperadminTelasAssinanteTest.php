@@ -184,7 +184,7 @@ it('UC-SAPG-01 · Pagar assinatura monta em Inertia com a flag ligada e sem viol
 });
 
 it('UC-SPRIC-01 · Site/Pricing abre sem login e sem violação axe CRITICAL', function () {
-    $page = spAssAbrir('/pricing', [], ['Pague só pelo que sua operação'], logado: false);
+    $page = spAssAbrir('/pricing', [], ['Qual plano combina'], logado: false);
 
     $page->assertNoAccessibilityIssues(level: 0);
 });

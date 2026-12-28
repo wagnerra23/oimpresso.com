@@ -41,7 +41,7 @@ final class PagamentosSemDestinoAbertos
                 't.status as titulo_status'])
             ->map(fn ($r) => [
                 'id'            => (int) $r->id,
-                'cobranca_id'   => (int) $r->cobranca_id,
+                'cobranca_id'   => $r->cobranca_id !== null ? (int) $r->cobranca_id : null,
                 'titulo_id'     => $r->titulo_id !== null ? (int) $r->titulo_id : null,
                 'titulo_numero' => $r->titulo_numero,
                 'titulo_href'   => self::hrefDoTitulo($r),
@@ -50,8 +50,8 @@ final class PagamentosSemDestinoAbertos
                 'valor_pago'    => round((float) $r->valor_pago, 2),
                 // Quanto ainda falta destinar (baixar em outro título pode deixar sobra).
                 'valor_restante' => round((float) ($r->valor_restante ?? $r->valor_pago), 2),
-                // Sem conta resolvida na hora do aviso: a ação pede a conta.
-                'precisa_conta' => $r->motivo === PagamentoSemDestino::MOTIVO_SEM_CONTA,
+                // Sem conta resolvida na hora do aviso, ou boleto do sistema antigo (sem cobrança): a ação pede a conta.
+                'precisa_conta' => $r->motivo === PagamentoSemDestino::MOTIVO_SEM_CONTA || $r->cobranca_id === null,
                 'paga_em'       => (string) $r->paga_em,
             ])
             ->values()

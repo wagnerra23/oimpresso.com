@@ -205,6 +205,8 @@ return [
         // O fato mora no módulo dono (SinaisDoModulo); aqui só os números de cada regra.
         'dias_cobrar_aprovacao_arte'       => 2,    // arte enviada ao cliente sem resposta há N dias
         'janela_cobrar_aprovacao_arte'     => 7,
+        'dias_cobrar_aprovacao_oficina'    => 3,    // orçamento da oficina sem resposta há N dias (como orcamento_dias_parado)
+        'janela_cobrar_aprovacao_oficina'  => 7,
         'janela_confirmar_instalacao'      => 7,
         'dias_revisar_refugo'              => 7,    // refugo lançado nos últimos N dias
         'base_dias_revisar_refugo'         => 90,   // o "normal" da empresa: refugo ÷ quantidade nestes N dias
@@ -218,6 +220,9 @@ return [
         'janela_ajustar_ponto'             => 7,
         'dias_programar_ferias'            => 60,   // férias cujo prazo para dar acaba em até N dias
         'janela_programar_ferias'          => 30,
+        // Pedidos de pessoas esperando decisão (intercorrência, marcação do celular, licença): só avisa.
+        'dias_decidir_pessoas'             => 60,   // pedido mais velho que N dias não vira cartão
+        'janela_decidir_pessoas'           => 7,
 
         // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
         'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
@@ -233,8 +238,10 @@ return [
             \Modules\Forja\Services\Motor\Fontes\ContaAPagarSemSaldoFonte::class,   // pagar_conta_vencendo (onda D: sinal do Financeiro)
             \Modules\Forja\Services\Motor\Fontes\ExtratoSemConciliarFonte::class,   // conciliar_extrato (onda D: sinal do Financeiro)
             \Modules\Forja\Services\Motor\Fontes\PagamentoEsperandoAprovacaoFonte::class, // aprovar_pagamento (etapa 5: contrato do Financeiro)
+            \Modules\Forja\Services\Motor\Fontes\BoletoDaMensalidadeFonte::class,  // resolver_boleto_mensalidade (sinal do RecurringBilling)
             // Vendas
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
+            \Modules\Forja\Services\Motor\Fontes\OrcamentoOficinaEsperandoFonte::class, // cobrar_aprovacao_oficina (sinal da OficinaAuto)
             \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
             \Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte::class,    // revisar_vendas_mes
             \Modules\Forja\Services\Motor\Fontes\EmailSemRespostaFonte::class,      // responder_email (onda C: e-mail e agenda)
@@ -249,6 +256,9 @@ return [
             \Modules\Forja\Services\Motor\Fontes\InstalacaoEmRiscoFonte::class,     // confirmar_instalacao (onda D)
             \Modules\Forja\Services\Motor\Fontes\PontoComDivergenciaFonte::class,   // ajustar_ponto (onda D)
             \Modules\Forja\Services\Motor\Fontes\FeriasVencendoFonte::class,        // programar_ferias (onda D)
+            \Modules\Forja\Services\Motor\Fontes\IntercorrenciaPendenteFonte::class, // decidir_intercorrencia (só avisa)
+            \Modules\Forja\Services\Motor\Fontes\MarcacaoForaDoLocalFonte::class,   // decidir_marcacao_celular (só avisa)
+            \Modules\Forja\Services\Motor\Fontes\LicencaPendenteFonte::class,       // decidir_licenca (só avisa)
             // Margem
             \Modules\Forja\Services\Motor\Fontes\MargemOrcamentoFonte::class,       // revisar_margem_orcamento
             \Modules\Forja\Services\Motor\Fontes\MargemProdutoFonte::class,         // revisar_preco_produto

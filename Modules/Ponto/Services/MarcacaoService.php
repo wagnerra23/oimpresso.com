@@ -52,8 +52,28 @@ class MarcacaoService
             'tipo'        => $dados['tipo'] ?? null,
             'rep_id'      => $dados['rep_id'] ?? null,
         ], function () use ($dados) {
-            return $this->registrarInterno($dados);
+            $marcacao = $this->registrarInterno($dados);
+            // Arquivo de relógio traz milhares de batidas: ele refaz os dias uma vez, no fim.
+            if (! in_array($marcacao->origem, [Marcacao::ORIGEM_AFD, Marcacao::ORIGEM_AFDT], true)) {
+                app(ApuracaoAutomatica::class)->marcacaoMudou(
+                    (int) $marcacao->business_id,
+                    (int) $marcacao->colaborador_config_id,
+                    $this->momentoAfetado($marcacao)
+                );
+            }
+
+            return $marcacao;
         });
+    }
+
+    /** A anulação é gravada com a hora de agora, mas o dia que muda é o da batida anulada. */
+    private function momentoAfetado(Marcacao $m): Carbon
+    {
+        $original = $m->marcacao_anulada_id
+            ? Marcacao::where('business_id', $m->business_id)->whereKey($m->marcacao_anulada_id)->first()
+            : null;
+
+        return Carbon::parse(($original ?? $m)->momento);
     }
 
     /**

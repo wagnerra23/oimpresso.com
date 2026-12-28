@@ -2,7 +2,7 @@
 // os usuários representantes (só o superadmin da plataforma troca), a mudança de diretoria (D7) e os
 // documentos. Documento não se apaga: "Tirar da lista" pede o motivo.
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import BuscaContatoRepresentante from './BuscaContatoRepresentante';
 import { SITUACOES, TIPOS_DOCUMENTO, VARIANTE_PENDENCIA, dataBR, rotuloPendencia, type Ficha } from './tipos';
+import { ErroDaAcao } from './ErroDaAcao';
+import { useAcao } from './useAcao';
 
 interface Props {
   ficha: Ficha | null; // null = associação nova
@@ -169,11 +171,12 @@ function Documentos({ ficha, podeEditar }: { ficha: Ficha; podeEditar: boolean }
     e.preventDefault();
     form.post(`/associacoes/${ficha.id}/documentos`, { ...OPCOES, forceFormData: true, onSuccess: () => { form.reset(); setChave((k) => k + 1); } });
   };
-  const tirar = (id: number) =>
-    router.post(`/associacoes/documentos/${id}/tirar`, { motivo }, { ...OPCOES, onSuccess: () => { setTirando(null); setMotivo(''); } });
+  const { erro, fecharErro, ocupado, enviar } = useAcao();
+  const tirar = (id: number) => enviar(`/associacoes/documentos/${id}/tirar`, { motivo }, () => { setTirando(null); setMotivo(''); }, OPCOES);
 
   return (
     <Secao titulo="Documentos">
+      <ErroDaAcao mensagem={erro} onFechar={fecharErro} />
       {ficha.documentos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum documento na lista.</p>}
       <ul className="flex flex-col divide-y divide-border">
         {ficha.documentos.map((d) => (
@@ -190,7 +193,7 @@ function Documentos({ ficha, podeEditar }: { ficha: Ficha; podeEditar: boolean }
             {tirando === d.id && (
               <div className="flex gap-2">
                 <Input aria-label="Motivo para tirar da lista" placeholder="Por que sai da lista?" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-                <Button type="button" size="sm" disabled={motivo.trim().length < 3} onClick={() => tirar(d.id)}>Confirmar</Button>
+                <Button type="button" size="sm" disabled={ocupado || motivo.trim().length < 3} onClick={() => tirar(d.id)}>Confirmar</Button>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setTirando(null)}>Cancelar</Button>
               </div>
             )}

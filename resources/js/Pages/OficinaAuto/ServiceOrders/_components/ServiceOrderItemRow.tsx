@@ -10,6 +10,7 @@
 //
 // CRÍTICO React 19 — handlers descendentes do pai precisam ser useCallback estável.
 
+import type { ReactNode } from 'react';
 import { Package, Pencil, Trash2, UserCog, Wrench } from 'lucide-react';
 
 import { Box, Inline } from '@/Components/layout';
@@ -21,18 +22,27 @@ export interface ServiceOrderItemDto {
   tipo: ItemTipo;
   descricao: string;
   quantidade: number | string;
-  valor_unitario: number | string;
-  valor_total: number | string;
+  valor_unitario: number | string | null;
+  /** null = quem está vendo não pode ver valores (função `equipe`). */
+  valor_total: number | string | null;
   product_id: number | null;
+  /** Nome da peça no cadastro, quando o item está ligado a ela. */
+  produto_nome?: string | null;
   notes: string | null;
 }
 
 interface Props {
   item: ServiceOrderItemDto;
+  /** OS fechada: a linha só mostra, sem editar nem excluir. */
+  soLeitura?: boolean;
   onEdit: (item: ServiceOrderItemDto) => void;
   onDelete: (item: ServiceOrderItemDto) => void;
   /** Desabilita actions (durante save/delete em flight). */
   busy?: boolean;
+  /** Linha de situação do item, das funções ligadas na empresa. */
+  notas?: ReactNode;
+  /** Menu com as ações dessas funções. */
+  menu?: ReactNode;
 }
 
 // Record<string> (não Record<ItemTipo>) + lookup com fallback: blinda contra um
@@ -64,12 +74,14 @@ function formatBRL(value: number | string | null | undefined): string {
   return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = false }: Props) {
+export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = false, soLeitura = false, notas, menu }: Props) {
   const Icon = TIPO_ICON[item.tipo] ?? Wrench;
   const tipoLabel = TIPO_LABEL[item.tipo] ?? item.tipo;
   const qtd = toFloat(item.quantidade);
   const vu = toFloat(item.valor_unitario);
   const total = toFloat(item.valor_total);
+  // Sem isto, a conta "quantidade × preço" ao lado de um total menor parece errada.
+  const desconto = item.valor_unitario === null || item.valor_total === null ? 0 : Math.round((qtd * vu - total) * 100) / 100;
 
   // Layout via primitivos (ADR 0253 · F3): o row é uma composição horizontal
   // (Inline) — adeus `grid grid-cols-[auto_1fr_auto_auto]` solto. `asChild` mantém
@@ -83,15 +95,17 @@ export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = fal
           <div className="text-foreground font-medium truncate">{item.descricao}</div>
           <div className="text-muted-foreground text-[10.5px]">
             {tipoLabel} ·{' '}
-            {qtd.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} × {formatBRL(vu)}
+            {qtd.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}{item.valor_unitario === null ? '' : ` × ${formatBRL(vu)}`}
+            {desconto > 0 ? ` · desconto de ${formatBRL(desconto)}` : ''}
           </div>
+          {notas}
         </Box>
         <div className="shrink-0 text-foreground tabular-nums font-medium whitespace-nowrap">
-          {formatBRL(total)}
+          {item.valor_total === null ? null : formatBRL(total)}
         </div>
         {/* Hover actions — visíveis sempre em mobile (group-hover requer hover capable device).
             Acessibilidade: focus visible via :focus-visible nativo, opacity-100 ao focus. */}
-        <Inline align="center" className="shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        {soLeitura ? null : <Inline align="center" className="shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button
             type="button"
             onClick={() => onEdit(item)}
@@ -112,7 +126,8 @@ export default function ServiceOrderItemRow({ item, onEdit, onDelete, busy = fal
           >
             <Trash2 size={11} />
           </button>
-        </Inline>
+        </Inline>}
+        {menu}
       </li>
     </Inline>
   );

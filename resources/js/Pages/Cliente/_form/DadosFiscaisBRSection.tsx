@@ -25,6 +25,7 @@ import {
 import { FormSection, FormGrid } from '@/Components/ui/form-section';
 import { InputGroup, InputGroupButton } from '@/Components/ui/input-group';
 import { FieldError, FieldSuccess } from '@/Components/ui/field-state';
+import { estaEscondido } from '@/Lib/campo-escondido';
 import { Field } from './Field';
 import {
   formatCpfCnpj,
@@ -87,6 +88,7 @@ export default function DadosFiscaisBRSection<T extends DadosFiscaisBRData>({
   const set = (key: keyof DadosFiscaisBRData, value: unknown) =>
     setData(key as keyof T, value as T[keyof T]);
 
+  const docEscondido = estaEscondido(data.cpf_cnpj);
   const cpfCnpjDigits = unmaskDigits(data.cpf_cnpj);
   const isCnpjComplete = isJuridica && cpfCnpjDigits.length === 14;
 
@@ -145,10 +147,11 @@ export default function DadosFiscaisBRSection<T extends DadosFiscaisBRData>({
               <Input
                 variant="cowork"
                 inputMode="numeric"
-                value={formatCpfCnpj(data.cpf_cnpj)}
+                value={docEscondido ? data.cpf_cnpj : formatCpfCnpj(data.cpf_cnpj)}
                 onChange={(e) => onCpfCnpjChange(e.target.value)}
                 aria-invalid={errors.cpf_cnpj ? true : undefined}
-                placeholder="00.000.000/0000-00"
+                disabled={docEscondido}
+                placeholder="00.000.000/0000-00" // pii-allowlist máscara visual de input
                 maxLength={18}
                 autoComplete="off"
               />
@@ -171,10 +174,11 @@ export default function DadosFiscaisBRSection<T extends DadosFiscaisBRData>({
             <Input
               variant="cowork"
               inputMode="numeric"
-              value={formatCpfCnpj(data.cpf_cnpj)}
+              value={docEscondido ? data.cpf_cnpj : formatCpfCnpj(data.cpf_cnpj)}
               onChange={(e) => onCpfCnpjChange(e.target.value)}
               aria-invalid={errors.cpf_cnpj ? true : undefined}
-              placeholder="000.000.000-00"
+              disabled={docEscondido}
+              placeholder="000.000.000-00" // pii-allowlist máscara visual de input
               maxLength={14}
               autoComplete="off"
             />

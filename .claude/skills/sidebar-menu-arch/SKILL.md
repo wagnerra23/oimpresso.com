@@ -1,6 +1,6 @@
 ---
 name: sidebar-menu-arch
-description: Reconhecer, auditar e modificar a arquitetura do sidebar do AppShellV2 — DataController por módulo + agrupamento visual via SIDEBAR_GROUPS no frontend. ATENÇÃO 2026-05-25: ADR 0180 (aceito 2026-05-21) supersede o padrão `Menu::dropdown` com sub-itens — agora canon é href direto + ghosts no PageHeader. Ler "Princípio canônico v3" abaixo antes de aplicar.
+description: "Reconhecer, auditar e modificar a arquitetura do sidebar do AppShellV2 — DataController por módulo + agrupamento visual via SIDEBAR_GROUPS no frontend. ATENÇÃO 2026-05-25: ADR 0180 (aceito 2026-05-21)."
 trust_level: L2
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -287,3 +287,9 @@ console.table(lookup);
 - **2026-04-27** — `MENU_ICON_MAP` + `SIDEBAR_GROUPS` introduzidos em `Sidebar.tsx` (UI-0011).
 
 **Última atualização:** 2026-05-25 (reconciliação com ADR 0180 — supersede parcial do padrão v2)
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Reconhecer, auditar e modificar a arquitetura do sidebar do AppShellV2 — DataController por módulo + agrupamento visual via SIDEBAR_GROUPS no frontend. ATENÇÃO 2026-05-25: ADR 0180 (aceito 2026-05-21) supersede o padrão `Menu::dropdown` com sub-itens — agora canon é href direto + ghosts no PageHeader. Ler "Princípio canônico v3" abaixo antes de aplicar.

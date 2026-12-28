@@ -15,6 +15,8 @@ class DiagnosticoFibroServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../Config/config.php', 'diagnosticofibro');
         $this->loadTranslationsFrom(__DIR__.'/../Resources/lang', 'diagnosticofibro');
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        // UC-DPESL-03: a avaliação não vai na cópia que a pessoa pede; o aviso diz que há prontuário. Só este módulo cita a tabela dele.
+        config(['dados_da_pessoa.fora_da_copia' => (array) config('dados_da_pessoa.fora_da_copia', []) + ['dfib_avaliacoes' => ['contact_id', 'prontuário de saúde']]]);
     }
 
     public function register(): void
