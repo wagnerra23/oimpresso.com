@@ -55,7 +55,7 @@ final class IcmsStDaVenda
             return 0.0;
         }
         $nfe = app(self::NFE);
-        $linhas = $nfe->linhasDaVenda((int) $venda->business_id, (int) $venda->id);
+        $linhas = $nfe->linhasDaNota($venda);
         $base = (float) $venda->final_total - (float) ($venda->icms_st_valor ?? 0);
 
         return $this->calcular((int) $venda->business_id, $venda->location_id ? (int) $venda->location_id : null,

@@ -84,11 +84,14 @@ jobs:
           # 'Repair' e 'OficinaAuto' em vez de 'Modules/Repair'.
           # app/Http/Controllers/Api/App/OficinaController.php é a API do app da
           # oficina (#8687): `km` ali é o mesmo vocabulário de domínio do OficinaAuto.
-          # --exclude casa por basename; o nome é único no repo (medido 2026-10-19).
+          # Modules/ComunicacaoVisual/Services/Envelopamento.php é o envelopamento de
+          # veículo (#13388): `km` ali é o do carro que o cliente deixou.
+          # --exclude casa por basename; os dois nomes são únicos no repo (medidos 2026-10-19 e 2026-12-28).
           MATCHES=$(grep -rnE "\\\$\\w+\\['(plate|vehicle|km|mecanico|aprovacao_pendente)'\\]" \
             --include='*.php' \
             --exclude='*Test.php' \
             --exclude='OficinaController.php' \
+            --exclude='Envelopamento.php' \
             --exclude-dir='Repair' \
             --exclude-dir='OficinaAuto' \
             Modules/ app/ 2>/dev/null || true)

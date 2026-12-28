@@ -275,7 +275,7 @@ class DevolucaoService
      * Acha a NF-e de origem da venda devolvida e traduz `quantity_returned` por linha em
      * `nItem => quantidade`. Recusa (RuntimeException) sempre que o vínculo linha → item não for
      * provado pelo XML autorizado: a nota não guarda `sell_line_id`, então a ordem é refeita como o
-     * emissor faz (`NfeService::linhasDaVenda`) e conferida item a item contra cProd e qCom.
+     * emissor faz (`NfeService::linhasDaNota`) e conferida item a item contra cProd e qCom.
      *
      * @return array{origem_id:int, itens:array<int,float>}
      */
@@ -305,7 +305,7 @@ class DevolucaoService
             'origem_id' => (int) $origem->id,
             'itens'     => $this->quantidadesPorItem(
                 xmlOrigem: $xml,
-                linhas: $this->nfeService->linhasDaVenda($businessId, $vendaId),
+                linhas: $this->linhasDaNota($businessId, $vendaId, $xml),
                 retornado: $retornado,
                 jaDevolvido: $this->saldoDevolvido($businessId, (int) $origem->id),
             ),
@@ -313,7 +313,29 @@ class DevolucaoService
     }
 
     /**
-     * Sem banco. `linhas` na ordem do emissor (`linhasDaVenda`); `retornado` = sell_line_id =>
+     * As linhas que o emissor pôs na nota desta venda, na mesma ordem. Nota emitida antes da R-NFE-051 traz o kit E os
+     * componentes: é reconhecida pela quantidade de itens do XML e casa com todas as linhas da venda. A prova item a
+     * item (cProd e qCom) continua em `itemDeCadaLinha`.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function linhasDaNota(int $businessId, int $vendaId, string $xml = ''): array
+    {
+        $venda = \App\Transaction::query()->where('business_id', $businessId)->where('id', $vendaId)->first();
+        $linhas = $venda === null ? [] : $this->nfeService->linhasDaNota($venda);
+
+        $dom = new DOMDocument();
+        $itens = $xml !== '' && @$dom->loadXML($xml) ? $dom->getElementsByTagName('det')->length : 0;
+        if ($itens <= count($linhas)) {
+            return $linhas;
+        }
+        $comComponentes = $this->nfeService->linhasDaVenda($businessId, $vendaId);
+
+        return $itens === count($comComponentes) ? $comComponentes : $linhas;
+    }
+
+    /**
+     * Sem banco. `linhas` na ordem do emissor (`linhasDaNota`); `retornado` = sell_line_id =>
      * quantity_returned; `jaDevolvido` = nItem => quantidade já declarada em NF-e de devolução.
      *
      * @param  list<array<string,mixed>> $linhas
@@ -388,7 +410,7 @@ class DevolucaoService
         $origem = $this->origemDaVenda($businessId, $vendaId, $modelos);
         $xml = $this->xmlDa($origem);
 
-        $porLinha = $this->itemDeCadaLinha($xml, $this->nfeService->linhasDaVenda($businessId, $vendaId));
+        $porLinha = $this->itemDeCadaLinha($xml, $this->linhasDaNota($businessId, $vendaId, $xml));
 
         $itensOcorrencia = DB::table('devolucao_ocorrencia_itens')
             ->where('business_id', $businessId)
@@ -669,7 +691,8 @@ class DevolucaoService
             throw new RuntimeException((string) ($situacao['motivo'] ?? 'Esta venda não emite Nota de Crédito.'));
         }
         $origem = $this->origemDaVenda($businessId, $vendaId, ['55']);
-        $porLinha = $this->itemDeCadaLinha($this->xmlDa($origem), $this->nfeService->linhasDaVenda($businessId, $vendaId));
+        $xml = $this->xmlDa($origem);
+        $porLinha = $this->itemDeCadaLinha($xml, $this->linhasDaNota($businessId, $vendaId, $xml));
 
         $abatidos = DB::table('devolucao_ocorrencia_itens')
             ->where('business_id', $businessId)
