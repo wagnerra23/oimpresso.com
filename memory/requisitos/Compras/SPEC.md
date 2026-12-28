@@ -639,7 +639,7 @@ Como quem compra, quero que o item que caiu abaixo do mínimo no local apareça 
 
 **Implementado em:** `Modules/Compras/Services/RequisicaoEstoqueMinimoService.php` — job diário (`RequisicaoEstoqueMinimoJob` + `compras:requisicao-estoque-minimo`), ligado na tela Fluxos (`app/Http/Controllers/FluxosController.php` · `requisicaoEstoqueMinimo`, interface `app/Contracts/Compras/RequisicaoEstoqueMinimo.php`); fornecedor visível em `resources/js/Pages/PurchaseRequisition/Index.tsx`.
 
-**Testado em:** `Modules/Compras/Tests/Feature/RequisicaoEstoqueMinimoContratoTest.php` (@covers-us US-COM-027 · UC-REQMIN-01..08). A coluna Fornecedor (UC-REQC-06) e o interruptor em Fluxos (UC-FLXT-24) são provados nos testes de contrato das respectivas telas.
+**Testado em:** `Modules/Compras/Tests/Feature/RequisicaoEstoqueMinimoContratoTest.php` (@covers-us US-COM-027 · UC-REQMIN-01..11). A coluna Fornecedor (UC-REQC-06) e o interruptor em Fluxos (UC-FLXT-24) são provados nos testes de contrato das respectivas telas.
 
 **Origem:** UC-FLX-19 da tela de fluxos (`app/Domain/Fsm/Modelos/CasosDoPrototipo.php:72`, "Abaixo do mínimo → Cria a requisição com o fornecedor da última compra", fonte Mubisys, planejado). O que já existia (medido 2026-10-20):
 
@@ -654,6 +654,7 @@ Como quem compra, quero que o item que caiu abaixo do mínimo no local apareça 
 - [x] Não cria pedido de compra e não move estoque. _(UC-REQMIN-05)_
 - [x] Tier 0: job recebe `$businessId`; produto e local de outro business nunca entram. _(UC-REQMIN-06, 98 × 99)_
 - [x] A requisição sai com o fornecedor e o preço da última compra recebida do item: o fornecedor vai em `transactions.contact_id`, então há uma requisição automática por local **e fornecedor**; item nunca comprado fica numa sem fornecedor, com preço 0. A lista de requisições ganha a coluna Fornecedor. _(UC-REQMIN-07/08 · UC-REQC-06)_
+- [x] O que está em endereço bloqueado (`enderecos_do_estoque`, US-ESTOQUE-012) não conta no saldo: saldo 10, 4 bloqueadas e mínimo 8 pede 2. O que só espera conferência, inspeção ou volta de terceiro continua contando. Regra desligada: igual a antes. _(UC-REQMIN-09/10/11, 2026-12-28)_
 - [x] Tela para ligar/desligar a regra: card Compra da aba Fluxos da empresa (`/fluxos?aba=empresa`), com `fluxos.configurar` — a permissão das outras regras da empresa nessa tela, não uma de Compras. _(UC-FLXT-24)_
 
 ### US-COM-030 · MRP: necessidade de compra somando todas as OS, com prazo do fornecedor — **P1**
@@ -669,6 +670,7 @@ Como comprador, quero ver numa lista só quanto falta de cada insumo somando tod
 
 **Aceite:**
 - [x] Necessidade = comprometido pelas OS + mínimo − saldo − a caminho, nunca negativa, por insumo e local
+- [x] A parte do saldo em endereço bloqueado não atende a necessidade, e aparece na conta da tela _(UC-REQC-11, 2026-12-28)_
 - [x] Pedir até = data em que a OS precisa − prazo do fornecedor
 - [x] O que não precisa de compra não aparece
 - [x] Tier 0: insumo e prazo de outra empresa não entram

@@ -302,6 +302,7 @@ class PurchaseRequisitionController extends Controller
             'local' => $locais[$l['location_id']] ?? '',
             'fornecedor' => $l['fornecedor_id'] !== null ? ($fornecedores[$l['fornecedor_id']] ?? null) : null,
             'saldo' => (float) $l['saldo'],
+            'bloqueado' => (float) $l['bloqueado'],
             'comprometido' => (float) $l['comprometido'],
             'minimo' => (float) $l['minimo'],
             'a_caminho' => (float) $l['a_caminho'],

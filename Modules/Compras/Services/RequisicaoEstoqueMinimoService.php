@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Compras\Services;
 
 use App\Contracts\Compras\RequisicaoEstoqueMinimo;
+use App\Services\Suprimentos\MercadoriaPresa;
 use App\Utils\Util;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,11 +16,12 @@ use Illuminate\Support\Facades\DB;
  * Para UM business (Tier 0, ADR 0093 — `$businessId` é argumento, nunca session):
  *  - lê `variation_location_details` das variações cujo produto tem `alert_quantity` (o "estoque
  *    mínimo" do núcleo, o mesmo que a tela de requisição usa em `getRequisitionProducts`) e cujo
- *    saldo no local está ABAIXO dele;
+ *    saldo no local, sem o que está em endereço bloqueado, está ABAIXO dele. O que só espera
+ *    conferência, inspeção ou volta de terceiro continua contando (US-ESTOQUE-012);
  *  - por local e fornecedor, grava UMA requisição de compra do núcleo (`transactions.type =
  *    purchase_requisition`, status `ordered` + `purchase_lines`) — ou acrescenta linhas à
  *    requisição automática ainda aberta daquele local e fornecedor;
- *  - quantidade sugerida = teto(mínimo − saldo);
+ *  - quantidade sugerida = teto(mínimo − (saldo − bloqueado));
  *  - fornecedor (`transactions.contact_id`) e preço da linha = os da última compra do item
  *    (`ultimaCompra`); item nunca comprado vai para a requisição sem fornecedor, com preço 0;
  *  - variação que já está numa requisição aberta (`ordered`/`partial`) do mesmo local fica de fora.
@@ -66,6 +68,7 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
             return $resumo;
         }
 
+        $bloqueadas = app(MercadoriaPresa::class)->bloqueadas($businessId);
         $abaixo = DB::table('variation_location_details as vld')
             ->join('products as p', 'p.id', '=', 'vld.product_id')
             ->join('variations as v', 'v.id', '=', 'vld.variation_id')
@@ -77,7 +80,8 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
             ->whereNull('v.deleted_at')
             ->whereNotNull('p.alert_quantity')
             ->where('p.alert_quantity', '>', 0)
-            ->whereColumn('vld.qty_available', '<', 'p.alert_quantity')
+            // Quem tem algo bloqueado passa por aqui mesmo com saldo no mínimo; a conta abaixo decide.
+            ->where(fn ($q) => $q->whereColumn('vld.qty_available', '<', 'p.alert_quantity')->orWhereIn('vld.variation_id', array_keys($bloqueadas)))
             ->orderBy('vld.location_id')
             ->orderBy('vld.variation_id')
             ->get(['vld.location_id', 'vld.product_id', 'vld.variation_id', 'vld.qty_available', 'p.alert_quantity']);
@@ -101,7 +105,7 @@ class RequisicaoEstoqueMinimoService implements RequisicaoEstoqueMinimo
         foreach ($abaixo->groupBy('location_id') as $localId => $linhasDoLocal) {
             $novas = [];
             foreach ($linhasDoLocal as $r) {
-                $qtd = self::quantidadeSugerida($r->alert_quantity, $r->qty_available);
+                $qtd = self::quantidadeSugerida($r->alert_quantity, (float) $r->qty_available - ($bloqueadas[$r->variation_id][$localId] ?? 0.0));
                 if ($qtd <= 0 || $jaAbertas->has($localId.':'.$r->variation_id)) {
                     continue;
                 }

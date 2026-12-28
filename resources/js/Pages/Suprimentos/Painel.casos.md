@@ -212,6 +212,11 @@ last_run_ci: "trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque
 - **Teste:** `tests/Feature/Estoque/ControlesDeCompraTest.php`
 - **Status: 🧪**
 
+## UC-SUPRI-70 · O plano, a previsão e a cessão entre filiais separam a mercadoria bloqueada da que só espera `[V0]` `[must]`
+- **Aceite:** Dado saldo 10, mínimo 8 e 4 num endereço bloqueado · Quando a empresa liga os endereços · Então o plano conta 6 livres e pede 2, o saldo mostrado continua 10 e o motivo diz quanto não pode sair. Se as 4 só esperam (inspeção, conferência ou volta do terceiro), continuam nossas: o plano conta 10 e não pede nada, mas a filial cede só sobre 6. A filial com 100, que guarda 70, cede 10 em vez de 30 se 20 não podem sair. A reserva desconta além das bloqueadas (10 − 4 − 3 = 3), a peça em inspeção e sem conferência conta uma vez, e o desconto para no saldo. O bloqueio de uma empresa não muda a outra. Com as regras desligadas, tudo é como antes.
+- **Teste:** `tests/Feature/Estoque/ControlesDePlanejamentoTest.php`
+- **Status: 🧪**
+
 ## UC-SUPRI-50 · A tela desenha o que o servidor manda e devolve número puro `[must]`
 - **Aceite:** Dado um campo de quantidade, um produto e uma lista fixa · Quando gravo · Então o servidor recebe 21.375 e o número do produto, a pergunta fixa não pode ser editada e a recusa aparece na janela; no celular a linha vira um bloco.
 - **Teste:** `tests/js/suprimentos-painel.test.tsx`

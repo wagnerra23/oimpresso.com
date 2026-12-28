@@ -65,6 +65,8 @@ on:
       # US-COM-026: o recebimento da compra chama a regra de custo do módulo.
       - 'app/Http/Controllers/PurchaseController.php'
       - 'app/Services/Purchase/PedidosAbertosDoFornecedor.php'
+      # O que está bloqueado sai do saldo na requisição pelo mínimo, no MRP e na curva ABC.
+      - 'app/Services/Suprimentos/MercadoriaPresa.php'
       - 'app/Http/Controllers/PurchaseOrderController.php'
       - 'app/Domain/Fsm/Modelos/RegrasDaEmpresa.php'
       # UC-CMP-15: a gaveta da compra lista as OS que usam o material.
@@ -97,6 +99,7 @@ jobs:
               - 'app/Utils/TransactionUtil.php'
               - 'app/Http/Controllers/PurchaseController.php'
               - 'app/Services/Purchase/PedidosAbertosDoFornecedor.php'
+              - 'app/Services/Suprimentos/MercadoriaPresa.php'
               - 'app/Http/Controllers/PurchaseOrderController.php'
               - 'app/Domain/Fsm/Modelos/RegrasDaEmpresa.php'
               - 'Modules/Producao/Services/OrdensDoMaterialService.php'
