@@ -30,7 +30,7 @@ Dizer a quem vende o que fazer hoje e, a quem gerencia, se o mês vai fechar.
 
 ## Goals — Features (faz)
 
-- Tarefas de hoje e atrasadas, propostas para dar retorno e negócios sem próximo passo, cada um com link.
+- Tarefas de hoje e atrasadas, propostas para dar retorno e negócios parados ou sem tarefa, cada um com link.
 - Com "Metas e relatórios": vendido, conversão, perdido, meta por pessoa e equipe, previsão e comissão.
 - De onde vieram, por que perdemos, tempo em cada etapa, primeiro retorno, indicações e renovações em 60 dias.
 - Período escolhido por data. Vendedor vê só o que é dele quando a empresa ligou essa função.

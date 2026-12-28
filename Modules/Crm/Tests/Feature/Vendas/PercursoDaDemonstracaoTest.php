@@ -160,3 +160,37 @@ it('UC-CRMLD-23 · com "Não repetir contato" ligado, o cadastro de cliente de q
     $cria(['type' => 'supplier', 'contact_type_radio' => 'business'])->assertOk()->assertJson(['success' => true]);
     expect($n())->toBe($antes + 3);
 });
+
+it('UC-VDAJU-07 · sem o CRM no pacote, as telas de Vendas só deixam de abrir pelo endereço com a regra da plataforma ligada', function () {
+    DB::table('system')->updateOrInsert(['key' => 'superadmin_version'], ['value' => '1.0']);
+    DB::table('subscriptions')->where('business_id', 98)->delete();
+    $pacote = fn (array $modulos) => DB::table('subscriptions')->updateOrInsert(['business_id' => 98], [
+        'package_id' => 1, 'start_date' => now()->subMonth()->toDateString(), 'end_date' => now()->addMonth()->toDateString(), 'package_price' => 0,
+        'package_details' => json_encode(['name' => 'Plano'] + $modulos), 'created_id' => 1, 'status' => 'approved', 'deleted_at' => null, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    vdLigar(['negocio_completo', 'implantacao']);
+    $u = vdPessoa('ana');
+    $telas = ['/crm/funil', '/crm/vendas', '/crm/implantacoes', '/crm/vendas/ajustes'];
+    $abertas = fn () => array_values(array_filter($telas, fn (string $t) => ! str_ends_with((string) $this->actingAs($u)->get($t)->headers->get('Location'), '/home')));
+
+    $pacote([]);
+    expect($abertas())->toBe($telas);
+    app(\App\Services\Acesso\RegrasDaEmpresa::class)->salvar(98, ['conferir_modulos_do_plano' => true]);
+    expect($abertas())->toBe([]);
+    $this->actingAs($u)->postJson('/crm/funil', [])->assertStatus(403)->assertJson(['message' => 'Este módulo não faz parte do plano da empresa.']);
+    $pacote(['crm_module' => 1]);
+    expect($abertas())->toBe($telas);
+});
+
+it('UC-VDPRO-25 · com a proposta aceita, a mensagem e a sugestão combinam o começo', function () {
+    vdLigar(['negocio_completo', 'fechamento']);
+    $u = vdPessoa('ana');
+    $n = vdNegocio($u);
+    [$o] = vdPropostaEnviada($u, $n);
+    DB::table('crm_deals')->where('id', $n)->update(['stage' => 'proposta', 'etapa_desde' => now()->subDays(30)]);
+    $atencao = app(\Modules\Crm\Services\Vendas\AtencaoDeVendas::class);
+    $ve = fn () => [$atencao->mensagem(98, DB::table('crm_deals')->where('id', $n)->first()), collect($atencao->parados(98, null))->firstWhere('id', $n)['sugestao']];
+    expect($ve()[0])->toContain('Conseguiu olhar a proposta')->and($ve()[1])->toBe('Ligar e perguntar o que falta para decidir');
+    $this->actingAs($u)->post("/crm/ofertas/{$o}/aceite", ['opcao' => 1, 'nome' => 'Joana Lima', 'como' => 'telefone'])->assertSessionHasNoErrors();
+    expect($ve()[0])->toContain('Qual é o melhor dia para a gente começar?')->and($ve()[1])->toBe('Proposta aceita: combinar o começo e marcar como ganho');
+});
