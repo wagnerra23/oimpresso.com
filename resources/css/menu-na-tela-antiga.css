@@ -23,3 +23,7 @@
 /* O `.cockpit` é a página inteira no shell; aqui, só a caixa do menu ou da barra. */
 .cockpit.na-tela-antiga { display: block; height: 100%; width: auto; overflow: visible; }
 .cockpit.na-tela-antiga .sb { height: 100%; }
+/* Nome em cima e cargo embaixo, como no shell: numa linha só, o cargo saía cortado. */
+.cockpit.na-tela-antiga .sb-user-btn .who b,
+.cockpit.na-tela-antiga .sb-user-btn .who small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cockpit.na-tela-antiga .sb-user-btn .who small::before { content: none; }

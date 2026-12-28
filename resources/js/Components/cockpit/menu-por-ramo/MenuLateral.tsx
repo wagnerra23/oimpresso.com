@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronDown, Search, Undo2 } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
 import { Inline } from '@/Components/layout';
+import { cn } from '@/Lib/utils';
 import { enderecoDo, type GrupoDoMenu, type LugarDoMenu, type MenuNovo, type OndeEstou } from './menu';
 
 /** Grupos que nascem abertos; os outros abrem no clique e o navegador lembra. */
@@ -16,6 +17,31 @@ function lerGrupos(): Record<string, boolean> {
   } catch {
     return {};
   }
+}
+
+/** Diz que o menu continua abaixo do que se vê: esmaece o fim, com uma seta. Some quando a pessoa chega ao fim. */
+function TemMais() {
+  const marca = useRef<HTMLDivElement>(null);
+  const [tem, setTem] = useState(false);
+  useEffect(() => {
+    const caixa = marca.current?.closest('nav');
+    if (!caixa) return undefined;
+    const ver = () => setTem(caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight > 12);
+    ver();
+    caixa.addEventListener('scroll', ver, { passive: true });
+    const vigia = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(ver);
+    vigia?.observe(caixa);
+    if (marca.current?.parentElement) vigia?.observe(marca.current.parentElement);
+    return () => {
+      caixa.removeEventListener('scroll', ver);
+      vigia?.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={marca} aria-hidden="true" data-contract="menu-tem-mais" className={cn('pointer-events-none sticky bottom-0 z-10 -mt-9 h-9 w-full shrink-0 bg-gradient-to-t from-[var(--sb-bg)] from-25% to-transparent text-[var(--sb-text)] transition-opacity', tem ? 'opacity-100' : 'opacity-0')}>
+      <ChevronDown size={14} className="absolute bottom-0.5 left-1/2 -translate-x-1/2" />
+    </div>
+  );
 }
 
 const corDo = (g: GrupoDoMenu) => ({ '--gh': g.cor }) as CSSProperties;
@@ -121,6 +147,7 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, 
         );
       })}
       <TrocarDeMenu rotulo="Usar o menu anterior" onClick={onAnterior} />
+      <TemMais />
     </div>
   );
 }
@@ -200,6 +227,7 @@ function Recolhido({ menu, onde, numeros, onBuscar, onAnterior }: {
       <button type="button" className="sb-rail-btn" onClick={onAnterior} aria-label="Usar o menu anterior" title="Usar o menu anterior">
         <Undo2 size={16} className="ic" aria-hidden="true" />
       </button>
+      <TemMais />
       {aberto && grupo && (
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- fecha depois do clique no link, que é quem recebe o foco
         <div className="sb-rail-flyout" style={{ position: 'fixed', top: aberto.top, left: aberto.left, ...corDo(grupo) }} onClick={() => setAberto(null)}>

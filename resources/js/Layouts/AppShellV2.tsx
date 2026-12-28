@@ -109,6 +109,8 @@ import {
 import {
   AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, ondeEstou, useMenuAnterior, usarMenuAnterior, tituloDaTela, type AbasNoShell, type MenuNovo,
 } from '@/Components/cockpit/menu-por-ramo/menu';
+import { vigiarAlinhamento } from '@/Components/cockpit/menu-por-ramo/alinhar';
+import { lembrarTela } from '@/Components/cockpit/menu-por-ramo/recentes';
 import MenuLateral, { TrocarDeMenu } from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
 import BarraDoCelular from '@/Components/cockpit/menu-por-ramo/BarraDoCelular';
@@ -352,6 +354,14 @@ export default function AppShellV2({
   const abasNoShell = useMemo<AbasNoShell>(() => (menuNovo
     ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, titulo: tituloDaTela(onde, page.url), anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
     : SEM_ABAS_NO_SHELL), [menuNovo, onde, page.component, page.url]);
+  // Título e blocos de toda tela começam na linha das abas; no menu anterior, cada uma na margem dela.
+  const menuNovoEmUso = !!menuNovo;
+  useLayoutEffect(() => {
+    const corpo = mainBodyRef.current;
+    return menuNovoEmUso && corpo ? vigiarAlinhamento(corpo) : undefined;
+  }, [menuNovoEmUso, page.component]);
+  // As últimas telas abertas, para a busca oferecer antes de a pessoa digitar.
+  useEffect(() => { if (menuNovoEmUso) lembrarTela(onde); }, [menuNovoEmUso, onde]);
   const [telasOpen, setTelasOpen] = useState(false);
   const chaveDoMenu = shellProps?.menu_novo_chave ?? null;
   const userMenuItems = [
@@ -896,7 +906,7 @@ export default function AppShellV2({
 
           <main className="main-body" ref={mainBodyRef} style={menuNovo ? TELA_SOB_A_BARRA : undefined}>
             {espaco && (
-              <div className={menuNovo ? 'px-4 pt-3' : 'px-4 pt-3 pl-14 md:pl-4'} data-contract="barra-busca-pessoas">
+              <div className={menuNovo ? 'px-4 pt-3 sm:px-6' : 'px-4 pt-3 pl-14 md:pl-4'} data-contract="barra-busca-pessoas">
                 <BotaoBuscaPessoas onAbrir={() => setBuscaOpen(true)} />
               </div>
             )}

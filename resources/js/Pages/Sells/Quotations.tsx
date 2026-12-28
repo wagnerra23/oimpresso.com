@@ -102,6 +102,7 @@ const COTACAO = { uma: 'cotação', varias: 'cotações', nova: 'Nova cotação'
 const ORCAMENTO: typeof COTACAO = { uma: 'orçamento', varias: 'orçamentos', nova: 'Novo orçamento', nenhuma: 'Nenhum orçamento', crie: 'Crie um orçamento pra enviar formalmente pro cliente.' };
 
 export default function SellsQuotations(props: SellsQuotationsPageProps) {
+  const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511): o lugar e a volta já estão nas abas
   const fala = useAbasNoShell() ? ORCAMENTO : COTACAO;
   const { kpis, urls, permissions } = props;
   // Q3: cotação escolhida para converter (abre a confirmação) e trava contra clique duplo.
@@ -242,7 +243,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
             title="Cotações"
             subtitle={
               <>
-                <span className="vd-quote-badge" aria-label="Tipo: Orçamento">Orçamento</span>{' '}
+                {!noMenu && <><span className="vd-quote-badge" aria-label="Tipo: Orçamento">Orçamento</span>{' '}</>}
                 Propostas formais — enviar pro cliente e converter em venda quando aprovado.
               </>
             }

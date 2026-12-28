@@ -1,6 +1,7 @@
 // Menu por ramo (ADR 0511): o que o servidor manda em `shell.menu_novo` e as contas que o shell faz com ele.
 // Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-18 a UC-SHELL-25).
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
+import { alinharTela, recuoDa } from './alinhar';
 
 export interface TelaDoMenu {
   nome: string;
@@ -14,8 +15,8 @@ export interface TelaDoMenu {
   busca?: string[];
   /** Segunda linha de abas. */
   dentro?: TelaDoMenu[];
-  /** A tela já desenha as abas de `dentro`: elas só entram na busca. */
-  abas_na_tela?: boolean;
+  /** O endereço da mãe abre uma das filhas: a segunda linha começa por elas, sem "Todas". */
+  abre_filha?: boolean;
   /** Nome da própria tela na segunda linha; sem ele, "Todas". */
   propria?: string;
 }
@@ -184,6 +185,15 @@ function indice(menu: MenuNovo): Achado[] {
   return saida;
 }
 
+/** Antes de digitar: as últimas telas abertas, sem a de agora, e a primeira ação de cada lugar (Novo cliente, Nova venda, Nova OS). */
+export function sugestoes(menu: MenuNovo, recentes: string[], agora: string, teto = 5): { recentes: Achado[]; acoes: Achado[] } {
+  const todos = indice(menu);
+  const url = new URL(agora, BASE);
+  const vistas = recentes.flatMap((h) => todos.find((a) => !a.acao && a.tela.href === h) ?? []).filter((a) => casa(a.tela.href, url) % 10 !== 5);
+  const acoes = todos.filter((a, i) => a.acao && todos.findIndex((b) => b.acao && b.lugar === a.lugar) === i);
+  return { recentes: vistas.slice(0, teto), acoes: acoes.slice(0, teto + 1) };
+}
+
 /** Palavras sem acento, hífen nem plural: "NF-e" é "nfe", "Relatórios" é "relatorio", "Comissões" é "comissao". */
 const semPlural = (p: string): string => {
   if (p.length < 4) return p;
@@ -218,7 +228,7 @@ function nota(a: Achado, busca: string[]): { pontos: number; antes?: string } {
   if (igual(busca, nome)) return { pontos: a.relatorio ? 84 : 100 };
   // A tela lista as palavras da mais própria para a menos: "boleto" é a primeira de Cobrança e a última de Faturas.
   const inteira = (a.tela.busca ?? []).findIndex((p) => igual(busca, uteis(p)));
-  if (inteira >= 0) return { pontos: 85 - inteira * 2 };
+  if (inteira >= 0) return { pontos: 85 - inteira * 2 - (a.relatorio ? 14 : 0) };
   if (contem(busca, nome)) return { pontos: (palavraCasa(busca[0]!, nome[0]!) ? 70 : 50) - (a.relatorio ? 21 : 0) };
   const i = (a.tela.busca ?? []).findIndex((p) => contem(busca, uteis(p)));
   if (i >= 0) return { pontos: 45 - i };
@@ -314,15 +324,16 @@ export function enderecosDoMenu(menu: MenuNovo): Set<string> {
 /** O menu por ramo está em uso: a barra do lugar é quem mostra as abas do módulo. */
 export const useAbasNoShell = (): boolean => useContext(AbasDoShell).enderecos.size > 0;
 
+/** Nome da tela pelo menu, quando a página é a própria aba; nulo no menu anterior e na tela de dentro. */
+export const useNomeNoMenu = (): TituloDaTela | undefined => useContext(AbasDoShell).titulo;
+
 /** Título da tela: com o menu por ramo, os nomes em que a pessoa clicou; sem ele, o de sempre. */
 export const useTituloDaTela = (title: string, suffix?: string): TituloDaTela => useContext(AbasDoShell).titulo ?? { title, suffix };
 
-/** Distância do título até a barra do lugar e até a borda da tela, em px. */
-const RECUO = 24;
-
 /**
- * O título começa no mesmo ponto em toda tela, e só o cabeçalho do alto da tela ganha o recuo (e o nome do menu). Uma tela já vem com margem em volta e outra não: o cabeçalho mede onde está
- * e completa só o que falta. No menu anterior, ou dentro de um painel ao lado, segue o recuo de sempre.
+ * O título começa no mesmo ponto em toda tela, e só o cabeçalho do alto da tela ganha o recuo (e o nome do menu). A margem da
+ * tela em volta quem acerta é o `alinharTela`; o cabeçalho mede onde ficou e completa só o que falta. No menu anterior, ou
+ * dentro de um painel ao lado, segue o recuo de sempre.
  */
 export function useRecuoDoTitulo<T extends HTMLElement>(): { cabecalho: RefObject<T | null>; recuo: CSSProperties | undefined } {
   const cabecalho = useRef<T>(null);
@@ -330,33 +341,28 @@ export function useRecuoDoTitulo<T extends HTMLElement>(): { cabecalho: RefObjec
   const [recuo, setRecuo] = useState<CSSProperties>();
   useLayoutEffect(() => {
     const el = cabecalho.current;
-    const corpo = el?.closest('.main-body');
-    if (!noShell || !el || !corpo) {
+    const linha = el?.firstElementChild;
+    const corpo = el?.closest<HTMLElement>('.main-body');
+    if (!noShell || !el || !linha || !corpo) {
       setRecuo(undefined);
       return undefined;
     }
-    // Caixa centralizada na tela larga: vai para a esquerda, senão cada tela começa num ponto.
-    const centradas: HTMLElement[] = [];
-    if (el.getBoundingClientRect().top - corpo.getBoundingClientRect().top + corpo.scrollTop <= 6 * RECUO) {
-      for (let pai = el.parentElement; pai && pai !== corpo; pai = pai.parentElement) if (pai.classList.contains('mx-auto')) centradas.push(pai);
-    }
-    centradas.forEach((c) => { c.style.marginLeft = '0'; });
     const medir = () => {
-      const e = el.getBoundingClientRect();
+      alinharTela(corpo);
+      const alvo = recuoDa(corpo);
+      const e = linha.getBoundingClientRect();
       const c = corpo.getBoundingClientRect();
       const topo = e.top - c.top + corpo.scrollTop;
-      if (e.width < c.width / 2 || topo > 6 * RECUO) return;
-      const falta = (n: number) => Math.max(0, Math.round(RECUO - n));
-      const novo = { paddingLeft: falta(e.left - c.left), paddingRight: falta(c.right - e.right), paddingTop: topo > 2 * RECUO ? 16 : falta(topo), minHeight: 0, alignItems: 'flex-start' };
+      if (e.width < c.width / 2 || topo > 6 * 24) return;
+      const falta = (n: number) => Math.max(0, Math.round(alvo - n));
+      const novo = { paddingLeft: falta(e.left - c.left), paddingRight: falta(c.left + (corpo.clientWidth || c.width) - e.right), paddingTop: topo > 2 * 24 ? 16 : falta(topo), minHeight: 0, alignItems: 'flex-start' };
       setRecuo((r) => (JSON.stringify(r) === JSON.stringify(novo) ? r : novo));
     };
     medir();
     const vigia = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
     vigia?.observe(corpo);
-    return () => {
-      vigia?.disconnect();
-      centradas.forEach((c) => { c.style.marginLeft = ''; });
-    };
+    vigia?.observe(el);
+    return () => vigia?.disconnect();
   }, [noShell]);
   return { cabecalho, recuo };
 }

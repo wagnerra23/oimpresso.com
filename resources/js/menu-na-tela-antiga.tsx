@@ -17,7 +17,8 @@ import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
 import BuscaDeTelas from '@/Components/cockpit/menu-por-ramo/BuscaDeTelas';
 import MenuLateral from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import { gradientFor } from '@/Components/cockpit/shared';
-import { MEU_PERFIL, ondeEstou, tituloDaTela, usarMenuAnterior, type MenuNovo } from '@/Components/cockpit/menu-por-ramo/menu';
+import { MEU_PERFIL, ondeEstou, tituloDaTela, usarMenuAnterior, type MenuNovo, type TituloDaTela } from '@/Components/cockpit/menu-por-ramo/menu';
+import { lembrarTela } from '@/Components/cockpit/menu-por-ramo/recentes';
 
 const CELULAR = '(max-width: 768px)';
 const abrir = (href: string) => window.location.assign(href);
@@ -177,6 +178,33 @@ function raizIsolada(abrigo: HTMLElement): ShadowRoot {
   return raiz;
 }
 
+/**
+ * O título da tela antiga sobe para a faixa clara do alto, na linha das abas, e fala o nome da aba, como nas telas novas.
+ * O que a tela põe no título e muda (número da venda, ajuda) vai junto; a frase fixa que só o repetia ("Painel") sai.
+ */
+export function tituloNaFaixa(aba: TituloDaTela | undefined): void {
+  const h1 = document.querySelector<HTMLElement>('.content-header h1');
+  const faixa = document.querySelector('.cabecalho-antigo > div > div');
+  const secao = h1?.closest<HTMLElement>('.content-header');
+  if (!h1 || !faixa || !secao) return;
+  const texto = [...h1.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+  if (aba && texto) {
+    texto.textContent = `${aba.title}${aba.suffix ?? ''} `;
+    h1.querySelectorAll(':scope > small').forEach((s) => { if (s.childElementCount === 0) s.remove(); });
+  }
+  // No papel a faixa não sai: a tela que imprimia o título segue imprimindo.
+  if (!secao.classList.contains('no-print')) {
+    const doPapel = h1.cloneNode(true) as HTMLElement;
+    doPapel.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+    doPapel.removeAttribute('id');
+    doPapel.classList.add('visible-print-block');
+    secao.prepend(doPapel);
+  }
+  h1.classList.add('titulo-na-faixa');
+  faixa.prepend(h1);
+  if (!secao.querySelector('a, button, input, select, img, form, p, ol, ul, .btn')) secao.classList.add('secao-sem-titulo');
+}
+
 const lado = document.getElementById('menu-por-ramo');
 const alto = document.getElementById('menu-por-ramo-barra');
 const dados = document.getElementById('menu-por-ramo-dados')?.textContent;
@@ -185,10 +213,9 @@ if (lado && alto && dados && document.documentElement.classList.contains('menu-p
   registradas.textContent = (estilo.match(/@property[^{]+\{[^}]*\}/g) ?? []).join('');
   document.head.append(registradas);
   const { menu, casa } = JSON.parse(dados) as { menu: MenuNovo; casa: Casa };
-  // O título da tela antiga fala o nome da aba, como nas novas. Só o texto: o que mais houver no título fica.
-  const aba = tituloDaTela(ondeEstou(menu, window.location.pathname + window.location.search), window.location.pathname);
-  const titulo = [...(document.querySelector('.content-header h1')?.childNodes ?? [])].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
-  if (aba && titulo) titulo.textContent = `${aba.title}${aba.suffix ?? ''} `;
+  const onde = ondeEstou(menu, window.location.pathname + window.location.search);
+  lembrarTela(onde);
+  tituloNaFaixa(tituloDaTela(onde, window.location.pathname));
   const montagem = document.createElement('div');
   montagem.style.height = '100%';
   raizIsolada(lado).append(montagem);
