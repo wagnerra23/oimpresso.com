@@ -160,6 +160,31 @@ Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-1
 Categoria seeded mas vazia para a empresa ativa prometia conteúdo que o escopo de empresa nunca libera (charter §6). `CategorySidebar` agora filtra `count > 0` antes de renderizar; "Tudo" sempre fica. Com o `category_id` NULL na quase totalidade dos nós (charter §3), a lateral pode mostrar só "Tudo" — é o comportamento certo, não um defeito.
 
 **Pronto quando:** com uma categoria com documento e outra sem, a lateral mostra a primeira e "Tudo", e não mostra a vazia.
+
+## Rastreabilidade UC → CU (SDD §6)
+
+> Liga cada caso desta tela ao caso de uso do [SDD do módulo](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md) (v1.1, 2026-12-28).
+> Não muda nenhum UC acima; só declara de qual CU ele é prova.
+
+| UC | CU do SDD | US do SPEC |
+|---|---|---|
+| UC-KBV2-02 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-12 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-11 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-05 | CU-KB-02 | US-KB-001 |
+| UC-KB-02 | CU-KB-02 | US-KB-001 |
+| UC-KBV2-14 | CU-KB-03 | US-KB-001 |
+| UC-KBV2-01 | CU-KB-08 | US-KB-001 |
+| UC-KBV2-03 | CU-KB-08 | US-KB-001 |
+| UC-KBV2-04 | CU-KB-08 | US-KB-001 |
+| UC-KBV2-07 | CU-KB-10 | US-KB-001 |
+| UC-KBV2-08 | CU-KB-10 | US-KB-001 |
+| UC-KBV2-09 | CU-KB-10 | US-KB-001 |
+| UC-KBV2-15 | CU-KB-11 | US-KB-004 |
+| UC-KBV2-15 | CU-KB-12 | US-KB-005 |
+| UC-KBV2-07 | CU-KB-13 | US-KB-001 |
+| UC-KBV2-13 | CU-KB-14 | US-KB-010 |
+| UC-KBV2-10 | CU-KB-14 | US-KB-010 |
 ---
 
 > **Decisão pendente (metabolismo — charter §7):**
