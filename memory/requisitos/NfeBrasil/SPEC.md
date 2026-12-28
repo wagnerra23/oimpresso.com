@@ -1007,7 +1007,7 @@ E adicional de restaurante (`modifier`) continua sendo item
 E a nota já emitida com os componentes continua abrindo (pelo XML) e devolvendo (casa com as linhas de antes)
 ```
 
-**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. Mostrar o kit ou os componentes na nota é decisão do [W], com o contador (pendente em 2026-12-28).
+**Contrato:** `final_total` da venda (REGRA MESTRE): o componente repete o dinheiro da linha do kit. A nota mostra só o kit: decisão do [W] em 2026-12-28.
 **Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`linhasDaNota`, `componentesDosKits`) · `Modules/NfeBrasil/Services/SeparacaoNotasDaVenda.php` (`separar`) · `Modules/NfeBrasil/Services/DevolucaoService.php` (`linhasDaNota`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`).
 **Fora deste item:** o item sai com o NCM e a regra do kit; kit sem NCM usa o NCM padrão da empresa.
