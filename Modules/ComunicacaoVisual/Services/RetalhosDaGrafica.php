@@ -11,7 +11,7 @@ use Modules\ComunicacaoVisual\Entities\Retalho;
 
 /**
  * Retalho de bobina ou chapa guardado com a medida e usado depois (US-COMVIS-036).
- * Não mexe no estoque de insumos nem no custo: o material já foi baixado quando a bobina ou a chapa foi aberta.
+ * Não mexe no estoque de insumos nem no custo: quem olha o retalho para não baixar duas vezes é o `BaixaDeMaterial`.
  * Tier 0 (ADR 0093): material e OS têm de ser do `$businessId`.
  */
 final class RetalhosDaGrafica

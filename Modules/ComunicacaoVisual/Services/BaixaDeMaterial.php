@@ -13,7 +13,15 @@ use Modules\ComunicacaoVisual\Entities\Os;
  * A OS da gráfica tira do estoque o material que usou (US-COMVIS-083), com a função "baixa_estoque" ligada.
  *
  *   ao terminar a impressão   sai o impresso + o perdido, do material da peça
- *   ao entregar a OS          sai o que ninguém apontou: m² das peças − o que já saiu, por material
+ *   ao entregar a OS          sai o que ninguém apontou, peça por peça, pelo consumo que o orçamento contou
+ *
+ * Consumo do orçamento = as chapas inteiras cobradas, ou a área com a perda (`OrcamentoCalculator::consumoDaPeca`); o
+ * mínimo por peça é só preço. Peça sem apontamento sai por ele inteiro. Peça apontada: o que foi medido é a verdade e
+ * não ganha perda por cima; só a parte da área que ficou sem apontar sai, na mesma proporção do consumo:
+ *   falta = consumo × (área − apontado) ÷ área, nunca menos que zero
+ *
+ * Retalho marcado na OS: a peça que sai dele não tira material novo, desde que a sobra já tenha saído do estoque na OS
+ * de origem (ver `doRetalho`). Sem essa prova, a peça sai como as outras.
  *
  * Só material ligado a um produto que controla estoque; peça com material do cliente não tira nada. O material já foi
  * gasto quando a baixa acontece, então ela não é barrada por falta de saldo: o que saiu sem compra registrada fica em
@@ -24,7 +32,7 @@ use Modules\ComunicacaoVisual\Entities\Os;
  */
 final class BaixaDeMaterial
 {
-    public function __construct(private readonly RecursosDaGrafica $recursos, private readonly SaidaParaProducao $saida) {}
+    public function __construct(private readonly RecursosDaGrafica $recursos, private readonly SaidaParaProducao $saida, private readonly OrcamentoCalculator $calculadora) {}
 
     public function doApontamento(Apontamento $a, ?int $userId): void
     {
@@ -39,7 +47,16 @@ final class BaixaDeMaterial
         if ($daPeca->pluck('material_id')->unique()->count() !== 1 || $daPeca->contains(fn ($p) => $p->product_id === null)) {
             return;
         }
-        $this->tirar($biz, (int) $a->os_id, $daPeca->first(), $m2, 'apontamento:'.$a->id, $userId);
+        $coberto = array_sum(array_intersect_key($this->doRetalho($biz, (int) $a->os_id, $pecas), $daPeca->keyBy('id')->all()));
+        if ($coberto > 0) { // o primeiro m² apontado é o do retalho, que já saiu na OS de origem
+            $antes = self::mil(DB::table('comvis_apontamentos')->where('business_id', $biz)->where('os_id', $a->os_id)->where('id', '!=', $a->id)->whereNotNull('finalizado_em')
+                ->when($a->orcamento_item_id !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('orcamento_item_id')->orWhere('orcamento_item_id', (int) $a->orcamento_item_id)))
+                ->selectRaw('SUM(COALESCE(m2_produzido, 0) + COALESCE(m2_refugo, 0)) as m2')->value('m2'));
+            $m2 = $antes + $m2 - max($antes, $coberto);
+        }
+        if ($m2 > 0) {
+            $this->tirar($biz, (int) $a->os_id, $daPeca->first(), $m2, 'apontamento:'.$a->id, $userId);
+        }
     }
 
     public function daEntrega(Os $os, ?int $userId): void
@@ -48,13 +65,81 @@ final class BaixaDeMaterial
         if (! $this->recursos->ligado($biz, 'baixa_estoque')) {
             return;
         }
-        $saiu = DB::table('comvis_consumos')->where('business_id', $biz)->where('os_id', $os->id)->groupBy('material_id')->selectRaw('material_id, SUM(quantidade) as q')->pluck('q', 'material_id');
-        foreach ($this->pecas($biz, (int) $os->id)->whereNotNull('product_id')->groupBy('material_id') as $material => $pecas) {
-            $falta = $pecas->sum(fn ($p) => self::mil($p->area_m2)) - self::mil($saiu[$material] ?? 0);
+        $todas = $this->pecas($biz, (int) $os->id);
+        $coberto = $this->doRetalho($biz, (int) $os->id, $todas);
+        $apontado = $this->apontado($biz, (int) $os->id, $todas);
+        foreach ($todas->whereNotNull('product_id')->groupBy('material_id') as $material => $pecas) {
+            $aberto = [];
+            foreach ($pecas as $p) {
+                $area = self::mil($p->area_m2) - ($coberto[$p->id] ?? 0);
+                $aberto[$p->id] = max(0, $area - ((int) $p->orcamento_item_id === 0 ? 0 : ($apontado[$material][(int) $p->orcamento_item_id] ?? 0)));
+            }
+            $solto = $apontado[$material][0] ?? 0;
+            $falta = 0;
+            foreach ($pecas as $p) {
+                $usa = min($solto, $aberto[$p->id]);
+                $solto -= $usa;
+                $area = self::mil($p->area_m2);
+                $falta += $area <= 0 ? 0 : intdiv(2 * self::mil($this->calculadora->consumoDaPeca($biz, $p)) * ($aberto[$p->id] - $usa) + $area, 2 * $area);
+            }
             if ($falta > 0) {
                 $this->tirar($biz, (int) $os->id, $pecas->first(), $falta, 'entrega', $userId);
             }
         }
+    }
+
+    /**
+     * O que já saiu por apontamento, em milésimos de m², por material e item do orçamento. Na chave 0 fica o que não se
+     * sabe de que peça é (apontado sem dizer a peça, ou na versão anterior do pedido): abate de qualquer uma do material.
+     *
+     * @return array<int, array<int, int>>
+     */
+    private function apontado(int $businessId, int $osId, \Illuminate\Support\Collection $pecas): array
+    {
+        $itemDo = DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $osId)->pluck('orcamento_item_id', 'id');
+        $total = [];
+        foreach (DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $osId)->where('origem', '!=', 'entrega')->get(['material_id', 'origem', 'quantidade']) as $c) {
+            $item = (int) ($itemDo[(int) substr((string) $c->origem, strlen('apontamento:'))] ?? 0);
+            $item = $pecas->where('material_id', $c->material_id)->contains('orcamento_item_id', $item) ? $item : 0;
+            $total[(int) $c->material_id][$item] = ($total[(int) $c->material_id][$item] ?? 0) + self::mil($c->quantidade);
+        }
+
+        return $total;
+    }
+
+    /**
+     * Área das peças que saem de retalho de outra OS, em milésimos de m², por peça da OS. Só vale o retalho cuja sobra já
+     * saiu do estoque lá: o que a OS de origem tirou além das peças dela (ou do que ela apontou). O que outros retalhos da
+     * mesma origem já usaram não conta de novo.
+     *
+     * @return array<int, int>
+     */
+    private function doRetalho(int $businessId, int $osId, \Illuminate\Support\Collection $pecas): array
+    {
+        $retalhos = fn () => DB::table('comvis_retalhos')->where('business_id', $businessId)->whereNotNull('os_uso_id');
+        $unidades = [];
+        foreach ($retalhos()->where('os_uso_id', $osId)->where('os_origem_id', '!=', $osId)->distinct()->get(['os_origem_id', 'material_id']) as $de) {
+            $consumos = fn () => DB::table('comvis_consumos')->where('business_id', $businessId)->where('os_id', $de->os_origem_id)->where('material_id', $de->material_id);
+            $daOrigem = $this->pecas($businessId, (int) $de->os_origem_id)->where('material_id', $de->material_id)->sum(fn ($p) => self::mil($p->area_m2));
+            $sobra = self::mil($consumos()->sum('quantidade')) - max($daOrigem, self::mil($consumos()->where('origem', '!=', 'entrega')->sum('quantidade')));
+            foreach ($retalhos()->where('os_origem_id', $de->os_origem_id)->where('material_id', $de->material_id)->orderBy('baixado_em')->orderBy('id')->get(['os_uso_id', 'largura_m', 'altura_m']) as $r) {
+                $m2 = self::mil((float) $r->largura_m * (float) $r->altura_m);
+                if ($m2 > $sobra) {
+                    continue;
+                }
+                $sobra -= $m2;
+                foreach ((int) $r->os_uso_id === $osId ? $pecas->where('material_id', $de->material_id) : [] as $p) {
+                    $cabem = (float) $p->largura_m > 0 && (float) $p->altura_m > 0 ? RegrasDePreco::cabem((float) $p->largura_m, (float) $p->altura_m, (float) $r->largura_m, (float) $r->altura_m) : 0;
+                    $n = min($cabem, (int) $p->quantidade - ($unidades[$p->id] ?? 0));
+                    if ($n > 0) { // um retalho serve a uma peça do pedido, quantas unidades couberem
+                        $unidades[$p->id] = ($unidades[$p->id] ?? 0) + $n;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $pecas->whereIn('id', array_keys($unidades))->mapWithKeys(fn ($p) => [(int) $p->id => intdiv(self::mil($p->area_m2) * $unidades[$p->id], (int) $p->quantidade)])->all();
     }
 
     /**
@@ -75,7 +160,8 @@ final class BaixaDeMaterial
 
     /**
      * Custo do que saiu, em centavos. Null quando a conta teria buraco: nada saiu, saiu sem compra registrada, há material
-     * sem estoque na OS ou, na OS `$entregue`, saiu menos do que as peças somam.
+     * sem estoque na OS ou, na OS `$entregue`, saiu menos do que as peças somam, fora as que saíram de retalho. O piso é a
+     * área, e não o consumo com perda ou chapa: a OS entregue antes dessa regra continua com o custo que tinha.
      */
     public function custoEmCentavos(int $businessId, int $osId, bool $entregue): ?int
     {
@@ -85,8 +171,9 @@ final class BaixaDeMaterial
         if ($saiu->isEmpty() || $saiu->contains(fn ($l) => (float) $l->s > 0) || $pecas->contains(fn ($p) => $p->product_id === null)) {
             return null;
         }
+        $coberto = $entregue ? $this->doRetalho($businessId, $osId, $pecas) : [];
         foreach ($entregue ? $pecas->groupBy('material_id') : [] as $material => $doMaterial) {
-            if (self::mil($saiu[$material]->q ?? 0) < $doMaterial->sum(fn ($p) => self::mil($p->area_m2))) {
+            if (self::mil($saiu[$material]->q ?? 0) < $doMaterial->sum(fn ($p) => self::mil($p->area_m2) - ($coberto[$p->id] ?? 0))) {
                 return null;
             }
         }
@@ -101,7 +188,7 @@ final class BaixaDeMaterial
             ->leftJoin('comvis_orcamento_itens as q', fn ($j) => $j->on('q.id', '=', 'i.orcamento_item_id')->on('q.business_id', '=', 'i.business_id'))
             ->leftJoin('products as p', fn ($j) => $j->on('p.id', '=', 'm.product_id')->on('p.business_id', '=', 'm.business_id')->where('p.enable_stock', 1))
             ->where('i.business_id', $businessId)->where('i.os_id', $osId)->where(fn ($w) => $w->whereNull('q.material_do_cliente')->orWhere('q.material_do_cliente', false))
-            ->orderBy('i.id')->get(['i.id', 'i.orcamento_item_id', 'i.area_m2', 'm.id as material_id', 'm.nome', 'p.id as product_id']);
+            ->orderBy('i.id')->get(['i.id', 'i.orcamento_item_id', 'i.area_m2', 'i.largura_m', 'i.altura_m', 'i.quantidade', 'q.area_cobrada_m2', 'q.chapas', 'm.id as material_id', 'm.nome', 'p.id as product_id']);
     }
 
     private function tirar(int $businessId, int $osId, object $peca, int $m2, string $origem, ?int $userId): void

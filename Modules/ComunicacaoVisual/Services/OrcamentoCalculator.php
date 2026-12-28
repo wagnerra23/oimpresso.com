@@ -222,7 +222,7 @@ class OrcamentoCalculator
         $peca = ($minimo !== null && $largura * $altura < $minimo) ? $minimo : null;
         $areaCobrada = ($peca === null && $perda === null)
             ? $areaMeta
-            : round(($peca ?? $largura * $altura) * (1 + ($perda ?? 0) / 100) * $qtd, 3, PHP_ROUND_HALF_UP);
+            : self::comPerda($peca ?? $largura * $altura, $perda, $qtd);
 
         // Material vendido em chapa cobra as chapas inteiras que a peça gasta (US-COMVIS-032); o cliente que traz o
         // material paga a área da peça, sem mínimo, perda nem chapa.
@@ -286,6 +286,33 @@ class OrcamentoCalculator
             'chapas'              => $chapas,
             'sobra_m2'            => $chapas === null ? null : round($areaCobrada - $areaMeta, 3, PHP_ROUND_HALF_UP),
         ]);
+    }
+
+    private static function comPerda(float $m2DaPeca, ?float $perda, int $qtd): float
+    {
+        return round($m2DaPeca * (1 + ($perda ?? 0) / 100) * $qtd, 3, PHP_ROUND_HALF_UP);
+    }
+
+    /**
+     * m² de material que o orçamento contou para a peça já gravada (UC-CVBXA-04 e 05): as chapas inteiras, ou a área
+     * com a perda. Vale a área cobrada que ficou no item, e não o cadastro de hoje. A exceção é a peça menor que o
+     * mínimo: o mínimo é só preço, não gasta material, e o item não guarda a perda separada dele; aí a perda vem do
+     * cadastro, sem passar do que foi cobrado.
+     *
+     * @param  \stdClass  $peca  material_id, largura_m, altura_m, quantidade, area_m2, area_cobrada_m2 e chapas
+     */
+    public function consumoDaPeca(int $businessId, \stdClass $peca): float
+    {
+        $area = (float) $peca->area_m2;
+        $cobrada = (float) ($peca->area_cobrada_m2 ?? $area);
+        if ($peca->chapas !== null || $cobrada <= $area) {
+            return max($cobrada, $area);
+        }
+        $regras = $this->regrasDoMaterial($businessId, ['material_id' => $peca->material_id]);
+        $uma = (float) $peca->largura_m * (float) $peca->altura_m;
+
+        return $regras['minimo_m2'] === null || $uma >= $regras['minimo_m2'] ? $cobrada
+            : min($cobrada, self::comPerda($uma, $regras['perda_pct'], (int) $peca->quantidade));
     }
 
     /**

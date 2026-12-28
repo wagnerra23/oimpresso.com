@@ -32,7 +32,7 @@ use Tests\Support\EstoqueFixture;
 
 /**
  * A OS que nasce da calculadora anda como o pedido de venda: espera arte e sinal, tira o material do estoque e vira venda.
- * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..03, UC-CVFEC-01..06; `Index.casos.md` UC-CVPRC-05;
+ * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..08, UC-CVFEC-01..06; `Index.casos.md` UC-CVPRC-05;
  * `Painel.casos.md` UC-CVPNL-17 e 18; `Ordem.casos.md` UC-CVFIC-01, 02, 05, 10 e 14. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  *
  * Conta à mão: lona 4 × 2 = 8 m² a 50 = 400 · vinil 2 × 1 = 2 m² a 100 = 200 · instalação 300 → total 900.
@@ -87,6 +87,8 @@ beforeEach(function () {
 
         return $this->api('POST', "apontamentos/{$id}/finalizar", $x)->assertOk();
     };
+    $this->emChapa = fn () => DB::table('comvis_materiais')->where('id', $this->lona)->update(['chapa_largura_m' => 2.44, 'chapa_altura_m' => 1.22]);
+    $this->placas = fn (int $quantas) => ['material_id' => $this->lona, 'descricao' => 'Placa', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => $quantas, 'preco_unitario_m2' => 50];
     $this->admin = fn () => $this->usuarioComPermissoes(['superadmin', 'comvis.material.manage'], $this->biz);
 });
 
@@ -300,6 +302,131 @@ it('UC-CVBXA-03 desligada não tira nada, e o estoque da outra empresa não muda
     $alheia = $this->novaOs('entrega', null, [], $this->outra->id);
     Os::withoutGlobalScopes()->find($alheia)->forceFill(['status_etapa' => 'concluida'])->save(); // SUPERADMIN: fixture da 99, com a função desligada nela
     expect(DB::table('comvis_consumos')->where('business_id', $this->outra->id)->count())->toBe($antes);
+});
+
+it('UC-CVBXA-04 [V0] cobrou chapa inteira: a entrega tira as chapas do orçamento, uma vez só, e o custo acompanha', function () {
+    $this->ligar('baixa_estoque', 'regras_preco');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $this->pecas = [($this->placas)(3)];
+    $os = ($this->os)();
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['chapa_largura_m' => 3, 'chapa_altura_m' => 2, 'perda_pct' => 50]); // o cadastro de hoje não muda o que foi orçado
+    ($this->entregar)($os);
+    // Conta à mão: 2 chapas × 2,44 × 1,22 = 5,9536 → 5,954 m² · 20 − 5,954 = 14,046 · 5,954 × 10 = 59,54.
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(14.046);
+    // Segundo caminho: o que o orçamento gravou no item e o cobrado (preço de 50 o m²).
+    $item = DB::table('comvis_orcamento_itens')->where('orcamento_id', $os->orcamento_id)->first();
+    $consumo = DB::table('comvis_consumos')->where('os_id', $os->id)->get();
+    expect([(int) $item->chapas, (float) $item->area_m2])->toBe([2, 3.0])->and($consumo)->toHaveCount(1)
+        ->and([(float) $consumo[0]->quantidade, (float) $consumo[0]->custo])->toBe([round((float) $item->subtotal / 50, 3), 59.54]);
+    $pc = app(PosCalculoDaOs::class)->daOs($this->biz->id, $os->id);
+    expect([$pc['do_estoque'], $pc['real']['material']])->toBe([true, '59.54']);
+
+    $os->forceFill(['status_etapa' => 'entrega'])->save();
+    $os->forceFill(['status_etapa' => 'concluida'])->save(); // entregue de novo: não tira outra vez
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(14.046);
+});
+
+it('UC-CVBXA-05 [V0] a perda do cadastro sai junto; o mínimo por peça é só preço e não tira material', function () {
+    $this->ligar('baixa_estoque');
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['perda_pct' => 10]);
+    DB::table('comvis_materiais')->where('id', $this->vinil)->update(['perda_pct' => 10, 'minimo_m2' => 1]);
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $vinil = ($this->comEstoque)($this->vinil, [[10, 30]]);
+    $this->pecas[1]['altura_m'] = 0.25; // 2 × 0,25 = 0,5 m², cobrado como 1 m² + 10%
+    $os = ($this->os)();
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['perda_pct' => 50]);
+    ($this->entregar)($os);
+    // Conta à mão: lona 8 × 1,10 = 8,8 · vinil 0,5 × 1,10 = 0,55, e não 1,1.
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(11.2)->and(EstoqueFixture::currentStock($vinil, 0, $this->local))->toBe(9.45);
+});
+
+it('UC-CVBXA-06 [V0] o que foi medido não ganha perda por cima; só a parte sem apontar sai pelo orçamento', function () {
+    $this->ligar('baixa_estoque');
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['perda_pct' => 10]);
+    $lona = ($this->comEstoque)($this->lona, [[50, 10]]);
+    $placa = ($this->placas)(1);
+    $fachada = $this->pecas[0];
+
+    // Fachada de 8 m² apontada inteira (8 + 1 perdido = 9) e placa de 1 m² sem apontar (1 × 1,10): 10,1 m².
+    $this->pecas = [$fachada, $placa];
+    $os = ($this->os)();
+    ($this->imprimir)($os, 0, ['m2_produzido' => 8, 'm2_refugo' => 1, 'refugo_motivo' => 'Cor errada']);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(41.0);
+    ($this->entregar)($os);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(39.9);
+
+    // Apontou metade (3 + 1 perdido = 4 de 8): a outra metade sai com a perda, 4 × 1,10 = 4,4. Total 8,4.
+    $this->pecas = [$fachada];
+    $metade = ($this->os)();
+    ($this->imprimir)($metade, 0, ['m2_produzido' => 3, 'm2_refugo' => 1, 'refugo_motivo' => 'Cor errada']);
+    ($this->entregar)($metade);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(31.5);
+});
+
+it('UC-CVBXA-07 [T0] chapa com material do cliente, função desligada e outra empresa: nada sai', function () {
+    $this->ligar('regras_preco');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $doVizinho = EstoqueFixture::singleProduct($this->outra->id);
+    $lojaVizinha = EstoqueFixture::locationId($this->outra->id, '-CVOS');
+    EstoqueFixture::setStock($doVizinho, 0, $lojaVizinha, 20);
+    $this->pecas = [($this->placas)(3)];
+    $consumos = fn (int $os) => DB::table('comvis_consumos')->where('os_id', $os)->count();
+
+    $desligada = ($this->entregar)(($this->os)());
+    expect($consumos($desligada->id))->toBe(0);
+
+    $this->ligar('baixa_estoque');
+    $dele = ($this->os)();
+    DB::table('comvis_orcamento_itens')->where('orcamento_id', $dele->orcamento_id)->update(['material_do_cliente' => true]);
+    ($this->entregar)($dele);
+    expect($consumos($dele->id))->toBe(0)->and(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(20.0);
+
+    // Material da 98 apontando para produto da 99: não alcança o estoque dela.
+    $produto = DB::table('comvis_materiais')->where('id', $this->lona)->value('product_id');
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['product_id' => $doVizinho->productId]);
+    $torta = ($this->entregar)(($this->os)());
+    expect($consumos($torta->id))->toBe(0);
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['product_id' => $produto]);
+
+    ($this->entregar)(($this->os)());
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(14.046) // 20 − 5,954
+        ->and(EstoqueFixture::currentStock($doVizinho, 0, $lojaVizinha))->toBe(20.0);
+});
+
+it('UC-CVBXA-08 [V0] a sobra que já saiu e virou retalho não sai outra vez na OS que a usa', function () {
+    $this->ligar('baixa_estoque', 'regras_preco', 'retalhos');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $saldo = fn () => EstoqueFixture::currentStock($lona, 0, $this->local);
+    $this->pecas = [($this->placas)(3)];
+    $origem = ($this->entregar)(($this->os)());
+    expect($saldo())->toBe(14.046); // 2 chapas; sobram 5,954 − 3 = 2,954 m² na prateleira
+    $this->pecas = [($this->placas)(1)];
+    $usar = function (Os $os, float $l, float $a, ?int $de) {
+        $id = $this->api('POST', 'retalhos', ['material_id' => $this->lona, 'largura_m' => $l, 'altura_m' => $a, 'os_id' => $de])->assertCreated()->json('id');
+        $this->api('POST', "retalhos/{$id}/baixar", ['os_id' => $os->id])->assertOk();
+    };
+
+    $comRetalho = ($this->os)();
+    $usar($comRetalho, 1.44, 1.22, $origem->id);
+    ($this->entregar)($comRetalho);
+    expect($saldo())->toBe(14.046);
+
+    // Apontada: a impressão no retalho também não tira.
+    $apontada = ($this->os)();
+    $usar($apontada, 1.05, 1.1, $origem->id);
+    ($this->imprimir)($apontada, 0, ['m2_produzido' => 1]);
+    ($this->entregar)($apontada);
+    expect($saldo())->toBe(14.046);
+
+    // Sem OS de origem não há prova de que saiu, e retalho da 99 não vale na 98: sai a chapa, 14,046 − 2,977 = 11,069.
+    $semProva = ($this->os)();
+    $usar($semProva, 1.2, 1.2, null);
+    $this->por('comvis_retalhos', ['business_id' => $this->outra->id, 'material_id' => $this->lona, 'largura_m' => 1, 'altura_m' => 1, 'os_origem_id' => $origem->id, 'os_uso_id' => $semProva->id, 'baixado_em' => now()]);
+    ($this->entregar)($semProva);
+    expect($saldo())->toBe(11.069);
 });
 
 it('UC-CVFEC-01 [V0] só o administrador liga a venda da OS; ela sai com a comissão, o sinal e as parcelas combinadas', function () {
