@@ -232,6 +232,22 @@ it('UC-CLINEQ-05 · só o responsável põe pessoas; ele não troca o próprio n
     expect(DB::table('clinica_membros')->where('business_id', $biz)->where('user_id', $u->id)->value('profissao'))->toBeNull();
 });
 
+it('UC-CLINEQ-05 · a primeira pessoa entra na equipe também na clínica que recebeu o módulo pelo pacote', function () {
+    // Sem o cadastro pelo site: nenhum papel da clínica nem gente na equipe. Quem administra a empresa abre a tela.
+    $biz = $this->c['biz'];
+    DB::table('clinica_membros')->where('business_id', $biz)->delete();
+    Role::query()->where('name', 'like', 'clinica.%#'.$biz)->get()->each->delete();
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $rt = User::query()->findOrFail($this->rt->id);
+    expect($rt->hasRole('Admin#'.$biz))->toBeTrue()->and($rt->can('clinica.equipe'))->toBeTrue();
+
+    F::como($this, $rt, $biz);
+    $r = $this->postJson('/clinica/equipe', ['user_id' => $rt->id, 'nivel' => 'responsavel_tecnico', 'profissao' => 'fisio'])->assertCreated();
+    expect(collect($r->json('membros'))->firstWhere('id', $rt->id))->toMatchArray(['nivel' => 'responsavel_tecnico', 'profissao' => 'fisio'])
+        ->and(Role::query()->where('name', 'like', 'clinica.%#'.$biz)->where('business_id', $biz)->count())->toBe(count(\Modules\Clinica\Services\NiveisDaClinica::niveis()))
+        ->and(User::query()->findOrFail($rt->id)->hasRole('Admin#'.$biz))->toBeTrue();
+});
+
 it('UC-CLINEQ-04 · da Equipe, só quem administra a empresa vê o caminho para a Segurança, e ele abre', function () {
     $biz = $this->c['biz'];
     // Cuida da equipe, mas não administra a empresa.

@@ -85,7 +85,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
   }
 
   const linhas: Array<[string, string | null]> = [
-    ['Mensalidade', centavosEmReais(c.mensalidade)],
+    ['Valor do contrato', centavosEmReais(c.mensalidade)],
     ['Licenças', c.licencas === null ? null : String(c.licencas)],
     ['Teste grátis até', dia(c.teste_ate) || null],
     ['Vai até', c.vigencia_fim && `${dia(c.vigencia_fim)}, ${c.renovacao === 'automatica' ? 'renova sozinho' : c.renovacao === 'encerra' ? 'não renova' : 'sem renovação definida'}`],
@@ -113,7 +113,7 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
           ))}
           {c.valores_futuros.map((f) => (
             <div key={f.a_partir_de} className="contents">
-              <dt className="text-muted-foreground">Desde {dia(f.a_partir_de)}</dt>
+              <dt className="text-muted-foreground">A partir de {dia(f.a_partir_de)}</dt>
               <dd className="text-foreground">{centavosEmReais(f.valor_centavos)}{f.por_licenca ? ' por licença' : ''}</dd>
             </div>
           ))}
@@ -160,6 +160,9 @@ export default function ContratoBloco({ subId, onMudou }: { subId: number; onMud
           </label>
           {c.link_do_cliente && (
             <button type="button" className="text-primary underline" onClick={() => void copiar(c.link_do_cliente!, 'Link do cliente copiado. Vale por 30 dias.')}>Copiar link do cliente</button>
+          )}
+          {c.link_do_cliente && (
+            <a className="text-primary underline" href={c.link_do_cliente} target="_blank" rel="noreferrer">Ver a página do cliente</a>
           )}
         </Inline>
 

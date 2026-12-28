@@ -467,7 +467,8 @@ class ConfigController extends Controller
             'cnpjBusiness'   => $cnpjBusinessSession ?: ($business->cnpj ?? null),
             'razaoSocial'    => $business->name ?? null,
             'regime'         => $config?->regime,
-            'ncmPadrao'      => $business->ncm_padrao ?? null,
+            // A mesma ordem da emissão (NfeService): o padrão do Fiscal, depois o antigo do cadastro.
+            'ncmPadrao'      => $tributacao['ncm_default'] ?? $business->ncm_padrao ?? null,
             'serieNfe'       => $serie,
             'ultimoNumero'   => $ultimo,
             'proximoNumero'  => $ultimo + 1,

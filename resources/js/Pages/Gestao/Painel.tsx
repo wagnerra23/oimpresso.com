@@ -8,8 +8,8 @@
 // mesma busca, o mesmo vazio, o mesmo erro no campo e a mesma confirmação.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
-import { ArrowLeft, Copy, Download } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, Copy, Download, TriangleAlert } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import { PageHeader } from '@/Components/PageHeader';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -44,7 +44,8 @@ function BotaoDaAcao({ acao, linha, onAbrir, rotuloDe }: { acao: Acao; linha?: L
 }
 
 function Tabela({ b, onAbrir }: { b: Extract<Bloco, { tipo: 'tabela' }>; onAbrir: (a: Aberta) => void }) {
-  const primeira = b.colunas[0];
+  // Quem dá nome à linha é a primeira coluna de texto: "Aceitar: Ana", não "Aceitar: 25/12/2026".
+  const primeira = b.colunas.find((c) => !c.tipo || c.tipo === 'texto') ?? b.colunas[0];
   const acoesDa = (l: LinhaComAcoes) => (b.acoes ?? []).filter((a) => !l._acoes || l._acoes.includes(a.chave));
   const temAcao = b.linhas.some((l) => acoesDa(l).length > 0);
   const ir = (pagina: number) => router.get(window.location.pathname, { ...Object.fromEntries(new URLSearchParams(window.location.search)), [b.paginacao?.parametro ?? 'pagina']: pagina }, { preserveScroll: true, preserveState: true });
@@ -161,10 +162,37 @@ function Filtros({ b }: { b: Extract<Bloco, { tipo: 'filtros' }> }) {
   );
 }
 
+/** Texto pronto ou aviso. O que a pessoa acabou de pedir vem para a vista, também quando o botão estava lá embaixo. */
+function Texto({ b }: { b: Extract<Bloco, { tipo: 'texto' }> }) {
+  const [copiado, setCopiado] = useState(false);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const copiar = async () => { try { await navigator.clipboard.writeText(b.texto); setCopiado(true); } catch { setCopiado(false); } };
+  useEffect(() => {
+    if (!b.novo) return;
+    // Depois de a janela do formulário fechar, senão o foco volta para o botão dela.
+    const t = setTimeout(() => { titulo.current?.scrollIntoView?.({ block: 'center' }); titulo.current?.focus({ preventScroll: true }); }, 50);
+    return () => clearTimeout(t);
+  }, [b.novo, b.texto]);
+  const alerta = b.tom === 'warning' || b.tom === 'danger';
+  return (
+    <Card className={alerta ? 'border-warning bg-warning-soft p-4' : 'p-4'} role={alerta ? 'alert' : undefined}>
+      <Inline justify="between" align="start" gap={3} wrap>
+        <Inline gap={2} align="center">
+          {alerta && <TriangleAlert className="size-5 text-warning-fg" aria-hidden="true" />}
+          <h2 ref={titulo} tabIndex={b.novo ? -1 : undefined} className="text-base font-semibold">{b.titulo}</h2>
+        </Inline>
+        <Inline gap={2}>
+          {b.copiar && <Button size="sm" variant="outline" onClick={copiar}><Copy className="size-4" aria-hidden="true" /> <span role="status">{copiado ? 'Copiado' : 'Copiar'}</span></Button>}
+          {b.link && <Button size="sm" variant="outline" asChild><a href={b.link.href} target="_blank" rel="noreferrer">{b.link.rotulo}</a></Button>}
+        </Inline>
+      </Inline>
+      <p className="mt-2 whitespace-pre-wrap text-sm">{b.texto}</p>
+    </Card>
+  );
+}
+
 export default function Painel({ tela }: { tela: Tela }) {
   const [aberta, setAberta] = useState<Aberta>(null);
-  const [copiado, setCopiado] = useState<number | null>(null);
-  const copiar = async (t: string, i: number) => { try { await navigator.clipboard.writeText(t); setCopiado(i); } catch { setCopiado(null); } };
   return (
     <div data-screen-label={`Gestão · ${tela.titulo}`}>
       <PageHeader
@@ -202,18 +230,7 @@ export default function Painel({ tela }: { tela: Tela }) {
               </Card>
             );
           }
-          return (
-            <Card key={i} className="p-4">
-              <Inline justify="between" align="start" gap={3} wrap>
-                <h2 className="text-base font-semibold">{b.titulo}</h2>
-                <Inline gap={2}>
-                  {b.copiar && <Button size="sm" variant="outline" onClick={() => copiar(b.texto, i)}><Copy className="size-4" aria-hidden="true" /> <span role="status">{copiado === i ? 'Copiado' : 'Copiar'}</span></Button>}
-                  {b.link && <Button size="sm" variant="outline" asChild><a href={b.link.href} target="_blank" rel="noreferrer">{b.link.rotulo}</a></Button>}
-                </Inline>
-              </Inline>
-              <p className="mt-2 whitespace-pre-wrap text-sm">{b.texto}</p>
-            </Card>
-          );
+          return <Texto key={i} b={b} />;
         })}
       </Stack>
       <Dialog open={aberta !== null} onOpenChange={(o) => !o && setAberta(null)}>

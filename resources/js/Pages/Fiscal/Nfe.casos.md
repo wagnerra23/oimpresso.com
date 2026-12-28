@@ -260,6 +260,9 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-141 | O código da cidade na nota é sempre do estado, mesmo com linha errada na tabela | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
+| UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -837,6 +840,28 @@ Status: 🧪 (`CidadeDaNotaTest`)
 notas saíram assim, por empresa e sem nome de cliente, e nada é gravado. Com `--gravar`, só depois do sim.
 
 Status: 🧪 (`CidadeDaNotaTest`)
+
+## UC-FNFE-144 · Pedido do cliente na venda · `must`
+
+Com a função "pedido" ligada em Fiscal › Configuração, Nova venda e Editar venda mostram o campo "Pedido do cliente"
+(15 letras ou números, o limite da NF-e). O texto fica na coluna que a empresa escolheu e vai em cada item da nota.
+Tela que não manda o campo não apaga o gravado. Com a função desligada, o campo não aparece e nada é gravado.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-145 · Avisos do cadastro do cliente na prévia · `should`
+
+Cliente sem CPF nem CNPJ: a prévia avisa que a NF-e não sai. Estado por extenso ("Paraná"): avisa qual sigla pôr,
+porque a nota só lê a sigla. O cliente genérico do balcão não recebe o aviso do documento. Só avisa, não bloqueia.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-146 · O mês certo no painel e no SPED · `should`
+
+O painel mostra o mês que o servidor contou. No SPED, os meses anteriores aparecem como "Mês fechado": o sistema não
+registra a entrega, então não diz que entregou. Os quadros de arquivo de exemplo e de validação são só da equipe do sistema.
+
+Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
 ## UC-FNFE-49 · O ICMS-ST vai na nota e soma no valor total · `must`
 

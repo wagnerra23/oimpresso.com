@@ -322,6 +322,8 @@ class SellPosController extends Controller
             'precoDaLoja'          => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
             'descontosDaLoja'      => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
             'pedidoPorGrade'       => app(\App\Services\Loja\PedidoPorGrade::class)->props((int) $business_id),
+            // UC-FNFE-144: campo "Pedido do cliente", só com a função do Fiscal ligada.
+            'pedidoDoCliente'      => \Modules\NfeBrasil\Services\Venda\PedidoDoCliente::campo((int) $business_id) !== null,
             'valePresente'         => app(\App\Services\Loja\ValePresente::class)->ligada((int) $business_id),
             'pixNoCaixa'           => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
             'vendaSemInternet'     => VendaOffline::pelaLoja((int) $business_id),

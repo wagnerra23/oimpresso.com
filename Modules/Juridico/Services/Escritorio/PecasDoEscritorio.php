@@ -6,6 +6,7 @@ namespace Modules\Juridico\Services\Escritorio;
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
+use App\Support\Plataforma\IaSemResposta;
 use App\Support\Privacy\TextoSemPessoas;
 use App\User;
 use DomainException;
@@ -155,7 +156,7 @@ final class PecasDoEscritorio
         $corpo = "Peça: {$titulo}\nO que o advogado quer: ".trim($pedido)."\n<fontes>\n".implode("\n", array_map(fn ($k, $v) => "[{$k}] {$v}", array_keys($f), $f))."\n</fontes>";
         $limpo = $this->limpeza->limpar($corpo, $trocas + $this->limpeza->doCadastro($biz, $corpo),
             $cli !== null ? [$cli->mobile, $cli->landline, $cli->alternate_number, $cli->cpf_cnpj, $cli->tax_number] : [], [$cli?->email]);
-        $r = app(LimiteDeIa::class)->usar($biz, 'juridico.ia_peca', fn () => $ag->prompt($limpo), (int) $quem->id);
+        $r = app(LimiteDeIa::class)->usar($biz, 'juridico.ia_peca', fn () => IaSemResposta::avisar(fn () => $ag->prompt($limpo)), (int) $quem->id);
         $texto = trim((string) ($r['texto'] ?? ''));
         preg_match_all('/\[(F\d+)\]/', $texto, $m);
         $usadas = array_values(array_unique($m[1]));

@@ -95,6 +95,8 @@ interface EditFormPayload {
     shipping_charges: number;
     shipping_status: string | null;
     additional_notes: string | null;
+    /** UC-FNFE-144: null = a empresa não usa o pedido do cliente. */
+    pedido_do_cliente?: string | null;
     invoice_scheme_id: number | null;
     pay_term_number: number | null;
     pay_term_type: string | null;
@@ -191,6 +193,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
     customer_secondary_address: '',
     /** Nota interna pra equipe (separada de additional_notes). Backend: TransactionUtil staff_note. */
     staff_note: '',
+    pedido_do_cliente: null as string | null,
     /** Assinatura recorrente (Blade legacy `is_recurring`). */
     is_recurring: 0 as 0 | 1,
     /** Responsável/comissionado (Blade legacy `commission_agent` select). */
@@ -238,6 +241,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
         // PR parking-lot P1 — backend pre-fill quando disponível.
         customer_secondary_address: (tx as unknown as { customer_secondary_address?: string }).customer_secondary_address ?? '',
         staff_note: (tx as unknown as { staff_note?: string }).staff_note ?? '',
+        pedido_do_cliente: tx.pedido_do_cliente ?? null,
         is_recurring: ((tx as unknown as { is_recurring?: 0 | 1 }).is_recurring ?? 0) as 0 | 1,
         commission_agent: (tx as unknown as { commission_agent?: number | null }).commission_agent ?? null,
         sell_document: null,
@@ -324,6 +328,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // UC-JUNICA-36 — o rascunho e o total mostrado, se a venda está como a Jana deixou (descartar ou mexer
       // muda a assinatura, e aí não vai).
       ...camposDoSalvar(jana, janaAplicada, assinatura(data)),
+      // UC-FNFE-144 — sem a função ligada a tela não mostra o campo, e ele não vai.
+      pedido_do_cliente: data.pedido_do_cliente ?? undefined,
       // UC-SEDIT-12 — o estado aninhado não vai; vão só os campos repair_* (o hook do Repair).
       reparo: undefined,
       // UC-VLOJ-598 — quem divide é o servidor; vai só em quantas e a partir de quando.
@@ -689,6 +695,7 @@ interface EditFormData {
   // PR parking-lot P1 — features só-no-Blade preservadas.
   customer_secondary_address: string;
   staff_note: string;
+  pedido_do_cliente: string | null;
   is_recurring: 0 | 1;
   commission_agent: number | null;
   sell_document: File | null;
@@ -1042,6 +1049,21 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
               </p>
             </div>
           </div>
+
+          {data.pedido_do_cliente !== null && (
+            <div className="md:col-span-2">
+              <Label htmlFor="pedido_do_cliente">Pedido do cliente</Label>
+              <Input
+                id="pedido_do_cliente"
+                value={data.pedido_do_cliente}
+                onChange={(e) => setData('pedido_do_cliente', e.target.value)}
+                disabled={!permissions.update}
+                maxLength={15}
+                placeholder="Número do pedido de compra dele. Vai na NF-e."
+                className="mt-1"
+              />
+            </div>
+          )}
 
           {/* PR parking-lot P1 — Notas equipe (staff_note, separado de additional_notes). */}
           <div className="md:col-span-2">

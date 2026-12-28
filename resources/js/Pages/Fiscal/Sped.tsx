@@ -34,7 +34,7 @@ interface Periodo {
   mesIso: string;    // 2026-05
   notasAutorizadas: number;
   valorAutorizado: number;
-  status: 'aberto' | 'pronto' | 'entregue';
+  status: 'aberto' | 'pronto' | 'fechado';
   prazoEntrega: string | null;
   /** As 4 checagens da régua, avaliadas no SERVIDOR (SpedController::checagens). */
   checagens: Checagem[];
@@ -124,7 +124,8 @@ const motivoBloqueio = (p: Periodo): string | null => {
 const STATUS_META: Record<Periodo['status'], { label: string; tone: 'ok' | 'warn' | 'bad' }> = {
   aberto:   { label: 'Em curso',  tone: 'warn' },
   pronto:   { label: 'Pronto',    tone: 'ok' },
-  entregue: { label: 'Entregue',  tone: 'ok' },
+  // O sistema não sabe se o arquivo foi entregue; diz só que o mês fechou.
+  fechado:  { label: 'Mês fechado', tone: 'ok' },
 };
 
 type StatusFilter = 'todos' | Periodo['status'];
@@ -224,7 +225,7 @@ export default function Sped({
     todos:    periodos.length,
     aberto:   periodos.filter((p) => p.status === 'aberto').length,
     pronto:   periodos.filter((p) => p.status === 'pronto').length,
-    entregue: periodos.filter((p) => p.status === 'entregue').length,
+    fechado:  periodos.filter((p) => p.status === 'fechado').length,
   }), [periodos]);
 
   const filtered = useMemo(() => {
@@ -283,13 +284,9 @@ export default function Sped({
           aria-label="Status do gerador SPED"
         >
           <CheckCircle2 size={16} />
-          <AlertTitle>Gerador EFD-ICMS/IPI MVP disponível (PR #8)</AlertTitle>
+          <AlertTitle>Arquivo do SPED Fiscal (EFD ICMS/IPI)</AlertTitle>
           <AlertDescription>
             <span>{notice}</span>
-            <span>
-              <b>Próximas Waves:</b> Bloco E (apuração ICMS · saldo mês anterior) · Bloco H (inventário anual)
-              {' '}· EFD-Contribuições (PIS/COFINS, arquivo separado do Lucro Presumido, ligado por empresa) · Entradas via DF-e manifestada.
-            </span>
           </AlertDescription>
         </Alert>
 
@@ -338,11 +335,11 @@ export default function Sped({
           </Button>
           <Button
             type="button"
-            {...chipProps(status === 'entregue')}
-            aria-pressed={status === 'entregue'}
-            onClick={() => setStatus('entregue')}
+            {...chipProps(status === 'fechado')}
+            aria-pressed={status === 'fechado'}
+            onClick={() => setStatus('fechado')}
           >
-            Entregue <span className={chipCount(status === 'entregue')}>{counts.entregue}</span>
+            Mês fechado <span className={chipCount(status === 'fechado')}>{counts.fechado}</span>
           </Button>
         </Inline>
 
@@ -476,7 +473,8 @@ export default function Sped({
             comprovadamente não é do operador: o `0000` do golden se identifica
             como fictício no próprio conteúdo, e a tela repete isso com o nome
             que leu de lá — não com um rótulo escrito à mão. */}
-        {referenciaArquivo.disponivel && referenciaArquivo.amostra.length > 0 && (
+        {/* Os três quadros abaixo são da equipe do sistema (arquivo de exemplo e validação dele): a empresa não os vê. */}
+        {bypassSuperadmin.disponivel && referenciaArquivo.disponivel && referenciaArquivo.amostra.length > 0 && (
           <Card className="mt-4" data-contract="previa-txt">
             <CardHeader>
               <CardTitle>Prévia do layout — arquivo de referência</CardTitle>
@@ -514,7 +512,7 @@ export default function Sped({
           </Card>
         )}
 
-        <Grid fit="md" gap={3} className="mt-4">
+        {bypassSuperadmin.disponivel && <Grid fit="md" gap={3} className="mt-4">
           <Card data-contract="blocos-arquivo">
             <CardHeader>
               <CardTitle>Blocos do arquivo — registros que cada um contém</CardTitle>
@@ -617,14 +615,14 @@ export default function Sped({
               </small>
             </CardContent>
           </Card>
-        </Grid>
+        </Grid>}
 
         <div className="fx-empty" style={{ marginTop: 18 }}>
           <Archive size={20} />
           <b>Livros fiscais</b>
           <small>
             Apuração ICMS · Apuração ISS · Conciliação SEFAZ × ERP — em desenvolvimento.
-            Por enquanto, conferir manualmente via relatórios em /financeiro/relatorios.
+            Por enquanto, confira pelos relatórios do Financeiro.
           </small>
         </div>
       </FxShell>

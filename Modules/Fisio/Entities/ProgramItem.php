@@ -8,6 +8,8 @@ use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
+use Modules\Fisio\Casts\TextoClinico;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 
 /**
  * `fisio_program_items` — exercício dentro do programa, com dose e ordem. Escopo por empresa
@@ -34,6 +36,7 @@ use LogicException;
  */
 class ProgramItem extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
 
     protected $table = 'fisio_program_items';
@@ -41,6 +44,8 @@ class ProgramItem extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'notes' => TextoClinico::class,
+        'contraindication_justification' => TextoClinico::class,
         'contraindication_ack_flags' => 'array',
         'contraindication_ack_at' => 'datetime',
         'sets' => 'integer',
@@ -63,6 +68,7 @@ class ProgramItem extends Model
                 throw new LogicException('fisio_program_items: business do item diverge do business do programa.');
             }
             $item->business_id = (int) $doPrograma;
+            $item->conferirCifra(); // a empresa só é conhecida aqui, depois do `saving`
         });
     }
 

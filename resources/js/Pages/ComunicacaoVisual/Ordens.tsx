@@ -40,6 +40,8 @@ export interface OrdemRow {
   segura?: string | null;
   /** O orçamento cobrou instalação: o destaque é instalar, não entregar no balcão. */
   vai_instalar?: boolean;
+  /** 'agendar' = em Instalação sem ida marcada; 'aberta' = ida por concluir, e entregar seria recusado. */
+  instalacao?: 'agendar' | 'aberta' | null;
 }
 
 interface Filtros {
@@ -164,10 +166,13 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
         </Inline>
       );
     }
-    const destaque = os.vai_instalar && os.proximas.includes('instalacao') ? 'instalacao' : 'concluida';
+    const destaque = os.instalacao === 'agendar' ? null : os.vai_instalar && os.proximas.includes('instalacao') ? 'instalacao' : 'concluida';
+    const oferece = os.instalacao === 'aberta' ? os.proximas.filter((para) => para !== 'concluida') : os.proximas;
     return (
       <Inline gap={1} wrap>
-        {os.proximas.map((para) => (
+        {os.instalacao === 'agendar' && <Button size={tamanho} asChild><Link href={`/comunicacao-visual/agenda?os=${os.id}`}>Agendar instalação</Link></Button>}
+        {os.instalacao === 'aberta' && <Button size={tamanho} asChild><Link href={`/comunicacao-visual/ordens/${os.id}`}>Ver a instalação</Link></Button>}
+        {oferece.map((para) => (
           <Button key={para} type="button" size={tamanho} variant={para === destaque ? 'default' : 'outline'} disabled={movendo === os.id} onClick={() => void avancar(os, para)}>
             {rotuloAcao(para)}
           </Button>

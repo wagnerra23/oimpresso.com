@@ -1,7 +1,7 @@
 // @covers-us US-CLIN-010 US-ASSOC-060 US-JURIDICO-030
 /** Tela de gestão medida no render: o que a pessoa não preencheu não vira zero, "Nenhum" pode ser escolhido, o quadro funciona sem arrastar. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 const visit = vi.fn();
@@ -63,5 +63,37 @@ describe('Gestao/Painel', () => {
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Fictícia' } });
     fireEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
     expect(get.mock.calls[0]?.[1]).toEqual({ situacao: '', q: 'Fictícia' });
+  });
+
+  it('o botão da linha diz o nome da pessoa, não a data, quando a primeira coluna é data', () => {
+    render(<Painel tela={tela([{ tipo: 'tabela', id: 'p', titulo: 'Para decidir', colunas: [{ campo: 'quando', rotulo: 'Chegou', tipo: 'data_hora' }, { campo: 'nome', rotulo: 'Nome', tipo: 'texto' }], linhas: [{ id: 3, quando: '2026-12-25 10:00:00', nome: 'Dora Fictícia' }], vazio: '', acoes: [{ chave: 'aceitar', rotulo: 'Aceitar', url: '/p/{id}/aceitar' }] }])} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Aceitar: Dora Fictícia' })[0]!);
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Aceitar: Dora Fictícia' })).toBeTruthy();
+  });
+
+  it('o conflito aparece como alerta e recebe o foco; texto comum não é alerta', async () => {
+    render(<Painel tela={tela([
+      { tipo: 'texto', titulo: 'Possível conflito de interesse', texto: 'Dora é cliente.', tom: 'warning', novo: true },
+      { tipo: 'texto', titulo: 'Relatório', texto: 'Etapas.', copiar: true },
+    ])} />);
+    expect(within(screen.getByRole('alert')).getByText('Dora é cliente.')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Possível conflito de interesse'));
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('nova versão abre com o texto anterior; se ele não vier, a tela avisa', async () => {
+    const peca: Tela['blocos'] = [{ tipo: 'tabela', id: 'pecas', titulo: 'Peças', colunas: [{ campo: 'titulo', rotulo: 'Peça' }], linhas: [{ id: 9, titulo: 'Inicial' }], vazio: '', acoes: [{ chave: 'versao', rotulo: 'Nova versão', url: '/v/{id}', campos: [{ nome: 'texto', rotulo: 'Texto', tipo: 'texto_longo', obrigatorio: true, carrega: '/t/{id}' }] }] }];
+    const busca = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ valor: 'Texto de antes' }) });
+    vi.stubGlobal('fetch', busca);
+    const { unmount } = render(<Painel tela={tela(peca)} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Nova versão: Inicial' })[0]!);
+    await waitFor(() => expect((screen.getByLabelText(/Texto/) as HTMLTextAreaElement).value).toBe('Texto de antes'));
+    expect(busca.mock.calls[0]?.[0]).toBe('/t/9');
+    unmount();
+    busca.mockResolvedValue({ ok: false, status: 500 });
+    render(<Painel tela={tela(peca)} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Nova versão: Inicial' })[0]!);
+    await screen.findByText(/O texto anterior não abriu/);
+    vi.unstubAllGlobals();
   });
 });
