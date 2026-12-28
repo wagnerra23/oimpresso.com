@@ -34,6 +34,7 @@ import {
   type LinhaEdicao,
   type LinhaGravada,
 } from '@/Pages/Sells/_components/edicaoVenda';
+import { haQuantoTempo } from '@/Lib/datetime-br';
 import RefazerCarne, { type CarneDaVenda, type PedidoDeRefazer } from '@/Pages/Sells/_components/RefazerCarne';
 import { gravarPorCima } from '@/Lib/mesma-versao';
 import ReparoSection, { type RepairPosProps } from '@/Pages/Sells/_components/ReparoSection';
@@ -419,11 +420,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
         localStorage.removeItem(draftKey);
         return;
       }
-      const time = new Date(parsed.savedAt).toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      if (confirm(`Recuperar rascunho desta venda salvo às ${time}?`)) {
+      if (confirm(`Recuperar rascunho desta venda salvo ${haQuantoTempo(parsed.savedAt)}?`)) {
         // Restaura preservando sell_document=null (não serializável).
         setData({ ...parsed.data, sell_document: null });
         setDraftRestored(true);

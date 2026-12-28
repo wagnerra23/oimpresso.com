@@ -137,12 +137,12 @@ class SellController extends Controller
             if (! auth()->user()->can('direct_sell.view')) {
                 $sells->where(function ($q) {
                     if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                        $q->where('transactions.created_by', request()->session()->get('user.id'));
+                        $q->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
 
                     //if user is commission agent display only assigned sells
                     if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                        $q->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                        $q->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                     }
                 });
             }
@@ -755,7 +755,7 @@ class SellController extends Controller
             abort_unless($daEmpresa && ($lojas === null || in_array($escolhida, $lojas, true)), 404);
             $lojas = $porLoja = [$escolhida];
         } elseif (! app(\App\Services\Loja\RegrasDaLoja::class)->ligada((int) $business_id, 'conferir_loja_ao_gravar')) {
-            $lojas = null;
+            $lojas = \App\Services\Acesso\LojasPermitidas::de(); // com `conferir_loja`, as da pessoa; sem ela, o dia inteiro
         }
 
         $memoDia = null;
@@ -1001,17 +1001,22 @@ class SellController extends Controller
         $m2 = fn ($v) => round((float) $v, 2);
         $rotulo = fn ($m) => $payMethodLabels[$m]['label'] ?? ($labels[$m] ?? (string) $m);
 
+        // UC-VLOJ-800: vale-presente, sinal e crédito têm linha própria. Dentro da forma, a soma das linhas não chegava ao total.
+        $semVenda = \DB::table('cash_register_transactions')->where('cash_register_id', $reg->id)->whereNull('transaction_id')
+            ->whereIn('transaction_type', ['sell', 'refund'])->groupBy('pay_method', 'transaction_type')
+            ->selectRaw("CONCAT(pay_method, '|', transaction_type) as chave, SUM(amount) as valor")->pluck('valor', 'chave');
         $porForma = [];
         foreach (['cash', 'card', 'cheque', 'bank_transfer', 'other', 'advance', 'custom_pay_1', 'custom_pay_2',
             'custom_pay_3', 'custom_pay_4', 'custom_pay_5', 'custom_pay_6', 'custom_pay_7'] as $m) {
             $linha = [
                 'key' => $m,
                 'label' => $rotulo($m),
-                'vendas' => $m2($d->{"total_{$m}"} ?? 0),
+                'vendas' => $m2((float) ($d->{"total_{$m}"} ?? 0) - (float) ($semVenda["{$m}|sell"] ?? 0)),
                 'despesas' => $m2($d->{"total_{$m}_expense"} ?? 0),
-                'devolucoes' => $m2($d->{"total_{$m}_refund"} ?? 0),
+                'devolucoes' => $m2((float) ($d->{"total_{$m}_refund"} ?? 0) - (float) ($semVenda["{$m}|refund"] ?? 0)),
             ];
-            if ($linha['vendas'] != 0 || $linha['despesas'] != 0 || $linha['devolucoes'] != 0) {
+            // A forma usada só num vale continua na lista (a contagem por forma pede o valor dela); a tabela não a mostra.
+            if ($linha['vendas'] != 0 || $linha['despesas'] != 0 || $linha['devolucoes'] != 0 || isset($semVenda["{$m}|sell"]) || isset($semVenda["{$m}|refund"])) {
                 $porForma[] = $linha;
             }
         }
@@ -1031,7 +1036,9 @@ class SellController extends Controller
                 'id' => (int) $r->id,
                 'hora' => $r->created_at ? \Carbon::parse($r->created_at)->format('H:i') : '',
                 'tipo' => (string) $r->transaction_type,
-                'tipoLabel' => $tipos[$r->transaction_type] ?? (string) $r->transaction_type,
+                'tipoLabel' => $r->transaction_id === null && in_array($r->transaction_type, ['sell', 'refund'], true)
+                    ? ($r->transaction_type === 'sell' ? 'Vale, sinal ou crédito' : 'Devolução de vale, sinal ou crédito')
+                    : ($tipos[$r->transaction_type] ?? (string) $r->transaction_type),
                 'formaLabel' => $rotulo($r->pay_method),
                 'sentido' => (string) $r->type, // credit = entra · debit = sai
                 'valor' => $m2($r->amount),
@@ -1046,6 +1053,9 @@ class SellController extends Controller
             'trocoInicial' => $m2($d->cash_in_hand),
             'totalVendas' => $m2($d->total_sale),
             'semVenda' => $m2($d->total_sem_venda),
+            // UC-VLOJ-800: o pé da tabela é a soma das linhas (totalVendas já vem sem a devolução, e ela saía duas vezes).
+            'somaVendas' => $m2(array_sum(array_column($porForma, 'vendas'))),
+            'somaDevolucoes' => $m2(array_sum(array_column($porForma, 'devolucoes'))),
             'totalDespesas' => $m2($d->total_expense),
             'totalDevolucoes' => $m2($d->total_refund),
             // Conferência física (thread 07, PR 2). Esperado em dinheiro = a MESMA expressão com
@@ -1477,10 +1487,10 @@ class SellController extends Controller
             // Permission scope (mesmo padrão do index() AJAX).
             $q->where(function ($qq) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', request()->session()->get('user.id'));
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', request()->session()->get('user.id'));
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe(request()->session()->get('user.id')));
                 }
             });
         }
@@ -1921,10 +1931,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('created_by', $userId);
+                    $qq->whereIn('created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('commission_agent', $userId);
+                    $qq->orWhereIn('commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }
@@ -2039,10 +2049,10 @@ class SellController extends Controller
             $userId = request()->session()->get('user.id');
             $query->where(function ($qq) use ($userId) {
                 if (auth()->user()->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
-                    $qq->where('transactions.created_by', $userId);
+                    $qq->whereIn('transactions.created_by', \App\Services\Acesso\Alcance::equipe($userId));
                 }
                 if (auth()->user()->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
-                    $qq->orWhere('transactions.commission_agent', $userId);
+                    $qq->orWhereIn('transactions.commission_agent', \App\Services\Acesso\Alcance::equipe($userId));
                 }
             });
         }

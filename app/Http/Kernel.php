@@ -62,6 +62,8 @@ class Kernel extends HttpKernel
             // ADR 0511: com o menu por ramo ligado na empresa, tela antiga ou repetida abre a atual.
             \App\Http\Middleware\TelaAntigaAbreAAtual::class,
             \App\Http\Middleware\RegistraExportacao::class,
+            // Documento, limite e salário não saem para a função da qual a empresa os escondeu; sem a regra, nada muda.
+            \App\Http\Middleware\EscondeCampos::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             // PR C1 (ADR 0476 D3 · C1-07): empresa VivaFibro com teste encerrado ou mensalidade
             // vencida grava só o que é clínico; o resto fica em só leitura (403 com aviso). GET nunca é barrado;

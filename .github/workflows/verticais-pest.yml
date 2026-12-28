@@ -1683,9 +1683,11 @@ jobs:
             Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php \
+            Modules/Superadmin/Tests/Feature/AdicionaisDoPlanoContratoTest.php \
             Modules/Superadmin/Tests/Feature/AssinaturaAtivaDeterministaTest.php \
             Modules/Superadmin/Tests/Feature/CrossTenantSuperadminTest.php \
             Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php \
+            Modules/Superadmin/Tests/Feature/GuardaDosDadosContratoTest.php \
             Modules/Superadmin/Tests/Feature/LicencaPagaEmTesteContratoTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaPagaUpdateSubscriptionTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaVencidaBloqueaSubscriptionTest.php \

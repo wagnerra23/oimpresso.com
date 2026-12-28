@@ -163,3 +163,27 @@ it('UC-VLOJ-465 · [T0] venda e peça da empresa vizinha não entram em nenhuma 
     }
     expect(($this->props)("/loja/resumo?dia=2026-12-23&loja={$lojaViz}")['filtros']['loja'])->toBeNull();
 });
+
+it('UC-VLOJ-807 · a tabela de mais vendidas soma o total de cima: o que não tem linha própria vai em "Outras"', function () {
+    // CONTA À MÃO (a do percurso, x40): 29 peças da loja por 2.048,33 e 1 orçamento da gráfica por 316,50 = 30 peças e 2.364,83.
+    $url = "/loja/mais-vendidas?de=2026-12-01&ate=2026-12-24&loja={$this->lojaA}";
+    ($this->ligar)('mais_vendidas_por_tamanho');
+    $v = ($this->peca)('Vestido Aurora', ['P/Preto' => 1, 'M/Preto' => 2]);
+    VendaDaLoja::criar($this->biz, $this->lojaA, '2026-12-10 12:00:00', [[$v['M/Preto'], 28, 70], [$v['P/Preto'], 1, 88.33]], $this->cliente);
+    $soma = fn (array $d, string $c): float => round(array_sum(array_column($d['vendidas'], $c)) + (float) ($d['outras'][$c] ?? 0), 2);
+    $d = ($this->props)($url)['dados']['vendas'];
+    expect($d['outras'])->toBeNull()->and([$soma($d, 'pecas'), $soma($d, 'valor')])->toBe([29.0, 2048.33]); // tudo tem linha: nada muda
+
+    $servico = ($this->peca)('Orçamento da gráfica', ['DUMMY' => 0]);
+    DB::table('products')->whereIn('id', DB::table('variations')->where('id', $servico['DUMMY'])->pluck('product_id'))->update(['enable_stock' => 0, 'type' => 'single']);
+    VendaDaLoja::criar($this->biz, $this->lojaA, '2026-12-11 12:00:00', [[$servico['DUMMY'], 1, 316.5]], $this->cliente);
+    // A venda da vizinha não entra em lugar nenhum, nem em "Outras".
+    $lojaViz = EstoqueFixture::locationId($this->viz, '-RES-V'.uniqid());
+    $la = ($this->peca)('Peça da vizinha', ['P/Preto' => 1], null, $this->viz, $lojaViz);
+    VendaDaLoja::criar($this->viz, $lojaViz, '2026-12-11 12:00:00', [[$la['P/Preto'], 7, 10]], CaixaDaLoja::cliente($this->viz));
+
+    $d = ($this->props)($url)['dados']['vendas'];
+    expect(array_map('floatval', $d['outras']))->toBe(['pecas' => 1.0, 'valor' => 316.5])
+        ->and([(float) $d['totais']['pecas'], (float) $d['totais']['valor']])->toBe([30.0, 2364.83])
+        ->and([$soma($d, 'pecas'), $soma($d, 'valor')])->toBe([30.0, 2364.83]);
+});

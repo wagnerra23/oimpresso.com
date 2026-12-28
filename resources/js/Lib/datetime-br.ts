@@ -29,6 +29,18 @@ export function fmtRelative(iso: string | null): string {
 }
 
 /**
+ * Há quanto tempo, por extenso: "agora mesmo" · "há 12 minutos" · "há 1 hora" · "há 2 dias".
+ * Para um instante marcado por este navegador: a diferença vale em qualquer fuso, e a hora do relógio não (UC-VLOJ-801).
+ */
+export function haQuantoTempo(ms: number, agora = Date.now()): string {
+  const min = Math.max(0, Math.floor((agora - ms) / 60_000));
+  const dizer = (n: number, um: string, varios: string) => `há ${n} ${n === 1 ? um : varios}`;
+  if (min < 1) return 'agora mesmo';
+  if (min < 60) return dizer(min, 'minuto', 'minutos');
+  return min < 1440 ? dizer(Math.floor(min / 60), 'hora', 'horas') : dizer(Math.floor(min / 1440), 'dia', 'dias');
+}
+
+/**
  * Data-hora absoluta BR: "2026-08-19 21:30" → "19/08/2026 21:30".
  *
  * Parse por STRING, sem `new Date()`: o servidor já entrega o horário no fuso da empresa

@@ -75,8 +75,11 @@ interface Turno {
   local: string | null;
   trocoInicial: number;
   totalVendas: number;
-  /** Vale-presente, sinal e crédito: está nas formas acima, e não é venda (UC-VLOJ-716). */
+  /** Vale-presente, sinal e crédito: não é venda e fica fora das formas, em linha própria (UC-VLOJ-716 e 800). */
   semVenda?: number;
+  /** Soma das linhas da tabela, sem descontar a devolução das vendas (UC-VLOJ-800). */
+  somaVendas?: number;
+  somaDevolucoes?: number;
   totalDespesas: number;
   totalDevolucoes: number;
   esperadoDinheiro: number;
@@ -623,7 +626,7 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
           </tr>
         </thead>
         <tbody>
-          {turno.porForma.map(f => (
+          {turno.porForma.filter(f => f.vendas !== 0 || f.despesas !== 0 || f.devolucoes !== 0).map(f => (
             <tr key={f.key}>
               <td>{f.label}</td>
               <td className="vc-num">{fmtBRL(f.vendas)}</td>
@@ -633,18 +636,19 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
           ))}
         </tbody>
         <tfoot>
-          {(turno.semVenda ?? 0) !== 0 && (
-            <tr>
-              <td>Vale-presente, sinal e crédito (não é venda)</td>
-              <td className="vc-num" colSpan={3}>{fmtBRL(turno.semVenda ?? 0)}</td>
-            </tr>
-          )}
           <tr>
             <td>Total do turno</td>
-            <td className="vc-num strong">{fmtBRL(turno.totalVendas)}</td>
+            <td className="vc-num strong">{fmtBRL(turno.somaVendas ?? turno.totalVendas)}</td>
             <td className="vc-num strong">{fmtBRL(turno.totalDespesas)}</td>
-            <td className="vc-num strong">{fmtBRL(turno.totalDevolucoes)}</td>
+            <td className="vc-num strong">{fmtBRL(turno.somaDevolucoes ?? turno.totalDevolucoes)}</td>
           </tr>
+          {(turno.semVenda ?? 0) !== 0 && (
+            <tr>
+              <td>Fora das vendas: vale-presente, sinal e crédito</td>
+              <td className="vc-num">{fmtBRL(turno.semVenda ?? 0)}</td>
+              <td colSpan={2} />
+            </tr>
+          )}
         </tfoot>
       </table>
       {(turno.foraDoTurno ?? []).length > 0 && (

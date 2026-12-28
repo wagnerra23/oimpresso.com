@@ -21,7 +21,7 @@ related_runbook: memory/requisitos/Relatorios/RUNBOOK-impostos.md
 
 # Page Charter — /reports/tax-details (DRAFT)
 
-> Draft · thread `sistema/playbook/07` · responde em `?tela=nova` (sem ele, o JSON dos DataTables da Blade) · casos: [`Index.casos.md`](./Index.casos.md).
+> Draft · thread `sistema/playbook/07` · responde no endereço de sempre desde 2026-12-25 ([W] "Começar agora"); a Blade só com `?classico=1` (UC-RIM-07) · casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 

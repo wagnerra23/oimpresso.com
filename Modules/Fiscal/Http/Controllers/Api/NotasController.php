@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Fiscal\Http\Controllers\Api;
 
+use App\Scopes\NotasDaLoja;
+use App\Services\Acesso\LojasPermitidas;
 use App\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +36,11 @@ class NotasController extends Controller
             'venda' => ['nullable', 'integer'], 'pagina' => ['nullable', 'integer', 'min:1'],
         ]);
         $pagina = (int) ($f['pagina'] ?? 1);
+        $lojas = LojasPermitidas::de($request->user());
         $notas = NfeEmissao::where('business_id', $biz)
+            // Com `conferir_loja` quem limita é o escopo da nota, que também olha a loja dela.
+            ->when($lojas !== null && NotasDaLoja::lojas() === null, fn ($q) => $q->where(fn ($q) => $q->whereNull('transaction_id')
+                ->orWhereIn('transaction_id', Transaction::query()->select('id')->where('business_id', $biz)->whereIn('location_id', $lojas))))
             ->when($f['desde'] ?? null, fn ($q, $v) => $q->where('created_at', '>=', $v))
             ->when($f['situacao'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($f['modelo'] ?? null, fn ($q, $v) => $q->where('modelo', $v))

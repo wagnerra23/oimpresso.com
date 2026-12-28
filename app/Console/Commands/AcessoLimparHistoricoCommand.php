@@ -35,6 +35,13 @@ final class AcessoLimparHistoricoCommand extends Command
             // em lotes, para não travar a tabela
         }
 
+        // O que era o lançamento apagado só serve enquanto dá para trazer de volta.
+        $apagados = fn () => DB::table('acesso_apagados')->where('created_at', '<', now()->subDays(\App\Services\Acesso\Excluidos::DIAS));
+        $this->line('acesso_apagados: '.$apagados()->count());
+        while (! $this->option('simular') && $apagados()->limit(1000)->delete() > 0) {
+            // em lotes, para não travar a tabela
+        }
+
         $this->line('cópias vencidas: '.app(\App\Services\Acesso\CopiaDosDados::class)->limpar((bool) $this->option('simular')));
 
         return self::SUCCESS;

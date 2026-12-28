@@ -55,6 +55,7 @@ module: _Geral
 - [alinhar.ts](../../../resources/js/Components/cockpit/menu-por-ramo/alinhar.ts)
 - [menu.ts](../../../resources/js/Components/cockpit/menu-por-ramo/menu.ts)
 - [recentes.ts](../../../resources/js/Components/cockpit/menu-por-ramo/recentes.ts)
+- [titulo-na-faixa.ts](../../../resources/js/Components/cockpit/menu-por-ramo/titulo-na-faixa.ts)
 - [shared.ts](../../../resources/js/Components/cockpit/shared.ts)
 - [useSidebarShortcut.ts](../../../resources/js/Components/cockpit/useSidebarShortcut.ts)
 - [box.tsx](../../../resources/js/Components/layout/box.tsx)

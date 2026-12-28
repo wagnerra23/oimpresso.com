@@ -44,6 +44,7 @@ final class RegrasDaEmpresa
         'senha_em_todo_cadastro' => false, // pessoa de contato e associação também recusam senha fácil
         'menu_segue_permissao' => false,   // o menu de RH e mensagens só oferece o que a pessoa abre
         'varias_empresas' => false,        // quem tem login em mais de uma empresa troca entre elas sem sair
+        'campos_escondidos' => [],         // grupo de campo => funções que não o veem (CamposSensiveis)
         // Só a plataforma muda (Superadmin › Clientes):
         'encerrar_empresa_desativada' => false,
         'conferir_modulos_do_plano' => false,

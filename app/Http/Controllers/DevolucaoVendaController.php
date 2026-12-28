@@ -787,6 +787,9 @@ class DevolucaoVendaController extends Controller
      * Motivos com o depósito que vale HOJE para a empresa ("motivo → depósito", passo 2b).
      * `destino_location_id` nulo = o local da venda.
      *
+     * UC-VLOJ-808: sem regra da empresa, "Defeito de fabricação" sugere Perdas. É só a sugestão das telas, que a pessoa vê e
+     * troca; pedido que chega sem destino segue a regra gravada ou o padrão do motivo, como antes (DestinoDaDevolucao::resolver).
+     *
      * @return list<array{codigo:string, rotulo:string, destino_tipo:string, destino_location_id:int|null, padrao_tipo:string}>
      */
     public static function motivosDaEmpresa(int $businessId): array
@@ -799,7 +802,7 @@ class DevolucaoVendaController extends Controller
         $saida = [];
         foreach (DevolucaoOcorrenciaItem::MOTIVOS as $codigo => $m) {
             $regra = $regras->get($codigo);
-            $tipo = $m['destino_tipo'];
+            $tipo = $padrao = $codigo === 'defeito' ? DevolucaoOcorrenciaItem::DESTINO_PERDA : $m['destino_tipo'];
             $local = null;
             if ($regra !== null) {
                 $tipo = (string) $regra->destino_tipo;
@@ -810,7 +813,7 @@ class DevolucaoVendaController extends Controller
                 'rotulo' => $m['rotulo'],
                 'destino_tipo' => $tipo,
                 'destino_location_id' => $local,
-                'padrao_tipo' => $m['destino_tipo'],
+                'padrao_tipo' => $padrao,
             ];
         }
 

@@ -9,13 +9,13 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const { post, apagar, replaceProp, erro, ok, form } = vi.hoisted(() => ({
-  post: vi.fn(), apagar: vi.fn(), replaceProp: vi.fn(), erro: vi.fn(), ok: vi.fn(), form: { errors: {} as Record<string, string> },
+const { post, apagar, replaceProp, erro, ok, form, enviar, reler } = vi.hoisted(() => ({
+  enviar: vi.fn(), reler: vi.fn(), post: vi.fn(), apagar: vi.fn(), replaceProp: vi.fn(), erro: vi.fn(), ok: vi.fn(), form: { errors: {} as Record<string, string> },
 }));
 vi.mock('@inertiajs/react', async () => {
   const R = await import('react');
   return {
-    router: { delete: apagar, replaceProp },
+    router: { delete: apagar, replaceProp, post: enviar, reload: reler },
     useForm: (inicial: Record<string, unknown>) => {
       const [data, set] = R.useState(inicial);
       const t = R.useRef((d: Record<string, unknown>) => d);
@@ -47,7 +47,7 @@ const props = (mais: object = {}) => ({
 }) as unknown as React.ComponentProps<typeof Tela>;
 
 beforeEach(() => {
-  [post, apagar, replaceProp, erro, ok].forEach(f => f.mockReset());
+  [post, apagar, replaceProp, erro, ok, enviar, reler].forEach(f => f.mockReset());
   form.errors = {};
   window.history.replaceState(null, '', '/connector/client?aba=webhooks');
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -122,5 +122,20 @@ describe('US-CONN-021 · aba Webhooks', () => {
     render(<Tela {...props({ is_demo: true, webhooks: { destinos: [], avisos: [] } })} />);
     expect(screen.getByText('Webhooks desligados na demonstração')).toBeTruthy();
     expect(screen.queryByText('Cadastrar destino')).toBeNull();
+  });
+
+  it('UC-CONN-50 · só o aviso que falhou tem "Enviar de novo", e o filtro mostra os não entregues', () => {
+    const aviso = { quando: '25/12/2026 10:00', url: destino.url, detalhe: 'HTTP 503', tentativas: 5 };
+    render(<Tela {...props({ webhooks: { destinos: [destino], avisos: [
+      { ...aviso, id: 1, aviso: 'Venda V1 finalizada', situacao: 'falhou', pode_reenviar: true },
+      { ...aviso, id: 2, aviso: 'Venda V2 finalizada', situacao: 'entregue', pode_reenviar: false },
+    ], historico: { so_falhas: false, ate: 20, total: 130, falharam: 1, proximo: 100 } } })} />);
+    expect(screen.getAllByText('Enviar de novo')).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText('Enviar de novo: Venda V1 finalizada'));
+    expect(enviar.mock.calls[0]![0]).toBe('/connector/webhooks/avisos/1/enviar');
+    fireEvent.click(screen.getByText('Ver só os não entregues (1)'));
+    expect(reler.mock.calls[0]![0]).toMatchObject({ only: ['webhooks'], data: { avisos: 'falhou' } });
+    fireEvent.click(screen.getByText('Ver mais antigos'));
+    expect(reler.mock.calls[1]![0].data.ate).toBe(100);
   });
 });

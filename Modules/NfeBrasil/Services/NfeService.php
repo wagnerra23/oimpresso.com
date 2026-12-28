@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
+use App\Scopes\NotasDaLoja;
 use Carbon\CarbonImmutable;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
 use App\Support\BR\CasasDecimais;
@@ -1686,7 +1687,7 @@ class NfeService
         // Lock na row de business pra serializar emissões concorrentes
         DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
 
-        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')
+        $ultimo = NfeEmissao::withTrashed()->withoutGlobalScope('sem_teste')->withoutGlobalScope(NotasDaLoja::class) // o número é da empresa toda
             ->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
@@ -3909,7 +3910,7 @@ class NfeService
         }
         $modelo = (string) ($dadosNfe['modelo'] ?? '55');
         $serie  = (string) ($dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo));
-        $ultimo = (int) NfeEmissao::where('business_id', $businessId)
+        $ultimo = (int) NfeEmissao::withoutGlobalScope(NotasDaLoja::class)->where('business_id', $businessId)
             ->where('modelo', $modelo)
             ->where('serie', $serie)
             ->max('numero');

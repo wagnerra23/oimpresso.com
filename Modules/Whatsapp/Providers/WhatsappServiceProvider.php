@@ -315,7 +315,8 @@ class WhatsappServiceProvider extends ServiceProvider
         // US-SELL-071 — pesquisa de satisfação depois da entrega pelo CSAT do WhatsApp (o núcleo não importa o módulo).
         $this->app->bind(\App\Contracts\Atendimento\EnviaPesquisaSatisfacao::class, \Modules\Whatsapp\Services\Csat\PesquisaSatisfacaoWhatsapp::class);
         // Pedido de apagar dados feito na ficha do cliente (UC-VLOJ-381).
-        $this->app->tag(\Modules\Whatsapp\Services\Contacts\ApagaConversasDaPessoa::class, \App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA);
+        $this->app->tag(\Modules\Whatsapp\Services\Contacts\ApagaConversasDaPessoa::class, [\App\Contracts\Privacidade\ApagaDadosDaPessoa::ETIQUETA, \App\Contracts\Privacidade\ApagaPessoasDaEmpresa::DA_EMPRESA]);
+        $this->app->tag(\Modules\Whatsapp\Services\Contacts\MostraConversasDaPessoa::class, \App\Contracts\Privacidade\MostraDadosDaPessoa::ETIQUETA);
         // Onda D do gerente (US-FORJA-014): conversa de cliente sem resposta, contada ao motor da Forja.
         // Só leitura (quem e quando; nunca o texto das mensagens).
         $this->app->tag([\Modules\Whatsapp\Services\Motor\ConversaSemRespostaSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);

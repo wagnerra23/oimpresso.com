@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Scopes\NotasDaLoja;
 use App\Services\Acesso\RegrasDaEmpresa;
 use App\User;
 use Closure;
@@ -28,9 +29,65 @@ final class LojaPermitida
         \App\Http\Controllers\PurchaseOrderController::class => 'transactions', \App\Http\Controllers\SalesOrderController::class => 'transactions',
     ];
 
+    /**
+     * Outras telas que abrem ou gravam um lançamento pelo número: endereço => de que tabela é o número e, quando ele vem no
+     * corpo, o campo. O teste `UC-SEGU-34` confere que todo endereço de venda, compra e ordem com número está coberto.
+     */
+    private const ENDERECOS = [
+        '#^(api/)?sells/\{(id|sale)\}#' => ['transactions'], '#^vendas/\{venda\}/#' => ['transactions'], '#^producao/vendas/\{id\}#' => ['transactions'],
+        '#^compras/\{id\}/#' => ['transactions'], '#^purchase-(return/edit|order|requisition)/\{(?!location)#' => ['transactions'],
+        '#^get-purchase-requisition-lines/\{#' => ['transactions'], '#^nfe-brasil/(api/)?transactions/\{tx\}#' => ['transactions'],
+        '#^nfe-brasil/emissoes/\{id\}#' => ['nfe_emissoes'], '#^fiscal/acoes/venda-devolucao/\{#' => ['transactions'],
+        '#^fiscal/(acoes/)?nfe/\{#' => ['nfe_emissoes'], '#^fiscal/rascunhos/\{id\}#' => ['nfe_rascunhos'],
+        '#^fiscal/acoes/operacoes#' => ['nfe_emissoes', 'origem_id'], '#^fiscal/acoes/dfe/lote$#' => ['nfe_dfe_recebidos', 'ids'],
+        '#^(fiscal/(acoes/)?dfe|nfe-brasil/manifestacao)/\{#' => ['nfe_dfe_recebidos'],
+        '#^nfse/emitir$#' => ['transactions', 'transaction_id'], '#^nfse/transactions/\{tx\}#' => ['transactions'], '#^nfse/\{nfse\}#' => ['nfse_emissoes'],
+        '#^producao/ordens/\{id\}#' => ['pcp_ordens'], '#^producao/lotes/\{id\}#' => ['purchase_lines'], '#^compras/propostas-preco/\{id\}#' => ['compras_propostas_preco'],
+        '#^(financeiro/caixa|cash-register(/close-register)?)/\{#' => ['cash_registers'],
+        '#^compras/cotacoes/\{cotacao\}#' => ['compras_cotacoes'], '#^nfe-brasil/manifestacao/bulk/#' => ['nfe_dfe_recebidos', 'ids'],
+        '#^(producao/os|comunicacao-visual/ordens)/\{id\}#' => ['comvis_os'], '#^comunicacao-visual/api/(os|ia/arte)/\{os\}#' => ['comvis_os'],
+        '#^comunicacao-visual/(api/)?orcamentos/\{id\}#' => ['comvis_orcamentos'], '#^comunicacao-visual/(api/(ia/)?)?(instalacoes|instalacao)/\{id\}#' => ['cv_instalacoes'],
+        '#^comunicacao-visual/api/entregas/\{id\}#' => ['comvis_entregas'], '#^comunicacao-visual/api/laudos/\{id\}#' => ['comvis_laudos'],
+        '#^comunicacao-visual/api/extras/\{id\}#' => ['comvis_extras'], '#^comunicacao-visual/api/pendencias/\{id\}#' => ['comvis_os_pendencias'],
+        '#^comunicacao-visual/api/pecas-do-cliente/\{id\}#' => ['comvis_pecas_do_cliente'], '#^comunicacao-visual/api/pecas/\{id\}#' => ['comvis_os_itens'],
+        '#^comunicacao-visual/api/terceiros/\{id\}#' => ['comvis_terceiros'], '#^comunicacao-visual/api/recebimentos/\{id\}#' => ['comvis_recebimentos'],
+        '#^comunicacao-visual/api/ocorrencias/\{id\}#' => ['comvis_ocorrencias'], '#^comunicacao-visual/api/apontamentos/\{apontamento\}#' => ['comvis_apontamentos'],
+        '#^producao/romaneios/\{id\}#' => ['pcp_romaneios'],
+        '#^manufacturing/production/\{#' => ['transactions'], '#^crm/order-request/\{#' => ['transactions'],
+        '#^repair/(repair|edit-repair|print-label|print-repair)/\{#' => ['transactions'], '#^repair/update-repair-status$#' => ['transactions', 'repair_id'],
+        '#^(api/)?repair/job-sheets?(-update)?/(add-parts/|print/|print-label/|save-parts/)?\{#' => ['repair_job_sheets'],
+        '#^repair/producao-oficina/\{#' => ['repair_job_sheets'], '#^modules/(kitchen/mark-as-cooked|orders/mark-as-served)/\{#' => ['transactions'],
+        '#^(oficina-auto/(ordens-servico|service-orders)/\{order\}|api/app/os/\{id\})#' => ['oficina_os_fichas'],
+        '#^account/link-account(/\{|$)#' => ['transaction_payments', 'transaction_payment_id'],
+        '#^(stock-adjustments/remove-expired-stock|reports/stock-expiry-edit-modal)/\{#' => ['purchase_lines'],
+        '#^modules/orders/mark-line-order-as-served/\{#' => ['transaction_sell_lines'], '#^nfe-brasil/emissoes/lote/#' => ['nfe_emissoes', 'ids'],
+        '#^notification/(get-template/\{|send$)#' => ['transactions', 'transaction_id'],
+    ];
+
+    /** Fechamento fiscal é da empresa toda: pela metade sairia errado, então não abre para quem é de uma loja. */
+    private const DA_EMPRESA_INTEIRA = '#^fiscal/(sped|das|contabilidade)(/|$)#';
+
     /** Nomes no endereço que são o número do lançamento; variação, contato e loja não entram. */
     private const NUMERO = ['id', 'transaction_id', 'vendaId', 'sell', 'po', 'expense', 'purchase', 'purchase_order', 'purchase_order_id', 'sales_order', 'purchase_return',
-        'sell_return', 'stock_adjustment', 'stock_transfer', 'payment', 'payment_id'];
+        'sell_return', 'stock_adjustment', 'stock_transfer', 'payment', 'payment_id', 'sale', 'venda', 'tx', 'sellReturn', 'nota', 'production', 'repair', 'job_sheet',
+        'purchase_requisition', 'purchase_requisition_id', 'purchase_line_id', 'order', 'nfse', 'emissao', 'recebido', 'os', 'cotacao', 'turno', 'cash_register', 'apontamento'];
+
+    /** Linha de venda ou compra: não guarda a empresa, quem confere a empresa é o lançamento dela. */
+    private const LINHAS = ['purchase_lines', 'transaction_sell_lines'];
+
+    /** Ordem de serviço: a loja está no registro dela, e não num lançamento. Tabela => coluna que guarda o número da ordem. */
+    private const ORDENS = ['repair_job_sheets' => 'id', 'oficina_os_fichas' => 'service_order_id'];
+
+    /** Registro com loja própria, além da do lançamento dele, quando há um: basta a pessoa ser de uma das duas. */
+    private const LOJA_PROPRIA = ['comvis_os' => 'producao_location_id', 'nfe_emissoes' => 'location_id', 'nfe_rascunhos' => 'location_id', 'compras_cotacoes' => 'location_id',
+        'cash_registers' => 'location_id'];
+
+    /** Parte de uma ordem da gráfica: não guarda loja, segue a da ordem. O orçamento segue a da ordem que nasceu dele. */
+    private const PARTE_DA_OS = ['cv_instalacoes', 'comvis_entregas', 'comvis_laudos', 'comvis_extras', 'comvis_os_pendencias', 'comvis_pecas_do_cliente', 'comvis_os_itens',
+        'comvis_terceiros', 'comvis_recebimentos', 'comvis_ocorrencias', 'comvis_apontamentos', 'pcp_romaneios', 'comvis_orcamentos'];
+
+    /** Avisos em que o número não é de lançamento: reserva de mesa e extrato do contato. */
+    private const AVISO_DE_OUTRA_COISA = ['new_booking', 'send_ledger'];
 
     /** Lançamento que vem no corpo do pedido, e não no endereço. */
     private const NO_CORPO = ['transaction_id', 'purchase_id', 'sell_id'];
@@ -43,26 +100,49 @@ final class LojaPermitida
     public function handle(Request $request, Closure $next, ?string $tabela = null, string $corpo = ''): Response
     {
         $u = $request->user();
-        $tabela ??= self::TELAS[ltrim((string) $request->route()?->getControllerClass(), '\\')] ?? null;
-        if ($tabela === null || ! $u instanceof User || $this->regras->vale('conferir_loja', (int) $u->business_id) === false) {
+        if ($tabela === null) {
+            [$tabela, $corpo] = $this->doEndereco($request);
+        }
+        if (! $u instanceof User || $this->regras->vale('conferir_loja', (int) $u->business_id) === false || ($lojas = $u->permitted_locations((int) $u->business_id)) === 'all') {
             return $next($request);
         }
-        $lojas = $u->permitted_locations((int) $u->business_id);
-        if ($lojas === 'all' || $this->pode($request, array_map(intval(...), (array) $lojas), $tabela, (int) $u->business_id, $corpo)) {
+        $lojas = array_map(intval(...), (array) $lojas);
+        if ($request->isMethodSafe()) {
+            $request->attributes->set(NotasDaLoja::PEDIDO, $lojas);
+        }
+        $daEmpresa = preg_match(self::DA_EMPRESA_INTEIRA, (string) $request->route()?->uri()) === 1;
+        if (! $daEmpresa && ($tabela === null || $this->pode($request, $lojas, $tabela, (int) $u->business_id, $corpo))) {
             return $next($request);
         }
 
-        $aviso = 'Este lançamento é de uma loja que você não acessa.';
+        $aviso = $daEmpresa ? 'Esta tela soma a empresa inteira, e o seu acesso é só a uma parte.' : 'Este lançamento é de uma loja que você não acessa.';
 
         return $request->expectsJson() || $request->ajax() && ! $request->header('X-Inertia')
             ? response()->json(['success' => false, 'msg' => $aviso, 'message' => $aviso], 403) : abort(403, $aviso);
+    }
+
+    /** @return array{0: string|null, 1: string} */
+    private function doEndereco(Request $request): array
+    {
+        // Só no endereço dos avisos: nos outros o campo não quer dizer nada, e o número continua sendo conferido.
+        if (str_starts_with((string) $request->route()?->uri(), 'notification/')
+            && in_array($request->route('template_for') ?? $request->input('template_for'), self::AVISO_DE_OUTRA_COISA, true)) {
+            return [null, ''];
+        }
+        foreach (self::ENDERECOS as $padrao => $de) {
+            if (preg_match($padrao, (string) $request->route()?->uri()) === 1) {
+                return [$de[0], $de[1] ?? ''];
+            }
+        }
+
+        return [self::TELAS[ltrim((string) $request->route()?->getControllerClass(), '\\')] ?? null, ''];
     }
 
     /** @param  array<int, int>  $lojas */
     private function pode(Request $request, array $lojas, string $tabela, int $businessId, string $corpo): bool
     {
         if (! $request->isMethod('GET')) {
-            foreach (array_filter([...self::NO_CORPO, $corpo]) as $campo) {
+            foreach (self::NO_CORPO as $campo) {
                 if (! $this->alcanca($request->input($campo), 'transactions', $lojas, $businessId)) {
                     return false;
                 }
@@ -74,11 +154,14 @@ final class LojaPermitida
                 }
             }
         }
+        if ($corpo !== '' && ! $this->alcanca($request->input($corpo), $tabela, $lojas, $businessId)) {
+            return false;
+        }
         $noEndereco = array_intersect_key($request->route()?->parameters() ?? [], array_flip(self::NUMERO));
         // `payments/{payment}` com GET mostra os pagamentos da venda: ali o número é o da venda.
-        $daVenda = $tabela === 'transactions' || array_key_exists('transaction_id', $noEndereco) || $request->route()?->getActionMethod() === 'show';
+        $daVenda = $tabela === 'transaction_payments' && (array_key_exists('transaction_id', $noEndereco) || $request->route()?->getActionMethod() === 'show');
 
-        return $this->alcanca(reset($noEndereco), $daVenda ? 'transactions' : 'transaction_payments', $lojas, $businessId);
+        return $this->alcanca(reset($noEndereco), $daVenda ? 'transactions' : $tabela, $lojas, $businessId);
     }
 
     /**
@@ -88,7 +171,9 @@ final class LojaPermitida
      */
     private function alcanca(mixed $valor, string $tabela, array $lojas, int $businessId): bool
     {
-        foreach (is_scalar($valor) ? explode(',', (string) $valor) : [] as $id) {
+        $valor = $valor instanceof \Illuminate\Database\Eloquent\Model ? $valor->getKey() : $valor; // a rota já trocou o número pelo registro
+        $lista = is_array($valor) ? array_filter($valor, is_scalar(...)) : (is_scalar($valor) ? explode(',', (string) $valor) : []);
+        foreach ($lista as $id) {
             // "7abc" também vale 7 para o banco, então a conta é a mesma dele.
             if ((int) $id > 0 && ! $this->umAlcanca((int) $id, $tabela, $lojas, $businessId)) {
                 return false;
@@ -101,7 +186,26 @@ final class LojaPermitida
     /** @param  array<int, int>  $lojas */
     private function umAlcanca(int $id, string $tabela, array $lojas, int $businessId): bool
     {
-        $transacao = $tabela === 'transactions' ? $id : (int) DB::table('transaction_payments')->where('business_id', $businessId)->where('id', $id)->value('transaction_id');
+        if (in_array($tabela, self::PARTE_DA_OS, true)) {
+            $os = $tabela === 'comvis_orcamentos' ? DB::table('comvis_os')->where('business_id', $businessId)->where('orcamento_id', $id)->pluck('id')
+                : DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->when($tabela === 'pcp_romaneios', fn ($q) => $q->where('os_tipo', 'comvis_os'))->pluck('os_id')->filter();
+
+            return $os->every(fn ($n) => $this->umAlcanca((int) $n, 'comvis_os', $lojas, $businessId));
+        }
+        if (isset(self::ORDENS[$tabela])) {
+            $loja = DB::table($tabela)->where('business_id', $businessId)->where(self::ORDENS[$tabela], $id)->value('location_id');
+
+            return $loja === null || in_array((int) $loja, $lojas, true);
+        }
+        if (isset(self::LOJA_PROPRIA[$tabela])) {
+            $r = DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->first();
+            $loja = $r?->{self::LOJA_PROPRIA[$tabela]};
+            if (($r->transaction_id ?? null) === null || $loja !== null && in_array((int) $loja, $lojas, true)) {
+                return $loja === null || in_array((int) $loja, $lojas, true);
+            }
+        }
+        $transacao = $tabela === 'transactions' ? $id : (int) DB::table($tabela)
+            ->when(! in_array($tabela, self::LINHAS, true), fn ($q) => $q->where('business_id', $businessId))->where('id', $id)->value('transaction_id');
         $t = DB::table('transactions')->where('business_id', $businessId)->where('id', $transacao)->first(['id', 'location_id', 'type', 'transfer_parent_id']);
         if ($t === null || $t->location_id === null) {
             return true; // não existe ou não é de loja: quem decide é a própria tela

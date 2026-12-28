@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\Acesso\AcessoDoAplicativo;
+use App\Services\Acesso\Alcance;
 use App\Services\Acesso\Aparelhos;
+use App\Services\Acesso\CamposSensiveis;
 use App\Services\Acesso\ConferenciaDeSeguranca;
 use App\Services\Acesso\ConflitosDeFuncao;
 use App\Services\Acesso\CopiaDosDados;
@@ -58,6 +60,7 @@ final class SegurancaController extends Controller
             'regras' => $this->regras->de($biz),
             'funcoes' => Role::query()->where('business_id', $biz)->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($r) => ['id' => (int) $r->id, 'nome' => (string) preg_replace('/#\d+$/', '', $r->name)])->values(),
+            'campos_sensiveis' => CamposSensiveis::GRUPOS,
             'pessoas' => $this->pessoas($biz),
             'meu_ip' => EnderecoDeRede::de($request),
             'filtros' => $this->filtros($request),
@@ -67,6 +70,7 @@ final class SegurancaController extends Controller
             'alertas' => Inertia::defer(fn () => $this->historico->alertas($biz), 'uso'),
             'suporte' => Inertia::defer(fn () => ['fechado' => $this->suporte->fechada($biz), 'entradas' => $this->suporte->entradas($biz)], 'uso'),
             'avisos_proprios' => $this->regras->vale('avisos_proprios', $biz),
+            'documentacao_da_api' => \Illuminate\Support\Facades\Route::has('connector.documentacao'),
             'copia_ligada' => CopiaDosDados::ligada($biz),
             'copias' => Inertia::defer(fn () => app(CopiaDosDados::class)->de($biz), 'uso'),
             // Quem pode o quê: só vem no partial reload que pergunta por uma pessoa ou por uma permissão.
@@ -79,9 +83,10 @@ final class SegurancaController extends Controller
                 'uso' => app(UsoPorArea::class)->sugestoes($biz),
             ], 'uso'),
             'substitutos' => Inertia::defer(fn () => app(Substituicao::class)->daEmpresa($biz), 'uso'),
+            'alcances' => Inertia::defer(fn () => app(Alcance::class)->daEmpresa($biz), 'uso'),
             'dono' => app(TrocaDeDono::class)->atual($biz),
             'sou_dono' => (int) ($request->user()->id) === (int) (app(TrocaDeDono::class)->atual($biz)['id'] ?? 0),
-            'excluidos' => Inertia::defer(fn () => app(Excluidos::class)->daEmpresa($biz), 'uso'),
+            'excluidos' => Inertia::defer(fn () => collect([...app(Excluidos::class)->daEmpresa($biz), ...app(\App\Services\Acesso\LancamentosApagados::class)->daEmpresa($biz)])->sortByDesc('quando')->values()->all(), 'uso'),
             'leituras' => Inertia::defer(fn () => LeituraSensivel::de($biz), 'uso'),
             'conferencia' => Inertia::defer(fn () => app(ConferenciaDeSeguranca::class)->da($biz), 'uso'),
         ]);
@@ -100,6 +105,9 @@ final class SegurancaController extends Controller
             'senha_sem_repetir' => 'sometimes|integer|between:0,12',
             'sem_uso_dias' => ['sometimes', 'integer', Rule::when(fn ($d) => (int) $d->sem_uso_dias !== 0, 'between:15,180')],
             'suporte_pede_sim' => 'sometimes|boolean',
+            'campos_escondidos' => 'sometimes|array:'.implode(',', array_keys(CamposSensiveis::GRUPOS)),
+            'campos_escondidos.*' => 'array',
+            'campos_escondidos.*.*' => ['integer', Rule::exists('roles', 'id')->where('business_id', $biz)],
             ...array_fill_keys(self::CONFERENCIAS, 'sometimes|boolean'),
         ]);
 

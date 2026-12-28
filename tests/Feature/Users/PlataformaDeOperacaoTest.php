@@ -173,7 +173,9 @@ it('UC-BKP-14 a pessoa que volta traz a função e o produto traz a loja; ligaç
 });
 
 it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusado', function () {
-    opeCopia($this, ['contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles']);
+    $semRepetir = ['transaction_orcamento_aceites', 'fin_titulo_links_pagamento', 'pcp_aprovacoes_arte', 'clinica_ofertas', 'clinica_satisfacao', 'clinica_teleconsultas', 'comvis_extras', 'comvis_links',
+        'comvis_orcamento_aceites', 'jr_links', 'ponto_push_dispositivos'];
+    opeCopia($this, [...$semRepetir, 'contacts', 'users', 'products', 'activity_log', 'transaction_payments', 'vehicles', 'fin_cheques', 'fin_extrato_lancamentos', 'fisio_patient_social', 'acesso_contas', 'crm_schedules', 'accounts', 'jr_provas', 'invoice_layouts']);
     $c = DB::connection('ensaio');
     $c->statement('SET FOREIGN_KEY_CHECKS = 0');
     $c->table('contacts')->insert(['business_id' => 98, 'type' => 'customer', 'name' => 'Fulana de Teste', 'mobile' => '(48) 99999-1234', 'email' => 'fulana@real.test.br', 'tax_number' => implode('.', ['111', '222', '333-44']), 'created_by' => 1]);
@@ -183,6 +185,25 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
     $c->table('users')->insert(['business_id' => 98, 'first_name' => 'Fulana', 'username' => 'fulana', 'password' => 'hash', 'email' => 'fulana@real.test.br', 'language' => 'pt']);
     $c->table('products')->insert(['business_id' => 98, 'name' => 'Camiseta', 'type' => 'single', 'tax_type' => 'inclusive', 'sku' => 'S1', 'created_by' => 1]);
     $c->table('activity_log')->insert(['description' => 'x', 'properties' => '{"nome":"Fulana"}']);
+
+    $c->table('users')->update(['id_proof_number' => '5556667', 'gender' => 'female', 'blood_group' => 'O+']);
+    opeLinha($c, 'fin_cheques', ['emitente' => 'Fulana do Cheque']);
+    opeLinha($c, 'fin_extrato_lancamentos', ['raw_payload' => json_encode(['nome' => 'Fulana', 'doc' => '529'.'98224725'])]);
+    opeLinha($c, 'fisio_patient_social', []);
+
+    opeLinha($c, 'acesso_contas', ['senhas_antigas' => '["cifrada"]', 'codigos_reserva' => '["cifrado"]']);
+    opeLinha($c, 'crm_schedules', ['title' => 'Ligar para Fulana', 'description' => 'Fulana, 48 99999-1234']);
+    opeLinha($c, 'accounts', ['name' => 'Conta', 'account_number' => '77889-9']);
+    opeLinha($c, 'jr_provas', ['texto_lido' => 'Laudo de Fulana']);
+
+    // Duas linhas em tabela com código que não se repete: o código some e a cópia não para no meio.
+    foreach ($semRepetir as $t) {
+        $colunas = collect($c->select('SHOW COLUMNS FROM `'.$t.'`'))->filter(fn ($col) => $col->Key !== 'PRI' && $col->Default === null);
+        foreach ([1, 2] as $n) {
+            opeLinha($c, $t, $colunas->filter(fn ($col) => $col->Key === 'UNI' && str_contains($col->Type, 'char'))->mapWithKeys(fn ($col) => [$col->Field => "segredo {$n}"])->all()
+                + $colunas->filter(fn ($col) => $col->Null === 'NO' && str_contains($col->Type, 'int'))->mapWithKeys(fn ($col) => [$col->Field => $n])->all());
+        }
+    }
 
     $this->artisan('copia:sem-dado-pessoal')->assertExitCode(2);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => config('database.default')])->assertExitCode(2);
@@ -198,10 +219,54 @@ it('UC-BKP-15 a cópia de teste sai sem dado pessoal, e o banco em uso é recusa
         ->and((array) $c->table('vehicles')->first(['plate', 'chassis', 'renavam']))->not->toContain('REA1L23', '9BWREAL', '123123123')
         ->and((float) $c->table('transaction_payments')->value('amount'))->toBe(5.0);
 
+    foreach ($semRepetir as $t) {
+        expect($c->table($t)->count())->toBeIn([0, 2])->and(json_encode($c->table($t)->get()))->not->toContain('segredo');
+    }
+
+    expect((array) $c->table('users')->first(['id_proof_number', 'gender', 'blood_group']))->not->toContain('5556667', 'female', 'O+')
+        ->and($c->table('fin_cheques')->value('emitente'))->not->toContain('Fulana')
+        ->and($c->table('fin_extrato_lancamentos')->value('raw_payload'))->toBe('{}')
+        ->and($c->table('fisio_patient_social')->count())->toBe(0);
+
+    // Coluna que ninguém classificou sai trocada: estrutura vazia no lugar de estrutura, texto neutro no lugar de texto.
+    expect((array) $c->table('acesso_contas')->first(['senhas_antigas', 'codigos_reserva']))->toBe(['senhas_antigas' => '[]', 'codigos_reserva' => '[]'])
+        ->and((string) $c->table('accounts')->value('account_number'))->not->toContain('77889');
+    expect($c->table('crm_schedules')->value('title').$c->table('crm_schedules')->value('description').$c->table('jr_provas')->value('texto_lido'))->not->toContain('Fulana')->not->toContain('99999');
+
     // Dado pessoal onde a regra não olha é achado e reprova a cópia.
+    $c->table('contacts')->update(['name' => 'Beltrana de Souza Real']);
+    $c->table('products')->update(['image' => 'beltrana-souza.png']);
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertSuccessful(); // nome de coisa não conta
+    opeLinha($c, 'crm_schedules', ['status' => 'x']);
+    $c->table('contacts')->update(['name' => 'Beltrana de Souza Real']);
+    $c->table('transaction_payments')->update(['method' => 'beltrana souza']);
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
+    $c->table('transaction_payments')->update(['method' => 'cash']);
+    $c->table('products')->update(['sku' => '48 99999 1234']); // celular sem parênteses
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
     $c->table('products')->update(['sku' => 'cliente@real.test.br']);
     $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
+    $c->table('products')->update(['sku' => '529'.'98224725']); // documento sem pontuação
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertFailed();
+    $c->table('products')->update(['sku' => '52998224720']); // onze números que não são documento
+    $this->artisan('copia:sem-dado-pessoal', ['--conexao' => 'ensaio'])->assertSuccessful();
 });
+
+/** Uma linha com o que a tabela exige, preenchido com valor neutro. */
+function opeLinha(Illuminate\Database\Connection $c, string $tabela, array $campos): void
+{
+    foreach ($c->select('SHOW COLUMNS FROM `'.$tabela.'`') as $col) {
+        if ($col->Null === 'NO' && $col->Default === null && $col->Extra === '' && ! array_key_exists($col->Field, $campos)) {
+            $campos[$col->Field] = match (true) {
+                str_contains($col->Type, 'date') || str_contains($col->Type, 'timestamp') => '2026-01-01',
+                str_starts_with($col->Type, 'enum') => explode("'", $col->Type)[1],
+                str_contains($col->Type, 'json') => '{}',
+                default => 1,
+            };
+        }
+    }
+    $c->table($tabela)->insert($campos);
+}
 
 it('UC-CEDI-07 quem salva por último é avisado de que outra pessoa mudou o cadastro, e decide', function () {
     $c = \App\Contact::create(['business_id' => 98, 'type' => 'customer', 'name' => 'Cliente', 'mobile' => '1', 'created_by' => 1]);
@@ -236,7 +301,7 @@ it('UC-PEDIT-43 mudança de preço por outra pessoa também conta', function () 
 
 it('UC-SITU-03 a equipe da plataforma muda as regras do sistema inteiro pela tela, e só ela', function () {
     $regras = fn () => app(\App\Services\Acesso\RegrasDaPlataforma::class);
-    $todas = ['senha_em_todo_cadastro' => false, 'pacote_confere_dependencia' => false, 'pagina_de_situacao' => false, 'conector_por_minuto_empresa' => 0, 'guardar_auditoria_meses' => 0, 'app_versao_minima' => ''];
+    $todas = ['senha_em_todo_cadastro' => false, 'pacote_confere_dependencia' => false, 'pagina_de_situacao' => false, 'conector_por_minuto_empresa' => 0, 'guardar_auditoria_meses' => 0, 'app_versao_minima' => '', 'fila_em_rodizio' => false, 'guarda_apos_contrato_dias' => 0];
     $pessoa = User::factory()->create(['business_id' => 98, 'username' => 'comum'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
     $equipe = User::factory()->create(['business_id' => 98, 'username' => 'plataforma'.uniqid(), 'status' => 'active', 'allow_login' => 1]);
     config(['constants.administrator_usernames' => $equipe->username]);

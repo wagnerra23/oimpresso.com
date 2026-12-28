@@ -311,7 +311,7 @@ it('UC-SHELL-21 · o aviso de "salvo" ou de erro atravessa a tela antiga e apare
 
 it('UC-SHELL-26 · a tela antiga abre com o menu por ramo só com a chave ligada, e o de sempre segue nela', function () {
     ramoEntrar($this);
-    $html = fn () => (string) $this->flushHeaders()->get('/reports/profit-loss')->assertOk()->getContent();
+    $html = fn () => (string) $this->flushHeaders()->get('/reports/profit-loss?classico=1')->assertOk()->getContent();
     expect($html())->not->toContain('menu-por-ramo');
 
     ramoLigar($this);
@@ -335,7 +335,7 @@ it('UC-SHELL-26 · build sem o arquivo do menu não derruba a tela antiga: ela a
             return new \Illuminate\Support\HtmlString('');
         }
     });
-    $html = (string) $this->flushHeaders()->get('/reports/profit-loss')->assertOk()->getContent();
+    $html = (string) $this->flushHeaders()->get('/reports/profit-loss?classico=1')->assertOk()->getContent();
     expect($html)->toContain('side-bar')->not->toContain('id="menu-por-ramo');
 });
 

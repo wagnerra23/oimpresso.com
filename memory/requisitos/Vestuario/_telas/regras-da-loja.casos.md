@@ -4035,3 +4035,101 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Teste:** `tests/Feature/Domain/Loja/ExclusaoDoRecebimentoTest.php` e `tests/Feature/Domain/Loja/ExcluirRecebimentoAoMesmoTempoTest.php`
 - **Regressão que defende:** cliente que já pagou o boleto voltando a dever, e saldo devolvido em dobro
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-798 · salvar as Configurações da empresa não muda regra nenhuma da loja, nem com a tela aberta desde antes
+- **Persona:** dona da loja
+- **Aceite:** Dado regras ligadas com número (condicional 7 dias, reserva 5, fidelidade 12 meses) e a tela Configurações da empresa aberta · Quando alguém muda uma regra em Regras da loja e depois a tela antiga é salva · Então toda regra fica com o valor e o tipo gravados por último, só muda o que a tela edita, e a empresa vizinha não muda
+- **Teste:** `tests/Feature/Domain/Loja/ConfiguracoesDaEmpresaERegrasTest.php`
+- **Regressão que defende:** salvar as configurações voltava regra desligada e trocava 7 por "7", e a tela mostrava 0
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-799 · a empresa que já ficou com as regras em texto volta a ler o número certo, sem regravar nada
+- **Persona:** dona da loja
+- **Aceite:** Dado as regras gravadas como texto ("7", "5", "12", "2.5", "1") · Quando a tela, a condicional e a reserva leem · Então sai 7 dias, hoje + 5 dias, 12 meses e 2,5%, o "1" da regra só ligada vale ligada, o Desfazer volta e o gravado não é tocado
+- **Teste:** `tests/Feature/Domain/Loja/ConfiguracoesDaEmpresaERegrasTest.php`
+- **Regressão que defende:** condicional sugeria 3 dias com a regra em 7
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-800 · turno com troco, vendas, devolução na hora e vale: as linhas somam o total, e o esperado em dinheiro não muda
+- **Persona:** caixa da loja, conferindo o turno
+- **Aceite:** Dado troco 100,00, vendas em dinheiro 250,00, devolução na hora 50,00 e vale-presente 30,00 · Quando abro Caixa · Então a linha Dinheiro diz vendas 250,00 e devoluções 50,00, o total é a soma das linhas, o vale fica em "Fora das vendas" 30,00 e o esperado em dinheiro continua 330,00; a empresa vizinha não vê o turno
+- **Teste:** `tests/Feature/Domain/Loja/TotaisDoTurnoTest.php` e `tests/js/loja-valores-do-percurso.test.tsx`
+- **Regressão que defende:** Dinheiro 280,00 (vale dentro) com total 200,00 (devolução descontada duas vezes)
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-801 · o rascunho da venda diz há quanto tempo foi salvo, igual em qualquer fuso do computador
+- **Persona:** vendedora
+- **Aceite:** Dado um rascunho salvo 12 minutos atrás · Quando a tela pergunta se quero recuperar · Então ela diz "há 12 minutos", e não a hora do relógio do computador; em Editar venda também
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx`
+- **Regressão que defende:** "às 15:25" para um rascunho das 12:25 em computador com outro fuso
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-802 · a última compra da cliente sai com o fuso da empresa, e a hora gravada não muda
+- **Persona:** vendedora na lista de clientes
+- **Aceite:** Dado uma compra de 2 minutos atrás, em empresa de São Paulo e de Manaus · Quando a lista de clientes abre · Então a data vai com o fuso da empresa e a tela diz "há 2min" em qualquer computador; a data gravada não muda e a venda da empresa vizinha não conta
+- **Teste:** `tests/Feature/Domain/Loja/UltimaCompraNoFusoTest.php`
+- **Regressão que defende:** "há 3h" para compra de 2 minutos
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-803 · venda gravada não volta como rascunho, e a que não gravou volta
+- **Persona:** vendedora
+- **Aceite:** Dado uma venda com rascunho guardado · Quando salvo e o sistema recarrega a página em vez de responder à tela · Então o rascunho não é oferecido de novo; e com recusa, queda da rede, erro do servidor, cancelamento, sessão vencida ou plano no limite ele volta. A pergunta aberta não é apagada pela tela vazia
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx`
+- **Regressão que defende:** recuperar e vender em dobro
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-804 · pagamento pelo atalho acompanha o total até a pessoa digitar outro valor
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado 140,00 postos em "Restante em Dinheiro" · Quando tiro a peça de 50,00 · Então o pagamento vira 90,00 e a venda não abre a prazo; se digitei 100,00 à mão, ficam 100,00 e troco de 10,00
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx`
+- **Regressão que defende:** pagamento de peça tirada abria "Venda a prazo, saldo devedor"
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-805 · cliente novo só é criado quando tem nome
+- **Persona:** vendedora
+- **Aceite:** Dado "Novo cliente" aberto · Quando desisto sem escrever o nome · Então ninguém é criado; quando escrevo o nome e saio do campo, o cadastro nasce uma vez, com o que já estava digitado; se o servidor recusa, a gaveta diz o motivo e guarda o digitado; "Salvar" sem nome avisa e não fecha
+- **Teste:** `tests/js/loja-cliente-novo.test.tsx` e `tests/Feature/Domain/Loja/ClienteNovoComNomeTest.php`
+- **Regressão que defende:** cliente "Sem nome" na lista só de abrir a gaveta
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-806 · tamanhos que veste aparecem em qualquer tipo de pessoa na loja que os usa
+- **Persona:** vendedora
+- **Aceite:** Dado a regra "tamanho da cliente" ou "campanhas" ligada e uma cliente gravada pela venda, sem tipo · Quando abro a ficha · Então "Tamanhos que veste" aparece e grava; com as regras desligadas, ou ligadas só na empresa vizinha, continua só em pessoa física
+- **Teste:** `tests/js/loja-cliente-novo.test.tsx` e `tests/Feature/Domain/Loja/ClienteNovoComNomeTest.php`
+- **Regressão que defende:** a loja não achava onde pôr o tamanho da cliente cadastrada na venda
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-807 · a tabela de mais vendidas soma o total de cima: o que não tem linha própria vai em "Outras"
+- **Persona:** dona da loja
+- **Aceite:** Dado 29 peças por 2.048,33 e 1 serviço por 316,50 no período · Quando abro Mais vendidas · Então a tabela mostra as 29 peças e a linha "Outras" com 1 e 316,50, somando 30 e 2.364,83; sem serviço a linha não existe; a venda da empresa vizinha não entra
+- **Teste:** `tests/Feature/Domain/Loja/ResumoEMaisVendidasTest.php` e `tests/js/loja-resumo.test.tsx`
+- **Regressão que defende:** total maior que a soma da tabela
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-808 · "Defeito de fabricação" sugere Perdas, a pessoa pode trocar, e a escolha gravada pela empresa vale mais
+- **Persona:** vendedora que recebe a devolução
+- **Aceite:** Dado uma empresa sem regra própria para o motivo · Quando escolho "Defeito de fabricação" · Então o depósito vira Perdas sem marcar a inspeção, e o saldo à venda não sobe (6 → 6); se troco para a loja, sobe (6 → 7); com o laudo "Avariado" a conferência diz Perdas; a regra gravada pela empresa vale mais, e a da vizinha não vale aqui
+- **Teste:** `tests/Feature/Domain/Loja/DefeitoSugerePerdasTest.php` e `tests/js/devolucao-onda5-alcada-inspecao.test.tsx`
+- **Regressão que defende:** peça com defeito voltando para a arara
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-809 · a recusa por falta de saldo diz a peça, a loja e quanto falta, em português; com a peça em condicional, diz o número dela
+- **Persona:** vendedora no caixa
+- **Aceite:** Dado 2 peças em saldo e uma venda de 5 · Quando salvo · Então nada é gravado e leio "Sem saldo de …: faltam 3."; se as peças saíram em condicionais abertas desta loja, leio também o número de cada uma e quantas; condicional encerrada, ou de outra empresa, não aparece
+- **Teste:** `tests/Feature/Domain/Loja/FaltaDeSaldoTest.php`
+- **Regressão que defende:** "ERRO: NÃO PERMITIDO: incompatibilidade … Quantity: 1"
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-810 · dia assinado com pendência avisa quando um recebimento sai
+- **Persona:** dona da loja
+- **Aceite:** Dado um dia assinado com 80,00 recebidos e uma venda a prazo pendente · Quando o recebimento é excluído · Então o dia diz "Mudou depois de fechada"; a cliente pagar o prazo depois não acusa; dia assinado antes desta versão segue a regra antiga. A tela diz quanto das devoluções não voltou em dinheiro nem em crédito
+- **Teste:** `tests/Feature/Domain/Loja/ExclusaoDoRecebimentoTest.php`
+- **Regressão que defende:** com uma pendência já aberta, o recebido ia de 80,00 a 0 e o dia seguia "Fechada"
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-811 · o que já saiu para a cliente ou foi confirmado pelo banco não se desfaz por fora
+- **Persona:** gerente da loja
+- **Aceite:** Dado um recebimento confirmado pelo banco · Quando alguém muda o valor ou a forma dele na tela de editar · Então recusa, e a observação continua podendo mudar. Dada uma venda de 60,00 + 40,00 com 50,00 já devolvidos · Quando exclui o de 60,00 · Então recusa, e o de 40,00 pode sair
+- **Teste:** `tests/Feature/Domain/Loja/ExclusaoDoRecebimentoTest.php` e `tests/Feature/Domain/Loja/DevolverNaHoraTest.php`
+- **Regressão que defende:** boleto de 100,00 editado para 1,00, e cliente devendo a peça que devolveu
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

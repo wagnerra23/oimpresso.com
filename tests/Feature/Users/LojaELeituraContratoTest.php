@@ -27,6 +27,7 @@ beforeEach(function () {
     }
     Cache::flush();
     $this->seededTenant();
+    $this->seededSupportClientTenant();
     DB::table('business')->where('id', 98)->update(['is_active' => 1]);
     $this->regras = app(RegrasDaEmpresa::class);
     $this->withoutVite();
@@ -108,7 +109,7 @@ it('UC-SEGU-34 as listas e as somas mostram só a loja da pessoa', function () {
 
     $this->regras->salvar(98, ['conferir_loja' => true]);
     $depois = $ler();
-    expect($depois)->toMatchArray(['lista' => false, 'a minha' => true, 'ficha' => false, 'historico' => 404, 'pagamentos' => false, 'meu pagamento' => true, 'vendedor' => 100.0, 'hoje' => 100.0]);
+    expect($depois)->toMatchArray(['lista' => false, 'a minha' => true, 'ficha' => false, 'historico' => 403, 'pagamentos' => false, 'meu pagamento' => true, 'vendedor' => 100.0, 'hoje' => 100.0]);
 
     // Quem alcança todas as lojas continua vendo tudo.
     lelEntrar($this, lelPessoa(['sell.view', 'direct_sell.view']));
@@ -289,6 +290,7 @@ it('UC-SPASSO-06 arquivo enviado segue a mesma conferência das telas', function
 });
 
 it('UC-SEGU-28 trecho marcado como arquivado sem o arquivo aparece na conferência', function () {
+    config(['acesso.testemunho_da_auditoria' => sys_get_temp_dir().'/selos-'.uniqid().'.ndjson']);
     $selo = app(\App\Services\Acesso\SeloDaAuditoria::class);
     DB::table('acesso_selos')->delete();
     DB::table('activity_log')->delete();
@@ -298,4 +300,38 @@ it('UC-SEGU-28 trecho marcado como arquivado sem o arquivo aparece na conferênc
     DB::table('acesso_selos')->update(['arquivado_em' => now()]);
     DB::table('activity_log')->where('id', $id)->delete();
     expect($selo->conferir())->ok->toBeFalse()->problemas->{0}->achadas->toBe(0);
+});
+
+it('UC-SEGU-34 os totais do início e os pagamentos do cliente somam só a loja da pessoa', function () {
+    $quem = lelPessoa(['dashboard.data', 'sell.view', 'customer.view'], $this->minha);
+    $cliente = lelContato($quem);
+    $aqui = lelLancamento($this->minha, $cliente, $quem);
+    $la = lelLancamento($this->outra, $cliente, $quem, valor: 900);
+    lelLancamento($this->outra, $cliente, $quem, 'purchase', 70);
+    DB::table('transaction_payments')->whereIn('transaction_id', [$aqui, $la])->update(['payment_for' => $cliente]);
+    DB::table('transaction_payments')->insert(['business_id' => 98, 'amount' => 33, 'method' => 'cash', 'paid_on' => now(), 'payment_for' => $cliente, 'created_by' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
+    $hoje = now()->toDateString();
+    $ler = function (int|string $loja = '') use ($quem, $cliente, $hoje): array {
+        lelEntrar($this, $quem);
+        $t = $this->getJson("/home/get-totals?start={$hoje}&end={$hoje}&user_id={$quem->id}&location_id={$loja}", ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->json();
+        $p = $this->getJson("/cliente/{$cliente}/payments-json")->assertOk()->json('payments');
+
+        return [(float) $t['total_sell'], (float) $t['invoice_due'], (float) $t['total_purchase'], collect($p)->pluck('amount')->map(fn ($v) => (float) $v)->sort()->values()->all()];
+    };
+
+    expect($ler())->toBe([1000.0, 980.0, 70.0, [10.0, 10.0, 33.0]]);
+    $this->regras->salvar(98, ['conferir_loja' => true]);
+    // 100 vendidos aqui, 10 recebidos. O adiantamento sem loja continua à vista.
+    expect($ler())->toBe([100.0, 90.0, 0.0, [10.0, 33.0]])
+        ->and(array_slice($ler($this->outra), 0, 3))->toBe([0.0, 0.0, 0.0]);
+
+    lelEntrar($this, $quem);
+    $antiga = (string) $this->get("/contacts/payments/{$cliente}", ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+    expect($antiga)->not->toContain((string) DB::table('transactions')->where('id', $la)->value('invoice_no'));
+
+    // Quem não tem loja nenhuma não soma nada, em vez de somar tudo.
+    $quem->revokePermissionTo('location.'.$this->minha);
+    $quem = User::findOrFail($quem->id);
+    lelEntrar($this, $quem);
+    expect((float) $this->getJson("/home/get-totals?start={$hoje}&end={$hoje}&user_id={$quem->id}", ['X-Requested-With' => 'XMLHttpRequest'])->json('total_sell'))->toBe(0.0);
 });

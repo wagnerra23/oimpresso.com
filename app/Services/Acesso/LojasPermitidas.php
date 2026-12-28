@@ -22,6 +22,18 @@ final class LojasPermitidas
     }
 
     /**
+     * Para as somas que recebem `$permitted_locations`: null = sem limite; sem loja nenhuma, nada soma.
+     *
+     * @return non-empty-list<int>|null
+     */
+    public static function paraSomar(?User $quem = null): ?array
+    {
+        $lojas = self::de($quem);
+
+        return $lojas === [] ? [0] : $lojas;
+    }
+
+    /**
      * Para `->tap(...)` numa consulta. O que não é de loja nenhuma, como saldo de abertura, continua à vista.
      *
      * @return \Closure(mixed): void
