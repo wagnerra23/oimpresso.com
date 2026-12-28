@@ -74,6 +74,10 @@ beforeEach(function () {
         $t->string('username')->unique();
         $t->string('password');
         $t->integer('business_id')->nullable();
+        // Mesmos padrões da tabela real. Sem elas o Authenticate lê a conta como inativa e responde
+        // 401 para todo usuário que não seja o id 1 (isento em connector.delphi_master_user_ids).
+        $t->string('status')->default('active');
+        $t->boolean('allow_login')->default(true);
         $t->rememberToken();
         $t->softDeletes();
         $t->timestamps();
@@ -345,6 +349,38 @@ it('5. startPipeline: OS legacy sem stage recebe stage inicial + history audit',
     // Estado persistido
     $fresh = $os->fresh();
     expect($fresh->current_stage_id)->not->toBeNull();
+});
+
+it('5c. startPipeline: falha ao consultar o pacote é 500, não 401, e a OS fica como estava', function () {
+    repairFsmFakeSetup(98);
+
+    // Só a consulta do pacote do Repair falha; o resto do pedido segue normal.
+    $falhou = 0;
+    $this->mock(ModuleUtil::class)->makePartial()
+        ->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(function ($empresa, $modulo) use (&$falhou) {
+            if ($modulo === 'repair_module') {
+                $falhou++;
+                throw new RuntimeException('consulta do pacote falhou');
+            }
+
+            return true;
+        });
+    session(['user.business_id' => 98]);
+
+    // Id diferente de 1: passa pela conferência de conta que o usuário real passa.
+    $user = User::forceCreate(['id' => 50, 'username' => 'u50', 'password' => bcrypt('x'), 'business_id' => 98]);
+    $user->givePermissionTo(Permission::findOrCreate('job_sheet.edit', 'web'));
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $os = repairFsmCreateOs(98, null);
+
+    $this->actingAs($user)
+        ->postJson("/repair/job-sheets/{$os->id}/fsm-start-pipeline", ['process_key' => 'os_reparo_padrao'])
+        ->assertStatus(500);
+
+    expect($falhou)->toBeGreaterThan(0); // o 500 veio da consulta do pacote
+    $this->assertAuthenticatedAs($user);
+    expect($os->fresh()->current_stage_id)->toBeNull();
 });
 
 // ─── UC-FLX-24 · limite de hoje: a transição pela FSM não chega ao cliente ───
