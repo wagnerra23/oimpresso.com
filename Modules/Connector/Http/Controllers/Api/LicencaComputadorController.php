@@ -2,9 +2,11 @@
 
 namespace Modules\Connector\Http\Controllers\Api;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Util\OtelHelper;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Modules\Connector\Services\DelphiVinculoService;
 use Modules\Officeimpresso\Entities\Licenca_Computador;
@@ -105,8 +107,13 @@ class LicencaComputadorController extends Controller
             return response('N;Acesso negado para este cliente', 200);
         }
 
-        $businessController = new BusinessController();
-        $business = $businessController->saveBusiness(new Request($dadosEmpresa));
+        $business = $this->empresaDoCorpo($dadosEmpresa, $bizId === null);
+
+        // Cadastro que falha não para o cliente: o desktop já recebia S; aqui, por acaso (propriedade
+        // inexistente na resposta de erro). A falha está no log de saveBusiness.
+        if (! $business instanceof Business) {
+            return response('S;Cliente e equipamento liberados', 200);
+        }
 
         if ($business->officeimpresso_bloqueado) {
             return response('N;Cliente bloqueado', 200);
@@ -114,12 +121,41 @@ class LicencaComputadorController extends Controller
 
         $equipamento = $this->saveEquipamento(new Request($dadosLicenciamento), $business->id);
 
+        // Decisão [W] 2026-12-28: a máquina que já trabalhava antes de a empresa ter cadastro entra liberada.
+        if ($equipamento instanceof Licenca_Computador && $equipamento->wasRecentlyCreated
+            && app(DelphiVinculoService::class)->jaTrabalhavaSemCadastro($user, $business, (string) $equipamento->hd)) {
+            Licenca_Computador::whereKey($equipamento->id)->where('business_id', $business->id)->update(['bloqueado' => 0]);
+            $equipamento->bloqueado = 0;
+            Log::info('[Connector] máquina entrou liberada: já trabalhava antes do cadastro da empresa', [
+                'business_id' => $business->id,
+                'licenca_id'  => $equipamento->id,
+            ]);
+        }
+
         if ($equipamento->bloqueado) {
             $motivo = ! empty($equipamento->motivo) ? $equipamento->motivo : 'Motivo não informado';
             return response('N;' . $motivo, 200);
         }
 
         return response('S;Cliente e equipamento liberados', 200);
+    }
+
+    /** Empresa do CNPJ; se for nova, uma chamada por vez, para duas máquinas juntas não criarem duas empresas. */
+    private function empresaDoCorpo(array $dadosEmpresa, bool $nova): mixed
+    {
+        $salvar = fn () => (new BusinessController())->saveBusiness(new Request($dadosEmpresa));
+
+        if (! $nova) {
+            return $salvar();
+        }
+
+        try {
+            return Cache::lock('connector:empresa-nova:'.sha1((string) $dadosEmpresa['CNPJCPF']), 30)->block(10, $salvar);
+        } catch (LockTimeoutException) {
+            Log::warning('[Connector] cadastro de empresa nova esperou demais por outra chamada do mesmo CNPJ');
+
+            return null;
+        }
     }
 
     /**

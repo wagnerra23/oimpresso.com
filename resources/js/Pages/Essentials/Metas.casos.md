@@ -4,7 +4,7 @@ irmaos: Metas.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Essentials/Metas
@@ -13,6 +13,13 @@ last_run: "2026-12-22"
 > módulo no topo (`ModuleTabs`, a mesma lista do sidebar — pedido [W] 2026-11-06, PR #10561). Nada do
 > comportamento coberto pelos UCs mudou. Lane `essentials-pest` disparada no branch, run
 > [42256776945](https://github.com/wagnerra23/oimpresso.com/actions/runs/42256776945): `HrmMetasTest` 9 testes, 51 asserções, 0 pulados, 0 erros, no commit `7990c3a712`.
+
+> **Revalidação 2026-12-28 (menu persistente, `last_run`).** Em 2026-12-23 (PR #13280) a tela passou a
+> usar o layout persistente (`Metas.layout`); lista, faixas, busca e gravação não mudaram. UC-METAS-01 a 08
+> relidos contra a tela e o controller, sem ajuste no aceite. Lane `essentials-pest`, run
+> [52336877887](https://github.com/wagnerra23/oimpresso.com/actions/runs/52336877887), commit `5067034dbc`:
+> os 11 testes do `HrmMetasTest` passaram (lane inteira: 549 testes, 2056 asserções). O UC-METAS-09 nasce
+> no PR #13149: os 3 casos dele passaram no run [52348978681](https://github.com/wagnerra23/oimpresso.com/actions/runs/52348978681), commit `d518577456`.
 
 > **Status:** ✅ passa · 🧪 teste cita o UC e passa · ⬜ não verificado · ❌ quebrou.
 > Regra G-2: UC declarado sem teste citando o id = órfão.
@@ -125,6 +132,14 @@ last_run: "2026-12-22"
   único caminho era o topnav Blade `nav_hrm`, fora do AppShellV2. Ordem e rótulo do protótipo
   (`prototipo-ui/cowork/Wagner/data.jsx`, ghosts do HRM: `hrm-metas`).
 - **Teste:** `HrmMetasTest` — *"o item HRM do menu tem a sub-tela Metas de venda"*.
+- **Status: 🧪**
+
+
+## UC-METAS-09 · [T0] Metas exigem a permissão, e só olham a própria empresa
+- **Persona:** colaborador comum — não lê nem grava a faixa de comissão de um colega.
+- **Aceite:** Dado um usuário do tenant 98 sem `essentials.access_sales_target` · Quando abre `/hrm/sales-target`, `/hrm/set-sales-target/{id}` ou envia `POST /hrm/save-sales-target` · Então 403 e nenhuma faixa é gravada. Com a permissão · Então a lista abre, e o `set-sales-target` de um colaborador do tenant 99 é 404. E o vendido do mês em `/essentials/user-sales-targets` soma só venda da empresa da sessão: uma venda do vendedor no tenant 99 não entra (conta à mão no banco = resposta do endpoint).
+- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-METAS-09 · …` (3 casos).
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (A1 · D6). Guard invertido (com o pacote ativo o `abort` nunca rodava) e o `join` em `transactions` sem `t.business_id`.
 - **Status: 🧪**
 
 ---

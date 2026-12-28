@@ -1919,7 +1919,7 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 
 **Implementado em:** `app/Services/Sells/PlanoDeParcelasDaVenda.php` · `database/migrations/2026_12_21_100000_create_sell_parcelas_table.php` · `Modules/Financeiro/Services/TituloAutoService.php` (`aplicarPlanoDeParcelas`, `cancelarSeExistir`) · `app/Events/PlanoDeParcelasGravado.php` · `Modules/Financeiro/Listeners/SincronizarTitulosDoPlanoDeParcelas.php` · `app/Http/Controllers/SellPosController.php` (ramo `origem_tela` do `store`) · `app/Http/Controllers/SellsV3Controller.php` (`contasDoFinanceiro`) · `resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts` (`montarPlanoDeParcelas`) · `resources/js/Pages/Sells/_components/v3/ParcelasDrawer.tsx`
 
-**Testado em:** `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (UC-V436, lane `sells-pest.yml`, MySQL, tenant 98) · `tests/js/sells-v3-plano-parcelas.test.ts` (UC-V436).
+**Testado em:** `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (UC-V436, lane `sells-pest.yml`, MySQL, tenant 98) · `tests/js/sells-v3-plano-parcelas.test.ts` (UC-V436).
 
 > owner: wagner · priority: p1 · estimate: 1d · type: story
 > blocked_by: —
@@ -1932,6 +1932,7 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 - [x] Parcela A RECEBER vira título a receber com valor, vencimento, forma e conta; a recebida vai como pagamento da venda.
 - [x] Servidor confere em centavos: pago + plano = total, senão a venda volta com o motivo (REGRA MESTRE de valor).
 - [x] Pagamento que chega depois da venda abate as parcelas na ordem (não desfaz o plano); parcela com baixa no Financeiro fica fixa; estorno devolve o plano.
+- [x] O recebimento pela gaveta da venda entra na conta combinada na parcela; sem conta combinada, na primeira da empresa.
 - [x] Total da venda editado depois volta ao título único (total − parcelas com baixa); parcelas sem baixa são canceladas.
 - [x] Cancelar a venda cancela as parcelas.
 - [x] Tier 0: conta só da própria empresa (ADR 0093).
