@@ -10,6 +10,7 @@ parent_module: ADS
 related_adrs: [114, 101, 93]
 tier: B
 charter_version: 1
+related_scorecard: memory/governance/scorecards/screens/ads-admin-graph.yaml
 ---
 
 # Page Charter — /ads/admin/graph (DRAFT)
