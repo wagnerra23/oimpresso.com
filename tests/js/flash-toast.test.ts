@@ -31,6 +31,16 @@ describe('showFlashToast', () => {
     expect(toast.warning).toHaveBeenCalledTimes(2);
   });
 
+  it('mesma mensagem, endereço novo: filtrar a lista não traz o aviso de volta', () => {
+    const lista = (url: string, id: string) => showFlashToast({ url, props: { flash: { success: 'Baixa registrada', id } } });
+    lista('/financeiro/unificado', 'gravou-1');
+    lista('/financeiro/unificado?status=aberto', 'gravou-1');
+    lista('/financeiro/unificado?status=aberto&page=2', 'gravou-1');
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    lista('/financeiro/unificado?status=aberto&page=2', 'gravou-2'); // outra baixa, com o mesmo texto
+    expect(toast.success).toHaveBeenCalledTimes(2);
+  });
+
   it('o certo leva o próprio texto como id, para a tela que também avisa não mostrar duas vezes', () => {
     mostrar({ success: 'Pedido salvo' });
     expect(toast.success).toHaveBeenCalledWith('Pedido salvo', { id: 'Pedido salvo' });

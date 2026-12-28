@@ -27,6 +27,7 @@ interface TranscriptPayment {
   id: number;
   amount: number;
   method: string;
+  forma?: string | null;
   paid_on: string | null;
   troco?: boolean;
 }

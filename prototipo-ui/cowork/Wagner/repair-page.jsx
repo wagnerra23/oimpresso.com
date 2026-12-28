@@ -34,6 +34,7 @@ function SeloStatus({ id }) {
 function SeloPrazo({ f }) {
   const D = R(); const { StatusBadge } = DS();
   if (!StatusBadge) return null;
+  if (D.statusDe(f.status).cancelada) return null; // cancelada não tem prazo a cumprir: o selo de status já diz
   if (D.statusDe(f.status).concluido) return <StatusBadge kind="sla" value="fresh" label="entregue no prazo" />;
   const d = D.dias(D.iso(D.HOJE), f.entrega);
   if (d < 0) return <StatusBadge kind="sla" value="late" label={"atrasada " + Math.abs(d) + "d"} />;
@@ -211,6 +212,19 @@ function Producao({ folhas, onAbrir, onMover, papel, avisar }) {
   );
 }
 
+// Ordenação da lista INTEIRA (antes da página): o grid ordena só as linhas que recebe, então
+// a ordem é controlada aqui (sortKey/onSort do DataGrid) e o slice da paginação vem depois.
+function useOrdem(inicial) {
+  const [ordem, setOrdem] = useState(inicial || { key: null, dir: "asc" });
+  const onSort = (k) => setOrdem((o) => (o.key === k ? { key: k, dir: o.dir === "asc" ? "desc" : "asc" } : { key: k, dir: "asc" }));
+  const ordenar = (lista, valor) => {
+    if (!ordem.key) return lista;
+    const d = ordem.dir === "desc" ? -1 : 1;
+    return lista.slice().sort((a, b) => { const x = valor(a, ordem.key), y = valor(b, ordem.key); return (x < y ? -1 : x > y ? 1 : 0) * d; });
+  };
+  return { ordem, onSort, ordenar };
+}
+
 // ══════════ FOLHAS DE OS (job_sheet/index.blade.php) ══════════
 function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes }) {
   const D = R();
@@ -222,6 +236,7 @@ function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes
   const [statusF, setStatusF] = useState("todos");
   const [clienteF, setClienteF] = useState("todos");
   const [selecao, setSelecao] = useState([]);
+  const { ordem, onSort, ordenar } = useOrdem({ key: "entrega", dir: "asc" });
   const [gridKey, setGridKey] = useState(0);
   if (!DataTablePro) return null;
 
@@ -239,7 +254,8 @@ function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes
   });
   const porPagina = dense ? 12 : 9;
   const pagina = Math.min(pag, Math.max(1, Math.ceil(base.length / porPagina)));
-  const rows = base.slice((pagina - 1) * porPagina, pagina * porPagina);
+  const valorFolha = (f, k) => (k === "servico" ? D.SERVICO[f.servico] : k === "status" ? D.statusDe(f.status).ordem : k === "cliente" ? f.cliente : f[k]);
+  const rows = ordenar(base, valorFolha).slice((pagina - 1) * porPagina, pagina * porPagina);
 
   const colunas = [
     { key: "os", label: "Folha nº", width: 132, sortable: true, mono: true, resizable: true },
@@ -259,10 +275,10 @@ function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes
     return {
       id: f.id, state: D.atrasada(f) ? "urgent" : D.statusDe(f.status).concluido ? "archived" : undefined,
       cells: {
-        os: f.os, servico: D.SERVICO[f.servico],
+        os: f.garantiaDe ? f.os + " · garantia" : f.os, servico: D.SERVICO[f.servico],
         entrega: <span className="rep-cell-2"><b className="mono">{D.d2(f.entrega)}</b><SeloPrazo f={f} /></span>,
         status: <SeloStatus id={f.status} />,
-        fase: window.OiFsmStepper ? <window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="dots-inline" /> : null,
+        fase: window.OiFsmStepper && !D.statusDe(f.status).cancelada ? <window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="dots-inline" /> : null,
         tecnico: f.tecnico === "Não atribuído" ? <span className="rep-dim">não atribuído</span> : f.tecnico,
         cliente: { primary: f.cliente, sub: D.LOCAIS[f.local] },
         equip: { primary: m.marca + " " + m.nome, sub: m.dispositivo },
@@ -315,7 +331,7 @@ function Folhas({ folhas, papel, dense, filtro, setFiltro, busca, onAbrir, acoes
         {linhas.length
           ? <DataTablePro key={gridKey} columns={colunas} rows={linhas} height={altura} density={dense ? "compact" : "comfortable"}
               selectable onSelectionChange={setSelecao}
-              onRowClick={(r) => onAbrir(r.id)} defaultSort={{ key: "entrega", dir: "asc" }} />
+              onRowClick={(r) => onAbrir(r.id)} sortKey={ordem.key} sortDir={ordem.dir} onSort={(k) => { onSort(k); setPag(1); }} />
           : EmptyState && <EmptyState variant="no-results" title="Nenhuma folha neste filtro"
               description="Troque a aba ou limpe técnico e local — a busca do topo também filtra por nº, cliente, série e modelo." />}
       </div>
@@ -365,6 +381,7 @@ function Reparos({ folhas, dense, onAbrir }) {
   const [concluido, setConcluido] = useState(null); // null · "0" em andamento · "1" concluídas
   const [status, setStatus] = useState([]);
   const [pag, setPag] = useState(1);
+  const { ordem, onSort, ordenar } = useOrdem();
   if (!DataTablePro) return null;
   const vendas = vendasDeReparo(folhas);
   const base = vendas.filter((v) => {
@@ -381,7 +398,9 @@ function Reparos({ folhas, dense, onAbrir }) {
   const porPagina = dense ? 12 : 9;
   const pagina = Math.min(pag, Math.max(1, Math.ceil(base.length / porPagina)));
   const ini = (pagina - 1) * porPagina;
-  const rows = base.slice(ini, ini + porPagina);
+  const valorVenda = (v, k) => ({ os: v.repair, status: D.statusDe(v.folha.status).ordem, cliente: v.folha.cliente,
+    aberta: v.emitido, prazo: v.folha.entrega, total: v.total })[k];
+  const rows = ordenar(base, valorVenda).slice(ini, ini + porPagina);
   const colunas = [
     { key: "os", label: "OS", width: 140, mono: true, sortable: true },
     { key: "status", label: "Status", width: 168, sortable: true },
@@ -437,7 +456,7 @@ function Reparos({ folhas, dense, onAbrir }) {
       <div className="rep-grid" ref={areaRef}>
         {linhas.length
           ? <DataTablePro columns={colunas} rows={linhas} height={altura} density={dense ? "compact" : "comfortable"}
-              onRowClick={(r) => onAbrir(r.id)} />
+              onRowClick={(r) => onAbrir(r.id)} sortKey={ordem.key} sortDir={ordem.dir} onSort={(k) => { onSort(k); setPag(1); }} />
           : EmptyState && <EmptyState variant={filtrando ? "no-results" : "empty"}
               title={filtrando ? "Nenhuma OS no filtro" : "Sem ordens de serviço"}
               description={filtrando ? "Ajuste ou limpe os filtros pra ver mais resultados." : "Crie a primeira OS pelo botão “Nova OS”."} />}
@@ -545,7 +564,7 @@ function Status({ folhas, papel, avisar }) {
         {" "}Hoje {D.STATUS.filter((s) => folhas.some((f) => f.status === s.id)).length} de {D.STATUS.length} status estão em uso.
       </Alert>}
       {Button && <div className="rep-cfg-acoes"><Button variant="primary" onClick={() => pode ? (window.__go && window.__go("rep-status-novo")) : avisar("Sem permissão.", "warn")}>Adicionar status</Button>
-        <span>Permissão: <b className="mono">access_job_sheet_status</b></span></div>}
+        <span>Permissão: <b className="mono">repair_status.access</b></span></div>}
     </div>
   );
 }
@@ -753,11 +772,17 @@ function FolhaDrawer({ f, close, acoes, papel, avisar }) {
         <SeloPrazo f={f} />
         {StatusBadge && <StatusBadge kind="tipo" value={f.tipoPf} />}
       </div>
-      {window.OiFsmStepper && <div className="rep-drawer-fsm"><window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="full-stepper" /></div>}
+      {window.OiFsmStepper && !D.statusDe(f.status).cancelada && <div className="rep-drawer-fsm"><window.OiFsmStepper domain="repair" current={D.faseDe(f.status)} variant="full-stepper" /></div>}
       <window.CliTabs className="rep-drawer-nav" ariaLabel="Abas da OS" pad={18} size="sm"
         active={aba} onChange={setAba} tabs={abas.map(([k, l]) => ({ key: k, label: l }))} />
 
       {aba === "folha" && <>
+        {f.garantiaDe && Alert && <Alert tone="info" title={"Retorno em garantia da " + ((D.FOLHAS.find((x) => x.id === f.garantiaDe) || {}).os || "OS de origem")}>
+          Mesmo equipamento da OS de origem. O serviço em garantia não é cobrado do cliente.
+        </Alert>}
+        {D.statusDe(f.status).cancelada && Alert && <Alert tone="warn" title="OS cancelada">
+          Encerrada sem reparo e sem cobrança.
+        </Alert>}
         <DrawerSection title="Recebimento">
           <div className="rep-fields">
             <Campo l="Tipo de serviço" v={D.SERVICO[f.servico]} />
@@ -1080,7 +1105,7 @@ function RepairPage({ view, dense, estado = "dados", papel: papelProp }) {
             descricao="A consulta de folhas e status falhou. Nada foi perdido. Tente reapurar; se insistir, o módulo pode estar sem assinatura ativa (permissão repair_module)."
             acao={Button ? <Button variant="ghost" onClick={() => avisar("Reapurando…")}>Tentar de novo</Button> : null} />
         </div>}
-      {vazio && MP.Estado && estado === "dados" &&
+      {vazio && MP.Estado &&
         <div className="mp-body">
           <MP.Estado titulo="Nenhuma folha de OS aberta"
             descricao="A assistência começa no balcão: quem trouxe, qual equipamento, qual defeito e quando promete. Abra a primeira folha e o kanban passa a existir."
@@ -1117,10 +1142,15 @@ function RepairPage({ view, dense, estado = "dados", papel: papelProp }) {
           }} />}
       {modal && modal.t === "folha" && P.FolhaForm &&
         <P.FolhaForm modo={modal.modo} folha={modal.folha} folhas={folhas} papel={papel} onClose={() => setModal(null)}
-          onSalvar={(f, novo) => {
-            setFolhas((l) => (novo ? [{ ...f, id: Math.max(0, ...l.map((x) => x.id)) + 1 }, ...l] : l.map((x) => (x.id === f.id ? { ...x, ...f } : x))));
-            setModal(null); setAba("folhas"); setFiltro("todas");
-            avisar(novo ? "Folha " + f.os + " aberta — etiqueta na impressora." : "Folha " + f.os + " atualizada.", "ok");
+          onSalvar={(f, novo, depois) => {
+            const salva = novo ? { ...f, id: Math.max(0, ...folhas.map((x) => x.id)) + 1 } : { ...modal.folha, ...f };
+            setFolhas((l) => (novo ? [salva, ...l] : l.map((x) => (x.id === salva.id ? salva : x))));
+            setAba("folhas"); setFiltro("todas");
+            // "depois" = o que o botão do rodapé prometeu: abrir as peças ou imprimir a etiqueta.
+            if (depois === "pecas") { setModal({ t: "pecas", folha: salva }); avisar("Folha " + f.os + " salva — lance as peças.", "ok"); return; }
+            setModal(null);
+            if (depois === "etiqueta" && PR && PR.printEtiqueta) { PR.printEtiqueta(salva); avisar("Folha " + f.os + " aberta — etiqueta enviada para impressão.", "ok"); return; }
+            avisar(novo ? "Folha " + f.os + " aberta." : "Folha " + f.os + " atualizada.", "ok");
           }} />}
       {modal && modal.t === "pecas" && P.PecasDrawer &&
         <P.PecasDrawer folha={modal.folha} avisar={avisar} onClose={() => setModal(null)}

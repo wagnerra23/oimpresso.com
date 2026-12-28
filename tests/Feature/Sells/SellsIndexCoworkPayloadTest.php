@@ -71,12 +71,9 @@ it('sla_kind cobre os 4 estados — fresh/warning/overdue/paid', function () {
 });
 
 it('payment_method_label mapeia chaves UltimatePOS pra PT-BR', function () {
-    $source = coworkReadSellController();
-    expect($source)
-        ->toContain("'cash'")
-        ->toContain("=> 'Dinheiro'")
-        ->toContain("'custom_pay_1' => 'PIX'")
-        ->toContain("'custom_pay_2' => 'Boleto'");
+    expect(coworkReadSellController())->toContain('FormaDePagamento::forma(');
+    expect(array_map(fn (string $m) => \App\Services\Sells\FormaDePagamento::forma($m), ['cash', 'card', 'custom_pay_1', 'custom_pay_2', 'custom_pay_3', 'custom_pay_6', '']))
+        ->toBe(['Dinheiro', 'Cartão', 'PIX', 'Boleto', 'Crediário', 'Outra forma', null]);
 });
 
 it('JOIN users sob alias seller_u preserva tenancy', function () {

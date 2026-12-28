@@ -115,6 +115,17 @@ class SellPosController extends Controller
     }
 
     /**
+     * A venda em português (UC-S16). Fica fora do construtor: os testes do cartão montam esta classe com um dublê, que
+     * recusa qualquer chamada feita enquanto ele ainda está sendo construído.
+     *
+     * @return array<int, array{middleware: mixed, options: array<string, mixed>}>
+     */
+    public function getMiddleware()
+    {
+        return [...parent::getMiddleware(), ['middleware' => \App\Http\Middleware\VendaEmPortugues::class.':create', 'options' => []]];
+    }
+
+    /**
      * Display a listing of the resource.
      *
      * @return \Illuminate\Http\Response|\Illuminate\Contracts\View\View|\Inertia\Response

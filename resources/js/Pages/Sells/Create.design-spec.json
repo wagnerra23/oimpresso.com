@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "d5b81483c",
+  "measured_against_sha": "388d0ea5b",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -78,7 +78,8 @@
       "type SaldoVisto (./_components/saldoVisto)",
       "type ValeNaVenda (./_components/valesPresente)",
       "useDescontosDaLoja (./_components/descontosDaLoja)",
-      "useGradeNaTroca (./_components/pedidoPorGrade)"
+      "useGradeNaTroca (./_components/pedidoPorGrade)",
+      "variacaoDaBusca (./_components/precoDaBusca)"
     ]
   },
   "hooks": [
@@ -95,7 +96,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 52,
+    "local_components": 53,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

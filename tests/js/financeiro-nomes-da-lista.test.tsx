@@ -7,7 +7,8 @@ const visit = vi.fn();
 vi.mock('@inertiajs/react', () => ({ router: { visit: (u: string) => visit(u) } }));
 
 import { FinCrossLinkify } from '@/Pages/Financeiro/Unificado/_components/FinCrossLinkify';
-import { faltaDaParcial, semMarcaDaOrigem, titulos } from '@/Pages/Financeiro/Unificado/_lib/nomes';
+import { FinPartyHistory } from '@/Pages/Financeiro/Unificado/_components/FinPartyHistory';
+import { comAMarcaGravada, comNomeDaOrigem, comoAPessoaLe, faltaDaParcial, quemE, semMarcaDaOrigem, titulos } from '@/Pages/Financeiro/Unificado/_lib/nomes';
 
 afterEach(cleanup);
 
@@ -30,6 +31,27 @@ describe('UC-FUNI-38 · nomes da lista', () => {
     expect(semMarcaDaOrigem('Padaria Teste', null)).toBe('Padaria Teste');
   });
 
+  it('a mesma venda tem um número só: o dela, com a parcela; o do título e o interno não aparecem', () => {
+    const linha = { contraparte: 'Padaria Teste · #V-5', numero: 'R000003', parcela: '2/3', referencias: { '#V-5': 'Venda 1001' } };
+    expect(comoAPessoaLe(linha)).toMatchObject({ contraparte: 'Padaria Teste', numero: 'Venda 1001 · 2/3', numero_do_titulo: 'R000003', contraparte_gravada: 'Padaria Teste · #V-5' });
+    expect(comoAPessoaLe({ ...linha, parcela: '1/1' }).numero).toBe('Venda 1001');
+    // Conta lançada à mão não veio de venda: segue com o número do título.
+    expect(comoAPessoaLe({ contraparte: 'Aluguel', numero: 'P000007', parcela: null, referencias: null })).toMatchObject({ contraparte: 'Aluguel', numero: 'P000007' });
+  });
+
+  it('no papel sai o nome da venda, sem confundir a 5 com a 57', () => {
+    expect(comNomeDaOrigem('Padaria Teste · #V-5', { '#V-5': 'Venda 1001' })).toBe('Padaria Teste · Venda 1001');
+    expect(comNomeDaOrigem('Troca da #V-57', { '#V-5': 'Venda 1001' })).toBe('Troca da #V-57');
+  });
+
+  it('editar o nome não tira da conta o link para a venda', () => {
+    const ref = { '#V-5': 'Venda 1001' };
+    expect(comAMarcaGravada('Padaria Nova', 'Padaria Teste · #V-5', ref)).toBe('Padaria Nova · #V-5');
+    expect(comAMarcaGravada('Venda 1001', '#V-5', ref)).toBe('#V-5');
+    expect(comAMarcaGravada('Aluguel', 'Aluguel antigo', null)).toBe('Aluguel');
+    expect(comAMarcaGravada('', 'Padaria Teste · #V-5', ref)).toBe('');
+  });
+
   it('conta no singular e no plural', () => {
     expect([titulos(0), titulos(1), titulos(2)]).toEqual(['0 títulos', '1 título', '2 títulos']);
   });
@@ -39,5 +61,19 @@ describe('UC-FUNI-38 · nomes da lista', () => {
     expect(faltaDaParcial(base)).toBe(1000);
     expect(faltaDaParcial({ ...base, valor_aberto: 2000, tem_baixa_ativa: false })).toBeNull();
     expect(faltaDaParcial({ ...base, status: 'recebido', valor_aberto: 0 })).toBeNull();
+  });
+});
+
+describe('UC-FUNI-42 · Contraparte mostra a pessoa', () => {
+  const texto = 'Ana Teste · Sistema Básico · RB-7-2031-01';
+
+  it('mostra o nome do cadastro; sem ele, o texto gravado sem a marca da venda', () => {
+    expect(quemE({ contraparte: texto, pessoa: 'Ana Teste' })).toBe('Ana Teste');
+    expect(quemE({ contraparte: 'Padaria Teste · #V-5', pessoa: null, referencias: { '#V-5': 'Venda 1001' } })).toBe('Padaria Teste');
+  });
+
+  it('o histórico diz o nome da pessoa', () => {
+    render(<FinPartyHistory currentRow={{ id: 1, contraparte: quemE({ contraparte: texto, pessoa: 'Ana Teste' }) }} all={[]} />);
+    expect(screen.getByText('Ana Teste')).toBeTruthy();
   });
 });
