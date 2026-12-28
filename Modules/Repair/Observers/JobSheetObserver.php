@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Repair\Observers;
 
+use App\Domain\Fsm\SideEffects\LiberarReserva;
+use App\Domain\Fsm\SideEffects\ReservarEstoque;
 use App\Services\Sells\VendaNaoCancelavelException;
 use App\Transaction;
 use App\Support\Privacy\PiiRedactor;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Entities\RepairStatus;
 use Modules\Repair\Services\VendaDaOs;
@@ -58,6 +62,11 @@ class JobSheetObserver
 {
     public function updated(JobSheet $jobSheet): void
     {
+        // UC-JSP-11: peça ou local mudou depois da aprovação; a reserva acompanha.
+        if ($jobSheet->wasChanged(['parts', 'location_id'])) {
+            app(ReservarEstoque::class)->ajustarPelaOs($jobSheet);
+        }
+
         // Só age quando status_id mudou (filtragem cedo · skip noise).
         if (! $jobSheet->wasChanged('status_id')) {
             return;
@@ -140,6 +149,14 @@ class JobSheetObserver
         }
     }
 
+    /** OS excluída não segura peça (UC-JSP-12). */
+    public function deleted(JobSheet $jobSheet): void
+    {
+        if (Schema::hasTable('stock_reservations')) {
+            DB::transaction(fn () => app(LiberarReserva::class)->execute($jobSheet));
+        }
+    }
+
     private function buildOsRef(JobSheet $jobSheet): string
     {
         return "OS-{$jobSheet->id}";
@@ -202,6 +219,15 @@ class JobSheetObserver
                 'error' => $this->semPii($e->getMessage()),
             ]);
             $this->avisar("A {$osRef} foi reaberta, mas a venda dela não foi cancelada. Cancele a venda à mão ou fale com o suporte.");
+
+            return;
+        }
+
+        // Cancelada a venda, a OS ainda aprovada no fluxo volta a segurar a peça (UC-JSP-12).
+        try {
+            app(ReservarEstoque::class)->ajustarPelaOs($jobSheet);
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 

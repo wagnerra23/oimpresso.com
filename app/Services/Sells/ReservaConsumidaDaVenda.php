@@ -15,14 +15,18 @@ use Illuminate\Support\Facades\Schema;
  *
  * Regra do [W] de 2026-11-26: estoque reservado não é baixado de novo. Quem usa:
  *  - a venda que vira final: a baixa do núcleo é a única (UC-EST-25);
- *  - o cancelamento da venda ({@see CancelamentoDaVenda}).
+ *  - o cancelamento da venda ({@see CancelamentoDaVenda});
+ *  - a OS de assistência, com o tipo dela em `$tipo` ({@see \App\Domain\Fsm\SideEffects\LiberarReserva}).
  *
  * Roda na transação de quem chama. Tier 0 (ADR 0093): sempre pela empresa informada.
  */
 final class ReservaConsumidaDaVenda
 {
-    /** @return int quantas reservas voltaram ao saldo */
-    public function devolver(int $businessId, int $transactionId): int
+    /**
+     * @param  string|null  $tipo  `subject_type` do dono da reserva; nulo = venda
+     * @return int quantas reservas voltaram ao saldo
+     */
+    public function devolver(int $businessId, int $transactionId, ?string $tipo = null): int
     {
         if (! Schema::hasTable('stock_reservations')) {
             return 0;
@@ -33,7 +37,10 @@ final class ReservaConsumidaDaVenda
             $q->whereNull('pcp_ordem_id'); // insumo da OS é baixado pelo apontamento, não pela reserva
         }
         if (StockReservation::temTipoDoSujeito()) {
-            $q->whereNull('subject_type'); // só reserva de venda: OS e ordem de produção com o mesmo id ficam (lote 3.1 Repair)
+            // só reserva do mesmo dono: venda, OS e ordem de produção com o mesmo id não se misturam (lote 3.1 Repair)
+            $tipo === null ? $q->whereNull('subject_type') : $q->where('subject_type', $tipo);
+        } elseif ($tipo !== null) {
+            return 0; // sem a coluna não dá para saber de quem é a reserva
         }
         $n = 0;
         foreach ($q->lockForUpdate()->get() as $r) {

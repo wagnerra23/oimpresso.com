@@ -16,7 +16,7 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - JobSheet (OS) com criação, edição e impressão.
 - Kanban com colunas fixas (Recepção, Diagnóstico, Aguardando peças, Em execução, Pronto) e `repair_statuses` configuráveis por business; drag-and-drop (US-REPAIR-PROD-4, ID do charter `ProducaoOficina/Index.charter.md`, sem US no SPEC).
 - Venda derivada da OS: faturamento pelo POS a partir do JobSheet (`sub_type=repair&job_sheet_id=`), com card `VendaDerivadaCard` no Kanban. Concluir a OS também gera a venda, que soma serviço e peças e baixa o estoque; reabrir devolve as peças (`Services/VendaDaOs.php`, #12936).
-- FSM Pipeline de estágios (`FsmProcessoOsReparoPadraoSeeder`).
+- FSM Pipeline de estágios (`FsmProcessoOsReparoPadraoSeeder`). Aprovar o orçamento reserva as peças da OS; concluir a execução as baixa; a venda da OS, o cancelamento e a exclusão encerram a reserva, e a peça sai uma vez só (UC-JSP-11/12).
 - OS de garantia aberta pela devolução de venda (`Services/OsDeGarantiaDaDevolucao.php`, #12169).
 - Telas React ligadas por empresa (flag GrowthBook) ou por `.env`; `?classico=1` abre a tela Blade enquanto a React está em canary (`TelaReactPorEmpresa`, #12699).
 - Vocabulário genérico multi-vertical com personalização por negócio.
@@ -32,6 +32,8 @@ Ordem de serviço da assistência técnica (aparelho + número de série), em `r
 - `repair:fsm:bulk-start` para iniciar OS legadas no FSM não existe (`US-REP-FSM-006` é ID do [SPEC-FSM-WIREUP](SPEC-FSM-WIREUP.md) §7, fora do SPEC e do `anchor-lint`).
 
 ## Última mudança
+2026-12-28 — a reserva de peças da OS passou a existir de fato: a ação "Cliente aprovou orçamento" já ligava o efeito, mas ele só lia linha de venda e saía vazio. O ciclo foi fechado até a venda, com vencimento diário só para a reserva da OS (`ReservaDaOsContratoTest`, lane Verticais MySQL).
+
 2026-12-28 — editar OS de outra empresa passou a responder 404 em vez de 302 (decisão [W], UC-JSE-02), igual a gravar peças; o dado dela já não era tocado. `RepairTenantIsolationTest` e `JobSheetEditContratoTest` entraram na lane MySQL (#13196). OS sem unidade (campo opcional) deixou de dar erro 500 na tela clássica, no PDF e na etiqueta.
 
 2026-12-22 — docs do módulo reescritos do código (lote 4 da auditoria): SCOPE com a fronteira real e os Services, ARCHITECTURE sem `[TODO]`, PII-LGPD com o redator e a retenção reais, RUNBOOK sem o portal que saiu. Nada mudou no comportamento.

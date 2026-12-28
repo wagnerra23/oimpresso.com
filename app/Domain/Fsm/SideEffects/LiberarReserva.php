@@ -6,8 +6,10 @@ namespace App\Domain\Fsm\SideEffects;
 
 use App\Domain\Fsm\Contracts\SideEffectInterface;
 use App\Domain\Fsm\Models\StockReservation;
+use App\Services\Sells\ReservaConsumidaDaVenda;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Modules\Repair\Entities\JobSheet;
 
 /**
  * Marca reservas ACTIVE da transação como `released` (cancelamento OS).
@@ -19,6 +21,9 @@ use Illuminate\Support\Facades\Schema;
  * reserva active da transaction (seja produto simples ou componente de kit
  * expandido por BomResolver em ReservarEstoque) é liberada. Sem mudança de
  * algoritmo necessária — single source of truth = stock_reservations.
+ *
+ * OS de assistência (UC-JSP-12): a reserva que "Concluir execução" já baixou volta ao saldo. Vale para
+ * a OS cancelada depois de concluída e para a venda da OS, cuja baixa passa a ser a única.
  */
 class LiberarReserva implements SideEffectInterface
 {
@@ -31,5 +36,9 @@ class LiberarReserva implements SideEffectInterface
             // venda cancelada (ProducaoServiceProvider) — reabrir a venda para revisão não a solta.
             ->when(Schema::hasColumn('stock_reservations', 'pcp_ordem_id'), fn ($q) => $q->whereNull('pcp_ordem_id'))
             ->update(['status' => StockReservation::STATUS_RELEASED]);
+
+        if ($subject instanceof JobSheet) {
+            app(ReservaConsumidaDaVenda::class)->devolver((int) $subject->business_id, (int) $subject->getKey(), StockReservation::tipoDoSujeito($subject));
+        }
     }
 }

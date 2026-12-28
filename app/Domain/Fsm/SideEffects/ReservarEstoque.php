@@ -11,7 +11,10 @@ use App\Transaction;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Scopes\ScopeByBusiness;
+use Modules\Repair\Entities\JobSheet;
+use Modules\Repair\Services\VendaDaOs;
 
 /**
  * Cria stock_reservations active SEM mexer em variation_location_details.qty_available.
@@ -35,6 +38,9 @@ use App\Scopes\ScopeByBusiness;
  * Idempotente: skip linha se já existe reserva active da mesma transaction
  * com mesmo (product_id, variation_id, location_id) — evita duplicação em
  * re-execução de FSM action.
+ *
+ * Sem `payload.items`, os itens vêm do próprio sujeito: as linhas da venda ({@see itensDaVenda}) ou
+ * as peças da OS de assistência ({@see itensDaOs}, UC-JSP-11).
  */
 class ReservarEstoque implements SideEffectInterface
 {
@@ -48,8 +54,9 @@ class ReservarEstoque implements SideEffectInterface
     public function execute(Model $subject, array $payload = []): void
     {
         $items = $payload['items'] ?? [];
+        $daOs = $items === [] && $subject instanceof JobSheet;
         if ($items === []) {
-            $items = $this->itensDaVenda($subject);
+            $items = $subject instanceof JobSheet ? $this->itensDaOs($subject) : $this->itensDaVenda($subject);
         }
         $expiresInDays = (int) ($payload['expires_in_days'] ?? 30);
         $expiresAt = Carbon::now()->addDays($expiresInDays);
@@ -85,6 +92,15 @@ class ReservarEstoque implements SideEffectInterface
                 ];
                 $porComponente[$chave]['qty'] += (float) $componentRow['qty'];
             }
+        }
+
+        if ($daOs && $porComponente !== []) {
+            // Só o que tem saldo próprio. O filtro vem depois do BomResolver: o kit não controla estoque,
+            // os componentes dele sim.
+            $comSaldo = DB::table('products')->where('business_id', $businessId)
+                ->whereIn('id', array_column($porComponente, 'product_id'))
+                ->where('enable_stock', 1)->where('type', '!=', 'combo')->pluck('id')->flip();
+            $porComponente = array_filter($porComponente, fn (array $c): bool => $comSaldo->has($c['product_id']));
         }
 
         $temTipo = StockReservation::temTipoDoSujeito();
@@ -169,5 +185,69 @@ class ReservarEstoque implements SideEffectInterface
         }
 
         return $itens;
+    }
+
+    /**
+     * As peças da OS de assistência (`parts`), no local de onde a venda dela vai baixar. Quem lê as peças
+     * é o {@see VendaDaOs}, para a reserva e a baixa saírem da mesma conta e do mesmo local.
+     * OS com venda ativa já baixou o estoque: não reserva.
+     *
+     * @return list<array{product_id:int, variation_id:int, location_id:int, qty:float}>
+     */
+    private function itensDaOs(JobSheet $os): array
+    {
+        $os = $os->fresh() ?? $os; // as peças podem ter mudado em outra tela
+        $jaVendida = DB::table('transactions')->where('business_id', $os->business_id)
+            ->where('repair_job_sheet_id', $os->getKey())->where('type', 'sell')->where('status', 'final')
+            ->whereNull('cancelled_at')->exists();
+        if ($jaVendida) {
+            return [];
+        }
+
+        $conta = app(VendaDaOs::class)->calcular($os);
+        if ($conta['local_id'] === null) {
+            return [];
+        }
+
+        return array_map(fn (array $p): array => [
+            'product_id' => $p['product_id'], 'variation_id' => $p['variation_id'],
+            'location_id' => $conta['local_id'], 'qty' => $p['quantidade'],
+        ], $conta['pecas']);
+    }
+
+    /**
+     * Refaz a reserva da OS quando as peças ou o local mudam depois da aprovação (UC-JSP-11).
+     *
+     * Quem decide é o fluxo configurado: só age se a última ação de estoque executada na OS foi a de
+     * reservar. OS fora do fluxo, ainda não aprovada, concluída, cancelada ou com o efeito desligado
+     * na ação fica como está.
+     */
+    public function ajustarPelaOs(JobSheet $os): void
+    {
+        if (empty($os->getAttribute('current_stage_id')) || ! Schema::hasTable('stock_reservations')) {
+            return;
+        }
+
+        DB::transaction(function () use ($os): void {
+            // Mesma trava do ExecuteStageActionService: não corre junto com concluir ou cancelar.
+            DB::table('repair_job_sheets')->where('business_id', $os->business_id)->where('id', $os->getKey())
+                ->lockForUpdate()->value('id');
+
+            // O histórico guarda só o id do sujeito; o processo da etapa atual separa a OS da venda de mesmo id.
+            $ultima = DB::table('sale_stage_history as h')
+                ->join('sale_stage_actions as a', 'a.id', '=', 'h.action_id')
+                ->join('sale_process_stages as s', 's.id', '=', 'a.stage_id')
+                ->where('h.business_id', $os->business_id)->where('h.transaction_id', $os->getKey())
+                ->where('s.process_id', fn ($q) => $q->select('process_id')->from('sale_process_stages')->where('id', $os->getAttribute('current_stage_id')))
+                ->whereIn('a.side_effect_class', [self::class, ConsumirEstoque::class, LiberarReserva::class])
+                ->orderByDesc('h.id')->first(['a.side_effect_class', 'a.side_effect_payload']);
+            if ($ultima === null || $ultima->side_effect_class !== self::class) {
+                return;
+            }
+
+            app(LiberarReserva::class)->execute($os);
+            $config = json_decode((string) $ultima->side_effect_payload, true);
+            $this->execute($os, is_array($config) ? array_diff_key($config, ['items' => 1]) : []);
+        });
     }
 }

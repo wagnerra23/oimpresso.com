@@ -107,6 +107,24 @@ last_run: "2026-12-23"
 - **Teste:** `VendaDaOsContratoTest` — *"UC-JSP-10: falta de saldo não impede a cobrança, e reabrir volta ao saldo de antes"*.
 - **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
 
+## UC-JSP-11 · Aprovado o orçamento, as peças da OS ficam reservadas `[V0]`
+- **Persona:** quem aprovou o conserto com o cliente e não quer que o balcão venda a peça antes do técnico usar.
+- **Aceite:** Dado saldo 10 e uma OS com 3 peças, no fluxo padrão da OS · Quando registro "Cliente aprovou orçamento" · Então 3 ficam reservadas no local da OS, o saldo segue 10 e a consulta de estoque mostra 3 comprometidas. Mudar as peças ou o local depois da aprovação ajusta a reserva; antes dela, salvar peça não reserva.
+- **O que entra:** só produto que controla estoque; kit reserva os componentes. OS com venda ativa não reserva, porque a venda já baixou.
+- **Validade:** 30 dias, ou o `expires_in_days` configurado na ação. A rotina diária (02:25) solta a vencida. Concluir a execução com a reserva vencida baixa a peça do mesmo jeito.
+- **Quem liga:** o efeito da ação no fluxo configurado. Sem o efeito, ou com a OS fora do fluxo, nada reserva.
+- **Regressão que defende:** o efeito só lia linha de venda, e na OS a reserva saía vazia sem avisar.
+- **Teste:** `Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php`, quatro testes *"UC-JSP-11: …"*.
+- **Status: ⬜** _escrito em 2026-12-28; ainda não rodou na lane_
+
+## UC-JSP-12 · A peça reservada sai do estoque uma vez só `[V0]`
+- **Persona:** quem confere o estoque depois que a OS foi concluída, entregue, reaberta ou cancelada.
+- **Aceite:** Dado saldo 10 e uma OS aprovada com 3 peças · Quando concluo a execução · Então o saldo cai a 7. Quando a venda da OS sai (pela entrega ou pelo PDV) · Então o saldo continua 7 e a reserva se encerra. Reabrir volta a 10. Cancelar ou excluir a OS sem venda solta a reserva e devolve o que a execução baixou, uma vez.
+- **Por que é assim:** a baixa que vale é a da venda. O que a execução já tirou volta antes dela, a mesma regra da venda com produção (UC-EST-25). A falta de saldo fica negativa, como no UC-JSP-10.
+- **Limite conhecido:** mudar as peças depois de concluir a execução não baixa a diferença na hora (salvar peça não baixa estoque); quem acerta é a venda.
+- **Teste:** `Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php`, oito testes *"UC-JSP-12: …"*.
+- **Status: ⬜** _escrito em 2026-12-28; ainda não rodou na lane_
+
 ## UC-JSP-06 · Registrar peças não move o estágio da OS
 - **Persona:** quem anota peças no meio do atendimento e não deveria, com isso, mudar a situação da OS.
 - **Aceite:** Dado uma OS em qualquer estágio · Quando salvo peças (mesmo enviando um estágio junto no formulário) · Então o estágio da OS permanece o mesmo.
@@ -132,6 +150,7 @@ last_run: "2026-12-23"
 | 03, 05 | `JobSheetAddPartsContratoTest` | Tier 0 — isolamento (ADR 0093) |
 | 04 | `JobSheetAddPartsContratoTest` | permissão |
 | 05, 08, 09, 10 | `VendaDaOsContratoTest` | valor, estoque e isolamento da venda da OS |
+| 11, 12 | `ReservaDaOsContratoTest` | reserva da peça, da aprovação à venda |
 
 ## Onde estes casos são provados — e onde **não** são
 
