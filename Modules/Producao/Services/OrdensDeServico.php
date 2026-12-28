@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Producao\Services;
 
+use App\Scopes\NotasDaLoja;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -148,7 +149,7 @@ class OrdensDeServico
     /** @return list<array<string, mixed>> */
     private function daProducao(int $biz, bool $valor): array
     {
-        $os = DB::table('pcp_ordens as po')
+        $os = DB::table('pcp_ordens as po')->tap(fn ($q) => NotasDaLoja::limitar($q, 'pcp_ordens', 'po'))
             ->leftJoin('products as p', fn ($j) => $j->on('p.id', '=', 'po.product_id')->where('p.business_id', $biz))
             ->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'po.transaction_id')->where('t.business_id', $biz))
             ->leftJoin('transaction_sell_lines as tsl', fn ($j) => $j->on('tsl.id', '=', 'po.transaction_sell_line_id')->on('tsl.transaction_id', '=', 't.id'))

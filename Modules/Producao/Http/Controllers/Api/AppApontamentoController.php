@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Producao\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Scopes\NotasDaLoja;
 use App\Services\AppLojas\AjustesDaEmpresa;
 use App\Services\AppLojas\EtiquetaProducao;
 use App\User;
@@ -134,6 +135,10 @@ class AppApontamentoController extends Controller
         $osId = $this->osDoCodigo($bizId, $codigo, true);
         if ($osId instanceof JsonResponse) {
             return $osId;
+        }
+        // Com a regra da loja ligada, ordem de outra loja responde como a que não existe.
+        if (NotasDaLoja::lojas() !== null && DB::table('comvis_os')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os'))->where('business_id', $bizId)->where('id', $osId)->doesntExist()) {
+            return $this->erro(404, 'nao_encontrado', 'Etiqueta não encontrada.');
         }
         $etapaId = EtiquetaProducao::ler($codigo, $bizId)['programacao_id'] ?? null;
 

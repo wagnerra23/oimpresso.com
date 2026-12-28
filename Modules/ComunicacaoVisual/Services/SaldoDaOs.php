@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use App\Contracts\Financeiro\RecebidoAntesDaVenda;
 use App\Events\TransactionPaymentAdded;
 use App\Transaction;
@@ -207,7 +208,7 @@ final class SaldoDaOs
         $instaladas = DB::table('cv_instalacoes as i')->where('i.business_id', $businessId)->whereNull('i.deleted_at')->where('i.status', 'concluida')->where('i.data_realizada', '>=', $desde)->where('i.ida', 'instalacao')
             ->whereNotExists(fn ($q) => $q->from('cv_instalacoes as x')->whereColumn('x.os_id', 'i.os_id')->where('x.business_id', $businessId)->where('x.ida', 'instalacao')->whereNull('x.deleted_at')->whereNotIn('x.status', ['concluida', 'cancelada']))->pluck('i.os_id');
         $saida = [];
-        foreach (Os::query()->where('comvis_os.business_id', $businessId)->where(fn ($q) => $q->whereIn('id', $instaladas)->orWhere(fn ($q) => $q->where('status_etapa', 'concluida')->where('data_conclusao', '>=', $desde->toDateString())))->whereNull('transaction_id')->where('status_etapa', '!=', 'cancelada')->orderBy('id')->limit(100)->get() as $os) {
+        foreach (Os::query()->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os'))->where('comvis_os.business_id', $businessId)->where(fn ($q) => $q->whereIn('id', $instaladas)->orWhere(fn ($q) => $q->where('status_etapa', 'concluida')->where('data_conclusao', '>=', $desde->toDateString())))->whereNull('transaction_id')->where('status_etapa', '!=', 'cancelada')->orderBy('id')->limit(100)->get() as $os) {
             [$total, , $recebido] = $this->contas($businessId, $os);
             if ($total > $recebido) {
                 $saida[] = ['os_id' => (int) $os->id, 'numero' => (string) $os->numero, 'saldo' => self::reais($total - $recebido), 'entregue' => $os->status_etapa === 'concluida'] + $this->cliente($businessId, $os);
@@ -226,7 +227,7 @@ final class SaldoDaOs
     {
         $saida = [];
         $comDinheiro = $this->vivos($businessId)->select('os_id')->distinct()->pluck('os_id');
-        foreach (Os::query()->where('comvis_os.business_id', $businessId)->where('status_etapa', 'cancelada')->where(fn ($q) => $q->whereIn('id', $comDinheiro)
+        foreach (Os::query()->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os'))->where('comvis_os.business_id', $businessId)->where('status_etapa', 'cancelada')->where(fn ($q) => $q->whereIn('id', $comDinheiro)
             ->orWhereIn('id', DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('tipo', 'os_cancelada')->where('valor_cobrar', '>', 0)->where('created_at', '>=', Carbon::today()->subDays(60))->select('os_id')))
             ->orderBy('id')->limit(100)->get() as $os) {
             [$total, , $recebido] = $this->contas($businessId, $os);
