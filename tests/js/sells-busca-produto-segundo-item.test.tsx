@@ -16,7 +16,7 @@ import { render, screen, cleanup, act, fireEvent, waitFor } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
-import { variacaoDaBusca } from '@/Pages/Sells/_components/precoDaBusca';
+import { skuDaBusca, variacaoDaBusca } from '@/Pages/Sells/_components/precoDaBusca';
 import ProductSearchAutocomplete from '@/Pages/Sells/_components/ProductSearchAutocomplete';
 
 const server = setupServer(
@@ -72,10 +72,12 @@ describe('Sells/Create · busca de produto do 2º item', () => {
 
   it('UC-S15 · serviço não diz "0 em estoque" na busca, e o nome interno da variação não vai para a venda', async () => {
     const item = { variation_id: 91, type: 'single', selling_price: 50, qty_available: 0, unit: 'Pc(s)' };
-    server.use(http.get('/products/list', () => HttpResponse.json([
-      { ...item, product_id: 10, name: 'Implantação', sku: 'IMP', sub_sku: 'IMP', enable_stock: 0, variation: 'DUMMY' },
-      { ...item, product_id: 11, variation_id: 92, name: 'Implante de botão', sku: 'BOT', sub_sku: 'BOT', enable_stock: 1 },
-    ])));
+    // Como o servidor manda: só `sub_sku`, sem `sku`.
+    const itens = [
+      { ...item, product_id: 10, name: 'Implantação', sub_sku: 'IMP', enable_stock: 0, variation: 'DUMMY' },
+      { ...item, product_id: 11, variation_id: 92, name: 'Implante de botão', sub_sku: 'BOT', enable_stock: 1 },
+    ];
+    server.use(http.get('/products/list', () => HttpResponse.json(itens)));
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ProductSearchAutocomplete locationId={98} onSelect={vi.fn()} />
@@ -85,5 +87,7 @@ describe('Sells/Create · busca de produto do 2º item', () => {
     expect((await screen.findByRole('option', { name: /Implantação/ })).textContent).not.toMatch(/estoque|DUMMY/);
     expect(screen.getByRole('option', { name: /Implante de botão/ }).textContent).toContain('0 Pc(s) em estoque');
     expect([variacaoDaBusca('DUMMY'), variacaoDaBusca(''), variacaoDaBusca(undefined), variacaoDaBusca('P')]).toEqual([null, null, null, 'P']);
+    // Lendo `sku`, a linha do produto simples dizia "SKU" e mais nada.
+    expect(itens.map(skuDaBusca)).toEqual(['IMP', 'BOT']);
   });
 });

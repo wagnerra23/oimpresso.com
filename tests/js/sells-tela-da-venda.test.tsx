@@ -23,7 +23,7 @@ import SaleSheet from '@/Pages/Sells/_components/SaleSheet';
 import VdNextActionPanel from '@/Pages/Sells/_components/VdNextActionPanel';
 
 const EMPRESA = {
-  nome: 'Gráfica Fictícia', cnpj: '11.222.333/0001-81', ie: '250.123.456',
+  nome: 'Gráfica Fictícia', cnpj: '11.222.333/0001-81', ie: '250.123.456', // pii-allowlist (CNPJ de exemplo, empresa fictícia)
   endereco: 'Rua das Flores, 10, Tubarão/SC, 88700-000', telefone: '(48) 3000-0000', email: null, site: null,
 };
 const linha = { id: 1, product_name: 'Banner', product_sku: 'B-1', quantity: 1, unit_price: 60, discount: 0, subtotal: 60, tax_amount: 0, unit: 'un' };

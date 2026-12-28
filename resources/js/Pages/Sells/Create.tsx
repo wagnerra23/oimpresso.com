@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import ProductSearchAutocomplete, {
   type ProductSearchResult,
 } from './_components/ProductSearchAutocomplete';
-import { precoDaBusca, variacaoDaBusca } from './_components/precoDaBusca';
+import { precoDaBusca, skuDaBusca, variacaoDaBusca } from './_components/precoDaBusca';
 import {
   comPrecosNovos,
   marcarPrecoDaTabela,
@@ -512,7 +512,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         variation_id: incomingVariationId,
         name: p.name,
         variation: variacao,
-        sku: variacao ? p.sub_sku ?? p.sku : p.sku,
+        sku: skuDaBusca(p),
         quantity: 1,
         // Preço do grupo quando a busca veio com `price_group` (ver precoDaBusca.ts).
         unit_price: precoDaBusca(p),

@@ -102,7 +102,6 @@ class SellPosController extends Controller
         ModuleUtil $moduleUtil,
         NotificationUtil $notificationUtil
     ) {
-        $this->middleware(\App\Http\Middleware\VendaEmPortugues::class.':create');
         $this->contactUtil = $contactUtil;
         $this->productUtil = $productUtil;
         $this->businessUtil = $businessUtil;
@@ -113,6 +112,17 @@ class SellPosController extends Controller
 
         $this->dummyPaymentLine = ['method' => 'cash', 'amount' => 0, 'note' => '', 'card_transaction_number' => '', 'card_number' => '', 'card_type' => '', 'card_holder_name' => '', 'card_month' => '', 'card_year' => '', 'card_security' => '', 'cheque_number' => '', 'bank_account_number' => '',
             'is_return' => 0, 'transaction_no' => ''];
+    }
+
+    /**
+     * A venda em português (UC-S16). Fica fora do construtor: os testes do cartão montam esta classe com um dublê, que
+     * recusa qualquer chamada feita enquanto ele ainda está sendo construído.
+     *
+     * @return array<int, array{middleware: mixed, options: array<string, mixed>}>
+     */
+    public function getMiddleware()
+    {
+        return [...parent::getMiddleware(), ['middleware' => \App\Http\Middleware\VendaEmPortugues::class.':create', 'options' => []]];
     }
 
     /**

@@ -51,7 +51,7 @@ export interface ProductSearchResult {
   enable_sr_no?: 0 | 1;
   variation?: string; // variations.name (ex "P", "M", "G")
   sub_sku?: string;
-  sku: string;
+  sku: string; // `/products/list` não manda este campo: para mostrar, use `skuDaBusca`
   selling_price?: number;
   variation_group_price?: number; // quando price_group filtra
   // Regra `promocao_no_caixa`: os dois preços acima já vêm com o desconto da promoção.

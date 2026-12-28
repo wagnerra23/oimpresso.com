@@ -274,6 +274,8 @@ it('UC-S16 · com o usuário em inglês, a venda nova oferece a forma de pagamen
         expect($formas)->toContain(__('lang_v1.bank_transfer', [], 'pt'))->not->toContain('Bank Transfer')
             ->and(((array) json_decode(json_encode($props['invoiceSchemes']), true))[$esquema])->toBe('Padrão');
     }
+    // A venda do balcão (/pos/create) abre a mesma tela por outro controller: a rota dela também passa pela regra.
+    expect(app('router')->getRoutes()->getByName('pos.create')->controllerMiddleware())->toContain(\App\Http\Middleware\VendaEmPortugues::class.':create');
     // O nome gravado não muda.
     expect(DB::table('invoice_schemes')->where('id', $esquema)->value('name'))->toBe('Default');
 });

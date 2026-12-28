@@ -29,3 +29,8 @@ export function precoDaBusca(linha: LinhaDeBusca, fallback = 0): number {
 export function variacaoDaBusca(variacao: string | null | undefined): string | null {
   return variacao && variacao !== 'DUMMY' ? variacao : null;
 }
+
+/** O código da linha. A busca (`/products/list`) manda só o da variação, que no produto simples é o do próprio produto. */
+export function skuDaBusca(linha: { sku?: string; sub_sku?: string }): string {
+  return linha.sub_sku ?? linha.sku ?? '';
+}
