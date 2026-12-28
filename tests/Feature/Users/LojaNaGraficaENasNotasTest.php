@@ -210,6 +210,38 @@ it('UC-SEGU-34 na gráfica e na produção, o que depende de uma ordem segue a l
     expect($naFila)->toBe(4)->and($ler())->toBe([$todos - 2, 2]);
 });
 
+it('UC-SEGU-34 na gráfica, o item do orçamento, a placa, o envio refeito e a foto seguem a loja da ordem', function () {
+    $base = ['business_id' => 98, 'created_at' => now(), 'updated_at' => now()];
+    $montar = function (int $loja) use ($base): array {
+        $o = ($this->ordem)($loja);
+        $chamado = DB::table('comvis_chamados')->insertGetId($base + ['os_id' => $o['os'], 'descricao' => 'Caiu', 'origem' => 'telefone']);
+
+        return $o + ['chamado' => $chamado, 'ponto' => DB::table('comvis_pontos')->insertGetId($base + ['os_id' => $o['os'], 'descricao' => 'Placa', 'codigo_qr' => uniqid('p')]),
+            'item' => DB::table('comvis_orcamento_itens')->insertGetId($base + ['orcamento_id' => $o['orcamento'], 'descricao' => 'Banner']),
+            'terceiro' => DB::table('comvis_terceiros')->insertGetId($base + ['os_id' => $o['os'], 'descricao' => 'Corte']),
+            'foto' => DB::table('comvis_fotos')->insertGetId($base + ['dono' => 'chamado', 'dono_id' => $chamado])];
+    };
+    [$aqui, $la] = [$montar($this->minha), $montar($this->outra)];
+    $rotas = fn (array $o) => [['POST', 'apontamentos/iniciar', ['os_id' => $o['os'], 'os_tipo' => 'pcp_ordem', 'maquina' => 'Plotter']], ['POST', 'apontamentos/iniciar', ['os_id' => $aqui['os'], 'orcamento_item_id' => $o['item'], 'maquina' => 'Plotter']],
+        ['POST', 'chamados', ['ponto_id' => $o['ponto'], 'descricao' => '']], ['POST', "os/{$aqui['os']}/terceiros", ['refaz_id' => $o['terceiro']]], ['POST', 'fotos', ['dono' => 'chamado', 'dono_id' => $o['chamado']]],
+        ['GET', 'fotos/'.$o['foto']], ['PUT', 'fotos/'.$o['foto']]];
+    $barra = fn (array $r) => str_contains((string) $this->json($r[0], '/comunicacao-visual/api/'.$r[1], $r[2] ?? [])->getContent(), json_encode(LGN_AVISO));
+
+    ($this->ligar)();
+    ($this->entrar)();
+    foreach ([[$la, true], [$aqui, false]] as [$de, $fecha]) {
+        foreach ($rotas($de) as $i => $r) {
+            expect($barra($r))->toBe($fecha, ($fecha ? 'a outra ' : 'a minha ').$i.' '.$r[1]);
+        }
+    }
+
+    // Na linha de produção, o tipo só vale onde o pedido o usa; tipo que não se reconhece confere nos dois.
+    $linha = fn (string $rota, array $corpo) => str_contains((string) $this->postJson('/producao/'.$rota, $corpo)->getContent(), json_encode(LGN_AVISO));
+    expect($linha('aproveitamento/simular', ['os_ids' => [$la['os']], 'os_tipo' => 'pcp_ordem']))->toBeTrue()
+        ->and($linha('apontamento/qr', ['os_id' => $la['os'], 'os_tipo' => 'COMVIS_OS']))->toBeTrue()
+        ->and($linha('apontamento/qr', ['os_id' => $aqui['os'], 'os_tipo' => 'comvis_os']))->toBeFalse();
+});
+
 it('UC-SEGU-34 o dia da equipe, a atenção do dia e o saldo a cobrar falam só das ordens da loja', function () {
     $recursos = app(RecursosDaGrafica::class);
     foreach (['equipe_de_rua', 'atencao_do_dia', 'saldo_da_os', 'manutencao'] as $r) {

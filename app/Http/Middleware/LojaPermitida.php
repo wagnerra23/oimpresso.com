@@ -54,7 +54,7 @@ final class LojaPermitida
         '#^comunicacao-visual/api/ocorrencias/\{id\}#' => ['comvis_ocorrencias'], '#^comunicacao-visual/api/apontamentos/\{apontamento\}#' => ['comvis_apontamentos'],
         '#^comunicacao-visual/api/terceirizados/servicos/\{id\}#' => ['cv_instalacoes'], '#^comunicacao-visual/api/veiculos/\{id\}#' => ['comvis_pecas_do_cliente'],
         '#^comunicacao-visual/api/chamados/\{id\}#' => ['comvis_chamados'], '#^comunicacao-visual/api/(campanha-lojas|ia/conferir-loja)/\{id\}#' => ['comvis_campanha_lojas'],
-        '#^comunicacao-visual/api/pontos/\{id\}#' => ['comvis_pontos'], '#^comunicacao-visual/(api/)?visitas/\{id\}#' => ['comvis_visitas'],
+        '#^comunicacao-visual/api/pontos/\{id\}#' => ['comvis_pontos'], '#^comunicacao-visual/(api/)?visitas/\{id\}#' => ['comvis_visitas'], '#^comunicacao-visual/api/fotos/\{id\}#' => ['comvis_fotos'],
         '#^producao/romaneios/\{id\}#' => ['pcp_romaneios'], '#^(producao/apontamento/\{inicio\}|api/app/producao/apontamentos/\{id\})#' => ['pcp_apontamentos'], '#^producao/etapas/\{id\}#' => ['pcp_programacoes'],
         '#^manufacturing/production/\{#' => ['transactions'], '#^crm/order-request/\{#' => ['transactions'],
         '#^repair/(repair|edit-repair|print-label|print-repair)/\{#' => ['transactions'], '#^repair/update-repair-status$#' => ['transactions', 'repair_id'],
@@ -96,7 +96,14 @@ final class LojaPermitida
 
     /** Ordem, orçamento, instalação ou etapa que vem fora do endereço, na gráfica e na produção => a tabela. */
     private const NO_CORPO_DA_GRAFICA = ['os_id' => 'comvis_os', 'os_ids' => 'comvis_os', 'os.*.os_id' => 'comvis_os', 'orcamento_id' => 'comvis_orcamentos', 'instalacao_id' => 'cv_instalacoes',
-        'programacao_id' => 'pcp_programacoes', 'os.*.programacao_id' => 'pcp_programacoes'];
+        'orcamento_item_id' => 'comvis_orcamento_itens', 'ponto_id' => 'comvis_pontos', 'refaz_id' => 'comvis_terceiros', 'programacao_id' => 'pcp_programacoes', 'os.*.programacao_id' => 'pcp_programacoes'];
+
+    /** Só nestes o pedido diz de que tipo é a ordem. Nos outros, a ordem é a da gráfica, diga o pedido o que disser. */
+    private const COM_TIPO_DE_ORDEM = '#^producao/(apontamento/qr|quadro/mover)$#';
+
+    /** De quem é a foto, no pedido ou na própria foto => a tabela. Local, campanha e terceirizado são da empresa toda. */
+    private const DONO_DA_FOTO = ['visita' => 'comvis_visitas', 'ocorrencia' => 'comvis_ocorrencias', 'peca' => 'comvis_pecas_do_cliente', 'ponto' => 'comvis_pontos', 'loja' => 'comvis_campanha_lojas',
+        'chamado' => 'comvis_chamados', 'documento' => 'comvis_os_pendencias'];
 
     /** Avisos em que o número não é de lançamento: reserva de mesa e extrato do contato. */
     private const AVISO_DE_OUTRA_COISA = ['new_booking', 'send_ledger'];
@@ -157,13 +164,21 @@ final class LojaPermitida
      */
     private function corpoDaGrafica(Request $request, array $lojas, int $businessId): bool
     {
-        if (preg_match('#^(comunicacao-visual|(api/app/)?producao)/#', (string) $request->route()?->uri()) !== 1) {
+        $onde = (string) $request->route()?->uri();
+        if (preg_match('#^(comunicacao-visual|(api/app/)?producao)/#', $onde) !== 1) {
             return true;
         }
+        // Tipo que não se reconhece confere nas duas: o banco compara sem ligar para maiúscula nem acento.
+        $ordens = preg_match(self::COM_TIPO_DE_ORDEM, $onde) === 1 ? (array) (self::ORDEM_DO_TIPO[$request->input('os_tipo')] ?? array_values(self::ORDEM_DO_TIPO)) : ['comvis_os'];
+        $dono = is_string($request->input('dono')) ? (self::DONO_DA_FOTO[$request->input('dono')] ?? null) : null;
+        if ($dono !== null && ! $this->alcanca($request->input('dono_id'), $dono, $lojas, $businessId)) {
+            return false;
+        }
         foreach (self::NO_CORPO_DA_GRAFICA as $campo => $tabela) {
-            $tabela = $tabela === 'comvis_os' ? (self::ORDEM_DO_TIPO[(string) $request->string('os_tipo', 'comvis_os')] ?? $tabela) : $tabela;
-            if (! $this->alcanca($request->input($campo), $tabela, $lojas, $businessId)) {
-                return false;
+            foreach ($tabela === 'comvis_os' ? $ordens : [$tabela] as $de) {
+                if (! $this->alcanca($request->input($campo), $de, $lojas, $businessId)) {
+                    return false;
+                }
             }
         }
 
@@ -230,7 +245,13 @@ final class LojaPermitida
 
             return $ordem === null || (int) $de->os_id === 0 || $this->umAlcanca((int) $de->os_id, $ordem, $lojas, $businessId);
         }
-        if ($tabela === 'comvis_visitas') { // a visita segue o orçamento que nasceu dela
+        if ($tabela === 'comvis_fotos') {
+            $f = DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->first(['dono', 'dono_id']);
+            $dono = self::DONO_DA_FOTO[(string) $f?->dono] ?? null;
+
+            return $dono === null || $this->umAlcanca((int) $f->dono_id, $dono, $lojas, $businessId);
+        }
+        if (in_array($tabela, ['comvis_visitas', 'comvis_orcamento_itens'], true)) { // a visita segue o orçamento que nasceu dela; o item, o orçamento dele
             $orcamento = (int) DB::table($tabela)->where('business_id', $businessId)->where('id', $id)->value('orcamento_id');
 
             return $orcamento === 0 || $this->umAlcanca($orcamento, 'comvis_orcamentos', $lojas, $businessId);
