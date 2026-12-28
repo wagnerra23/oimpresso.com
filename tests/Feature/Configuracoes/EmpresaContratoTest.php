@@ -620,3 +620,39 @@ test('UC-EMP-17 App das lojas: a aba traz os ajustes do serviço, desmarcar grav
     $this->post('/business/update', empFormData($corpo))->assertSessionHas('status.success', 1);
     expect($ajustes::paraEmpresa($this->business->id)['app_biometria_login'])->toBeTrue();
 });
+
+test('UC-EMP-29 Vendas: "Vender peça reservada" desligado grava o bloqueio, e salvar sem mexer preserva a chave e o resto', function () {
+    $peca = app(\App\Services\Estoque\PecaReservada::class);
+    $outro = $this->seededSupportClientTenant();
+    $posOutro = DB::table('business')->where('id', $outro->id)->value('pos_settings');
+    DB::table('business')->where('id', $this->business->id)->update(['pos_settings' => json_encode([
+        'allow_overselling' => '1', 'stripe_public_key' => 'pk_publica_98', 'stripe_secret_key' => 'sk_segredo_98', 'cash_denominations' => '100,50',
+    ])]);
+
+    // Sem a chave: deixa vender. Salvar sem mexer não cria a chave.
+    expect($peca->bloqueia($this->business->id))->toBeFalse();
+    $this->post('/business/update', empFormData(empCorpo($this)))->assertSessionHas('status.success', 1);
+    $antes = empLinha($this->business->id);
+    expect($peca->bloqueia($this->business->id))->toBeFalse();
+    expect($antes['pos_settings'])->toHaveKey('allow_overselling');
+
+    // Desligar o interruptor manda '1' na chave do bloqueio; só ela muda.
+    $corpo = empCorpo($this);
+    $corpo['pos_settings'][$peca::CHAVE] = '1';
+    $this->post('/business/update', empFormData($corpo))->assertSessionHas('status.success', 1);
+    expect($peca->bloqueia($this->business->id))->toBeTrue();
+    $ligado = empLinha($this->business->id);
+    expect(collect($ligado['pos_settings'])->except($peca::CHAVE)->all())->toEqual(collect($antes['pos_settings'])->except($peca::CHAVE)->all());
+
+    // Salvar de novo sem mexer: a linha inteira fica igual.
+    $this->post('/business/update', empFormData(empCorpo($this)))->assertSessionHas('status.success', 1);
+    expect(empLinha($this->business->id))->toEqual($ligado);
+    expect($ligado['pos_settings']['stripe_secret_key'])->toBe('sk_segredo_98');
+    expect(DB::table('business')->where('id', $outro->id)->value('pos_settings'))->toBe($posOutro);
+
+    // Ligar de novo tira a chave (a tela manda null).
+    $corpo = empCorpo($this);
+    $corpo['pos_settings'][$peca::CHAVE] = null;
+    $this->post('/business/update', empFormData($corpo))->assertSessionHas('status.success', 1);
+    expect($peca->bloqueia($this->business->id))->toBeFalse();
+});

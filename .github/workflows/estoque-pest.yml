@@ -231,6 +231,8 @@ jobs:
               - 'tests/Feature/Stock/**'
               # US-ESTOQUE-002 — contagem de inventário (serviço + migration SOB TESTE).
               - 'app/Services/Estoque/**'
+              - 'app/Services/Loja/SeparacaoDaLoja.php'
+              - 'app/Http/Controllers/Sells/PecasReservadasController.php'
               # US-ESTOQUE-004 — reserva da venda (arquivos SOB TESTE).
               - 'app/Domain/Fsm/SideEffects/ReservarEstoque.php'
               - 'app/Observers/ReservaDaVendaObserver.php'

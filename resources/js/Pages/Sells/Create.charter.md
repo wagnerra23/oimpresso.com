@@ -8,7 +8,7 @@ status: live
 last_validated: "2026-06-02"
 parent_module: Sells
 related_adrs: [110, 107, 104, 93, 105]
-related_us: [US-SELL-001, US-SELL-007, US-SELL-008]
+related_us: [US-SELL-001, US-SELL-007, US-SELL-008, US-SELL-088]
 tier: A
 charter_version: 2
 ---
@@ -134,3 +134,9 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 ## 2026-12-24 · Aviso de venda sem estoque
 
 - A linha avisa quando a venda leva mais do que a busca mostrou de saldo na loja (`_components/AvisoSemSaldo.tsx`). Só texto: não trava nem muda valor; quem decide se grava é o servidor (UC-VLOJ-608).
+
+## 2026-12-28 · Peça reservada (US-SELL-088)
+
+- A linha com reserva de outra venda ou OS mostra "7 disponíveis, 3 reservadas" e avisa quando a venda passa do disponível (`@/Components/shared/AvisoPecaReservada`, dados de `GET /sells/pecas-reservadas`). Sem reserva, nada muda na tela.
+- A tela nunca trava. Só a empresa que desliga "Vender peça reservada" na Configuração da empresa tem a venda recusada, e quem recusa é o servidor, na trava que já guardava a peça da cliente (`SeparacaoDaLoja::guardadas`, UC-VLOJ-532).
+- Pedido do [W] em 2026-12-28. Casos: UC-SRES-01 a 11.

@@ -161,6 +161,10 @@ e foi como eu li até [L] corrigir.
 do catálogo (`porSku`, a mesma fonte do `LancarItem`) e isso é leitura, não
 ligação. **Escrever** em outro módulo, não.
 
+### Exceção pedida pelo [W] em 2026-12-28 · peça reservada (US-SELL-088)
+
+O aviso de peça reservada vale para as duas telas de venda. Por isso o mesmo pedido tocou `Create.tsx`, `SellPosController` (`store`, `update`, conversão de orçamento) e a trava de peça guardada, que é de estoque. O componente e a consulta ficam em `resources/js/Components/shared/`, e não em `_components` de nenhuma das duas, então a fronteira do UC-V303 segue de pé. A V3 só lê (UC-V451).
+
 ---
 
 ## Automation Anti-hooks

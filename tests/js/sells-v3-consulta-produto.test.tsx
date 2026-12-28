@@ -1,7 +1,7 @@
 /**
  * Venda V3 — "Consultar produto… F3" abre a consulta em tabela e lança o item escolhido.
  *
- * @covers-us UC-V412
+ * @covers-us UC-V412 · UC-V451
  *
  * Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`. A consulta não tem
  * busca própria: usa a do passo 2 (catálogo da cena; gravando, `/products/list`). Gravando,
@@ -162,5 +162,43 @@ describe('UC-V412 · consultar produto em tabela', () => {
     // A rota de categorias recebe só o id que a busca achou; o preço segue o da busca.
     const urlCategorias = fetchFalso.mock.calls.map((c) => String(c[0])).find((u) => u.includes('categorias-de-produtos'));
     expect(urlCategorias).toContain('ids%5B%5D=7');
+  });
+});
+
+describe('UC-V451 · peça reservada para outra venda ou OS', () => {
+  const reserva = { disponivel: 7, reservado: 3, limite: 7, texto: '7 disponíveis, 3 reservadas', aviso: 'A venda leva mais do que o disponível: parte desta peça está reservada para outra venda ou OS.' };
+  const abrirLancamento = async (pecas: Record<string, unknown>) => {
+    const fetchFalso = vi.fn().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => {
+        if (String(url).includes('/sells/pecas-reservadas')) return { pecas };
+        if (String(url).includes('categorias-de-produtos')) return { categorias: {} };
+        return [{ product_id: 7, variation_id: 70, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1, qty_available: 10, selling_price: 25, sub_sku: 'BAN-1', unit: 'un' }];
+      },
+    }));
+    vi.stubGlobal('fetch', fetchFalso);
+    render(<SellsCreateV3 businessId={98} cena={cena} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
+    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
+    fireEvent.click(await within(consulta()).findByRole('button', { name: 'Lançar Banner lona' }));
+    await screen.findByRole('heading', { name: 'Lançar Banner lona' });
+    const chamadas = () => fetchFalso.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/sells/pecas-reservadas'));
+    await vi.waitFor(() => expect(chamadas().length).toBeGreaterThan(0));
+    return chamadas;
+  };
+
+  it('o lançamento mostra a conta e avisa quando a quantidade passa do disponível', async () => {
+    const chamadas = await abrirLancamento({ 70: reserva });
+    expect(await screen.findByText('7 disponíveis, 3 reservadas')).toBeTruthy();
+    expect(chamadas()[0]).toContain('location_id=1');
+    expect(chamadas()[0]).toContain('variacoes%5B%5D=70');
+    expect(screen.queryByText(reserva.aviso)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Quantidade/), { target: { value: '8' } });
+    expect(await screen.findByText(reserva.aviso)).toBeTruthy();
+  });
+
+  it('sem reserva, nada aparece', async () => {
+    await abrirLancamento({});
+    expect(screen.queryByText(/reservadas?/)).toBeNull();
   });
 });

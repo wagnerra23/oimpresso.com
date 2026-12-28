@@ -938,7 +938,7 @@ class SellPosController extends Controller
                     //update product stock
                     $this->productUtil->travarSaldos($this->productUtil->variacoesDoPedido($input['products']), [$input['location_id']]); // UC-VLOJ-25
                     $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
-                    $guardadas = $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id); // UC-VLOJ-532
+                    $guardadas = $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id, (int) ($input['repair_job_sheet_id'] ?? 0)); // UC-VLOJ-532 · US-SELL-088
                     foreach ($input['products'] as $product) {
                         $decrease_qty = $this->productUtil
                             ->num_uf($product['quantity']);
@@ -1580,6 +1580,7 @@ class SellPosController extends Controller
         //Added check because $users is of no use if enable_contact_assign if false
         $users = config('constants.enable_contact_assign') ? User::forDropdown($business_id, false, false, false, true) : [];
         $only_payment = request()->segment(2) == 'payment';
+        app(\App\Services\Estoque\PecaReservada::class)->nasLinhas((int) $business_id, (int) $location_id, $sell_details, (int) $transaction->id, (int) ($transaction->getAttribute('repair_job_sheet_id') ?? 0)); // US-SELL-088
 
         return view('sale_pos.edit')
             ->with(compact('business_details', 'taxes', 'payment_types', 'walk_in_customer',
@@ -2120,7 +2121,7 @@ class SellPosController extends Controller
                 // UC-VLOJ-532: lido antes de as linhas mexerem no saldo.
                 $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
                 $guardadas = $transaction->type == 'sell' && $transaction->status == 'final'
-                    ? $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id) : [];
+                    ? $separacao->guardadas((int) $business_id, (int) $input['location_id'], $this->productUtil->variacoesDoPedido($input['products']), (int) $transaction->id, (int) ($input['repair_job_sheet_id'] ?? $transaction->getAttribute('repair_job_sheet_id') ?? 0)) : [];
 
                 //Update Sell lines
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, manter_ausentes: $manterAusentes);
@@ -2481,6 +2482,11 @@ class SellPosController extends Controller
 
         if (!isset($product->quantity_ordered)) {
             $product->quantity_ordered = $quantity;
+        }
+
+        // US-SELL-088: peça com reserva de outra venda ou OS leva a conta e o aviso na linha. Pedido de venda não baixa estoque.
+        if (!$is_sales_order) {
+            app(\App\Services\Estoque\PecaReservada::class)->nasLinhas((int) $business_id, (int) $location_id, [$product], (int) request()->input('venda_id', 0));
         }
 
         $product->secondary_unit_quantity = !isset($product->secondary_unit_quantity) ? 0 : $product->secondary_unit_quantity;
@@ -3779,6 +3785,11 @@ class SellPosController extends Controller
             // uma vez só (decisão [W] 2026-11-26).
             app(\App\Services\Sells\ReservaConsumidaDaVenda::class)->devolver((int) $business_id, (int) $transaction->id);
 
+            // US-SELL-088: o orçamento que vira venda obedece à mesma escolha da empresa. Só com ela: as chaves da loja seguem como eram aqui.
+            $separacao = app(\App\Services\Loja\SeparacaoDaLoja::class);
+            $guardadas = app(\App\Services\Estoque\PecaReservada::class)->bloqueia((int) $business_id)
+                ? $separacao->guardadas((int) $business_id, (int) $transaction->location_id, $this->variacoesDaVenda($transaction), (int) $transaction->id, (int) ($transaction->getAttribute('repair_job_sheet_id') ?? 0)) : [];
+
             //update product stock
             foreach ($transaction->sell_lines as $sell_line) {
                 $decrease_qty = $sell_line->quantity;
@@ -3814,6 +3825,13 @@ class SellPosController extends Controller
                             $transaction->location_id
                         );
                 }
+            }
+            try {
+                $separacao->conferirGuardadas($guardadas);
+            } catch (\App\Services\Loja\LojaException $e) {
+                DB::rollBack();
+
+                return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
             }
 
             //Update payment status
@@ -3883,6 +3901,18 @@ class SellPosController extends Controller
         return redirect()
             ->action([\App\Http\Controllers\SellController::class, 'index'])
             ->with('status', $output);
+    }
+
+    /**
+     * As variações que a venda gravada baixa, com as peças dos kits.
+     *
+     * @return list<int>
+     */
+    private function variacoesDaVenda(Transaction $venda): array
+    {
+        return $venda->sell_lines->pluck('variation_id')
+            ->merge($venda->sell_lines->flatMap(fn ($l) => $l->product->type === 'combo' ? array_column((array) $l->variations->combo_variations, 'variation_id') : []))
+            ->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
     }
 
     /**
