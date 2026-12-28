@@ -272,6 +272,41 @@ it('alterar: o dono grava o novo valor e registra antes → depois; liquidado 40
     appAcao($this, 'PATCH', (string) $pago, $corpo)->assertStatus(409);
 });
 
+/** O corpo que o app manda ao salvar sem mexer: o que o detalhe mostrou. */
+function appAcaoComoVeio($test, int $id, array $extra = []): array
+{
+    $d = $test->getJson("/api/app/financeiro/lancamentos/{$id}")->assertOk()->json();
+
+    return $extra + ['descricao' => $d['descricao'], 'contato_id' => $d['parte_id'], 'valor' => $d['valor'], 'vencimento' => $d['vencimento'], 'emissao' => $d['emissao'],
+        'competencia' => $d['competencia'], 'forma_pagamento' => $d['forma_pagamento'], 'conta_id' => $d['conta_id'], 'plano_codigo' => $d['plano_codigo'],
+        'documento' => $d['documento'], 'nf_numero' => $d['nf_numero'], 'observacao' => $d['observacao'], 'contrato' => $d['contrato']];
+}
+
+it('UC-FUNI-38 · alterar pelo app não desliga a conta da venda: sem mexer nada muda; trocar a pessoa troca só o nome', function () {
+    $pessoa = fn (string $nome) => (int) DB::table('contacts')->insertGetId(['business_id' => $this->tenant->id, 'type' => 'customer', 'name' => $nome, 'mobile' => '0',
+        'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    [$ana, $bia] = [$pessoa('Ana Fictícia'), $pessoa('Bia Fictícia')];
+    $gravado = fn (int $id) => collect((array) DB::table('fin_titulos')->find($id))->except(['updated_at', 'updated_by'])
+        ->put('metadata', json_decode((string) DB::table('fin_titulos')->where('id', $id)->value('metadata'), true))->all();
+    $daVenda = appAcaoTitulo($this, 10000, ['cliente_id' => $ana, 'cliente_descricao' => 'Ana Fictícia · #V-900123', 'origem' => 'venda', 'origem_id' => 900123,
+        'metadata' => json_encode(['cross_link' => '#V-900123'])]);
+    $mensalidade = appAcaoTitulo($this, 20000, ['cliente_id' => $ana, 'cliente_descricao' => 'Ana Fictícia · Sistema Básico · RB-7', 'metadata' => json_encode(['origem_tipo' => 'recurring'])]);
+    $aMao = appAcaoTitulo($this, 30000, ['cliente_id' => $ana, 'cliente_descricao' => 'Ana Fictícia']);
+
+    foreach ([$daVenda, $mensalidade, $aMao] as $id) {
+        $antes = $gravado($id);
+        appAcao($this, 'PATCH', (string) $id, appAcaoComoVeio($this, $id))->assertOk();
+        expect($gravado($id))->toBe($antes);
+    }
+
+    foreach ([[$daVenda, 'Bia Fictícia · #V-900123', '#V-900123'], [$aMao, 'Bia Fictícia', null]] as [$id, $comBia, $semPessoa]) {
+        appAcao($this, 'PATCH', (string) $id, appAcaoComoVeio($this, $id, ['contato_id' => $bia]))->assertOk();
+        expect(DB::table('fin_titulos')->where('id', $id)->value('cliente_descricao'))->toBe($comBia);
+        appAcao($this, 'PATCH', (string) $id, appAcaoComoVeio($this, $id, ['contato_id' => null]))->assertOk();
+        expect(DB::table('fin_titulos')->where('id', $id)->value('cliente_descricao'))->toBe($semPessoa);
+    }
+});
+
 it('excluir e reativar: sai e volta das somas; motivo no detalhe; liquidado e lançamento de venda não se excluem', function () {
     $id = appAcaoTitulo($this, 25000);
     $antes = appAcaoRetrato($this);

@@ -442,13 +442,20 @@ class FinanceiroLancamentoAcoesController extends Controller
         $meta = (array) ($t->metadata ?? []);
         foreach (['descricao' => trim((string) $d['descricao']), 'documento' => $txt($d['documento'] ?? null),
             'nfe_numero' => $txt($d['nf_numero'] ?? null), 'contrato' => $txt($d['contrato'] ?? null)] as $k => $val) {
-            if ($val === null) {
+            // O que a tela completou ("Título R-00005", o número no lugar do documento) e voltou igual não foi digitado: não se grava.
+            $completado = ! isset($meta[$k]) && $val === ($antes[['nfe_numero' => 'nf_numero'][$k] ?? $k] ?? null);
+            if ($val === null || $completado) {
                 unset($meta[$k]);
             } else {
                 $meta[$k] = $val;
             }
         }
         $parte = $contato ? (trim((string) $contato->name) !== '' ? (string) $contato->name : (string) $contato->supplier_business_name) : null;
+        // O texto gravado pode trazer a venda ("Fulana · #V-12") ou a descrição da mensalidade: a mesma pessoa não o troca, e outra
+        // pessoa troca só o nome.
+        $gravado = trim((string) $t->cliente_descricao);
+        $marca = $t->origem_id !== null && preg_match('/#[A-Z]+-' . (int) $t->origem_id . '$/', $gravado, $m) ? $m[0] : null;
+        $mesmaPessoa = $contato !== null && (int) $contato->id === (int) $t->cliente_id && $gravado !== '';
         // Decisão [W] 2026-12-14: valor mudado por quem não é o dono fica pendente; até o dono confirmar vale o
         // valor atual (e a aprovação dele). O resto da alteração grava na hora, como na Visão Unificada.
         $valores = app(ValorDoTituloPeloDono::class);
@@ -463,8 +470,12 @@ class FinanceiroLancamentoAcoesController extends Controller
         }
         $t->fill([
             'cliente_id' => $contato?->id,
-            // Sem pessoa no corpo: mantém o nome digitado de título sem cadastro; se tinha cadastro, a pessoa sai.
-            'cliente_descricao' => $contato !== null ? $parte : ($t->cliente_id === null ? $t->cliente_descricao : null),
+            // Sem pessoa no corpo: mantém o nome digitado de título sem cadastro; se tinha cadastro, a pessoa sai e a venda fica.
+            'cliente_descricao' => match (true) {
+                $mesmaPessoa, $contato === null && $t->cliente_id === null => $t->cliente_descricao,
+                $contato === null => $marca,
+                default => $marca === null ? $parte : mb_substr((string) $parte, 0, 200) . " · {$marca}",
+            },
             'valor_total' => $valor,
             'valor_aberto' => $valor,
             'vencimento' => $d['vencimento'],
