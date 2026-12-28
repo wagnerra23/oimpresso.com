@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Connector\Http\Controllers;
 
+use App\Business;
 use App\Utils\Util;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
 use Modules\Connector\Entities\WebhookDestino;
 use Modules\Connector\Http\Requests\StoreWebhookDestinoRequest;
+use Modules\Connector\Services\WebhookSaida\PainelWebhooks;
 use Throwable;
 
 /**
@@ -20,6 +24,21 @@ use Throwable;
  */
 class WebhookDestinoController extends Controller
 {
+    /** A mesma aba, para o administrador da empresa: só os destinos dela. */
+    public function index(PainelWebhooks $painel): Response
+    {
+        $empresa = (int) request()->session()->get('user.business_id');
+        abort_unless(config('app.env') !== 'demo' && WebhookDestino::podeGerir(auth()->user(), $empresa), 403, 'Unauthorized action.');
+
+        return Inertia::render('Api/Avisos', [
+            'webhooks' => $painel->daEmpresa($empresa),
+            'webhook_eventos' => $painel->eventos(),
+            'empresa' => ['id' => $empresa, 'nome' => (string) Business::whereKey($empresa)->value('name')],
+            // Mesma regra do painel da plataforma: só gasta quando a tela pede.
+            'webhook_segredo' => fn () => session()->pull('connector_webhook_segredo'),
+        ]);
+    }
+
     public function store(StoreWebhookDestinoRequest $request): RedirectResponse
     {
         $segredo = Str::random(40);
@@ -43,7 +62,7 @@ class WebhookDestinoController extends Controller
     /** Desativa, não apaga: o histórico de avisos fica. */
     public function destroy(int $id): RedirectResponse
     {
-        abort_unless(config('app.env') !== 'demo' && auth()->user()->can('superadmin'), 403, 'Unauthorized action.');
+        abort_unless(config('app.env') !== 'demo' && WebhookDestino::podeGerir(auth()->user(), (int) request()->session()->get('user.business_id')), 403, 'Unauthorized action.');
 
         // Tier 0: só encontra destino da empresa da sessão.
         $destino = WebhookDestino::query()

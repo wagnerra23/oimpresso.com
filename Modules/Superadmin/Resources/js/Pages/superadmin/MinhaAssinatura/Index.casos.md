@@ -82,4 +82,12 @@ passou e cada módulo que deixa de ter.
 
 Status: 🧪
 
-> 2026-12-25 · [CC] revalidado (bump `last_run`): entraram os UC-SAMA-07, 09 e 10; `SuperadminMinhaAssinaturaContratoTest`, `TrocaDePlanoTest` e `RegrasPorEmpresaTest` verdes. Os testes de navegador rodam só na lane deles.
+## UC-SAMA-12 · Plano vencido só lê, por qualquer caminho · `must`
+
+**Dado** a regra de somente leitura ligada pela plataforma para essa empresa (nasce desligada) e o plano vencido **Quando** ela
+grava pela tela, pela API ou pelo botão antigo de ativar cliente **Então** recebe o aviso do plano e nada muda; ler segue
+normal, o programa de mesa também, e ao pagar volta a gravar.
+
+Status: 🧪
+
+> 2026-12-25 · [CC] revalidado (bump `last_run`): entraram os UC-SAMA-07, 09, 10 e 12; `SuperadminMinhaAssinaturaContratoTest`, `TrocaDePlanoTest` e `RegrasPorEmpresaTest` verdes. Os testes de navegador rodam só na lane deles.

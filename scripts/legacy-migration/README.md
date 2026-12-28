@@ -7,7 +7,7 @@ Padrão **Strangler Fig + Anticorruption Layer** (Evans 2003 / Fowler 2004) com
 
 ## Status
 
-**Em uso.** `migrar-tudo.py` roda a carga inteira (contas, empresa, clientes, produtos, vendas, financeiro, notas, estoque e compras) e `conferir-carga.py` confere o resultado. Fica fora da carga: materiais e preços por m² da gráfica (`comvis_materiais`).
+**Em uso.** `migrar-tudo.py` roda a carga inteira (contas, empresa, clientes, produtos, vendas, financeiro, notas, estoque e compras) e `conferir-carga.py` confere o resultado. Antes dela, `simular-carga-completa.py` mostra o que entraria, mudaria e ficaria de fora, sem gravar. Fica fora da carga: materiais e preços por m² da gráfica (`comvis_materiais`).
 
 Plano original (sessão 2026-05-09):
 

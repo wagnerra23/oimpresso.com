@@ -16,7 +16,7 @@ final class VersaoDoApp
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $minima = trim((string) config('acesso.app_versao_minima'));
+        $minima = (string) app(\App\Services\Acesso\RegrasDaPlataforma::class)->valor('app_versao_minima');
         $minha = preg_replace('/[^0-9.].*$/', '', trim((string) $request->header('X-App-Versao')));
         if ($minima === '' || ($minha !== '' && version_compare((string) $minha, $minima, '>='))) {
             return $next($request);

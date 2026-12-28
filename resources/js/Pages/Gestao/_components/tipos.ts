@@ -11,6 +11,8 @@ export interface Campo {
   opcoes?: Opcao[];
   busca?: string;
   aceita?: string;
+  /** Endereço (com `{id}`) de onde o campo vem preenchido quando o formulário abre. */
+  carrega?: string;
 }
 export interface Acao {
   chave: string;
@@ -33,7 +35,7 @@ export type Bloco =
   | { tipo: 'filtros'; campos: Campo[]; valores: Record<string, Valor> }
   | { tipo: 'formulario'; titulo: string; ajuda?: string; acao: Acao }
   | { tipo: 'quadro'; id: string; colunas: { titulo: string; total: number; cartoes: { id: number; titulo: string; texto?: string; href: string; selo?: { texto: string; tom: Tom } | null }[] }[]; acao?: Acao | null }
-  | { tipo: 'texto'; titulo: string; texto: string; copiar?: boolean; link?: { rotulo: string; href: string } };
+  | { tipo: 'texto'; titulo: string; texto: string; copiar?: boolean; link?: { rotulo: string; href: string } | null; tom?: Tom | null; novo?: boolean };
 export interface Tela {
   titulo: string;
   descricao?: string;

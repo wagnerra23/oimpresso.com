@@ -20,11 +20,12 @@ final class ModuloDoPlano
 {
     /** Pasta do módulo => chave no pacote. Módulo com porta própria (Compras, Vestuário...) fica com a dele. */
     public const MODULOS = [
-        'AssetManagement' => 'assetmanagement_module', 'Crm' => 'crm_module', 'Essentials' => 'essentials_module',
-        'Financeiro' => 'financeiro_module', 'Fiscal' => 'fiscal_module', 'KB' => 'kb_module',
+        'AssetManagement' => 'assetmanagement_module', 'Auditoria' => 'auditoria_module', 'Crm' => 'crm_module', 'Essentials' => 'essentials_module',
+        'Financeiro' => 'financeiro_module', 'Fiscal' => 'fiscal_module', 'Jana' => 'jana_module', 'KB' => 'kb_module',
         'Manufacturing' => 'manufacturing_module', 'NFSe' => 'nfse_module', 'OficinaAuto' => 'oficina_auto_module',
-        'Ponto' => 'ponto_module', 'Producao' => 'producao_module', 'ProductCatalogue' => 'productcatalogue_module',
-        'Repair' => 'repair_module', 'Spreadsheet' => 'spreadsheet_module', 'Whatsapp' => 'whatsapp_module',
+        'PaymentGateway' => 'paymentgateway_module', 'Ponto' => 'ponto_module', 'Producao' => 'producao_module', 'ProductCatalogue' => 'productcatalogue_module',
+        'RecurringBilling' => 'recurringbilling_module', 'Repair' => 'repair_module', 'Spreadsheet' => 'spreadsheet_module',
+        'VozDoCliente' => 'vozdocliente_module', 'Whatsapp' => 'whatsapp_module',
         'Woocommerce' => 'woocommerce_module',
     ];
 

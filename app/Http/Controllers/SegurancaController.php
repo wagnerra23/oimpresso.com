@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Acesso\AcessoDoAplicativo;
 use App\Services\Acesso\Aparelhos;
 use App\Services\Acesso\ConferenciaDeSeguranca;
 use App\Services\Acesso\ConflitosDeFuncao;
@@ -40,7 +41,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class SegurancaController extends Controller
 {
     /** Regras de sim ou não que a própria empresa liga; as da plataforma não entram aqui. */
-    private const CONFERENCIAS = ['conferir_leituras', 'conferir_loja', 'conferir_jana', 'conferir_funcao_de_terceiros', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo', 'copia_dos_dados', 'pedir_senha_de_novo', 'auditar_leitura', 'contar_uso', 'proprio_limite', 'senha_em_todo_cadastro', 'menu_segue_permissao', 'varias_empresas'];
+    private const CONFERENCIAS = ['conferir_leituras', 'conferir_loja', 'conferir_jana', 'conferir_funcao_de_terceiros', 'separar_tarefas', 'encerrar_outros_ao_trocar_senha', 'avisar_lugar_novo', 'copia_dos_dados', 'pedir_senha_de_novo', 'auditar_leitura', 'contar_uso', 'proprio_limite', 'senha_em_todo_cadastro', 'menu_segue_permissao', 'varias_empresas'];
 
     public function __construct(
         private readonly RegrasDaEmpresa $regras,
@@ -65,6 +66,7 @@ final class SegurancaController extends Controller
             'entradas' => Inertia::defer(fn () => $this->historico->consulta($biz, $this->filtros($request))->paginate(30)->withQueryString(), 'uso'),
             'alertas' => Inertia::defer(fn () => $this->historico->alertas($biz), 'uso'),
             'suporte' => Inertia::defer(fn () => ['fechado' => $this->suporte->fechada($biz), 'entradas' => $this->suporte->entradas($biz)], 'uso'),
+            'avisos_proprios' => $this->regras->vale('avisos_proprios', $biz),
             'copia_ligada' => CopiaDosDados::ligada($biz),
             'copias' => Inertia::defer(fn () => app(CopiaDosDados::class)->de($biz), 'uso'),
             // Quem pode o quê: só vem no partial reload que pergunta por uma pessoa ou por uma permissão.
@@ -108,8 +110,11 @@ final class SegurancaController extends Controller
         }
         $depois = $this->regras->salvar($biz, $dados);
         app(RegistroDeAcesso::class)->mudou(\App\Business::findOrFail($biz), 'regra_de_acesso_alterada', $antes, $depois, $biz);
+        $mudouOCodigo = [$antes['segundo_fator'], $antes['segundo_fator_funcoes']] != [$depois['segundo_fator'], $depois['segundo_fator_funcoes']];
+        $n = $mudouOCodigo && $depois['segundo_fator'] !== 'livre' ? AcessoDoAplicativo::encerrarSemCodigo($biz) : 0;
 
-        return response()->json(['success' => true, 'msg' => 'Regras salvas.', 'regras' => $depois]);
+        return response()->json(['success' => true, 'regras' => $depois,
+            'msg' => 'Regras salvas.'.($n > 0 ? ' '.($n === 1 ? '1 acesso do aplicativo foi encerrado' : "{$n} acessos do aplicativo foram encerrados").': a pessoa entra de novo com o código.' : '')]);
     }
 
     /** O sim do cliente para o suporte entrar, com hora para acabar. Zero encerra já. */

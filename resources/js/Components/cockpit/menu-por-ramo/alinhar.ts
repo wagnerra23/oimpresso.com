@@ -77,7 +77,7 @@ function encostar(el: Element, area: Area, fundo = 0): void {
     if (!inteiro || pintado(cs) || el.tagName === 'TABLE' || cs.listStyleType !== 'none' && /^[OU]L$/.test(el.tagName)) return;
     if (pl > 0 && pl <= MARGEM_DE_TELA) mudar(el, 'paddingLeft', '0px');
     if (pr > 0 && pr <= MARGEM_DE_TELA && Math.abs(dir - area.recuo) <= 0.5) mudar(el, 'paddingRight', '0px');
-    if (fundo < 3) filhos().forEach((f) => encostar(f, area, fundo + 1));
+    if (fundo < 3) [...el.children].forEach((f) => encostar(f, area, fundo + 1));
     return;
   }
   // Margem por fora.
