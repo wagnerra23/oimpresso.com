@@ -358,7 +358,7 @@ describe('menu por ramo na tela antiga', () => {
 
 it('UC-SHELL-26 · o título da tela antiga sobe para a faixa com o nome da aba, sem a frase fixa, e o papel segue com ele', async () => {
   document.body.innerHTML = '<div class="cabecalho-antigo"><div><div><button>Avisos</button></div></div></div><section class="content-header"><h1>Impostos <small>Gerenciar</small><span id="ajuda">?</span></h1></section>';
-  const { tituloNaFaixa } = await import('@/menu-na-tela-antiga');
+  const { tituloNaFaixa } = await import('@/Components/cockpit/menu-por-ramo/titulo-na-faixa');
   tituloNaFaixa({ title: 'Configurações', suffix: ' · Impostos' });
   const naFaixa = document.querySelector('.cabecalho-antigo h1')!;
   expect(naFaixa.textContent).toBe('Configurações · Impostos ?');
