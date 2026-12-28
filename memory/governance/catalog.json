@@ -2575,6 +2575,13 @@
       "desc": "ÚNICO leitor entre empresas, só para o superadmin: associadas ativas, contagem de planos ativos, plano e módulos ligados por associação; nenhum nome de pessoa, nada clínico — ADR 0464 D4 · ADR 0469"
     },
     {
+      "id": "component:Associacoes/AlimentosDoadosController + AlimentosDoados",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AlimentosDoadosController + AlimentosDoados",
+      "desc": "alimento doado com validade, cesta, família (nome cifrado) e prestação de contas ao doador, em /associacoes/gestao/alimentos — US-ASSOC-061"
+    },
+    {
       "id": "component:Associacoes/AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
       "type": "component",
       "module": "Associacoes",
@@ -2734,6 +2741,13 @@
       "module": "Associacoes",
       "name": "EmpresaDaAssociacao",
       "desc": "único caminho para criar a empresa da associação (dossiê e demonstração), termina no VinculoDaAssociacao — #11766, ADR 0463 D1 / 0464 D3"
+    },
+    {
+      "id": "component:Associacoes/EmprestimosController + EmprestimosAoAssociado",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EmprestimosController + EmprestimosAoAssociado",
+      "desc": "bem do Patrimônio emprestado a associado ativo, em /associacoes/gestao/emprestimos — US-ASSOC-062"
     },
     {
       "id": "component:Associacoes/EntidadeDossieController + DossieDaEntidade",
@@ -13604,6 +13618,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:AssetManagement",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Cadastro e saldo dos bens emprestados"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Direitos",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -13691,6 +13712,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Arquivo do documento (estatuto, ata, certidão)"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:AssetManagement",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Cadastro e saldo dos bens emprestados"
     },
     {
       "from": "module:Associacoes",
@@ -13790,6 +13818,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/AgregadoDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/AlimentosDoadosController + AlimentosDoados",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13940,6 +13974,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/EmpresaDaAssociacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EmprestimosController + EmprestimosAoAssociado",
       "type": "hasComponent",
       "source": "contains"
     },
