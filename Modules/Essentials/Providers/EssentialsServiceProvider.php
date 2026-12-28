@@ -48,17 +48,8 @@ class EssentialsServiceProvider extends ServiceProvider
             // é do Ponto (D1 [W] 2026-09-05; ADR 0014 emenda). Ele fazia uma query em
             // essentials_attendances a cada página renderizada.
 
-            view::composer(['essentials::attendance.clock_in_clock_out_modal',
-            'essentials::attendance.create', ], function ($view) {
-                $util = new \App\Utils\Util();
-                $ip_address = $util->getUserIpAddr();
-
-                $settings = session()->get('business.essentials_settings');
-                $settings = ! empty($settings) ? json_decode($settings, true) : [];
-                $is_location_required = ! empty($settings['is_location_required']) ? true : false;
-
-                $view->with(compact('ip_address', 'is_location_required'));
-            });
+            // O composer de `attendance.clock_in_clock_out_modal`/`attendance.create` saiu com
+            // essas views (Essentials lote 8): só o AttendanceController, removido, as renderizava.
 
         $this->registerScheduleCommands();
     

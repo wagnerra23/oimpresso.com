@@ -13,7 +13,8 @@ use App\Scopes\ScopeByBusiness;
 /**
  * Auto clock-out de funcionários que esqueceram de bater a saída.
  *
- * Agendado `everyThirtyMinutes` (apenas env=live) via EssentialsServiceProvider::registerScheduleCommands().
+ * NÃO está agendado: o agendamento saiu em 2026-09-05 (ADR 0014 emenda, D1 [W] — a presença cedeu
+ * ao Ponto; ver EssentialsServiceProvider::registerScheduleCommands()). Roda só sob demanda.
  *
  * ⚠️ Multi-tenant Tier 0 (ADR 0093): este command roda em CLI, SEM auth()/session(),
  * então o global scope `ScopeByBusiness` NÃO filtra nada (ver ScopeByBusiness::apply()
@@ -60,6 +61,7 @@ class AutoClockOutUser extends Command
             // withoutGlobalScope: em CLI o scope já é no-op, mas explicitar documenta
             // a intenção e mantém o command correto se um dia rodar em contexto autenticado.
             // CLI multi-tenant (ADR 0093): escopo aplicado manualmente por business no loop.
+            // SUPERADMIN: varredura cross-business de quem tem auto clock-out; só lê business_id.
             $businessIds = Shift::withoutGlobalScope(ScopeByBusiness::class)
                 ->where('is_allowed_auto_clockout', 1)
                 ->whereNotNull('auto_clockout_time')
@@ -89,6 +91,7 @@ class AutoClockOutUser extends Command
                     // Funcionários ainda "clocados" (sem clock_out_time) cujo shift do
                     // PRÓPRIO business tem auto_clockout_time dentro da janela [agora, agora+30min].
                     // Escopo explícito por business_id nas DUAS tabelas (attendance + shift).
+                    // SUPERADMIN: CLI sem sessão; o isolamento é o where explícito em business_id abaixo.
                     $pendentes = EssentialsAttendance::withoutGlobalScope(ScopeByBusiness::class)
                         ->where('essentials_attendances.business_id', $businessId)
                         ->join('essentials_shifts as es', 'essentials_attendances.essentials_shift_id', '=', 'es.id')

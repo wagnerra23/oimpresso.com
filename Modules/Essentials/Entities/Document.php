@@ -32,7 +32,6 @@ class Document extends Model
      * pode citar PII por convenção (ex: "rg-fulano.pdf"). Logamos apenas metadata
      * (status/sharing/timestamps), nunca conteúdo.
      *
-     * @see Modules\Essentials\Config\retention.php
      */
     public function getActivitylogOptions(): LogOptions
     {
