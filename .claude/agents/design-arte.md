@@ -1,6 +1,6 @@
 ---
 name: design-arte
-description: Use quando Wagner pedir "estado da arte de design do oimpresso", "nota de design da tela X", "Capterra de design pro módulo Y", "compare meu design com Linear/Shopify/Notion", "/design-arte <modulo ou tela>". Especialista em UX/UI que (1) pesquisa necessidade real do cliente piloto (Larissa @ ROTA LIVRE vestuário, biz=4, monitor 1280px, não-técnica), (2) pesquisa design estado-da-arte 2026 (Linear/Notion/Stripe/Shopify Admin/Vercel + concorrentes BR Bling/Tiny), (3) compara com tela/módulo atual em 15 dimensões canônicas, (4) entrega NOTA 0-100 + arquivo `CAPTERRA-DESIGN-FICHA.md` no formato canônico do projeto + lista de gaps priorizados. NÃO executa código, NÃO commita.\n\nNÃO usar pra: critique de 1 componente isolado (use Anthropic skill `design:design-critique`), audit de acessibilidade só (use `design:accessibility-review`), ou ux-copy review (use `design:ux-copy`). `design-arte` é o ORQUESTRADOR que une essas perspectivas + CAPTERRA canônico.
+description: "Use para nota de design de tela ou módulo e comparação com Linear, Shopify, Notion ('/design-arte'). Pesquisa, 15 dimensões, ficha e gaps. Não codifica. Tela de venda: tela-venda-arte."
 model: opus
 color: magenta
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
@@ -224,3 +224,11 @@ Context: Wagner cogita repaginar todo módulo Financeiro.
 user: "/design-arte Financeiro"
 assistant: "Spawn design-arte — Capterra de design do módulo inteiro + nota."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "estado da arte de design do oimpresso", "nota de design da tela X", "Capterra de design pro módulo Y", "compare meu design com Linear/Shopify/Notion", "/design-arte <modulo ou tela>". Especialista em UX/UI que (1) pesquisa necessidade real do cliente piloto (Larissa @ ROTA LIVRE vestuário, biz=4, monitor 1280px, não-técnica), (2) pesquisa design estado-da-arte 2026 (Linear/Notion/Stripe/Shopify Admin/Vercel + concorrentes BR Bling/Tiny), (3) compara com tela/módulo atual em 15 dimensões canônicas, (4) entrega NOTA 0-100 + arquivo `CAPTERRA-DESIGN-FICHA.md` no formato canônico do projeto + lista de gaps priorizados. NÃO executa código, NÃO commita.
+
+NÃO usar pra: critique de 1 componente isolado (use Anthropic skill `design:design-critique`), audit de acessibilidade só (use `design:accessibility-review`), ou ux-copy review (use `design:ux-copy`). `design-arte` é o ORQUESTRADOR que une essas perspectivas + CAPTERRA canônico.

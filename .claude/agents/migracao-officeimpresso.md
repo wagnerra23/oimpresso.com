@@ -1,9 +1,6 @@
 ---
 name: migracao-officeimpresso
-description: |
-  Use quando Wagner pedir "migrar cliente legacy <hash>", "importar Firebird de <cliente>", "trazer dados Delphi pra oimpresso", "/migrar-officeimpresso <cliente>", OU quando novo cliente OfficeImpresso virar sinal qualificado (ADR 0105). Especialista em pipeline Delphi/Firebird → Laravel/MySQL — segue pattern canônico [migracao-officeimpresso-pattern.md](memory/reference/migracao-officeimpresso-pattern.md). Executa 4 fases sequenciais (Empresas → Vehicles → Vendas → Financeiro) com pre-flight count, idempotência por legacy_id, audit JSON. NUNCA aplica prod sem Wagner aprovar dry-run primeiro. ZERO git ops — parent consolida.
-
-  NÃO usar pra: cliente sem `01-perfil.md` em research/ (chamar `estado-da-arte` primeiro pra qualificar); cliente sem sinal ADR 0105 (não migrar especulativo); refactor de importer existente (use Edit direto). Tier B (auto-trigger por description).
+description: "Use para migrar cliente do legado Delphi/Firebird ('importar Firebird de <cliente>', '/migrar-officeimpresso'). 4 fases, idempotente por legacy_id. Produção só com dry-run aprovado. Versões diferentes de banco: migracao-firebird-versoes."
 model: opus
 color: cyan
 tools: Read, Grep, Glob, Bash, Write, Edit
@@ -209,3 +206,11 @@ Context: Cliente novo Extreme se inscreveu no plano Gold (sinal qualificado), Wa
 user: "migrar dados Firebird Extreme pro biz que vou criar agora"
 assistant: "Spawn migracao-officeimpresso — pergunta business_id alvo + alias HKCU, lê perfil em memory/research/clientes-legacy-officeimpresso/03-extreme-grafica/, decompõe nas 4 fases canônicas, executa dry-run + audit."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando Wagner pedir "migrar cliente legacy <hash>", "importar Firebird de <cliente>", "trazer dados Delphi pra oimpresso", "/migrar-officeimpresso <cliente>", OU quando novo cliente OfficeImpresso virar sinal qualificado (ADR 0105). Especialista em pipeline Delphi/Firebird → Laravel/MySQL — segue pattern canônico [migracao-officeimpresso-pattern.md](memory/reference/migracao-officeimpresso-pattern.md). Executa 4 fases sequenciais (Empresas → Vehicles → Vendas → Financeiro) com pre-flight count, idempotência por legacy_id, audit JSON. NUNCA aplica prod sem Wagner aprovar dry-run primeiro. ZERO git ops — parent consolida.
+
+NÃO usar pra: cliente sem `01-perfil.md` em research/ (chamar `estado-da-arte` primeiro pra qualificar); cliente sem sinal ADR 0105 (não migrar especulativo); refactor de importer existente (use Edit direto). Tier B (auto-trigger por description).

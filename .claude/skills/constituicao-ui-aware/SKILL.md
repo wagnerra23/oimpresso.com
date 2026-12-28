@@ -1,6 +1,6 @@
 ---
 name: constituicao-ui-aware
-description: Use SEMPRE antes de Edit/Write em qualquer `resources/js/Pages/<X>/*.tsx`, `resources/js/Components/shared/**/*.tsx`, `resources/css/cockpit.css`, `resources/css/inertia.css`, ou ao criar tela nova no projeto. Carrega no contexto antes de codar — (1) Constituição UI v2 — hierarquia 4 camadas Fundações→Shell→PT→Módulo + regra-mestre "pedido vago, pergunta antes" ([ADR UI-0013](../../memory/requisitos/_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md)), (2) Padrão de Tela aplicável (PT-01 Lista pros Index.tsx · drawer 760 pros Edit cadastrais), (3) anti-padrões AP1-AP8 do [PRE-MERGE-UI](../../memory/requisitos/_DesignSystem/PRE-MERGE-UI.md). Substitui leitura repetida desses 3 docs a cada sessão. ATIVA também quando user pede "criar tela X", "tela de Y", "Index do módulo Z", "PT-01 no módulo W", "drawer pra cadastro X", "tocar UI", "mudar visual de Y".
+description: "Use antes de Edit/Write em Pages/*.tsx, Components/shared ou cockpit.css/inertia.css, ou ao criar tela: traz a Constituição UI v2, o Padrão de Tela e o PRE-MERGE-UI."
 tier: B
 auto_trigger: path
 resumo: Constituição UI v2 + PT aplicável + PRE-MERGE-UI antes de Edit em Pages/Components/css ([ADR UI-0013](memory/requisitos/_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md))
@@ -144,3 +144,9 @@ Lê completo em [PRE-MERGE-UI.md](../../memory/requisitos/_DesignSystem/PRE-MERG
 
 **Bump v1.1** quando PT-02..PT-05 forem documentados — atualizar tabela "PT aplicável por tipo de arquivo".
 **Bump v2.0** se UI-0013 for superseded (breaking).
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use SEMPRE antes de Edit/Write em qualquer `resources/js/Pages/<X>/*.tsx`, `resources/js/Components/shared/**/*.tsx`, `resources/css/cockpit.css`, `resources/css/inertia.css`, ou ao criar tela nova no projeto. Carrega no contexto antes de codar — (1) Constituição UI v2 — hierarquia 4 camadas Fundações→Shell→PT→Módulo + regra-mestre "pedido vago, pergunta antes" ([ADR UI-0013](../../memory/requisitos/_DesignSystem/adr/ui/0013-constituicao-ui-v2-camadas.md)), (2) Padrão de Tela aplicável (PT-01 Lista pros Index.tsx · drawer 760 pros Edit cadastrais), (3) anti-padrões AP1-AP8 do [PRE-MERGE-UI](../../memory/requisitos/_DesignSystem/PRE-MERGE-UI.md). Substitui leitura repetida desses 3 docs a cada sessão. ATIVA também quando user pede "criar tela X", "tela de Y", "Index do módulo Z", "PT-01 no módulo W", "drawer pra cadastro X", "tocar UI", "mudar visual de Y".

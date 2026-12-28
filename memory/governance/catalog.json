@@ -1329,6 +1329,13 @@
       "exists": true
     },
     {
+      "id": "adr:0512",
+      "type": "adr",
+      "num": "0512",
+      "slug": "0512-abertura-so-com-o-que-vale-para-toda-tarefa",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -13321,6 +13328,12 @@
     {
       "from": "adr:0503",
       "to": "adr:0277",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0512",
+      "to": "adr:0492",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },

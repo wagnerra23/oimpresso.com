@@ -1,6 +1,6 @@
 ---
 name: officeimpresso-financial-snapshot
-description: ATIVAR quando user pedir "analisar receita do cliente X", "snapshot financeiro de {cliente OfficeImpresso}", "comparar 2 clientes legacy", "/financial-snapshot {cliente}", "rodar análise multi-cliente OfficeImpresso", OU sempre que precisar conectar em banco Firebird de qualquer cliente WR Sistemas legacy pra extrair receita/despesa/inadimplência. Substitui consulta manual em isql + queries ad-hoc. Carrega o schema canônico OFFICEIMPRESSO-FIREBIRD-SCHEMA.md, padrão de conexão Python firebird-driver, queries-template validadas, e padrão de output anonimizado/com-nomes. Usado em (a) discovery pré-vendas (Wagner sabe receita do prospect antes da call), (b) auditoria pré-migração, (c) feature comercial paga "dashboard financeiro automático" que será serviço/produto.
+description: "ATIVAR quando user pedir 'analisar receita do cliente X', 'snapshot financeiro de {cliente OfficeImpresso}', 'comparar 2 clientes legacy', '/financial-snapshot {cliente}', 'rodar análise multi-cliente OfficeImpresso'."
 type: tier-b-auto-trigger
 status: draft
 date: 2026-05-09
@@ -130,3 +130,9 @@ Sempre criar `.gitignore` na pasta protegendo arquivos sensíveis.
 ## Histórico
 
 - 2026-05-09: skill draft criada após análise piloto em ServidorWR2 revelar déficit -R$ [redacted Tier 0]k 12m + R$ [redacted Tier 0]k em atrasos. Wagner pediu rotina multi-cliente.
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "analisar receita do cliente X", "snapshot financeiro de {cliente OfficeImpresso}", "comparar 2 clientes legacy", "/financial-snapshot {cliente}", "rodar análise multi-cliente OfficeImpresso", OU sempre que precisar conectar em banco Firebird de qualquer cliente WR Sistemas legacy pra extrair receita/despesa/inadimplência. Substitui consulta manual em isql + queries ad-hoc. Carrega o schema canônico OFFICEIMPRESSO-FIREBIRD-SCHEMA.md, padrão de conexão Python firebird-driver, queries-template validadas, e padrão de output anonimizado/com-nomes. Usado em (a) discovery pré-vendas (Wagner sabe receita do prospect antes da call), (b) auditoria pré-migração, (c) feature comercial paga "dashboard financeiro automático" que será serviço/produto.
