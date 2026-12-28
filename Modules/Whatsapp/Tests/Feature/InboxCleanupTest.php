@@ -341,6 +341,13 @@ it('R-WA-085-001 — updateStatus assigned_to_me=true seta assigned_user_id ao c
         'business_id' => 1, 'channel_id' => $channel->id, 'user_id' => 42,
         'granted_by_user_id' => 1, 'granted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
     ]);
+    // Atribuir exige `whatsapp.assign`; aqui não há tabela de permissões, então o usuário declara a dele.
+    auth()->setUser(new class extends \App\User {
+        public function can($abilities, $arguments = []): bool
+        {
+            return $abilities === 'whatsapp.assign';
+        }
+    });
     $controller = app(InboxController::class);
     $req = Request::create('/test', 'PATCH', ['assigned_to_me' => true]);
     $resp = $controller->updateStatus($req, $conv->id);
