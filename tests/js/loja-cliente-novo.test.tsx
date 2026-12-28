@@ -78,6 +78,16 @@ describe('UC-VLOJ-805 · cliente novo', () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  it('quem já foi para outra aba enquanto o cadastro nascia continua nela', async () => {
+    await abrir();
+    preenche(/^nome/i, 'Marina Teste');
+    fireEvent.click(within(gaveta()!).getByRole('tab', { name: 'Endereço' }));
+    await espera();
+    expect(gravados()[0]![1]).toBe('/cliente/draft');
+    expect(within(gaveta()!).getByRole('tab', { name: 'Endereço' }).getAttribute('aria-selected')).toBe('true');
+    expect(gaveta()!.querySelector('#ed-cep')!.closest('[hidden]')).toBeNull();
+  });
+
   it('servidor recusou: a gaveta diz o motivo, guarda o digitado, e a nova tentativa cria uma vez', async () => {
     respostaDaCriacao = () => json({ message: 'x' }, 500);
     await abrir();
