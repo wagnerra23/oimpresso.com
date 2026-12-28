@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta de entrada do atendimento — sem canal pareado a caixa fica vazia; e é tela de gestão, então mutar canal de outro business é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-25"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-22 (G-6): a tela mudou em 15/12 (saída padrão do canal, #12455). Reli os casos contra a tela de hoje e nenhum muda. Sem rodar teste novo. -->
@@ -36,7 +36,7 @@ last_run: "2026-12-22"
 - **Persona:** gestor cadastrando um canal novo.
 - **Aceite:** Dado o formulário de canal novo · Quando abro a lista de tipos · Então Instagram, Messenger e Email aparecem desabilitados, e o WhatsApp oficial (Meta) aparece habilitado.
 - **Teste:** `UC-CNL-02 · canais em pré-visualização aparecem no cadastro mas não podem ser escolhidos`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
-- **Regressão que defende:** charter Mission *"IG/FB/Email preview-only"*. Habilitar um tipo sem driver cria canal que nunca recebe mensagem.
+- **Regressão que defende:** charter Mission *"IG/FB/Email preview-only"*; o e-mail só é liberado na empresa que ligou a função (UC-CXU-94). Habilitar um tipo sem driver cria canal que nunca recebe mensagem.
 - **Status: 🧪** — passou na lane sqlite do PR #8327 (run 36801547031); ✅ com o manifesto regravado.
 
 ---

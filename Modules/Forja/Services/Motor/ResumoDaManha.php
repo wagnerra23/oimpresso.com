@@ -100,6 +100,10 @@ final class ResumoDaManha
                 $numeros['semana_a_mais'] = $semana['a_mais'];
                 $numeros['semana_cartoes'] = (float) $semana['cartoes'];
             }
+            if ($semana['a_mais_estimado'] !== null) {
+                $numeros['semana_a_mais_estimado'] = $semana['a_mais_estimado'];
+                $numeros['semana_cartoes_estimados'] = (float) $semana['cartoes_estimados'];
+            }
         }
         $sozinho = self::feitasSozinhoOntem($businessId, $hoje);
         if ($sozinho > 0) {

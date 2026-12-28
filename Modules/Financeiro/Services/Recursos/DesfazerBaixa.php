@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Recursos;
 
+use App\Contracts\Financeiro\RecebimentoDeFora;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
@@ -15,7 +17,7 @@ use Modules\Financeiro\Services\BaixaManual;
  * ficar em aberto; nada se apaga. O que veio de outro lugar (venda, banco, extrato, cheque) se desfaz lá, senão os dois
  * lados deixariam de bater.
  */
-final class DesfazerBaixa
+final class DesfazerBaixa implements RecebimentoDeFora
 {
     public function __construct(private readonly BaixaManual $baixa)
     {
@@ -24,7 +26,12 @@ final class DesfazerBaixa
     /** @throws \DomainException recusa, com a frase para a tela */
     public function desfazer(int $businessId, int $tituloId, string $motivo, int $userId): Titulo
     {
-        $titulo = DB::transaction(function () use ($businessId, $tituloId, $motivo, $userId): Titulo {
+        $trava = app(PagamentoDaVendaPeloFinanceiro::class);
+        $origens = $trava->origensDoTitulo($businessId, $tituloId);
+        PagamentoDaVendaPeloFinanceiro::temTitulos(); // antes da transação: ver o motivo lá
+        $titulo = DB::transaction(function () use ($businessId, $tituloId, $motivo, $userId, $trava, $origens): Titulo {
+            // A venda e as contas dela primeiro, na ordem de quem recebe na venda: um espera o outro, sem impasse.
+            array_map(fn (int $id) => $trava->travar($businessId, $id), $origens);
             // SUPERADMIN: empresa explícita; trava a conta para dois cliques não estornarem duas vezes.
             $titulo = Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->lockForUpdate()->findOrFail($tituloId);
             $baixas = TituloBaixa::semEstornadas(TituloBaixa::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
@@ -48,16 +55,38 @@ final class DesfazerBaixa
     /** @param \Illuminate\Support\Collection<int, TituloBaixa> $baixas */
     private function recusa(int $businessId, Titulo $titulo, \Illuminate\Support\Collection $baixas): ?string
     {
-        $ids = $baixas->pluck('id')->all();
-        $tem = fn (string $tabela, ?string $desfeita = null) => DB::table($tabela)->where('business_id', $businessId)->whereIn('baixa_id', $ids)
-            ->when($desfeita !== null, fn ($q) => $q->whereNull($desfeita))->exists();
-
         return match (true) {
             $titulo->status === 'cancelado' => 'Esta conta está cancelada.',
             $baixas->isEmpty() => 'Esta conta não tem recebimento nem pagamento para desfazer. Se ela foi agrupada, desfaça o agrupamento.',
             ! empty($titulo->metadata['restante_id']) => 'Este pagamento em parte foi feito no celular: desfaça por lá, para o restante voltar junto.',
             $baixas->contains(fn (TituloBaixa $b) => $b->transaction_payment_id !== null) => 'Este pagamento foi registrado na venda ou na compra: desfaça por lá.',
-            $baixas->contains(fn (TituloBaixa $b) => $b->getAttribute('cobranca_id') !== null) || $tem('fin_pagamentos_banco') => 'O banco já movimentou este dinheiro. Para devolver, use a devolução; aqui não dá para desfazer.',
+            default => $this->deForaDaTela($businessId, $baixas),
+        };
+    }
+
+    /**
+     * UC-VLOJ-797: a mesma recusa para quem exclui o recebimento pela venda ou pela compra.
+     *
+     * @param list<int> $pagamentos ids de transaction_payments
+     */
+    public function recusaDosPagamentos(int $businessId, array $pagamentos): ?string
+    {
+        // SUPERADMIN: empresa explícita.
+        $baixas = TituloBaixa::semEstornadas(TituloBaixa::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
+            ->whereIn('transaction_payment_id', $pagamentos))->get();
+
+        return $baixas->isEmpty() ? null : $this->deForaDaTela($businessId, $baixas);
+    }
+
+    /** @param \Illuminate\Support\Collection<int, TituloBaixa> $baixas */
+    private function deForaDaTela(int $businessId, \Illuminate\Support\Collection $baixas): ?string
+    {
+        $ids = $baixas->pluck('id')->all();
+        $tem = fn (string $tabela, ?string $desfeita = null) => DB::table($tabela)->where('business_id', $businessId)->whereIn('baixa_id', $ids)
+            ->when($desfeita !== null, fn ($q) => $q->whereNull($desfeita))->exists();
+
+        return match (true) {
+            $baixas->contains(fn (TituloBaixa $b) => $b->getAttribute('cobranca_id') !== null) || $tem('fin_pagamentos_banco') => self::DO_BANCO,
             $tem('fin_conciliacao_partes', 'desfeita_em') => 'Esta baixa veio do extrato: desfaça na Conciliação.',
             $tem('fin_cheques') => 'Esta baixa é de um cheque: registre a devolução em Rotinas › Cheques.',
             default => null,

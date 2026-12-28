@@ -65,6 +65,9 @@ describe('Ordens de serviço', () => {
     expect(screen.getByTestId('ordens-total').textContent).toMatch(/5\.000,00/);
     expect(screen.getByTestId('ordem-101').textContent).toContain('a orçar');
     expect(screen.getByTestId('ordem-102').textContent).toMatch(/1\.234,50/);
+    cleanup();
+    tela({ ordens: { pagina: { data: [ordem({ tem_itens: true })], current_page: 1, last_page: 2, total: 27 }, total: 5000 } });
+    expect(screen.getByTestId('ordem-101').textContent).toMatch(/R\$\s0,00/); // retorno em garantia
     fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
     expect(pedido()).toMatchObject({ page: 2 });
   });

@@ -4,8 +4,8 @@ module: NFSe
 status: piloto
 status_nota: "homologação SN-NFSe federal + cutover fiscal por-business habilitado (biz=164 Martinho — #2147); cert A1 pendente Wagner"
 piloto: oimpresso biz=1 (Wagner, Tubarão-SC) homologação + biz=164 (Martinho OficinaAuto) cutover por-business
-last_review: 2026-11-18
-updated_at: "2026-11-18"
+last_review: 2026-12-25
+updated_at: "2026-12-25"
 owner: E
 parent_adr: ARQ-0001
 related_adrs:
@@ -25,7 +25,7 @@ na_justified: [D5]
 > **Refs:** [proibicoes.md §Sempre fazer](../../proibicoes.md) — Tier 0 "BRIEFING.md atualizado em todo PR mergeado"
 > **Skill auto-trigger:** `brief-update` (Tier B)
 > **Owner:** Eliana[E] · **Paralelo a:** Cycle 01 (não bloqueia)
-> Última atualização: 2026-11-16 (ver §13 — é a data que o `briefing-code-staleness` lê)
+> Última atualização: 2026-12-25 (ver §13 — é a data que o `briefing-code-staleness` lê)
 
 ---
 
@@ -72,6 +72,11 @@ Este BRIEFING não guarda porcentagem. A tabela de % que estava aqui era de 2026
 - **Retenção federal PIS/COFINS/CSLL** (2026-10-13, R-NFSE-003): marcação "serviço sujeito à retenção (art. 30)" na tela Emitir, desligada por padrão; o cálculo é do `RetencoesNfseService` do NfeBrasil (regime do tenant), grava em `nfse_emissoes.valor_ret_*` e leva o grupo `tribFed` à DPS (NT 007). O certificado da config é lido pelo `CertificadoService::carregarCertificado` (R-NFSE-004, 2026-10-13); antes o `montarPayload` chamava métodos que não existiam desde 2026-05-07.
 - **DPS em XML assinado** (2026-10-13, R-NFSE-005): o `SnNfseAdapter` gera a DPS no leiaute dos XSDs oficiais v1.01, assina o `infDPS` com o A1 e envia gzip+base64 em `POST /SefinNacional/nfse` com mTLS — validado contra os XSDs no teste. Até aqui mandava JSON, que a Sefin não reconhece. Em 20 e 21/12/2026 houve envios em homologação, recusados pela Sefin, e cada recusa virou correção (#12829, #12836, #12838, #12848). Nota autorizada ainda não há registro.
 - **Código de tributação nacional** (2026-10-13, R-NFSE-006): `cTribNac` vem da lista de serviços nacional do Anexo B oficial (338 códigos, versionada e regerável por `scripts/fiscal/lista-servico-nacional.py`); nos 62 subitens com mais de um desdobro a tela Emitir pede a escolha. Antes ia "01" fixo, errado nesses 62.
+- **Troca de nota errada** (2026-12-24, função `substituir_nfse`, desligada por empresa): a nota antiga só é cancelada quando a nova é autorizada (UC-NFSD-10 e 11)
+- **Classificação do IBS e da CBS no Simples** (2026-12-24): vai na nota pela competência do serviço, pela tabela `nfse.ibscbs_simples` do config (UC-NFSEM-11)
+- **ISS retido e serviço em outra cidade** (2026-12-24): a alíquota do retido no Simples e o município do serviço vêm da tela Emitir (UC-NFSEM-09 e 10)
+- **INSS, imposto de renda e obra** (2026-12-25, funções `nfse_inss_irrf` e `nfse_obra`, desligadas por empresa): `RetencoesNfseService::inssEIrrf`, os grupos da DPS e `_components/RetencoesEObra.tsx` (UC-NFSEM-12 e 13)
+- **Empresa sem regime tributário**: a recusa diz que falta o regime (2026-12-25)
 - **Observabilidade**: spans OTel `nfse.emissao` + `nfse.cancelar` com atributo `businessId` (correlação prod cross-tenant)
 
 ## 4. Diferenciais únicos (não-replicáveis BSPs)
@@ -156,7 +161,7 @@ Este BRIEFING não guarda porcentagem. A tabela de % que estava aqui era de 2026
 
 ## 13. Último update
 
-**Atualizado:** 2026-11-18 BRT — certificado da NFS-e passa a ser o ativo da empresa, o mesmo da NF-e (§3, §5 item 0f). Revisão anterior, 2026-11-17 BRT — auditoria NFSe, lote 5.3: errata do backoff (§3/§4), job sem certificado (§3), fila `nfse` sem consumidor e certificado vencido em §5, estado de produção medido em §10, links para o SDD e o runbook de operação (§12). _(Antes: 2026-11-16 BRT — lote 5.4: datas internas alinhadas, tabela de % sem fonte removida (§2), DANFSe e backoff "corrigidos pelo código" (§3/§4) — o do backoff estava errado, ver a errata de 2026-11-17 —, gaps P0/P1 da auditoria em §5, links de ADR apontados para os donos atuais; 2026-10-13 BRT — retenção federal na emissão (R-NFSE-003) e achado do certificado (§3); 2026-08-01 BRT — catch-up 76d (#5153): cutover fiscal por-business biz=164 Martinho, nota de module-grade vira ponteiro; e 2026-05-16, Wave 18 saturation — D1 NfseCertificado cross-tenant Pest.)_
+**Atualizado:** 2026-12-25 BRT — troca de nota errada, reforma no Simples, INSS, imposto de renda e obra (§3). Revisão anterior, 2026-11-18 BRT — certificado da NFS-e passa a ser o ativo da empresa, o mesmo da NF-e (§3, §5 item 0f). Revisão anterior, 2026-11-17 BRT — auditoria NFSe, lote 5.3: errata do backoff (§3/§4), job sem certificado (§3), fila `nfse` sem consumidor e certificado vencido em §5, estado de produção medido em §10, links para o SDD e o runbook de operação (§12). _(Antes: 2026-11-16 BRT — lote 5.4: datas internas alinhadas, tabela de % sem fonte removida (§2), DANFSe e backoff "corrigidos pelo código" (§3/§4) — o do backoff estava errado, ver a errata de 2026-11-17 —, gaps P0/P1 da auditoria em §5, links de ADR apontados para os donos atuais; 2026-10-13 BRT — retenção federal na emissão (R-NFSE-003) e achado do certificado (§3); 2026-08-01 BRT — catch-up 76d (#5153): cutover fiscal por-business biz=164 Martinho, nota de module-grade vira ponteiro; e 2026-05-16, Wave 18 saturation — D1 NfseCertificado cross-tenant Pest.)_
 
 > **Carimbo único — não duplicar.** Este rodapé é a data que o `briefing-code-staleness` lê
 > (junto de `updated_at`/`distilled_at`/`reviewed_at`, pegando a MAIOR). O frontmatter

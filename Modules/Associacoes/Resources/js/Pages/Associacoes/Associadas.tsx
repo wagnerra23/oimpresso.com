@@ -11,7 +11,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Check, Copy, Plus, Upload } from 'lucide-react';
+import { Check, Copy, Plus, Upload, QrCode } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { Grid, Inline, Stack } from '@/Components/layout';
@@ -67,6 +67,7 @@ interface Props {
   termos: Termo[];
   associacoes?: AssociacaoOpcao[];
   associadas?: Associada[];
+  total_no_filtro?: number;
   /** ADR 0470: contagem por situação da mensalidade, sem o filtro de mensalidade (para os KPIs). */
   contagem_mensalidade?: { todas: number; em_dia: number; atrasada: number; sem_mensalidade: number };
   /** PR U1: rótulo do filtro que veio de um número do Início (ex.: Associados com o aceite pendente). */
@@ -589,7 +590,7 @@ function CartaoAssociado({ a, podeEditar, onArea, onCarteirinha, onDesligar }: {
   );
 }
 
-export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas, contagem_mensalidade: c, atalho }: Props) {
+export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas, total_no_filtro, contagem_mensalidade: c, atalho }: Props) {
   const [criando, setCriando] = useState(false);
   const [desligando, setDesligando] = useState<Associada | null>(null);
   const [autorizando, setAutorizando] = useState<Associada | null>(null);
@@ -639,6 +640,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
           badges={{ associadas: lista.length || null }}
           actions={pode_editar ? (
             <div className="flex flex-wrap gap-2">
+              {opcoes?.length === 1 && opcoes[0] && <Button variant="outline" asChild className="min-h-11"><Link href={`/associacoes/${opcoes[0].id}/cadastro-pelo-link`}><QrCode className="size-4" aria-hidden="true" /> Cadastro pelo QR</Link></Button>}
               <Button variant="outline" asChild className="min-h-11"><Link href="/associacoes/associados/importar"><Upload className="size-4" aria-hidden="true" /> Importar</Link></Button>
               <Button className="min-h-11" onClick={() => setCriando(true)} disabled={!opcoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar associado</Button>
             </div>
@@ -686,6 +688,11 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
           <DeferredComErro data="associadas" titulo="Não foi possível carregar os associados." fallback={<Skeleton className="h-40 w-full" />}>
             {lista.length === 0 ? vazio : (
               <>
+                {(total_no_filtro ?? 0) > 500 && (
+                  <p role="status" className="mb-3 rounded-lg border border-border bg-muted p-3 text-sm">
+                    Aqui aparecem os 500 mais novos, de {(total_no_filtro ?? 0).toLocaleString('pt-BR')}. <Link href="/associacoes/gestao/associados" className="font-medium text-primary underline-offset-4 hover:underline">Ver todos, com busca e planilha</Link>
+                  </p>
+                )}
                 <ul className="flex flex-col gap-3 md:hidden" aria-label="Associados">
                   {lista.map((a) => (
                     <CartaoAssociado key={a.id} a={a} podeEditar={pode_editar} onArea={setArea} onCarteirinha={setCarteirinha} onDesligar={setDesligando} />

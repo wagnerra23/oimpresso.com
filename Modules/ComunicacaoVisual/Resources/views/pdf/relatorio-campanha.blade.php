@@ -6,7 +6,7 @@
     .loja { page-break-inside: avoid; border-top: 1px solid #ccc; padding: 8pt 0; } .loja img { height: 130pt; margin: 4pt 4pt 0 0; }
 </style></head>
 <body>
-    @php($nomes = ['aberta' => 'Sem medida', 'a_medir' => 'Visita marcada', 'medida' => 'Medida', 'liberada' => 'Na fila', 'em_producao' => 'Em produção', 'pronta' => 'Pronta', 'instalada' => 'Instalada', 'problema' => 'Com problema', 'cancelada' => 'Cancelada'])
+    @php($nomes = ['aberta' => 'Sem medida', 'a_liberar' => 'Falta liberar', 'a_medir' => 'Visita marcada', 'medida' => 'Medida', 'liberada' => 'Na fila', 'em_producao' => 'Em produção', 'pronta' => 'Pronta', 'instalada' => 'Instalada', 'problema' => 'Com problema', 'cancelada' => 'Cancelada'])
     <div class="fino">{{ $empresa }}</div>
     <h1>{{ $a['nome'] }}</h1>
     <p>{{ $a['cliente'] }} · {{ $a['resumo']['instalada'] ?? 0 }} de {{ count($a['lojas']) - ($a['resumo']['cancelada'] ?? 0) }} lojas instaladas</p>

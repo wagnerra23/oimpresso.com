@@ -79,7 +79,8 @@ final class DiagnosticoFhir implements AdaptadorFhir
     {
         $finalizados = DB::table('fisio_laudos_bps')
             ->where('business_id', $businessId)->where('patient_id', $pacienteId)->whereNotNull('finalizado_em')
-            ->orderBy('finalizado_em')->orderBy('id')->get(['id', 'amends_id', 'dados', 'finalizado_em']);
+            ->orderBy('finalizado_em')->orderBy('id')->get(['id', 'amends_id', 'dados', 'finalizado_em'])
+            ->each(fn ($l) => $l->dados = \Modules\Fisio\Casts\CorpoClinico::abrir($l->dados));
         $corrigidos = $finalizados->pluck('amends_id')->filter()->map(fn ($v) => (int) $v)->all();
 
         return $finalizados

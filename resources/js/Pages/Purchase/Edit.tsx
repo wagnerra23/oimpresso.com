@@ -25,6 +25,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { gravarPorCima } from '@/Lib/mesma-versao';
 import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save } from 'lucide-react';
 import {
   camposDespesasAdicionais,
@@ -102,6 +103,8 @@ interface PurchaseEditPayload {
 }
 
 export interface PurchaseEditPageProps {
+  /** UC-PUREDT-20 — impressão da compra como foi aberta. */
+  versao?: string;
   purchase: PurchaseEditPayload;
   business_locations: OptionMap;
   taxes: TaxRate[];
@@ -142,6 +145,7 @@ function PurchaseEdit({
   currency,
   permissions,
   parcelas_compra = null,
+  versao,
 }: PurchaseEditPageProps) {
   const [busca, setBusca] = useState('');
   const [erroItens, setErroItens] = useState<string | null>(null);
@@ -237,8 +241,8 @@ function PurchaseEdit({
     );
   };
 
-  const enviar = (e: React.FormEvent) => {
-    e.preventDefault();
+  const enviar = (e?: React.FormEvent, porCima = false) => {
+    e?.preventDefault();
     if (linhas.length === 0) {
       setErroItens('A compra precisa de ao menos um item.');
       return;
@@ -267,10 +271,14 @@ function PurchaseEdit({
       ...camposDespesasAdicionais(despesas),
       ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
       ...valoresDaCompraParaServidor(dados, totais, CASAS_DA_EDICAO),
+      ...(versao ? { _versao: versao } : {}),
+      ...(porCima ? { _por_cima: 1 } : {}),
     }));
     form.post(`/purchases/${purchase.id}`, {
       forceFormData: true,
       preserveScroll: true,
+      // UC-PUREDT-20 — outra pessoa mudou a compra com esta tela aberta: pergunta antes de gravar por cima.
+      onError: (erros) => { if (gravarPorCima(erros as Record<string, string>)) enviar(undefined, true); },
     });
   };
 
@@ -294,11 +302,12 @@ function PurchaseEdit({
         }
       />
 
-      <Card className="mt-4">
-        <CardHeader className="pb-2 pt-3 px-4">
+      <div className="px-6 pb-8">
+      <Card className="mt-4 gap-2 py-3">
+        <CardHeader className="px-4">
           <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Dados gerais</h3>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <Label className="text-[12px] text-stone-600">Filial *</Label>
@@ -372,18 +381,19 @@ function PurchaseEdit({
         </CardContent>
       </Card>
 
-      <Card className="mt-3">
-        <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center gap-2">
+      <Card className="mt-3 gap-2 py-3">
+        <CardHeader className="px-4 flex flex-row items-center gap-2">
           <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium flex-1">Itens da compra</h3>
           <span className="text-[11px] text-stone-500">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <div className="flex gap-2 items-center mb-3">
             <div className="relative flex-1">
               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400" />
               <Input
                 placeholder="Buscar produto…"
-                className="pl-7 h-9 text-[13px]"
+                className="h-9 text-[13px]"
+                style={{ paddingLeft: 28 }}
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarLinhaVazia(); } }}
@@ -471,10 +481,10 @@ function PurchaseEdit({
 
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card>
-          <CardHeader className="pb-2 pt-3 px-4">
+          <CardHeader className="px-4">
             <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Desconto / Impostos / Frete</h3>
           </CardHeader>
-          <CardContent className="px-4 pb-4 space-y-3">
+          <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-[12px] text-stone-600">Tipo desconto</Label>
@@ -535,10 +545,10 @@ function PurchaseEdit({
         </Card>
 
         <Card>
-          <CardHeader className="pb-2 pt-3 px-4">
+          <CardHeader className="px-4">
             <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Totais</h3>
           </CardHeader>
-          <CardContent className="px-4 pb-4 text-[13px] space-y-1.5">
+          <CardContent className="px-4 text-[13px] space-y-1.5">
             <div className="flex justify-between"><span className="text-stone-500">Subtotal itens</span><span className="tabular-nums">{dinheiro(totais.subtotal)}</span></div>
             <div className="flex justify-between"><span className="text-stone-500">Desconto</span><span className="tabular-nums text-destructive">- {dinheiro(totais.descontoValor)}</span></div>
             <div className="flex justify-between"><span className="text-stone-500">Impostos</span><span className="tabular-nums">+ {dinheiro(totais.totalImpostos)}</span></div>
@@ -582,11 +592,11 @@ function PurchaseEdit({
         />
       )}
 
-      <Card className="mt-3">
-        <CardHeader className="pb-2 pt-3 px-4">
+      <Card className="mt-3 gap-2 py-3">
+        <CardHeader className="px-4">
           <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Notas adicionais</h3>
         </CardHeader>
-        <CardContent className="px-4 pb-4">
+        <CardContent className="px-4">
           <Textarea
             value={form.data.additional_notes}
             onChange={(e) => form.setData('additional_notes', e.target.value)}
@@ -594,6 +604,7 @@ function PurchaseEdit({
           />
         </CardContent>
       </Card>
+      </div>
     </form>
   );
 }

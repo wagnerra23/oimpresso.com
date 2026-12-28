@@ -1,6 +1,6 @@
 ---
 owner: W
-last_validated: "2026-06-15"
+last_validated: "2026-12-25"
 slug: inventory-runbook-produto-bulk-edit
 title: "Produto — Runbook da tela Edição em massa (migração MWART)"
 type: runbook
@@ -103,3 +103,8 @@ vendor/bin/pest tests/Feature/Produto/Wave2BulkEditInertiaTest.php
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-15 | [W2-C] | Runbook criado em Wave 2 B4 Produto. |
+
+## Ligar por empresa (2026-12-25)
+
+- A chave é a do cadastro (`useV2ProdutoCadastro`): a lista abre esta tela por visita Inertia (POST) e a página inteira também a serve. Desligada, a Blade, como antes. `?classico=1` abre a Blade.
+- Conferir na 248 antes: um lote com simples, com variação e kit, salvar sem mexer; mudar um preço e uma tabela de preço; tirar um local; acrescentar um produto.

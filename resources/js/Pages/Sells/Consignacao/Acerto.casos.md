@@ -4,7 +4,7 @@ irmaos: Acerto.charter.md (lei) · Acerto.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o acerto mexe em estoque, cria venda, recebe no caixa e usa crédito do cliente; valor e estoque precisam de conta à mão.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-25"
 last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
 ---
 
@@ -88,3 +88,5 @@ last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito 
 
 Os casos estão em [`regras-da-loja.casos.md`](../../../../../memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md): UC-VLOJ-106 a 108, 112, 114 e 115.
 Testes: `tests/Feature/Domain/Loja/CondicionalTest.php` e `tests/js/condicional-da-loja.test.tsx`. Sem o tipo, esta tela segue os casos acima.
+
+- 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-721**: a condicional recebe em cartão de crédito e de débito. A consignação segue com as quatro formas.

@@ -137,6 +137,7 @@ final class ListaDeOrdens
                     'entrada' => $os->entered_at?->toIso8601String(),
                     'km'      => $os->mileage_at_service,
                     'total'   => $comValor ? $linha['total'] : null,
+                    'tem_itens' => $linha['tem_itens'],
                 ];
             })
             ->all());
@@ -263,6 +264,8 @@ final class ListaDeOrdens
             'mecanico'            => $mecanico === null ? null
                 : (trim($mecanico->getAttribute('first_name') . ' ' . ($mecanico->getAttribute('last_name') ?? $mecanico->getAttribute('surname'))) ?: null),
             'total'               => round((float) $os->getAttribute('itens_total'), 2),
+            // A soma vem nula só quando a OS não tem item: retorno em garantia soma zero e já está orçado.
+            'tem_itens'           => $os->getAttribute('itens_total') !== null,
         ];
     }
 }

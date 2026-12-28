@@ -39,6 +39,8 @@ on:
       - 'tests/Unit/NfeCertStatusSharedPropTest.php'
       - 'app/Http/Middleware/TrimStrings.php'
       - 'app/Support/BR/Cnpj.php'
+      - 'app/Support/BR/CodigoDaCidade.php'
+      - 'resources/dados/municipios-ibge.php'
       - 'app/Rules/BR/CpfCnpj.php'
       - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'
       - 'app/Domain/Fsm/SideEffects/EmitirNovaAposCancelamento.php'
@@ -85,6 +87,8 @@ jobs:
               - 'tests/Unit/NfeCertStatusSharedPropTest.php'
               - 'app/Http/Middleware/TrimStrings.php'
               - 'app/Support/BR/Cnpj.php'
+              - 'app/Support/BR/CodigoDaCidade.php'
+              - 'resources/dados/municipios-ibge.php'
               - 'app/Rules/BR/CpfCnpj.php'
               - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'
               - 'app/Domain/Fsm/SideEffects/EmitirNovaAposCancelamento.php'
@@ -339,12 +343,16 @@ jobs:
             Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php \
             Modules/Fiscal/Tests/Feature/DasControllerTest.php \
             Modules/Fiscal/Tests/Feature/DfeControllerTest.php \
+            Modules/Fiscal/Tests/Feature/DifalDaCompraTest.php \
             Modules/Fiscal/Tests/Feature/EventosCockpitMultiTenantTest.php \
+            Modules/Fiscal/Tests/Feature/FiltroRepetidoTest.php \
             Modules/Fiscal/Tests/Feature/FiscalPacoteGateTest.php \
             Modules/Fiscal/Tests/Feature/GatesPermissaoFiscalTest.php \
+            Modules/Fiscal/Tests/Feature/GuiaEPedidoTest.php \
             Modules/Fiscal/Tests/Feature/HabilitarBusinessCommandTest.php \
             Modules/Fiscal/Tests/Feature/HabilitarBusinessDryRunTest.php \
             Modules/Fiscal/Tests/Feature/MenuPermissaoTest.php \
+            Modules/Fiscal/Tests/Feature/MudancasDeRegraTest.php \
             Modules/Fiscal/Tests/Feature/NfeBuscaClienteTest.php \
             Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NfePaginacaoTest.php \
@@ -353,15 +361,19 @@ jobs:
             Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php \
             Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php \
             Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php \
+            Modules/Fiscal/Tests/Feature/OutroSistemaTest.php \
             Modules/Fiscal/Tests/Feature/PaletteSearchControllerTest.php \
             Modules/Fiscal/Tests/Feature/SidebarConsolidacaoTest.php \
             Modules/Fiscal/Tests/Feature/SimplesOnlyGateConfigTest.php \
             Modules/Fiscal/Tests/Feature/SimplesOnlyGateTest.php \
             Modules/Fiscal/Tests/Feature/SituacaoDaSefazTest.php \
+            Modules/Fiscal/Tests/Feature/SpedContribuicoesTest.php \
             Modules/Fiscal/Tests/Feature/SpedControllerTest.php \
+            Modules/Fiscal/Tests/Feature/SpedDasNotasTest.php \
             Modules/Fiscal/Tests/Feature/SpedIcmsIpiGeneratorServiceTest.php \
             Modules/Fiscal/Tests/Feature/SpedMotorTributarioIntegrationTest.php \
             Modules/Fiscal/Tests/Feature/TransporteControllerTest.php \
+            Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php \
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \
             Modules/NfeBrasil/Tests/Feature/AbrasfV204CancelDriverTest.php \
             Modules/NfeBrasil/Tests/Feature/AceiteContadorTest.php \
@@ -374,6 +386,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/CertificadoLegadoSemFallbackContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/CertificadoPfxLegadoTest.php \
             Modules/NfeBrasil/Tests/Feature/CertificadoServiceTest.php \
+            Modules/NfeBrasil/Tests/Feature/CidadeDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/CnpjAlfanumericoTest.php \
             Modules/NfeBrasil/Tests/Feature/CoerenciaFiscalAvisoTest.php \
             Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php \
@@ -451,6 +464,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeServiceEmitirParaTransactionTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceIdempotenciaRetryTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceRetransmitirTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeStDentroDoEstadoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeStatusContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseCertificadoPayloadTest.php \
@@ -467,6 +481,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/PrecoNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/ProdutoFiscalToolTest.php \
             Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
+            Modules/NfeBrasil/Tests/Feature/ReceberCertificadoDoDelphiTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
             Modules/NfeBrasil/Tests/Feature/ReformaSchemaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php \
@@ -477,7 +492,9 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/SeparacaoNotasDaVendaContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/SerializacaoIbsCbsTest.php \
             Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php \
+            Modules/NfeBrasil/Tests/Feature/SimplesNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php \
+            Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteRascunhoTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoAbrirTelaPermissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php \
@@ -489,6 +506,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/TributacaoTemplateSugestaoTest.php \
             Modules/NfeBrasil/Tests/Feature/UploadCertificadoRequestTest.php \
             Modules/NfeBrasil/Tests/Feature/VendaNaNotaTest.php \
+            Modules/NfeBrasil/Tests/Feature/VoltaNaDemonstracaoTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave23SaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave25NfeSaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave27NfeSaturationTest.php \

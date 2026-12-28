@@ -94,6 +94,12 @@ final class EstornoDeBaixa
                 $junta = "; o restante #{$resto->id} voltou para este lançamento";
             }
             unset($meta['restante_id'], $meta['valor_antes_parcial']);
+            // UC-VLOJ-626: a parte com multa e juros recebida no app; desfeita, a parcela volta a dever desde a data de antes.
+            if (isset($meta[RecebimentoComAcrescimo::ANTES])) {
+                $ate = $meta[RecebimentoComAcrescimo::ANTES]['ate'] ?? null;
+                unset($meta[RecebimentoComAcrescimo::ANTES]);
+                $meta += $ate === null ? [] : [\App\Services\Loja\AcrescimoPorAtraso::PAGO_ATE => $ate];
+            }
         }
 
         // Pedaço de uma baixa em partes com multa e juros: a parcela de onde saiu volta a dever desde a data de antes.

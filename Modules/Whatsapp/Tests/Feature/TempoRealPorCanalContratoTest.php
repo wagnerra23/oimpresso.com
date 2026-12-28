@@ -17,6 +17,7 @@ use Modules\Whatsapp\Jobs\ProcessIncomingWebhookJob;
 use Modules\Whatsapp\Listeners\PublishOmnichannelToCentrifugo;
 use Modules\Whatsapp\Services\Canais\MensagemRecebida;
 use Modules\Whatsapp\Services\Canais\RecebimentoNoCanal;
+use Modules\Whatsapp\Services\Atendimento\Avisos;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoTokenIssuer;
 use Tests\Support\WithSeededTenant;
@@ -66,6 +67,11 @@ function trCanal(int $biz, int $canalId): string
     return "omnichannel:business:{$biz}:channel:{$canalId}";
 }
 
+function trPessoa(int $biz, int $userId): string
+{
+    return "omnichannel:business:{$biz}:user:{$userId}";
+}
+
 it('US-WA-069 · o token da Caixa lista só os canais liberados; quem vê todos recebe os da empresa e nunca os de outra', function () {
     config(['whatsapp.centrifugo.token_hmac_secret' => 'segredo-de-teste']);
     $meu = ($this->canal)($this->biz->id, 'Suporte');
@@ -82,7 +88,7 @@ it('US-WA-069 · o token da Caixa lista só os canais liberados; quem vê todos 
     expect($canaisDoToken())->toBeNull(); // sem canal liberado não há o que escutar
 
     ($this->liberar)($meu->id, $user->id);
-    expect($canaisDoToken())->toBe([trCanal($this->biz->id, $meu->id)]);
+    expect($canaisDoToken())->toBe([trCanal($this->biz->id, $meu->id), trPessoa($this->biz->id, $user->id)]);
 
     DB::table('channel_user_access')->where('user_id', $user->id)->update(['revoked_at' => now()]);
     expect($canaisDoToken())->toBeNull();
@@ -141,4 +147,35 @@ it('US-WA-069 · os três caminhos que avisam mensagem publicam no canal da conv
         ],
     ]))->handle();
     expect($avisos)->not->toBeEmpty()->and(array_values(array_unique($avisos)))->toBe([$esperado]);
+});
+
+it('US-WA-069 · aviso da equipe sai só no canal de quem é avisado, que é o que o token dele lista', function () {
+    config(['whatsapp.centrifugo.token_hmac_secret' => 'segredo-de-teste']);
+    if (! Schema::hasTable('whatsapp_avisos')) {
+        $this->markTestSkipped('Requer a tabela de avisos (US-WA-335).');
+    }
+    $canal = ($this->canal)($this->biz->id, 'Suporte');
+    $conversa = ($this->conversa)($this->biz->id, $canal->id);
+    $colega = $this->usuarioComPermissoes(['whatsapp.access']);
+    $user = ($this->entrar)(['whatsapp.access']);
+    ($this->liberar)($canal->id, $user->id);
+
+    $publicados = [];
+    $this->mock(CentrifugoPublisher::class, function ($m) use (&$publicados) {
+        $m->shouldReceive('publish')->andReturnUsing(function (string $nome, array $dados) use (&$publicados) {
+            $publicados[$nome] = $dados;
+
+            return true;
+        });
+    });
+    app(Avisos::class)->avisar((int) $this->biz->id, [$user->id], Avisos::CITADO, 'Chamaram você', $conversa);
+
+    expect(array_keys($publicados))->toBe([trPessoa($this->biz->id, $user->id)])
+        ->and($publicados[trPessoa($this->biz->id, $user->id)]['type'])->toBe('aviso');
+
+    $resposta = app(CaixaUnificadaController::class)->index(Request::create('/atendimento/caixa-unificada'), app(CentrifugoTokenIssuer::class));
+    $config = (fn () => $this->props['centrifugoConfig'])->call($resposta);
+    $doToken = app(CentrifugoTokenIssuer::class)->verify($config['token'])['channels'];
+    expect(in_array(trPessoa($this->biz->id, $user->id), $doToken, true))->toBeTrue()
+        ->and(in_array(trPessoa($this->biz->id, $colega->id), $doToken, true))->toBeFalse();
 });

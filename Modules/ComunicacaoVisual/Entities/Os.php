@@ -144,7 +144,7 @@ class Os extends Model
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('ComunicacaoVisual: material da OS não saiu do estoque', ['business_id' => $os->business_id, 'os_id' => $os->id, 'motivo' => $e->getMessage()]);
             }
-            if (! \Modules\ComunicacaoVisual\Services\OsViraVenda::ligado((int) $os->business_id)) {
+            if (! \Modules\ComunicacaoVisual\Services\OsViraVenda::ligadoNaOs((int) $os->business_id, (int) $os->id)) {
                 return;
             }
             try {

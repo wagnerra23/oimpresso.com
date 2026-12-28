@@ -14,7 +14,7 @@ export default function FatosDaOs({ os, modo }: { os: DetalheOs; modo: ModoDoDet
     ['Prazo', <span key="p" className={cn(prazo.tom === 'neg' && 'font-semibold', prazo.tom !== 'neutro' && TOM_TEXTO[prazo.tom])}>{prazo.txt}</span>],
     ['Mecânico', os.assigned_user?.name || <Falta key="m">Sem mecânico</Falta>],
     ['Box', os.box_label || <Falta key="b">Sem box</Falta>],
-    ['Total', total > 0 ? <span key="t" className="text-base font-semibold tabular-nums tracking-tight">{reais(total)}</span> : <Falta key="t">A orçar</Falta>],
+    ['Total', total > 0 || (os.items ?? []).length > 0 ? <span key="t" className="text-base font-semibold tabular-nums tracking-tight">{reais(total)}</span> : <Falta key="t">A orçar</Falta>],
   ] as Array<[string, ReactNode]>).filter(([rotulo]) => rotulo !== 'Total' || os.items_total !== null);
   const pagina = modo === 'pagina';
 

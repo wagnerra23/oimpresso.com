@@ -25,6 +25,9 @@ final class ComissaoPorFaixa extends Regra
             ['nome' => 'pct3', 'rotulo' => 'Comissão acima disso (%)', 'tipo' => 'numero', 'obrigatorio' => true, 'padrao' => $r['pct3'] ?? null, 'dica' => 'A faixa alcançada vale para tudo o que a pessoa recebeu no mês.'],
             ['nome' => 'gerente', 'rotulo' => 'Gerente', 'tipo' => 'escolha', 'opcoes' => $pessoas, 'padrao' => $r['gerente'] ?? null],
             ['nome' => 'pct_gerente', 'rotulo' => 'Parte do gerente sobre o total da equipe (%)', 'tipo' => 'numero', 'padrao' => $r['pct_gerente'] ?? 0],
+            ['nome' => 'parceiro', 'rotulo' => 'Parceiro que indica', 'tipo' => 'escolha', 'opcoes' => $this->opcoesDeContatos($biz, ['supplier', 'both', 'customer']), 'padrao' => $r['parceiro'] ?? null],
+            ['nome' => 'pct_parceiro', 'rotulo' => 'Parte do parceiro sobre o recebido dos clientes dele (%)', 'tipo' => 'numero', 'padrao' => $r['pct_parceiro'] ?? 0],
+            ['nome' => 'clientes', 'rotulo' => 'Clientes que ele indicou', 'tipo' => 'varios', 'opcoes' => $this->opcoesDeContatos($biz, ['customer', 'both']), 'padrao' => $r['clientes'] ?? []],
         ];
     }
 
@@ -41,7 +44,7 @@ final class ComissaoPorFaixa extends Regra
     protected function regra(int $biz, array $d): array
     {
         $r = ['ate1' => self::centavos($d['ate1'] ?? 0) / 100, 'ate2' => self::centavos($d['ate2'] ?? 0) / 100];
-        foreach (['pct1', 'pct2', 'pct3', 'pct_gerente'] as $p) {
+        foreach (['pct1', 'pct2', 'pct3', 'pct_gerente', 'pct_parceiro'] as $p) {
             $r[$p] = round((float) ($d[$p] ?? 0), 4);
             if ($r[$p] < 0 || $r[$p] > 100) {
                 throw new \DomainException('Os percentuais vão de 0 a 100.');
@@ -54,6 +57,15 @@ final class ComissaoPorFaixa extends Regra
         if ($r['gerente'] !== null && ! \Illuminate\Support\Facades\DB::table('users')->where('business_id', $biz)->where('id', $r['gerente'])->whereNull('deleted_at')->exists()) {
             throw new \DomainException('Escolha o gerente da lista.');
         }
+        $r['parceiro'] = (int) ($d['parceiro'] ?? 0) ?: null;
+        $r['clientes'] = [];
+        if ($r['parceiro'] !== null) {
+            $this->contatoDaEmpresa($biz, $r['parceiro']);
+            $r['clientes'] = array_values(array_unique(array_map(fn ($id) => (int) $this->contatoDaEmpresa($biz, $id)->id, (array) ($d['clientes'] ?? []))));
+            if ($r['clientes'] === [] || $r['pct_parceiro'] <= 0) {
+                throw new \DomainException('Diga o percentual do parceiro e escolha os clientes que ele indicou.');
+            }
+        }
 
         return $r;
     }
@@ -63,6 +75,7 @@ final class ComissaoPorFaixa extends Regra
         $pct = fn (float $v): string => number_format($v, 2, ',', '.').'%';
 
         return [['Até '.self::reais(self::centavos($r['ate1'])), $pct((float) $r['pct1'])], ['Até '.self::reais(self::centavos($r['ate2'])), $pct((float) $r['pct2'])], ['Acima disso', $pct((float) $r['pct3'])],
-            ['Gerente', $r['gerente'] ? $pct((float) $r['pct_gerente']).' sobre a equipe' : 'Sem gerente']];
+            ['Gerente', $r['gerente'] ? $pct((float) $r['pct_gerente']).' sobre a equipe' : 'Sem gerente'],
+            ['Parceiro', $r['parceiro'] ? $pct((float) $r['pct_parceiro']).' sobre '.count($r['clientes']).' cliente(s)' : 'Sem parceiro']];
     }
 }

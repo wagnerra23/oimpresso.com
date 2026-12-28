@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\NFSe\Http\Requests;
 
+use App\Support\BR\CodigoDaCidade;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\NFSe\Services\DadosDaObra;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 /**
  * D8.c Security Wave S — FormRequest extraído de NfseController::store (US-NFSE-006).
@@ -26,24 +29,24 @@ class StoreNfseRequest extends FormRequest
         return $this->user()?->can('nfse.emit') ?? false;
     }
 
-    /** "Florianópolis/SC" vira o código IBGE da tabela de cidades; o que não for achado fica como veio e a regra recusa. */
+    /** "Florianópolis/SC" vira o código do IBGE, sempre do estado escrito; o que não for achado fica como veio e a regra recusa. */
     protected function prepareForValidation(): void
     {
         $texto = trim((string) $this->input('municipio_prestacao', ''));
         if ($texto === '' || preg_match('/^\d{7}$/', $texto) || ! preg_match('#^(.+?)\s*[/-]\s*([A-Za-z]{2})$#u', $texto, $m)) {
             return;
         }
-        $ibge = \Illuminate\Support\Facades\DB::table('cidades')->where('uf', strtoupper($m[2]))
-            ->where('descricao', trim($m[1]))->whereNull('deleted_at')->whereNotNull('officeimpresso_codigo')->value('officeimpresso_codigo');
+        $ibge = CodigoDaCidade::achar($m[2], $m[1]);
         if ($ibge !== null) {
-            $this->merge(['municipio_prestacao' => (string) $ibge]);
+            $this->merge(['municipio_prestacao' => $ibge]);
         }
     }
 
     /** @return array<string,string> */
     public function messages(): array
     {
-        return ['municipio_prestacao.digits' => 'Cidade do serviço não encontrada. Escreva o nome e o estado, como Florianópolis/SC.'];
+        return ['obra.cep.regex' => 'O CEP da obra tem 8 números.', 'material_iss.lt' => 'O material não pode chegar ao valor do serviço.', 'material_inss.lt' => 'O material não pode chegar ao valor do serviço.',
+            'municipio_prestacao.digits' => 'Cidade do serviço não encontrada. Escreva o nome e o estado, como Florianópolis/SC.'];
     }
 
     public function rules(): array
@@ -60,7 +63,7 @@ class StoreNfseRequest extends FormRequest
             'aliquota_iss'    => ['required', 'numeric', 'min:0', 'max:1'],
             'iss_retido'      => ['boolean'],
             // Cidade do serviço, quando não é a da empresa: "Cidade/UF" (vira IBGE em prepareForValidation).
-            'municipio_prestacao' => ['nullable', 'digits:7'],
+            'municipio_prestacao' => ['nullable', 'digits:7', fn (string $campo, mixed $v, \Closure $falha) => CodigoDaCidade::existe($v) || $falha('Cidade do serviço não encontrada. Escreva o nome e o estado, como Florianópolis/SC.')],
             // R-NFSE-003: quem emite declara que o serviço é do art. 30 da Lei 10.833/2003.
             'retencao_federal_sujeito' => ['boolean'],
             // Tier 0: a venda tem de ser da empresa da sessão. Sem o where, o id de uma
@@ -81,6 +84,17 @@ class StoreNfseRequest extends FormRequest
             'ibscbs_cindop'     => ['nullable', 'digits:6'],
             // US-NFSE-025: sessão feita na casa do cliente → cIndOp 030102 só nesta nota.
             'atendimento_domiciliar' => ['nullable', 'boolean'],
+            // Só contam com a função da empresa ligada (nfse_inss_irrf e nfse_obra).
+            'inss'          => ['nullable', 'in:11,3.5'],
+            'irrf'          => ['nullable', 'in:1.5,1'],
+            'material_inss' => ['nullable', 'numeric', 'min:0', 'lt:valor_servicos'],
+            'material_iss'  => ['nullable', 'numeric', 'min:0', 'lt:valor_servicos'],
+            'obra'          => ['nullable', 'array:cno,cep,endereco,numero,bairro'],
+            'obra.cno'      => ['nullable', 'string', 'max:30'],
+            'obra.cep'      => ['nullable', 'regex:/^\d{5}-?\d{3}$/'],
+            'obra.endereco' => ['nullable', 'string', 'max:255'],
+            'obra.numero'   => ['nullable', 'string', 'max:60'],
+            'obra.bairro'   => ['nullable', 'string', 'max:60'],
         ];
     }
 
@@ -102,9 +116,16 @@ class StoreNfseRequest extends FormRequest
                 return;
             }
             try {
-                $lista->resolver($lc116, $this->input('ctrib_nac'));
+                $codigo = $lista->resolver($lc116, $this->input('ctrib_nac'));
             } catch (\InvalidArgumentException $e) {
                 $v->errors()->add('ctrib_nac', $e->getMessage());
+
+                return;
+            }
+            if (FuncoesDoFiscal::ligada((int) session('user.business_id'), 'nfse_obra')) {
+                foreach (DadosDaObra::problemas($codigo, $this->all()) as $campo => $mensagem) {
+                    $v->errors()->add($campo, $mensagem);
+                }
             }
         });
     }

@@ -27,6 +27,7 @@
 // SEM LOCAL, declarado: o protótipo escreve "matriz", mas o Ponto não tem noção de local —
 // nomear um afirmaria um escopo que os números não aplicam (a mesma recusa do Patrimônio).
 
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import { useState, type ReactNode } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { useBusiness, usePageProps } from '@/Hooks/usePageProps';
@@ -78,6 +79,8 @@ export default function PontoAreaHeader({ active, atualizadoAs }: PontoAreaHeade
     ? `${ctx.colaboradores_no_ponto} ${ctx.colaboradores_no_ponto === 1 ? 'colaborador' : 'colaboradores'} no ponto`
     : null;
 
+  const noMenu = useAbasNoShell();
+
   const [hora, setHora] = useState(() => atualizadoAs ?? horaCurta());
   const [reapurando, setReapurando] = useState(false);
   const reapurar = () => {
@@ -90,7 +93,7 @@ export default function PontoAreaHeader({ active, atualizadoAs }: PontoAreaHeade
 
   return (
     <div data-contract="ponto-area-header">
-      <LinhaDeContexto partes={[negocio, ctx?.competencia, noPonto]} />
+      {!noMenu && <LinhaDeContexto partes={[negocio, ctx?.competencia, noPonto]} />}
       <PageHeader
         titleWeight="semibold"
         leading={
@@ -99,7 +102,8 @@ export default function PontoAreaHeader({ active, atualizadoAs }: PontoAreaHeade
           </span>
         }
         title="Ponto"
-        subtitle="Ponto eletrônico · Portaria MTP 671/2021"
+        // Com o menu por ramo, a empresa está no alto do menu, e a competência vem para a linha de baixo do título.
+        subtitle={noMenu && ctx ? `${ctx.competencia} · ${noPonto}` : 'Ponto eletrônico · Portaria MTP 671/2021'}
         actions={
           <Inline gap={2} align="center" wrap justify="end">
             {/* 1º item de `actions`, como no `CliPageHead` ({frescor}{acoes}). É BOTÃO de

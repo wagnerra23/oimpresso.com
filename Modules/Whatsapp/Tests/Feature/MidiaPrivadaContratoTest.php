@@ -18,6 +18,7 @@ use Modules\Whatsapp\Http\Controllers\Admin\CaixaUnificadaController;
 use Modules\Whatsapp\Http\Controllers\Admin\InboxController;
 use Modules\Whatsapp\Jobs\DownloadMediaJob;
 use Modules\Whatsapp\Jobs\SendMediaJob;
+use Modules\Whatsapp\Services\Privacidade\ApagarDadosDaPessoa;
 use Tests\Support\WithSeededTenant;
 
 /**
@@ -175,4 +176,22 @@ it('US-WA-072 · whatsapp:midia-privada --dry-run só conta; sem ele move, e rod
 
     Storage::disk('public')->delete($conflito);
     $this->artisan('whatsapp:midia-privada', ['--business' => $this->biz->id])->expectsOutputToContain('movidos: 0')->assertSuccessful();
+});
+
+it('US-WA-072 · pedido de exclusão apaga o arquivo do disco privado e a cópia antiga do público, só o da conversa', function () {
+    $user = ($this->entrar)(['whatsapp.access']);
+    $arquivo = ($this->arquivo)($this->biz->id);
+    $vizinho = ($this->arquivo)($this->biz->id);
+    $mensagem = ($this->mensagem)($this->biz->id, $arquivo);
+    foreach (['whatsapp_midia', 'public'] as $disco) {
+        Storage::disk($disco)->put($arquivo, 'foto');
+    }
+    Storage::disk('whatsapp_midia')->put($vizinho, 'foto');
+
+    $r = app(ApagarDadosDaPessoa::class)->apagar((int) $this->biz->id, (int) $mensagem->conversation_id, (int) $user->id);
+
+    expect($r['arquivos'])->toBe(1)
+        ->and(Storage::disk('whatsapp_midia')->exists($arquivo))->toBeFalse()
+        ->and(Storage::disk('public')->exists($arquivo))->toBeFalse()
+        ->and(Storage::disk('whatsapp_midia')->exists($vizinho))->toBeTrue();
 });

@@ -51,6 +51,19 @@ final class MidiaDaConversa
         return null;
     }
 
+    /** Apaga dos dois discos: arquivo no meio da mudança pode estar em ambos. Diz se havia algo. */
+    public static function apagar(string $caminho): bool
+    {
+        $apagou = false;
+        foreach (array_unique([self::disco(), self::DISCO_ANTIGO]) as $disco) {
+            if (Storage::disk($disco)->exists($caminho)) {
+                $apagou = Storage::disk($disco)->delete($caminho) || $apagou;
+            }
+        }
+
+        return $apagou;
+    }
+
     /** Caminho absoluto no servidor, para quem precisa do arquivo (transcrição). */
     public static function caminhoLocal(string $caminho): ?string
     {

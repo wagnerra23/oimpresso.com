@@ -159,6 +159,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/BotMenuConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDispararEndpointContratoTest.php \
             Modules/Whatsapp/Tests/Feature/BroadcastDisparoContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php \
             Modules/Whatsapp/Tests/Feature/CentrifugoPublishTest.php \
             Modules/Whatsapp/Tests/Feature/CentrifugoTokenIssuerTest.php \
             Modules/Whatsapp/Tests/Feature/ChannelDisplayIdentifierIndexTest.php \

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Contracts\Fiscal\CancelamentoFiscalDaVenda;
+use App\Services\Estoque\Vez;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\ProductUtil;
@@ -46,6 +47,7 @@ final class CancelamentoDaVenda
     public function __construct(
         private readonly ProductUtil $productUtil,
         private readonly TransactionUtil $transactionUtil,
+        private readonly Vez $vez,
     ) {}
 
     /**
@@ -85,6 +87,14 @@ final class CancelamentoDaVenda
     /** @return array{estoque_linhas:int, reservas:int, titulo_cancelado:bool, ja_estava_cancelada:bool} */
     public function aplicar(int $businessId, int $transactionId, string $motivo): array
     {
+        // A mesma fila da exclusão e da devolução (US-ESTOQUE-013): vale também para quem cancela pela nota, pela OS e pela fila.
+        $vez = ["documento:{$businessId}:{$transactionId}"];
+        if (! $this->vez->pegar($vez)) {
+            throw new VendaNaoCancelavelException(['Outra pessoa está gravando nesta mesma venda. Espere um instante e tente de novo.']);
+        }
+        DB::afterCommit(fn () => $this->vez->soltar($vez));
+        DB::afterRollBack(fn () => $this->vez->soltar($vez));
+
         $venda = Transaction::where('business_id', $businessId)->where('id', $transactionId)
             ->whereIn('type', ['sell', 'sales_order'])->lockForUpdate()->first();
         if ($venda === null) {
@@ -101,7 +111,7 @@ final class CancelamentoDaVenda
 
         $linhas = 0;
         if ($venda->status === 'final') {
-            $sellLines = TransactionSellLine::where('transaction_id', $venda->id)->get();
+            $sellLines = TransactionSellLine::where('transaction_id', $venda->id)->lockForUpdate()->get();
             foreach ($sellLines as $linha) {
                 $resta = (float) $linha->quantity - (float) $linha->quantity_returned;
                 if ($resta <= 0) {

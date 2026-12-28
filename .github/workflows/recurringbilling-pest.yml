@@ -127,6 +127,18 @@ jobs:
           }
           JSON
 
+      # A leitura por token (UC-RBCTR-73) usa o guard do Passport, e o checkout não traz storage/oauth-*.key.
+      - name: Chaves Passport (passport:keys)
+        if: steps.changes.outputs.recurringbilling == 'true'
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_DATABASE: oimpresso_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan passport:keys --force
+
       - name: Run Pest (RecurringBilling · MySQL)
         if: steps.changes.outputs.recurringbilling == 'true'
         # phpunit.xml aponta DB_CONNECTION=sqlite sem force="true": a env daqui vence e a
@@ -148,11 +160,18 @@ jobs:
             --log-junit test-results/pest-recurringbilling-junit.xml \
             Modules/RecurringBilling/Tests/Feature/AssinaturaNegociadaSchemaRealContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php \
+            Modules/RecurringBilling/Tests/Feature/AtrasoEAcordoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CartaoRecorrenteDrawerContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CarteiraIndexHttpContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CobrarPixAutomaticoContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/ContatoNaoApagaFaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ContratoDaMensalidadeContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CrescimentoDaCarteiraContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/DiaDoVencimentoEPausaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php \
@@ -164,7 +183,10 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php \
             Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/NumerosDosContratosContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/ReajusteDosContratosContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php \
+            Modules/RecurringBilling/Tests/Feature/RegrasNovasDaMensalidadeContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/RetencaoDaMensalidadeContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/WebhookPixAutomaticoContratoTest.php \

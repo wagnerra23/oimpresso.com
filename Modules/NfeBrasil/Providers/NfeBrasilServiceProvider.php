@@ -84,6 +84,10 @@ class NfeBrasilServiceProvider extends ServiceProvider
         // mesmo caminho do botão Retransmitir do Fiscal (chave por empresa `janaSimCorrigirNfe`).
         $this->app->bind(\App\Contracts\Fiscal\RetransmissaoDeNota::class, \Modules\NfeBrasil\Services\RetransmissaoNfeBrasil::class);
 
+        // UC-VLOJ-650 a 669 — a loja prepara a nota da condicional e da transferência em rascunho. Só grava: quem
+        // transmite é a pessoa, em Fiscal › Notas a transmitir.
+        $this->app->bind(\App\Contracts\Fiscal\RascunhosDeNota::class, \Modules\NfeBrasil\Services\Rascunho\RascunhosNfeBrasil::class);
+
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê as notas recebidas sem manifestação
         // por contrato do núcleo. Só leitura: nada manifesta nem fala com a SEFAZ por aqui.
         $this->app->tag([\Modules\NfeBrasil\Services\Motor\NotaRecebidaSemManifestacaoSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
@@ -132,10 +136,12 @@ class NfeBrasilServiceProvider extends ServiceProvider
             \Modules\NfeBrasil\Console\Commands\PuxarDfesRecebidosCommand::class,
             \Modules\NfeBrasil\Console\Commands\NfeHealthCommand::class,
             \Modules\NfeBrasil\Console\Commands\FuncoesDoFiscalCommand::class,
+            \Modules\NfeBrasil\Console\Commands\ConferirCidadesCommand::class,
             \Modules\NfeBrasil\Console\Commands\AtualizarNcmCommand::class,
             \Modules\NfeBrasil\Console\Commands\RetentarContingenciaCommand::class,
             \Modules\NfeBrasil\Console\Commands\EnviarXmlContadorCommand::class,
             \Modules\NfeBrasil\Console\Commands\ImportarRegrasCsvCommand::class,
+            \Modules\NfeBrasil\Console\Commands\ReceberCertificadoDoDelphiCommand::class,
             \Modules\NfeBrasil\Console\Commands\MoverArquivosFiscaisCommand::class,
             \Modules\NfeBrasil\Console\Commands\AcertarContadorNfceCommand::class,
         ]);

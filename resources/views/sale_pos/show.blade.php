@@ -255,6 +255,9 @@
                 </td>
               </tr>
             @endforeach
+            @php
+              $total_paid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pagoNaTela((int) $sell->business_id, (int) $sell->id, (float) $total_paid, (float) $sell->final_total);
+            @endphp
           </table>
         </div>
       </div>

@@ -1,6 +1,6 @@
 // `?new=1` — destino do botão "Nova conversa" do menu Atendimento
 // (`DataController::modifyAdminMenu`, `/atendimento?new=1`). Mesmo padrão do `?novo=1`
-// de Patrimonio/Bens. UC-CXU-30.
+// de Patrimonio/Bens. UC-CXU-95.
 
 export function pedidoDeNovaConversaNaUrl(): boolean {
   if (typeof window === 'undefined') return false;

@@ -16,4 +16,10 @@ final class CanalDeTempoReal
     {
         return "omnichannel:business:{$businessId}:channel:{$canalId}";
     }
+
+    /** Avisos da equipe: só a própria pessoa escuta. */
+    public static function daPessoa(int $businessId, int $userId): string
+    {
+        return "omnichannel:business:{$businessId}:user:{$userId}";
+    }
 }

@@ -257,6 +257,27 @@ final class SaldoDoPacote
     }
 
     /**
+     * A clínica encerra o pacote (paciente desistiu, mudou). As sessões que sobram saem por lançamento
+     * inverso e as usadas ficam. O dinheiro é acertado na venda. Devolve quantas sessões sobravam.
+     */
+    public function encerrarPelaClinica(Pacote $pacote, int $userId, string $motivo): int
+    {
+        return DB::transaction(function () use ($pacote, $userId, $motivo): int {
+            $p = Pacote::whereKey($pacote->id)->where('business_id', $pacote->business_id)->lockForUpdate()->firstOrFail();
+            if ($p->status !== Pacote::STATUS_ATIVO) {
+                return 0;
+            }
+            $sobra = max(0, $this->saldo($p));
+            if ($sobra > 0) {
+                $this->lancar($p, PacoteLancamento::ESTORNO, -$sobra, $userId, 'encerrado', $motivo);
+            }
+            $p->update(['status' => Pacote::STATUS_ENCERRADO]);
+
+            return $sobra;
+        });
+    }
+
+    /**
      * Lançamentos do pacote, com a empresa explícita além do escopo global (ADR 0093).
      *
      * @return \Illuminate\Database\Eloquent\Builder<PacoteLancamento>

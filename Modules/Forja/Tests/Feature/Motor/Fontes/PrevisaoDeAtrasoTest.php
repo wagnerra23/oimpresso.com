@@ -5,12 +5,14 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Candidata;
 use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
 use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
 use Modules\Forja\Services\Motor\Fontes\CobrancaVencidosFonte;
+use Modules\Forja\Services\Motor\Fontes\TituloGrandeVencendoFonte;
 use Modules\Forja\Services\Motor\PrevisaoDeAtraso;
 use Modules\Forja\Services\Motor\Regras;
 
@@ -326,4 +328,27 @@ it('mede no banco: rendeu se o cliente pagou até o vencimento', function () {
         ->and($m['rs_recuperado'])->toBe(600.0)
         ->and($m['sucesso'])->toBeTrue() // 600 de 1.000 ≥ 50%
         ->and($m['dados']['recebido_ate_vencimento'])->toBe(600.0);
+});
+
+it('UC-MOTOR-539 · cobrança só conta como recebido o que entrou por baixa', function () {
+    Schema::table('fin_titulo_baixas', fn ($t) => $t->string('meio_pagamento')->nullable());
+    $pago = pdaAberto(98, 10, 1000.0, '2026-11-01');
+    $cancelado = pdaAberto(98, 10, 700.0, '2026-11-01');
+    $estornado = pdaAberto(98, 10, 500.0, '2026-11-01');
+    $perda = pdaAberto(98, 10, 300.0, '2026-11-01');
+    pdaBaixa(98, $pago, 1200.0, '2026-12-15');         // com juros: conta até o que estava em aberto
+    pdaBaixa(98, $pago, 50.0, '2026-12-01');           // antes da proposta: fora
+    $b = pdaBaixa(98, $estornado, 500.0, '2026-12-15');
+    pdaBaixa(98, $estornado, -500.0, '2026-12-16', $b);
+    DB::table('fin_titulo_baixas')->where('id', pdaBaixa(98, $perda, 300.0, '2026-12-15'))->update(['meio_pagamento' => TituloBaixa::MEIOS_NAO_RECEBIDOS[0]]);
+    pdaBaixa(99, $cancelado, 700.0, '2026-12-15');     // baixa de outra empresa: fora
+    DB::table('fin_titulos')->whereIn('id', [$pago, $perda])->update(['status' => 'quitado', 'valor_aberto' => 0]);
+    DB::table('fin_titulos')->where('id', $cancelado)->update(['status' => 'cancelado']);
+
+    $tarefa = new Tarefa(['ciclo_data' => '2026-12-12', 'explicacao' => ['titulos' => [$pago => 1000.0, $cancelado => 700.0, $estornado => 500.0, $perda => 300.0]]]);
+    // Antes: 2.500 na proposta − 500 em aberto = 2.000 "recuperados" e sucesso. Entraram 1.000 (40%).
+    foreach ([CobrancaVencidosFonte::class, TituloGrandeVencendoFonte::class] as $fonte) {
+        expect(app($fonte)->medir(98, $tarefa, CarbonImmutable::parse('2026-12-26')))
+            ->toMatchArray(['sucesso' => false, 'rs_recuperado' => 1000.0]);
+    }
 });

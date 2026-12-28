@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto entrou em cada caixa; total diferente da Blade, ou caixa de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Caixa (registro)
@@ -46,3 +46,25 @@ last_run: "2026-12-14"
 
 ## Backlog
 - [BACKLOG] Ação da linha da Blade: fechar caixa (ver caixa: UC-RCX-04).
+
+## UC-RCX-05 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
+- **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/register-report` pelo menu, por favorito com
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
+  clássica", recebo a Blade · E as duas dão os mesmos números por período e para quem só tem uma loja, que não vê a outra ·
+  E sem `register_report.view` é 403 nas duas.
+- **Só na clássica:** a janela de fechar o caixa, a que a linha aberta leva.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RCX-07 · Adiantamento, outros e forma personalizada só ocupam coluna quando têm movimento · `should`
+- **Aceite:** Dado as formas adiantamento, outros e as sete personalizadas · Quando nenhuma linha da página tem valor numa delas · Então a coluna
+  não aparece, o total não muda e o CSV continua com todas.
+- **Teste:** `tests/js/relatorios-onda-f-backend.test.tsx`.
+- **Status: 🧪**
+
+## UC-RCX-06 · "Fechar caixa" no caixa aberto · `must`
+- **Aceite:** Dado um caixa aberto · Quando tenho `close_cash_register` · Então a linha leva à clássica, onde o caixa se fecha ·
+  E sem a permissão, ou com o caixa fechado, o link não aparece.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

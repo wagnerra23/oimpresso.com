@@ -11,7 +11,7 @@ supersedes: resources/js/Pages/Atendimento/Inbox/Index.charter.md
 parent_module: Whatsapp
 parent_adr: memory/decisions/0135-omnichannel-inbox-arquitetura.md
 visual_source: prototipo-ui/cowork/Wagner/inbox-page.jsx
-related_us: [US-WA-012, US-WA-055, US-WA-066, US-WA-095]
+related_us: [US-WA-012, US-WA-055, US-WA-066, US-WA-095, US-WA-335]
 related_adrs:
   - 0093-multi-tenant-isolation-tier-0
   - 0094-constituicao-v2-7-camadas-8-principios
@@ -22,7 +22,7 @@ related_adrs:
   - 0135-omnichannel-inbox-arquitetura
 related_charters: [resources/js/Pages/Atendimento/Inbox/Index.charter.md]
 tier: A
-charter_version: 25
+charter_version: 26
 permissao: whatsapp.access
 states: [default, dark]  # gate L2 — sync com tests/Browser/visreg-states.json (hotspot: 15 fixes visuais jun-jul/2026, 2º maior re-trabalho do mês)
 smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; https://oimpresso.com/atendimento/caixa-unificada: header 'Atendimento · 2 contas ativas · 2 filas · 475 abertas', lista 477 conversas reais, ChannelHealthBanner vivo 'WhatsApp — Jana está fora do ar + Reconectar canal' (US-WA-308), topnav Templates/Filas/Canais/Broadcast/Guia/+Nova conversa; 0 erro console pós-reload com tracking ativo)."
@@ -46,6 +46,7 @@ smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; h
 
 | Data | Status | Decisão |
 |---|---|---|
+| 2026-12-24 | **APLICADO** | **Atendimento completo (US-WA-335).** Ao lado da conversa: atendimento em curso, chamado, contrato, acessos e histórico, no lugar dos botões que não faziam nada (Emitir cobrança, Enviar arte). No topo: avisos, presença e Painel. Na resposta: artigo aprovado e agendar. Função que a empresa não ligou não aparece. |
 | 2026-12-10 | **APLICADO** | **Faixa "reconectar" some quando o canal volta, sem recarregar a página (UC-CXU-25).** Queixa [W]: _"depois que conectou não desapareceu a mensagem para reconectar da página fixa, só fechou a mensagem aberta"_. Duas causas: o `connect` "já pareado" mostrava "Canal reconectado!" sem recarregar `unhealthyChannels`, e o `status` só gravava `healthy` em canal que não estava `active`. |
 | 2026-12-10 | **APLICADO** | **A coluna de conversas rola (UC-CXU-26).** Queixa [W]: _"cadê a barra de rolagem nos contatos"_. Medido em produção: 50 conversas = lista de 2878px numa coluna de 899px, cortada pelo grid sem barra. O protótipo (`inbox-page.css` `.om-list`: `flex:1; overflow-y:auto`) rola. |
 | 2026-06-18 | **LEI** | **A Caixa é o OURO — não repintar.** Plano do design "Caixa Unificada → DS": _"nenhuma cor muda"_, _"extrair, não repintar"_. Mudança visual da Caixa exige prova `diff de computed-style = 0`. "Aplicar o design" = extrair o DS dela pras OUTRAS telas, NÃO mexer aqui. |

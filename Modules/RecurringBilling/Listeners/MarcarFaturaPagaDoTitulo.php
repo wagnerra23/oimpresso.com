@@ -29,6 +29,9 @@ use Modules\RecurringBilling\Models\Invoice;
  *  - quitação sem dinheiro (agrupada em outra parcela, ou perda) não solta o `InvoicePaid`: ele emite
  *    nota. O da agrupada sai quando a parcela do agrupamento é recebida.
  *
+ *  - título todo dado como perda → a fatura sai como perdida (`canceled` com `metadata.perda`), e não como
+ *    paga: paga ela entrava no recebido e na comissão. Estornar a perda reabre a fatura (US-RB-079).
+ *
  * Sem laço: a fatura paga pelo banco dispara `InvoicePaid`, que baixa o título
  * (BaixarTituloDaFaturaRecorrente); o título quitado volta aqui e acha a fatura já `paid` → nada.
  *
@@ -55,7 +58,7 @@ final class MarcarFaturaPagaDoTitulo
         }
     }
 
-    /** @return string paga | ja_paga | valor_insuficiente | ignorado */
+    /** @return string paga | ja_paga | perdida | valor_insuficiente | ignorado */
     public function marcarPaga(TituloQuitacaoMudou $event): string
     {
         if (! self::eDaFatura($event)) {
@@ -72,6 +75,13 @@ final class MarcarFaturaPagaDoTitulo
             }
             if ($fatura->status === 'paid') {
                 return ['ja_paga', null];
+            }
+            $meta = (array) $fatura->metadata;
+            $perda = $event->perdaCentavos();
+            if ($perda > 0 && $perda >= $event->baixadoCentavos()) {
+                $fatura->forceFill(['status' => 'canceled', 'metadata' => ['perda' => ['em' => $event->data(), 'motivo' => 'Dada como perda no financeiro', 'centavos' => $perda]] + $meta])->save();
+
+                return ['perdida', null];
             }
             if ($event->baixadoCentavos() < self::centavos((string) $fatura->getRawOriginal('valor'))) {
                 return ['valor_insuficiente', null];
@@ -149,6 +159,11 @@ final class MarcarFaturaPagaDoTitulo
                 ->lockForUpdate()->find((int) $event->origemId);
             if ($fatura === null) {
                 return 'ignorado';
+            }
+            if ($fatura->status === 'canceled' && isset($fatura->metadata['perda'])) {
+                $fatura->forceFill(['status' => 'open', 'metadata' => array_diff_key((array) $fatura->metadata, ['perda' => 1])])->save();
+
+                return 'reaberta';
             }
             if ($fatura->status !== 'paid') {
                 return 'nao_estava_paga';

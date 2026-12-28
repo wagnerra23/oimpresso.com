@@ -212,4 +212,6 @@ return [
         'mask_strategy' => env('CLARITY_MASK_STRATEGY', 'mask-all'),
     ],
 
+    // Chave pública da base de processos do CNJ (DataJud). Sem ela, a busca no tribunal não consulta nada.
+    'datajud' => ['chave' => env('DATAJUD_CHAVE')],
 ];

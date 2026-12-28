@@ -6,7 +6,13 @@ import { Inline, Stack } from '@/Components/layout';
 import { chaveDaFila, enviarFila, filasDeOutros, lerFila, tirarDaFila, type VendaGuardada } from './semInternet';
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const hora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/** Há quanto tempo a venda foi feita: vale em qualquer fuso e com o relógio do computador errado (UC-VLOJ-713). */
+const ha = (iso: string) => {
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (min < 1) return 'Agora';
+  if (min < 60) return `Há ${min} min`;
+  return min < 48 * 60 ? `Há ${Math.round(min / 60)} h` : `Há ${Math.round(min / 1440)} dias`;
+};
 
 export default function FilaSemInternet({ empresa, pessoa, versao }: { empresa: number | string; pessoa: number | string; versao: number }) {
   const chave = chaveDaFila(empresa, pessoa);
@@ -54,7 +60,7 @@ export default function FilaSemInternet({ empresa, pessoa, versao }: { empresa: 
               <li key={v.uuid} className="py-2">
                 <Inline gap={2} justify="between" wrap>
                   <Stack gap={0} align="start">
-                    <span className="text-sm">{hora(v.vendidaEm)} · {v.cliente} · {v.pecas} {v.pecas === 1 ? 'peça' : 'peças'} · {brl(v.total)} {v.erro && <Badge variant="danger">Não entrou</Badge>}</span>
+                    <span className="text-sm">{ha(v.vendidaEm)} · {v.cliente} · {v.pecas} {v.pecas === 1 ? 'peça' : 'peças'} · {brl(v.total)} {v.erro && <Badge variant="danger">Não entrou</Badge>}</span>
                     {v.erro && <span className="text-xs text-destructive">{v.erro}</span>}
                   </Stack>
                   {v.erro && (

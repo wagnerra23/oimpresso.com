@@ -27,7 +27,7 @@ export default function NotaDrawerDetalhe({ estado }: { estado: DetalheEstado })
     return <p className="fx-drawer-hint" role="alert">Não foi possível carregar itens, eventos e auditoria desta nota.</p>;
   }
 
-  const { itens, itensOrigem, eventos, auditoria, cobranca } = estado.dados;
+  const { itens, itensOrigem, eventos, auditoria, cobranca, guias = [] } = estado.dados;
   // Como no protótipo, a seção só aparece quando a venda tem cobrança no Financeiro.
   const temCobranca = cobranca?.situacao === 'aberta' || cobranca?.situacao === 'paga';
 
@@ -68,6 +68,23 @@ export default function NotaDrawerDetalhe({ estado }: { estado: DetalheEstado })
           ) : (
             <p className="fx-drawer-hint">A venda tem cobrança no Financeiro. Só quem vê contas a receber abre o título.</p>
           )}
+        </section>
+      )}
+
+      {guias.length > 0 && (
+        <section className="fx-drawer-sec">
+          <h4>Guia de outro estado</h4>
+          <div className="fx-list">
+            {guias.map((g) => (
+              <div className="fx-list-i" key={g.nome}>
+                <span>
+                  <b>{g.nome}</b> · vence {g.vencimento}<br />
+                  {g.href ? <a href={g.href}>Baixar o arquivo para o portal da GNRE</a> : 'A guia sai no portal do próprio estado.'}
+                </span>
+                <span className="mono">{brl(g.valor)}</span>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 

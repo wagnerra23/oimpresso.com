@@ -8,7 +8,7 @@ const router = vi.hoisted(() => ({ reload: vi.fn(), visit: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({ router, Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 
 import { AcoesDoOrcamento } from '@/Pages/ComunicacaoVisual/_components/AcoesDoOrcamento';
-import { EsperaDoCliente, MaterialDoEstoque, ParaProduzir } from '@/Pages/ComunicacaoVisual/_components/DiaADiaDaOs';
+import { EsperaDoCliente, MaterialDoEstoque, VendaNaoNasceu, ParaProduzir } from '@/Pages/ComunicacaoVisual/_components/DiaADiaDaOs';
 import { FuncoesDaGraficaCard } from '@/Pages/ComunicacaoVisual/_components/FuncoesDaGraficaCard';
 import type { Mudancas } from '@/Pages/ComunicacaoVisual/_components/MudancasDaOs';
 import { SaldoDaOs } from '@/Pages/ComunicacaoVisual/_components/NaOrdem';
@@ -36,12 +36,23 @@ describe('para começar a produzir', () => {
     expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/arte-aprovada', { quem: 'Cliente T' });
   });
 
+  it('UC-CVLIB-06 a arte mudou com a OS em produção: a ficha pede a nova aprovação; a que nunca foi aprovada segue sem cobrança', () => {
+    const sem = { arte: null, sinal: null, falta: ['arte'] };
+    const { container } = render(<ParaProduzir {...base} etapa="producao" m={m({ liberacao: { ...sem, de_novo: true } })} />);
+    expect(container.textContent).toContain('A arte mudou: aprovar de novo');
+    fireEvent.change(screen.getByLabelText('Quem do cliente aprovou a arte'), { target: { value: 'Cliente T' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar aprovação' }));
+    expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/arte-aprovada', { quem: 'Cliente T' });
+    cleanup();
+    expect(render(<ParaProduzir {...base} etapa="producao" m={m({ liberacao: { ...sem, de_novo: false } })} />).container.textContent).toBe('');
+  });
+
   it('UC-CVLIB-03 aprovada: diz por quem, deixa pedir de novo, e desligada não aparece', () => {
     render(<ParaProduzir {...base} etapa="arte" m={m({ liberacao: { arte: { em: '2026-10-20', por: 'Cliente T' }, sinal: { pct: 40, exigido: null, pago: null }, falta: [] } })} />);
     expect(screen.getByText('por Cliente T em 20/10/2026')).toBeTruthy();
     expect(screen.getByText('Pago')).toBeTruthy(); // quem não vê preço sabe que pagou, sem o valor
     expect(screen.queryByText(/R\$/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Aprovar de novo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir nova aprovação' }));
     expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/arte-aprovada', {}, 'DELETE');
     cleanup();
     const { container } = render(<><ParaProduzir {...base} etapa="arte" m={m({ liberacao: null })} /><MaterialDoEstoque m={m({ consumo: null })} /></>);
@@ -63,6 +74,15 @@ it('UC-CVFEC-02 cancelada com pagamento a mais: a ficha manda devolver e não of
   expect(screen.getByText(/OS cancelada. A cobrar/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Registrar pagamento' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Registrar devolução' })).toBeTruthy(); // também depois da venda
+});
+
+it('UC-CVFEC-06 a ficha avisa que a venda não foi criada e deixa tentar; sem o aviso não aparece nada', () => {
+  const { container, rerender } = render(<VendaNaoNasceu {...base} m={m({ venda_nao_nasceu: true })} />);
+  expect(screen.getByText(/a venda dela não foi criada/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Criar a venda' }));
+  expect(enviar).toHaveBeenCalledWith('/comunicacao-visual/api/os/5/venda', {});
+  rerender(<VendaNaoNasceu {...base} m={m({ venda_nao_nasceu: false })} />);
+  expect(container.textContent).toBe('');
 });
 
 it('UC-CVFEC-01 as parcelas combinadas vão com o pedido, e a função de venda avisa que só o administrador liga', async () => {

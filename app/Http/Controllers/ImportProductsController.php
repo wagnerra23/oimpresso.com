@@ -429,6 +429,12 @@ class ImportProductsController extends Controller
                                 $product_array['opening_stock_details']['location_id'] = $location->id;
                             }
 
+                            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'estoque inicial', $product_array['opening_stock_details']['location_id']); // UC-VLOJ-776
+                            if ($lojaAlheia !== null) {
+                                $is_valid = false;
+                                $error_msg = "Linha $row_no: $lojaAlheia";
+                                break;
+                            }
                             $product_array['opening_stock_details']['expiry_date'] = null;
 
                             //Stock expiry date
@@ -602,6 +608,12 @@ class ImportProductsController extends Controller
                                 }
                             } else {
                                 $location = BusinessLocation::where('business_id', $business_id)->first();
+                            }
+                            $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'estoque inicial', $location->id); // UC-VLOJ-776
+                            if ($lojaAlheia !== null) {
+                                $is_valid = false;
+                                $error_msg = "Linha $row_no: $lojaAlheia";
+                                break;
                             }
                             $product_array['variation']['opening_stock_location'] = $location->id;
 

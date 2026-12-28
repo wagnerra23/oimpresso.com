@@ -62,6 +62,13 @@ import TrabalhoQuadro, { type EixoQuadro } from './_components/TrabalhoQuadro';
 import TrabalhoLista, { type TarefaLista } from './_components/TrabalhoLista';
 import ForjaRunbook from './_components/ForjaRunbook';
 import { PAPEIS as PAPEL_INFO, STATUS_FJ as STATUS_INFO } from './_components/trabalhoTokens';
+import { SITUACAO } from '../Desenvolvimento/_components/comum';
+import FilaPorResultado from './_components/FilaPorResultado';
+import GavetaDaTarefa from './_components/GavetaDaTarefa';
+import MudarVarias from './_components/MudarVarias';
+import NovaTarefa from './_components/NovaTarefa';
+import PlanilhaDaLista from './_components/PlanilhaDaLista';
+import type { RecursosDaTela } from './_components/tarefaNaTela';
 import { Search, Star as StarIcon } from 'lucide-react';
 
 interface Kpis {
@@ -89,6 +96,9 @@ interface Props {
   tasks?: TarefaLista[];
   kpis?: Kpis;
   frentes?: Record<number, string>;
+  /** Nulo com tudo desligado: a lista é só de leitura, como sempre foi (US-FORJA-030). */
+  recursos?: RecursosDaTela | null;
+  dono?: boolean;
 }
 
 const ORDEM_LABEL: Record<string, string> = {
@@ -119,7 +129,7 @@ function gravarLocal(chave: string, valor: unknown): void {
 // mudar contrato de dados por causa de layout; ficam declarados em `Props`.
 export default function Trabalho({
   filtros, sorts, grupos, papeis, fases = [], tasks = [], kpis = KPIS_VAZIO,
-  agents = [],
+  agents = [], recursos = null, dono = false,
 }: Props) {
   const [busca, setBusca] = useState(String(filtros.q ?? ''));
   const ordem = String(filtros.sort ?? 'rank');
@@ -137,6 +147,13 @@ export default function Trabalho({
   const [visoes, setVisoes] = useState<{ name: string; qs: string }[]>(() => lerLocal('oimpresso.forja.views', []));
   const [colapsados, setColapsados] = useState<Set<string>>(() => new Set());
   const [runbookAberto, setRunbookAberto] = useState(false);
+
+  // ─── A tarefa na tela (US-FORJA-030), só com a função ligada ───
+  const naTela = !!recursos?.tarefa;
+  const [aberta, setAberta] = useState<string | null>(() => (naTela ? new URLSearchParams(window.location.search).get('tarefa') : null));
+  const [criando, setCriando] = useState(false);
+  const [marcadas, setMarcadas] = useState<Set<string>>(() => new Set());
+  const [porResultado, setPorResultado] = useState(false);
 
   useEffect(() => { gravarLocal('oimpresso.forja.denso', denso); }, [denso]);
   useEffect(() => { gravarLocal('oimpresso.forja.fav', [...favoritos]); }, [favoritos]);
@@ -212,7 +229,7 @@ export default function Trabalho({
         case 'papel':      return t.forja_papel ? `[${t.forja_papel}] ${PAPEL_INFO[t.forja_papel]?.nome ?? ''}`.trim() : 'Sem ninguém';
         case 'prioridade': return t.priority.toUpperCase();
         case 'modulo':     return t.module ?? 'Sem módulo';
-        default:           return STATUS_INFO[t.status]?.label ?? t.status;
+        default:           return STATUS_INFO[t.status]?.label ?? SITUACAO[t.status] ?? t.status;
       }
     };
     const mapa = new Map<string, TarefaLista[]>();
@@ -234,7 +251,7 @@ export default function Trabalho({
 
   return (
     <AppShellV2 title="Equipe" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Equipe' }]}>
-      <ForjaHub active={isLista ? 'trabalho' : 'quadro'} />
+      <ForjaHub active={isLista ? 'trabalho' : 'quadro'} ajustes={dono} novaTarefa={naTela && recursos?.pode.fazer ? () => setCriando(true) : undefined} />
 
       {/* `.fj-page` é o root do protótipo — e é o escopo onde o `--accent` dark
           vale 0,70 (bloco da Onda 2.1 no bundle). Sem ele, esta tela voltaria ao
@@ -312,6 +329,12 @@ export default function Trabalho({
               aria-haspopup="dialog" aria-expanded={runbookAberto} data-testid="trabalho-papeis">
               Papéis
             </button>
+            {isLista && recursos?.fila && (
+              <button type="button" className={'fj-gb-btn' + (porResultado ? ' active' : '')} aria-pressed={porResultado} onClick={() => setPorResultado((v) => !v)} data-testid="trabalho-por-resultado">
+                o que fazer primeiro
+              </button>
+            )}
+            {isLista && naTela && recursos && <PlanilhaDaLista pode={recursos.pode.decidir} />}
             {saude && (
               <button type="button" className="fj-fchip" onClick={() => aplicar({ saude: null })} data-testid="trabalho-chip-saude">
                 {SAUDE_LABEL[saude] ?? saude} ✕
@@ -340,6 +363,17 @@ export default function Trabalho({
               data-testid={`trabalho-papel-${p}`}>[{p}]</button>
           ))}
 
+          {recursos && recursos.equipes.length > 1 && (
+            <>
+              <span className="fj-fb-sep" />
+              <span className="fj-groupby-lbl">Equipe</span>
+              {[{ id: 0, nome: 'todas' }, ...recursos.equipes].map((e) => (
+                <button key={e.id} type="button" onClick={() => aplicar({ equipe: e.id ? String(e.id) : null })} aria-pressed={Number(filtros.equipe ?? 0) === e.id}
+                  className={'fj-gb-btn' + (Number(filtros.equipe ?? 0) === e.id ? ' active' : '')} data-testid={`trabalho-equipe-${e.id}`}>{e.nome}</button>
+              ))}
+            </>
+          )}
+
           {isLista && (
             <>
               <span className="fj-fb-sep" />
@@ -364,17 +398,21 @@ export default function Trabalho({
           </p>
         )}
 
-        {isLista ? (
+        {isLista && porResultado ? (
+          <FilaPorResultado equipe={filtros.equipe ? String(filtros.equipe) : null} abrir={naTela ? setAberta : undefined} />
+        ) : isLista ? (
           <TrabalhoLista
+            abrir={naTela ? setAberta : undefined}
+            marcadas={marcadas} onMarcar={naTela && recursos?.pode.fazer ? (id) => setMarcadas((c) => alternar(c, id)) : undefined}
             tarefas={ordenadas} grupos={gruposLista} denso={denso}
             colapsados={colapsados} onColapsar={(g) => setColapsados((c) => alternar(c, g))}
             favoritos={favoritos} onFavoritar={(id) => setFavoritos((c) => alternar(c, id))}
             fixados={fixados} onFixar={(id) => setFixados((c) => alternar(c, id))}
-            agents={agents} faseLabel={faseLabel}
+            agents={agents} nomes={recursos?.nomes} faseLabel={faseLabel}
           />
         ) : (
           <TrabalhoQuadro
-            tasks={ordenadas} eixo={eixo} agents={agents}
+            tasks={ordenadas} eixo={eixo} agents={agents} nomes={recursos?.nomes}
             favoritos={favoritos} onFavoritar={(id) => setFavoritos((c) => alternar(c, id))}
           />
         )}
@@ -398,6 +436,13 @@ export default function Trabalho({
         </div>
 
         {runbookAberto && <ForjaRunbook onClose={() => setRunbookAberto(false)} />}
+        {naTela && recursos && (
+          <>
+            {aberta && <GavetaDaTarefa key={aberta} id={aberta} recursos={recursos} fechar={() => setAberta(null)} abrir={setAberta} />}
+            {criando && <NovaTarefa recursos={recursos} fechar={() => setCriando(false)} criada={setAberta} />}
+            <MudarVarias ids={[...marcadas]} recursos={recursos} limpar={() => setMarcadas(new Set())} />
+          </>
+        )}
       </div>
     </AppShellV2>
   );

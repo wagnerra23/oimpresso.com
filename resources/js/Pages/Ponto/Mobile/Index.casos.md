@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-24"
 ---
 
 # Casos de Uso & Aceite — Ponto/Mobile/Index
@@ -175,6 +175,12 @@ last_run: "2026-12-22"
 - **Origem:** US-PONTO-020.
 - **Aceite:** Dado um mês fechado pela empresa e sem minha ciência · Quando abro "Meu espelho" · Então vejo "O espelho de <mês> foi fechado pela empresa" com o botão "Dou ciência"; ao tocar, a tela passa a mostrar a data da ciência (e avisa se o espelho mudou depois).
 - **Teste:** `EspelhoCienciaContratoTest.php` — *"UC-REPP-23"*.
+- **Status: 🧪**
+
+## UC-REPP-25 · Sem internet, a batida fica no aparelho, sobe uma vez só e vai para o gestor conferir
+- **Origem:** US-PONTO-024.
+- **Aceite:** Dado a empresa que aceita ponto sem internet · Quando a rede falha ao marcar · Então a batida fica guardada com a hora do aparelho e sobe sozinha na próxima conexão, na ordem; o reenvio não duplica, a batida entra na fila do gestor, e hora no futuro ou com mais de 72 horas é recusada. Na empresa que não aceita (padrão), a tela avisa que não registrou.
+- **Teste:** `RepPMobileContratoTest.php` — *"UC-REPP-25"* e `tests/ponto-offline.test.tsx`.
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

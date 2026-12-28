@@ -63,7 +63,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
 // preenche essas chaves é este middleware — sem ele a tela depende de o usuário ter
 // passado antes por uma rota do núcleo. Ele é IDEMPOTENTE (`if (! has('user') || $stale)`):
 // com a sessão já populada — o fluxo normal pós-login — é no-op.
-Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', \Modules\Financeiro\Http\Middleware\SomaTodasAsLojas::class])
     ->prefix('financeiro')
     ->name('financeiro.')
     ->group(function () {

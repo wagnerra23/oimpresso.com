@@ -44,7 +44,6 @@ final class RecursosDoFinanceiro
         'antecipar' => ['Antecipar recebíveis', 'Baixa as contas antecipadas e lança a taxa como despesa.'],
         // Empresa grande (US-FIN-101)
         'cobradores' => ['Carteira por cobrador', 'Cada cliente com um cobrador, a meta do mês e quanto entrou.'],
-        'bloqueio_atraso' => ['Segurar venda a prazo de cliente atrasado', 'Cliente com conta vencida há mais dias que o limite só compra à vista.'],
         'alcada' => ['Alçada de pagamento', 'Conta acima do limite nasce pedindo aprovação, e quem pediu não aprova.'],
         'dados_bancarios' => ['Dados bancários do fornecedor', 'Trocar a chave de pagamento pede a conferência de uma segunda pessoa.'],
         'lote_pagamentos' => ['Lote de pagamentos', 'Paga várias contas de uma vez pelo banco, só para chave conferida.'],
@@ -54,6 +53,8 @@ final class RecursosDoFinanceiro
         'moeda' => ['Conta em moeda estrangeira', 'Guarda o valor na moeda, atualiza pela cotação e lança a variação.'],
         'contratos' => ['Contrato com medição', 'Cada medição vira conta a pagar ou a receber e desce o saldo do contrato.'],
         'protesto' => ['Protesto com prazo e aprovação', 'Separa as contas para protesto; outra pessoa aprova. O envio ao cartório é seu.'],
+        'cartao_parcelado' => ['Cobrar no cartão em várias vezes', 'Cria a página do Asaas em que o cliente paga a conta no cartão, em até 12 vezes.'],
+        'negativacao' => ['Negativar pelo Asaas', 'Depois da aprovação e do prazo dado ao cliente, pede a negativação da cobrança vencida; paga a conta, pede a retirada.'],
         'grupo' => ['Empresas do mesmo dono', 'Junta o resultado de empresas que aceitaram, sem contar duas vezes o que uma cobra da outra.'],
         'devedores' => ['Quem deve', 'Quanto cada um deve e há quantos dias, por pessoa, loja, vendedor ou cobrador.'],
         'saldo_diario' => ['Saldo por dia', 'O movimento de cada dia de uma conta, com o saldo que passa para o seguinte.'],
@@ -88,6 +89,7 @@ final class RecursosDoFinanceiro
         'abrir_linha_do_resultado' => ['Abrir uma linha do resultado', 'Os lançamentos que formam a linha, com a soma conferida contra a tela.'],
         'conferir_com_contador' => ['Conferir com o contador', 'Os números que ele mandou contra os daqui, linha por linha, com as diferenças.'],
         'regua_por_grupo' => ['Lembrete por tipo de cliente', 'Cada grupo de clientes com os seus dias, ou sem lembrete nenhum.'],
+        'pessoa_da_origem' => ['A conta acompanha a pessoa da compra ou da venda', 'Trocar o fornecedor da compra ou o cliente da venda troca também a pessoa e o nome na conta. O nome escrito à mão fica.'],
         'por_conta' => ['Conta bancária só para quem você escolher', 'Quem não está na lista não vê a conta nem recebe, paga ou concilia por ela.'],
     ];
 
@@ -106,6 +108,12 @@ final class RecursosDoFinanceiro
     {
         return isset(self::CATALOGO[$recurso]) && self::instalado() && DB::table('fin_recursos')
             ->where('business_id', $businessId)->where('recurso', $recurso)->where('ligado', true)->exists();
+    }
+
+    /** Está ligada ou já esteve: o que a função começou precisa terminar, mesmo depois de desligada. */
+    public function jaLigou(int $businessId, string $recurso): bool
+    {
+        return self::instalado() && DB::table('fin_recursos')->where('business_id', $businessId)->where('recurso', $recurso)->exists();
     }
 
     public function exigir(int $businessId, string $recurso): void

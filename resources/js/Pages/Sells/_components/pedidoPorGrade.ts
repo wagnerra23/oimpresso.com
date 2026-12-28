@@ -13,6 +13,8 @@ export interface GradeDaVenda {
   product_id: number; nome: string; mode: '2d' | 'matrix-1d' | 'single';
   rows: { id: string | number; label: string }[]; cols: { id: string | number; label: string }[];
   cellVariationMap: Record<string, number>; pecas: Record<string, PecaDaGrade>;
+  /** Falsos: a peça não controla estoque; a empresa vende sem estoque ou a peça pode sair de outra loja. */
+  controla_estoque?: boolean; trava_no_saldo?: boolean;
 }
 export interface LinhaDaVenda extends LinhaComPreco { product_id: number; quantity: number; da_grade?: PrecoNaGrade & { pct: number } }
 

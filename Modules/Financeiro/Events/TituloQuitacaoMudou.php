@@ -63,12 +63,16 @@ final class TituloQuitacaoMudou
      */
     public function semDinheiro(): bool
     {
-        $perda = (int) (string) (DB::table('fin_titulo_baixas')
+        return $this->perdaCentavos() > 0 || AgrupamentoDeTitulos::deixouAReceber($this->businessId, $this->tituloId);
+    }
+
+    /** Quanto do título foi dado como perda, em centavos (perda estornada não conta). */
+    public function perdaCentavos(): int
+    {
+        return (int) (string) (DB::table('fin_titulo_baixas')
             ->where('business_id', $this->businessId)->where('titulo_id', $this->tituloId)
             ->where('meio_pagamento', TituloBaixa::MEIO_PERDA)
             ->selectRaw('COALESCE(SUM(ROUND(valor_baixa * 100)), 0) AS c')->value('c') ?? '0');
-
-        return $perda > 0 || AgrupamentoDeTitulos::deixouAReceber($this->businessId, $this->tituloId);
     }
 
     /**

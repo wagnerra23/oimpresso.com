@@ -6,6 +6,7 @@ namespace Modules\Financeiro\Services\Rotinas;
 
 use App\User;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\BaixaManual;
 use Modules\Financeiro\Services\ContaAClassificar;
 
 /** Imposto retido num pagamento: o fornecedor recebe o líquido e a guia vira conta a pagar. A despesa continua a mesma (US-FIN-100). */
@@ -45,6 +46,8 @@ final class ReterImposto extends Rotina
         $guia = $this->lancar($biz, 'pagar', $retido, "Guia de {$imposto}", $venc->toDateString(), $quem, ['competencia_mes' => (string) $t->competencia_mes,
             'plano_conta_id' => ContaAClassificar::garantir($biz, '2.1.99.901', 'Impostos retidos a recolher', 'passivo', 'credito', '2.1'),
             'origem_chave' => "retido:{$t->id}:".md5($imposto), 'observacoes' => "{$imposto} retido da conta {$t->numero}"]);
+
+        app(BaixaManual::class)->acertarOrigem($biz, (int) $t->id); // a compra passa a contar o retido, e fecha quando o resto for pago
 
         return "{$imposto} retido: guia {$guia->numero} de ".self::reais($retido).'.';
     }

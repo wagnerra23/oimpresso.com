@@ -1,5 +1,5 @@
 /**
- * UC-CXU-30 · O botão "Nova conversa" do menu (`/atendimento?new=1`) abre o diálogo na Caixa.
+ * UC-CXU-95 · O botão "Nova conversa" do menu (`/atendimento?new=1`) abre o diálogo na Caixa.
  *
  * @covers-us US-WA-307
  *
@@ -45,14 +45,14 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-describe('UC-CXU-30 · "Nova conversa" do menu abre o diálogo', () => {
-  it('UC-CXU-30 · com ?new=1 o diálogo já abre', () => {
+describe('UC-CXU-95 · "Nova conversa" do menu abre o diálogo', () => {
+  it('UC-CXU-95 · com ?new=1 o diálogo já abre', () => {
     window.history.replaceState(null, '', '/atendimento?new=1');
     render(<CaixaUnificadaIndex {...props} />);
     expect(screen.queryByTestId('nova-conversa')).not.toBeNull();
   });
 
-  it('UC-CXU-30 · fechar tira só o new da URL, e montar de novo não reabre', () => {
+  it('UC-CXU-95 · fechar tira só o new da URL, e montar de novo não reabre', () => {
     window.history.replaceState(null, '', '/atendimento?new=1&tab=unread');
     render(<CaixaUnificadaIndex {...props} />);
     fireEvent.click(screen.getByTestId('nova-conversa'));
@@ -64,7 +64,7 @@ describe('UC-CXU-30 · "Nova conversa" do menu abre o diálogo', () => {
     expect(screen.queryByTestId('nova-conversa')).toBeNull();
   });
 
-  it('UC-CXU-30 · sem o parâmetro fica fechado e o botão da tela continua abrindo', () => {
+  it('UC-CXU-95 · sem o parâmetro fica fechado e o botão da tela continua abrindo', () => {
     window.history.replaceState(null, '', '/atendimento');
     render(<CaixaUnificadaIndex {...props} />);
     expect(screen.queryByTestId('nova-conversa')).toBeNull();

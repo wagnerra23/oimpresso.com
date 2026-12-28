@@ -54,6 +54,15 @@ final class NfseEmissaoPayload
         public readonly ?string $substituiChave = null,
         public readonly ?string $substituiCodigo = null,
         public readonly ?string $substituiMotivo = null,
+        // Retenção de INSS (Lei 8.212/1991, art. 31) e de imposto de renda (RIR/2018, arts. 714 e 716), em centavos.
+        public readonly int     $retInssCentavos = 0,
+        public readonly int     $retIrrfCentavos = 0,
+        // Material que sai da base do ISS nos subitens 7.02 e 7.05 (LC 116/2003, art. 7º, § 2º, I), em centavos.
+        public readonly int     $deducaoCentavos = 0,
+        /** @var array{cno?:string,cep?:string,endereco?:string,numero?:string,bairro?:string}|null dados da obra (grupo `obra`) */
+        public readonly ?array  $obra = null,
+        /** @var array<string,mixed>|null o que quem emitiu marcou, para a nota que substituir esta */
+        public readonly ?array  $declarado = null,
     ) {}
 
     public function substituindo(int $id, string $chave, string $codigo, string $motivo): self
@@ -100,13 +109,19 @@ final class NfseEmissaoPayload
         if ($this->issRetido) {
             return 0.0;
         }
-        return round($this->valorServicos * $this->aliquotaIss, 2);
+        return round($this->baseDoIss() * $this->aliquotaIss, 2);
+    }
+
+    /** Valor do serviço menos o material que a lei tira da base do ISS. */
+    public function baseDoIss(): float
+    {
+        return $this->deducaoCentavos === 0 ? $this->valorServicos : round($this->valorServicos - $this->deducaoCentavos / 100, 2);
     }
 
     /** ISS que o tomador retém (US-FIN-072). 0 quando o ISS não é retido. */
     public function valorIssRetido(): float
     {
-        return $this->issRetido ? round($this->valorServicos * $this->aliquotaIss, 2) : 0.0;
+        return $this->issRetido ? round($this->baseDoIss() * $this->aliquotaIss, 2) : 0.0;
     }
 
     /**
@@ -137,6 +152,8 @@ final class NfseEmissaoPayload
             $this->competencia->format('Y-m'),
             // Só entra quando marcado: nota sem a marcação mantém a chave de antes.
             ...($this->retencaoFederalSujeito ? ['ret-fed'] : []),
+            // Idem: INSS, imposto de renda, material e obra só mudam a chave quando declarados.
+            ...($this->declarado !== null ? ['decl-' . json_encode($this->declarado)] : []),
             // A que substitui é outro documento, mesmo com os dados iguais aos da antiga.
             ...($this->substituiChave !== null ? ["subst-{$this->substituiChave}"] : []),
             ...$extra,

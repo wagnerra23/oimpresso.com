@@ -54,7 +54,7 @@ dicionário continua travando o vocabulário vivo).
 {
   "module": "FiscalFaturamento",
   "migrations_paths": ["Modules/NfeBrasil/Database/Migrations", "Modules/NFSe/Database/Migrations", "database/migrations"],
-  "tables_scope": ["nfe_business_configs", "nfe_dfe_eventos", "nfe_dfe_recebidos", "nfe_emissoes", "nfe_eventos", "nfe_inutilizacoes", "nfse_emissoes", "nfse_eventos_cancelamento", "nfse_provider_configs", "transaction_documents", "tax_rates", "invoice_schemes", "invoice_layouts", "nfe_revisoes_contador"],
+  "tables_scope": ["nfe_business_configs", "nfe_dfe_eventos", "nfe_dfe_recebidos", "nfe_emissoes", "nfe_eventos", "nfe_inutilizacoes", "nfe_mdfes", "nfe_ctes", "nfse_emissoes", "nfse_eventos_cancelamento", "nfse_provider_configs", "transaction_documents", "tax_rates", "invoice_schemes", "invoice_layouts", "nfe_revisoes_contador"],
   "code_paths": ["Modules/NfeBrasil/Http", "Modules/NfeBrasil/Services", "Modules/NFSe/Http", "Modules/NFSe/Services"],
   "enums": {
     "nfe_emissoes.modelo": ["55", "65", "67"],
@@ -62,6 +62,9 @@ dicionário continua travando o vocabulário vivo).
     "nfe_eventos.status": ["pendente", "enviado", "autorizado", "rejeitado"],
     "nfe_inutilizacoes.modelo": ["55", "65"],
     "nfe_inutilizacoes.status": ["pendente", "enviado", "autorizado", "rejeitado"],
+    "nfe_mdfes.status": ["rascunho", "autorizado", "encerrado", "cancelado", "rejeitado"],
+    "nfe_ctes.status": ["rascunho", "autorizado", "cancelado", "rejeitado"],
+    "nfe_ctes.tomador": ["remetente", "expedidor", "recebedor", "destinatario"],
     "nfe_dfe_eventos.status": ["pendente", "enviado", "autorizado", "rejeitado"],
     "nfe_dfe_recebidos.status_manifestacao": ["pendente", "ciencia", "confirmada", "desconhecida", "nao_realizada"],
     "nfe_dfe_recebidos.origem": ["nsu", "upload"],

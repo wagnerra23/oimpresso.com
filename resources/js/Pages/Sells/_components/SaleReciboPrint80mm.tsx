@@ -4,27 +4,12 @@
 //        prototipo-ui project/vendas.css:2666-2930 (.vd-receipt-* + .vd-rcp-* + @page 80mm)
 //        memory/requisitos/Sells/Sells-r4-cowork-kb975-2026-05-26-visual-comparison.md
 //
-// Componente print-only: visível só durante window.print() — wrapper recebe className
-// `sells-cowork` no Show.tsx, e este componente só renderiza quando `printMode === 'recibo-80mm'`.
-// CSS escopa `.sells-cowork .vd-receipt-paper` + `@media print { body.vd-print-receipt … }`
-// pra esconder o resto da app (sidebar, header, painéis FSM) durante a impressão.
-//
-// Fallbacks de empresa (CNPJ/endereço/telefone) são hardcoded — Wagner personaliza depois
-// via settings (não-bloqueante pra demo). Multi-tenant Tier 0 herda do Show.tsx.
+// Na tela é a prévia; o que vai para o papel é a cópia da FolhaParaImprimir (UC-VSHOW-42).
+// Os dados da empresa são os do cadastro dela; o que não está cadastrado não sai (UC-VSHOW-43).
 
 import { useEffect } from 'react';
-
-interface SaleLine {
-  id: number;
-  product_name: string;
-  product_sku: string;
-  quantity: number;
-  unit_price: number;
-  discount: number;
-  subtotal: number;
-  tax_amount: number;
-  unit: string;
-}
+import FolhaParaImprimir from './FolhaParaImprimir';
+import { contaDoPapel, pagamentosDoPapel, type EmpresaNoPapel, type LinhaDoPapel } from './papel-da-venda';
 
 interface SalePayment {
   id: number;
@@ -32,6 +17,7 @@ interface SalePayment {
   method: string;
   paid_on: string | null;
   note: string | null;
+  troco?: boolean;
 }
 
 interface Customer {
@@ -53,42 +39,18 @@ interface Headline {
 }
 
 interface Detail {
-  lines: SaleLine[];
+  linhas: LinhaDoPapel[];
   payments: SalePayment[];
-}
-
-interface CompanyInfo {
-  name: string;
-  tagline: string;
-  cnpj: string;
-  address: string;
-  phone: string;
+  frete: number;
 }
 
 interface Props {
   headline: Headline;
   detail: Detail;
+  empresa: EmpresaNoPapel;
   /** Callback acionado quando o usuário clica em Fechar ou pressiona Esc */
   onClose: () => void;
-  /** Override opcional de dados da empresa — default vem dos fallbacks hardcoded */
-  company?: Partial<CompanyInfo>;
 }
-
-const DEFAULT_COMPANY: CompanyInfo = {
-  name: 'OIMPRESSO',
-  tagline: 'Comunicação Visual',
-  cnpj: 'CNPJ não informado',
-  address: 'Rua Exemplo 100 · São Paulo/SP',
-  phone: '(11) 4002-8922',
-};
-
-const PAYMENT_METHOD_LABEL: Record<string, string> = {
-  cash: 'Dinheiro',
-  card: 'Cartão',
-  bank_transfer: 'Transferência',
-  custom_pay_1: 'PIX',
-  custom_pay_2: 'Boleto',
-};
 
 function fmtBRL(n: number): string {
   return (n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -110,10 +72,7 @@ function fmtDateBR(input: string): string {
   return `${dd}/${mm}/${yy} ${hh}:${mi}`;
 }
 
-export default function SaleReciboPrint80mm({ headline, detail, onClose, company }: Props) {
-  const empresa: CompanyInfo = { ...DEFAULT_COMPANY, ...(company ?? {}) };
-
-  // Escape fecha + adiciona classe no body pra @media print esconder o resto
+export default function SaleReciboPrint80mm({ headline, detail, empresa, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -122,26 +81,129 @@ export default function SaleReciboPrint80mm({ headline, detail, onClose, company
       }
     };
     window.addEventListener('keydown', onKey);
-    document.body.classList.add('vd-print-receipt');
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.classList.remove('vd-print-receipt');
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const lines = detail.lines ?? [];
-  const subtotal = lines.reduce((s, l) => s + l.quantity * l.unit_price, 0);
-  const desconto = lines.reduce((s, l) => s + (l.discount || 0), 0);
-  const total = headline.final_total ?? subtotal - desconto;
+  const conta = contaDoPapel(detail.linhas, headline.final_total, detail.frete);
+  const pagamentos = pagamentosDoPapel(detail.payments);
 
-  // primeiro payment como "forma" exibida (caso múltiplos → usa rótulo do primeiro)
-  const primaryPayment = detail.payments?.[0];
-  const formaPagamento = primaryPayment
-    ? PAYMENT_METHOD_LABEL[primaryPayment.method] ?? primaryPayment.method
-    : '—';
+  const folha = (
+    <div className="vd-receipt-paper">
+      {/* HEADER */}
+      <div className="vd-rcp-h">
+        <div className="vd-rcp-brand">{empresa.nome}</div>
+        <div className="vd-rcp-meta">
+          {[empresa.cnpj && `CNPJ ${empresa.cnpj}`, empresa.endereco, empresa.telefone].filter(Boolean).map((linha) => (
+            <div key={linha as string}>{linha}</div>
+          ))}
+        </div>
+      </div>
+
+      <div className="vd-rcp-sep" />
+
+      {/* INFO VENDA */}
+      <div className="vd-rcp-info">
+        <div className="vd-rcp-row">
+          <span>VENDA</span>
+          <b>#{headline.invoice_no}</b>
+        </div>
+        <div className="vd-rcp-row">
+          <span>DATA</span>
+          <b>{fmtDateBR(headline.transaction_date)}</b>
+        </div>
+        {headline.location && (
+          <div className="vd-rcp-row">
+            <span>LOJA</span>
+            <b>{headline.location.name}</b>
+          </div>
+        )}
+        {headline.customer && (
+          <div className="vd-rcp-row">
+            <span>CLIENTE</span>
+            <b>{headline.customer.name}</b>
+          </div>
+        )}
+      </div>
+
+      <div className="vd-rcp-sep" />
+
+      {/* ITENS */}
+      <div className="vd-rcp-itens">
+        <div className="vd-rcp-itens-h">
+          <span>ITEM</span>
+          <span>VL.UNIT</span>
+          <span>TOTAL</span>
+        </div>
+        {detail.linhas.map((l) => (
+          <div key={l.id} className="vd-rcp-item">
+            <div className="vd-rcp-item-name">{l.nome}</div>
+            <div className="vd-rcp-item-row">
+              <span className="vd-rcp-item-qty">
+                {l.quantidade.toLocaleString('pt-BR')}× {fmtCompact(l.unitario)}
+              </span>
+              <span className="vd-rcp-item-tot">{fmtCompact(l.total)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="vd-rcp-sep" />
+
+      {/* TOTAIS */}
+      <div className="vd-rcp-totais">
+        {conta.map((c) => (
+          <div key={c.nome} className="vd-rcp-row">
+            <span>{c.nome.toLocaleUpperCase('pt-BR')}</span>
+            <b>{fmtBRL(c.valor)}</b>
+          </div>
+        ))}
+        <div className="vd-rcp-row vd-rcp-row-total">
+          <span>TOTAL</span>
+          <b>{fmtBRL(headline.final_total)}</b>
+        </div>
+      </div>
+
+      <div className="vd-rcp-sep" />
+
+      {/* PAGAMENTO */}
+      <div className="vd-rcp-pgto">
+        {pagamentos.map((p) => (
+          <div key={p.forma} className="vd-rcp-row">
+            <span>{p.forma.toLocaleUpperCase('pt-BR')}</span>
+            <b>{fmtBRL(p.valor)}</b>
+          </div>
+        ))}
+        <div className="vd-rcp-row">
+          <span>PAGO</span>
+          <b>{fmtBRL(headline.total_paid)}</b>
+        </div>
+        {headline.final_total - headline.total_paid >= 0.005 && (
+          <div className="vd-rcp-row">
+            <span>FALTA PAGAR</span>
+            <b>{fmtBRL(headline.final_total - headline.total_paid)}</b>
+          </div>
+        )}
+      </div>
+
+      <div className="vd-rcp-sep" />
+
+      {/* FOOTER */}
+      <div className="vd-rcp-foot">
+        <div className="vd-rcp-thanks">Obrigado pela preferência!</div>
+        <small className="vd-rcp-disclaimer">
+          Este documento NÃO é um documento fiscal.
+        </small>
+        <div className="vd-rcp-stamp">
+          Impresso em{' '}
+          {new Date().toLocaleDateString('pt-BR')}{' '}
+          {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="vd-receipt-bd" onClick={onClose}>
+    <div className="vd-receipt-bd" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="vd-receipt-toolbar">
         <button type="button" className="os-btn ghost" onClick={onClose}>
           ← Fechar
@@ -152,123 +214,8 @@ export default function SaleReciboPrint80mm({ headline, detail, onClose, company
         </button>
       </div>
 
-      <div className="vd-receipt-paper" onClick={(e) => e.stopPropagation()}>
-        {/* HEADER */}
-        <div className="vd-rcp-h">
-          <div className="vd-rcp-brand">{empresa.name}</div>
-          <div className="vd-rcp-sub">{empresa.tagline}</div>
-          <div className="vd-rcp-meta">
-            {empresa.cnpj}
-            <br />
-            {empresa.address}
-            <br />
-            {empresa.phone}
-          </div>
-        </div>
-
-        <div className="vd-rcp-sep" />
-
-        {/* INFO VENDA */}
-        <div className="vd-rcp-info">
-          <div className="vd-rcp-row">
-            <span>VENDA</span>
-            <b>#{headline.invoice_no}</b>
-          </div>
-          <div className="vd-rcp-row">
-            <span>DATA</span>
-            <b>{fmtDateBR(headline.transaction_date)}</b>
-          </div>
-          {headline.location && (
-            <div className="vd-rcp-row">
-              <span>LOJA</span>
-              <b>{headline.location.name}</b>
-            </div>
-          )}
-          {headline.customer && (
-            <div className="vd-rcp-row">
-              <span>CLIENTE</span>
-              <b>{headline.customer.name}</b>
-            </div>
-          )}
-        </div>
-
-        <div className="vd-rcp-sep" />
-
-        {/* ITENS */}
-        <div className="vd-rcp-itens">
-          <div className="vd-rcp-itens-h">
-            <span>ITEM</span>
-            <span>VL.UNIT</span>
-            <span>TOTAL</span>
-          </div>
-          {lines.map((l) => (
-            <div key={l.id} className="vd-rcp-item">
-              <div className="vd-rcp-item-name">{l.product_name}</div>
-              <div className="vd-rcp-item-row">
-                <span className="vd-rcp-item-qty">
-                  {l.quantity}× {fmtCompact(l.unit_price)}
-                </span>
-                <span className="vd-rcp-item-tot">{fmtCompact(l.quantity * l.unit_price)}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="vd-rcp-sep" />
-
-        {/* TOTAIS */}
-        <div className="vd-rcp-totais">
-          <div className="vd-rcp-row">
-            <span>SUBTOTAL</span>
-            <b>{fmtBRL(subtotal)}</b>
-          </div>
-          {desconto > 0 && (
-            <div className="vd-rcp-row">
-              <span>DESCONTO</span>
-              <b>-{fmtBRL(desconto)}</b>
-            </div>
-          )}
-          <div className="vd-rcp-row vd-rcp-row-total">
-            <span>TOTAL</span>
-            <b>{fmtBRL(total)}</b>
-          </div>
-        </div>
-
-        <div className="vd-rcp-sep" />
-
-        {/* PAGAMENTO */}
-        <div className="vd-rcp-pgto">
-          <div className="vd-rcp-row">
-            <span>PAGAMENTO</span>
-            <b>{formaPagamento}</b>
-          </div>
-          {detail.payments && detail.payments.length > 1 && (
-            <div className="vd-rcp-row">
-              <span>LANÇAMENTOS</span>
-              <b>{detail.payments.length}</b>
-            </div>
-          )}
-          <div className="vd-rcp-row">
-            <span>PAGO</span>
-            <b>{fmtBRL(headline.total_paid)}</b>
-          </div>
-        </div>
-
-        <div className="vd-rcp-sep" />
-
-        {/* FOOTER */}
-        <div className="vd-rcp-foot">
-          <div className="vd-rcp-thanks">Obrigado pela preferência!</div>
-          <small className="vd-rcp-disclaimer">
-            Este documento NÃO é um documento fiscal.
-          </small>
-          <div className="vd-rcp-stamp">
-            Impresso em{' '}
-            {new Date().toLocaleDateString('pt-BR')}{' '}
-            {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-          </div>
-        </div>
-      </div>
+      {folha}
+      <FolhaParaImprimir papel="bobina">{folha}</FolhaParaImprimir>
     </div>
   );
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Services\Fhir;
 
+use App\Casts\CifradoEmRepouso;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -52,7 +53,7 @@ final class DocumentoFhir implements AdaptadorFhir
             }
             [$mime, $bytes, $tamanho] = self::arquivo($businessId, (int) $d->id);
             $itens[] = ['base' => 'documento-'.$d->kind.'-'.str_replace('-', '', $data), 'titulo' => DocumentoPaciente::TIPOS[$d->kind] ?? 'Documento',
-                'data' => $data, 'descricao' => $d->note !== null ? (string) $d->note : null, 'mime' => $mime, 'bytes' => $bytes, 'tamanho' => $tamanho, 'limite' => $limite];
+                'data' => $data, 'descricao' => CifradoEmRepouso::abrir($d->note !== null ? (string) $d->note : null), 'mime' => $mime, 'bytes' => $bytes, 'tamanho' => $tamanho, 'limite' => $limite];
         }
 
         foreach (DiagnosticoFhir::laudosVigentes($businessId, $pacienteId, $de, $ate) as $l) {

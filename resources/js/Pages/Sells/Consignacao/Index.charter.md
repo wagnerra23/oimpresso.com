@@ -20,7 +20,7 @@ related_us: [US-SELL-066]
 
 > Roteiro Devolução V3.2, onda 8 (Vendas › consignação). Toda gravação passa pelo serviço
 > `App\Domain\Devolucao\Services\ConsignacaoDaVenda` (REGRA MESTRE). Atrás da chave
-> `VENDAS_CONSIGNACAO` (+ `VENDAS_CONSIGNACAO_BIZ`), desligada por padrão: desligada, 404.
+> `VENDAS_CONSIGNACAO` (+ `VENDAS_CONSIGNACAO_BIZ`) no servidor, ou "Consignação com revendedora" em Regras da loja (UC-VLOJ-812). Desligada nas duas, 404.
 
 **Permissão:** sell.view (ver) · sell.create (remessa) · sell.delete (cancelar) · **Casos:** [Index.casos.md](Index.casos.md)
 
@@ -35,6 +35,7 @@ Mandar mercadoria em consignação ao revendedor e saber, a qualquer hora, o que
 - G3 Lista com abas por estado (aberta, encerrada, cancelada, todas), KPIs (remessas abertas, em poder, valor em poder, acertado no mês) e gaveta com itens (saiu, já acertado, em poder) e acertos.
 - G4 "Fazer acerto" (tela do acerto), "Cancelar acerto" com motivo e "Cancelar remessa" sem acerto (o estoque volta).
 - G5 Condicional da loja (`/vendas/condicionais`, chave `condicional` da empresa, `tipo=condicional`): a mesma tela com textos de cliente, prazo, vendedora, aba e contador de vencidas, leitor na saída, comprovante para assinar (80 mm e A4) e lembrete para copiar ou abrir no WhatsApp. Liga sem a consignação e não abre a consignação.
+- G6 Nota da condicional (chave `nota_da_condicional`, só na condicional): a gaveta mostra a nota da saída e a de cada acerto, em rascunho, o que falta e "Preparar nota"; a lista avisa a peça fora perto dos 60 dias do ICMS suspenso. Quem transmite é a pessoa, em Fiscal › Notas a transmitir.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

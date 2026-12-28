@@ -17,6 +17,8 @@ export interface Chamado {
   /** Nome da empresa do chamado — só aparece na caixa de todas as empresas (UC-VOZ-15). */
   empresa: string | null;
   quando: string | null;
+  /** Até quando responder, na empresa que ligou o prazo por gravidade (UC-VOZ-41). */
+  responder_ate?: string | null;
   autor: string | null;
   /** O relato tem usuário: dá para perguntar e a resposta chega a alguém. */
   tem_quem_ouca: boolean;

@@ -15,11 +15,14 @@ import { Inline } from '@/Components/layout';
 interface OsVehicle {
   plate: string;
   vehicle_type: string;
+  nome?: string | null;
 }
 
 interface OsPayload {
   id: number;
   numero: string;
+  /** Nome da oficina: quem recebeu o link precisa saber de quem é. */
+  oficina?: string | null;
   order_type: string;
   status: string;
   entered_at: string | null;
@@ -46,6 +49,8 @@ interface Orcamento {
   itens: OrcamentoItem[];
   total: number;
 }
+
+const SERVICO: Record<string, string> = { mecanica: 'Mecânica e reparo', manutencao: 'Manutenção' };
 
 const TIPO_LABEL: Record<string, string> = {
   peca: 'Peça',
@@ -160,7 +165,8 @@ export default function AprovacaoPublica({ erro, mensagem, token, os, orcamento,
           <div className="inline-flex items-center justify-center size-12 rounded-full bg-primary/10 text-primary mb-3">
             <Wrench className="size-6" />
           </div>
-          <h1 className="text-xl font-bold">Aprovação OS #{os.numero}</h1>
+          {os.oficina ? <p className="text-sm font-medium text-foreground">{os.oficina}</p> : null}
+          <h1 className="text-xl font-bold">Orçamento da OS #{os.numero}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {orcamento
               ? 'Confira os itens e o valor antes de aprovar.'
@@ -178,12 +184,12 @@ export default function AprovacaoPublica({ erro, mensagem, token, os, orcamento,
             {os.vehicle && (
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">Veículo</dt>
-                <dd className="font-medium tabular-nums">{os.vehicle.plate}</dd>
+                <dd className="text-right font-medium tabular-nums">{os.vehicle.nome ? `${os.vehicle.nome} · ` : ''}{os.vehicle.plate}</dd>
               </div>
             )}
             <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground">Tipo</dt>
-              <dd className="font-medium capitalize">{os.order_type}</dd>
+              <dd className="font-medium">{SERVICO[os.order_type] ?? os.order_type}</dd>
             </div>
             {os.entered_at && (
               <div className="flex justify-between gap-4">

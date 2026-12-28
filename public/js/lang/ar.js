@@ -88,7 +88,7 @@ LANG = {
     'contact_id_already_exists': 'معرف الاتصال موجود بالفعل',
     'register': 'تسجيل',
     'specify_business_name': "يرجى تحديد اسم عملك",
-    'password_min_length': 'كلمة المرور يجب أن تكون 4 أحرف على الأقل',
+    'password_min_length': 'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
     'password_mismatch': 'كلمة المرور غير متطابقة',
     'invalid_username': 'اسم المستخدم غير صالح أو المستخدم موجود بالفعل',
     'details': 'تفاصيل',

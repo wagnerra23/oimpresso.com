@@ -38,7 +38,7 @@ it('UC-NFSEM-09 · a cidade escrita pelo nome vira o código do IBGE, e a que n�
     if (DB::connection()->getDriverName() === 'sqlite') {
         $this->markTestSkipped('MySQL-only: a tabela de cidades vem do schema real.');
     }
-    DB::table('cidades')->insert(['descricao' => 'Cidade de Teste', 'uf' => 'SC', 'officeimpresso_codigo' => 4299999, 'business_id' => $this->seededTenant()->id]);
+    DB::table('cidades')->insert(['descricao' => 'Cidade de Teste', 'uf' => 'SC', 'officeimpresso_codigo' => 4299996, 'business_id' => $this->seededTenant()->id]);
     $confere = function (string $texto): array {
         $r = StoreNfseRequest::create('/nfse', 'POST', ['municipio_prestacao' => $texto]);
         (new ReflectionMethod($r, 'prepareForValidation'))->invoke($r);
@@ -46,7 +46,7 @@ it('UC-NFSEM-09 · a cidade escrita pelo nome vira o código do IBGE, e a que n�
 
         return [$r->input('municipio_prestacao'), $v->errors()->first('municipio_prestacao')];
     };
-    expect($confere('Cidade de Teste/SC'))->toBe(['4299999', ''])
+    expect($confere('Cidade de Teste/SC'))->toBe(['4299996', ''])
         ->and($confere('4205407'))->toBe(['4205407', ''])
         ->and($confere('Cidade Inventada/SC')[1])->toContain('Cidade do serviço não encontrada');
 });

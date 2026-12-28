@@ -43,7 +43,7 @@ final class MovimentoDaColecao
 
         $entrada = fn () => $this->mexidas('purchase_lines', $biz, $lojas, $colecao);
         $somar($entrada()->whereIn('t.type', ['purchase', 'opening_stock', 'production_purchase'])->where('t.status', 'received')
-            ->get([...$this->chave(), DB::raw('SUM(l.quantity - COALESCE(l.quantity_returned, 0)) as q'), DB::raw('MIN(t.transaction_date) as primeira')]), 'recebido');
+            ->get([...$this->chave(), DB::raw('SUM(l.quantity - COALESCE(l.quantity_returned, 0)) as q'), DB::raw('MIN('.ChegadaDaPeca::DIA.') as primeira')]), 'recebido');
         $somar($entrada()->where('t.type', 'purchase_return')->get([...$this->chave(), DB::raw('SUM(COALESCE(l.quantity_returned, 0)) as q')]), 'recebido', -1);
         $somar($entrada()->where('t.type', 'purchase_transfer')->where('t.status', 'received')
             ->get([...$this->chave(), DB::raw('SUM(l.quantity) as q'), DB::raw('MIN(t.transaction_date) as primeira')]), 'recebido');

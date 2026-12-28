@@ -15,7 +15,7 @@
 </head>
 <body>
     <div>{{ $empresa }}</div>
-    <h1>Laudo de qualidade da OS {{ $numero }}</h1>
+    <h1>Laudo de qualidade da {{ \Modules\ComunicacaoVisual\Services\NumeroDaOs::com($numero) }}</h1>
     <table>
         <tr><th>Cliente</th><td>{{ $cliente ?? 'Balcão' }}</td></tr>
         @if ($entregar_a)<tr><th>Entregue a</th><td>{{ $entregar_a }}</td></tr>@endif

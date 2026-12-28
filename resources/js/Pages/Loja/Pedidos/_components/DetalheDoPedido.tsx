@@ -58,7 +58,7 @@ export default function DetalheDoPedido({ pedido: p, formas, formasDoSinal, hoje
               <SheetTitle>{p.numero} · {p.cliente}</SheetTitle>
               <SheetDescription>{p.origem}, em {dia(p.reservado_em)}{p.ate ? ` · guardado até ${dia(p.ate)}` : ''}</SheetDescription>
             </SheetHeader>
-            <Stack gap={4} align="stretch" className="mt-4">
+            <Stack gap={4} align="stretch" className="px-4 pb-6">
               <Inline gap={2} wrap><Badge variant={p.vencido ? 'danger' : 'neutral'}>{p.vencido ? 'Prazo vencido' : p.etapa_nome}</Badge>{p.venda && <Link href={`/sells/${p.venda.id}`} className="text-sm underline">Venda {p.venda.numero}{p.venda.paga ? ' (paga)' : ' (a receber)'}</Link>}</Inline>
               <ul className="divide-y divide-border text-sm">
                 {p.itens.map((i) => <li key={i.sku} className="py-2"><Inline gap={2} justify="between"><span>{i.quantidade} x {i.nome}</span><span>{brl(i.quantidade * i.preco)}</span></Inline></li>)}

@@ -15,7 +15,7 @@ import { enviarJson } from '@/Lib/enviarJson';
 import { brl, primeiroErro, qtd } from '../_shared/texto';
 
 export interface LinhaDoOrcamento { colecao: string; verba: number | null; recebido: number; comprometido: number; pode: number | null; usado_pct: number | null }
-export interface OrcamentoProps { linhas: LinhaDoOrcamento[]; colecoes: string[]; comColecao: boolean }
+export interface OrcamentoProps { linhas: LinhaDoOrcamento[]; colecoes: string[]; comColecao: boolean; /** Coleção que veio de Tendências pelas fotos: já preenchida. */ sugerida?: string }
 
 async function gravar(colecao: string, valor: number): Promise<string> {
   const r = await enviarJson('/loja/orcamento', { colecao, valor });
@@ -46,7 +46,7 @@ function Linha({ l }: { l: LinhaDoOrcamento }) {
         </Stack>
         <Stack gap={1} align="stretch">
           <Inline gap={2}>
-            <NumericInputPtBR aria-label={`Verba de ${l.colecao}, em reais`} className="w-36" precision={2} value={verba} onChange={setVerba} />
+            <NumericInputPtBR aria-label={`Verba de ${l.colecao}, em reais`} className="w-36!" precision={2} value={verba} onChange={setVerba} />
             <Button size="sm" variant="outline" disabled={verba === (l.verba ?? 0)} onClick={() => void gravar(l.colecao, verba).then(setErro)}>Salvar verba</Button>
           </Inline>
           {erro && <p role="alert" className="text-xs text-destructive">{erro}</p>}
@@ -56,8 +56,8 @@ function Linha({ l }: { l: LinhaDoOrcamento }) {
   );
 }
 
-export default function Orcamento({ linhas, colecoes, comColecao }: OrcamentoProps) {
-  const [nome, setNome] = useState('');
+export default function Orcamento({ linhas, colecoes, comColecao, sugerida = '' }: OrcamentoProps) {
+  const [nome, setNome] = useState(sugerida);
   const [verba, setVerba] = useState(0);
   const [erro, setErro] = useState('');
   return (
@@ -70,8 +70,8 @@ export default function Orcamento({ linhas, colecoes, comColecao }: OrcamentoPro
           <CardHeader><CardTitle className="text-base">Nova verba</CardTitle></CardHeader>
           <CardContent>
             <Inline gap={3} align="end" wrap>
-              <Stack gap={1} align="start"><Label htmlFor="orc-colecao">Coleção</Label><Input id="orc-colecao" list="orc-colecoes" maxLength={60} className="w-56" value={nome} onChange={(e) => setNome(e.target.value)} /><datalist id="orc-colecoes">{colecoes.map((c) => <option key={c} value={c} />)}</datalist></Stack>
-              <Stack gap={1} align="start"><Label htmlFor="orc-verba">Verba (R$)</Label><NumericInputPtBR id="orc-verba" className="w-36" precision={2} value={verba} onChange={setVerba} /></Stack>
+              <Stack gap={1} align="start"><Label htmlFor="orc-colecao">Coleção</Label><Input id="orc-colecao" list="orc-colecoes" maxLength={60} className="w-56!" value={nome} onChange={(e) => setNome(e.target.value)} /><datalist id="orc-colecoes">{colecoes.map((c) => <option key={c} value={c} />)}</datalist></Stack>
+              <Stack gap={1} align="start"><Label htmlFor="orc-verba">Verba (R$)</Label><NumericInputPtBR id="orc-verba" className="w-36!" precision={2} value={verba} onChange={setVerba} /></Stack>
               <Button disabled={nome.trim() === '' || verba <= 0} onClick={() => void gravar(nome.trim(), verba).then((e) => { setErro(e); if (!e) { setNome(''); setVerba(0); } })}>Definir verba</Button>
             </Inline>
             {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
