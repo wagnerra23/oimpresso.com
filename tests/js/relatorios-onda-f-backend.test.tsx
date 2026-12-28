@@ -208,6 +208,18 @@ describe('Tela nova por padrão (2026-12-25)', () => {
     expect(screen.getByText('f@example.test')).toBeTruthy();
   });
 
+  it('UC-RES-11 · o resumo do topo e o total da tabela dizem o que cada um mede', () => {
+    render(<EstoqueIndex {...({
+      linhas: [], rodape: { estoque: 7, vendido: 3, transferido: 0, ajustado: 0, valor_compra: 84, valor_venda: 140, lucro_potencial: 56 },
+      resumo: { closing_stock_by_pp: 144, closing_stock_by_sp: 240, potential_profit: 96, profit_margin: 40 },
+      mostra_preco: true, mostra_valor: true, paginacao,
+      filtros: { location_id: '', category_id: '', brand_id: '', unit_id: '', q: '', ordem: 'sku', direcao: 'asc' },
+      locais: [], categorias: [], marcas: [], unidades: [], moeda,
+    } as never)} />);
+    expect(screen.getByText(/comprado até hoje, também o que ainda não chegou, menos o vendido/i)).toBeTruthy();
+    expect(screen.getByText(/só desta página, pelo saldo de cada local/i)).toBeTruthy();
+  });
+
   it('UC-RLP-05 · nenhum CSS do sistema esconde a página inteira ao imprimir sem dizer em que tela', () => {
     const soltas = readdirSync('resources/css').filter(f => f.endsWith('.css'))
       .flatMap(f => (readFileSync(`resources/css/${f}`, 'utf8').match(/^[ \t]*body\s*(?:>\s*)?\*[^{]*\{/gm) ?? []).map(r => `${f}: ${r.trim()}`));
