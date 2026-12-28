@@ -317,19 +317,57 @@ it('UC-S16 · com o usuário em inglês, a venda nova oferece a forma de pagamen
     expect(DB::table('invoice_schemes')->where('id', $esquema)->value('name'))->toBe('Default');
 });
 
-it('UC-S16 · a venda nova chama de PIX a mesma forma que a lista chama de PIX, e o nome dado pela empresa vale mais', function () {
-    $dona = $this->usuarioComPermissoes(['sell.create', 'direct_sell.access', 'access_all_locations'], $this->seededTenant());
-    \Tests\Support\CaixaDaLoja::entrar($this, $dona);
-    $formas = function (?array $nomes): array {
-        DB::table('business')->where('id', $this->biz)->update(['custom_labels' => $nomes === null ? null : json_encode(['payments' => $nomes])]);
+/** As formas oferecidas na venda nova, no PDV e na edição, com os nomes que a empresa deu às vagas livres. */
+function formasOferecidas(object $t, ?array $nomes): array
+{
+    $dona = $t->usuarioComPermissoes(['sell.create', 'sell.update', 'direct_sell.access', 'direct_sell.update', 'access_all_locations'], $t->seededTenant());
+    \Tests\Support\CaixaDaLoja::entrar($t, $dona);
+    $venda = ($t->venda)();
+    ($t->linha)($venda, EstoqueFixture::singleProduct($t->biz));
+    $loja = DB::table('transactions')->where('id', $venda)->value('location_id');
+    DB::table('cash_registers')->insert(['business_id' => $t->biz, 'location_id' => $loja, 'user_id' => $dona->id, 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+    $vagas = array_map(fn (int $n): string => "custom_pay_{$n}", range(1, 7));
+    DB::table('business_locations')->where('id', $loja)
+        ->update(['default_payment_accounts' => json_encode(array_fill_keys([...$vagas, 'cash'], ['is_enabled' => 1]))]);
+    DB::table('business')->where('id', $t->biz)->update(['custom_labels' => $nomes === null ? null : json_encode(['payments' => $nomes])]);
+    $manifesto = public_path('build-inertia/manifest.json');
+    $edicao = $t->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => file_exists($manifesto) ? md5_file($manifesto) : '1', 'X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form'])
+        ->get("/sells/{$venda}/edit")->assertOk()->json('props.form.paymentTypes');
+    $t->flushHeaders();
+    $abrir = fn (string $rota): array => (array) $t->get($rota)->assertOk()->viewData('page')['props']['paymentTypes'];
 
-        return (array) $this->get('/sells/create')->assertOk()->viewData('page')['props']['paymentTypes'];
-    };
+    return ['venda nova' => $abrir('/sells/create'), 'PDV' => $abrir('/pos/create'), 'edição' => $edicao];
+}
 
-    $sem = $formas(null);
-    expect([$sem['custom_pay_1'], $sem['custom_pay_2'], $sem['custom_pay_3']])->toBe(['PIX', 'Boleto', 'Crediário'])->and($sem)->toHaveKeys(['custom_pay_4', 'custom_pay_7', 'cash']);
-    $com = $formas(['custom_pay_1' => 'Vale da casa', 'custom_pay_2' => ' ']);
-    expect([$com['custom_pay_1'], $com['custom_pay_2']])->toBe(['Vale da casa', 'Boleto'])->and(array_keys($com))->toBe(array_keys($sem));
+it('UC-S16 · a vaga livre 1 é PIX, a 2 é Boleto, e o nome dado pela empresa vale mais', function () {
+    foreach (formasOferecidas($this, null) as $tela => $sem) {
+        expect([$sem['custom_pay_1'], $sem['custom_pay_2']])->toBe(['PIX', 'Boleto'], $tela);
+    }
+    foreach (formasOferecidas($this, ['custom_pay_1' => 'Vale da casa', 'custom_pay_2' => ' ']) as $tela => $com) {
+        expect([$com['custom_pay_1'], $com['custom_pay_2']])->toBe(['Vale da casa', 'Boleto'], $tela);
+    }
+});
+
+// Escolher "Crediário" ali gravava a venda como paga: a dívida do cliente sumia.
+it('UC-S16 · "Crediário" não é oferecido como forma de pagar', function () {
+    foreach (formasOferecidas($this, null) as $tela => $formas) {
+        expect($formas)->toHaveKey('custom_pay_3')->and(implode('|', $formas))->not->toMatch('/credi[aá]rio/iu', $tela);
+    }
+});
+
+it('UC-S16 · empresa que já tem PIX ou boleto em outra vaga não vê o nome repetido', function () {
+    foreach (formasOferecidas($this, ['custom_pay_4' => 'Pix', 'custom_pay_5' => 'Boleto do banco']) as $tela => $formas) {
+        expect(array_keys(preg_grep('/\bpix\b/iu', $formas)))->toBe(['custom_pay_4'], $tela)
+            ->and(array_keys(preg_grep('/\bboleto\b/iu', $formas)))->toBe(['custom_pay_5'], $tela);
+    }
+});
+
+it('UC-S16 · a venda antiga gravada na vaga 3 continua mostrando "Crediário"', function () {
+    $venda = ($this->venda)();
+    ($this->pagamento)($venda, 60, 'custom_pay_3');
+
+    expect(($this->gaveta)($venda)['payments'][0]['forma'])->toBe('Crediário')
+        ->and(($this->naLista)($venda)['payment_method_label'] ?? null)->toBe('Crediário');
 });
 
 it('UC-S16 · empresa nova nasce com cliente, numeração e recibo em português', function () {

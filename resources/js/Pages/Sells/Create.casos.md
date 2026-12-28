@@ -1086,7 +1086,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-S16 · A venda fala português mesmo com o usuário em inglês
 - **Fonte:** avaliação das demonstrações, 28/12/2026: "Bank Transfer", "Default" e "Sale added successfully" no meio da venda.
-- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português · E a forma livre sem nome se chama PIX, Boleto ou Crediário, como na lista, e o nome que a empresa deu vale mais.
+- **Aceite:** Dado um usuário com o idioma em inglês, como nascia a empresa criada antes de 25/12/2026 · Quando abro a venda nova, pelo menu ou pelo link direto · Então leio "Transferência bancária" e a numeração "Padrão", e o aviso de sucesso vem em português · E o nome gravado não muda · E a empresa nova nasce com "Consumidor final", numeração "Padrão" e recibo em português · E as formas livres 1 e 2 sem nome se chamam PIX e Boleto, como na lista, na venda nova, no PDV e na edição · E o nome que a empresa deu vale mais e não se repete · E "Crediário" não é oferecido como forma de pagar, porque a venda sairia paga; a venda antiga com ela continua com o nome.
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-S16`.
 - **Regressão que defende:** texto em inglês numa tela que só existe em português; recibo novo com "Invoice", "Product" e "Total Due".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

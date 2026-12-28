@@ -65,8 +65,11 @@ final class FormaDePagamento
     }
 
     /**
-     * As formas que a tela da venda oferece, com o nome que a lista mostra depois: a vaga livre que a empresa não nomeou é
-     * "PIX", "Boleto" ou "Crediário", e não "Pagamento personalizado 1". O código gravado é o mesmo.
+     * As formas que a tela da venda oferece: a vaga livre 1 ou 2 que a empresa não nomeou é "PIX" ou "Boleto", como a lista
+     * mostra depois, e não "Pagamento personalizado 1". O código gravado é o mesmo.
+     *
+     * A vaga 3 fica com o nome de sempre: oferecer "Crediário" ali gravaria como paga a venda que o cliente ainda deve. E, se a
+     * empresa já tem um PIX ou um boleto em outra vaga, a livre também não muda, para não haver dois com o mesmo nome.
      *
      * @param  array<string, string>  $tipos  de `Util::payment_types()`
      * @return array<string, string>
@@ -74,9 +77,9 @@ final class FormaDePagamento
     public function nomesParaEscolher(array $tipos, int $businessId): array
     {
         $daEmpresa = $this->nomesDaEmpresa($businessId);
-        foreach (['custom_pay_1', 'custom_pay_2', 'custom_pay_3'] as $vaga) {
-            if (isset($tipos[$vaga]) && trim($daEmpresa[$vaga] ?? '') === '') {
-                $tipos[$vaga] = (string) self::forma($vaga);
+        foreach (['custom_pay_1' => 'PIX', 'custom_pay_2' => 'Boleto'] as $vaga => $nome) {
+            if (isset($tipos[$vaga]) && trim($daEmpresa[$vaga] ?? '') === '' && preg_grep('/\b'.$nome.'\b/iu', $daEmpresa) === []) {
+                $tipos[$vaga] = $nome;
             }
         }
 
