@@ -310,6 +310,10 @@ class OrderRequestController extends Controller
         if (! BusinessLocation::where('business_id', $business_id)->whereKey($local)->exists()) {
             return 'Escolha um local de entrega da empresa.';
         }
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($business_id, $local); // US-ESTOQUE-020
+        if ($naoVende !== null) {
+            return $naoVende;
+        }
 
         $variacoes = [];
         foreach ($input['products'] as $chave => $linha) {

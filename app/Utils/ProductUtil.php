@@ -2471,6 +2471,7 @@ class ProductUtil extends Util
         if (! empty(request()->input('location_id'))) {
             $query->where('variation_location_details.location_id', request()->input('location_id'));
         }
+        $query->whereNotIn('variation_location_details.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $business_id)); // US-ESTOQUE-020
 
         $products = $query->select(
             'p.name as product',

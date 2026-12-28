@@ -94,6 +94,7 @@ final class OQueFazerHoje extends Assunto
     {
         [$filial, $variacao] = array_pad(array_map('intval', explode('-', $id)), 2, 0);
         $c->podeFilial($filial) || $this->recusar('Você não cuida desta filial.');
+        app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($c->empresa, $filial) === null || $this->recusar('Este local não vende e não é reposto.'); // US-ESTOQUE-020
 
         return $acao === 'fabricar' ? 'Ordem '.$this->ordem($c, $filial, $variacao, $d['quantidade']).' criada em rascunho.'
             : 'Requisição '.$this->requisitar($c, $filial, [['variation_id' => $variacao, 'quantidade' => $d['quantidade']]]).' aberta.';

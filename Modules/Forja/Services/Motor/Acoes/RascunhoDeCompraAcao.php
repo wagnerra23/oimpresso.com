@@ -222,6 +222,7 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
             ->join('products as p', 'p.id', '=', 'vld.product_id')
             ->where('p.business_id', $businessId)
             ->whereIn('vld.id', $vldIds)
+            ->whereNotIn('vld.location_id', \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::foraDaVenda($businessId))
             ->get(['vld.id', 'vld.variation_id', 'vld.product_id', 'vld.location_id', 'vld.qty_available', 'p.alert_quantity'])
             ->keyBy('id');
 

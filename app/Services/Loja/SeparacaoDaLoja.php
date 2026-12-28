@@ -310,6 +310,10 @@ final class SeparacaoDaLoja
      */
     public function conferirLivre(int $biz, int $loja, array $pecas): array
     {
+        $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($biz, $loja); // US-ESTOQUE-020
+        if ($naoVende !== null) {
+            throw new LojaException($naoVende);
+        }
         $lojas = $this->lojasDaEmpresa($biz);
         if (! isset($lojas[$loja])) {
             throw new LojaException('Escolha uma loja desta empresa.');
@@ -388,7 +392,8 @@ final class SeparacaoDaLoja
     /** @return array<int, string> */
     public function lojasDaEmpresa(int $biz): array
     {
-        return DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->orderBy('name')->pluck('name', 'id')
+        return DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($biz))->orderBy('name')->pluck('name', 'id')
             ->map(fn ($n) => (string) $n)->all();
     }
 

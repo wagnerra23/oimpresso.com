@@ -198,6 +198,7 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         if (Schema::hasColumn('variations', 'deleted_at')) {
             $q->whereNull('v.deleted_at');
         }
+        $q->whereNotIn('vld.location_id', self::foraDaVenda($businessId));
         $linhas = $q->orderBy('vld.id')->get(['vld.id', 'vld.variation_id', 'vld.product_id', 'vld.location_id', 'vld.qty_available', 'p.alert_quantity', 'p.name', 'v.name as variacao', 'v.sub_sku', 'v.default_sell_price']);
 
         $saida = [];
@@ -259,5 +260,11 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
     {
         return Schema::hasTable('variation_location_details') && Schema::hasTable('products') && Schema::hasTable('variations')
             && Schema::hasColumn('products', 'alert_quantity');
+    }
+
+    /** Locais que não vendem e não se repõem (US-ESTOQUE-020); vazio na instalação sem a tabela. @return list<int> */
+    public static function foraDaVenda(int $businessId): array
+    {
+        return Schema::hasTable(\App\Services\Suprimentos\LocalForaDaVenda::TABELA) ? app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId) : [];
     }
 }

@@ -430,6 +430,9 @@ class TransactionUtil extends Util
         // US-ESTOQUE-018: os itens como estavam, para ligar e soltar só o número de série que mudou.
         $series = app(\App\Services\Suprimentos\SeriesDaVenda::class);
         $itens_antes = $series->itens((int) (is_object($transaction) ? $transaction->id : $transaction));
+        // US-ESTOQUE-020: do local que não vende, a venda antiga pode diminuir, não levar mais.
+        $fora_da_venda = app(\App\Services\Suprimentos\LocalForaDaVenda::class);
+        $quantidades_antes = $fora_da_venda->itensAntes((int) $business_id, (int) (is_object($transaction) ? $transaction->id : $transaction), (int) $location_id);
         foreach ($products as $product) {
             $multiplier = 1;
             if (isset($product['sub_unit_id']) && $product['sub_unit_id'] == $product['product_unit_id']) {
@@ -624,6 +627,7 @@ class TransactionUtil extends Util
             $transaction->sell_lines()->saveMany($modifiers_formatted);
         }
 
+        $fora_da_venda->naoAumentou((int) $transaction->id, $quantidades_antes);
         $series->acertar((int) $transaction->id, $itens_antes, $status_before === 'final');
 
         if ($return_deleted) {

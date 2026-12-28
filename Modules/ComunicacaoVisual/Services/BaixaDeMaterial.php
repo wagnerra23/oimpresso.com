@@ -129,6 +129,7 @@ final class BaixaDeMaterial
     {
         $daOs = DB::table('comvis_os')->where('business_id', $businessId)->where('id', $osId)->value('producao_location_id');
         $id = $daOs ?? DB::table('business_locations as l')->leftJoin('variation_location_details as v', fn ($j) => $j->on('v.location_id', '=', 'l.id')->where('v.product_id', $productId))
+            ->whereNotIn('l.id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->where('l.business_id', $businessId)->where('l.is_active', 1)->whereNull('l.deleted_at')->groupBy('l.id')->orderByRaw('COALESCE(SUM(v.qty_available), 0) DESC')->orderBy('l.id')->value('l.id');
 
         return $id === null ? null : (int) $id;

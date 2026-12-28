@@ -181,6 +181,10 @@ class PedidoParaVenda
                 if ($local === null) {
                     return 'conta sem local de venda escolhido';
                 }
+                $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($businessId, (int) $local->id); // US-ESTOQUE-020
+                if ($naoVende !== null) {
+                    return $naoVende;
+                }
 
                 $mapa = $this->linhas($businessId, (int) $travado->marketplace_id, (array) $travado->raw_payload);
                 if (is_string($mapa)) {

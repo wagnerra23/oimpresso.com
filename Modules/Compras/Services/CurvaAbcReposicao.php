@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  *                  Margem nula ou negativa é C na curva de margem.
  *
  *   giro/dia     = vendido / dias do período
- *   estoque      = saldo da empresa nos seus locais (`variation_location_details`)
+ *   estoque      = saldo da empresa nos seus locais que vendem (`variation_location_details`, US-ESTOQUE-020)
  *   a caminho    = compras `ordered`/`pending` + o que falta dos pedidos de compra abertos
  *   prazo        = dias do fornecedor da última compra (`compras_prazo_fornecedor`); sem cadastro, 0
  *   cobertura    = estoque / giro (dias); sem venda, nula
@@ -102,16 +102,17 @@ final class CurvaAbcReposicao
         $this->classificar($itens, 'faturamento', 'curva');
         $this->classificar($itens, 'margem', 'curva_margem');
 
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId); // US-ESTOQUE-020: o que não vende não cobre a venda
         $estoque = $this->porVariacao(DB::table('variation_location_details as vld')
             ->join('business_locations as bl', 'bl.id', '=', 'vld.location_id')
-            ->where('bl.business_id', $businessId)->whereIn('vld.variation_id', array_keys($itens) ?: [0])
+            ->where('bl.business_id', $businessId)->whereNotIn('bl.id', $fora)->whereIn('vld.variation_id', array_keys($itens) ?: [0])
             ->groupBy('vld.variation_id')->selectRaw('vld.variation_id, SUM(vld.qty_available) as q')->get());
         $compras = $this->porVariacao(DB::table('purchase_lines as pl')->join('transactions as t', 't.id', '=', 'pl.transaction_id')
-            ->where('t.business_id', $businessId)->where('t.type', 'purchase')->whereIn('t.status', ['ordered', 'pending'])
+            ->where('t.business_id', $businessId)->where('t.type', 'purchase')->whereIn('t.status', ['ordered', 'pending'])->whereNotIn('t.location_id', $fora)
             ->whereIn('pl.variation_id', array_keys($itens) ?: [0])
             ->groupBy('pl.variation_id')->selectRaw('pl.variation_id, SUM(pl.quantity - pl.quantity_returned) as q')->get());
         $pedidos = $this->porVariacao(DB::table('purchase_lines as pl')->join('transactions as t', 't.id', '=', 'pl.transaction_id')
-            ->where('t.business_id', $businessId)->where('t.type', 'purchase_order')->whereIn('t.status', ['ordered', 'partial'])
+            ->where('t.business_id', $businessId)->where('t.type', 'purchase_order')->whereIn('t.status', ['ordered', 'partial'])->whereNotIn('t.location_id', $fora)
             ->whereIn('pl.variation_id', array_keys($itens) ?: [0])->whereRaw('pl.quantity > pl.po_quantity_purchased')
             ->groupBy('pl.variation_id')->selectRaw('pl.variation_id, SUM(pl.quantity - pl.po_quantity_purchased) as q')->get());
 

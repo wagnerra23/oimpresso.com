@@ -184,6 +184,7 @@ final class VendaDaOs
             return $os->location_id !== null ? (int) $os->location_id : null;
         }
         $id = DB::table('business_locations')->where('business_id', $os->business_id)->whereNull('deleted_at')
+            ->whereNotIn('id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $os->business_id)) // US-ESTOQUE-020
             ->orderByDesc('is_active')->orderBy('id')->value('id');
 
         return $id !== null ? (int) $id : null;

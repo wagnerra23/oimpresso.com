@@ -27,6 +27,7 @@ final class Catalogo
         'deposito' => ['Depósito', 'estoque', [
             'guardar' => A\OndeEstaCadaProduto::class,
             'enderecos' => A\Enderecos::class,
+            'nao-vendem' => A\LocaisQueNaoVendem::class,
             'separacao' => A\SeparacaoEmLote::class,
             'ciclica' => A\ContagemCiclica::class,
             'pedidos-das-filiais' => A\PedidosDaFilial::class,

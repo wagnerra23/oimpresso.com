@@ -71,6 +71,7 @@ final class NecessidadeDeCompra
             }
         }
 
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId); // US-ESTOQUE-020: não se repõe
         // O universo: toda variação com saldo, reserva, mínimo ou algo a caminho na empresa.
         $chaves = array_keys($comprometido + $compras + $pedidos + $this->limites);
         $saldos = DB::table('variation_location_details as vld')
@@ -78,7 +79,7 @@ final class NecessidadeDeCompra
             ->join('business_locations as l', 'l.id', '=', 'vld.location_id')
             ->leftJoin('variations as v', 'v.id', '=', 'vld.variation_id')
             ->where('p.business_id', $businessId)->where('l.business_id', $businessId)
-            ->where('p.enable_stock', 1)
+            ->where('p.enable_stock', 1)->whereNotIn('vld.location_id', $fora)
             ->where(fn ($q) => $q->where('p.alert_quantity', '>', 0)->orWhereIn(
                 DB::raw("CONCAT(vld.location_id, ':', vld.variation_id)"), $chaves ?: ['-']
             ))
@@ -95,6 +96,9 @@ final class NecessidadeDeCompra
         // Reserva ou compra de variação sem linha de saldo no local (nunca entrou estoque ali).
         foreach (array_diff($chaves, array_keys($vistos)) as $k) {
             [$loc, $vid] = array_map('intval', explode(':', (string) $k));
+            if (in_array($loc, $fora, true)) {
+                continue;
+            }
             $p = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
                 ->where('v.id', $vid)->where('p.business_id', $businessId)->where('p.enable_stock', 1)
                 ->first(['p.id', 'p.name', 'p.alert_quantity', 'p.type', 'v.name as variacao']);

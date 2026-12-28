@@ -32,6 +32,7 @@ final class MaterialParaComprar
             ->where('i.business_id', $businessId)->whereIn('i.id', $fila->keys()->all())->where(fn ($q) => $q->whereNull('oi.material_do_cliente')->orWhere('oi.material_do_cliente', false))
             ->get(['i.id', 'm.id as material_id', 'm.nome', 'm.perda_pct', 'm.estoque_minimo_m2', 'm.product_id']);
         $saldos = DB::table('variation_location_details as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $businessId)
+            ->whereNotIn('v.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($businessId)) // US-ESTOQUE-020
             ->whereIn('v.product_id', $itens->pluck('product_id')->filter()->unique()->all())->groupBy('v.product_id')
             ->selectRaw('v.product_id, SUM(v.qty_available) as tem')->pluck('tem', 'product_id');
 
