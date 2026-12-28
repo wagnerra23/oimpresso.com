@@ -31,6 +31,8 @@ beforeEach(function () {
 function rinEntrar($teste, array $permissoes): void
 {
     $user = $teste->usuarioComPermissoes($permissoes, $teste->business);
+    // A loja vale só quando dada direto à pessoa: `permitted_locations()` não lê a do papel.
+    $user->givePermissionTo(array_values(array_filter($permissoes, fn (string $p) => str_starts_with($p, 'location.'))));
     $teste->actingAs($user);
     session(['user.business_id' => $teste->biz, 'user.id' => $user->id, 'business.id' => $teste->biz, 'business.date_format' => 'd/m/Y',
         'business.time_format' => 24, 'business.currency_precision' => 2, 'currency' => ['symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ',']]);
@@ -114,7 +116,6 @@ test('UC-RIM-08 [T0] notas de compra: só a que virou compra recebida; quem é d
     expect((float) $tela['rodape']['total'])->toBe(700.0)->and((float) $tela['rodape']['impostos']['icms'])->toBe(84.0)
         ->and((float) $tela['rodape']['impostos']['ipi'])->toBe(25.0)->and($tela['linhas'][0]['contato'])->toBe('FORNECEDOR DE TESTE');
 
-    \Spatie\Permission\Models\Permission::findOrCreate('location.'.$this->lojaB, 'web');
     rinEntrar($this, ['tax_report.view', 'location.'.$this->lojaB]);
     expect((float) rinTela($this, ['tipo' => 'nota_entrada'])['rodape']['total'])->toBe(200.0)
         ->and(rinTela($this, ['tipo' => 'nota_entrada', 'location_id' => $this->loja])['linhas'])->toBe([]);
