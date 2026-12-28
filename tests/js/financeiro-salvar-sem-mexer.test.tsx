@@ -28,6 +28,7 @@ const gravada = {
 
 it.each([
   ['conta vinda de venda', gravada, 'Padaria Teste · #V-5'],
+  ['mensalidade, que mostra o nome do cadastro', { ...gravada, contraparte: 'Ana Fictícia · Sistema · RB-7', referencias: null, pessoa: 'Ana Fictícia' }, 'Ana Fictícia · Sistema · RB-7'],
   ['conta sem pessoa', { ...gravada, contraparte: '—', referencias: null }, null],
 ])('UC-FUNI-38 · %s: trocar a categoria grava o resto como estava', async (_nome, linha, contraparte) => {
   const naTela = comoAPessoaLe(linha as never);

@@ -258,7 +258,7 @@ class AssinaturaService
             // Quem ficou parado e volta numa data nova combina a primeira cobrança de novo: o mês livre para mudar o dia conta dela.
             $meta = ContratosParados::liberar((array) $sub->metadata);
             if ($novoVencimento !== $anterior) {
-                unset($meta['primeira_combinada']);
+                unset($meta['primeira_combinada'], $meta['troca_do_dia']);
             }
 
             $sub->update([
