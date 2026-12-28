@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Console\Commands;
 
+use App\Domain\Fsm\Modelos\CatalogoModelos;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Services\ConferenciaDaDre;
+use Modules\Financeiro\Services\DadosParaAnalisarDre;
 use Modules\Financeiro\Services\RegrasDreDaEmpresa;
 use Modules\Financeiro\Services\Simulacao\SimuladorRegrasDre;
 
@@ -20,6 +22,8 @@ use Modules\Financeiro\Services\Simulacao\SimuladorRegrasDre;
  *   php artisan financeiro:conferir-dre --business=98 --de=2026-01 --ate=2026-12   mês a mês
  *   php artisan financeiro:conferir-dre                                            todas as empresas com lançamento
  *
+ * Com `--dados`, mostra também se a empresa tem os dados que a DRE do ramo dela precisa (US-FIN-111).
+ *
  * Saída: 0 conferiu (com ou sem diferença) · 1 parâmetro errado ou alguma empresa não pôde ser conferida.
  */
 class ConferirDreCommand extends Command
@@ -29,11 +33,12 @@ class ConferirDreCommand extends Command
         {--de= : Primeiro mês, AAAA-MM (padrão: o mês passado)}
         {--ate= : Último mês, AAAA-MM (padrão: o mesmo de --de; no máximo 36 meses)}
         {--exemplos=5 : Quantas operações citar em cada situação}
+        {--dados : Mostra também o que falta lançar para analisar a DRE do ramo da empresa}
         {--json : Saída em JSON}';
 
     protected $description = 'Confere se cada venda, compra e despesa chegou à DRE, por empresa e mês (só leitura)';
 
-    public function handle(ConferenciaDaDre $conferencia): int
+    public function handle(ConferenciaDaDre $conferencia, DadosParaAnalisarDre $dados): int
     {
         if (! Schema::hasTable('fin_titulos')) {
             $this->error('Tabelas do Financeiro ausentes.');
@@ -65,6 +70,9 @@ class ConferirDreCommand extends Command
             foreach ($meses as $mes) {
                 try {
                     $resultado[$id][$mes] = $conferencia->mes($id, $mes, max(0, (int) $this->option('exemplos')));
+                    if ($this->option('dados')) {
+                        $resultado[$id][$mes]['dados'] = $dados->medir($id, $mes);
+                    }
                 } catch (\Throwable $e) {
                     // Uma empresa com erro não pode calar a conferência das outras.
                     $falhou = true;
@@ -89,6 +97,7 @@ class ConferirDreCommand extends Command
             foreach ($meses as $mes => $q) {
                 if ($q['operacoes'] === [] && $q['sobras'] === [] && $q['origens'] === []) {
                     $this->line("  {$mes}: sem movimento.");
+                    $this->mostrarDados($q['dados'] ?? null);
 
                     continue;
                 }
@@ -115,7 +124,23 @@ class ConferirDreCommand extends Command
                     fn (string $origem, array $o) => sprintf('%s %d (a receber %s, a pagar %s)', $origem, $o['qtd'], $rs($o['receber']), $rs($o['pagar'])),
                     array_keys($q['origens']), $q['origens']
                 )));
+                $this->mostrarDados($q['dados'] ?? null);
             }
         }
+    }
+
+    /** @param array{mes: string, atividade: string|null, itens: array<string, array{situacao: string, tem: int|null, de: int|null}>}|null $dados */
+    private function mostrarDados(?array $dados): void
+    {
+        if ($dados === null) {
+            return;
+        }
+        $nomes = [DadosParaAnalisarDre::PRONTO => 'pronto', DadosParaAnalisarDre::PARCIAL => 'em parte', DadosParaAnalisarDre::FALTA => 'falta',
+            DadosParaAnalisarDre::SEM_DADO => 'nada a medir no mês'];
+        $this->line('    Dados para analisar a DRE · '.($dados['atividade'] === null ? 'atividade não informada' : CatalogoModelos::ATIVIDADES[$dados['atividade']]));
+        $this->table(['O que precisa', 'Situação', 'Quanto', 'O que fazer'], array_map(fn (string $item, array $i) => [
+            DadosParaAnalisarDre::ITENS[$item][0], $nomes[$i['situacao']], ($i['de'] ?? 0) > 0 ? "{$i['tem']} de {$i['de']}" : '',
+            in_array($i['situacao'], [DadosParaAnalisarDre::PARCIAL, DadosParaAnalisarDre::FALTA], true) ? DadosParaAnalisarDre::ITENS[$item][1] : '',
+        ], array_keys($dados['itens']), $dados['itens']));
     }
 }

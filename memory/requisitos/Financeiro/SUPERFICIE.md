@@ -92,6 +92,7 @@ module: Financeiro
 - [ContasDoDia.php](../../../Modules/Financeiro/Services/ContasDoDia.php)
 - [CreditoDeDevolucao.php](../../../Modules/Financeiro/Services/CreditoDeDevolucao.php)
 - [CusteioRkwService.php](../../../Modules/Financeiro/Services/CusteioRkwService.php)
+- [DadosParaAnalisarDre.php](../../../Modules/Financeiro/Services/DadosParaAnalisarDre.php)
 - [DdaService.php](../../../Modules/Financeiro/Services/DdaService.php)
 - [DevolucaoSemEscolhaAPagar.php](../../../Modules/Financeiro/Services/DevolucaoSemEscolhaAPagar.php)
 - [DevolucaoVendaTituloService.php](../../../Modules/Financeiro/Services/DevolucaoVendaTituloService.php)

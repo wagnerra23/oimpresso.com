@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 97 |
+| US no SPEC | 98 |
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
@@ -58,7 +58,6 @@ authority: generated
 | `US-FIN-102` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Integração, parceiro, loja e contador, desligados por empres |
 | `US-FIN-104` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Números que batem com o dinheiro, desligados por empresa — * |
 | `US-FIN-103` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Dinheiro que entrou não some nem volta a ser cobrado — **P0* |
-| `US-FIN-109` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Conferir se cada venda, compra e despesa chegou à DRE — **P1 |
 | `US-FIN-108` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a sexta avaliação reprovou — **P0** |
 | `US-FIN-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a quinta avaliação reprovou — **P0** |
 | `US-FIN-106` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a avaliação de 24/12/2026 reprovou — **P0** |
@@ -126,6 +125,8 @@ authority: generated
 | US-FIN-090 | `desconhecido` | Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** |
 | US-FIN-091 | `desconhecido` | Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** |
 | US-FIN-092 | `todo` | Título de venda importado do sistema antigo aponta para a venda errada — **P1** |
+| US-FIN-111 | `desconhecido` | O que falta lançar para analisar a DRE do ramo da empresa — **P1** |
+| US-FIN-109 | `desconhecido` | Conferir se cada venda, compra e despesa chegou à DRE — **P1** |
 
 ## UC por status
 
