@@ -410,6 +410,53 @@ it('US-FIN-102 · UC-FUNI-43 · conta paga: o resto se edita, o valor não; a fo
     }
 })->with(['paga' => true, 'recebida em parte' => false]);
 
+it('US-FIN-102 · UC-FUNI-43 · conta paga: vencimento e conta bancária não mudam, nem com o mês fechado; o recebido fica no mês dele', function () {
+    $id = rfTitulo($this, 'receber', 100, ['vencimento' => '2031-03-10', 'competencia_mes' => '2031-03', 'emissao' => '2031-03-01', 'conta_bancaria_id' => $this->conta]);
+    nqbBaixar($this, $id, ['meio_pagamento' => 'pix']);
+    rfLigar($this, 'fechar_mes');
+    app(\Modules\Financeiro\Services\Recursos\MesFechado::class)->fechar($this->biz, '2031-03', $this->eu->id);
+    $recebido = fn (string $mes) => (float) nqbTela($this, "/financeiro/unificado?data_inicio={$mes}-01&data_fim={$mes}-30")['kpis']['recebido']['valor'];
+    $gravado = fn () => collect((array) DB::table('fin_titulos')->find($id))->except(['updated_at', 'updated_by'])->all();
+    [$antes, $marco, $maio] = [$gravado(), $recebido('2031-03'), $recebido('2031-05')];
+    $corpo = ['cliente_descricao' => 'Pessoa RF', 'vencimento' => '2031-03-10', 'conta_bancaria_id' => $this->conta];
+    $mandar = fn (array $muda) => $this->como()->put("/financeiro/unificado/{$id}", $muda + $corpo);
+
+    $mandar(['vencimento' => '2031-05-10'])->assertSessionHasErrors('vencimento');
+    $mandar(['conta_bancaria_id' => ''])->assertSessionHasErrors('conta_bancaria_id');
+    $mandar(['vencimento' => '2031-05-10', 'cliente_descricao' => 'Outro nome'])->assertSessionHasErrors('vencimento'); // recusa inteira: o nome não entra sozinho
+    expect($gravado())->toBe($antes)->and([$recebido('2031-03'), $recebido('2031-05')])->toBe([$marco, $maio]);
+
+    // A ficha troca a categoria mandando os outros campos iguais, e o lote manda só a categoria: nenhum dos dois leva a data ou a conta.
+    $categoria = (int) DB::table('fin_categorias')->insertGetId(['business_id' => $this->biz, 'nome' => 'Cat NQB', 'created_at' => now(), 'updated_at' => now()]);
+    $mandar(['categoria_id' => $categoria])->assertSessionHas('success');
+    expect($gravado())->toEqual(['categoria_id' => $categoria] + $antes);
+    $this->como()->post('/financeiro/unificado/bulk', ['action' => 'categoria', 'ids' => [$id], 'payload' => ['categoria_id' => $categoria, 'vencimento' => '2031-05-10', 'conta_bancaria_id' => null]])->assertSessionHas('success');
+    expect($gravado())->toEqual(['categoria_id' => $categoria] + $antes);
+
+    // Sem o campo da conta, ela fica; o nome muda.
+    $this->como()->put("/financeiro/unificado/{$id}", ['cliente_descricao' => 'Outro nome', 'vencimento' => '2031-03-10'])->assertSessionHas('success');
+    expect($gravado())->toEqual(['cliente_descricao' => 'Outro nome'] + $antes);
+});
+
+it('US-FIN-106 · UC-FUNI-43 · conta paga: mudar o nome guarda quem aprovou; se o pagamento é desfeito, pagar ao nome novo pede outro sim', function (bool $mudaNome) {
+    rfLigar($this, 'estornar_na_tela');
+    app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
+    $id = (int) app(\Modules\Financeiro\Services\LancamentoDeTitulo::class)->criar(['business_id' => $this->biz, 'tipo' => 'pagar', 'valor_total' => 1500, 'cliente_descricao' => 'Fornecedor NQB', 'vencimento' => '2031-04-30', 'created_by' => $this->eu->id])->id;
+    $chefe = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.titulo.aprovar', 'access_all_locations'], $this->seededTenant());
+    $sim = fn () => (array) DB::table('fin_titulos')->where('id', $id)->first(['aprovacao_status', 'aprovado_by', 'aprovado_at']);
+    expect($sim()['aprovacao_status'])->toBe('pendente')
+        ->and(app(\Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class)->aprovarComo($this->biz, $id, $chefe)['aprovado'])->toBeTrue();
+    nqbBaixar($this, $id);
+    $antes = $sim();
+    expect([$antes['aprovacao_status'], (int) $antes['aprovado_by']])->toBe(['aprovado', $chefe->id]);
+
+    $this->como()->put("/financeiro/unificado/{$id}", ['cliente_descricao' => $mudaNome ? 'Outro fornecedor' : 'Fornecedor NQB', 'observacoes' => 'nota 5', 'vencimento' => '2031-04-30'])->assertSessionHas('success');
+    expect($sim())->toBe($antes);
+
+    nqbDesfazer($this, $id)->assertSessionHas('success');
+    expect(rfT($id)->status)->toBe('aberto')->and($sim()['aprovacao_status'])->toBe($mudaNome ? 'pendente' : 'aprovado');
+})->with(['mudou o nome' => true, 'só a observação' => false]);
+
 it('US-FIN-104 · UC-FUNI-39 · receber não derruba o saldo previsto quando nenhuma conta tem saldo do banco', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['saldo_cached' => null]);
     $previsto = fn () => (float) nqbTela($this, '/financeiro/unificado?data_inicio=2031-05-01&data_fim=2031-05-31')['kpis']['saldo_previsto'];

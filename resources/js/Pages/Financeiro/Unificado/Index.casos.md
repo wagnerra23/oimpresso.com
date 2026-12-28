@@ -1495,9 +1495,9 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-43 · Editar uma conta já paga
-- **Aceite:** Dado uma conta paga · Quando abro Editar, escrevo uma observação e salvo · Então a observação fica · E o valor continua travado · E a forma prevista e o nome continuam os mesmos.
+- **Aceite:** Dado uma conta paga · Quando abro Editar, escrevo uma observação e salvo · Então a observação fica · E valor, vencimento e conta bancária continuam travados, também por fora da tela · E a forma prevista e o nome continuam os mesmos · E mudar o nome guarda quem aprovou; se o pagamento for desfeito, pagar ao nome novo pede outro sim.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-43`.
-- **Regressão que defende:** a gaveta mandava o valor travado, e o servidor recusava tudo.
+- **Regressão que defende:** a gaveta mandava o valor travado, e o servidor recusava tudo; mudar o vencimento levava o recebido para outro mês.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-39 · Receber não zera o saldo previsto

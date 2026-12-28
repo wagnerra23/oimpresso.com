@@ -142,7 +142,7 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
           <SheetTitle className="m-0 text-base">Editar lançamento</SheetTitle>
           <SheetDescription className="text-[12px]">
             {lancamento.numero || `Título #${lancamento.id}`} · {travado
-              ? 'já baixado: o valor fica travado, o resto pode mudar.'
+              ? 'já baixado: o valor fica travado, com o vencimento e a conta bancária. O resto pode mudar.'
               : 'tipo, origem e emissão não mudam aqui.'}
           </SheetDescription>
         </SheetHeader>
@@ -201,6 +201,8 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
                     type="date"
                     value={form.data.vencimento}
                     onChange={(e) => form.setData('vencimento', e.target.value)}
+                    disabled={travado}
+                    className={travado ? 'cursor-not-allowed bg-muted' : ''}
                   />
                 </FinCampo>
               </Grid>
@@ -261,6 +263,7 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
                 <Select
                   value={form.data.conta_bancaria_id === '' ? '__none__' : String(form.data.conta_bancaria_id)}
                   onValueChange={(v) => form.setData('conta_bancaria_id', (v === '__none__' ? '' : Number(v)) as number | '')}
+                  disabled={travado}
                 >
                   <SelectTrigger id="ed-conta">
                     <SelectValue placeholder="Escolha a conta" />

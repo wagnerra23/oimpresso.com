@@ -20,6 +20,9 @@ final class AlcadaDePagamento
     {
     }
 
+    /** Marca no título: o favorecido mudou com a conta já paga, e o sim não vale se ela reabrir. */
+    private const REVER = 'aprovacao_rever';
+
     private static bool $jaSaiu = false;
 
     /** O dinheiro já saiu do banco (tarifa do extrato, taxa descontada): lança e baixa sem pedir aprovação do que não dá para evitar. */
@@ -67,13 +70,22 @@ final class AlcadaDePagamento
             if ($t->isDirty('valor_total') && (float) $t->valor_total > (float) $t->getRawOriginal('valor_total')) {
                 $conferir($t);
             }
+            // Mudou o nome depois de paga: o sim continua valendo para o que se pagou (marca abaixo). Reaberta a conta, pagar de novo pede outro.
+            $encerrada = in_array($t->getRawOriginal('status'), ['quitado', 'cancelado'], true);
+            $reabriu = $encerrada && ! in_array($t->status, ['quitado', 'cancelado'], true);
+            if ($reabriu && ! empty($t->metadata[self::REVER])) {
+                $t->setAttribute('metadata', array_diff_key((array) $t->metadata, [self::REVER => true]));
+                if (app(self::class)->limite((int) $t->business_id) !== null) {
+                    $t->derrubarAprovacao();
+                }
+            }
             // Aprovada para uma pessoa não serve para outra.
             $trocou = $t->isDirty('cliente_id') || ($t->cliente_id === null && $t->isDirty('cliente_descricao'));
             if (self::$jaSaiu || MesFechado::estaPagando() || $t->tipo !== 'pagar' || ! ($trocou || $t->isDirty('valor_total')) || app(self::class)->limite((int) $t->business_id) === null) {
                 return;
             }
             if ($trocou && $t->getAttribute('aprovacao_status') === 'aprovado') {
-                $t->derrubarAprovacao();
+                $encerrada && ! $reabriu ? $t->setAttribute('metadata', [self::REVER => true] + (array) ($t->metadata ?? [])) : $t->derrubarAprovacao();
             }
             if (($quem = (int) auth()->id()) > 0) {
                 $meta = (array) ($t->metadata ?? []);
