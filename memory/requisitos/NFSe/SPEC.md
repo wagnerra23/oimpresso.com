@@ -18,8 +18,8 @@ na_justified:
   D5: "Cliente único biz=1 oimpresso interno (empresa Wagner em Tubarão-SC) — NÃO ROTA LIVRE/Larissa biz=4. Módulo standalone single-tenant intencional [adr/arq/0001-cliente-oimpresso-modulo-standalone.md](adr/arq/0001-cliente-oimpresso-modulo-standalone.md) — sem cliente externo qualificado [ADR 0105](../../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md)."
 pii: false
 version: "1.0.0"
-last_updated: "2026-11-16"
-updated_at: 2026-11-16
+last_updated: "2026-12-28"
+updated_at: 2026-12-28
 ---
 
 # NFSe — SPEC + Lista de tarefas
@@ -496,3 +496,16 @@ Os campos do leiaute RTC gravados em `nfse_provider_configs` (`ctrib_nac_default
 A clínica emite com cIndOp padrão 030101 (serviço presencial no estabelecimento do prestador). A sessão feita na casa do paciente marca `atendimento_domiciliar` na emissão (tela `/nfse/emitir` ou corpo de `POST /nfse/transactions/{tx}/emitir`) e só aquela DPS sai com 030102; a configuração da empresa não muda. Vale só no grupo 0301 do Anexo VII (serviço prestado fisicamente sobre a pessoa, LC 214/2025, art. 11, III); fora dele, ou sem classificação RTC, o flag não muda nada.
 
 **DoD:** DPS com 030102 válida no XSD oficial; nota sem o flag sai 030101; configuração intacta.
+
+### US-NFSE-026 · A alíquota provisória do Simples não vai para produção
+
+> owner: wagner · priority: p1 · estimate: 2h · status: done · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/NFSe/Http/Controllers/NfseConfiguracaoController.php` (`update`) · `Modules/NFSe/Services/NfseEmissaoService.php` (`exigirAliquotaConfirmada`) · `resources/js/Pages/Fiscal/_components/AliquotaDoSimples.tsx` — 2026-12-28
+
+**Testado em:** `Modules/NFSe/Tests/Feature/NfseConfiguracaoContratoTest.php` (UC-FCFG-36, MySQL) · `tests/js/fiscal-aliquota-do-simples.test.tsx`
+
+Decisão [W] 2026-12-28 ("Fazer a trava"): a alíquota efetiva do Simples só vale em produção depois de marcada como confirmada pelo contador.
+
+**DoD:** ME/EPP sem confirmação não troca para produção nem emite lá; mudar o número pede confirmar de novo; homologação, MEI e não optante não mudam.

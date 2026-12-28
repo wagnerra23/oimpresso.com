@@ -1087,3 +1087,13 @@ Modules/Jana/Tests/Feature/Memoria/Freshness/StalenessDetectorTest.php
 Modules/Jana/Tests/Feature/MensalidadesNaConversaTest.php
 Modules/Jana/Tests/Feature/ProfileDistillCommandTest.php
 Modules/Jana/Tests/Feature/Summarizer/AutoSummarizerServiceTest.php
+# ── Jana com o nome antigo (Copiloto), auditoria L10 (2026-12-22) ─────────────
+# Estavam fora de qualquer lane. Medidos no CT 100 em sqlite :memory: (arquivo inteiro,
+# sem --filter): todos passam, com assertions. Os que falharam foram para o bloco E
+# de .github/jana-pest-quarantine.list.
+tests/Feature/Modules/Copiloto/ApuracaoIdempotenciaTest.php
+tests/Feature/Modules/Copiloto/BridgeMemoriaChatTest.php
+tests/Feature/Modules/Copiloto/MeilisearchDriverPhase2Test.php
+tests/Feature/Modules/Copiloto/MetricasApuradorTest.php
+tests/Feature/Modules/Copiloto/SchedulerMetricasTest.php
+tests/Feature/Modules/Copiloto/SqlDriverSegurancaTest.php
