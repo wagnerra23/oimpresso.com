@@ -288,9 +288,8 @@ it('cross-check numérico: valor do MotorTributarioService é o que sai no XML',
     configModo('full');
 
     // Regra fiscal com IBS/CBS (alíquotas em fração: 0.001 = 0,1%; 0.088 = 8,8%).
-    // withoutEvents: suprime o listener SyncFiscalRuleToTaxRate (ADR ARQ-0005), que
-    // criaria um `tax_rates` pro business 999999 (inexistente → FK). O bridge não é o
-    // alvo deste teste (é a igualdade motor↔XML); o motor lê a regra normalmente.
+    // withoutEvents: o alvo é a igualdade motor↔XML, não quem ouve os eventos da regra
+    // (a ponte para tax_rates saiu, ADR ARQ-0008).
     NfeFiscalRule::withoutEvents(fn () => NfeFiscalRule::create([
         'business_id'    => IBSCBS_BIZ,
         'ncm'            => '61091000',
