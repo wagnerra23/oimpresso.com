@@ -23,7 +23,7 @@
                     <img src="{{$blog->feature_image_url ?? asset('modules/cms/img/default.png')}}" 
                     class="article-block__header-img w-100" loading="lazy">
                 </div>
-                {!!$blog->content!!}
+                {!! \App\Util\HtmlSanitizer::clean($blog->content) !!}
             </div>
         </div>
     </div>

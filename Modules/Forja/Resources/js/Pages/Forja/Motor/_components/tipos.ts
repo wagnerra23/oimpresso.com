@@ -220,8 +220,10 @@ export type ResultadoDaSemana = {
   fim: string;
   texto: string;
   suficiente: boolean;
-  a_mais: number | null;
+  a_mais: number | null; // só dinheiro recebido
+  a_mais_estimado: number | null;
   cartoes: number;
+  cartoes_estimados: number;
   sem_base: number;
 };
 

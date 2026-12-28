@@ -39,11 +39,13 @@
 @endphp
 @includeIf('cms::frontend.layouts.home_header')
 @section('meta')
+    @if(!empty($page->meta_description))
     <meta name="description" content="{{$page->meta_description}}">
+    @endif
 @endsection
 @section('content')
 @php
-    $page_meta = $page->pageMeta->keyBy('meta_key');
+    $page_meta = $page ? $page->pageMeta->keyBy('meta_key') : collect();
 @endphp
 <!------------------------------>
 <!--Features---------------->

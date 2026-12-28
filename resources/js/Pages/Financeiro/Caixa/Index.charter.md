@@ -52,7 +52,7 @@ Permitir que Larissa @ ROTA LIVRE encontre o **histórico de fechamentos de caix
 
 - ❌ **NÃO permite abrir caixa** — botão "Abrir caixa" leva pro POS (`/pos/create`), não cria registro aqui
 - ❌ **NÃO permite fechar caixa** — botão "Fechar caixa registradora" continua só na header POS (`CashRegisterController::getCloseRegister` core)
-- ❌ **NÃO permite editar valores** — sem update de `closing_amount`, `closing_note`, sangria/reforço (continua via POS)
+- ❌ **NÃO permite editar valores** — sem update de `closing_amount`, `closing_note`, sangria/reforço (na tela do caixa do dia, US-FIN-099). O "Conferi" só marca quem conferiu
 - ❌ **NÃO migra dados** — tabela `cash_registers` e `cash_register_transactions` permanecem intocadas. Backlog F6 Hard se houver demanda
 - ❌ **NÃO substitui Fluxo de Caixa** — Fluxo é mensal/macro, Caixa do turno é por turno/POS. Banner UI deixa explícito
 - ❌ **NÃO exporta PDF/CSV** — backlog **US-FIN-CAIXA-EXPORT**

@@ -6,6 +6,8 @@ namespace Modules\Fisio\Entities;
 
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Fisio\Casts\TextoClinico;
+use Modules\Fisio\Entities\Concerns\CifraOTextoClinico;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
 
 /**
@@ -31,6 +33,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  */
 class MedicamentoPaciente extends Model
 {
+    use CifraOTextoClinico;
     use HasBusinessScope;
     use SemExclusaoDeDadoClinico;
 
@@ -43,6 +46,10 @@ class MedicamentoPaciente extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'name' => TextoClinico::class,
+        'dose' => TextoClinico::class,
+        'frequency' => TextoClinico::class,
+        'removed_reason' => TextoClinico::class,
         'started_on' => 'date',
         'ended_on' => 'date',
         'confirmed_at' => 'datetime',

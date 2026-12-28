@@ -11,20 +11,20 @@ screen: Associacoes/Processos
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Processos.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 81
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 81   # nota antes do lote de usabilidade de 2026-12-24
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
-graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 10 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: brand_confidence 70."
-dimensoes: { performance_perceived: 85, error_recovery: 75, a11y_wcag: 82, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+source: leitura-codigo-rubrica-associacoes-2026-12-24-lote-usabilidade
+graded_at: "2026-12-24"
+resumo: 'Recusa visível, clique duplo não conclui duas etapas, lista que não chega oferece nova tentativa e tabela que rola no celular. Nota 81→82 (rubrica por leitura do código entregue, sem render em produção); brand_confidence 70 segue preso ao gate visual [W].'
+dimensoes: { performance_perceived: 85, error_recovery: 83, a11y_wcag: 83, mobile_fit: 78, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "Processos.tsx:197,220,224 <Deferred>"
-  error_recovery: "Processos.tsx:68,92,110 erros por campo"
-  a11y_wcag: "Processos.tsx:73,86,87,88,131,164"
-  mobile_fit: "Processos.tsx:65,70,196 grids responsivas"
+  error_recovery: 'Processos.tsx: concluir, anotar, abrir e instalar modelos com recusa em ErroDaAcao e botão travado no envio (useAcao); carga que falha vira aviso com "Tentar de novo" (DeferredComErro) em vez de esqueleto para sempre'
+  a11y_wcag: 'Processos.tsx: cabeçalhos da tabela com scope=col; linha aberta com aria-current; "Abrir" com o nome do processo; erros role=alert'
+  mobile_fit: 'Processos.tsx: lista dentro de overflow-x-auto; grids responsivas'
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Processos.tsx:199 EmptyState com descrição do próximo passo"
   information_hierarchy: "Processos.tsx:181 AssociacaoHeader"

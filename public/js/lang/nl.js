@@ -86,7 +86,7 @@ LANG = {
 "contact_id_already_exists": "Contact ID bestaat al", 
 "register": "Registreren", 
 "specify_business_name": "Geef uw bedrijfsnaam op", 
-"password_min_length": "Wachtwoord moet minimaal 4 karakters zijn", 
+"password_min_length": "Wachtwoord moet minimaal 8 karakters zijn", 
 "password_mismatch": "Wachtwoord komt niet overeen", 
 "invalid_username": "Ongeldige gebruikersnaam of gebruikersnaam bestaat al",
 'details': 'Details',

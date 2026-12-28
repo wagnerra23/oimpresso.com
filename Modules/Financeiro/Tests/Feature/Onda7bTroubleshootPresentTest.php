@@ -80,8 +80,9 @@ describe('Onda 7b — CSS escopado em fin-output.css', function () {
     it('Tokens CSS Troubleshooter + Presentation mounted', function () {
         $css = file_get_contents(FIN_OUTPUT_CSS_7B);
         // Troubleshooter
-        expect($css)->toContain('.fin-curadoria .fin-trouble-backdrop');
-        expect($css)->toContain('.fin-curadoria .fin-trouble-dialog');
+        // A casca é o Dialog do DS (UC-FUNI-21): o véu vem do componente, não do CSS da tela.
+        expect($css)->toContain('.fin-cowork.fin-trouble-dialog');
+        expect($css)->not->toContain('.fin-trouble-backdrop');
         expect($css)->toContain('.fin-curadoria .fin-trouble-card');
         expect($css)->toContain('.fin-curadoria .fin-trouble-flow');
         expect($css)->toContain('.fin-curadoria .fin-trouble-fix');

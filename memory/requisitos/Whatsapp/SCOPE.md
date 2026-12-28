@@ -3,6 +3,11 @@ module: Whatsapp
 purpose: "Plataforma de atendimento do oimpresso (/atendimento/*): caixa unificada, canais, filas, macros, CSAT, métricas, IA de apoio na thread e voz do cliente. Canal implementado hoje = WhatsApp (Meta Cloud default; baileys/evolution/whatsapp-web.js proibidos, ADR 0202); Instagram, Messenger, Email e Mercado Livre são tipos declarados sem driver."
 migracao_ui: "concluido — 0 Blade servido"
 contains:
+  - "ConversaAtendimentoController"  # Atendimento da conversa (US-WA-335)
+  - "PainelAtendimentoController"  # Painel do atendimento (US-WA-335)
+  - "CanalSocialWebhookController"  # Entrada de canal social (US-WA-335)
+  - "CanalEmailWebhookController"  # E-mail do cliente vira conversa (US-WA-335), desligado por empresa
+  - "AjudaController"  # Artigos de ajuda públicos (US-WA-335)
   # Install (ADR 0024)
   - "InstallController — extends BaseModuleInstallController (rotas install/uninstall/update)"
   - "DataController — 3 hooks UltimatePOS (user_permissions/modifyAdminMenu/superadmin_package)"
@@ -23,6 +28,7 @@ contains:
   - "Admin/CaixaUnificadaController — UI omnichannel V4 /atendimento/caixa-unificada redesign Cowork F3 MWART (PR-D 2026-05-15, coexiste Inbox legacy canary 7d)"
   - "Admin/QueuesController — CRUD filas de atendimento whatsapp_queues (US-WA-301 ADR 0267, painel QueuesSheet da Caixa Unificada V4)"
   - "Admin/BotMenuController — menu do bot por canal (opções → fila, captura de nome, saudação) PUT /atendimento/canais/{id}/menu-bot (US-WA-327); motor em Services/BotMenu, atrás de WHATSAPP_BOT_MENU_ENABLED"
+  - "Services/BotMenu/AssistenteVirtual + RegistrosDoAssistente, Jobs/ResponderComoAssistenteJob — assistente virtual que responde pelo contrato App/Contracts/Motor/AtendenteDoCliente (US-WA-333), atrás de WHATSAPP_ROBO_ENABLED"
   - "Admin/ReguaRelacionamentoController — régua de aniversário e recompra por empresa, PUT /atendimento/canais/regua-relacionamento (US-WA-328); motor em Services/Regua, atrás de WHATSAPP_REGUA_RELACIONAMENTO_ENABLED"
   - "Admin/BroadcastController — broadcast fase 1: pre-flight audiencia (opt-in LGPD + janela 24h) + draft auditavel whatsapp_broadcasts (US-WA-306 ADR 0268; disparo = fase 2 gate W)"
   - "Admin/InboxAiController — IA na thread V4 (resumir/perguntar/sugerir resposta) via laravel/ai InboxAssistAgent; PII redigida (PiiRedactor Jana) + dry_run gateia custo (PR-9 brief CC 2026-06-10)"

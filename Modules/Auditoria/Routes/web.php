@@ -37,6 +37,11 @@ Route::middleware([
         ->where('activityId', '[0-9]+')
         ->name('show');
 
+    // Planilha da trilha: mesma permissão da leitura, com motivo obrigatório.
+    Route::post('/exportar', [AuditoriaController::class, 'exportar'])
+        ->middleware([AuditoriaLiberado::class, 'throttle:10,1'])
+        ->name('exportar');
+
     // POST de revert exige razao >= 10 chars (validation no Controller)
     Route::post('/{activityId}/revert', [AuditoriaController::class, 'revert'])
         ->where('activityId', '[0-9]+')
@@ -48,8 +53,15 @@ Route::middleware([
  * Mantem querystring (filtros). Per ADR 0127 §F3.
  */
 Route::get('/reports/activity-log', function () {
-    $qs = request()->getQueryString();
-    return redirect('/auditoria'.($qs ? '?'.$qs : ''), 301);
+    $filtros = request()->query();
+    // Nomes antigos do período no relatório que virou esta tela.
+    foreach (['start_date' => 'period_start', 'end_date' => 'period_end'] as $antigo => $novo) {
+        if (isset($filtros[$antigo]) && ! isset($filtros[$novo])) {
+            $filtros[$novo] = $filtros[$antigo];
+        }
+    }
+
+    return redirect('/auditoria'.($filtros ? '?'.http_build_query($filtros) : ''), 301);
 });
 
 // Rotas Install 1-click (ADR 0024) — sem elas o botao "Install" da tela

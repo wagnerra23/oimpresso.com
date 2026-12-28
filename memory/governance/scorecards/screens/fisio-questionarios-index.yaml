@@ -9,14 +9,14 @@ screen: Fisio/Questionarios/Index
 path: Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx
 archetype: lista
 persona: nao-resolvida   # público do charter: fisioterapeuta (questionários validados que a clínica usa)
-nota: 79
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 78   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
+baseline_anterior: 79   # nota antes da onda 3 de usabilidade (2026-12-24)
 peso_real: 1.0
-source: gerente-usabilidade-onda2-fisio-2026-12-13
-graded_at: "2026-12-13"
-resumo: "Switch otimista: muda na hora, trava enquanto grava (\"Salvando a escolha…\") e volta se der erro, com aviso de conexão; selos no variant=\"success\" do Badge. Migrar o fetch para router e o defer de instrumentos (backend) ficam para depois. Nota 78→79 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
-dimensoes: { density: 80, discoverability: 78, speed_to_task: 78, error_recovery: 78, cognitive_load: 78, aesthetic_usability: 78, affordance: 76, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 76, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 82, microcopy: 86, internal_consistency: 76, preflight_conformance: 76 }
+source: gerente-usabilidade-onda3-fisio-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Editor do texto: tirar pede confirmação, recusa do servidor e queda de conexão aparecem sem fechar o editor nem travar o botão, e há \"Cancelar\". Nota 79→80 por leitura do código entregue e teste de render (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 78, speed_to_task: 78, error_recovery: 84, cognitive_load: 78, aesthetic_usability: 78, affordance: 81, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 82, microcopy: 87, internal_consistency: 76, preflight_conformance: 76 }
 gaps:
   - dim: "Internal-consistency"
     best_of_class: "Inertia useForm"

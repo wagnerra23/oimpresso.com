@@ -81,7 +81,7 @@ it('rejects body_blocks when is_editable=false (bridge node invariante)', functi
     $node->body_blocks = [['kind' => 'para', 'text' => 'NAO DEVE SER ACEITO']];
 
     expect(fn () => $node->save())
-        ->toThrow(\Throwable::class);
+        ->toThrow(\Exception::class);
     // TODO[CL]: confirmar com Agent A o tipo exato da Exception
     // (LogicException, DomainException, ou InvalidArgumentException).
     // Mensagem deve mencionar "is_editable" ou "body_blocks".
@@ -144,8 +144,8 @@ it('soft deletes with deleted_at populated', function () {
 
     $node->delete();
 
-    expect($node->fresh())->toBeNull(); // global scope esconde deleted_at IS NOT NULL
-    // TODO[CL]: a partir do Agent A, KbNode deve usar SoftDeletes trait.
+    // `find`, não `fresh`: o `fresh()` do Eloquent ignora os global scopes de propósito.
+    expect(KbNode::find($node->id))->toBeNull(); // global scope esconde deleted_at IS NOT NULL
     // Confirma também via raw DB:
     $raw = \DB::table('kb_nodes')->where('slug', 'to-delete')->first();
     expect($raw)->not->toBeNull()
@@ -167,9 +167,7 @@ it('belongs to business', function () {
     $node->save();
 
     // Espera-se que KbNode tenha relação business() (BelongsTo App\Business)
-    expect(method_exists($node, 'business'))->toBeTrue();
-    // TODO[CL]: assertar instância e id depois que App\Business model existir
-    // bootstrappable em test mode (precisa de Schema completo UltimatePOS).
+    expect((int) $node->business->id)->toBe(1);
 });
 
 it('belongs to author user', function () {
@@ -185,8 +183,7 @@ it('belongs to author user', function () {
     $node->author_user_id = 42;
     $node->save();
 
-    expect(method_exists($node, 'author'))->toBeTrue();
-    // TODO[CL]: confirmar nome da relação com Agent A (author vs authorUser).
+    expect((int) $node->author->id)->toBe(42);
 });
 
 it('belongs to category and subcategory', function () {
@@ -238,7 +235,7 @@ it('blocks duplicate slug within same business', function () {
         $b->business_id = 1; $b->type = 'article'; $b->slug = 'dup-slug';
         $b->title = 'B'; $b->is_editable = true; $b->body_blocks = [['kind' => 'para', 'text' => 'y']];
         $b->save();
-    })->toThrow(\Throwable::class);
+    })->toThrow(\Exception::class);
 });
 
 it('allows same slug across different businesses', function () {

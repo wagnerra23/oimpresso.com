@@ -7,7 +7,7 @@ import { Stack } from '@/Components/layout';
 
 export function CampoFiltro({ rotulo, largura = 'w-52', children }: { rotulo: string; largura?: string; children: ReactNode }) {
   return (
-    <Stack gap={1} className={largura}>
+    <Stack gap={1} className={`${largura} max-sm:w-full`}>
       <span className="text-[10.5px] font-semibold uppercase leading-none tracking-[.04em] text-[var(--text-mute)]">{rotulo}</span>
       {children}
     </Stack>

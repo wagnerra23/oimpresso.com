@@ -5,6 +5,7 @@ namespace Modules\Ponto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -107,6 +108,7 @@ class ColaboradorController extends Controller
                 'admissao'        => optional($colaborador->admissao)->format('Y-m-d'),
                 'desligamento'    => optional($colaborador->desligamento)->format('Y-m-d'),
                 'escala_atual_id' => $colaborador->escala_atual_id,
+                'escala_inicio'   => optional($colaborador->escala_inicio)->format('Y-m-d'),
             ],
             'escalas' => Escala::where('business_id', $businessId)
                 ->orderBy('nome')
@@ -127,11 +129,20 @@ class ColaboradorController extends Controller
     {
         $colaborador = Colaborador::findOrFail($id);
 
+        $businessId = (int) (session('business.id') ?: $request->user()->business_id);
+
         $validated = $request->validate([
             'matricula'       => 'nullable|string|max:30',
             'pis'             => 'nullable|string|max:14',
             'cpf'             => 'nullable|string|max:14',
-            'escala_atual_id' => 'nullable|exists:ponto_escalas,id',
+            // ADR 0093 (Tier 0): escala só do empregador da sessão. O select da tela já vem
+            // escopado, mas um PUT montado com id de escala alheia passava (UC-COLEDT-04).
+            'escala_atual_id' => [
+                'nullable',
+                Rule::exists('ponto_escalas', 'id')->where('business_id', $businessId),
+            ],
+            // Só a 12x36 usa: é dele que se contam os dias de trabalho e de folga.
+            'escala_inicio'   => 'nullable|date',
             'controla_ponto'  => 'boolean',
             'usa_banco_horas' => 'boolean',
             'admissao'        => 'required|date',

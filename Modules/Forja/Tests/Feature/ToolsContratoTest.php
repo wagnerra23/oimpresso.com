@@ -103,8 +103,10 @@ function toolsUsuario(int $businessId): User
     // Cache do Spatie pode guardar o id de uma permissão criada numa transação já
     // revertida (FK 1452 em model_has_permissions) — limpa antes de resolver.
     app(PermissionRegistrar::class)->forgetCachedPermissions();
+    // A tela é da plataforma: `jana.mcp.usage.all` abre a rota (ForjaPlataformaDonoDeEmpresaTest).
+    Permission::findOrCreate('jana.mcp.usage.all', 'web');
     Permission::findOrCreate('forja.tools.execute', 'web');
-    $user->givePermissionTo('forja.tools.execute');
+    $user->givePermissionTo(['jana.mcp.usage.all', 'forja.tools.execute']);
 
     return $user;
 }

@@ -118,7 +118,7 @@ class CustomerProfileController extends Controller
                 'id', 'channel_id', 'status', 'last_message_at',
                 'last_message_preview', 'last_message_direction', 'unread_count',
                 'created_at',
-            ]);
+            ])->each(fn (object $c) => $c->last_message_preview = \Modules\Whatsapp\Services\Privacidade\DadosSensiveis::paraTela($businessId, $c->last_message_preview));
 
         return response()->json([
             'state' => 'ok',

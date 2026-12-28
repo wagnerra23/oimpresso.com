@@ -53,7 +53,7 @@ class CobrancaWebhookResolver
         array $payload,
         PaymentGatewayCredential $credential,
     ): ?Cobranca {
-        $externalId = $this->extractExternalId($gatewayKey, $payload, $credential);
+        [$externalId, $nossoNumero, $referencia] = $this->extrairIds($gatewayKey, $payload, $credential);
         if ($externalId === '') {
             return null;
         }
@@ -61,23 +61,49 @@ class CobrancaWebhookResolver
         // SUPERADMIN: webhook/cron sem sessão; resolve a Cobranca scopando
         // explicitamente pelo business_id + credencial da própria linha do
         // webhook (ADR 0093). Mesmo trio do ProcessarWebhookPixInterJob.
-        return Cobranca::withoutGlobalScopes()
+        $daConta = fn () => Cobranca::withoutGlobalScopes()
             ->where('business_id', $businessId)
-            ->where('payment_gateway_credential_id', $credential->id)
-            ->where('gateway_external_id', $externalId)
-            ->first();
+            ->where('payment_gateway_credential_id', $credential->id);
+
+        $cobranca = $daConta()->where('gateway_external_id', $externalId)->first();
+        if ($cobranca !== null || ($nossoNumero === '' && $referencia === '')) {
+            return $cobranca;
+        }
+        if ($nossoNumero === '') {
+            return $this->semResposta($daConta, $referencia);
+        }
+
+        // O banco identifica por um número e a cobrança guardou o outro. Só vale quando é uma só.
+        $porNosso = $daConta()->where(fn ($q) => $q->where('gateway_external_id', $nossoNumero)->orWhere('nosso_numero', $nossoNumero))
+            ->limit(2)->get();
+
+        return $porNosso->count() === 1 ? $porNosso->first() : ($porNosso->isEmpty() ? $this->semResposta($daConta, $referencia) : null);
+    }
+
+    /**
+     * O pedido de cartão ficou sem resposta e o cliente pagou assim mesmo (US-FIN-107): a referência é a nossa chave. Só acha a
+     * linha; quem confere no banco antes de usar é o ConferirCobrancaDoAvisoJob.
+     *
+     * @param  \Closure(): \Illuminate\Database\Eloquent\Builder<Cobranca>  $daConta
+     */
+    private function semResposta(\Closure $daConta, string $referencia): ?Cobranca
+    {
+        return $referencia === '' ? null : $daConta()->where('tipo', 'card')->whereNull('gateway_external_id')->where('idempotency_key', $referencia)->first();
     }
 
     /**
      * Extrai o id externo do gateway delegando pro parser do próprio driver
      * (`processWebhook`). Parser puro — sem I/O, sem efeito colateral.
-     * Retorna '' quando a gateway é desconhecida ou o payload não traz id.
+     * Retorna '' quando a gateway é desconhecida ou o payload não traz id. O segundo é o nosso número
+     * do boleto, quando o driver o informa; o terceiro, a nossa referência na cobrança de cartão.
+     *
+     * @return array{0: string, 1: string, 2: string}
      */
-    private function extractExternalId(string $gatewayKey, array $payload, PaymentGatewayCredential $credential): string
+    private function extrairIds(string $gatewayKey, array $payload, PaymentGatewayCredential $credential): array
     {
         $driver = $this->service->driverForKey($gatewayKey);
         if ($driver === null) {
-            return '';
+            return ['', '', ''];
         }
 
         $parsed = $driver->processWebhook($payload, $credential);
@@ -87,6 +113,6 @@ class CobrancaWebhookResolver
         // chave dinâmica em object é flagged em strict mode).
         $parsedArr = is_object($parsed) ? (array) $parsed : [];
 
-        return trim((string) ($parsedArr['gateway_external_id'] ?? ''));
+        return [trim((string) ($parsedArr['gateway_external_id'] ?? '')), trim((string) ($parsedArr['nosso_numero'] ?? '')), trim((string) ($parsedArr['referencia'] ?? ''))];
     }
 }

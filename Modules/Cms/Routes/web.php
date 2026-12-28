@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Controllers\CmsController;
-use App\Http\Controllers\CmsPageController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,7 +26,11 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('c/blog/{slug}-{id}/old', [Modules\Cms\Http\Controllers\CmsController::class, 'viewBlogLegacy']);
     Route::get('c/blog/{slug}-{id}', [Modules\Cms\Http\Controllers\CmsController::class, 'viewBlog']);
     Route::get('c/contact-us', [Modules\Cms\Http\Controllers\CmsController::class, 'contactUs'])->name('cms.contact.us');
-    Route::post('c/submit-contact-form', [Modules\Cms\Http\Controllers\CmsController::class, 'postContactForm'])->name('cms.submit.contact.form');
+    // Cada envio dispara um e-mail: 5 por minuto por IP. O 3º parâmetro dá contador próprio; sem ele
+    // a contagem é a mesma do grupo acima, e quem abriu 5 páginas do site já não conseguiria enviar.
+    Route::post('c/submit-contact-form', [Modules\Cms\Http\Controllers\CmsController::class, 'postContactForm'])
+        ->middleware('throttle:5,1,cms-contato')
+        ->name('cms.submit.contact.form');
 });
 
 // Wave 10 D8 — throttle 60 req/min/user nas rotas administrativas do CMS (anti-brute + anti-abuse).
@@ -40,5 +42,6 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     Route::match(['get', 'post'], 'install/update', [\Modules\Cms\Http\Controllers\InstallController::class, 'update']);
 
     Route::resource('cms-page', \Modules\Cms\Http\Controllers\CmsPageController::class)->except(['show']);
-    Route::resource('site-details', \Modules\Cms\Http\Controllers\SettingsController::class);
+    // A tela é uma só: abre em index e salva em store. As outras ações do resource não têm tela.
+    Route::resource('site-details', \Modules\Cms\Http\Controllers\SettingsController::class)->only(['index', 'store']);
 });

@@ -63,8 +63,8 @@ confiança, e uma só ação primária — **Ativar Jana Pro**. Persona-alvo: La
 - **Preço honesto**: R$ [redacted Tier 0]/mês posicionado vs Numia R$ [redacted Tier 0] / Copilot R$ [redacted Tier 0]
 - **Confiança**: isolamento por empresa (Tier 0), LGPD por padrão, hospedado no BR.
 - Footer sticky com resumo + ação secundária "Falar com a Jana" + CTA primária.
-- CTA `Ativar`: estado `idle → Ativando… → Pro ativo · 14 dias grátis` (fecha o
-  loop de feedback, dim. 5 Estados).
+- CTA honesta: a tela só mostra "Pro ativo" quando o servidor diz que a empresa tem o Pro. Sem ele, a CTA leva a quem
+  ativa o plano; nenhum estado de sucesso é desenhado sem gravação (dim. 5 Estados).
 - Atalhos teclado (Larissa = teclado): `⌘/Ctrl+Enter` ativa · `Esc` volta ao chat.
 - Tokens canon: `bg-primary` roxo `oklch(0.55 0.15 295)` (ADR 0190), `text-success`
   pra "incluído/positivo", zero `blue-*`/emoji, `rounded-md/lg`, `shadow-sm`.

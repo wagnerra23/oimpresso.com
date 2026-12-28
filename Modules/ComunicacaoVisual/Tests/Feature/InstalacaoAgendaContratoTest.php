@@ -173,6 +173,30 @@ it('UC-CVINST-06 · OS de outra empresa devolve 404 e nada é agendado', functio
         ->and(DB::table('cv_instalacoes')->where('os_id', $this->osOutra)->count())->toBe(0);
 });
 
+it('UC-CVAG-08 · a obra em outro endereço: vale o informado, depois o da visita, e só por fim o do cadastro', function () {
+    $endereco = function (array $x = []) {
+        static $dia = 10;
+        $dia++;
+        $r = cvInst($this, $this->coordenador, 'agendar', $x + ['inicio' => "2026-12-{$dia} 09:00", 'fim' => "2026-12-{$dia} 10:00", 'equipe' => [$this->coordenador->id]], ['os' => $this->os]);
+        expect($r->getStatusCode())->toBe(201);
+
+        return app(\Modules\ComunicacaoVisual\Services\ComprovanteInstalacao::class)->cabecalho($this->biz->id, (int) $r->getData(true)['id'])['endereco'];
+    };
+    $cli = DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Cliente I', 'mobile' => '1', 'address_line_1' => 'Rua do Cadastro, 1', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $orc = fn (array $x = []) => DB::table('comvis_orcamentos')->insertGetId($x + ['business_id' => $this->biz->id, 'numero' => 'I'.substr(uniqid(), -9), 'contato_id' => $cli, 'data_emissao' => '2026-10-10', 'status' => 'aprovado', 'created_at' => now(), 'updated_at' => now()]);
+    $velho = $orc();
+    DB::table('comvis_os')->where('id', $this->os)->update(['orcamento_id' => $velho]);
+    expect($endereco())->toBe('Rua do Cadastro, 1')
+        ->and($endereco(['endereco' => 'Shopping T, loja 22']))->toBe('Shopping T, loja 22');
+    DB::table('comvis_orcamentos')->where('id', $velho)->update(['entregar_endereco' => 'Galpão T']);
+    expect($endereco())->toBe('Galpão T');
+    DB::table('comvis_visitas')->insert(['business_id' => $this->biz->id, 'orcamento_id' => $velho, 'tipo' => 'fachada', 'tecnico_id' => 1, 'inicio' => '2026-10-01 09:00:00', 'fim' => '2026-10-01 10:00:00', 'endereco' => 'Av. da Obra, 500', 'status' => 'feita', 'created_at' => now(), 'updated_at' => now()]);
+    expect($endereco())->toBe('Av. da Obra, 500');
+    DB::table('comvis_os')->where('id', $this->os)->update(['orcamento_id' => $orc(['origem_id' => $velho, 'origem_tipo' => 'mudanca'])]); // o pedido mudou depois da visita
+    expect($endereco())->toBe('Av. da Obra, 500')->and($endereco(['endereco' => '   ']))->toBe('Av. da Obra, 500');
+    expect(cvInst($this, $this->coordenador, 'agendar', ['inicio' => '2026-12-30 09:00', 'fim' => '2026-12-30 10:00', 'equipe' => [$this->coordenador->id], 'endereco' => str_repeat('x', 256)], ['os' => $this->os])->getStatusCode())->toBe(422);
+});
+
 it('UC-CVINST-07 · sem permissão não agenda nem lista', function () {
     $soVer = $this->usuarioComPermissoes(['comvis.os.view'], $this->biz);
     $nada = $this->usuarioComPermissoes([], $this->biz);

@@ -61,7 +61,12 @@ beforeEach(function () {
         $orcItem = DB::table('comvis_orcamento_itens')->insertGetId([
             'orcamento_id' => $orc, 'business_id' => $biz, 'material_id' => $material, 'descricao' => "Faixa {$rotulo}",
             'largura_m' => 3, 'altura_m' => 1, 'quantidade' => 2, 'area_m2' => 6, 'preco_unitario_m2' => 30, 'subtotal' => 180,
-            'acabamentos_json' => json_encode([['nome' => 'Ilhós', 'valor' => 12], ['nome' => 'Bainha', 'valor' => 8]]),
+            'acabamentos_json' => json_encode([
+                ['nome' => 'Ilhós', 'tipo' => 'unitario', 'base' => 32, 'preco' => 1, 'valor' => 32],
+                ['nome' => 'Bainha', 'tipo' => 'm_linear', 'base' => 16.5, 'preco' => 3, 'valor' => 49.5],
+                ['nome' => 'Arte', 'tipo' => 'fixo', 'base' => 1, 'preco' => 20, 'valor' => 20],
+                ['nome' => 'Verniz', 'valor' => 8],
+            ]),
             'created_at' => $agora, 'updated_at' => $agora,
         ]);
         $os = DB::table('comvis_os')->insertGetId([
@@ -149,14 +154,14 @@ it('UC-CVOSF-01 · a ficha abre a OS desta empresa com peças, arquivo e instala
     expect(cvFicha($this, $this->operador, $this->la['os'])['status'])->toBe(404);
 });
 
-it('UC-CVOSF-02 · as peças trazem medida, material e o nome dos acabamentos, sem preço', function () {
+it('UC-CVOSF-02 · as peças trazem medida, material e o nome e a quantidade dos acabamentos, sem preço', function () {
     $peca = cvFicha($this, $this->operador, $this->aqui['os'])['props']['itens'][0];
 
     expect($peca['descricao'])->toBe('Faixa A')
         ->and($peca['material'])->toStartWith('Lona A')
         ->and($peca['largura_m'])->toBe(3)->and($peca['altura_m'])->toBe(1)
         ->and($peca['quantidade'])->toBe(2)->and($peca['area_m2'])->toBe(6)
-        ->and($peca['acabamentos'])->toBe(['Ilhós', 'Bainha'])
+        ->and($peca['acabamentos'])->toBe(['Ilhós: 32 un.', 'Bainha: 16,5 m', 'Arte', 'Verniz'])
         ->and($peca['orcamento_item_id'])->toBe($this->aqui['orcItem']);
     // A ficha vai para a produção: nenhum preço, subtotal ou valor de acabamento.
     expect(array_keys($peca))->not->toContain('subtotal')

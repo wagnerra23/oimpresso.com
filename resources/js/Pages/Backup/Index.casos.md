@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "nao da para excluir o unico backup" e "download so aceita .zip da pasta" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-08-20"
-last_run: "2026-12-22"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Backup do sistema
@@ -27,10 +27,12 @@ last_run: "2026-12-22"
 - **Persona:** [W] vai aplicar uma atualização e precisa ter certeza de que dá para voltar atrás.
 - **Aceite:** Dado que existem backups no disco · Quando faço `GET /backup` · Então a tela lista do mais
   novo para o mais velho e o KPI "Último backup" mostra hora + idade relativa.
-  O zip é "Agendado" pela hora em que o backup **começou** (no nome do arquivo), não pela hora em que terminou.
-- **Regressão que defende:** em produção o agendado de 01:30 termina às 04:33; pela data de modificação a tela
-  diria "Manual" em todos e "Agendamento parado" todo dia (medido em 2026-12-22). Também: lista ordenada ao contrário mostraria o backup mais VELHO como "o último".
-- **Teste:** `tests/Feature/Backup/BackupInertiaTest.php` — ordem, filtro `.zip` e origem derivada do arquivo.
+  O zip é "Agendado" se **começou** (hora no nome do arquivo) até 15 minutos depois do horário agendado.
+  Enquanto lê o disco, a tela não afirma que falta backup; sem nenhum backup e com o agendamento parado, mostra os dois avisos.
+- **Regressão que defende:** pedido manual às 01:50 aparecer como "Agendado" e esconder um agendamento parado.
+  Correção de 2026-12-22: o agendado leva ~5 minutos; o "04:33" registrado antes era o horário UTC do arquivo. Também: lista ordenada ao contrário mostraria o backup mais VELHO como "o último".
+- **Teste:** `tests/Feature/Backup/BackupInertiaTest.php` — ordem, filtro `.zip` e origem derivada do arquivo;
+  `tests/js/backup-index-acoes.test.tsx` — carregando, vazio, tamanhos e idades.
 - **Status: ⬜** _(teste existe e cita o UC; ainda não rodou — Pest só no CT 100)_
 
 ## UC-BKP-02 · Ver que o backup está no mesmo servidor
@@ -45,9 +47,10 @@ last_run: "2026-12-22"
 - **Persona:** [W] pede um backup antes de mexer no banco.
 - **Aceite:** Dado permissão e ambiente não-demo · Quando confirmo "Gerar backup agora" · Então
   `RunBackupJob` é despachado **na fila `backups`** e a resposta volta com aviso de enfileiramento —
-  o `backup:run` **não** roda dentro da requisição.
+  o `backup:run` **não** roda dentro da requisição. Dois cliques seguidos fazem um pedido só.
 - **Regressão que defende:** voltar a rodar na requisição traz o 504 em base grande.
-- **Teste:** `tests/Feature/Backup/BackupJobTest.php` — *"gerar backup despacha o job"* + *"o job vai para a fila backups"*.
+- **Teste:** `tests/Feature/Backup/BackupJobTest.php` — *"gerar backup despacha o job"* + *"o job vai para a fila backups"*;
+  `tests/js/backup-index-acoes.test.tsx` — cliques e cancelamento.
 - **Status: 🧪**
 
 ## UC-BKP-04 · O backup despachado tem quem o execute
@@ -62,7 +65,8 @@ last_run: "2026-12-22"
 ## UC-BKP-05 · Não conseguir apagar o único backup
 - **Persona:** [W] limpando espaço, sem perceber que sobrou um só.
 - **Aceite:** Dado exatamente 1 backup no disco · Quando peço excluir · Então a exclusão é **recusada**
-  com motivo e o arquivo continua lá; Dado 2 ou mais · Então excluir funciona.
+  com motivo e o arquivo continua lá; Dado 2 ou mais · Então excluir funciona; Dado 2 e duas abas excluindo
+  juntas · Então sobra 1.
 - **Regressão que defende:** deixar o disco sem nenhum backup, sem lixeira e sem volta.
 - **Teste:** `tests/Feature/Backup/BackupSegurancaTest.php` — *"nao exclui quando e o unico backup do disco"* + *"exclui quando ha mais de um"*.
 - **Status: 🧪**
@@ -81,7 +85,8 @@ last_run: "2026-12-22"
 
 ## UC-BKP-07 · Sem permissão, a tela não existe
 - **Persona:** operador de balcão que não deve ver dump do banco.
-- **Aceite:** Dado usuário sem a permissão · Quando acesso qualquer das 4 rotas · Então **403**.
+- **Aceite:** Dado usuário sem a permissão · Quando acesso qualquer das 4 rotas · Então **403** — inclusive o
+  administrador da empresa (`Admin#{empresa}`).
 - **Teste:** `tests/Feature/Backup/BackupSegurancaTest.php` — *"as quatro rotas devolvem 403 sem a permissao backup"*.
 - **Status: 🧪**
 
@@ -97,10 +102,12 @@ last_run: "2026-12-22"
 ## UC-BKP-09 · Falha na geração vira aviso, não 500
 - **Persona:** [W] com disco cheio.
 - **Aceite:** Dado que a geração falha · Quando peço um backup · Então volto para a tela com aviso
-  legível e `status.success = 0` — nunca uma tela de erro 500.
+  legível e `status.success = 0` — nunca uma tela de erro 500. Dado que falha **na fila** · Então a tela mostra
+  "O último backup pedido falhou" até existir um backup mais novo.
 - **Regressão que defende:** o legado usava `catch (Exception)` sem barra dentro do namespace: o catch
-  nunca casava e a falha estourava.
-- **Teste:** `BackupInertiaTest` — em demo as ações vêm desabilitadas com motivo e sem 500.
+  nunca casava e a falha estourava. E o `backup:run` devolve código diferente de zero em vez de exceção: o job
+  registrava "concluido" num backup que falhou.
+- **Teste:** `BackupInertiaTest` (demo), `BackupJobTest` (falha na fila) e `tests/js/backup-index-acoes.test.tsx` (aviso).
 - **Status: ⬜** _(teste existe e cita o UC; ainda não rodou)_
 
 ## UC-BKP-10 · Em demo, nada dispara
@@ -136,18 +143,50 @@ last_run: "2026-12-22"
 - **Teste:** `BackupInertiaTest` (rota) + `tests/js/backup-index.test.tsx` (abas).
 - **Status: 🧪**
 
+## UC-BKP-13 · Um link não apaga nem gera backup
+- **Persona:** [W] logado abre uma página de fora que aponta para o endereço de exclusão.
+- **Aceite:** Dado um superadmin logado · Quando abre por link (`GET`) os endereços de excluir ou de gerar · Então nada
+  acontece. Excluir é só `DELETE` e gerar é só `POST`, os dois com o token da sessão.
+- **Regressão que defende:** até 2026-12-22, `GET /backup/{arquivo}/delete` apagava e `GET /backup/create` gerava.
+- **Teste:** `tests/Feature/Backup/BackupSegurancaTest.php` — *"abrir um link nao apaga nem gera backup"*.
+- **Status: 🧪**
+
 ---
+
+## UC-BKP-14 · Voltar só uma empresa ao que era na cópia (Tier 0)
+
+- **Aceite:** Dado a cópia restaurada num banco separado · Quando rodo `empresa:voltar 98 --conexao=ensaio` · Então
+  vejo por tabela o que sumiu, mudou e nasceu depois, e nada é gravado · E com `--gravar` volta o que sumiu, com
+  `--exato` também o que mudou · E nenhuma outra empresa muda, e fica na auditoria.
+- **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
+## UC-BKP-15 · Cópia para teste sem dado pessoal
+
+- **Aceite:** Dado a cópia restaurada num banco separado · Quando rodo `copia:sem-dado-pessoal` · Então nome, documento,
+  contato e texto livre viram dado inventado, e credencial, conversa, registro e dado de saúde somem · E coluna que ninguém classificou sai trocada também, e a que não aceita repetição recebe um código, sem parar no meio · E nome de quem
+  estava no cadastro, documento, com ou sem pontuação, telefone, com ou sem parênteses, ou e-mail que sobrar reprova a cópia, com a coluna · E o banco em uso é recusado.
+- **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
+
+## UC-BKP-16 · Saber que a cópia saiu do servidor hoje
+
+- **Persona:** [W] quer dormir tranquilo: se o servidor queimar, a cópia de ontem está em outro lugar.
+- **Aceite:** Dado que outro servidor levou a cópia nas últimas 26 horas · Quando abro `/backup` · Então vejo o arquivo e
+  a hora, sem o alerta de "mesmo servidor" · E se ele não veio, o alerta volta com a data da última e a equipe da
+  plataforma recebe um aviso no sino, uma vez por dia · E no primeiro dia, sem nada anotado, a conta só começa.
+- **Regressão que defende:** quem busca a cópia parar, e com ele o único aviso.
+- **Status: 🧪** `tests/Feature/Backup/CopiaDeForaTest.php`, `tests/js/backup-index.test.tsx` e `scripts/infra/backup-externo.test.sh`
 
 ## Rastreabilidade
 
 | UC | Defendido por | Onda |
 |---|---|---|
 | 03, 04, 10 | `BackupJobTest` | 2 |
-| 05, 06, 07, 10 | `BackupSegurancaTest` | 1 |
+| 05, 06, 07, 10, 13 | `BackupSegurancaTest` | 1 |
 | 01, 09 | `BackupInertiaTest` | 3 |
 | 02, 08 | `BackupInertiaTest` + `tests/js/backup-index.test.tsx` | 3 |
 | 11 | `tests/js/backup-index.test.tsx` (id no título) | 4 |
 | 12 | `BackupInertiaTest` + `tests/js/backup-index.test.tsx` | 5 |
+| 16 | `CopiaDeForaTest` + `tests/js/backup-index.test.tsx` | - |
 
 Os testes rodam no CT 100, nunca local ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
@@ -173,3 +212,9 @@ aparece). Toda invocação de `vendor/bin/pest` no CI é path-específica; nenhu
 Esses UCs não foram revalidados aqui **porque não há onde rodá-los em PR** — e a mudança
 desta tela é provadamente inerte a eles (`BackupInertiaTest` não lê arquivo-fonte nenhum).
 Criar a lane é trabalho próprio, fora do intent deste PR.
+
+## Revalidação — 2026-12-23 (PR #13280)
+
+O `AppShellV2` saiu do `return` e foi para `BackupIndex.layout`, por cima da mudança do #13236.
+**O que foi revalidado:** `tests/js/backup-index.test.tsx` e `tests/js/backup-index-acoes.test.tsx`,
+verdes com as duas mudanças juntas. Os UCs provados por Pest não foram rodados aqui; o PR não altera PHP do Backup.

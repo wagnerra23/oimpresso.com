@@ -6,11 +6,11 @@
 // Wire-up real (TRAVA-SEGUNDA CU-4, 2026-06-02): a transmissão chama o backend
 // real `POST /nfe-brasil/transactions/{id}/emitir` (modelo 55 NF-e B2B; NFC-e 65
 // está fora do núcleo). Emite no ambiente configurado do business (homologação
-// default). Steps 1-2 seguem client-side (revisão + preview).
+// default). O step 1 é client-side; o 2 lê a prévia do servidor (2026-12-24: antes era um XML inventado).
 //
 // Steps:
 //   1. Review fiscal (CFOP/NCM/CST validações inline + impostos calculados)
-//   2. Preview XML (formatado client-side — o XML real é montado no servidor)
+//   2. Prévia: o XML real, montado no servidor pelo código da emissão, e os avisos antes de enviar
 //   3. Transmissão (POST real → autorizada/pendente/rejeitada conforme SEFAZ)
 
 import { useState } from 'react';
@@ -74,57 +74,7 @@ interface ValidatedItem extends NfeEmitItem {
   cstValidation: ValidationResult;
 }
 
-function buildPreviewXml(venda: NfeEmitVenda, items: ValidatedItem[]): string {
-  // Mock XML formatado — NÃO é XML real SEFAZ, é só pra demo
-  const total = items.reduce((s, it) => s + it.subtotal, 0);
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
-  <infNFe Id="NFe35260100000000000000550010000000000000000000">
-    <ide>
-      <cUF>${venda.uf_emitente === 'SP' ? '35' : '42'}</cUF>
-      <natOp>Venda de mercadoria</natOp>
-      <serie>1</serie>
-      <nNF>${venda.invoice_no.replace(/\D/g, '').padStart(9, '0')}</nNF>
-    </ide>
-    <emit>
-      <CNPJ>00000000000000</CNPJ>
-      <xNome>EMPRESA EMITENTE LTDA</xNome>
-    </emit>
-    <dest>
-      <CNPJ>${(venda.customer_doc ?? '').replace(/\D/g, '').padEnd(14, '0').slice(0, 14)}</CNPJ>
-      <xNome>${venda.customer_name ?? 'Cliente'}</xNome>
-    </dest>
-    ${items
-      .map(
-        (it, i) => `<det nItem="${i + 1}">
-      <prod>
-        <cProd>${it.id}</cProd>
-        <xProd>${it.produto}</xProd>
-        <NCM>${it.ncm ?? '00000000'}</NCM>
-        <CFOP>${it.cfop ?? '5102'}</CFOP>
-        <uCom>UN</uCom>
-        <qCom>${it.qtd.toFixed(2)}</qCom>
-        <vUnCom>${it.unit.toFixed(2)}</vUnCom>
-        <vProd>${it.subtotal.toFixed(2)}</vProd>
-      </prod>
-      <imposto>
-        <ICMS>
-          <ICMS00>
-            <CST>${it.cst ?? '00'}</CST>
-          </ICMS00>
-        </ICMS>
-      </imposto>
-    </det>`,
-      )
-      .join('\n    ')}
-    <total>
-      <ICMSTot>
-        <vNF>${total.toFixed(2)}</vNF>
-      </ICMSTot>
-    </total>
-  </infNFe>
-</NFe>`;
-}
+interface Previa { xml: string | null; avisos: string[]; message?: string }
 
 export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -137,6 +87,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
   const [semResposta, setSemResposta] = useState<'pendente' | 'falha'>('falha');
   const naturezas = useNaturezasLancamento(open);
   const [natureza, setNatureza] = useState(NATUREZA_PADRAO);
+  const [previa, setPrevia] = useState<Previa | null>(null);
 
   if (!open || !venda) return null;
 
@@ -154,7 +105,22 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
     (it) => it.ncmValidation.ok && it.cfopValidation.ok && it.cstValidation.ok,
   );
 
-  const xml = buildPreviewXml(venda, items);
+  // O XML vem do servidor, montado pelo mesmo código da emissão, sem gastar número nem enviar (UC-VSHOW-41).
+  const verPrevia = async () => {
+    setPrevia(null);
+    setStep(2);
+    const op = operacaoIdDaEscolha(natureza);
+    try {
+      const res = await fetch(`/nfe-brasil/api/transactions/${venda.id}/previa${op !== null ? `?operacao_id=${op}` : ''}`, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      const json = await res.json();
+      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message });
+    } catch {
+      setPrevia({ xml: null, avisos: [], message: 'Não foi possível montar a prévia.' });
+    }
+  };
 
   const handleTransmit = async () => {
     setStatus('transmitting');
@@ -318,9 +284,16 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
           {step === 2 && (
             <div className="vd-emit-step2">
               <p className="vd-emit-hint">
-                <FileText size={13} /> XML que será transmitido pra SEFAZ:
+                <FileText size={13} /> Prévia da nota, montada agora pelo sistema. O número sai na transmissão.
               </p>
-              <pre className="vd-emit-xml">{xml}</pre>
+              {previa === null && <p className="vd-emit-hint" role="status">Montando a prévia…</p>}
+              {previa?.avisos.map((a) => (
+                <div key={a} className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {a}</div>
+              ))}
+              {previa?.message && (
+                <div className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {previa.message}</div>
+              )}
+              {previa?.xml && <pre className="vd-emit-xml">{previa.xml.replace(/></g, '>\n<')}</pre>}
             </div>
           )}
 
@@ -398,7 +371,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
             <button
               type="button"
               className="vd-emit-btn"
-              onClick={() => setStep(2)}
+              onClick={() => void verPrevia()}
               disabled={!allValid}
             >
               Avançar → Preview
@@ -409,6 +382,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
               type="button"
               className="vd-emit-btn"
               onClick={() => setStep(3)}
+              disabled={!previa?.xml}
             >
               Avançar → Transmitir
             </button>

@@ -5,7 +5,7 @@ component: Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/fisio/Questionarios.dc.html
 owner: wagner
 status: draft
-last_validated: "2026-12-01"
+last_validated: "2026-12-24"
 parent_module: Fisio
 related_adrs: [93, 358, 437]
 alcance:
@@ -35,6 +35,7 @@ Mostrar ao fisioterapeuta quais questionários clínicos ele pode usar, com a re
 - O profissional escolhe quais questionários a clínica usa (interruptor por questionário) — UC-FQC-05.
 - O profissional cola o texto da versão brasileira validada e confirma que é o original; fica quem e quando, e a impressão digital do texto vai com cada resposta pelo link — UC-FQC-04.
 - Painel "Como o paciente responde": uma frase por vez, sem ver a pontuação; o resultado aparece só na ficha.
+- Tirar o texto pede confirmação; recusa do servidor e queda de conexão aparecem no editor, que fica aberto — UC-FQC-06.
 
 ## Non-Goals — Features (NÃO faz)
 

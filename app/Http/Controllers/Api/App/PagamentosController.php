@@ -73,6 +73,11 @@ class PagamentosController extends Controller
             'contadores' => $contadores,
             'pagina' => $pagina,
             'tem_mais' => $linhas->count() > self::POR_PAGINA,
+            // O app só oferece o que vai funcionar: gerar pede conta com gateway (a regra de CobrancaDoAppGateway);
+            // cancelar pede permissão própria (UC-COB-15). As rotas de escrita conferem de novo.
+            'pode_gerar' => class_exists(\Modules\Financeiro\Models\ContaBancaria::class)
+                && \Modules\Financeiro\Models\ContaBancaria::padraoParaCobranca($bizId) !== null,
+            'pode_cancelar' => $user->can(PagamentosEscritaController::PERMISSAO_CANCELAR),
         ]);
     }
 
@@ -85,7 +90,7 @@ class PagamentosController extends Controller
         return $c ? $this->item($c) : null;
     }
 
-    /** Cobranças do business, menos as que deram erro no gateway (nunca viraram cobrança). */
+    /** Cobranças do business, menos as que deram erro no gateway e o boleto que o banco ainda não confirmou. */
     private function base(int $bizId): Builder
     {
         return DB::table('cobrancas as c')
@@ -99,6 +104,7 @@ class PagamentosController extends Controller
             })
             ->where('c.business_id', $bizId)
             ->where('c.status', '!=', 'erro')
+            ->whereNot(fn ($q) => $q->where('c.tipo', 'boleto')->where('c.status', 'pending')->whereNull('c.gateway_external_id'))
             ->select([
                 'c.id', 'c.tipo', 'c.forma_pagamento', 'c.valor_centavos', 'c.vencimento', 'c.paga_em',
                 'c.descricao', 'c.payer_name', 'c.pix_emv', 'c.boleto_pdf_url', 'c.created_at',

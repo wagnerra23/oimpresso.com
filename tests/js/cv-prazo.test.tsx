@@ -44,7 +44,7 @@ describe('CV · prazo prometido', () => {
 
     fireEvent.change(screen.getByLabelText('Prazo de entrega prometido'), { target: { value: '2026-12-14' } });
     fireEvent.change(screen.getByLabelText('Preço por metro quadrado'), { target: { value: '60' } });
-    fireEvent.click(screen.getByRole('button', { name: /Conferir no servidor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Conferir$/ }));
 
     await waitFor(() => expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1));
     const corpo = JSON.parse((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body);

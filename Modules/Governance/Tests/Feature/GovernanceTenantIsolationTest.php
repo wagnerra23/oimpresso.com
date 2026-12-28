@@ -8,6 +8,9 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Jana\Services\CustosService;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\WithSeededTenant;
 
 /**
@@ -27,13 +30,16 @@ use Tests\Support\WithSeededTenant;
  *   - Rotas com id na URL: só `policies/{id}/toggle`, sobre `mcp_governance_rules`, que é
  *     tabela da plataforma (sem `business_id`). O caso 3 trava isso: rota nova com id de
  *     dado de empresa tem de nascer com teste de 404 cruzado.
- *   - `/governance/audit` entre empresas: depende de decisão aberta de [W] (a trilha é da
- *     plataforma ou de cada empresa?). O caso entra depois da decisão — `->todo()` abaixo.
+ *   - Painel, Políticas e Auditoria leem dado de TODAS as empresas por desenho. O
+ *     isolamento ali é de acesso, não de filtro: [W] decidiu em 2026-12-22 que o Governance
+ *     é só da plataforma (ADR 0508), então o dono de uma empresa recebe 403 → casos 4 e 5.
  *
  * Sempre o par: controle negativo (99 não aparece) + controle positivo (98 aparece).
  */
 
 uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
+
+const GOV_ISO_PERMISSOES = ['governance.dashboard.view', 'governance.policies.edit', 'governance.audit.view'];
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'mysql'
@@ -124,4 +130,67 @@ it('Governance · nenhuma rota com id na URL lê dado de empresa (a única é o 
     }
 });
 
-it('Governance · /governance/audit entre empresas — entra depois da decisão [W] plataforma × por empresa')->todo();
+/** Dono da empresa: só o papel `Admin#{id}`, sem nenhuma governance.* concedida de verdade. */
+function govIsoDono(int $businessId): User
+{
+    $papel = Role::firstOrCreate(['name' => 'Admin#'.$businessId, 'guard_name' => 'web', 'business_id' => $businessId]);
+    foreach (GOV_ISO_PERMISSOES as $permissao) {
+        Permission::findOrCreate($permissao, 'web');
+        $papel->revokePermissionTo($permissao);
+    }
+    $dono = User::factory()->create(['business_id' => $businessId]);
+    $dono->assignRole($papel);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return User::findOrFail($dono->id);
+}
+
+function govIsoSessao(User $user, int $businessId)
+{
+    return test()->actingAs($user)
+        ->withSession(['user.business_id' => $businessId, 'user' => ['business_id' => $businessId, 'id' => $user->id]]);
+}
+
+it('Governance · o dono de uma empresa recebe 403 nas telas de plataforma (com controle positivo)', function (string $url, string $permissao) {
+    $biz = (int) $this->bizA->id;
+    $dono = govIsoDono($biz);
+
+    // Controle: o papel de dono está vivo no Gate; o 403 não vem de papel não reconhecido.
+    expect($dono->can('gov-iso-controle-sem-permission'))->toBeTrue();
+
+    govIsoSessao($dono, $biz)->get($url)->assertStatus(403);
+
+    // Positivo: a mesma requisição abre para quem recebeu a permission da plataforma.
+    govIsoSessao($this->usuarioComPermissoes([$permissao], $this->bizA), $biz)->get($url)->assertStatus(200);
+})->with([
+    'auditoria' => ['/governance/audit', 'governance.audit.view'],
+    'painel' => ['/governance/dashboard', 'governance.dashboard.view'],
+    'políticas' => ['/governance/policies', 'governance.dashboard.view'],
+]);
+
+it('Governance · o dono de uma empresa não alterna política global', function () {
+    $biz = (int) $this->bizA->id;
+    $regra = DB::table('mcp_governance_rules')->insertGetId([
+        'rule_key' => 'teste-iso-'.uniqid(),
+        'name' => 'Regra de teste isolamento',
+        'description' => 'fixture do GovernanceTenantIsolationTest',
+        'category' => 'review',
+        'condition' => '{}',
+        'action' => '{}',
+        'enabled' => 1,
+        'created_by' => 'teste',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    govIsoSessao(govIsoDono($biz), $biz)
+        ->post("/governance/policies/{$regra}/toggle", ['enabled' => false])
+        ->assertStatus(403);
+    expect((int) DB::table('mcp_governance_rules')->where('id', $regra)->value('enabled'))->toBe(1);
+
+    // Positivo: com a permission de verdade, o mesmo POST muda a regra.
+    govIsoSessao($this->usuarioComPermissoes(['governance.policies.edit'], $this->bizA), $biz)
+        ->post("/governance/policies/{$regra}/toggle", ['enabled' => false])
+        ->assertStatus(302);
+    expect((int) DB::table('mcp_governance_rules')->where('id', $regra)->value('enabled'))->toBe(0);
+});

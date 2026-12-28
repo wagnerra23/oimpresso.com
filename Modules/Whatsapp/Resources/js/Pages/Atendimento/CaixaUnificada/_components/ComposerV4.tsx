@@ -24,6 +24,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useForm, router, usePage } from '@inertiajs/react';
 import { Braces, LayoutList, Loader2, Send, FileText, Paperclip, Slash, Sparkles, X, Reply, Pencil } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/Lib/utils';
 import { Inline, Stack } from '@/Components/layout';
 import {
@@ -33,6 +34,8 @@ import {
 } from '@/Components/ui/popover';
 import MicRecorder from '@/Pages/Whatsapp/_components/MicRecorder';
 import InteractiveMessageDialog from '@/Pages/Whatsapp/_components/InteractiveMessageDialog';
+import { FerramentasDaResposta } from './FerramentasDaResposta';
+import { pedir } from './pedir';
 import TemplatePicker from '@/Pages/Whatsapp/_components/TemplatePicker';
 import type { ReadyTemplate } from '@/Pages/Whatsapp/_components/helpers';
 
@@ -71,6 +74,8 @@ interface Props {
   /** US-WA-303: dados da thread pro resolver de variáveis {{nome}}/{{telefone}}. */
   contactName?: string;
   contactPhone?: string;
+  /** Funções ligadas na empresa (US-WA-335). */
+  ligados?: string[];
 }
 
 /** Wave 4 F1: limite legal Tier 0 da caption (espelha InboxController::sendMedia). */
@@ -100,7 +105,7 @@ const ACCEPT_MIME = [
 
 export default function ComposerV4({
   conversationId, isPreview, isBlocked, channelShort, channelLabel, channelType,
-  templates = [], contactName, contactPhone,
+  templates = [], contactName, contactPhone, ligados = [],
 }: Props) {
   const [internalMode, setInternalMode] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -175,6 +180,10 @@ export default function ComposerV4({
           // Invalida cache pra refletir used_count na próxima abertura
           setMacrosList(null);
         },
+        onError: (erros) => {
+          setMacrosOpen(false);
+          toast.error(erros.send ?? 'A resposta pronta não saiu.');
+        },
         onFinish: () => setApplyingMacroId(null),
       },
     );
@@ -186,7 +195,7 @@ export default function ComposerV4({
   const iaLiberada = page.props.iaLiberada !== false;
   const operatorName = page.props.auth?.user?.name?.trim() || '';
   const varEntries = useMemo(() => ([
-    { key: 'nome', label: 'Nome do contato', value: (contactName ?? '').trim() },
+    { key: 'nome', label: 'Nome do contato', value: /\p{L}{2,}/u.test(contactName ?? '') && !contactName!.includes('@') ? contactName!.trim() : '' },
     { key: 'telefone', label: 'Telefone do contato', value: (contactPhone ?? '').trim() },
     { key: 'operador', label: 'Seu nome', value: operatorName },
   ]), [contactName, contactPhone, operatorName]);
@@ -216,6 +225,8 @@ export default function ComposerV4({
         const data = await r.json();
         if (!r.ok) throw new Error(data.error ?? 'IA indisponível.');
         form.setData('body', String(data.text ?? '').trim());
+        const fontes = (data.fontes ?? []) as { titulo: string }[];
+        if (fontes.length > 0) toast.info('Baseada nos artigos', { description: fontes.map(f => f.titulo).join(' · ') });
         requestAnimationFrame(() => inputRef.current?.focus());
       })
       .catch((e: Error) => setMediaError(e.message))
@@ -260,6 +271,14 @@ export default function ComposerV4({
       .slice(0, 6);
   }, [slashOpen, macrosList, form.data.body]);
 
+  // Um aviso a cada 4 s enquanto escreve: o colega vê que alguém já está respondendo (UC-CXU-65).
+  const ultimoAviso = useRef(0);
+  function avisarQueEscrevo() {
+    if (Date.now() - ultimoAviso.current < 4000) return;
+    ultimoAviso.current = Date.now();
+    pedir(route('atendimento.conversa.digitando', conversationId), 'POST', {}).catch(() => { /* só um aviso: sem ele a resposta sai igual */ });
+  }
+
   // US-WA-303 — preview de variáveis resolvidas acima do input
   const hasVars = /\{\{\w+\}\}/.test(form.data.body);
 
@@ -287,6 +306,13 @@ export default function ComposerV4({
 
     if (!form.data.body.trim()) return;
 
+    // A marca sem valor nunca vai crua ao cliente (UC-CXU-84).
+    const falta = internalMode ? undefined : varEntries.find(v => !v.value && form.data.body.toLowerCase().includes(`{{${v.key}}}`));
+    if (falta) {
+      toast.error(`Esta conversa não tem ${falta.label.toLowerCase()}. Troque ou tire {{${falta.key}}} antes de enviar.`);
+      return;
+    }
+
     form.transform(data => ({
       ...data,
       // US-WA-303 — substitui {{nome}}/{{telefone}}/{{operador}} no envio
@@ -299,9 +325,13 @@ export default function ComposerV4({
       preserveScroll: true,
       preserveState: true,
       only: ['thread', 'messages', 'conversations', 'stats'],
-      onSuccess: () => {
+      onSuccess: (p) => {
         form.reset('body');
+        const aviso = (p.props as { flash?: { success?: string } }).flash?.success;
+        if (aviso?.startsWith('Enviada ao supervisor')) toast.success(aviso);
       },
+      // O texto continua no campo: a pessoa não escreve de novo o que não saiu.
+      onError: (erros) => { toast.error(erros.send ?? 'A mensagem não saiu. Tente de novo.'); },
     });
   }
 
@@ -615,6 +645,7 @@ export default function ComposerV4({
         value={form.data.body}
         onChange={e => {
           form.setData('body', e.target.value);
+          avisarQueEscrevo();
           // US-WA-303 — digitar de novo reabre autocomplete dispensado com Esc
           if (slashDismissed) setSlashDismissed(false);
         }}
@@ -854,6 +885,16 @@ export default function ComposerV4({
       >
         <Paperclip size={12} aria-hidden />
       </button>
+
+      {!internalMode && canType && (
+        <FerramentasDaResposta
+          conversaId={conversationId}
+          texto={resolveVars(form.data.body)}
+          podeAgendar={ligados.includes('agendar')}
+          onUsar={(t) => { form.setData('body', t); requestAnimationFrame(() => inputRef.current?.focus()); }}
+          onAgendou={() => form.setData('body', '')}
+        />
+      )}
 
       {/* Wave 4-B F1 — MicRecorder (gravar áudio voz PTT) */}
       <MicRecorder

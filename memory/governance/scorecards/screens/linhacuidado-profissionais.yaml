@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: LinhaCuidado/Profissionais
+path: resources/js/Pages/LinhaCuidado/Profissionais.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 69
+nivel: "Developing"
+baseline_anterior: 69   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Registro de conselho com link direto para a consulta pública e regra clara de quem escreve. Remover o acesso de um profissional é um clique, e o vazio da busca diz que não há registro cadastrado."
+dimensoes: { density: 74, discoverability: 74, speed_to_task: 70, error_recovery: 48, cognitive_load: 76, aesthetic_usability: 76, affordance: 58, brand_confidence: 66, mobile_fit: 62, a11y_wcag: 70, i18n_ptbr: 82, performance_perceived: 60, information_hierarchy: 74, microcopy: 72, internal_consistency: 78, preflight_conformance: 64 }
+evidencias:
+  density: "Profissionais.tsx:254-267 duas tabelas do DataTable"
+  discoverability: "Profissionais.tsx:237-238 duas ações com nome claro"
+  speed_to_task: "Profissionais.tsx:171-173 abre a consulta certa e já preenche a fonte"
+  error_recovery: "Profissionais.tsx:222 remove o acesso sem confirmar nem tratar falha"
+  cognitive_load: "duas listas, uma busca"
+  aesthetic_usability: "Sheet, DataTable e Badge do DS"
+  affordance: "Profissionais.tsx:248 botão Buscar não faz nada, a lista já filtra ao digitar; Profissionais.tsx:111 e Profissionais.tsx:188 desligam sem motivo"
+  brand_confidence: "Profissionais.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "tabela de seis colunas rola na horizontal"
+  a11y_wcag: "Profissionais.tsx:210 e Profissionais.tsx:219 colunas de ação sem nome; Profissionais.tsx:210 \"Conferir\" não diz de quem"
+  i18n_ptbr: "textos e datas em pt-BR"
+  performance_perceived: "Profissionais.tsx:195 listas e usuários sem Deferred"
+  information_hierarchy: "situação e \"escreve no prontuário\" lado a lado (Profissionais.tsx:207-209)"
+  microcopy: "Profissionais.tsx:125 explica a consequência; Profissionais.tsx:259 e Profissionais.tsx:266 vazio da busca diz \"nenhum cadastrado\""
+  internal_consistency: "mesmos campos e gavetas do Plano"
+  preflight_conformance: "charter sem protótipo próprio; casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Google Workspace: remover acesso pede confirmação"
+    fix: "AlertDialog dizendo o que a pessoa perde (linha 222)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "vazio de busca diferente de vazio de cadastro"
+    fix: "\"Ninguém com esse nome\" quando há termo digitado (linhas 259 e 266)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "A11y-WCAG"
+    best_of_class: "ação com o nome do alvo"
+    fix: "aria-label \"Conferir o registro de {nome}\" e nome nas colunas de ação (linhas 210 e 219)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "busca ao digitar não tem botão"
+    fix: "Tirar o botão Buscar (linha 248)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

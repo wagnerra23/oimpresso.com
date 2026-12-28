@@ -342,6 +342,7 @@ final class FechamentoContadorService
         // A rejeitada não tem `emitido_em` (só a autorização preenche): o mês dela é o do registro.
         $por = DB::table('nfe_emissoes')
             ->where('business_id', $biz)
+            ->whereNull('metadata->teste')
             ->whereNull('deleted_at')
             ->whereRaw('COALESCE(emitido_em, created_at) >= ? AND COALESCE(emitido_em, created_at) < ?',
                 [$de->toDateTimeString(), $ate->toDateTimeString()])
@@ -476,7 +477,8 @@ final class FechamentoContadorService
             ->where('status', 'emitida')
             ->where('competencia', '>=', $de->toDateString())
             ->where('competencia', '<', $ate->toDateString())
-            ->where(fn ($q) => $q->where('valor_ret_pis', '>', 0)->orWhere('valor_ret_cofins', '>', 0)->orWhere('valor_ret_csll', '>', 0))
+            ->where(fn ($q) => $q->where('valor_ret_pis', '>', 0)->orWhere('valor_ret_cofins', '>', 0)->orWhere('valor_ret_csll', '>', 0)
+                ->when(Schema::hasColumn('nfse_emissoes', 'valor_ret_inss'), fn ($w) => $w->orWhere('valor_ret_inss', '>', 0)->orWhere('valor_ret_irrf', '>', 0)))
             ->count();
     }
 

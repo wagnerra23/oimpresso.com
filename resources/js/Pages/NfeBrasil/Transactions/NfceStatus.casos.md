@@ -5,8 +5,8 @@ irmaos: NfceStatus.charter.md (lei) · SDD-emissao-fiscal-v1.0.md (§5.3 F3/F4 �
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a única tela do módulo que a operadora abre por causa de UMA nota — o que ela mostra decide se a venda sai do balcão ou não.
 owner: wagner
-last_run: "2026-11-10"
-last_run_ci: "2026-11-10: UC-NFST-06/07 em vitest (tests/js/nfe-status-tela.test.tsx, 3 passam, render real). UC-NFST-01..05 são do endpoint de polling, que não mudou, e não foram re-rodados"
+last_run: "2026-12-24"
+last_run_ci: "2026-12-24: a consulta comparava o modelo como número e nunca achava a NFC-e; UC-NFST-02 a 05 passam e entram na lane. Anterior: 2026-11-10: UC-NFST-06/07 em vitest (tests/js/nfe-status-tela.test.tsx, 3 passam, render real). UC-NFST-01..05 são do endpoint de polling, que não mudou, e não foram re-rodados"
 ---
 
 # Casos de Uso & Aceite — Status fiscal pós-venda (NFC-e)
@@ -126,9 +126,9 @@ last_run_ci: "2026-11-10: UC-NFST-06/07 em vitest (tests/js/nfe-status-tela.test
 - **Persona:** Wagner reemitiu uma nota que a SEFAZ rejeitou. A tela precisa mostrar o desfecho da
   **segunda** tentativa; mostrar a primeira faria ele reemitir de novo uma nota que já autorizou —
   e número fiscal consumido não volta.
-- **Aceite:** Dadas duas emissões para a mesma venda (a primeira `rejeitada`, a segunda
-  `autorizada`, com números diferentes) · Quando a tela consulta · Então vem a **segunda** —
-  identificada pelo número, não só pelo status.
+- **Aceite:** Dada a nota `rejeitada` de uma venda e a nova tentativa `autorizada`, com outro número ·
+  Quando a tela consulta · Então vem a **segunda** — identificada pelo número, não só pelo status. O banco
+  aceita uma emissão por venda (`nfe_emissoes_biz_tx_unique`), e a nova tentativa reusa a linha.
 - **Teste:** [`NfeStatusContratoTest`](../../../../../Modules/NfeBrasil/Tests/Feature/NfeStatusContratoTest.php)
   — `UC-NFST-04 · com retentativa, a consulta devolve a emissão mais recente`.
 - **Contrato:** SDD [`CU-NFE-02`](../../../../../memory/requisitos/NfeBrasil/SDD-emissao-fiscal-v1.0.md)

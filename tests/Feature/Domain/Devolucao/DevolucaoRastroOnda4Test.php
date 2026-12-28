@@ -385,7 +385,7 @@ beforeEach(function () {
 it('UC-DVREG-19 [V0][E0] devolver 3 e abater 10% no mesmo item: 300,00 + 70,00 (10% das 7 que ficam) = 370,00', function () {
     // A tela de registro traz a lista de causas (a tela exige uma por parte).
     $props = drrPagina($this, "/vendas/devolucoes/venda/{$this->venda['transaction_id']}")['props'];
-    expect(collect($props['causas'])->pluck('valor')->all())->toBe(['producao', 'arte', 'comercial', 'transporte', 'cliente']);
+    expect(collect($props['causas'])->pluck('valor')->all())->toBe(['producao', 'arte', 'comercial', 'transporte', 'cliente', 'nao_serviu', 'arrependimento']); // as duas últimas: UC-VLOJ-719
 
     $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao'), drrAbater($this->linhaP, 10, 'comercial')])
         ->assertOk()->json('ocorrencia');

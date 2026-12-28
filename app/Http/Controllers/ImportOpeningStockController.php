@@ -148,6 +148,13 @@ class ImportOpeningStockController extends Controller
                         $location = BusinessLocation::where('business_id', $business_id)->first();
                     }
 
+                    $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'estoque inicial', $location->id); // UC-VLOJ-776
+                    if ($lojaAlheia !== null) {
+                        $is_valid = false;
+                        $error_msg = "Linha $row_no: $lojaAlheia";
+                        break;
+                    }
+
                     $opening_stock = ['quantity' => trim($value[2]),
                         'location_id' => $location->id,
                         'lot_number' => trim($value[4]),
@@ -304,7 +311,7 @@ class ImportOpeningStockController extends Controller
             'exp_date' => ! empty($opening_stock['exp_date']) ? $opening_stock['exp_date'] : null,
             'lot_number' => ! empty($opening_stock['lot_number']) ? $opening_stock['lot_number'] : null,
         ]);
-        //Update variation location details
-        $this->productUtil->updateProductQuantity($opening_stock['location_id'], $product->id, $product->variation_id, $opening_stock['quantity']);
+        // UC-EST-20: a planilha já passou por is_numeric; é número, não texto pt-BR ("1.125" = 1,125).
+        $this->productUtil->updateProductQuantity($opening_stock['location_id'], $product->id, $product->variation_id, (float) $opening_stock['quantity'], 0, null, false);
     }
 }

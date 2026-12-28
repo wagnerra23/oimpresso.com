@@ -77,6 +77,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('prestacao/despesas/{despesa}/remover', [PrestacaoController::class, 'despesaRemover'])->whereNumber('despesa')->name('prestacao.despesas.remover');
         Route::get('prestacao/despesas/{despesa}/comprovante', [PrestacaoController::class, 'despesaComprovante'])->whereNumber('despesa')->name('prestacao.despesas.comprovante');
         Route::post('prestacao/projetos/{id}/entregue', [PrestacaoController::class, 'entregue'])->whereNumber('id')->name('prestacao.entregue');
+        Route::post('prestacao/projetos/{id}/reabrir', [PrestacaoController::class, 'reabrir'])->whereNumber('id')->name('prestacao.reabrir');
         Route::get('prestacao/projetos/{id}/relatorio-objeto.pdf', [PrestacaoController::class, 'relatorioObjeto'])->whereNumber('id')->name('prestacao.relatorio.objeto');
         Route::get('prestacao/projetos/{id}/relatorio-financeiro.pdf', [PrestacaoController::class, 'relatorioFinanceiro'])->whereNumber('id')->name('prestacao.relatorio.financeiro');
     });
@@ -110,4 +111,20 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('editais/{id}', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'update'])->whereNumber('id')->name('editais.update');
         Route::post('editais/paginas', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'paginaStore'])->name('editais.paginas.store');
         Route::put('editais/paginas/{id}', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'paginaUpdate'])->whereNumber('id')->name('editais.paginas.update');
+    });
+
+/* ── gestão da captação (US-CAPT-020): resultado, editais, impacto, rateio, remanejamento, frequência e rascunho ── */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', CaptacaoLiberado::class])
+    ->prefix('captacao/gestao')
+    ->name('captacao.gestao.')
+    ->group(function () {
+        $c = \Modules\Captacao\Http\Controllers\GestaoCaptacaoController::class;
+        Route::get('/', [$c, 'painel'])->name('painel');
+        Route::get('projetos/{id}', [$c, 'projeto'])->whereNumber('id')->name('projeto');
+        Route::get('funcoes', [$c, 'funcoes'])->name('funcoes');
+        Route::post('funcoes/{funcao}', [$c, 'funcao'])->where('funcao', '[a-z_]+')->name('funcoes.definir');
+        Route::get('contatos.json', [$c, 'contatosJson'])->name('contatos');
+        Route::post('projetos/{id}/{acao}', [$c, 'gravar'])->whereNumber('id')->whereIn('acao', ['conta', 'remanejar', 'frequencia', 'rascunho'])->name('gravar');
+        Route::post('remanejamentos/{id}/{decisao}', [$c, 'decidir'])->whereNumber('id')->whereIn('decisao', ['aprovar', 'recusar'])->name('decidir');
+        Route::post('rateios', [$c, 'rateio'])->name('rateio');
     });

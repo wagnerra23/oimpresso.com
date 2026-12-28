@@ -281,6 +281,15 @@ public readonly ?string $payerCpfCnpj;
 4. `Core\Listeners\MarkSalePaid` — `sale.payment_status = 'paid'` se origem='sale'
 5. `Superadmin\Listeners\RenovarLicencaTenant` — quando origem='subscription_license' (Onda 5), atualiza `business.subscription_end_date += 1 month`
 
+### `CobrancaCanceladaPaga`
+
+Sai **no lugar** do `CobrancaPaga` quando a cobrança já estava `cancelada` e o banco recebeu o pagamento
+(decisão [W] 2026-12-23). Carrega `cobrancaId`, `businessId`, `valorPagoCentavos` e `pagaEm`, e é disparado
+dentro da transação que marca a cobrança.
+
+**Listener:** `Financeiro\Listeners\OnCobrancaCanceladaPagaRegistraPendencia` — abre a pendência
+`cobranca_cancelada` (US-FIN-089). Nada é quitado sozinho.
+
 ### `CobrancaVencida`
 
 ```php
@@ -395,7 +404,8 @@ GET    /settings/payment-gateways/{credentialId}/history        → Settings\Pay
 GET    /settings/payment-gateways/{credentialId}/webhook-events → Settings\PaymentGatewaysController@webhookEvents
 GET    /settings/payment-gateways/{credentialId}/quota          → Settings\PaymentGatewaysController@quota
 GET    /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@index
-POST   /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@store
+POST   /settings/payment-gateways/{credentialId}/cnab-retorno   → Settings\PaymentGatewaysCnabRetornoController@store  (guarda e abre a prévia; não aplica)
+POST   /settings/payment-gateways/{credentialId}/cnab-retorno/{uploadId}/confirmar → Settings\PaymentGatewaysCnabRetornoController@confirmar
 
 # Webhooks — SEM auth (chamados pelo gateway). HMAC validado no controller.
 POST   /paymentgateway/webhooks/inter/{businessId}              → Webhooks\InterWebhookController@handle
@@ -461,6 +471,7 @@ Prefix `paymentgateway.*`:
 | `paymentgateway.cobranca.cancel` | Eliana[E], admin |
 | `paymentgateway.cobranca.refund` | admin financeiro (Tier escalado) |
 | `paymentgateway.webhook.replay` | superadmin (debug) |
+| `paymentgateway.arquivos.trocar` | quem cuida da cobrança por arquivo: gera o envio e aplica o retorno ([W] 2026-12-24; nasce sem ninguém) |
 
 ---
 

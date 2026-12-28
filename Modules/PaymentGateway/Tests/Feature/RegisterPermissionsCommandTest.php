@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 
-uses(Tests\TestCase::class);
+// Apaga as permissões paymentgateway.% para medir o comando. Dentro de transação, para não tirar dos outros testes a que nasce na migração.
+uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * Pest — paymentgateway:register-permissions command.

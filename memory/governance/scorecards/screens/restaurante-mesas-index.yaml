@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Restaurante/Mesas/Index
+path: Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.tsx
+archetype: list
+persona: sem-mapeamento
+nota: 70
+nivel: "Advanced"
+baseline_anterior: 70   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Cadastro de mesas correto, com busca, atalho e exclusão explicada. Falta o que o salão usa: filtrar livres, abrir o pedido da mesa ocupada e ver as mesas em mapa."
+dimensoes: { density: 74, discoverability: 66, speed_to_task: 62, error_recovery: 72, cognitive_load: 76, aesthetic_usability: 74, affordance: 62, brand_confidence: 64, mobile_fit: 62, a11y_wcag: 76, i18n_ptbr: 80, performance_perceived: 68, information_hierarchy: 74, microcopy: 62, internal_consistency: 70, preflight_conformance: 70 }
+evidencias:
+  density: "Index.tsx:167 lista compacta"
+  discoverability: "Index.tsx:153-155 cartões mostram livres e ocupadas mas não filtram"
+  speed_to_task: "mesa ocupada não leva ao pedido dela"
+  error_recovery: "exclusão com janela que explica; Index.tsx:149 role=alert"
+  cognitive_load: "três números e uma lista"
+  aesthetic_usability: "PageHeader, KpiCard e DataTable do DS"
+  affordance: "Index.tsx:145 quem não pode criar também vê o caminho, com aviso técnico"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "tabela rola na horizontal; sem versão em cartões"
+  a11y_wcag: "Index.tsx:123-124 ações com o nome da mesa; Index.tsx:164 busca com rótulo"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Index.tsx:151 Deferred com texto, não esqueleto"
+  information_hierarchy: "números, busca e lista"
+  microcopy: "Index.tsx:145 aviso mostra o código interno da permissão"
+  internal_consistency: "abas do módulo copiadas; possível segunda busca do DataTable (Index.tsx:167)"
+  preflight_conformance: "charter aponta integra-extras.jsx; casos citados por teste; tela atrás de flag"
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Toast POS: tocar na mesa ocupada abre a conta"
+    fix: "Link da mesa ocupada para o pedido aberto"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Discoverability"
+    best_of_class: "Linear: o contador filtra a lista"
+    fix: "Cartões Ocupadas e Livres filtram (linhas 153-155)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Microcopy"
+    best_of_class: "Shopify: \"peça ao administrador\""
+    fix: "Tirar o código da permissão do aviso (linha 145)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Mobile-fit"
+    best_of_class: "OpenTable: mapa do salão por área"
+    fix: "Visão em mapa por local, com cor por situação (protótipo primeiro)"
+    esforco: alto
+    origin: graduar-bloco2-2026-12-24

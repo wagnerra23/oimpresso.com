@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Models;
 
 use App\Concerns\HasBusinessScope;
+use App\Scopes\NotasDaLoja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Arquivos\Concerns\HasArquivos;
@@ -24,6 +25,11 @@ class NfeDfeRecebido extends Model
     use HasArquivos; // ADR 0123 — adopcao trait Sprint 3 US-ARQ-019
 
     protected $table = 'nfe_dfe_recebidos';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new NotasDaLoja());
+    }
 
     protected $fillable = [
         'business_id',
@@ -53,6 +59,9 @@ class NfeDfeRecebido extends Model
     public const ORIGEM_NSU    = 'nsu';
     public const ORIGEM_UPLOAD = 'upload';
 
+    /** O que a entrada responde quando a SEFAZ já avisou do cancelamento (UC-EST-80). */
+    public const AVISO_CANCELADA = 'O fornecedor cancelou esta nota na SEFAZ. Não dê entrada por ela: peça a nota que vale. Se a mercadoria ficou com você, lance a compra à mão.';
+
     public const STATUS_PENDENTE      = 'pendente';
     public const STATUS_CIENCIA       = 'ciencia';
     public const STATUS_CONFIRMADA    = 'confirmada';
@@ -73,6 +82,11 @@ class NfeDfeRecebido extends Model
      * Dias restantes até prazo de Confirmação (180d NT 2014.002).
      * Negativo = já vencido. Null se sem prazo definido.
      */
+    public function canceladaPeloFornecedor(): bool
+    {
+        return $this->eventos()->where('tipo', NfeDfeEvento::TIPO_CANCELADA_PELO_FORNECEDOR)->exists();
+    }
+
     public function diasAtePrazoConfirmacao(): ?int
     {
         if (! $this->prazo_confirmacao_em) {

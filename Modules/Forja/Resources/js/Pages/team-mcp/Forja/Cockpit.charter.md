@@ -42,6 +42,9 @@ charter_version: 3
 >   *posterior* à triagem. Triagem é o **F0**, Aprovações é o **gate** — etapas distintas do mesmo
 >   funil. Reabrir exige onda de **construção** + decisão [W], não re-skin.
 
+> ⚠️ **Mudança 2026-12-22 (ADR 0507, [W]: "o Modulo Forja vai se tornar Chamados").** Vale sobre tudo o que o texto
+> abaixo diz de título, abas e da porta `/forja`: as telas são abas de Chamados (UC-FORJA-03, 20 e 21).
+
 > ⚠️ **Mudança 2026-12-22 (um topo só, [W]).** Vale sobre o que o texto abaixo diz do cabeçalho e
 > de `/forja`: o cabeçalho é o `PageHeader` canon com as abas da Jana (UC-FORJA-21), sem os 3 grupos
 > nem a lista `FORJA_TABS`; `/forja` leva às Decisões do dia e a Triagem mora em `/forja/triagem`

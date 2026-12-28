@@ -37,6 +37,8 @@ class ComprasServiceProvider extends ServiceProvider
         \App\TransactionSellLine::observe(\Modules\Compras\Observers\TransactionSellLineCustoObserver::class);
         // US-PROD-024: compra recebida recalcula o custo médio móvel (flag compras.custo_medio_movel).
         \App\Transaction::observe(\Modules\Compras\Observers\CompraRecebidaCustoMedioObserver::class);
+        // US-COM-032: a alçada do pedido vale para a compra, só na empresa que ligar a regra.
+        \App\Transaction::saving(static fn (\App\Transaction $t) => app(\Modules\Compras\Services\CompraDentroDaAlcada::class)->conferir($t));
 
         $this->registerCommands();
         $this->registerCommandSchedules();
@@ -95,6 +97,8 @@ class ComprasServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Compras\RequisicaoEstoqueMinimo::class, \Modules\Compras\Services\RequisicaoEstoqueMinimoService::class);
         // US-COM-028: o detalhe da compra lista os preços propostos para aprovar ou recusar.
         $this->app->bind(\App\Contracts\Compras\PropostasDePreco::class, \Modules\Compras\Services\PropostasDePreco::class);
+        // US-COM-032: a lista de pedidos para aprovar pergunta e decide pela alçada.
+        $this->app->bind(\App\Contracts\Compras\Alcada::class, \Modules\Compras\Services\AlcadaDoPedido::class);
     }
 
     protected function registerTranslations(): void

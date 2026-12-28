@@ -10,7 +10,6 @@ use Modules\Jana\Entities\Mcp\McpCycle;
 use Modules\Jana\Entities\Mcp\McpEpic;
 use Modules\Jana\Entities\Mcp\McpProject;
 use Modules\Jana\Entities\Mcp\McpTask;
-use Modules\Jana\Entities\Mcp\McpTaskEvent;
 
 /**
  * TaskRegistry parser (ADR 0070, supersedes ADR 0069).
@@ -822,6 +821,11 @@ class TaskParserService
             return false;
         }
 
+        // As regras ligadas pela equipe valem também para a sincronização: o que falta segura a tarefa aberta.
+        if (app(RegrasDaTarefa::class)->faltaParaTerminar($existente, 'webhook-sync') !== null) {
+            return false;
+        }
+
         $sha = (string) $ancora['sha'];
         $paths = implode(' · ', $ancora['paths'] ?? []);
         $de = (string) $existente->status;
@@ -841,7 +845,7 @@ class TaskParserService
         $existente->acceptance_ref = $acceptance;
         $existente->save();
 
-        McpTaskEvent::log(
+        EventoDaTarefa::log(
             taskId: $existente->task_id,
             eventType: 'status_changed',
             from: $de,

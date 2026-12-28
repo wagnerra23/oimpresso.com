@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (lote GRADUAR bloco 2 do gerente de usabilidade, 2026-12-24).
+# Método SCREEN-GRADE (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md), skill screen-grade.
+# NOTA DE LEITURA DE CÓDIGO: .tsx + charter + casos, SEM browser. Peso uniforme, nota = média das 16 dims arredondada.
+# Ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: superadmin/Configuracoes/Index
+path: Modules/Superadmin/Resources/js/Pages/superadmin/Configuracoes/Index.tsx
+archetype: config
+persona: wagner
+nota: 68
+nivel: "Developing"
+baseline_anterior: 68   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: graduar-bloco2-2026-12-24
+graded_at: "2026-12-24"
+resumo: "Configuração do sistema por seções, com segredos que nunca chegam à tela. É a tela mais perigosa do lote: grava para todos os negócios sem confirmar, e o erro de uma seção fechada não aparece."
+dimensoes: { density: 72, discoverability: 64, speed_to_task: 66, error_recovery: 46, cognitive_load: 70, aesthetic_usability: 74, affordance: 52, brand_confidence: 64, mobile_fit: 68, a11y_wcag: 66, i18n_ptbr: 80, performance_perceived: 82, information_hierarchy: 70, microcopy: 72, internal_consistency: 74, preflight_conformance: 72 }
+evidencias:
+  density: "Index.tsx:194 duas colunas de campos por seção"
+  discoverability: "Index.tsx:175-177 seções ao lado; sem busca de ajuste"
+  speed_to_task: "achar um ajuste exige saber a seção"
+  error_recovery: "Index.tsx:168 erro em seção não aberta fica invisível; Index.tsx:203 sem confirmação nem sucesso"
+  cognitive_load: "uma seção por vez"
+  aesthetic_usability: "Card e Switch do DS"
+  affordance: "Index.tsx:203 salvar sempre ligado; Index.tsx:202 mudar só o segredo não liga Descartar"
+  brand_confidence: "Index.charter.md em draft, sem aprovação visual do Wagner; teto de 70"
+  mobile_fit: "Index.tsx:174 seções viram bloco no topo em tela estreita"
+  a11y_wcag: "Index.tsx:177 aria-current; Index.tsx:166 rótulo é span, não label"
+  i18n_ptbr: "textos em pt-BR"
+  performance_perceived: "Index.tsx:110 Deferred com esqueleto"
+  information_hierarchy: "seção alterada não é marcada"
+  microcopy: "Index.tsx:150-157 explica que o segredo gravado não é mostrado"
+  internal_consistency: "abas do superadmin e PageHeader"
+  preflight_conformance: "charter com protótipo próprio (superadmin-page.jsx) e casos citados por teste"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Vercel: pula para o campo com erro"
+    fix: "Abrir a primeira seção com erro e marcar a aba (linha 168)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Affordance"
+    best_of_class: "GitHub: \"você vai mudar 3 ajustes\""
+    fix: "Janela com a lista do que muda para todos os negócios antes de gravar (linha 203)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "Error-recovery"
+    best_of_class: "Postmark: botão \"enviar teste\""
+    fix: "Testar o SMTP antes de salvar (linhas 195-200)"
+    esforco: medio
+    origin: graduar-bloco2-2026-12-24
+  - dim: "A11y-WCAG"
+    best_of_class: "GOV.UK: todo campo com label ligado"
+    fix: "Trocar o span por Label com htmlFor (linha 166)"
+    esforco: baixo
+    origin: graduar-bloco2-2026-12-24

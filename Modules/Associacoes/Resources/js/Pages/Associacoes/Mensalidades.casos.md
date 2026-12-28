@@ -5,7 +5,7 @@ irmaos: Mensalidades.charter.md (lei) · Mensalidades.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: mensalidade é dinheiro da associação: baixa fora do Financeiro ou de outra empresa quebra o caixa e vaza dado da associada.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-25"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
 related_us: [US-ASSOC-024, US-ASSOC-032]
 ---
@@ -30,6 +30,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 | UC-ASSOCM-07 | "Marcar como pago" na conta que recebe | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCM-08 | vazios e sem conta bancária | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCM-09 | ação recusada diz o motivo na tela; suspender confirma no diálogo do DS | should | `tests/js/associacoes-confirmar-acao.test.tsx` |
+| UC-ASSOCM-10 | conta só a mensalidade nova e diz o vencimento em aberto | must | `AssociacoesGestaoTelasContratoTest` |
 
 ---
 
@@ -44,7 +45,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Status: 🧪**
 
 ## UC-ASSOCM-02 · marcar como pago = baixa no Financeiro · `must`
-- **Aceite:** Dado título em aberto e conta bancária cadastrada · Quando marca como pago · Então nasce a baixa (TituloBaixa) e o título fica quitado. Sem conta: recusa com aviso, nada muda.
+- **Aceite:** Dado título em aberto e conta bancária cadastrada · Quando marca como pago · Então nasce a baixa (TituloBaixa) no que venceu e na deste mês, com a forma de pagamento escolhida. O mês seguinte só entra por "Receber adiantado"; repetir o clique avisa e não baixa nada. Sem conta: recusa com aviso, nada muda.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php`
 - **Status: 🧪**
 
@@ -83,3 +84,20 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 - **Aceite:** Dado uma ação da BulkBar ou "Gerar mensalidades do mês" · Quando o servidor recusa (erro de validação, ex.: `mensalidade` ou `associadas`) · Então a tela mostra "Não deu certo" com a mensagem do servidor, sem sair da lista. Quando pede "Suspender" · Então abre o diálogo do Design System dizendo quantas associadas e o que acontece; "Voltar" não envia nada e "Suspender mensalidade" envia. Nenhum valor é calculado na tela.
 - **Teste:** `tests/js/associacoes-confirmar-acao.test.tsx` — `UC-ASSOCM-09`.
 - **Status: 🧪**
+
+## UC-ASSOCM-10 · Conta só a mensalidade nova e diz o vencimento em aberto · `must`
+- **Aceite:** Dado associados que já têm a mensalidade do período · Quando a tesouraria gera de novo, na ficha ou no lote · Então a mensagem conta só as novas, diz quantos já tinham, e "Próximo vencimento" mostra o que está em aberto, não o do mês seguinte. Com a do período já paga, a ficha diz "Nenhuma mensalidade a gerar agora."
+- **Regressão que defende:** "Mensalidades geradas para 5" quando só uma era nova; próximo vencimento um mês depois do título que ainda vai vencer.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php`
+- **Status: 🧪**
+
+## UC-ASSJOR-01 · Do cadastro pelo QR à mensalidade recebida e à prestação de contas · `must`
+- **Aceite:** Dado uma associação fictícia (98, vizinha 99) · Quando a pessoa se cadastra pelo link, a tesouraria gera e recebe a mensalidade, e o projeto recebe o aporte e lança a despesa com nota · Então cada valor entra no Financeiro uma vez só, "Marcar como pago" não baixa o mês seguinte e a prestação fecha com o que foi lançado · E a vizinha não vê nada.
+- **Teste:** `Modules/Associacoes/Tests/Feature/JornadaAssociacaoTest.php`
+- **Status: 🧪**
+
+## Histórico
+
+- 2026-12-25 · UC-ASSOCM-10 novo, com teste escrito junto. A tela passa a dizer "associado" em toda parte, como o menu, e "1 paga" no singular. Nenhum outro UC muda.
+- 2026-12-24 · [CC] lote de usabilidade "falhas visíveis": só forma e acessibilidade: KPIs de filtro no `KpiCard` do DS (UC-ASSOCM-00 também em `tests/js/associacoes-falhas-visiveis.test.tsx`) e cabeçalhos com `scope`. Só forma e avisos: o aceite dos demais UCs não foi alterado (sem nova execução dos testes PHP).
+- 2026-12-24 · [CC] "Retomar suspensa" na barra de seleção (UC-ASSOCV-06 e 36). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.

@@ -2,6 +2,7 @@
 id: modules-crm-pages-crm-painel-index-charter
 page: /crm/dashboard
 component: Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx
+related_runbook: memory/requisitos/Crm/RUNBOOK-painel.md
 related_prototype: prototipo-ui/cowork/Wagner/crm-blade.jsx
 owner: wagner
 status: draft

@@ -2,84 +2,54 @@
 id: resources-js-pages-oficina-auto-vehicles-show-charter
 page: /oficina-auto/veiculos/{id}
 component: resources/js/Pages/OficinaAuto/Vehicles/Show.tsx
-related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
+related_runbook: memory/requisitos/OficinaAuto/RUNBOOK-show.md
+visual_source: oficina-page.jsx
+related_us: [US-OFICINA-001, US-OFICINA-017]
 owner: wagner
 status: draft
-last_validated: "2026-05-31"
+last_validated: "2026-12-23"
 parent_module: OficinaAuto
-related_us: [US-OFICINA-001, US-OFICINA-017]
 related_adrs:
-  - 0137-modules-oficinaauto-qualificada
   - 0093-multi-tenant-isolation-tier-0
-  - 0110-tipografia-canon-h1-subtitle
   - 0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada
+  - 0265-oficina-reparo-erradica-locacao
 tier: A
-charter_version: 1
+charter_version: 2
 ---
 
-# Page Charter — /oficina-auto/veiculos/{id}
+# Charter — Oficina Auto · Ficha do veículo
 
-> **Status:** draft (V0 scaffold). Detalhe de um veículo do CLIENTE da oficina
-> (sub-vertical 4 mecânica pesada caminhão basculante — Martinho LIVE prod, ADR 0194):
-> dados de identificação + situação atual + histórico de OS.
->
-> `status: draft` — Wagner aprova Non-Goals + Anti-hooks antes de `live`
-> (skill `charter-write`).
+> **v2 · 2026-12-23.** Forma aprovada pelo [W] no protótipo (`oficina-page.jsx` §VeiculoFicha). A ficha
+> passou a mostrar o valor de cada OS, o que a v1 deixava de fora, só para quem vê ordens de serviço.
 
 ## Mission
+Responder no balcão "esse caminhão já veio por causa disso?" e "quando é a próxima revisão?".
 
-Dar ao mecânico/atendente uma visão única do veículo: dados de identificação +
-situação atual (`current_status` via badge canon) + histórico de ordens de serviço,
-com caminho direto pra abrir uma nova OS daquele veículo.
+## Goals
+- **Serviços feitos aqui**: todas as OS, da mais nova para a mais antiga, com serviço, data, km, etapa e
+  valor. As 8 mais recentes primeiro; o resto a um clique. A linha abre a gaveta `ServiceOrderRichSheet`.
+- **Uma ação principal**: com OS aberta, "Ver OS"; sem, "Abrir OS" já com este veículo.
+- **Próxima revisão** em km e data, quanto falta ou quanto passou.
+- **Dono** e dados do cadastro.
 
-## Goals — Features (faz)
+## Non-Goals
+- NÃO edita o cadastro aqui: "Editar" leva à tela própria.
+- NÃO soma quanto o veículo já gastou.
+- NÃO move OS de etapa: isso é da gaveta.
 
-- `<PageHeader>` com placa + ações (Voltar · Nova OS · Editar).
-- Badge de situação atual via `VehicleStatusBadge` canon (não string solta).
-- Card "Dados do veículo" (placa, chassi, renavam, ano, cor, motor, KM, etc).
-- Histórico de OS com status canon via `ServiceOrderStatusBadge`, cada linha
-  linkando pro detalhe da OS.
-- CTA "Nova OS" no header, pré-preenchendo o veículo
-  (`/oficina-auto/ordens-servico/create?vehicle_id=…`).
-- Multi-tenant Tier 0 — Policy `view` + global scope business_id.
+## UX targets
+- Histórico à esquerda, dados à direita. No celular, um embaixo do outro.
+- Dado que falta aparece como "Não informado", sem sumir.
 
-## Non-Goals — Features (NÃO faz)
+## Automation hooks
+- Mudou algo na gaveta, recarrega só `veiculo`.
 
-- Editar dados do veículo nesta tela (cadastro vive em Edit).
-- Transição de FSM do veículo aqui (mudança de `current_status` é efeito de OS,
-  não ação manual nesta tela).
-- Métricas/agregados financeiros por veículo (fora de escopo do detalhe).
-
-## UX Targets
-
-- Detalhe em 2 colunas (Dados | Histórico) — pattern espelha ServiceOrders/Show.
-- Header com ações agrupadas — PageHeader canon (`actions`).
-- Status sempre via badge canon; nunca string solta nem cor crua.
-- Cores só tokens (`text-muted-foreground`, `bg-card`, variantes de badge).
-
-## UX Anti-patterns
-
-- NÃO recriar badge de status — reusar `_components/VehicleStatusBadge` (default
-  export) e `ServiceOrders/_components/ServiceOrderStatusBadge` (default export).
-- NÃO usar `#hex`/`oklch`/`style` de cor inline.
-- NÃO usar variante de Badge fora de `default|secondary|destructive|outline`.
-- NÃO assumir prop/rota sem ler o `VehicleController::show` + entity `Vehicle`.
-
-## Contrato de dados (props)
-
-`vehicle` (Eloquent `Vehicle` + relation `serviceOrders` carregada no controller):
-`{ id, plate, secondary_plate, chassis, secondary_chassis, vehicle_type,
-manufacture_year, model_year, renavam, engine, mileage_at_entry, fuel_type,
-color, notes, legacy_id, current_status, service_orders[] }`
-`service_orders[]`: `{ id, status, entered_at, notes }`
-
-## Tests anti-regressão
-
-- [Modules/OficinaAuto/Tests/Feature/VehicleCrudTest.php](../../../../../Modules/OficinaAuto/Tests/Feature/VehicleCrudTest.php)
-- [Modules/OficinaAuto/Tests/Feature/VehicleMultiTenantTest.php](../../../../../Modules/OficinaAuto/Tests/Feature/VehicleMultiTenantTest.php)
+## Anti-hooks (o que NUNCA fazer aqui)
+- Nunca mandar valor de OS a quem não tem permissão de ver ordens de serviço (nem escondido na resposta). Com a função
+  `equipe` ligada, também a quem não tem `oficinaauto.valores.view`.
+- Nunca somar o valor no navegador: vem pronto do servidor.
+- Nunca vocabulário de locação ou caçamba.
 
 ## Refs
-
-- [SPEC.md US-OFICINA-001](../../../../../memory/requisitos/OficinaAuto/SPEC.md)
-- [ADR 0137 §"Escopo arquitetural V0"](../../../../../memory/decisions/0137-modules-oficinaauto-qualificada.md)
-- [ADR 0093 multi-tenant Tier 0](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)
+- [SPEC.md](../../../../../memory/requisitos/OficinaAuto/SPEC.md)
+- [ADR 0093 multi-tenant](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)

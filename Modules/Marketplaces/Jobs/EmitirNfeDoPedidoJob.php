@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Marketplaces\Jobs;
 
 use App\BusinessLocation;
+use App\Support\BR\CodigoDaCidade;
 use App\Transaction;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -14,6 +15,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Marketplaces\Entities\ContaVendedor;
+use Modules\Marketplaces\Entities\Marketplace;
 use Modules\Marketplaces\Entities\PedidoMarketplace;
 use Modules\Marketplaces\Services\FalhaDoPedido;
 use Modules\Marketplaces\Services\Fiscal\CfopDoPedido;
@@ -94,30 +97,22 @@ class EmitirNfeDoPedidoJob implements ShouldQueue, ShouldBeUnique
         }
 
         $dest = (array) $destinatario['destinatario'];
-        if (empty($dest['city_code']) && ! self::municipioEncontrado($dest)) {
+        if (! CodigoDaCidade::doEstado($dest['city_code'] ?? null, $dest['state'] ?? null) && CodigoDaCidade::achar($dest['state'] ?? null, $dest['city'] ?? null) === null) {
             // Sem código, o NfeService usaria o município do EMITENTE: a nota sairia errada.
             return $nao('município do destinatário não encontrado na tabela de cidades');
         }
 
-        return ['pode' => true, 'motivo' => null, 'cfop' => $cfop, 'destinatario' => $dest];
-    }
-
-    /**
-     * Mesma busca que o NfeService faz quando falta o código do município: UF + `descricao LIKE
-     * <nome em maiúsculas>%` em `cidades`. Reproduzida aqui para recusar ANTES de emitir.
-     *
-     * @param  array<string, mixed>  $dest
-     */
-    private static function municipioEncontrado(array $dest): bool
-    {
-        $cidade = strtoupper(substr((string) ($dest['city'] ?? ''), 0, 40));
-        if ($cidade === '' || empty($dest['state'])) {
-            return false;
+        // Venda intermediada: a NF-e diz quem intermediou e o cadastro do vendedor lá (grupo YB, rejeições 434 a 436).
+        if (Marketplace::query()->where('id', $pedido->marketplace_id)->value('slug') === Marketplace::MERCADO_LIVRE) {
+            // SUPERADMIN: job sem sessão; empresa explícita na consulta.
+            $conta = ContaVendedor::withoutGlobalScopes()->where('business_id', $businessId)->where('id', $pedido->account_id)->first();
+            $dest['intermediador'] = [
+                'cnpj' => (string) config('marketplaces.mercado_livre.cnpj_intermediador'),
+                'id' => (string) ($conta?->seller_nickname ?: $conta?->seller_id_external),
+            ];
         }
 
-        return DB::table('cidades')->where('uf', strtoupper((string) $dest['state']))
-            ->where('descricao', 'like', $cidade.'%')->whereNull('deleted_at')
-            ->whereNotNull('officeimpresso_codigo')->exists();
+        return ['pode' => true, 'motivo' => null, 'cfop' => $cfop, 'destinatario' => $dest];
     }
 
     public function handle(): void

@@ -2,7 +2,7 @@
 id: requisitos-voz-do-cliente-spec
 module: VozDoCliente
 version: "1.0"
-last_updated: "2026-07-30"
+last_updated: "2026-12-22"
 anchor_format: "v1"
 status: ativo
 owner: wagner
@@ -34,7 +34,7 @@ caixa de triagem do mesmo tenant.
 
 Critérios de aceite:
 
-- [x] `vozdocliente.reportar` ou `superadmin` autorizou o envio.
+- [x] `vozdocliente.reportar` ou `superadmin` autorizou o envio. (Desde 2026-12-11, ADR 0495, basta estar logado.)
 - [x] O relato aceitou texto entre 5 e 2.000 caracteres, severidade opcional de 0 a 4
   e URL opcional de até 500 caracteres.
 - [x] O `business_id` foi obtido da sessão, nunca do request.
@@ -65,16 +65,16 @@ Prova automatizada:
 | R-VOZ-002 | O cliente não escolhe `business_id`; a sessão é a autoridade. | `SinalController::store` |
 | R-VOZ-003 | O mesmo relato normalizado não cria duplicata dentro do tenant. | unique `(business_id, hash_origem)` + teste |
 | R-VOZ-004 | O mesmo texto em tenants diferentes representa sinais diferentes. | hash inclui `business_id` + teste |
-| R-VOZ-005 | Relatar e triar exigem permissões distintas. | `StoreSinalRequest` + `SinalController::index` |
+| R-VOZ-005 | Relatar é de todo usuário logado, sem permissão nem pacote (ADR 0495). Ver e agir nos chamados exige `vozdocliente.triar` ou superadmin. | `StoreSinalRequest` (UC-SHELL-05) + `SinalController` (UC-VOZ-25) |
 
 ## Backlog ativo
 
 Os itens abaixo permaneceram backlog em 2026-07-28 e não podem ser inferidos como
 entregues pela existência deste módulo:
 
-- botão global de relato no shell;
+- ~~botão global de relato no shell~~ (entregue em 2026-12-11, US-VOZDOCLIENTE-005);
 - roteamento automático para o módulo dono;
-- ação de triagem que converte sinal em US;
+- ~~ação de triagem que converte sinal em US~~ (entregue em 2026-12-22 como Aceitar, US-VOZDOCLIENTE-009);
 - contagem no brief diário;
 - tools MCP;
 - captura automática de erro do browser;
@@ -89,7 +89,8 @@ entregues pela existência deste módulo:
 
 **Implementado em:** _pendente_
 
-- Hoje a caixa fica vazia porque o usuário não tem por onde relatar (é o "botão global de relato no shell" da lista acima).
+- **Entregue por outro caminho:** o botão "Reclamar ou sugerir" já está no shell para todos (US-VOZDOCLIENTE-005, UC-SHELL-05 a 08), sem o pacote citado abaixo. Falta só o smoke em produção para fechar esta US.
+- Quando a US foi escrita, a caixa ficava vazia porque o usuário não tem por onde relatar (é o "botão global de relato no shell" da lista acima).
 - Botão no shell (AppShellV2), postando no canal autenticado que já existe; aparece só onde o pacote `vozdocliente_module` estiver habilitado.
 - Janela planejada (cronograma de 2026-10-14): 15 → 21/out/2026.
 - Pronto quando: teste Pest no tenant 98 + smoke na biz=1.
@@ -179,6 +180,25 @@ entregues pela existência deste módulo:
 1. Diagnóstico lê os dados da empresa do chamado, só leitura, sempre com o `business_id` dela; nunca dado clínico de empresa de saúde.
 2. A IA nunca altera dado do cliente; pode propor a correção, quem aplica é pessoa.
 3. Defeito confirmado vira tarefa para o desenvolvimento e o cliente é avisado no chamado.
+
+### US-VOZDOCLIENTE-009 · Chamados é o módulo da equipe: aceitar, acompanhar e fechar
+
+> owner: wagner · priority: p1 · estimate: 6h · status: doing · type: story
+> origem: [ADR 0507](../../decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md), [W] 2026-12-22
+
+**Implementado em:** _pendente_
+
+> Entregue: critérios 1 a 6 (`Modules/VozDoCliente/Services/TriarChamado.php`, `MeusChamadosController`,
+> `DecisaoController`, `DataController::abasDaEquipe`; testes UC-VOZ-21 a 40, UC-FORJA-03, 20 e 21). Falta o 7.
+> Critérios 1, 2, 5 e 6 reescritos pela [ADR 0509](../../decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md).
+
+1. Chamados tem só o que os clientes relataram: Entrada, Em andamento e Concluídos. Equipe e Manutenção são itens próprios.
+2. Aceitar cria a tarefa com o número do chamado; superadmin libera na hora, os outros esperam a decisão dele na Jana.
+3. Recusado volta com o motivo; concluído fecha; fechar à mão pede motivo e resposta; fechado reabre.
+4. O relato, o nome e a empresa não vão para a tarefa; ninguém age em chamado de outra empresa.
+5. Quem relatou recebe a resposta no sistema, responde pergunta e pode dizer que ainda não resolveu.
+6. O dono aprova, pede ajuste ou recusa no canal Chamados da Jana.
+7. O Claude pega chamados sozinho. Só liga com o ok do [W].
 
 ## Referências
 

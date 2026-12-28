@@ -6,14 +6,17 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { FieldError } from '@/Components/ui/field-state';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { relogioDaEmpresa } from '@/Lib/datetime-br';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import EscolhaPaciente from '../../_components/EscolhaPaciente';
 import { ROTULO_STATUS, podeDesmarcar, proximosStatus, type Atendimento } from './semana';
 
-const hora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const hora = (iso: string) => relogioDaEmpresa(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const ACAO: Partial<Record<Atendimento['status'], string>> = {
-  confirmado: 'Confirmar', chegou: 'Chegou', em_atendimento: 'Iniciar atendimento', faltou: 'Marcar falta',
+  confirmado: 'Confirmar', chegou: 'Chegou', em_atendimento: 'Iniciar atendimento', faltou: 'Marcar falta', realizado: 'Concluir sessão',
 };
 
 export function AtendimentoAcoes({ a, fechar }: { a: Atendimento; fechar: () => void }) {
@@ -41,6 +44,9 @@ export function AtendimentoAcoes({ a, fechar }: { a: Atendimento; fechar: () => 
               <Button key={s} variant={s === 'faltou' ? 'outline' : 'secondary'} disabled={ocupado} onClick={() => status(s)}>{ACAO[s]}</Button>
             ))}
           </div>
+        )}
+        {a.status === 'em_atendimento' && (
+          <p className="text-sm text-muted-foreground">Para concluir, a evolução ou a avaliação precisa estar assinada na <Link href={`/fisio/pacientes/${a.patient_id}`} className="text-primary underline-offset-4 hover:underline">ficha do paciente</Link>.</p>
         )}
         {podeDesmarcar(a.status) && (
           <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Desmarcar">
@@ -83,7 +89,7 @@ export function AtendimentoAcoes({ a, fechar }: { a: Atendimento; fechar: () => 
 const DIAS = [['1', 'Seg'], ['2', 'Ter'], ['3', 'Qua'], ['4', 'Qui'], ['5', 'Sex'], ['6', 'Sáb']] as const;
 const TURNOS = [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']] as const;
 
-export function EntrarNaEspera({ pacientes, fechar }: { pacientes: { id: number; nome: string }[]; fechar: () => void }) {
+export function EntrarNaEspera({ pacientes, fechar }: { pacientes?: { id: number; nome: string }[]; fechar: () => void }) {
   const f = useForm<{ patient_id: string; dias: number[]; turnos: string[]; ate: string }>({ patient_id: '', dias: [], turnos: [], ate: '' });
   const alterna = <T,>(lista: T[], v: T) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
   const enviar = (e: FormEvent) => { e.preventDefault(); f.post('/fisio/agenda/espera', { preserveScroll: true, onSuccess: fechar }); };
@@ -95,11 +101,8 @@ export function EntrarNaEspera({ pacientes, fechar }: { pacientes: { id: number;
         <form id="espera" onSubmit={enviar} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <Label htmlFor="es-pac">Paciente</Label>
-            <Select value={f.data.patient_id} onValueChange={(v) => f.setData('patient_id', v)}>
-              <SelectTrigger id="es-pac"><SelectValue placeholder="Escolha o paciente" /></SelectTrigger>
-              <SelectContent>{pacientes.map((x) => <SelectItem key={x.id} value={String(x.id)}>{x.nome}</SelectItem>)}</SelectContent>
-            </Select>
-            {f.errors.patient_id && <p className="text-sm text-destructive" role="alert">{f.errors.patient_id}</p>}
+            <EscolhaPaciente id="es-pac" pacientes={pacientes} valor={f.data.patient_id} onEscolher={(v) => f.setData('patient_id', v)} erroId={f.errors.patient_id ? 'es-pac-erro' : undefined} />
+            <FieldError id="es-pac-erro">{f.errors.patient_id}</FieldError>
           </div>
           <fieldset className="flex flex-wrap gap-3"><legend className="mb-1 text-sm font-medium">Dias que servem</legend>
             {DIAS.map(([v, r]) => (

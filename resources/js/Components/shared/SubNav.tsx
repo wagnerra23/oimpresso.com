@@ -1,7 +1,9 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { cn } from '@/Lib/utils';
 import { Icon } from '@/Components/Icon';
 import { Badge } from '@/Components/ui/badge';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 
 /**
  * SubNav — sub-navegação contextual de baixo contraste.
@@ -74,6 +76,9 @@ export default function SubNav({
   ariaLabel,
   className,
 }: SubNavProps) {
+  // Menu por ramo (ADR 0511): quando todo item é uma tela que a barra do lugar já mostra, não se repete aqui.
+  const enderecos = items.flatMap((i) => (i.href ? [{ href: i.href }] : []));
+  if (useTudoNoShell(enderecos) && enderecos.length === items.length) return null;
   if (variant === 'segmented') {
     return <Segmented items={items} value={value} onChange={onChange} ariaLabel={ariaLabel} className={className} />;
   }
@@ -84,9 +89,11 @@ export default function SubNav({
 
 function Underline({ items, value, onChange, ariaLabel, className }: Omit<SubNavProps, 'variant'>) {
   const { url } = usePage();
+  const faixa = useAtivaAVista<HTMLElement>(items, value, url);
 
   return (
     <nav
+      ref={faixa}
       role="tablist"
       aria-label={ariaLabel ?? 'Seções da página'}
       className={cn('flex items-center gap-0.5 border-b border-border/60 overflow-x-auto overflow-y-hidden', className)}
@@ -97,7 +104,7 @@ function Underline({ items, value, onChange, ariaLabel, className }: Omit<SubNav
 
         const cls = cn(
           'flex items-center gap-1.5 px-3 py-2 text-sm border-b-2 -mb-px whitespace-nowrap',
-          'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           isActive
             ? 'border-primary/70 text-foreground font-medium'
             : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border',
@@ -144,13 +151,15 @@ function Underline({ items, value, onChange, ariaLabel, className }: Omit<SubNav
 
 function Segmented({ items, value, onChange, ariaLabel, className }: Omit<SubNavProps, 'variant'>) {
   const { url } = usePage();
+  const faixa = useAtivaAVista<HTMLDivElement>(items, value, url);
 
   return (
     <div
+      ref={faixa}
       role="tablist"
       aria-label={ariaLabel ?? 'Seções da página'}
       className={cn(
-        'inline-flex items-center gap-0.5 bg-muted rounded-lg p-1',
+        'inline-flex max-w-full items-center gap-0.5 overflow-x-auto overflow-y-hidden bg-muted rounded-lg p-1',
         className,
       )}
     >
@@ -160,7 +169,7 @@ function Segmented({ items, value, onChange, ariaLabel, className }: Omit<SubNav
 
         const cls = cn(
           'flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md whitespace-nowrap',
-          'transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           isActive
             ? 'bg-background text-foreground shadow-sm font-medium'
             : 'text-muted-foreground hover:text-foreground',
@@ -208,7 +217,23 @@ function Segmented({ items, value, onChange, ariaLabel, className }: Omit<SubNav
 
 /* ─── helpers ─────────────────────────────────────────────────────────── */
 
+/** Quando as abas não cabem, a faixa rola até a aba aberta: no celular ela ficava fora da vista. */
+function useAtivaAVista<T extends HTMLElement>(items: SubNavItem[], value: string | undefined, url: string) {
+  const faixa = useRef<T>(null);
+  const qual = items.findIndex((i) => resolveActive(i, value, url));
+  useLayoutEffect(() => {
+    const f = faixa.current;
+    const aba = f?.querySelector('[aria-selected="true"]');
+    if (!f || !aba || f.scrollWidth <= f.clientWidth) return;
+    const [da, dela] = [f.getBoundingClientRect(), aba.getBoundingClientRect()];
+    f.scrollLeft += dela.left - da.left - (da.width - dela.width) / 2;
+  }, [qual, items.length]);
+  return faixa;
+}
+
 function resolveActive(item: SubNavItem, value: string | undefined, currentUrl: string): boolean {
+  // A tela disse qual é a ativa: vale mais que o endereço (duas abas podem ter o mesmo caminho, com filtro).
+  if (item.href && value !== undefined && item.value !== undefined) return item.value === value;
   if (item.href) {
     const clean = currentUrl.split('?')[0].split('#')[0];
     return clean === item.href || clean.startsWith(item.href + '/');

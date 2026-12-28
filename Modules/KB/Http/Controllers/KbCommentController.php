@@ -51,10 +51,13 @@ class KbCommentController extends Controller
         $comment = KbComment::query()->findOrFail($id);
 
         // Autor próprio OU superadmin pode deletar.
+        // Superadmin no UltimatePOS é a ability `superadmin` (Gate::before em
+        // app/Providers/AuthServiceProvider.php, lista `administrator_usernames`), não um
+        // papel Spatie: o `hasRole('superadmin')` que estava aqui nunca era verdadeiro.
         // TODO[CL]: validar permission `kb.comment.delete_any` quando rename completar.
         if ($comment->author_user_id !== Auth::id()) {
             $user = Auth::user();
-            if (! $user || ! method_exists($user, 'hasRole') || ! $user->hasRole('superadmin')) {
+            if (! $user || ! $user->can('superadmin')) {
                 return response()->json(['ok' => false, 'error' => 'FORBIDDEN'], 403);
             }
         }

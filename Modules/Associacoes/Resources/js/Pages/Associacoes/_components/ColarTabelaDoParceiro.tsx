@@ -33,14 +33,15 @@ export function ColarTabelaDoParceiro({ associacoes, parceiros, onFim }: { assoc
   const verPrevia = async () => {
     setErro(null);
     setOcupado(true);
+    // Sem rede o fetch rejeita: sem isto o botão ficava travado e sem explicação.
     const res = await fetch('/associacoes/para-o-associado/parceiros/tabela/previa', {
       method: 'POST', credentials: 'same-origin',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify(dados),
-    });
-    const json = await res.json().catch(() => ({}));
+    }).catch(() => null);
+    const json = res ? await res.json().catch(() => ({})) : {};
     setOcupado(false);
-    if (res.ok) setPrevia(json as Previa);
+    if (res?.ok) setPrevia(json as Previa);
     else setErro((json as { message?: string }).message ?? 'Não deu para ler a tabela agora.');
   };
   const gravar = () => {
@@ -94,8 +95,9 @@ export function ColarTabelaDoParceiro({ associacoes, parceiros, onFim }: { assoc
         <Stack gap={2} data-contract="previa-tabela">
           {previa.erros.map((e) => <Text key={e} size="sm" tone="destructive" role="alert">{e}</Text>)}
           <Text size="sm" weight="medium">{previa.criar} novos · {previa.atualizar} com preço atualizado</Text>
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-muted-foreground"><th className="py-1">Linha</th><th>Procedimento</th><th>Preço da associação</th><th>Preço particular</th><th>O que muda</th></tr></thead>
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <caption className="sr-only">Prévia da tabela do parceiro</caption>
+            <thead><tr className="text-left text-muted-foreground"><th scope="col" className="py-1">Linha</th><th scope="col">Procedimento</th><th scope="col">Preço da associação</th><th scope="col">Preço particular</th><th scope="col">O que muda</th></tr></thead>
             <tbody>
               {previa.linhas.map((l) => (
                 <tr key={l.linha} className="border-t border-border">
@@ -107,7 +109,7 @@ export function ColarTabelaDoParceiro({ associacoes, parceiros, onFim }: { assoc
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </Stack>
       )}
       <Inline gap={2}>

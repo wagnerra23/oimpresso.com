@@ -6,7 +6,7 @@ por_que: comportamento é durável — o contrato de teste nasce junto com a tel
 fonte: handoff "PROTÓTIPO OFICIAL - FABRICAÇÃO V1" §17 (R-01..R-24) — os UC abaixo DERIVAM dele
 related_us: [US-MANU-001, US-MANU-008]
 owner: wagner
-last_run: "2026-11-25"
+last_run: "2026-12-25"
 ---
 
 > ℹ️ **`last_run` 2026-11-17 → 2026-11-25 (G-6): um comportamento novo.** UC-RECIPE-27: a aba abre uma receita

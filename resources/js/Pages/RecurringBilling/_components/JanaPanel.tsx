@@ -25,8 +25,8 @@ function clientDiagnostic(sub: SubLite): string {
 
 function clientSummary(sub: SubLite): string {
   const months = sub.paid > 0 ? `${sub.paid} cobranças pagas` : 'sem pagamentos ainda';
-  const since = sub.since || '—';
-  return `${sub.client} · plano ${sub.plan_name}\nLTV ${BRL(sub.ltv)} · ${months} · ${sub.missed} falhas\nAtivo desde ${since}.`;
+  const since = sub.since ? sub.since.slice(0, 10).split('-').reverse().join('/') : '—';
+  return `${sub.client} · plano ${sub.plan_name}\nJá pagou ${BRL(sub.ltv)} · ${months} · ${sub.missed} falhas\nAtivo desde ${since}.`;
 }
 
 export default function JanaPanel({ sub }: Props) {
