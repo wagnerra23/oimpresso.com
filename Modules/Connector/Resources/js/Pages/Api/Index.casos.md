@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a tela que emite e corta o acesso dos apps externos (WR Comercial em campo). Segredo vazado na lista ou credencial de outro negócio visível é incidente; credencial instalada que para de autenticar quebra cliente que não pode ser atualizado.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 revalidacao_2026_12_25: "Aba Webhooks na tela: UC-CONN-36 a 38 novos. As outras abas não mudam."
 revalidacao_2026_12_23: "Aba Webhooks: UC-CONN-30 a 35 novos. Os casos das outras abas não mudam."
 revalidacao_2026_12_22: "Só o cabeçalho mudou: ganhou as abas do item da PLATAFORMA (SuperadminTabs, US-SUPER-013), visíveis só para o superadmin. Nenhum caso muda de veredito."
@@ -312,6 +312,14 @@ Status: 🧪
 
 **Dado** a mesma regra ligada **Quando** quem não vê preço de compra nas telas pede produto pela API **Então** os
 campos de custo vêm vazios e o resto vem igual **E** quem vê custo recebe tudo. Teste: `tests/Feature/Users/LojaELeituraContratoTest.php`
+
+Status: 🧪
+
+## UC-CONN-60 · Exclusão recusada fica dita na tela · `should`
+
+**Dado** uma credencial na lista **Quando** confirmo a exclusão e o servidor não a confirma **Então** um aviso na tela diz qual credencial
+não foi excluída e que quem a usa segue com acesso, com "Tentar de novo" **E** copiar um valor só diz "copiado" quando o navegador confirma.
+Teste: `tests/js/connector-exclusao-recusada.test.tsx`
 
 Status: 🧪
 
