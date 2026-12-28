@@ -226,3 +226,10 @@ it('UC-CRMCHA-07 · com a flag ligada, ?classico=1 devolve a Blade', function ()
         ->assertOk()
         ->assertViewIs('crm::call_logs.index');
 });
+
+it('S-18 · a contagem de ligações da equipe é só para quem vê todas as chamadas', function () {
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+
+    $this->actingAs(crmchaUsuario('crmcha_proprio_s18_test', ['crm.view_own_call_log']))->get('/crm/all-users-call-logs', $ajax)->assertForbidden();
+    $this->actingAs(crmchaUsuario('crmcha_todos_s18_test', ['crm.view_all_call_log']))->get('/crm/all-users-call-logs', $ajax)->assertOk();
+});

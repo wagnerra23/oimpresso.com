@@ -347,6 +347,7 @@ class ScheduleController extends Controller
         if (!(auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))) {
             abort(403, 'Unauthorized action.');
         }
+        $this->exigirAcompanhamentos($business_id);
 
         $schedule_for = request()->get('schedule_for', 'customer');
         $statuses = Schedule::statusDropdown();
@@ -638,11 +639,20 @@ class ScheduleController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $this->exigirAcompanhamentos($business_id);
+
         $lead_id = $request->get('lead_id');
         $schedules = Schedule::with('users')
             ->where('business_id', $business_id)
             ->where('contact_id', $lead_id)
             ->select('*');
+        // S-10: quem só vê os próprios acompanhamentos vê os próprios também dentro do lead.
+        if (! auth()->user()->can('crm.access_all_schedule')) {
+            $schedules->where(function ($q) {
+                $q->whereIn('id', \Illuminate\Support\Facades\DB::table('crm_schedule_users')->where('user_id', auth()->user()->id)->select('schedule_id'))
+                    ->orWhere('created_by', auth()->user()->id);
+            });
+        }
 
         return Datatables::of($schedules)
             ->addColumn('action', function ($row) {
@@ -702,6 +712,27 @@ class ScheduleController extends Controller
             ->make(true);
     }
 
+    /** Módulo CRM e permissão de acompanhamento, a mesma barreira da lista (S-09 e S-10 da auditoria do Crm). */
+    private function exigirAcompanhamentos($business_id): void
+    {
+        $user = auth()->user();
+        abort_unless($user->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'), 403, 'Unauthorized action.');
+        abort_unless($user->can('crm.access_all_schedule') || $user->can('crm.access_own_schedule'), 403, 'Unauthorized action.');
+    }
+
+    /** Vendas dos locais da pessoa; sem permissão de ver as vendas da empresa, só as que ela mesma fez (S-09). */
+    private function soVendasQuePodeVer($query): void
+    {
+        $user = auth()->user();
+        $locais = $user->permitted_locations();
+        if ($locais != 'all') {
+            $query->whereIn('transactions.location_id', $locais);
+        }
+        if (! $user->can('sell.view') && ! $user->can('direct_sell.view')) {
+            $query->where('transactions.created_by', $user->id);
+        }
+    }
+
     /**
      * Get invoices dropdaown by payment status or transaction activity
      *
@@ -710,6 +741,7 @@ class ScheduleController extends Controller
     public function getInvoicesForFollowUp()
     {
         $business_id = request()->session()->get('user.business_id');
+        $this->exigirAcompanhamentos($business_id);
         $follow_up_by = request()->input('follow_up_by');
         $payment_status = request()->input('payment_status');
 
@@ -718,10 +750,7 @@ class ScheduleController extends Controller
             ->where('type', 'sell')
             ->where('status', 'final');
 
-        $permitted_locations = auth()->user()->permitted_locations();
-        if ($permitted_locations != 'all') {
-            $query->whereIn('transactions.location_id', $permitted_locations);
-        }
+        $this->soVendasQuePodeVer($query);
 
         if ($follow_up_by == 'payment_status') {
             if ($payment_status == 'all') {
@@ -765,6 +794,7 @@ class ScheduleController extends Controller
     public function getFollowUpGroups()
     {
         $business_id = request()->session()->get('user.business_id');
+        $this->exigirAcompanhamentos($business_id);
         $users = User::forDropdown($business_id, false);
         $follow_up_by = request()->input('follow_up_by');
         if ($follow_up_by == 'payment_status') {
@@ -772,10 +802,11 @@ class ScheduleController extends Controller
             $sells = Transaction::where('business_id', $business_id)
                 ->where('type', 'sell')
                 ->where('status', 'final')
-                ->whereIn('id', $invoices)
+                ->whereIn('id', (array) $invoices)
                 ->with(['contact'])
-                ->select('id', 'invoice_no', 'contact_id')
-                ->get();
+                ->select('id', 'invoice_no', 'contact_id');
+            $this->soVendasQuePodeVer($sells);
+            $sells = $sells->get();
 
             $sells_by_customer = [];
 
