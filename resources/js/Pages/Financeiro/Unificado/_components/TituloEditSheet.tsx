@@ -112,24 +112,13 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Remove valor_total do payload se imutável (back-end também rejeita por defesa).
-    const data: Record<string, unknown> = {
-      cliente_descricao: comAMarcaGravada(form.data.cliente_descricao, lancamento.contraparte_gravada ?? '', lancamento.referencias) || null,
-      observacoes: form.data.observacoes || null,
-      categoria_id: form.data.categoria_id === '' ? null : form.data.categoria_id,
-      plano_conta_id: form.data.plano_conta_id ?? null,
-      vencimento: form.data.vencimento,
-    };
-    if (lancamento.valor_mutavel) {
-      data.valor_total = form.data.valor_total;
-    }
-    data.conta_bancaria_id = form.data.conta_bancaria_id === '' ? null : form.data.conta_bancaria_id;
-    // Forma só editável quando NÃO-realizada (sem baixa). Realizada vem da baixa (read-only).
-    if (!lancamento.forma_pagamento_realizada) {
-      data.forma_pagamento = form.data.forma_pagamento || null;
-    }
+    // `form.put` manda os dados do formulário e ignora `data` nas opções: o que muda antes do envio passa por `transform`.
+    // O campo mostra o nome sem a marca da venda; grava-se com ela, ou a conta perde o link.
+    form.transform((d) => ({
+      ...d,
+      cliente_descricao: comAMarcaGravada(d.cliente_descricao, lancamento.contraparte_gravada ?? '', lancamento.referencias) || null,
+    }));
     form.put(`/financeiro/unificado/${lancamento.id}`, {
-      ...({ data } as any),
       preserveScroll: true,
       onSuccess: () => onClose(),
       onError: (errs) => focarPrimeiroErro(errs as Record<string, string>, CAMPOS_EDITAR),
