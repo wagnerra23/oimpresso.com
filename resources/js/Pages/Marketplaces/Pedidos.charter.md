@@ -4,6 +4,7 @@ component: resources/js/Pages/Marketplaces/Pedidos.tsx
 owner: wagner
 status: draft
 parent_module: Marketplaces
+related_us: [US-MKT-007, US-MKT-008]
 related_prototype: prototipo-ui/cowork/Wagner/marketplaces-pedidos-page.jsx
 alcance:
   rota: /marketplaces/pedidos
