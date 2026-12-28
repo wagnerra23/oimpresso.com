@@ -1064,6 +1064,13 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-VALC-04`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-VALC-05 · O desconto em % já dado não cresce junto com o orçamento `[V0]` `[must]`
+- **Persona:** vendedor com limite de 5%, reabrindo o orçamento em que a gerente deu 30%.
+- **Aceite:** Dado um orçamento de 3 peças com 30% · Quando ele salva sem mexer, ou com menos peças · Então grava · Quando sobe para 300 peças ou põe um item novo mantendo os 30% · Então é recusado com o limite na mensagem, como um desconto novo · E, baixando o desconto para dentro do limite, grava com quantas peças quiser · E a venda nova deixa salvar o que já estava, em vez de travar no limite.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/sells-v3-valores-gravados.test.tsx` — `UC-VALC-05`.
+- **Regressão que defende:** o servidor só comparava o percentual com o gravado, e o mesmo 30% valia para qualquer quantidade.
+- **Status: 🧪**
+
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
 - **Aceite:** Dado uma camiseta, que não controla número de série · Quando a vendedora busca e põe na venda · Então vê "10 Un em estoque", e a linha não pede IMEI. O campo de série aparece só no produto que controla série.

@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-28"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): o tempo relativo do histórico conta pela hora da empresa (UC-VSHOW-38, novo). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: a aba Fiscal da gaveta segue a mesma regra da página na venda só de serviço (UC-VSHOW-35, texto ampliado); a contagem de Pagamentos soma o que entrou
      pelo Financeiro e venda paga não oferece cobrança nova (UC-VSHOW-34, texto ampliado); a hora do histórico é a da empresa (UC-VSHOW-37, novo). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): a página lista o que entrou pelo Financeiro (UC-VSHOW-34), não oferece NF-e em venda só de serviço (UC-VSHOW-35) e junta registros repetidos do histórico (UC-VSHOW-36).
@@ -574,6 +575,17 @@ Status: 🧪
 - **Âncora:** a mesma hora que o resto da venda mostra. Antes a hora ia com o fuso e a tela a convertia para o do computador; e o pagamento, em outro formato, caía antes do que aconteceu mais cedo no dia.
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` — `UC-VSHOW-37 …`.
 - **Fora:** as listas antigas que somam 3 horas são a ADR 0066, outra regra, e não mudam aqui.
+
+Status: 🧪
+
+## UC-VSHOW-38 · "Há 2h" não depende do relógio do computador · `must`
+
+**Dado** um pagamento feito há duas horas, no relógio da empresa
+**Quando** abro o Histórico num computador com o relógio adiantado ou em outro fuso
+**Então** leio "há 2h".
+
+- **Âncora:** a conta usa a hora que o servidor manda junto (`agora`), não a do computador.
+- **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-historico-relogio.test.tsx` — `UC-VSHOW-38`.
 
 Status: 🧪
 

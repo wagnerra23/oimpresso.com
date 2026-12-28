@@ -511,7 +511,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   /* Gravando, a alçada é o teto do usuário (users.max_sales_discount_percent), como no Create;
      na cena segue o 10% de exemplo. */
   const acimaDoTeto = gravacao
-    ? descontoAcimaDoTeto({ itens: itens.map(paraGravar), descTipo, descVal, descontoMaximo: gravacao.permissoes.descontoMaximo })
+    ? descontoAcimaDoTeto({ itens: itens.map(paraGravar), descTipo, descVal, descontoMaximo: gravacao.permissoes.descontoMaximo, reaberta })
     : null;
   const alcada = gravacao
     ? acimaDoTeto !== null

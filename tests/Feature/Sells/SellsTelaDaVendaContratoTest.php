@@ -2,7 +2,7 @@
 // @covers-us US-SELL-084
 
 declare(strict_types=1);
-// Cobre UC-SH-25, UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34 a UC-VSHOW-37 (Show.casos.md).
+// Cobre UC-SH-25, UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34 a UC-VSHOW-38 (Show.casos.md).
 
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Services\Sells\SellsCockpitAggregator;
@@ -292,6 +292,13 @@ it('UC-VSHOW-37 · o histórico diz a hora da empresa, num formato só, e segue 
     expect(array_map(fn (array $e) => [$e['type'], $e['occurred_at']], $eventos))->toBe([
         ['payment', '2026-12-20T15:30:00'], ['activity', '2026-12-20T09:10:00'], ['activity', '2026-12-20T08:00:00'],
     ]);
+});
+
+it('UC-VSHOW-38 · o histórico manda a hora da empresa de agora, no mesmo formato dos acontecimentos', function () {
+    $venda = ($this->venda)();
+    $resposta = ($this->entrar)()->getJson("/api/sells/{$venda}/timeline-unified")->assertOk();
+    expect($resposta->json('agora'))->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/')
+        ->and(abs(strtotime($resposta->json('agora')) - strtotime(now()->format('Y-m-d\TH:i:s'))))->toBeLessThan(120);
 });
 
 // ── UC-S16 · a venda em português para quem tem o usuário em inglês ───────────

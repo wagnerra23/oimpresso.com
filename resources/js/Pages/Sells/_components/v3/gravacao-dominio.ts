@@ -234,14 +234,25 @@ export type VendaParaGravar = {
  * em % compara direto; em R$ compara com teto% do subtotal dos produtos. Teto nulo ou 0 = livre.
  * Devolve o texto do aviso, ou null quando está dentro.
  */
-export function descontoAcimaDoTeto(v: Pick<VendaParaGravar, 'itens' | 'descTipo' | 'descVal' | 'descontoMaximo'>): string | null {
+export function descontoAcimaDoTeto(v: Pick<VendaParaGravar, 'itens' | 'descTipo' | 'descVal' | 'descontoMaximo' | 'reaberta'>): string | null {
   const teto = v.descontoMaximo ?? null;
   if (teto === null || teto <= 0) return null;
+  if (v.reaberta && descontoJaDado(v, v.reaberta.inicial)) return null;
   const valor = parseBR(v.descVal);
   const tetoBR = String(teto).replace('.', ',');
   if (v.descTipo === 'percentual') return valor > teto ? `Desconto acima do seu teto de ${tetoBR}%.` : null;
   const subtotal = v.itens.reduce((s, l) => s + linhaDoItem(l), 0);
   return valor > (subtotal * teto) / 100 ? `Desconto acima do seu teto de ${tetoBR}% do subtotal.` : null;
+}
+
+/**
+ * O desconto é o que a venda reaberta já tinha, sobre o mesmo tanto de itens? Quem reabre não deu desconto novo (UC-VALC-05).
+ * Em %, itens a mais aumentam o desconto; em R$, itens a menos o tornam maior que o combinado.
+ */
+function descontoJaDado(v: Omit<Fechamento, 'frete'>, inicial: Fechamento): boolean {
+  if (v.descTipo !== inicial.descTipo || !mesmoNumero(v.descVal, inicial.descVal)) return false;
+  const mudou = contaDaVenda({ ...v, frete: '0' }).subtotal - contaDaVenda(inicial).subtotal;
+  return v.descTipo === 'percentual' ? mudou < 0.01 : mudou > -0.01;
 }
 
 /** Parcela como a tela guarda (`Parcela` de `parcelas-dominio`), só o que a gravação lê. */

@@ -366,6 +366,8 @@ class SaleHistoryController extends Controller
             'transaction_id' => $id,
             'count' => $finalEvents->count(),
             'events' => $finalEvents->values(),
+            // UC-VSHOW-38: o "há 2h" conta a partir daqui, não do relógio do computador.
+            'agora' => now()->format('Y-m-d\TH:i:s'),
         ]);
     }
 

@@ -2,6 +2,7 @@
  * Venda V3 — o orçamento da tela antiga reaberto não perde o que a V3 não mostra.
  *
  * @covers-us UC-V451
+ * @covers-us UC-VALC-05
  *
  * Achado do teste "salvar sem mexer" (28/12/2026): o orçamento de 77,51 (3 × 20,00 + embalagem 5,00 + despesa 12,50 +
  * arredondamento 0,01) era salvo por 60,00. A conta de cada caso foi feita à mão pela fórmula do
@@ -64,13 +65,13 @@ const comTudo: ValoresGravados = {
 const semNada = { descTipo: 'fixo' as const, descVal: '0,00', frete: '0,00', notaVenda: '', notaInterna: '', comissionadoId: null };
 const descontoEFrete = { ...semNada, descTipo: 'percentual' as const, descVal: '10,00', frete: '7,25' };
 
-function abrir(valores: ValoresGravados | undefined, inicio: typeof semNada | typeof descontoEFrete = semNada, mais: { config?: Partial<typeof config>; linha?: Partial<typeof linha> } = {}) {
+function abrir(valores: ValoresGravados | undefined, inicio: typeof semNada | typeof descontoEFrete = semNada, mais: { config?: Partial<typeof config>; linha?: Partial<typeof linha>; teto?: number } = {}) {
   put.mockClear();
   render(
     <SellsCreateV3
       businessId={98}
       cena={{ ...cena, itens: [{ ...linha, ...mais.linha }] }}
-      gravacao={{ ...gravacao, config: { ...config, ...mais.config } }}
+      gravacao={{ ...gravacao, permissoes: { ...gravacao.permissoes, descontoMaximo: mais.teto ?? null }, config: { ...config, ...mais.config } }}
       edicao={{
         saleId: 31, numero: 'ORC-1', status: 'quotation', podeConverter: true, valores, inicio,
         base: {
@@ -155,5 +156,20 @@ describe('UC-V451 · orçamento da tela antiga reaberto na venda nova', () => {
     abrir({ total: 60, arredondamento: 0, imposto: null, embalagem: null, despesas: [], pontos: 0, icmsSt: 0 });
     expect(texto()).not.toContain('Embalagem');
     expect(salvar()).toMatchObject({ final_total: 60, round_off_amount: 0 });
+  });
+});
+
+describe('UC-VALC-05 · desconto já dado, acima do limite de quem reabre', () => {
+  it('sem mexer, salva', () => {
+    abrir(comTudo, descontoEFrete, { teto: 5 });
+    expect(salvar()).toMatchObject({ final_total: 80, discount_amount: '10,0000' });
+  });
+
+  it('com mais peças, avisa o limite e não salva', () => {
+    abrir(comTudo, descontoEFrete, { teto: 5 });
+    quantidade('300');
+    fireEvent.click(screen.getAllByRole('button', { name: /Salvar (como )?orçamento/ })[0]);
+    expect(put).not.toHaveBeenCalled();
+    expect(texto()).toContain('Desconto acima do seu teto de 5%');
   });
 });

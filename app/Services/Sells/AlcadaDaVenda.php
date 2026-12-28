@@ -87,7 +87,8 @@ final class AlcadaDaVenda
 
         $teto = (float) ($usuario->max_sales_discount_percent ?? 0);
         $igualAoGravado = $antes !== null && (string) $antes->discount_type === $tipo
-            && abs((float) $antes->discount_amount - $valor) < 0.005;
+            && abs((float) $antes->discount_amount - $valor) < 0.005
+            && ! ($teto > 0 && $tipo === 'percentage' && $valor > 0 && $this->cresceu($businessId, $antes, $itens));
         $promocoes = $this->promocao->naVenda($businessId, $input);
         $regraDaLoja = $this->regras->ligada($businessId, 'desconto_do_item_no_limite');
         if ($regraDaLoja && ! $libera && $this->tabelaQueNaoTem($usuario, $businessId, $input, $antes)) {
@@ -220,6 +221,28 @@ final class AlcadaDaVenda
         }
 
         return false;
+    }
+
+    /**
+     * Os itens somam mais do que na venda gravada? Desconto em % sobre um total maior é desconto a mais: o 30% que a gerente deu
+     * em 3 peças não vale para 300 (UC-VALC-05). A folga é o preço arredondado a 2 casas na tela.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     */
+    private function cresceu(int $businessId, Transaction $antes, array $itens): bool
+    {
+        $gravado = (float) DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
+            ->where('t.business_id', $businessId)->where('t.id', $antes->id)->whereNull('l.parent_sell_line_id')
+            ->sum(DB::raw('l.quantity * least(l.unit_price, l.unit_price_inc_tax)'));
+        $soma = 0.0;
+        $folga = 0.01;
+        foreach ($itens as $item) {
+            $qtd = $this->n($item['quantity'] ?? 0);
+            $soma += $qtd * $this->precoLiquido($item);
+            $folga += abs($qtd) * 0.005;
+        }
+
+        return $soma > $gravado + $folga;
     }
 
     /** @return \Illuminate\Support\Collection<int, \stdClass> linhas da venda como estão gravadas, por id */

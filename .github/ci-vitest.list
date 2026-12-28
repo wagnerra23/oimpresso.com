@@ -304,3 +304,5 @@ tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx
 # Orçamento da tela antiga reaberto na venda nova — embalagem, despesa, imposto e arredondamento ficam (UC-V451)
 tests/js/sells-v3-valores-gravados.test.tsx
+# Histórico da venda — o tempo relativo conta pela hora da empresa (UC-VSHOW-38)
+tests/js/sells-historico-relogio.test.tsx
