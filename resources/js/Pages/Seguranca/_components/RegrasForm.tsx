@@ -14,6 +14,7 @@ const CONFERENCIAS = [
   ['conferir_leituras', 'Valores só para quem tem a permissão', 'Totais, lucro, contas, despesas e documento dos colegas, na tela e na API.'],
   ['conferir_loja', 'Cada um só na sua loja', 'Venda, compra, nota, despesa e estoque de outra loja não aparecem, não abrem nem gravam, nem pelo endereço direto. O fechamento fiscal, que é da empresa inteira, fica com quem tem todas as lojas. Empresa de uma loja só não limita ninguém. Loja desativada que já teve movimento conta, e fica para quem a tem marcada.'],
   ['conferir_jana', 'Jana responde só o que a pessoa vê', 'Faturamento, recebimentos, metas e consultas seguem a permissão das telas de quem pergunta.'],
+  ['relatorios_so_as_proprias', 'Só as próprias vendas também nos relatórios', 'Quem na lista de Vendas só vê as próprias passa a ver só as próprias, e as da equipe, em Vendas por produto, Pagamentos de venda e Comissão por vendedor.'],
   ['conferir_funcao_de_terceiros', 'Ninguém dá mais acesso do que tem', 'Quem cadastra usuário ou função só passa adiante o que também pode.'],
   ['separar_tarefas', 'Não juntar tarefas que convém separar', 'Função nova ou alterada que passe a cadastrar fornecedor e pagar, vender e apagar a venda, e os outros pares, é recusada.'],
   ['encerrar_outros_ao_trocar_senha', 'Trocar a senha encerra os outros aparelhos', 'A pessoa continua só onde trocou.'],

@@ -2017,6 +2017,10 @@ class ReportController extends Controller
         $business_id = $request->session()->get('user.business_id');
 
         $users = User::allUsersDropdown($business_id, false);
+        $pessoas = $this->soAsProprias()->pessoas((int) $business_id, auth()->user());
+        if ($pessoas !== null) {
+            $users = collect($users)->filter(fn ($nome, $id) => $id === '' || in_array((int) $id, $pessoas, true));
+        }
         $business_locations = BusinessLocation::forDropdown($business_id, true);
 
         $business_details = $this->businessUtil->getDetails($business_id);
@@ -2033,6 +2037,7 @@ class ReportController extends Controller
                     'inicio' => (string) $request->session()->get('financial_year.start', now()->startOfYear()->toDateString()),
                     'fim' => (string) $request->session()->get('financial_year.end', now()->endOfYear()->toDateString()),
                 ],
+                'so_as_proprias' => $pessoas !== null,
                 'base_comissao' => ($pos_settings['cmmsn_calculation_type'] ?? '') === 'payment_received' ? 'payment_received' : 'invoice_value',
                 'regras' => app(\App\Services\Sells\RegrasDeComissao::class)->daEmpresa((int) $business_id),
                 'pode_mudar_regras' => (bool) auth()->user()->can('business_settings.access'),
@@ -2064,6 +2069,12 @@ class ReportController extends Controller
             $filters = $request->only(['expense_for', 'location_id', 'start_date', 'end_date']);
             $filters['permitted_locations'] = auth()->user()->permitted_locations($business_id); // Tier 0: só locais do usuário
 
+            // Quem abre todas as despesas continua vendo todas; os outros, as da pessoa e da equipe.
+            $pessoas = auth()->user()->can('all_expense.access') ? null : $this->soAsProprias()->pessoas((int) $business_id, auth()->user());
+            if ($pessoas !== null) {
+                $filters['expense_for_pessoas'] = $pessoas;
+            }
+
             $total_expense = $this->transactionUtil->getExpenseReport($business_id, $filters, 'total');
 
             return $total_expense;
@@ -2093,7 +2104,8 @@ class ReportController extends Controller
 
             $lojas = \App\Services\Acesso\LojasPermitidas::de();
             $lojas = $lojas === [] ? [0] : $lojas; // lista vazia não limitaria nada nas duas somas abaixo
-            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start_date, $end_date, $location_id, $created_by, $lojas);
+            $sell_details = $this->transactionUtil->getSellTotals($business_id, $start_date, $end_date, $location_id, $created_by, $lojas,
+                $this->soAsProprias()->vendas((int) $business_id, auth()->user()));
 
             //Get Sell Return details
             $transaction_types = [
@@ -2106,7 +2118,8 @@ class ReportController extends Controller
                 $end_date,
                 $location_id,
                 $created_by,
-                $lojas
+                $lojas,
+                $this->soAsProprias()->devolucoes((int) $business_id, auth()->user())
             );
 
             $total_sell_return = ! empty($sell_return_details['total_sell_return_exc_tax']) ? $sell_return_details['total_sell_return_exc_tax'] : 0;
@@ -2155,6 +2168,8 @@ class ReportController extends Controller
 
             $location_id = $request->get('location_id');
             $commission_agent = $request->get('commission_agent');
+            $pessoas = $this->soAsProprias()->pessoas((int) $business_id, auth()->user());
+            abort_if($pessoas !== null && ! in_array((int) $commission_agent, $pessoas, true), 403, 'Você vê só a sua comissão e a da sua equipe.');
 
             $business_details = $this->businessUtil->getDetails($business_id);
             $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
@@ -3031,6 +3046,11 @@ class ReportController extends Controller
                 'customer_group', 'product_custom_field1', 'product_custom_field2'));
     }
 
+    private function soAsProprias(): \App\Services\Acesso\RelatoriosDeCadaUm
+    {
+        return app(\App\Services\Acesso\RelatoriosDeCadaUm::class);
+    }
+
     /** Filtros do relatório Vendas por produto — os mesmos nomes que o report.js manda. */
     private const FILTROS_VENDAS_PRODUTO = ['variation_id', 'start_date', 'end_date', 'location_id', 'customer_id', 'customer_group_id', 'category_id', 'brand_id'];
 
@@ -3131,6 +3151,8 @@ class ReportController extends Controller
         if (! empty($brand_id)) {
             $query->where('p.brand_id', $brand_id);
         }
+
+        $query->tap($this->soAsProprias()->vendas($business_id, auth()->user(), 't'));
 
         return $query;
     }
@@ -3424,13 +3446,15 @@ class ReportController extends Controller
             $query->where('p.brand_id', $brand_id);
         }
 
+        $query->tap($this->soAsProprias()->vendas($business_id, auth()->user(), 't'));
+
         return $query;
     }
 
     /**
      * Opções dos filtros das telas de Vendas por produto (as mesmas listas da Blade).
      *
-     * @return array<string, \Illuminate\Support\Collection<int, array{id: int, nome: string}>>
+     * @return array<string, bool|\Illuminate\Support\Collection<int, array{id: int, nome: string}>>
      */
     private function opcoesVendasPorProduto(int $business_id): array
     {
@@ -3442,6 +3466,7 @@ class ReportController extends Controller
             'locais' => $opcoes(BusinessLocation::forDropdown($business_id)),
             'categorias' => $opcoes(Category::forDropdown($business_id, 'product')),
             'marcas' => $opcoes(Brands::forDropdown($business_id)),
+            'so_as_proprias' => $this->soAsProprias()->limita($business_id, auth()->user()),
         ];
     }
 
@@ -3983,7 +4008,10 @@ class ReportController extends Controller
         $contact_filter2 = ! empty($customer_id) ? "AND transactions.contact_id=$customer_id" : '';
 
         $location_id = ($filtros['location_id'] ?? null);
-        $parent_payment_query_part = empty($location_id) ? 'AND transaction_payments.parent_id IS NULL' : '';
+        // Quem só vê as próprias: o recebimento de várias vendas de uma vez não é de venda nenhuma (`t` vazio), então conta a
+        // parte de cada venda, como já é quando se filtra a loja. Pedindo a própria comissão (ou a da equipe), o filtro já é o limite.
+        $proprias = $this->soAsProprias()->pessoas($business_id, auth()->user());
+        $parent_payment_query_part = empty($location_id) && $proprias === null ? 'AND transaction_payments.parent_id IS NULL' : '';
 
         $query = TransactionPayment::leftjoin('transactions as t', function ($join) use ($business_id) {
             $join->on('transaction_payments.transaction_id', '=', 't.id')
@@ -4052,6 +4080,13 @@ class ReportController extends Controller
 
         if (! empty($filtros['payment_types'] ?? null)) {
             $query->where('transaction_payments.method', $filtros['payment_types']);
+        }
+
+        if ($proprias !== null) {
+            $query->whereNotNull('transaction_payments.transaction_id');
+            if (! in_array((int) ($filtros['commission_agent'] ?? 0), $proprias, true)) {
+                $query->tap($this->soAsProprias()->vendas($business_id, auth()->user(), 't'));
+            }
         }
 
         return $query;
@@ -4136,6 +4171,7 @@ class ReportController extends Controller
             'locais' => collect(BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'grupos' => collect(CustomerGroup::forDropdown($business_id, false, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'formas' => collect($payment_types)->map(fn ($nome, $id) => ['id' => (string) $id, 'nome' => (string) $nome])->values(),
+            'so_as_proprias' => $this->soAsProprias()->limita($business_id, auth()->user()),
             'moeda' => [
                 'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
                 'casas' => (int) $request->session()->get('business.currency_precision', 2),
@@ -4467,6 +4503,8 @@ class ReportController extends Controller
             $query->where('p.brand_id', $brand_id);
         }
 
+        $query->tap($this->soAsProprias()->vendas($business_id, auth()->user(), 't'));
+
         return $query;
     }
 
@@ -4614,6 +4652,8 @@ class ReportController extends Controller
                 $query->where($coluna, $filtros[$filtro]);
             }
         }
+
+        $query->tap($this->soAsProprias()->vendas($business_id, auth()->user(), 't'));
 
         return $query;
     }

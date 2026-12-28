@@ -30,6 +30,15 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Vendas por categoria e por marca', () => {
+  it('UC-RVG-06 e UC-RVP-09 · diz quais produtos entram no estoque e, com a regra ligada, de quem são as vendas', () => {
+    const tela = (proprias: boolean) => <VendasPorGrupoIndex por="categoria" linhas={[]} rodape={{ estoque: 0, quantidade: 0, subtotal: 0 }} paginacao={paginacao} filtros={filtros} moeda={moeda} {...opcoes} so_as_proprias={proprias} />;
+    const { rerender } = render(tela(false));
+    expect(document.querySelector('[data-contract="nota-do-estoque"]')!.textContent).toContain('vendidos com os filtros acima');
+    expect(document.querySelector('[data-contract="so-as-proprias"]')).toBeNull();
+    rerender(tela(true));
+    expect(screen.getByText('Aqui entram só as suas vendas e as da sua equipe.')).toBeTruthy();
+  });
+
   it('UC-RVG-05 · mostra o que o servidor mandou, exporta com o mesmo agrupamento e volta para a clássica', () => {
     render(<VendasPorGrupoIndex por="marca" linhas={[{ id: 3, nome: 'Marca 1', estoque: 17, quantidade: 7, subtotal: 205, no_rodape: true }]} rodape={{ estoque: 17, quantidade: 7, subtotal: 205 }} paginacao={paginacao} filtros={filtros} moeda={moeda} {...opcoes} />);
     expect(screen.getByRole('tab', { name: 'Por marca' }).getAttribute('aria-selected')).toBe('true');
