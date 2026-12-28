@@ -7,6 +7,9 @@
 (() => {
 const D = () => window.RepData;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+// Empresa do usuário logado (session business.name) — cada empresa imprime a sua, nunca "Office Impresso".
+// No protótipo não há sessão: usa CONFIG.empresa se existir (mesma regra de repair-venda-etiqueta.js).
+const empresa = () => (D().CONFIG && D().CONFIG.empresa) || "Sua empresa";
 const agora = () => new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // Código de acompanhamento (Repair 06, UC-COS-48): o mesmo do repair-portal.jsx; aqui só lido.
@@ -37,7 +40,7 @@ const cortes = `<span class="rep-corte tl"></span><span class="rep-corte tr"></s
 
 function cabeca(titulo, num, sub) {
   return `<header class="rep-sheet-top">
-    <div class="rep-sheet-brand">Office Impresso<small>Assistência técnica</small></div>
+    <div class="rep-sheet-brand">${esc(empresa())}<small>Assistência técnica</small></div>
     <div class="rep-sheet-doc">
       <span class="t">${esc(titulo)}</span>
       <b class="n">${esc(num)}</b>
@@ -125,7 +128,7 @@ function printFolha(f, opts) {
     ${corpo}
     ${enxuta ? "" : completa}
     ${blocoAssinaturas()}
-    <footer class="rep-sheet-foot"><span>Office Impresso · assistência técnica</span><span class="mono">${esc(f.os)} · ${esc(f.serie)}</span></footer>
+    <footer class="rep-sheet-foot"><span>${esc(empresa())} · assistência técnica</span><span class="mono">${esc(f.os)} · ${esc(f.serie)}</span></footer>
   </article>`);
 }
 
@@ -136,7 +139,7 @@ function printEtiqueta(f) {
   const barras = String(f.os).replace(/\D/g, "").split("").map((n) => `<i style="width:${1 + (Number(n) % 3)}px"></i>`).join("");
   run(`<article class="rep-label">
     ${cortes}
-    <div class="rep-label-h"><b>Office Impresso</b>${mira(16)}</div>
+    <div class="rep-label-h"><b>${esc(empresa())}</b>${mira(16)}</div>
     <b class="rep-label-n">${esc(f.os)}</b>
     <div class="rep-label-l">${esc(f.cliente)}</div>
     <div class="rep-label-l">${esc(m.marca)} ${esc(m.nome)}</div>
