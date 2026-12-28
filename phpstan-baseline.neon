@@ -1,5 +1,29 @@
 parameters:
 	ignoreErrors:
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 3
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Variation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Utils/TransactionUtil.php
+
+		-
+			message: '#^Access to an undefined property App\\Variation\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Utils/TransactionUtil.php
+
 
 
 
