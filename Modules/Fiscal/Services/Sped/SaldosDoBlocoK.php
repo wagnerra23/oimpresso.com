@@ -310,7 +310,7 @@ class SaldosDoBlocoK
         }
         $faltam = $parados = [];
         for ($mes = 1; $mes < $ini->month; $mes++) {
-            if (! isset($tenho[$mes])) {
+            if (! array_key_exists($mes, $tenho)) {
                 $faltam[$mes] = sprintf('%02d/%d', $mes, $ini->year);
             }
         }
