@@ -116,6 +116,25 @@ it('UC-ETODO-06 · com a permissão, criar, editar e excluir passam (controle po
     expect(DB::table('essentials_to_dos')->where('id', $tarefa)->exists())->toBeFalse();
 });
 
+it('UC-ETODO-06 · o administrador da empresa, sem permissão explícita, cria tarefa', function () {
+    $papel = Role::firstOrCreate(['name' => 'Admin#'.$this->biz, 'guard_name' => 'web'], ['business_id' => $this->biz]);
+    $papel->syncPermissions([]); // dentro da transação: passa só pelo papel, via Gate::before
+    $novo = User::factory()->create(['business_id' => $this->biz]);
+    $novo->assignRole($papel);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $admin = User::findOrFail($novo->id);
+    expect($admin->getAllPermissions())->toBeEmpty();
+    gppEntrar($this, $admin);
+
+    gppInertia($this, '/essentials/todo/create')->assertOk();
+
+    $nome = 'GPP admin '.uniqid();
+    $this->post('/essentials/todo', ['task' => $nome, 'date' => now()->format('Y-m-d'), 'status' => 'new'])
+        ->assertStatus(302);
+    expect(DB::table('essentials_to_dos')->where('business_id', $this->biz)->where('task', $nome)
+        ->where('created_by', $admin->id)->count())->toBe(1);
+});
+
 // ─── Metas ──────────────────────────────────────────────────────────────────
 
 it('UC-METAS-09 · sem access_sales_target, a lista e a gravação de metas dão 403', function () {

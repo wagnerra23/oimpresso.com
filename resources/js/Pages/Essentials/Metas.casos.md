@@ -19,7 +19,7 @@ last_run: "2026-12-28"
 > relidos contra a tela e o controller, sem ajuste no aceite. Lane `essentials-pest`, run
 > [52336877887](https://github.com/wagnerra23/oimpresso.com/actions/runs/52336877887), commit `5067034dbc`:
 > os 11 testes do `HrmMetasTest` passaram (lane inteira: 549 testes, 2056 asserções). O UC-METAS-09 nasce
-> no PR #13149 e **não** está nesse run.
+> no PR #13149: os 3 casos dele passaram no run [52348978681](https://github.com/wagnerra23/oimpresso.com/actions/runs/52348978681), commit `d518577456`.
 
 > **Status:** ✅ passa · 🧪 teste cita o UC e passa · ⬜ não verificado · ❌ quebrou.
 > Regra G-2: UC declarado sem teste citando o id = órfão.
@@ -140,7 +140,7 @@ last_run: "2026-12-28"
 - **Aceite:** Dado um usuário do tenant 98 sem `essentials.access_sales_target` · Quando abre `/hrm/sales-target`, `/hrm/set-sales-target/{id}` ou envia `POST /hrm/save-sales-target` · Então 403 e nenhuma faixa é gravada. Com a permissão · Então a lista abre, e o `set-sales-target` de um colaborador do tenant 99 é 404. E o vendido do mês em `/essentials/user-sales-targets` soma só venda da empresa da sessão: uma venda do vendedor no tenant 99 não entra (conta à mão no banco = resposta do endpoint).
 - **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-METAS-09 · …` (3 casos).
 - **Regressão que defende:** auditoria Essentials 2026-12-22 (A1 · D6). Guard invertido (com o pacote ativo o `abort` nunca rodava) e o `join` em `transactions` sem `t.business_id`.
-- **Status:** ⬜ sem veredito — teste nasce neste PR.
+- **Status: 🧪**
 
 ---
 
