@@ -79,7 +79,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, ...opco
                   <td className="min-w-48 px-[10px] py-[5px]">{l.cliente}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap"><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
-                  <td className={l.estoque_inicial ? 'px-[10px] py-[5px] text-xs italic text-muted-foreground' : 'px-[10px] py-[5px] font-mono text-xs'}>{l.compra}</td>
+                  <td className={l.estoque_inicial ? 'px-[10px] py-[5px] text-xs italic whitespace-nowrap text-muted-foreground' : 'px-[10px] py-[5px] font-mono text-xs'}>{l.compra}</td>
                   {mostra_lote ? <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td> : null}
                   <td className="min-w-40 px-[10px] py-[5px]">{l.fornecedor}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{`${formatDecimalPtBR(Number(l.quantidade), 2)} ${l.unidade}`.trim()}</td>

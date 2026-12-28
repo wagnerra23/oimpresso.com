@@ -52,6 +52,8 @@ test('vendedor escolhido, as quatro listas', async ({ page }) => {
     for (const [n, aba] of [['a-vendas', 'Vendas adicionadas'], ['b-comissao', 'Vendas com comissão'], ['c-despesas', 'Despesas'], ['d-pagamentos', 'Pagamentos com comissão']] as const) {
       await page.getByRole('tab', { name: aba }).click();
       await page.waitForLoadState('networkidle').catch(() => undefined);
+      await expect(page.getByText('Carregando a lista…')).toHaveCount(0, { timeout: 20000 });
+      await expect(page.locator('[data-contract="resumo"]')).toContainText('vendidos', { timeout: 20000 });
       await page.waitForTimeout(500);
       await page.locator('[data-contract="listas-do-vendedor"]').scrollIntoViewIfNeeded();
       await foto(page, `${onde}-7${n}`);
