@@ -1259,3 +1259,12 @@ montou um cartão ou um gráfico, ele é a resposta, e a Jana não manda tentar 
 
 **Regressão que defende:** três respostas vazias seguidas, sem aviso, e as três gastando o limite da empresa (visto em 2026-12-28).
 
+## UC-IALIM-11 — [T0] O estado da resposta é gravado com ela
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-11 …`)
+
+**Aceite:** Dado uma resposta da Jana · Quando ela é gravada · Então fica anotado se respondeu ou falhou, por quem respondeu e não
+pelo que o texto diz · E o uso do mês conta por essa anotação · E resposta que é só cartão ou gráfico conta como resposta · E as
+gravadas antes da anotação seguem lidas como no UC-IALIM-10.
+
+**Regressão que defende:** o texto de uma resposta decidir se ela conta.
+

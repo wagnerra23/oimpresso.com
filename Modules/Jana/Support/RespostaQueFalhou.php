@@ -11,7 +11,10 @@ use Modules\Jana\Services\IaFora\MonitorDaIa;
 
 /**
  * As falas gravadas da Jana que não são resposta: em branco ou só o aviso de que ela não conseguiu responder.
- * Ficam na conversa, mas não contam no limite de IA (UC-IALIM-10). Vale também para as já gravadas.
+ * Ficam na conversa, mas não contam no limite de IA (UC-IALIM-10).
+ *
+ * O estado vem de quem respondeu e fica em `jana_mensagens.falhou` (UC-IALIM-11). O texto só decide nas linhas de antes
+ * da coluna, em que ela é vazia.
  */
 final class RespostaQueFalhou
 {
@@ -24,12 +27,18 @@ final class RespostaQueFalhou
     private const TEXTOS = ['', self::ERRO_NO_FLUXO, self::SEM_CONEXAO, ChatTurnoService::RESPOSTA_FALHA,
         BriefDiarioChatTrigger::VEIO_VAZIO, BriefDiarioChatTrigger::FORA_DO_AR];
 
-    /** Aviso no fim, sozinho ou depois do pedaço que chegou. O segundo é o de `erroNosso()`. */
+    /** Só nas linhas antigas: aviso no fim, sozinho ou depois do pedaço que chegou. O segundo é o de `erroNosso()`. */
     private const NO_FIM = ['%'.MonitorDaIa::MENSAGEM_NA_CONVERSA, '%(Erro de IA: %)_'];
 
     public static function erroNosso(string $erro): string
     {
         return '_(Erro de IA: '.mb_substr($erro, 0, 100).')_';
+    }
+
+    /** A fala inteira é um aviso nosso, ou nada. Pedaço de aviso dentro de uma resposta não é falha. */
+    public static function soAviso(string $fala): bool
+    {
+        return in_array(trim($fala), [...self::TEXTOS, MonitorDaIa::MENSAGEM_NA_CONVERSA], true);
     }
 
     /**
@@ -38,14 +47,19 @@ final class RespostaQueFalhou
      * @template T of Builder
      *
      * @param  T  $consulta
+     * @param  string  $prefixo  apelido da tabela com o ponto, como `m.`
      * @return T
      */
-    public static function tirarDe(Builder $consulta, string $coluna = 'content'): Builder
+    public static function tirarDe(Builder $consulta, string $prefixo = ''): Builder
     {
-        $consulta->whereNotIn($coluna, self::TEXTOS);
-        foreach (self::NO_FIM as $fim) {
-            $consulta->where($coluna, 'not like', $fim);
-        }
+        $consulta->where(function (Builder $q) use ($prefixo): void {
+            $q->where($prefixo.'falhou', 0)->orWhere(function (Builder $antiga) use ($prefixo): void {
+                $antiga->whereNull($prefixo.'falhou')->whereNotIn($prefixo.'content', self::TEXTOS);
+                foreach (self::NO_FIM as $fim) {
+                    $antiga->where($prefixo.'content', 'not like', $fim);
+                }
+            });
+        });
 
         return $consulta;
     }

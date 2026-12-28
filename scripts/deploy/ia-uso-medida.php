@@ -34,7 +34,7 @@ for ($i = 0; $i < 4; $i++) {
     $falas = fn () => DB::table('jana_mensagens as m')->join('jana_conversas as c', 'c.id', '=', 'm.conversa_id')
         ->where('m.created_at', '>=', $de)->where('m.created_at', '<', $ate)->where('m.role', 'assistant')
         ->groupBy('c.business_id');
-    $uso = RespostaQueFalhou::tirarDe($falas(), 'm.content')->selectRaw('c.business_id b, COUNT(*) n')->pluck('n', 'b')->map(fn ($n) => (int) $n)->all();
+    $uso = RespostaQueFalhou::tirarDe($falas(), 'm.')->selectRaw('c.business_id b, COUNT(*) n')->pluck('n', 'b')->map(fn ($n) => (int) $n)->all();
     foreach ($falas()->selectRaw('c.business_id b, COALESCE(SUM(m.tokens_in),0) e, COALESCE(SUM(m.tokens_out),0) s')->get() as $l) {
         $brl[$l->b] = ($l->e / 1000 * $precos['input'] + $l->s / 1000 * $precos['output']) * $cambio;
     }

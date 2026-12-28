@@ -650,13 +650,17 @@ class ChatController extends Controller
                     $uso = $path === 'brief'
                         ? ['tokens_in' => null, 'tokens_out' => null]
                         : $this->ai->ultimoUsoTokens();
+                    // O estado vem de quem respondeu, nunca do que a resposta diz (UC-IALIM-11).
+                    $falhou = in_array($result, ['error', 'partial_error'], true)
+                        || ($path === 'brief' && RespostaQueFalhou::soAviso($textoCompleto))
+                        || ($cancelled && trim($textoCompleto) === '');
                     $msgAssistant = Mensagem::create([
                         'conversa_id' => $conversa->id,
                         'role' => 'assistant',
                         'content' => $textoCompleto,
                         'tokens_in' => $uso['tokens_in'] ?? null,
                         'tokens_out' => $uso['tokens_out'] ?? null,
-                    ]);
+                    ] + ($falhou ? ['falhou' => true] : []));
 
                     // O que ela montou a pedido vira artefato (UC-JUNICA-66); decisão em cartão fica na conversa.
                     $artefato = $guardaArtefato && $result === 'ok' && ! in_array($path, ['clarify', 'dry_run'], true) && ($outcome['cartoes'] ?? []) === []

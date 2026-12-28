@@ -27,7 +27,7 @@ use Modules\Jana\Support\RespostaQueFalhou;
  * fim sem texto). Empresas fictícias 98 e 99 (ADR 0358). Roda no MySQL da lane da Jana.
  *
  * @covers-us US-COPI-072
- * @covers-us UC-IALIM-10
+ * @covers-us UC-IALIM-10 UC-IALIM-11
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -118,7 +118,8 @@ it('UC-IALIM-10 · caiu no meio: fica o pedaço que chegou, com o aviso, e não 
 
     expect($r['gravada'])->toBe("Você vendeu\n\n".MonitorDaIa::MENSAGEM_NA_CONVERSA)->not->toContain('texto cru')
         ->and(app(AiAdapter::class)->ultimoResultadoStream()['status'])->toBe('partial_error')
-        ->and(($this->uso)())->toBe(0);
+        ->and(($this->uso)())->toBe(0)
+        ->and((int) DB::table('jana_mensagens')->where('conversa_id', $this->conversa->id)->where('role', 'assistant')->value('falhou'))->toBe(1);
 });
 
 it('UC-IALIM-10 · resposta boa segue igual e conta uma', function () {
@@ -149,7 +150,7 @@ it('UC-IALIM-10 · no aplicativo e no envio sem fluxo, resposta vazia também vi
 });
 
 it('UC-IALIM-10 · [T0] a falha já gravada deixa de contar, sem apagar nada, e a empresa vizinha não muda', function () {
-    $gravar = fn (string $texto) => DB::table('jana_mensagens')->insert(['conversa_id' => $this->conversa->id, 'role' => 'assistant', 'content' => $texto, 'created_at' => now()]);
+    $gravar = fn (string $texto) => DB::table('jana_mensagens')->insert(['conversa_id' => $this->conversa->id, 'role' => 'assistant', 'content' => $texto, 'created_at' => now(), 'falhou' => null]);
     $vizinha = app(LimiteDeIa::class)->estado(99)['respostas'];
     foreach (['', "\n\n".MonitorDaIa::MENSAGEM_NA_CONVERSA, ChatTurnoService::RESPOSTA_FALHA, RespostaQueFalhou::ERRO_NO_FLUXO, RespostaQueFalhou::SEM_CONEXAO,
         "\n\n".RespostaQueFalhou::erroNosso('coluna que não existe'), \Modules\Jana\Services\BriefDiarioChatTrigger::FORA_DO_AR] as $falha) {
@@ -161,4 +162,28 @@ it('UC-IALIM-10 · [T0] a falha já gravada deixa de contar, sem apagar nada, e 
     expect(($this->uso)())->toBe(1)
         ->and(DB::table('jana_mensagens')->where('conversa_id', $this->conversa->id)->count())->toBe(8)
         ->and(app(LimiteDeIa::class)->estado(99)['respostas'])->toBe($vizinha);
+});
+
+it('UC-IALIM-11 · o estado vem de quem respondeu, e não do texto: resposta boa conta, diga o que disser', function (string $fala) {
+    rebIaManda([REB_COMECO, ['type' => 'response.output_text.delta', 'delta' => $fala], ['type' => 'response.completed', 'response' => ['id' => 'r1', 'status' => 'completed']]]);
+    expect(rebPerguntar($this)['gravada'])->toBe($fala)->and(($this->uso)())->toBe(1);
+
+    ChatCopilotoAgent::fake([$fala]);
+    app(ChatTurnoService::class)->responder($this->conversa, 'e ontem?');
+    expect(($this->uso)())->toBe(2);
+})->with([
+    'cita o aviso' => ['Você vendeu 10. '.MonitorDaIa::MENSAGEM_NA_CONVERSA],
+    'cita o erro' => ['Você vendeu 10. '.RespostaQueFalhou::erroNosso('x')],
+]);
+
+it('UC-IALIM-11 · a falha é gravada com a resposta, inteira ou pela metade, e a resposta só com gráfico conta', function () {
+    $falhou = fn (): array => DB::table('jana_mensagens')->where('conversa_id', $this->conversa->id)->where('role', 'assistant')->orderBy('id')->pluck('falhou')->map(fn ($f) => (int) $f)->all();
+    ChatCopilotoAgent::fake(['']);
+    app(ChatTurnoService::class)->responder($this->conversa, 'quanto vendi hoje?');
+    expect($falhou())->toBe([1]);
+
+    Gate::before(fn () => true);
+    ChatCopilotoAgent::fake([new ToolCall('1', 'CaixaNaConversaTool', ['dias' => 7]), '']);
+    rebPerguntar($this);
+    expect($falhou())->toBe([1, 0])->and(($this->uso)())->toBe(1);
 });

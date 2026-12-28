@@ -323,6 +323,7 @@ module: Jana
 - [2026_12_16_120000_create_jana_assuntos_table.php](../../../Modules/Jana/Database/Migrations/2026_12_16_120000_create_jana_assuntos_table.php)
 - [2026_12_16_121000_jana_conversas_aceita_status_assunto.php](../../../Modules/Jana/Database/Migrations/2026_12_16_121000_jana_conversas_aceita_status_assunto.php)
 - [2026_12_16_130000_add_combinados_to_jana_assuntos.php](../../../Modules/Jana/Database/Migrations/2026_12_16_130000_add_combinados_to_jana_assuntos.php)
+- [2026_12_28_050000_add_falhou_to_jana_mensagens.php](../../../Modules/Jana/Database/Migrations/2026_12_28_050000_add_falhou_to_jana_mensagens.php)
 
 ## Seeders
 
