@@ -25,7 +25,7 @@ final class RegistraAcessoAoProntuario
         // Descobre o paciente antes: numa exclusão, depois já não dá para saber de quem era.
         $contato = $alvo !== null ? $this->contato((int) $request->session()->get('user.business_id'), $alvo['tabela'], (int) $alvo['id']) : null;
         $r = $next($request);
-        if ($contato !== null && $request->user() !== null && $this->deuCerto($request, $r) && ! $this->continuacao($request, $contato, $alvo['origem'])) {
+        if ($contato !== null && $request->user() !== null && $this->deuCerto($request, $r) && ! $this->continuacao($request, $contato, $alvo['acao'], $alvo['origem'])) {
             try {
                 PedidosDoTitular::registrarAcesso((int) $request->session()->get('user.business_id'), $contato, (int) $request->user()->getAuthIdentifier(), $alvo['acao'], $alvo['origem']);
             } catch (Throwable $e) {
@@ -63,13 +63,14 @@ final class RegistraAcessoAoProntuario
     }
 
     /**
-     * O que a tela já aberta carrega depois (lista adiada, "tentar de novo") entra na mesma abertura.
+     * O que a tela já aberta carrega depois (lista adiada, "tentar de novo") entra na mesma abertura. Vale
+     * para a mesma tela: outra tela e arquivo baixado têm sempre a própria linha.
      */
-    private function continuacao(Request $request, int $contato, string $origem): bool
+    private function continuacao(Request $request, int $contato, string $acao, string $origem): bool
     {
-        return $request->isMethodSafe() && $request->headers->has('X-Inertia-Partial-Data')
+        return $request->isMethodSafe() && $request->headers->has('X-Inertia-Partial-Data') && ! str_starts_with($acao, 'baixou ')
             && DB::table('clinica_acessos')->where('business_id', (int) $request->session()->get('user.business_id'))->where('contact_id', $contato)
-                ->where('user_id', (int) $request->user()?->getAuthIdentifier())->where('origem', $origem)->where('created_at', '>=', now()->subMinutes(30))->exists();
+                ->where('user_id', (int) $request->user()?->getAuthIdentifier())->where('origem', $origem)->where('acao', $acao)->where('created_at', '>=', now()->subMinutes(30))->exists();
     }
 
     private function contato(int $businessId, string $tabela, int $id): ?int
