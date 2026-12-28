@@ -57,8 +57,8 @@ it('UC-SUPRI-68 · despesa, agenda do CRM e desconto no extrato abrem com a data
 });
 
 it('UC-SUPRI-68 · nenhum formulário volta a preencher data e hora com as 3 horas a mais', function () {
-    // Ponto, turno e folha mexem na jornada de gente: ficam como estão até haver decisão.
-    $esperam = ['attendance/edit.blade.php', 'attendance/shift_modal.blade.php', 'payroll/payment_row.blade.php', 'reminder/create.blade.php', 'report/product_sell_report.blade.php'];
+    // Presença e turno mexem na jornada de gente: ficam como estão até haver decisão.
+    $esperam = ['attendance/edit.blade.php', 'attendance/shift_modal.blade.php', 'reminder/create.blade.php', 'report/product_sell_report.blade.php'];
     $achados = [];
     foreach ([...glob(base_path('Modules/*/Resources/views'), GLOB_ONLYDIR), resource_path('views')] as $raiz) {
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($raiz, FilesystemIterator::SKIP_DOTS)) as $arquivo) {
