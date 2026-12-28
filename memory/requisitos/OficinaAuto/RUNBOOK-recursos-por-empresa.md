@@ -27,7 +27,7 @@ Pedido do Wagner em 2026-12-24: casos de uso de oficina pequena, média e grande
 | `controle` | Cancelar, reabrir, encerrar cobrando o que foi feito e excluir OS com venda, título e estoque certos. Placa antiga e Mercosul, km menor, dívida do cliente, edição simultânea |
 | `venda` | A venda da OS leva as peças em linha. O total é o mesmo de antes |
 | `orcamento` | Serviço pronto, aprovação de parte, recusados, aprovação no balcão, desconto com limite, material de consumo |
-| `pecas` | Peça separada na aprovação, falta, encomenda, terceiro, casco, compra, cotação, margem e lucro |
+| `pecas` | Peça separada na aprovação e quando a encomenda chega, solta ao cancelar ou excluir a OS, falta, encomenda, terceiro, casco, compra, cotação, margem e lucro |
 | `entrega` | Conta paga ou liberação do gerente, qualidade, teste de rua, dano, resíduo, carro parado, aviso de pronto |
 | `garantia` | Prazo por item e retorno ligado à OS original |
 | `equipe` | Mecânico por serviço, tempo, comissão, escala, agenda por box. Quem não tem `oficinaauto.valores.view` deixa de ver preço |
@@ -41,6 +41,7 @@ Pedido do Wagner em 2026-12-24: casos de uso de oficina pequena, média e grande
 - `service_orders` e `oficina_service_order_items` não ganharam coluna: o que é novo mora em `oficina_os_fichas` e `oficina_os_item_fichas`.
 - A comissão é só controle: não lança pagamento.
 - Nenhuma mensagem sai sozinha. O aviso de pronto é no clique; a pesquisa depende do ajuste `pesquisa` e do comando com `--pesquisar`.
+- A peça que chega é separada só para OS aberta e aprovada, até o saldo livre. Vale para "Peça chegou" e para a compra ligada que dá entrada depois (UC-OSH-46).
 - Item cobrado numa etapa não muda: a diferença entra como outro item.
 - Reabrir mantém o complemento da seguradora; a glosa é repetida na nova conclusão.
 - Concluir ou cancelar a OS para o relógio de quem esqueceu ligado.
