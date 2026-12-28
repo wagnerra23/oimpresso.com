@@ -43,11 +43,11 @@ const TELAS: Array<[string, string]> = [
   ['inicio', '/home'], ['vendas', '/sells'], ['orcamentos', '/sells/quotations'], ['produtos', '/products'], ['apoio', '/units'],
   ['clientes', '/cliente'], ['financeiro', '/financeiro/unificado'], ['banco', '/financeiro/contas-bancarias'], ['fiscal', '/fiscal'],
   ['compras', '/compras'], ['producao', '/producao/painel'], ['caixa', '/financeiro/caixa'], ['relatorios', '/reports/profit-loss'], ['devolucoes', '/vendas/devolucoes'], ['oficina', '/oficina-auto/ordens-servico'], ['impostos', '/tax-rates'], ['devolucoes-de-compra', '/purchase-return'], ['remessas', '/shipments'], ['empresa', '/business/settings'], ['chamados', '/voz-do-cliente'],
-  ['ponto', '/ponto'], ['fabricacao', '/manufacturing/production'], ['governanca', '/governance/dashboard'], ['modelos-whatsapp', '/whatsapp/templates'], ['importar-clientes', '/contacts/import'], ['conversas', '/atendimento/caixa-unificada'], ['fluxos', '/fluxos'], ['recorrente', '/recurring-billing/configuracoes'], ['recebimento', '/settings/payment-gateways'], ['patrimonio', '/asset/dashboard'], ['jana-metas', '/ia/metas'],
+  ['ponto', '/ponto'], ['fabricacao', '/manufacturing/production'], ['governanca', '/governance/dashboard'], ['modelos-whatsapp', '/whatsapp/templates'], ['importar-clientes', '/contacts/import'], ['conversas', '/atendimento/caixa-unificada'], ['fluxos', '/fluxos'], ['recorrente', '/recurring-billing/configuracoes'], ['recebimento', '/settings/payment-gateways'], ['patrimonio', '/asset/dashboard'], ['jana-metas', '/ia/metas'], ['transferencias', '/stock-transfers'], ['etiquetas', '/labels/show'], ['fluxo', '/financeiro/fluxo'], ['locais', '/business-location'], ['auditoria', '/auditoria'], ['seguranca', '/seguranca'], ['categorias', '/taxonomies?type=hrm_department'], ['bancada', '/repair/producao-oficina'],
 ];
 test('computador', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [n, r] of TELAS) { await abrir(page, plataforma, r); await foto(page, `10-${n}`); await medir(page, n); }
+  for (const [n, r] of TELAS) { await abrir(page, plataforma, r); await page.getByText('Não mostrar mais').click({ timeout: 300 }).catch(() => undefined); await foto(page, `10-${n}`); await medir(page, n); }
   await abrir(page, plataforma, '/sells');
   await page.getByRole('navigation', { name: 'Telas de Vendas' }).getByRole('button', { name: /Mais/ }).click({ timeout: 5000 }).catch(() => undefined);
   await foto(page, '11-mais-aberto');
