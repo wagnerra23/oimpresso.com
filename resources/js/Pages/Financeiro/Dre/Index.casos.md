@@ -5,8 +5,12 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 ---
+
+> ℹ️ **`last_run` 2026-12-25 → 2026-12-28 (G-6) — menu por ramo ([#13490](https://github.com/wagnerra23/oimpresso.com/pull/13490)).**
+> Em `Index.tsx`, a ação "Exportar CSV" passou para a lista `acoesDaTela`, usada pelas abas e pelo `AcoesDaTela`: mesmo rótulo, mesma rota, mesmo mês.
+> Nenhum handler, prop ou cálculo mudou. **Nenhum UC foi reexecutado para este bump**: ele registra o trio conferido com a tela nesta data.
 
 > ℹ️ **`last_run` 2026-10-14 → 2026-10-21 (G-6) — aba Custeio (US-FIN-070, [#9716](https://github.com/wagnerra23/oimpresso.com/pull/9716)).**
 > Em `Index.tsx` entrou a 4ª aba (`custeio`) no `TabSwitcher`, a prop `custeio` no `only` do reload e o render de `_components/CusteioView.tsx`.

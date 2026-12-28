@@ -22,6 +22,8 @@ use Tests\Support\EstoqueFixture;
  *   chave ligada    → receita bruta 1.000,00; o título continua 1.132,00, porque o cliente paga o ST
  *
  * A venda nasce pelo Eloquent, então o título vem do observer de verdade. Tudo em transação desfeita.
+ *
+ * @covers-us US-FIN-110
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
