@@ -130,8 +130,8 @@ it('reconhece a empresa com acento, espaço a mais ou CPF no nome, pelo registro
     expect((int) DB::table('licenca_computador')->where('hd', $this->hd)->value('bloqueado'))->toBe(0);
 })->with([
     'acento e espaço' => ['Confecções  São José Fictícia'],
-    'MEI com CPF fictício' => ['Fulano Ficticio 111.444.777-35'],
-    'MEI com CPF sem pontuação' => ['Fulano Ficticio 11144477735'],
+    'MEI com CPF gerado' => ['Fulano Ficticio '.\Faker\Factory::create('pt_BR')->cpf()],
+    'MEI com CPF gerado, sem pontuação' => ['Fulano Ficticio '.\Faker\Factory::create('pt_BR')->cpf(false)],
     'aspas no nome' => ['Loja "Ficticia" Ltda'],
 ]);
 
