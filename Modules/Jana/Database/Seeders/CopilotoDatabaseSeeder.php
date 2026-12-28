@@ -21,6 +21,7 @@ class CopilotoDatabaseSeeder extends Seeder
     {
         $slug = (string) config('copiloto.meta_plataforma.slug', 'faturamento_oimpresso_anual');
 
+        // SUPERADMIN: meta da plataforma tem business_id NULL, fora de qualquer empresa; o escopo esconderia.
         $existente = Meta::withoutGlobalScope(ScopeByBusiness::class)
             ->whereNull('business_id')
             ->where('slug', $slug)
@@ -30,6 +31,7 @@ class CopilotoDatabaseSeeder extends Seeder
             return;
         }
 
+        // SUPERADMIN: cria a meta da plataforma (business_id NULL), que não pertence a nenhuma empresa.
         $meta = Meta::withoutGlobalScope(ScopeByBusiness::class)->create([
             'business_id'       => null,
             'slug'              => $slug,
