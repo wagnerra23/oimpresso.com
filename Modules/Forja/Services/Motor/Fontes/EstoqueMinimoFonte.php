@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Fontes;
 
+use App\Services\Estoque\CompromissosDoEstoque;
+use App\Services\Suprimentos\MercadoriaPresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -18,17 +20,19 @@ use Modules\Forja\Services\Motor\ConversaComDono;
  * Fonte: o estoque do UltimatePOS — `variation_location_details.qty_available` (um saldo por
  * variação e local) contra `products.alert_quantity`, só produto com `enable_stock = 1`
  * (a mesma base do alerta de estoque do `ProductUtil::getProductAlert`). Aqui "abaixo" é
- * estrito (saldo < mínimo): saldo igual ao mínimo não falta nada.
+ * estrito (saldo < mínimo): saldo igual ao mínimo não falta nada. O que está em endereço bloqueado
+ * não conta no saldo (US-ESTOQUE-012), o prometido soma e o que está a caminho desconta: a mesma conta da
+ * requisição pelo estoque mínimo e do plano de compra.
  *
  * `variation_location_details` e `variations` não têm `business_id`: a empresa entra pelo
  * produto (`products.business_id`) e pelo local (`business_locations.business_id`), nos joins.
  *
  * UMA candidata por empresa (chave `empresa`) com até 30 itens, os de maior valor em falta.
- * R$ em jogo = Σ (mínimo − saldo) × preço de venda cadastrado, com teto: o menor entre
+ * R$ em jogo = Σ (mínimo + prometido − saldo sem o bloqueado − a caminho) × preço de venda cadastrado, com teto: o menor entre
  * `teto_repor_estoque` (padrão 20 mil reais) e 25% do faturamento de 30 dias — reposição é
  * venda em risco, não venda perdida certa, e não pode pesar mais que o próprio caixa.
  *
- * Rendeu = ao menos metade dos itens listados voltou ao mínimo no fim da janela (14 dias).
+ * Rendeu = ao menos metade dos itens listados voltou ao mínimo (só o que chegou conta, não o que está a caminho) no fim da janela (14 dias).
  */
 final class EstoqueMinimoFonte implements FonteDeTarefas
 {
@@ -187,11 +191,13 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         }
 
         $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito (CLI, sem sessão)
+        $bloqueadas = self::bloqueadas($businessId);
+        ['chega' => $chega, 'prometido' => $prometido] = self::compromissos($businessId);
         $q = $this->base($businessId)
             ->where('p.enable_stock', 1)
             ->whereNotNull('p.alert_quantity')
             ->where('p.alert_quantity', '>', 0)
-            ->whereColumn('vld.qty_available', '<', 'p.alert_quantity');
+            ->where(fn ($w) => $w->whereColumn('vld.qty_available', '<', 'p.alert_quantity')->orWhereIn('vld.variation_id', array_keys($bloqueadas + $prometido)));
         if (Schema::hasColumn('products', 'is_inactive')) {
             $q->where('p.is_inactive', 0);
         }
@@ -205,7 +211,13 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         foreach ($linhas as $l) {
             $saldo = round((float) $l->qty_available, 4);
             $minimo = round((float) $l->alert_quantity, 4);
-            $falta = round($minimo - $saldo, 4);
+            $bloqueado = $bloqueadas[$l->variation_id][$l->location_id] ?? 0.0;
+            $reservado = $prometido[$l->variation_id][$l->location_id] ?? 0.0;
+            $caminho = $chega[$l->variation_id][$l->location_id] ?? 0.0;
+            $falta = round($minimo - ($saldo - $bloqueado) + $reservado - $caminho, 4);
+            if ($falta <= 0) {
+                continue; // o resto, com o que está a caminho, ainda cobre o mínimo
+            }
             $preco = round((float) ($l->default_sell_price ?? 0), 2);
             $variacao = trim((string) ($l->variacao ?? ''));
             $saida[] = [
@@ -220,7 +232,7 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
                 'falta'        => $falta,
                 'preco'        => $preco,
                 'valor'        => round($falta * $preco, 2),
-            ];
+            ] + array_filter(['bloqueado' => $bloqueado, 'prometido' => $reservado, 'a_caminho' => $caminho], fn (float $x): bool => $x > 0);
         }
 
         return $saida;
@@ -234,11 +246,40 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
         }
         $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
 
+        $bloqueadas = self::bloqueadas($businessId);
+        $prometido = self::compromissos($businessId)['prometido'];
+
         return $this->base($businessId)
             ->whereIn('vld.id', $vldIds)
-            ->get(['vld.id', 'vld.qty_available', 'p.alert_quantity'])
-            ->mapWithKeys(fn ($l) => [(int) $l->id => ['saldo' => (float) $l->qty_available, 'minimo' => (float) $l->alert_quantity]])
+            ->get(['vld.id', 'vld.variation_id', 'vld.location_id', 'vld.qty_available', 'p.alert_quantity'])
+            ->mapWithKeys(fn ($l) => [(int) $l->id => ['saldo' => round((float) $l->qty_available - ($bloqueadas[$l->variation_id][$l->location_id] ?? 0.0) - ($prometido[$l->variation_id][$l->location_id] ?? 0.0), 4), 'minimo' => (float) $l->alert_quantity]])
             ->all();
+    }
+
+    /**
+     * O que está em endereço bloqueado na empresa; vazio na instalação sem as tabelas de endereço.
+     *
+     * @return array<int, array<int, float>> variação => [local => quantidade]
+     */
+    public static function bloqueadas(int $businessId): array
+    {
+        return Schema::hasTable('estoque_por_endereco') ? app(MercadoriaPresa::class)->bloqueadas($businessId) : [];
+    }
+
+    /**
+     * O que está a caminho e o que já tem dono; vazio na instalação sem as tabelas de reserva, compra e venda.
+     *
+     * @return array{chega: array<int, array<int, float>>, prometido: array<int, array<int, float>>} variação => [local => quantidade]
+     */
+    public static function compromissos(int $businessId): array
+    {
+        foreach (['stock_reservations', 'purchase_lines', 'transaction_sell_lines', 'transactions'] as $tabela) {
+            if (! Schema::hasTable($tabela)) {
+                return ['chega' => [], 'prometido' => []];
+            }
+        }
+
+        return app(CompromissosDoEstoque::class)->porVariacao($businessId);
     }
 
     /** Saldo por local, preso à empresa pelo produto e pelo local. */

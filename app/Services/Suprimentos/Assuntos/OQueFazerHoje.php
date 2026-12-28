@@ -68,7 +68,7 @@ final class OQueFazerHoje extends Assunto
             'falta' => $x->falta, 'saldo' => $x->saldo, 'chega' => $x->chega, 'prometido' => $x->prometido, 'guardar' => max($x->maximo, $x->ponto),
             'motivo' => match (true) {
                 $x->nivel > 0 => 'insumo do que vai ser fabricado', $x->previsto < 0 => 'o que foi prometido passa do que há', $x->previsto >= $x->minimo => 'chegou à hora de pedir', default => 'abaixo do mínimo',
-            },
+            }.($x->bloqueada > 0 ? ' ('.Listas::br($x->bloqueada).' do saldo não pode sair)' : ''),
             'acoes' => [$x->fabricar ? 'fabricar' : 'comprar'], 'valores' => [$x->fabricar ? 'fabricar' : 'comprar' => ['quantidade' => $x->falta]]]);
     }
 
