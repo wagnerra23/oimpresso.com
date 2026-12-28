@@ -97,6 +97,7 @@ final class RegrasNovasCommand extends Command
             app(ContratosParados::class)->lista($biz, $hoje));
 
         return [
+            ['Trocaram o vencimento mais de uma vez antes da primeira fatura e ela ficou depois da data combinada', (string) $biz, $vivos->map(fn (Subscription $s) => $this->trocaDesfeita($s))->filter()->values()->all()],
             ['Contrato parado porque a fatura foi cancelada ou apagada: segue parado, e só volta pela tela Contratos', (string) $biz, $parados],
             ['Cada contrato com o próprio preço: a próxima fatura mudaria', (string) $biz, $ids($preco)],
             ['Plano "a cada tantos dias": hoje cobra por mês e passaria a cobrar em dias (ciclo_em_dias)', (string) $biz, $ids($emDias)],
@@ -107,5 +108,35 @@ final class RegrasNovasCommand extends Command
                 array_filter($bloqueio->lista($biz, $hoje), fn (array $l) => $l['situacao'] === 'vai_bloquear' && $l['dias'] > $prazo)))],
             ['Contrato já cancelado com fatura a vencer (número da fatura)', (string) $biz, $cancelados],
         ];
+    }
+
+    /** Até 28/12/2026, ir e voltar na troca do dia somava um mês sem cobrança. Devolve "número (de tal data para tal data)", ou null. */
+    private function trocaDesfeita(Subscription $s): ?string
+    {
+        $meta = (array) $s->metadata;
+        $dia = (int) ($meta['dia_do_vencimento'] ?? 0);
+        if ($dia < 1 || empty($meta['primeira_combinada']) || $s->next_due_date === null) {
+            return null;
+        }
+        // SUPERADMIN: CLI sem sessão; a empresa e o contrato filtram as três buscas.
+        $do = fn (string $tabela) => DB::table($tabela)->where('business_id', $s->business_id)->where('subscription_id', $s->id);
+        $trocas = $do('rb_subscription_events')->where('body', 'like', 'Vencimento passou para o dia %')->orderBy('id')->pluck('occurred_at');
+        // Quem pagou pelos dias a mais não ganhou nada.
+        if ($trocas->count() < 2 || $do('rb_lancamentos')->where('origem', 'like', 'acerto:%')->where('tipo', 'unico')->whereNull('encerrado_em')->exists()) {
+            return null;
+        }
+        $primeira = Carbon::parse($meta['primeira_combinada'])->startOfDay();
+        $piso = Carbon::parse($trocas->last())->startOfDay();
+        $piso = $s->trial_ends_at !== null && $s->trial_ends_at->gt($piso) ? $s->trial_ends_at->copy()->startOfDay() : $piso;
+        $certa = $primeira->copy()->day(min($dia, $primeira->daysInMonth));
+        $certa = $certa->lt($piso) ? CicloDaAssinatura::avancar($certa, 1, $dia) : $certa;
+        // O mês acertado sem fatura no contrato também conta como cobrado: a da matriz, ou o que o desconto cobriu.
+        $daMatriz = $s->contrato_principal_id === null ? collect() : DB::table('rb_invoices')->where('business_id', $s->business_id)->where('subscription_id', $s->contrato_principal_id)
+            ->orderBy('vencimento')->get(['vencimento', 'metadata'])->filter(fn ($f) => in_array((int) $s->id, array_column((array) (json_decode((string) $f->metadata, true)['linhas'] ?? []), 'contrato'), true))->pluck('vencimento');
+        $cobertos = DB::table('rb_subscription_events')->where('business_id', $s->business_id)->whereIn('subscription_id', array_filter([$s->id, $s->contrato_principal_id]))
+            ->where('body', 'like', 'Nada a cobrar em %')->pluck('body')->map(fn ($b) => preg_match('#(\d{2})/(\d{2})/(\d{4})#', (string) $b, $m) ? "{$m[3]}-{$m[2]}-{$m[1]}" : null)->filter();
+        $saiu = Carbon::parse($do('rb_invoices')->pluck('vencimento')->concat($daMatriz)->concat($cobertos)->map(fn ($d) => substr((string) $d, 0, 10))->min() ?? $s->next_due_date)->startOfDay();
+
+        return $certa->gte($piso) && $saiu->gt($certa) ? $s->id.' ('.$certa->format('d/m/Y').' foi para '.$saiu->format('d/m/Y').')' : null;
     }
 }

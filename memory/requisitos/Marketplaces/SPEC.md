@@ -3,7 +3,7 @@ id: requisitos-marketplaces-spec
 module: Marketplaces
 status: ativo
 version: "1.1"
-last_updated: "2026-12-22"
+last_updated: "2026-12-28"
 lifecycle: em-construcao
 piloto: ROTA LIVRE (Modules/Vestuario — sinal natural se Larissa ativar venda ML) OU 1º OfficeImpresso saudável com venda ML ativa (Vargas/Mhundo)
 piloto_previsao: depende de (a) Larissa confirmar interesse ML/Shopee OU (b) 1º cliente OfficeImpresso reportar "vendo em ML, quero integrar"
@@ -451,6 +451,8 @@ Driver pattern: classe `MarketplaceDriver` abstrata + `MercadoLivreDriver`, `Sho
 **DoD:** pedido pago vira venda final no local da conta com final_total igual ao total do ML e igual à soma das linhas, e o estoque baixa a quantidade vendida; repetir não cria segunda venda nem baixa de novo; total que não bate, pedido não pago ou conta sem local não criam venda nem mexem no estoque; SKU de outra empresa nunca é usado.
 
 > **Decisões [W] 2026-10-26 (antes do código):** o estoque baixa **quando o ML confirma pago**; a venda entra no **local escolhido ao conectar a conta** (`mkt_account_credentials.location_id`; sem local, o pedido não vira venda). Fixado na implementação: preço da linha = `unit_price` do ML com 2 casas, e o total das linhas tem de bater com o `total_amount` do ML (dupla prova; diferença > 1 centavo recusa); sem pagamento lançado — a venda nasce `due` até a conciliação do Mercado Pago (D6, US-MKT-015); cliente = consumidor final da empresa (o ML esconde o comprador); item ligado por `mkt_listings.item_id_external` e, sem anúncio, pelo `seller_sku` = `sub_sku` de produto da mesma empresa. O texto abaixo é o plano de 2026-05.
+
+> **Frete, cupom e taxa ([W] 2026-12-28):** o frete pago pelo comprador (`payments[].shipping_cost`) fica em `mkt_orders.shipping_cost`, fora da venda. Pedido com cupom fora do `unit_price` segue recusado, com o motivo dizendo isso. **Pendente:** a taxa do ML (`order_items[].sale_fee`) não é gravada e `mkt_orders.total_fee` fica vazio; volta quando houver um pedido real com 2 ou mais unidades para conferir se `sale_fee` vem por unidade ou por linha. A conferência de repasse (`/loja/repasses`) usa `total_fee` como comissão certa, então o valor errado acusaria diferença que não existe.
 
 - Job `ProcessMercadoLivreOrderJob` lê pedido ML completo + buyer + items + shipping
 - Cria `Transaction` UltimatePOS + `TransactionSellLines` + `Contact` (buyer com email/phone hash — PII redacted em log)
