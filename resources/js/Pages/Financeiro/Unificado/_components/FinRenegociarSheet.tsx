@@ -104,7 +104,7 @@ export function FinRenegociarSheet({ open, onClose, onFeito, selecionadas, conta
         <SheetHeader>
           <SheetTitle>Renegociar parcelas</SheetTitle>
           <SheetDescription>
-            {(selecionadas[0]?.contraparte ?? '').replace(/ · #V-\d+$/, '')} · {selecionadas.length} {selecionadas.length === 1 ? 'parcela' : 'parcelas'}, saldo {brl(saldo)}
+            {selecionadas[0]?.contraparte ?? ''} · {selecionadas.length} {selecionadas.length === 1 ? 'parcela' : 'parcelas'}, saldo {brl(saldo)}
           </SheetDescription>
         </SheetHeader>
         <Stack gap={4} className="p-4 text-sm">

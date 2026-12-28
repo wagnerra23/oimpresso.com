@@ -15,6 +15,7 @@ interface SalePayment {
   id: number;
   amount: number;
   method: string;
+  forma?: string | null;
   paid_on: string | null;
   note: string | null;
   troco?: boolean;

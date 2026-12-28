@@ -8,7 +8,7 @@
 | Item | Estado |
 |---|---|
 | Blade legacy | `Modules/Repair/Resources/views/job_sheet/add_parts.blade.php` |
-| Inertia branch | `JobSheetController::addParts($id)` linha ~874 (NOVO) |
+| Inertia branch | `JobSheetController::addParts($id)` linha 1089 (conferido em `5adfe4dbe8`, 2026-12-22; o número muda com o arquivo, procure pelo nome do método) |
 | Flag | `MWART_REPAIR_JOB_SHEET_ADD_PARTS` |
 
 ## F1 PLAN

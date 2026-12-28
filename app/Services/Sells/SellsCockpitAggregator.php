@@ -165,17 +165,26 @@ class SellsCockpitAggregator
             ? ['name' => trim((string) $topSellerRow->name), 'total' => (float) $topSellerRow->total]
             : null;
 
-        // PIX hoje — soma transaction_payments method='custom_pay_1' (canon UPOS).
-        $pixHojeTotal = (float) DB::table('transaction_payments')
-            ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+        // PIX hoje — das vendas de hoje, o que entrou em PIX: pagamentos da venda (custom_pay_1, canon UPOS) e o que foi
+        // recebido só pelo Financeiro (UC-SH-25). `recebimentosForaDaVenda` já tira o que está nos dois lugares.
+        $vendasDeHoje = DB::table('transactions')
             ->where('transactions.business_id', $businessId)
             ->tap(LojasPermitidas::limite())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
-            ->whereDate('transactions.transaction_date', $today)
+            ->whereDate('transactions.transaction_date', $today);
+        $pixHojeTotal = (float) (clone $vendasDeHoje)
+            ->join('transaction_payments', 'transactions.id', '=', 'transaction_payments.transaction_id')
             ->where('transaction_payments.method', 'custom_pay_1')
             ->sum('transaction_payments.amount');
+        $ids = (clone $vendasDeHoje)->whereIn('transactions.payment_status', ['paid', 'partial'])->pluck('transactions.id')->map(fn ($id) => (int) $id)->all();
+        foreach (array_chunk($ids, 500) as $lote) {
+            foreach (app(PagamentoDaVendaPeloFinanceiro::class)->recebimentosForaDaVenda($businessId, $lote) as $baixas) {
+                $pixHojeTotal += array_sum(array_column(array_filter($baixas, fn (array $b): bool => $b['meio'] === 'pix'), 'valor'));
+            }
+        }
+        $pixHojeTotal = round($pixHojeTotal, 2);
 
         return [
             'sparkline' => $sparkline,

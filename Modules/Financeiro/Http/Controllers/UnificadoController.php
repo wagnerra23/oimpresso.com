@@ -356,8 +356,9 @@ class UnificadoController extends Controller
         $nomes = app(NomesDaListaUnificada::class);
         $referencias = $nomes->dosTitulos($businessId, $rows);
         $formas = $nomes->formasDaEmpresa($businessId, $rows);
+        $pessoas = $nomes->pessoas($businessId, $rows);
         $rows = $rows->map(fn (Titulo $t) => (isset($boletosForaDeUso[(int) $t->id]) ? ['boleto' => null] : []) + $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null,
-            'referencias' => $referencias[(int) $t->id] ?? null, 'forma_pagamento_nome' => $formas[(int) $t->id] ?? null]);
+            'referencias' => $referencias[(int) $t->id] ?? null, 'forma_pagamento_nome' => $formas[(int) $t->id] ?? null, 'pessoa' => $pessoas[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -905,7 +906,9 @@ class UnificadoController extends Controller
                 $auditar($titulos->count(), (float) $titulos->sum(fn (Titulo $t) => (float) $t->valor_total));
                 $titulos->loadMissing(['categoria:id,nome', 'contaBancaria:id,account_id', 'contaBancaria.account:id,name', 'planoConta:id,nome']);
 
-                return response()->streamDownload(function () use ($titulos) {
+                $nomes = app(NomesDaListaUnificada::class)->dosTitulos($businessId, $titulos);
+
+                return response()->streamDownload(function () use ($titulos, $nomes) {
                     $out = fopen('php://output', 'w');
                     fwrite($out, "\xEF\xBB\xBF"); // BOM — Excel pt-BR abre UTF-8 correto
                     fputcsv($out, ['Numero', 'Tipo', 'Status', 'Contraparte', 'Categoria', 'Plano de contas', 'Conta', 'Emissao', 'Vencimento', 'Valor total', 'Valor aberto', 'Forma de pagamento'], ';', '"', '\\');
@@ -914,7 +917,7 @@ class UnificadoController extends Controller
                             $t->numero,
                             $t->tipo,
                             $t->status,
-                            $t->cliente_descricao,
+                            strtr((string) $t->cliente_descricao, $nomes[(int) $t->id] ?? []), // "Venda 1001", nunca "#V-5"
                             $t->categoria?->getAttribute('nome'),
                             $t->planoConta?->getAttribute('nome'),
                             $t->contaBancaria?->getAttribute('nome'),
