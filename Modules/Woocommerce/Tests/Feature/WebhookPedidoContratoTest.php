@@ -388,7 +388,7 @@ function wooWhRetratoDaEmpresa(int $biz): array
         ->all();
 }
 
-test('pedido alterado ou restaurado sem id, com corpo completo, não reescreve venda comum nem mexe no estoque', function (string $evento, string $forma) {
+test('pedido alterado ou restaurado sem id, com corpo completo, não reescreve venda comum nem mexe no estoque', function (string $evento, string $forma, string $situacao) {
     // Venda comum (balcão), final, sem pedido da loja: woocommerce_order_id nulo. Baixou 2 de 10.
     $p = wooWhProduto($this->b98, $this->loc98, 8, random_int(400000, 499999));
     $user = (int) DB::table('users')->where('business_id', $this->b98)->value('id');
@@ -407,7 +407,12 @@ test('pedido alterado ou restaurado sem id, com corpo completo, não reescreve v
     expect(DB::table('transactions')->where('business_id', $this->b98)->whereNull('woocommerce_order_id')->exists())->toBeTrue();
 
     // Corpo completo, com linha válida de produto ligado à loja: só o id falta.
-    $pedido = wooWhPedido(1, [wooWhLinha($p, 3, '30.00')], 'completed', '30.00');
+    // Pendente é o caso que gravava: sem pagamento, o código antigo ia até o fim e transformava a
+    // primeira transação sem pedido da loja (medido no CT 100: o estoque inicial) em venda rascunho.
+    $pedido = wooWhPedido(1, [wooWhLinha($p, 3, '30.00')], $situacao === 'pago' ? 'completed' : 'pending', '30.00');
+    if ($situacao === 'pendente') {
+        $pedido['date_paid'] = null;
+    }
     if ($forma === 'sem o campo id') {
         unset($pedido['id']);
     } else {
@@ -429,4 +434,4 @@ test('pedido alterado ou restaurado sem id, com corpo completo, não reescreve v
     expect(EnviarEstoqueWooJob::quantidadeParaWoo($this->b98, $p['produto']))->toBe('8.00');
     expect(DB::table('woocommerce_sync_logs')->where('business_id', $this->b98)->count())->toBe($logs);
     Log::shouldNotHaveReceived('emergency');
-})->with(['order-updated', 'order-restored'])->with(['id nulo', 'id zero', 'sem o campo id']);
+})->with(['order-updated', 'order-restored'])->with(['id nulo', 'id zero', 'sem o campo id'])->with(['pago', 'pendente']);
