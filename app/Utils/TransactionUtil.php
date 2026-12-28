@@ -715,7 +715,7 @@ class TransactionUtil extends Util
      *
      * @param  array  $product
      * @param  int  $location_id
-     * @return bool
+     * @return list<mixed> ids das linhas que ficam na venda
      */
     public function editSellLine($product, $location_id, $status_before, $multiplier = 1, $uf_data = true, $business_id = null, bool $manter_ausentes = false)
     {
